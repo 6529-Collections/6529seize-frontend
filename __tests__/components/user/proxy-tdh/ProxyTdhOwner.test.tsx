@@ -1,4 +1,11 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from "@testing-library/react";
+import ProxyTdhGrantEntry from "@/components/user/proxy-tdh/ProxyTdhGrantEntry";
 import ProxyTdhOwnWrites from "@/components/user/proxy-tdh/ProxyTdhOwnWrites";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -21,6 +28,8 @@ import type { Hex } from "viem";
 const mockWallet: Hex = ("0x" + "11".repeat(20)) as Hex;
 const principal: Hex = ("0x" + "22".repeat(32)) as Hex;
 const mockSign = jest.fn();
+let mockAccount = mockWallet;
+let mockDirect = true;
 
 jest.mock("@/components/chain-identity/chainRuleVersion", () => ({
   useChainRuleVersion: () => 17,
@@ -46,17 +55,21 @@ jest.mock("@/hooks/useBrowserLocale", () => ({
   useBrowserLocale: () => "en-US",
 }));
 jest.mock("@/components/chain-identity/useChainSigner", () => ({
-  useChainSigner: () => () => mockWallet,
+  useChainSigner: () => () => mockAccount,
 }));
 jest.mock("@/components/user/proxy-tdh/useProxyTdhSigner", () => ({
-  useProxyTdhSigner: () => ({ wallet: mockWallet }),
+  useProxyTdhSigner: () => ({ wallet: mockDirect ? mockWallet : null }),
 }));
 jest.mock("@/lib/chain-identity/signers", () => ({
   walletSigner: () => ({ keyType: 1, sign: mockSign }),
 }));
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
-  chainGateway: { getStatus: jest.fn(), getIdentityByWallet: jest.fn() },
+  chainGateway: {
+    getStatus: jest.fn(),
+    getIdentityByWallet: jest.fn(),
+    getIdentityByHandle: jest.fn(),
+  },
   chainGatewayGet: jest.fn(),
 }));
 jest.mock("@/lib/chain-identity/operation", () => ({
@@ -67,6 +80,8 @@ jest.mock("@/lib/chain-identity/operation", () => ({
 
 beforeEach(() => {
   jest.resetAllMocks();
+  mockAccount = mockWallet;
+  mockDirect = true;
   (chainGateway.getStatus as jest.Mock).mockResolvedValue({
     ready: true,
     ruleVersion: 17,
@@ -112,7 +127,7 @@ const facts = {
   spent: { nic: 0n },
 };
 const rating = { current: 0n, maxMagnitude: 40n, priorVersion: 0n };
-function owner(held = grant) {
+function mockOwner(held: PtdhGrant) {
   (readIdentityFacts as jest.Mock).mockResolvedValue(facts);
   (readGrantFacts as jest.Mock).mockResolvedValue(facts);
   (readRecipient as jest.Mock).mockResolvedValue({
@@ -126,6 +141,9 @@ function owner(held = grant) {
   });
   (ptdhGateway.grantsByHolder as jest.Mock).mockResolvedValue([held]);
   (readPtdhRate as jest.Mock).mockResolvedValue(rating);
+}
+function owner(held = grant) {
+  mockOwner(held);
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
@@ -178,6 +196,157 @@ test("grant rechecks the recipient after review", async () => {
     })
   );
 });
+async function openRecipient() {
+  mockOwner(grant);
+  (chainGateway.getIdentityByWallet as jest.Mock).mockResolvedValue({
+    principalId: principal,
+    primary: mockWallet,
+    wallets: [mockWallet],
+  });
+  (chainGateway.getIdentityByHandle as jest.Mock).mockResolvedValue({
+    principalId: target,
+    handle: "alice",
+    kind: "person",
+    status: "active",
+  });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  });
+  const entry = (name: string) => (
+    <QueryClientProvider client={client}>
+      <ProxyTdhGrantEntry
+        key={name}
+        recipient={{ handle: name, principalId: target }}
+      />
+    </QueryClientProvider>
+  );
+  const { rerender, unmount } = render(entry("alice"));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Grant proxy TDH" })
+  );
+  const input = await screen.findByLabelText("To");
+  expect(input).toHaveValue("alice");
+  expect(input).toHaveAttribute("readonly");
+  return { visit: (name: string) => rerender(entry(name)), unmount };
+}
+
+test("review names the visited recipient and refuses a moved handle before signing", async () => {
+  await openRecipient();
+  fireEvent.click(screen.getByLabelText("NIC"));
+  fill("Amount", "10");
+  await waitFor(() => expect(button("Grant proxy TDH")).toBeEnabled());
+  fireEvent.click(button("Grant proxy TDH"));
+  await confirmChanged(() => {
+    expect(screen.getByText(new RegExp("alice.*" + target))).toBeVisible();
+    expect(chainGateway.getIdentityByHandle).toHaveBeenCalledWith(
+      "alice",
+      undefined,
+      "head"
+    );
+    (chainGateway.getIdentityByHandle as jest.Mock).mockResolvedValue({
+      principalId: other,
+      handle: "alice",
+    });
+  });
+});
+
+test("a visited profile cannot silently prefill another identity", async () => {
+  await openRecipient();
+  (chainGateway.getIdentityByHandle as jest.Mock).mockResolvedValue(null);
+  fireEvent.click(screen.getByLabelText("NIC"));
+  fill("Amount", "10");
+  await waitFor(() => expect(button("Grant proxy TDH")).toBeEnabled());
+  fireEvent.click(button("Grant proxy TDH"));
+  await screen.findByRole("alert");
+  expect(draftOperation).not.toHaveBeenCalled();
+  expect(mockSign).not.toHaveBeenCalled();
+  expect(submitAndAwait).not.toHaveBeenCalled();
+});
+
+test.each([
+  "same",
+  "wallet",
+  "sender",
+  "rule",
+  "head",
+  "final",
+  "offline",
+  "payload",
+  "reroute",
+  "proxy",
+  "unmount",
+] as const)(
+  "checks a late profile grant signature once (%s)",
+  async (change) => {
+    const page = await openRecipient();
+    let release!: (signature: Hex) => void;
+    const pending = new Promise<Hex>((resolve) => {
+      release = resolve;
+    });
+    mockSign.mockReturnValueOnce(pending);
+    fireEvent.click(screen.getByLabelText("NIC"));
+    fill("Amount", "10");
+    await waitFor(() => expect(button("Grant proxy TDH")).toBeEnabled());
+    fireEvent.click(button("Grant proxy TDH"));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Sign with wallet" })
+    );
+    await waitFor(() => expect(mockSign).toHaveBeenCalledTimes(1));
+    expect(submitAndAwait).not.toHaveBeenCalled();
+
+    if (change === "wallet") mockAccount = target.slice(0, 42) as Hex;
+    if (change === "sender")
+      (chainGateway.getIdentityByWallet as jest.Mock).mockResolvedValue({
+        principalId: other,
+      });
+    if (change === "rule")
+      (chainGateway.getStatus as jest.Mock).mockResolvedValue({
+        ready: true,
+        ruleVersion: 18,
+      });
+    if (change === "head")
+      (chainGateway.getIdentityByHandle as jest.Mock).mockResolvedValue(null);
+    if (change === "final")
+      (readRecipient as jest.Mock).mockResolvedValue({
+        kind: "noHandle",
+        handle: "alice",
+      });
+    if (change === "offline")
+      (chainGateway.getStatus as jest.Mock).mockRejectedValue(
+        new Error("offline")
+      );
+    if (change === "payload") {
+      const [draft] = mockSign.mock.calls[0] as [{ fee: { maxFee: string } }];
+      draft.fee.maxFee = "99";
+    }
+    if (change === "reroute") page.visit("bob");
+    if (change === "proxy") {
+      mockDirect = false;
+      page.visit("alice");
+      mockDirect = true;
+      page.visit("alice");
+    }
+    if (change === "unmount") page.unmount();
+
+    await act(async () => {
+      release("0x1234");
+      await pending;
+    });
+    if (change === "same") {
+      await waitFor(() => expect(submitAndAwait).toHaveBeenCalledTimes(1));
+    } else {
+      if (!["reroute", "proxy", "unmount"].includes(change)) {
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+          "Signature discarded"
+        );
+      }
+      expect(submitAndAwait).not.toHaveBeenCalled();
+    }
+    expect(mockSign).toHaveBeenCalledTimes(1);
+    expect(draftOperation).toHaveBeenCalledTimes(1);
+  }
+);
+
 test("change of end date rechecks the TDH day", async () => {
   owner();
   fireEvent.click(button(/Change when/));

@@ -266,6 +266,7 @@ describe("parseStreamRpcRequest", () => {
         "eth_getBlockByNumber",
         "eth_getLogs",
         "eth_getTransactionByHash",
+        "eth_getTransactionCount",
         "eth_getTransactionReceipt",
       ].sort()
     );
@@ -560,18 +561,40 @@ describe("refuseStreamRpcRequest: contract calls", () => {
   it("refuses Multicall3 functions other than aggregate3", async () => {
     const balance = encodeFunctionData({ abi: multicall3Abi, functionName: "getEthBalance", args: [STRANGER as `0x${string}`] });
     await expect(refuseStreamRpcRequest(request("eth_call", [{ to: MULTICALL3, data: balance }]))).resolves.toBe(
-      "Multicall3 is relayed only for aggregate3 reads."
+      "Multicall3 is relayed only for aggregate3."
     );
     const timestamp = encodeFunctionData({ abi: multicall3Abi, functionName: "getCurrentBlockTimestamp" });
     await expect(refuseStreamRpcRequest(request("eth_call", [{ to: MULTICALL3, data: timestamp }]))).resolves.toBe(
-      "Multicall3 is relayed only for aggregate3 reads."
+      "Multicall3 is relayed only for aggregate3."
     );
   });
 
   it("refuses a Multicall3 call it cannot decode", async () => {
     await expect(refuseStreamRpcRequest(request("eth_call", [{ to: MULTICALL3, data: "0xdeadbeef" }]))).resolves.toBe(
-      "Multicall3 is relayed only for aggregate3 reads."
+      "Multicall3 is relayed only for aggregate3."
     );
+  });
+});
+
+describe("refuseStreamRpcRequest: a nonce read", () => {
+  const ACCOUNT = "0x7777777777777777777777777777777777777777";
+
+  it("relays an account's confirmed transaction count", async () => {
+    await expect(refuseStreamRpcRequest(request("eth_getTransactionCount", [ACCOUNT, "latest"]))).resolves.toBeNull();
+    await expect(refuseStreamRpcRequest(request("eth_getTransactionCount", [ACCOUNT]))).resolves.toBeNull();
+  });
+
+  it("refuses any other block, a missing account and extra parameters", async () => {
+    await expect(refuseStreamRpcRequest(request("eth_getTransactionCount", [ACCOUNT, "pending"]))).resolves.toBe(
+      'A nonce read must ask for "latest".'
+    );
+    await expect(refuseStreamRpcRequest(request("eth_getTransactionCount", [ACCOUNT, "0x10"]))).resolves.toBe(
+      'A nonce read must ask for "latest".'
+    );
+    const malformed = "A nonce read takes an address and a block tag.";
+    await expect(refuseStreamRpcRequest(request("eth_getTransactionCount", []))).resolves.toBe(malformed);
+    await expect(refuseStreamRpcRequest(request("eth_getTransactionCount", ["0x1234", "latest"]))).resolves.toBe(malformed);
+    await expect(refuseStreamRpcRequest(request("eth_getTransactionCount", [ACCOUNT, "latest", {}]))).resolves.toBe(malformed);
   });
 });
 
@@ -597,6 +620,37 @@ describe("refuseStreamRpcRequest: what a call runs", () => {
     // A write the pages never send.
     await expect(call(STREAM, calldata(stream6529Abi, "approve", [ACCOUNT, 1n]), ACCOUNT)).resolves.toBe(
       "The relay does not simulate approve."
+    );
+  });
+
+  it("simulates a create run's calls inside a multicall, and no other write", async () => {
+    const batch = (calls: readonly (readonly [string, Hex])[]) =>
+      encodeFunctionData({
+        abi: multicall3Abi,
+        functionName: "aggregate3",
+        args: [calls.map(([target, callData]) => ({ target: target as `0x${string}`, allowFailure: false, callData }))],
+      });
+    // A sale start, after a read: what a create run sends as one transaction.
+    const start = calldata(englishAuctionAbi, "start", [LISTED_TOKEN, "0x1234"]);
+    await expect(call(MULTICALL3, batch([[STREAM, READ], [AUCTION, start]]), ACCOUNT)).resolves.toBeNull();
+    // The same address checks as at the top level.
+    const strangerStart = calldata(englishAuctionAbi, "start", [STRANGER, "0x1234"]);
+    await expect(call(MULTICALL3, batch([[AUCTION, strangerStart]]), ACCOUNT)).resolves.toBe(
+      "Inside the multicall: The call's token argument must be a 6529 Stream contract."
+    );
+    // A page write that is not part of a create run stays out of a multicall.
+    const bid = calldata(englishAuctionAbi, "bid", [1n, ACCOUNT]);
+    await expect(call(MULTICALL3, batch([[AUCTION, start], [AUCTION, bid]]), ACCOUNT)).resolves.toBe(
+      "Inside the multicall: The relay does not simulate bid inside a multicall."
+    );
+    const create = calldata(sepoliaOpenGateAbi, "createCollection", ["Test", `0x${"00".repeat(32)}`]);
+    await expect(call(MULTICALL3, batch([[OPEN_GATE, create]]), ACCOUNT)).resolves.toBe(
+      "Inside the multicall: The relay does not simulate createCollection inside a multicall."
+    );
+    // A write the pages never send is refused there as everywhere.
+    const approve = calldata(stream6529Abi, "approve", [ACCOUNT, 1n]);
+    await expect(call(MULTICALL3, batch([[STREAM, approve]]), ACCOUNT)).resolves.toBe(
+      "Inside the multicall: The relay does not simulate approve."
     );
   });
 
@@ -628,7 +682,7 @@ describe("refuseStreamRpcRequest: what a call runs", () => {
       args: [ACCOUNT, STRANGER, 1n, "0x1234"],
     });
     await expect(call(STREAM, transfer721, ACCOUNT)).resolves.toBe("The relay does not run safeTransferFrom.");
-    // Inside a multicall, nothing but reads runs.
+    // Inside a multicall too.
     const wrapped = encodeFunctionData({
       abi: multicall3Abi,
       functionName: "aggregate3",

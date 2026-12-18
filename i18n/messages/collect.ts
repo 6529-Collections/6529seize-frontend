@@ -206,6 +206,8 @@ export const COLLECT_MESSAGES = {
     "Enter a valid date and time. Times skipped when the clocks change cannot be used.",
   "collect.expiry.invalid.ambiguous":
     "This local time occurs twice when the clocks change. Choose a later time.",
+  "collect.expiry.invalid.offerTooSoon":
+    "Choose an offer expiry at least 1 hour from now.",
   "collect.expiry.invalid.tooSoon":
     "Choose an expiry at least 5 minutes from now.",
   "collect.expiry.invalid.tooLate":
@@ -337,7 +339,7 @@ export const COLLECT_MESSAGES = {
   "collect.offerPlan.invalid.price":
     "Enter a positive WETH price with up to 18 decimal places.",
   "collect.offerPlan.invalid.expiry":
-    "Choose a preset or a valid custom expiry between 5 minutes and 30 days from now.",
+    "Choose an offer expiry between 1 hour and 30 days from now.",
   "collect.offerPlan.invalid.discount":
     "Enter a discount from 0% to 99.99%, with at most two decimal places.",
   "collect.offerPlan.invalid.improvement":
@@ -837,6 +839,8 @@ export const COLLECT_MESSAGES = {
     "Enter a positive price with at most 18 decimal places.",
   "collect.trade.invalid.recipient":
     "Enter the full receiving wallet address. Names must be resolved before review.",
+  "collect.trade.invalid.offerExpiry":
+    "Choose a preset or set an offer expiry between 1 hour and 30 days from now.",
   "collect.trade.invalid.expiry":
     "Choose a preset or a valid custom expiry between 5 minutes and 30 days from now.",
   "collect.trade.details": "Transaction details",

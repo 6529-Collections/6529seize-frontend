@@ -756,6 +756,8 @@ export type GatewayState =
   | "rules-need-two"
   | "control-down"
   | "eight-wallets"
+  | "sixteen-wallets"
+  | "different-rep"
   | "one-wallet"
   | "profile-document"
   | "imported-document";
@@ -812,6 +814,28 @@ function stateAnswer(state: GatewayState, path: string): unknown {
   }
   if (state === "not-on-chain" && path.startsWith("/v1/identities/by-")) {
     return null;
+  }
+  // One extra REP changes progress without crossing a level threshold.
+  if (state === "different-rep" && path.startsWith("/v1/identities/by-")) {
+    const identity = gatewayAnswer(path);
+    return identity === NORTHLIGHT
+      ? { ...NORTHLIGHT, rep: { total: "4952508", raters: 497 } }
+      : identity;
+  }
+  if (state === "sixteen-wallets" && path.startsWith("/v1/identities/by-")) {
+    const identity = gatewayAnswer(path);
+    return identity === NORTHLIGHT
+      ? {
+          ...NORTHLIGHT,
+          wallets: [
+            ...NORTHLIGHT_EIGHT_WALLETS.wallets,
+            ...Array.from(
+              { length: 8 },
+              (_, i) => `0x${String(i + 6).padStart(40, "0")}`
+            ),
+          ],
+        }
+      : identity;
   }
   if (state === "eight-wallets" && path.startsWith("/v1/identities/by-")) {
     const identity = gatewayAnswer(path);
@@ -974,6 +998,14 @@ function gatewayReply(
   ) {
     return jsonReply(503, { error: "unavailable" });
   }
+  if (path === "/v1/status")
+    return jsonReply(200, {
+      data: {
+        ready: true,
+        head: { ...READ, network: fixture.networkId },
+        finalized: { height: READ.finalizedHeight, network: fixture.networkId },
+      },
+    });
   // A document's bytes, as the gateway serves them: raw, not in JSON.
   const document = path.startsWith("/v1/docs/")
     ? DOCUMENTS.get(path.slice("/v1/docs/".length))
@@ -994,8 +1026,11 @@ function gatewayReply(
       read: {
         ...READ,
         network: fixture.networkId,
-        at: "finalized",
-        height: READ.finalizedHeight,
+        at: url.searchParams.get("at") === "head" ? "head" : "finalized",
+        height:
+          url.searchParams.get("at") === "head"
+            ? READ.height
+            : READ.finalizedHeight,
       },
       data: validator,
     });
@@ -1013,6 +1048,12 @@ function gatewayReply(
     return jsonReply(404, {
       read: READ,
       error: { code: notFoundCode(path), message: "nothing at this path" },
+    });
+  }
+  if (path.startsWith("/v1/state/0x0c")) {
+    return jsonReply(200, {
+      read: { ...READ, network: fixture.networkId },
+      data,
     });
   }
   return jsonReply(

@@ -7,12 +7,20 @@ created: 2026-06-19
 
 # 6529 Help Bot Knowledge Index
 
+The `stream.collection` record covers creating a Sepolia work, choosing
+storage, checking a pinned image and linking its address after the sale starts.
+It explains when an image fits only on IPFS, when retrying a pin can reuse
+the upload and how to retry publication on the open page after a sale starts.
+
 The `waves.leaderboard` record covers phone action placement. Approval rules sits
 beside the first status row, and the footer holds the available create and My
 submissions actions. Rank and Curation group these actions above the view and
 sort controls, with Filters at the right on Curation waves.
 It also describes the QUORUM proposal sheet, pinned steps and navigation,
 proposal card preview, and discard confirmation.
+
+The `stream.collection` record describes how to find works waiting for a sale,
+finish storing the art and check a pending transaction before trying again.
 
 The Waves record covers touch pinning with the visible row button or a right
 swipe. Move below the threshold before release to cancel the swipe. The record
@@ -29,6 +37,10 @@ media, visible Worth Checking Out edges and minimum artwork tint, full-height Ac
 Votes artwork, wrapping metrics and neutral zero-submission status without a
 decorative count marker. Discovery
 links, eligibility and pagination retain their existing behavior.
+
+The `stream.collection` record distinguishes a credit from a wallet payment.
+It covers the current date for each auction, the r13 minimum waiting period,
+settlement, unsold works and the effects of a wallet or registry change.
 
 The `profiles.collected-tab` record explains that Complete my set and Manage
 orders are personal shortcuts shown only on the signed-in owner's own profile,
@@ -89,6 +101,9 @@ Wallets and Control tabs. It explains when `/network/identity` redirects to
 those tabs and when it stays open to create or join an identity.
 It separates the public History tab's network transactions from the Activity
 Log and explains that past rating changes can differ from current REP.
+It covers read-only Network identities before the site profile is available,
+block replacement, automatic refresh for a matching site profile, and why a
+missing or conflicting identity cannot be used to manage a profile.
 It describes retrying a network read and locating direction filters on
 narrow screens. It distinguishes running validators from daily selection,
 settled awards from vesting and missing records from missed signing days.
@@ -486,6 +501,9 @@ The record distinguishes canceling a wallet request, which retains the open
 draft, from closing the submission modal, which discards it. Wallet layout and
 classification vary; failed typed signing does not trigger a text-signature
 fallback.
+
+The Stream creation guide describes the additional wallet transaction for
+records or edition sales after each batch of sale starts is confirmed.
 
 The Stream review record includes its four current entry guides and the
 **All topics** navigation. Its collector and code-review guide links refer to

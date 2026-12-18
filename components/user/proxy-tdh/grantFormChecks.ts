@@ -4,6 +4,7 @@ import type { GrantScope } from "@/lib/chain/codec/ops";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/proxy-tdh";
+import { chainGateway } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import type { PtdhParty } from "@/lib/chain-ptdh/gateway";
 import {
@@ -141,12 +142,36 @@ type Lookup<T> = {
 };
 type ObjectKind = "wave" | "decision" | null;
 
+export interface ProfileRecipient {
+  readonly handle: string;
+  readonly principalId: Hex;
+}
+
+function matchesProfile(
+  profile: ProfileRecipient,
+  found: PtdhRecipient | null | undefined
+) {
+  return (
+    found?.kind === "identity" &&
+    lower(found.identity.principalId) === lower(profile.principalId) &&
+    lower(found.identity.handle ?? "") === lower(profile.handle)
+  );
+}
+
 export function checkRecipient(
   locale: SupportedLocale,
   named: Named | { kind: "invalid" } | null,
   recipient: Lookup<PtdhRecipient>,
-  known: PtdhGrantFacts
+  known: PtdhGrantFacts,
+  profile?: ProfileRecipient
 ) {
+  if (profile && recipient.data && !matchesProfile(profile, recipient.data)) {
+    return {
+      holder: null,
+      read: null,
+      toNote: t(locale, "proxyTdh.grant.moved"),
+    };
+  }
   // Who holds it.
   const read =
     recipient.data !== undefined && recipient.data !== null
@@ -312,6 +337,7 @@ export function checkUntil(
 }
 
 interface GrantSelection {
+  readonly profileRecipient?: ProfileRecipient | undefined;
   readonly scope: GrantScope;
   readonly amount: bigint;
   readonly endDay: number;
@@ -323,17 +349,42 @@ interface GrantSelection {
   readonly objectId: Hex | null;
 }
 
+async function checkedRecipient(
+  locale: SupportedLocale,
+  { named, profileRecipient }: GrantSelection
+) {
+  const resolved = await readRecipient(named);
+  if (!profileRecipient) return resolved;
+  const current = await chainGateway.getIdentityByHandle(
+    profileRecipient.handle,
+    undefined,
+    "head"
+  );
+  if (
+    !matchesProfile(profileRecipient, resolved) ||
+    current?.kind !== "person" ||
+    (current.status !== "active" && current.status !== "held") ||
+    !matchesProfile(profileRecipient, { kind: "identity", identity: current })
+  ) {
+    throw new ChainOperationError(
+      "rejected",
+      t(locale, "proxyTdh.grant.moved")
+    );
+  }
+  return resolved;
+}
+
 export async function prepareGrant(
   locale: SupportedLocale,
   signer: Hex,
   chosen: GrantSelection
 ) {
-  const { principalId, named, objectKind, ref, objectId } = chosen;
+  const { principalId, objectKind, ref, objectId } = chosen;
   // Read again just before the draft: a grant past the caps or the end
   // day's range is refused only after the fee is charged.
   const [fresh, resolved, selected] = await Promise.all([
     readGrantFacts(principalId),
-    readRecipient(named),
+    checkedRecipient(locale, chosen),
     objectKind !== null && ref !== null
       ? readScopeObject(objectKind, ref)
       : null,
@@ -403,7 +454,12 @@ export async function prepareGrant(
       }
     ),
     note: grantSentences(locale, {
-      name: chosen.holder.party.wallet ?? chosen.holder.name,
+      name: chosen.profileRecipient
+        ? t(locale, "proxyTdh.grant.recipientReview", {
+            handle: chosen.profileRecipient.handle,
+            principal: chosen.profileRecipient.principalId,
+          })
+        : (chosen.holder.party.wallet ?? chosen.holder.name),
       amount: chosen.amount,
       scope: scopeViewOf(chosen.scope),
       endDay: chosen.endDay,

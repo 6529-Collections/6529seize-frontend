@@ -67,11 +67,17 @@ function MissingRatings({
   );
 }
 
-function HistoryEntry({ row }: { readonly row: HistoryRow }) {
+function HistoryEntry({
+  row,
+  summaryOnly,
+}: {
+  readonly row: HistoryRow;
+  readonly summaryOnly: boolean;
+}) {
   const locale = useBrowserLocale();
   const model = recordModel({
     source: row.source,
-    state: row.state,
+    state: row.state === "refused" ? "failed" : row.state,
     locale,
     schemas: [],
     currency: row.currency,
@@ -86,7 +92,8 @@ function HistoryEntry({ row }: { readonly row: HistoryRow }) {
     >
       <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1 tw-text-sm">
         <span className="tw-font-semibold tw-text-iron-100">{label}</span>
-        {row.direction && row.state === "final" ? (
+        {row.direction &&
+        (row.state === "final" || row.state === "in_block") ? (
           <span className="tw-rounded-md tw-bg-iron-800 tw-px-2 tw-py-0.5 tw-text-xs tw-font-medium tw-text-iron-200">
             {t(locale, `identityPage.history.${row.direction}`)}
           </span>
@@ -106,13 +113,17 @@ function HistoryEntry({ row }: { readonly row: HistoryRow }) {
           </Link>
         ) : null}
       </div>
-      {row.state !== "unknown" && row.source.body !== null ? (
+      {!summaryOnly && row.state !== "unknown" && row.source.body !== null ? (
         <RecordSentence model={model} locale={locale} open />
       ) : null}
       <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1 tw-text-[13px] tw-text-iron-400">
         <time dateTime={new Date(row.time).toISOString()}>{date}</time>
         <span
-          className={row.state === "failed" ? "tw-text-red-300" : undefined}
+          className={
+            row.state === "failed" || row.state === "refused"
+              ? "tw-text-red-300"
+              : undefined
+          }
         >
           {t(locale, `identityPage.history.${row.state}`)}
         </span>
@@ -121,22 +132,50 @@ function HistoryEntry({ row }: { readonly row: HistoryRow }) {
   );
 }
 
-function HistoryList({
+export function HistoryList({
   principal,
   own,
+  snapshot,
 }: {
   readonly principal: Hex;
   readonly own: boolean;
+  readonly snapshot?: Pick<HistoryCursor, "network" | "height" | "root">;
 }) {
   const locale = useBrowserLocale();
   const query = useInfiniteQuery({
-    queryKey: [...KEY, getChainGatewayUrl(), expectedNetworkId(), principal],
-    queryFn: ({ pageParam, signal }) =>
-      readHistory(principal, pageParam, signal),
+    queryKey: [
+      ...KEY,
+      getChainGatewayUrl(),
+      expectedNetworkId(),
+      principal,
+      ...(snapshot ? [snapshot] : []),
+    ],
+    queryFn: async ({ pageParam, signal }) => {
+      try {
+        return await readHistory(principal, pageParam, signal, snapshot);
+      } catch (error) {
+        // A first-page disappearance must replace cached rows as well as
+        // the visible list. A missing cursor cannot invalidate earlier pages.
+        if (
+          !pageParam &&
+          error instanceof ChainGatewayError &&
+          error.status === 404 &&
+          (error.code === "not_found" || error.code === "no_identity")
+        )
+          return {
+            missing: true,
+            rows: [],
+            next: null,
+            from: null,
+            partial: true,
+          };
+        throw error;
+      }
+    },
     initialPageParam: null as HistoryCursor | null,
     getNextPageParam: (_, pages) => historyView(pages).next,
-    staleTime: 30000,
-    refetchOnWindowFocus: false,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
     retry: false,
   });
   const focusAfterRetry = useRef(false);
@@ -153,16 +192,12 @@ function HistoryList({
       document.getElementById("identity-history-scope")?.focus();
     }
   }, [query.isFetching, query.isSuccess]);
-  if (!query.data) {
-    if (
-      query.error instanceof ChainGatewayError &&
-      query.error.status === 404 &&
-      query.error.code === "not_found"
-    ) {
-      return (
-        <p className={TEXT}>{t(locale, "identityPage.history.unavailable")}</p>
-      );
-    }
+  if (query.data?.pages[0]?.missing) {
+    return (
+      <p className={TEXT}>{t(locale, "identityPage.history.unavailable")}</p>
+    );
+  }
+  if (!query.data || (snapshot && query.isRefetchError)) {
     return (
       <ChainReadState
         state={query.isError ? "error" : "reading"}
@@ -194,7 +229,7 @@ function HistoryList({
       {rows.length ? (
         <ol role="list" className="tw-m-0 tw-list-none tw-p-0">
           {rows.map((row) => (
-            <HistoryEntry key={row.id} row={row} />
+            <HistoryEntry key={row.id} row={row} summaryOnly={!!snapshot} />
           ))}
         </ol>
       ) : null}

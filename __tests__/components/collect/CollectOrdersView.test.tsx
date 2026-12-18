@@ -1,6 +1,6 @@
 import CollectOrdersView from "@/components/collect/CollectOrdersView";
 import type { CollectOrderView } from "@/components/collect/collect.types";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 
 jest.mock("@/hooks/useBrowserLocale", () => ({
   useBrowserLocale: () => "en-US",
@@ -87,4 +87,114 @@ it("waits for auth without exposing either login prompts or private order data",
   ).toBeInTheDocument();
   rerender(<CollectOrdersView {...p} resolvingAuth={false} authenticated />);
   expect(screen.getByText(order.title)).toBeInTheDocument();
+});
+
+describe("guest wallet chooser focus", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  function chooser(own = true) {
+    const guest = { ...props(), authenticated: false, restoreGuestFocus: true };
+    type Options = Partial<React.ComponentProps<typeof CollectOrdersView>>;
+    const page = (options: Options) => (
+      <>
+        <button type="button">Other action</button>
+        <CollectOrdersView {...guest} {...options} />
+      </>
+    );
+    const { rerender } = render(page({}));
+    const trigger = screen.getByRole("button", { name: "Connect wallet" });
+    trigger.focus();
+    if (own) fireEvent.click(trigger);
+    rerender(page({ connectOpen: true }));
+    trigger.blur();
+    return { guest, trigger, update: (opts: Options) => rerender(page(opts)) };
+  }
+
+  function frame() {
+    act(() => jest.advanceTimersByTime(17));
+  }
+
+  it("returns focus after pointer dismissal and allows another request", () => {
+    const { guest, trigger, update } = chooser();
+    update({ connectOpen: false });
+    frame();
+    expect(trigger).toHaveFocus();
+    fireEvent.click(trigger);
+    expect(guest.onConnect).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves the already focused trigger alone on Escape", () => {
+    const { trigger, update } = chooser();
+    trigger.focus();
+    const focus = jest.spyOn(trigger, "focus");
+    update({ connectOpen: false });
+    frame();
+    expect(trigger).toHaveFocus();
+    expect(focus).not.toHaveBeenCalled();
+  });
+
+  it("does not steal focus from another control while closing", () => {
+    const { update } = chooser();
+    update({ connectOpen: false });
+    const other = screen.getByRole("button", { name: "Other action" });
+    other.focus();
+    frame();
+    expect(other).toHaveFocus();
+  });
+
+  it("waits for a failed handoff to settle before returning focus", () => {
+    const { trigger, update } = chooser();
+    update({ connectPending: true });
+    frame();
+    expect(trigger).not.toHaveFocus();
+    update({ connectPending: false });
+    frame();
+    expect(trigger).toHaveFocus();
+  });
+
+  it("leaves signed-in recovery alone after a successful handoff", () => {
+    const { update } = chooser();
+    update({ resolvingAuth: true });
+    frame();
+    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+    update({ authenticated: true, restoreGuestFocus: false });
+    frame();
+    expect(screen.getByRole("listitem")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Connect wallet" })).toBeNull();
+  });
+
+  it("does not let a failed open take over a later unrelated request", () => {
+    const guest = { ...props(), authenticated: false, restoreGuestFocus: true };
+    const { rerender } = render(<CollectOrdersView {...guest} />);
+    const trigger = screen.getByRole("button", { name: "Connect wallet" });
+    fireEvent.click(trigger);
+    rerender(<CollectOrdersView {...guest} connectPending />);
+    rerender(<CollectOrdersView {...guest} connectPending={false} />);
+    frame();
+    expect(trigger).not.toHaveFocus();
+    rerender(<CollectOrdersView {...guest} connectOpen />);
+    rerender(<CollectOrdersView {...guest} connectOpen={false} />);
+    frame();
+    expect(trigger).not.toHaveFocus();
+  });
+
+  it("ignores the chooser opened by another surface", () => {
+    const { trigger, update } = chooser(false);
+    update({});
+    frame();
+    expect(trigger).not.toHaveFocus();
+  });
+
+  it("does not focus a guest prompt for a connected or proxy user", () => {
+    const { trigger, update } = chooser();
+    update({ restoreGuestFocus: false });
+    frame();
+    expect(trigger).not.toHaveFocus();
+  });
 });

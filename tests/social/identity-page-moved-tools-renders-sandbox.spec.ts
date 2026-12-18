@@ -1095,9 +1095,13 @@ async function shoot(
  */
 async function settleIdentityPage(page: Page, readsEnd = true) {
   await page.waitForLoadState("load");
+  await expect(page.getByRole("main").locator("#profile-heading")).toBeVisible({
+    timeout: PAGE_TIMEOUT,
+  });
   await expect(
     page.getByRole("main").locator("[data-identity-coming]")
-  ).toBeVisible({ timeout: PAGE_TIMEOUT });
+  ).toHaveCount(0);
+  await expect(page.getByTestId("identity-move-notice")).toHaveCount(0);
   if (readsEnd) {
     await expect(page.getByText("Reading the 6529 Network")).toHaveCount(0, {
       timeout: 30_000,
@@ -1157,23 +1161,19 @@ async function expectMoveNoticeLink(
   linked: boolean,
   name: string = MOVE_LINK
 ): Promise<string[]> {
-  const notice = page.getByTestId("identity-move-notice");
-  await expect(notice).toBeVisible({ timeout: 120_000 });
+  const notice = page.getByRole("main").locator("[data-identity-setup]");
   if (linked) {
-    await expect(notice.getByRole("link", { name })).toHaveAttribute(
+    await expect(notice.and(page.getByRole("link", { name }))).toHaveAttribute(
       "href",
       "/network/identity",
       { timeout: 60_000 }
     );
-    return [
-      "move_notice_link=/network/identity",
-      `move_notice_link_name="${name}"`,
-    ];
+    return ["setup_link=/network/identity", `setup_link_name="${name}"`];
   }
   // Long enough for the own-page decision to have loaded and answered.
   await page.waitForTimeout(3000);
-  await expect(notice.getByRole("link")).toHaveCount(0);
-  return ["move_notice_link=none"];
+  await expect(notice).toHaveCount(0);
+  return ["setup_link=none"];
 }
 
 const NORTH_BIO = "Collecting since 2021. Mostly Memes, some generative art.";
@@ -1472,7 +1472,7 @@ async function ownChangesFacts(page: Page): Promise<string[]> {
       .getByRole("main")
       .locator('[id="chain-identity-requests"] li')
       .count()}`,
-    `move_notice=${await textOf(page, '[data-testid="identity-move-notice"]')}`,
+    `owner_setup=${await textOf(page, "[data-identity-setup]")}`,
   ];
 }
 
@@ -1503,7 +1503,14 @@ async function headerDateFacts(page: Page): Promise<string[]> {
       `${name}_lines=${box.lines}`,
     ];
   };
-  return [
+  const history = page
+    .getByRole("main")
+    .getByText("Network history", { exact: true });
+  const collapsed =
+    (await history.isVisible()) &&
+    !(await history.evaluate((node) => node.closest("details")?.open));
+  if (collapsed) await history.click();
+  const facts = [
     ...(await measure(
       page
         .getByRole("main")
@@ -1520,6 +1527,8 @@ async function headerDateFacts(page: Page): Promise<string[]> {
       "validator_date"
     )),
   ];
+  if (collapsed) await history.click();
+  return facts;
 }
 
 /** The header's links show under the name; the release link doesn't yet. */
@@ -2191,7 +2200,7 @@ for (const width of WIDTHS) {
         facts.push(
           ...(await expectMoveNoticeLink(
             page,
-            view.noticeLinked ?? !(view.own && view.gateway !== "not-on-chain"),
+            view.own && (view.noticeLinked ?? view.gateway === "not-on-chain"),
             view.split ? MOVE_LINK_THIS_WALLET : MOVE_LINK
           ))
         );

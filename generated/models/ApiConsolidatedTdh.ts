@@ -11,6 +11,8 @@
  * Do not edit the class manually.
  */
 
+import { ApiNextgenTokenTdh } from '../models/ApiNextgenTokenTdh';
+import { ApiNextgenTokenTdhRank } from '../models/ApiNextgenTokenTdhRank';
 import { ApiTokenTdh } from '../models/ApiTokenTdh';
 import { ApiTokenTdhRank } from '../models/ApiTokenTdhRank';
 import { HttpFile } from '../http/http';
@@ -51,8 +53,8 @@ export class ApiConsolidatedTdh {
     'boosted_nextgen_tdh'?: number;
     'nextgen_tdh'?: number;
     'nextgen_tdh__raw'?: number;
-    'nextgen'?: Array<ApiTokenTdh>;
-    'nextgen_ranks'?: Array<ApiTokenTdhRank>;
+    'nextgen'?: Array<ApiNextgenTokenTdh>;
+    'nextgen_ranks'?: Array<ApiNextgenTokenTdhRank>;
     'boost_breakdown'?: any;
 
     static readonly discriminator: string | undefined = undefined;
@@ -273,13 +275,13 @@ export class ApiConsolidatedTdh {
         {
             "name": "nextgen",
             "baseName": "nextgen",
-            "type": "Array<ApiTokenTdh>",
+            "type": "Array<ApiNextgenTokenTdh>",
             "format": ""
         },
         {
             "name": "nextgen_ranks",
             "baseName": "nextgen_ranks",
-            "type": "Array<ApiTokenTdhRank>",
+            "type": "Array<ApiNextgenTokenTdhRank>",
             "format": ""
         },
         {

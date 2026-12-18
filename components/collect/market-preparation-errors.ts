@@ -11,6 +11,7 @@ const UNSUPPORTED_MESSAGE = "collect.error.prepareUnsupported";
 
 const LOCAL_ERRORS = new Map<string, MessageKey>([
   ["MARKET_PURCHASE_PENDING", "collect.trade.purchasePending"],
+  ["MARKET_OFFER_EXPIRY_INVALID", "collect.trade.invalid.offerExpiry"],
   ["MARKET_ORDER_EXPIRY_INVALID", "collect.trade.invalid.expiry"],
   ["MARKET_REVIEW_MISMATCH", "collect.trade.checkFailed"],
   ["MARKET_CONNECTION_CHANGED", "collect.error.prepareConnectionChanged"],
@@ -33,6 +34,7 @@ const API_CODES = new Map<string, MessageKey>([
   ["RECIPIENT_SCOPE_CHANGED", "collect.error.prepareRecipientChanged"],
   ["ORDER_MISMATCH", "collect.error.prepareTerms"],
   ["AMOUNT_MISMATCH", "collect.error.prepareTerms"],
+  ["OFFER_EXPIRY_TOO_SOON", "collect.expiry.invalid.offerTooSoon"],
   ["INVALID_INTENT", DETAILS_MESSAGE],
   ["INVALID_SIGNATURE", "collect.trade.checkFailed"],
   ["UNSUPPORTED_ACTION", UNSUPPORTED_MESSAGE],

@@ -46,6 +46,14 @@ export function budgetAfterVote(
  */
 const INDEX_REFRESH_DELAY_MS = 75_000;
 
+/** A linked poll can read counts now. The index supplies attribution later. */
+export function refreshLinkedPoll(refresh: () => unknown): void {
+  scheduleIndexRefresh(refresh);
+  void Promise.resolve()
+    .then(refresh)
+    .catch(() => undefined);
+}
+
 /**
  * Refetches once 6529.io's index has likely read the write: it reads only
  * final blocks, so the wait starts once the writes this page follows are

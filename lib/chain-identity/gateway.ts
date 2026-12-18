@@ -1,5 +1,11 @@
 import type { Hex } from "viem";
 import { getChainGatewayUrl } from "./config";
+import {
+  type ChainAnswerHeights,
+  type ChainReadStamp,
+  count,
+  heightsOf,
+} from "./gatewayReadStamp";
 
 /**
  * The public chain gateway: the node's read-and-submit API (drafts, submits,
@@ -194,17 +200,6 @@ export interface ChainTxStatus {
 }
 
 /**
- * The node's heights when it answered, from the stamp on every answer: its
- * head, and its finalized block with that block's time. Null when the
- * answer carried none.
- */
-interface ChainAnswerHeights {
-  readonly headHeight: number | null;
-  readonly finalizedHeight: number | null;
-  readonly finalizedTime: number | null;
-}
-
-/**
  * A transaction as one node sees it: in a block on its chain or in its
  * pool (`tx`), or neither (`tx` null), with that node's heights.
  */
@@ -212,25 +207,6 @@ export interface ChainTxRead {
   readonly tx: ChainTxStatus | null;
   readonly heights: ChainAnswerHeights;
 }
-
-interface ChainReadStamp {
-  readonly at?: string;
-  readonly headHeight?: number;
-  readonly finalizedHeight?: number;
-  readonly time?: number;
-}
-
-const count = (value: unknown): number | null =>
-  typeof value === "number" && Number.isSafeInteger(value) && value >= 0
-    ? value
-    : null;
-
-const heightsOf = (read: ChainReadStamp | undefined): ChainAnswerHeights => ({
-  headHeight: count(read?.headHeight),
-  finalizedHeight: count(read?.finalizedHeight),
-  // A read at the finalized side stamps that block's time.
-  finalizedTime: read?.at === "finalized" ? count(read.time) : null,
-});
 
 interface ChainOps {
   readonly ruleVersion: number;
@@ -531,8 +507,17 @@ export const chainGateway = {
   getStatus: (signal?: AbortSignal) =>
     request<
       | {
-          readonly finalized?: { readonly network?: Hex };
-          readonly head?: { readonly network?: Hex };
+          readonly ready?: boolean;
+          readonly finalized?: {
+            readonly network?: Hex;
+            readonly height?: number;
+            readonly root?: Hex;
+          };
+          readonly head?: {
+            readonly network?: Hex;
+            readonly height?: number;
+            readonly root?: Hex;
+          };
           readonly ruleVersion?: number | null;
         }
       | undefined
@@ -570,13 +555,23 @@ export const chainGateway = {
     request<unknown>("GET", `/v1/identities/${lower(principalId)}/txs`, {
       signal,
       bare: true,
-      query: { limit: 10, after, height },
+      query: {
+        at: height === undefined ? "head" : undefined,
+        limit: 10,
+        after,
+        height,
+      },
     }),
 
-  getIdentityValidators: (principalId: Hex, signal?: AbortSignal) =>
+  getIdentityValidators: (
+    principalId: Hex,
+    signal?: AbortSignal,
+    at?: "head"
+  ) =>
     request<unknown>("GET", `/v1/identities/${lower(principalId)}/validators`, {
       signal,
       bare: true,
+      query: { at },
     }),
 
   getValidatorDays: (principalId: Hex, signal?: AbortSignal) =>
@@ -657,11 +652,11 @@ export const chainGateway = {
       bare: true,
     }),
 
-  getIdentityByHandle: (handle: string, signal?: AbortSignal) =>
+  getIdentityByHandle: (handle: string, signal?: AbortSignal, at?: "head") =>
     request<ChainIdentity | null>(
       "GET",
       `/v1/identities/by-handle/${encodeURIComponent(lower(handle))}`,
-      { signal, nullOn404: true }
+      { signal, nullOn404: true, query: { at } }
     ),
 
   getWalletMembership: (wallet: Hex, signal?: AbortSignal) =>
@@ -696,6 +691,17 @@ export const chainGateway = {
     >("GET", `/v1/delegations/of-wallet/${lower(wallet)}`, {
       signal,
       query: { at: "head", limit: 1000 },
+    }),
+
+  /** Keep the stamp when joining several state records at the current head. */
+  getStateAtHead: (key: Hex, signal?: AbortSignal) =>
+    request<{
+      readonly read: unknown;
+      readonly data: ChainStateRecord;
+    }>("GET", `/v1/state/${lower(key)}`, {
+      signal,
+      bare: true,
+      query: { at: "head" },
     }),
 
   getState: (key: Hex, signal?: AbortSignal) =>

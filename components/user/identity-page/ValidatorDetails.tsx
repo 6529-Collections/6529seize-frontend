@@ -18,7 +18,7 @@ import {
   type ValidatorKey,
 } from "@/lib/identity-page/validatorActivity";
 import { weekdayDate } from "@/lib/identity-page/weekdayDate";
-import { shortWallet } from "./IdentityRing";
+import { shortWallet } from "./shortWallet";
 import {
   IdentityFact,
   IdentitySection,
