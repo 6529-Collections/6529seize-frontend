@@ -568,7 +568,9 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       keyPackages.resolve();
 
       await expect(
-        page.locator('[data-messages-scroll] [data-messages-skeleton="rows"]')
+        page
+          .getByRole("region", { name: "Messages", exact: true })
+          .locator('[data-messages-scroll] [data-messages-skeleton="rows"]')
       ).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
       await expect(
         page.getByRole("status").filter({ hasText: "Loading encrypted chats…" })

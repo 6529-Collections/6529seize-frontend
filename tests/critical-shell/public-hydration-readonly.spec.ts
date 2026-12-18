@@ -148,15 +148,20 @@ for (const { path, walletHeading } of [
     try {
       await page.goto(path, { waitUntil: "commit" });
       if (path === "/messages") {
-        const inbox = page.locator('[data-messages-skeleton="inbox"]');
-        await expect(inbox).toBeVisible();
+        const inbox = '[data-messages-skeleton="inbox"]';
+        await expect(page.getByRole("main").locator(inbox)).toBeVisible();
         await expect(
-          inbox.locator('[data-messages-skeleton="rows"]')
+          page
+            .getByRole("main")
+            .locator(inbox)
+            .locator('[data-messages-skeleton="rows"]')
         ).toBeVisible();
         await expect(
-          page.locator(
-            '[data-messages-skeleton="chat"], [data-messages-skeleton="compose"]'
-          )
+          page
+            .getByRole("main")
+            .locator(
+              '[data-messages-skeleton="chat"], [data-messages-skeleton="compose"]'
+            )
         ).toHaveCount(0);
         await expect(
           page.getByRole("status").filter({ hasText: "Loading messages" })
