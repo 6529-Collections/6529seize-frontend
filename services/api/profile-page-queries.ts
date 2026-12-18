@@ -20,7 +20,7 @@ function fetchForViewer<T>(
   params: object | undefined,
   viewer: Viewer,
   headers: Headers | undefined,
-  onDisplaySource?: ((source: string | null) => void) | undefined
+  onDisplaySource?: (source: string | null) => void
 ) {
   // A refetch can start while the browser is switching accounts. Never
   // associate a response from the new account with the previous query key.
