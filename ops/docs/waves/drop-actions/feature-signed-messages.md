@@ -180,9 +180,9 @@ If this browser cannot read its own keys (for example when its site storage is
 unavailable), no entry is marked **This device**: the page says so, and the
 revoke confirmation warns that the permission may be this browser's own.
 
-**Rename** on this browser's card updates its server name, reflected on other
-devices when their lists refresh; linked signing and encryption entries share
-it. It is not a local nickname.
+Open the three-dot menu beside the browser’s name and select **Rename**.
+Other devices show the new name when their lists refresh. Linked signing
+and encryption entries share the name.
 Generating a secure connection QR alone creates no active device entry: the
 receiving app must accept and register it.
 

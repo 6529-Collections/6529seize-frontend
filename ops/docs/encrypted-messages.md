@@ -654,9 +654,9 @@ opening the tab starts encrypted messages in that browser so backup can show.
   expanded, each ended device is one row.
 - **What these permissions mean** explains both permissions.
 
-Each active device shows **Rename** and **Revoke** when available, including
-this browser and earlier setups. **Rename** changes the name across your
-devices.
+Open the three-dot menu beside a device’s name to see the available actions.
+This works for this browser, other devices and earlier setups. **Rename**
+changes the name across your devices.
 
 **Revoke** asks first, naming the device, what stops and what happens to the
 encrypted chats saved on it; posts it signed stay verifiable. If the device
