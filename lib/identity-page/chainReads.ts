@@ -6,7 +6,7 @@ import {
   type ChainIdentity,
   type ChainIdentityControl,
 } from "@/lib/chain-identity/gateway";
-import { atValidatorHead, type ValidatorStateRead } from "./validatorHead";
+import type { ValidatorStateRead } from "./validatorHead";
 import { asNumber, asText, HEAD, lower, unitsToDecimal } from "./chainValues";
 import {
   keyAuthAtKey,
@@ -209,6 +209,7 @@ export async function readIdentityValidators(
   signal?: AbortSignal,
   now: number = Date.now()
 ): Promise<IdentityValidators> {
+  const { atValidatorHead } = await import("./validatorHead");
   const perWallet = await atValidatorHead(
     (read) =>
       Promise.all(
