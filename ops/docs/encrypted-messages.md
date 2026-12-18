@@ -178,7 +178,10 @@ profile you sign out of, or for every profile with Sign Out All Profiles.
   (`/preferences?tab=security`), where devices and encrypted backup live.
 - The **Encrypted** section sits above **Direct messages** in the messages
   side pane on the web and on the app's Messages screen. Select the open chat
-  again in the side pane to return to the encrypted inbox.
+  again in the side pane to return to the encrypted inbox. Once unencrypted
+  DMs are closed, the side pane lists every encrypted chat. On a phone,
+  **Messages** shows the first eight, with **All encrypted chats** for the
+  rest.
 - A plaintext direct message shows **Not end-to-end encrypted** in its header
   with **Start encrypted chat**. In the app, tap the open-lock button next to
   the chat name.
