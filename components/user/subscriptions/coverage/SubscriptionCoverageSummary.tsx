@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { MEMES_CONTRACT } from "@/constants/constants";
 import { useSubscriptionAllocationStatus } from "../useSubscriptionAllocationStatus";
-import { useId } from "react";
+import { useId, useState } from "react";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 import BodyPortalTooltip from "@/components/utils/tooltip/BodyPortalTooltip";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
@@ -528,6 +528,7 @@ function CoverageSummaryContent({
         >
           {action}
           <SubscriptionCoverageForecast
+            key={pending ? "pending" : "ready"}
             coverage={coverage}
             isLoading={pending}
             description={!coverage ? description : undefined}
@@ -577,6 +578,7 @@ function SubscriptionCoverageForecast({
 }>) {
   const locale = useBrowserLocale();
   const tooltipId = useId();
+  const [activated, setActivated] = useState(false);
   return (
     <div
       className="tw-col-start-2 tw-row-span-3 tw-row-start-1 tw-grid tw-min-w-0 tw-grid-rows-subgrid tw-items-start tw-gap-y-0.5 tw-text-sm max-[383px]:tw-col-start-1 max-[383px]:tw-row-start-auto sm:tw-row-span-1 sm:tw-flex sm:tw-items-center sm:tw-justify-start sm:tw-gap-2"
@@ -590,6 +592,9 @@ function SubscriptionCoverageForecast({
             aria-label={t(locale, "subscriptions.coverage.allocated")}
             aria-describedby={tooltipId}
             data-tooltip-id={tooltipId}
+            onFocus={() => setActivated(true)}
+            onClick={() => setActivated(true)}
+            onBlur={() => setActivated(false)}
             className="-tw-mx-3.5 -tw-my-2.5 tw-inline-flex tw-size-11 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-border-0 tw-bg-transparent tw-text-iron-400 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 desktop-hover:hover:tw-text-iron-100 sm:-tw-mx-1.5 sm:tw-size-7"
           >
             <InformationCircleIcon className="tw-size-3.5" aria-hidden="true" />
@@ -615,7 +620,10 @@ function SubscriptionCoverageForecast({
           offset={8}
           delayShow={250}
           opacity={1}
-          openEvents={{ mouseover: true, focus: true, click: true }}
+          openEvents={{ mouseenter: true, focus: true, click: true }}
+          // A compatibility mouseout after a tap can cancel the delayed show.
+          closeEvents={{ mouseleave: !activated, blur: true }}
+          afterHide={() => setActivated(false)}
           globalCloseEvents={{ escape: true, clickOutsideAnchor: true }}
           style={TOOLTIP_STYLES}
         >

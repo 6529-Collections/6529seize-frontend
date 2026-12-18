@@ -168,6 +168,8 @@ test.describe("Own profile Following sandbox @auth @medium @local-only", () => {
       ).toBe(true);
       try {
         await page.goto("/following-artist-0");
+        const history = page.getByText("Network history", { exact: true });
+        await history.click();
         const line = page.getByText("Validator on record since Sep 30, 2026", {
           exact: true,
         });

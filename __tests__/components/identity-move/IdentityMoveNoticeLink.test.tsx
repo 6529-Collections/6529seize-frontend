@@ -65,7 +65,7 @@ const byWallet = jest.mocked(chainGateway.getIdentityByWallet);
 const LINK = "Your identity on the 6529 Network";
 const WALLET_LINK = "This wallet's identity on the 6529 Network";
 
-const notice = () => screen.getByTestId("identity-move-notice");
+const notice = () => screen.queryByTestId("identity-move-notice");
 
 beforeEach(() => {
   mockConnected = NORTH;
@@ -125,9 +125,7 @@ describe("IdentityMoveNotice on your own page, with the page's own decision", ()
     byWallet.mockResolvedValue(ON_CHAIN as never);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() =>
-      expect(notice()).toHaveTextContent(
-        "Change yours here, on your identity's tabs."
-      )
+      expect(screen.queryByRole("link", { name: LINK })).not.toBeInTheDocument()
     );
     expect(screen.queryByRole("link", { name: LINK })).not.toBeInTheDocument();
   });
@@ -153,9 +151,7 @@ describe("IdentityMoveNotice on your own page, with the page's own decision", ()
     byWallet.mockResolvedValue(ON_CHAIN as never);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() =>
-      expect(notice()).toHaveTextContent(
-        "Change yours here, on your identity's tabs."
-      )
+      expect(screen.queryByRole("link", { name: LINK })).not.toBeInTheDocument()
     );
     expect(screen.queryByRole("link", { name: LINK })).not.toBeInTheDocument();
   });
@@ -177,33 +173,25 @@ describe("IdentityMoveNotice on your own page, with the page's own decision", ()
         screen.queryByRole("link", { name: WALLET_LINK })?.getAttribute("href")
       ).toBe("/network/identity")
     );
-    expect(notice()).toHaveTextContent(
-      "Change yours there, through this site."
-    );
+    expect(notice()).not.toBeInTheDocument();
   });
 });
 
 describe("IdentityMoveNotice's link to /network/identity on an identity page", () => {
-  it("leaves the link out on your own page while /network/identity would open it again, and says your changes are here", async () => {
+  it("leaves the link out on your own page while /network/identity would open it again, without a generic banner", async () => {
     decides("northlight");
     render(<IdentityMoveNotice profile={NORTH} />);
-    await waitFor(() =>
-      expect(notice()).toHaveTextContent(
-        "Identities, handles, ratings, consolidations and delegations are on the 6529 Network. Change yours here, on your identity's tabs."
-      )
-    );
-    expect(notice()).not.toHaveTextContent("Change yours there");
+    await waitFor(() => expect(decision).toHaveBeenCalled());
+    expect(notice()).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: LINK })).not.toBeInTheDocument();
   });
 
-  it("leaves the link out on your own page while that is still decided, and says your changes are here", async () => {
+  it("leaves the link out on your own page while that is still decided, without a generic banner", async () => {
     decides(undefined);
     render(<IdentityMoveNotice profile={NORTH} />);
     await waitFor(() => expect(decision).toHaveBeenCalled());
     expect(screen.queryByRole("link", { name: LINK })).not.toBeInTheDocument();
-    expect(notice()).toHaveTextContent(
-      "Change yours here, on your identity's tabs."
-    );
+    expect(notice()).not.toBeInTheDocument();
   });
 
   it("links on your own page once /network/identity stays: your identity isn't on the chain", async () => {
@@ -213,9 +201,7 @@ describe("IdentityMoveNotice's link to /network/identity on an identity page", (
       "href",
       "/network/identity"
     );
-    expect(notice()).toHaveTextContent(
-      "Change yours there, through this site."
-    );
+    expect(notice()).not.toBeInTheDocument();
   });
 
   it("names the link for this wallet's identity once /network/identity stays for a wallet the chain has in another identity", async () => {
@@ -227,25 +213,16 @@ describe("IdentityMoveNotice's link to /network/identity on an identity page", (
     expect(screen.queryByRole("link", { name: LINK })).not.toBeInTheDocument();
   });
 
-  it("links on someone else's page, to yours, and decides nothing there", async () => {
-    mockConnected = QUIET;
-    render(<IdentityMoveNotice profile={NORTH} />);
-    expect(await screen.findByRole("link", { name: LINK })).toHaveAttribute(
-      "href",
-      "/network/identity"
-    );
-    expect(decision).not.toHaveBeenCalled();
-  });
-
-  it("links signed out", async () => {
-    mockConnected = null;
-    render(<IdentityMoveNotice profile={NORTH} />);
-    expect(await screen.findByRole("link", { name: LINK })).toHaveAttribute(
-      "href",
-      "/network/identity"
-    );
-    expect(decision).not.toHaveBeenCalled();
-  });
+  it.each([QUIET, null])(
+    "shows neither a notice nor a setup action to visitors",
+    (viewer) => {
+      mockConnected = viewer;
+      render(<IdentityMoveNotice profile={NORTH} />);
+      expect(notice()).not.toBeInTheDocument();
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+      expect(decision).not.toHaveBeenCalled();
+    }
+  );
 
   it("links as before away from an identity page", () => {
     render(<IdentityMoveNotice />);

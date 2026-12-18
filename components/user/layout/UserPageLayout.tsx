@@ -1,5 +1,4 @@
 import IdentityMoveNotice from "@/components/identity-move/IdentityMoveNotice";
-import IdentityComingSoon from "@/components/user/identity-page/IdentityComingSoon";
 import IdentityNeedsYou from "@/components/user/identity-page/IdentityNeedsYouLazy";
 import XtdhRecordNotice from "@/components/xtdh/record/XtdhRecordNotice";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
@@ -60,7 +59,6 @@ export default function UserPageLayout({
               <UserPageTabs initialProfile={initialProfile} />
             </Suspense>
             <div className="tw-mt-6 lg:tw-mt-8">{children}</div>
-            <IdentityComingSoon />
           </div>
         </div>
       </main>

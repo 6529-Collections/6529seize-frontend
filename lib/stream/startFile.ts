@@ -15,9 +15,14 @@ import { LISTING_ACTIVE } from "./independent";
 import { unlessHistory } from "./history";
 import { gatherConsents, readConsentFiles } from "./independentConsentRead";
 import { getStreamInstance } from "./instances";
+import { FILE_ROLE } from "@6529-collections/stream-sdk";
+
 import { decodeIndependentMint, decodeStreamMint, encodeIndependentMint, itemHashOf, mediaMatchesItem, type MediaFile, type PackageItem } from "./item";
 import { mediaDataUrl } from "./content";
+import { mediaStored } from "./mediaStored";
 import { readVerifiedFile } from "./files";
+import { IPFS_BLOCK_BYTES } from "./ipfs";
+import { ipfsSourceOf, readIpfsFile } from "./ipfsArtRead";
 import { scanLogs } from "./reads";
 
 /**
@@ -197,27 +202,77 @@ export async function findStartableItems(): Promise<PendingStart[]> {
   });
 }
 
-/** The title and picture of a work waiting to start, from its stored record and media. */
-export async function readStartPreview(start: Pick<PendingStart, "item" | "media">): Promise<{ title: string | null; image: string | null }> {
-  // Both files are checked against the store's recorded hash; the image also against the
+/** What the pages show of a work waiting to start. */
+interface StartPreview {
+  readonly title: string | null;
+  readonly description: string | null;
+  /** The art, or the work's small preview image when the art cannot be shown from the chain. */
+  readonly image: string | null;
+  /**
+   * False when the art's bytes are not all on chain yet (a piece was never
+   * stored): `image` is then the art read from IPFS, or the work's preview,
+   * if it has either.
+   */
+  readonly artStored: boolean;
+  /** No piece of the art is on chain: it was only registered, to be kept off chain. */
+  readonly artOffChain: boolean;
+  /** `image` is the art itself, read from IPFS and checked against the hash the start names. */
+  readonly artFromIpfs: boolean;
+}
+
+/**
+ * The title, description and picture of a work waiting to start, from its
+ * stored record and media. The picture is the art when all of it is on chain.
+ * Otherwise it is the art read from IPFS, for a file of one IPFS block (its
+ * address follows from its hash; a larger file's is known only once its artist
+ * links it, after the start), or the work's preview file, so a card is not
+ * left blank.
+ */
+export async function readStartPreview(start: Pick<PendingStart, "item" | "media">): Promise<StartPreview> {
+  // Every file is checked against the store's recorded hash; the media also against the
   // hash the start request names for it.
-  const [record, primary] = await Promise.all([
+  const primaryFile = start.media[0];
+  const previewFile = start.media.find((file, index) => index > 0 && file.role === FILE_ROLE.PREVIEW);
+  const [record, primary, artStored] = await Promise.all([
     readVerifiedFile({ fileId: start.item.recordFileId, maxBytes: 16_384n }),
-    start.media[0]
-      ? readVerifiedFile({ fileId: start.media[0].fileId, maxBytes: 262_144n, expectedSha256: start.media[0].sha256Hash })
+    primaryFile
+      ? readVerifiedFile({ fileId: primaryFile.fileId, maxBytes: 262_144n, expectedSha256: primaryFile.sha256Hash })
       : Promise.resolve(null),
+    primaryFile ? mediaStored(primaryFile.fileId) : Promise.resolve(false),
   ]);
-  let title: string | null = null;
-  if (record) {
-    try {
-      const json = JSON.parse(new TextDecoder().decode(record.bytes)) as { name?: unknown };
-      title = typeof json.name === "string" ? json.name : null;
-    } catch {
-      title = null;
+  const { title, description } = recordText(record?.bytes);
+  let shown = primary?.mimeType.startsWith("image/") ? primary : null;
+  let artOffChain = false;
+  let artFromIpfs = false;
+  if (!shown && primaryFile && !artStored) {
+    // A failed read here leaves the card with its preview; it is read again on the next visit.
+    const source = await ipfsSourceOf(primaryFile.fileId, null).catch(() => null);
+    artOffChain = source?.nothingOnChain === true;
+    const file = source ? await readIpfsFile(source, IPFS_BLOCK_BYTES).catch(() => null) : null;
+    if (file?.mimeType.startsWith("image/") && file.sha256.toLowerCase() === primaryFile.sha256Hash.toLowerCase()) {
+      shown = file;
+      artFromIpfs = true;
     }
   }
-  const image = primary?.mimeType.startsWith("image/") ? mediaDataUrl(primary.bytes, primary.mimeType) : null;
-  return { title, image };
+  if (!shown && previewFile) {
+    const preview = await readVerifiedFile({ fileId: previewFile.fileId, maxBytes: 16_384n, expectedSha256: previewFile.sha256Hash });
+    shown = preview?.mimeType.startsWith("image/") ? preview : null;
+  }
+  return { title, description, image: shown ? mediaDataUrl(shown.bytes, shown.mimeType) : null, artStored, artOffChain, artFromIpfs };
+}
+
+/** The title and description a stored record gives; neither when it is missing or is not JSON. */
+function recordText(bytes: Uint8Array | undefined): { title: string | null; description: string | null } {
+  if (!bytes) return { title: null, description: null };
+  try {
+    const json = JSON.parse(new TextDecoder().decode(bytes)) as { name?: unknown; description?: unknown };
+    return {
+      title: typeof json.name === "string" ? json.name : null,
+      description: typeof json.description === "string" && json.description.trim() !== "" ? json.description : null,
+    };
+  } catch {
+    return { title: null, description: null };
+  }
 }
 
 /** An Independent work waiting for a collaborator's consent, with the rate and contract the consent is for. */

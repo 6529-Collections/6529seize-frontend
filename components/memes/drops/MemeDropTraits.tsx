@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 
 import type { ApiDrop } from "@/generated/models/ApiDrop";
+import { PROPOSAL_FRAME_METADATA_KEY } from "@/lib/proposal-card/metadata";
 import MemeDropTrait from "./MemeDropTrait";
 import {
   FIELD_TO_LABEL_MAP,
@@ -23,7 +24,11 @@ const MemeDropTraits: React.FC<MemeDropTraitsProps> = ({ drop }) => {
   const [showAllTraits, setShowAllTraits] = useState(false);
 
   const traits = drop.metadata
-    .filter((i) => !MEMES_SUBMISSION_ADDITIONAL_INFO_KEYS.includes(i.data_key))
+    .filter(
+      (trait) =>
+        trait.data_key !== PROPOSAL_FRAME_METADATA_KEY &&
+        !MEMES_SUBMISSION_ADDITIONAL_INFO_KEYS.includes(trait.data_key)
+    )
     .sort((a, b) => {
       const aIndex = MEME_TRAITS_SORT_ORDER.indexOf(a.data_key);
       const bIndex = MEME_TRAITS_SORT_ORDER.indexOf(b.data_key);
