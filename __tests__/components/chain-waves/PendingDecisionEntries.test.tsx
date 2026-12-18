@@ -1,5 +1,9 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import PendingDecisionEntries from "@/components/chain-waves/PendingDecisionEntries";
 import { followCanonicalDisplay } from "@/components/react-query-wrapper/canonicalDisplay";
 import { formatDate } from "@/i18n/format";
@@ -73,6 +77,32 @@ beforeEach(() => {
   mockRead.mockReset();
   mockInsert.mockReset();
   mockDrop.mockReset();
+});
+
+it("hides both weights while paused and checks a fresh block on reconnect", async () => {
+  const scored = { ...entry, rating: 9, real_time_rating: 7 };
+  mockDrop.mockRejectedValueOnce(new Error("unlisted"));
+  mockRead
+    .mockResolvedValueOnce({ ...block, data: [scored] })
+    .mockResolvedValue(replacement);
+  const view = setup();
+  const previous = onlineManager.isOnline();
+  try {
+    expect(
+      await screen.findByText("Score 9 · Vote weight 7 · Block 81")
+    ).toBeInTheDocument();
+    act(() => onlineManager.setOnline(false));
+    await view.refresh();
+    await waitFor(() => expect(screen.queryByText(/Vote weight/)).toBeNull());
+    expect(mockRead).toHaveBeenCalledTimes(1);
+    act(() => onlineManager.setOnline(true));
+    await waitFor(() => expect(screen.queryByRole("region")).toBeNull());
+    expect(mockRead).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/Vote weight/)).toBeNull();
+  } finally {
+    view.dispose();
+    onlineManager.setOnline(previous);
+  }
 });
 
 it("counts visible previews once and replaces both weights on a new block", async () => {
