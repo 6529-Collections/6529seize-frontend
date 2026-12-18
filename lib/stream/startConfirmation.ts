@@ -79,6 +79,11 @@ export function startSender(io: CreateIo, token: Address, works: readonly Starte
   };
 }
 
+// Validate the raw topic count too. The ABI tuple describes a well-formed response.
+function sameTopics(actual: readonly Hex[], expected: readonly Hex[]): boolean {
+  return actual.length === expected.length && actual.every((topic, index) => topic === expected[index]);
+}
+
 // Older numbered headers are unavailable through the relay. Only for a
 // successful start, corroborate the exact receipt against this one auction
 // block. The normal item, event order and token checks still run below.
@@ -104,8 +109,7 @@ async function historicalStart(client: PublicClient, receipt: TransactionReceipt
       entry.removed === false && entry.blockNumber === blockNumber &&
       entry.blockHash === blockHash && entry.address.toLowerCase() === auction.toLowerCase() &&
       entry.transactionIndex === log.transactionIndex && entry.logIndex === log.logIndex &&
-      entry.data === log.data && entry.topics.length === log.topics.length &&
-      entry.topics.every((topic, i) => topic === log.topics[i]);
+      entry.data === log.data && sameTopics(entry.topics, log.topics);
   });
 }
 

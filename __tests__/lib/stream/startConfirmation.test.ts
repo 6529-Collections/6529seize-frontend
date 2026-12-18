@@ -153,7 +153,9 @@ it("accepts an older successful start only with exact events in its canonical au
   await pending();
   await pending();
   await pending();
+  const topics = receipt.logs.flatMap((log) => log.topics);
   for (const mismatch of [
+    { topics: topics.slice(0, -1) }, { topics: [...topics, zeroHash] }, { topics: topics.map(() => zeroHash) },
     { address: zeroAddress }, { removed: true }, { blockNumber: 20n }, { blockHash: zeroHash },
     { transactionHash: zeroHash }, { transactionIndex: 1 }, { logIndex: 1 }, { data: "0x" }, { topics: [zeroHash] },
   ]) {
