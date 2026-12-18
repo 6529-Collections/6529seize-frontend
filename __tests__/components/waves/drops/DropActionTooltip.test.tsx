@@ -106,12 +106,14 @@ function renderModalAction() {
 }
 
 it("keeps a focused modal hint when background results shrink but closes it on modal scroll", async () => {
+  const { container: background } = render(<div>Collectors</div>);
   const { button } = renderModalAction();
   setFocusVisible(button);
   fireEvent.focus(button);
   const tooltip = await screen.findByRole("tooltip");
 
   fireEvent.scroll(document);
+  fireEvent.scroll(background);
   expect(tooltip).toBeInTheDocument();
   await waitFor(() => expect(button).toHaveAccessibleDescription("Clear"));
 
@@ -133,6 +135,21 @@ it("still closes a hovered modal hint on document scroll", async () => {
   const { button } = renderModalAction();
   dispatchPointer(button, "pointerover");
   await screen.findByRole("tooltip");
+  fireEvent.scroll(document);
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+});
+
+it("still closes a keyboard hint outside a modal on document scroll", async () => {
+  render(
+    <DropActionTooltip content="Reply">
+      <button>Reply to drop</button>
+    </DropActionTooltip>
+  );
+  const button = screen.getByRole("button");
+  setFocusVisible(button);
+  fireEvent.focus(button);
+  await screen.findByRole("tooltip");
+
   fireEvent.scroll(document);
   expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
 });

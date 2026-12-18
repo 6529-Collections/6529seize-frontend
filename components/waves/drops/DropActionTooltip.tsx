@@ -34,14 +34,14 @@ export default function DropActionTooltip({
   const tooltipId = buildTooltipId("drop-action", useId());
   const [isOpen, setIsOpen] = useState(false);
   const suppressPointerFocus = useRef(false);
-  const modalFocus = useRef(false);
+  const focusModal = useRef<Element | null>(null);
   const close = useCallback(() => setIsOpen(false), []);
   const visible = isOpen && !disabled;
 
-  const open = (fromModalFocus = false) => {
+  const open = (modal: Element | null = null) => {
     // Switching between keyboard and pointer input must not stack labels.
     document.dispatchEvent(new Event(CLOSE_DROP_ACTION_TOOLTIPS_EVENT));
-    modalFocus.current = fromModalFocus;
+    focusModal.current = modal;
     setIsOpen(true);
   };
 
@@ -60,7 +60,7 @@ export default function DropActionTooltip({
       !suppressPointerFocus.current &&
       event.target.matches(":focus-visible")
     ) {
-      open(event.currentTarget.closest('[aria-modal="true"]') !== null);
+      open(event.currentTarget.closest('[aria-modal="true"]'));
     }
   };
 
@@ -71,10 +71,16 @@ export default function DropActionTooltip({
       if (event.key === "Escape") close();
     };
 
-    const handleScroll = (event: Event) => {
-      // Filtering can scroll the page behind a stationary modal.
-      if (modalFocus.current && event.target === document) return;
-      close();
+    const handleScroll = ({ target }: Event) => {
+      const modal = focusModal.current;
+      // Filtering may scroll background results while the dialog stays put.
+      if (
+        !modal ||
+        (target instanceof Element &&
+          (modal.contains(target) || target.contains(modal)))
+      ) {
+        close();
+      }
     };
 
     window.addEventListener("scroll", handleScroll, {
