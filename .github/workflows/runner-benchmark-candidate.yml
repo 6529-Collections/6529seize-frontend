@@ -129,7 +129,7 @@ jobs:
       - name: Install pinned Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "22.17.1"
+          node-version: "22.24.0"
 
       - name: Authenticate controller dispatch before runner selection
         id: authorization
@@ -366,21 +366,21 @@ jobs:
         if: success()
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "22.17.1"
+          node-version: "22.24.0"
 
       - name: Activate exact pinned pnpm
         if: success()
         run: |
           set -euo pipefail
           corepack enable pnpm
-          corepack prepare pnpm@10.33.0 --activate
-          test "$(pnpm --version)" = "10.33.0"
+          corepack prepare pnpm@10.34.10 --activate
+          test "$(pnpm --version)" = "10.34.10"
 
       - name: Configure pnpm-aware Node.js cache
         if: success()
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "22.17.1"
+          node-version: "22.24.0"
           cache: pnpm
           cache-dependency-path: source/pnpm-lock.yaml
 
@@ -408,7 +408,7 @@ jobs:
           SFW_BIN: ${{ steps.socket_firewall.outputs.firewall-path-binary }}
         run: |
           set -euo pipefail
-          test "$(pnpm --version)" = "10.33.0"
+          test "$(pnpm --version)" = "10.34.10"
           ./bin/6529 ci
 
       - name: Finish dependency timing
@@ -602,7 +602,7 @@ jobs:
       - name: Install pinned Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "22.17.1"
+          node-version: "22.24.0"
 
       - name: Download untrusted benchmark observation
         if: ${{ needs.benchmark.result == 'success' }}

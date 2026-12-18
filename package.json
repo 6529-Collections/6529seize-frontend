@@ -248,7 +248,7 @@
     "@types/lodash": "4.17.24",
     "@wagmi/core": "2.22.1",
     "aws-rum-web": "1.25.0",
-    "axios": "1.20.0",
+    "axios": "1.22.0",
     "capacitor-secure-storage-plugin": "0.13.0",
     "chart.js": "4.5.1",
     "cheerio": "1.2.0",
@@ -266,7 +266,7 @@
     "html-to-image": "1.11.13",
     "js-cookie": "3.0.7",
     "js-sha256": "0.11.1",
-    "js-yaml": "4.3.2",
+    "js-yaml": "4.3.3",
     "jwt-decode": "4.0.0",
     "lexical": "0.14.5",
     "lodash": "4.18.1",
@@ -279,9 +279,9 @@
     "p-retry": "8.0.0",
     "pdfjs-dist": "5.4.296",
     "qrcode": "1.5.4",
-    "react": "19.2.4",
+    "react": "19.2.9",
     "react-chartjs-2": "5.3.1",
-    "react-dom": "19.2.4",
+    "react-dom": "19.2.9",
     "react-error-boundary": "6.1.1",
     "react-markdown": "9.1.0",
     "react-pdf": "10.5.0",
@@ -296,17 +296,17 @@
     "rehype-sanitize": "6.0.0",
     "remark-gfm": "4.0.1",
     "server-only": "0.0.1",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "swiper": "12.1.2",
     "three": "0.163.0",
     "tsx": "4.23.1",
-    "undici": "7.30.2",
+    "undici": "7.30.5",
     "unified": "11.0.5",
     "use-debounce": "10.1.0",
     "uuid": "14.0.0",
     "viem": "2.52.2",
     "wagmi": "2.19.5",
-    "zod": "3.25.76"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.12.1",
@@ -367,5 +367,5 @@
     "typescript-eslint": "8.57.2",
     "yaml": "2.9.0"
   },
-  "packageManager": "pnpm@10.33.0"
+  "packageManager": "pnpm@10.34.10"
 }
