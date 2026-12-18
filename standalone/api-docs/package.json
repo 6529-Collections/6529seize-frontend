@@ -4,7 +4,7 @@
   "private": true,
   "description": "Self-hosted 6529 API documentation (Fumadocs static export). Built and previewed from the frontend root with `6529 run api-docs:build` and `6529 run api-docs:preview`.",
   "type": "module",
-  "packageManager": "pnpm@10.33.0",
+  "packageManager": "pnpm@10.34.10",
   "dependencies": {
     "fumadocs-core": "16.19.7",
     "fumadocs-mdx": "15.6.4",

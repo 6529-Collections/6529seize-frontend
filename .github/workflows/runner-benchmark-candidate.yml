@@ -373,8 +373,8 @@ jobs:
         run: |
           set -euo pipefail
           corepack enable pnpm
-          corepack prepare pnpm@10.33.0 --activate
-          test "$(pnpm --version)" = "10.33.0"
+          corepack prepare pnpm@10.34.10 --activate
+          test "$(pnpm --version)" = "10.34.10"
 
       - name: Configure pnpm-aware Node.js cache
         if: success()
@@ -408,7 +408,7 @@ jobs:
           SFW_BIN: ${{ steps.socket_firewall.outputs.firewall-path-binary }}
         run: |
           set -euo pipefail
-          test "$(pnpm --version)" = "10.33.0"
+          test "$(pnpm --version)" = "10.34.10"
           ./bin/6529 ci
 
       - name: Finish dependency timing

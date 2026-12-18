@@ -337,7 +337,7 @@ describe("runner benchmark workflow boundary", () => {
     expect(candidateSource).toContain("repeat_count");
     expect(candidateSource).toContain("steps.normalized.outputs.profile");
     expect(candidateSource).toContain(
-      "corepack prepare pnpm@10.33.0 --activate"
+      "corepack prepare pnpm@10.34.10 --activate"
     );
     expect(
       candidateSource.match(/test "\$\(pnpm --version\)" = "10\.33\.0"/g)
