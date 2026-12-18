@@ -60,7 +60,7 @@ export default function HeaderWebsite({ value }: { readonly value: string }) {
       title={link.href}
       data-header-website=""
     >
-      <span className="tw-inline-flex tw-h-4 tw-w-4 tw-shrink-0 tw-text-iron-400">
+      <span className="tw-inline-flex tw-shrink-0">
         <WebsiteIcon />
       </span>
       {/* A long path wraps inside the header rather than widening it. */}

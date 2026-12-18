@@ -151,9 +151,23 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
         .getByRole("region", { name: /^Encrypted backup/u })
         .getByRole("button", { name: e2eeMessage("e2ee.backup.action.turnOn") })
     ).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
-    const phoneRow = revocableDeviceRows(bobLaptop.page);
+    const phoneRow = otherEncryptedDeviceRows(bobLaptop.page);
     await expect(phoneRow).toHaveCount(1, { timeout: E2EE_UI_TIMEOUT_MS });
-    const revokePhone = phoneRow.getByRole("button", { name: /^Revoke /u });
+    const pinned = bobLaptop.page
+      .getByRole("region")
+      .filter({ has: bobLaptop.page.getByText("This device", { exact: true }) })
+      .last();
+    const actions = pinned.getByRole("button", {
+      name: "More actions for this browser",
+    });
+    await actions.press("Enter");
+    const menu = bobLaptop.page.getByRole("menu");
+    await expect(menu.getByRole("menuitem")).toHaveText(["Rename", "Revoke"]);
+    await bobLaptop.page.keyboard.press("Escape");
+    await expect(actions).toBeFocused();
+    await phoneRow.getByRole("button", { name: /^More actions for /u }).click();
+    await expect(menu.getByRole("menuitem")).toHaveText(["Rename", "Revoke"]);
+    const revokePhone = menu.getByRole("menuitem", { name: /^Revoke /u });
     const revokeLabel = await revokePhone.getAttribute("aria-label");
     const phoneLabel = revokeLabel?.replace(/^Revoke /u, "") ?? "";
     expect(phoneLabel).toBeTruthy();
@@ -173,7 +187,7 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
     await dialog
       .getByRole("button", { name: e2eeMessage("e2ee.devices.revokeConfirm") })
       .click();
-    await expect(revocableDeviceRows(bobLaptop.page)).toHaveCount(0, {
+    await expect(otherEncryptedDeviceRows(bobLaptop.page)).toHaveCount(0, {
       timeout: E2EE_UI_TIMEOUT_MS,
     });
     await expect(
@@ -435,12 +449,12 @@ function thisDeviceCard(page: Page) {
   return page.getByRole("main").getByText("This device", { exact: true });
 }
 
-/** Other active devices (incl. earlier setups): rows with a Revoke button. */
-function revocableDeviceRows(page: Page) {
+/** Other devices with active encrypted DMs, including earlier setups. */
+function otherEncryptedDeviceRows(page: Page) {
   return page
-    .getByRole("main")
+    .getByRole("region", { name: "Devices", exact: true })
     .getByRole("listitem")
-    .filter({ has: page.getByRole("button", { name: /^Revoke / }) });
+    .filter({ has: page.getByText("Encrypted DMs", { exact: true }) });
 }
 
 async function openConversationFromListWithin(page: Page, title: string) {
