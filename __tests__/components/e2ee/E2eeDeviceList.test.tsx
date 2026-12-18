@@ -32,6 +32,7 @@ function backupManager(patch: Partial<E2eeBackupSnapshot>) {
   const snapshot: E2eeBackupSnapshot = {
     phase: "off",
     backupCreatedAt: null,
+    statusCheckedAt: null,
     backupUpdatedAt: null,
     usedBytes: 0,
     quotaBytes: 0,
