@@ -10,7 +10,12 @@ English instructions, including advice about whether they can try again.
   problems with the wave name, description or size.
 - `lib/chain-waves/waveCreateWriters.ts` returns English explanations for
   parent wave and group checks, incompatible Desktop versions and the
-  outcome of an earlier request.
+  outcome of an earlier request. Access refusals include a role name and
+  guidance on choosing another saved group or confirming parent visibility.
+- `lib/chain-waves/groupDefinition.ts` explains in English why a saved list
+  cannot establish current NFT ownership. The frontend Waves localization
+  team should map refusal codes to complete localized sentences at the
+  toast boundary so users understand which restriction to keep in place.
 - `components/chain-waves/chainWavesErrorMessage.ts` supplies English next
   steps for network errors in `BY_WRITE.waveCreate`.
 

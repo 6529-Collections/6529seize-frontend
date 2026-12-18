@@ -98,6 +98,7 @@ export default function CreateWaveStepContent({
     onChatEnabledChange,
   } = controller;
 
+  const savedNetworkGroupsOnly = inlineGroupCreateOff !== null;
   switch (stepOverride ?? step) {
     case CreateWaveStep.OVERVIEW:
       return (
@@ -120,7 +121,7 @@ export default function CreateWaveStepContent({
       );
     case CreateWaveStep.GROUPS:
       return (
-        <NetworkWavePicker.Provider value={inlineGroupCreateOff !== null}>
+        <NetworkWavePicker.Provider value={savedNetworkGroupsOnly}>
           <CreateWaveGroups
             waveName={config.overview.name}
             waveType={config.overview.type}

@@ -25,12 +25,14 @@ it("keeps read restrictions, chat restrictions and parent access distinct", () =
   expect(screen.getByRole("status")).toHaveTextContent(
     "Only members of the access group"
   );
-  expect(screen.getByRole("status")).toHaveTextContent(
+  expect(screen.getByText(/Keep confidential information out/)).toBeVisible();
+  expect(screen.getByRole("status")).not.toHaveTextContent(
     "Keep confidential information out"
   );
   rerender(notice(null, "writers", true));
-  expect(screen.getByRole("status")).not.toHaveTextContent("Anyone can read");
-  expect(screen.getByRole("status")).toHaveTextContent("access to the parent");
+  expect(screen.queryByText(/Anyone can read/)).toBeNull();
+  expect(screen.getByText(/access to the parent/)).toBeVisible();
+  expect(screen.queryByRole("status")).toBeNull();
   rerender(notice(null, null));
   expect(screen.queryByRole("status")).toBeNull();
 });

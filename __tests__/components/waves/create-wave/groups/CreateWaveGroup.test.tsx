@@ -215,6 +215,31 @@ describe("CreateWaveGroup", () => {
     expect(mockOnGroupResolutionChange).toHaveBeenLastCalledWith(true);
     expect(mockOnGroupSelect).not.toHaveBeenCalled();
   });
+
+  it.each([
+    [CreateWaveGroupConfigType.ADMIN, "admin", true],
+    [CreateWaveGroupConfigType.CAN_CHAT, "canChat", false],
+  ] as const)("limits clearing a restored %s holder rule", async (groupType, key, canClear) => {
+    mockedCommonApiFetch.mockResolvedValue({
+      ...exampleGroup,
+      group: {
+        ...exampleGroup.group,
+        owns_nfts: [{ name: "MEMES", tokens: ["7"] }],
+      },
+    });
+    renderComponent(
+      { groupType, groups: { ...defaultGroups, [key]: exampleGroup.id } },
+      true
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "can’t verify current holders"
+    );
+    expect(inlinePanelProps?.allowGroupClear).toBe(canClear);
+    await inlinePanelProps?.onChange(null);
+    expect(mockOnGroupResolutionChange).toHaveBeenLastCalledWith(!canClear);
+    expect(mockOnGroupSelect.mock.calls).toEqual(canClear ? [[null]] : []);
+  });
+
   it("shows the scope title", () => {
     renderComponent();
     expect(screen.getByText("Who can drop")).toBeInTheDocument();

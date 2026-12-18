@@ -24,8 +24,8 @@ export default function NetworkWaveAccess({
     audience = t(locale, "waves.create.groups.networkPost");
   }
   return (
-    <output className="tw-mb-4 tw-block tw-space-y-1 tw-text-pretty tw-text-sm tw-leading-6 tw-text-iron-300">
-      {audience && <span className="tw-block">{audience}</span>}
+    <div className="tw-mb-4 tw-block tw-space-y-1 tw-text-pretty tw-text-sm tw-leading-6 tw-text-iron-300">
+      {audience && <output className="tw-block">{audience}</output>}
       {selecting && (
         <span className="tw-block">
           {t(locale, "waves.create.groups.holderNotice")}
@@ -41,6 +41,6 @@ export default function NetworkWaveAccess({
           {t(locale, "waves.create.groups.networkPublic")}
         </span>
       )}
-    </output>
+    </div>
   );
 }

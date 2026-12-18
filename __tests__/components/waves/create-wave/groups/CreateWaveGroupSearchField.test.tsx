@@ -188,6 +188,39 @@ describe("CreateWaveGroupSearchField", () => {
     expect(search).toHaveValue("Alpha Group");
   });
 
+  it("announces only the eligible Network holder exclusion alongside matching groups", async () => {
+    const user = userEvent.setup();
+    const eligible = {
+      ...groups[0],
+      visible: true,
+      is_private: false,
+      stays_on_site: false,
+      chain_id: chainGroupIdOf("group-1"),
+    };
+    const holder = {
+      ...eligible,
+      id: "holder",
+      chain_id: chainGroupIdOf("holder"),
+      group: { owns_nfts: [{ name: "MEMES", tokens: ["7"] }] },
+    };
+    mockCommonApiFetch.mockResolvedValue([
+      {
+        ...holder,
+        stays_on_site: true,
+        group: { owns_nfts: [{ name: "OTHER", tokens: ["7"] }] },
+      },
+      holder,
+      eligible,
+    ]);
+    const { onSelect } = renderSearchField({ network: true });
+    await user.type(screen.getByRole("combobox"), "Alpha");
+    expect(await screen.findByText(/can’t verify current holders/)).toBeVisible();
+    expect(screen.queryByText(/This collection can’t be used/)).toBeNull();
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(onSelect).toHaveBeenCalledWith(eligible);
+  });
+
   it.each(["MEMES", "GRADIENTS", "MEMELAB", "NEXTGEN", "OTHER"])(
     "explains why a %s holder group and a manual inclusion cannot be used for Network creation",
     async (name) => {

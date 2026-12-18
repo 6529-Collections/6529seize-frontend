@@ -236,6 +236,10 @@ export default function CreateWaveGroup({
   };
   const networkView =
     networkPicker && groupType === CreateWaveGroupConfigType.CAN_VIEW;
+  // Clearing an admin group restricts management to the creator. Clearing
+  // view or chat can widen access, so keep those restrictions intact.
+  const allowGroupClear =
+    !networkView && (!blocked || groupType === CreateWaveGroupConfigType.ADMIN);
   const allowPublic =
     !networkView ||
     (selectedGroup !== null &&
@@ -244,7 +248,7 @@ export default function CreateWaveGroup({
       !hasRestoreError &&
       !isRestoringCriteria);
   const onSelectedGroupChange = (group: ApiGroupDetails | null) => {
-    if (!group && (networkView || blocked)) return;
+    if (!group && !allowGroupClear) return;
     onGroupResolutionChange(false);
     onGroupSelect(group);
   };
@@ -317,7 +321,7 @@ export default function CreateWaveGroup({
         defaultLabel={defaultLabel}
         disabled={inputDisabled}
         selectedGroup={selectedGroup}
-        allowGroupClear={!networkView && !blocked}
+        allowGroupClear={allowGroupClear}
         selectedGroupIncludedWallets={selectedGroupIncludedWallets}
         selectedGroupExcludedWallets={selectedGroupExcludedWallets}
         membersRoleLabel={groupLabel}

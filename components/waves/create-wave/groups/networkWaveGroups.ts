@@ -42,7 +42,7 @@ function usableSiteFlag(native: boolean, flag: unknown) {
   return flag === false || (native && flag === true);
 }
 
-function matchesNetworkGroup(group: ApiGroupDetails): boolean {
+export function matchesNetworkGroup(group: ApiGroupDetails): boolean {
   const { id, chain_id: chainId } = group;
   if (
     typeof id !== "string" ||

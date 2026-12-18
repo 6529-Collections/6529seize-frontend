@@ -135,7 +135,7 @@ describe("WaveJoinCta", () => {
     );
     expect(getJoinButton()).toHaveAttribute(
       "data-tooltip-content",
-      getJoinButton().getAttribute("aria-description")
+      screen.getByText(/Joining doesn’t change who can read or post/).textContent
     );
   });
   it("offers a labelled primary Join to signed-in non-members", () => {

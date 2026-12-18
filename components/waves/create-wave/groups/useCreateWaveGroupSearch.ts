@@ -3,6 +3,7 @@ import {
   isNetworkWaveGroup,
   holderIssue,
   ownershipRules,
+  matchesNetworkGroup,
 } from "./networkWaveGroups";
 import {
   type Dispatch,
@@ -113,15 +114,13 @@ function useCreateWaveGroupSuggestions({
     ...(savedOnly ? {} : { placeholderData: keepPreviousData }),
   });
 
-  const unavailable = savedOnly && isError;
+  const unavailable = savedOnly && isOpen && isError;
   const groups = unavailable ? [] : (data ?? []);
   const skipped =
     savedOnly && isOpen && !isFetching && debouncedValue
       ? groups.find(
           (group) =>
-            group.visible &&
-            !group.is_private &&
-            !group.is_direct_message &&
+            matchesNetworkGroup(group) &&
             Boolean(ownershipRules(group)?.length)
         )
       : undefined;

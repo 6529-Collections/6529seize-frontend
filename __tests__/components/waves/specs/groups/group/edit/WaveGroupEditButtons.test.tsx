@@ -915,6 +915,9 @@ describe("WaveGroupEditButtons", () => {
           "admin-group"
         )
       );
+      await waitFor(() => expect(review).not.toBeInTheDocument());
+      expect(screen.queryByRole("button", { name: "Use admin group" })).toBeNull();
+      expect(mockChain.saveGroup).toHaveBeenCalledTimes(1);
       expect(mockFetchGroupById).toHaveBeenCalledWith("admin-group", {
         cache: "no-store",
       });
