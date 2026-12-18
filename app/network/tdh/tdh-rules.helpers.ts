@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { offsetDateTimeSchema } from "@/lib/offset-date-time";
 
 const nonnegative = z.number().finite().nonnegative();
 export const tdhRulesSchema = z.object({
   snapshot: z.object({
     block_number: nonnegative.int().safe(),
-    block_timestamp: z.string().datetime({ offset: true }),
+    block_timestamp: offsetDateTimeSchema,
     eligible_memes_count: nonnegative.int().safe(),
   }),
   boost: z.object({

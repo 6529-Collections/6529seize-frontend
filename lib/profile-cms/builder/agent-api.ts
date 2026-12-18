@@ -8,7 +8,7 @@ import { isProfileCmsBuilderApiEnabledEnv } from "@/config/profileCmsBuilderEnv"
 
 const hashSchema = z.string().regex(/^sha256:[a-f0-9]{64}$/);
 const grantSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   profile_id: z.string(),
   draft_id: z.string(),
   package_id: z.string(),
@@ -22,8 +22,8 @@ const grantSchema = z.object({
   proposals_remaining: z.number().int().nonnegative(),
 });
 const proposalSchema = z.object({
-  id: z.string().uuid(),
-  grant_id: z.string().uuid(),
+  id: z.guid(),
+  grant_id: z.guid(),
   profile_id: z.string(),
   draft_id: z.string(),
   base_version: z.number().int().positive(),

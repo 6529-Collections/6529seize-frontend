@@ -70,21 +70,21 @@ const budgetPolicyStatusSchema = z.object({
   enabled: z.boolean().default(true),
   utilization: z
     .object({
-      daily: budgetPeriodStatusSchema.default({
+      daily: budgetPeriodStatusSchema.prefault({
         budgetUsd: null,
         overBudget: false,
         percentUsed: null,
         remainingUsd: null,
         usedUsd: 0,
       }),
-      weekly: budgetPeriodStatusSchema.default({
+      weekly: budgetPeriodStatusSchema.prefault({
         budgetUsd: null,
         overBudget: false,
         percentUsed: null,
         remainingUsd: null,
         usedUsd: 0,
       }),
-      monthly: budgetPeriodStatusSchema.default({
+      monthly: budgetPeriodStatusSchema.prefault({
         budgetUsd: null,
         overBudget: false,
         percentUsed: null,
@@ -92,7 +92,7 @@ const budgetPolicyStatusSchema = z.object({
         usedUsd: 0,
       }),
     })
-    .default({}),
+    .prefault({}),
 });
 
 const budgetStatusSchema = z.object({
@@ -142,7 +142,7 @@ const modelPriceStatusSchema = z.object({
       }),
       prices: z.array(modelPriceRowSchema).default([]),
     })
-    .default({}),
+    .prefault({}),
 });
 
 const alertStatusSchema = z.object({
@@ -159,14 +159,22 @@ const alertStatusSchema = z.object({
           budgetWarningPercent: safeNumberSchema,
           budgetCriticalPercent: safeNumberSchema,
         })
-        .default({}),
+        .default({
+          enabled: false,
+          budgetWarningPercent: 0,
+          budgetCriticalPercent: 0,
+        }),
       jobHealth: z
         .object({
           enabled: z.boolean().catch(false),
           failureThreshold: safeIntegerSchema,
           staleClaimThreshold: safeIntegerSchema,
         })
-        .default({}),
+        .default({
+          enabled: false,
+          failureThreshold: 0,
+          staleClaimThreshold: 0,
+        }),
       notifier: z
         .object({
           mode: z.string().catch("disabled"),
@@ -176,9 +184,9 @@ const alertStatusSchema = z.object({
           sesFromConfigured: z.boolean().catch(false).optional(),
           sesRecipientCount: safeIntegerSchema.optional(),
         })
-        .default({}),
+        .default({ mode: "disabled", failClosed: false }),
     })
-    .default({}),
+    .prefault({ enabled: false }),
 });
 
 const runtimeStatusSchema = z.object({

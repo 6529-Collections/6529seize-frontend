@@ -32,8 +32,10 @@ export const publicEnvSchema = z.object({
   API_ENDPOINT: z.string().url(),
   BASE_ENDPOINT: z
     .string({
-      required_error:
-        "BASE_ENDPOINT environment variable is required. Please set it in your environment or .env.local file.",
+      error: (issue) =>
+        issue.input === undefined
+          ? "BASE_ENDPOINT environment variable is required. Please set it in your environment or .env.local file."
+          : undefined,
     })
     .url("BASE_ENDPOINT must be a valid URL")
     .superRefine(validateBaseEndpoint),
