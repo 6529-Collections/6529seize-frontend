@@ -44,11 +44,11 @@ const PROBE_TIMEOUT_MS = 150000;
 // __tests__/lib/e2ee/wasm/probeManifest.test.ts fails when a module rebuild
 // leaves them behind. The env overrides point at another target's module.
 const MLS_WASM = {
-  path: process.env.E2EE_WASM_PATH || "/e2ee/mls-wasm-c9da1d45d847bdf8.wasm",
+  path: process.env.E2EE_WASM_PATH || "/e2ee/mls-wasm-21a02c75a237157b.wasm",
   sha256:
     process.env.E2EE_WASM_SHA256 ||
-    "c9da1d45d847bdf8c2093d1c59da5e2c315c1e6fc83503e15a0e89b135c79e2f",
-  bytes: Number(process.env.E2EE_WASM_BYTES || 1808575),
+    "21a02c75a237157b03b6751cb6e897e71df9a99987b96a6327db12995f88b69c",
+  bytes: Number(process.env.E2EE_WASM_BYTES || 1809425),
 };
 
 /**
