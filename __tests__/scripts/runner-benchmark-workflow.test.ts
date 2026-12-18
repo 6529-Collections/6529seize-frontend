@@ -340,7 +340,7 @@ describe("runner benchmark workflow boundary", () => {
       "corepack prepare pnpm@10.34.10 --activate"
     );
     expect(
-      candidateSource.match(/test "\$\(pnpm --version\)" = "10\.33\.0"/g)
+      candidateSource.match(/test "\$\(pnpm --version\)" = "10\.34\.10"/g)
     ).toHaveLength(2);
     expect(candidateSource).toContain("Unexpected normalized output key");
     expect(candidateSource).toContain('test("^[^=\\\\r\\\\n]*$")');

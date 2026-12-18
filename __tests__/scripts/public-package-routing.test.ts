@@ -584,9 +584,14 @@ describe("public package policy", () => {
     const [, args, options] = spawn.mock.calls[0] as unknown as [
       string,
       string[],
-      { env: NodeJS.ProcessEnv },
+      { env: NodeJS.ProcessEnv; shell: boolean },
     ];
-    expect(args).toEqual([process.execPath, "install", "--frozen-lockfile"]);
+    const windowsShell = process.platform === "win32";
+    expect(options.shell).toBe(windowsShell);
+    const expectedArgs = [process.execPath, "install", "--frozen-lockfile"];
+    expect(args).toEqual(
+      windowsShell ? expectedArgs.map((arg) => `"${arg}"`) : expectedArgs
+    );
     expect(options.env).not.toHaveProperty("NODE_AUTH_TOKEN");
     expect(options.env).not.toHaveProperty("NPM_TOKEN");
     expect(options.env["SEIZE_SECURE_INSTALL"]).toBe("1");
