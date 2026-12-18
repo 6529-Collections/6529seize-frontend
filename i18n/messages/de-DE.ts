@@ -32,7 +32,10 @@ import profileCmsStudioMessages from "@/i18n/messages/profileCmsStudio.de-DE.jso
 const RETRY_LABEL = "Erneut versuchen";
 
 export const DE_DE_MESSAGES = {
+  "desktop.update.checkNow": "Jetzt prüfen",
   "desktop.update.checking": "Wird geprüft",
+  "desktop.update.checkFailedRetry":
+    "Wähle „{action}“, um es erneut zu versuchen.",
   "desktop.update.updating": "Wird aktualisiert",
   "desktop.home.playArtwork": "Kunstwerk abspielen",
   "desktop.home.stopArtwork": "Kunstwerk stoppen",

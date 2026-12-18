@@ -134,7 +134,7 @@ function getCheckMessage(
   // The host sends its update state and check result as separate events.
   if (state.id === "U3") {
     // The host headline already explains the failure.
-    if (checkStatus === "failed") return "desktop.update.tryAgain";
+    if (checkStatus === "failed") return "desktop.update.checkFailedRetry";
     if (checkStatus !== "checking") return null;
   }
   if (checkStatus === "current" && state.version !== null) return null;
@@ -334,7 +334,11 @@ function UpdateStatusText({
             : "tw-sr-only"
         }
       >
-        {checkMessage ? t(locale, checkMessage) : ""}
+        {checkMessage
+          ? t(locale, checkMessage, {
+              action: t(locale, "desktop.update.checkNow"),
+            })
+          : ""}
       </span>
     </output>
   );

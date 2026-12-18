@@ -32,7 +32,10 @@ import profileCmsStudioMessages from "@/i18n/messages/profileCmsStudio.fr-FR.jso
 const LOADING_LABEL = "Chargement…";
 
 export const FR_FR_MESSAGES = {
+  "desktop.update.checkNow": "Vérifier maintenant",
   "desktop.update.checking": "Vérification",
+  "desktop.update.checkFailedRetry":
+    "Sélectionnez « {action} » pour réessayer.",
   "desktop.update.updating": "Mise à jour",
   "desktop.home.playArtwork": "Lire l’œuvre",
   "desktop.home.stopArtwork": "Arrêter l’œuvre",

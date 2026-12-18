@@ -30,7 +30,10 @@ import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import profileCmsStudioMessages from "@/i18n/messages/profileCmsStudio.es-ES.json";
 
 export const ES_ES_MESSAGES = {
+  "desktop.update.checkNow": "Comprobar ahora",
   "desktop.update.checking": "Buscando",
+  "desktop.update.checkFailedRetry":
+    "Selecciona «{action}» para volver a intentarlo.",
   "desktop.update.updating": "Actualizando",
   "desktop.home.playArtwork": "Reproducir obra",
   "desktop.home.stopArtwork": "Detener obra",

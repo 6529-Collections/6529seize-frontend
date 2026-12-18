@@ -307,34 +307,55 @@ describe("DesktopUpdatePanel", () => {
     }
   });
 
-  it("shows fresh retry feedback alongside the host's check error", async () => {
-    installAutoHost(STATES.U2);
-    const { rerender } = render(
-      <DesktopUpdatePanel state={parsed("U2")} locale="en-US" />
-    );
-    const user = userEvent.setup();
-    const check = screen.getByRole("button", { name: "Check now" });
-    const status = screen.getByRole("status");
+  it.each([
+    ["en-US", "Check now", "Select “Check now” to retry."],
+    ["en-GB", "Check now", "Select “Check now” to retry."],
+    [
+      "de-DE",
+      "Jetzt prüfen",
+      "Wähle „Jetzt prüfen“, um es erneut zu versuchen.",
+    ],
+    [
+      "es-ES",
+      "Comprobar ahora",
+      "Selecciona «Comprobar ahora» para volver a intentarlo.",
+    ],
+    [
+      "fr-FR",
+      "Vérifier maintenant",
+      "Sélectionnez « Vérifier maintenant » pour réessayer.",
+    ],
+  ] as const)(
+    "names the check button in %s retry feedback alongside the host's error",
+    async (locale, action, retryMessage) => {
+      installAutoHost(STATES.U2);
+      const { rerender } = render(
+        <DesktopUpdatePanel state={parsed("U2")} locale={locale} />
+      );
+      const user = userEvent.setup();
+      const check = screen.getByRole("button", { name: action });
+      const status = screen.getByRole("status");
 
-    await user.click(check);
-    act(() => {
-      updater.onUpdateError.mock.calls[0]?.[0]();
-      rerender(<DesktopUpdatePanel state={parsed("U3")} locale="en-US" />);
-    });
-    let retry = await within(status).findByText("Try again");
-    expect(retry).toBeVisible();
-    expect(retry).not.toHaveClass("tw-sr-only");
-    expect(status).toHaveTextContent(STATES.U3.headline);
+      await user.click(check);
+      act(() => {
+        updater.onUpdateError.mock.calls[0]?.[0]();
+        rerender(<DesktopUpdatePanel state={parsed("U3")} locale={locale} />);
+      });
+      let retry = await within(status).findByText(retryMessage);
+      expect(retry).toBeVisible();
+      expect(retry).not.toHaveClass("tw-sr-only");
+      expect(status).toHaveTextContent(STATES.U3.headline);
 
-    await user.click(check);
-    expect(status).toHaveTextContent("Checking for updates");
-    expect(within(status).queryByText("Try again")).not.toBeInTheDocument();
-    act(() => updater.onUpdateError.mock.calls[1]?.[0]());
-    retry = await within(status).findByText("Try again");
-    expect(retry).toBeVisible();
-    expect(retry).not.toHaveClass("tw-sr-only");
-    expect(status).toHaveTextContent(STATES.U3.headline);
-  });
+      await user.click(check);
+      expect(check).toHaveAttribute("aria-disabled", "true");
+      expect(within(status).queryByText(retryMessage)).not.toBeInTheDocument();
+      act(() => updater.onUpdateError.mock.calls[1]?.[0]());
+      retry = await within(status).findByText(retryMessage);
+      expect(retry).toBeVisible();
+      expect(retry).not.toHaveClass("tw-sr-only");
+      expect(status).toHaveTextContent(STATES.U3.headline);
+    }
+  );
 
   it("changes the two settings through the app", async () => {
     installAutoHost(STATES.U1);

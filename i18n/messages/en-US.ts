@@ -4088,6 +4088,7 @@ export const EN_US_ROOT_MESSAGES = {
   "desktop.update.lastChecked": "Last checked {time}.",
   "desktop.update.checkNow": "Check now",
   "desktop.update.checking": "Checking",
+  "desktop.update.checkFailedRetry": "Select “{action}” to retry.",
   "desktop.update.updateNow": "Update now",
   "desktop.update.updating": "Updating",
   "desktop.update.restart": "Restart to update",
