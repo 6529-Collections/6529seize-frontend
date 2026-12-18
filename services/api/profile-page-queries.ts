@@ -1,3 +1,5 @@
+import type { QueryFunctionContext } from "@tanstack/react-query";
+import { observeNetworkActivity } from "./activity-display";
 import { CancelledError } from "@tanstack/react-query";
 import type { ActivityLogParamsConverted } from "@/components/profile-activity/ProfileActivityLogs";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
@@ -17,7 +19,8 @@ function fetchForViewer<T>(
   endpoint: string,
   params: object | undefined,
   viewer: Viewer,
-  headers: Headers | undefined
+  headers: Headers | undefined,
+  onDisplaySource?: ((source: string | null) => void) | undefined
 ) {
   // A refetch can start while the browser is switching accounts. Never
   // associate a response from the new account with the previous query key.
@@ -27,6 +30,7 @@ function fetchForViewer<T>(
   return commonApiFetch<T, object>({
     endpoint,
     params,
+    ...(onDisplaySource ? { onDisplaySource } : {}),
     ...(headers === undefined
       ? {}
       : { headers, cache: "no-store", includeWalletAuth: false }),
@@ -118,12 +122,15 @@ export function profileActivityLogsQueryOptions(
 ) {
   return {
     queryKey: [QueryKey.PROFILE_LOGS, params, viewer],
-    queryFn: () =>
+    queryFn: (context: QueryFunctionContext) =>
       fetchForViewer<CountlessPage<ProfileActivityLog>>(
         "profile-logs",
         params,
         viewer,
-        headers
+        headers,
+        headers === undefined && typeof window !== "undefined"
+          ? observeNetworkActivity(params, context)
+          : undefined
       ),
   };
 }
