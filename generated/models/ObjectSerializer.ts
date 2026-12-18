@@ -464,6 +464,8 @@ export * from '../models/ApiDropHiddenState';
 export * from '../models/ApiDropId';
 export * from '../models/ApiDropMainType';
 export * from '../models/ApiDropMedia';
+export * from '../models/ApiDropMediaIpfsPinRequest';
+export * from '../models/ApiDropMediaIpfsPinResponse';
 export * from '../models/ApiDropMediaStatus';
 export * from '../models/ApiDropMentionedUser';
 export * from '../models/ApiDropMetadata';
@@ -1648,6 +1650,8 @@ import { ApiDropHiddenState } from '../models/ApiDropHiddenState';
 import { ApiDropId } from '../models/ApiDropId';
 import { ApiDropMainType } from '../models/ApiDropMainType';
 import { ApiDropMedia         } from '../models/ApiDropMedia';
+import { ApiDropMediaIpfsPinRequest } from '../models/ApiDropMediaIpfsPinRequest';
+import { ApiDropMediaIpfsPinResponse } from '../models/ApiDropMediaIpfsPinResponse';
 import { ApiDropMediaStatus } from '../models/ApiDropMediaStatus';
 import { ApiDropMentionedUser } from '../models/ApiDropMentionedUser';
 import { ApiDropMetadata } from '../models/ApiDropMetadata';
@@ -3183,6 +3187,8 @@ let typeMap: {[index: string]: any} = {
     "ApiDropHiddenState": ApiDropHiddenState,
     "ApiDropId": ApiDropId,
     "ApiDropMedia": ApiDropMedia,
+    "ApiDropMediaIpfsPinRequest": ApiDropMediaIpfsPinRequest,
+    "ApiDropMediaIpfsPinResponse": ApiDropMediaIpfsPinResponse,
     "ApiDropMentionedUser": ApiDropMentionedUser,
     "ApiDropMetadata": ApiDropMetadata,
     "ApiDropMetadataResponse": ApiDropMetadataResponse,

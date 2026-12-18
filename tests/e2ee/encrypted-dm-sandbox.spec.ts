@@ -934,6 +934,21 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await expect(
         page.getByRole("region", { name: /^Encrypted backup/u })
       ).toBeVisible();
+      const deviceActions = page.getByRole("button", {
+        name: "More actions for this browser",
+        exact: true,
+      });
+      await deviceActions.tap();
+      const items = page.getByRole("menu").getByRole("menuitem");
+      await expect(items).toHaveText(["Rename", "Revoke"]);
+      for (const item of await items.all()) {
+        await expect(item).toBeInViewport({ ratio: 1 });
+        await expect(item).toHaveCSS("font-size", "14px");
+        await expect(item).toHaveCSS("font-weight", "500");
+        expect((await item.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      }
+      await page.keyboard.press("Escape");
+      await expect(items).toHaveCount(0);
       const backToInbox = page.getByRole("link", {
         name: "Back to encrypted messages",
         exact: true,

@@ -8,6 +8,7 @@ import { CHAIN_IDENTITY_MESSAGES } from "@/i18n/namespaces/chain-identity";
 import { CHAIN_SIGN_CHECK_MESSAGES } from "@/i18n/namespaces/chain-sign-check";
 import { DESKTOP_COPY_LINK_MESSAGES } from "@/i18n/namespaces/desktop-copy-link";
 import { DESKTOP_DOWNLOAD_MESSAGES } from "@/i18n/namespaces/desktop-download";
+import { DEVICES_SECURITY_MESSAGES } from "@/i18n/namespaces/devices-security";
 import { DROP_FORGE_MESSAGES } from "@/i18n/namespaces/drop-forge";
 import { E2EE_BACKUP_SETUP_MESSAGES } from "@/i18n/namespaces/e2ee-backup-setup";
 import { EMMA_MESSAGES } from "@/i18n/namespaces/emma";
@@ -34,6 +35,7 @@ import { RATING_DISPLAY_MESSAGES } from "@/i18n/namespaces/rating-display";
 import { SAVE_TO_DEVICE_MESSAGES } from "@/i18n/namespaces/save-to-device";
 import { STREAM_MESSAGES } from "@/i18n/namespaces/stream";
 import { STREAM_SEPOLIA_MESSAGES } from "@/i18n/namespaces/stream-sepolia";
+import { STREAM_SEPOLIA_IPFS_MESSAGES } from "@/i18n/namespaces/stream-sepolia-ipfs";
 import { STREAM_SEPOLIA_MONEY_MESSAGES } from "@/i18n/namespaces/stream-sepolia-money";
 import { STREAM_SEPOLIA_NETWORK_MESSAGES } from "@/i18n/namespaces/stream-sepolia-network";
 import { TRANSACTIONS_MESSAGES } from "@/i18n/namespaces/transactions";
@@ -65,6 +67,7 @@ export const EN_US_MESSAGES = {
   ...CHAIN_SIGN_CHECK_MESSAGES,
   ...DESKTOP_COPY_LINK_MESSAGES,
   ...DESKTOP_DOWNLOAD_MESSAGES,
+  ...DEVICES_SECURITY_MESSAGES,
   ...DROP_FORGE_MESSAGES,
   ...E2EE_BACKUP_SETUP_MESSAGES,
   ...EMMA_MESSAGES,
@@ -91,6 +94,7 @@ export const EN_US_MESSAGES = {
   ...SAVE_TO_DEVICE_MESSAGES,
   ...STREAM_MESSAGES,
   ...STREAM_SEPOLIA_MESSAGES,
+  ...STREAM_SEPOLIA_IPFS_MESSAGES,
   ...STREAM_SEPOLIA_NETWORK_MESSAGES,
   ...STREAM_SEPOLIA_MONEY_MESSAGES,
   ...TRANSACTIONS_MESSAGES,

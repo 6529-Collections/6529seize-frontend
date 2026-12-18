@@ -2,49 +2,10 @@
 
 import { useE2eeBackup } from "@/hooks/e2ee/useE2eeBackup";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t, tRich } from "@/i18n/messages";
+import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/e2ee-backup-setup";
 import type { E2eeBackupSnapshot } from "@/lib/e2ee/backup";
 import { BackupSetupLink } from "./BackupSetupLink";
-
-type BackupStatusNoteProps =
-  /** "Encrypted backup: on / off / not restored here" in the security status. */
-  | { readonly line: "on" | "off" | "elsewhere" }
-  /** The sign-out prompt's note. Setup or restore cancels the sign-out. */
-  | { readonly onSignOutNavigate: () => void };
-
-/**
- * Backup copy shown outside the backup screens: the security status line and
- * the sign-out prompt's note. One module, loaded only where one of them
- * shows, so its code and copy stay out of every page's bundle.
- */
-export default function BackupStatusNote(props: BackupStatusNoteProps) {
-  return "line" in props ? (
-    <BackupLine state={props.line} />
-  ) : (
-    <SignOutBackupNote onNavigate={props.onSignOutNavigate} />
-  );
-}
-
-function BackupLine({
-  state,
-}: {
-  readonly state: "on" | "off" | "elsewhere";
-}) {
-  const locale = useBrowserLocale();
-  const status =
-    state === "elsewhere" ? (
-      t(locale, "e2ee.backupLine.elsewhere")
-    ) : (
-      <strong key="status" className="tw-font-bold">
-        {t(
-          locale,
-          state === "on" ? "e2ee.deviceStatus.on" : "e2ee.deviceStatus.off"
-        )}
-      </strong>
-    );
-  return <span>{tRich(locale, "e2ee.backupLine.label", { status })}</span>;
-}
 
 /**
  * What the prompt says about backup before removing chats: it is off, or a
@@ -64,10 +25,10 @@ function getSignOutBackupState(
  * prompt offers backup first, or restore while a backup from another device
  * exists.
  */
-function SignOutBackupNote({
-  onNavigate,
+export default function BackupStatusNote({
+  onSignOutNavigate,
 }: {
-  readonly onNavigate: () => void;
+  readonly onSignOutNavigate: () => void;
 }) {
   const locale = useBrowserLocale();
   const { snapshot } = useE2eeBackup();
@@ -86,7 +47,7 @@ function SignOutBackupNote({
         )}
       </p>
       {/* Opens setup, or restore while a backup from another device exists. */}
-      <BackupSetupLink variant="secondary" onNavigate={onNavigate}>
+      <BackupSetupLink variant="secondary" onNavigate={onSignOutNavigate}>
         {t(
           locale,
           state === "off"

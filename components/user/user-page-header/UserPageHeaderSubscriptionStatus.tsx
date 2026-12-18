@@ -293,7 +293,7 @@ function SubscriptionSubtle({
           <span
             className={clsx(
               "tw-min-w-0 tw-transition-colors group-focus-visible:tw-text-white desktop-hover:group-hover:tw-text-white",
-              !isCompact && "tw-truncate"
+              !isCompact && "tw-whitespace-normal [overflow-wrap:anywhere]"
             )}
           >
             {secondaryLine}

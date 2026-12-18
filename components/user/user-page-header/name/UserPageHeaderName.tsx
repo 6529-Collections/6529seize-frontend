@@ -20,7 +20,7 @@ import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 
-/** One item of the header's meta row, after its dot. */
+/** Keep each date together when the metadata wraps. */
 export function ProfileHeaderMetaItem({
   children,
   suppressHydrationWarning = false,
@@ -32,17 +32,10 @@ export function ProfileHeaderMetaItem({
   readonly hiddenFromScreenReaders?: boolean;
 }) {
   return (
-    // The row wraps items onto new lines. An item wider than a narrow phone
-    // shrinks and wraps its own text, and the dot stays level with its first
-    // line.
     <div
-      className="tw-flex tw-min-w-0 tw-items-start tw-gap-2"
+      className="tw-min-w-0"
       aria-hidden={hiddenFromScreenReaders || undefined}
     >
-      <span
-        aria-hidden="true"
-        className="tw-mt-1.5 tw-size-1 tw-flex-none tw-rounded-full tw-bg-iron-400"
-      />
       <p
         className="tw-m-0 tw-min-w-0 tw-text-[13px] tw-font-normal tw-leading-4 tw-text-iron-400"
         suppressHydrationWarning={suppressHydrationWarning}
@@ -58,6 +51,7 @@ export default function UserPageHeaderName({
   canEdit,
   mainAddress,
   level,
+  showLevel = true,
   profileEnabledAt,
   variant = "full",
   titleAccessory,
@@ -67,6 +61,7 @@ export default function UserPageHeaderName({
   readonly canEdit: boolean;
   readonly mainAddress: string;
   readonly level: number;
+  readonly showLevel?: boolean;
   readonly profileEnabledAt: string | null;
   readonly variant?: "full" | "title" | "meta";
   readonly titleAccessory?: ReactNode;
@@ -93,7 +88,7 @@ export default function UserPageHeaderName({
   return (
     <div className={showTitle && showMeta ? "tw-space-y-2" : ""}>
       {showTitle && (
-        <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
+        <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-2">
           <UserPageHeaderNameWrapper
             profile={profile}
             canEdit={canEdit}
@@ -101,7 +96,7 @@ export default function UserPageHeaderName({
           >
             <h1
               id="profile-heading"
-              className="tw-m-0 tw-break-all tw-text-left tw-text-xl tw-font-semibold tw-leading-none tw-tracking-tight tw-text-iron-50 md:tw-text-2xl"
+              className="tw-m-0 tw-break-all tw-text-left tw-text-2xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50 md:tw-text-3xl"
             >
               <ProfileNameWithAiMarker
                 classification={profile.classification}
@@ -117,9 +112,14 @@ export default function UserPageHeaderName({
                 <UserCICTypeIconWrapper profile={profile} />
               </div>
             )}
-            <div className="tw-flex [&_.tw-rounded-full]:tw-border-transparent [&_.tw-rounded-full]:tw-bg-iron-900 [&_.tw-rounded-full]:tw-ring-1 [&_.tw-rounded-full]:tw-ring-inset [&_.tw-rounded-full]:tw-ring-white/10">
-              <UserCICAndLevel level={level} size={UserCICAndLevelSize.SMALL} />
-            </div>
+            {showLevel && (
+              <div className="tw-flex [&_.tw-rounded-full]:tw-border-transparent [&_.tw-rounded-full]:tw-bg-iron-900 [&_.tw-rounded-full]:tw-ring-1 [&_.tw-rounded-full]:tw-ring-inset [&_.tw-rounded-full]:tw-ring-white/10">
+                <UserCICAndLevel
+                  level={level}
+                  size={UserCICAndLevelSize.SMALL}
+                />
+              </div>
+            )}
             <ProfileCurationBadge profile={profile} />
           </div>
           {titleAccessory}
@@ -127,7 +127,7 @@ export default function UserPageHeaderName({
       )}
 
       {showMeta && (
-        <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-1">
+        <div className="tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-4 tw-gap-y-1.5">
           <UserPageClassificationWrapper
             profile={profile}
             canEdit={canEdit}
@@ -144,15 +144,22 @@ export default function UserPageHeaderName({
               })}
             </ProfileHeaderMetaItem>
           )}
-          {metaAccessory}
-          {validatorSinceLabel && (
-            <ProfileHeaderMetaItem>
-              {getUserProfileHeaderMessage(
-                "user.profileHeader.name.validatorSince",
-                { date: validatorSinceLabel }
+          <details className="tw-hidden tw-basis-full has-[p]:tw-block">
+            <summary className="tw-w-fit tw-cursor-pointer tw-rounded tw-text-[13px] tw-font-medium tw-leading-6 tw-text-primary-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-300">
+              {t(DEFAULT_LOCALE, "identityPage.header.history")}
+            </summary>
+            <div className="tw-grid tw-gap-1.5 tw-pt-1">
+              {metaAccessory}
+              {validatorSinceLabel && (
+                <ProfileHeaderMetaItem>
+                  {getUserProfileHeaderMessage(
+                    "user.profileHeader.name.validatorSince",
+                    { date: validatorSinceLabel }
+                  )}
+                </ProfileHeaderMetaItem>
               )}
-            </ProfileHeaderMetaItem>
-          )}
+            </div>
+          </details>
         </div>
       )}
     </div>

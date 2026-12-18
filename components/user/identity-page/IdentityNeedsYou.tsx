@@ -15,7 +15,7 @@ import type { WaitingApproval } from "@/lib/identity-page/chainReads";
 import { formatMoney } from "@/lib/identity-page/formatMoney";
 import { isTransactionsPageOn } from "@/lib/identity-page/switches";
 import { useIdentityChainSummary } from "./IdentityHeaderChain";
-import { shortWallet } from "./IdentityRing";
+import { shortWallet } from "./shortWallet";
 import { ChainReadState } from "./identityPageUi";
 import { useWaitingApprovals, useWalletHoldings } from "./useIdentityChain";
 
