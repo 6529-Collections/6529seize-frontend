@@ -65,7 +65,7 @@ are ambiguous between frozen setup and dependency mutation. The redundant
 frozen-install vocabulary.
 
 The public-package policy checks the committed `.npmrc`, public lockfile
-resolutions and integrity, the seven-day dependency-age rule, package command
+resolutions and integrity, package command
 arguments, and package-manager environment overrides before pnpm starts. It rejects
 registry, credential, proxy, TLS, hook, and project-root overrides. Package
 traffic stays behind Socket Firewall; no registry bypass is needed.
@@ -74,7 +74,14 @@ The removed release-request CLI has no special package pin, exemption or ban.
 Any future addition follows the ordinary public dependency policy and review
 process. Lockfile resolutions still require integrity hashes and public npm
 tarballs, and this repository requires the `importers`, `packages` and
-`snapshots` mappings. The seven-day age rule permits no package exceptions.
+`snapshots` mappings.
+
+The app, standalone API docs and review workspace explicitly set
+`minimumReleaseAge: 0` so pnpm can resolve newly published fixes immediately.
+The dependency risk report shows the publication time and age of changed
+direct dependencies. A missing, invalid or future publication time still
+blocks automatic merge eligibility. Registry, integrity, install-script and
+review checks continue to apply.
 
 To report or apply audit fixes, use the same secure wrapper path:
 

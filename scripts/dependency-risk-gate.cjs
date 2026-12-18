@@ -4,7 +4,6 @@ const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const DEFAULT_MINIMUM_RELEASE_AGE_MINUTES = 7 * 24 * 60;
 const INSTALL_SCRIPT_NAMES = new Set([
   "preinstall",
   "install",
@@ -350,7 +349,8 @@ async function fetchRegistryPackageInfo(name, version) {
   try {
     response = await fetch(`https://registry.npmjs.org/${encodedName}`, {
       headers: {
-        accept: "application/vnd.npm.install-v1+json, application/json",
+        // The abbreviated install document omits publication timestamps.
+        accept: "application/json",
       },
       signal: controller.signal,
     });
@@ -383,23 +383,30 @@ async function fetchRegistryPackageInfo(name, version) {
     };
   }
 
-  const versionMetadata = metadata.versions?.[version] ?? {};
-  const publishedAt = metadata.time?.[version]
-    ? new Date(metadata.time[version])
-    : null;
+  const versionMetadata = metadata.versions?.[version];
+  const timestamp = metadata.time?.[version];
+  if (versionMetadata?.version !== version || typeof timestamp !== "string") {
+    return {
+      publishedAt: null,
+      scripts: {},
+      error: "Missing package version or publication timestamp",
+    };
+  }
 
+  const publishedAt = new Date(timestamp);
   return {
-    publishedAt:
-      publishedAt && !Number.isNaN(publishedAt.getTime()) ? publishedAt : null,
+    publishedAt: Number.isFinite(publishedAt.getTime()) ? publishedAt : null,
     scripts: versionMetadata.scripts ?? {},
     error: null,
   };
 }
 
-function formatAge(publishedAt, now) {
-  const ageMs = now.getTime() - publishedAt.getTime();
-  const ageDays = ageMs / (24 * 60 * 60 * 1000);
-  return `${ageDays.toFixed(1)} days`;
+function formatAge(ageMs) {
+  if (ageMs === null) return "(unknown)";
+  if (ageMs < 60_000) return "<1 minute";
+  if (ageMs < 120_000) return "1 minute";
+  if (ageMs < 86_400_000) return Math.floor(ageMs / 60_000) + " minutes";
+  return (ageMs / 86_400_000).toFixed(1) + " days";
 }
 
 async function collectRegistryFindings(directChanges, fetchPackageInfo) {
@@ -427,21 +434,15 @@ async function collectRegistryFindings(directChanges, fetchPackageInfo) {
   return registryFindings;
 }
 
-function collectPackageAgeFindings(registryFindings, now, minimumReleaseAgeMs) {
+function collectPackageAgeFindings(registryFindings, now) {
   return registryFindings.map((finding) => {
-    if (!finding.publishedAt) {
-      return {
-        ...finding,
-        status: "unknown",
-      };
+    const ageMs = finding.publishedAt instanceof Date
+      ? now.getTime() - finding.publishedAt.getTime()
+      : Number.NaN;
+    if (finding.error || !Number.isFinite(ageMs) || ageMs < 0) {
+      return { ...finding, publishedAt: null, ageMs: null, status: "unknown" };
     }
-
-    const ageMs = now.getTime() - finding.publishedAt.getTime();
-    return {
-      ...finding,
-      ageMs,
-      status: ageMs >= minimumReleaseAgeMs ? "old-enough" : "too-new",
-    };
+    return { ...finding, ageMs, status: "known" };
   });
 }
 
@@ -484,10 +485,7 @@ function collectEligibilityBlockers(context) {
     newDirectChanges,
     addedTransitivePackageEntries,
     installScriptPackageNames,
-    tooNewPackages,
     unknownAgePackages,
-    minimumReleaseAgeMinutes,
-    now,
   } = context;
   const eligibilityBlockers = [];
 
@@ -536,16 +534,6 @@ function collectEligibilityBlockers(context) {
         .join(", ")}.`
     );
   }
-  if (tooNewPackages.length > 0) {
-    eligibilityBlockers.push(
-      `Package version is younger than ${minimumReleaseAgeMinutes} minutes: ${tooNewPackages
-        .map(
-          (finding) =>
-            `${finding.change.name} (${formatAge(finding.publishedAt, now)})`
-        )
-        .join(", ")}.`
-    );
-  }
   if (unknownAgePackages.length > 0) {
     eligibilityBlockers.push(
       `Package publish age could not be confirmed: ${unknownAgePackages
@@ -567,7 +555,6 @@ function getRiskLevel(context) {
     newDirectChanges,
     addedTransitivePackageEntries,
     nonPatchChanges,
-    tooNewPackages,
     unknownAgePackages,
   } = context;
 
@@ -585,8 +572,7 @@ function getRiskLevel(context) {
     productionChanges.length > 0 ||
     newDirectChanges.length > 0 ||
     addedTransitivePackageEntries.length > 0 ||
-    nonPatchChanges.length > 0 ||
-    tooNewPackages.length > 0
+    nonPatchChanges.length > 0
   ) {
     return "medium";
   }
@@ -603,7 +589,6 @@ function isAutoMergeEligible(context) {
     newDirectChanges,
     addedTransitivePackageEntries,
     installScriptPackageNames,
-    tooNewPackages,
     unknownAgePackages,
   } = context;
 
@@ -616,7 +601,6 @@ function isAutoMergeEligible(context) {
     newDirectChanges.length === 0 &&
     addedTransitivePackageEntries.length === 0 &&
     installScriptPackageNames.size === 0 &&
-    tooNewPackages.length === 0 &&
     unknownAgePackages.length === 0
   );
 }
@@ -664,9 +648,6 @@ async function analyzeDependencyRisk(options) {
   const baseLockfileText = options.baseLockfileText ?? "";
   const headLockfileText = options.headLockfileText ?? "";
   const now = options.now ? new Date(options.now) : new Date();
-  const minimumReleaseAgeMinutes =
-    options.minimumReleaseAgeMinutes ?? DEFAULT_MINIMUM_RELEASE_AGE_MINUTES;
-  const minimumReleaseAgeMs = minimumReleaseAgeMinutes * 60 * 1000;
   const fetchPackageInfo = options.fetchPackageInfo ?? fetchRegistryPackageInfo;
   const isDependabot = options.isDependabot ?? false;
 
@@ -721,14 +702,7 @@ async function analyzeDependencyRisk(options) {
     directChanges,
     fetchPackageInfo
   );
-  const packageAgeFindings = collectPackageAgeFindings(
-    registryFindings,
-    now,
-    minimumReleaseAgeMs
-  );
-  const tooNewPackages = packageAgeFindings.filter(
-    (finding) => finding.status === "too-new"
-  );
+  const packageAgeFindings = collectPackageAgeFindings(registryFindings, now);
   const unknownAgePackages = packageAgeFindings.filter(
     (finding) => finding.status === "unknown"
   );
@@ -748,10 +722,7 @@ async function analyzeDependencyRisk(options) {
     highRiskChanges,
     addedTransitivePackageEntries,
     installScriptPackageNames,
-    tooNewPackages,
     unknownAgePackages,
-    minimumReleaseAgeMinutes,
-    now,
   };
   const riskLevel = getRiskLevel(context);
   const autoMergeEligible = isAutoMergeEligible({ ...context, riskLevel });
@@ -772,7 +743,6 @@ async function analyzeDependencyRisk(options) {
     registryFindings,
     packageAgeFindings,
     eligibilityBlockers: collectEligibilityBlockers(context),
-    minimumReleaseAgeMinutes,
   };
 }
 
@@ -794,7 +764,7 @@ function buildMarkdownSummary(result) {
     const published = finding.publishedAt
       ? finding.publishedAt.toISOString()
       : "(unknown)";
-    return `| ${finding.change.name} | ${finding.change.to} | ${published} | ${finding.status} |`;
+    return `| ${finding.change.name} | ${finding.change.to} | ${published} | ${formatAge(finding.ageMs)} |`;
   });
   const directTable =
     directTableRows.length > 0
@@ -807,7 +777,7 @@ function buildMarkdownSummary(result) {
   const ageTable =
     ageTableRows.length > 0
       ? formatMarkdownTable([
-          "| Package | Version | Published | Status |",
+          "| Package | Version | Published | Age |",
           "| --- | --- | --- | --- |",
           ...ageTableRows,
         ])
@@ -820,7 +790,6 @@ function buildMarkdownSummary(result) {
     `- Auto-merge eligibility: **${
       result.autoMergeEligible ? "candidate" : "blocked"
     }**`,
-    `- Minimum release age: ${result.minimumReleaseAgeMinutes} minutes`,
     `- Labels: ${result.labels.join(", ")}`,
     "",
     "### Changed Direct Dependencies",
@@ -928,12 +897,6 @@ function readWorkspaceFile(filePath) {
     : "";
 }
 
-function readMinimumReleaseAgeMinutes() {
-  const workspaceConfig = readWorkspaceFile("pnpm-workspace.yaml");
-  const match = /^minimumReleaseAge:\s*(\d+)\s*$/m.exec(workspaceConfig);
-  return match ? Number(match[1]) : DEFAULT_MINIMUM_RELEASE_AGE_MINUTES;
-}
-
 function detectDependabot() {
   if (process.env.DEPENDENCY_RISK_IS_DEPENDABOT) {
     return process.env.DEPENDENCY_RISK_IS_DEPENDABOT === "true";
@@ -974,7 +937,6 @@ async function runCli() {
     headPackageJson: readWorkspaceFile("package.json"),
     baseLockfileText: readGitFile(baseRef, "pnpm-lock.yaml"),
     headLockfileText: readWorkspaceFile("pnpm-lock.yaml"),
-    minimumReleaseAgeMinutes: readMinimumReleaseAgeMinutes(),
     isDependabot: detectDependabot(),
   });
 
@@ -1002,7 +964,6 @@ if (require.main === module) {
 }
 
 module.exports = {
-  DEFAULT_MINIMUM_RELEASE_AGE_MINUTES,
   analyzeDependencyRisk,
   buildMarkdownSummary,
   collectDirectDependencyChanges,

@@ -1,4 +1,5 @@
-minimumReleaseAge: 10080
+# Set zero explicitly so pnpm does not delay newly published fixes.
+minimumReleaseAge: 0
 allowBuilds:
   "@nestjs/core": true
   "@openapitools/openapi-generator-cli": true

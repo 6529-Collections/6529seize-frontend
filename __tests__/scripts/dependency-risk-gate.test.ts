@@ -1,3 +1,5 @@
+/** @jest-environment node */
+
 type PackageJson = {
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
@@ -18,7 +20,6 @@ type AnalyzeDependencyRisk = (options: {
   baseLockfileText: string;
   headLockfileText: string;
   now: string;
-  minimumReleaseAgeMinutes: number;
   isDependabot: boolean;
   fetchPackageInfo?: FetchPackageInfo;
 }) => Promise<{
@@ -26,18 +27,21 @@ type AnalyzeDependencyRisk = (options: {
   autoMergeEligible: boolean;
   labels: string[];
   eligibilityBlockers: string[];
+  packageAgeFindings: { ageMs: number | null; status: string }[];
 }>;
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { analyzeDependencyRisk } =
+const { analyzeDependencyRisk, buildMarkdownSummary } =
   require("../../scripts/dependency-risk-gate.cjs") as {
     analyzeDependencyRisk: AnalyzeDependencyRisk;
+    buildMarkdownSummary: (
+      result: Awaited<ReturnType<AnalyzeDependencyRisk>>
+    ) => string;
   };
 
 const NOW = "2026-06-11T00:00:00.000Z";
 const OLD_ENOUGH = new Date("2026-05-01T00:00:00.000Z");
-const TOO_NEW = new Date("2026-06-10T00:00:00.000Z");
-const MINIMUM_RELEASE_AGE_MINUTES = 7 * 24 * 60;
+const JUST_PUBLISHED = new Date("2026-06-10T23:59:58.000Z");
 
 function packageJson(
   dependencies: Record<string, string>,
@@ -74,7 +78,7 @@ function lockfile(
 }
 
 function fetchInfo(
-  publishedAt = OLD_ENOUGH,
+  publishedAt: Date | null = OLD_ENOUGH,
   scripts: Record<string, string> = {}
 ): FetchPackageInfo {
   return jest.fn(async () => ({
@@ -93,7 +97,6 @@ async function analyze(overrides: {
 }) {
   return analyzeDependencyRisk({
     now: NOW,
-    minimumReleaseAgeMinutes: MINIMUM_RELEASE_AGE_MINUTES,
     isDependabot: true,
     fetchPackageInfo: overrides.fetchPackageInfo ?? fetchInfo(),
     ...overrides,
@@ -233,23 +236,73 @@ describe("dependency-risk-gate", () => {
     );
   });
 
-  it("blocks package versions younger than the minimum release age", async () => {
+  it("reports publication age without delaying a clean patch", async () => {
     const result = await analyze({
       basePackageJson: packageJson({}, { prettier: "3.8.1" }),
       headPackageJson: packageJson({}, { prettier: "3.8.2" }),
       baseLockfileText: lockfile(["prettier@3.8.1"]),
       headLockfileText: lockfile(["prettier@3.8.2"]),
-      fetchPackageInfo: fetchInfo(TOO_NEW),
+      fetchPackageInfo: fetchInfo(JUST_PUBLISHED),
     });
 
-    expect(result.riskLevel).toBe("medium");
-    expect(result.autoMergeEligible).toBe(false);
-    expect(result.labels).toEqual(
-      expect.arrayContaining(["risk:medium", "auto-merge:blocked"])
+    expect(result.riskLevel).toBe("low");
+    expect(result.autoMergeEligible).toBe(true);
+    expect(result.packageAgeFindings[0]).toMatchObject({
+      ageMs: 2000,
+      status: "known",
+    });
+    expect(buildMarkdownSummary(result)).toContain(
+      "2026-06-10T23:59:58.000Z | <1 minute"
     );
-    expect(result.eligibilityBlockers.join("\n")).toContain(
-      "younger than 10080 minutes"
+  });
+
+  it.each([null, new Date("invalid"), new Date("2026-06-11T00:01:00Z")])(
+    "blocks unverifiable publication dates (%s)",
+    async (publishedAt) => {
+      const result = await analyze({
+        basePackageJson: packageJson({}, { prettier: "3.8.1" }),
+        headPackageJson: packageJson({}, { prettier: "3.8.2" }),
+        baseLockfileText: lockfile(["prettier@3.8.1"]),
+        headLockfileText: lockfile(["prettier@3.8.2"]),
+        fetchPackageInfo: fetchInfo(publishedAt),
+      });
+
+      expect(result.riskLevel).toBe("high");
+      expect(result.autoMergeEligible).toBe(false);
+      expect(buildMarkdownSummary(result)).toContain("(unknown)");
+    }
+  );
+
+  it("reads full registry metadata and blocks new install scripts", async () => {
+    const fetchMock = jest.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          versions: {
+            "3.8.2": { version: "3.8.2", scripts: { postinstall: "build" } },
+          },
+          time: { "3.8.2": JUST_PUBLISHED.toISOString() },
+        })
+      )
     );
+    try {
+      const result = await analyzeDependencyRisk({
+        now: NOW,
+        isDependabot: true,
+        basePackageJson: packageJson({}, { prettier: "3.8.1" }),
+        headPackageJson: packageJson({}, { prettier: "3.8.2" }),
+        baseLockfileText: lockfile(["prettier@3.8.1"]),
+        headLockfileText: lockfile(["prettier@3.8.2"]),
+      });
+      expect(fetchMock).toHaveBeenCalledWith(
+        "https://registry.npmjs.org/prettier",
+        expect.objectContaining({ headers: { accept: "application/json" } })
+      );
+      expect(result.autoMergeEligible).toBe(false);
+      expect(result.labels).toContain("deps:install-script");
+      expect(result.packageAgeFindings[0]?.status).toBe("known");
+    } finally {
+      fetchMock.mockRestore();
+    }
   });
 
   it("blocks when package info fetch rejects", async () => {
@@ -286,7 +339,6 @@ describe("dependency-risk-gate", () => {
     try {
       const result = await analyzeDependencyRisk({
         now: NOW,
-        minimumReleaseAgeMinutes: MINIMUM_RELEASE_AGE_MINUTES,
         isDependabot: true,
         basePackageJson: packageJson({}, { prettier: "3.8.1" }),
         headPackageJson: packageJson({}, { prettier: "3.8.2" }),

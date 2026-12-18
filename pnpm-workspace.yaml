@@ -1,8 +1,5 @@
-# 7 days, in minutes.
-minimumReleaseAge: 10080
-# The 6529 Stream SDK only, published by the org's release workflow with npm provenance.
-minimumReleaseAgeExclude:
-  - "@6529-collections/stream-sdk"
+# Set zero explicitly so pnpm does not delay newly published fixes.
+minimumReleaseAge: 0
 allowBuilds:
   "@nestjs/core": true
   "@openapitools/openapi-generator-cli": true

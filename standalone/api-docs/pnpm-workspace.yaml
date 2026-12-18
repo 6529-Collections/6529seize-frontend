@@ -3,8 +3,8 @@
 # Tailwind CSS 3. Install it with `6529 run api-docs:install`, which runs the
 # same Socket Firewall and public-package policy as `6529 ci`.
 # The policy requires the app's exact allowBuilds list and reviewed overrides.
-# 7 days, in minutes.
-minimumReleaseAge: 10080
+# Set zero explicitly so pnpm does not delay newly published fixes.
+minimumReleaseAge: 0
 allowBuilds:
   "@nestjs/core": true
   "@openapitools/openapi-generator-cli": true
