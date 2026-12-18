@@ -893,6 +893,7 @@ export * from '../models/ApiRefreshPushInstallationBadgeRequest';
 export * from '../models/ApiRefreshPushInstallationBadgeResponse';
 export * from '../models/ApiRegisterDeviceGrantRequest';
 export * from '../models/ApiRegisterPushNotificationTokenRequest';
+export * from '../models/ApiRegisterPushNotificationTokenResponse';
 export * from '../models/ApiRememe';
 export * from '../models/ApiRememeContractMetadata';
 export * from '../models/ApiRememeImageMetadata';
@@ -2078,6 +2079,7 @@ import { ApiRefreshPushInstallationBadgeRequest } from '../models/ApiRefreshPush
 import { ApiRefreshPushInstallationBadgeResponse } from '../models/ApiRefreshPushInstallationBadgeResponse';
 import { ApiRegisterDeviceGrantRequest } from '../models/ApiRegisterDeviceGrantRequest';
 import { ApiRegisterPushNotificationTokenRequest } from '../models/ApiRegisterPushNotificationTokenRequest';
+import { ApiRegisterPushNotificationTokenResponse } from '../models/ApiRegisterPushNotificationTokenResponse';
 import { ApiRememe                 , ApiRememeS3ImageProcessingStatusEnum     , ApiRememeSourceEnum    } from '../models/ApiRememe';
 import { ApiRememeContractMetadata } from '../models/ApiRememeContractMetadata';
 import { ApiRememeImageMetadata } from '../models/ApiRememeImageMetadata';
@@ -3585,6 +3587,7 @@ let typeMap: {[index: string]: any} = {
     "ApiRefreshPushInstallationBadgeResponse": ApiRefreshPushInstallationBadgeResponse,
     "ApiRegisterDeviceGrantRequest": ApiRegisterDeviceGrantRequest,
     "ApiRegisterPushNotificationTokenRequest": ApiRegisterPushNotificationTokenRequest,
+    "ApiRegisterPushNotificationTokenResponse": ApiRegisterPushNotificationTokenResponse,
     "ApiRememe": ApiRememe,
     "ApiRememeContractMetadata": ApiRememeContractMetadata,
     "ApiRememeImageMetadata": ApiRememeImageMetadata,
