@@ -119,8 +119,8 @@ function validateNpmrc(text) {
 
 function validatePackageJson(text) {
   const manifest = JSON.parse(text);
-  if (manifest.packageManager !== "pnpm@10.33.0") {
-    throw policyError("packageManager must remain pnpm@10.33.0");
+  if (manifest.packageManager !== "pnpm@10.34.10") {
+    throw policyError("packageManager must remain pnpm@10.34.10");
   }
   for (const section of [
     "dependencies",

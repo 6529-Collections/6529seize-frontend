@@ -3,7 +3,7 @@
   "config": "tsconfig.jest.json",
   "toolchain": {
     "typescript_version": "5.9.3",
-    "pnpm_lock_sha256": "3a2a3d04796e2e2d68d81ee83bd02a07444143f362ee7709d8999a7b1295c32a",
+    "pnpm_lock_sha256": "1808a38e7cf1f4542478a45c0a84481003bb8526aca198f998365375709363b6",
     "jest_tsconfig_sha256": "feda509a89cdd90cbcd9da6eecae28759c34c7aaae3725593ec2b1c022017062",
     "base_tsconfig_sha256": "049510a5ad73e7a3e43522d914af5f38ecc0fdce1ab4c9667a4423608b78580f"
   },
@@ -349,7 +349,7 @@
     "__tests__/components/profile-activity/list/ProfileActivityLogsList.test.tsx": 1,
     "__tests__/components/profile-activity/ProfileActivityLogProxyAction.test.tsx": 1,
     "__tests__/components/profile-activity/ProfileActivityLogProxyActionChange.test.tsx": 1,
-    "__tests__/components/profile-cms/CmsSiteRenderer.test.tsx": 3,
+    "__tests__/components/profile-cms/CmsSiteRenderer.test.tsx": 2,
     "__tests__/components/profile-cms/CmsThreeDViewer.test.tsx": 3,
     "__tests__/components/providers/AppKitAdapterManager.test.ts": 1,
     "__tests__/components/providers/metadata.test.ts": 4,
