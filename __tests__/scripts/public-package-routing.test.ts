@@ -338,6 +338,7 @@ describe("public package policy", () => {
         ["blockExoticSubdeps: true", "blockExoticSubdeps: false"],
         ["verifyDepsBeforeRun: false", "verifyDepsBeforeRun: install"],
         ["pmOnFail: error", "pmOnFail: download"],
+        ["useStderr: true", "useStderr: false"],
       ] as const) {
         expect(() =>
           policy.validateWorkspace(workspace.replace(expected, replacement))

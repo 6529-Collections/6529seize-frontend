@@ -145,6 +145,6 @@ seize_wrapper_enter() {
     echo "Check PATH for the bin folder of more than one checkout of this repository." >&2
     exit 97
   fi
-  seize_wrapper_check_implicit_installs
+  seize_wrapper_check_implicit_installs || exit 1
   export SEIZE_WRAPPER_DEPTH="$((depth + 1))"
 }

@@ -196,6 +196,26 @@ describe("repo command wrappers", () => {
     expect(result.stdout).toBe("");
   });
 
+  it("rejects automatic installs even if the caller disables errexit", () => {
+    const own = makeCheckout("no-errexit", "current");
+    const result = run(
+      "-c",
+      [
+        'set +e; source "$1"; seize_wrapper_enter pnpm; echo continued',
+        "bash",
+        path.join(own, "wrapper-lib.sh").replaceAll("\\", "/"),
+      ],
+      [own, realDir],
+      { pnpm_config_verify_deps_before_run: "install" }
+    );
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      "Automatic dependency installs are disabled"
+    );
+    expect(result.stdout).toBe("");
+  });
+
   it("accepts pnpm's inherited no-install setting for nested scripts", () => {
     const own = makeCheckout("nested-script", "current");
     const result = run(

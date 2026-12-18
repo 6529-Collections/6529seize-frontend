@@ -85,6 +85,10 @@ setting would also block the PR planner before dependencies exist. With
 `false`, pnpm neither updates nor checks for stale dependencies before
 scripts. Refresh them explicitly with `6529 ci`.
 
+The `useStderr: true` setting sends pnpm diagnostics to standard error. It
+keeps standard output available for tools that emit JSON, including the
+Playwright test inventory.
+
 The repository's Bash and Windows command wrappers reject inherited settings
 that turn automatic installs back on. An external Windows launcher that calls
 pnpm directly runs before those checks. It must clear inherited

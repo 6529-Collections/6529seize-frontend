@@ -5,6 +5,8 @@ blockExoticSubdeps: true
 # Only the Socket Firewall wrapper may install packages.
 verifyDepsBeforeRun: false
 pmOnFail: error
+# Keep pnpm warnings out of JSON from Playwright and other tools.
+useStderr: true
 allowBuilds:
   "@nestjs/core": true
   "@openapitools/openapi-generator-cli": true

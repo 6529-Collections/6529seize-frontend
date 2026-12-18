@@ -21,6 +21,7 @@ const REQUIRED_PACKAGE_SETTINGS = [
   "blockExoticSubdeps: true",
   "verifyDepsBeforeRun: false",
   "pmOnFail: error",
+  "useStderr: true",
 ];
 const ALLOWED_WORKSPACE_KEYS = new Set([
   ...REQUIRED_PACKAGE_SETTINGS.map((line) => line.split(":")[0]),
