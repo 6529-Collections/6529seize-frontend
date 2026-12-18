@@ -131,6 +131,10 @@ function AccessShortcut({
   );
 }
 
+function focusChangedReview(message: HTMLSpanElement | null) {
+  message?.focus();
+}
+
 export default function WaveGroupChangeDialog({
   wave,
   type,
@@ -336,6 +340,11 @@ export default function WaveGroupChangeDialog({
     confirmationConfirmTextKey = "waves.create.groups.editAccess.useAdmins";
   }
 
+  const confirmationMessage = t(locale, confirmationMessageKey, {
+    name: admin?.name ?? "",
+    groupLabel: accessLabel,
+  });
+
   return (
     <>
       <GroupAssignmentDialog
@@ -374,10 +383,19 @@ export default function WaveGroupChangeDialog({
         }
         isOpen={confirmationAction !== null}
         title={t(locale, confirmationTitleKey)}
-        message={t(locale, confirmationMessageKey, {
-          name: admin?.name ?? "",
-          groupLabel: accessLabel,
-        })}
+        message={
+          adminChanged ? (
+            <span
+              ref={focusChangedReview}
+              tabIndex={-1}
+              className="tw-block tw-rounded focus:tw-outline focus:tw-outline-2 focus:tw-outline-offset-2 focus:tw-outline-primary-400"
+            >
+              {confirmationMessage}
+            </span>
+          ) : (
+            confirmationMessage
+          )
+        }
         confirmText={t(locale, confirmationConfirmTextKey)}
         cancelText={t(locale, "waves.create.actions.cancel")}
         confirmVariant="destructive"

@@ -934,7 +934,12 @@ describe("WaveGroupEditButtons", () => {
         <WaveGroupEditButtons wave={adminChatWave} type={WaveGroupType.CHAT} />,
         { wrapper }
       );
-      openAdminReview();
+      const review = openAdminReview();
+      const confirm = within(review).getByRole("button", {
+        name: "Use admin group",
+      });
+      confirm.focus();
+      expect(confirm).toHaveFocus();
       const changed = {
         ...adminChatWave,
         wave: { ...adminChatWave.wave, admin_group: { group: null } },
@@ -942,11 +947,11 @@ describe("WaveGroupEditButtons", () => {
       rerender(
         <WaveGroupEditButtons wave={changed} type={WaveGroupType.CHAT} />
       );
+      expect(confirm).toBeDisabled();
       expect(
-        within(screen.getByRole("alertdialog")).getByRole("button", {
-          name: "Use admin group",
-        })
-      ).toBeDisabled();
+        within(review).getByText(/Close this review and check Chat access again/)
+      ).toHaveFocus();
+      fireEvent.click(confirm);
       expect(mockChain.saveGroup).not.toHaveBeenCalled();
     });
 
