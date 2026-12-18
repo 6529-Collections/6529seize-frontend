@@ -8,6 +8,7 @@ import { CHAIN_IDENTITY_MESSAGES } from "@/i18n/namespaces/chain-identity";
 import { CHAIN_SIGN_CHECK_MESSAGES } from "@/i18n/namespaces/chain-sign-check";
 import { DESKTOP_COPY_LINK_MESSAGES } from "@/i18n/namespaces/desktop-copy-link";
 import { DESKTOP_DOWNLOAD_MESSAGES } from "@/i18n/namespaces/desktop-download";
+import { DEVICES_SECURITY_MESSAGES } from "@/i18n/namespaces/devices-security";
 import { DROP_FORGE_MESSAGES } from "@/i18n/namespaces/drop-forge";
 import { E2EE_BACKUP_SETUP_MESSAGES } from "@/i18n/namespaces/e2ee-backup-setup";
 import { EMMA_MESSAGES } from "@/i18n/namespaces/emma";
@@ -66,6 +67,7 @@ export const EN_US_MESSAGES = {
   ...CHAIN_SIGN_CHECK_MESSAGES,
   ...DESKTOP_COPY_LINK_MESSAGES,
   ...DESKTOP_DOWNLOAD_MESSAGES,
+  ...DEVICES_SECURITY_MESSAGES,
   ...DROP_FORGE_MESSAGES,
   ...E2EE_BACKUP_SETUP_MESSAGES,
   ...EMMA_MESSAGES,

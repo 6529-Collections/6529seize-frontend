@@ -24,6 +24,7 @@ import {
   type PreferencesRouteTab,
 } from "@/helpers/preferences-navigation";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/devices-security";
 import { useE2eeBackupOff } from "@/hooks/e2ee/useE2eeBackup";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
