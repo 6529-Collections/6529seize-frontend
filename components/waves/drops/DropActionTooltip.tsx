@@ -32,15 +32,15 @@ export default function DropActionTooltip({
   style,
 }: DropActionTooltipProps) {
   const tooltipId = buildTooltipId("drop-action", useId());
-  const [isOpen, setIsOpen] = useState(false);
+  const [scrollRoot, setScrollRoot] = useState<EventTarget | null>(null);
   const suppressPointerFocus = useRef(false);
-  const close = useCallback(() => setIsOpen(false), []);
-  const visible = isOpen && !disabled;
+  const close = useCallback(() => setScrollRoot(null), []);
+  const visible = scrollRoot !== null && !disabled;
 
-  const open = () => {
+  const open = (root: EventTarget = window) => {
     // Switching between keyboard and pointer input must not stack labels.
     document.dispatchEvent(new Event(CLOSE_DROP_ACTION_TOOLTIPS_EVENT));
-    setIsOpen(true);
+    setScrollRoot(root);
   };
 
   const handlePointerEnter = (event: PointerEvent<HTMLSpanElement>) => {
@@ -58,19 +58,20 @@ export default function DropActionTooltip({
       !suppressPointerFocus.current &&
       event.target.matches(":focus-visible")
     ) {
-      open();
+      // Filtering can scroll the page behind a stationary modal.
+      open(event.currentTarget.closest('[aria-modal="true"]') ?? window);
     }
   };
 
   useEffect(() => {
-    if (!visible) return;
+    if (!scrollRoot || disabled) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") close();
     };
 
     // Capture catches scrolling in every ancestor, including nested lists.
-    window.addEventListener("scroll", close, {
+    scrollRoot.addEventListener("scroll", close, {
       capture: true,
       passive: true,
     });
@@ -80,13 +81,13 @@ export default function DropActionTooltip({
     document.addEventListener(CLOSE_DROP_ACTION_TOOLTIPS_EVENT, close);
 
     return () => {
-      window.removeEventListener("scroll", close, true);
+      scrollRoot.removeEventListener("scroll", close, true);
       window.removeEventListener("resize", close);
       document.removeEventListener("keydown", handleKeyDown);
       document.removeEventListener("pointerdown", close, true);
       document.removeEventListener(CLOSE_DROP_ACTION_TOOLTIPS_EVENT, close);
     };
-  }, [close, visible]);
+  }, [close, disabled, scrollRoot]);
 
   return (
     <>

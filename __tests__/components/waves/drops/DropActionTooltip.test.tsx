@@ -90,6 +90,45 @@ it.each(["scroll", "Escape", "resize", "pointerdown"] as const)(
   }
 );
 
+it("keeps a focused modal hint when background results shrink but closes it on modal scroll", async () => {
+  render(
+    <div role="dialog" aria-modal="true" aria-label="Filter by identity">
+      <ul>
+        <li>
+          <DropActionTooltip content="Clear">
+            <button>Remove identity</button>
+          </DropActionTooltip>
+        </li>
+      </ul>
+    </div>
+  );
+  const button = screen.getByRole("button");
+  setFocusVisible(button);
+  fireEvent.focus(button);
+  const tooltip = await screen.findByRole("tooltip");
+
+  fireEvent.scroll(document);
+  expect(tooltip).toBeInTheDocument();
+  await waitFor(() => expect(button).toHaveAccessibleDescription("Clear"));
+
+  fireEvent.scroll(screen.getByRole("list"));
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+});
+
+it("still closes a hovered modal hint on document scroll", async () => {
+  render(
+    <div role="dialog" aria-modal="true" aria-label="Filter by identity">
+      <DropActionTooltip content="Clear">
+        <button>Remove identity</button>
+      </DropActionTooltip>
+    </div>
+  );
+  dispatchPointer(screen.getByRole("button"), "pointerover");
+  await screen.findByRole("tooltip");
+  fireEvent.scroll(document);
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+});
+
 it("shows only the latest tooltip when switching between keyboard and pointer input", async () => {
   render(
     <>
