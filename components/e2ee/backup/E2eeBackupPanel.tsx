@@ -1,11 +1,8 @@
 "use client";
 
-import {
-  CheckCircleIcon,
-  EllipsisHorizontalIcon,
-} from "@heroicons/react/24/outline";
+import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import { useEffect, useEffectEvent, useId, useState } from "react";
-import { CompactMenu } from "@/components/compact-menu";
+import { SecurityActions } from "@/components/preferences/devices-security/SecurityActions";
 import Button from "@/components/utils/button/Button";
 import { useE2ee } from "@/hooks/e2ee/useE2ee";
 import { useE2eeBackup } from "@/hooks/e2ee/useE2eeBackup";
@@ -13,6 +10,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { formatNumber } from "@/i18n/format";
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/devices-security";
 import "@/i18n/namespaces/e2ee-backup-setup";
 import type {
   E2eeBackupManager,
@@ -65,11 +63,12 @@ function formatBackupSize(locale: Locale, bytes: number): string {
   });
 }
 
-const STATUS_KEYS: Record<E2eeBackupSnapshot["phase"], MessageKey> = {
+const STATUS_KEYS: Record<
+  Exclude<E2eeBackupSnapshot["phase"], "on" | "off">,
+  MessageKey
+> = {
   loading: "e2ee.backup.status.loading",
-  off: "e2ee.backup.status.off",
   available: "e2ee.backup.status.available",
-  on: "e2ee.backup.status.on",
   error: "e2ee.backup.status.error",
 };
 
@@ -221,12 +220,12 @@ function StatusDetails({
     statusText = t(locale, "e2ee.backup.status.lastBackup", {
       time: formatE2eeDateTime(locale, lastBackupAt, zone),
     });
-    statusClass = "tw-text-iron-400";
+    statusClass = "tw-font-medium tw-text-iron-100";
   }
   return (
     <div className="tw-flex tw-flex-col tw-gap-2">
       {/* Announced: a queued run's progress, then its new backup time. */}
-      <output className={`tw-block tw-text-xs ${statusClass}`}>
+      <output className={`tw-block tw-text-sm ${statusClass}`}>
         {statusText}
       </output>
       {running ? (
@@ -305,42 +304,6 @@ function RotationWarning({
       </p>
       <p className="tw-m-0 tw-mt-1">{text}</p>
     </E2eeBanner>
-  );
-}
-
-function MoreMenu({
-  locale,
-  disabled,
-  onTurnOff,
-}: {
-  readonly locale: Locale;
-  readonly disabled: boolean;
-  readonly onTurnOff: () => void;
-}) {
-  return (
-    <CompactMenu
-      aria-label={t(locale, "e2ee.backup.more")}
-      autoFocusItem={false}
-      triggerAsChild
-      trigger={
-        <button
-          type="button"
-          className="tw-flex tw-size-9 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-border-0 tw-bg-transparent tw-text-iron-400 tw-transition-colors focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 desktop-hover:hover:tw-bg-iron-800 desktop-hover:hover:tw-text-iron-100"
-        >
-          <EllipsisHorizontalIcon aria-hidden="true" className="tw-size-5" />
-        </button>
-      }
-      menuWidthClassName="tw-w-56"
-      itemClassName="tw-min-h-11"
-      items={[
-        {
-          id: "turn-off",
-          label: t(locale, "e2ee.backup.action.turnOffMenu"),
-          onSelect: onTurnOff,
-          disabled,
-        },
-      ]}
-    />
   );
 }
 
@@ -610,24 +573,28 @@ export function E2eeBackupPanel() {
   return (
     <section
       aria-labelledby={titleId}
-      className="tw-flex tw-flex-col tw-gap-3 tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-p-4"
+      className="tw-flex tw-flex-col tw-gap-3 tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-2 tw-py-4 @[22rem]/preferences:tw-px-3 sm:tw-px-4"
     >
-      <div className="tw-flex tw-items-start tw-justify-between tw-gap-3">
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2">
         <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-2">
           <h2
             id={titleId}
-            className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-50"
+            className="tw-m-0 tw-text-[15px] tw-font-semibold tw-text-iron-50 sm:tw-text-base"
           >
             {t(locale, "e2ee.backup.title")}
           </h2>
           {pill ? <BackupStatusPill locale={locale} state={pill} /> : null}
         </div>
         {snapshot.phase === "on" ? (
-          <MoreMenu
-            locale={locale}
+          <Button
+            variant="destructiveOutline"
+            size={null}
+            className="tw-ml-auto tw-min-h-10 tw-px-1.5 tw-text-xs sm:tw-min-h-9 sm:tw-px-3"
             disabled={busy}
-            onTurnOff={() => setDialog({ kind: "turn-off" })}
-          />
+            onClick={() => setDialog({ kind: "turn-off" })}
+          >
+            {t(locale, "e2ee.backup.action.turnOff")}
+          </Button>
         ) : null}
       </div>
       {snapshot.phase === "off" ? (
@@ -637,25 +604,54 @@ export function E2eeBackupPanel() {
           {t(locale, "e2ee.backup.description")}
         </p>
       )}
-      <div className="tw-flex tw-flex-col tw-gap-1">
-        {snapshot.phase === "off" ? null : (
-          <p className="tw-m-0 tw-text-sm tw-font-medium tw-text-iron-100">
-            {t(locale, STATUS_KEYS[snapshot.phase])}
-          </p>
-        )}
-        <StatusDetails snapshot={snapshot} locale={locale} />
-        {/* Results join the status line briefly, then clear themselves. */}
-        <output className="tw-flex tw-items-center tw-gap-1.5 tw-text-xs tw-font-medium tw-text-emerald-300">
-          {result ? (
-            <>
-              <CheckCircleIcon
-                aria-hidden="true"
-                className="tw-size-4 tw-shrink-0"
-              />
-              {result.text}
-            </>
-          ) : null}
-        </output>
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-end tw-gap-3">
+        <div
+          className={
+            snapshot.phase === "off" && !result
+              ? "tw-sr-only"
+              : "tw-min-w-0 tw-flex-1 tw-basis-56"
+          }
+        >
+          {snapshot.phase === "off" || snapshot.phase === "on" ? null : (
+            <p className="tw-m-0 tw-text-sm tw-font-medium tw-text-iron-100">
+              {t(locale, STATUS_KEYS[snapshot.phase])}
+            </p>
+          )}
+          <StatusDetails snapshot={snapshot} locale={locale} />
+          {/* Results join the status line briefly, then clear themselves. */}
+          <output className="tw-mt-1 tw-flex tw-items-center tw-gap-1.5 tw-text-xs tw-font-medium tw-text-emerald-300 empty:tw-mt-0">
+            {result ? (
+              <>
+                <CheckCircleIcon
+                  aria-hidden="true"
+                  className="tw-size-4 tw-shrink-0"
+                />
+                {result.text}
+              </>
+            ) : null}
+          </output>
+        </div>
+        <SecurityActions>
+          <Actions
+            snapshot={snapshot}
+            locale={locale}
+            pendingAction={preparing}
+            showReplace={holders.length === 0}
+            onTurnOn={turnOn}
+            onRestore={() => setDialog({ kind: "restore" })}
+            onStartOver={() => setDialog({ kind: "start-over" })}
+            onBackupNow={() =>
+              void run(async () => {
+                // Not complete (a repair run is queued): the status line says
+                // it is still backing up until that run succeeds.
+                if (await manager.backupNow()) {
+                  showResult(t(locale, "e2ee.backup.upToDate"));
+                }
+              })
+            }
+            onRetry={() => void run(() => manager.refresh())}
+          />
+        </SecurityActions>
       </div>
       {holders.length > 0 ? (
         <RotationWarning
@@ -665,27 +661,6 @@ export function E2eeBackupPanel() {
           onReplace={turnOn}
         />
       ) : null}
-      <div className="tw-flex tw-flex-col tw-gap-2 sm:tw-flex-row sm:tw-flex-wrap">
-        <Actions
-          snapshot={snapshot}
-          locale={locale}
-          pendingAction={preparing}
-          showReplace={holders.length === 0}
-          onTurnOn={turnOn}
-          onRestore={() => setDialog({ kind: "restore" })}
-          onStartOver={() => setDialog({ kind: "start-over" })}
-          onBackupNow={() =>
-            void run(async () => {
-              // Not complete (a repair run is queued): the status line says
-              // it is still backing up until that run succeeds.
-              if (await manager.backupNow()) {
-                showResult(t(locale, "e2ee.backup.upToDate"));
-              }
-            })
-          }
-          onRetry={() => void run(() => manager.refresh())}
-        />
-      </div>
       {snapshot.phase === "off" ? (
         <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400">
           {t(locale, "devicesSecurity.backup.off.note")}

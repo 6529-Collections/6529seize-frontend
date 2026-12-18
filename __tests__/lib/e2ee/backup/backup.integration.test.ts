@@ -104,6 +104,9 @@ describe("E2EE encrypted history backup", () => {
     const backupA = managerFor(world, server, alice.primary);
     await backupA.start();
     expect(backupA.getSnapshot().phase).toBe("off");
+    const initialCheck = world.clock.now();
+    expect(backupA.getSnapshot().statusCheckedAt).toBe(initialCheck);
+    world.clock.advance(1_000);
     const prepared = await backupA.prepareBackup();
     expect(server.requests.filter((r) => r.method !== "GET")).toHaveLength(0);
     const progress: { done: number; total: number }[] = [];
@@ -118,6 +121,7 @@ describe("E2EE encrypted history backup", () => {
     expect(backupA.getSnapshot()).toMatchObject({
       phase: "on",
       uploading: false,
+      statusCheckedAt: world.clock.now(),
       lastError: null,
       progress: null,
       // One DM, its notices and the three messages (one of them edited).
