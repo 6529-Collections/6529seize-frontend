@@ -111,23 +111,26 @@ paths:
               - NextGen
         - name: download_page
           in: query
-          description: Any value returns the requested page as CSV.
+          description: >-
+            A presence flag, not a boolean: any non-empty value, `false`
+            included, returns the requested page as CSV.
           required: false
           schema:
-            type: boolean
+            type: string
         - name: download_all
           in: query
           description: >-
-            Any value returns every row as CSV, ignoring `page` and
+            A presence flag, not a boolean: any non-empty value, `false`
+            included, returns every row as CSV, ignoring `page` and
             `page_size`.
           required: false
           schema:
-            type: boolean
+            type: string
       responses:
         "200":
           description: >-
             One page of aggregated activity, or CSV when `download_page` or
-            `download_all` is set.
+            `download_all` has a non-empty value.
           content:
             application/json:
               schema:
@@ -136,6 +139,15 @@ paths:
               schema:
                 type: string
                 format: binary
+        "400":
+          description: >-
+            A `page`, `page_size` or `season` that is not a positive whole
+            number, or a `search`, `content`, `collector` or `sort_direction`
+            value that is too long.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /aggregated-activity/consolidation/{consolidation_key}:
     get:
       tags:
