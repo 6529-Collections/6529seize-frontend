@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import {
+  type InfiniteData,
   keepPreviousData,
   useInfiniteQuery,
   useQueryClient,
@@ -13,6 +14,13 @@ import {
 } from "@/components/react-query-wrapper/utils/query-utils";
 import type { ApiWaveLog } from "@/generated/models/ApiWaveLog";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
+
+const PAGE_SIZE = WAVE_LOGS_PARAMS.limit;
+const MAX_LOGS_PER_REQUEST = 100;
+
+// TanStack shares one signal across the pages of a single refresh. Keep
+// surplus pages only for that refresh so later polls always read fresh logs.
+const refreshPages = new WeakMap<AbortSignal, Map<number, ApiWaveLog[]>>();
 
 interface UseWaveActivityLogsProps {
   readonly waveId: string;
@@ -33,7 +41,6 @@ export function useWaveActivityLogs({
 }: UseWaveActivityLogsProps) {
   const queryClient = useQueryClient();
 
-  const [logs, setLogs] = useState<ApiWaveLog[]>([]);
   const canFetch = enabled && !!connectedProfileHandle;
   const serializedLogTypes = logTypes.join(",");
 
@@ -50,16 +57,30 @@ export function useWaveActivityLogs({
     [waveId, dropId, serializedLogTypes]
   );
 
-  useEffect(() => {
-    if (!canFetch) {
-      return;
-    }
-
-    queryClient.prefetchInfiniteQuery({
+  const options = useMemo(
+    () => ({
       queryKey,
-      queryFn: async ({ pageParam }: { pageParam: number | null }) => {
+      queryFn: async ({
+        pageParam,
+        signal,
+      }: {
+        pageParam: number;
+        signal: AbortSignal;
+      }) => {
+        const buffered = refreshPages.get(signal)?.get(pageParam);
+        if (buffered) return buffered;
+
+        // Refresh the loaded range in batches, but load only one page on scroll.
+        const loaded =
+          queryClient.getQueryData<InfiniteData<ApiWaveLog[]>>(queryKey);
+        const remaining = (loaded?.pages.length ?? 0) * PAGE_SIZE - pageParam;
+        const limit = Math.min(
+          MAX_LOGS_PER_REQUEST,
+          Math.max(PAGE_SIZE, remaining)
+        );
         const params: Record<string, string> = {
-          limit: WAVE_LOGS_PARAMS.limit.toString(),
+          limit: String(limit),
+          offset: String(pageParam),
         };
         if (dropId) {
           params["drop_id"] = dropId;
@@ -67,66 +88,46 @@ export function useWaveActivityLogs({
         if (serializedLogTypes) {
           params["log_types"] = serializedLogTypes;
         }
-        if (pageParam) {
-          params["offset"] = `${pageParam}`;
-        }
-        return await commonApiFetch<ApiWaveLog[]>({
+        const rows = await commonApiFetch<ApiWaveLog[]>({
           endpoint: `waves/${waveId}/logs`,
           params,
+          signal,
         });
+        if (limit === PAGE_SIZE) return rows;
+
+        const pages = new Map<number, ApiWaveLog[]>();
+        for (let offset = PAGE_SIZE; offset < limit; offset += PAGE_SIZE) {
+          pages.set(pageParam + offset, rows.slice(offset, offset + PAGE_SIZE));
+        }
+        refreshPages.set(signal, pages);
+        return rows.slice(0, PAGE_SIZE);
       },
-      initialPageParam: null,
-      getNextPageParam: (lastPage, allPages) =>
-        lastPage.length === WAVE_LOGS_PARAMS.limit
-          ? allPages.length * WAVE_LOGS_PARAMS.limit
-          : null,
-      pages: 3,
+      initialPageParam: 0,
+      getNextPageParam: (lastPage: ApiWaveLog[], allPages: ApiWaveLog[][]) =>
+        lastPage.length === PAGE_SIZE ? allPages.length * PAGE_SIZE : null,
       staleTime: 60000,
       ...getDefaultQueryRetry(),
-    });
-  }, [canFetch, queryKey, waveId, dropId, serializedLogTypes, queryClient]);
+    }),
+    [queryKey, queryClient, waveId, dropId, serializedLogTypes]
+  );
+
+  useEffect(() => {
+    if (canFetch) {
+      void queryClient.prefetchInfiniteQuery({ ...options, pages: 3 });
+    }
+  }, [canFetch, options, queryClient]);
 
   const { data, fetchNextPage, hasNextPage, isLoading, isFetchingNextPage } =
     useInfiniteQuery({
-      queryKey,
-      queryFn: async ({ pageParam }: { pageParam: number | null }) => {
-        const params: Record<string, string> = {
-          limit: WAVE_LOGS_PARAMS.limit.toString(),
-        };
-        if (dropId) {
-          params["drop_id"] = dropId;
-        }
-        if (serializedLogTypes) {
-          params["log_types"] = serializedLogTypes;
-        }
-        if (pageParam !== null) {
-          params["offset"] = `${pageParam}`;
-        }
-
-        const results = await commonApiFetch<ApiWaveLog[]>({
-          endpoint: `waves/${waveId}/logs`,
-          params,
-        });
-
-        return results;
-      },
-      initialPageParam: 0,
-      getNextPageParam: (lastPage, allPages) =>
-        lastPage.length === WAVE_LOGS_PARAMS.limit
-          ? allPages.length * WAVE_LOGS_PARAMS.limit
-          : null,
+      ...options,
       placeholderData: keepPreviousData,
       enabled: canFetch,
-      staleTime: 60000,
       refetchInterval: 30000,
-      ...getDefaultQueryRetry(),
     });
 
-  useEffect(() => {
-    setLogs(() => {
-      const newLogs = data?.pages ? data.pages.flat() : [];
-      return reverse ? newLogs.reverse() : newLogs;
-    });
+  const logs = useMemo(() => {
+    const newLogs = data?.pages.flat() ?? [];
+    return reverse ? newLogs.reverse() : newLogs;
   }, [data, reverse]);
 
   return {
