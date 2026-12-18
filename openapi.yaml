@@ -36483,6 +36483,10 @@ components:
         package_json:
           type: object
           additionalProperties: true
+          description: >-
+            Full portable CMS package. Its package_hash, payload_hash, schema,
+            storage and signature must match the sibling fields of this request;
+            a mismatch is refused with 400.
         storage:
           type: array
           minItems: 1
