@@ -25571,6 +25571,8 @@ paths:
       security: []
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getAirdropAddress
         auth: none
         handler:
           import: "@/api/subscriptions/get-subscription-coverage.handler"
@@ -25599,6 +25601,15 @@ paths:
         - Subscriptions
       summary: Get subscription details for a consolidation
       operationId: getSubscriptionDetails
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        cache: true
+        handler:
+          import: "@/api/subscriptions/subscriptions-reads.handlers"
+          name: handleGetSubscriptionDetails
       parameters:
         - name: consolidation_key
           in: path
@@ -25615,12 +25626,26 @@ paths:
                 $ref: "#/components/schemas/SubscriptionDetails"
         "404":
           description: Not found
+          content:
+            text/html:
+              schema:
+                type: string
+                example: Not found
   /subscriptions/consolidation/top-up/{consolidation_key}:
     get:
       tags:
         - Subscriptions
       summary: Get top-ups for a consolidation
       operationId: getSubscriptionTopUps
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        cache: true
+        handler:
+          import: "@/api/subscriptions/subscriptions-reads.handlers"
+          name: handleGetSubscriptionTopUps
       parameters:
         - name: consolidation_key
           in: path
@@ -25653,12 +25678,25 @@ paths:
                 $ref: "#/components/schemas/SubscriptionTopUpPage"
         "404":
           description: Not found
+          content:
+            text/html:
+              schema:
+                type: string
+                example: Not found
   /subscriptions/consolidation/upcoming-memes/{consolidation_key}:
     get:
       tags:
         - Subscriptions
       summary: Get upcoming meme subscriptions for a consolidation
       operationId: getUpcomingMemeSubscriptions
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/subscriptions/subscriptions-reads.handlers"
+          name: handleGetUpcomingMemeSubscriptions
       parameters:
         - name: consolidation_key
           in: path
@@ -25883,6 +25921,14 @@ paths:
         - Subscriptions
       summary: Get subscription logs for a consolidation
       operationId: getSubscriptionLogs
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        handler:
+          import: "@/api/subscriptions/subscriptions-reads.handlers"
+          name: handleGetSubscriptionLogs
       parameters:
         - name: consolidation_key
           in: path
@@ -25915,12 +25961,25 @@ paths:
                 $ref: "#/components/schemas/SubscriptionLogPage"
         "404":
           description: Not found
+          content:
+            text/html:
+              schema:
+                type: string
+                example: Not found
   /subscriptions/consolidation/redeemed/{consolidation_key}:
     get:
       tags:
         - Subscriptions
       summary: Get redeemed subscriptions for a consolidation
       operationId: getRedeemedSubscriptions
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        handler:
+          import: "@/api/subscriptions/subscriptions-reads.handlers"
+          name: handleGetRedeemedSubscriptions
       parameters:
         - name: consolidation_key
           in: path
@@ -25953,12 +26012,24 @@ paths:
                 $ref: "#/components/schemas/RedeemedSubscriptionPage"
         "404":
           description: Not found
+          content:
+            text/html:
+              schema:
+                type: string
+                example: Not found
   /subscriptions/consolidation/{consolidation_key}/airdrop-address:
     get:
       tags:
         - Subscriptions
       summary: Get airdrop address for a consolidation
       operationId: getAirdropAddress
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/subscriptions/subscriptions-reads.handlers"
+          name: handleGetAirdropAddress
       parameters:
         - name: consolidation_key
           in: path
