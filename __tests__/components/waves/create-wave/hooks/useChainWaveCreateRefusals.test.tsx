@@ -13,6 +13,7 @@ import {
 } from "@/lib/chain-identity/operation";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
 import { chainGroupIdOf } from "@/lib/chain-waves/groupIds";
+import { NO_GROUP } from "@/lib/chain-waves/waveCreateOps";
 import { forgetPendingWaves } from "@/lib/chain-waves/waveCreateWriters";
 import { commonApiFetch } from "@/services/api/common-api";
 import type { CreateWaveConfig } from "@/types/waves.types";
@@ -156,6 +157,17 @@ async function create(
   return made;
 }
 
+const mockParent = (readGroup?: typeof NO_GROUP) =>
+  waves.getWave.mockResolvedValue({
+    waveId: PARENT,
+    legacyId: null,
+    version: 2,
+    controller: VOTER,
+    status: "open",
+    policyVersion: 1,
+    readGroup,
+  } as never);
+
 beforeEach(() => {
   jest.clearAllMocks();
   forgetPendingWaves();
@@ -168,14 +180,7 @@ beforeEach(() => {
   });
   upload.mockResolvedValue({ url: "https://cdn.example/card-talk.png" });
   apiGet.mockResolvedValue({ id: PARENT, parent_wave: null });
-  waves.getWave.mockResolvedValue({
-    waveId: PARENT,
-    legacyId: null,
-    version: 2,
-    controller: VOTER,
-    status: "open",
-    policyVersion: 1,
-  } as never);
+  mockParent(NO_GROUP);
   waves.getWaveRights.mockResolvedValue({
     waveId: PARENT,
     principalId: VOTER,
@@ -200,7 +205,7 @@ describe("making a wave on the 6529 Network refuses before any upload", () => {
     ).resolves.toEqual({
       kind: "failed",
       message:
-        "The group for who can see this wave isn't on the 6529 Network yet, so a new wave can't use it. Choose another group or leave it empty.",
+        "The group for who can see this wave isn't on the 6529 Network yet, so a new wave can't use it. Choose a Network group that matches your access rules.",
     });
     nothingUploaded();
   });
@@ -214,6 +219,17 @@ describe("making a wave on the 6529 Network refuses before any upload", () => {
       message:
         "The wave's admin group lets everyone in, so it can't manage a wave. Choose another group, or leave it empty so only you manage the wave.",
     });
+    nothingUploaded();
+  });
+
+  it("a public subwave when parent access is unknown", async () => {
+    mockParent();
+    await expect(create({ parentWaveId: PARENT })).resolves.toEqual({
+      kind: "failed",
+      message:
+        "Choose an access group for this subwave. The Network could not confirm that its parent is public.",
+    });
+    expect(waves.getWaveRights).not.toHaveBeenCalled();
     nothingUploaded();
   });
 
