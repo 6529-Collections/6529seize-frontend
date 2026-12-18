@@ -599,16 +599,17 @@ export default function MemeSubscriptionRow(
       })
     : "";
 
+  const stackMobileOwnerControls = showEstimateExplanation && !props.readonly;
   const defaultMobileTitlePlacement = props.readonly
     ? ""
     : "max-md:tw-col-span-full max-md:@[220px]/drop-row:tw-col-span-1";
-  const mobileTitlePlacement = showEstimateExplanation
+  const mobileTitlePlacement = stackMobileOwnerControls
     ? "max-md:tw-col-span-full"
     : defaultMobileTitlePlacement;
   const mobileControlsLayout = props.readonly
     ? "max-md:tw-flex-col-reverse max-md:tw-items-end max-md:tw-gap-0 max-md:tw-text-xs max-md:tw-leading-[17px]"
     : "max-md:tw-col-start-1 max-md:tw-row-start-3 max-md:tw-justify-self-start max-md:@[220px]/drop-row:tw-col-start-2 max-md:@[220px]/drop-row:tw-row-start-1 max-md:@[220px]/drop-row:tw-justify-self-end";
-  const mobileControlsPlacement = showEstimateExplanation
+  const mobileControlsPlacement = stackMobileOwnerControls
     ? "max-md:tw-col-start-1 max-md:tw-row-start-3 max-md:tw-justify-self-start"
     : mobileControlsLayout;
 

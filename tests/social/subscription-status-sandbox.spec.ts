@@ -407,6 +407,14 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
 
     await page.setViewportSize({ width: 390, height: 900 });
     await expect(estimateExplanation).toBeVisible();
+    const visitorQuantity = upcoming.getByRole("group", {
+      name: "Subscription quantity for The Memes #598",
+    });
+    await expect(visitorQuantity).toBeVisible();
+    await expect(visitorQuantity.locator("..")).toHaveCSS(
+      "flex-direction",
+      "column-reverse"
+    );
     await expectNoHorizontalOverflow(page);
     await page
       .getByRole("button", { name: "Minting settings", exact: true })
@@ -437,7 +445,10 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
       editionPreference.getByText("Eligibility x5", { exact: true })
     ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     await expect(editionPreference.getByText(/Card 4 onward/)).toHaveCount(0);
-    await expect(upcoming.getByText(/estimated airdrop is/)).toHaveCount(0);
+    const estimateExplanations = upcoming.getByText(
+      /estimated airdrop is|on track to receive/
+    );
+    await expect(estimateExplanations).toHaveCount(0);
     await expect(
       upcoming.getByText("Eligibility x10", { exact: true })
     ).toBeVisible();
@@ -474,6 +485,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
       exact: true,
     });
     await expect(cardFour).toHaveValue("10", { timeout: RESPONSE_TIMEOUT_MS });
+    await expect(estimateExplanations).toHaveCount(0);
     await expect(cardFour.getByRole("option", { name: "10" })).toBeDisabled();
     expect(writes).toEqual([]);
     await expectNoHorizontalOverflow(page);
