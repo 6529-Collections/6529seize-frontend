@@ -97,10 +97,21 @@ function runSecurePnpm({
     throw new Error("Usage: node scripts/run-secure-pnpm.cjs <pnpm-args...>");
   }
 
+  // pnpm exec exports the workspace's no-install setting. Remove only
+  // that exact value before validating and creating the child environment.
+  const installEnvironment = { ...environment };
+  for (const [key, value] of Object.entries(installEnvironment)) {
+    if (
+      key.toLowerCase() === "pnpm_config_verify_deps_before_run" &&
+      value === "false"
+    ) {
+      delete installEnvironment[key];
+    }
+  }
   validateRepositoryPolicy({
     repositoryRoot,
     args,
-    environment,
+    environment: installEnvironment,
     validateEnvironmentOverrides: true,
   });
   if (typeof pnpmBinary !== "string" || !path.isAbsolute(pnpmBinary)) {
@@ -111,7 +122,7 @@ function runSecurePnpm({
   const trustedPnpmBinary = fs.realpathSync(pnpmBinary);
   fs.accessSync(trustedPnpmBinary, fs.constants.X_OK);
 
-  const sfwCommand = resolveSfwCommand(environment);
+  const sfwCommand = resolveSfwCommand(installEnvironment);
   const useWindowsShell = platform === "win32";
   const command = useWindowsShell
     ? quoteWindowsShellArgument(sfwCommand)
@@ -128,7 +139,7 @@ function runSecurePnpm({
   let result;
   try {
     const childEnvironment = packageEnvironment(
-      environment,
+      installEnvironment,
       repositoryRoot,
       pnpmConfigHome
     );

@@ -81,9 +81,9 @@ describe("public package policy", () => {
     "pnpm_config_verify_deps_before_run",
     "PnPm-CoNfIg-SAVE-EXACT",
   ])("rejects a pnpm setting supplied via %s", (key) => {
-    expect(() => policy.validateEnvironment({ [key]: "true" })).toThrow(
-      "package environment override is not allowed"
-    );
+    expect(() =>
+      policy.validateEnvironment({ NODE_ENV: "test", [key]: "true" })
+    ).toThrow("package environment override is not allowed");
   });
 
   it("keeps registry and credential overrides outside package commands", () => {
@@ -564,6 +564,25 @@ describe("public package policy", () => {
     }
   });
 
+  it.each([
+    ["pnpm_config_verify_deps_before_run", "install"],
+    ["PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN", "true"],
+    ["pnpm_config_registry", "false"],
+  ])("rejects %s=%s before spawning Socket", (key, value) => {
+    const spawn = jest.fn(() => ({ status: 0 }));
+    expect(() =>
+      runner.runSecurePnpm({
+        args: ["install", "--frozen-lockfile"],
+        environment: { NODE_ENV: "test", [key]: value },
+        pnpmBinary: process.execPath,
+        repositoryRoot,
+        spawn,
+        platform: process.platform,
+      })
+    ).toThrow("package environment override is not allowed");
+    expect(spawn).not.toHaveBeenCalled();
+  });
+
   it("runs pnpm through Socket Firewall without package tokens", () => {
     const rejectedSpawn = jest.fn(() => ({ status: 0 }));
     expect(() =>
@@ -604,6 +623,7 @@ describe("public package policy", () => {
         NODE_AUTH_TOKEN: "old-github-package-token",
         NPM_TOKEN: "unrelated-npm-token",
         xdg_config_home: "/tmp/untrusted-pnpm-config",
+        PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: "false",
         npm_config_store_dir: path.join(repositoryRoot, ".pnpm-store"),
         SFW_BIN: process.execPath,
       },
@@ -652,31 +672,40 @@ describe("public package policy", () => {
       path.join(repositoryRoot, ".pnpm-store")
     );
     expect(options.env).not.toHaveProperty("xdg_config_home");
+    expect(options.env).not.toHaveProperty(
+      "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN"
+    );
     expect(observedConfigHome).not.toBe("/tmp/untrusted-pnpm-config");
     expect(fs.existsSync(observedConfigHome as string)).toBe(false);
   });
 
   it("runs a Windows pnpm JS entrypoint with Node under Socket Firewall", () => {
-    const script = path.join(repositoryRoot, "scripts/run-secure-pnpm.cjs");
-    const spawn = jest.fn(() => ({ status: 0 }));
-    runner.runSecurePnpm({
-      args: ["install", "--frozen-lockfile"],
-      environment: { SFW_BIN: process.execPath },
-      pnpmBinary: script,
-      repositoryRoot,
-      spawn,
-      platform: "win32",
-    });
-    expect(spawn).toHaveBeenCalledWith(
-      '"' + process.execPath + '"',
-      [
+    const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), "pnpm-bin-"));
+    try {
+      const script = path.join(temporaryRoot, "pnpm.mjs");
+      fs.writeFileSync(script, "#!/usr/bin/env node\n", { mode: 0o755 });
+      const spawn = jest.fn(() => ({ status: 0 }));
+      runner.runSecurePnpm({
+        args: ["install", "--frozen-lockfile"],
+        environment: { NODE_ENV: "test", SFW_BIN: process.execPath },
+        pnpmBinary: script,
+        repositoryRoot,
+        spawn,
+        platform: "win32",
+      });
+      expect(spawn).toHaveBeenCalledWith(
         '"' + process.execPath + '"',
-        '"' + fs.realpathSync(script) + '"',
-        '"install"',
-        '"--frozen-lockfile"',
-      ],
-      expect.objectContaining({ shell: true })
-    );
+        [
+          '"' + process.execPath + '"',
+          '"' + fs.realpathSync(script) + '"',
+          '"install"',
+          '"--frozen-lockfile"',
+        ],
+        expect.objectContaining({ shell: true })
+      );
+    } finally {
+      fs.rmSync(temporaryRoot, { recursive: true, force: true });
+    }
   });
 
   it("keeps supported package commands and platform boundaries explicit", () => {

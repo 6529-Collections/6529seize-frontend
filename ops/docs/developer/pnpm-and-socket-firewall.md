@@ -78,12 +78,38 @@ a package manager version mismatch. The wrapper rejects external
 optional CI store directory to pnpm. Installs use the project registry file
 and a fresh config directory instead of the user or global settings.
 
-Run `6529 ci` after a lockfile change. `verifyDepsBeforeRun: false` prevents
-`run` and `exec` from installing dependencies outside Socket Firewall, including
-when CI checks for npm lockfiles before the frozen install. The `error`
-setting would also block the PR planner before dependencies exist. With
-`false`, pnpm neither updates nor checks for stale dependencies before
-scripts. Refresh them explicitly with `6529 ci`.
+After a lockfile change, refresh the matching workspace. The root install
+leaves the other two dependency trees unchanged.
+
+- App (`pnpm-lock.yaml`). Run `6529 ci`.
+- API docs (`standalone/api-docs/pnpm-lock.yaml`). Run
+  `6529 run api-docs:install`. The docs build also runs a frozen install.
+- Review workspace (`.deepsec/pnpm-lock.yaml`). Run the following command
+  from the repository root in Bash. It drops the launcher's user agent and
+  shell settings and asks the same Socket runner to install the frozen lock
+  in `.deepsec`.
+
+```bash
+6529 exec node --input-type=commonjs <<'NODE'
+const { runSecurePnpm } = require("./scripts/run-secure-pnpm.cjs");
+const environment = { ...process.env };
+delete environment.npm_config_user_agent;
+delete environment.npm_config_script_shell;
+process.exitCode = runSecurePnpm({
+  args: ["install", "--frozen-lockfile"],
+  repositoryRoot: require("node:path").resolve(".deepsec"),
+  pnpmBinary: process.env.npm_execpath,
+  environment,
+});
+NODE
+```
+
+`verifyDepsBeforeRun: false` prevents `run` and `exec` from installing
+dependencies outside Socket Firewall. The `error` setting would block the
+PR planner and npm lockfile guard before dependencies exist. With `false`,
+pnpm neither updates nor checks for stale dependencies before scripts. The
+install runner removes the inherited `false` value before it validates other
+settings and starts Socket.
 
 The `useStderr: true` setting sends pnpm diagnostics to standard error. It
 keeps standard output available for tools that emit JSON, including the
