@@ -67,6 +67,7 @@ export default function UserPageProfileWaveQuickPostDialog({
   const awaitingQueueSuccess = useRef(false);
   const active = useRef(false);
   const closedByUser = useRef(false);
+  const sessionExpired = useRef(false);
   const [owner] = useState(() => ({
     wallet: address?.toLowerCase(),
     authorId,
@@ -94,10 +95,24 @@ export default function UserPageProfileWaveQuickPostDialog({
     [owner]
   );
 
-  const canAdd = useCallback(
-    () => active.current && sameSession(),
-    [sameSession]
-  );
+  const expireSession = useCallback(() => {
+    if (sessionExpired.current) return;
+    sessionExpired.current = true;
+    active.current = false;
+    // This notice may appear after a wallet switch. Never identify the post.
+    setToast({
+      type: "error",
+      message: t(locale, "profileCuration.quickPost.sessionChanged"),
+    });
+    onClose();
+  }, [locale, onClose, setToast]);
+
+  const canAdd = useCallback(() => {
+    if (!active.current || sessionExpired.current) return false;
+    if (sameSession()) return true;
+    expireSession();
+    return false;
+  }, [expireSession, sameSession]);
 
   const closeDialog = useCallback(() => {
     closedByUser.current = true;
@@ -112,24 +127,23 @@ export default function UserPageProfileWaveQuickPostDialog({
       authorId !== owner.authorId ||
       address?.toLowerCase() !== owner.wallet
     ) {
-      onClose();
+      expireSession();
       return;
     }
     active.current = isOpen && !closedByUser.current;
     return () => {
       active.current = false;
     };
-  }, [activeProfileProxy, address, authorId, isOpen, onClose, owner]);
+  }, [activeProfileProxy, address, authorId, expireSession, isOpen, owner]);
 
   const handleMissingReadback = useCallback(() => {
-    if (!sameSession()) return;
-    if (closedByUser.current) {
+    if (closedByUser.current && sameSession()) {
       setToast({ type: "error", message: manualRecovery });
-    } else if (active.current) {
+    } else if (canAdd()) {
       needsSource.current = true;
       setShowSourceHint(true);
     }
-  }, [manualRecovery, sameSession, setToast]);
+  }, [canAdd, manualRecovery, sameSession, setToast]);
 
   const refreshDropCaches = useCallback(() => {
     invalidateDrops();
@@ -389,7 +403,9 @@ export default function UserPageProfileWaveQuickPostDialog({
               className="tw-mt-4 tw-flex tw-flex-col tw-items-start tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-amber-400/25 tw-bg-amber-400/10 tw-p-4 sm:tw-flex-row sm:tw-items-center sm:tw-justify-between"
             >
               <p className="tw-mb-0 tw-text-md tw-font-normal tw-leading-6 tw-text-amber-100">
-                {t(locale, "profileCuration.quickPost.partialInline")}
+                {t(locale, "profileCuration.quickPost.partialInline", {
+                  action: t(locale, "profileCuration.actions.manage"),
+                })}
               </p>
               <Button
                 type="button"

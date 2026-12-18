@@ -391,7 +391,9 @@ describe("UserPageProfileWaveQuickPostDialog", () => {
   it.each(["wallet", "role", "display", "profile"])(
     "stops a delayed receipt when the %s changes",
     async (change) => {
-      const { update } = renderDialog();
+      const setToast = jest.fn();
+      useAuthMock.mockReturnValue({ connectedProfile: owner, setToast });
+      const { update, onClose } = renderDialog();
       (fetchDropByIdBatched as jest.Mock).mockResolvedValueOnce({
         id: savedId,
         wave,
@@ -406,7 +408,7 @@ describe("UserPageProfileWaveQuickPostDialog", () => {
       if (change === "profile") {
         useAuthMock.mockReturnValue({
           connectedProfile: { id: "other" },
-          setToast: jest.fn(),
+          setToast,
         });
       }
       if (change === "display" || change === "profile") {
@@ -415,8 +417,27 @@ describe("UserPageProfileWaveQuickPostDialog", () => {
       await pending;
       expect(fetchDropByIdBatched).toHaveBeenCalledWith(savedId);
       expect(addDropToCurationMock).not.toHaveBeenCalled();
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(setToast).toHaveBeenCalledTimes(1);
+      expect(setToast).toHaveBeenCalledWith({
+        type: "error",
+        message:
+          "Your account changed. Switch back and check the Wave and Curation before posting again.",
+      });
     }
   );
+
+  it("does not revive an expired session after changing back", async () => {
+    const { onClose } = renderDialog();
+    mockStoredAddress = "0x2222222222222222222222222222222222222222";
+    await waveDropCreateProps.onSavedDropWithoutReadback(savedReceipt);
+    mockStoredAddress = mockAddress;
+    await waveDropCreateProps.onServerDropCreated({ id: savedId });
+    waveDropCreateProps.onSuccess();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(fetchDropByIdBatched).not.toHaveBeenCalled();
+    expect(addDropToCurationMock).not.toHaveBeenCalled();
+  });
 
   it("keeps old sends out of a reopened dialog and explains manual recovery", async () => {
     const setToast = jest.fn();
@@ -529,6 +550,7 @@ describe("UserPageProfileWaveQuickPostDialog", () => {
     });
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByText(/without posting again/i)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Manage Curations");
     expect(screen.getByRole("button", { name: "Retry add" })).toBeEnabled();
   });
 
