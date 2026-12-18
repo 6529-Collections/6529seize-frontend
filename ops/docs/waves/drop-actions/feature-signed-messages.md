@@ -180,9 +180,9 @@ If this browser cannot read its own keys (for example when its site storage is
 unavailable), no entry is marked **This device**: the page says so, and the
 revoke confirmation warns that the permission may be this browser's own.
 
-**Rename** on this browser's card updates its server name, reflected on other
-devices when their lists refresh; linked signing and encryption entries share
-it. It is not a local nickname.
+Open the three-dot menu beside the browser’s name and select **Rename**.
+Other devices show the new name when their lists refresh. Linked signing
+and encryption entries share the name.
 Generating a secure connection QR alone creates no active device entry: the
 receiving app must accept and register it.
 
@@ -500,10 +500,10 @@ the receiving wallet. Working receiver keys and
 history are preserved; source history is not copied. See
 [Encrypted messages](../../encrypted-messages.md#setup-through-connection-sharing).
 
-The avatar shield describes this device's two permissions independently of wallet
-connection. Its shared desktop tooltip includes connection status and Signed Posts /
-Encrypted DMs states; mobile prints the same information in the sidepanel. See
-[Device Status](../../navigation/feature-wallet-account-controls.md#device-status).
+The [avatar shield](../../navigation/feature-wallet-account-controls.md#device-status)
+shows the state of signed posts, encrypted DMs and encrypted backup on this
+device. Hover over the avatar on desktop or open the side panel on mobile
+to see each status.
 
 The sign-in dialog retains **Cancel** and Escape without a top-right close button
 or SIWE/auth-version explanation. Backdrop clicks do not dismiss it. Canceling an

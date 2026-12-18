@@ -7,6 +7,7 @@ import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/devices-security";
 import { BackupCard } from "./BackupCard";
 import { revokeScope, type SecurityDevice } from "./classifyDevices";
 import { CleanUpDialog } from "./CleanUpDialog";
