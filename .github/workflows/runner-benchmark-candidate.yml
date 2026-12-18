@@ -129,7 +129,7 @@ jobs:
       - name: Install pinned Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "22.17.1"
+          node-version: "22.24.0"
 
       - name: Authenticate controller dispatch before runner selection
         id: authorization
@@ -366,7 +366,7 @@ jobs:
         if: success()
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "22.17.1"
+          node-version: "22.24.0"
 
       - name: Activate exact pinned pnpm
         if: success()
@@ -380,7 +380,7 @@ jobs:
         if: success()
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "22.17.1"
+          node-version: "22.24.0"
           cache: pnpm
           cache-dependency-path: source/pnpm-lock.yaml
 
@@ -602,7 +602,7 @@ jobs:
       - name: Install pinned Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "22.17.1"
+          node-version: "22.24.0"
 
       - name: Download untrusted benchmark observation
         if: ${{ needs.benchmark.result == 'success' }}
