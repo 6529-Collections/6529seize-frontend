@@ -90,8 +90,8 @@ it.each(["scroll", "Escape", "resize", "pointerdown"] as const)(
   }
 );
 
-it("keeps a focused modal hint when background results shrink but closes it on modal scroll", async () => {
-  render(
+function renderModalAction() {
+  const { container } = render(
     <div role="dialog" aria-modal="true" aria-label="Filter by identity">
       <ul>
         <li>
@@ -102,7 +102,11 @@ it("keeps a focused modal hint when background results shrink but closes it on m
       </ul>
     </div>
   );
-  const button = screen.getByRole("button");
+  return { button: screen.getByRole("button"), container };
+}
+
+it("keeps a focused modal hint when background results shrink but closes it on modal scroll", async () => {
+  const { button } = renderModalAction();
   setFocusVisible(button);
   fireEvent.focus(button);
   const tooltip = await screen.findByRole("tooltip");
@@ -115,15 +119,19 @@ it("keeps a focused modal hint when background results shrink but closes it on m
   expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
 });
 
+it("closes a focused hint when the wrapper around the dialog scrolls", async () => {
+  const { button, container } = renderModalAction();
+  setFocusVisible(button);
+  fireEvent.focus(button);
+  await screen.findByRole("tooltip");
+
+  fireEvent.scroll(container);
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+});
+
 it("still closes a hovered modal hint on document scroll", async () => {
-  render(
-    <div role="dialog" aria-modal="true" aria-label="Filter by identity">
-      <DropActionTooltip content="Clear">
-        <button>Remove identity</button>
-      </DropActionTooltip>
-    </div>
-  );
-  dispatchPointer(screen.getByRole("button"), "pointerover");
+  const { button } = renderModalAction();
+  dispatchPointer(button, "pointerover");
   await screen.findByRole("tooltip");
   fireEvent.scroll(document);
   expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();

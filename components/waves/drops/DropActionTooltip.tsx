@@ -32,15 +32,17 @@ export default function DropActionTooltip({
   style,
 }: DropActionTooltipProps) {
   const tooltipId = buildTooltipId("drop-action", useId());
-  const [scrollRoot, setScrollRoot] = useState<EventTarget | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
   const suppressPointerFocus = useRef(false);
-  const close = useCallback(() => setScrollRoot(null), []);
-  const visible = scrollRoot !== null && !disabled;
+  const modalFocus = useRef(false);
+  const close = useCallback(() => setIsOpen(false), []);
+  const visible = isOpen && !disabled;
 
-  const open = (root: EventTarget = window) => {
+  const open = (fromModalFocus = false) => {
     // Switching between keyboard and pointer input must not stack labels.
     document.dispatchEvent(new Event(CLOSE_DROP_ACTION_TOOLTIPS_EVENT));
-    setScrollRoot(root);
+    modalFocus.current = fromModalFocus;
+    setIsOpen(true);
   };
 
   const handlePointerEnter = (event: PointerEvent<HTMLSpanElement>) => {
@@ -58,20 +60,24 @@ export default function DropActionTooltip({
       !suppressPointerFocus.current &&
       event.target.matches(":focus-visible")
     ) {
-      // Filtering can scroll the page behind a stationary modal.
-      open(event.currentTarget.closest('[aria-modal="true"]') ?? window);
+      open(event.currentTarget.closest('[aria-modal="true"]') !== null);
     }
   };
 
   useEffect(() => {
-    if (!scrollRoot || disabled) return;
+    if (!visible) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") close();
     };
 
-    // Capture catches scrolling in every ancestor, including nested lists.
-    scrollRoot.addEventListener("scroll", close, {
+    const handleScroll = (event: Event) => {
+      // Filtering can scroll the page behind a stationary modal.
+      if (modalFocus.current && event.target === document) return;
+      close();
+    };
+
+    window.addEventListener("scroll", handleScroll, {
       capture: true,
       passive: true,
     });
@@ -81,13 +87,13 @@ export default function DropActionTooltip({
     document.addEventListener(CLOSE_DROP_ACTION_TOOLTIPS_EVENT, close);
 
     return () => {
-      scrollRoot.removeEventListener("scroll", close, true);
+      window.removeEventListener("scroll", handleScroll, true);
       window.removeEventListener("resize", close);
       document.removeEventListener("keydown", handleKeyDown);
       document.removeEventListener("pointerdown", close, true);
       document.removeEventListener(CLOSE_DROP_ACTION_TOOLTIPS_EVENT, close);
     };
-  }, [close, disabled, scrollRoot]);
+  }, [close, visible]);
 
   return (
     <>
