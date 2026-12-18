@@ -249,6 +249,35 @@ describe("DesktopUpdatePanel", () => {
     }
   );
 
+  it.each([
+    ["U1", "U4", "onUpdateNotAvailable", "No updates found."],
+    [
+      "U4",
+      "U1",
+      "onUpdateAvailable",
+      "A new version of 6529 Desktop is available.",
+    ],
+  ] as const)(
+    "drops check feedback that conflicts with the transition from %s to %s",
+    async (startingState, nextState, resultEvent, staleMessage) => {
+      installAutoHost(STATES[startingState]);
+      const { rerender } = render(
+        <DesktopUpdatePanel state={parsed(startingState)} locale="en-US" />
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Check now" }));
+
+      await act(async () => updater[resultEvent].mock.calls[0]?.[0]());
+      rerender(<DesktopUpdatePanel state={parsed(nextState)} locale="en-US" />);
+      await waitFor(() =>
+        expect(screen.getByRole("status")).not.toHaveTextContent(
+          "Checking for updates"
+        )
+      );
+
+      expect(screen.getByRole("status")).not.toHaveTextContent(staleMessage);
+    }
+  );
+
   it("announces checking and failure on each immediate update check error", async () => {
     installAutoHost(STATES.U1);
     updater.checkUpdates.mockImplementation(() => {
@@ -263,11 +292,11 @@ describe("DesktopUpdatePanel", () => {
     for (let attempt = 0; attempt < 2; attempt += 1) {
       await user.click(check);
       expect(status).toHaveTextContent("Checking for updates");
-      await waitFor(() =>
-        expect(status).toHaveTextContent(
-          "Couldn’t check for updates. Try again."
-        )
+      const failure = await within(status).findByText(
+        "Couldn’t check for updates. Try again."
       );
+      expect(failure).toBeVisible();
+      expect(failure).not.toHaveClass("tw-sr-only");
     }
   });
 

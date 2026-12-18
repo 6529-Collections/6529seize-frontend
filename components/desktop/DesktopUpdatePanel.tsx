@@ -125,6 +125,18 @@ const CHECK_STATUS = {
   available: "desktopUpdate.available",
   failed: "desktop.appInfo.checkFailed",
 } as const;
+type UpdateCheckStatus = keyof typeof CHECK_STATUS;
+
+function getCheckMessage(
+  state: DesktopUpdateState,
+  checkStatus: UpdateCheckStatus
+) {
+  // The host sends its update state and check result as separate events.
+  if (state.id === "U3" && checkStatus !== "checking") return null;
+  if (checkStatus === "current" && state.version !== null) return null;
+  if (checkStatus === "available" && state.id === "U1") return null;
+  return CHECK_STATUS[checkStatus];
+}
 
 function useUpdateCheck(stateKey: string, updating: boolean) {
   const [checking, setChecking] = useState(false);
@@ -138,7 +150,7 @@ function useUpdateCheck(stateKey: string, updating: boolean) {
   } | null>(null);
   if (completed && completed.stateKey !== stateKey) setCompleted(null);
 
-  const checkState: keyof typeof CHECK_STATUS = checking
+  const checkState: UpdateCheckStatus = checking
     ? "checking"
     : (completed?.result ?? "idle");
   const checkDisabled = checking || updating;
@@ -198,7 +210,7 @@ function UpdateStatusCard({
           state={state}
           locale={locale}
           progress={actions.progress}
-          checkMessage={CHECK_STATUS[checkState]}
+          checkState={checkState}
         />
         {(state.checkedAt !== null || showPrimary) && (
           <div className="tw-mt-1 tw-flex tw-flex-wrap tw-items-center tw-gap-1">
@@ -271,12 +283,12 @@ function UpdateStatusText({
   state,
   locale,
   progress,
-  checkMessage,
+  checkState,
 }: {
   readonly state: DesktopUpdateState;
   readonly locale: Locale;
   readonly progress: string | null;
-  readonly checkMessage: (typeof CHECK_STATUS)[keyof typeof CHECK_STATUS];
+  readonly checkState: UpdateCheckStatus;
 }) {
   const isCurrent = state.id === "U1";
   const offersRelease =
@@ -284,6 +296,7 @@ function UpdateStatusText({
     (state.version !== null && OFFERS_UPDATE.has(state.id));
   const offerIcon = offersRelease ? ArrowDownCircleIcon : null;
   const StatusIcon = isCurrent ? CheckCircleIcon : offerIcon;
+  const checkMessage = getCheckMessage(state, checkState);
   return (
     <output aria-live="polite" aria-atomic="true" className="tw-block">
       <span className="tw-flex tw-items-center tw-gap-2 tw-break-words tw-text-sm tw-font-semibold">
@@ -310,7 +323,13 @@ function UpdateStatusText({
           {progress}
         </span>
       )}
-      <span className="tw-sr-only">
+      <span
+        className={
+          checkMessage && checkState === "failed"
+            ? "tw-mt-1 tw-block tw-text-sm tw-text-amber-100"
+            : "tw-sr-only"
+        }
+      >
         {checkMessage ? t(locale, checkMessage) : ""}
       </span>
     </output>
