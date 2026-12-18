@@ -1,7 +1,10 @@
 import axios from "axios";
 import pLimit from "p-limit";
 import pRetry from "p-retry";
-import { multiPartUpload } from "@/components/waves/create-wave/services/multiPartUpload";
+import {
+  multiPartAttachmentUpload,
+  multiPartUpload,
+} from "@/components/waves/create-wave/services/multiPartUpload";
 import { commonApiPost } from "@/services/api/common-api";
 import { ApiDropMediaStatus } from "@/generated/models/ApiDropMediaStatus";
 import { ApiMediaUploadPurpose } from "@/generated/models/ApiMediaUploadPurpose";
@@ -122,6 +125,29 @@ describe("multiPartUpload", () => {
   });
 
   describe("Multi-part Upload Process", () => {
+    it.each(["media", "attachment"])(
+      "does not start a cancelled %s upload while loading the transport",
+      async (kind) => {
+        const controller = new AbortController();
+        const options = {
+          signal: controller.signal,
+          onProgress: mockOnProgress,
+        };
+        const upload =
+          kind === "media"
+            ? multiPartUpload({ ...options, file: mockFile, path: "drop" })
+            : multiPartAttachmentUpload({
+                ...options,
+                file: new File(["data"], "test.csv", { type: "text/csv" }),
+              });
+        controller.abort();
+
+        await expect(upload).rejects.toMatchObject({ name: "AbortError" });
+        expect(mockCommonApiPost).not.toHaveBeenCalled();
+        expect(mockOnProgress).not.toHaveBeenCalled();
+      }
+    );
+
     it("rejects cancelled prepared uploads without reporting completion", async () => {
       const file = new File(["avif"], "prepared.avif", { type: "image/avif" });
       rememberPreparedDropImage(
