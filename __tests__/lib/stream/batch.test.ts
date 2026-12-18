@@ -314,6 +314,15 @@ describe("sendInRounds", () => {
     expect(reads).toBe(4);
   });
 
+  it("stops before dispatch if a changed gas estimate splits the planned transaction", async () => {
+    const outline = [other(320_000n, 1), other(320_000n, 2)];
+    const send = jest.fn();
+    const build = async () => [other(MAX_SIMULATED_GAS, 1), other(320_000n, 2)];
+    const plan = async () => ({ pieces: [], outline, build });
+    await expect(sendInRounds({ send, mode: "all", plan })).rejects.toMatchObject({ errorName: "notSent" });
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it("does not journal a signed request under the identity of a different plan", async () => {
     const outline = [other(320_000n, 1)];
     const send = jest.fn();

@@ -210,8 +210,9 @@ async function guarded(args: Send, run: Run, key: string): Promise<TransactionRe
         const attempt = replacedNonce === undefined ? { digest, hash } : { digest, hash, replacedNonce };
         const result = await status(args.account, attempt, receipt).catch(() => null);
         if (!result) throw new StreamTxError("creationUnknown", submitted);
+        // Return the verified result to the original run even if the wallet
+        // changed during confirmation. Each later dispatch rechecks ownership.
         save(attempt);
-        run.checkWallet();
       },
     });
   } catch (error) {

@@ -78,6 +78,18 @@ afterEach(() => {
   localStorage.clear();
 });
 
+it.each(["wrongAccount", "chain"] as const)("returns the verified receipt if the wallet changes after sending (%s)", async (reason) => {
+  const { client, checkWallet, run, write } = setup();
+  client.waitForTransactionReceipt.mockImplementationOnce(async () => {
+    checkWallet.mockImplementation(() => { throw new StreamTxError(reason); });
+    return receipt;
+  });
+  await expect(run()).resolves.toMatchObject(receipt);
+  await expect(run()).rejects.toMatchObject({ errorName: reason });
+  await expect(setup().run()).rejects.toMatchObject({ errorName: "batchStale", hash });
+  expect(write).toHaveBeenCalledTimes(1);
+});
+
 it("does not submit shared collection creation a second time on stale reads across remounts", async () => {
   const first = setup();
   await expect(first.run()).resolves.toMatchObject(receipt);
