@@ -70,6 +70,8 @@ export default function CreateDrop({
   onReplyTargetUnavailable,
   onDropAddedToQueue,
   onAllDropsAdded,
+  onDropQueueFailed,
+  onSavedDropWithoutReadback,
   onServerDropCreated,
   onExitFixedDropMode,
   wave,
@@ -556,24 +558,27 @@ export default function CreateDrop({
   // Use refs to avoid stale closures - fixes the stream unmounting issue
   const queueRef = useRef<QueuedDropMutationBody[]>([]);
   const isProcessingRef = useRef(false);
-  const hasBatchErrorsRef = useRef(false);
-  const hasServerDropCreatedCallbackErrorsRef = useRef(false);
   const inFlightProcessNextDropRef = useRef<Promise<void> | null>(null);
 
-  const handleServerDropCreated = useCallback(
-    async (serverDrop: ApiDrop) => {
-      if (!onServerDropCreated) {
+  const sendQueuedDrop = useCallback(
+    async (request: QueuedDropMutationBody) => {
+      let serverDrop: ApiDrop;
+      try {
+        serverDrop = await addDropMutation.mutateAsync(request);
+      } catch (error) {
+        if (!savedDrop.isSaved(error)) throw error;
+        // The post is committed. Only the follow-up may still be pending.
+        await onSavedDropWithoutReadback?.(error);
         return;
       }
-
-      try {
-        await onServerDropCreated(serverDrop);
-      } catch (error) {
-        hasServerDropCreatedCallbackErrorsRef.current = true;
-        console.error("Error handling created server drop:", error);
-      }
+      await onServerDropCreated?.(serverDrop);
     },
-    [onServerDropCreated]
+    [
+      addDropMutation,
+      onSavedDropWithoutReadback,
+      onServerDropCreated,
+      savedDrop,
+    ]
   );
 
   const processNextDrop = useCallback(async () => {
@@ -582,37 +587,32 @@ export default function CreateDrop({
     }
 
     isProcessingRef.current = true;
+    let completed = true;
     while (queueRef.current.length > 0) {
       const dropRequest = queueRef.current.shift();
       if (dropRequest === undefined) {
         break;
       }
       try {
-        const serverDrop = await addDropMutation.mutateAsync(dropRequest);
-        await handleServerDropCreated(serverDrop);
+        await sendQueuedDrop(dropRequest);
       } catch (error) {
-        if (savedDrop.isSaved(error)) continue;
-        hasBatchErrorsRef.current = true;
+        completed = false;
         console.error("Error processing drop:", error);
       }
     }
 
     isProcessingRef.current = false;
 
-    const shouldNotifyAllDropsAdded =
-      !hasBatchErrorsRef.current &&
-      !hasServerDropCreatedCallbackErrorsRef.current;
-    hasBatchErrorsRef.current = false;
-    hasServerDropCreatedCallbackErrorsRef.current = false;
     void waitAndInvalidateDrops();
-    if (shouldNotifyAllDropsAdded) {
+    if (completed) {
       onAllDropsAdded?.();
+    } else {
+      onDropQueueFailed?.();
     }
   }, [
-    addDropMutation,
-    handleServerDropCreated,
     onAllDropsAdded,
-    savedDrop,
+    onDropQueueFailed,
+    sendQueuedDrop,
     waitAndInvalidateDrops,
   ]);
 
