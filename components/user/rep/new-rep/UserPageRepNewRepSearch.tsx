@@ -406,10 +406,7 @@ function GrantRepForm({
       setToast({
         type: "error",
         title: t(locale, "rep.categories.grant.toast.updateFailed"),
-        ...grantRep.failureToast(
-          error,
-          getErrorMessage(error, t(locale, GENERIC_ERROR_KEY))
-        ),
+        description: grantRep.failureDescription(error, "toast"),
       });
     },
   });
@@ -431,9 +428,9 @@ function GrantRepForm({
       await addRepMutation.mutateAsync({ amount, category: activeCategory });
     } catch (error: unknown) {
       setError({
-        message: getErrorMessage(error, t(locale, GENERIC_ERROR_KEY)),
+        message: grantRep.failureDescription(error, "inline"),
         field: "save",
-        showDetails: true,
+        showDetails: false,
       });
     } finally {
       setMutating(false);
@@ -746,6 +743,7 @@ function GrantRepForm({
           {formError && (
             <div id={categoryErrorId} className="tw-mt-3 tw-pb-2">
               <UserPageRepNewRepError
+                field={formError.field}
                 msg={formError.message}
                 showDetails={formError.showDetails}
                 closeError={() => setError(null)}
