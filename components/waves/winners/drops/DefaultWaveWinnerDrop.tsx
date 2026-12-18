@@ -35,8 +35,13 @@ export const DefaultWaveWinnersDrop: React.FC<DefaultWaveWinnersDropProps> = ({
   outcomesVisible = true,
 }) => {
   const extendedDrop = convertApiDropToExtendedDrop(winner.drop);
-  const { hasTouchScreen, handleClick, handleClickCapture, touchHandlers, menu } =
-    useWaveWinnerMenu(extendedDrop, onDropClick);
+  const {
+    hasTouchScreen,
+    handleClick,
+    handleClickCapture,
+    touchHandlers,
+    menu,
+  } = useWaveWinnerMenu(extendedDrop, onDropClick);
 
   // Check if user has voted
   const userContextRating = winner.drop.context_profile_context?.rating ?? 0;
