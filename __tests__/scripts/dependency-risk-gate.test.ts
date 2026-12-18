@@ -288,6 +288,38 @@ describe("dependency-risk-gate", () => {
   const time = { "3.8.2": JUST_PUBLISHED.toISOString() };
 
   it.each([
+    { timestamp: "2024-02-29T00:00:00Z", eligible: true },
+    { timestamp: "2026-06-10T20:29:58.12-0330", eligible: true },
+    { timestamp: "2026-06-11T01:59:58.000+02:00", eligible: true },
+    { timestamp: "2026-02-30T00:00:00.000Z", eligible: false },
+    { timestamp: "2026-02-29T23:59:00-01:00", eligible: false },
+    { timestamp: "2026-04-31T00:00:00Z", eligible: false },
+    { timestamp: "2026-04-30T24:00:00Z", eligible: false },
+    { timestamp: "2026-04-30T00:00:00+99:00", eligible: false },
+    { timestamp: "2026-04-30", eligible: false },
+  ])(
+    "checks registry publication time $timestamp",
+    async ({ timestamp, eligible }) => {
+      const metadata = {
+        versions: { "3.8.2": { version: "3.8.2" } },
+        time: { "3.8.2": timestamp },
+      };
+      const fetchMock = jest
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValue(new Response(JSON.stringify(metadata)));
+      try {
+        const result = await analyzeRegistryPatch();
+        expect(result.autoMergeEligible).toBe(eligible);
+        expect(result.packageAgeFindings[0]?.status).toBe(
+          eligible ? "known" : "unknown"
+        );
+      } finally {
+        fetchMock.mockRestore();
+      }
+    }
+  );
+
+  it.each([
     {
       reason: "a new install script",
       metadata: { versions, time },
@@ -296,6 +328,11 @@ describe("dependency-risk-gate", () => {
     {
       reason: "a missing date with an install script",
       metadata: { versions },
+      age: "unknown",
+    },
+    {
+      reason: "an invalid calendar date with an install script",
+      metadata: { versions, time: { "3.8.2": "2026-02-30T00:00:00.000Z" } },
       age: "unknown",
     },
     {
