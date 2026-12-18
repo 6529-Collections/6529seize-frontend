@@ -189,6 +189,44 @@ async function expectPhoneChatHeader(page: Page, title: string) {
   return topBar;
 }
 
+async function checkMessageHitTargets(page: Page, text: string, url: string) {
+  const row = messageRow(page, text);
+  const button = row.getByRole("button", { name: "Message actions" });
+  await button.scrollIntoViewIfNeeded();
+  await expect(button).toBeAttached();
+  const edges = await button.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const bounds = element.closest("[data-e2ee-row]")?.getBoundingClientRect();
+    return {
+      inside: !!bounds && box.top >= bounds.top && box.bottom <= bounds.bottom,
+      right: element.contains(
+        document.elementFromPoint(box.right - 2, box.top + box.height / 2)
+      ),
+      bottom: element.contains(
+        document.elementFromPoint(box.left + box.width / 2, box.bottom - 2)
+      ),
+    };
+  });
+  expect(edges).toEqual({ inside: true, right: true, bottom: true });
+
+  const link = messageRow(page, url).getByRole("link");
+  await link.scrollIntoViewIfNeeded();
+  const hits = await link.evaluate((element) =>
+    Array.from(element.getClientRects(), (line) =>
+      element.contains(
+        document.elementFromPoint(line.right - 2, line.top + line.height / 2)
+      )
+    )
+  );
+  expect(hits.length).toBeGreaterThan(1);
+  expect(hits).not.toContain(false);
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(button).toBeFocused();
+}
+
 /**
  * Encrypted 1:1 chat in two real browsers (D109 stories 1, 4, 8, 9, 10, 11).
  * Engine rules are covered in Jest (__tests__/lib/e2ee); this proves the
@@ -1379,6 +1417,9 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await sendMessage(alice.page, hello);
     await sendMessage(alice.page, typo);
     await sendMessage(alice.page, doomed);
+    const url = `https://example.invalid/${"x".repeat(240)}`;
+    await sendMessage(alice.page, url);
+    await checkMessageHitTargets(alice.page, typo, url);
 
     await openConversationFromList(bob.page, "alice");
     await expectMessage(bob.page, hello);
@@ -1460,6 +1501,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       typo,
       fixed,
       doomed,
+      url,
       reply,
     ]);
     expect(scan.scannedBytes).toBeGreaterThan(0);
