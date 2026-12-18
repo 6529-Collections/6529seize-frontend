@@ -4,8 +4,9 @@
   "private": true,
   "description": "deepsec scanning workspace",
   "type": "module",
-  "workspaces": [],
+  "packageManager": "pnpm@10.34.10",
   "dependencies": {
-    "deepsec": "^1.1.13"
+    "deepsec": "1.1.13",
+    "zod": "4.6.7"
   }
 }

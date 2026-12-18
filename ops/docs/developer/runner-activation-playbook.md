@@ -60,7 +60,7 @@ Candidate inputs are validated before the source checkout, including
 profile/label, timeout, repeat, request-ID, controller run ID/attempt, and
 nonce cross-fields. Reusable `workflow_call` invocations are forced to the
 `ubuntu-latest` control profile in both execution and evidence metadata. The
-candidate activates the repository-pinned pnpm `10.33.0` before setup-node cache
+candidate activates the repository-pinned pnpm `10.34.10` before setup-node cache
 setup or dependency installation.
 
 Evidence records queue, setup, checkout, dependency install, build, and package
