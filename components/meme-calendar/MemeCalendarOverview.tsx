@@ -396,10 +396,7 @@ function MemeCalendarOverviewNextMintContent({
       const { toPng } = await import("html-to-image");
       // The selection can change while the screenshot module loads.
       const card = cardRef.current;
-      if (
-        !card ||
-        card.dataset["mintNumber"] !== String(mintDetails.mintNumber)
-      ) {
+      if (card?.dataset["mintNumber"] !== String(mintDetails.mintNumber)) {
         setScreenshotStatus("error");
         return;
       }
