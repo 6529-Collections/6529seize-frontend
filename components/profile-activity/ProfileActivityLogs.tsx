@@ -139,7 +139,7 @@ export default function ProfileActivityLogs({
   const isProfileNic = params.activity_scope === "NIC";
 
   const viewer = useProfileQueryViewer();
-  const { data: logs } = useQuery({
+  const { data: logs, isPlaceholderData } = useQuery({
     ...profileActivityLogsQueryOptions(params, viewer),
     placeholderData: (previousData, previousQuery) =>
       previousQuery?.queryKey[2] === viewer ? previousData : undefined,
@@ -246,6 +246,7 @@ export default function ProfileActivityLogs({
       ) : (
         <ProfileActivityLogsResults
           logs={logs}
+          loading={isPlaceholderData}
           user={initialParams.handleOrWallet}
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}

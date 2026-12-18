@@ -3545,7 +3545,10 @@
         "purchases"
       ],
       "facts": [
-        "Network activity shows network-level activity such as NFT-related events and metric movement.",
+        "Network activity shows profile edits, proxy changes, and REP and NIC rating updates.",
+        "In the ungrouped feed, public REP and NIC edits can appear when a block completes. A replacement block can change or remove those edits. The feed can fall back to finalized ratings.",
+        "The combined feed shows up to 1,000 entries including site activity. Wave activity still depends on your read access.",
+        "If a refresh leaves a later page empty, use Previous below No Activity Log. Paging buttons are disabled while an earlier page is shown during a page change.",
         "Use /network/activity when users ask where to browse live or recent Network activity.",
         "Profile-specific activity belongs on profile tabs rather than the global Network feed."
       ],
@@ -7459,6 +7462,7 @@
         "If the first NIC activity page cannot load, the placeholders are replaced by Unable to load activity log. and a Retry button. A failed later page keeps the current entries and paging controls available.",
         "The profile Identity tab includes activity logs for REP and NIC where data is available.",
         "Activity logs show three compact row placeholders while loading and No Activity Log when no entries match.",
+        "Use Previous if a refresh leaves a later page of All or REP activity empty.",
         "Changing the window between mobile and desktop layouts may briefly show activity loading placeholders. While staying on the same profile, each layout keeps its selected filters and current page when returning to it.",
         "Desktop activity logs support matter filters such as All, REP, and NIC plus direction filters such as All, Incoming, and Outgoing.",
         "On mobile web and in the app, the activity-type filter opens a bottom sheet. Selecting or deselecting types keeps it open for multiple changes. Close it with the close button, backdrop, or a downward swipe. Desktop keeps its dropdown.",
