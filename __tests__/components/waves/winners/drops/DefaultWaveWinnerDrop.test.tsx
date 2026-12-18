@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DefaultWaveWinnersDrop } from "@/components/waves/winners/drops/DefaultWaveWinnerDrop";
 
@@ -7,7 +7,11 @@ const mockMobileMenuOpenClick = jest.fn();
 const mockWaveWinnersDropContent = jest.fn(() => <div data-testid="content" />);
 
 jest.mock("@/helpers/waves/drop.helpers", () => ({
-  convertApiDropToExtendedDrop: jest.fn(() => ({ id: "ext-drop" })),
+  convertApiDropToExtendedDrop: jest.fn(() => ({
+    id: "ext-drop",
+    wave: { id: "wave-1" },
+    serial_no: 12,
+  })),
 }));
 
 jest.mock(
@@ -56,12 +60,26 @@ jest.mock(
   "@/components/content-moderation/ContentModerationDropActions",
   () => ({
     __esModule: true,
-    default: () => null,
+    default: ({ onReport }: { onReport: () => void }) => (
+      <button type="button" onClick={onReport}>
+        Report
+      </button>
+    ),
   })
 );
 jest.mock("@/components/content-moderation/ReportDropModal", () => ({
   __esModule: true,
-  default: () => null,
+  default: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) =>
+    isOpen
+      ? jest
+          .requireActual<typeof import("react-dom")>("react-dom")
+          .createPortal(
+            <button type="button" onClick={onClose}>
+              Cancel report
+            </button>,
+            document.body
+          )
+      : null,
 }));
 jest.mock("@/components/waves/drops/WaveDropMobileMenuOpen", () => ({
   __esModule: true,
@@ -80,10 +98,20 @@ jest.mock("@/components/waves/drops/WaveDropMobileMenuOpen", () => ({
 }));
 jest.mock(
   "@/components/utils/select/dropdown/CommonDropdownItemsMobileWrapper",
-  () => (props: any) =>
-    props.isOpen ? (
-      <div data-testid="mobile-wrapper">{props.children}</div>
-    ) : null
+  () =>
+    (props: {
+      isOpen: boolean;
+      setOpen: (isOpen: boolean) => void;
+      children: React.ReactNode;
+    }) =>
+      props.isOpen ? (
+        <div data-testid="mobile-wrapper">
+          <button type="button" onClick={() => props.setOpen(false)}>
+            Close panel
+          </button>
+          {props.children}
+        </div>
+      ) : null
 );
 jest.mock("@/hooks/useDeviceInfo", () => ({
   __esModule: true,
@@ -224,6 +252,53 @@ describe("DefaultWaveWinnerDrop", () => {
     await user.click(container.firstElementChild as HTMLElement);
     expect(onDropClick).toHaveBeenCalledTimes(1);
   });
+
+  it.each(["Close panel", "Copy link", "Report"])(
+    "handles %s after a real long press without opening the winner card",
+    async (action) => {
+      const user = userEvent.setup();
+      const onDropClick = jest.fn();
+      useDeviceInfo.mockReturnValue({ hasTouchScreen: true });
+      const longPress = jest.requireActual<
+        typeof import("@/hooks/useLongPressInteraction")
+      >("@/hooks/useLongPressInteraction");
+      useLongPressInteraction.mockImplementation(longPress.default);
+      render(
+        <DefaultWaveWinnersDrop winner={winner} onDropClick={onDropClick} />
+      );
+
+      const content = screen.getByTestId("content");
+      jest.useFakeTimers();
+      try {
+        fireEvent.touchStart(content, {
+          touches: [{ clientX: 5, clientY: 10 }],
+        });
+        act(() => {
+          jest.advanceTimersByTime(longPress.DEFAULT_LONG_PRESS_DURATION_MS);
+        });
+        fireEvent.touchEnd(content);
+      } finally {
+        jest.useRealTimers();
+      }
+
+      await user.click(screen.getByRole("button", { name: action }));
+      expect(screen.queryByTestId("mobile-wrapper")).not.toBeInTheDocument();
+      if (action === "Copy link") {
+        expect(await navigator.clipboard.readText()).toContain(
+          "/waves/wave-1?serialNo=12"
+        );
+      }
+      if (action === "Report") {
+        await user.click(screen.getByRole("button", { name: "Cancel report" }));
+      }
+      expect(
+        screen.queryByRole("button", { name: "Cancel report" })
+      ).not.toBeInTheDocument();
+      expect(onDropClick).not.toHaveBeenCalled();
+      await user.click(content);
+      expect(onDropClick).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it("lets the first portal menu tap run after a long press", async () => {
     const user = userEvent.setup();

@@ -1,7 +1,40 @@
+import { createInitialState } from "@/components/waves/memes/submission/hooks/artworkSubmissionFormState";
 import { buildMemesSubmissionDraftFromDrop } from "@/components/waves/memes/submission/utils/submissionDraft";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 
 describe("buildMemesSubmissionDraftFromDrop", () => {
+  it("fills missing draft fields with independent fresh submission defaults", () => {
+    const drop = {
+      title: "Early draft",
+      parts: [],
+      metadata: [{ data_key: "commentary", data_value: "Saved text" }],
+    } as ApiDrop;
+    const fresh = createInitialState({}).operationalData;
+    const restored = buildMemesSubmissionDraftFromDrop(drop).operationalData;
+    expect(restored).toEqual({ ...fresh, commentary: "Saved text" });
+
+    restored.airdrop_config[0]!.address = "changed";
+    restored.payment_info.payment_address = "changed";
+    restored.additional_media.artist_profile_media.push("changed");
+    restored.additional_media.artwork_commentary_media.push("changed");
+    restored.allowlist_batches.push({
+      id: "one",
+      contract: "changed",
+      token_ids_raw: "3",
+    });
+
+    expect(fresh.airdrop_config[0]?.address).toBe("");
+    expect(fresh.payment_info.payment_address).toBe("");
+    expect(fresh.additional_media.artist_profile_media).toEqual([]);
+    expect(fresh.additional_media.artwork_commentary_media).toEqual([]);
+    expect(fresh.allowlist_batches).toEqual([]);
+    expect(createInitialState({}).operationalData).toEqual(fresh);
+    expect(buildMemesSubmissionDraftFromDrop(drop).operationalData).toEqual({
+      ...fresh,
+      commentary: "Saved text",
+    });
+  });
+
   it("keeps legacy bio text separate and treats a null declaration as unmarked", () => {
     const drop = {
       title: "Legacy entry",
