@@ -375,5 +375,5 @@
     "typescript-eslint": "8.57.2",
     "yaml": "2.9.0"
   },
-  "packageManager": "pnpm@10.34.10"
+  "packageManager": "pnpm@11.29.1"
 }
