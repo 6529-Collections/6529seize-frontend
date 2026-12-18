@@ -162,6 +162,16 @@ function phaseOf(sent: SentTransaction | null, baseFee: bigint | null, waitedMs:
   return waitedMs >= SLOW_AFTER_MS ? "slow" : "pending";
 }
 
+function trackingEnded(
+  sent: SentTransaction | null,
+  confirmed: number | null,
+  unseen: Unseen,
+  nonceBefore: number | null,
+): boolean {
+  if (sent) return confirmed !== null && confirmed > sent.nonce;
+  return lostTrack(unseen, nonceBefore, confirmed);
+}
+
 /**
  * Waits for a sent transaction, and ends when it can no longer be included.
  *
@@ -221,8 +231,7 @@ export async function waitForOutcome(args: {
       client.getTransactionCount({ address: account, blockTag: "latest" }).catch(() => null),
       client.getBlock({ blockTag: "latest" }).catch(() => null),
     ]);
-    const gone = sent ? confirmed !== null && confirmed > sent.nonce : lostTrack(unseen, args.nonceBefore ?? null, confirmed);
-    if (gone) {
+    if (trackingEnded(sent, confirmed, unseen, args.nonceBefore ?? null)) {
       // Its nonce is used, or nothing reports it. Either this is the receipt arriving, or the page cannot follow it.
       const receipt = await receiptAfterNonce(client, hash, pauseMs);
       if (receipt) return { receipt, hash };

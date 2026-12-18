@@ -14,7 +14,7 @@ import { confirmStart, startSender } from "@/lib/stream/startConfirmation";
 import type { StreamTxRequest } from "@/lib/stream/streamTx";
 import { blockHash, startReceipt, transactionHash } from "./fixtures/startReceipt";
 
-const mockClient = { getChainId: jest.fn(), getTransaction: jest.fn(), getTransactionReceipt: jest.fn(), getBlock: jest.fn() };
+const mockClient = { getChainId: jest.fn(), getTransaction: jest.fn(), getTransactionReceipt: jest.fn(), getBlock: jest.fn(), getBlockNumber: jest.fn(), getLogs: jest.fn() };
 jest.mock("@/lib/stream/contentRelease", () => ({ mintedTokenFromItem: jest.fn() }));
 jest.mock("@/lib/stream/clientSource", () => ({ getStreamClient: () => mockClient, STREAM_CHAIN: { id: 11_155_111 } }));
 
@@ -26,6 +26,8 @@ const tx = { hash: transactionHash, blockHash, blockNumber: 19n, chainId: 11_155
 beforeEach(() => {
   mockClient.getBlock.mockReset().mockResolvedValue({ number: 19n, hash: blockHash });
   mockClient.getTransactionReceipt.mockReset();
+  mockClient.getBlockNumber.mockReset();
+  mockClient.getLogs.mockReset();
   mockClient.getChainId.mockReset().mockResolvedValue(11_155_111);
   mockClient.getTransaction.mockReset().mockResolvedValue(tx);
 });
@@ -121,6 +123,61 @@ it("checks the replacement nonce, call, logs and block before recovering a speed
   expect(io.signTypedData).not.toHaveBeenCalled();
 });
 
+it("accepts an older successful start only with exact events in its canonical auction block", async () => {
+  const { context, itemHash, request, saleStarter } = await draftWork();
+  const unknown = Object.assign(new Error("unknown"), { errorName: "creationUnknown", hash: transactionHash });
+  const io = { account: token, send: jest.fn().mockRejectedValue(unknown), signTypedData: jest.fn() };
+  const send = startSender(io, token, [{ context, itemHash, callId: "start:0" }]);
+  await expect(send(request, ["start:0"])).rejects.toBe(unknown);
+  mockClient.getTransaction.mockResolvedValue({ ...tx, input: encodeFunctionData(request), from: token, to: saleStarter, value: 0n });
+  const receipt = { ...startReceipt(token, [8n]), from: token, to: saleStarter };
+  mockClient.getTransactionReceipt.mockResolvedValue(receipt);
+  mockClient.getBlock.mockRejectedValue(new Error("header unavailable"));
+  mockClient.getBlockNumber.mockResolvedValue(84n).mockResolvedValueOnce(83n);
+  jest.mocked(mintedTokenFromItem).mockResolvedValue(8n);
+  const check = () => startCuratedSale(context, io);
+  const pending = () => expect(check()).rejects.toMatchObject({ errorName: "pendingStart" });
+  await pending(); // Exactly 64 blocks behind is still inside the relay window.
+  mockClient.getBlock.mockResolvedValueOnce({ number: 19n, hash: zeroHash });
+  await pending(); // The relay explicitly contradicted the receipt.
+  for (const malformed of [null, {}, { number: "19", hash: blockHash }, { number: 19n }]) {
+    mockClient.getBlock.mockResolvedValueOnce(malformed);
+    await pending();
+  }
+  jest.mocked(mintedTokenFromItem).mockResolvedValueOnce(0n);
+  await pending();
+  expect(mockClient.getLogs).not.toHaveBeenCalled();
+
+  mockClient.getLogs.mockRejectedValueOnce(new Error("RPC unavailable")).mockResolvedValueOnce([])
+    .mockResolvedValueOnce([...receipt.logs, ...receipt.logs]);
+  await pending();
+  await pending();
+  await pending();
+  for (const mismatch of [
+    { address: zeroAddress }, { removed: true }, { blockNumber: 20n }, { blockHash: zeroHash },
+    { transactionHash: zeroHash }, { transactionIndex: 1 }, { logIndex: 1 }, { data: "0x" }, { topics: [zeroHash] },
+  ]) {
+    mockClient.getLogs.mockResolvedValueOnce([{ ...receipt.logs[0], ...mismatch }]);
+    await pending();
+  }
+  mockClient.getLogs.mockResolvedValue(receipt.logs);
+  for (const invalid of [{ transactionIndex: 3 }, { transactionIndex: undefined }, { logIndex: 3 }, { removed: true }]) {
+    mockClient.getTransactionReceipt.mockResolvedValueOnce({
+      ...receipt, logs: receipt.logs.map((log) => ({ ...log, ...invalid })),
+    });
+    await pending();
+  }
+  expect(context.tokenId).toBeUndefined();
+  await expect(check()).resolves.toBe(false);
+  expect(context.tokenId).toBe(8n);
+  expect(mockClient.getLogs).toHaveBeenLastCalledWith(expect.objectContaining({
+    fromBlock: 19n, toBlock: 19n, address: getStreamInstance().addresses.englishAuction,
+    event: expect.objectContaining({ name: "SaleStarted" }), strict: true,
+  }));
+  expect(io.send).toHaveBeenCalledTimes(1);
+  expect(io.signTypedData).not.toHaveBeenCalled();
+});
+
 it("allows a zero mint retry only for a fresh matching failure, never a cached revert", async () => {
   const context = {};
   const { saleStarter } = getStreamInstance().addresses;
@@ -135,6 +192,8 @@ it("allows a zero mint retry only for a fresh matching failure, never a cached r
   await expect(check()).resolves.toBeUndefined();
   mockClient.getBlock.mockRejectedValueOnce(new Error("outside relay window"));
   await expect(check()).rejects.toMatchObject({ errorName: "pendingStart" });
+  expect(mockClient.getBlockNumber).not.toHaveBeenCalled();
+  expect(mockClient.getLogs).not.toHaveBeenCalled();
   await expect(confirmStart(context, token, first, 8n)).rejects.toMatchObject({ errorName: "pendingStart" });
   expect(io.send).toHaveBeenCalledTimes(1);
 });

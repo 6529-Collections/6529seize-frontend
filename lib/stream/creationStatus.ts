@@ -1,8 +1,10 @@
-import type { Address, Hex, TransactionReceipt } from "viem";
+import type { Address, Hex, PublicClient, TransactionReceipt } from "viem";
 
 import { getStreamClient, STREAM_CHAIN } from "./clientSource";
 import { hasCanonicalBlock } from "./receiptBlock";
 import { callDigest } from "./streamTx";
+
+type HistoricalStart = (client: PublicClient, receipt: TransactionReceipt) => Promise<boolean>;
 
 export interface Attempt {
   readonly digest: Hex;
@@ -35,7 +37,7 @@ export async function creationStatus(
   account: Address,
   attempt: Attempt,
   receipt?: TransactionReceipt,
-  requireBlock = false,
+  historicalStart?: HistoricalStart,
 ) {
   const { hash, digest } = attempt;
   if (!hash) return null;
@@ -55,14 +57,15 @@ export async function creationStatus(
   ) return null;
   // Recheck every fresh result and every outcome that could permit another prompt.
   // A previously successful original always blocks a retry, even outside the relay window.
-  const needsBlock = requireBlock || receipt !== undefined || result.status !== "success" || attempt.replacedNonce !== undefined;
-  if (needsBlock && !(await hasCanonicalBlock(client, result))) return null;
-  if (attempt.replacedNonce !== undefined) {
-    if (tx.nonce !== attempt.replacedNonce) return null;
-    if (result.status === "success" && tx.input === "0x" && tx.value === 0n && tx.from.toLowerCase() === tx.to.toLowerCase()) {
-      return { outcome: "cancelled", receipt: result };
-    }
-  }
+  if (attempt.replacedNonce !== undefined && tx.nonce !== attempt.replacedNonce) return null;
+  const cancelled = attempt.replacedNonce !== undefined && result.status === "success" &&
+    tx.input === "0x" && tx.value === 0n && tx.from.toLowerCase() === tx.to.toLowerCase();
+  const needsBlock = historicalStart !== undefined || receipt !== undefined || result.status !== "success" || attempt.replacedNonce !== undefined;
+  const older = historicalStart && result.status === "success" && !cancelled
+    ? () => historicalStart(client, result)
+    : undefined;
+  if (needsBlock && !(await hasCanonicalBlock(client, result, older))) return null;
+  if (cancelled) return { outcome: "cancelled", receipt: result };
   // A relay response can be incomplete even when the client type is narrow.
   const outcome: unknown = result.status;
   return outcome === "success" || outcome === "reverted" ? { outcome, receipt: result } : null;
@@ -80,14 +83,14 @@ export async function candidateProof(attempt: Attempt): Promise<Attempt | null> 
 
 /** Reconcile a speed-up or displacement first. If it lost its block, the
  * original transaction can still mine. Recheck that exact call at its height. */
-export async function resolveAttempt(account: Address, attempt: Attempt, requireBlock = false) {
+export async function resolveAttempt(account: Address, attempt: Attempt, historicalStart?: HistoricalStart) {
   const proof = await candidateProof(attempt).catch(() => null);
-  const result = proof && await creationStatus(account, proof, undefined, requireBlock).catch(() => null);
+  const result = proof && await creationStatus(account, proof, undefined, attempt.candidate?.repriced === false ? undefined : historicalStart).catch(() => null);
   if (!attempt.candidate) return result;
   if (result) {
     // A different successful call cannot confirm this intent.
     return result.outcome === "success" && !attempt.candidate.repriced ? null : result;
   }
   const original = { hash: attempt.hash, digest: attempt.digest, replacedNonce: attempt.candidate.nonce };
-  return creationStatus(account, original, undefined, true).catch(() => null);
+  return creationStatus(account, original, undefined, historicalStart).catch(() => null);
 }

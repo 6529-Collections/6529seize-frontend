@@ -12,6 +12,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 
+import { CreateRunError } from "@/lib/stream/createErrors";
 import { getStreamInstance } from "@/lib/stream/instances";
 import { STREAM_CHAIN } from "@/lib/stream/clientSource";
 
@@ -47,6 +48,16 @@ export interface Step<Context> {
    * run goes on with the next group. Steps without a group stop the run.
    */
   readonly group?: string | undefined;
+}
+
+// Deterministic refusals explain the pause. Only the stopped call
+// indicates that reconciliation reached a new wallet request.
+function checkMessage(error: unknown, blocked: StreamTxError): string {
+  if (error === blocked) return "creationChecked";
+  if (error instanceof CreateRunError && ["gateClosed", "contentMinted", "packageRevoked"].includes(error.errorName)) {
+    return error.errorName;
+  }
+  return "creationUnknown";
 }
 
 type StepStatus = "waiting" | "running" | "done" | "skipped" | "failed";
@@ -93,14 +104,14 @@ export function StepRunner<Context>({
   }, []);
   const [statuses, setStatuses] = useState<Record<string, StepStatus>>({});
   const [hashes, setHashes] = useState<Record<string, Hex[]>>({});
-  const [current, setCurrent] = useState<{ id: string; tx: TxState } | null>(null);
+  const [current, setCurrent] = useState<{ id: string; tx: TxState; checking?: boolean } | null>(null);
   const [running, setRunning] = useState(false);
   const finished = steps.every((step) => {
     const status = statuses[step.id];
     return status === "done" || status === "skipped";
   });
 
-  const checking = protectCreation && current !== null && (current.tx.error === "creationUnknown" || current.tx.error === "creationWallet");
+  const checking = protectCreation && current !== null && (current.checking === true || current.tx.error === "creationUnknown" || current.tx.error === "creationWallet");
   const resumeLabel = checking ? t(locale, "streamSepolia.steps.check") : t(locale, "streamSepolia.steps.continue");
   const runAll = async (account: Address) => {
     if (active.current) return;
@@ -157,31 +168,35 @@ export function StepRunner<Context>({
         error: errorNameOf(error),
       },
     });
+    const checkStep = async (pending: NonNullable<typeof current>) => {
+      const pause = () => setCurrent({ id: pending.id, tx: { ...pending.tx, error: "creationWallet" } });
+      if (!ownsRun()) { pause(); return; }
+      const step = steps.find((entry) => entry.id === pending.id);
+      if (!step) return;
+      // Even a missing hash can be reconciled by the contract's lookup.
+      // No other step runs, and neither signature nor transaction can open.
+      // Keep the explorer link on pending.tx. The stopped call has no hash
+      // and must not bind an earlier transaction to a rebuilt request.
+      const blocked = new StreamTxError("creationUnknown");
+      const stop = () => Promise.reject(blocked);
+      try {
+        await step.run(context, { account, send: stop, signTypedData: stop });
+      } catch (error) {
+        if (!ownsRun()) { pause(); return; }
+        const message = checkMessage(error, blocked);
+        setCurrent({ id: step.id, tx: { ...pending.tx, error: message }, checking: error !== blocked });
+        return;
+      }
+      if (!ownsRun()) { pause(); return; }
+      if (pending.tx.hash) rememberHash(step.id, pending.tx.hash);
+      setStatuses((all) => ({ ...all, [step.id]: "skipped" }));
+      setCurrent(null);
+      await queryClient.invalidateQueries({ queryKey: [QueryKey.STREAM_SEPOLIA] });
+      if (steps.every(({ id }) => id === step.id || statuses[id] === "done" || statuses[id] === "skipped")) finish();
+    };
     try {
       if (checking) {
-        const pause = () => setCurrent({ id: current.id, tx: { ...current.tx, error: "creationWallet" } });
-        if (!ownsRun()) { pause(); return; }
-        const step = steps.find((entry) => entry.id === current.id);
-        if (!step) return;
-        // Even a missing hash can be reconciled by the contract's lookup.
-        // No other step runs, and neither signature nor transaction can open.
-        // Keep the explorer link on current.tx. The stopped call has no hash
-        // and must not bind an earlier transaction to a rebuilt request.
-        const blocked = new StreamTxError("creationUnknown");
-        const stop = () => Promise.reject(blocked);
-        try {
-          await step.run(context, { account, send: stop, signTypedData: stop });
-        } catch (error) {
-          if (!ownsRun()) { pause(); return; }
-          setCurrent({ id: step.id, tx: { ...current.tx, error: error === blocked ? "creationChecked" : "creationUnknown" } });
-          return;
-        }
-        if (!ownsRun()) { pause(); return; }
-        if (current.tx.hash) rememberHash(step.id, current.tx.hash);
-        setStatuses((all) => ({ ...all, [step.id]: "skipped" }));
-        setCurrent(null);
-        await queryClient.invalidateQueries({ queryKey: [QueryKey.STREAM_SEPOLIA] });
-        if (steps.every(({ id }) => id === step.id || statuses[id] === "done" || statuses[id] === "skipped")) finish();
+        await checkStep(current);
         return;
       }
       const result = await runStepList(steps, {

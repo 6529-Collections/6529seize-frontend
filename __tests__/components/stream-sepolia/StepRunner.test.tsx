@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react/pure";
 import type { ReactNode } from "react";
 
+import { CreateRunError } from "@/lib/stream/createErrors";
 import { sendCreation } from "@/components/stream-sepolia/sendCreation";
 import { StreamTxError } from "@/components/stream-sepolia/sendStreamTx";
 import { StepRunner, type Step } from "@/components/stream-sepolia/StepRunner";
@@ -98,6 +99,20 @@ it("preserves the explorer link when a read still shows a missing call", async (
   expect(screen.getByRole("link")).toHaveAttribute("href", "/receipt/" + hash);
   expect(send).toHaveBeenCalledTimes(1);
   expect(mockSigner).not.toHaveBeenCalled();
+});
+
+it.each(["gateClosed", "contentMinted", "packageRevoked"])("explains %s without offering another wallet call", async (reason) => {
+  const run = jest.fn()
+    .mockRejectedValueOnce(new StreamTxError("creationUnknown", hash))
+    .mockRejectedValueOnce(new CreateRunError(reason, "cannot proceed"));
+  render(<StepRunner protectCreation steps={[{ id: "read", label: "Read", run }]} context={{}} startLabel="Start" />);
+  fireEvent.click(screen.getByRole("button", { name: "Start" }));
+  fireEvent.click(await screen.findByRole("button", { name: check }));
+  expect(await screen.findByText("streamSepolia.tx.error." + reason)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: check })).toBeInTheDocument();
+  expect(screen.getByRole("link")).toHaveAttribute("href", "/receipt/" + hash);
+  expect(mockSigner).not.toHaveBeenCalled();
+  expect(mockWrite).not.toHaveBeenCalled();
 });
 
 it("keeps a failed confirmation read-only and preserves its hash after recovery", async () => {

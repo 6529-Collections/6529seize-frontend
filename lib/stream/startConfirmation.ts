@@ -1,5 +1,5 @@
 import { saleId } from "@6529-collections/stream-sdk";
-import { parseEventLogs, type Address, type Hex, type TransactionReceipt } from "viem";
+import { getAbiItem, parseEventLogs, type Address, type Hex, type PublicClient, type TransactionReceipt } from "viem";
 
 import { englishAuctionAbi } from "./abis";
 import { getStreamClient, STREAM_CHAIN } from "./clientSource";
@@ -79,34 +79,38 @@ export function startSender(io: CreateIo, token: Address, works: readonly Starte
   };
 }
 
-/**
- * The caller obtained minted from the token's content lookup and checked
- * itemHashOf against the exact prepared item. Require the receipt to agree
- * before building any subsequent call or asking for another signature.
- */
-export async function confirmStart(context: object, token: Address, itemHash: Hex, minted: bigint): Promise<void> {
-  const evidence = pending.get(context);
-  if (!evidence) return;
-  const { submission, auction, chainId, count, position } = evidence;
-  const instance = getStreamInstance();
-  if (
-    evidence.token !== token || evidence.itemHash !== itemHash ||
-    instance.addresses.englishAuction !== auction || instance.sdk.chainId !== chainId
-  ) unconfirmed();
+// Older numbered headers are unavailable through the relay. Only for a
+// successful start, corroborate the exact receipt against this one auction
+// block. The normal item, event order and token checks still run below.
+async function historicalStart(client: PublicClient, receipt: TransactionReceipt, auction: Address): Promise<boolean> {
+  const { blockNumber, blockHash, transactionHash } = receipt;
+  const head = await client.getBlockNumber({ cacheTime: 0 });
+  if (typeof head !== "bigint" || head <= blockNumber + 64n) return false;
+  const expected = parseEventLogs({ abi: englishAuctionAbi, eventName: "SaleStarted", logs: receipt.logs, strict: true })
+    .filter((log) => log.address.toLowerCase() === auction.toLowerCase());
+  if (!expected.length) return false;
+  const logs = await client.getLogs({
+    address: auction,
+    event: getAbiItem({ abi: englishAuctionAbi, name: "SaleStarted" }),
+    fromBlock: blockNumber,
+    toBlock: blockNumber,
+    strict: true,
+  });
+  const actual = logs.filter((log) => log.transactionHash === transactionHash);
+  return actual.length === expected.length && expected.every((log, index) => {
+    const entry = actual[index];
+    return entry !== undefined && log.removed === false && Number.isSafeInteger(log.transactionIndex) &&
+      log.transactionIndex >= 0 && Number.isSafeInteger(log.logIndex) && log.logIndex >= 0 &&
+      entry.removed === false && entry.blockNumber === blockNumber &&
+      entry.blockHash === blockHash && entry.address.toLowerCase() === auction.toLowerCase() &&
+      entry.transactionIndex === log.transactionIndex && entry.logIndex === log.logIndex &&
+      entry.data === log.data && entry.topics.length === log.topics.length &&
+      entry.topics.every((topic, i) => topic === log.topics[i]);
+  });
+}
 
-  let receipt: TransactionReceipt;
-  if ("receipt" in submission) {
-    receipt = submission.receipt;
-  } else {
-    // A hash alone never passed the sender's receipt validation. No zero
-    // lookup may prompt again unless a fresh canonical failure agrees.
-    if (chainId !== STREAM_CHAIN.id) unconfirmed();
-    const result = await resolveAttempt(submission.account, submission, true);
-    if (!result) unconfirmed();
-    if (minted === 0n && (result.outcome === "reverted" || result.outcome === "cancelled")) return;
-    if (result.outcome !== "success") unconfirmed();
-    receipt = result.receipt;
-  }
+function verifyStartLogs(receipt: TransactionReceipt, evidence: Evidence, minted: bigint) {
+  const { auction, count, position, token } = evidence;
   if (
     minted <= 0n ||
     receipt.status !== "success" || !/^0x[0-9a-f]{64}$/i.test(receipt.blockHash) || !/^0x[0-9a-f]{64}$/i.test(receipt.transactionHash)
@@ -125,6 +129,39 @@ export async function confirmStart(context: object, token: Address, itemHash: He
     previous = log.logIndex;
   }
   if (logs[position]?.args.tokenId !== minted) unconfirmed();
+}
+
+/**
+ * The caller obtained minted from the token's content lookup and checked
+ * itemHashOf against the exact prepared item. Require the receipt to agree
+ * before building any subsequent call or asking for another signature.
+ */
+export async function confirmStart(context: object, token: Address, itemHash: Hex, minted: bigint): Promise<void> {
+  const evidence = pending.get(context);
+  if (!evidence) return;
+  const { submission, auction, chainId } = evidence;
+  const instance = getStreamInstance();
+  if (
+    evidence.token !== token || evidence.itemHash !== itemHash ||
+    instance.addresses.englishAuction !== auction || instance.sdk.chainId !== chainId
+  ) unconfirmed();
+
+  let receipt: TransactionReceipt;
+  if ("receipt" in submission) {
+    receipt = submission.receipt;
+  } else {
+    // A hash alone never passed the sender's receipt validation. No zero
+    // lookup may prompt again unless a fresh canonical failure agrees.
+    if (chainId !== STREAM_CHAIN.id) unconfirmed();
+    const result = await resolveAttempt(submission.account, submission, (client, candidate) =>
+      minted > 0n ? historicalStart(client, candidate, auction) : Promise.resolve(false)
+    );
+    if (!result) unconfirmed();
+    if (minted === 0n && (result.outcome === "reverted" || result.outcome === "cancelled")) return;
+    if (result.outcome !== "success") unconfirmed();
+    receipt = result.receipt;
+  }
+  verifyStartLogs(receipt, evidence, minted);
 
   if ("hash" in submission) return; // resolveAttempt already checked the exact transaction and block.
   const client = getStreamClient();
