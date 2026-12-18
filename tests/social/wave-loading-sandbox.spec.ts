@@ -1283,6 +1283,8 @@ test("quick vote accepts a right swipe and ignores a vertical drag at 390px", as
   page,
   baseURL,
 }, testInfo) => {
+  // The desktop project lacks touch input. This gesture needs Chromium's
+  // touch events and the mobile preview's transition before the vote commits.
   test.skip(
     testInfo.project.name !== "web-mobile-chromium",
     "Needs Chromium touch input."
