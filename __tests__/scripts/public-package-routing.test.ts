@@ -65,9 +65,7 @@ describe("public package policy", () => {
       path.join(repositoryRoot, "pnpm-workspace.yaml"),
       "utf8"
     );
-    expect(workspace).toMatch(
-      /^minimumReleaseAgeExclude:\r?\n {2}- "@6529-collections\/stream-sdk"\r?\n/m
-    );
+    expect(workspace).toContain("minimumReleaseAge: 0");
     expect(lockfile).not.toContain("@6529-collections/release-request");
     expect(npmrc).not.toContain("_authToken");
     expect(npmrc).not.toContain("npm.pkg.github.com");
@@ -284,43 +282,39 @@ describe("public package policy", () => {
     }
   );
 
-  it("preserves the age rule and rejects new exceptions", () => {
+  it.each([".", "standalone/api-docs", ".deepsec"])(
+    "requires an explicit zero package delay in %s",
+    (root) => {
+      const workspace = fs.readFileSync(
+        path.join(repositoryRoot, root, "pnpm-workspace.yaml"),
+        "utf8"
+      );
+      expect(() => policy.validateWorkspace(workspace)).not.toThrow();
+      const setting = "minimumReleaseAge: 0";
+      expect(() =>
+        policy.validateWorkspace(workspace.replace(setting, "# " + setting))
+      ).toThrow("must contain minimumReleaseAge");
+      for (const age of ["1440", "10080", "-1", "false"]) {
+        expect(() =>
+          policy.validateWorkspace(
+            workspace.replace(setting, "minimumReleaseAge: " + age)
+          )
+        ).toThrow("must explicitly set minimumReleaseAge to 0");
+      }
+      expect(() =>
+        policy.validateWorkspace(
+          workspace +
+            '\nminimumReleaseAgeExclude:\n  - "@6529-collections/stream-sdk"\n'
+        )
+      ).toThrow("setting is not allowed: minimumReleaseAgeExclude");
+    }
+  );
+
+  it("rejects registry and other unapproved workspace settings", () => {
     const workspace = fs.readFileSync(
       path.join(repositoryRoot, "pnpm-workspace.yaml"),
       "utf8"
     );
-
-    expect(() =>
-      policy.validateWorkspace(workspace.replace("10080", "0"))
-    ).toThrow("must keep the seven-day package age rule");
-    expect(() =>
-      policy.validateWorkspace(
-        `# minimumReleaseAge: 10080\n${workspace.replace("minimumReleaseAge: 10080", "minimumReleaseAge: 0")}`
-      )
-    ).toThrow("must keep the seven-day package age rule");
-    const withoutExclude = workspace.replace(
-      /^minimumReleaseAgeExclude:\r?\n {2}- "@6529-collections\/stream-sdk"\r?\n/m,
-      ""
-    );
-    expect(() => policy.validateWorkspace(withoutExclude)).not.toThrow();
-    expect(() =>
-      policy.validateWorkspace(
-        `${withoutExclude}\nminimumReleaseAgeExclude:\n  - unreviewed-package\n`
-      )
-    ).toThrow("minimumReleaseAgeExclude may list only @6529-collections/stream-sdk");
-    expect(() =>
-      policy.validateWorkspace(
-        `${withoutExclude}\nminimumReleaseAgeExclude:\n  - "@6529-collections/stream-sdk"\n  - "@other/*"\n`
-      )
-    ).toThrow("minimumReleaseAgeExclude may list only @6529-collections/stream-sdk");
-    expect(() =>
-      policy.validateWorkspace(`${withoutExclude}\nminimumReleaseAgeExclude:\n`)
-    ).toThrow("must list @6529-collections/stream-sdk exactly once");
-    expect(() =>
-      policy.validateWorkspace(
-        `${withoutExclude}\nminimumReleaseAgeExclude:\n  - "@6529-collections/stream-sdk"\n  - '@6529-collections/stream-sdk'\n`
-      )
-    ).toThrow("must list @6529-collections/stream-sdk exactly once");
     expect(() =>
       policy.validateWorkspace(`${workspace}\nregistry: https://example.com\n`)
     ).toThrow("setting is not allowed: registry");

@@ -3,8 +3,8 @@
 # Tailwind CSS 3. Install it with `6529 run api-docs:install`, which runs the
 # same Socket Firewall and public-package policy as `6529 ci`.
 # The policy requires the app's exact allowBuilds list and reviewed overrides.
-# 7 days, in minutes.
-minimumReleaseAge: 10080
+# Set zero explicitly so pnpm does not delay newly published fixes.
+minimumReleaseAge: 0
 allowBuilds:
   "@nestjs/core": true
   "@openapitools/openapi-generator-cli": true
@@ -21,6 +21,7 @@ overrides:
   "@babel/generator@>=7.0.0 <7.29.15": 7.29.15
   "@emoji-mart/react>react": $react
   "@emoji-mart/react>react-dom": $react-dom
+  "@isaacs/nonrecursive-glob-match@>=1.0.0 <1.1.9": 1.1.9
   "@opentelemetry/core@<2.8.0": 2.8.0
   "@opentelemetry/instrumentation-knex@<0.65.0": 0.65.0
   "@opentelemetry/instrumentation-mongoose@<0.67.0": 0.67.0
@@ -36,7 +37,7 @@ overrides:
   cross-spawn@>=7.0.0 <7.1.2: 7.1.2
   css-what@>=6.0.0 <8.1.0: 8.1.0
   "eslint-plugin-react-compiler>@babel/core": 7.29.7
-  eslint-plugin-sonarjs>minimatch: 11.0.12
+  eslint-plugin-sonarjs>minimatch: 11.0.18
   fast-copy@>=4.0.0 <4.1.0: 4.1.0
   fast-uri@>=3.0.0 <3.1.9: 3.1.9
   follow-redirects@>=1.16.0 <1.16.2: 1.16.2
@@ -44,11 +45,11 @@ overrides:
   get-uri>basic-ftp: 6.2.6
   glob@>=10.0.0 <14.0.9: 14.0.9
   handlebars@<4.7.10: 4.7.10
-  hono@<4.13.24: 4.13.24
+  hono@<4.13.27: 4.13.27
   js-cookie: 3.0.7
   js-yaml@>=3.0.0 <3.15.3: 3.15.3
   js-yaml@>=4.0.0 <4.3.3: 4.3.3
-  minimatch@>=7.0.0 <11.0.12: 11.0.12
+  minimatch@>=7.0.0 <11.0.18: 11.0.18
   minimatch@3.1.5>brace-expansion: 1.1.21
   nanoid@>=3.0.0 <3.3.18: 3.3.18
   "next>sharp": 0.35.6
