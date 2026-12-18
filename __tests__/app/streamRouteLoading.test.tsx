@@ -1,10 +1,11 @@
 import { render, screen } from "@testing-library/react";
 
-import MessagesLoading from "@/app/messages/loading";
+import MessagesLoading from "@/components/messages/MessagesRouteLoading";
+import { usePathname } from "next/navigation";
 import WavesLoading from "@/app/waves/loading";
 
 jest.mock("next/navigation", () => ({
-  usePathname: () => "/waves",
+  usePathname: jest.fn(() => "/waves"),
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -24,16 +25,53 @@ describe("stream route loading fallbacks", () => {
     expect(shell.querySelector("aside")).toBeNull();
   });
 
-  it("renders an accessible messages loading state", () => {
-    render(<MessagesLoading />);
-
-    const shell = screen.getByTestId("stream-route-loading-shell");
-
+  it("reserves the full viewport for one inbox on Messages", () => {
+    jest.mocked(usePathname).mockReturnValueOnce("/messages");
+    const { container } = render(<MessagesLoading />);
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("Loading messages");
+    expect(status).toHaveClass("tw-sr-only");
+    expect(container.firstElementChild?.getAttribute("style")).toContain(
+      expectedMinHeight
+    );
     expect(
-      screen.getByRole("status", { name: "Loading messages" })
+      container.querySelectorAll('[data-messages-skeleton="inbox"]')
+    ).toHaveLength(1);
+    expect(
+      container.querySelector('[data-messages-skeleton="rows"]')
+    ).toHaveClass("motion-safe:tw-animate-pulse");
+    expect(
+      container.querySelector('[data-messages-skeleton="chat"]')
+    ).toBeNull();
+    expect(
+      container.querySelector('[data-messages-skeleton="compose"]')
+    ).toBeNull();
+  });
+
+  it.each([
+    ["/messages/encrypted/0x" + "c".repeat(64), "chat"],
+    ["/messages/new", "compose"],
+    ["/messages/encrypted/new", "compose"],
+  ])("matches the landing layout for %s", (path, kind) => {
+    jest.mocked(usePathname).mockReturnValue(path);
+    const { container, rerender } = render(<MessagesLoading />);
+    const inbox = container.querySelector('[data-messages-skeleton="inbox"]');
+    expect(inbox?.parentElement).toHaveClass(
+      "tw-hidden",
+      "lg:tw-block",
+      "tw-w-80"
+    );
+    expect(
+      container.querySelector('[data-messages-skeleton="' + kind + '"]')
     ).toBeInTheDocument();
-    expect(shell).toBeInTheDocument();
-    expect(shell.querySelector("aside")).toBeInTheDocument();
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    rerender(<MessagesLoading native />);
+    expect(
+      container.querySelector('[data-messages-skeleton="inbox"]')
+    ).toBeNull();
+    expect(
+      container.querySelector('[data-messages-skeleton="' + kind + '"]')
+    ).toBeInTheDocument();
   });
 
   it("uses layout-owned header and bottom reserves for route loading height", () => {

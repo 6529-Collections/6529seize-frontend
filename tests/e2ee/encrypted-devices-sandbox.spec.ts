@@ -30,11 +30,7 @@ import {
   startChat,
 } from "../support/e2ee/e2eeUi";
 import { DEVICES_SECURITY_MESSAGES } from "../../i18n/messages/devices-security";
-import {
-  e2eeExactMessages,
-  e2eeMessage,
-  NEW_DEVICE_NOTICE,
-} from "../support/e2ee/e2eeCopy";
+import { e2eeMessage, NEW_DEVICE_NOTICE } from "../support/e2ee/e2eeCopy";
 import { isMobileWebProject } from "../support/surfaceSimulation";
 
 /** First visit compiles routes and loads the MLS WebAssembly module. */
@@ -383,18 +379,12 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
     await expectEnrollmentCard(aliceAgain.page);
     await expect(aliceAgain.page.getByText(NO_BACKUP_WARNING)).toBeVisible();
     await enroll(aliceAgain);
-    // The server still lists the chat, so this device waits for it to
-    // join (and, after a bounded check, says a trusted device must add it)
-    // instead of showing a brand-new inbox.
+    // A replacement device needs an invitation to the existing chat.
     await expect(
-      aliceAgain.page
-        .getByText(
-          e2eeExactMessages(
-            "e2ee.list.waiting",
-            "e2ee.list.awaitingInvitation.title"
-          )
-        )
-        .first()
+      aliceAgain.page.getByRole("heading", {
+        name: e2eeMessage("e2ee.list.awaitingInvitation.title"),
+        exact: true,
+      })
     ).toBeVisible();
 
     // Bob's device adds alice's new device to the chat (8.4); it joins from

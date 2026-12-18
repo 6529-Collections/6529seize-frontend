@@ -147,9 +147,28 @@ for (const { path, walletHeading } of [
     });
     try {
       await page.goto(path, { waitUntil: "commit" });
-      await expect(
-        page.getByRole("status").filter({ hasText: "Loading account" }).first()
-      ).toBeVisible();
+      if (path === "/messages") {
+        const inbox = page.locator('[data-messages-skeleton="inbox"]');
+        await expect(inbox).toBeVisible();
+        await expect(
+          inbox.locator('[data-messages-skeleton="rows"]')
+        ).toBeVisible();
+        await expect(
+          page.locator(
+            '[data-messages-skeleton="chat"], [data-messages-skeleton="compose"]'
+          )
+        ).toHaveCount(0);
+        await expect(
+          page.getByRole("status").filter({ hasText: "Loading messages" })
+        ).toHaveCount(1);
+      } else {
+        await expect(
+          page
+            .getByRole("status")
+            .filter({ hasText: "Loading account" })
+            .first()
+        ).toBeVisible();
+      }
       await expect(
         page.getByRole("heading", {
           name: walletHeading,

@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
+import { MessageDetailSkeleton } from "@/components/messages/MessagesSkeleton";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/auth/Auth";
 import {
@@ -48,7 +49,7 @@ export default function NewMessagePageClient() {
   const { connectedProfile } = useAuth();
 
   return connectedProfile ? (
-    <Suspense fallback={null}>
+    <Suspense fallback={<MessageDetailSkeleton kind="compose" />}>
       <NewMessageComposer profile={connectedProfile} />
     </Suspense>
   ) : null;

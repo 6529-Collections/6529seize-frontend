@@ -5,6 +5,7 @@ import { getEncryptedMessagesRoute } from "@/helpers/navigation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { useE2eeComposePrefill } from "../e2eeComposePrefill";
+import { MessageDetailSkeleton } from "@/components/messages/MessagesSkeleton";
 import { E2eeRouteGate } from "../gate/E2eeRouteGate";
 import { E2eePageShell } from "../ui/E2eePageShell";
 import { NewMessageForm } from "./NewMessageForm";
@@ -21,7 +22,9 @@ export function E2eeNewConversation() {
       backHref={getEncryptedMessagesRoute()}
       backLabel={t(locale, "e2ee.conversation.backToMessages")}
     >
-      <E2eeRouteGate>
+      <E2eeRouteGate
+        loading={<MessageDetailSkeleton kind="compose" header={false} />}
+      >
         {(e2ee) => {
           const handoff =
             prefill?.ownerProfileId === e2ee.profileId ? prefill : null;

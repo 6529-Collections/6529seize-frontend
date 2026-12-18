@@ -978,14 +978,18 @@ without images**. Images and files too large for one encrypted attachment
 - **Sign in again to continue**: the server rejected this browser's sign-in.
   Select **Sign in again** to restore the session, then encrypted messages
   restart. This keeps the device's local chats and keys.
-- **Loading encrypted chats…** appears while this device first checks for
-  chats. The inbox lists each chat as it arrives. After a brief wait for a
-  trusted device to send an invitation, an empty list says **No encrypted
-  chats available on this device yet** and offers **Check device setup**.
-  Invitations continue arriving in the background. Select **Check again**
-  to check immediately. If the check stalls or fails, an empty list offers
-  **Try again**. **No encrypted chats yet** appears when the check confirms
-  an empty inbox.
+- **Messages** shows placeholder rows while this device checks for chats.
+  On desktop, opening a chat or **New message** keeps the inbox in place.
+  Only the right pane shows placeholders while it loads. Phones show one
+  screen at a time. You can open available chats as others sync in the
+  background.
+- **No encrypted chats available on this device yet** means a trusted device
+  needs to add this device to a chat. Select **Check device setup** to review
+  your devices or **Check again** to look for an invitation. Chats appear as
+  invitations arrive.
+- **No encrypted chats yet** means the check found no chats. Select
+  **New message** to start one. If the check stalls or fails, select
+  **Try again**.
 - **Encrypted messages couldn’t start**: select **Try again**. The error code
   under the message helps the team diagnose staging issues.
 - **Chat not found on this device**: devices only receive chats they were

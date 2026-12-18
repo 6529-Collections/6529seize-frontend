@@ -29,6 +29,7 @@ export function E2eeLoadingState({ label }: { readonly label: string }) {
 interface E2eeRouteGateProps {
   /** Rendered once this device can use encrypted messages. */
   readonly children: (e2ee: UseE2eeResult) => ReactNode;
+  readonly loading?: ReactNode;
   /** Wraps the non-ready states (for pages whose ready view has its own header). */
   readonly shell?: ((content: ReactNode) => ReactNode) | undefined;
   readonly phoneSetup?: boolean | undefined;
@@ -43,6 +44,7 @@ interface E2eeRouteGateProps {
 export function E2eeRouteGate({
   children,
   shell,
+  loading,
   phoneSetup,
 }: E2eeRouteGateProps) {
   const e2ee = useE2ee();
@@ -52,7 +54,12 @@ export function E2eeRouteGate({
   if (e2ee.status === "disabled") {
     return null;
   }
-  const content = <E2eeGateState e2ee={e2ee} phoneSetup={phoneSetup} />;
+  const content =
+    (e2ee.status === "idle" || e2ee.status === "loading") && loading ? (
+      loading
+    ) : (
+      <E2eeGateState e2ee={e2ee} phoneSetup={phoneSetup} />
+    );
   return shell ? shell(content) : content;
 }
 

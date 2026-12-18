@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import CircleLoader from "@/components/distribution-plan-tool/common/CircleLoader";
+import { InboxRowsSkeleton } from "@/components/messages/MessagesSkeleton";
 import PreferencesGearLink from "@/components/preferences/PreferencesGearLink";
 import { useLayout } from "@/components/brain/my-stream/layout/LayoutContext";
 import Button from "@/components/utils/button/Button";
@@ -17,6 +17,7 @@ import { getButtonClasses } from "@/components/utils/button/buttonStyles";
 import { type UseE2eeResult, useE2ee } from "@/hooks/e2ee/useE2ee";
 import {
   getEncryptedDevicesPhoneHref,
+  NEW_MESSAGE_ROUTE,
   getEncryptedDevicesRoute,
 } from "@/helpers/navigation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -89,133 +90,114 @@ function useInboxRecheck(engine: UseE2eeResult["engine"]) {
   return { checking, checkAgain };
 }
 
-function useInboxStatus(
-  initialSyncStatus: UseE2eeResult["initialSyncStatus"],
-  hasChats: boolean,
-  checking: boolean
-) {
+function LoadingRows() {
   const locale = useBrowserLocale();
-  const waiting = initialSyncStatus === "waiting";
-  const loading =
-    checking || waiting || (!hasChats && initialSyncStatus === "pending");
-  const showRetry =
-    !checking &&
-    !hasChats &&
-    (initialSyncStatus === "failed" || initialSyncStatus === "delayed");
-  const awaitingInvitation = initialSyncStatus === "awaiting-invitation";
-  const showEmpty =
-    !checking &&
-    !hasChats &&
-    (awaitingInvitation || initialSyncStatus === "complete");
-  const emptyTitle = t(
-    locale,
-    awaitingInvitation
-      ? "e2ee.list.awaitingInvitation.title"
-      : "e2ee.list.empty.title"
+  return (
+    <>
+      <output className="tw-sr-only">{t(locale, "e2ee.list.loading")}</output>
+      <InboxRowsSkeleton />
+    </>
   );
-  let status = "";
-  if (loading) status = t(locale, "e2ee.list.loading");
-  if (waiting && !checking) status = t(locale, "e2ee.list.waiting");
-  if (showRetry) {
-    status = t(
-      locale,
-      initialSyncStatus === "delayed" ? "e2ee.list.delayed" : "e2ee.list.error"
-    );
-  }
-  if (showEmpty && awaitingInvitation) status = emptyTitle;
-  return {
-    loading,
-    showEmpty,
-    showRetry,
-    awaitingInvitation,
-    emptyTitle,
-    status,
-  };
 }
 
 function EncryptedChats({
   e2ee,
   activeGroup,
+  compact,
 }: {
   readonly e2ee: UseE2eeResult;
   readonly activeGroup: string | null;
+  readonly compact: boolean;
 }) {
   const phone = usePhoneMessagesLayout();
   const locale = useBrowserLocale();
   const { conversations, profileId, initialSyncStatus, engine } = e2ee;
-  const hasChats = conversations.length > 0;
   const { checking, checkAgain } = useInboxRecheck(engine);
-  const {
-    loading,
-    showEmpty,
-    showRetry,
-    awaitingInvitation,
-    emptyTitle,
-    status,
-  } = useInboxStatus(initialSyncStatus, hasChats, checking);
-  const loadingPadding = hasChats ? "tw-py-3" : "tw-py-12";
 
-  return (
-    <>
-      {hasChats && (
-        <E2eeConversationList
-          conversations={conversations}
-          activeGroup={activeGroup}
-          selfProfileId={profileId}
-          phone={phone}
-          label={t(locale, "e2ee.list.label")}
-        />
-      )}
-      <output
-        className={
-          loading
-            ? `tw-flex tw-items-center tw-justify-center tw-gap-3 tw-px-6 tw-text-center tw-text-sm tw-text-iron-400 motion-reduce:[&>svg]:tw-animate-none ${loadingPadding}`
-            : "tw-sr-only"
-        }
-      >
-        {loading && <CircleLoader />}
-        {status}
-      </output>
-      {showRetry && (
+  // An invitation for another chat can still be outstanding on this device.
+  if (conversations.length > 0) {
+    return (
+      <E2eeConversationList
+        conversations={conversations}
+        activeGroup={activeGroup}
+        selfProfileId={profileId}
+        phone={phone}
+        label={t(locale, "e2ee.list.label")}
+      />
+    );
+  }
+  if (checking || initialSyncStatus === "pending") return <LoadingRows />;
+  if (initialSyncStatus === "failed" || initialSyncStatus === "delayed") {
+    const status = t(
+      locale,
+      initialSyncStatus === "delayed" ? "e2ee.list.delayed" : "e2ee.list.error"
+    );
+    return (
+      <>
+        <output className="tw-sr-only">{status}</output>
         <E2eeCenteredMessage title={status}>
           <Button variant="secondary" size="md" onClick={checkAgain}>
             {t(locale, "e2ee.action.retry")}
           </Button>
         </E2eeCenteredMessage>
-      )}
-      {showEmpty && (
-        <E2eeCenteredMessage
-          icon={<LockClosedIcon className="tw-size-6" />}
-          title={emptyTitle}
-          body={t(
-            locale,
-            awaitingInvitation
-              ? "e2ee.list.awaitingInvitation.body"
-              : "e2ee.list.empty.body"
-          )}
-        >
-          {awaitingInvitation && (
-            <div className="tw-flex tw-flex-wrap tw-justify-center tw-gap-2">
-              <Link
-                href={
-                  phone
-                    ? getEncryptedDevicesPhoneHref()
-                    : getEncryptedDevicesRoute()
-                }
-                className={getButtonClasses({
-                  variant: "secondary",
-                  className: "tw-no-underline",
-                })}
-              >
-                {t(locale, "e2ee.list.awaitingInvitation.action")}
-              </Link>
-              <Button variant="ghost" size="md" onClick={checkAgain}>
-                {t(locale, "e2ee.list.checkAgain")}
-              </Button>
-            </div>
-          )}
-        </E2eeCenteredMessage>
-      )}
+      </>
+    );
+  }
+
+  const needsInvitation =
+    initialSyncStatus === "waiting" ||
+    initialSyncStatus === "awaiting-invitation";
+  const title = t(
+    locale,
+    needsInvitation
+      ? "e2ee.list.awaitingInvitation.title"
+      : "e2ee.list.empty.title"
+  );
+  return (
+    <>
+      {needsInvitation && <output className="tw-sr-only">{title}</output>}
+      <E2eeCenteredMessage
+        icon={<LockClosedIcon className="tw-size-6" />}
+        title={title}
+        body={t(
+          locale,
+          needsInvitation
+            ? "e2ee.list.awaitingInvitation.body"
+            : "e2ee.list.empty.body"
+        )}
+      >
+        {needsInvitation && (
+          <>
+            <Link
+              href={
+                phone
+                  ? getEncryptedDevicesPhoneHref()
+                  : getEncryptedDevicesRoute()
+              }
+              className={getButtonClasses({
+                variant: "secondary",
+                className: "tw-no-underline",
+              })}
+            >
+              {t(locale, "e2ee.list.awaitingInvitation.action")}
+            </Link>
+            <Button variant="ghost" size="md" onClick={checkAgain}>
+              {t(locale, "e2ee.list.checkAgain")}
+            </Button>
+          </>
+        )}
+        {!needsInvitation && !compact && (
+          <Link
+            href={NEW_MESSAGE_ROUTE}
+            className={getButtonClasses({
+              variant: "action",
+              className: "tw-no-underline",
+            })}
+          >
+            {t(locale, "quickDm.createModalTitle")}
+          </Link>
+        )}
+      </E2eeCenteredMessage>
     </>
   );
 }
@@ -334,6 +316,7 @@ export function E2eeConversationListPage({
   const { status } = useE2ee();
   const locale = useBrowserLocale();
   const list = useSelectedRow(activeGroup);
+  const starting = status === "idle" || status === "loading";
   const inset = phone ? "tw-mx-4" : "tw-mx-2";
   return (
     <section
@@ -352,11 +335,16 @@ export function E2eeConversationListPage({
         data-mobile-bottom-nav-scroll-target={native || undefined}
         className={`tw-min-h-0 tw-flex-1 tw-overflow-y-auto tw-overflow-x-hidden tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 ${native ? "tw-pb-[calc(4rem+env(safe-area-inset-bottom,0px))]" : ""}`}
       >
-        {(!compact || status === "ready") && (
+        {starting && (
+          <div className="tw-flex tw-h-full tw-flex-col tw-py-2 md:tw-px-1">
+            <LoadingRows />
+          </div>
+        )}
+        {!starting && (!compact || status === "ready") && (
           <E2eeRouteGate phoneSetup={phone}>
             {(e2ee) => (
               <div
-                className={`tw-flex tw-w-full tw-flex-col tw-gap-3 tw-py-2 ${phone ? "" : "tw-px-1"}`}
+                className={`tw-flex tw-min-h-full tw-w-full tw-flex-col tw-gap-3 tw-py-2 ${phone ? "" : "tw-px-1"}`}
               >
                 {!compact && (
                   <>
@@ -367,7 +355,11 @@ export function E2eeConversationListPage({
                     <BackupNudgeBanner className={inset} />
                   </>
                 )}
-                <EncryptedChats e2ee={e2ee} activeGroup={activeGroup} />
+                <EncryptedChats
+                  e2ee={e2ee}
+                  activeGroup={activeGroup}
+                  compact={compact}
+                />
               </div>
             )}
           </E2eeRouteGate>
