@@ -120,8 +120,7 @@ function useCreateWaveGroupSuggestions({
     savedOnly && isOpen && !isFetching && debouncedValue
       ? groups.find(
           (group) =>
-            matchesNetworkGroup(group) &&
-            Boolean(ownershipRules(group)?.length)
+            matchesNetworkGroup(group) && Boolean(ownershipRules(group)?.length)
         )
       : undefined;
   const holderReason = skipped ? holderIssue(skipped) : null;

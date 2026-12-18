@@ -88,6 +88,9 @@ are configured separately in [decision setup](../competitions/feature-manage-com
   and extra identities. A saved list cannot track a transfer. Keep the draft
   restricted until the Network can verify ownership. Choosing Everyone or
   limiting only chat would let other people read a top-level wave.
+- With chat enabled, removing the admin group on a new top-level Network
+  wave leaves only the creator in charge. On a Network subwave, select a
+  replacement instead. Clearing the field would restore the parent’s admins.
 - The Network publishes the name, description, media and group rules.
   Group restrictions do not encrypt messages. Keep confidential material out.
 - Creation uses saved Network groups. You cannot select a hidden, private,

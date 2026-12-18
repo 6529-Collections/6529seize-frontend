@@ -1181,6 +1181,8 @@ live NFT ownership checks on saved groups.
 ## Create Wave criteria navigation
 
 Network Wave creation offers Choose group for saved public Network groups.
+Explain the difference between removing a top-level admin group and
+replacing an inherited admin group when creating a subwave.
 Search failures preserve the selection. Make wave public changes only Network
 visibility. The inline group editor separately updates matching permissions.
 The help record separates access from posting, notes that a subwave requires

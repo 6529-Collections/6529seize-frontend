@@ -62,6 +62,7 @@ export default function CreateWaveGroup({
   onInlineGroupCreate,
   onMakeWavePublic,
   showMatchWaveAccess = false,
+  inheritAdmin = false,
   onMatchWaveAccess,
   groupsCache,
   groups,
@@ -82,6 +83,7 @@ export default function CreateWaveGroup({
   ) => Promise<ApiGroupDetails | null>;
   readonly onMakeWavePublic?: (() => void) | undefined;
   readonly showMatchWaveAccess?: boolean | undefined;
+  readonly inheritAdmin?: boolean;
   readonly onMatchWaveAccess?: (() => void) | undefined;
   readonly groupsCache: Record<string, ApiGroupDetails>;
   readonly groups: WaveGroupsConfig;
@@ -236,10 +238,12 @@ export default function CreateWaveGroup({
   };
   const networkView =
     networkPicker && groupType === CreateWaveGroupConfigType.CAN_VIEW;
-  // Clearing an admin group restricts management to the creator. Clearing
-  // view or chat can widen access, so keep those restrictions intact.
+  // Clearing a subwave admin selection would restore the parent's admins.
+  // Require an explicit replacement instead of silently granting that access.
   const allowGroupClear =
-    !networkView && (!blocked || groupType === CreateWaveGroupConfigType.ADMIN);
+    groupType === CreateWaveGroupConfigType.ADMIN
+      ? !inheritAdmin
+      : !networkView && !blocked;
   const allowPublic =
     !networkView ||
     (selectedGroup !== null &&

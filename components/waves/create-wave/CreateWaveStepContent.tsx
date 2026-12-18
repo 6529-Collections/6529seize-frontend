@@ -123,6 +123,7 @@ export default function CreateWaveStepContent({
       return (
         <NetworkWavePicker.Provider value={savedNetworkGroupsOnly}>
           <CreateWaveGroups
+            inheritAdmin={savedNetworkGroupsOnly && isSubwave}
             waveName={config.overview.name}
             waveType={config.overview.type}
             groups={config.groups}

@@ -214,7 +214,9 @@ describe("CreateWaveGroupSearchField", () => {
     ]);
     const { onSelect } = renderSearchField({ network: true });
     await user.type(screen.getByRole("combobox"), "Alpha");
-    expect(await screen.findByText(/can’t verify current holders/)).toBeVisible();
+    expect(
+      await screen.findByText(/can’t verify current holders/)
+    ).toBeVisible();
     expect(screen.queryByText(/This collection can’t be used/)).toBeNull();
     expect(screen.getAllByRole("option")).toHaveLength(1);
     await user.keyboard("{ArrowDown}{Enter}");
