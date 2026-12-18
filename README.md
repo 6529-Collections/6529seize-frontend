@@ -33,7 +33,7 @@ For route-level user documentation, start at [ops/docs/README.md](ops/docs/READM
 
 - [Next.js](https://nextjs.org/) 16 with the App Router
 - [React](https://react.dev/) 19 and TypeScript
-- pnpm 10.33.0, always invoked through the repo-local `6529` wrapper
+- pnpm 10.34.10, always invoked through the repo-local `6529` wrapper
 - Jest and Testing Library for unit/component tests
 - Playwright for end-to-end tests
 - OpenAPI Generator for TypeScript API models in `generated/`

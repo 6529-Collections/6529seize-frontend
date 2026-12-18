@@ -43,16 +43,24 @@ Same rules as the `readonlyMutationGuard` Playwright packs.
 
 ## Packaging (what CI does)
 
-```bash
-cd tests/device-farm
-npm ci
-npm pack                 # bundleDependencies: true embeds node_modules in the tgz
-zip -j dist/devicefarm-tests.zip ./*.tgz
-```
+npm skips overrides when it resolves bundled dependencies. Enable bundling
+after the locked install so Device Farm gets the same versions in the tarball.
+The subshell restores the local manifest when it exits.
 
-(`npm-bundle`, which the AWS docs mention, predates modern npm and fails with
-symlinked local installs; native `bundleDependencies` + `npm pack` produces
-the same tgz layout.)
+```bash
+(
+  set -e
+  cd tests/device-farm
+  npm ci
+  saved=$(mktemp)
+  cp package.json "$saved"
+  trap 'mv "$saved" package.json' EXIT
+  npm pkg set bundleDependencies=true --json
+  npm pack
+  mkdir -p dist
+  zip -j dist/devicefarm-tests.zip ./*.tgz
+)
+```
 
 The workflow uploads the zip as the Device Farm test package; the test spec
 then runs `npm install *.tgz && cd node_modules/6529-device-farm-tests` and

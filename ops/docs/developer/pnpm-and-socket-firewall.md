@@ -189,7 +189,7 @@ automatic validation, use [Deployment](deployment.md).
 
 ## Guardrails in this repo
 
-- [`package.json`](../../../package.json) pins `pnpm@10.33.0`.
+- [`package.json`](../../../package.json) pins `pnpm@10.34.10`.
 - [`package.json`](../../../package.json) has a `preinstall` guard that rejects `npm`, `yarn`, and insecure `pnpm install`.
 - [`scripts/require-6529-command.cjs`](../../../scripts/require-6529-command.cjs) rejects repo script execution unless it came through `6529`.
 - [`scripts/assert-no-package-lock.cjs`](../../../scripts/assert-no-package-lock.cjs) fails if `package-lock.json` reappears.
