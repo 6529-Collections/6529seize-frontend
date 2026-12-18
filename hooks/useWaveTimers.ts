@@ -55,11 +55,14 @@ export function useWaveNavigationPhases(wave: ApiWave | null | undefined) {
     () => [startsAt, firstDecision, completedAt],
     [startsAt, firstDecision, completedAt]
   );
-  const latest = useLatestTimeBoundary(boundaries) ?? -Infinity;
-  const isUpcoming = latest < startsAt;
+  const latest = useLatestTimeBoundary(boundaries);
+  const isUpcoming = latest === null || latest < startsAt;
   return {
+    isReady: latest !== null,
     voting: { isUpcoming, isCompleted: !isUpcoming && latest >= completedAt },
-    decisions: { firstDecisionDone: latest >= firstDecision },
+    decisions: {
+      firstDecisionDone: latest !== null && latest >= firstDecision,
+    },
   };
 }
 

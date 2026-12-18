@@ -8,6 +8,7 @@ import { CompetitionNavigationContext } from "@/contexts/CompetitionNavigationCo
 
 jest.mock("@/hooks/useWaveTimers", () => ({
   useWaveNavigationPhases: () => ({
+    isReady: true,
     voting: { isCompleted: mockCompleted },
     decisions: { firstDecisionDone: mockFirstDecision },
   }),
