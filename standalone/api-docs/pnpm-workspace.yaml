@@ -44,7 +44,7 @@ overrides:
   minimatch@10.2.4>brace-expansion: 5.0.12
   minimatch@3.1.5>brace-expansion: 1.1.21
   nanoid@>=3.0.0 <3.3.18: 3.3.18
-  "next>sharp": 0.35.5
+  "next>sharp": 0.35.6
   postcss: 8.5.23
   postcss-selector-parser@<7.1.6: 7.1.6
   react-toggle>react: $react
@@ -57,6 +57,7 @@ overrides:
   # AppKit 1.8.19 pins the affected relay client. WalletConnect 2.23.9 serializes reconnects and closes leaked sockets.
   "@walletconnect/universal-provider@2.23.7": 2.23.9
   # uuid <11.1.1 has active advisories; 11.x keeps patched CJS-compatible APIs for wallet transitive deps.
+  undici@>=8.0.0 <8.14.1: 8.14.1
   uuid@<11.1.1: 11.1.1
   ws@>=8.0.0 <8.21.0: 8.21.0
   # porto accepts zod ^4.1.5; 4.6.6+ caps validation issues on oversized arrays.
