@@ -80,8 +80,10 @@ The app, standalone API docs and review workspace explicitly set
 `minimumReleaseAge: 0` so pnpm can resolve newly published fixes immediately.
 The dependency risk report shows the publication time and age of changed
 direct dependencies. A missing, invalid or future publication time still
-blocks automatic merge eligibility. Registry, integrity, install-script and
-review checks continue to apply.
+blocks automatic merge eligibility. The report can suggest an otherwise
+eligible development patch immediately. The read-only workflow cannot merge
+a pull request. Registry, integrity, install-script and review checks
+continue to apply.
 
 To report or apply audit fixes, use the same secure wrapper path:
 

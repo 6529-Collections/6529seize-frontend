@@ -344,16 +344,20 @@ async function fetchRegistryPackageInfo(name, version) {
   const encodedName = encodeURIComponent(name).replace(/^%40/, "@");
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10000);
-  let response;
+  let metadata;
 
   try {
-    response = await fetch(`https://registry.npmjs.org/${encodedName}`, {
+    const response = await fetch(`https://registry.npmjs.org/${encodedName}`, {
       headers: {
         // The abbreviated install document omits publication timestamps.
         accept: "application/json",
       },
       signal: controller.signal,
     });
+    if (!response.ok) {
+      throw new Error(`npm registry returned ${response.status}`);
+    }
+    metadata = await response.json();
   } catch (error) {
     return {
       publishedAt: null,
@@ -362,25 +366,6 @@ async function fetchRegistryPackageInfo(name, version) {
     };
   } finally {
     clearTimeout(timeout);
-  }
-
-  if (!response.ok) {
-    return {
-      publishedAt: null,
-      scripts: {},
-      error: `npm registry returned ${response.status}`,
-    };
-  }
-
-  let metadata;
-  try {
-    metadata = await response.json();
-  } catch (error) {
-    return {
-      publishedAt: null,
-      scripts: {},
-      error: error instanceof Error ? error.message : String(error),
-    };
   }
 
   const versionMetadata = metadata?.versions?.[version];
