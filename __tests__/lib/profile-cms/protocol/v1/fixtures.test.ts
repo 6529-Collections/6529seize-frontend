@@ -80,7 +80,7 @@ describe("CMS Phase 1 fixtures", () => {
     ).toBe(false);
   });
 
-  it("preserves compact timestamp offsets in signed CMS content", () => {
+  describe("timestamps in signed CMS content", () => {
     const fixture = readFixture(
       path.join(VALID_FIXTURE_DIR, "minimal-profile-homepage.package.json")
     );
@@ -88,12 +88,33 @@ describe("CMS Phase 1 fixtures", () => {
       ...fixture,
       provenance: { ...fixture.provenance, created_at: value },
     });
-    const input = withTimestamp("2026-01-01T01:05:30+0200");
+    it.each([
+      "2026-06-17T02:00Z",
+      "2026-06-17T02:00+0200",
+      "2026-06-17T02:00+02:00",
+      "2026-06-17T02:00:00Z",
+      "2026-06-17T02:00:00+0200",
+      "2026-06-17T02:00:00+02:00",
+      "2026-06-17T02:00:00.125Z",
+      "2026-06-17T02:00:00.125+0200",
+      "2026-06-17T02:00:00.125+02:00",
+      "2026-06-17T02:00:00.123456-0530",
+    ])("preserves %s exactly", (value) => {
+      const input = withTimestamp(value);
+      expect(cmsPackageSchema.parse(input)).toEqual(input);
+    });
 
-    expect(cmsPackageSchema.parse(input)).toEqual(input);
-    expect(
-      cmsPackageSchema.safeParse(withTimestamp("2026-01-01T01:05:30")).success
-    ).toBe(false);
+    it.each([
+      "2026-06-17T02:00",
+      "2026-06-17T02:00:00",
+      "2026-06-17T02:60Z",
+      "2026-06-17T02:00+2460",
+      "2026-02-30T02:00Z",
+    ])("rejects %s", (value) => {
+      expect(cmsPackageSchema.safeParse(withTimestamp(value)).success).toBe(
+        false
+      );
+    });
   });
 
   it("rejects fixture signatures and storage in production mode", () => {
