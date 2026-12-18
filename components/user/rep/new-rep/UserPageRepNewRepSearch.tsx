@@ -173,6 +173,8 @@ function GrantRepForm({
     readonly message: string;
     readonly field: "category" | "save";
     readonly showDetails: boolean;
+    /** The heading for a save; category errors use the category heading. */
+    readonly title?: string;
   } | null>(null);
   const [debouncedValue, setDebouncedValue] = useState<string>("");
   useDebounce(
@@ -403,13 +405,12 @@ function GrantRepForm({
       onSuccess?.();
     },
     onError: (error) => {
+      const siteMessage = getErrorMessage(error, t(locale, GENERIC_ERROR_KEY));
+      const outcome = grantRep.saveOutcome(error, siteMessage);
       setToast({
-        type: "error",
-        title: t(locale, "rep.categories.grant.toast.updateFailed"),
-        ...grantRep.failureToast(
-          error,
-          getErrorMessage(error, t(locale, GENERIC_ERROR_KEY))
-        ),
+        type: outcome.pending ? "warning" : "error",
+        title: outcome.title,
+        ...grantRep.failureToast(error, siteMessage),
       });
     },
   });
@@ -430,10 +431,15 @@ function GrantRepForm({
       }
       await addRepMutation.mutateAsync({ amount, category: activeCategory });
     } catch (error: unknown) {
+      const outcome = grantRep.saveOutcome(
+        error,
+        getErrorMessage(error, t(locale, GENERIC_ERROR_KEY))
+      );
       setError({
-        message: getErrorMessage(error, t(locale, GENERIC_ERROR_KEY)),
+        title: outcome.title,
+        message: outcome.message,
         field: "save",
-        showDetails: true,
+        showDetails: false,
       });
     } finally {
       setMutating(false);
@@ -747,6 +753,7 @@ function GrantRepForm({
             <div id={categoryErrorId} className="tw-mt-3 tw-pb-2">
               <UserPageRepNewRepError
                 msg={formError.message}
+                title={formError.title}
                 showDetails={formError.showDetails}
                 closeError={() => setError(null)}
               />
