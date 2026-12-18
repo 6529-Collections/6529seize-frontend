@@ -7,6 +7,8 @@ import {
   within,
 } from "@testing-library/react";
 import { useContext } from "react";
+import { useChainRatingWriter } from "@/components/chain-identity/useChainRatingWriter";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { AuthContext } from "@/components/auth/Auth";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import userEvent from "@testing-library/user-event";
@@ -48,11 +50,10 @@ jest.mock(
       </div>
     )
 );
-jest.mock(
-  "@/components/user/rep/new-rep/UserPageRepNewRepError",
-  () =>
-    ({ msg }: { readonly msg: string }) => <div data-testid="error">{msg}</div>
-);
+jest.mock("@/components/chain-identity/useChainRatingWriter", () => ({
+  ...jest.requireActual("@/components/chain-identity/useChainRatingWriter"),
+  useChainRatingWriter: jest.fn(),
+}));
 jest.mock(
   "@/components/distribution-plan-tool/common/CircleLoader",
   () => () => <div data-testid="loader" />
@@ -61,6 +62,7 @@ jest.mock("@/hooks/useRepAllocation", () => ({
   useRepAllocation: jest.fn(),
 }));
 jest.mock("@/services/api/common-api", () => ({
+  ...jest.requireActual("@/services/api/common-api"),
   commonApiFetch: jest.fn().mockResolvedValue(true),
   commonApiPost: jest.fn(),
 }));
@@ -81,6 +83,7 @@ describe("UserPageRepNewRepSearch", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(useChainRatingWriter).mockReturnValue(null);
     mockAllocation.mockReturnValue(allocation);
     jest
       .mocked(commonApiFetch)
@@ -537,8 +540,63 @@ describe("UserPageRepNewRepSearch", () => {
     expect(commonApiPost).toHaveBeenCalledTimes(1);
     expect(commonApiPost).toHaveBeenCalledWith({
       endpoint: "profiles/recipient/rep/rating",
+      errorMode: "structured",
       body: { amount: 25, category: "Art" },
     });
+  });
+
+  it("keeps a valid draft when a Network rating needs a wallet", async () => {
+    const user = userEvent.setup();
+    const onSuccess = jest.fn();
+    const write = jest
+      .fn()
+      .mockRejectedValue(
+        new ChainOperationError("signer_mismatch", "internal", "NO_WALLET")
+      );
+    jest.mocked(useChainRatingWriter).mockReturnValue(write);
+    const rating = {
+      category: "Art",
+      rating: 20,
+      contributor_count: 1,
+      rater_contribution: 20,
+    };
+    mockAllocation.mockReturnValue({
+      ...allocation,
+      ratingStats: [rating],
+      repState: rating,
+    });
+    render(
+      <UserPageRepNewRepSearch
+        overview={null}
+        profile={{ query: "recipient" } as ApiIdentity}
+        onSuccess={onSuccess}
+      />
+    );
+    await user.click(screen.getByRole("button", { name: "Art 20" }));
+    const amount = screen.getByRole("textbox", {
+      name: "Your total REP for this category",
+    });
+    await user.clear(amount);
+    await user.type(amount, "69");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't update this REP rating.");
+    expect(alert).toHaveTextContent(
+      "Connect a wallet linked to your profile, then try again. Your REP draft is still here."
+    );
+    expect(alert).not.toHaveTextContent(/category name|AI filter|internal/i);
+    expect(
+      screen.getByRole("combobox", { name: "Category to grant REP for" })
+    ).toHaveAttribute("aria-invalid", "false");
+    await user.click(
+      within(alert).getByRole("button", { name: "Dismiss error" })
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(amount).toHaveValue("69");
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(commonApiPost).not.toHaveBeenCalled();
+    expect(onSuccess).not.toHaveBeenCalled();
   });
 
   it("retains an edit after a failed save and lets the user retry", async () => {
@@ -557,7 +615,10 @@ describe("UserPageRepNewRepSearch", () => {
     });
     jest
       .mocked(commonApiPost)
-      .mockRejectedValueOnce(new Error("Try again"))
+      .mockRejectedValueOnce({
+        status: 500,
+        response: { body: { message: "Server internals" } },
+      })
       .mockResolvedValueOnce(undefined);
     function Harness() {
       const auth = useContext(AuthContext);
@@ -586,7 +647,12 @@ describe("UserPageRepNewRepSearch", () => {
     await user.clear(amount);
     await user.type(amount, "35");
     await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByTestId("error")).toBeInTheDocument();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't update this REP rating.");
+    expect(alert).toHaveTextContent(
+      "We couldn’t confirm the save. Check your REP rating before trying again."
+    );
+    expect(alert).not.toHaveTextContent(/category name|AI filter|internals/i);
     expect(
       screen.getByRole("combobox", { name: "Category to grant REP for" })
     ).toHaveAttribute("aria-invalid", "false");
@@ -594,7 +660,7 @@ describe("UserPageRepNewRepSearch", () => {
     expect(onSuccess).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
-    expect(screen.queryByTestId("error")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(commonApiPost).toHaveBeenCalledTimes(2);
   });
 
@@ -882,7 +948,7 @@ describe("UserPageRepNewRepSearch", () => {
     });
     expect(search).toHaveAttribute("aria-invalid", "false");
     await user.type(search, "ar{Enter}");
-    const error = await screen.findByTestId("error");
+    const error = await screen.findByRole("alert");
     expect(search).toHaveAttribute("aria-invalid", "true");
     expect(search).toHaveAccessibleDescription(/Use at least 3 characters\./);
     expect(search.getAttribute("aria-describedby")?.split(" ")).toContain(
@@ -891,7 +957,7 @@ describe("UserPageRepNewRepSearch", () => {
     expect(commonApiFetch).not.toHaveBeenCalled();
     await user.type(search, "t");
     expect(search).toHaveAttribute("aria-invalid", "false");
-    expect(screen.queryByTestId("error")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("checks typed categories after a pause and ignores approval for older text", async () => {
@@ -1320,6 +1386,7 @@ describe("UserPageRepNewRepSearch", () => {
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
     expect(commonApiPost).toHaveBeenCalledWith({
       endpoint: "profiles/recipient/rep/rating",
+      errorMode: "structured",
       body: { amount: 25, category: "Help6529 Credits" },
     });
   });
@@ -1379,7 +1446,7 @@ describe("UserPageRepNewRepSearch", () => {
     await user.click(
       await screen.findByRole("option", { name: "!Great work" })
     );
-    expect(await screen.findByTestId("error")).toHaveTextContent(
+    expect(await screen.findByRole("alert")).toHaveTextContent(
       "Start with a letter or a number."
     );
     expect(commonApiFetch).not.toHaveBeenCalledWith(
@@ -1445,7 +1512,7 @@ describe("UserPageRepNewRepSearch", () => {
         { name: "!Art 40" }
       )
     );
-    expect(await screen.findByTestId("error")).toHaveTextContent(
+    expect(await screen.findByRole("alert")).toHaveTextContent(
       "Start with a letter or a number."
     );
     expect(
@@ -1488,7 +1555,7 @@ describe("UserPageRepNewRepSearch", () => {
     expect(
       screen.getByRole("textbox", { name: "Your total REP for this category" })
     ).toHaveValue("40");
-    expect(screen.queryByTestId("error")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(commonApiFetch).not.toHaveBeenCalledWith(
       expect.objectContaining({
         endpoint: expect.stringContaining("rep/categories/availability"),

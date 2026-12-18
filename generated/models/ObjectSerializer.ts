@@ -358,6 +358,7 @@ export * from '../models/ApiCreateCompetitionEntryRequest';
 export * from '../models/ApiCreateCompetitionRequest';
 export * from '../models/ApiCreateConnectionShareRequest';
 export * from '../models/ApiCreateConnectionShareResponse';
+export * from '../models/ApiCreateDropConflict';
 export * from '../models/ApiCreateDropMedia';
 export * from '../models/ApiCreateDropPart';
 export * from '../models/ApiCreateDropPollRequest';
@@ -893,6 +894,7 @@ export * from '../models/ApiRefreshPushInstallationBadgeRequest';
 export * from '../models/ApiRefreshPushInstallationBadgeResponse';
 export * from '../models/ApiRegisterDeviceGrantRequest';
 export * from '../models/ApiRegisterPushNotificationTokenRequest';
+export * from '../models/ApiRegisterPushNotificationTokenResponse';
 export * from '../models/ApiRememe';
 export * from '../models/ApiRememeContractMetadata';
 export * from '../models/ApiRememeImageMetadata';
@@ -1543,6 +1545,7 @@ import { ApiCreateCompetitionEntryRequest } from '../models/ApiCreateCompetition
 import { ApiCreateCompetitionRequest } from '../models/ApiCreateCompetitionRequest';
 import { ApiCreateConnectionShareRequest , ApiCreateConnectionShareRequestTargetClientTypeEnum   , ApiCreateConnectionShareRequestClientTypeEnum     } from '../models/ApiCreateConnectionShareRequest';
 import { ApiCreateConnectionShareResponse    , ApiCreateConnectionShareResponseTargetClientTypeEnum    } from '../models/ApiCreateConnectionShareResponse';
+import { ApiCreateDropConflict } from '../models/ApiCreateDropConflict';
 import { ApiCreateDropMedia } from '../models/ApiCreateDropMedia';
 import { ApiCreateDropPart } from '../models/ApiCreateDropPart';
 import { ApiCreateDropPollRequest } from '../models/ApiCreateDropPollRequest';
@@ -2078,6 +2081,7 @@ import { ApiRefreshPushInstallationBadgeRequest } from '../models/ApiRefreshPush
 import { ApiRefreshPushInstallationBadgeResponse } from '../models/ApiRefreshPushInstallationBadgeResponse';
 import { ApiRegisterDeviceGrantRequest } from '../models/ApiRegisterDeviceGrantRequest';
 import { ApiRegisterPushNotificationTokenRequest } from '../models/ApiRegisterPushNotificationTokenRequest';
+import { ApiRegisterPushNotificationTokenResponse } from '../models/ApiRegisterPushNotificationTokenResponse';
 import { ApiRememe                 , ApiRememeS3ImageProcessingStatusEnum     , ApiRememeSourceEnum    } from '../models/ApiRememe';
 import { ApiRememeContractMetadata } from '../models/ApiRememeContractMetadata';
 import { ApiRememeImageMetadata } from '../models/ApiRememeImageMetadata';
@@ -3082,6 +3086,7 @@ let typeMap: {[index: string]: any} = {
     "ApiCreateCompetitionRequest": ApiCreateCompetitionRequest,
     "ApiCreateConnectionShareRequest": ApiCreateConnectionShareRequest,
     "ApiCreateConnectionShareResponse": ApiCreateConnectionShareResponse,
+    "ApiCreateDropConflict": ApiCreateDropConflict,
     "ApiCreateDropMedia": ApiCreateDropMedia,
     "ApiCreateDropPart": ApiCreateDropPart,
     "ApiCreateDropPollRequest": ApiCreateDropPollRequest,
@@ -3585,6 +3590,7 @@ let typeMap: {[index: string]: any} = {
     "ApiRefreshPushInstallationBadgeResponse": ApiRefreshPushInstallationBadgeResponse,
     "ApiRegisterDeviceGrantRequest": ApiRegisterDeviceGrantRequest,
     "ApiRegisterPushNotificationTokenRequest": ApiRegisterPushNotificationTokenRequest,
+    "ApiRegisterPushNotificationTokenResponse": ApiRegisterPushNotificationTokenResponse,
     "ApiRememe": ApiRememe,
     "ApiRememeContractMetadata": ApiRememeContractMetadata,
     "ApiRememeImageMetadata": ApiRememeImageMetadata,

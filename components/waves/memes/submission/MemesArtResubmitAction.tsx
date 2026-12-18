@@ -8,6 +8,9 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import { useWave } from "@/hooks/useWave";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 import { ArrowPathIcon } from "@heroicons/react/24/outline";
 import { useCallback, useMemo, useState, type MouseEvent } from "react";
 import { Tooltip } from "react-tooltip";
@@ -36,11 +39,13 @@ interface MemesArtResubmitActionWithWaveProps {
 }
 
 const getDisabledReason = ({
+  locale,
   canSubmitNow,
   hasReachedLimit,
   isEligible,
   isWithinPeriod,
 }: {
+  readonly locale: SupportedLocale;
   readonly canSubmitNow: boolean;
   readonly hasReachedLimit: boolean;
   readonly isEligible: boolean;
@@ -51,7 +56,7 @@ const getDisabledReason = ({
   }
 
   if (hasReachedLimit) {
-    return "Resubmit creates a new submission before deleting the original, so it is unavailable after reaching the submission limit.";
+    return t(locale, "waves.dropEligibility.resubmitAtLimit");
   }
 
   if (!isWithinPeriod) {
@@ -110,17 +115,20 @@ function MemesArtResubmitActionWithWave({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { canDelete, isAuthor, isWinner } = useDropInteractionRules(drop);
   const { participation } = useWave(wave);
+  const locale = useBrowserLocale();
 
   const isPotentialResubmission = isAuthor && canDelete && !isWinner;
   const disabledReason = useMemo(
     () =>
       getDisabledReason({
+        locale,
         canSubmitNow: participation.canSubmitNow,
         hasReachedLimit: participation.hasReachedLimit,
         isEligible: participation.isEligible,
         isWithinPeriod: participation.isWithinPeriod,
       }),
     [
+      locale,
       participation.canSubmitNow,
       participation.hasReachedLimit,
       participation.isEligible,
