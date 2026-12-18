@@ -9344,7 +9344,9 @@ paths:
             type: string
         - name: nft_id
           in: path
-          description: NFT ID
+          description: >-
+            NFT ID. The value is not checked: a non-numeric value such as abc
+            matches no card and returns an empty page.
           required: true
           schema:
             type: integer
@@ -9678,7 +9680,8 @@ paths:
       summary: Get distributions
       description: >-
         At least one filter parameter (search, card_id, contract, wallet, phase,
-        or minted) is required
+        or minted) is required. A query parameter not listed here is refused
+        with 400.
       operationId: getDistributions
       security: []
       x-6529-router:
@@ -10847,7 +10850,8 @@ paths:
           in: query
           description: >-
             Drops in wave with given ID. Also takes the chain id (0x + 64 hex
-            digits) of the wave.
+            digits) of the wave. Any other value that is not a GUID is refused
+            with 400; an empty value is ignored.
           required: false
           schema:
             type: string
@@ -11071,6 +11075,15 @@ paths:
           description: >-
             client_drop_id was already used by this author for a different wave
             or content.
+            DROP_SAVED_REFRESH means the drop was saved but could not be
+            loaded for this response. Refresh instead of posting again.
+            A directly authenticated author may receive drop_id and wave_id
+            together for a new public post after visibility is confirmed.
+            Proxy and replay responses omit these fields.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiCreateDropConflict"
         "423":
           description: >-
             The wave moved to the 6529 Network and the drop is an entry in a
@@ -15872,7 +15885,7 @@ paths:
       parameters:
         - name: serial_no_less_than
           in: query
-          description: Used to find older items
+          description: Used to find older items. A value that is not an integer is ignored.
           required: false
           schema:
             type: integer
@@ -19507,11 +19520,11 @@ paths:
         - name: page_size
           in: query
           required: false
+          description: Values above 50 are served as 50.
           schema:
             type: integer
             default: 50
             minimum: 1
-            maximum: 50
         - name: traits
           in: query
           required: false
@@ -19540,13 +19553,10 @@ paths:
           in: query
           required: false
           description: >-
-            Sort direction, matched case-insensitively. Random sorting ignores
-            it.
+            Sort direction: ASC or DESC, matched case-insensitively. Any other
+            value sorts ascending. Random sorting ignores it.
           schema:
             type: string
-            enum:
-              - ASC
-              - DESC
             default: ASC
         - name: show_normalised
           in: query
@@ -29946,10 +29956,14 @@ paths:
             type: string
         - name: log_types
           in: query
-          description: Filter by log type (comma separated)
+          description: >-
+            Filter by log type: a comma-separated list of DROP_CREATED,
+            DROP_VOTE_EDIT, DROP_CLAPPED and DROP_COMMENT. An empty value or an
+            unknown type is refused with 400.
           required: false
           schema:
             type: string
+            minLength: 1
         - name: drop_id
           in: query
           description: >-
@@ -32351,8 +32365,6 @@ components:
       required:
         - phase
         - spots
-        - spots_airdrop
-        - spots_allowlist
       properties:
         phase:
           type: string
@@ -32362,9 +32374,11 @@ components:
         spots_airdrop:
           type: integer
           format: int64
+          description: Absent on allowlist entries stored before this count was recorded.
         spots_allowlist:
           type: integer
           format: int64
+          description: Absent on allowlist entries stored before this count was recorded.
     ApiActiveWaveVote:
       type: object
       required:
@@ -36291,17 +36305,23 @@ components:
           type: string
           nullable: true
         package_json:
-          type: object
-          additionalProperties: true
+          type: string
           description: >-
-            Full portable CMS package. package_hash, payload_hash, schema,
-            storage, and signature must match the sibling request fields.
+            Full portable CMS package, as the JSON text it is stored as. The
+            publish request sends it as an object
+            (ApiCmsPublishPackageRequest.package_json).
         storage:
-          type: array
-          items:
-            $ref: "#/components/schemas/ApiCmsStorageLocation"
+          type: string
+          description: >-
+            The storage locations, as the JSON text they are stored as. The
+            publish request sends them as an array
+            (ApiCmsPublishPackageRequest.storage).
         signature:
-          $ref: "#/components/schemas/ApiCmsSignatureEnvelope"
+          type: string
+          description: >-
+            The signature envelope, as the JSON text it is stored as. The
+            publish request sends it as an object
+            (ApiCmsPublishPackageRequest.signature).
         published_at:
           type: integer
           format: int64
@@ -36358,6 +36378,10 @@ components:
         package_json:
           type: object
           additionalProperties: true
+          description: >-
+            Full portable CMS package. Its package_hash, payload_hash, schema,
+            storage and signature must match the sibling fields of this request;
+            a mismatch is refused with 400.
         storage:
           type: array
           minItems: 1
@@ -41629,6 +41653,21 @@ components:
         token:
           type: string
           description: Shown once. Send only in Authorization to agent-session routes.
+    ApiCreateDropConflict:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        drop_id:
+          type: string
+          description: The saved post ID when a receipt is available.
+        wave_id:
+          type: string
+          description: Returned only together with drop_id.
     ApiCreateDropMedia:
       type: object
       required:
