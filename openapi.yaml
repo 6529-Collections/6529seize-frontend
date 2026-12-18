@@ -61600,6 +61600,18 @@ components:
         author_handle:
           type: string
           nullable: true
+        rating:
+          type: integer
+          format: int64
+          description: >-
+            Public entry score at this completed block. Available only with
+            real_time_rating. A preview has no rank.
+        real_time_rating:
+          type: integer
+          format: int64
+          description: >-
+            Signed vote total at the same block as rating. This is voting
+            weight, not a voter count.
     ApiWavePoll:
       type: object
       required:

@@ -332,6 +332,23 @@ function getBlockingSummary(reasons) {
   return reasons.length > 0 ? reasons : ["No policy blockers detected."];
 }
 
+function parsePublicationTime(timestamp) {
+  const localTime =
+    /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})$/u.exec(
+      timestamp
+    )?.[1];
+  // Date can roll February 30 into March. Check the clock and calendar
+  // before applying the offset, which can legitimately change the UTC day.
+  if (
+    !localTime ||
+    !new Date(localTime + "Z").toJSON()?.startsWith(localTime)
+  ) {
+    return null;
+  }
+  const publishedAt = new Date(timestamp);
+  return Number.isFinite(publishedAt.getTime()) ? publishedAt : null;
+}
+
 async function fetchRegistryPackageInfo(name, version) {
   if (typeof fetch !== "function") {
     return {
@@ -378,9 +395,8 @@ async function fetchRegistryPackageInfo(name, version) {
     };
   }
 
-  const publishedAt = new Date(timestamp);
   return {
-    publishedAt: Number.isFinite(publishedAt.getTime()) ? publishedAt : null,
+    publishedAt: parsePublicationTime(timestamp),
     scripts: versionMetadata.scripts ?? {},
     error: null,
   };
