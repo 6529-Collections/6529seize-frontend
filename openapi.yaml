@@ -18936,6 +18936,13 @@ paths:
         phase, address and spots. The trailing-slash form is also accepted.
       operationId: getNextgenAllowlist
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        handler:
+          import: "@/api/nextgen/nextgen-merkle-reads.handlers"
+          name: handleGetNextgenAllowlist
       parameters:
         - name: collection_id
           in: path
@@ -18990,6 +18997,13 @@ paths:
         collection. An unmatched root returns an empty page.
       operationId: getNextgenAllowlistByMerkleRoot
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        handler:
+          import: "@/api/nextgen/nextgen-merkle-reads.handlers"
+          name: handleGetNextgenAllowlistByMerkleRoot
       parameters:
         - name: collection_id
           in: path
@@ -19052,6 +19066,8 @@ paths:
       security: []
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getNextgenAllowlist
         auth: none
         handler:
           import: "@/api/nextgen/nextgen-reads.handlers"
@@ -19093,6 +19109,8 @@ paths:
       security: []
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getNextgenAllowlistByMerkleRoot
         auth: none
         responseMode: raw
         handler:
@@ -19195,6 +19213,8 @@ paths:
       security: []
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getNextgenAllowlist
         auth: none
         cache: true
         handler:
@@ -19237,6 +19257,8 @@ paths:
       security: []
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getNextgenAllowlistByMerkleRoot
         auth: none
         middleware:
           afterAuth:
@@ -19357,6 +19379,8 @@ paths:
       security: []
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getNextgenAllowlistByMerkleRoot
         auth: none
         middleware:
           afterAuth:
@@ -19548,6 +19572,8 @@ paths:
       security: []
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getNextgenAllowlistByMerkleRoot
         auth: none
         middleware:
           afterAuth:
@@ -19593,6 +19619,8 @@ paths:
       security: []
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getNextgenAllowlistByMerkleRoot
         auth: none
         middleware:
           afterAuth:
@@ -19693,6 +19721,13 @@ paths:
         collection fields. An unknown root returns JSON null.
       operationId: getNextgenMerkleRoot
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        handler:
+          import: "@/api/nextgen/nextgen-merkle-reads.handlers"
+          name: handleGetNextgenMerkleRoot
       parameters:
         - name: merkle_root
           in: path
@@ -19720,6 +19755,8 @@ paths:
       security: []
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getNextgenAllowlistByMerkleRoot
         auth: none
         responseMode: raw
         handler:
@@ -19816,6 +19853,8 @@ paths:
       security: []
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getNextgenAllowlist
         auth: none
         cache: true
         handler:
@@ -19863,6 +19902,8 @@ paths:
       security: []
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getNextgenAllowlistByMerkleRoot
         auth: none
         cache: true
         handler:
