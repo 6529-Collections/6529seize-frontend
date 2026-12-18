@@ -135,9 +135,8 @@
   :root[data-desktop-titlebar="overlay"] body {
     padding-top: var(--desktop-top-inset);
   }
-  :where(
-    :root[data-desktop-titlebar="overlay"][data-desktop-platform="macos"]
-  ) {
+  /* Keep a single gutter across the wide-layout breakpoint on macOS. */
+  :root[data-desktop-titlebar="overlay"][data-desktop-platform="macos"] {
     scrollbar-gutter: stable;
   }
   :where(:root[data-desktop-titlebar="overlay"][data-desktop-platform="macos"])
@@ -355,6 +354,13 @@
     > body[data-seize-body-scrollbar-gap="true"]
   ) {
   scrollbar-gutter: auto;
+}
+
+/* Fixed rails use the viewport width, so include the gap now reserved by body padding. */
+:where(:root[data-desktop-titlebar="overlay"][data-desktop-platform="macos"])
+  body[data-seize-body-scrollbar-gap="true"]
+  .layout-root {
+  --scrollbar-compensation: var(--seize-body-scrollbar-gap);
 }
 
 html {
