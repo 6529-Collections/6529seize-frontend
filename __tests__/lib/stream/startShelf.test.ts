@@ -43,7 +43,7 @@ beforeEach(() => {
 
 describe("uncertain start recovery", () => {
   const lost = { account: "0x1", target: "0x3", hash: "0x4" } as const;
-  const block = { number: 11n, hash: "0x9" };
+  const block = { number: 11n, hash: `0x${"99".repeat(32)}` };
   beforeEach(() => {
     mockChain.mockReset().mockResolvedValue(11155111);
     mockBlock.mockReset().mockResolvedValue(block);
@@ -77,6 +77,24 @@ describe("uncertain start recovery", () => {
     await expect(recoverStart(work, lost)).resolves.toBeNull();
     mockRead.mockResolvedValueOnce(9n).mockResolvedValueOnce("0xdef");
     await expect(recoverStart(work, lost)).resolves.toBeNull();
+  });
+
+  it.each([
+    { number: 10n, hash: "0x8" },
+    { number: 11n, hash: `0x${"77".repeat(32)}` },
+    null,
+    new Error("old block unavailable"),
+  ])("does not clear an uncertain start on an unverified reverted pair %#", async (answer) => {
+    const mined = { blockHash: `0x${"77".repeat(32)}`, blockNumber: 10n };
+    mockRead.mockReset().mockResolvedValue(0n);
+    mockReceipt.mockResolvedValue({ ...mined, transactionHash: lost.hash, status: "reverted" });
+    mockTransaction.mockResolvedValue({ ...mined, hash: lost.hash, chainId: 11155111, from: lost.account, to: lost.target });
+    mockBlock.mockResolvedValueOnce(block);
+    if (answer instanceof Error) mockBlock.mockRejectedValueOnce(answer);
+    else mockBlock.mockResolvedValueOnce(answer);
+    await expect(recoverStart(work, lost)).resolves.toBeNull();
+    expect(mockBlock).toHaveBeenLastCalledWith({ blockNumber: 10n });
+    expect(io.send).not.toHaveBeenCalled();
   });
 
   it("requires matching sender, destination and confirmed block before clearing a reverted transaction", async () => {

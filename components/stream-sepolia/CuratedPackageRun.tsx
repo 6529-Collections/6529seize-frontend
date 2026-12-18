@@ -232,7 +232,7 @@ function PackageSteps({
     <>
       <RunHeader files={works} curated newCollection={needsCollection} editions={draft.editions} prompts={prompts.count} />
       <p className="tw-m-0 tw-mb-3 tw-text-xs tw-text-iron-400">{t(locale, "streamSepolia.create.packageResume")}</p>
-      <StepRunner
+      <StepRunner protectCreation
         steps={steps}
         context={context}
         startLabel={t(locale, "streamSepolia.create.go")}

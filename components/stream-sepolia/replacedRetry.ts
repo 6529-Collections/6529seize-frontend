@@ -4,7 +4,7 @@
  * fee), so the step is run once more with a wallet that only reads: every
  * step reads the chain first and sends only what is missing. If it finishes
  * without sending, the run carries on. If it has to send or sign again, the
- * first error is shown, and "Continue" sends it again.
+ * first error is shown, and "Continue" checks the chain again.
  */
 export async function runAfterReplacement<T>(args: {
   /** Runs the step; `canSend` false gives it a wallet whose every prompt throws `error`. */

@@ -73,7 +73,7 @@ function useStartSteps(start: PendingStart, retain: Retain): Step<SaleRun>[] {
           ctx.tokenId = await startFromFile(start, io);
           retain(start, { tokenId: ctx.tokenId });
         } catch (error) {
-          if (error instanceof StreamTxError && error.errorName === "outcomeUnknown" && error.hash) {
+          if (error instanceof StreamTxError && ["outcomeUnknown", "creationUnknown", "batchStale"].includes(error.errorName) && error.hash) {
             ctx.lost = { hash: error.hash, account: io.account, target };
           }
           retain(start, ctx.lost ? { lost: ctx.lost } : null);
@@ -131,7 +131,7 @@ function StartSale({ start, retain, run }: SaleProps) {
   const router = useRouter();
   const steps = useStartSteps(start, retain);
   return (
-    <StepRunner
+    <StepRunner protectCreation
       steps={steps}
       context={{ ...run }}
       disabled={!!run?.busy}
