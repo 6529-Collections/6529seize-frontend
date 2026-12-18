@@ -16,6 +16,7 @@ allowBuilds:
   unrs-resolver: true
   utf-8-validate: true
 overrides:
+  "@babel/generator@>=7.0.0 <7.29.15": 7.29.15
   "@emoji-mart/react>react": $react
   "@emoji-mart/react>react-dom": $react-dom
   "@opentelemetry/core@<2.8.0": 2.8.0
@@ -43,7 +44,8 @@ overrides:
   handlebars@<4.7.10: 4.7.10
   hono@<4.13.24: 4.13.24
   js-cookie: 3.0.7
-  js-yaml@>=3.0.0 <3.15.2: 3.15.2
+  js-yaml@>=3.0.0 <3.15.3: 3.15.3
+  js-yaml@>=4.0.0 <4.3.3: 4.3.3
   minimatch@>=7.0.0 <11.0.12: 11.0.12
   minimatch@3.1.5>brace-expansion: 1.1.21
   nanoid@>=3.0.0 <3.3.18: 3.3.18
