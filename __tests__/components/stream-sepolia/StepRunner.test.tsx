@@ -1,10 +1,11 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react/pure";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react/pure";
 import type { ReactNode } from "react";
 
 import { sendCreation } from "@/components/stream-sepolia/sendCreation";
 import { StreamTxError } from "@/components/stream-sepolia/sendStreamTx";
 import { StepRunner, type Step } from "@/components/stream-sepolia/StepRunner";
 
+const mockInvalidate = jest.fn();
 const mockSigner = jest.fn();
 const mockWrite = jest.fn();
 const mockAccount = jest.fn();
@@ -16,7 +17,7 @@ jest.mock("wagmi", () => ({
   useSignTypedData: () => ({ signTypedDataAsync: mockSigner }),
 }));
 jest.mock("wagmi/actions", () => ({ getAccount: () => mockAccount() }));
-jest.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries: jest.fn() }) }));
+jest.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries: mockInvalidate }) }));
 jest.mock("@/lib/stream/instances", () => ({ getStreamInstance: () => ({ addresses: { stream: mockInstance() } }) }));
 jest.mock("@/lib/stream/clientSource", () => ({ STREAM_CHAIN: { id: 11155111 } }));
 jest.mock("@/hooks/useBrowserLocale", () => ({ useBrowserLocale: () => "en-US" }));
@@ -41,6 +42,7 @@ const check = "streamSepolia.steps.check";
 const send = jest.mocked(sendCreation);
 beforeEach(() => {
   jest.clearAllMocks();
+  mockInvalidate.mockReset();
   mockAccount.mockReturnValue(original);
   mockInstance.mockReturnValue("0xaaaa");
 });
@@ -96,6 +98,46 @@ it("preserves the explorer link when a read still shows a missing call", async (
   expect(screen.getByRole("link")).toHaveAttribute("href", "/receipt/" + hash);
   expect(send).toHaveBeenCalledTimes(1);
   expect(mockSigner).not.toHaveBeenCalled();
+});
+
+it.each([false, true])("keeps Check progress after a wallet switch during a read (rejected: %s)", async (reject) => {
+  const finish = jest.fn();
+  const run = jest.fn().mockRejectedValueOnce(new StreamTxError("creationUnknown", hash)).mockImplementationOnce(async () => {
+    mockAccount.mockReturnValue({ ...original, chainId: 1 });
+    if (reject) throw new Error("read failed");
+    return false;
+  });
+  render(<StepRunner protectCreation steps={[{ id: "read", label: "Read", run }]} context={{}} startLabel="Start" onFinished={finish} />);
+  fireEvent.click(screen.getByRole("button", { name: "Start" }));
+  fireEvent.click(await screen.findByRole("button", { name: check }));
+  expect(await screen.findByText("streamSepolia.tx.error.creationWallet")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: check })).toBeInTheDocument();
+  expect(screen.getByRole("link")).toHaveAttribute("href", "/receipt/" + hash);
+  expect(finish).not.toHaveBeenCalled();
+});
+
+it.each([
+  { checking: false, change: "unmount" },
+  { checking: true, change: "unmount" },
+  { checking: false, change: "wallet" },
+  { checking: true, change: "wallet" },
+  { checking: false, change: "none" },
+  { checking: true, change: "none" },
+])("finishes only for the same runner after refresh ($change, checking: $checking)", async ({ checking, change }) => {
+  const finish = jest.fn();
+  const run = jest.fn().mockResolvedValue(false);
+  if (checking) run.mockRejectedValueOnce(new StreamTxError("creationUnknown", hash));
+  const view = render(<StepRunner protectCreation steps={[{ id: "read", label: "Read", run }]} context={{}} startLabel="Start" onFinished={finish} />);
+  const start = screen.getByRole("button", { name: "Start" });
+  if (checking) fireEvent.click(start);
+  const button = checking ? await screen.findByRole("button", { name: check }) : start;
+  mockInvalidate.mockImplementationOnce(async () => {
+    if (change === "unmount") view.unmount();
+    if (change === "wallet") mockAccount.mockReturnValue({ ...original, address: "0x5678" });
+  });
+  await act(async () => { fireEvent.click(button); });
+  expect(mockInvalidate).toHaveBeenCalledTimes(checking ? 2 : 1);
+  expect(finish).toHaveBeenCalledTimes(change === "none" ? 1 : 0);
 });
 
 it.each(["account", "chain", "instance"])("pauses before recovery on a changed %s", async (field) => {

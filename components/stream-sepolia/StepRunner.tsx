@@ -112,6 +112,17 @@ export function StepRunner<Context>({
       if (!mounted.current || owner.current?.account !== account || !wallet.isConnected || wallet.address?.toLowerCase() !== account.toLowerCase()) throw new StreamTxError("wrongAccount");
       if (owner.current.instance !== instance || wallet.chainId !== STREAM_CHAIN.id || getStreamInstance().addresses.stream !== instance) throw new StreamTxError("chain");
     };
+    const ownsRun = () => {
+      try {
+        checkWallet();
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const finish = () => {
+      if (mounted.current && (!protectCreation || ownsRun())) onFinished?.(context);
+    };
     setRunning(true);
     const ioFor = (step: Step<Context>): StepIo => ({
       account,
@@ -148,28 +159,27 @@ export function StepRunner<Context>({
     });
     try {
       if (checking) {
-        try {
-          checkWallet();
-        } catch {
-          setCurrent({ id: current.id, tx: { ...current.tx, error: "creationWallet" } });
-          return;
-        }
+        const pause = () => setCurrent({ id: current.id, tx: { ...current.tx, error: "creationWallet" } });
+        if (!ownsRun()) { pause(); return; }
         const step = steps.find((entry) => entry.id === current.id);
         if (!step) return;
         // Even a missing hash can be reconciled by the contract's lookup.
         // No other step runs, and neither signature nor transaction can open.
-        const stop = () => Promise.reject(new StreamTxError("creationUnknown", current.tx.hash));
+        // Keep the explorer link on current.tx. The stopped call has no hash
+        // and must not bind an earlier transaction to a rebuilt request.
+        const stop = () => Promise.reject(new StreamTxError("creationUnknown"));
         try {
           await step.run(context, { account, send: stop, signTypedData: stop });
-          checkWallet();
         } catch {
+          if (!ownsRun()) { pause(); return; }
           setCurrent({ id: step.id, tx: { ...current.tx, error: "creationChecked" } });
           return;
         }
+        if (!ownsRun()) { pause(); return; }
         setStatuses((all) => ({ ...all, [step.id]: "skipped" }));
         setCurrent(null);
         await queryClient.invalidateQueries({ queryKey: [QueryKey.STREAM_SEPOLIA] });
-        if (steps.every(({ id }) => id === step.id || statuses[id] === "done" || statuses[id] === "skipped")) onFinished?.(context);
+        if (steps.every(({ id }) => id === step.id || statuses[id] === "done" || statuses[id] === "skipped")) finish();
         return;
       }
       const result = await runStepList(steps, {
@@ -206,7 +216,7 @@ export function StepRunner<Context>({
       }
       setCurrent(null);
       await queryClient.invalidateQueries({ queryKey: [QueryKey.STREAM_SEPOLIA] });
-      onFinished?.(context);
+      finish();
     } finally {
       active.current = false;
       setRunning(false);

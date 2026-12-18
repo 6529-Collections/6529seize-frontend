@@ -50,7 +50,7 @@ import {
 } from "./item";
 import { editionSaleExists } from "./reads";
 import { sameAddress } from "./state";
-import { saleIntent } from "./startConfirmation";
+import { confirmStart, startSender } from "./startConfirmation";
 import { streamTx } from "./streamTx";
 
 /**
@@ -560,6 +560,7 @@ export async function startCuratedSale(context: CuratedWorkContext, io: SigningI
   const { item, mediaList, itemHash, packageRoot } = await ensurePrepared(context, io.account);
   const minted = await mintedTokenOf(context, item);
   if (minted > 0n) {
+    await confirmStart(context, getStreamInstance().addresses.stream, itemHash, minted);
     context.tokenId = minted;
     return false;
   }
@@ -575,22 +576,25 @@ export async function startCuratedSale(context: CuratedWorkContext, io: SigningI
     deadline: move.deadline,
     signature: walletProof(io.account, signature),
   });
+  const callId = "start:0";
+  const send = startSender(io, instance.addresses.stream, [{ context, callId, itemHash }]);
   const receipt = await sendWithKeptSignature(
     () =>
-      io.send(
+      send(
         streamTx({
           address: instance.addresses.saleStarter,
           abi: saleStarterAbi,
           functionName: "start",
           args: [instance.addresses.englishAuction, instance.addresses.stream, request, mediaList],
         }),
-        [saleIntent(instance.addresses.stream, itemHash)]
+        [callId]
       ),
     () => delete context.heldMove
   );
   delete context.heldMove;
   const tokenId = tokenIdFromStart(receipt, instance.addresses.stream);
   if (tokenId === null) throw new CreateRunError("failed", "no SaleStarted");
+  await confirmStart(context, instance.addresses.stream, itemHash, tokenId);
   context.tokenId = tokenId;
   return true;
 }

@@ -1,4 +1,7 @@
-import { keccak256, toHex, type Address, type Hex, type TransactionReceipt } from "viem";
+import {
+  ChainMismatchError, ContractFunctionExecutionError, keccak256, toHex, TransactionExecutionError,
+  type Address, type Hex, type TransactionReceipt,
+} from "viem";
 
 import { hasCanonicalBlock } from "@/lib/stream/receiptBlock";
 import { callDigest, requestDigest } from "@/lib/stream/streamTx";
@@ -20,6 +23,8 @@ interface Attempt {
   readonly hash?: Hex | undefined;
   /** A terminal replacement holds the same nonce as the original request. */
   readonly replacedNonce?: number;
+  /** A hint only. Until verified, the explorer link stays on the original. */
+  readonly candidate?: { readonly hash: Hex; readonly nonce: number; readonly repriced: boolean };
 }
 
 // The UI creates one master and one editions contract per artist. A fresh
@@ -44,13 +49,30 @@ function isHash(value: unknown): value is Hex {
   return typeof value === "string" && /^0x[0-9a-f]{64}$/i.test(value);
 }
 
+function validNonce(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
 function checked(value: unknown): Attempt {
   if (typeof value !== "object" || !value || !("digest" in value) || !isHash(value.digest)) throw new StreamTxError("retryStorage");
-  if (!("hash" in value)) return { digest: value.digest };
+  if (!("hash" in value)) {
+    if ("candidate" in value || "replacedNonce" in value) throw new StreamTxError("retryStorage");
+    return { digest: value.digest };
+  }
   if (!isHash(value.hash)) throw new StreamTxError("retryStorage");
+  if ("candidate" in value) {
+    const c = value.candidate;
+    if (
+      "replacedNonce" in value || c === null || typeof c !== "object" ||
+      !("hash" in c) || !isHash(c.hash) || c.hash === value.hash ||
+      !("nonce" in c) || !validNonce(c.nonce) ||
+      !("repriced" in c) || typeof c.repriced !== "boolean"
+    ) throw new StreamTxError("retryStorage");
+    return { digest: value.digest, hash: value.hash, candidate: { hash: c.hash, nonce: c.nonce, repriced: c.repriced } };
+  }
   if (!("replacedNonce" in value)) return { digest: value.digest, hash: value.hash };
   const nonce = value.replacedNonce;
-  if (typeof nonce !== "number" || !Number.isSafeInteger(nonce) || nonce < 0) throw new StreamTxError("retryStorage");
+  if (!validNonce(nonce)) throw new StreamTxError("retryStorage");
   return { digest: value.digest, hash: value.hash, replacedNonce: nonce };
 }
 
@@ -80,12 +102,12 @@ async function status(account: Address, attempt: Attempt, receipt?: TransactionR
   if (attempt.replacedNonce !== undefined) {
     if (tx.nonce !== attempt.replacedNonce) return null;
     if (result.status === "success" && tx.input === "0x" && tx.value === 0n && tx.from.toLowerCase() === tx.to.toLowerCase()) {
-      return "cancelled";
+      return { outcome: "cancelled", receipt: result };
     }
   }
   // A relay response can be incomplete even when the client type is narrow.
   const outcome: unknown = result.status;
-  return outcome === "success" || outcome === "reverted" ? outcome : null;
+  return outcome === "success" || outcome === "reverted" ? { outcome, receipt: result } : null;
 }
 
 function storage<T>(operation: () => T): T {
@@ -130,15 +152,30 @@ async function connectorRefused(error: unknown): Promise<boolean> {
   }
 }
 
+async function candidateProof(attempt: Attempt): Promise<Attempt> {
+  const candidate = attempt.candidate;
+  if (!candidate) return attempt;
+  const { hash, nonce, repriced } = candidate;
+  if (repriced) return { hash, digest: attempt.digest, replacedNonce: nonce };
+  const tx = await getStreamClient().getTransaction({ hash });
+  if (!tx.to) throw new StreamTxError("creationUnknown", attempt.hash);
+  return { hash, digest: callDigest(tx.to, tx.value, tx.input), replacedNonce: nonce };
+}
+
 async function checkPrior(account: Address, attempts: readonly Attempt[]) {
+  const verified: TransactionReceipt[] = [];
   const seen = new Set<Hex>();
   for (const attempt of attempts) {
     if (attempt.hash && seen.has(attempt.hash)) continue;
     if (attempt.hash) seen.add(attempt.hash);
-    const result = await status(account, attempt).catch(() => null);
-    if (result === "success") throw new StreamTxError("batchStale", attempt.hash);
-    if (result !== "reverted" && result !== "cancelled") throw new StreamTxError("creationUnknown", attempt.hash);
+    const proof = await candidateProof(attempt).catch(() => null);
+    if (!proof) throw new StreamTxError("creationUnknown", attempt.hash);
+    const result = await status(account, proof).catch(() => null);
+    if (result?.outcome === "success" && (!attempt.candidate || attempt.candidate.repriced)) throw new StreamTxError("batchStale", proof.hash);
+    if (result?.outcome !== "reverted" && result?.outcome !== "cancelled") throw new StreamTxError("creationUnknown", attempt.hash);
+    verified.push(result.receipt);
   }
+  return verified;
 }
 
 async function guarded(args: Send, run: Run, key: string): Promise<TransactionReceipt> {
@@ -148,7 +185,7 @@ async function guarded(args: Send, run: Run, key: string): Promise<TransactionRe
   const ids = calls.map((call) => keccak256(toHex(call)));
   if (new Set(ids).size !== ids.length) throw new StreamTxError("notSent");
   const entries = storage(() => read(key));
-  await checkPrior(args.account, ids.flatMap((id) => entries[id] ? [entries[id]] : []));
+  const verified = await checkPrior(args.account, ids.flatMap((id) => entries[id] ? [entries[id]] : []));
 
   const previous = { ...entries };
   function save(attempt?: Attempt) {
@@ -173,7 +210,7 @@ async function guarded(args: Send, run: Run, key: string): Promise<TransactionRe
       replacement?.transaction.hash !== hash || original.chainId !== STREAM_CHAIN.id ||
       original.from.toLowerCase() !== args.account.toLowerCase() ||
       callDigest(original.to, original.value, original.input) !== digest ||
-      !Number.isSafeInteger(original.nonce) || original.nonce < 0) return null;
+      !validNonce(original.nonce)) return null;
     return original.nonce;
   }
   try {
@@ -181,11 +218,22 @@ async function guarded(args: Send, run: Run, key: string): Promise<TransactionRe
       ...args,
       writeContractAsync: async (parameters) => {
         if (await getStreamClient().getChainId() !== STREAM_CHAIN.id) throw new StreamTxError("chain");
+        // Simulation, fees and nonce reads can outlive the block authorizing a retry.
+        await Promise.all(verified.map(async (result) => {
+          if (!(await hasCanonicalBlock(getStreamClient(), result))) throw new StreamTxError("creationUnknown", result.transactionHash);
+        }));
         run.checkWallet();
         save({ digest });
         try {
           submitted = await args.writeContractAsync(parameters);
         } catch (error) {
+          // viem assertCurrentChain failed before sending. A transport error
+          // or a similarly named error from the provider is still ambiguous.
+          if (error instanceof ContractFunctionExecutionError &&
+            error.cause instanceof TransactionExecutionError && error.cause.cause instanceof ChainMismatchError) {
+            save();
+            throw new StreamTxError("chain");
+          }
           const refused = rejected(error);
           if (!refused && !(await connectorRefused(error))) throw new StreamTxError("creationUnknown");
           save();
@@ -199,11 +247,11 @@ async function guarded(args: Send, run: Run, key: string): Promise<TransactionRe
         const hash = replacement.transaction.hash;
         const replacedNonce = originalNonce(replacement, hash);
         if (replacedNonce === null) return;
-        const tx = await getStreamClient().getTransaction({ hash });
-        if (!tx.to) return;
-        const proof = { digest: callDigest(tx.to, tx.value, tx.input), hash, replacedNonce };
+        const unresolved = { digest, hash: submitted, candidate: { hash, nonce: replacedNonce, repriced: false } };
+        save(unresolved);
+        const proof = await candidateProof(unresolved);
         const result = await status(args.account, proof);
-        if (result !== "reverted" && result !== "cancelled") return;
+        if (result?.outcome !== "reverted" && result?.outcome !== "cancelled") return;
         save(proof);
         progress.displaced = true;
       },
@@ -212,6 +260,7 @@ async function guarded(args: Send, run: Run, key: string): Promise<TransactionRe
         // lookalike cannot prove that our original transaction was displaced.
         const replacedNonce = hash === submitted ? undefined : originalNonce(reprice, hash);
         if (replacedNonce === null) throw new StreamTxError("creationUnknown", submitted);
+        if (replacedNonce !== undefined) save({ digest, hash: submitted, candidate: { hash, nonce: replacedNonce, repriced: true } });
         const attempt = replacedNonce === undefined ? { digest, hash } : { digest, hash, replacedNonce };
         const result = await status(args.account, attempt, receipt).catch(() => null);
         if (!result) throw new StreamTxError("creationUnknown", submitted);
@@ -222,7 +271,7 @@ async function guarded(args: Send, run: Run, key: string): Promise<TransactionRe
     });
   } catch (error) {
     if (!submitted || progress.displaced) throw error;
-    if (error instanceof StreamTxError && !["replaced", "outcomeUnknown"].includes(error.errorName)) throw error;
+    if (error instanceof StreamTxError && !["replaced", "outcomeUnknown", "retryStorage"].includes(error.errorName)) throw error;
     throw new StreamTxError("creationUnknown", submitted);
   }
 }
