@@ -122,7 +122,7 @@ export async function confirmStart(context: object, token: Address, itemHash: He
   // A hash alone never passed the sender's receipt validation.
   if ("hash" in submission && (
     receipt.transactionHash !== submission.hash || !transaction.to ||
-    receipt.from?.toLowerCase() !== submission.account.toLowerCase() ||
+    receipt.from.toLowerCase() !== submission.account.toLowerCase() ||
     transaction.from.toLowerCase() !== submission.account.toLowerCase() ||
     receipt.to?.toLowerCase() !== transaction.to.toLowerCase() ||
     callDigest(transaction.to, transaction.value, transaction.input) !== submission.digest ||

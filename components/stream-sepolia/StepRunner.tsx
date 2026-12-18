@@ -160,7 +160,7 @@ export function StepRunner<Context>({
     try {
       if (checking) {
         const pause = () => setCurrent({ id: current.id, tx: { ...current.tx, error: "creationWallet" } });
-        if (!ownsRun()) return pause();
+        if (!ownsRun()) { pause(); return; }
         const step = steps.find((entry) => entry.id === current.id);
         if (!step) return;
         // Even a missing hash can be reconciled by the contract's lookup.
@@ -171,11 +171,11 @@ export function StepRunner<Context>({
         try {
           await step.run(context, { account, send: stop, signTypedData: stop });
         } catch {
-          if (!ownsRun()) return pause();
+          if (!ownsRun()) { pause(); return; }
           setCurrent({ id: step.id, tx: { ...current.tx, error: "creationChecked" } });
           return;
         }
-        if (!ownsRun()) return pause();
+        if (!ownsRun()) { pause(); return; }
         setStatuses((all) => ({ ...all, [step.id]: "skipped" }));
         setCurrent(null);
         await queryClient.invalidateQueries({ queryKey: [QueryKey.STREAM_SEPOLIA] });

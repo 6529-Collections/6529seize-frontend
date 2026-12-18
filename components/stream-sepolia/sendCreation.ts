@@ -63,7 +63,7 @@ function checked(value: unknown): Attempt {
   if ("candidate" in value) {
     const c = value.candidate;
     if (
-      "replacedNonce" in value || !c || typeof c !== "object" ||
+      "replacedNonce" in value || c === null || typeof c !== "object" ||
       !("hash" in c) || !isHash(c.hash) || c.hash === value.hash ||
       !("nonce" in c) || !validNonce(c.nonce) ||
       !("repriced" in c) || typeof c.repriced !== "boolean"
