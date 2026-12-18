@@ -92,10 +92,46 @@ it("counts visible previews once and replaces both weights on a new block", asyn
       name: "In a block · awaiting listing (1)",
     })
   ).toBeVisible();
-  expect(screen.getByText("Score 0 · Vote weight -1,234")).toBeVisible();
+  expect(
+    screen.getByText("Score 0 · Vote weight -1,234 · Block 81")
+  ).toBeVisible();
   expect(screen.queryByText(/rank/i)).toBeNull();
   await view.refresh();
-  expect(await screen.findByText("Score 82 · Vote weight 82")).toBeVisible();
+  expect(
+    await screen.findByText("Score 82 · Vote weight 82 · Block 81")
+  ).toBeVisible();
+  await view.refresh();
+  await waitFor(() => expect(screen.queryByRole("region")).toBeNull());
+  view.dispose();
+});
+
+it("keeps the last verified block visible until the next snapshot settles", async () => {
+  const first = { ...entry, rating: 120, real_time_rating: 120 };
+  let resolveRefresh: (data: unknown) => void = () => {
+    throw new Error("Refresh was not requested");
+  };
+  mockRead
+    .mockResolvedValueOnce({ ...block, data: [first] })
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveRefresh = resolve;
+        })
+    )
+    .mockRejectedValueOnce({ status: 403 });
+  const view = setup();
+  const label = "Score 120 · Vote weight 120 · Block 81";
+  expect(await screen.findByText(label)).toBeVisible();
+  act(() => {
+    void view.client.refetchQueries();
+  });
+  await waitFor(() => expect(view.client.isFetching()).toBe(1));
+  expect(screen.getByText(label)).toBeVisible();
+  await act(async () => {
+    resolveRefresh({ ...block, height: 82, root: id("dd"), data: [first] });
+  });
+  expect(await screen.findByText(/Block 82/)).toBeVisible();
+  expect(screen.queryByText(label)).toBeNull();
   await view.refresh();
   await waitFor(() => expect(screen.queryByRole("region")).toBeNull());
   view.dispose();

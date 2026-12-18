@@ -247,13 +247,14 @@ export default function PendingDecisionEntries({
                       })}
                     </time>
                   </p>
-                  {query.fetchStatus === "idle" &&
+                  {query.fetchStatus !== "paused" &&
                     Number.isSafeInteger(row.rating) &&
                     Number.isSafeInteger(row.real_time_rating) && (
                       <p className="tw-m-0 tw-mt-1 tw-text-xs tw-tabular-nums tw-text-iron-200">
                         {t(locale, "chainIdentity.waves.entries.weights", {
                           score: formatInteger(locale, row.rating),
                           weight: formatInteger(locale, row.real_time_rating),
+                          block: formatInteger(locale, query.data.height),
                         })}
                       </p>
                     )}
