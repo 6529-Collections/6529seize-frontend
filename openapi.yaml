@@ -18,16 +18,26 @@ paths:
         - Aggregated Activity
       summary: Get aggregated activity
       operationId: getAggregatedActivity
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        responseMode: raw
+        handler:
+          import: "@/api/aggregated-activity/aggregated-activity.handlers"
+          name: handleGetAggregatedActivity
       parameters:
         - name: page_size
           in: query
-          description: Default is 50
+          description: >-
+            Default is 50. Any positive whole number; the route sets no upper
+            limit.
           required: false
           schema:
             type: number
             format: int64
             minimum: 1
-            maximum: 100
         - name: page
           in: query
           description: Default is 1
@@ -38,30 +48,24 @@ paths:
             minimum: 1
         - name: sort_direction
           in: query
-          description: Default is ASC; applied to id sort
+          description: >-
+            `ASC` or `DESC`, in any letter case. Default is DESC, which any
+            other value of up to 10 characters also gets; a longer value returns
+            400.
           required: false
           schema:
             type: string
-            enum:
-              - ASC
-              - DESC
         - name: sort
           in: query
-          description: Default is primary_purchases_count
+          description: >-
+            One of `primary_purchases_count` (the default),
+            `primary_purchases_value`, `secondary_purchases_count`,
+            `secondary_purchases_value`, `sales_count`, `sales_value`,
+            `transfers_in`, `transfers_out`, `airdrops` and `burns`, in any
+            letter case. Any other value sorts by `primary_purchases_count`.
           required: false
           schema:
             type: string
-            enum:
-              - primary_purchases_count
-              - primary_purchases_value
-              - secondary_purchases_count
-              - secondary_purchases_value
-              - sales_count
-              - sales_value
-              - transfers_in
-              - transfers_out
-              - airdrops
-              - burns
         - name: search
           in: query
           description: Search by wallet address, profile handle or ENS
@@ -70,15 +74,13 @@ paths:
             type: string
         - name: content
           in: query
-          description: Filter by content
+          description: >-
+            Filter by content: `Memes`, `Gradient`, `MemeLab` or `NextGen`, in
+            any letter case. Any other value of up to 100 characters filters
+            nothing; a longer value returns 400.
           required: false
           schema:
             type: string
-            enum:
-              - Memes
-              - Gradient
-              - MemeLab
-              - NextGen
         - name: season
           in: query
           description: Filter by season
@@ -88,27 +90,53 @@ paths:
             format: int64
         - name: collector
           in: query
-          description: Filter by collector type
+          description: >-
+            Filter by collector type: `All`, `Memes`, `Meme SZN Set`, `Genesis
+            Set`, `Gradient`, `MemeLab` or `NextGen`, in any letter case. Any
+            other value of up to 100 characters filters nothing; a longer value
+            returns 400.
           required: false
           schema:
             type: string
-            enum:
-              - All
-              - Memes
-              - Meme SZN Set
-              - Genesis Set
-              - Gradient
-              - MemeLab
-              - NextGen
+        - name: download_page
+          in: query
+          description: >-
+            A presence flag, not a boolean: any non-empty value, `false`
+            included, returns the requested page as CSV.
+          required: false
+          schema:
+            type: string
+        - name: download_all
+          in: query
+          description: >-
+            A presence flag, not a boolean: any non-empty value, `false`
+            included, returns every row as CSV, ignoring `page` and
+            `page_size`.
+          required: false
+          schema:
+            type: string
       responses:
         "200":
-          description: successful operation
+          description: >-
+            One page of aggregated activity, or CSV when `download_page` or
+            `download_all` has a non-empty value.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ApiAggregatedActivityPage"
+                $ref: "#/components/schemas/ApiAggregatedActivityPage"
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: >-
+            A `page`, `page_size` or `season` that is not a positive whole
+            number, or a `search`, `content`, `collector` or `sort_direction`
+            value that is too long.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /aggregated-activity/consolidation/{consolidation_key}:
     get:
       tags:
@@ -15911,6 +15939,13 @@ paths:
         transactions have zero gas.
       operationId: getCollectionGas
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        handler:
+          import: "@/api/gas/gas.handlers"
+          name: handleGetCollectionGas
       parameters:
         - name: collection_type
           in: path
@@ -19071,6 +19106,13 @@ paths:
         phase, address and spots. The trailing-slash form is also accepted.
       operationId: getNextgenAllowlist
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        handler:
+          import: "@/api/nextgen/nextgen-merkle-reads.handlers"
+          name: handleGetNextgenAllowlist
       parameters:
         - name: collection_id
           in: path
@@ -19125,6 +19167,13 @@ paths:
         collection. An unmatched root returns an empty page.
       operationId: getNextgenAllowlistByMerkleRoot
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        handler:
+          import: "@/api/nextgen/nextgen-merkle-reads.handlers"
+          name: handleGetNextgenAllowlistByMerkleRoot
       parameters:
         - name: collection_id
           in: path
@@ -19187,6 +19236,8 @@ paths:
       security: []
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getNextgenAllowlist
         auth: none
         handler:
           import: "@/api/nextgen/nextgen-reads.handlers"
@@ -19228,6 +19279,8 @@ paths:
       security: []
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getNextgenAllowlistByMerkleRoot
         auth: none
         responseMode: raw
         handler:
@@ -19330,6 +19383,8 @@ paths:
       security: []
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getNextgenAllowlist
         auth: none
         cache: true
         handler:
@@ -19372,6 +19427,8 @@ paths:
       security: []
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getNextgenAllowlistByMerkleRoot
         auth: none
         middleware:
           afterAuth:
@@ -19492,6 +19549,8 @@ paths:
       security: []
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getNextgenAllowlistByMerkleRoot
         auth: none
         middleware:
           afterAuth:
@@ -19680,6 +19739,8 @@ paths:
       security: []
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getNextgenAllowlistByMerkleRoot
         auth: none
         middleware:
           afterAuth:
@@ -19725,6 +19786,8 @@ paths:
       security: []
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getNextgenAllowlistByMerkleRoot
         auth: none
         middleware:
           afterAuth:
@@ -19825,6 +19888,13 @@ paths:
         collection fields. An unknown root returns JSON null.
       operationId: getNextgenMerkleRoot
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        handler:
+          import: "@/api/nextgen/nextgen-merkle-reads.handlers"
+          name: handleGetNextgenMerkleRoot
       parameters:
         - name: merkle_root
           in: path
@@ -19852,6 +19922,8 @@ paths:
       security: []
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getNextgenAllowlistByMerkleRoot
         auth: none
         responseMode: raw
         handler:
@@ -19948,6 +20020,8 @@ paths:
       security: []
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getNextgenAllowlist
         auth: none
         cache: true
         handler:
@@ -19995,6 +20069,8 @@ paths:
       security: []
       x-6529-router:
         enabled: true
+        registerAfter:
+          - getNextgenAllowlistByMerkleRoot
         auth: none
         cache: true
         handler:
@@ -22939,6 +23015,17 @@ paths:
         - ProfileCIC
       summary: Get a rater's profile NIC rating and remaining allowance
       operationId: getProfileCicRatingByRater
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        headers:
+          beforeAuth:
+            X-6529-Display: finalized
+        handler:
+          import: "@/api/profiles/profile-cic-reads.handlers"
+          name: handleGetProfileCicRatingByRater
       parameters:
         - name: identity
           in: path
@@ -23108,6 +23195,17 @@ paths:
         - ProfileCIC
       summary: Get profile CIC ratings by rater
       operationId: getProfileCicRatingsByRater
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        headers:
+          beforeAuth:
+            X-6529-Display: finalized
+        handler:
+          import: "@/api/profiles/profile-cic-reads.handlers"
+          name: handleGetProfileCicRatingsByRater
       parameters:
         - name: identity
           in: path
@@ -23123,32 +23221,35 @@ paths:
         - name: page
           in: query
           required: false
+          description: >-
+            Default is 1. A value below 1, or one that is not a whole number,
+            reads the first page.
           schema:
             type: number
-            minimum: 1
         - name: page_size
           in: query
           required: false
+          description: >-
+            Default is 200. A value below 1 reads one rating; the route sets no
+            upper limit.
           schema:
             type: number
-            minimum: 1
-            maximum: 2000
         - name: order
           in: query
           required: false
+          description: >-
+            Sort direction, descending by default. `asc` in any letter case
+            sorts ascending; any other value sorts descending.
           schema:
             type: string
-            enum:
-              - ASC
-              - DESC
         - name: order_by
           in: query
           required: false
+          description: >-
+            `rating` in any letter case sorts by rating; any other value, like
+            the default, sorts by `last_modified`.
           schema:
             type: string
-            enum:
-              - last_modified
-              - rating
       responses:
         "200":
           description: successful operation
@@ -23158,12 +23259,29 @@ paths:
                 $ref: "#/components/schemas/ApiRatingWithProfileInfoAndLevelPage"
         "404":
           description: Profile not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /profiles/{identity}/cic/overview:
     get:
       tags:
         - ProfileCIC
       summary: Get profile CIC overview
       operationId: getProfileCicOverview
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        responseMode: raw
+        headers:
+          beforeAuth:
+            X-6529-Display: finalized
+        handler:
+          import: "@/api/profiles/profile-cic-reads.handlers"
+          name: handleGetProfileCicOverview
       parameters:
         - name: identity
           in: path
@@ -23196,14 +23314,37 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiCicOverview"
+        "400":
+          description: A query value the route refuses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Profile not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /profiles/{identity}/cic/contributors:
     get:
       tags:
         - ProfileCIC
       summary: Get profile CIC contributors
       operationId: getProfileCicContributors
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        responseMode: raw
+        headers:
+          beforeAuth:
+            X-6529-Display: finalized
+        handler:
+          import: "@/api/profiles/profile-cic-reads.handlers"
+          name: handleGetProfileCicContributors
       parameters:
         - name: identity
           in: path
@@ -23236,8 +23377,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiCicContributorsPage"
+        "400":
+          description: A query value the route refuses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Profile not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /profiles/{identity}/rep/rating:
     post:
       tags:
@@ -23269,6 +23420,17 @@ paths:
         - ProfileREP
       summary: Get profile REP rating
       operationId: getProfileRepRating
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        headers:
+          beforeAuth:
+            X-6529-Display: finalized
+        handler:
+          import: "@/api/profiles/profile-rep-reads.handlers"
+          name: handleGetProfileRepRating
       parameters:
         - name: identity
           in: path
@@ -23296,12 +23458,27 @@ paths:
                 $ref: "#/components/schemas/ApiRepRating"
         "404":
           description: Profile not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /profiles/{identity}/rep/ratings/by-rater:
     get:
       tags:
         - ProfileREP
       summary: Get profile REP ratings by rater
       operationId: getProfileRepRatingsByRater
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        headers:
+          beforeAuth:
+            X-6529-Display: finalized
+        handler:
+          import: "@/api/profiles/profile-rep-reads.handlers"
+          name: handleGetProfileRepRatingsByRater
       parameters:
         - name: identity
           in: path
@@ -23317,32 +23494,35 @@ paths:
         - name: page
           in: query
           required: false
+          description: >-
+            Default is 1. A value below 1, or one that is not a whole number,
+            reads the first page.
           schema:
             type: number
-            minimum: 1
         - name: page_size
           in: query
           required: false
+          description: >-
+            Default is 200. A value below 1 reads one rating; the route sets no
+            upper limit.
           schema:
             type: number
-            minimum: 1
-            maximum: 2000
         - name: order
           in: query
           required: false
+          description: >-
+            Sort direction, descending by default. `asc` in any letter case
+            sorts ascending; any other value sorts descending.
           schema:
             type: string
-            enum:
-              - ASC
-              - DESC
         - name: order_by
           in: query
           required: false
+          description: >-
+            `rating` in any letter case sorts by rating; any other value, like
+            the default, sorts by `last_modified`.
           schema:
             type: string
-            enum:
-              - last_modified
-              - rating
         - name: category
           in: query
           required: false
@@ -23357,12 +23537,27 @@ paths:
                 $ref: "#/components/schemas/ApiRatingWithProfileInfoAndLevelPage"
         "404":
           description: Profile not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /profiles/{identity}/rep/ratings/received:
     get:
       tags:
         - ProfileREP
       summary: Get the REP a profile received, grouped by category
       operationId: getProfileRepRatingsReceived
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        headers:
+          beforeAuth:
+            X-6529-Display: finalized
+        handler:
+          import: "@/api/profiles/profile-rep-reads.handlers"
+          name: handleGetProfileRepRatingsReceived
       parameters:
         - name: identity
           in: path
@@ -23406,6 +23601,19 @@ paths:
         - ProfileREP
       summary: Get profile REP overview
       operationId: getProfileRepOverview
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        responseMode: raw
+        headers:
+          beforeAuth:
+            X-6529-Display: finalized
+        handler:
+          import: "@/api/profiles/profile-rep-reads.handlers"
+          name: handleGetProfileRepOverview
       parameters:
         - name: identity
           in: path
@@ -23438,14 +23646,37 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiRepOverview"
+        "400":
+          description: A query value the route refuses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Profile not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /profiles/{identity}/rep/categories:
     get:
       tags:
         - ProfileREP
       summary: Get profile REP categories
       operationId: getProfileRepCategories
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        responseMode: raw
+        headers:
+          beforeAuth:
+            X-6529-Display: finalized
+        handler:
+          import: "@/api/profiles/profile-rep-reads.handlers"
+          name: handleGetProfileRepCategories
       parameters:
         - name: identity
           in: path
@@ -23485,14 +23716,37 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiRepCategoriesPage"
+        "400":
+          description: A query value the route refuses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Profile not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /profiles/{identity}/rep/categories/{category}/contributors:
     get:
       tags:
         - ProfileREP
       summary: Get profile REP contributors for category
       operationId: getProfileRepCategoryContributors
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        responseMode: raw
+        headers:
+          beforeAuth:
+            X-6529-Display: finalized
+        handler:
+          import: "@/api/profiles/profile-rep-reads.handlers"
+          name: handleGetProfileRepCategoryContributors
       parameters:
         - name: identity
           in: path
@@ -23507,7 +23761,7 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
-            pattern: ^[a-zA-Z0-9?!,."() ]{1,100}$
+            pattern: ^[\p{L}\p{N}?!,.\x27"() ]{1,100}$
         - name: direction
           in: query
           required: false
@@ -23533,8 +23787,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiRepContributorsPage"
+        "400":
+          description: A query value or a category the route refuses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Profile not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /rep/categories:
     get:
       tags:
@@ -25561,6 +25825,13 @@ paths:
         transactions have zero volume and proceeds.
       operationId: getCollectionRoyalties
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        handler:
+          import: "@/api/royalties/royalties.handlers"
+          name: handleGetCollectionRoyalties
       parameters:
         - name: collection_type
           in: path
@@ -26797,6 +27068,14 @@ paths:
         `download_page` and `download_all` return CSV instead of JSON.
       operationId: getConsolidatedTdhMetrics
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        responseMode: raw
+        handler:
+          import: "@/api/tdh/consolidated-metrics.handlers"
+          name: handleGetConsolidatedTdhMetrics
       parameters:
         - name: page_size
           in: query
@@ -26818,27 +27097,35 @@ paths:
             default: 1
         - name: sort_direction
           in: query
-          description: Default is DESC
+          description: >-
+            `ASC` or `DESC`, in any letter case. Default is DESC. Any other
+            value returns 400.
           required: false
           schema:
-            $ref: "#/components/schemas/ApiPageSortDirection"
+            type: string
+            pattern: '^([Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])$'
         - name: sort
           in: query
           description: >-
-            Default is level. Use tdh to sort by the selected tdh_view. Use
-            boosted_tdh to sort by boosted TDH regardless of tdh_view.
-            `day_change` sorts by the TDH change of the latest day.
+            Default is level. One of `level`, `balance`, `unique_memes`,
+            `memes_cards_sets`, `tdh`, `boosted_tdh` and `day_change`, in any
+            letter case; any other value returns 400. Use tdh to sort by the
+            selected tdh_view. Use boosted_tdh to sort by boosted TDH regardless
+            of tdh_view. `day_change` sorts by the TDH change of the latest day.
           required: false
           schema:
-            $ref: "#/components/schemas/ApiConsolidatedTdhMetricsSort"
+            type: string
+            pattern: '^([Ll][Ee][Vv][Ee][Ll]|[Bb][Aa][Ll][Aa][Nn][Cc][Ee]|[Uu][Nn][Ii][Qq][Uu][Ee]_[Mm][Ee][Mm][Ee][Ss]|[Mm][Ee][Mm][Ee][Ss]_[Cc][Aa][Rr][Dd][Ss]_[Ss][Ee][Tt][Ss]|[Tt][Dd][Hh]|[Bb][Oo][Oo][Ss][Tt][Ee][Dd]_[Tt][Dd][Hh]|[Dd][Aa][Yy]_[Cc][Hh][Aa][Nn][Gg][Ee])$'
         - name: tdh_view
           in: query
           description: >-
-            Selects which TDH value is returned as tdh and used when sort=tdh.
-            Default is boosted.
+            Selects which TDH value is returned as tdh and used when sort=tdh:
+            `boosted` (the default) or `unboosted`, in any letter case. Any
+            other value returns 400.
           required: false
           schema:
-            $ref: "#/components/schemas/ApiConsolidatedTdhView"
+            type: string
+            pattern: '^([Bb][Oo][Oo][Ss][Tt][Ee][Dd]|[Uu][Nn][Bb][Oo][Oo][Ss][Tt][Ee][Dd])$'
         - name: search
           in: query
           description: >-
@@ -26852,21 +27139,25 @@ paths:
           description: >-
             The collection that `balance` and the TDH fields count. Without it,
             `balance` counts the tokens of all four collections. Meme Lab cards
-            earn no TDH. Any letter case works; an unknown value returns 400.
+            earn no TDH. One of `Memes`, `Gradient`, `MemeLab` and `NextGen`, in
+            any letter case; an unknown value returns 400.
           required: false
           schema:
-            $ref: "#/components/schemas/ApiConsolidatedTdhMetricsContent"
+            type: string
+            pattern: '^([Mm][Ee][Mm][Ee][Ss]|[Gg][Rr][Aa][Dd][Ii][Ee][Nn][Tt]|[Mm][Ee][Mm][Ee][Ll][Aa][Bb]|[Nn][Ee][Xx][Tt][Gg][Ee][Nn])$'
         - name: collector
           in: query
           description: >-
             Keeps the collectors who hold a collection. `Meme SZN Set` keeps
             those with a full set of every Meme Card, or of one `season`'s
             cards. `Genesis Set` keeps those with cards 1 to 3. `All`, like no
-            value, keeps every collector. Any letter case works; an unknown
-            value returns 400.
+            value, keeps every collector. One of `All`, `Memes`, `Meme SZN Set`,
+            `Genesis Set`, `Gradient`, `MemeLab` and `NextGen`, in any letter
+            case; an unknown value returns 400.
           required: false
           schema:
-            $ref: "#/components/schemas/ApiConsolidatedTdhMetricsCollector"
+            type: string
+            pattern: '^([Aa][Ll][Ll]|[Mm][Ee][Mm][Ee][Ss]|[Mm][Ee][Mm][Ee] [Ss][Zz][Nn] [Ss][Ee][Tt]|[Gg][Ee][Nn][Ee][Ss][Ii][Ss] [Ss][Ee][Tt]|[Gg][Rr][Aa][Dd][Ii][Ee][Nn][Tt]|[Mm][Ee][Mm][Ee][Ll][Aa][Bb]|[Nn][Ee][Xx][Tt][Gg][Ee][Nn])$'
         - name: season
           in: query
           description: >-
@@ -32849,7 +33140,109 @@ components:
         data:
           type: array
           items:
-            $ref: "#/components/schemas/ApiAggregatedActivity"
+            $ref: "#/components/schemas/ApiAggregatedActivityRow"
+    ApiAggregatedActivityRow:
+      type: object
+      description: >-
+        One collector's activity totals in the aggregated activity list, for
+        the `content` collection or all collections, with the collector's
+        profile. With `content=Memes` and `season`, a collector with no
+        activity in that season has a null key and null totals. Identity and
+        TDH fields are null when the collector has no such record.
+      required:
+        - consolidation_key
+        - primary_purchases_count
+        - primary_purchases_value
+        - secondary_purchases_count
+        - secondary_purchases_value
+        - sales_count
+        - sales_value
+        - transfers_in
+        - transfers_out
+        - airdrops
+        - burns
+        - handle
+        - pfp_url
+        - rep_score
+        - cic_score
+        - primary_wallet
+        - consolidation_display
+        - boosted_tdh
+        - level
+      properties:
+        consolidation_key:
+          type: string
+          nullable: true
+        primary_purchases_count:
+          type: integer
+          format: int64
+          nullable: true
+        primary_purchases_value:
+          type: number
+          format: double
+          nullable: true
+        secondary_purchases_count:
+          type: integer
+          format: int64
+          nullable: true
+        secondary_purchases_value:
+          type: number
+          format: double
+          nullable: true
+        sales_count:
+          type: integer
+          format: int64
+          nullable: true
+        sales_value:
+          type: number
+          format: double
+          nullable: true
+        transfers_in:
+          type: integer
+          format: int64
+          nullable: true
+        transfers_out:
+          type: integer
+          format: int64
+          nullable: true
+        airdrops:
+          type: integer
+          format: int64
+          nullable: true
+        burns:
+          type: integer
+          format: int64
+          nullable: true
+        handle:
+          type: string
+          nullable: true
+        pfp_url:
+          type: string
+          nullable: true
+        rep_score:
+          type: number
+          format: double
+          nullable: true
+        cic_score:
+          type: number
+          format: double
+          nullable: true
+        primary_wallet:
+          type: string
+          nullable: true
+        consolidation_display:
+          type: string
+          nullable: true
+          description: The collector's wallets or their ENS names, joined with " - ".
+        boosted_tdh:
+          type: number
+          format: double
+          nullable: true
+          description: The collector's boosted TDH across all collections.
+        level:
+          type: integer
+          format: int64
+          description: The collector's level.
     ApiAlchemyContractMetadataBatchRequest:
       type: object
       additionalProperties: false
@@ -40806,9 +41199,12 @@ components:
           format: int64
           description: The collector's level.
         total_tdh:
-          type: integer
-          format: int64
-          description: The collector's boosted TDH across all collections.
+          type: number
+          format: double
+          nullable: true
+          description: >-
+            The collector's boosted TDH across all collections; null when the
+            collector has no TDH record.
         tdh:
           type: integer
           format: int64

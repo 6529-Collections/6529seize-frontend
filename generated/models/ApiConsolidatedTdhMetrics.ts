@@ -49,9 +49,9 @@ export class ApiConsolidatedTdhMetrics {
     */
     'level'?: number;
     /**
-    * The collector\'s boosted TDH across all collections.
+    * The collector\'s boosted TDH across all collections; null when the collector has no TDH record.
     */
-    'total_tdh'?: number;
+    'total_tdh'?: number | null;
     /**
     * Selected TDH value for the requested tdh_view.
     */
@@ -151,7 +151,7 @@ export class ApiConsolidatedTdhMetrics {
             "name": "total_tdh",
             "baseName": "total_tdh",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "tdh",
