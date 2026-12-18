@@ -6,6 +6,7 @@ import { sepolia } from "viem/chains";
 
 import { sendCreation } from "@/components/stream-sepolia/sendCreation";
 import { StreamTxError, type TxRequest } from "@/components/stream-sepolia/sendStreamTx";
+import { replacementFor } from "@/lib/stream/creationStatus";
 import { requestDigest } from "@/lib/stream/streamTx";
 import { getStreamClient, STREAM_CHAIN } from "@/lib/stream/clientSource";
 
@@ -271,6 +272,43 @@ it("releases a viem chain mismatch before dispatch but never trusts a provider e
   expect(write).toHaveBeenCalledTimes(2);
 });
 
+it("retries a refused reservation rollback under lock and rechecks the previous batch", async () => {
+  const { run, write, client } = setup();
+  const reverted = { ...receipt, status: "reverted" };
+  client.waitForTransactionReceipt.mockResolvedValueOnce(reverted);
+  await expect(run(collection, ["a"])).rejects.toMatchObject({ errorName: "failed" });
+  const key = localStorage.key(0)!;
+  const before = localStorage.getItem(key);
+  client.getTransactionReceipt.mockResolvedValueOnce(reverted);
+  write.mockImplementationOnce(async () => {
+    jest.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => { throw new Error("quota"); });
+    throw Object.assign(new Error("rejected"), { code: 4001 });
+  });
+  await expect(run(collection, ["a", "b"])).rejects.toMatchObject({ errorName: "retryStorage" });
+  expect(localStorage.getItem(key)).not.toBe(before);
+  client.getTransactionReceipt.mockRejectedValueOnce(new Error("offline"));
+  await expect(run(collection, ["a"])).rejects.toMatchObject({ errorName: "creationUnknown", hash });
+  expect(localStorage.getItem(key)).toBe(before);
+  expect(write).toHaveBeenCalledTimes(2);
+  await expect(run(collection, ["b"])).resolves.toEqual(receipt);
+});
+
+it("never rolls back another tab's newer hashless reservation for the same intent", async () => {
+  const { run, write } = setup();
+  write.mockImplementationOnce(async () => {
+    jest.spyOn(Storage.prototype, "getItem").mockImplementationOnce(() => { throw new Error("offline"); });
+    throw Object.assign(new Error("rejected"), { code: 4001 });
+  });
+  await expect(run()).rejects.toMatchObject({ errorName: "retryStorage" });
+  const key = localStorage.key(0)!;
+  const newer = localStorage.getItem(key)!.replace(/"reservation":"0x[a-f0-9]+"/, '"reservation":"' + other + '"');
+  expect(newer).not.toEqual(localStorage.getItem(key));
+  localStorage.setItem(key, newer);
+  await expect(run()).rejects.toMatchObject({ errorName: "creationUnknown" });
+  expect(localStorage.getItem(key)).toBe(newer);
+  expect(write).toHaveBeenCalledTimes(1);
+});
+
 it("returns the explorer hash when saving it fails, retaining the original reservation", async () => {
   const { run, write } = setup();
   write.mockImplementationOnce(async () => {
@@ -376,6 +414,33 @@ it.each([undefined, { ...transaction, nonce: 43 }, { ...transaction, from: targe
     expect(write).toHaveBeenCalledTimes(1);
   }
 );
+
+it("rechecks the exact original when its speed-up lost its block", async () => {
+  const { write, run, client } = setup();
+  const replacement = { ...transaction, hash: other };
+  const mined = { ...receipt, transactionHash: other };
+  client.waitForTransactionReceipt.mockImplementationOnce(({ onReplaced }) => {
+    onReplaced({ reason: "repriced", transaction: replacement, replacedTransaction: transaction });
+    client.getBlock.mockRejectedValueOnce(new Error("offline"));
+    return Promise.resolve(mined);
+  });
+  client.getTransaction.mockResolvedValueOnce(replacement);
+  const error = await run().catch((failure: Error) => failure);
+  expect(error).toMatchObject({ errorName: "creationUnknown", hash });
+  if (!(error instanceof Error)) throw new Error("expected an unresolved speed-up");
+  expect(replacementFor(error)).toEqual({ hash: other, nonce: 42, repriced: true });
+  const reverted = { ...receipt, status: "reverted" };
+  client.getTransaction.mockImplementation(async ({ hash: id }) => id === other ? replacement : transaction);
+  client.getTransactionReceipt.mockImplementation(async ({ hash: id }) => id === other ? mined : reverted);
+  // Neither receipt is canonical.
+  client.getBlock.mockResolvedValueOnce({ number: 10n, hash: other }).mockResolvedValueOnce({ number: 10n, hash: other });
+  await expect(run()).rejects.toMatchObject({ errorName: "creationUnknown", hash });
+  expect(write).toHaveBeenCalledTimes(1);
+  // Only the original has a matching canonical block.
+  client.getBlock.mockResolvedValueOnce({ number: 10n, hash: other });
+  await expect(run()).resolves.toMatchObject(receipt);
+  expect(write).toHaveBeenCalledTimes(2);
+});
 
 it("accepts a speed-up only for this exact transaction and follows the new hash on reload", async () => {
   const { write, run, client } = setup();

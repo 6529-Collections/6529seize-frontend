@@ -100,6 +100,27 @@ it("preserves the explorer link when a read still shows a missing call", async (
   expect(mockSigner).not.toHaveBeenCalled();
 });
 
+it("keeps a failed confirmation read-only and preserves its hash after recovery", async () => {
+  const run = jest.fn()
+    .mockRejectedValueOnce(new StreamTxError("creationUnknown", hash))
+    .mockRejectedValueOnce(Object.assign(new Error("confirming"), { errorName: "pendingStart" }))
+    .mockRejectedValueOnce(new StreamTxError("creationUnknown"))
+    .mockResolvedValueOnce(false);
+  const finish = jest.fn();
+  render(<StepRunner protectCreation steps={[{ id: "read", label: "Read", run }]} context={{}} startLabel="Start" onFinished={finish} />);
+  fireEvent.click(screen.getByRole("button", { name: "Start" }));
+  for (let read = 0; read < 3; read++) {
+    const button = await screen.findByRole("button", { name: check });
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/receipt/" + hash);
+    expect(finish).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.click(button); });
+  }
+  expect(finish).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("link")).toHaveAttribute("href", "/receipt/" + hash);
+  expect(mockSigner).not.toHaveBeenCalled();
+  expect(mockWrite).not.toHaveBeenCalled();
+});
+
 it.each([false, true])("keeps Check progress after a wallet switch during a read (rejected: %s)", async (reject) => {
   const finish = jest.fn();
   const run = jest.fn().mockRejectedValueOnce(new StreamTxError("creationUnknown", hash)).mockImplementationOnce(async () => {

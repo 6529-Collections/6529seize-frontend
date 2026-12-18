@@ -124,6 +124,9 @@ export function StepRunner<Context>({
       if (mounted.current && (!protectCreation || ownsRun())) onFinished?.(context);
     };
     setRunning(true);
+    const rememberHash = (id: string, hash: Hex) => {
+      setHashes((all) => ((all[id] ?? []).includes(hash) ? all : { ...all, [id]: [...(all[id] ?? []), hash] }));
+    };
     const ioFor = (step: Step<Context>): StepIo => ({
       account,
       send: (request, calls) => {
@@ -133,10 +136,7 @@ export function StepRunner<Context>({
           writeContractAsync: writeContractAsync as never,
           walletTransaction,
           onState: (tx) => {
-            if (tx.hash) {
-              const hash = tx.hash;
-              setHashes((all) => ((all[step.id] ?? []).includes(hash) ? all : { ...all, [step.id]: [...(all[step.id] ?? []), hash] }));
-            }
+            if (tx.hash) rememberHash(step.id, tx.hash);
             setCurrent({ id: step.id, tx });
           },
         };
@@ -167,15 +167,17 @@ export function StepRunner<Context>({
         // No other step runs, and neither signature nor transaction can open.
         // Keep the explorer link on current.tx. The stopped call has no hash
         // and must not bind an earlier transaction to a rebuilt request.
-        const stop = () => Promise.reject(new StreamTxError("creationUnknown"));
+        const blocked = new StreamTxError("creationUnknown");
+        const stop = () => Promise.reject(blocked);
         try {
           await step.run(context, { account, send: stop, signTypedData: stop });
-        } catch {
+        } catch (error) {
           if (!ownsRun()) { pause(); return; }
-          setCurrent({ id: step.id, tx: { ...current.tx, error: "creationChecked" } });
+          setCurrent({ id: step.id, tx: { ...current.tx, error: error === blocked ? "creationChecked" : "creationUnknown" } });
           return;
         }
         if (!ownsRun()) { pause(); return; }
+        if (current.tx.hash) rememberHash(step.id, current.tx.hash);
         setStatuses((all) => ({ ...all, [step.id]: "skipped" }));
         setCurrent(null);
         await queryClient.invalidateQueries({ queryKey: [QueryKey.STREAM_SEPOLIA] });

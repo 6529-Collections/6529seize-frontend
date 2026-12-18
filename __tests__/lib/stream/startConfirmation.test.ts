@@ -6,6 +6,7 @@ import { encodeFunctionData, parseAbi, zeroAddress, zeroHash, type TransactionRe
 import { toStoredFile } from "@/lib/stream/content";
 import { mintedTokenFromItem } from "@/lib/stream/contentRelease";
 import { fileIdOf } from "@/lib/stream/create";
+import { keepReplacement } from "@/lib/stream/creationStatus";
 import { startCuratedSale, type CuratedWorkContext } from "@/lib/stream/curatedCreate";
 import { getStreamInstance } from "@/lib/stream/instances";
 import { buildItem, itemHashOf, mediaListOf, oneItemPackageRoot } from "@/lib/stream/item";
@@ -15,7 +16,7 @@ import { blockHash, startReceipt, transactionHash } from "./fixtures/startReceip
 
 const mockClient = { getChainId: jest.fn(), getTransaction: jest.fn(), getTransactionReceipt: jest.fn(), getBlock: jest.fn() };
 jest.mock("@/lib/stream/contentRelease", () => ({ mintedTokenFromItem: jest.fn() }));
-jest.mock("@/lib/stream/clientSource", () => ({ getStreamClient: () => mockClient }));
+jest.mock("@/lib/stream/clientSource", () => ({ getStreamClient: () => mockClient, STREAM_CHAIN: { id: 11_155_111 } }));
 
 const token = getStreamInstance().addresses.stream;
 const first = "0x11";
@@ -23,11 +24,13 @@ const second = "0x22";
 const tx = { hash: transactionHash, blockHash, blockNumber: 19n, chainId: 11_155_111 };
 
 beforeEach(() => {
+  mockClient.getBlock.mockReset().mockResolvedValue({ number: 19n, hash: blockHash });
+  mockClient.getTransactionReceipt.mockReset();
   mockClient.getChainId.mockReset().mockResolvedValue(11_155_111);
   mockClient.getTransaction.mockReset().mockResolvedValue(tx);
 });
 
-it("holds a single uncertain start until the exact call, auction receipt and block agree with the minted item", async () => {
+async function draftWork() {
   const { saleStarter } = getStreamInstance().addresses;
   const media = await toStoredFile(new Uint8Array([1, 2, 3]), "image/png");
   const record = await toStoredFile(new Uint8Array([4, 5]), "application/json");
@@ -42,6 +45,27 @@ it("holds a single uncertain start until the exact call, auction receipt and blo
     item, itemHash, mediaList: mediaListOf(draft), packageRoot: oneItemPackageRoot(itemHash),
   };
   const request = { abi: parseAbi(["function start()"]), functionName: "start", address: saleStarter } as const;
+  return { saleStarter, context, itemHash, request };
+}
+
+it("does not request a second signature when a recorded receipt is followed by a zero mint", async () => {
+  const { context, itemHash, request } = await draftWork();
+  const io = { account: token, send: jest.fn().mockResolvedValue(startReceipt(token, [8n])), signTypedData: jest.fn() };
+  const send = startSender(io, token, [{ context, itemHash, callId: "start:0" }]);
+  await send(request, ["start:0"]);
+  mockClient.getTransaction.mockRejectedValueOnce(new Error("lagging RPC"));
+  await expect(confirmStart(context, token, itemHash, 8n)).rejects.toMatchObject({ errorName: "pendingStart" });
+  jest.mocked(mintedTokenFromItem).mockResolvedValueOnce(0n).mockResolvedValueOnce(8n);
+  await expect(startCuratedSale(context, io)).rejects.toMatchObject({ errorName: "pendingStart" });
+  expect(context.tokenId).toBeUndefined();
+  await expect(startCuratedSale(context, io)).resolves.toBe(false);
+  expect(context.tokenId).toBe(8n);
+  expect(io.send).toHaveBeenCalledTimes(1);
+  expect(io.signTypedData).not.toHaveBeenCalled();
+});
+
+it("holds a single uncertain start until the exact call, auction receipt and block agree with the minted item", async () => {
+  const { saleStarter, context, itemHash, request } = await draftWork();
   const unknown = Object.assign(new Error("unknown"), { errorName: "creationUnknown", hash: transactionHash });
   const io = { account: token, send: jest.fn().mockRejectedValue(unknown), signTypedData: jest.fn() };
   const send = startSender(io, token, [{ context, itemHash, callId: "start:0" }]);
@@ -61,10 +85,58 @@ it("holds a single uncertain start until the exact call, auction receipt and blo
   mockClient.getBlock.mockResolvedValueOnce({ number: 19n, hash: zeroHash });
   await expect(check()).rejects.toMatchObject({ errorName: "pendingStart" });
   expect(context.tokenId).toBeUndefined();
+  jest.mocked(mintedTokenFromItem).mockResolvedValueOnce(0n);
+  await expect(check()).rejects.toMatchObject({ errorName: "pendingStart" });
   await expect(check()).resolves.toBe(false);
   expect(context.tokenId).toBe(8n);
   expect(io.send).toHaveBeenCalledTimes(1);
   expect(io.signTypedData).not.toHaveBeenCalled();
+});
+
+it("checks the replacement nonce, call, logs and block before recovering a speed-up", async () => {
+  const context = {};
+  const { saleStarter } = getStreamInstance().addresses;
+  const request = { abi: parseAbi(["function start()"]), functionName: "start", address: saleStarter } as const;
+  const unknown = Object.assign(new Error("unknown"), { errorName: "creationUnknown", hash: zeroHash });
+  keepReplacement(unknown, { hash: transactionHash, nonce: 33, repriced: true });
+  const io = { account: token, send: jest.fn().mockRejectedValue(unknown), signTypedData: jest.fn() };
+  const send = startSender(io, token, [{ context, itemHash: first, callId: "start:0" }]);
+  await expect(send(request, ["start:0"])).rejects.toBe(unknown);
+  const submitted = { ...tx, input: encodeFunctionData(request), from: token, to: saleStarter, value: 0n, nonce: 33 };
+  const receipt = { ...startReceipt(token, [8n]), from: token, to: saleStarter };
+  const check = (minted = 8n) => confirmStart(context, token, first, minted);
+  // The original transaction never mined.
+  mockClient.getTransaction.mockImplementation(async ({ hash }) => hash === transactionHash ? submitted : null);
+  mockClient.getTransactionReceipt.mockImplementation(async ({ hash }) => hash === transactionHash ? receipt : null);
+  for (const mismatch of [{ nonce: 34 }, { input: "0xdead" }, { from: zeroAddress }, { chainId: 1 }]) {
+    mockClient.getTransaction.mockResolvedValueOnce({ ...submitted, ...mismatch });
+    await expect(check()).rejects.toMatchObject({ errorName: "pendingStart" });
+  }
+  mockClient.getBlock.mockResolvedValueOnce({ number: 19n, hash: zeroHash });
+  await expect(check()).rejects.toMatchObject({ errorName: "pendingStart" });
+  await expect(check(9n)).rejects.toMatchObject({ errorName: "pendingStart" });
+  await expect(check(0n)).rejects.toMatchObject({ errorName: "pendingStart" });
+  await expect(check()).resolves.toBeUndefined();
+  expect(io.send).toHaveBeenCalledTimes(1);
+  expect(io.signTypedData).not.toHaveBeenCalled();
+});
+
+it("allows a zero mint retry only for a fresh matching failure, never a cached revert", async () => {
+  const context = {};
+  const { saleStarter } = getStreamInstance().addresses;
+  const request = { abi: parseAbi(["function start()"]), functionName: "start", address: saleStarter } as const;
+  const unknown = Object.assign(new Error("unknown"), { errorName: "creationUnknown", hash: transactionHash });
+  const io = { account: token, send: jest.fn().mockRejectedValue(unknown) };
+  const send = startSender(io, token, [{ context, itemHash: first, callId: "start:0" }]);
+  await expect(send(request, ["start:0"])).rejects.toBe(unknown);
+  mockClient.getTransaction.mockResolvedValue({ ...tx, input: encodeFunctionData(request), from: token, to: saleStarter, value: 0n });
+  mockClient.getTransactionReceipt.mockResolvedValue({ ...startReceipt(token, []), from: token, to: saleStarter, status: "reverted" });
+  const check = () => confirmStart(context, token, first, 0n);
+  await expect(check()).resolves.toBeUndefined();
+  mockClient.getBlock.mockRejectedValueOnce(new Error("outside relay window"));
+  await expect(check()).rejects.toMatchObject({ errorName: "pendingStart" });
+  await expect(confirmStart(context, token, first, 8n)).rejects.toMatchObject({ errorName: "pendingStart" });
+  expect(io.send).toHaveBeenCalledTimes(1);
 });
 
 async function submit(receipt: TransactionReceipt) {

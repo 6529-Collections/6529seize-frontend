@@ -2,12 +2,12 @@ import { saleId } from "@6529-collections/stream-sdk";
 import { parseEventLogs, type Address, type Hex, type TransactionReceipt } from "viem";
 
 import { englishAuctionAbi } from "./abis";
-import { getStreamClient } from "./clientSource";
+import { getStreamClient, STREAM_CHAIN } from "./clientSource";
 import { CreateRunError } from "./createErrors";
 import { getStreamInstance } from "./instances";
 import type { CreateIo } from "./create";
-import { hasCanonicalBlock } from "./receiptBlock";
-import { callDigest, requestDigest, type StreamTxRequest } from "./streamTx";
+import { replacementFor, resolveAttempt, type Attempt } from "./creationStatus";
+import { requestDigest, type StreamTxRequest } from "./streamTx";
 
 interface StartedWork {
   readonly context: object;
@@ -17,7 +17,7 @@ interface StartedWork {
 
 type Submission =
   | { readonly receipt: TransactionReceipt }
-  | { readonly hash: Hex; readonly account: Address; readonly digest: Hex };
+  | (Attempt & { readonly hash: Hex; readonly account: Address });
 
 interface Evidence {
   readonly submission: Submission;
@@ -68,7 +68,11 @@ export function startSender(io: CreateIo, token: Address, works: readonly Starte
     } catch (error) {
       if (starts.length > 0 && error instanceof Error && "errorName" in error && error.errorName === "creationUnknown" &&
         "hash" in error && typeof error.hash === "string" && /^0x[0-9a-f]{64}$/i.test(error.hash)) {
-        remember({ hash: error.hash as Hex, account: io.account, digest: requestDigest(request) });
+        const candidate = replacementFor(error);
+        remember({
+          hash: error.hash as Hex, account: io.account, digest: requestDigest(request),
+          ...(candidate ? { candidate } : {}),
+        });
       }
       throw error;
     }
@@ -84,13 +88,27 @@ export async function confirmStart(context: object, token: Address, itemHash: He
   const evidence = pending.get(context);
   if (!evidence) return;
   const { submission, auction, chainId, count, position } = evidence;
-  const client = getStreamClient();
-  const receipt = "receipt" in submission ? submission.receipt :
-    await client.getTransactionReceipt({ hash: submission.hash }).catch(unconfirmed);
   const instance = getStreamInstance();
   if (
-    evidence.token !== token || evidence.itemHash !== itemHash || minted <= 0n ||
-    instance.addresses.englishAuction !== auction || instance.sdk.chainId !== chainId ||
+    evidence.token !== token || evidence.itemHash !== itemHash ||
+    instance.addresses.englishAuction !== auction || instance.sdk.chainId !== chainId
+  ) unconfirmed();
+
+  let receipt: TransactionReceipt;
+  if ("receipt" in submission) {
+    receipt = submission.receipt;
+  } else {
+    // A hash alone never passed the sender's receipt validation. No zero
+    // lookup may prompt again unless a fresh canonical failure agrees.
+    if (chainId !== STREAM_CHAIN.id) unconfirmed();
+    const result = await resolveAttempt(submission.account, submission, true);
+    if (!result) unconfirmed();
+    if (minted === 0n && (result.outcome === "reverted" || result.outcome === "cancelled")) return;
+    if (result.outcome !== "success") unconfirmed();
+    receipt = result.receipt;
+  }
+  if (
+    minted <= 0n ||
     receipt.status !== "success" || !/^0x[0-9a-f]{64}$/i.test(receipt.blockHash) || !/^0x[0-9a-f]{64}$/i.test(receipt.transactionHash)
   ) unconfirmed();
 
@@ -108,6 +126,8 @@ export async function confirmStart(context: object, token: Address, itemHash: He
   }
   if (logs[position]?.args.tokenId !== minted) unconfirmed();
 
+  if ("hash" in submission) return; // resolveAttempt already checked the exact transaction and block.
+  const client = getStreamClient();
   // The relay caches receipts and limits block lookups to the latest 64 blocks.
   // Look up the transaction itself so Continue can safely resume later as well.
   const [network, transaction] = await Promise.all([
@@ -119,13 +139,4 @@ export async function confirmStart(context: object, token: Address, itemHash: He
     transaction.hash !== receipt.transactionHash || transaction.blockHash !== receipt.blockHash ||
     transaction.blockNumber !== receipt.blockNumber
   ) unconfirmed();
-  // A hash alone never passed the sender's receipt validation.
-  if ("hash" in submission && (
-    receipt.transactionHash !== submission.hash || !transaction.to ||
-    receipt.from.toLowerCase() !== submission.account.toLowerCase() ||
-    transaction.from.toLowerCase() !== submission.account.toLowerCase() ||
-    receipt.to?.toLowerCase() !== transaction.to.toLowerCase() ||
-    callDigest(transaction.to, transaction.value, transaction.input) !== submission.digest ||
-    !(await hasCanonicalBlock(client, receipt))
-  )) unconfirmed();
 }

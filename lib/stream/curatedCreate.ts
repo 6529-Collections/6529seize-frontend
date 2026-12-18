@@ -559,8 +559,8 @@ export async function mintedTokenOf(context: CuratedWorkContext, item: PackageIt
 export async function startCuratedSale(context: CuratedWorkContext, io: SigningIo): Promise<boolean> {
   const { item, mediaList, itemHash, packageRoot } = await ensurePrepared(context, io.account);
   const minted = await mintedTokenOf(context, item);
+  await confirmStart(context, getStreamInstance().addresses.stream, itemHash, minted);
   if (minted > 0n) {
-    await confirmStart(context, getStreamInstance().addresses.stream, itemHash, minted);
     context.tokenId = minted;
     return false;
   }
