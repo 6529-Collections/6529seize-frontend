@@ -33,7 +33,7 @@ For route-level user documentation, start at [ops/docs/README.md](ops/docs/READM
 
 - [Next.js](https://nextjs.org/) 16 with the App Router
 - [React](https://react.dev/) 19 and TypeScript
-- pnpm 10.34.10, always invoked through the repo-local `6529` wrapper
+- pnpm 11.29.1, always invoked through the repo-local `6529` wrapper
 - Jest and Testing Library for unit/component tests
 - Playwright for end-to-end tests
 - OpenAPI Generator for TypeScript API models in `generated/`
@@ -49,7 +49,7 @@ publication. The source code itself is licensed under Apache-2.0.
 Prerequisites:
 
 - Git
-- Node.js with Corepack available
+- Node.js 22.13 or newer with Corepack available (CI uses 22.24.0)
 - Bash-compatible shell for the repo wrapper scripts
 
 From a fresh clone:
