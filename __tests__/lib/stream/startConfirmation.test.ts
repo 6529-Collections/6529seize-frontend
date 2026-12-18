@@ -3,9 +3,12 @@
  */
 import { encodeFunctionData, parseAbi, zeroAddress, zeroHash, type TransactionReceipt } from "viem";
 
+import { toStoredFile } from "@/lib/stream/content";
 import { mintedTokenFromItem } from "@/lib/stream/contentRelease";
+import { fileIdOf } from "@/lib/stream/create";
 import { startCuratedSale, type CuratedWorkContext } from "@/lib/stream/curatedCreate";
 import { getStreamInstance } from "@/lib/stream/instances";
+import { buildItem, itemHashOf, mediaListOf, oneItemPackageRoot } from "@/lib/stream/item";
 import { confirmStart, startSender } from "@/lib/stream/startConfirmation";
 import type { StreamTxRequest } from "@/lib/stream/streamTx";
 import { blockHash, startReceipt, transactionHash } from "./fixtures/startReceipt";
@@ -26,11 +29,22 @@ beforeEach(() => {
 
 it("holds a single uncertain start until the exact call, auction receipt and block agree with the minted item", async () => {
   const { saleStarter } = getStreamInstance().addresses;
-  const context = { artist: token, artistId: 3n, itemHash: first, item: {}, mediaList: [], packageRoot: zeroHash } as CuratedWorkContext;
+  const media = await toStoredFile(new Uint8Array([1, 2, 3]), "image/png");
+  const record = await toStoredFile(new Uint8Array([4, 5]), "application/json");
+  const draft = {
+    artist: token, artistId: 3n, collectionId: 2n, contentHash: media.sha256,
+    primaryFileId: fileIdOf(media), recordFileId: fileIdOf(record), cc0TextFileId: zeroHash,
+  } as const;
+  const item = buildItem(draft);
+  const itemHash = itemHashOf(item);
+  const context: CuratedWorkContext = {
+    artist: token, artistId: draft.artistId, media, record, collectionId: draft.collectionId, editionCap: null,
+    item, itemHash, mediaList: mediaListOf(draft), packageRoot: oneItemPackageRoot(itemHash),
+  };
   const request = { abi: parseAbi(["function start()"]), functionName: "start", address: saleStarter } as const;
   const unknown = Object.assign(new Error("unknown"), { errorName: "creationUnknown", hash: transactionHash });
   const io = { account: token, send: jest.fn().mockRejectedValue(unknown), signTypedData: jest.fn() };
-  const send = startSender(io, token, [{ context, itemHash: first, callId: "start:0" }]);
+  const send = startSender(io, token, [{ context, itemHash, callId: "start:0" }]);
   await expect(send(request, ["start:0"])).rejects.toBe(unknown);
   jest.mocked(mintedTokenFromItem).mockResolvedValue(8n);
   const submitted = { ...tx, input: encodeFunctionData(request), from: token, to: saleStarter, value: 0n };
