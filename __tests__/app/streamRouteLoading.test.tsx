@@ -5,13 +5,17 @@ import { usePathname } from "next/navigation";
 import WavesLoading from "@/app/waves/loading";
 
 jest.mock("next/navigation", () => ({
-  usePathname: jest.fn(() => "/waves"),
+  usePathname: jest.fn(),
   useSearchParams: () => new URLSearchParams(),
 }));
 
 describe("stream route loading fallbacks", () => {
   const expectedMinHeight =
     "calc(100dvh - var(--stream-route-loading-header-reserve, 0px) - var(--stream-route-loading-bottom-reserve, 0px))";
+
+  beforeEach(() => {
+    jest.mocked(usePathname).mockReset().mockReturnValue("/waves");
+  });
 
   it("renders an accessible waves loading state", () => {
     render(<WavesLoading />);

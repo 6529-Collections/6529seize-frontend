@@ -144,6 +144,8 @@ function EncryptedChats({
     );
   }
 
+  // "waiting" already confirms this device is missing from a chat and has
+  // no queued invitation. Show setup while discovery keeps checking.
   const needsInvitation =
     initialSyncStatus === "waiting" ||
     initialSyncStatus === "awaiting-invitation";

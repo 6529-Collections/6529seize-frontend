@@ -14,7 +14,7 @@ import { E2eeEnrollmentCard } from "./E2eeEnrollmentCard";
 import { E2eeEnrollmentIdentity } from "./E2eeEnrollmentIdentity";
 import { E2EE_SESSION_EXPIRED } from "@/lib/e2ee/engine/errors";
 
-export function E2eeLoadingState({ label }: { readonly label: string }) {
+function E2eeLoadingState({ label }: { readonly label: string }) {
   return (
     <div
       role="status"

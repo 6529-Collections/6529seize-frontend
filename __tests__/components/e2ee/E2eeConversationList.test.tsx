@@ -704,6 +704,30 @@ describe("encrypted conversation list", () => {
     }
   });
 
+  it("replaces device setup with loading rows when an invitation enters the queue", () => {
+    const engine = createFakeE2eeEngine({ initialSyncStatus: "waiting" });
+    const { container } = render(
+      <E2eeTestProvider value={contextFor(engine)}>
+        <E2eeConversationListPage />
+      </E2eeTestProvider>
+    );
+    expect(
+      screen.getByRole("link", { name: "Check device setup" })
+    ).toBeVisible();
+
+    act(() => engine.update({ initialSyncStatus: "pending" }));
+    expect(screen.queryByText("Check device setup")).toBeNull();
+    expect(
+      container.querySelector('[data-messages-skeleton="rows"]')
+    ).toBeInTheDocument();
+
+    act(() => engine.update({ conversations }));
+    expect(
+      container.querySelector('[data-messages-skeleton="rows"]')
+    ).toBeNull();
+    expect(screen.getByRole("list", { name: "Encrypted chats" })).toBeVisible();
+  });
+
   it.each(["waiting", "awaiting-invitation"] as const)(
     "offers device setup during %s without claiming there are no chats",
     (initialSyncStatus) => {
