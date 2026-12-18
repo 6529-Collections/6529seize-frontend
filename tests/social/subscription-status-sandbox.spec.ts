@@ -407,14 +407,13 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
 
     await page.setViewportSize({ width: 390, height: 900 });
     await expect(estimateExplanation).toBeVisible();
-    const visitorQuantity = upcoming.getByRole("group", {
-      name: "Subscription quantity for The Memes #598",
-    });
-    await expect(visitorQuantity).toBeVisible();
-    await expect(visitorQuantity.locator("..")).toHaveCSS(
-      "flex-direction",
-      "column-reverse"
-    );
+    const visitorControls = upcoming
+      .getByRole("group", {
+        name: "Subscription quantity for The Memes #598",
+      })
+      .locator("..");
+    await expect(visitorControls).toBeVisible();
+    await expect(visitorControls).toHaveCSS("flex-direction", "column-reverse");
     await expectNoHorizontalOverflow(page);
     await page
       .getByRole("button", { name: "Minting settings", exact: true })
