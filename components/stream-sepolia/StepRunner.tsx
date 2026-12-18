@@ -1,9 +1,10 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Address, Hex, TransactionReceipt } from "viem";
-import { useSignTypedData, useWriteContract } from "wagmi";
+import { useConfig, useSignTypedData, useWriteContract } from "wagmi";
+import { getAccount } from "wagmi/actions";
 
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import Button from "@/components/utils/button/Button";
@@ -11,6 +12,10 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 
+import { getStreamInstance } from "@/lib/stream/instances";
+import { STREAM_CHAIN } from "@/lib/stream/clientSource";
+
+import { sendCreation } from "./sendCreation";
 import { sepoliaTxUrl } from "./format";
 import { runAfterReplacement } from "./replacedRetry";
 import { markRunActive } from "./runInProgress";
@@ -23,7 +28,7 @@ import { useStreamWallet, WalletGate } from "./WalletGate";
 export interface StepIo {
   readonly account: Address;
   /** Simulates, sends, waits for the block. Throws when it fails. */
-  send(request: TxRequest): Promise<TransactionReceipt>;
+  send(request: TxRequest, calls?: readonly string[]): Promise<TransactionReceipt>;
   /** Asks the wallet for an EIP-712 signature. */
   signTypedData(data: unknown): Promise<Hex>;
 }
@@ -64,18 +69,28 @@ export function StepRunner<Context>({
   startLabel,
   onFinished,
   disabled = false,
+  protectCreation = false,
 }: {
   readonly steps: readonly Step<Context>[];
   readonly context: Context;
   readonly startLabel: string;
   readonly onFinished?: ((context: Context) => void) | undefined;
   readonly disabled?: boolean | undefined;
+  readonly protectCreation?: boolean | undefined;
 }) {
   const locale = useBrowserLocale();
   const queryClient = useQueryClient();
   const { writeContractAsync } = useWriteContract();
   const { signTypedDataAsync } = useSignTypedData();
   const walletTransaction = useWalletTransaction();
+  const config = useConfig();
+  const owner = useRef<{ account: Address; instance: Address } | null>(null);
+  const active = useRef(false);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const [statuses, setStatuses] = useState<Record<string, StepStatus>>({});
   const [hashes, setHashes] = useState<Record<string, Hex[]>>({});
   const [current, setCurrent] = useState<{ id: string; tx: TxState } | null>(null);
@@ -85,12 +100,34 @@ export function StepRunner<Context>({
     return status === "done" || status === "skipped";
   });
 
+  const checking = protectCreation && current !== null && (current.tx.error === "creationUnknown" || current.tx.error === "creationWallet");
+  const resumeLabel = checking ? t(locale, "streamSepolia.steps.check") : t(locale, "streamSepolia.steps.continue");
   const runAll = async (account: Address) => {
+    if (active.current) return;
+    const instance = getStreamInstance().addresses.stream;
+    owner.current ??= { account, instance };
+    active.current = true;
+    const checkWallet = () => {
+      const wallet = getAccount(config);
+      if (!mounted.current || owner.current?.account !== account || !wallet.isConnected || wallet.address?.toLowerCase() !== account.toLowerCase()) throw new StreamTxError("wrongAccount");
+      if (owner.current.instance !== instance || wallet.chainId !== STREAM_CHAIN.id || getStreamInstance().addresses.stream !== instance) throw new StreamTxError("chain");
+    };
+    const ownsRun = () => {
+      try {
+        checkWallet();
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const finish = () => {
+      if (mounted.current && (!protectCreation || ownsRun())) onFinished?.(context);
+    };
     setRunning(true);
     const ioFor = (step: Step<Context>): StepIo => ({
       account,
-      send: (request) =>
-        sendStreamTx({
+      send: (request, calls) => {
+        const args: Parameters<typeof sendStreamTx>[0] = {
           account,
           request,
           writeContractAsync: writeContractAsync as never,
@@ -102,8 +139,11 @@ export function StepRunner<Context>({
             }
             setCurrent({ id: step.id, tx });
           },
-        }),
+        };
+        return protectCreation ? sendCreation(args, { instance, calls, checkWallet }) : sendStreamTx(args);
+      },
       signTypedData: async (data) => {
+        if (protectCreation) checkWallet();
         setCurrent({ id: step.id, tx: { phase: "wallet" } });
         // Signed by the run's account, never whichever account the wallet has selected now.
         return signTypedDataAsync({ ...(data as object), account } as never);
@@ -113,11 +153,35 @@ export function StepRunner<Context>({
       id: step.id,
       tx: {
         phase: "error" as const,
-        hash: error instanceof StreamTxError ? error.hash : previousHash,
+        hash: error instanceof StreamTxError ? (error.hash ?? previousHash) : previousHash,
         error: errorNameOf(error),
       },
     });
     try {
+      if (checking) {
+        const pause = () => setCurrent({ id: current.id, tx: { ...current.tx, error: "creationWallet" } });
+        if (!ownsRun()) { pause(); return; }
+        const step = steps.find((entry) => entry.id === current.id);
+        if (!step) return;
+        // Even a missing hash can be reconciled by the contract's lookup.
+        // No other step runs, and neither signature nor transaction can open.
+        // Keep the explorer link on current.tx. The stopped call has no hash
+        // and must not bind an earlier transaction to a rebuilt request.
+        const stop = () => Promise.reject(new StreamTxError("creationUnknown"));
+        try {
+          await step.run(context, { account, send: stop, signTypedData: stop });
+        } catch {
+          if (!ownsRun()) { pause(); return; }
+          setCurrent({ id: step.id, tx: { ...current.tx, error: "creationChecked" } });
+          return;
+        }
+        if (!ownsRun()) { pause(); return; }
+        setStatuses((all) => ({ ...all, [step.id]: "skipped" }));
+        setCurrent(null);
+        await queryClient.invalidateQueries({ queryKey: [QueryKey.STREAM_SEPOLIA] });
+        if (steps.every(({ id }) => id === step.id || statuses[id] === "done" || statuses[id] === "skipped")) finish();
+        return;
+      }
       const result = await runStepList(steps, {
         isDone: (step) => statuses[step.id] === "done" || statuses[step.id] === "skipped",
         onStart: (step) => {
@@ -130,6 +194,7 @@ export function StepRunner<Context>({
             isReplaced: (error) => ["replaced", "outcomeUnknown"].includes(errorNameOf(error)),
             run: (canSend) => {
               const io = ioFor(step);
+              if (protectCreation) checkWallet();
               if (canSend) return step.run(context, io);
               // After a replaced transaction the step only reads: a prompt it would open stops it.
               const stop = () => Promise.reject(new StreamTxError("replaced"));
@@ -151,8 +216,9 @@ export function StepRunner<Context>({
       }
       setCurrent(null);
       await queryClient.invalidateQueries({ queryKey: [QueryKey.STREAM_SEPOLIA] });
-      onFinished?.(context);
+      finish();
     } finally {
+      active.current = false;
       setRunning(false);
     }
   };
@@ -170,7 +236,7 @@ export function StepRunner<Context>({
       running={running}
       disabled={disabled}
       finished={finished}
-      label={anyStarted ? t(locale, "streamSepolia.steps.continue") : startLabel}
+      label={anyStarted ? resumeLabel : startLabel}
       onRun={runAll}
     />
   );

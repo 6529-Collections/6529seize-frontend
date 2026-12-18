@@ -6,7 +6,8 @@ import { getStreamClient } from "./clientSource";
 import { CreateRunError } from "./createErrors";
 import { getStreamInstance } from "./instances";
 import type { CreateIo } from "./create";
-import type { StreamTxRequest } from "./streamTx";
+import { hasCanonicalBlock } from "./receiptBlock";
+import { callDigest, requestDigest, type StreamTxRequest } from "./streamTx";
 
 interface StartedWork {
   readonly context: object;
@@ -14,8 +15,12 @@ interface StartedWork {
   readonly itemHash: Hex;
 }
 
+type Submission =
+  | { readonly receipt: TransactionReceipt }
+  | { readonly hash: Hex; readonly account: Address; readonly digest: Hex };
+
 interface Evidence {
-  readonly receipt: TransactionReceipt;
+  readonly submission: Submission;
   readonly token: Address;
   readonly auction: Address;
   readonly chainId: number;
@@ -32,17 +37,41 @@ function unconfirmed(): never {
   throw new CreateRunError("pendingStart", "the sale start could not be confirmed for this work");
 }
 
+export function saleIntent(token: Address, itemHash: Hex): string {
+  return "start:" + token.toLowerCase() + ":" + itemHash;
+}
+
 /** Each mandatory start emits one English auction event, in call order. */
 export function startSender(io: CreateIo, token: Address, works: readonly StartedWork[]) {
   const { addresses, sdk } = getStreamInstance();
   return async (request: StreamTxRequest, calls: readonly string[]) => {
     const starts = calls.filter((id) => id.startsWith("start:")).map((id) => works.find((work) => work.callId === id) ?? unconfirmed());
     if (new Set(starts.map((work) => work.itemHash)).size !== starts.length) unconfirmed();
-    const receipt = await io.send(request);
-    starts.forEach(({ context, itemHash }, position) => {
-      pending.set(context, { receipt, token, auction: addresses.englishAuction, chainId: sdk.chainId, itemHash, position, count: starts.length });
+    // Grouping, a signature, the order of works or a fresh nonce can change
+    // between two plans. The logical start belongs to the token and item.
+    const identities = calls.map((id) => {
+      const work = starts.find((entry) => entry.callId === id);
+      return work ? saleIntent(token, work.itemHash) : id;
     });
-    return receipt;
+    function remember(submission: Submission) {
+      starts.forEach(({ context, itemHash }, position) => {
+        const prior = pending.get(context)?.submission;
+        // A read-only retry cannot replace the exact intent with a rebuilt plan.
+        if ("hash" in submission && prior && ("receipt" in prior || prior.hash === submission.hash)) return;
+        pending.set(context, { submission, token, auction: addresses.englishAuction, chainId: sdk.chainId, itemHash, position, count: starts.length });
+      });
+    }
+    try {
+      const receipt = await io.send(request, identities);
+      remember({ receipt });
+      return receipt;
+    } catch (error) {
+      if (starts.length > 0 && error instanceof Error && "errorName" in error && error.errorName === "creationUnknown" &&
+        "hash" in error && typeof error.hash === "string" && /^0x[0-9a-f]{64}$/i.test(error.hash)) {
+        remember({ hash: error.hash as Hex, account: io.account, digest: requestDigest(request) });
+      }
+      throw error;
+    }
   };
 }
 
@@ -54,7 +83,10 @@ export function startSender(io: CreateIo, token: Address, works: readonly Starte
 export async function confirmStart(context: object, token: Address, itemHash: Hex, minted: bigint): Promise<void> {
   const evidence = pending.get(context);
   if (!evidence) return;
-  const { receipt, auction, chainId, count, position } = evidence;
+  const { submission, auction, chainId, count, position } = evidence;
+  const client = getStreamClient();
+  const receipt = "receipt" in submission ? submission.receipt :
+    await client.getTransactionReceipt({ hash: submission.hash }).catch(unconfirmed);
   const instance = getStreamInstance();
   if (
     evidence.token !== token || evidence.itemHash !== itemHash || minted <= 0n ||
@@ -76,7 +108,6 @@ export async function confirmStart(context: object, token: Address, itemHash: He
   }
   if (logs[position]?.args.tokenId !== minted) unconfirmed();
 
-  const client = getStreamClient();
   // The relay caches receipts and limits block lookups to the latest 64 blocks.
   // Look up the transaction itself so Continue can safely resume later as well.
   const [network, transaction] = await Promise.all([
@@ -88,4 +119,13 @@ export async function confirmStart(context: object, token: Address, itemHash: He
     transaction.hash !== receipt.transactionHash || transaction.blockHash !== receipt.blockHash ||
     transaction.blockNumber !== receipt.blockNumber
   ) unconfirmed();
+  // A hash alone never passed the sender's receipt validation.
+  if ("hash" in submission && (
+    receipt.transactionHash !== submission.hash || !transaction.to ||
+    receipt.from.toLowerCase() !== submission.account.toLowerCase() ||
+    transaction.from.toLowerCase() !== submission.account.toLowerCase() ||
+    receipt.to?.toLowerCase() !== transaction.to.toLowerCase() ||
+    callDigest(transaction.to, transaction.value, transaction.input) !== submission.digest ||
+    !(await hasCanonicalBlock(client, receipt))
+  )) unconfirmed();
 }

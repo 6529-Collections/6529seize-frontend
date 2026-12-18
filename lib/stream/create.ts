@@ -32,7 +32,7 @@ import { sameAddress, ZERO_ADDRESS } from "./state";
 /** What a create step may send. Matches the UI's transaction request shape. */
 export interface CreateIo {
   readonly account: Address;
-  send(request: StreamTxRequest): Promise<TransactionReceipt>;
+  send(request: StreamTxRequest, calls?: readonly string[]): Promise<TransactionReceipt>;
 }
 
 /** Optional files a work can carry besides its art and record: another license's text, a preview. */

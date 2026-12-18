@@ -156,7 +156,7 @@ function IndependentSteps({
   return (
     <>
       <RunHeader files={files} curated={false} newCollection={false} editions={draft.editions && !!editionsToken} prompts={prompts.count} />
-      <StepRunner
+      <StepRunner protectCreation
         steps={steps}
         context={context}
         startLabel={t(locale, "streamSepolia.create.go")}
