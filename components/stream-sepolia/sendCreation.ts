@@ -78,7 +78,9 @@ async function status(account: Address, attempt: Attempt, receipt?: TransactionR
       return "cancelled";
     }
   }
-  return result.status === "success" || result.status === "reverted" ? result.status : null;
+  // A relay response can be incomplete even when the client type is narrow.
+  const outcome: unknown = result.status;
+  return outcome === "success" || outcome === "reverted" ? outcome : null;
 }
 
 function storage<T>(operation: () => T): T {
@@ -99,11 +101,28 @@ function read(key: string): Record<string, Attempt> {
 
 function rejected(error: unknown): boolean {
   let current = error;
-  for (let i = 0; i < 8 && current && typeof current === "object"; i++) {
+  for (let i = 0; i < 8 && current !== null && typeof current === "object"; i++) {
     if ("code" in current && current.code === 4001) return true;
     current = "cause" in current ? current.cause : null;
   }
   return false;
+}
+
+// getConnectorClient fails before invoking the wallet. Never release a
+// reservation for a provider error, a wrapped transport error or a stale nonce.
+async function connectorRefused(error: unknown): Promise<boolean> {
+  if (!(error instanceof Error)) return false;
+  try {
+    const core = await import("@wagmi/core");
+    return (
+      error instanceof core.ConnectorNotConnectedError ||
+      error instanceof core.ConnectorUnavailableReconnectingError ||
+      error instanceof core.ConnectorAccountNotFoundError ||
+      error instanceof core.ConnectorChainMismatchError
+    );
+  } catch {
+    return false;
+  }
 }
 
 async function checkPrior(account: Address, attempts: readonly Attempt[]) {
@@ -120,7 +139,7 @@ async function checkPrior(account: Address, attempts: readonly Attempt[]) {
 async function guarded(args: Send, run: Run, key: string): Promise<TransactionReceipt> {
   run.checkWallet();
   const digest = requestDigest(args.request);
-  const calls = run.calls?.length ? run.calls : [identity(args.request, digest)];
+  const calls = run.calls && run.calls.length > 0 ? run.calls : [identity(args.request, digest)];
   const ids = calls.map((call) => keccak256(toHex(call)));
   if (new Set(ids).size !== ids.length) throw new StreamTxError("notSent");
   const entries = storage(() => read(key));
@@ -142,7 +161,7 @@ async function guarded(args: Send, run: Run, key: string): Promise<TransactionRe
   }
 
   let submitted: Hex | undefined;
-  let displaced = false;
+  const progress = { displaced: false };
   function originalNonce(replacement: Replacement | undefined, hash: Hex): number | null {
     const original = replacement?.replacedTransaction;
     if (!original?.to || original.hash !== submitted || hash === submitted || !isHash(hash) ||
@@ -162,9 +181,10 @@ async function guarded(args: Send, run: Run, key: string): Promise<TransactionRe
         try {
           submitted = await args.writeContractAsync(parameters);
         } catch (error) {
-          if (!rejected(error)) throw new StreamTxError("creationUnknown");
+          const refused = rejected(error);
+          if (!refused && !(await connectorRefused(error))) throw new StreamTxError("creationUnknown");
           save();
-          throw new StreamTxError("rejected");
+          throw new StreamTxError(refused ? "rejected" : "notSent");
         }
         if (!isHash(submitted)) throw new StreamTxError("creationUnknown");
         save({ digest, hash: submitted });
@@ -180,7 +200,7 @@ async function guarded(args: Send, run: Run, key: string): Promise<TransactionRe
         const result = await status(args.account, proof);
         if (result !== "reverted" && result !== "cancelled") return;
         save(proof);
-        displaced = true;
+        progress.displaced = true;
       },
       checkReceipt: async (receipt, hash, reprice) => {
         // The same input may have been sent at a different nonce. A reverted
@@ -195,7 +215,7 @@ async function guarded(args: Send, run: Run, key: string): Promise<TransactionRe
       },
     });
   } catch (error) {
-    if (!submitted || displaced) throw error;
+    if (!submitted || progress.displaced) throw error;
     if (error instanceof StreamTxError && !["replaced", "outcomeUnknown"].includes(error.errorName)) throw error;
     throw new StreamTxError("creationUnknown", submitted);
   }
@@ -205,17 +225,17 @@ async function guarded(args: Send, run: Run, key: string): Promise<TransactionRe
 export async function sendCreation(args: Send, run: Run): Promise<TransactionReceipt> {
   const scope = [STREAM_CHAIN.id, run.instance.toLowerCase(), args.account.toLowerCase()].join(":");
   const key = "stream.creation.v1:" + keccak256(toHex(scope));
-  const locks = storage(() => navigator.locks);
+  const locks = storage<LockManager | undefined>(() => navigator.locks);
   if (!locks) throw new StreamTxError("retryStorage");
-  let acquired = false;
+  const progress = { acquired: false };
   try {
     return await locks.request(key, { ifAvailable: true }, async (lock) => {
-      acquired = true;
+      progress.acquired = true;
       if (!lock) throw new StreamTxError("creationBusy");
       return guarded(args, run, key);
     });
   } catch (error) {
-    if (!acquired) throw new StreamTxError("retryStorage");
+    if (!progress.acquired) throw new StreamTxError("retryStorage");
     throw error;
   }
 }

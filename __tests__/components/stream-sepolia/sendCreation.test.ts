@@ -5,6 +5,13 @@ import { StreamTxError, type TxRequest } from "@/components/stream-sepolia/sendS
 import { requestDigest } from "@/lib/stream/streamTx";
 import { getStreamClient, STREAM_CHAIN } from "@/lib/stream/clientSource";
 
+jest.mock("@wagmi/core", () => ({
+  ConnectorNotConnectedError: class extends Error {},
+  ConnectorUnavailableReconnectingError: class extends Error {},
+  ConnectorAccountNotFoundError: class extends Error {},
+  ConnectorChainMismatchError: class extends Error {},
+}));
+
 jest.mock("@/lib/stream/clientSource", () => ({
   getStreamClient: jest.fn(),
   STREAM_CHAIN: { id: 11155111 },
@@ -84,6 +91,23 @@ it("does not submit shared collection creation a second time on stale reads acro
   const next = setup();
   await expect(next.run()).rejects.toMatchObject({ errorName: "batchStale", hash });
   expect(next.write).not.toHaveBeenCalled();
+});
+
+it("releases a request stopped before wagmi could obtain the connector", async () => {
+  const { ConnectorNotConnectedError } = await import("@wagmi/core");
+  const { write, run } = setup();
+  write.mockRejectedValueOnce(new ConnectorNotConnectedError());
+  await expect(run()).rejects.toMatchObject({ errorName: "notSent" });
+  await run();
+  expect(write).toHaveBeenCalledTimes(2);
+});
+
+it("does not infer a safe retry from a provider's error name", async () => {
+  const { write, run } = setup();
+  write.mockRejectedValueOnce(Object.assign(new Error(), { name: "ConnectorNotConnectedError" }));
+  await expect(run()).rejects.toMatchObject({ errorName: "creationUnknown" });
+  await expect(setup().run()).rejects.toMatchObject({ errorName: "creationUnknown" });
+  expect(write).toHaveBeenCalledTimes(1);
 });
 
 it("holds the pre-hash reservation across back, reload and a lost wallet response", async () => {
