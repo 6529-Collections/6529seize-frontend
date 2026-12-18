@@ -230,7 +230,10 @@ show the profile-creation welcome.
 - If saving asks you to connect your wallet, connect a wallet on your signed-in
   profile. Signing in by scanning the Connect Device QR code alone does not
   provide a signer for REP on the 6529 Network. Your draft stays in the dialog.
-  Check your rating before trying again. You can keep the same category.
+  You can keep the same category.
+- If the site asks you to log in, sign in to your profile. For a permission
+  error, check which profile you are using. For too many requests, wait.
+  If the save is unconfirmed, check your rating before trying again.
 - Category search accepts 3-100 characters for searching all categories;
   existing assigned-category chips can be selected without typing. Focusing an
   empty search or selecting `Change category` opens the

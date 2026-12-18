@@ -649,7 +649,9 @@ describe("UserPageRepNewRepSearch", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Couldn't update this REP rating.");
-    expect(alert).toHaveTextContent("Please try again.");
+    expect(alert).toHaveTextContent(
+      "We couldn’t confirm the save. Check your REP rating before trying again."
+    );
     expect(alert).not.toHaveTextContent(/category name|AI filter|internals/i);
     expect(
       screen.getByRole("combobox", { name: "Category to grant REP for" })

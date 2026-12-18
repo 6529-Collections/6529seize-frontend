@@ -119,6 +119,8 @@ reduced motion. Short viewports scroll inside while actions stay reachable.
 Grant Rep distinguishes save failures from category validation. A Connect
 Device QR sign-in alone does not supply the connected wallet needed to sign a
 6529 Network rating. A wallet prompt leaves the category and amount intact.
+Site saves distinguish sign-in, permission, and rate limits from an unconfirmed
+save. Check the rating before repeating an unconfirmed save.
 
 Grant Rep uses one label across layouts. A typed category is ready after it
 passes validation. Suggestions use the displayed spelling, and the field stays

@@ -63,14 +63,21 @@ export function useGrantRepWrite(profile: ApiIdentity) {
         return t(locale, "rep.categories.grant.errors.connectWallet");
       }
       if (chainWrite) return chainRatingFailureText(locale, error);
-      if (getStructuredApiErrorStatus(error) === 400) {
+      const status = getStructuredApiErrorStatus(error);
+      if (status === 401)
+        return t(locale, "rep.categories.grant.toast.loginRequired");
+      if (status === 403)
+        return t(locale, "rep.categories.grant.errors.forbidden");
+      if (status === 429)
+        return t(locale, "rep.categories.grant.errors.rateLimited");
+      if (status === 400) {
         const body = getStructuredApiErrorBody(error);
         const message = body?.["error"] ?? body?.["message"];
         if (typeof message === "string" && message.trim()) {
           return sanitizeErrorForUser(message);
         }
       }
-      return t(locale, "rep.categories.grant.toast.tryAgain");
+      return t(locale, "rep.categories.grant.errors.unconfirmed");
     },
     blockedText: (chainError: unknown) =>
       chainRatingBlockedText(locale, chainError),

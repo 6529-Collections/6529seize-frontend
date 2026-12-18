@@ -102,8 +102,29 @@ describe("a REP or NIC rating on the 6529 Network", () => {
       })
     ).not.toContain("secret value");
     expect(describeFailure(new Error("Server internals"))).toBe(
-      "Please try again."
+      "We couldn’t confirm the save. Check your REP rating before trying again."
     );
+  });
+
+  it.each([
+    [401, "Log in to continue."],
+    [403, "You don’t have permission to update this REP rating."],
+    [429, "Too many requests. Wait a moment before saving."],
+    [
+      503,
+      "We couldn’t confirm the save. Check your REP rating before trying again.",
+    ],
+  ] as const)("gives safe site guidance for %i", (status, expected) => {
+    jest.mocked(useChainRatingWriter).mockReturnValue(null);
+    const { result } = renderHook(() => useGrantRepWrite(profile as never), {
+      wrapper,
+    });
+    const response = { body: { error: "Server internals" } };
+    for (const surface of ["toast", "inline"] as const) {
+      expect(
+        result.current.failureDescription({ status, response }, surface)
+      ).toBe(expected);
+    }
   });
 
   it("gives the grant REP form the same toast and refresh", async () => {
