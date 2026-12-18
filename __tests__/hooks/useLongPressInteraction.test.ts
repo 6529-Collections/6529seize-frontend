@@ -166,6 +166,80 @@ describe('useLongPressInteraction', () => {
     expect(result.current.longPressTriggered).toBe(false);
   });
 
+  const oneFinger = { touches: [{ clientX: 10, clientY: 10 }] } as React.TouchEvent;
+  const twoFingers = {
+    touches: [{ clientX: 10, clientY: 10 }, { clientX: 12, clientY: 10 }],
+  } as React.TouchEvent;
+
+  it.each(["onTouchEnd", "onTouchCancel"] as const)(
+    "does not activate after a second finger and %s",
+    (finish) => {
+      const onInteractionStart = jest.fn();
+      const { result } = renderHook(() =>
+        useLongPressInteraction({ hasTouchScreen: true, onInteractionStart })
+      );
+      act(() => {
+        result.current.touchHandlers.onTouchStart(oneFinger);
+        jest.advanceTimersByTime(200);
+        result.current.touchHandlers.onTouchStart(twoFingers);
+        result.current.touchHandlers[finish]();
+        jest.advanceTimersByTime(600);
+      });
+      expect(onInteractionStart).not.toHaveBeenCalled();
+      expect(result.current.isActive).toBe(false);
+    }
+  );
+
+  it.each(["onTouchStart", "onTouchMove"] as const)(
+    "stops a pending hold when %s reports multiple touches",
+    (handler) => {
+      const { result } = renderHook(() =>
+        useLongPressInteraction({ hasTouchScreen: true })
+      );
+      act(() => {
+        result.current.touchHandlers.onTouchStart(oneFinger);
+        result.current.touchHandlers[handler](twoFingers);
+        jest.advanceTimersByTime(600);
+      });
+      expect(result.current.isActive).toBe(false);
+    }
+  );
+
+  it("cancels when a second finger lands on a different element", () => {
+    const { result } = renderHook(() =>
+      useLongPressInteraction({ hasTouchScreen: true })
+    );
+    act(() => {
+      result.current.touchHandlers.onTouchStart(oneFinger);
+      document.body.dispatchEvent(new Event("touchstart"));
+      jest.advanceTimersByTime(600);
+    });
+    expect(result.current.isActive).toBe(false);
+  });
+
+  it("restarts the timer on a fresh press and clears it on disable or unmount", () => {
+    const onInteractionStart = jest.fn();
+    const { result, rerender, unmount } = renderHook(
+      (hasTouchScreen) => useLongPressInteraction({ hasTouchScreen, onInteractionStart }),
+      { initialProps: true }
+    );
+    act(() => {
+      result.current.touchHandlers.onTouchStart(oneFinger);
+      jest.advanceTimersByTime(300);
+      result.current.touchHandlers.onTouchStart(oneFinger);
+      jest.advanceTimersByTime(300);
+    });
+    expect(onInteractionStart).not.toHaveBeenCalled();
+    rerender(false);
+    act(() => { jest.advanceTimersByTime(600); });
+    expect(onInteractionStart).not.toHaveBeenCalled();
+    rerender(true);
+    act(() => result.current.touchHandlers.onTouchStart(oneFinger));
+    unmount();
+    jest.advanceTimersByTime(600);
+    expect(onInteractionStart).not.toHaveBeenCalled();
+  });
+
   it('allows manual control of isActive state', () => {
     const { result } = renderHook(() => useLongPressInteraction());
     
