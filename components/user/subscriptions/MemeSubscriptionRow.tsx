@@ -112,7 +112,7 @@ export default function MemeSubscriptionRow(
     : props.eligibilityCount;
   const requestLimit = Math.max(props.eligibilityCount, rowEligibility);
   const forecastMessage = props.subscription.eligibility_is_estimate
-    ? "subscriptions.upcoming.estimatedEligibility"
+    ? "subscriptions.upcoming.estimatedAirdrop"
     : "subscriptions.settings.eligibilityBadge";
   const forecastLabel =
     typeof forecastEligibility === "number"
@@ -149,6 +149,14 @@ export default function MemeSubscriptionRow(
       ? savedEdit.count
       : subscribedCount;
   const selectedCount = pendingCount ?? savedCount;
+  const showEstimateExplanation =
+    hasForecast &&
+    props.subscription.eligibility_is_estimate === true &&
+    typeof forecastEligibility === "number" &&
+    savedCount > forecastEligibility &&
+    subscribed &&
+    !props.minting_today;
+  const estimateExplanationId = `${id}-estimate-explanation`;
   const countOptions = useMemo(
     () => Array.from({ length: requestLimit }, (_, i) => i + 1),
     [requestLimit]
@@ -408,6 +416,9 @@ export default function MemeSubscriptionRow(
             }
             value={displayedCount}
             disabled={isCountSelectDisabled}
+            aria-describedby={
+              showEstimateExplanation ? estimateExplanationId : undefined
+            }
             aria-disabled={isCountSelectBlocked || undefined}
             onFocus={() => setCountFocused(true)}
             onBlur={() => setCountFocused(false)}
@@ -588,6 +599,19 @@ export default function MemeSubscriptionRow(
       })
     : "";
 
+  const defaultMobileTitlePlacement = props.readonly
+    ? ""
+    : "max-md:tw-col-span-full max-md:@[220px]/drop-row:tw-col-span-1";
+  const mobileTitlePlacement = showEstimateExplanation
+    ? "max-md:tw-col-span-full"
+    : defaultMobileTitlePlacement;
+  const mobileControlsLayout = props.readonly
+    ? "max-md:tw-flex-col-reverse max-md:tw-items-end max-md:tw-gap-0 max-md:tw-text-xs max-md:tw-leading-[17px]"
+    : "max-md:tw-col-start-1 max-md:tw-row-start-3 max-md:tw-justify-self-start max-md:@[220px]/drop-row:tw-col-start-2 max-md:@[220px]/drop-row:tw-row-start-1 max-md:@[220px]/drop-row:tw-justify-self-end";
+  const mobileControlsPlacement = showEstimateExplanation
+    ? "max-md:tw-col-start-1 max-md:tw-row-start-3 max-md:tw-justify-self-start"
+    : mobileControlsLayout;
+
   return (
     <div className="tw-px-4 tw-py-4 md:tw-px-5 md:tw-py-5">
       <div className="tw-flex tw-min-w-0 tw-flex-row tw-items-start tw-gap-3 md:tw-items-center md:tw-gap-5">
@@ -667,7 +691,7 @@ export default function MemeSubscriptionRow(
             </div>
           )}
           <span
-            className={`tw-col-start-1 tw-row-start-1 tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-1.5 tw-text-[15px] tw-font-medium tw-tabular-nums tw-leading-5 md:tw-row-start-2 md:tw-text-sm md:tw-font-normal md:tw-text-iron-400 ${subscribed ? "tw-text-iron-100" : "tw-text-iron-300"} ${props.readonly ? "" : "max-md:tw-col-span-full max-md:@[220px]/drop-row:tw-col-span-1"}`}
+            className={`tw-col-start-1 tw-row-start-1 tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-1.5 tw-text-[15px] tw-font-medium tw-tabular-nums tw-leading-5 md:tw-row-start-2 md:tw-text-sm md:tw-font-normal md:tw-text-iron-400 ${subscribed ? "tw-text-iron-100" : "tw-text-iron-300"} ${mobileTitlePlacement}`}
           >
             <Link
               href={`/the-memes/${props.subscription.token_id}`}
@@ -693,7 +717,7 @@ export default function MemeSubscriptionRow(
             )}
           </span>
           <div
-            className={`tw-col-start-2 tw-row-start-1 tw-flex tw-shrink-0 tw-items-center tw-justify-end tw-gap-2 tw-self-center tw-justify-self-end md:tw-row-span-2 md:tw-gap-3 ${props.readonly ? "max-md:tw-flex-col-reverse max-md:tw-items-end max-md:tw-gap-0 max-md:tw-text-xs max-md:tw-leading-[17px]" : "max-md:tw-col-start-1 max-md:tw-row-start-3 max-md:tw-justify-self-start max-md:@[220px]/drop-row:tw-col-start-2 max-md:@[220px]/drop-row:tw-row-start-1 max-md:@[220px]/drop-row:tw-justify-self-end"}`}
+            className={`tw-col-start-2 tw-row-start-1 tw-flex tw-shrink-0 tw-items-center tw-justify-end tw-gap-2 tw-self-center tw-justify-self-end md:tw-row-span-2 md:tw-gap-3 ${mobileControlsPlacement}`}
           >
             {!props.readonly &&
               !props.controlsLoading &&
@@ -705,6 +729,23 @@ export default function MemeSubscriptionRow(
               )}
             {controls}
           </div>
+          {showEstimateExplanation && (
+            <p
+              id={estimateExplanationId}
+              className="tw-col-span-full tw-mb-0 tw-mt-1 tw-text-meta tw-font-normal tw-leading-5 tw-text-iron-400"
+            >
+              {t(
+                locale,
+                props.readonly
+                  ? "subscriptions.upcoming.visitorRequestAboveEstimate"
+                  : "subscriptions.upcoming.savedRequestAboveEstimate",
+                {
+                  count: formatInteger(locale, forecastEligibility),
+                  requested: formatInteger(locale, savedCount),
+                }
+              )}
+            </p>
+          )}
           {allocationDetails && props.minting_today && (
             <button
               type="button"

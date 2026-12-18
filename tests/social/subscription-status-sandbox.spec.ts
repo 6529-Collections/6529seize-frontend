@@ -390,8 +390,13 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     forecast = 5;
     await loadSubscriptions();
     await expect(
-      upcoming.getByText("Estimated x5", { exact: true })
+      upcoming.getByText("Estimated airdrop ×5", { exact: true })
     ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    const estimateExplanation = upcoming.getByText(
+      "Based on current holdings, the estimated airdrop is 5 of the 10 requested.",
+      { exact: true }
+    );
+    await expect(estimateExplanation).toBeVisible();
     await expect(
       upcoming.getByText("Requested", { exact: true })
     ).toBeVisible();
@@ -401,6 +406,8 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     await expectNoHorizontalOverflow(page);
 
     await page.setViewportSize({ width: 390, height: 900 });
+    await expect(estimateExplanation).toBeVisible();
+    await expectNoHorizontalOverflow(page);
     await page
       .getByRole("button", { name: "Minting settings", exact: true })
       .click();
@@ -413,7 +420,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     forecast = 7;
     await loadSubscriptions();
     await expect(
-      upcoming.getByText("Estimated x7", { exact: true })
+      upcoming.getByText("Estimated airdrop ×7", { exact: true })
     ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     await expect(
       upcoming.getByText("Eligibility x10", { exact: true })
@@ -430,6 +437,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
       editionPreference.getByText("Eligibility x5", { exact: true })
     ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     await expect(editionPreference.getByText(/Card 4 onward/)).toHaveCount(0);
+    await expect(upcoming.getByText(/estimated airdrop is/)).toHaveCount(0);
     await expect(
       upcoming.getByText("Eligibility x10", { exact: true })
     ).toBeVisible();

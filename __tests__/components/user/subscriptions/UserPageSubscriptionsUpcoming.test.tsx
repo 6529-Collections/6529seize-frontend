@@ -301,7 +301,7 @@ describe("UserPageSubscriptionsUpcoming", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Show More" }));
     expect(screen.getByText("Minting Today")).toBeVisible();
-    expect(screen.getAllByText("Estimated x10")).toHaveLength(3);
+    expect(screen.getAllByText("Estimated airdrop ×10")).toHaveLength(3);
     expect(screen.getByText("Eligibility pending")).toBeInTheDocument();
     expect(screen.queryByText("Eligibility x10")).not.toBeInTheDocument();
   }
