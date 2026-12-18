@@ -5,6 +5,8 @@ import { BrainView } from "../mobile/brainMobileViews";
 import { useWaveTimers } from "@/hooks/useWaveTimers";
 import { useApproveWaveCustomTabLabels } from "@/hooks/waves/useWaveMetadata";
 import { useCompetitionNavigation } from "@/contexts/CompetitionNavigationContext";
+import { useContentTab } from "../ContentTabContext";
+import { MyStreamWaveTab } from "@/types/waves.types";
 import TabButton from "@/components/common/TabButton";
 import type { UnderlineTabInactiveTone } from "@/components/common/underlineTabStyles";
 import {
@@ -41,9 +43,18 @@ export function WaveLeaderboardTabOptions({
 }) {
   const { flat, nativeCompetition } = useCompetitionNavigation();
   const {
-    voting: { isCompleted },
+    voting: { isCompleted: timerCompleted },
     decisions: { firstDecisionDone },
   } = useWaveTimers(wave);
+  const { registeredWaveId, availableTabs } = useContentTab();
+  // Match the shared tab row when a rolling decision precedes voting close.
+  const isCompleted =
+    timerCompleted &&
+    !(
+      registeredWaveId === wave.id &&
+      wave.wave.type === ApiWaveType.Rank &&
+      availableTabs.includes(MyStreamWaveTab.LEADERBOARD)
+    );
   const isApproveWave = wave.wave.type === ApiWaveType.Approve;
   const approveLabels = useApproveWaveCustomTabLabels(wave);
   const primaryView =

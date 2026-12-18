@@ -78,6 +78,7 @@ export type SetActiveContentTab = (
 ) => void;
 
 interface ContentTabContextType {
+  registeredWaveId?: string | null;
   activeContentTab: MyStreamWaveTab;
   pendingCompetitionTab?: MyStreamWaveTab | undefined;
   navigateToCompetitionTab?: (
@@ -706,6 +707,7 @@ export const ContentTabProvider: React.FC<{
   const contextValue = useMemo(
     () => ({
       activeContentTab,
+      registeredWaveId,
       pendingCompetitionTab,
       navigateToCompetitionTab,
       cancelPendingCompetitionTab,
@@ -715,6 +717,7 @@ export const ContentTabProvider: React.FC<{
     }),
     [
       activeContentTab,
+      registeredWaveId,
       pendingCompetitionTab,
       navigateToCompetitionTab,
       cancelPendingCompetitionTab,

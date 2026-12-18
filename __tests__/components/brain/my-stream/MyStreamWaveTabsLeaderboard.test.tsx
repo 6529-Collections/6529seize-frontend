@@ -6,6 +6,16 @@ import { BrainView } from "@/components/brain/mobile/brainMobileViews";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { CompetitionNavigationContext } from "@/contexts/CompetitionNavigationContext";
 
+import { MyStreamWaveTab } from "@/types/waves.types";
+
+let mockRegisteredWaveId: string | null = null;
+jest.mock("@/components/brain/ContentTabContext", () => ({
+  useContentTab: () => ({
+    registeredWaveId: mockRegisteredWaveId,
+    availableTabs: [MyStreamWaveTab.LEADERBOARD],
+  }),
+}));
+
 jest.mock("@/hooks/useWaveTimers", () => ({
   useWaveTimers: () => ({
     voting: { isCompleted: mockCompleted },
@@ -53,11 +63,27 @@ function renderComponent(view: BrainView = BrainView.DEFAULT, props: any = {}) {
 
 describe("MyStreamWaveTabsLeaderboard", () => {
   beforeEach(() => {
+    mockRegisteredWaveId = null;
     mockCompleted = false;
     mockFirstDecision = false;
     mockApproveLabels.approvals = "Proposals";
     mockApproveLabels.approved = "Approved";
   });
+
+  it.each([
+    ["current", "Leaderboard"],
+    ["previous", "Submissions"],
+  ])(
+    "uses only the current wave's registered tabs (%s)",
+    (registered, label) => {
+      mockCompleted = true;
+      mockRegisteredWaveId = registered;
+      renderComponent(BrainView.DEFAULT, {
+        wave: { id: "current", wave: { type: ApiWaveType.Rank } },
+      });
+      expect(screen.getByRole("button", { name: label })).toBeVisible();
+    }
+  );
 
   it("shows leaderboard tab when voting ongoing", () => {
     const { registerTabRef } = renderComponent(BrainView.LEADERBOARD);

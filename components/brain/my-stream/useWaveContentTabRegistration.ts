@@ -4,11 +4,17 @@ import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/auth/Auth";
 import { useCompetitionNavigation } from "@/contexts/CompetitionNavigationContext";
+import type { ApiCompetition } from "@/generated/models/ApiCompetition";
+import { ApiCompetitionCapability } from "@/generated/models/ApiCompetitionCapability";
+import { ApiCompetitionComputedPhase } from "@/generated/models/ApiCompetitionComputedPhase";
+import { ApiCompetitionLifecycle } from "@/generated/models/ApiCompetitionLifecycle";
+import { ApiCompetitionType } from "@/generated/models/ApiCompetitionType";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import {
   getCompetitionIdFromPathname,
   isCompetitionPathname,
 } from "@/helpers/competition.helpers";
+import { Time } from "@/helpers/time";
 import { useWaveCompetitionsTab } from "@/hooks/competitions/useWaveCompetitionsTab";
 import { useWave } from "@/hooks/useWave";
 import { useWavePollSummary } from "@/hooks/useWaveHasPolls";
@@ -16,6 +22,34 @@ import { useWaveTimers } from "@/hooks/useWaveTimers";
 import { useWaveMetadata } from "@/hooks/waves/useWaveMetadata";
 import { MyStreamWaveTab } from "@/types/waves.types";
 import { useContentTab, WaveVotingState } from "../ContentTabContext";
+
+type TabCompetition = Pick<
+  ApiCompetition,
+  "id" | "wave_id" | "capabilities" | "type" | "lifecycle" | "computed_phase"
+> & {
+  readonly voting: Pick<ApiCompetition["voting"], "ends_at">;
+};
+
+// A rolling contest can still be open after its last scheduled decision.
+function isOpenMainStage(
+  competition: TabCompetition | undefined,
+  waveId: string | undefined,
+  selectedId: string | null
+): boolean {
+  return (
+    competition !== undefined &&
+    competition.wave_id === waveId &&
+    competition.id === selectedId &&
+    competition.capabilities.includes(ApiCompetitionCapability.MainStage) &&
+    competition.type === ApiCompetitionType.Rank &&
+    competition.lifecycle === ApiCompetitionLifecycle.Published &&
+    (competition.voting.ends_at === null ||
+      competition.voting.ends_at >= Time.currentMillis()) &&
+    (competition.computed_phase ===
+      ApiCompetitionComputedPhase.ParticipationOpen ||
+      competition.computed_phase === ApiCompetitionComputedPhase.VotingOpen)
+  );
+}
 
 const getVotingState = (
   isUpcoming: boolean,
@@ -29,7 +63,8 @@ const getVotingState = (
 // Register from the content mounted on every surface; the app has its own tab row.
 export function useWaveContentTabRegistration(
   wave: ApiWave | undefined,
-  competitionOnly: boolean
+  competitionOnly: boolean,
+  competition?: TabCompetition
 ) {
   const { updateAvailableTabs } = useContentTab();
   const pathname = usePathname();
@@ -59,7 +94,10 @@ export function useWaveContentTabRegistration(
     voting: { isUpcoming, isCompleted },
     decisions: { firstDecisionDone },
   } = useWaveTimers(wave);
-  const votingState = getVotingState(isUpcoming, isCompleted);
+  const votingState = getVotingState(
+    isUpcoming,
+    isCompleted && !isOpenMainStage(competition, wave?.id, selectedId)
+  );
   const { isPending: metadataPending } = useWaveMetadata(wave?.id, {
     enabled: isRankWave || isApproveWave,
   });

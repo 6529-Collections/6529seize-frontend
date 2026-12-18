@@ -2,6 +2,10 @@ import { createMockApiWave } from "@/__tests__/utils/mockFactories";
 import type * as ContentTabContext from "@/components/brain/ContentTabContext";
 import { WaveVotingState } from "@/components/brain/ContentTabContext";
 import { useWaveContentTabRegistration } from "@/components/brain/my-stream/useWaveContentTabRegistration";
+import { ApiCompetitionCapability } from "@/generated/models/ApiCompetitionCapability";
+import { ApiCompetitionComputedPhase } from "@/generated/models/ApiCompetitionComputedPhase";
+import { ApiCompetitionLifecycle } from "@/generated/models/ApiCompetitionLifecycle";
+import { ApiCompetitionType } from "@/generated/models/ApiCompetitionType";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useWavePollSummary } from "@/hooks/useWaveHasPolls";
 import { MyStreamWaveTab } from "@/types/waves.types";
@@ -24,6 +28,7 @@ let mockVoting = { isUpcoming: false, isCompleted: false };
 let mockFirstDecisionDone = false;
 let mockOutcomesVisible = true;
 let mockHasPolls = false;
+let mockDefaultId: string | null = null;
 let mockFlat = false;
 
 jest.mock("next/navigation", () => ({
@@ -61,7 +66,7 @@ jest.mock("@/hooks/competitions/useWaveCompetitionsTab", () => ({
   useWaveCompetitionsTab: () => ({
     hasCompetitions: false,
     hideCompetitionsTab: false,
-    defaultCompetitionId: null,
+    defaultCompetitionId: mockDefaultId,
     defaultSelectionEnabled: false,
   }),
 }));
@@ -100,6 +105,7 @@ describe("useWaveContentTabRegistration", () => {
     mockOutcomesVisible = true;
     mockHasPolls = false;
     mockFlat = false;
+    mockDefaultId = null;
   });
 
   it.each(["isRankWave", "isApproveWave"] as const)(
@@ -177,6 +183,84 @@ describe("useWaveContentTabRegistration", () => {
       })
     );
     expect(setActiveTab).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ApiCompetitionComputedPhase.ParticipationOpen,
+    ApiCompetitionComputedPhase.VotingOpen,
+  ])("keeps Main Stage Leaderboard available during %s", (phase) => {
+    mockWaveInfo.isMemesWave = true;
+    mockWaveInfo.isRankWave = true;
+    mockDefaultId = "primary";
+    mockVoting.isCompleted = true;
+    const competition = {
+      id: "primary",
+      wave_id: wave.id,
+      capabilities: [ApiCompetitionCapability.MainStage],
+      type: ApiCompetitionType.Rank,
+      lifecycle: ApiCompetitionLifecycle.Published,
+      computed_phase: phase,
+      voting: { ends_at: Date.now() + 60_000 },
+    };
+    const { rerender } = renderHook(
+      (selected) => useWaveContentTabRegistration(wave, false, selected),
+      { initialProps: competition }
+    );
+    expect(updateAvailableTabs).toHaveBeenLastCalledWith(
+      expect.objectContaining({ votingState: WaveVotingState.ONGOING })
+    );
+
+    for (const changed of [
+      { wave_id: "another-wave" },
+      { id: "another-competition" },
+      { capabilities: [] },
+      { type: ApiCompetitionType.Approve },
+      { voting: { ends_at: Date.now() - 1 } },
+      { lifecycle: ApiCompetitionLifecycle.Archived },
+      { lifecycle: ApiCompetitionLifecycle.Ended },
+      { computed_phase: ApiCompetitionComputedPhase.Completed },
+    ]) {
+      rerender(competition);
+      rerender({ ...competition, ...changed });
+      expect(updateAvailableTabs).toHaveBeenLastCalledWith(
+        expect.objectContaining({ votingState: WaveVotingState.ENDED })
+      );
+    }
+  });
+
+  it("uses only the selected Main Stage contest when details arrive late", () => {
+    mockWaveInfo.isMemesWave = true;
+    mockWaveInfo.isRankWave = true;
+    mockDefaultId = "older";
+    mockVoting.isCompleted = true;
+    const selected = {
+      id: "selected",
+      wave_id: wave.id,
+      capabilities: [ApiCompetitionCapability.MainStage],
+      type: ApiCompetitionType.Rank,
+      lifecycle: ApiCompetitionLifecycle.Published,
+      computed_phase: ApiCompetitionComputedPhase.ParticipationOpen,
+      voting: { ends_at: null },
+    };
+    mockSearch.set("competition", selected.id);
+    const { rerender } = renderHook(
+      (value: typeof selected | undefined) =>
+        useWaveContentTabRegistration(wave, false, value),
+      { initialProps: undefined }
+    );
+    const expectTab = (votingState: WaveVotingState) =>
+      expect(updateAvailableTabs).toHaveBeenLastCalledWith(
+        expect.objectContaining({ votingState })
+      );
+
+    expectTab(WaveVotingState.ENDED);
+    rerender({ ...selected, id: "older" });
+    expectTab(WaveVotingState.ENDED);
+    rerender(selected);
+    expectTab(WaveVotingState.ONGOING);
+    mockSearch.delete("competition");
+    rerender(selected);
+    expectTab(WaveVotingState.ENDED);
   });
 
   it("registers ended voting and hidden Outcome with the current authentication state", () => {

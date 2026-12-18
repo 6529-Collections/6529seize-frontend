@@ -146,7 +146,11 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
     submissionWave,
     !competitionOnly && !isCompetitionPathname(pathname)
   );
-  useWaveContentTabRegistration(wave, competitionOnly);
+  useWaveContentTabRegistration(
+    wave,
+    competitionOnly,
+    submissionTarget.wave?.competition
+  );
   const defaultNavigation = useDefaultCompetitionNavigation(
     wave,
     !competitionOnly
