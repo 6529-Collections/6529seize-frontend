@@ -181,6 +181,13 @@ async function expectHeaderContent(
     .getByRole("main")
     .locator("a[data-header-website]:visible");
   await expect(website).toHaveAttribute("href", new URL(shown.website).href);
+  const globeOffset = await website.evaluate((link) => {
+    const globe = link.querySelector("svg")?.getBoundingClientRect();
+    if (!globe) throw new Error("Missing profile website icon");
+    const box = link.getBoundingClientRect();
+    return globe.y + globe.height / 2 - (box.y + box.height / 2);
+  });
+  expect(globeOffset).toBeCloseTo(0, 0);
   // And it stays so once the page has settled: nothing read later brings
   // the import's About back. Read the About over two seconds.
   await page
