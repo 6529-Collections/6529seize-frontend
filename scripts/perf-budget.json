@@ -33,9 +33,9 @@
       "id": "meme",
       "label": "Meme card",
       "route": "the-memes/[id]",
-      "chunks": 74,
-      "gzip_bytes": 1493402,
-      "brotli_bytes": 1278874
+      "chunks": 76,
+      "gzip_bytes": 1474128,
+      "brotli_bytes": 1263463
     },
     {
       "id": "profile",

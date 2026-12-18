@@ -276,7 +276,10 @@ export async function revokeOtherDevice(session: StagingE2eeSession) {
     otherDevice,
     `${session.label} should list the second encrypted messaging device`
   ).toHaveCount(1, { timeout: UI_TIMEOUT_MS });
-  await otherDevice.getByRole("button", { name: /^Revoke /u }).click();
+  await otherDevice
+    .getByRole("button", { name: /^More actions for /u })
+    .click();
+  await page.getByRole("menuitem", { name: /^Revoke /u }).click();
   const dialog = page.getByRole("dialog", { name: /^Revoke .+\?$/u });
   await expect(dialog).toContainText(
     DEVICES_SECURITY_MESSAGES["devicesSecurity.revoke.bothSigned"]

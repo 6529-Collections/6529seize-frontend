@@ -142,6 +142,7 @@ export class E2eeBackupManager {
   private readonly listeners = new Set<() => void>();
   private snapshot: E2eeBackupSnapshot = {
     phase: "loading",
+    statusCheckedAt: null,
     backupCreatedAt: null,
     backupUpdatedAt: null,
     usedBytes: 0,
@@ -255,10 +256,22 @@ export class E2eeBackupManager {
       } catch (error) {
         this.update({
           phase: "error",
+          statusCheckedAt: null,
           lastError: backupErrorCode(error),
         });
       }
     });
+  }
+
+  private async readStatus() {
+    try {
+      const status = await this.deps.api.getStatus();
+      return { status, statusCheckedAt: this.now() };
+    } catch (error) {
+      // Invalidate the shield without discarding completed uploads or changing retries.
+      this.update({ statusCheckedAt: null });
+      throw error;
+    }
   }
 
   private async loadState(): Promise<ApiE2eeBackup | null> {
@@ -274,7 +287,7 @@ export class E2eeBackupManager {
       await this.deps.state.delete(this.deps.profileId);
       local = null;
     }
-    const status = await this.deps.api.getStatus();
+    const { status, statusCheckedAt } = await this.readStatus();
     const active = status.backup;
     if (local && active?.backup_id !== local.backupId && local.activated) {
       // Replaced or turned off on another device.
@@ -285,6 +298,7 @@ export class E2eeBackupManager {
     this.local = local;
     this.update({
       phase: phaseOf(local !== null, active !== null),
+      statusCheckedAt,
       backupCreatedAt: active?.created_at ?? null,
       backupUpdatedAt: active?.updated_at ?? null,
       usedBytes: status.used_bytes,
@@ -531,7 +545,7 @@ export class E2eeBackupManager {
         await this.deps.state.put(local);
         this.schedule(0);
       }
-      const status = await this.deps.api.getStatus();
+      const { status, statusCheckedAt } = await this.readStatus();
       const active = status.backup;
       if (active?.backup_id !== local.backupId) {
         // Our generation is gone: turned off or replaced on another device.
@@ -545,6 +559,7 @@ export class E2eeBackupManager {
       const changed = await this.changedSince(seenChanges, local, uploaded);
       this.update({
         phase: "on",
+        statusCheckedAt,
         uploading: changed,
         lastBackupAt: local.lastBackupAt,
         lastError: null,

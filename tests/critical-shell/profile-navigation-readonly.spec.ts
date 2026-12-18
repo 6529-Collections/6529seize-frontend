@@ -51,6 +51,10 @@ test("keeps the profile shell and scroll while the last tab click wins", async (
   const navigation = page.getByRole("navigation", {
     name: "Identity sections",
   });
+  const collected = navigation.getByRole("link", {
+    name: "Collected",
+    exact: true,
+  });
   // The underline is positioned after hydration; SSR alone isn't interactive.
   await expect(
     page
@@ -86,6 +90,11 @@ test("keeps the profile shell and scroll while the last tab click wins", async (
   await page.evaluate(() =>
     globalThis.scrollTo({ top: 200, behavior: "instant" })
   );
+  if (isMobile) {
+    // Let Playwright scroll the tab into click range before measuring the
+    // application's scroll. A clickable tab need not be fully in view.
+    await collected.click({ trial: true });
+  }
   const originalScroll = await page.evaluate(() => globalThis.scrollY);
   expect(originalScroll).toBeGreaterThan(0);
 
@@ -140,9 +149,7 @@ test("keeps the profile shell and scroll while the last tab click wins", async (
       })
   );
   try {
-    await navigation
-      .getByRole("link", { name: "Collected", exact: true })
-      .click();
+    await collected.click();
     expect(await firstPendingFrame).toEqual({
       opacity: "0",
       inert: true,
@@ -152,9 +159,7 @@ test("keeps the profile shell and scroll while the last tab click wins", async (
       skeletonDelay: "0.1s",
     });
     await expect(content).toHaveAttribute("aria-busy", "true");
-    await expect(
-      navigation.getByRole("link", { name: "Collected", exact: true })
-    ).toHaveAttribute("aria-current", "page");
+    await expect(collected).toHaveAttribute("aria-current", "page");
     expect(await page.evaluate(() => globalThis.scrollY)).toBe(originalScroll);
     // A slow navigation reveals the placeholder while the response is held.
     await expect(
