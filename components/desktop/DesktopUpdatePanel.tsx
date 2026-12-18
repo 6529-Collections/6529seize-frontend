@@ -132,7 +132,11 @@ function getCheckMessage(
   checkStatus: UpdateCheckStatus
 ) {
   // The host sends its update state and check result as separate events.
-  if (state.id === "U3" && checkStatus !== "checking") return null;
+  if (state.id === "U3") {
+    // The host headline already explains the failure.
+    if (checkStatus === "failed") return "desktop.update.tryAgain";
+    if (checkStatus !== "checking") return null;
+  }
   if (checkStatus === "current" && state.version !== null) return null;
   if (checkStatus === "available" && state.id === "U1") return null;
   return CHECK_STATUS[checkStatus];
