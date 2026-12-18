@@ -273,6 +273,15 @@ describe("dependency-risk-gate", () => {
     }
   );
 
+  const analyzeRegistryPatch = () =>
+    analyzeDependencyRisk({
+      now: NOW,
+      isDependabot: true,
+      basePackageJson: packageJson({}, { prettier: "3.8.1" }),
+      headPackageJson: packageJson({}, { prettier: "3.8.2" }),
+      baseLockfileText: lockfile(["prettier@3.8.1"]),
+      headLockfileText: lockfile(["prettier@3.8.2"]),
+    });
   const versions = {
     "3.8.2": { version: "3.8.2", scripts: { postinstall: "build" } },
   };
@@ -294,19 +303,22 @@ describe("dependency-risk-gate", () => {
       metadata: { time },
       age: "unknown",
     },
+    {
+      reason: "a mismatched registry version with an install script",
+      metadata: {
+        versions: {
+          "3.8.2": { version: "3.8.1", scripts: { postinstall: "build" } },
+        },
+        time,
+      },
+      age: "unknown",
+    },
   ])("blocks $reason", async ({ metadata, age }) => {
     const fetchMock = jest
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(new Response(JSON.stringify(metadata)));
     try {
-      const result = await analyzeDependencyRisk({
-        now: NOW,
-        isDependabot: true,
-        basePackageJson: packageJson({}, { prettier: "3.8.1" }),
-        headPackageJson: packageJson({}, { prettier: "3.8.2" }),
-        baseLockfileText: lockfile(["prettier@3.8.1"]),
-        headLockfileText: lockfile(["prettier@3.8.2"]),
-      });
+      const result = await analyzeRegistryPatch();
       expect(fetchMock).toHaveBeenCalledWith(
         "https://registry.npmjs.org/prettier",
         expect.objectContaining({ headers: { accept: "application/json" } })
@@ -320,6 +332,36 @@ describe("dependency-risk-gate", () => {
       fetchMock.mockRestore();
     }
   });
+
+  it.each([
+    { elapsed: 9_999, eligible: true },
+    { elapsed: 10_000, eligible: false },
+  ])(
+    "bounds the registry body read at $elapsed ms",
+    async ({ elapsed, eligible }) => {
+      jest.useFakeTimers();
+      const fetchMock = jest
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async (_url, init) => {
+          const response = new Response();
+          jest.spyOn(response, "json").mockImplementation(async () => {
+            jest.advanceTimersByTime(elapsed);
+            init?.signal?.throwIfAborted();
+            return { versions: { "3.8.2": { version: "3.8.2" } }, time };
+          });
+          return response;
+        });
+      try {
+        const result = await analyzeRegistryPatch();
+        expect(result.autoMergeEligible).toBe(eligible);
+        expect(result.riskLevel).toBe(eligible ? "low" : "high");
+        expect(jest.getTimerCount()).toBe(0);
+      } finally {
+        fetchMock.mockRestore();
+        jest.useRealTimers();
+      }
+    }
+  );
 
   it("blocks when package info fetch rejects", async () => {
     const result = await analyze({
@@ -353,14 +395,7 @@ describe("dependency-risk-gate", () => {
     globalThis.fetch = fetchMock;
 
     try {
-      const result = await analyzeDependencyRisk({
-        now: NOW,
-        isDependabot: true,
-        basePackageJson: packageJson({}, { prettier: "3.8.1" }),
-        headPackageJson: packageJson({}, { prettier: "3.8.2" }),
-        baseLockfileText: lockfile(["prettier@3.8.1"]),
-        headLockfileText: lockfile(["prettier@3.8.2"]),
-      });
+      const result = await analyzeRegistryPatch();
 
       expect(result.riskLevel).toBe("high");
       expect(result.autoMergeEligible).toBe(false);
