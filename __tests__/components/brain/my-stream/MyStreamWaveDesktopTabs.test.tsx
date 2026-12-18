@@ -63,7 +63,7 @@ jest.mock("@/hooks/useWave", () => ({
 }));
 
 jest.mock("@/hooks/useWaveTimers", () => ({
-  useWaveTimers: () => ({
+  useWaveNavigationPhases: () => ({
     voting: mockVoting,
     decisions: { firstDecisionDone: false },
   }),

@@ -12,7 +12,7 @@ import {
 import { useWaveCompetitionsTab } from "@/hooks/competitions/useWaveCompetitionsTab";
 import { useWave } from "@/hooks/useWave";
 import { useWavePollSummary } from "@/hooks/useWaveHasPolls";
-import { useWaveTimers } from "@/hooks/useWaveTimers";
+import { useWaveNavigationPhases } from "@/hooks/useWaveTimers";
 import { useWaveMetadata } from "@/hooks/waves/useWaveMetadata";
 import { MyStreamWaveTab } from "@/types/waves.types";
 import { useContentTab, WaveVotingState } from "../ContentTabContext";
@@ -58,7 +58,7 @@ export function useWaveContentTabRegistration(
   const {
     voting: { isUpcoming, isCompleted },
     decisions: { firstDecisionDone },
-  } = useWaveTimers(wave);
+  } = useWaveNavigationPhases(wave);
   const votingState = getVotingState(isUpcoming, isCompleted);
   const { isPending: metadataPending } = useWaveMetadata(wave?.id, {
     enabled: isRankWave || isApproveWave,

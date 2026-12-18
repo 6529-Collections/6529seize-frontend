@@ -11,7 +11,6 @@ import type { PublishedMemesStatus } from "@/hooks/usePublishedMemes";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import { toPng } from "html-to-image";
 import Link from "next/link";
 import {
   memo,
@@ -390,24 +389,30 @@ function MemeCalendarOverviewNextMintContent({
     countdownText
   );
   const handleScreenshot = useCallback(async () => {
-    if (!cardRef.current) {
-      setScreenshotStatus("error");
-      return;
-    }
     let mount: HTMLDivElement | null = null;
     try {
       setIsCapturing(true);
       setScreenshotStatus("loading");
+      const { toPng } = await import("html-to-image");
+      // The selection can change while the screenshot module loads.
+      const card = cardRef.current;
+      if (
+        !card ||
+        card.dataset["mintNumber"] !== String(mintDetails.mintNumber)
+      ) {
+        setScreenshotStatus("error");
+        return;
+      }
 
       // Clone the card and strip ignored elements
-      const clone = cardRef.current.cloneNode(true) as HTMLElement;
+      const clone = card.cloneNode(true) as HTMLElement;
       clone
         .querySelectorAll("[data-ignore-screenshot]")
         .forEach((el) => el.remove());
 
       // Create a tight, offscreen wrapper so there is no outside gap
       mount = document.createElement("div");
-      const rect = cardRef.current.getBoundingClientRect();
+      const rect = card.getBoundingClientRect();
       Object.assign(mount.style, {
         position: "fixed",
         left: "-10000px",
@@ -442,7 +447,7 @@ function MemeCalendarOverviewNextMintContent({
         pixelRatio: window.devicePixelRatio || 1,
         width,
         height,
-        backgroundColor: getComputedStyle(cardRef.current).backgroundColor,
+        backgroundColor: getComputedStyle(card).backgroundColor,
       });
 
       const link = document.createElement("a");
@@ -463,6 +468,7 @@ function MemeCalendarOverviewNextMintContent({
     <div className="tw-relative tw-h-full">
       <div
         ref={cardRef}
+        data-mint-number={mintDetails.mintNumber}
         className={`${OVERVIEW_CARD_CLASS} tw-relative tw-flex tw-h-full tw-flex-col tw-justify-between tw-overflow-hidden tw-p-5 sm:tw-p-6`}
       >
         <div
