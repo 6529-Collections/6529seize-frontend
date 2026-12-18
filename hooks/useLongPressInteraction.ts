@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * Default hold time before a touch counts as a long press. Exported so E2E
@@ -54,55 +54,73 @@ export default function useLongPressInteraction(
     onInteractionStart?.();
   }, [onInteractionStart]);
 
+  const clearPending = useCallback(function cancelPress() {
+    document.removeEventListener("touchstart", cancelPress, true);
+    if (longPressTimeout.current !== null) {
+      clearTimeout(longPressTimeout.current);
+      longPressTimeout.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (hasTouchScreen) return clearPending;
+  }, [hasTouchScreen, clearPending]);
+
   const handleTouchStart = useCallback(
     (e: React.TouchEvent) => {
-      if (!hasTouchScreen) return;
+      clearPending();
+      const touch = e.touches[0];
+      if (!hasTouchScreen || e.touches.length !== 1 || !touch) return;
 
-      // Prevent text selection highlighting during long press
       if (preventDefault && e.cancelable) {
         e.preventDefault();
       }
 
-      touchStartX.current = e.touches[0]?.clientX!;
-      touchStartY.current = e.touches[0]?.clientY!;
-
+      touchStartX.current = touch.clientX;
+      touchStartY.current = touch.clientY;
+      // A second finger can land outside this element and stop propagation.
+      document.addEventListener("touchstart", clearPending, true);
       longPressTimeout.current = setTimeout(() => {
+        clearPending();
         startInteraction();
       }, longPressDuration);
     },
-    [hasTouchScreen, longPressDuration, startInteraction, preventDefault]
+    [
+      clearPending,
+      hasTouchScreen,
+      longPressDuration,
+      startInteraction,
+      preventDefault,
+    ]
   );
 
   const handleTouchMove = useCallback(
     (e: React.TouchEvent) => {
-      if (!longPressTimeout.current) return;
+      if (longPressTimeout.current === null && !longPressTriggered) return;
+      const touch = e.touches[0];
+      if (e.touches.length !== 1 || !touch) {
+        clearPending();
+        return;
+      }
 
-      // Prevent scrolling/selection during long press detection
       if (preventDefault && e.cancelable) {
         e.preventDefault();
       }
 
-      const touchX = e.touches[0]?.clientX;
-      const touchY = e.touches[0]?.clientY;
-
-      const deltaX = Math.abs(touchX! - touchStartX.current);
-      const deltaY = Math.abs(touchY! - touchStartY.current);
+      const deltaX = Math.abs(touch.clientX - touchStartX.current);
+      const deltaY = Math.abs(touch.clientY - touchStartY.current);
 
       if (deltaX > moveThreshold || deltaY > moveThreshold) {
-        clearTimeout(longPressTimeout.current);
-        longPressTimeout.current = null;
+        clearPending();
       }
     },
-    [moveThreshold, preventDefault]
+    [clearPending, longPressTriggered, moveThreshold, preventDefault]
   );
 
   const handleTouchEnd = useCallback(() => {
-    if (longPressTimeout.current) {
-      clearTimeout(longPressTimeout.current);
-      longPressTimeout.current = null;
-    }
+    clearPending();
     setLongPressTriggered(false);
-  }, []);
+  }, [clearPending]);
 
   return {
     isActive,

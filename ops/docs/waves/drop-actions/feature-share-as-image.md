@@ -25,7 +25,9 @@ nothing is uploaded.
    included. Selecting the first post again keeps only it. One image holds up
    to 20 posts; a longer range shows a message and disables `Next`.
 3. Select `Next` to open the options and preview, or `Cancel` (or press
-   `Escape`) to stop.
+   `Escape`) to stop. In the preview, choose `Back to choosing posts` or use
+   the Android app's Back button to keep your selection and change the range.
+   `Close` clears the selection.
 4. Choose how times appear:
    - `UTC` (default): the same for everyone, labelled `UTC`.
    - `Time since first post`: `+0 min`, `+2 min`, and so on.
