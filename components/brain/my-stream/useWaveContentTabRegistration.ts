@@ -27,6 +27,7 @@ type TabCompetition = Pick<
   ApiCompetition,
   "id" | "wave_id" | "capabilities" | "type" | "lifecycle" | "computed_phase"
 > & {
+  readonly chain_id?: ApiCompetition["chain_id"];
   readonly voting: Pick<ApiCompetition["voting"], "ends_at">;
 };
 
@@ -39,7 +40,8 @@ function isOpenMainStage(
   return (
     competition !== undefined &&
     competition.wave_id === waveId &&
-    competition.id === selectedId &&
+    Boolean(selectedId) &&
+    (competition.id === selectedId || competition.chain_id === selectedId) &&
     competition.capabilities.includes(ApiCompetitionCapability.MainStage) &&
     competition.type === ApiCompetitionType.Rank &&
     competition.lifecycle === ApiCompetitionLifecycle.Published &&
@@ -94,10 +96,8 @@ export function useWaveContentTabRegistration(
     voting: { isUpcoming, isCompleted },
     decisions: { firstDecisionDone },
   } = useWaveTimers(wave);
-  const votingState = getVotingState(
-    isUpcoming,
-    isCompleted && !isOpenMainStage(competition, wave?.id, selectedId)
-  );
+  const mainStageOpen = isOpenMainStage(competition, wave?.id, selectedId);
+  const votingState = getVotingState(isUpcoming, isCompleted && !mainStageOpen);
   const { isPending: metadataPending } = useWaveMetadata(wave?.id, {
     enabled: isRankWave || isApproveWave,
   });
@@ -127,6 +127,7 @@ export function useWaveContentTabRegistration(
       isCurationWave,
       isApproveWave,
       votingState,
+      mainStageOpen,
       hasFirstDecisionPassed: firstDecisionDone,
       transientPreferredTab: hasSerialTarget ? MyStreamWaveTab.CHAT : null,
     });
@@ -149,6 +150,7 @@ export function useWaveContentTabRegistration(
     hasAuthenticatedProfile,
     isCurationWave,
     votingState,
+    mainStageOpen,
     firstDecisionDone,
     hasSerialTarget,
     updateAvailableTabs,

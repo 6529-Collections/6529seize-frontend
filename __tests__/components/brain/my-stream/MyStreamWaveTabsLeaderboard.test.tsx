@@ -8,10 +8,11 @@ import { CompetitionNavigationContext } from "@/contexts/CompetitionNavigationCo
 
 import { MyStreamWaveTab } from "@/types/waves.types";
 
-let mockRegisteredWaveId: string | null = null;
+let mockOpenMainStageWaveId: string | null = null;
 jest.mock("@/components/brain/ContentTabContext", () => ({
   useContentTab: () => ({
-    registeredWaveId: mockRegisteredWaveId,
+    registeredWaveId: "current",
+    openMainStageWaveId: mockOpenMainStageWaveId,
     availableTabs: [MyStreamWaveTab.LEADERBOARD],
   }),
 }));
@@ -43,11 +44,12 @@ function renderComponent(view: BrainView = BrainView.DEFAULT, props: any = {}) {
   const {
     wave = { wave: { type: ApiWaveType.Rank } },
     flat = false,
+    nativeCompetition = null,
     ...restProps
   } = props;
   render(
     <CompetitionNavigationContext.Provider
-      value={{ flat, nativeCompetition: null }}
+      value={{ flat, nativeCompetition }}
     >
       <MyStreamWaveTabsLeaderboard
         wave={wave as any}
@@ -63,7 +65,7 @@ function renderComponent(view: BrainView = BrainView.DEFAULT, props: any = {}) {
 
 describe("MyStreamWaveTabsLeaderboard", () => {
   beforeEach(() => {
-    mockRegisteredWaveId = null;
+    mockOpenMainStageWaveId = null;
     mockCompleted = false;
     mockFirstDecision = false;
     mockApproveLabels.approvals = "Proposals";
@@ -74,10 +76,10 @@ describe("MyStreamWaveTabsLeaderboard", () => {
     ["current", "Leaderboard"],
     ["previous", "Submissions"],
   ])(
-    "uses only the current wave's registered tabs (%s)",
+    "uses only the current wave's open Main Stage signal (%s)",
     (registered, label) => {
       mockCompleted = true;
-      mockRegisteredWaveId = registered;
+      mockOpenMainStageWaveId = registered;
       renderComponent(BrainView.DEFAULT, {
         wave: { id: "current", wave: { type: ApiWaveType.Rank } },
       });
@@ -104,6 +106,20 @@ describe("MyStreamWaveTabsLeaderboard", () => {
     expect(button).toBeInTheDocument();
     await userEvent.click(button);
     expect(onViewChange).toHaveBeenCalledWith(BrainView.WINNERS);
+  });
+
+  it("keeps completed native ranks on Submissions even with a Leaderboard tab", async () => {
+    mockCompleted = true;
+    const { onViewChange } = renderComponent(BrainView.SUBMISSIONS, {
+      wave: { id: "current", wave: { type: ApiWaveType.Rank } },
+      flat: true,
+      nativeCompetition: { id: "completed" },
+    });
+
+    const button = screen.getByRole("button", { name: "Submissions" });
+    expect(button).toHaveAttribute("aria-current", "true");
+    await userEvent.click(button);
+    expect(onViewChange).toHaveBeenCalledWith(BrainView.SUBMISSIONS);
   });
 
   it("hides leaderboard when voting completed", () => {

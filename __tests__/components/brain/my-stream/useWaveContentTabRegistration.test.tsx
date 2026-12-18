@@ -284,6 +284,36 @@ describe("useWaveContentTabRegistration", () => {
     }
   });
 
+  it.each([
+    ["0xabc", "0xabc", true],
+    ["0xABC", "0xabc", false],
+    ["0xdef", "0xabc", false],
+    ["0xabc", null, false],
+    [null, null, false],
+  ] as const)("matches route %s to %s", (route, chainId, open) => {
+    mockVoting.isCompleted = true;
+    mockDefaultId = null;
+    if (route) mockPathname = `/waves/wave-1/decisions/${route}`;
+    renderHook(() =>
+      useWaveContentTabRegistration(wave, false, {
+        id: "selected",
+        chain_id: chainId,
+        wave_id: wave.id,
+        capabilities: [ApiCompetitionCapability.MainStage],
+        type: ApiCompetitionType.Rank,
+        lifecycle: ApiCompetitionLifecycle.Published,
+        computed_phase: ApiCompetitionComputedPhase.VotingOpen,
+        voting: { ends_at: null },
+      })
+    );
+    expect(updateAvailableTabs).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        mainStageOpen: open,
+        votingState: open ? WaveVotingState.ONGOING : WaveVotingState.ENDED,
+      })
+    );
+  });
+
   it("uses only the selected Main Stage contest when details arrive late", () => {
     mockWaveInfo.isMemesWave = true;
     mockWaveInfo.isRankWave = true;

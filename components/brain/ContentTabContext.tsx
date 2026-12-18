@@ -64,6 +64,7 @@ type WaveTabParams = {
   isCurationWave: boolean;
   isApproveWave?: boolean | undefined;
   votingState: WaveVotingState;
+  mainStageOpen?: boolean;
   hasFirstDecisionPassed: boolean;
   transientPreferredTab?: MyStreamWaveTab | null;
 };
@@ -78,7 +79,7 @@ export type SetActiveContentTab = (
 ) => void;
 
 interface ContentTabContextType {
-  registeredWaveId?: string | null;
+  openMainStageWaveId?: string | null;
   activeContentTab: MyStreamWaveTab;
   pendingCompetitionTab?: MyStreamWaveTab | undefined;
   navigateToCompetitionTab?: (
@@ -263,6 +264,9 @@ export const ContentTabProvider: React.FC<{
     initialTab,
   ]);
   const [registeredWaveId, setRegisteredWaveId] = useState<string | null>(null);
+  const [openMainStageWaveId, setOpenMainStageWaveId] = useState<string | null>(
+    null
+  );
   const [registeredTabsReady, setRegisteredTabsReady] = useState(false);
   const currentWaveIdRef = useRef<string | null>(null);
   const defaultCompetitionRef = useRef<{
@@ -296,6 +300,7 @@ export const ContentTabProvider: React.FC<{
       if (!params) {
         setAvailableTabs([initialTab]);
         setRegisteredWaveId(null);
+        setOpenMainStageWaveId(null);
         setRegisteredTabsReady(false);
         currentWaveIdRef.current = null;
         transientTabOverrideRef.current = null;
@@ -383,6 +388,7 @@ export const ContentTabProvider: React.FC<{
 
       setAvailableTabs(tabs);
       setRegisteredWaveId(waveId ?? null);
+      setOpenMainStageWaveId(params.mainStageOpen ? waveId : null);
       setRegisteredTabsReady(tabsReady);
       setHideCompetitionsTab(hideCollection);
       currentWaveIdRef.current = waveId ?? null;
@@ -707,7 +713,7 @@ export const ContentTabProvider: React.FC<{
   const contextValue = useMemo(
     () => ({
       activeContentTab,
-      registeredWaveId,
+      openMainStageWaveId,
       pendingCompetitionTab,
       navigateToCompetitionTab,
       cancelPendingCompetitionTab,
@@ -717,7 +723,7 @@ export const ContentTabProvider: React.FC<{
     }),
     [
       activeContentTab,
-      registeredWaveId,
+      openMainStageWaveId,
       pendingCompetitionTab,
       navigateToCompetitionTab,
       cancelPendingCompetitionTab,
