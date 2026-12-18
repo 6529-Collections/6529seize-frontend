@@ -10,9 +10,9 @@ import AllowlistToolSelectMenuMultipleListItem from "./AllowlistToolSelectMenuMu
 function moveFocus(event: KeyboardEvent<HTMLUListElement>) {
   const options =
     event.currentTarget.querySelectorAll<HTMLElement>('[role="option"]');
-  const index = Array.from(options).findIndex(
-    (option) => option === event.target
-  );
+  if (!(event.target instanceof HTMLElement)) return;
+  const index = Array.from(options).indexOf(event.target);
+  if (index < 0) return;
   const destinations: Record<string, number> = {
     ArrowDown: index + 1,
     ArrowUp: index - 1,
