@@ -116,9 +116,14 @@ reached), select the header restriction control to see the reason, then use
 
 ## Edit a Submission in Its First 15 Minutes
 
-Editing is on only in a wave that moved to the 6529 Network, once the
-network takes edits. In a wave on 6529.io, The Memes Main Stage included,
-editing is off for now: to change a submission, resubmit it.
+You cannot edit a submission in a wave that still runs on 6529.io, including
+The Memes Main Stage. The 15-minute edit window applies only to eligible
+entries created on the 6529 Network.
+
+If submissions are open and you have a free slot, you can use
+`Resubmit Drop` to submit a new version. It starts with zero votes. The
+original stays live. After the new version goes live, you can choose whether
+to delete the original. At the submission limit, you cannot resubmit.
 
 ### In a Wave That Moved to the 6529 Network
 

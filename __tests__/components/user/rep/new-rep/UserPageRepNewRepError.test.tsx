@@ -5,7 +5,9 @@ import UserPageRepNewRepError from "@/components/user/rep/new-rep/UserPageRepNew
 test("shows title, message and details, and triggers close", async () => {
   const user = userEvent.setup();
   const close = jest.fn();
-  render(<UserPageRepNewRepError msg="oops" closeError={close} />);
+  render(
+    <UserPageRepNewRepError field="category" msg="oops" closeError={close} />
+  );
   expect(
     screen.getByRole("heading", { name: /category name won't work/i })
   ).toBeInTheDocument();
@@ -20,6 +22,7 @@ test("can hide the abuse-filter details for local validation errors", () => {
   const close = jest.fn();
   render(
     <UserPageRepNewRepError
+      field="category"
       msg="Use at least 3 characters."
       showDetails={false}
       closeError={close}

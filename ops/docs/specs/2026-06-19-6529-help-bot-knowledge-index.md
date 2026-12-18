@@ -120,6 +120,12 @@ results or rating details. Search suggestions float below the category field;
 real content changes resize the dialog with a short transition that respects
 reduced motion. Short viewports scroll inside while actions stay reachable.
 
+Grant Rep distinguishes save failures from category validation. A Connect
+Device QR sign-in alone does not supply the connected wallet needed to sign a
+6529 Network rating. A wallet prompt leaves the category and amount intact.
+Site saves distinguish sign-in, permission, and rate limits from an unconfirmed
+save. Check the rating before repeating an unconfirmed save.
+
 Grant Rep uses one label across layouts. A typed category is ready after it
 passes validation. Suggestions use the displayed spelling, and the field stays
 editable after a suggestion is picked. Category saves keep the category open;
@@ -227,6 +233,10 @@ retain allocation pills and distinct loading, unpublished, empty, and unavailabl
 states; an allocation does not guarantee that it remains mintable.
 
 The `notifications.artist-artwork-alerts` record describes Artwork alerts in the Profile actions menu, its signed-in-only artist-badge visibility rule with an exception for already-enabled alerts, loading the saved state when the menu opens, independent opt-in, Main Stage-only scope, no-backfill boundary, anonymous-entry exclusion, delivery preferences, and recovery states. It links to the canonical artist artwork alerts guide and the Notifications route.
+
+The `waves.native-competitions` and `waves.memes-submission` records distinguish
+the 15-minute edit window for eligible entries created on the 6529 Network
+from Resubmit Drop, which needs a free slot and leaves the original live.
 
 The `waves.memes.submission-identity` record covers recovery of an unfinished
 new Meme Card draft on the same device, the discard confirmation, and clearing
