@@ -24,12 +24,15 @@ import {
 import { getBlockNumber } from "viem/actions";
 
 import { accountsAbi, editionAuctionAbi, englishAuctionAbi, independentRegistryAbi, streamAbi, streamEditionsAbi, workFactsAbi } from "./abis";
+import { auctionRunFilter, closedHow, type OneOfOneBid, type OneOfOneSettlement } from "./auctionRun";
 import { getStreamClient, getStreamLogClient } from "./clientSource";
 import { HistoryUnavailableError, isHistoryUnavailable, isPrunedHistory, noteHistoryUnavailable } from "./history";
 import { mediaDataUrl } from "./content";
 import { readVerifiedFile } from "./files";
 import { getStreamInstance } from "./instances";
-import { itemFromStartCalldata, type StartedWork } from "./item";
+import { IPFS_BLOCK_BYTES } from "./ipfs";
+import { readIpfsWorkArt } from "./ipfsArtRead";
+import { matchingStart, startsFromCalldata, type StartedWork } from "./item";
 import { isZeroAddress, sameAddress } from "./state";
 
 /** PublicNode can serve this many recent blocks in one request. */
@@ -208,6 +211,11 @@ async function editionResults(): Promise<Map<string, { count: bigint; price: big
 }
 
 export async function listSales(): Promise<SaleSummary[]> {
+  return (await listSalesWithStarts()).sales;
+}
+
+/** Reuse the same ordered start events for wallet history and the sale snapshot. */
+export async function listSalesWithStarts() {
   const instance = getStreamInstance();
   const client = getStreamClient();
   const logs = await scanLogs({ address: instance.addresses.englishAuction, event: SALE_STARTED });
@@ -230,7 +238,7 @@ export async function listSales(): Promise<SaleSummary[]> {
       })
     )
   );
-  return saleIds.map((saleId, index) => {
+  const sales: SaleSummary[] = saleIds.map((saleId, index) => {
     const start = first.get(saleId)!;
     const auction = auctions[index]!;
     return {
@@ -247,6 +255,7 @@ export async function listSales(): Promise<SaleSummary[]> {
       edition: editions.get(`${start.args.token.toLowerCase()}:${start.args.tokenId}`) ?? null,
     };
   });
+  return { sales, starts: logs };
 }
 
 interface WorkMeta {
@@ -339,10 +348,15 @@ async function readArtistWallet(artistId: bigint): Promise<Address> {
   return root && !isZeroAddress(root) ? root : fallback;
 }
 
-/** The item and media a work was minted from, read from its first start transaction. */
+/**
+ * The item and media a work was minted from, read from its first start
+ * transaction. Calldata describes attempted calls. Even a single decoded
+ * start must match the item stored by this token and its committed media.
+ */
 export async function readStartItem(
   startTx: Hex,
-  curated: boolean
+  curated: boolean,
+  work: { readonly token: Address; readonly tokenId: bigint }
 ): Promise<StartedWork | null> {
   // The hash comes from a log, so the transaction exists: a provider that answers "not found" (or
   // EIP-4444 error code 4444) has pruned it. Asked up to three more times, after 0.4 s, 0.8 s and
@@ -350,7 +364,10 @@ export async function readStartItem(
   for (let attempt = 0; ; attempt++) {
     try {
       const tx = await getStreamClient().getTransaction({ hash: startTx });
-      return itemFromStartCalldata(tx.input, curated);
+      const starts = startsFromCalldata(tx.input, curated);
+      if (!starts.length) return null;
+      const stored = await getStreamClient().readContract({ address: work.token, abi: streamAbi, functionName: "itemHashOf", args: [work.tokenId] });
+      return matchingStart(starts, stored, curated);
     } catch (error) {
       const pruned = error instanceof TransactionNotFoundError || isPrunedHistory(error);
       if (!pruned) throw error;
@@ -361,20 +378,6 @@ export async function readStartItem(
       await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
     }
   }
-}
-
-export interface OneOfOneBid {
-  readonly bidder: Address;
-  readonly amount: bigint;
-  readonly endTime: bigint;
-  readonly blockNumber: bigint;
-  readonly transactionHash: Hex;
-}
-
-export interface OneOfOneSettlement {
-  readonly buyer: Address;
-  readonly price: bigint;
-  readonly transactionHash: Hex;
 }
 
 export interface OneOfOneDetail {
@@ -438,7 +441,7 @@ export async function readOneOfOne(token: Address, tokenId: bigint): Promise<One
   ]);
   const lastSettle = settleLogs.at(-1);
   // Bids of the latest run only: a restart starts a fresh sale under the same ID.
-  const lastStartBlock = startLogs.at(-1)?.blockNumber ?? 0n;
+  const inRun = auctionRunFilter(startLogs, clock[3]);
   return {
     saleId,
     auction,
@@ -451,7 +454,7 @@ export async function readOneOfOne(token: Address, tokenId: bigint): Promise<One
     restartDelay: Number(restartDelay),
     contractPaused: paused,
     bids: bidLogs
-      .filter((log) => log.blockNumber >= lastStartBlock)
+      .filter(inRun)
       .map((log) => ({
         bidder: log.args.bidder,
         amount: log.args.amount,
@@ -461,7 +464,7 @@ export async function readOneOfOne(token: Address, tokenId: bigint): Promise<One
       }))
       .reverse(),
     settlement:
-      lastSettle && lastSettle.blockNumber >= lastStartBlock
+      lastSettle && inRun(lastSettle)
         ? {
             buyer: lastSettle.args.buyer,
             price: lastSettle.args.price,
@@ -469,19 +472,8 @@ export async function readOneOfOne(token: Address, tokenId: bigint): Promise<One
           }
         : null,
     firstStartTx: startLogs[0]?.transactionHash ?? null,
-    closedHow: closedHow(refusedLogs, rescuedLogs, lastStartBlock),
+    closedHow: closedHow(refusedLogs, rescuedLogs, inRun),
   };
-}
-
-/** How a sale that ended without a buyer closed, counting only events since its latest start. */
-export function closedHow(
-  refused: readonly { blockNumber: bigint }[],
-  rescued: readonly { blockNumber: bigint }[],
-  sinceBlock: bigint
-): "refused" | "rescued" | null {
-  if (rescued.some((log) => log.blockNumber >= sinceBlock)) return "rescued";
-  if (refused.some((log) => log.blockNumber >= sinceBlock)) return "refused";
-  return null;
 }
 
 /** The editions contract that partners a 1/1 contract, or null. */
@@ -747,7 +739,9 @@ export async function readClaimable(viewer: Address) {
 
 /**
  * A work's picture as a data URL: the metadata's image when the renderer
- * inlines it, else the primary file read straight from the content store.
+ * inlines it, else the primary file read straight from the content store,
+ * else, for art kept on IPFS, the file read through 6529's gateways and
+ * checked against the work's recorded hash.
  */
 export async function readWorkArt(args: {
   readonly token: Address;
@@ -755,8 +749,19 @@ export async function readWorkArt(args: {
   readonly meta: WorkMeta;
   readonly firstStartTx: Hex | null;
   readonly curated: boolean;
+  /**
+   * The largest art read from IPFS. Left out: one IPFS block (262,144 bytes), the bound of art
+   * read from the chain, which is what a server reads and serves. A browser passes more.
+   */
+  readonly ipfsMaxBytes?: number | undefined;
+  /**
+   * For a page that shows the art large: read the art itself even when the renderer inlines a
+   * picture, which for art kept off chain is the work's small preview.
+   */
+  readonly full?: boolean | undefined;
 }): Promise<string | null> {
-  if (args.meta.image) return args.meta.image;
+  const inlined = args.meta.image;
+  if (inlined && !args.full) return inlined;
   const instance = getStreamInstance();
   const client = getStreamClient();
   // The work record holds the media list once it is open; before that, the start transaction does.
@@ -770,20 +775,25 @@ export async function readWorkArt(args: {
   });
   let primary = facts.opened ? facts.media[0] : undefined;
   if (!primary && args.firstStartTx) {
-    const started = await readStartItem(args.firstStartTx, args.curated);
+    const started = await readStartItem(args.firstStartTx, args.curated, { token: args.token, tokenId: args.tokenId });
     primary = started?.media[0];
   }
-  if (!primary) return null;
+  // Once a work is marked complete on chain, the picture the renderer inlines is the art itself.
+  if (!primary || (inlined && facts.onChainComplete)) return inlined;
   // Shown only if the bytes hash to what the store recorded, and that hash is this token's
   // content on its own contract (a content hash mints once), so no other file can stand in.
   const file = await readVerifiedFile({ fileId: primary.fileId, maxBytes: 262_144n, throwOnReadError: true });
-  if (!file?.mimeType.startsWith("image/")) return null;
-  const ownToken = await client.readContract({
-    address: args.token,
-    abi: streamAbi,
-    functionName: "tokenOfContent",
-    args: [sha256(file.bytes)],
-  });
-  if (ownToken !== args.tokenId) return null;
-  return mediaDataUrl(file.bytes, file.mimeType);
+  if (file) {
+    if (!file.mimeType.startsWith("image/")) return inlined;
+    const ownToken = await client.readContract({
+      address: args.token,
+      abi: streamAbi,
+      functionName: "tokenOfContent",
+      args: [sha256(file.bytes)],
+    });
+    return ownToken === args.tokenId ? mediaDataUrl(file.bytes, file.mimeType) : inlined;
+  }
+  // Not all on chain: the copy on IPFS, if the work has one. Failing that, the inlined preview.
+  const onIpfs = await readIpfsWorkArt(args.token, args.tokenId, args.ipfsMaxBytes ?? IPFS_BLOCK_BYTES, primary.fileId);
+  return onIpfs ?? inlined;
 }

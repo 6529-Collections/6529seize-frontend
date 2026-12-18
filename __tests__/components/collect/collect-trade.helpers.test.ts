@@ -88,7 +88,7 @@ it("rejects an invalid absolute expiry before constructing a prepare request", (
         recipient: wallet,
       },
     })
-  ).toThrow("MARKET_ORDER_EXPIRY_INVALID");
+  ).toThrow("MARKET_OFFER_EXPIRY_INVALID");
 });
 it.each(["offer", "list"] as const)(
   "keeps a 30-day %s inside the API duration cap when the fresh block lags",

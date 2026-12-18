@@ -141,11 +141,41 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   `/rememes/{contract}/{id}`, `/meme-calendar`
 - 6529 Stream on Sepolia: `/stream`, `/stream/works`, `/stream/editions`,
   `/stream/about`, `/stream/developers`. Former `/reviews/6529-stream` links
-  redirect to `/stream`. Stream opens on r13 unless you chose an older
+  redirect to `/stream`.
+  At `/stream/developers/tools/me`, withdraw credits separately for each
+  auction. The date beside a credit is the earliest time someone can send
+  its oldest part to the network under the current rules. On r13 the
+  network can reduce the original 180 days to 30 days, including for
+  credits you already have. A withdrawal pays your wallet.
+  Under **Your 1/1 bids**, each restart of an Independent auction has its
+  own bid history. Earlier rounds show your highest bid for that round.
+  Only the current round can show a top bid or a win. If the auction and
+  its history disagree, check again shortly. The available amount is your
+  current credit across 1/1 auctions. Earlier bids can include credits you
+  already withdrew or that expired.
+  Under **Your edition bids**, each claim receipt shows a direct refund to
+  the selected address or a credit to the bidder. The credit shown in bid
+  history can include amounts already withdrawn or expired.
+  See `/stream/about` for how settlement and delivery differ, and what
+  happens if an Independent Stream work gets no bids.
+  Stream opens on r13 unless you chose an older
   instance in this browser. If a work link offers **See it on r12**, use
   that button to open the work in the developer tools. Choose **Back to r13**
   to return. In an r13 edition sale with a zero margin, the edition count
   that raises the most ETH wins. The largest count wins a tie.
+  To create a test work, open `/stream/developers/tools/create`. For PNG,
+  JPEG, GIF or WebP, choose **On IPFS** or **On chain**. SVG uses on-chain
+  storage. Sign in with a 6529 profile to pin an image. The site removes
+  hidden details such as photo locations and checks the published file
+  before you sign. Review the remaining signatures and transactions in
+  your wallet. Sales can start together. After the token IDs are confirmed,
+  your wallet may ask for a separate transaction to finish records or open
+  edition sales. If confirmation is delayed, use **Continue** to check again.
+  After the sale starts, use **Link the art** to record its
+  IPFS address. If someone else starts the sale, open the work with the
+  artist wallet to finish linking the art. If the gateway cannot read the
+  file yet, use **Try again** to check the same address without uploading
+  the image again. You can link the art once the size and hash match.
 - Encrypted messages, on builds with the encrypted-messages flag (on in
   staging and production): `/messages/encrypted`, `/messages/encrypted/new`,
   `/messages/encrypted/{chat}`; `/messages/encrypted/devices` redirects to

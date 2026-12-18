@@ -9,7 +9,10 @@ import "@/i18n/namespaces/stream-sepolia";
 
 import { useWorkArt } from "./useStreamData";
 
-/** A work's picture, read from the chain. The art is the subject of the page, so it gets the most space. */
+/**
+ * A work's picture, read from the chain, or from IPFS and checked against the chain's hash.
+ * The art is the subject of the page, so it gets the most space.
+ */
 export function WorkArt({
   token,
   tokenId,
@@ -26,9 +29,9 @@ export function WorkArt({
   readonly size?: "card" | "large";
 }) {
   const locale = useBrowserLocale();
-  const { art } = useWorkArt({ token, tokenId, firstStartTx, curated });
-  const [broken, setBroken] = useState<string | null>(null);
   const large = size === "large";
+  const { art } = useWorkArt({ token, tokenId, firstStartTx, curated, full: large });
+  const [broken, setBroken] = useState<string | null>(null);
   if (art.data && broken !== art.data) {
     // The art keeps its own aspect ratio; on the work page the frame shrinks to it.
     return (
@@ -39,7 +42,7 @@ export function WorkArt({
             : "tw-flex tw-aspect-square tw-w-full tw-items-center tw-justify-center tw-overflow-hidden tw-rounded-lg tw-bg-iron-950"
         }
       >
-        {/* Art is a data URL read from the chain; next/image cannot optimise it. */}
+        {/* Art is a data URL of checked bytes; next/image cannot optimise it. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={art.data}

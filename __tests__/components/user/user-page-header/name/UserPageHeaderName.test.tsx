@@ -155,9 +155,9 @@ describe("UserPageHeaderName", () => {
   // The label formats an instant without a zone, so it shows the month in the
   // viewer's zone. 2024-01-01T00:00Z is still December 31 in Los Angeles.
   it.each([
-    ["UTC", "On 6529.io since January 2024"],
-    ["America/Los_Angeles", "On 6529.io since December 2023"],
-    ["Pacific/Auckland", "On 6529.io since January 2024"],
+    ["UTC", "Joined 6529.io in Jan 2024"],
+    ["America/Los_Angeles", "Joined 6529.io in Dec 2023"],
+    ["Pacific/Auckland", "Joined 6529.io in Jan 2024"],
   ])("renders the message-backed profile-enabled date in %s", (zone, label) => {
     const restoreTimeZone = mockDefaultTimeZone(zone);
     try {
@@ -179,7 +179,7 @@ describe("UserPageHeaderName", () => {
         "2024-01-01T00:00:00.000Z"
       );
 
-      const enabled = screen.getByText(/^On 6529\.io since /);
+      const enabled = screen.getByText(/^Joined 6529\.io /);
       const validator = screen.getByText(
         "Validator on record since Nov 13, 2026"
       );
@@ -187,10 +187,10 @@ describe("UserPageHeaderName", () => {
         enabled.compareDocumentPosition(validator) &
           Node.DOCUMENT_POSITION_FOLLOWING
       ).toBeTruthy();
-      // The same dot separates it from the item before.
+      // A wrapped line never starts with a bullet.
       expect(
         validator.parentElement?.querySelector('span[aria-hidden="true"]')
-      ).toHaveClass("tw-rounded-full");
+      ).toBeNull();
     });
 
     it("shows the line once, after the 6529.io date and the chain date", () => {
@@ -209,16 +209,16 @@ describe("UserPageHeaderName", () => {
           mainAddress="0x123"
           level={0}
           profileEnabledAt="2024-01-01T00:00:00.000Z"
-          metaAccessory={<p>On the 6529 Network since Nov 13, 2026</p>}
+          metaAccessory={<p>Identity created onchain Nov 13, 2026</p>}
         />
       );
 
       expect(screen.getAllByText(/Validator on record since/)).toHaveLength(1);
-      const site = screen.getByText(/^On 6529\.io since /);
+      const site = screen.getByText(/^Joined 6529\.io /);
       const validator = screen.getByText(
         "Validator on record since Nov 20, 2026"
       );
-      const chain = screen.getByText("On the 6529 Network since Nov 13, 2026");
+      const chain = screen.getByText("Identity created onchain Nov 13, 2026");
       // The two "On … since" dates sit together; the role follows them.
       expect(
         site.compareDocumentPosition(chain) & Node.DOCUMENT_POSITION_FOLLOWING

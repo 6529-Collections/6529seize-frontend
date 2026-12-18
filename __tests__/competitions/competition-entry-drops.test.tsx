@@ -104,7 +104,32 @@ it("renders embedded cards without another request, accepts page updates and cle
   act(() => {
     refreshing = result.current[0]!.refetch();
   });
-  rerender({ contexts: [], updatedAt: Date.now() + 400 });
+  rerender({
+    contexts: [
+      { ...context, vote_summary: { ...context.vote_summary, rating: 40 } },
+    ],
+    updatedAt: Date.now() + 400,
+  });
+  await waitFor(() => expect(result.current[0]?.data?.drop.rating).toBe(40));
+  await act(async () => {
+    complete({
+      ...context,
+      original: confirmed.drop,
+      competition: confirmed.drop.competition_context!.data.competition!,
+    });
+    await refreshing;
+  });
+  expect(result.current[0]?.data?.drop.rating).toBe(40);
+  jest.mocked(fetchCompetitionEntryDrop).mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        complete = resolve;
+      })
+  );
+  act(() => {
+    refreshing = result.current[0]!.refetch();
+  });
+  rerender({ contexts: [], updatedAt: Date.now() + 500 });
   await waitFor(() => expect(result.current[0]?.data).toBeNull());
   await act(async () => {
     complete({

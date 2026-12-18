@@ -37,11 +37,27 @@ The profile header appears on profile routes under `/{user}` and shows:
      metadata on the content surface below the banner
    - desktop name spacing follows the picture's displayed width, so narrow
      portrait pictures do not leave an empty square-sized gap
-   - title row (display name, CIC icon, level, optional artist and validator
-     badges)
-   - metadata row (classification, `On 6529.io since` and `On the chain since`
-     when available, then `Validator on record since <Month Day, Year>` for a
-     6529 Network validator)
+   - display name, CIC icon and any artist and validator badges
+   - classification and the month the identity joined 6529.io, when available
+   - **Network history** opens the available onchain identity creation date and
+     the date shown under **Validator on record since**. The latter can be
+     earlier on the site than on a node that only sees currently named keys.
+   - the assigned level and TDH + REP. The colored bar shows each
+     share of the score. A negative Rep reduces it, so that case shows
+     amounts without percentages. **Per level** shows the points needed
+     for each step. **Total** shows the current score at the highlighted
+     level and thresholds for other levels. Both views use the same whole
+     score shares when available. **Reset chart** restores the next step
+     in **Per level**. Progress below the chart refers to that next step.
+     Select a bar or use the arrows to see the exact cost and threshold.
+     The white dot marks the selected level. Open **Compare levels** to
+     compare individual steps below the stats.
+     Press Escape to return to the summary. The ruler is hidden
+     if the figures disagree or cannot be calculated exactly. The assigned
+     level stays visible. The level does not show voting power, a rating
+     allowance or time spent validating.
+   - wallet and validator counts linking to their tabs. The Validators tab
+     identifies which wallet runs the validators.
    - About panel (when an About statement exists)
    - stats row (`TDH`, `NIC`, `Rep`, `Followers`)
 4. Use quick stats:
@@ -60,7 +76,7 @@ The profile header appears on profile routes under `/{user}` and shows:
 7. Actions depend on viewer context:
    - own profile with a handle and a confirmed direct session: desktop layouts
      show `Edit` beside `Preferences`, opening Profile cover, Profile picture,
-     Profile name, Classification, and About statement together
+     Profile name, Classification, and About statement together. The desktop editor loads when you select `Edit`. If it fails to open, select `Edit` again.
    - smaller layouts keep the circular `Edit profile` action, opening a field
      menu and then the selected editor; no active proxy can edit
    - `Preferences` remains a distinct owner action for privacy, direct-message,

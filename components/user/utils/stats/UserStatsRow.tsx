@@ -28,6 +28,7 @@ interface UserStatsRowProps {
   readonly cic: number;
   readonly followersCount: number | null;
   readonly followingStat?: ReactNode;
+  readonly profileHeader?: boolean;
   readonly className?: string | undefined;
   readonly size?: UserStatsRowSize | undefined;
   readonly rateClassName?: string | undefined;
@@ -138,6 +139,7 @@ export default function UserStatsRow({
   cic,
   followersCount,
   followingStat,
+  profileHeader = false,
   className = "",
   size = UserStatsRowSize.MEDIUM,
   rateClassName,
@@ -182,10 +184,14 @@ export default function UserStatsRow({
   const shownStats =
     xtdh === undefined ? stats.filter((stat) => stat.id !== "xtdh") : stats;
 
+  const standardStyle = compact ? styles["compact"] : styles["regular"];
   return (
-    <div className={`@container ${className}`}>
+    <div
+      className={`@container ${className}`}
+      style={profileHeader ? { containerType: "inline-size" } : undefined}
+    >
       <div
-        className={compact ? styles["compact"] : styles["regular"]}
+        className={profileHeader ? styles["header"] : standardStyle}
         style={raters ? { alignItems: "baseline" } : undefined}
       >
         {shownStats.map((stat) => {

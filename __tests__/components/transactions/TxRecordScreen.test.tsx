@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import type { Hex } from "viem";
 
+import { txKey } from "@/components/transactions/useTxBase";
 import TxRecordScreen from "@/components/transactions/TxRecordScreen";
 import { chainGateway, type ChainTxRead } from "@/lib/chain-identity/gateway";
 import type { TxRecord } from "@/lib/chain-transactions/status";
@@ -66,10 +67,13 @@ const finalTransfer = {
   heights: HEIGHTS,
 } as unknown as ChainTxRead;
 
-function renderRecord() {
+function renderRecord(cached?: ChainTxRead) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  if (cached !== undefined) {
+    client.setQueryData(txKey("tx", TX_ID), cached);
+  }
   return render(
     <QueryClientProvider client={client}>
       <TxRecordScreen txId={TX_ID} />
@@ -134,16 +138,182 @@ describe("a record with nothing stored in this browser", () => {
     ).toBeInTheDocument();
   });
 
-  it("says the chain has no such transaction where the read finds none", async () => {
+  it("reports the answering node’s missing transaction", async () => {
     readTx.mockResolvedValue({ tx: null, heights: HEIGHTS });
     renderRecord();
 
     expect(
       await screen.findByText(
-        "The 6529 Network has no transaction with this id."
+        "This node did not find the transaction. Check the ID or refresh the page later."
       )
     ).toBeInTheDocument();
     expect(document.querySelector("[data-steps]")).toBeNull();
+  });
+});
+
+describe("following a shared link across a change of block", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  const advance = async (ms: number) => {
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(ms);
+    });
+  };
+  const included = {
+    ...finalTransfer,
+    tx: { ...finalTransfer.tx, status: "in_block", final: false },
+  };
+
+  it("withdraws stale facts on a failed read, then follows the same id", async () => {
+    const next = {
+      ...included.tx,
+      height: 59_001,
+      block: `0x${"0c".repeat(32)}`,
+    };
+    readTx
+      .mockResolvedValueOnce(included)
+      .mockRejectedValueOnce(new Error("unavailable"))
+      .mockResolvedValueOnce({ tx: null, heights: HEIGHTS })
+      .mockResolvedValueOnce({ tx: { status: "pending" }, heights: HEIGHTS })
+      .mockResolvedValueOnce({ ...included, tx: next })
+      .mockResolvedValue({
+        ...finalTransfer,
+        tx: { ...next, status: "final", final: true },
+      });
+    renderRecord();
+    await advance(20);
+    expect(screen.getByText("59,000")).toBeInTheDocument();
+    await advance(5_000);
+    expect(screen.getByText(/didn't answer/)).toBeInTheDocument();
+    expect(screen.queryByText("59,000")).toBeNull();
+    expect(document.querySelector("[data-steps]")).toBeNull();
+    await advance(5_000);
+    expect(screen.getByText(/node did not find/)).toBeInTheDocument();
+    await advance(5_000);
+    expect(document.querySelector('[data-steps="waiting"]')).toBeInTheDocument();
+    await advance(5_000);
+    expect(screen.getByText("59,001")).toBeInTheDocument();
+    expect(document.querySelector('[data-steps="in_block"]')).toBeInTheDocument();
+    await advance(5_000);
+    expect(screen.getByText("It's final.")).toBeInTheDocument();
+    await advance(15_000);
+    expect(readTx).toHaveBeenCalledTimes(6);
+  });
+
+  it("replaces a fee when another block takes the same height", async () => {
+    readTx.mockResolvedValueOnce(included).mockResolvedValue({
+      ...included,
+      tx: {
+        ...included.tx,
+        block: `0x${"0c".repeat(32)}`,
+        result: { ...finalTransfer.tx?.result, feePaid: "800000000000000" },
+      },
+    });
+    renderRecord();
+    await advance(20);
+    expect(screen.getByText("0.0006 $fake6529")).toBeInTheDocument();
+    await advance(5_000);
+    expect(screen.queryByText("0.0006 $fake6529")).toBeNull();
+    expect(screen.getByText("0.0008 $fake6529")).toBeInTheDocument();
+    expect(screen.getByText("59,000")).toBeInTheDocument();
+    expect(document.querySelector('[data-steps="in_block"]')).toBeInTheDocument();
+    expect(screen.queryByText("It's final.")).toBeNull();
+  });
+
+  it("finds a new block after more than a minute away", async () => {
+    readTx.mockResolvedValueOnce(included);
+    for (let i = 0; i < 13; i += 1) {
+      readTx.mockResolvedValueOnce({ tx: null, heights: HEIGHTS });
+    }
+    const moved = {
+      ...included.tx,
+      height: 59_002,
+      block: `0x${"0d".repeat(32)}`,
+    };
+    readTx
+      .mockResolvedValueOnce({ ...included, tx: moved })
+      .mockResolvedValue({
+        ...included,
+        tx: { ...moved, status: "final", final: true },
+      });
+    renderRecord();
+    await advance(70_000);
+    expect(document.querySelector('[data-steps="in_block"]')).toBeNull();
+    expect(readTx).toHaveBeenCalledTimes(14);
+    expect(screen.queryByText("59,000")).toBeNull();
+    await advance(10_100);
+    expect(screen.getByText("59,002")).toBeInTheDocument();
+    expect(document.querySelector('[data-steps="in_block"]')).toBeInTheDocument();
+    await advance(5_000);
+    expect(screen.getByText("It's final.")).toBeInTheDocument();
+  });
+
+  it("keeps following an unconfirmed refusal until it moves", async () => {
+    readTx
+      .mockResolvedValueOnce({
+        ...included,
+        tx: {
+          ...included.tx,
+          status: "failed",
+          result: { ...finalTransfer.tx?.result, code: "0x2901", name: "REFUSED" },
+        },
+      })
+      .mockResolvedValueOnce(included)
+      .mockResolvedValue(finalTransfer);
+    renderRecord();
+    await advance(20);
+    expect(document.querySelector('[data-steps="failed"]')).toBeInTheDocument();
+    await advance(5_000);
+    expect(document.querySelector('[data-steps="in_block"]')).toBeInTheDocument();
+    await advance(5_000);
+    expect(screen.getByText("It's final.")).toBeInTheDocument();
+  });
+
+  it("waits for a fresh answer before showing cached inclusion", async () => {
+    readTx.mockRejectedValueOnce(new Error("unavailable")).mockResolvedValue(finalTransfer);
+    renderRecord(included as ChainTxRead);
+    expect(screen.queryByText("59,000")).toBeNull();
+    await advance(20);
+    expect(screen.getByText(/didn't answer/)).toBeInTheDocument();
+    expect(screen.queryByText("59,000")).toBeNull();
+    await advance(5_000);
+    expect(screen.getByText("It's final.")).toBeInTheDocument();
+  });
+
+  it("rejects a stale response for a different id and asks again", async () => {
+    readTx
+      .mockResolvedValueOnce({
+        ...finalTransfer,
+        tx: { ...finalTransfer.tx, txId: `0x${"11".repeat(32)}` },
+      })
+      .mockResolvedValue({
+        ...finalTransfer,
+        tx: { ...finalTransfer.tx, txId: TX_ID },
+      });
+    renderRecord();
+    await advance(20);
+    expect(screen.getByText(/didn't answer/)).toBeInTheDocument();
+    expect(screen.queryByText("59,000")).toBeNull();
+    expect(screen.queryByText("It's final.")).toBeNull();
+    await advance(5_000);
+    expect(screen.getByText("It's final.")).toBeInTheDocument();
+  });
+
+  it("bounds repeated misses on an unknown id", async () => {
+    readTx.mockResolvedValue({ tx: null, heights: HEIGHTS });
+    renderRecord();
+    await advance(4_999);
+    expect(readTx).toHaveBeenCalledTimes(1);
+    await advance(90_000);
+    expect(readTx).toHaveBeenCalledTimes(13);
+    await advance(60_000);
+    expect(readTx).toHaveBeenCalledTimes(13);
+    expect(screen.getByText(/node did not find/)).toBeInTheDocument();
   });
 });
 
