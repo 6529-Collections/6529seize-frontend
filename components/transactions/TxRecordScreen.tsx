@@ -44,6 +44,48 @@ import { txKey, useTxBase, useTxRecords } from "./useTxBase";
 const POLL_MS = 5_000;
 /** Reads of a settled transaction while the node's row lacks its body. */
 const BODY_READS = 6;
+// After a minute, follow previously seen IDs at a slower cadence.
+const MISSING_READS = 13;
+const RECOVERY_MS = 15_000;
+type RecordRead = ChainTxRead & {
+  readonly misses?: number;
+  readonly seen?: boolean;
+};
+
+function matchesRecord(data: ChainTxRead, id: string): boolean {
+  const tx = data.tx;
+  if (tx === null || !("txId" in tx)) return true;
+  return typeof tx.txId === "string" && tx.txId.toLowerCase() === id;
+}
+
+function withMissCount(
+  data: ChainTxRead,
+  previous: RecordRead | undefined,
+  id: string
+): RecordRead {
+  if (!matchesRecord(data, id)) {
+    throw new Error("The node returned another transaction.");
+  }
+  if (data.tx !== null) return data;
+  return {
+    ...data,
+    seen: (previous?.tx ?? null) !== null || previous?.seen === true,
+    misses: Math.min((previous?.misses ?? 0) + 1, MISSING_READS),
+  };
+}
+
+// React Query retains the last success on a failed refresh. Preserve a
+// confirmed outcome, but never pass an old provisional block to the view.
+function visibleRead(
+  data: ChainTxRead | undefined,
+  failed: boolean,
+  id: string
+): ChainTxRead | undefined {
+  if (data !== undefined && !matchesRecord(data, id)) return undefined;
+  if (!failed || data === undefined) return data;
+  const state = txStateOf(data, Number.POSITIVE_INFINITY, 0);
+  return isSettled(state, data) ? data : undefined;
+}
 
 const codeOf = (code: number | string): string =>
   typeof code === "number" ? `0x${code.toString(16).padStart(4, "0")}` : code;
@@ -603,9 +645,21 @@ export default function TxRecordScreen({ txId }: { readonly txId: string }) {
   const [lateFrom, setLateFrom] = useState<LateFrom | null>(null);
   const read = useQuery({
     queryKey: txKey("tx", id),
-    queryFn: ({ signal }) => chainGateway.readTx(id as Hex, signal),
+    retry: false,
+    refetchOnMount: "always",
+    queryFn: async ({ signal }) =>
+      withMissCount(
+        await chainGateway.readTx(id as Hex, signal),
+        client.getQueryData<RecordRead>(txKey("tx", id)),
+        id
+      ),
     enabled: open && kept !== undefined && kept?.replaced !== true,
     refetchInterval: (query) => {
+      const { data, status } = query.state;
+      if (kept === null && data?.tx === null) {
+        if ((data.misses ?? 0) < MISSING_READS) return POLL_MS;
+        return data.seen === true || status === "error" ? RECOVERY_MS : false;
+      }
       const settled =
         kept !== undefined &&
         settledView(viewOf(kept, query.state.data, now), query.state.data);
@@ -619,7 +673,12 @@ export default function TxRecordScreen({ txId }: { readonly txId: string }) {
       return settled && !rereading ? false : POLL_MS;
     },
   });
-  const view = kept === undefined ? null : viewOf(kept, read.data, now);
+  const current = visibleRead(
+    read.data,
+    read.isError || !read.isFetchedAfterMount,
+    id
+  );
+  const view = kept === undefined ? null : viewOf(kept, current, now);
   // Each read counts, even one that brings the same row back: reading
   // dataUpdatedAt renders the screen again after each, so it can say the
   // details didn't arrive once the last re-read is in.
@@ -630,9 +689,9 @@ export default function TxRecordScreen({ txId }: { readonly txId: string }) {
   if (since !== lateFrom) {
     setLateFrom(since);
   }
-  const reads = readsWithoutBody(id, read.data?.tx ?? null, count, since);
-  const facts = chainTxFacts(read.data);
-  const fromChain = readSource(read.data?.tx ?? null);
+  const reads = readsWithoutBody(id, current?.tx ?? null, count, since);
+  const facts = chainTxFacts(current);
+  const fromChain = readSource(current?.tx ?? null);
   const fromBrowser =
     opRecord === undefined || opRecord === null ? null : keptSource(opRecord);
   const source = mergeSources(fromChain, fromBrowser);
@@ -659,7 +718,7 @@ export default function TxRecordScreen({ txId }: { readonly txId: string }) {
           principal: null,
         },
         state: view,
-        result: resultOf(read.data),
+        result: resultOf(current),
         schemas: ops.data?.schemas ?? [],
         locale,
         currency: ops.data?.currencyAsset ?? null,
@@ -690,7 +749,7 @@ export default function TxRecordScreen({ txId }: { readonly txId: string }) {
       txId={id}
       view={view}
       record={record ?? null}
-      read={read.data}
+      read={current}
       failed={read.isError}
       model={model}
       expiresAt={kept?.expiresAt ?? null}
@@ -710,7 +769,7 @@ export default function TxRecordScreen({ txId }: { readonly txId: string }) {
           source={source}
           feeMost={opRecord === null ? null : BigInt(opRecord.feeMost)}
           open={open}
-          late={bodyLate(read.data, source, reads)}
+          late={bodyLate(current, source, reads)}
           onRetry={() => void read.refetch()}
           kept={keptBody}
         />

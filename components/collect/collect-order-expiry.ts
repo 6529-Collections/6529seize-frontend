@@ -14,10 +14,11 @@ function collectOrderExpiry(expiryHours: string, now = Date.now()): number {
 
 export function resolveCollectOrderExpiry(
   value: { readonly expiryHours: string; readonly expiryDateTime?: string },
+  action: "offer" | "list",
   now = Date.now()
 ): number | null {
   if (value.expiryHours === "custom")
-    return resolveCollectCustomExpiry(value.expiryDateTime ?? "", now)
+    return resolveCollectCustomExpiry(value.expiryDateTime ?? "", now, action)
       .expiresAt;
   if (!["24", "168", "720"].includes(value.expiryHours)) return null;
   return collectOrderExpiry(value.expiryHours, now);

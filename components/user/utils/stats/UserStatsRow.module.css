@@ -55,3 +55,37 @@
 .regular .rate {
   @apply tw-font-semibold;
 }
+
+.header {
+  @apply tw-grid tw-grid-cols-2 tw-items-baseline tw-gap-x-3 tw-gap-y-4 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-4;
+}
+
+.header > * {
+  @apply tw-min-w-0 tw-text-left tw-no-underline;
+  overflow-wrap: anywhere;
+}
+
+.header .value {
+  @apply tw-text-lg tw-font-semibold tw-tabular-nums tw-text-iron-50;
+}
+
+.header .label {
+  @apply tw-text-sm tw-font-medium tw-text-iron-300;
+}
+
+.header .rate {
+  @apply tw-font-medium;
+}
+
+.header .action {
+  @apply desktop-hover:hover:tw-underline;
+}
+
+@container (min-width: 48rem) {
+  .header {
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  }
+  .header > * + * {
+    @apply tw-border-y-0 tw-border-l tw-border-r-0 tw-border-solid tw-border-iron-800 tw-pl-4;
+  }
+}

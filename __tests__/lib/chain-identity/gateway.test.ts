@@ -64,6 +64,20 @@ describe("the gateway's configuration", () => {
 });
 
 describe("gateway requests", () => {
+  it("retains the completed head stamp for a validator state join", async () => {
+    const response = {
+      read: { at: "head", height: 700, finalizedHeight: 698 },
+      data: { key: "0x0c12", value: null, valueFields: null },
+    };
+    fetchMock.mockResolvedValue(answer(200, response));
+    await expect(chainGateway.getStateAtHead("0x0C12")).resolves.toEqual(
+      response
+    );
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(BASE + "/v1/state/0x0c12?at=head");
+    expect(init).toMatchObject({ method: "GET", credentials: "omit" });
+  });
+
   it("reads an identity at the head, without cookies", async () => {
     fetchMock.mockResolvedValue(
       answer(200, { read: {}, data: { principalId: "0x01" } })
@@ -76,6 +90,17 @@ describe("gateway requests", () => {
       `${BASE}/v1/identities/by-wallet/${WALLET.toLowerCase()}?at=head`
     );
     expect(init).toMatchObject({ method: "GET", credentials: "omit" });
+  });
+
+  it("uses the head only when requested for a handle lookup", async () => {
+    fetchMock.mockResolvedValue(answer(200, { data: null }));
+    await chainGateway.getIdentityByHandle("Alice", undefined, "head");
+    await chainGateway.getIdentityByHandle("Alice");
+    const path = `${BASE}/v1/identities/by-handle/alice`;
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      `${path}?at=head`,
+      path,
+    ]);
   });
 
   it("reads public identity history without credentials and keeps the snapshot and cursor", async () => {
@@ -124,6 +149,8 @@ describe("gateway requests", () => {
     });
     expect(fetchMock).toHaveBeenCalledWith(path, init);
     expect(fetchMock).toHaveBeenCalledWith(path + "/days", init);
+    await chainGateway.getIdentityValidators(principal, undefined, "head");
+    expect(fetchMock).toHaveBeenCalledWith(path + "?at=head", init);
     expect(fetchMock).toHaveBeenCalledWith(
       `${BASE}/v1/validators/days/20803?height=700&after=${after}&limit=1`,
       init

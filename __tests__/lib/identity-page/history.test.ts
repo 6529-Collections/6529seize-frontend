@@ -233,3 +233,74 @@ it("stops on an empty page with a cursor and reports partial coverage", async ()
     rows: [],
   });
 });
+
+it.each([
+  "RATING_SET",
+  "PTDH_RATE",
+  "IDENTITY_CREATE",
+  "IDENTITY_EDIT",
+  "PTDH_GRANT",
+])("shows a successful %s before finality", async (name) => {
+  const row = {
+    ...rating(id("ee"), "50", true),
+    name,
+    state: "in_block",
+    block: { ...edit.block, final: false },
+  };
+  get.mockResolvedValueOnce(response([row]));
+  const { rows } = await readHistory(principal, null);
+  expect(rows[0]).toMatchObject({
+    state: "in_block",
+    direction: ["RATING_SET", "PTDH_RATE"].includes(name) ? "received" : null,
+  });
+});
+it("rejects a replaced index at the same height even when the wallet read is unchanged", async () => {
+  const first = response([edit], edit.id);
+  const page = (root: Hex) => ({
+    ...first,
+    data: { ...first.data, asOf: { height: 90000, root } },
+  });
+  get
+    .mockResolvedValueOnce(page(id("ee")))
+    .mockResolvedValueOnce(page(id("ff")));
+  const { next } = await readHistory(principal, null);
+  await expect(readHistory(principal, next)).rejects.toThrow(
+    "changed while paging"
+  );
+});
+
+it.each([
+  { root: id("ab"), height: 90000 },
+  { height: 90001 },
+  { height: 89999 },
+  { height: 90000, root: null },
+])(
+  "rejects a completed profile with an inconsistent index %#",
+  async (asOf) => {
+    const stamp = { ...read, root: id("99") };
+    const page = response([edit]);
+    get.mockResolvedValue({
+      ...page,
+      read: stamp,
+      data: { ...page.data, asOf },
+    });
+    await expect(
+      readHistory(principal, null, undefined, stamp)
+    ).rejects.toThrow("History index");
+  }
+);
+it("checks the read root even on older gateways with a height-only index", async () => {
+  const stamp = { ...read, root: id("99") };
+  const page = response([edit]);
+  get.mockResolvedValue({
+    ...page,
+    read: stamp,
+    data: { ...page.data, asOf: { height: 90000 } },
+  });
+  await expect(
+    readHistory(principal, null, undefined, stamp)
+  ).resolves.toMatchObject({ rows: [{ id: edit.id }] });
+  await expect(
+    readHistory(principal, null, undefined, { ...stamp, root: id("98") })
+  ).rejects.toThrow("different blocks");
+});

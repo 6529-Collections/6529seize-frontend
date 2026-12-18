@@ -21,10 +21,6 @@ const clientSnapshot = () => true;
 const serverSnapshot = () => false;
 
 export default function NowMintingArtwork({ nft }: NowMintingArtworkProps) {
-  return <Artwork key={nft.id} nft={nft} />;
-}
-
-function Artwork({ nft }: NowMintingArtworkProps) {
   const { hasTouchScreen } = useDeviceInfo();
   const mediaNft = useMemo(() => toMemeArtwork(nft), [nft]);
   const isHtml = useMemo(
@@ -37,12 +33,34 @@ function Artwork({ nft }: NowMintingArtworkProps) {
     serverSnapshot
   );
   const desktop = hasMounted && isDesktopApp();
-  const shouldGate = isHtml && hasTouchScreen;
-  const [interactiveEnabled, setInteractiveEnabled] = useState(false);
-
   if (desktop && isHtml) {
-    return <DesktopArtwork nft={mediaNft} />;
+    return <DesktopArtwork key={nft.id} nft={mediaNft} />;
   }
+
+  const shouldGate = isHtml && hasTouchScreen;
+  return (
+    <BrowserArtwork
+      key={`${nft.id}:${shouldGate ? "touch" : "auto"}`}
+      mediaNft={mediaNft}
+      shouldGate={shouldGate}
+      hasMounted={hasMounted}
+      isHtml={isHtml}
+    />
+  );
+}
+
+function BrowserArtwork({
+  mediaNft,
+  shouldGate,
+  hasMounted,
+  isHtml,
+}: {
+  readonly mediaNft: ReturnType<typeof toMemeArtwork>;
+  readonly shouldGate: boolean;
+  readonly hasMounted: boolean;
+  readonly isHtml: boolean;
+}) {
+  const [interactiveEnabled, setInteractiveEnabled] = useState(false);
 
   let shouldAnimate = true;
   if (isHtml) {

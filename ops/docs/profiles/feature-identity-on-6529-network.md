@@ -48,18 +48,34 @@ that, the page says when changes open.
 - The Delegation Center landing page (`/safe-collecting`) shows
   `Delegations on the 6529 Network`.
 
+## Before the site profile appears
+
+A new identity can appear on the Network before 6529.io has a profile for it.
+Open the identity by its Network ID, handle or wallet. When the Network can
+verify it, the read-only view shows the ID, public scores and creation block.
+**Transactions on the 6529 Network** opens its history by Network ID.
+If a handle already has a site profile but no linked Network history, use the
+Network ID directly. A profile and an unverified ID are never combined.
+
+Creation and scores can change until the Network confirms their blocks.
+If a block is replaced, the view checks again and removes outdated records.
+When a site profile appears with the same Network ID, the page refreshes
+automatically. If verification fails, choose **Refresh identity** to try again.
+The read-only view has no Activity Log, editing or wallet controls, even for
+the owner.
+
 ## What You Can Do
 
 | Section                     | What happens                                                                                                                                               | Who pays the fee                        |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | Create your identity        | The wallet becomes the first wallet of a new identity, with an optional handle                                                                             | The wallet                              |
 | $fake6529 for fees          | 6529 sends some $fake6529 once per wallet and identity; the wallet signs a message, which costs nothing                                                    | No one                                  |
-| Move to identity            | Appears only on older network rules that let wallets send $fake6529 to an identity                                                                                                            | The wallet                              |
-| Handle                      | Claims a free handle in place of the current one                                                                                                           | See the fee rules below                |
-| Profile                     | Saves classification, About, website, statements, picture and banner as a new profile document                                                              | See the fee rules below                |
+| Move to identity            | Appears only on older network rules that let wallets send $fake6529 to an identity                                                                         | The wallet                              |
+| Handle                      | Claims a free handle in place of the current one                                                                                                           | See the fee rules below                 |
+| Profile                     | Saves classification, About, website, statements, picture and banner as a new profile document                                                             | See the fee rules below                 |
 | REP and NIC                 | Shows the REP and the NIC left to give: your TDH less what you have given in each. REP and NIC are given on profile pages                                  | No fee to look                          |
-| Wallets                     | This wallet leaves (unless it is the last), or adds a wallet: it signs first, and 6529.io holds that signature until the new wallet signs in and signs too | See the fee rules below                |
-| Requests to add this wallet | Shown to a wallet with no identity, signed in to 6529.io, that an identity's wallet asked to add: review, sign or decline                                  | See the fee rules below                |
+| Wallets                     | This wallet leaves (unless it is the last), or adds a wallet: it signs first, and 6529.io holds that signature until the new wallet signs in and signs too | See the fee rules below                 |
+| Requests to add this wallet | Shown to a wallet with no identity, signed in to 6529.io, that an identity's wallet asked to add: review, sign or decline                                  | See the fee rules below                 |
 | Sign on this browser        | The wallet signs once to give this browser a key for 30 days that signs REP, NIC and profile changes without a wallet prompt                               | Within the budget shown                 |
 | Delegations                 | Registers and revokes delegations with the Delegation Center's collections and use cases, for the identity or one wallet                                   | The identity, or the wallet for its own |
 
@@ -78,6 +94,12 @@ Open **Edit your details** on your Identity tab. Add statements to the
 draft or remove them. The editor preserves other fields, including site
 builder records. A document that cannot be verified cannot be replaced
 from this form. Editing your ordinary site profile stays separate.
+
+If the signing wallet lacks `$fake6529`, the editor can show `Get $fake6529`. Check the wallet and sign the free message to request funds for that wallet.
+Keep the editor open to retain your changes and local image previews.
+A request does not guarantee funds. Once a block includes the transfer,
+choose **Save details** again and review the fee. A block can still change
+before it becomes final.
 
 Where uploads are available, choose a PNG, JPEG, WebP or GIF up to 1 MiB.
 The local preview is a still WebP. **Upload picture to IPFS** or **Upload
@@ -137,13 +159,20 @@ as missed. If a read fails, choose **Try again** when available.
 ## Read the History tab
 
 The History tab lists network transactions from newest to oldest. Each
-final rating shows the value set at that time. For example, changing
+successful rating shows the value set at that time. For example, changing
 40,000 REP to 50,000 REP leaves two transactions. The current rating is
 50,000 REP. On the Identity tab, use **REP**, then **Received** or
 **Given**, for current ratings.
 
-Check the result before treating a rating as final. Failed changes did not
-apply. A transaction waiting for a final result can still change.
+**In a block** means the network applied the transaction. You can see the
+effect on REP and NIC without reloading. **Failed in this block** means the
+network refused the change. Either result can change if the network replaces
+the block. **Final** means the network has confirmed the result.
+
+The page checks every two seconds. When the block changes, the page reads the
+totals and details again. If a read fails, you may see the previous figures
+until the next successful read. Totals from the last final block exclude
+newer ratings.
 If the list warns about missing transactions or received
 ratings, the network has only part of the history. If the network cannot
 answer, choose **Try again** if the button appears. After a successful
@@ -207,6 +236,9 @@ the direction filters **All**, **Incoming** and **Outgoing**.
   $fake6529 in the wallet that pays the fee. If an older app still shows
   **Move to identity**, do not use it. The network refuses the move and
   can still charge a fee.
+- If your wallet reports that the Ledger signature did not match the
+  requested address, stop and check that your wallet app and Ledger show
+  the same address.
 - `Switch your wallet app to … and try again.`: the wallet app is on another
   account than the one that must sign.
 - `Your wallet is on …, which isn't one of …'s wallets.`: REP, NIC, votes,

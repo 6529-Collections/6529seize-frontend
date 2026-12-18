@@ -159,14 +159,25 @@ Votes, poll ballots and wave REP:
 - The key signs a change on its own only when its fee is at most 20 times
   what the change costs at the 6529 Network's lowest fees. Above that, a
   toast says the fee and the wallet signs the change instead.
-- The control waits until a block holds the change, then shows it. Totals on
-  the page follow once 6529.io's index reads the block.
+- A completed block can change the totals on an open leaderboard or poll
+  before the block is final. If the network replaces the block, the page
+  reads the totals again. Voter names can appear later, when 6529.io links
+  the votes to profiles.
+- When you create a wave, the form shows its network ID while 6529.io
+  prepares the listing. A receipt alone does not open the wave or grant
+  access to its contents.
 - A wallet with no identity on the 6529 Network, or an entry, wave or poll the
   network doesn't hold, gets a message saying so; nothing is sent. Once the
   identity page takes changes, the no-identity message links to it.
 
-Entries, signed by the connected wallet (never by the browser key) and shown
-once 6529.io's index lists them:
+The connected wallet signs entries. The browser key cannot sign them.
+
+- Look for **In a block · awaiting listing** in the wave or on the leaderboard.
+  You can preview a submission there if the site can share it with you.
+  Anonymous or restricted entries may stay hidden.
+- If the network replaces the block, the submission may disappear. When
+  6529.io lists the entry, the regular drop replaces the preview. Open the
+  drop to vote or reply. Wait for confirmation before submitting again.
 
 - A submission (the composer's drop mode, the Memes submission form, a
   decision's entry form) keeps its consent signature step, then stores the
@@ -343,6 +354,16 @@ key), from the drop menu and the mobile menu:
 - Once a block holds it, a toast says `Entry disqualified.` and the wave's
   drops reload. The page doesn't remove the entry itself: it shows the entry
   as 6529.io's index lists it.
+
+A direct link to a new public wave can show a read-only receipt before
+6529.io lists the wave. The receipt shows the wave ID, version and latest
+block the page checked. You can see a name or picture only if 6529.io has
+cleared it for display. The description appears when the site lists the wave.
+
+When you edit settings, the site keeps the published wave visible and shows
+a version notice while it checks the update. If the network replaces a block,
+the page checks again. It hides a withdrawn or unavailable receipt. Only the regular response from 6529.io can open
+the wave, show the updated content or change access.
 
 Making a wave or a subwave, signed by the connected wallet (never by the
 browser key), from Create Wave and from New subwave:

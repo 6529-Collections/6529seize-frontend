@@ -17,7 +17,7 @@ export const useWaveData = ({
   refetchInterval = Infinity,
   onWaveNotFound = () => {},
 }: UseWaveDataProps) => {
-  return useQuery<ApiWave>({
+  const query = useQuery<ApiWave>({
     queryKey: getWaveQueryKey(waveId),
     queryFn: async () => {
       if (!waveId) {
@@ -26,6 +26,7 @@ export const useWaveData = ({
       return await commonApiFetch<ApiWave>({
         endpoint: `waves/${waveId}`,
         errorMode: "structured",
+        cache: "no-store",
       });
     },
 
@@ -51,4 +52,18 @@ export const useWaveData = ({
       return failureCount * 1000;
     },
   });
+  // React Query retains the old row on a failed background read. Access
+  // errors must not leave an old name, content or controls on the screen.
+  if (query.isError && query.data) {
+    const status = getStructuredApiErrorStatus(query.error);
+    if (
+      status === 401 ||
+      status === 403 ||
+      status === 404 ||
+      (query.error as unknown) === `Wave ${waveId ?? ""} not found`
+    ) {
+      return { ...query, data: undefined };
+    }
+  }
+  return query;
 };

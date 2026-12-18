@@ -37,6 +37,7 @@ describe("where a transaction stands", () => {
     [read({ status: "pending" }), 1_000, "waiting"],
     [read({ status: "pending" }), EXPIRES, "expired"],
     [read({ status: "in_block", height: 9 }), 1_000, "in_block"],
+    [read({ status: "final", height: 9, final: false }), 1000, "in_block"],
     [read({ status: "final", height: 8 }), 1_000, "final"],
     [
       read({

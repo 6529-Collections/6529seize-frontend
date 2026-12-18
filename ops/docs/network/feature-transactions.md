@@ -50,6 +50,10 @@ enter the text shown. Select **Sign and send** to ask your wallet to sign.
 If a network update changes what you would sign, the page returns to the
 form so you can review the new values.
 
+If your wallet reports that the Ledger signature did not match the requested
+address, stop. Check that your wallet app and Ledger show the same address.
+This message is different from declining a request.
+
 ## Send
 
 - From: one of the identity's wallets that holds $fake6529, with its balance.
@@ -115,6 +119,15 @@ or `Burn an NFT`. The selected wallet must hold the units you want to burn.
   A burn permanently destroys the selected units. Confirm that you understand
   this before signing.
 
+## Find the $fake6529 faucet
+
+With your wallet selected, choose **Find the $fake6529 faucet** on
+`/transactions`. You can also open **Wallets** on your own identity page.
+Choose **Get $fake6529** to request funds for fees. Check the wallet before
+signing the free message.
+If the wallets in the app and browser differ, connect the wallet you use
+on the site first.
+
 ## Ask for $fake6529
 
 - An amount and a note of up to 80 characters. The wallet approves the
@@ -148,7 +161,12 @@ final, or dropped, expired, failed or replaced, one sentence each.
   state, the block, the fee paid, the failure words and the transaction id.
   Opened in a browser that didn't sign it, the record reads whole from this
   part, and one line says the amount and recipient show in the browser that
-  signed it. An id the network has no transaction for says so.
+  signed it.
+- If the node cannot find the transaction, the page checks every five seconds
+  for one minute. If the node saw the ID earlier, the page then checks every
+  15 seconds while you keep it open. Otherwise, check the ID or refresh later.
+- If the node cannot answer, the page hides unconfirmed block details while
+  it retries. A pending transaction is waiting for a block.
 - Then, in the browser that signed it, `What you signed in this browser`:
   the wallet that signed, the recipient, the amount, the fee limit or the
   sponsorship, from the draft the wallet signed. A claim's record says which
