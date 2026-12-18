@@ -107,6 +107,41 @@ const DETAIL = /\b0x[0-9a-fA-F]{4} [A-Z][A-Z0-9_]+, detail (\d+)\b/;
 const FEE_LIMIT_DETAIL = (0x100 + 13) * 0x10000;
 const FEE_KEY_DETAIL = (0x100 + 5) * 0x10000;
 
+// A provider can wrap a Ledger verification failure in a generic 4001.
+const LEDGER_MISMATCH =
+  /^(?:Details: )?Ledger: The signature doesn['’]?t match the right address\.?$/m;
+
+export function ledgerMismatchMessage(
+  locale: SupportedLocale,
+  error: unknown
+): string | null {
+  let current = error;
+  for (let depth = 0; depth < 5; depth += 1) {
+    if (
+      typeof current !== "object" ||
+      current === null ||
+      current instanceof ChainOperationError ||
+      current instanceof ChainGatewayError ||
+      current instanceof ChainRelayError
+    ) {
+      return null;
+    }
+    const { message, details, cause } = current as {
+      message?: unknown;
+      details?: unknown;
+      cause?: unknown;
+    };
+    if (
+      (typeof message === "string" && LEDGER_MISMATCH.test(message)) ||
+      (typeof details === "string" && LEDGER_MISMATCH.test(details))
+    ) {
+      return t(locale, "chainIdentity.error.ledgerMismatch");
+    }
+    current = cause;
+  }
+  return null;
+}
+
 const USER_REJECTION = /user (rejected|denied)/i;
 
 const isUserRejection = (error: unknown): boolean => {
@@ -245,6 +280,10 @@ export function chainErrorMessage(
   locale: SupportedLocale,
   error: unknown
 ): string | null {
+  const ledgerMessage = ledgerMismatchMessage(locale, error);
+  if (ledgerMessage !== null) {
+    return ledgerMessage;
+  }
   if (isUserRejection(error)) {
     return null;
   }
@@ -359,6 +398,14 @@ export function chainFailureText(
     : t(locale, "chainIdentity.action.failed", { reason });
 }
 
+export function withFeeHint(locale: SupportedLocale, reason: string): string {
+  return t(locale, "chainIdentity.fee.shortWithHint", {
+    reason,
+    walletsTab: t(locale, "chainIdentity.wallets.heading"),
+    getAction: t(locale, "chainIdentity.fees.drip"),
+  });
+}
+
 /**
  * A REP or NIC change on a profile page that the 6529 Network path didn't
  * complete, in plain words for the toast: never the generic sanitized text,
@@ -369,9 +416,7 @@ export function chainRatingFailureText(
   error: unknown
 ): string {
   const text = chainFailureText(locale, error);
-  return isFeeShortfall(error)
-    ? `${text} ${t(locale, "chainIdentity.rating.feeHint")}`
-    : text;
+  return isFeeShortfall(error) ? withFeeHint(locale, text) : text;
 }
 
 /** Refusals no retry can fix: the rater or the profile has no identity yet. */

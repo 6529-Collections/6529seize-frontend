@@ -513,17 +513,23 @@ const mayHaveArrived = (error: unknown, signal?: AbortSignal): boolean =>
  * A draft whose nonce another write from this browser took after the draft
  * was asked for isn't submitted: the two would contest the nonce and
  * neither would go in. It ends with `ChainNonceGoneError` instead.
+ *
+ * A wallet flow can still reject a stale signature with ChainOperationError
+ * after loading the nonce helpers. Keep this last check synchronous and
+ * outside the gateway error handler so a discard records no sent nonce.
  */
 export async function submitSigned(
   draft: ChainDraft,
   signatures: readonly ChainSignatureEntry[],
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  beforeSubmit?: () => undefined
 ): Promise<void> {
   const { keepSentFrom, rememberSent, takenAfter } = await nonceWrites();
   const since = draftedAt.get(draft);
   if (since !== undefined && takenAfter(draft, since)) {
     throw new ChainNonceGoneError(draft);
   }
+  beforeSubmit?.();
   try {
     await chainGateway.submit(draft.unsigned, signatures, signal);
   } catch (error) {
@@ -554,11 +560,12 @@ export async function submitAndAwait(
   signatures: readonly ChainSignatureEntry[],
   signal?: AbortSignal,
   until: ChainWait = "final",
-  onSubmitted?: () => void
+  onSubmitted?: () => void,
+  beforeSubmit?: () => undefined
 ): Promise<ChainTxStatus> {
   let answered = true;
   try {
-    await submitSigned(draft, signatures, signal);
+    await submitSigned(draft, signatures, signal, beforeSubmit);
   } catch (error) {
     if (!mayHaveArrived(error, signal)) {
       throw askedNonce.has(draft) && isNonceGone(error)

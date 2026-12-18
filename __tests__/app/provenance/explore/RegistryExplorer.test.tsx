@@ -227,6 +227,32 @@ describe("RegistryExplorer", () => {
     );
     expect(await screen.findByText("Casey Reas")).toBeVisible();
     expect(input).toHaveValue("");
+    expect(input).toHaveFocus();
+
+    await user.paste(SUBJECT);
+    await user.click(screen.getByRole("button", { name: "Find" }));
+    await screen.findByText("The registry has no record with this subject ID.");
+    screen.getByRole("button", { name: "Back to all records" }).focus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText("Casey Reas")).toBeVisible();
+    expect(input).toHaveValue("");
+    expect(input).toHaveFocus();
+
+    const nextSubject: Hex = `0x${"33".repeat(32)}`;
+    jest.mocked(readRecordById).mockResolvedValue({
+      ...summary,
+      id: nextSubject,
+      latest: { ...latest, label: "Another record" },
+    });
+    await user.paste(nextSubject);
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText("Another record")).toBeVisible();
+    expect(readRecordById).toHaveBeenLastCalledWith(
+      expect.anything(),
+      MUSEUM,
+      nextSubject,
+      12_300_000n
+    );
   });
 
   it("checks every record on the page and counts the results", async () => {

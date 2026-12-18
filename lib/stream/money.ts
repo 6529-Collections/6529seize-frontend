@@ -251,7 +251,7 @@ export async function readMyVaultShares(viewer: Address): Promise<MyVaultShare[]
   const started = await Promise.all(
     sales.map(async (sale) => {
       const [item, work] = await Promise.all([
-        readStartItem(sale.firstStartTx, sale.curated).catch(unlessHistory(null)),
+        readStartItem(sale.firstStartTx, sale.curated, { token: sale.token, tokenId: sale.tokenId }).catch(unlessHistory(null)),
         client.readContract({ address: sale.token, abi: streamAbi, functionName: "workOf", args: [sale.tokenId] }).catch(() => null),
       ]);
       if (!item || work?.itemHash !== itemHashOf(item.item)) return null;

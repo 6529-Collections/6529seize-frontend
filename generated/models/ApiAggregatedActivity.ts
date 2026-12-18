@@ -95,7 +95,7 @@ export class ApiAggregatedActivity {
             "name": "primary_purchases_value",
             "baseName": "primary_purchases_value",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "primary_purchases_count",
@@ -107,7 +107,7 @@ export class ApiAggregatedActivity {
             "name": "secondary_purchases_value",
             "baseName": "secondary_purchases_value",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "secondary_purchases_count",
@@ -125,7 +125,7 @@ export class ApiAggregatedActivity {
             "name": "sales_value",
             "baseName": "sales_value",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "sales_count",
@@ -155,7 +155,7 @@ export class ApiAggregatedActivity {
             "name": "primary_purchases_value_memes",
             "baseName": "primary_purchases_value_memes",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "primary_purchases_count_memes",
@@ -167,7 +167,7 @@ export class ApiAggregatedActivity {
             "name": "secondary_purchases_value_memes",
             "baseName": "secondary_purchases_value_memes",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "secondary_purchases_count_memes",
@@ -185,7 +185,7 @@ export class ApiAggregatedActivity {
             "name": "sales_value_memes",
             "baseName": "sales_value_memes",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "sales_count_memes",
@@ -215,7 +215,7 @@ export class ApiAggregatedActivity {
             "name": "primary_purchases_value_memelab",
             "baseName": "primary_purchases_value_memelab",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "primary_purchases_count_memelab",
@@ -227,7 +227,7 @@ export class ApiAggregatedActivity {
             "name": "secondary_purchases_value_memelab",
             "baseName": "secondary_purchases_value_memelab",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "secondary_purchases_count_memelab",
@@ -245,7 +245,7 @@ export class ApiAggregatedActivity {
             "name": "sales_value_memelab",
             "baseName": "sales_value_memelab",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "sales_count_memelab",
@@ -275,7 +275,7 @@ export class ApiAggregatedActivity {
             "name": "primary_purchases_value_gradients",
             "baseName": "primary_purchases_value_gradients",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "primary_purchases_count_gradients",
@@ -287,7 +287,7 @@ export class ApiAggregatedActivity {
             "name": "secondary_purchases_value_gradients",
             "baseName": "secondary_purchases_value_gradients",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "secondary_purchases_count_gradients",
@@ -305,7 +305,7 @@ export class ApiAggregatedActivity {
             "name": "sales_value_gradients",
             "baseName": "sales_value_gradients",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "sales_count_gradients",
@@ -335,7 +335,7 @@ export class ApiAggregatedActivity {
             "name": "primary_purchases_value_nextgen",
             "baseName": "primary_purchases_value_nextgen",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "primary_purchases_count_nextgen",
@@ -347,7 +347,7 @@ export class ApiAggregatedActivity {
             "name": "secondary_purchases_value_nextgen",
             "baseName": "secondary_purchases_value_nextgen",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "secondary_purchases_count_nextgen",
@@ -365,7 +365,7 @@ export class ApiAggregatedActivity {
             "name": "sales_value_nextgen",
             "baseName": "sales_value_nextgen",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "sales_count_nextgen",

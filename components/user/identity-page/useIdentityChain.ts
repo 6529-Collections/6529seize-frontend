@@ -16,6 +16,7 @@ import {
   readWalletRules,
   type ChainIdentityRead,
 } from "@/lib/identity-page/chainReads";
+import { expectedNetworkId } from "@/lib/chain-identity/operation";
 import { readWalletHoldings } from "@/lib/identity-page/walletHoldings";
 import { primaryWalletOf, walletsOf } from "@/lib/identity-page/wallets";
 
@@ -68,20 +69,45 @@ export function useChainSince(identity: ChainIdentityRead | null | undefined) {
 }
 
 export function useIdentityValidators(
-  identity: ChainIdentityRead | null | undefined
+  identity: ChainIdentityRead | null | undefined,
+  profilePrincipal?: string | null
 ) {
+  const id = (profilePrincipal ?? identity?.principalId)?.toLowerCase();
+  const principal =
+    id && /^0x(?!0{64}$)[0-9a-f]{64}$/.test(id) ? (id as Hex) : null;
   return useQuery({
     queryKey: [
       ...KEY,
       "validators",
-      identity?.principalId ?? null,
+      principal,
+      getChainGatewayUrl(),
+      expectedNetworkId(),
       identity?.wallets.join(",") ?? "",
       // The wallet that stands for it: a new one is a new read.
       identity?.validatorSeat?.account ?? null,
       identity?.seatDefault?.account ?? null,
     ],
-    queryFn: ({ signal }) => readIdentityValidators(identity!, signal),
-    enabled: readsChain() && !!identity,
+    queryFn: async ({ signal }) => {
+      if (!principal) throw new Error("Missing validator principal");
+      const { readValidators, validatorRouteMissing, validatorSummary } =
+        await import("@/lib/identity-page/validatorActivity");
+      if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
+      try {
+        return validatorSummary(
+          await readValidators(principal, signal, "head")
+        );
+      } catch (error) {
+        if (
+          identity &&
+          validatorRouteMissing(error) &&
+          principal === identity.principalId.toLowerCase()
+        ) {
+          return readIdentityValidators(identity, signal);
+        }
+        throw error;
+      }
+    },
+    enabled: readsChain() && !!principal,
     staleTime: STALE_MS,
   });
 }

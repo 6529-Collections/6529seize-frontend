@@ -2,6 +2,10 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { installSectionTrackingFixture } from "../support/sectionTrackingFixture";
+import {
+  routeAppKitConnectorImages,
+  routeAppKitHostedReads,
+} from "../support/appKitHostedReads";
 import { installLocalCountryCheck } from "../support/localCountryCheck";
 import { installSurfaceSimulation } from "../support/surfaceSimulation";
 
@@ -1820,5 +1824,59 @@ test("Pebbles shows one profile row with two custody wallets and canonical Ultim
     path: info.outputPath("pebbles-profile-ultimate.png"),
     fullPage: true,
   });
+  expect(mutations).toEqual([]);
+});
+
+test("guest Orders restores focus on keyboard and pointer dismissal", async ({
+  page,
+  baseURL,
+}) => {
+  const mutations = await mockCatalog(page);
+  // Keep the dev server's own hydration channel available. Wallet and
+  // remote sockets stay offline for both keyboard and pointer activation.
+  const local = new URL(baseURL!);
+  await page.routeWebSocket(
+    (url) =>
+      url.protocol !== "ws:" ||
+      url.host !== local.host ||
+      url.pathname !== "/_next/hmr",
+    (socket) => socket.close()
+  );
+  await page.route("**/*", async (route) => {
+    if (new URL(route.request().url()).origin !== local.origin) {
+      await route.abort("blockedbyclient");
+      return;
+    }
+    await route.fallback();
+  });
+  await installLocalCountryCheck(page, baseURL);
+  await routeAppKitHostedReads(page);
+  await routeAppKitConnectorImages(page);
+  // Visit the same guest collection shell as the Orders privacy check.
+  await page.goto("/collect", { waitUntil: "domcontentloaded" });
+  const heading = page.getByRole("heading", {
+    name: "Build your collection",
+    exact: true,
+  });
+  await expect(heading).toHaveAttribute("data-client-ready", "true");
+  await page.goto("/collect/orders", { waitUntil: "domcontentloaded" });
+  const trigger = page.getByRole("main").getByRole("button", {
+    name: "Connect wallet",
+    exact: true,
+  });
+  const card = page.getByTestId("w3m-modal-card");
+  await expect(trigger).toBeEnabled();
+  await trigger.focus();
+  await trigger.press("Enter");
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await page.keyboard.press("Escape");
+  await expect(card).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(card).toBeVisible();
+  await page.getByTestId("w3m-header-close").click();
+  await expect(card).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toBeEnabled();
   expect(mutations).toEqual([]);
 });

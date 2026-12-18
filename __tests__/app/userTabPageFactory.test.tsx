@@ -620,3 +620,142 @@ describe("user tab page via createUserTabPage", () => {
     expect(unavailableMetadata.alternates?.canonical).toBeUndefined();
   });
 });
+
+describe("completed identity before site mapping", () => {
+  const principal = "0x" + "ab".repeat(32);
+  const snapshot = {
+    chain_id: principal,
+    network: "0x" + "cc".repeat(32),
+    root: "0x" + "ae".repeat(32),
+    height: 101,
+    created_height: 101,
+    finalized_height: 100,
+    rep: 112,
+    cic: 31,
+    level: null,
+  };
+  const missing = Object.assign(new Error("absent"), { status: 404 });
+  const tab = jest.fn(() => <div>Profile tools</div>);
+  const factory = (subroute: string) =>
+    createUserTabPage({ subroute, Tab: tab, enableTransfer: true });
+  beforeEach(() => {
+    jest.clearAllMocks();
+    memoStores.forEach((store) => store.clear());
+    (getUserProfile as jest.Mock).mockRejectedValue(missing);
+    (commonApiFetch as jest.Mock).mockImplementation(async ({ endpoint }) =>
+      endpoint.endsWith("/completed") ? snapshot : []
+    );
+  });
+  it.each([
+    [principal, "history"],
+    ["northlight", ""],
+    ["0x" + "39".repeat(20), "history"],
+  ] as const)(
+    "renders only the detached public view for %s",
+    async (user, subroute) => {
+      if (user.length === 42)
+        (getUserProfile as jest.Mock).mockResolvedValue({
+          id: null,
+          handle: null,
+        });
+      const { Page, generateMetadata } = factory(subroute);
+      const params = Promise.resolve({ user });
+      const result = await Page({ params });
+      expect(result.props).toMatchObject({
+        user,
+        snapshot,
+        history: subroute === "history",
+      });
+      expect(result.props).not.toHaveProperty("profile");
+      expect(await generateMetadata({ params })).toMatchObject({
+        robots: { index: false, follow: false },
+      });
+      expect(userPageNeedsRedirect).not.toHaveBeenCalled();
+      expect(readPageIdentityContent).not.toHaveBeenCalled();
+      expect(tab).not.toHaveBeenCalled();
+      expect(
+        (commonApiFetch as jest.Mock).mock.calls.filter(([request]) =>
+          request.endpoint.endsWith("/completed")
+        )
+      ).toHaveLength(1);
+    }
+  );
+  it("does not grant a provisional profile access to wallet tabs", async () => {
+    await expect(
+      factory("wallets").Page({ params: Promise.resolve({ user: principal }) })
+    ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+  });
+  it("refuses a conflicting site mapping before canonical redirect", async () => {
+    (getUserProfile as jest.Mock).mockResolvedValue({
+      id: "site",
+      handle: "other",
+      chain_id: "0x" + "ac".repeat(32),
+    });
+    const { Page, generateMetadata } = factory("history");
+    const params = Promise.resolve({ user: principal });
+    await expect(Page({ params })).rejects.toThrow(
+      "NEXT_HTTP_ERROR_FALLBACK;404"
+    );
+    await expect(generateMetadata({ params })).rejects.toThrow(
+      "NEXT_HTTP_ERROR_FALLBACK;404"
+    );
+    expect(userPageNeedsRedirect).not.toHaveBeenCalled();
+  });
+  it.each([403, 503])("does not fall back on site error %i", async (status) => {
+    (getUserProfile as jest.Mock).mockRejectedValue({ status });
+    await expect(
+      factory("").Page({ params: Promise.resolve({ user: "northlight" }) })
+    ).rejects.toEqual({ status });
+    expect(commonApiFetch).not.toHaveBeenCalled();
+  });
+  it("preserves a genuine 404 if the Network cannot establish an identity", async () => {
+    (commonApiFetch as jest.Mock).mockRejectedValue(missing);
+    await expect(
+      factory("history").Page({ params: Promise.resolve({ user: principal }) })
+    ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+  });
+  it("hands off only on a fresh request with a matching site binding", async () => {
+    const params = Promise.resolve({ user: principal });
+    const children = <div>History</div>;
+    expect(await ProfileLayout({ params, children })).toBe(children);
+    const { Page } = factory("history");
+    expect((await Page({ params })).props).toMatchObject({ snapshot });
+    expect(userPageNeedsRedirect).not.toHaveBeenCalled();
+    memoStores.forEach((store) => store.clear());
+    const mapped = {
+      id: "site",
+      chain_id: principal,
+      handle: "northlight",
+      primary_wallet: "0x" + "23".repeat(20),
+    };
+    (getUserProfile as jest.Mock).mockResolvedValue(mapped);
+    (userPageNeedsRedirect as jest.Mock).mockReturnValue({
+      redirect: { destination: "/northlight/history" },
+    });
+    const layout = await ProfileLayout({ params, children });
+    expect(layout).toMatchObject({ props: { profile: mapped, children } });
+    await Page({ params });
+    expect(redirectMock).toHaveBeenCalledWith("/northlight/history");
+    expect(
+      (commonApiFetch as jest.Mock).mock.calls.filter(([request]) =>
+        request.endpoint.endsWith("/completed")
+      )
+    ).toHaveLength(1);
+    (userPageNeedsRedirect as jest.Mock).mockReturnValue(null);
+  });
+  it("never adds a provisional alias to a site profile without a binding", async () => {
+    (getUserProfile as jest.Mock).mockResolvedValue({
+      id: "site",
+      handle: "northlight",
+      chain_id: null,
+    });
+    await factory("history").Page({
+      params: Promise.resolve({ user: "northlight" }),
+    });
+    expect(
+      (commonApiFetch as jest.Mock).mock.calls.some(([request]) =>
+        request.endpoint.endsWith("/completed")
+      )
+    ).toBe(false);
+  });
+});

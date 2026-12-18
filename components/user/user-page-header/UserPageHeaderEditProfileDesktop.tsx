@@ -1,18 +1,18 @@
 "use client";
 
-import MobileWrapperConfirmationDialog from "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog";
-import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import Button from "@/components/utils/button/Button";
 import { useRef, useState } from "react";
+import type ProfileEditorDialog from "./ProfileEditorDialog";
+import type { ProfileEditorProps } from "./useProfileEditor";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/identity-page";
 import { PencilIcon } from "@heroicons/react/24/outline";
-import UserPageHeaderProfileEditor from "./UserPageHeaderProfileEditor";
-import { useProfileEditor, type ProfileEditorProps } from "./useProfileEditor";
 import { getUserProfileHeaderMessage as message } from "./user-page-header.messages";
 import {
   USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS,
   USER_PAGE_HEADER_SURFACE_CLASS,
   USER_PAGE_HEADER_TOUCH_TARGET_CLASS,
-  PROFILE_EDITOR_TOUCH_TARGETS_CLASS,
 } from "./user-page-header-surface";
 
 export default function UserPageHeaderEditProfileDesktop({
@@ -20,7 +20,32 @@ export default function UserPageHeaderEditProfileDesktop({
   ...props
 }: ProfileEditorProps & { readonly onRestoreFocus?: () => void }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const [isOpen, setIsOpen] = useState(false);
+  const locale = useBrowserLocale();
+  const pending = useRef<symbol | null>(null);
+  const [state, setState] = useState<
+    | "idle"
+    | "loading"
+    | "failed"
+    | { readonly default: typeof ProfileEditorDialog }
+  >("idle");
+  const loading = state === "loading";
+  const cancel = () => {
+    if (pending.current === null) return;
+    pending.current = null;
+    setState("idle");
+  };
+  async function open() {
+    if (pending.current || typeof state !== "string") return;
+    const request = Symbol();
+    pending.current = request;
+    setState("loading");
+    const dialog = await import("./ProfileEditorDialog").catch(() => null);
+    // A tab away, Escape, or a different owner cancels even a late response.
+    if (pending.current !== request || !triggerRef.current) return;
+    pending.current = null;
+    setState(dialog ?? "failed");
+  }
+  const Dialog = typeof state === "string" ? null : state.default;
 
   return (
     <>
@@ -29,88 +54,49 @@ export default function UserPageHeaderEditProfileDesktop({
         data-profile-edit-trigger
         variant="tertiary"
         size="sm"
-        onClick={() => {
-          setIsOpen(true);
+        onClick={() => void open()}
+        onBlur={cancel}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") cancel();
         }}
+        aria-busy={loading}
+        aria-disabled={loading}
         aria-label={message("user.profileHeader.edit.open")}
         title={message("user.profileHeader.edit.open")}
-        className={`${USER_PAGE_HEADER_SURFACE_CLASS} ${USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS} ${USER_PAGE_HEADER_TOUCH_TARGET_CLASS}`}
+        className={`aria-busy:tw-cursor-progress ${USER_PAGE_HEADER_SURFACE_CLASS} ${USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS} ${USER_PAGE_HEADER_TOUCH_TARGET_CLASS}`}
       >
-        <PencilIcon className="tw-size-4" aria-hidden="true" />
+        {loading ? (
+          <span
+            aria-hidden="true"
+            className="tw-size-4 tw-rounded-full tw-border-2 tw-border-solid tw-border-current tw-border-r-transparent motion-safe:tw-animate-spin"
+          />
+        ) : (
+          <PencilIcon className="tw-size-4" aria-hidden="true" />
+        )}
         <span>{message("user.profileHeader.edit.label")}</span>
       </Button>
-      {isOpen && (
-        <ProfileEditorDialog
+      <span
+        role="status"
+        className={
+          state === "failed"
+            ? "tw-max-w-44 tw-text-xs tw-text-iron-100"
+            : "tw-sr-only"
+        }
+      >
+        {loading && t(locale, "identityPage.editor.loading")}
+        {state === "failed" && t(locale, "identityPage.editor.retry")}
+      </span>
+      {Dialog && (
+        <Dialog
           {...props}
           onClose={() => {
-            setIsOpen(false);
+            setState("idle");
             globalThis.requestAnimationFrame(
               onRestoreFocus ?? (() => triggerRef.current?.focus())
             );
           }}
         />
       )}
-    </>
-  );
-}
-
-function ProfileEditorDialog({
-  onClose,
-  ...props
-}: ProfileEditorProps & {
-  readonly onClose: () => void;
-}) {
-  const editor = useProfileEditor(props);
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const close = () => {
-    if (editor.saving) return;
-    if (editor.dirty) setConfirmDiscard(true);
-    else onClose();
-  };
-  return (
-    <>
-      <MobileWrapperDialog
-        title={message("user.profileHeader.edit.title")}
-        isOpen
-        onClose={close}
-        tabletModal
-        tall
-        fitVisualViewport
-        noPadding
-        headerClassName="tw-pb-1 tw-pt-5"
-        headerVariant="minimal"
-        titleClassName="!tw-text-base !tw-font-medium"
-        headerCloseButtonClassName="!tw-mr-0"
-        showHeaderCloseButton
-        showScrollbar
-        showDragHandle={false}
-        focusTitleOnOpen
-        maxWidthClass="md:tw-max-w-xl"
-        surfaceClassName={`tw-bg-iron-950 ${PROFILE_EDITOR_TOUCH_TARGETS_CLASS}`}
-        dismissible={!editor.saving}
-        preserveFocusOnEscape
-      >
-        <UserPageHeaderProfileEditor
-          editor={editor}
-          onCancel={close}
-          onSaved={onClose}
-        />
-      </MobileWrapperDialog>
-      <MobileWrapperConfirmationDialog
-        isOpen={confirmDiscard}
-        onClose={() => setConfirmDiscard(false)}
-        onConfirm={() => {
-          setConfirmDiscard(false);
-          onClose();
-        }}
-        title={message("user.profileHeader.edit.discardTitle")}
-        message={message("user.profileHeader.edit.discardMessage")}
-        confirmText={message("user.profileHeader.edit.discard")}
-        cancelText={message("user.profileHeader.edit.keepEditing")}
-        confirmVariant="destructive"
-        zIndexClassName="tw-z-[1020]"
-        surfaceClassName={`tw-bg-iron-950 ${PROFILE_EDITOR_TOUCH_TARGETS_CLASS}`}
-      />
     </>
   );
 }

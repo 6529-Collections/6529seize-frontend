@@ -11,6 +11,7 @@ import "@/i18n/namespaces/proxy-tdh";
 import type { PtdhGrant } from "@/lib/chain-ptdh/gateway";
 import { readIdentityFacts } from "@/lib/chain-ptdh/grantReads";
 import { isLive, giverWords, partyWords } from "@/lib/chain-ptdh/words";
+import type { ProfileRecipient } from "./grantFormChecks";
 import ProxyTdhGrantForm from "./ProxyTdhGrantForm";
 import ProxyTdhWriteStatus, { ProxyTdhProgress } from "./ProxyTdhWriteStatus";
 import ProxyTdhRowActions from "./ProxyTdhRowActions";
@@ -117,6 +118,7 @@ export default function ProxyTdhOwnWrites({
 
 /** The Grant proxy TDH button, and its form once opened. */
 export function ProxyTdhGrantPanel({
+  recipient,
   locale,
   principalId,
   wallet,
@@ -125,6 +127,7 @@ export function ProxyTdhGrantPanel({
   readonly locale: SupportedLocale;
   readonly principalId: Hex;
   readonly wallet: Hex;
+  readonly recipient?: ProfileRecipient | undefined;
   readonly write: ProxyTdhWrite;
 }) {
   const [open, setOpen] = useState(false);
@@ -152,6 +155,7 @@ export function ProxyTdhGrantPanel({
         <>
           <ProxyTdhGrantForm
             key={write.completedGrants}
+            profileRecipient={recipient}
             locale={locale}
             principalId={principalId}
             wallet={wallet}

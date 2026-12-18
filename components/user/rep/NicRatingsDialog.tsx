@@ -1,5 +1,6 @@
 "use client";
 
+import RatingDisplaySource from "./RatingDisplaySource";
 import { AuthContext } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import ProfileAvatar, {
@@ -181,7 +182,7 @@ function RatingsList({
   const identities = useQueries({
     queries: targets.map((target) => ({
       ...getIdentityQueryOptions({ handleOrWallet: target.identity }),
-      staleTime: 5 * 60 * 1000,
+      staleTime: 0,
     })),
   });
   // The allowance belongs to the rater, so changing list order needs no new read.
@@ -281,7 +282,7 @@ function RatingsList({
           profile: withRatingRecipientIdentity(
             await queryClient.fetchQuery({
               ...getIdentityQueryOptions({ handleOrWallet: draft.identity }),
-              staleTime: 5 * 60 * 1000,
+              staleTime: 0,
             }),
             draft.identity
           ),
@@ -370,6 +371,11 @@ function RatingsList({
           void submit();
         }}
       >
+        {isOpen && (
+          <RatingDisplaySource
+            identity={`profiles/${encodeURIComponent(identity)}/cic/ratings/by-rater`}
+          />
+        )}
         <div className="tw-mb-3 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2 tw-text-xs tw-text-iron-400">
           <span>
             {t(locale, `user.profile.rep.contributors.${countKey}.${plural}`, {

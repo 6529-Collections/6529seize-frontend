@@ -17,6 +17,28 @@ const refused = (name: string) =>
   );
 
 describe("chainWavesErrorMessage", () => {
+  it("points only fee balance refusals to Wallets", () => {
+    const error = (detail: number) =>
+      new ChainGatewayError(
+        422,
+        "inadmissible",
+        `0x0305 FEE_UNCOVERED, detail ${detail}`
+      );
+    const hint = "Open Wallets on your identity page and choose Get $fake6529.";
+    expect(chainWavesErrorMessage("en-US", error(0))).toContain(hint);
+    for (const field of [5, 13]) {
+      expect(
+        chainWavesErrorMessage("en-US", error((0x100 + field) * 0x10000))
+      ).not.toContain(hint);
+    }
+    expect(
+      chainWavesErrorMessage("en-US", refused("INSUFFICIENT_BALANCE"))
+    ).not.toContain(hint);
+    expect(chainWavesErrorMessage("en-US", refused("FEE_UNCOVERED"))).toBe(
+      `${CHARGED} Not enough $fake6529 to pay the fee. ${hint}`
+    );
+  });
+
   it.each([
     ["OVER_CREDIT", "You don't have enough voting credit for this vote."],
     ["VOTING_CLOSED", "Voting is closed in this decision."],

@@ -1638,8 +1638,7 @@ describe("CreateDrop", () => {
         expect(setToast).toHaveBeenCalledWith({
           type: "success",
           title: "Done",
-          description:
-            "Final in a few minutes. It shows up here once it's final.",
+          description: "In a block. The network can still replace it.",
         })
       );
       expect(mockChainEntrySubmit).toHaveBeenCalledWith({
@@ -1710,7 +1709,7 @@ describe("CreateDrop", () => {
       expect(mockChainEntrySubmit).not.toHaveBeenCalled();
     });
 
-    it("holds an entry a block took, with its row, until 6529.io has likely listed it", async () => {
+    it("replaces the draft on inclusion and holds only the next signature until listing", async () => {
       const setToast = jest.fn();
       const TX = `0x${"7e".repeat(32)}`;
       let listed!: (phase: string | null) => void;
@@ -1735,8 +1734,16 @@ describe("CreateDrop", () => {
         TX,
         expect.any(Function)
       );
-      // Its row stays.
-      expect(removed()).toBe(start);
+      // Only the verified projection can supply an in-block submission.
+      await waitFor(() => expect(removed()).toBe(start + 1));
+      await waitFor(() =>
+        expect(mockInvalidateQueries).toHaveBeenCalledWith({
+          queryKey: [
+            expect.anything(),
+            { waveId: "1", context: "network-pending-entries" },
+          ],
+        })
+      );
       // The line follows the entry back to waiting for a block, and on.
       const onPhase = mockWhenIndexHasRead.mock.calls[0][1] as (
         phase: string
@@ -1760,7 +1767,7 @@ describe("CreateDrop", () => {
       );
       expect(mockChainEntrySubmit).toHaveBeenCalledTimes(1);
       // Only the refused one's own row goes.
-      await waitFor(() => expect(removed()).toBe(start + 1));
+      await waitFor(() => expect(removed()).toBe(start + 2));
 
       await act(async () => listed("final"));
       await waitFor(() => expect(removed()).toBe(start + 2));

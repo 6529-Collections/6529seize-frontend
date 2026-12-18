@@ -289,6 +289,11 @@ async function openOwnerProfile(page: Page) {
   ).toBeVisible({ timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS });
 }
 
+// The panel also has a live region for the source of the rating.
+function contributionChange(panel: Locator) {
+  return panel.getByRole("status").filter({ hasText: "→" });
+}
+
 function categoryPanel(page: Page) {
   return page
     .getByRole("region", { name: `${CATEGORY} REP details`, exact: true })
@@ -2224,27 +2229,27 @@ test.describe("Profile REP edit dialog @auth @medium @local-only", () => {
     await categoryToggle.click();
     await expect(input).toHaveValue("20");
     await input.fill("30");
-    await expect(panel.getByRole("status")).toHaveText("20 → 30");
+    await expect(contributionChange(panel)).toHaveText("20 → 30");
     await expect(input).toHaveCSS("color", "rgb(239, 239, 241)");
     await expect(
-      panel.getByRole("status").getByText("30", { exact: true })
+      contributionChange(panel).getByText("30", { exact: true })
     ).toHaveCSS("color", "rgb(52, 211, 153)");
     await input.fill("10");
-    await expect(panel.getByRole("status")).toHaveText("20 → 10");
+    await expect(contributionChange(panel)).toHaveText("20 → 10");
     await expect(input).toHaveCSS("color", "rgb(239, 239, 241)");
     await expect(
-      panel.getByRole("status").getByText("10", { exact: true })
+      contributionChange(panel).getByText("10", { exact: true })
     ).toHaveCSS("color", "rgb(52, 211, 153)");
     await panel.screenshot({
       path: testInfo.outputPath("rep-positive-reduction.png"),
     });
     await input.fill("-10");
     await expect(
-      panel.getByRole("status").getByText("-10", { exact: true })
+      contributionChange(panel).getByText("-10", { exact: true })
     ).toHaveCSS("color", "rgb(251, 113, 133)");
     await input.fill("0");
     await expect(
-      panel.getByRole("status").getByText("0", { exact: true })
+      contributionChange(panel).getByText("0", { exact: true })
     ).toHaveCSS("color", "rgb(239, 239, 241)");
     await input.fill("30");
     const originalViewport = page.viewportSize();
@@ -2532,8 +2537,8 @@ test.describe("Profile REP edit dialog @auth @medium @local-only", () => {
     await expect(save).toBeEnabled();
     if (!isMobile) await save.scrollIntoViewIfNeeded();
     await expect(save).toBeInViewport();
-    await expect(panel.getByRole("status")).toContainText("1,234,567,890");
-    await expect(panel.getByRole("status")).toContainText("-1,234,567,890");
+    await expect(contributionChange(panel)).toContainText("1,234,567,890");
+    await expect(contributionChange(panel)).toContainText("-1,234,567,890");
     await expect(
       panel.getByText("Available REP 80", { exact: true })
     ).toBeInViewport();
@@ -3371,12 +3376,12 @@ test.describe("Profile REP edit dialog @auth @medium @local-only", () => {
       "rgb(251, 113, 133)"
     );
     await expect(
-      panel.getByRole("status").getByText("10", { exact: true })
+      contributionChange(panel).getByText("10", { exact: true })
     ).toHaveCSS("color", "rgb(52, 211, 153)");
     await first.fill("30");
     await first.fill("110");
     await second.fill("0");
-    await expect(panel.getByRole("status")).toHaveText("Total 20 → 80");
+    await expect(contributionChange(panel)).toHaveText("Total 20 → 80");
     if (isMobile) {
       // Model the software keyboard shrinking the visible viewport while the
       // layout viewport stays full height. Native and browser sheets keep

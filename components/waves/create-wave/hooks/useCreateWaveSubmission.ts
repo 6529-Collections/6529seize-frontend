@@ -560,6 +560,7 @@ export function useCreateWaveSubmission({
     onChain,
     desktopUnsupported,
     chainStage: chainCreate.stage,
+    waveReceipt: chainCreate.waveReceipt,
     showDropError,
     onHaveDropToSubmitChange,
     onInlineGroupCreate,
