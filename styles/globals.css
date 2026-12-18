@@ -135,6 +135,17 @@
   :root[data-desktop-titlebar="overlay"] body {
     padding-top: var(--desktop-top-inset);
   }
+  :where(
+    :root[data-desktop-titlebar="overlay"][data-desktop-platform="macos"]
+  ) {
+    scrollbar-gutter: stable;
+  }
+  :where(:root[data-desktop-titlebar="overlay"][data-desktop-platform="macos"])
+    body {
+    /* Reserve the custom scrollbar's width on short pages too. The body
+       remains the source of viewport overflow, including modal locks. */
+    overflow-y: scroll;
+  }
   /* The document still scrolls so page anchors and sticky content keep their
      viewport. Inset the viewport scrollbar's track past the macOS titlebar. */
   :root[data-desktop-titlebar="overlay"][data-desktop-platform="macos"]::-webkit-scrollbar {

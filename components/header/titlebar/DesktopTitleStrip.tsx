@@ -535,7 +535,7 @@ export default function DesktopTitleStrip() {
               <dd
                 className={clsx(
                   "tw-m-0",
-                  info.environment && info.environment !== "production"
+                  environmentLabel
                     ? "tw-font-semibold tw-text-primary-300"
                     : "tw-text-iron-300"
                 )}

@@ -5,7 +5,7 @@ import {
   ArrowPathIcon,
   CheckCircleIcon,
 } from "@heroicons/react/24/outline";
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { getDesktopShellApi } from "@/helpers/desktop-shell";
 import type { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatUtcDateTime } from "@/i18n/format";
@@ -125,6 +125,10 @@ const CHECK_STATUS = {
 
 function useUpdateCheck(stateKey: string, updating: boolean) {
   const [checking, setChecking] = useState(false);
+  const latestStateKey = useRef(stateKey);
+  useLayoutEffect(() => {
+    latestStateKey.current = stateKey;
+  }, [stateKey]);
   const [completed, setCompleted] = useState<{
     readonly stateKey: string;
     readonly result: DesktopUpdateCheckResult;
@@ -139,7 +143,7 @@ function useUpdateCheck(stateKey: string, updating: boolean) {
     if (checkDisabled) return;
     setChecking(true);
     const finish = (result: DesktopUpdateCheckResult) => {
-      setCompleted({ stateKey, result });
+      setCompleted({ stateKey: latestStateKey.current, result });
       setChecking(false);
     };
     void checkDesktopUpdateNow().then(finish, () => finish("failed"));

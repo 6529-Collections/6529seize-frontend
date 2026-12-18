@@ -24,6 +24,14 @@ const STATES = {
     label: "Up to date",
     headline: "You're on the newest release. Checked 2027-01-15 08:00 UTC.",
   },
+  U2: {
+    ...BASE,
+    id: "U2",
+    state: "not_checked",
+    label: null,
+    headline: "Not checked yet.",
+    checkedAt: null,
+  },
   U4: {
     ...BASE,
     auto: false,
@@ -203,35 +211,39 @@ describe("DesktopUpdatePanel", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("announces a completed recheck until the reported update state changes", async () => {
-    installAutoHost(STATES.U1);
-    const { rerender } = render(
-      <DesktopUpdatePanel state={parsed("U1")} locale="en-US" />
-    );
+  it.each(["U1", "U2"] as const)(
+    "announces a check from %s until the reported update state changes again",
+    async (startingState) => {
+      installAutoHost(STATES[startingState]);
+      const { rerender } = render(
+        <DesktopUpdatePanel state={parsed(startingState)} locale="en-US" />
+      );
 
-    const check = screen.getByRole("button", { name: "Check now" });
-    await userEvent.click(check);
-    expect(check).toHaveFocus();
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Checking for updates"
-    );
-    await act(async () => updater.onUpdateNotAvailable.mock.calls[0]?.[0]());
-    expect(screen.getByRole("status")).toHaveTextContent("No updates found.");
-    expect(check).toHaveAccessibleName("Check now");
-    expect(check).toHaveFocus();
+      const check = screen.getByRole("button", { name: "Check now" });
+      await userEvent.click(check);
+      expect(check).toHaveFocus();
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Checking for updates"
+      );
+      rerender(<DesktopUpdatePanel state={parsed("U1")} locale="en-US" />);
+      await act(async () => updater.onUpdateNotAvailable.mock.calls[0]?.[0]());
+      expect(screen.getByRole("status")).toHaveTextContent("No updates found.");
+      expect(check).toHaveAccessibleName("Check now");
+      expect(check).toHaveFocus();
 
-    rerender(<DesktopUpdatePanel state={parsed("U4")} locale="en-US" />);
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "0.1.0-rc.4 is available."
-    );
-    expect(screen.getByRole("status")).not.toHaveTextContent(
-      "No updates found."
-    );
-    rerender(<DesktopUpdatePanel state={parsed("U1")} locale="en-US" />);
-    expect(screen.getByRole("status")).not.toHaveTextContent(
-      "No updates found."
-    );
-  });
+      rerender(<DesktopUpdatePanel state={parsed("U4")} locale="en-US" />);
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "0.1.0-rc.4 is available."
+      );
+      expect(screen.getByRole("status")).not.toHaveTextContent(
+        "No updates found."
+      );
+      rerender(<DesktopUpdatePanel state={parsed("U1")} locale="en-US" />);
+      expect(screen.getByRole("status")).not.toHaveTextContent(
+        "No updates found."
+      );
+    }
+  );
 
   it("changes the two settings through the app", async () => {
     installAutoHost(STATES.U1);
