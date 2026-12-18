@@ -1,5 +1,9 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import PendingDecisionEntries from "@/components/chain-waves/PendingDecisionEntries";
 import { followCanonicalDisplay } from "@/components/react-query-wrapper/canonicalDisplay";
 import { formatDate } from "@/i18n/format";
@@ -73,6 +77,107 @@ beforeEach(() => {
   mockRead.mockReset();
   mockInsert.mockReset();
   mockDrop.mockReset();
+});
+
+it("hides both weights while paused and checks a fresh block on reconnect", async () => {
+  const scored = { ...entry, rating: 9, real_time_rating: 7 };
+  mockDrop.mockRejectedValueOnce(new Error("unlisted"));
+  mockRead
+    .mockResolvedValueOnce({ ...block, data: [scored] })
+    .mockResolvedValue(replacement);
+  const view = setup();
+  const previous = onlineManager.isOnline();
+  try {
+    expect(
+      await screen.findByText("Score 9 · Vote weight 7 · Block 81")
+    ).toBeInTheDocument();
+    act(() => onlineManager.setOnline(false));
+    await view.refresh();
+    await waitFor(() => expect(screen.queryByText(/Vote weight/)).toBeNull());
+    expect(mockRead).toHaveBeenCalledTimes(1);
+    act(() => onlineManager.setOnline(true));
+    await waitFor(() => expect(screen.queryByRole("region")).toBeNull());
+    expect(mockRead).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/Vote weight/)).toBeNull();
+  } finally {
+    view.dispose();
+    onlineManager.setOnline(previous);
+  }
+});
+
+it("counts visible previews once and replaces both weights on a new block", async () => {
+  const scored = { ...entry, rating: 0, real_time_rating: -1234 };
+  mockRead
+    .mockResolvedValueOnce({ ...block, data: [scored, scored] })
+    .mockResolvedValueOnce({
+      ...block,
+      root: id("ea"),
+      data: [{ ...scored, rating: 82, real_time_rating: 82 }],
+    })
+    .mockResolvedValueOnce(replacement);
+  mockDrop.mockRejectedValueOnce(new Error("unlisted"));
+  const view = setup();
+  expect(
+    await screen.findByRole("heading", {
+      name: "In a block · awaiting listing (1)",
+    })
+  ).toBeVisible();
+  expect(
+    screen.getByText("Score 0 · Vote weight -1,234 · Block 81")
+  ).toBeVisible();
+  expect(screen.queryByText(/rank/i)).toBeNull();
+  await view.refresh();
+  expect(
+    await screen.findByText("Score 82 · Vote weight 82 · Block 81")
+  ).toBeVisible();
+  await view.refresh();
+  await waitFor(() => expect(screen.queryByRole("region")).toBeNull());
+  view.dispose();
+});
+
+it("keeps the last verified block visible until the next snapshot settles", async () => {
+  const first = { ...entry, rating: 120, real_time_rating: 120 };
+  let resolveRefresh: (data: unknown) => void = () => {
+    throw new Error("Refresh was not requested");
+  };
+  mockRead
+    .mockResolvedValueOnce({ ...block, data: [first] })
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveRefresh = resolve;
+        })
+    )
+    .mockRejectedValueOnce({ status: 403 });
+  const view = setup();
+  const label = "Score 120 · Vote weight 120 · Block 81";
+  expect(await screen.findByText(label)).toBeVisible();
+  act(() => {
+    void view.client.refetchQueries();
+  });
+  await waitFor(() => expect(view.client.isFetching()).toBe(1));
+  expect(screen.getByText(label)).toBeVisible();
+  await act(async () => {
+    resolveRefresh({ ...block, height: 82, root: id("dd"), data: [first] });
+  });
+  expect(await screen.findByText(/Block 82/)).toBeVisible();
+  expect(screen.queryByText(label)).toBeNull();
+  await view.refresh();
+  await waitFor(() => expect(screen.queryByRole("region")).toBeNull());
+  view.dispose();
+});
+
+it.each([
+  { rating: 1 },
+  { real_time_rating: 2 },
+  { rating: 3.2, real_time_rating: 9 },
+  { rating: 5, real_time_rating: Number.MAX_SAFE_INTEGER + 1 },
+])("hides both weights on an incomplete or invalid pair %#", async (values) => {
+  mockRead.mockResolvedValueOnce({ ...block, data: [{ ...entry, ...values }] });
+  const view = setup();
+  expect(await screen.findByText("Blue")).toBeVisible();
+  expect(screen.queryByText(/Score|Vote weight/)).toBeNull();
+  view.dispose();
 });
 
 it.each(["sender", "third-party"])(
