@@ -1693,6 +1693,8 @@ const WAVE_DROP_ELIGIBILITY_MESSAGES = objectMessages("waves.dropEligibility", {
   closedReason: "Submissions are closed",
   opensAt: "Submissions open on {date}",
   opensSoonReason: "Submissions will open soon",
+  resubmitAtLimit:
+    "You have reached the submission limit. Resubmit needs a free slot because it keeps your original entry.",
   limitOneReason:
     "You have already submitted the maximum allowed (1 submission)",
   limitManyReason:

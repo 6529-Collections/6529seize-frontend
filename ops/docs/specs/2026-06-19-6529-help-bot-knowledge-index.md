@@ -224,6 +224,10 @@ states; an allocation does not guarantee that it remains mintable.
 
 The `notifications.artist-artwork-alerts` record describes Artwork alerts in the Profile actions menu, its signed-in-only artist-badge visibility rule with an exception for already-enabled alerts, loading the saved state when the menu opens, independent opt-in, Main Stage-only scope, no-backfill boundary, anonymous-entry exclusion, delivery preferences, and recovery states. It links to the canonical artist artwork alerts guide and the Notifications route.
 
+The `waves.native-competitions` and `waves.memes-submission` records distinguish
+the 15-minute edit window for eligible entries created on the 6529 Network
+from Resubmit Drop, which needs a free slot and leaves the original live.
+
 The `waves.memes.submission-identity` record covers recovery of an unfinished
 new Meme Card draft on the same device, the discard confirmation, and clearing
 the draft after successful submission. Artwork entry requires a connected profile;
