@@ -1,10 +1,13 @@
-import type { ReactNode } from "react";
-import Button from "@/components/utils/button/Button";
+import {
+  EllipsisHorizontalIcon,
+  NoSymbolIcon,
+  PencilIcon,
+} from "@heroicons/react/24/outline";
+import { CompactMenu, type CompactMenuItem } from "@/components/compact-menu";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/devices-security";
 import type { SecurityDevice } from "./classifyDevices";
-import { SecurityActions } from "./SecurityActions";
 
 export interface DeviceActionProps {
   readonly canRevoke: boolean;
@@ -19,45 +22,52 @@ export function DeviceActions({
   canRevoke,
   onRename,
   onRevoke,
-  children,
-}: DeviceActionProps & {
-  readonly device: SecurityDevice;
-  readonly children?: ReactNode;
-}) {
+}: DeviceActionProps & { readonly device: SecurityDevice }) {
   const locale = useBrowserLocale();
+  const items: CompactMenuItem[] = [];
+  if (canRename) {
+    items.push({
+      id: "rename",
+      label: t(locale, "devicesSecurity.device.rename"),
+      ariaLabel: device.isThisDevice
+        ? t(locale, "devicesSecurity.device.renameThisAria")
+        : t(locale, "devicesSecurity.device.renameAria", {
+            label: device.label,
+          }),
+      icon: <PencilIcon aria-hidden="true" className="tw-size-4" />,
+      onSelect: () => onRename(device),
+    });
+  }
+  if (canRevoke) {
+    items.push({
+      id: "revoke",
+      label: t(locale, "e2ee.devices.revoke"),
+      ariaLabel: device.isThisDevice
+        ? t(locale, "devicesSecurity.device.revokeThisAria")
+        : t(locale, "e2ee.devices.revokeAria", { label: device.label }),
+      icon: <NoSymbolIcon aria-hidden="true" className="tw-size-4" />,
+      className: "!tw-text-red",
+      onSelect: () => onRevoke(device),
+    });
+  }
+  if (items.length === 0) return null;
+
   return (
-    <SecurityActions>
-      {children}
-      {canRename ? (
-        <Button
-          variant="secondary"
-          size="sm"
-          aria-label={
-            device.isThisDevice
-              ? t(locale, "devicesSecurity.device.renameThisAria")
-              : t(locale, "devicesSecurity.device.renameAria", {
-                  label: device.label,
-                })
-          }
-          onClick={() => onRename(device)}
-        >
-          {t(locale, "devicesSecurity.device.rename")}
-        </Button>
-      ) : null}
-      {canRevoke ? (
-        <Button
-          variant="destructiveOutline"
-          size="sm"
-          aria-label={
-            device.isThisDevice
-              ? t(locale, "devicesSecurity.device.revokeThisAria")
-              : t(locale, "e2ee.devices.revokeAria", { label: device.label })
-          }
-          onClick={() => onRevoke(device)}
-        >
-          {t(locale, "e2ee.devices.revoke")}
-        </Button>
-      ) : null}
-    </SecurityActions>
+    <CompactMenu
+      aria-label={
+        device.isThisDevice
+          ? t(locale, "devicesSecurity.thisDevice.more")
+          : t(locale, "devicesSecurity.row.more", { label: device.label })
+      }
+      trigger={
+        <EllipsisHorizontalIcon aria-hidden="true" className="tw-size-5" />
+      }
+      className="-tw-my-2 -tw-mr-1.5 tw-flex tw-shrink-0"
+      triggerClassName="tw-size-9 tw-p-0 aria-expanded:tw-bg-iron-800 desktop-hover:hover:tw-bg-iron-800"
+      menuClassName="tailwind-scope"
+      itemClassName="tw-min-h-11"
+      autoFocusItem={false}
+      items={items}
+    />
   );
 }

@@ -40,15 +40,18 @@ export function DeviceRow({
       <div className="tw-flex tw-min-w-0 tw-flex-1 tw-basis-56 tw-items-start tw-gap-3">
         <PlatformIcon platform={device.platform} />
         <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col tw-gap-2">
-          <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
-            <span className="tw-min-w-0 tw-break-words tw-text-sm tw-font-semibold tw-text-iron-50">
-              {device.label}
-            </span>
-            {isNew ? (
-              <span className="tw-rounded-full tw-bg-amber-500/15 tw-px-2 tw-py-0.5 tw-text-xs tw-font-semibold tw-text-amber-200">
-                {t(locale, "devicesSecurity.row.new")}
+          <div className="tw-flex tw-items-start tw-justify-between tw-gap-2">
+            <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-2">
+              <span className="tw-min-w-0 tw-break-words tw-text-sm tw-font-semibold tw-text-iron-50">
+                {device.label}
               </span>
-            ) : null}
+              {isNew ? (
+                <span className="tw-rounded-full tw-bg-amber-500/15 tw-px-2 tw-py-0.5 tw-text-xs tw-font-semibold tw-text-amber-200">
+                  {t(locale, "devicesSecurity.row.new")}
+                </span>
+              ) : null}
+            </div>
+            <DeviceActions device={device} {...actions} />
           </div>
           <PermissionChips locale={locale} device={device} />
           <DeviceMeta locale={locale} device={device} />
@@ -62,7 +65,6 @@ export function DeviceRow({
           ) : null}
         </div>
       </div>
-      <DeviceActions device={device} {...actions} />
       {!actions.canRevoke && revokeBlocker ? (
         <RevokeBlockerNote blocker={revokeBlocker} />
       ) : null}

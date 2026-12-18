@@ -71,12 +71,12 @@ export function ThisDeviceCard({
   return (
     <section
       aria-labelledby={titleId}
-      className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3 tw-rounded-xl tw-border tw-border-solid tw-border-primary-500/30 tw-bg-iron-950 tw-p-4"
+      className="tw-flex tw-min-w-0 tw-items-start tw-gap-3 tw-rounded-xl tw-border tw-border-solid tw-border-primary-500/30 tw-bg-iron-950 tw-p-4"
     >
-      <div className="tw-flex tw-min-w-0 tw-flex-1 tw-basis-56 tw-items-start tw-gap-3">
-        <PlatformIcon platform={device.platform} />
-        <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col tw-gap-2">
-          <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+      <PlatformIcon platform={device.platform} />
+      <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col tw-gap-2">
+        <div className="tw-flex tw-items-start tw-justify-between tw-gap-2">
+          <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-2">
             <h3
               id={titleId}
               className="tw-m-0 tw-min-w-0 tw-break-words tw-text-sm tw-font-semibold tw-text-iron-50"
@@ -87,13 +87,14 @@ export function ThisDeviceCard({
               {t(locale, "e2ee.devices.thisDevice")}
             </span>
           </div>
-          <PermissionChips locale={locale} device={device} />
-          <DeviceMeta locale={locale} device={device} showWallet />
+          <DeviceActions device={device} {...actions} />
         </div>
+        <PermissionChips locale={locale} device={device} />
+        <DeviceMeta locale={locale} device={device} showWallet />
+        <SecurityActions>
+          <TurnOnMissing />
+        </SecurityActions>
       </div>
-      <DeviceActions device={device} {...actions}>
-        <TurnOnMissing />
-      </DeviceActions>
     </section>
   );
 }
