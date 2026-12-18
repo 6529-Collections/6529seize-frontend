@@ -97,6 +97,7 @@ describe("MemeSubscriptionRow", () => {
   it.each([true, false])(
     "keeps card 3's confirmed quantity when card 4 is next (read-only: %s)",
     (readonly) => {
+      useQueryMock.mockReturnValue({ data: null });
       renderWithAuth(
         <MemeSubscriptionRow
           profileKey="test-key"
@@ -131,6 +132,48 @@ describe("MemeSubscriptionRow", () => {
         expect(quantity).toBeDisabled();
         expect(quantity).toHaveValue("10");
       }
+      expect(commonApiPost).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([true, false])(
+    "shows the assigned mint-day count even when the next limit is one (visitor: %s)",
+    (readonly) => {
+      renderWithAuth(
+        <MemeSubscriptionRow
+          profileKey="test-key"
+          title="The Memes"
+          subscription={{
+            token_id: 598,
+            contract: "0x123",
+            consolidation_key: "test-key",
+            subscribed: true,
+            subscribed_count: 7,
+          }}
+          eligibilityCount={1}
+          minting_today
+          readonly={readonly}
+          refresh={jest.fn()}
+          first
+          date={null}
+        />
+      );
+      if (readonly) {
+        expect(
+          screen.getByRole("group", {
+            name: "Subscription quantity for The Memes #598",
+          })
+        ).toHaveTextContent(/^2$/);
+      } else {
+        const selector = screen.getByRole("combobox");
+        expect(selector).toBeDisabled();
+        expect(selector).toHaveValue("2");
+      }
+      expect(
+        screen.queryByText("/ 1", { exact: true })
+      ).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "More" }));
+      expect(screen.getByText("Subscription Count: x2")).toBeVisible();
       expect(commonApiPost).not.toHaveBeenCalled();
     }
   );

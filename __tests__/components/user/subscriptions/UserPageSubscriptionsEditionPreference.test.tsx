@@ -61,6 +61,26 @@ describe("Edition Preference", () => {
   });
 
   it.each([
+    [5, "Estimated x5"],
+    [null, "Eligibility pending"],
+  ] as const)(
+    "shows the card 4 estimate %s until ownership catches up",
+    (estimate, label) => {
+      renderWithAuth(
+        <EditionPreference
+          profileKey="test-key"
+          details={{ ...details, subscription_eligibility_count: 5 }}
+          readonly
+          estimatedEligibility={estimate}
+          refresh={jest.fn()}
+        />
+      );
+      expect(screen.getByText(label)).toBeVisible();
+      expect(screen.queryByText("Eligibility x5")).not.toBeInTheDocument();
+    }
+  );
+
+  it.each([
     [2, 5, "Cards 2–3 x10 · Card 4 onward est. x5"],
     [3, 4, "Card 3 x10 · Card 4 onward est. x4"],
   ] as const)(

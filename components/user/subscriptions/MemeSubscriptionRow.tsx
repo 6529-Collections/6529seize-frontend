@@ -149,18 +149,6 @@ export default function MemeSubscriptionRow(
       ? savedEdit.count
       : subscribedCount;
   const selectedCount = pendingCount ?? savedCount;
-  // Keep the saved request selected so the owner can explicitly choose the
-  // new limit, even when the only eligible quantity is one.
-  const showFullRequest =
-    hasUnconfirmedEligibility ||
-    (!isCompact && !props.minting_today && (hasForecast || rowEligibility > 0));
-  const showRequestedQuantity =
-    hasUnconfirmedEligibility ||
-    (showFullRequest && savedCount > rowEligibility);
-  const displayedCount = Math.max(
-    0,
-    showFullRequest ? selectedCount : Math.min(selectedCount, rowEligibility)
-  );
   const countOptions = useMemo(
     () => Array.from({ length: requestLimit }, (_, i) => i + 1),
     [requestLimit]
@@ -205,6 +193,28 @@ export default function MemeSubscriptionRow(
       subscribedCount: final.subscribed_count,
     };
   }, [final, props.first, subscribed]);
+
+  // Once a phase is assigned, today's allocation is independent of the next card's limit.
+  const confirmedCount =
+    props.minting_today && !isCompact
+      ? finalWithMetadata?.subscribedCount
+      : undefined;
+  const showFullRequest =
+    confirmedCount === undefined &&
+    (hasUnconfirmedEligibility ||
+      (!isCompact &&
+        !props.minting_today &&
+        (hasForecast || rowEligibility > 0)));
+  const showRequestedQuantity =
+    showFullRequest &&
+    (hasUnconfirmedEligibility || savedCount > rowEligibility);
+  const displayedCount =
+    confirmedCount ??
+    Math.max(
+      0,
+      showFullRequest ? selectedCount : Math.min(selectedCount, rowEligibility)
+    );
+  const showLimit = !hasForecast && confirmedCount === undefined;
 
   const submit = async (): Promise<void> => {
     if (isToggleDisabled) {
@@ -360,7 +370,7 @@ export default function MemeSubscriptionRow(
           <span className="tw-font-normal tw-text-iron-100">
             {formatInteger(locale, displayedCount)}
           </span>{" "}
-          {!hasForecast && (
+          {showLimit && (
             <span className="tw-text-iron-500">
               / {formatInteger(locale, props.eligibilityCount)}
             </span>
@@ -448,7 +458,7 @@ export default function MemeSubscriptionRow(
             aria-hidden="true"
           />
         </span>
-        {!hasForecast && (
+        {showLimit && (
           <span
             className={`tw-pl-1 tw-pr-3 tw-leading-none tw-text-iron-500 ${isCompact ? "tw-text-sm" : "tw-text-meta tw-font-medium"}`}
           >

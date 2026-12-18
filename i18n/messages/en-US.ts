@@ -4623,6 +4623,8 @@ export const EN_US_ROOT_MESSAGES = {
   "home.mintSubscriptions.action.setUp": "Set up",
   "home.mintSubscriptions.subscribeLabel": "Subscribe",
   "home.mintSubscriptions.subscribedLabel": "Subscribed",
+  "home.mintSubscriptions.aboveEligibility":
+    "Requested {requested} · Eligible {eligible}",
   "home.mintSubscriptions.subscriptionsCount.none": "No subscriptions",
   "home.mintSubscriptions.subscriptionsCount.value":
     "x{count} subscription{pluralSuffix}",

@@ -377,14 +377,16 @@ On the web and Android, the tab appears after the page loads.
     label the quantity `Requested`
   - the estimate uses complete sets of the current season's released, indexed
     cards. It updates when holdings are refreshed and is pending until the
-    first card's holdings are indexed
+    first card's holdings are indexed. If card 4 is next and holdings for
+    card 3 are still updating, you see an estimate until they are ready
   - the quantity selector offers values from 1 through current eligibility.
     During rollover, a higher card-specific estimate raises the limit and
     allows opt-in for that card. At a limit of zero, the quantity selector
     and opt-in are disabled
-  - open automatic subscriptions in Automatic / All eligible mode follow
-    eligibility changes when balances refresh. Once a card closes, changes
-    to the next card's eligibility leave the closed card's quantity alone
+  - in Automatic mode, choosing `One edition` sets open automatic drops to
+    one copy each. Switching back to `All eligible` updates those drops to
+    match each card's eligibility as balances refresh. Both settings keep
+    manual quantities, opt-outs and closed drops unchanged
   - choosing a quantity saves a manual override for that card, including later
     future cards; automatic eligibility updates never overwrite it
   - if you request 7 editions and eligibility falls to 5, you and visitors
@@ -392,15 +394,17 @@ On the web and Android, the tab appears after the page loads.
     badge show `Requested 7` beside the badge. Choose 5 to save a lower
     request. You can also choose 1 when that is the only eligible quantity.
     If you keep 7 and eligibility recovers before the cutoff, the request
-    still covers 7 editions. On mint day the row shows the quantity up to
-    the confirmed eligibility limit
+    still covers 7 editions. On mint day the row shows your assigned quantity
+    once you have a phase and position. Until then, the confirmed eligibility
+    limit caps the quantity shown
   - the funding forecast uses each card's estimated eligibility. If you
     expect 10 editions of card 3 and 5 of card 4, a balance for 15 editions
     covers both. Until card 4 has an estimate, the forecast uses the next
     drop's eligibility
-  - if eligibility changes before a quantity edit is accepted, the page
-    refreshes the available options. The previous request stays saved until
-    the owner submits another quantity
+  - if the server rejects an edit because eligibility fell, the page refreshes
+    the quantity options, funding forecast and suggested top-ups. Your saved
+    request stays the same. If the refresh fails, select `Retry`. You can
+    edit quantities again once the page reloads your settings and drop list
   - final quantities are capped by eligibility and available balance; refreshing
     upcoming quantities does not change historical finalized allocations
 - `Subscription History`:

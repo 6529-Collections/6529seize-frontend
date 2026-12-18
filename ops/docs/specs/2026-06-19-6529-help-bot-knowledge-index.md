@@ -369,7 +369,9 @@ mint-day locks. Visitors see non-interactive Subscribed or Not subscribed and
 plain quantities without dropdown arrows or chip backgrounds. The record distinguishes
 saved requests from eligibility and explains the final mint day's preview of
 next season. Automatic updates apply only to open cards. Cards 1–3 use previous-season
-sets, and card 4 onward uses current-season sets.
+sets, and card 4 onward uses current-season sets. The record also explains
+when card 4 shows an estimate, where to find the assigned mint-day quantity
+and how to retry a failed refresh without changing a saved request.
 
 Minting Today uses the existing matching-token-and-contract artwork, a blue
 label and a pulsing dot; reduced motion keeps the dot static. Missing or failed

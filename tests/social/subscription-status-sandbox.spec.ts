@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import type { ApiSubscriptionCoverage } from "../../generated/models/ApiSubscriptionCoverage";
 import { ApiSubscriptionCoverageMode as Mode } from "../../generated/models/ApiSubscriptionCoverageMode";
+import { ApiSubscriptionCoverageSource as Source } from "../../generated/models/ApiSubscriptionCoverageSource";
 import { ApiSubscriptionCoverageStatus as Status } from "../../generated/models/ApiSubscriptionCoverageStatus";
 import {
   expect,
@@ -493,6 +494,34 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     const postedCounts: number[] = [];
     const detailsRefreshes: string[] = [];
     const upcomingRefreshes: string[] = [];
+    const drop = { token_id: 596, mint_at: new Date("2027-01-04T15:40:00Z") };
+    await page.route(
+      (url) => url.pathname.includes("/subscriptions/consolidation/coverage/"),
+      async (route) => {
+        const refreshed = postedCounts.length > 0;
+        await route.fulfill({
+          json: coverageFor({
+            mode: Mode.Manual,
+            status: refreshed ? Status.Covered : Status.ActionRequired,
+            eligibility_count: refreshed ? 5 : 10,
+            balance_eth: "0.32645",
+            mint_capacity: 5,
+            allocated_mints: 5,
+            fully_funded_drops: refreshed ? 1 : 0,
+            funded_through: refreshed ? drop : null,
+            next_unfunded: refreshed
+              ? null
+              : {
+                  ...unfunded(596, null),
+                  ...drop,
+                  source: Source.Manual,
+                  requested_mints: 7,
+                  funded_mints: 5,
+                },
+          }),
+        });
+      }
+    );
     await page.route(
       (url) => url.pathname.includes("/subscriptions/consolidation/details/"),
       async (route) => {
@@ -502,7 +531,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
         if (refresh) detailsRefreshes.push(refresh);
         await route.fulfill({
           json: {
-            balance: 1,
+            balance: 0.32645,
             automatic: false,
             subscribe_all_editions: false,
             subscription_eligibility_count:
@@ -557,6 +586,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
       name: "Requested quantity for The Memes #596",
     });
     await expect(quantity).toHaveValue("7", { timeout: RESPONSE_TIMEOUT_MS });
+    await expect(upcoming).toContainText("Next unfunded The Memes #596");
     await expect(
       quantity.getByRole("option", { name: "10", exact: true })
     ).toBeEnabled();
@@ -567,6 +597,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     await expect(
       upcoming.getByText("Eligibility x5", { exact: true })
     ).toBeVisible();
+    await expect(upcoming).toContainText("Funded through The Memes #596");
     await expect(quantity).toHaveValue("7");
     await expect(quantity).toBeFocused();
     await expect(
