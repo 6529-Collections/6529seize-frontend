@@ -22841,6 +22841,17 @@ paths:
         - ProfileCIC
       summary: Get a rater's profile NIC rating and remaining allowance
       operationId: getProfileCicRatingByRater
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        headers:
+          beforeAuth:
+            X-6529-Display: finalized
+        handler:
+          import: "@/api/profiles/profile-cic-reads.handlers"
+          name: handleGetProfileCicRatingByRater
       parameters:
         - name: identity
           in: path
@@ -23010,6 +23021,17 @@ paths:
         - ProfileCIC
       summary: Get profile CIC ratings by rater
       operationId: getProfileCicRatingsByRater
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        headers:
+          beforeAuth:
+            X-6529-Display: finalized
+        handler:
+          import: "@/api/profiles/profile-cic-reads.handlers"
+          name: handleGetProfileCicRatingsByRater
       parameters:
         - name: identity
           in: path
@@ -23038,11 +23060,16 @@ paths:
         - name: order
           in: query
           required: false
+          description: >-
+            Sort direction, descending by default. Case does not matter:
+            `asc` in any case sorts ascending, any other value descending.
           schema:
             type: string
             enum:
               - ASC
               - DESC
+              - asc
+              - desc
         - name: order_by
           in: query
           required: false
@@ -23060,12 +23087,29 @@ paths:
                 $ref: "#/components/schemas/ApiRatingWithProfileInfoAndLevelPage"
         "404":
           description: Profile not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /profiles/{identity}/cic/overview:
     get:
       tags:
         - ProfileCIC
       summary: Get profile CIC overview
       operationId: getProfileCicOverview
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        responseMode: raw
+        headers:
+          beforeAuth:
+            X-6529-Display: finalized
+        handler:
+          import: "@/api/profiles/profile-cic-reads.handlers"
+          name: handleGetProfileCicOverview
       parameters:
         - name: identity
           in: path
@@ -23098,14 +23142,37 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiCicOverview"
+        "400":
+          description: A query value the route refuses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Profile not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /profiles/{identity}/cic/contributors:
     get:
       tags:
         - ProfileCIC
       summary: Get profile CIC contributors
       operationId: getProfileCicContributors
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        responseMode: raw
+        headers:
+          beforeAuth:
+            X-6529-Display: finalized
+        handler:
+          import: "@/api/profiles/profile-cic-reads.handlers"
+          name: handleGetProfileCicContributors
       parameters:
         - name: identity
           in: path
@@ -23138,8 +23205,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiCicContributorsPage"
+        "400":
+          description: A query value the route refuses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Profile not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /profiles/{identity}/rep/rating:
     post:
       tags:
@@ -23171,6 +23248,17 @@ paths:
         - ProfileREP
       summary: Get profile REP rating
       operationId: getProfileRepRating
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        headers:
+          beforeAuth:
+            X-6529-Display: finalized
+        handler:
+          import: "@/api/profiles/profile-rep-reads.handlers"
+          name: handleGetProfileRepRating
       parameters:
         - name: identity
           in: path
@@ -23198,12 +23286,27 @@ paths:
                 $ref: "#/components/schemas/ApiRepRating"
         "404":
           description: Profile not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /profiles/{identity}/rep/ratings/by-rater:
     get:
       tags:
         - ProfileREP
       summary: Get profile REP ratings by rater
       operationId: getProfileRepRatingsByRater
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        headers:
+          beforeAuth:
+            X-6529-Display: finalized
+        handler:
+          import: "@/api/profiles/profile-rep-reads.handlers"
+          name: handleGetProfileRepRatingsByRater
       parameters:
         - name: identity
           in: path
@@ -23232,11 +23335,16 @@ paths:
         - name: order
           in: query
           required: false
+          description: >-
+            Sort direction, descending by default. Case does not matter:
+            `asc` in any case sorts ascending, any other value descending.
           schema:
             type: string
             enum:
               - ASC
               - DESC
+              - asc
+              - desc
         - name: order_by
           in: query
           required: false
@@ -23259,12 +23367,27 @@ paths:
                 $ref: "#/components/schemas/ApiRatingWithProfileInfoAndLevelPage"
         "404":
           description: Profile not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /profiles/{identity}/rep/ratings/received:
     get:
       tags:
         - ProfileREP
       summary: Get the REP a profile received, grouped by category
       operationId: getProfileRepRatingsReceived
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        responseMode: raw
+        headers:
+          beforeAuth:
+            X-6529-Display: finalized
+        handler:
+          import: "@/api/profiles/profile-rep-reads.handlers"
+          name: handleGetProfileRepRatingsReceived
       parameters:
         - name: identity
           in: path
@@ -23308,6 +23431,19 @@ paths:
         - ProfileREP
       summary: Get profile REP overview
       operationId: getProfileRepOverview
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        responseMode: raw
+        headers:
+          beforeAuth:
+            X-6529-Display: finalized
+        handler:
+          import: "@/api/profiles/profile-rep-reads.handlers"
+          name: handleGetProfileRepOverview
       parameters:
         - name: identity
           in: path
@@ -23340,14 +23476,37 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiRepOverview"
+        "400":
+          description: A query value the route refuses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Profile not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /profiles/{identity}/rep/categories:
     get:
       tags:
         - ProfileREP
       summary: Get profile REP categories
       operationId: getProfileRepCategories
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        responseMode: raw
+        headers:
+          beforeAuth:
+            X-6529-Display: finalized
+        handler:
+          import: "@/api/profiles/profile-rep-reads.handlers"
+          name: handleGetProfileRepCategories
       parameters:
         - name: identity
           in: path
@@ -23387,14 +23546,37 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiRepCategoriesPage"
+        "400":
+          description: A query value the route refuses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Profile not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /profiles/{identity}/rep/categories/{category}/contributors:
     get:
       tags:
         - ProfileREP
       summary: Get profile REP contributors for category
       operationId: getProfileRepCategoryContributors
+      security:
+        - {}
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: optional
+        responseMode: raw
+        headers:
+          beforeAuth:
+            X-6529-Display: finalized
+        handler:
+          import: "@/api/profiles/profile-rep-reads.handlers"
+          name: handleGetProfileRepCategoryContributors
       parameters:
         - name: identity
           in: path
@@ -23409,7 +23591,7 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
-            pattern: ^[a-zA-Z0-9?!,."() ]{1,100}$
+            pattern: ^[\p{L}\p{N}?!,.\x27"() ]{1,100}$
         - name: direction
           in: query
           required: false
@@ -23435,8 +23617,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiRepContributorsPage"
+        "400":
+          description: A query value or a category the route refuses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Profile not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /rep/categories:
     get:
       tags:
