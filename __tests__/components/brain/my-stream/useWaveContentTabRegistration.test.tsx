@@ -5,7 +5,10 @@ import { useWaveContentTabRegistration } from "@/components/brain/my-stream/useW
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useWavePollSummary } from "@/hooks/useWaveHasPolls";
 import { MyStreamWaveTab } from "@/types/waves.types";
-import { renderHook } from "@testing-library/react";
+import { useWaveNavigationPhases } from "@/hooks/useWaveTimers";
+import { act, renderHook } from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 
 const updateAvailableTabs = jest.fn();
 const setActiveTab = jest.fn();
@@ -75,10 +78,7 @@ jest.mock("@/hooks/useWaveHasPolls", () => ({
 }));
 
 jest.mock("@/hooks/useWaveTimers", () => ({
-  useWaveNavigationPhases: () => ({
-    voting: mockVoting,
-    decisions: { firstDecisionDone: mockFirstDecisionDone },
-  }),
+  useWaveNavigationPhases: jest.fn(),
 }));
 
 jest.mock("@/hooks/waves/useWaveMetadata", () => ({
@@ -100,6 +100,55 @@ describe("useWaveContentTabRegistration", () => {
     mockOutcomesVisible = true;
     mockHasPolls = false;
     mockFlat = false;
+    jest.mocked(useWaveNavigationPhases).mockImplementation(() => ({
+      isReady: true,
+      voting: mockVoting,
+      decisions: { firstDecisionDone: mockFirstDecisionDone },
+    }));
+  });
+
+  it("waits for the client clock before registering hydrated winner tabs", async () => {
+    const timers = jest.requireActual<typeof import("@/hooks/useWaveTimers")>(
+      "@/hooks/useWaveTimers"
+    );
+    jest
+      .mocked(useWaveNavigationPhases)
+      .mockImplementation(timers.useWaveNavigationPhases);
+    mockWaveInfo.isRankWave = true;
+    mockSearch.set("tab", "winners");
+    const completedWave = {
+      ...wave,
+      voting: { ...wave.voting, period: { min: 1, max: 2000 } },
+      wave: {
+        ...wave.wave,
+        decisions_strategy: {
+          first_decision_time: 1000,
+          is_rolling: false,
+          subsequent_decisions: [],
+        },
+      },
+    };
+    function Registration() {
+      useWaveContentTabRegistration(completedWave, false);
+      return null;
+    }
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(<Registration />);
+    let root: ReturnType<typeof hydrateRoot>;
+    await act(async () => {
+      root = hydrateRoot(container, <Registration />);
+    });
+    try {
+      expect(updateAvailableTabs).toHaveBeenCalledTimes(1);
+      expect(updateAvailableTabs).toHaveBeenCalledWith(
+        expect.objectContaining({
+          votingState: WaveVotingState.ENDED,
+          hasFirstDecisionPassed: true,
+        })
+      );
+    } finally {
+      act(() => root.unmount());
+    }
   });
 
   it.each(["isRankWave", "isApproveWave"] as const)(

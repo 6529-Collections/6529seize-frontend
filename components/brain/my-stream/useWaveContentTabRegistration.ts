@@ -56,6 +56,7 @@ export function useWaveContentTabRegistration(
     enabled: Boolean(wave),
   });
   const {
+    isReady: phasesReady,
     voting: { isUpcoming, isCompleted },
     decisions: { firstDecisionDone },
   } = useWaveNavigationPhases(wave);
@@ -71,7 +72,7 @@ export function useWaveContentTabRegistration(
   const hasSerialTarget = search.get("serialNo") !== null;
 
   useEffect(() => {
-    if (!wave) return;
+    if (!wave || !phasesReady) return;
     updateAvailableTabs({
       waveId: wave.id,
       tabsReady,
@@ -94,6 +95,7 @@ export function useWaveContentTabRegistration(
     });
   }, [
     wave,
+    phasesReady,
     tabsReady,
     nativeDefault,
     isMemesWave,

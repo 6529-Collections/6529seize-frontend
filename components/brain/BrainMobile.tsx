@@ -269,6 +269,7 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
     hasAvailableCompetitions || isCompetitionPathname(pathname);
 
   const {
+    isReady: phasesReady,
     voting: { isCompleted },
     decisions: { firstDecisionDone },
   } = useWaveNavigationPhases(wave);
@@ -280,6 +281,7 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
     !waveId ||
     Boolean(
       wave &&
+      phasesReady &&
       !fetchingProfile &&
       !(isCompetitionWave && isWaveMetadataPending) &&
       !isWavePollsPending
@@ -299,7 +301,8 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
     defaultSelectionEnabled,
     pathname,
     searchParams,
-    wave,
+    // Preserve the requested tab until its voting phase can be checked.
+    wave: phasesReady ? wave : undefined,
     waveId,
     restoredView: getRestoredWaveView(isApp, waveId, currentWaveView),
   });
