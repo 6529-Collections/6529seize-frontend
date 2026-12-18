@@ -50,6 +50,7 @@ import {
 } from "./item";
 import { editionSaleExists } from "./reads";
 import { sameAddress } from "./state";
+import { saleIntent } from "./startConfirmation";
 import { streamTx } from "./streamTx";
 
 /**
@@ -582,7 +583,8 @@ export async function startCuratedSale(context: CuratedWorkContext, io: SigningI
           abi: saleStarterAbi,
           functionName: "start",
           args: [instance.addresses.englishAuction, instance.addresses.stream, request, mediaList],
-        })
+        }),
+        [saleIntent(instance.addresses.stream, itemHash)]
       ),
     () => delete context.heldMove
   );

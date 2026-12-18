@@ -314,6 +314,29 @@ describe("sendInRounds", () => {
     expect(reads).toBe(4);
   });
 
+  it("does not journal a signed request under the identity of a different plan", async () => {
+    const outline = [other(320_000n, 1)];
+    const send = jest.fn();
+    const plan = async () => ({ pieces: [], outline, build: async () => [other(320_000n, 2)] });
+    await expect(sendInRounds({ send, mode: "all", plan })).rejects.toMatchObject({ errorName: "notSent" });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("counts stale reads toward the forty-round stop and can continue from fresh state", async () => {
+    let reads = 0;
+    const send = jest.fn(() => Promise.resolve({}));
+    const plan = () => {
+      reads += 1;
+      const missing = reads > 40 ? [] : [other(320_000n, Math.ceil(reads / 2))];
+      return Promise.resolve({ pieces: [], outline: missing, build: () => Promise.resolve(missing) });
+    };
+    const run = () => sendInRounds({ send, mode: "all", plan, pauseMs: 0 });
+    await expect(run()).rejects.toMatchObject({ errorName: "batchLimit" });
+    expect(reads).toBe(40);
+    await expect(run()).resolves.toBe(false);
+    expect(send).toHaveBeenCalledTimes(20);
+  });
+
   it("signs nothing again while a read lags behind a signed transaction", async () => {
     // The outline names the signed call. Each build stands for a wallet prompt, and gives a request of its own.
     const outline: PlannedCall[] = [{ id: "start:0", gas: 3_300_000n, request: STAND_IN }];
@@ -362,7 +385,7 @@ describe("sendInRounds", () => {
     const rest = [other(320_000n, 1)];
     const send = jest.fn((_request: StreamTxRequest) => Promise.resolve({}));
     const plan = () => Promise.resolve({ pieces: [], outline: rest, build: () => Promise.resolve(rest) });
-    await expect(sendInRounds({ send, mode: "all", plan, pauseMs: 0 })).rejects.toMatchObject({ errorName: "failed" });
+    await expect(sendInRounds({ send, mode: "all", plan, pauseMs: 0 })).rejects.toMatchObject({ errorName: "batchStale" });
     expect(send).toHaveBeenCalledTimes(1);
   });
 

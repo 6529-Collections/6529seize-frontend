@@ -32,13 +32,23 @@ function unconfirmed(): never {
   throw new CreateRunError("pendingStart", "the sale start could not be confirmed for this work");
 }
 
+export function saleIntent(token: Address, itemHash: Hex): string {
+  return "start:" + token.toLowerCase() + ":" + itemHash;
+}
+
 /** Each mandatory start emits one English auction event, in call order. */
 export function startSender(io: CreateIo, token: Address, works: readonly StartedWork[]) {
   const { addresses, sdk } = getStreamInstance();
   return async (request: StreamTxRequest, calls: readonly string[]) => {
     const starts = calls.filter((id) => id.startsWith("start:")).map((id) => works.find((work) => work.callId === id) ?? unconfirmed());
     if (new Set(starts.map((work) => work.itemHash)).size !== starts.length) unconfirmed();
-    const receipt = await io.send(request);
+    // Grouping, a signature, the order of works or a fresh nonce can change
+    // between two plans. The logical start belongs to the token and item.
+    const identities = calls.map((id) => {
+      const work = starts.find((entry) => entry.callId === id);
+      return work ? saleIntent(token, work.itemHash) : id;
+    });
+    const receipt = await io.send(request, identities);
     starts.forEach(({ context, itemHash }, position) => {
       pending.set(context, { receipt, token, auction: addresses.englishAuction, chainId: sdk.chainId, itemHash, position, count: starts.length });
     });

@@ -76,6 +76,16 @@ describe("waitForOutcome", () => {
     await expect(wait(reads).outcome).resolves.toEqual({ receipt: receiptOf(HASH), hash: HASH });
   });
 
+  it("stops a bounded creation wait with its original hash on persistent pending state", async () => {
+    const reads = client();
+    let now = 0;
+    await expect(waitForOutcome({
+      client: reads, hash: HASH, account: ACCOUNT, pauseMs: 0, windowMs: 1, stopAfterMs: 5,
+      now: () => now, onPhase: () => { now += 1; },
+    })).rejects.toMatchObject({ certain: false, hash: HASH });
+    expect(reads.waitForTransactionReceipt).toHaveBeenCalledTimes(5);
+  });
+
   it("follows a speed-up: the same call sent again at a higher fee", async () => {
     const reads = client({
       waitForTransactionReceipt: jest.fn((args: Parameters<Wait>[0]) => {
@@ -222,9 +232,8 @@ describe("feeHeadroom", () => {
     expect(feeHeadroom({ baseFee: 1_000n, gasPrice: 1_150n })).toEqual({ maxFeePerGas: 2_150n, maxPriorityFeePerGas: 150n });
   });
 
-  it("uses the smallest tip when the node suggests none", () => {
-    expect(feeHeadroom({ baseFee: 1_000n, gasPrice: 900n })).toEqual({ maxFeePerGas: 2_001n, maxPriorityFeePerGas: 1n });
-    expect(feeHeadroom({ baseFee: 1_000n, gasPrice: null })).toEqual({ maxFeePerGas: 2_001n, maxPriorityFeePerGas: 1n });
+  it.each([null, undefined, 0n, 900n, 1_000n])("leaves the fee to the wallet without a positive tip (%s)", (gasPrice) => {
+    expect(feeHeadroom({ baseFee: 1_000n, gasPrice })).toBeNull();
   });
 
   it("leaves the fee to the wallet when the base fee is unknown", () => {
