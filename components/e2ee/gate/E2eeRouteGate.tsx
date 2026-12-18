@@ -55,7 +55,8 @@ export function E2eeRouteGate({
     return null;
   }
   const content =
-    (e2ee.status === "idle" || e2ee.status === "loading") && loading ? (
+    (e2ee.status === "idle" || e2ee.status === "loading") &&
+    loading !== undefined ? (
       loading
     ) : (
       <E2eeGateState e2ee={e2ee} phoneSetup={phoneSetup} />
