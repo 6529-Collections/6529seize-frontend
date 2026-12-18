@@ -91,8 +91,13 @@ export function buildMarketRequest(options: {
   };
   if (selectedOrder) request.order = selectedOrder.identity;
   if (action === "list" || action === "offer") {
-    const expiry = resolveCollectOrderExpiry(draft);
-    if (expiry === null) throw new Error("MARKET_ORDER_EXPIRY_INVALID");
+    const expiry = resolveCollectOrderExpiry(draft, action);
+    if (expiry === null)
+      throw new Error(
+        action === "offer"
+          ? "MARKET_OFFER_EXPIRY_INVALID"
+          : "MARKET_ORDER_EXPIRY_INVALID"
+      );
     request.expires_at = expiry;
   }
   if (cancelTarget?.order)

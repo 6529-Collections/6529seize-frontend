@@ -124,6 +124,27 @@ describe("the 6529 Network's refusals in plain words", () => {
     );
   });
 
+  it("distinguishes a Ledger address mismatch from a declined request", () => {
+    const mismatch = "Ledger: The signature doesnt match the right address";
+    const reason =
+      "The Ledger signature didn't match the requested address. Stop and check that your wallet app and Ledger show the same address.";
+    for (const error of [
+      new Error(mismatch),
+      { code: 4001, cause: { message: mismatch } },
+      { details: mismatch },
+      new Error("Request failed.\nDetails: " + mismatch + "\nVersion: test"),
+    ]) {
+      expect(chainErrorMessage(L, error)).toBe(reason);
+      expect(chainFailureText(L, error)).toBe("Nothing changed. " + reason);
+    }
+    expect(chainErrorMessage(L, new Error("Ledger disconnected"))).toBe(
+      "Something went wrong. Try again."
+    );
+    expect(
+      chainErrorMessage(L, new ChainGatewayError(503, "unavailable", mismatch))
+    ).not.toBe(reason);
+  });
+
   it("treats a declined wallet prompt as no change", () => {
     const declined = Object.assign(new Error("User rejected the request."), {
       code: 4001,
@@ -289,7 +310,7 @@ describe("the 6529 Network's refusals in plain words", () => {
       "0x0305 FEE_UNCOVERED, detail 0"
     );
     expect(chainRatingFailureText(L, short)).toBe(
-      "Nothing changed. Not enough $fake6529 to pay the fee. Get $fake6529 for fees on your identity page."
+      "Nothing changed. Not enough $fake6529 to pay the fee. Open Wallets on your identity page and choose Get $fake6529."
     );
   });
 });
@@ -392,6 +413,6 @@ it("tells a profile page's rater, before any prompt, that the identity can't pay
       new ChainOperationError("rejected", "x", "IDENTITY_FEE_SHORT")
     )
   ).toBe(
-    "Nothing changed. Your identity doesn't have enough $fake6529 for this rating's fee. Get $fake6529 for fees on your identity page."
+    "Nothing changed. Your identity doesn't have enough $fake6529 for this rating's fee. Open Wallets on your identity page and choose Get $fake6529."
   );
 });

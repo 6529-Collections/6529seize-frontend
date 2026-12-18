@@ -15,6 +15,7 @@ import { IDENTITY_REMOVE } from "@/lib/chain/codec/ops";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import { routeAppKitHostedReads } from "../support/appKitHostedReads";
 import {
+  getSandboxApiOrigin,
   hideNextDevOverlay,
   useLocalSandboxMutationGuard,
 } from "../support/localSandbox";
@@ -272,11 +273,15 @@ async function answerIdentityReads(page: Page, setup: Setup) {
 }
 
 /**
- * The signed-in identity as the sandbox's 6529.io API answers it, with
- * northlight's handle and two wallets: the page signs only from a wallet
- * of the identity shown as signed in.
+ * Keep the signed-in wallets and chain identity the same in both cases.
+ * A matching site handle opens the profile. Without one the wallet can
+ * still manage its chain identity at /network/identity.
  */
-async function answerSignedInIdentity(page: Page, me: string) {
+async function answerSignedInIdentity(
+  page: Page,
+  me: string,
+  handle: string | null
+) {
   await page.route(
     (url) => url.pathname.toLowerCase() === `/api/identities/${me}`,
     async (route) => {
@@ -290,10 +295,10 @@ async function answerSignedInIdentity(page: Page, me: string) {
         response,
         json: {
           ...identity,
-          query: NORTHLIGHT.handle,
-          handle: NORTHLIGHT.handle,
-          normalised_handle: NORTHLIGHT.handle,
-          display: NORTHLIGHT.handle,
+          query: handle ?? me,
+          handle,
+          normalised_handle: handle,
+          display: handle ?? me,
           primary_address: me,
           primary_wallet: me,
           wallets: [me, SECOND].map((wallet) => ({
@@ -314,7 +319,11 @@ async function answerSignedInIdentity(page: Page, me: string) {
  * wallet and installed as an injected wallet; the gateway answered here;
  * every other host blocked.
  */
-async function setUp(page: Page, context: BrowserContext): Promise<Setup> {
+async function setUp(
+  page: Page,
+  context: BrowserContext,
+  handle: string | null
+): Promise<Setup> {
   const key = ScriptedWalletKey.random();
   const me = key.address.toLowerCase();
   const wallet = await installScriptedWallet(context, key);
@@ -338,7 +347,7 @@ async function setUp(page: Page, context: BrowserContext): Promise<Setup> {
   await routeAppKitHostedReads(page);
   await answerTxGateway(page, setup.state);
   await answerIdentityReads(page, setup);
-  await answerSignedInIdentity(page, me);
+  await answerSignedInIdentity(page, me, handle);
   await page.route("**/api/open-graph**", (route) =>
     route.fulfill({ json: {} })
   );
@@ -453,12 +462,26 @@ for (const width of WIDTHS) {
       devRoutes: ["/network/identity"],
     });
 
+    test("A matching site handle opens the identity profile", async ({
+      page,
+      context,
+    }) => {
+      test.setTimeout(240_000);
+      const setup = await setUp(page, context, NORTHLIGHT.handle);
+      await page.goto("/network/identity", { timeout: 240_000 });
+      await expect(page).toHaveURL(`/${NORTHLIGHT.handle}`, {
+        timeout: UI_TIMEOUT,
+      });
+      expect(setup.removals).toHaveLength(0);
+      expect(setup.state.submits).toHaveLength(0);
+    });
+
     test("Leave this identity: the check before signing sits above Sign with wallet", async ({
       page,
       context,
     }) => {
       test.setTimeout(240_000);
-      const setup = await setUp(page, context);
+      const setup = await setUp(page, context, null);
       await page.goto("/network/identity", { timeout: 240_000 });
       await connect(page);
 
@@ -511,3 +534,109 @@ for (const width of WIDTHS) {
     });
   });
 }
+
+// A document navigation exercises the missing-site layout and metadata,
+// then the open tab must retract a replaced block without a reload.
+test("Completed identity stays read only until the site maps it", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  test.setTimeout(540_000);
+  await page.setViewportSize({ width: 390, height: 835 });
+  await hideNextDevOverlay(context);
+  await page.route("**/*", (route) =>
+    LOCAL_HOSTS.has(new URL(route.request().url()).hostname)
+      ? route.fallback()
+      : route.abort("blockedbyclient")
+  );
+  const principal = "0x" + "d7".repeat(32);
+  const api = getSandboxApiOrigin(baseURL);
+  let read = {
+    network: TX_NETWORK,
+    height: 101,
+    root: "0x" + "ae".repeat(32),
+    finalized_height: 100,
+    created_height: 101,
+    chain_id: principal,
+    rep: 112,
+    cic: 31,
+    level: null,
+  };
+  const headers = {
+    "access-control-allow-origin": new URL(baseURL!).origin,
+    "access-control-allow-credentials": "true",
+  };
+  let withdrawn = false;
+  await page.route(`${api}/api/identities/${principal}/completed`, (route) =>
+    route.fulfill({
+      headers,
+      status: withdrawn ? 404 : 200,
+      json: withdrawn ? { error: "unavailable" } : read,
+    })
+  );
+  await page.route(`${TX_GATEWAY}/v1/status`, (route) =>
+    route.fulfill({
+      headers,
+      json: {
+        data: {
+          ready: true,
+          head: read,
+          finalized: { height: read.finalized_height },
+        },
+      },
+    })
+  );
+  await page.route(`${TX_GATEWAY}/v1/identities/${principal}/txs**`, (route) =>
+    route.fulfill({
+      headers,
+      json: {
+        read,
+        next: null,
+        data: {
+          principalId: principal,
+          wallets: [],
+          asOf: { height: read.height, root: read.root },
+          more: false,
+          complete: true,
+          transactions: [],
+        },
+      },
+    })
+  );
+  await page.goto(`/${principal}/history`, { timeout: 480_000 });
+  const main = page
+    .getByRole("heading", { level: 1, name: "6529 Network identity" })
+    .locator("xpath=ancestor::main[@data-completed-identity][1]");
+  await expect(main.getByText("No transactions yet.")).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(main.getByText(/creation is not final/)).toBeVisible();
+  await expect(main.getByText("112")).toBeVisible();
+  await expect(
+    page
+      .getByRole("main", { includeHidden: true })
+      .locator("xpath=self::*[@data-profile-shell]")
+  ).toHaveCount(0);
+  await expect(main.getByRole("button")).toHaveCount(0);
+  await expectNoHorizontalOverflow(page);
+  read = { ...read, root: "0x" + "be".repeat(32), rep: 315 };
+  await expect(main.getByText("315")).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByText("112")).toHaveCount(0);
+  read = { ...read, finalized_height: 101 };
+  await expect(main.getByText(/Creation confirmed/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(main.getByText("No transactions yet.")).toBeVisible();
+  withdrawn = true;
+  read = { ...read, height: 102, root: "0x" + "bf".repeat(32) };
+  const refresh = main.getByRole("button", { name: "Refresh identity" });
+  await expect(refresh).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByText(principal)).toHaveCount(0);
+  await expect(main.getByText("315")).toHaveCount(0);
+  await expect(main.getByText("No transactions yet.")).toHaveCount(0);
+  withdrawn = false;
+  await refresh.click();
+  await expect(main.getByText("315")).toBeVisible({ timeout: 15_000 });
+  await expect(page).toHaveURL(new RegExp(principal + "/history$"));
+});

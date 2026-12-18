@@ -4,7 +4,7 @@ import { ApiProfileClassification } from "@/generated/models/ApiProfileClassific
 import { mockDefaultTimeZone } from "@/__tests__/utils/timeZoneHydration";
 import {
   ChainSinceLine,
-  IdentityHeaderRing,
+  IdentityNetworkLinks,
 } from "@/components/user/identity-page/IdentityHeaderChain";
 import UserPageHeaderName from "@/components/user/user-page-header/name/UserPageHeaderName";
 import {
@@ -103,7 +103,7 @@ describe("ChainSinceLine", () => {
     since.mockReturnValue(settled(north.createdMs) as never);
     render(<ChainSinceLine profile={apiIdentity("northlight")} />);
     expect(
-      screen.getByText("On the 6529 Network since Nov 13, 2026")
+      screen.getByText("Identity created onchain Nov 13, 2026")
     ).toBeInTheDocument();
   });
 
@@ -115,7 +115,7 @@ describe("ChainSinceLine", () => {
       <ChainSinceLine profile={apiIdentity("northlight")} />
     );
     expect(container.querySelector("[data-chain-since]")!.textContent).toBe(
-      "On the 6529 Network since Sep 10, 2026"
+      "Identity created onchain Sep 10, 2026"
     );
   });
 
@@ -129,7 +129,7 @@ describe("ChainSinceLine", () => {
         since.mockReturnValue(settled(north.createdMs) as never);
         render(<ChainSinceLine profile={apiIdentity("northlight")} />);
         expect(
-          screen.getByText("On the 6529 Network since Nov 13, 2026")
+          screen.getByText("Identity created onchain Nov 13, 2026")
         ).toBeInTheDocument();
       } finally {
         restoreTimeZone();
@@ -137,16 +137,14 @@ describe("ChainSinceLine", () => {
     }
   );
 
-  it("is an item of the header's meta row, with the same dot as the others", () => {
+  it("is an item of the header's meta row, without a leading dot", () => {
     since.mockReturnValue(settled(north.createdMs) as never);
     const { container } = render(
       <ChainSinceLine profile={apiIdentity("northlight")} />
     );
-    const text = screen.getByText("On the 6529 Network since Nov 13, 2026");
+    const text = screen.getByText("Identity created onchain Nov 13, 2026");
     const dot = text.closest("p")!.previousElementSibling;
-    expect(dot?.tagName).toBe("SPAN");
-    expect(dot).toHaveAttribute("aria-hidden", "true");
-    expect(dot).toHaveClass("tw-rounded-full");
+    expect(dot).toBeNull();
     // Unlike the placeholder's, the date's item is read aloud.
     const item =
       container.querySelector("[data-chain-since]")!.firstElementChild;
@@ -162,16 +160,16 @@ describe("ChainSinceLine", () => {
     const { container, unmount } = render(
       <ChainSinceLine profile={apiIdentity("northlight")} />
     );
-    const line = screen.getByText("On the 6529 Network since Nov 13, 2026");
+    const line = screen.getByText("Identity created onchain Nov 13, 2026");
     // A set width that gives way to a narrower row, not a minimum width,
     // which would hold the item wider than a narrow phone.
-    expect(line).toHaveClass("tw-w-[21em]", "tw-max-w-full");
+    expect(line).toHaveClass("tw-w-[19em]", "tw-max-w-full");
     expect(line.className).not.toMatch(/tw-min-w-/);
     // The width is measured with proportional digits: tabular ones would
     // make the widest date wider than the box.
     expect(line).not.toHaveClass("tw-tabular-nums");
     expect(container.querySelector("[data-chain-since]")!.textContent).toBe(
-      "On the 6529 Network since Nov 13, 2026"
+      "Identity created onchain Nov 13, 2026"
     );
     unmount();
 
@@ -179,7 +177,7 @@ describe("ChainSinceLine", () => {
     const held = render(<ChainSinceLine profile={apiIdentity("northlight")} />);
     const bar = held.container.querySelector(`${PLACEHOLDER} p > span`);
     // One shared width: the date never makes the item wider or narrower.
-    expect(bar).toHaveClass("tw-w-[21em]", "tw-max-w-full");
+    expect(bar).toHaveClass("tw-w-[19em]", "tw-max-w-full");
   });
 
   it("leaves the line out when no time is known", () => {
@@ -190,7 +188,7 @@ describe("ChainSinceLine", () => {
     expect(container.querySelector("[data-chain-since]")).toBeNull();
     expect(container.querySelector(PLACEHOLDER)).toBeNull();
     expect(
-      screen.queryByText(/On the 6529 Network since/)
+      screen.queryByText(/Identity created onchain/)
     ).not.toBeInTheDocument();
   });
 
@@ -203,11 +201,11 @@ describe("ChainSinceLine", () => {
     const slot = container.querySelector(PLACEHOLDER);
     expect(slot).not.toBeNull();
     // No words at all, so nothing reads it as a date: only the meta
-    // item's dot and a plain bar show.
+    // item’s placeholder is visible.
     expect(slot!.textContent).toBe("");
     expect(slot).toHaveClass("tw-contents");
     const dot = slot!.querySelector("span.tw-rounded-full");
-    expect(dot).toHaveAttribute("aria-hidden", "true");
+    expect(dot).toBeNull();
     const bar = slot!.querySelector("p > span");
     expect(bar).not.toBeNull();
     expect(bar!.childNodes).toHaveLength(0);
@@ -294,7 +292,7 @@ describe("ChainSinceLine", () => {
 
     since.mockReturnValue(fetching as never);
     const { container, rerender } = render(header());
-    const site = screen.getByText(/^On 6529\.io since /);
+    const site = screen.getByText(/^Joined 6529\.io /);
     const validator = screen.getByText(
       "Validator on record since Nov 20, 2026"
     );
@@ -303,54 +301,83 @@ describe("ChainSinceLine", () => {
     expect(following(site, placeholder)).toBe(true);
     expect(following(placeholder, validator)).toBe(true);
     // The row's text names no chain date until the chain gives one.
-    expect(container.textContent).not.toContain("On the 6529 Network since");
+    expect(container.textContent).not.toContain("Identity created onchain");
     const placeholderBox = placeholder.firstElementChild!.className;
 
     since.mockReturnValue(settled(north.createdMs) as never);
     rerender(header());
     expect(container.querySelector(PLACEHOLDER)).toBeNull();
     const line = container.querySelector("[data-chain-since]")!;
-    expect(line).toHaveTextContent("On the 6529 Network since Nov 13, 2026");
+    expect(line).toHaveTextContent("Identity created onchain Nov 13, 2026");
     expect(following(site, line)).toBe(true);
     expect(following(line, validator)).toBe(true);
     // The date takes the placeholder's box: the same meta item, so the
-    // same height and the same dot.
+    // same height.
     expect(line.firstElementChild!.className).toBe(placeholderBox);
   });
 });
 
-describe("IdentityHeaderRing", () => {
+describe("IdentityNetworkLinks", () => {
   beforeEach(() => {
     mockHydrated.mockReturnValue(true);
     jest.mocked(useChainIdentityOf).mockReturnValue(fetching as never);
     jest.mocked(useIdentityValidators).mockReturnValue(idle as never);
   });
 
-  /** The wide ring's height and the caption's room, as first drawn. */
-  const ringOf = () => {
-    const { container, unmount } = render(
-      <IdentityHeaderRing
+  it("links every wallet to its tab without advertising validators while the read is pending", () => {
+    render(
+      <IdentityNetworkLinks
         profile={apiIdentity("northlight")}
-        name="northlight"
+        handle="northlight"
       />
     );
-    const ring = {
-      height: container
-        .querySelector('[data-identity-ring="wide"]')
-        ?.getAttribute("height"),
-      room: container.querySelector("[data-ring-caption-room]") !== null,
-    };
-    unmount();
-    return ring;
-  };
+    expect(screen.getByRole("link", { name: /wallets/ })).toHaveAttribute(
+      "href",
+      "/northlight/wallets"
+    );
+    expect(
+      screen.queryByRole("link", { name: /validator/ })
+    ).not.toBeInTheDocument();
+  });
 
-  it("holds room for validator dots and their count only where the site asks the chain", () => {
-    jest.mocked(readsChain).mockReturnValue(true);
-    const asked = ringOf();
-    jest.mocked(readsChain).mockReturnValue(false);
-    const notAsked = ringOf();
-    expect(asked.room).toBe(true);
-    expect(notAsked.room).toBe(false);
-    expect(Number(notAsked.height)).toBeLessThan(Number(asked.height));
+  it("links an identity-owned validator even with no member wallets", () => {
+    const profile = {
+      ...apiIdentity("northlight"),
+      primary_wallet: "",
+      wallets: [],
+      chain_id: "0x" + "ab".repeat(32),
+    };
+    const own = { ...NORTH_VALIDATORS.validators[0], wallet: null };
+    jest
+      .mocked(useIdentityValidators)
+      .mockReturnValue(
+        settled({ standsFor: null, validators: [own] }) as never
+      );
+    render(<IdentityNetworkLinks profile={profile} handle="northlight" />);
+    expect(useIdentityValidators).toHaveBeenCalledWith(null, profile.chain_id);
+    const link = screen.getByRole("link", { name: /1 validator/ });
+    expect(link).toHaveAttribute("href", "/northlight/validators");
+    expect(link).not.toHaveAttribute("title");
+    expect(screen.queryByRole("link", { name: /wallet/ })).toBeNull();
+  });
+
+  it.each([
+    idle,
+    fetching,
+    failed,
+    { ...failed, data: NORTH_VALIDATORS },
+    settled({ standsFor: null, validators: [] }),
+  ])("leaves the validator link out without a confirmed count %#", (read) => {
+    jest
+      .mocked(useChainIdentityOf)
+      .mockReturnValue(settled(chainIdentity("northlight")) as never);
+    jest.mocked(useIdentityValidators).mockReturnValue(read as never);
+    render(
+      <IdentityNetworkLinks
+        profile={apiIdentity("northlight")}
+        handle="northlight"
+      />
+    );
+    expect(screen.queryByRole("link", { name: /validator/ })).toBeNull();
   });
 });

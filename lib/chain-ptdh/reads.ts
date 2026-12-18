@@ -1,3 +1,6 @@
+import type { QueryClient } from "@tanstack/react-query";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
+import { getChainGatewayUrl } from "@/lib/chain-identity/config";
 import type { Hex } from "viem";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
@@ -44,18 +47,40 @@ function partiesOf(
   return [...ids.values()];
 }
 
+// Refresh grant rows at every changed head. Reuse only the optional labels
+// so a visible list need not fan out to 50 identity reads every block.
+function readLabel(id: Hex, signal?: AbortSignal, client?: QueryClient) {
+  const load = async (abort?: AbortSignal) =>
+    (await chainGateway.getIdentity(id, abort))?.handle ?? null;
+  if (!client) return load(signal);
+  const queryKey = [
+    QueryKey.PROXY_TDH,
+    "label",
+    getChainGatewayUrl(),
+    lower(id),
+  ];
+  return client.fetchQuery({
+    queryKey,
+    queryFn: ({ signal: abort }) => load(abort),
+    retry: false,
+    staleTime: client.getQueryData(queryKey) === null ? 0 : 30_000,
+    gcTime: 60_000,
+  });
+}
+
 /**
  * The handles of the other identities, by lowercase id. A name is extra: one
  * that fails to read shows as a short id, and doesn't fail the lists.
  */
 async function handlesOf(
   ids: readonly Hex[],
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  client?: QueryClient
 ): Promise<Record<string, string>> {
   const found = await Promise.allSettled(
     ids.slice(0, MAX_NAMES).map(async (id) => {
-      const identity = await chainGateway.getIdentity(id, signal);
-      return [lower(id), identity?.handle ?? null] as const;
+      const handle = await readLabel(id, signal, client);
+      return [lower(id), handle] as const;
     })
   );
   const handles: Record<string, string> = {};
@@ -74,9 +99,10 @@ async function handlesOf(
  */
 export async function readProxyTdh(
   target: ChainRatingTarget,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  client?: QueryClient
 ): Promise<ProxyTdhLists> {
-  const identity = await findChainIdentity(target, signal);
+  const identity = await findChainIdentity(target, signal, "head");
   if (identity === null) {
     return { principalId: null, gave: [], holds: [], handles: {} };
   }
@@ -96,6 +122,10 @@ export async function readProxyTdh(
   const holds = [...holdsById.values()].sort(
     (a, b) => b.endDay - a.endDay || a.grantId.localeCompare(b.grantId)
   );
-  const handles = await handlesOf(partiesOf(gaveNewestFirst, holds), signal);
+  const handles = await handlesOf(
+    partiesOf(gaveNewestFirst, holds),
+    signal,
+    client
+  );
   return { principalId, gave: gaveNewestFirst, holds, handles };
 }

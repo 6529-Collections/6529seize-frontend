@@ -121,6 +121,16 @@ export default function IdentityOwnTools({
             config={config}
             identity={identity}
             sessionKey={data.session.data ?? null}
+            refreshFeeBalance={
+              readState === null &&
+              data.identity.isSuccess &&
+              data.ops.isSuccess &&
+              data.session.isSuccess
+                ? () => {
+                    void data.balances.refetch();
+                  }
+                : undefined
+            }
             onChanged={changed}
           />
         ) : null}

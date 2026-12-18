@@ -1,4 +1,7 @@
-import { chainErrorMessage } from "@/components/chain-identity/chainErrorMessage";
+import {
+  chainErrorMessage,
+  ledgerMismatchMessage,
+} from "@/components/chain-identity/chainErrorMessage";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/transactions";
@@ -37,7 +40,9 @@ export function signErrorText(
   kind: "send" | "claim" | { readonly op: string }
 ): string {
   if (isUserRejection(error)) {
-    return t(locale, "transactions.declined");
+    return (
+      ledgerMismatchMessage(locale, error) ?? t(locale, "transactions.declined")
+    );
   }
   if (error instanceof ChainOperationError) {
     if (error.reason === "draft_mismatch") {

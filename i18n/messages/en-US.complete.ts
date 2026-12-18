@@ -30,9 +30,11 @@ import { PROVENANCE_GOVERNANCE_MESSAGES } from "@/i18n/namespaces/provenance-gov
 import { PROVENANCE_SITE_MESSAGES } from "@/i18n/namespaces/provenance-site";
 import { PROVENANCE_TERMS_MESSAGES } from "@/i18n/namespaces/provenance-terms";
 import { PROVENANCE_WIZARD_MESSAGES } from "@/i18n/namespaces/provenance-wizard";
+import { RATING_DISPLAY_MESSAGES } from "@/i18n/namespaces/rating-display";
 import { SAVE_TO_DEVICE_MESSAGES } from "@/i18n/namespaces/save-to-device";
 import { STREAM_MESSAGES } from "@/i18n/namespaces/stream";
 import { STREAM_SEPOLIA_MESSAGES } from "@/i18n/namespaces/stream-sepolia";
+import { STREAM_SEPOLIA_IPFS_MESSAGES } from "@/i18n/namespaces/stream-sepolia-ipfs";
 import { STREAM_SEPOLIA_MONEY_MESSAGES } from "@/i18n/namespaces/stream-sepolia-money";
 import { STREAM_SEPOLIA_NETWORK_MESSAGES } from "@/i18n/namespaces/stream-sepolia-network";
 import { TRANSACTIONS_MESSAGES } from "@/i18n/namespaces/transactions";
@@ -86,9 +88,11 @@ export const EN_US_MESSAGES = {
   ...PROVENANCE_SITE_MESSAGES,
   ...PROVENANCE_TERMS_MESSAGES,
   ...PROVENANCE_WIZARD_MESSAGES,
+  ...RATING_DISPLAY_MESSAGES,
   ...SAVE_TO_DEVICE_MESSAGES,
   ...STREAM_MESSAGES,
   ...STREAM_SEPOLIA_MESSAGES,
+  ...STREAM_SEPOLIA_IPFS_MESSAGES,
   ...STREAM_SEPOLIA_NETWORK_MESSAGES,
   ...STREAM_SEPOLIA_MONEY_MESSAGES,
   ...TRANSACTIONS_MESSAGES,

@@ -1,11 +1,14 @@
 import { ratingDraft, RATER, TARGET, WALLET } from "./chainDraftFixture";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
+  ChainOperationError,
   digestOf,
+  submitAndAwait,
   normalizeWalletSignature,
   runOperation,
   verifyDraft,
 } from "@/lib/chain-identity/operation";
+import { forgetSent, sentIn } from "@/lib/chain-identity/nonceRecord";
 import { ratingSet } from "@/lib/chain-identity/identityOps";
 import {
   accepts as fixtureAccepts,
@@ -290,4 +293,40 @@ describe("an absent optional in the request (null)", () => {
     expect(() => verifyDraft(tampered, request, primaryType)).toThrow();
     expect(() => verifyDraft(draft, request, primaryType)).not.toThrow();
   });
+});
+
+it("checks the wallet after the nonce load and only remembers actual sends", async () => {
+  const { request } = walletRequest();
+  const draft = ratingDraft({ expiresAt: BigInt(Date.now() + 60_000) });
+  const entries = [{ role: 0, keyType: 1, sig: "0x12" }] as const;
+  const release = jest.fn();
+  const status = { status: "in_block", final: false, height: 12 };
+  (chainGateway.getTx as jest.Mock).mockResolvedValue(status);
+  let current = true;
+  const check = jest.fn((): undefined => {
+    if (!current) throw new ChainOperationError("stated", "Wallet changed");
+  });
+  const send = () =>
+    submitAndAwait(draft, entries, undefined, "included", release, check);
+  try {
+    const pending = send();
+    expect(check).not.toHaveBeenCalled();
+    current = false;
+    await expect(pending).rejects.toMatchObject({ reason: "stated" });
+    expect(check).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledTimes(1);
+    expect(chainGateway.submit).not.toHaveBeenCalled();
+    expect(chainGateway.getTx).not.toHaveBeenCalled();
+    expect(sentIn(request)).toEqual([]);
+
+    current = true;
+    await expect(send()).resolves.toEqual(status);
+    expect(check).toHaveBeenCalledTimes(2);
+    expect(release).toHaveBeenCalledTimes(2);
+    expect(chainGateway.submit).toHaveBeenCalledTimes(1);
+    expect(chainGateway.getTx).toHaveBeenCalledTimes(1);
+    expect(sentIn(request)).toMatchObject([{ txId: draft.txId }]);
+  } finally {
+    forgetSent(request);
+  }
 });

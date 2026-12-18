@@ -145,7 +145,8 @@ describe("UserPageProxyTdh", () => {
     ).toBeInTheDocument();
     expect(read).toHaveBeenCalledWith(
       { handle: "alice", wallets: [WALLET] },
-      expect.anything()
+      expect.anything(),
+      expect.any(QueryClient)
     );
   });
 
@@ -157,7 +158,8 @@ describe("UserPageProxyTdh", () => {
     ).toBeInTheDocument();
     expect(read).toHaveBeenCalledWith(
       { handle: "alice", wallets: [WALLET] },
-      expect.anything()
+      expect.anything(),
+      expect.any(QueryClient)
     );
   });
 
@@ -175,7 +177,8 @@ describe("UserPageProxyTdh", () => {
     await screen.findByText("Proxy TDH alice granted");
     expect(read).toHaveBeenCalledWith(
       { handle: "alice", wallets: [OTHER, WALLET] },
-      expect.anything()
+      expect.anything(),
+      expect.any(QueryClient)
     );
   });
 

@@ -56,7 +56,7 @@ export class ApiAggregatedActivityMemes {
             "name": "primary_purchases_value",
             "baseName": "primary_purchases_value",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "primary_purchases_count",
@@ -68,7 +68,7 @@ export class ApiAggregatedActivityMemes {
             "name": "secondary_purchases_value",
             "baseName": "secondary_purchases_value",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "secondary_purchases_count",
@@ -86,7 +86,7 @@ export class ApiAggregatedActivityMemes {
             "name": "sales_value",
             "baseName": "sales_value",
             "type": "number",
-            "format": "int64"
+            "format": "double"
         },
         {
             "name": "sales_count",

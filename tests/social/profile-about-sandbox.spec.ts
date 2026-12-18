@@ -273,12 +273,20 @@ async function installStatements(page: Page, api: string) {
   );
 }
 
+async function aboutMenuButton(page: Page) {
+  // The desktop editor loads on demand. Wait for the dialog before testing
+  // for the narrow menu so we cannot activate the underlying About tab.
+  const modal = page.getByRole("dialog", { name: "Edit profile", exact: true });
+  // The portal wrapper has no box. The fixed panel contains the title.
+  await expect(
+    modal.getByRole("heading", { name: "Edit profile", exact: true })
+  ).toBeVisible();
+  return modal.getByRole("button", { name: "About", exact: true });
+}
+
 async function openAboutEditor(page: Page) {
   await page.getByRole("button", { name: "Edit profile", exact: true }).click();
-  const aboutMenuItem = page.getByRole("button", {
-    name: "About",
-    exact: true,
-  });
+  const aboutMenuItem = await aboutMenuButton(page);
   if (await aboutMenuItem.isVisible()) {
     await aboutMenuItem.click();
     // Wait for the sheet's scheduled heading focus before editing.
@@ -1825,7 +1833,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     });
     if (isMobile) await edit.click();
     else await edit.press("Enter");
-    const about = page.getByRole("button", { name: "About", exact: true });
+    const about = await aboutMenuButton(page);
     if (await about.isVisible()) await about.click();
     await expect(
       page.getByRole("textbox", { name: "About statement", exact: true })

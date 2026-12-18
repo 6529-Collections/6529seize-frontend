@@ -5,6 +5,7 @@ import type { ApiDropPoll } from "@/generated/models/ApiDropPoll";
 import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 import {
   fetchDropPollOptionVotersV2,
+  fetchDropV2ById,
   voteDropPollV2,
 } from "@/services/api/wave-drops-v2-api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -49,12 +50,18 @@ jest.mock("@/components/ipfs/IPFSContext", () => ({
 }));
 
 jest.mock("@/services/api/wave-drops-v2-api", () => ({
+  fetchDropV2ById: jest.fn(),
   voteDropPollV2: jest.fn(),
   fetchDropPollOptionVotersV2: jest.fn(),
 }));
 
+jest.mock("@/hooks/useNearViewport", () => ({
+  useNearViewport: () => true,
+}));
+
 jest.mock("@/hooks/useWavesMovePhase", () => ({
   useWavesWritesPaused: jest.fn(() => false),
+  useChainWavesActive: jest.fn(() => false),
   usePollClosedByMove: jest.fn(() => null),
 }));
 jest.mock("@/components/chain-waves/useChainWavesWriters", () => ({
@@ -147,6 +154,45 @@ describe("WaveDropPoll", () => {
       page: 1,
       next: false,
     });
+  });
+
+  it("keeps the viewer's selection across lower totals and ignores another poll", async () => {
+    const phase = jest.requireMock("@/hooks/useWavesMovePhase");
+    const fetchDrop = jest.mocked(fetchDropV2ById);
+    const base = createPoll({ voted: [1] });
+    const result = (votes: number, id = base.id) =>
+      createDrop(
+        createPoll({
+          id,
+          options: base.options.map((option) =>
+            option.option_no === 1 ? { ...option, votes } : option
+          ),
+        })
+      );
+    phase.useChainWavesActive.mockReturnValue(true);
+    fetchDrop.mockResolvedValue(result(9));
+    try {
+      const { queryClient } = renderPoll(base);
+      expect(await screen.findByText("9 votes")).toBeInTheDocument();
+      const refresh = () =>
+        queryClient.refetchQueries({
+          queryKey: [QueryKey.DROP, "chain-poll", "drop-1"],
+        });
+
+      fetchDrop.mockResolvedValue(result(4));
+      await refresh();
+      expect(await screen.findByText("4 votes")).toBeInTheDocument();
+      expect(screen.getByText("Voted")).toBeInTheDocument();
+
+      fetchDrop.mockResolvedValue(result(88, "another-poll"));
+      await refresh();
+      expect(await screen.findByText("2 votes")).toBeInTheDocument();
+      expect(screen.queryByText("88 votes")).not.toBeInTheDocument();
+      expect(screen.getByText("Voted")).toBeInTheDocument();
+    } finally {
+      phase.useChainWavesActive.mockReturnValue(false);
+      fetchDrop.mockReset();
+    }
   });
 
   it("defaults to voting view and offers results when the user has not voted", () => {
@@ -299,13 +345,19 @@ describe("WaveDropPoll", () => {
     const pollBallot = jest.fn().mockResolvedValue(undefined);
     writers.useChainWavesWriters.mockReturnValue({ pollBallot });
     try {
-      renderPoll(createPoll());
+      const { queryClient } = renderPoll(createPoll());
+      const invalidate = jest.spyOn(queryClient, "invalidateQueries");
       await userEvent.click(screen.getByRole("radio", { name: "Second" }));
 
       await waitFor(() =>
         expect(pollBallot).toHaveBeenCalledWith({
           pollId: "poll-1",
           optionNumbers: [2],
+        })
+      );
+      await waitFor(() =>
+        expect(invalidate).toHaveBeenCalledWith({
+          queryKey: [QueryKey.DROP, "chain-poll", "drop-1"],
         })
       );
       expect(mockRequestAuth).not.toHaveBeenCalled();
