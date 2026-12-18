@@ -1,8 +1,10 @@
-import { chainGateway } from "@/lib/chain-identity/gateway";
+import { chainGateway, ChainGatewayError } from "@/lib/chain-identity/gateway";
 import {
   readValidators,
   readDayRoster,
   readValidatorDays,
+  validatorSummary,
+  validatorRouteMissing,
 } from "@/lib/identity-page/validatorActivity";
 jest.mock("@/lib/chain-identity/operation", () => ({
   expectedNetworkId: () => "0x" + "aa".repeat(32),
@@ -170,19 +172,91 @@ it("requires consistent roster roots and does not treat a missing record as an e
       wallets: [{ wallet, runs: true, keys: [key, second] }],
     },
   });
-  roster
-    .mockResolvedValueOnce({ read, data: list })
-    .mockResolvedValueOnce({
-      read,
-      data: {
-        ...list,
-        rosterRoot: word(8),
-        rows: [{ ...second, principalId: principal }],
-      },
-    });
+  roster.mockResolvedValueOnce({ read, data: list }).mockResolvedValueOnce({
+    read,
+    data: {
+      ...list,
+      rosterRoot: word(8),
+      rows: [{ ...second, principalId: principal }],
+    },
+  });
   const record = await readValidators(principal);
   await expect(readDayRoster(record)).rejects.toThrow();
   roster.mockRejectedValueOnce(new Error("No day"));
   await expect(readDayRoster(record)).rejects.toThrow("No day");
   expect(roster).toHaveBeenCalledTimes(3);
+});
+
+it("only falls back for an unsupported route", () => {
+  const error = (code: string) => new ChainGatewayError(404, code, code);
+  expect(validatorRouteMissing(error("not_found"))).toBe(true);
+  expect(validatorRouteMissing(error("no_identity"))).toBe(false);
+  expect(validatorRouteMissing(new Error("offline"))).toBe(false);
+});
+
+it("counts an identity key once without assigning it to a wallet", async () => {
+  const account = { account: principal, runs: true, keys: [key] };
+  const snapshot = {
+    ...data,
+    identityAccount: account,
+    wallets: [],
+    standsFor: { wallet: null, account: principal },
+  };
+  get.mockResolvedValue({ read, data: snapshot });
+  const summary = validatorSummary(await readValidators(principal));
+  expect(summary.standsFor).toBeNull();
+  expect(summary.validators).toEqual([
+    {
+      keyId: key.keyId,
+      wallet: null,
+      code: key.code,
+      sharePercent: 100,
+      sinceMs: key.namedDay * 86400000,
+    },
+  ]);
+
+  get.mockResolvedValue({
+    read,
+    data: {
+      ...snapshot,
+      count: 0,
+      identityAccount: { ...account, runs: false },
+    },
+  });
+  expect(validatorSummary(await readValidators(principal)).validators).toEqual(
+    []
+  );
+});
+
+it("counts distinct keys across accounts and rejects a repeated ID", async () => {
+  const own = {
+    account: principal,
+    runs: true,
+    keys: [{ ...key, keyId: word(2) }],
+  };
+  const both = {
+    ...data,
+    count: 2,
+    identityAccount: own,
+    standsFor: { wallet, account: word(3) },
+  };
+  get.mockResolvedValue({ read, data: both });
+  const summary = validatorSummary(await readValidators(principal));
+  expect(summary.validators.map((v) => v.wallet)).toEqual([wallet, null]);
+  expect(summary.standsFor).toBeNull();
+  get.mockResolvedValue({
+    read,
+    data: { ...both, identityAccount: { ...own, keys: [key] } },
+  });
+  await expect(readValidators(principal)).rejects.toThrow(
+    "Inconsistent validator record"
+  );
+});
+
+it("rejects a stale head before counting keys", async () => {
+  const head = { ...read, at: "head", root: word(9), headHeight: 701 };
+  get.mockResolvedValue({ read: head, data });
+  await expect(readValidators(principal, undefined, "head")).rejects.toThrow(
+    "Inconsistent validator record"
+  );
 });

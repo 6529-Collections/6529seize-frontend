@@ -81,7 +81,7 @@ export function StreamSaleCard({
           wide ? " sm:tw-grid sm:tw-grid-cols-2 sm:tw-items-center" : ""
         }`}
       >
-        <StreamArt src={sale.art} title={title} />
+        <StreamArt src={sale.art} title={title} work={sale} />
         <div className={`tw-flex tw-min-w-0 tw-flex-1 tw-flex-col tw-gap-0.5 tw-px-3 tw-pb-4 tw-pt-3 md:tw-px-4${wide ? " sm:tw-px-6 sm:tw-py-6" : ""}`}>
           <p className="tw-m-0 tw-truncate tw-text-sm tw-font-semibold tw-text-iron-50 group-hover:tw-text-white md:tw-text-base">
             {title}
