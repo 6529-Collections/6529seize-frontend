@@ -63,7 +63,7 @@ export default function useLongPressInteraction(
   }, []);
 
   useEffect(() => {
-    if (hasTouchScreen) return clearPending;
+    return hasTouchScreen ? clearPending : undefined;
   }, [hasTouchScreen, clearPending]);
 
   const handleTouchStart = useCallback(

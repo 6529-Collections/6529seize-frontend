@@ -158,7 +158,7 @@ describe("AllowlistToolSelectMenuMultiple", () => {
   });
 
   it("updates title based on selections", () => {
-    const first = renderComponent([options[0]]);
+    const first = renderComponent(options.slice(0, 1));
     expect(screen.getByText("First")).toBeInTheDocument();
     first.unmount();
 
@@ -166,7 +166,7 @@ describe("AllowlistToolSelectMenuMultiple", () => {
     expect(screen.getByText("All")).toBeInTheDocument();
     all.unmount();
 
-    renderComponent([options[0], options[1]]);
+    renderComponent(options.slice(0, 2));
     expect(screen.getByText("2 selected")).toBeInTheDocument();
   });
 

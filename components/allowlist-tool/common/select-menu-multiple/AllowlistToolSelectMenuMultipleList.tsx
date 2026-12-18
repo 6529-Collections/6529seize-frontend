@@ -1,6 +1,6 @@
 "use client";
 
-import type { KeyboardEvent, RefObject } from "react";
+import type { KeyboardEvent, Ref } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { DROPDOWN_PANEL_SURFACE_CLASSES } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
@@ -10,9 +10,9 @@ import AllowlistToolSelectMenuMultipleListItem from "./AllowlistToolSelectMenuMu
 function moveFocus(event: KeyboardEvent<HTMLUListElement>) {
   const options =
     event.currentTarget.querySelectorAll<HTMLElement>('[role="option"]');
-  const index = Array.from(options).findIndex(
-    (option) => option === event.target
-  );
+  if (!(event.target instanceof HTMLElement)) return;
+  const index = Array.from(options).indexOf(event.target);
+  if (index < 0) return;
   const destinations: Record<string, number> = {
     ArrowDown: index + 1,
     ArrowUp: index - 1,
@@ -34,7 +34,7 @@ export default function AllowlistToolSelectMenuList({
   toggleSelectedOption,
 }: {
   readonly id: string;
-  readonly ref: RefObject<HTMLUListElement | null>;
+  readonly ref: Ref<HTMLUListElement>;
   readonly "aria-labelledby": string;
   options: AllowlistToolSelectMenuMultipleOption[];
   selectedOptions: AllowlistToolSelectMenuMultipleOption[];

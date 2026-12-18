@@ -1,254 +1,166 @@
-import { renderHook, act } from '@testing-library/react';
-import useLongPressInteraction from '@/hooks/useLongPressInteraction';
+import { act, fireEvent, render, renderHook } from "@testing-library/react";
+import { createElement } from "react";
+import useLongPressInteraction from "@/hooks/useLongPressInteraction";
 
 jest.useFakeTimers();
 
-describe('useLongPressInteraction', () => {
+type Options = NonNullable<Parameters<typeof useLongPressInteraction>[0]>;
+
+function TouchTarget(props: Options) {
+  const { isActive, longPressTriggered, touchHandlers } =
+    useLongPressInteraction(props);
+  return createElement("button", {
+    type: "button",
+    "aria-pressed": isActive,
+    "data-triggered": longPressTriggered,
+    ...touchHandlers,
+  });
+}
+
+function setup(options: Options = {}) {
+  const onInteractionStart = jest.fn();
+  const target = (hasTouchScreen: boolean) =>
+    createElement(TouchTarget, {
+      ...options,
+      hasTouchScreen,
+      onInteractionStart,
+    });
+  const view = render(target(options.hasTouchScreen ?? true));
+  return {
+    button: view.getByRole("button"),
+    onInteractionStart,
+    enable: (enabled: boolean) => view.rerender(target(enabled)),
+    unmount: view.unmount,
+  };
+}
+
+const finger = { clientX: 100, clientY: 100 };
+const oneFinger = { touches: [finger] };
+const twoFingers = { touches: [finger, { clientX: 102, clientY: 100 }] };
+
+function waitForHold(duration = 600) {
+  act(() => {
+    jest.advanceTimersByTime(duration);
+  });
+}
+
+describe("useLongPressInteraction", () => {
   afterEach(() => {
     jest.clearAllTimers();
   });
 
-  it('initializes with correct default values', () => {
+  it("initializes with correct default values", () => {
     const { result } = renderHook(() => useLongPressInteraction());
-    
     expect(result.current.isActive).toBe(false);
     expect(result.current.longPressTriggered).toBe(false);
     expect(result.current.touchHandlers).toBeDefined();
   });
 
-  it('does not trigger on touch when hasTouchScreen is false', () => {
-    const onInteractionStart = jest.fn();
-    const { result } = renderHook(() => 
-      useLongPressInteraction({ hasTouchScreen: false, onInteractionStart })
-    );
-    
-    const mockTouchEvent = {
-      touches: [{ clientX: 100, clientY: 100 }],
-      preventDefault: jest.fn()
-    } as React.TouchEvent;
-    
-    act(() => {
-      result.current.touchHandlers.onTouchStart(mockTouchEvent);
-    });
-    
-    act(() => {
-      jest.advanceTimersByTime(600);
-    });
-    
+  it("does not trigger on touch when hasTouchScreen is false", () => {
+    const { button, onInteractionStart } = setup({ hasTouchScreen: false });
+    fireEvent.touchStart(button, oneFinger);
+    waitForHold();
     expect(onInteractionStart).not.toHaveBeenCalled();
   });
 
-  it('triggers long press after duration when hasTouchScreen is true', () => {
-    const onInteractionStart = jest.fn();
-    const { result } = renderHook(() => 
-      useLongPressInteraction({ 
-        hasTouchScreen: true, 
-        onInteractionStart,
-        longPressDuration: 500
-      })
-    );
-    
-    const mockTouchEvent = {
-      touches: [{ clientX: 100, clientY: 100 }],
-      preventDefault: jest.fn()
-    } as React.TouchEvent;
-    
-    act(() => {
-      result.current.touchHandlers.onTouchStart(mockTouchEvent);
-    });
-    
-    act(() => {
-      jest.advanceTimersByTime(500);
-    });
-    
-    expect(onInteractionStart).toHaveBeenCalled();
-    expect(result.current.isActive).toBe(true);
-    expect(result.current.longPressTriggered).toBe(true);
+  it("triggers a single press and resets only the trigger on release", () => {
+    const { button, onInteractionStart } = setup({ longPressDuration: 500 });
+    fireEvent.touchStart(button, oneFinger);
+    waitForHold(500);
+    expect(onInteractionStart).toHaveBeenCalledTimes(1);
+    expect(button).toHaveAttribute("aria-pressed", "true");
+    expect(button).toHaveAttribute("data-triggered", "true");
+
+    fireEvent.touchEnd(button);
+    expect(button).toHaveAttribute("data-triggered", "false");
+    expect(button).toHaveAttribute("aria-pressed", "true");
   });
 
-  it('cancels long press on touch move beyond threshold', () => {
-    const onInteractionStart = jest.fn();
-    const { result } = renderHook(() => 
-      useLongPressInteraction({ 
-        hasTouchScreen: true, 
-        onInteractionStart,
-        moveThreshold: 10
-      })
-    );
-    
-    const startEvent = {
-      touches: [{ clientX: 100, clientY: 100 }],
-      preventDefault: jest.fn()
-    } as React.TouchEvent;
-    
-    const moveEvent = {
-      touches: [{ clientX: 120, clientY: 100 }], // moved 20px, beyond threshold
-      preventDefault: jest.fn()
-    } as React.TouchEvent;
-    
-    act(() => {
-      result.current.touchHandlers.onTouchStart(startEvent);
-    });
-    
-    act(() => {
-      result.current.touchHandlers.onTouchMove(moveEvent);
-    });
-    
-    act(() => {
-      jest.advanceTimersByTime(600);
-    });
-    
+  it("cancels a long press beyond the movement threshold", () => {
+    const { button, onInteractionStart } = setup({ moveThreshold: 10 });
+    fireEvent.touchStart(button, oneFinger);
+    fireEvent.touchMove(button, { touches: [{ clientX: 120, clientY: 100 }] });
+    waitForHold();
     expect(onInteractionStart).not.toHaveBeenCalled();
   });
 
-  it('does not cancel long press on small movement', () => {
-    const onInteractionStart = jest.fn();
-    const { result } = renderHook(() => 
-      useLongPressInteraction({ 
-        hasTouchScreen: true, 
-        onInteractionStart,
-        moveThreshold: 10
-      })
-    );
-    
-    const startEvent = {
-      touches: [{ clientX: 100, clientY: 100 }],
-      preventDefault: jest.fn()
-    } as React.TouchEvent;
-    
-    const moveEvent = {
-      touches: [{ clientX: 105, clientY: 103 }], // moved 5px, within threshold
-      preventDefault: jest.fn()
-    } as React.TouchEvent;
-    
-    act(() => {
-      result.current.touchHandlers.onTouchStart(startEvent);
-    });
-    
-    act(() => {
-      result.current.touchHandlers.onTouchMove(moveEvent);
-    });
-    
-    act(() => {
-      jest.advanceTimersByTime(600);
-    });
-    
-    expect(onInteractionStart).toHaveBeenCalled();
+  it("allows a small movement", () => {
+    const { button, onInteractionStart } = setup({ moveThreshold: 10 });
+    fireEvent.touchStart(button, oneFinger);
+    fireEvent.touchMove(button, { touches: [{ clientX: 105, clientY: 103 }] });
+    waitForHold();
+    expect(onInteractionStart).toHaveBeenCalledTimes(1);
   });
 
-  it('clears timeout and resets state on touch end', () => {
-    const onInteractionStart = jest.fn();
-    const { result } = renderHook(() => 
-      useLongPressInteraction({ 
-        hasTouchScreen: true, 
-        onInteractionStart
-      })
-    );
-    
-    const mockTouchEvent = {
-      touches: [{ clientX: 100, clientY: 100 }],
-      preventDefault: jest.fn()
-    } as React.TouchEvent;
-    
-    act(() => {
-      result.current.touchHandlers.onTouchStart(mockTouchEvent);
-    });
-    
-    act(() => {
-      result.current.touchHandlers.onTouchEnd();
-    });
-    
-    act(() => {
-      jest.advanceTimersByTime(600);
-    });
-    
+  it("clears the timer and resets state on touch end", () => {
+    const { button, onInteractionStart } = setup();
+    fireEvent.touchStart(button, oneFinger);
+    fireEvent.touchEnd(button);
+    waitForHold();
     expect(onInteractionStart).not.toHaveBeenCalled();
-    expect(result.current.longPressTriggered).toBe(false);
+    expect(button).toHaveAttribute("data-triggered", "false");
   });
 
-  const oneFinger = { touches: [{ clientX: 10, clientY: 10 }] } as React.TouchEvent;
-  const twoFingers = {
-    touches: [{ clientX: 10, clientY: 10 }, { clientX: 12, clientY: 10 }],
-  } as React.TouchEvent;
-
-  it.each(["onTouchEnd", "onTouchCancel"] as const)(
+  it.each(["touchEnd", "touchCancel"] as const)(
     "does not activate after a second finger and %s",
     (finish) => {
-      const onInteractionStart = jest.fn();
-      const { result } = renderHook(() =>
-        useLongPressInteraction({ hasTouchScreen: true, onInteractionStart })
-      );
-      act(() => {
-        result.current.touchHandlers.onTouchStart(oneFinger);
-        jest.advanceTimersByTime(200);
-        result.current.touchHandlers.onTouchStart(twoFingers);
-        result.current.touchHandlers[finish]();
-        jest.advanceTimersByTime(600);
-      });
+      const { button, onInteractionStart } = setup();
+      fireEvent.touchStart(button, oneFinger);
+      waitForHold(200);
+      fireEvent.touchStart(button, twoFingers);
+      fireEvent[finish](button);
+      waitForHold();
       expect(onInteractionStart).not.toHaveBeenCalled();
-      expect(result.current.isActive).toBe(false);
+      expect(button).toHaveAttribute("aria-pressed", "false");
     }
   );
 
-  it.each(["onTouchStart", "onTouchMove"] as const)(
+  it.each(["touchStart", "touchMove"] as const)(
     "stops a pending hold when %s reports multiple touches",
     (handler) => {
-      const { result } = renderHook(() =>
-        useLongPressInteraction({ hasTouchScreen: true })
-      );
-      act(() => {
-        result.current.touchHandlers.onTouchStart(oneFinger);
-        result.current.touchHandlers[handler](twoFingers);
-        jest.advanceTimersByTime(600);
-      });
-      expect(result.current.isActive).toBe(false);
+      const { button, onInteractionStart } = setup();
+      fireEvent.touchStart(button, oneFinger);
+      fireEvent[handler](button, twoFingers);
+      waitForHold();
+      expect(onInteractionStart).not.toHaveBeenCalled();
+      expect(button).toHaveAttribute("aria-pressed", "false");
     }
   );
 
   it("cancels when a second finger lands on a different element", () => {
-    const { result } = renderHook(() =>
-      useLongPressInteraction({ hasTouchScreen: true })
-    );
-    act(() => {
-      result.current.touchHandlers.onTouchStart(oneFinger);
-      document.body.dispatchEvent(new Event("touchstart"));
-      jest.advanceTimersByTime(600);
-    });
-    expect(result.current.isActive).toBe(false);
+    const { button, onInteractionStart } = setup();
+    fireEvent.touchStart(button, oneFinger);
+    fireEvent.touchStart(document.body, twoFingers);
+    waitForHold();
+    expect(onInteractionStart).not.toHaveBeenCalled();
+    expect(button).toHaveAttribute("aria-pressed", "false");
   });
 
   it("restarts the timer on a fresh press and clears it on disable or unmount", () => {
-    const onInteractionStart = jest.fn();
-    const { result, rerender, unmount } = renderHook(
-      (hasTouchScreen) => useLongPressInteraction({ hasTouchScreen, onInteractionStart }),
-      { initialProps: true }
-    );
-    act(() => {
-      result.current.touchHandlers.onTouchStart(oneFinger);
-      jest.advanceTimersByTime(300);
-      result.current.touchHandlers.onTouchStart(oneFinger);
-      jest.advanceTimersByTime(300);
-    });
+    const { button, onInteractionStart, enable, unmount } = setup();
+    fireEvent.touchStart(button, oneFinger);
+    waitForHold(300);
+    fireEvent.touchStart(button, oneFinger);
+    waitForHold(300);
     expect(onInteractionStart).not.toHaveBeenCalled();
-    rerender(false);
-    act(() => { jest.advanceTimersByTime(600); });
+
+    enable(false);
+    waitForHold();
     expect(onInteractionStart).not.toHaveBeenCalled();
-    rerender(true);
-    act(() => result.current.touchHandlers.onTouchStart(oneFinger));
+
+    enable(true);
+    fireEvent.touchStart(button, oneFinger);
     unmount();
-    jest.advanceTimersByTime(600);
+    waitForHold();
     expect(onInteractionStart).not.toHaveBeenCalled();
   });
 
-  it('allows manual control of isActive state', () => {
+  it("allows manual control of isActive state", () => {
     const { result } = renderHook(() => useLongPressInteraction());
-    
     expect(result.current.isActive).toBe(false);
-    
     act(() => {
       result.current.setIsActive(true);
     });
-    
     expect(result.current.isActive).toBe(true);
   });
 });
