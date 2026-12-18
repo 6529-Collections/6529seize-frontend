@@ -7,7 +7,7 @@ import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { CompetitionNavigationContext } from "@/contexts/CompetitionNavigationContext";
 
 jest.mock("@/hooks/useWaveTimers", () => ({
-  useWaveTimers: () => ({
+  useWaveNavigationPhases: () => ({
     voting: { isCompleted: mockCompleted },
     decisions: { firstDecisionDone: mockFirstDecision },
   }),

@@ -2,7 +2,7 @@ import React from "react";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { BrainView } from "../mobile/brainMobileViews";
-import { useWaveTimers } from "@/hooks/useWaveTimers";
+import { useWaveNavigationPhases } from "@/hooks/useWaveTimers";
 import { useApproveWaveCustomTabLabels } from "@/hooks/waves/useWaveMetadata";
 import { useCompetitionNavigation } from "@/contexts/CompetitionNavigationContext";
 import TabButton from "@/components/common/TabButton";
@@ -43,7 +43,7 @@ export function WaveLeaderboardTabOptions({
   const {
     voting: { isCompleted },
     decisions: { firstDecisionDone },
-  } = useWaveTimers(wave);
+  } = useWaveNavigationPhases(wave);
   const isApproveWave = wave.wave.type === ApiWaveType.Approve;
   const approveLabels = useApproveWaveCustomTabLabels(wave);
   const primaryView =
