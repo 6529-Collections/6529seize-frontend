@@ -177,8 +177,12 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   Use the same account, Stream instance and browser profile. This site saves
   transaction references in the browser to block a repeat while a result
   is uncertain. Changing devices or clearing site data loses that protection.
-  If the original request still cannot be verified, wait for confirmation
-  before taking any further action.
+  **Do not submit the same step twice.** Stream may be unable to verify
+  a failure more than 64 blocks old, even if your wallet shows it failed.
+  For a manual check, provide the Stream instance, the step, your public
+  wallet address, the approximate time and time zone, and the Sepolia
+  transaction hash if available. Never share a recovery phrase, private
+  key or signature. A manual check cannot unlock the step.
   After the sale starts, use **Link the art** to record its
   IPFS address. If someone else starts the sale, open the work with the
   artist wallet to finish linking the art. If the gateway cannot read the
