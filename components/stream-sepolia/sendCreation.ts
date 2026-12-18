@@ -1,5 +1,6 @@
 import { keccak256, toHex, type Address, type Hex, type TransactionReceipt } from "viem";
 
+import { hasCanonicalBlock } from "@/lib/stream/receiptBlock";
 import { callDigest, requestDigest } from "@/lib/stream/streamTx";
 import { getStreamClient, STREAM_CHAIN } from "@/lib/stream/clientSource";
 
@@ -72,6 +73,10 @@ async function status(account: Address, attempt: Attempt, receipt?: TransactionR
     tx.blockHash !== result.blockHash || typeof result.blockNumber !== "bigint" || tx.blockNumber !== result.blockNumber ||
     result.from.toLowerCase() !== account.toLowerCase() || result.to?.toLowerCase() !== tx.to.toLowerCase()
   ) return null;
+  // Recheck every fresh result and every outcome that could permit another prompt.
+  // A previously successful original always blocks a retry, even outside the relay window.
+  const needsBlock = receipt !== undefined || result.status !== "success" || attempt.replacedNonce !== undefined;
+  if (needsBlock && !(await hasCanonicalBlock(client, result))) return null;
   if (attempt.replacedNonce !== undefined) {
     if (tx.nonce !== attempt.replacedNonce) return null;
     if (result.status === "success" && tx.input === "0x" && tx.value === 0n && tx.from.toLowerCase() === tx.to.toLowerCase()) {

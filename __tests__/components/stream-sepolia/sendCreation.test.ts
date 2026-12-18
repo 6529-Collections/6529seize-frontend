@@ -40,7 +40,7 @@ function setup() {
     simulateContract: jest.fn().mockResolvedValue({}),
     getGasPrice: jest.fn().mockRejectedValue(new Error("fee unavailable")),
     getBlockNumber: jest.fn().mockResolvedValue(10n),
-    getBlock: jest.fn().mockResolvedValue({ baseFeePerGas: 10n }),
+    getBlock: jest.fn().mockResolvedValue({ baseFeePerGas: 10n, number: 10n, hash: blockHash }),
     getTransactionCount: jest.fn().mockResolvedValue(4),
   };
   jest.mocked(getStreamClient).mockReturnValue(client as unknown as ReturnType<typeof getStreamClient>);
@@ -183,6 +183,39 @@ it.each([
   expect(write).toHaveBeenCalledTimes(1);
 });
 
+it.each([
+  { number: 10n, hash: other },
+  { number: 11n, hash: blockHash },
+  null,
+  new Error("block outside relay window"),
+])("keeps the same attempt pending when its transaction and receipt agree but the block is unverified %#", async (block) => {
+  const { write, run, client } = setup();
+  client.waitForTransactionReceipt.mockResolvedValueOnce({ ...receipt, status: "reverted" });
+  await expect(run()).rejects.toMatchObject({ errorName: "failed", hash });
+  const key = localStorage.key(0) ?? "";
+  const saved = localStorage.getItem(key);
+  expect(saved).toContain(hash);
+  const retry = setup();
+  retry.client.getTransactionReceipt.mockResolvedValue({ ...receipt, status: "reverted" });
+  if (block instanceof Error) retry.client.getBlock.mockRejectedValueOnce(block);
+  else retry.client.getBlock.mockResolvedValueOnce(block);
+  await expect(retry.run()).rejects.toMatchObject({ errorName: "creationUnknown", hash });
+  expect(retry.client.getBlock).toHaveBeenCalledWith({ blockNumber: receipt.blockNumber });
+  expect(localStorage.getItem(key)).toBe(saved);
+  expect(write).toHaveBeenCalledTimes(1);
+  expect(retry.write).not.toHaveBeenCalled();
+});
+
+it("keeps an unconfirmed send pending when its block changes before the first receipt check", async () => {
+  const { write, run, client } = setup();
+  client.getBlock.mockResolvedValue({ number: 10n, hash: other });
+  await expect(run()).rejects.toMatchObject({ errorName: "creationUnknown", hash });
+  expect(client.getBlock).toHaveBeenCalledWith({ blockNumber: receipt.blockNumber });
+  client.getTransactionReceipt.mockResolvedValue({ ...receipt, status: "reverted" });
+  await expect(run()).rejects.toMatchObject({ errorName: "creationUnknown", hash });
+  expect(write).toHaveBeenCalledTimes(1);
+});
+
 it("allows a later deliberate retry only after a verified revert", async () => {
   const { write, run, client } = setup();
   client.waitForTransactionReceipt.mockResolvedValueOnce({ ...receipt, status: "reverted" });
@@ -233,6 +266,9 @@ it.each(["cancelled", "reverted"])("accepts only verified %s displacement and re
   client.getTransaction.mockResolvedValue(replacement);
   client.getTransactionReceipt.mockResolvedValue(mined);
   await expect(run()).rejects.toMatchObject({ errorName: "replaced", hash });
+  expect(write).toHaveBeenCalledTimes(1);
+  client.getBlock.mockResolvedValueOnce({ number: receipt.blockNumber, hash: other });
+  await expect(run()).rejects.toMatchObject({ errorName: "creationUnknown", hash: other });
   expect(write).toHaveBeenCalledTimes(1);
   client.getTransaction.mockResolvedValueOnce({ ...replacement, blockHash: hash });
   await expect(run()).rejects.toMatchObject({ errorName: "creationUnknown", hash: other });
