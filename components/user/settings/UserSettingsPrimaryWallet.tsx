@@ -6,6 +6,7 @@ import { areEqualAddresses } from "@/helpers/Helpers";
 import { useDropdownDisclosure } from "@/components/utils/select/dropdown/useDropdownDisclosure";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-setup";
 import UserSettingsPrimaryWalletItem from "./UserSettingsPrimaryWalletItem";
 import type { ApiWallet } from "@/generated/models/ApiWallet";
 
@@ -44,7 +45,7 @@ export default function UserSettingsPrimaryWallet({
   );
   const title = selectedWallet
     ? selectedWallet.display || selectedWallet.wallet
-    : t(locale, "user.profileHeader.edit.selectWallet");
+    : t(locale, "profileSetup.selectWallet");
   const selectWallet = (wallet: string) => {
     onSelect(wallet);
     closeAndFocus();
@@ -56,7 +57,7 @@ export default function UserSettingsPrimaryWallet({
         id={labelId}
         className="tw-block tw-text-sm tw-font-semibold tw-leading-5 tw-text-iron-300"
       >
-        {t(locale, "user.profileHeader.edit.primaryWallet")}
+        {t(locale, "profileSetup.primaryWallet")}
       </span>
       <div className="tw-relative tw-mt-2">
         <button

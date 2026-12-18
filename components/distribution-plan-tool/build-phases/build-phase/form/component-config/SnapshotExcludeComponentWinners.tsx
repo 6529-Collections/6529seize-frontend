@@ -11,6 +11,7 @@ import ComponentConfigNextBtn from "./ComponentConfigNextBtn";
 import { DistributionPlanToolContext } from "@/components/distribution-plan-tool/DistributionPlanToolContext";
 import BuildPhaseFormConfigModalTitle from "./BuildPhaseFormConfigModalTitle";
 import ComponentConfigMeta from "./ComponentConfigMeta";
+import { useExclusionPickerLabels } from "./useExclusionPickerLabels";
 
 const SELECT_ALL_OPTION: AllowlistToolSelectMenuMultipleOption = {
   title: "Exclude All Prior Groups",
@@ -38,6 +39,7 @@ export default function SnapshotExcludeComponentWinners({
   title,
   onClose,
 }: SnapshotExcludeComponentWinnersProps) {
+  const pickerLabels = useExclusionPickerLabels("groups");
   const { setToasts } = useContext(DistributionPlanToolContext);
   const options = useMemo<AllowlistToolSelectMenuMultipleOption[]>(
     () => [
@@ -147,10 +149,7 @@ export default function SnapshotExcludeComponentWinners({
 
       <div className="tw-mt-6">
         <AllowlistToolSelectMenuMultiple
-          label="Select Groups To Exclude"
-          placeholder="No groups excluded"
-          allSelectedTitle="All Groups Excluded"
-          someSelectedTitleSuffix="Groups Excluded"
+          {...pickerLabels}
           options={options}
           selectedOptions={selectedOptions}
           toggleSelectedOption={toggleSelectedOption}

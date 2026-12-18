@@ -1494,9 +1494,6 @@ const USER_PROFILE_HEADER_MESSAGES = objectMessages("user.profileHeader", {
   "edit.pfp": "Profile picture",
   "edit.name": "Profile name",
   "edit.classification": "Classification",
-  "edit.primaryWallet": "Primary wallet",
-  "edit.selectWallet": "Select wallet",
-  "edit.walletOption": "{wallet} - {tdh} TDH",
   "edit.about": "About",
   "edit.aboutTitle": "Edit About",
   "edit.gradient": "Gradient",
@@ -3442,7 +3439,6 @@ const TOKEN_NUMBER_MESSAGE = "Token #{tokenId}";
  * both into the complete dictionary.
  */
 export const EN_US_ROOT_MESSAGES = {
-  "allowlist.multiselect.empty": "No options found",
   "artworkAlerts.label": "Artwork alerts",
   "artworkAlerts.on": "On",
   "artworkAlerts.off": "Off",
