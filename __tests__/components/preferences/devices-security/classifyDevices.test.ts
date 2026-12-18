@@ -240,11 +240,12 @@ describe("classifyDevices", () => {
       ]);
     });
 
-    it("pins this browser's encrypted device over a newer posts-only key, never as an earlier setup", () => {
+    it("shows both permissions on this browser's card when signed posts were granted apart, never as an earlier setup", () => {
       // This browser holds a newer signed-posts-only key with the same name,
       // and its stored encrypted device has been idle since that key was
-      // set up. The encrypted device is still this browser's: it is the
-      // card, and never pre-selected for clean-up.
+      // set up. Both are this browser's: one card with both permissions
+      // (prxt's staging QA of #4794), nothing to clean up, and the posts
+      // key isn't listed as another device.
       const result = classify({
         grants: [grant("posts", { created_at: NOW - HOUR })],
         encryptedDevices: [
@@ -253,10 +254,94 @@ describe("classifyDevices", () => {
         ownSigningKeys: [`0x${"posts".padStart(64, "0")}`],
         ownEncryptedDeviceKey: "0xe1",
       });
-      expect(result.thisDevice?.id).toBe("0xE1");
+      expect(result.thisDevice?.encryptedDevice?.deviceKey).toBe("0xE1");
+      expect(result.thisDevice?.grant?.id).toBe("posts");
+      expect(result.thisDevice?.signedPosts?.status).toBe("active");
+      expect(result.thisDevice?.encryptedDms?.status).toBe("active");
       expect(result.earlierSetups).toHaveLength(0);
-      // The posts-only key is this browser's too: listed, not cleaned up.
-      expect(result.otherDevices.map(({ id }) => id)).toEqual(["posts"]);
+      expect(result.otherDevices).toHaveLength(0);
+    });
+
+    it("joins a separate signed-posts key when the encrypted device's own grant has ended", () => {
+      // prxt's staging recheck: the encrypted device is linked to a grant
+      // whose signed posts were revoked, and this browser holds a separate,
+      // active signed-posts grant.
+      const result = classify({
+        grants: [
+          grant("dms", { revoked_at: NOW - 2 * DAY }),
+          grant("posts", { created_at: NOW - HOUR }),
+        ],
+        encryptedDevices: [
+          encrypted("0xE1", { createdAt: NOW - 8 * DAY, grantId: "dms" }),
+        ],
+        ownSigningKeys: [`0x${"posts".padStart(64, "0")}`],
+        ownEncryptedDeviceKey: "0xe1",
+      });
+      expect(result.thisDevice?.grant?.id).toBe("posts");
+      expect(result.thisDevice?.encryptedDevice?.deviceKey).toBe("0xE1");
+      expect(result.thisDevice?.signedPosts?.status).toBe("active");
+      expect(result.thisDevice?.encryptedDms?.status).toBe("active");
+      expect(result.otherDevices).toHaveLength(0);
+      // The revoke covers both permissions.
+      expect(revokeScope(result.thisDevice!)).toMatch(/^true:true:/);
+    });
+
+    it("shows signed posts held through another DM device's grant, but leaves that grant to its own row", () => {
+      // prxt's second staging recheck: this browser's encrypted device (E1)
+      // is linked to an ended grant; the active grant this browser signs
+      // with belongs to another encrypted-DM record, "Chrome on Mac air".
+      const result = classify({
+        grants: [
+          grant("dms", { revoked_at: NOW - 2 * DAY }),
+          grant("posts", { created_at: NOW - HOUR }),
+        ],
+        encryptedDevices: [
+          encrypted("0xE1", { createdAt: NOW - 8 * DAY, grantId: "dms" }),
+          encrypted("0xE2", {
+            label: "Chrome on Mac air",
+            createdAt: NOW - 30 * DAY,
+            grantId: "posts",
+          }),
+        ],
+        ownSigningKeys: [`0x${"posts".padStart(64, "0")}`],
+        ownEncryptedDeviceKey: "0xe1",
+      });
+      const card = result.thisDevice;
+      expect(card?.encryptedDevice?.deviceKey).toBe("0xE1");
+      // Shown on, like the account status...
+      expect(card?.sharedSignedPosts?.permission.status).toBe("active");
+      expect(card?.sharedSignedPosts?.sharedWith).toBe("Chrome on Mac air");
+      // ...but this browser's own grant and revoke targets are unchanged:
+      // revoking "posts" would also end Chrome on Mac air's DMs.
+      expect(card?.grant?.id).toBe("dms");
+      expect(card?.signedPosts?.status).not.toBe("active");
+      expect(revokeScope(card!)).toMatch(/^false:true:/);
+      // That grant keeps its own row, with its own Revoke.
+      expect(
+        result.otherDevices.map(({ encryptedDevice }) => encryptedDevice?.deviceKey)
+      ).toEqual(["0xE2"]);
+    });
+
+    it("keeps the card's own grant when its signed posts are active", () => {
+      const result = classify({
+        grants: [grant("both"), grant("posts", { created_at: NOW - HOUR })],
+        encryptedDevices: [encrypted("0xE1", { grantId: "both" })],
+        ownSigningKeys: [`0x${"posts".padStart(64, "0")}`],
+        ownEncryptedDeviceKey: "0xe1",
+      });
+      expect(result.thisDevice?.grant?.id).toBe("both");
+    });
+
+    it("keeps another browser's posts-only key apart from this browser's card", () => {
+      const result = classify({
+        grants: [grant("theirs", { created_at: NOW - HOUR })],
+        encryptedDevices: [encrypted("0xE1", { createdAt: NOW - 8 * DAY })],
+        ownSigningKeys: [],
+        ownEncryptedDeviceKey: "0xe1",
+      });
+      expect(result.thisDevice?.grant).toBeNull();
+      expect(result.thisDevice?.signedPosts).toBeNull();
+      expect(result.otherDevices.map(({ id }) => id)).toEqual(["theirs"]);
     });
 
     it("never offers another key this browser holds as an earlier setup", () => {

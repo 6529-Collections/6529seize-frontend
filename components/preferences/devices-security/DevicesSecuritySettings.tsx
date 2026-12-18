@@ -16,6 +16,8 @@ import { LocalDataAlert } from "./LocalDataAlert";
 import { RenameDeviceDialog } from "./RenameDeviceDialog";
 import { RevokeDeviceDialog } from "./RevokeDeviceDialog";
 import { ThisDeviceCard } from "./ThisDeviceCard";
+import { SigningDeviceNotices } from "./SigningDeviceNotices";
+import { useAnnouncedDevices } from "./useAnnouncedDevices";
 import {
   DeviceChangedError,
   DeviceNotRevocableError,
@@ -24,16 +26,38 @@ import {
 } from "./useSecurityDevices";
 
 /** The listed device with this id now (null once it's gone). */
-function findDevice(
+const rowsOf = (security: SecurityDevicesState) => [
+  security.thisDevice,
+  ...security.otherDevices,
+  ...security.earlierSetups,
+];
+
+function findDeviceById(
   security: SecurityDevicesState,
   id: string
 ): SecurityDevice | null {
+  return rowsOf(security).find((row) => row?.id === id) ?? null;
+}
+
+/**
+ * The row for `device` now: by id, else by its encrypted device. A revoke
+ * that ended a device's separate grant but not yet its encrypted device
+ * leaves the encrypted device under another id.
+ */
+function findDevice(
+  security: SecurityDevicesState,
+  device: SecurityDevice
+): SecurityDevice | null {
+  const encryptedKey = device.encryptedDevice?.deviceKey.toLowerCase();
   return (
-    [
-      security.thisDevice,
-      ...security.otherDevices,
-      ...security.earlierSetups,
-    ].find((device) => device?.id === id) ?? null
+    findDeviceById(security, device.id) ??
+    (encryptedKey
+      ? rowsOf(security).find(
+          (row) =>
+            row?.encryptedDevice?.deviceKey.toLowerCase() === encryptedKey
+        )
+      : null) ??
+    null
   );
 }
 
@@ -81,6 +105,8 @@ export default function DevicesSecuritySettings() {
   const othersId = useId();
   const earlierId = useId();
   const security = useSecurityDevices();
+  // Marked "New" while the new-device alert announces it.
+  const isNew = useAnnouncedDevices();
   const [target, setTarget] = useState<SecurityDevice | null>(null);
   const [renaming, setRenaming] = useState<SecurityDevice | null>(null);
   // Each clean-up opening is a new run: it starts from the devices listed
@@ -101,7 +127,7 @@ export default function DevicesSecuritySettings() {
   // Revoke what the list shows now: the row may have changed while the
   // dialog was open (for example the engine linked its encrypted device).
   const revoke = async (device: SecurityDevice) => {
-    const current = findDevice(security, device.id);
+    const current = findDevice(security, device);
     if (!current || revokeScope(current) !== revokeScope(device)) {
       if (current) {
         // The dialog now says what this revoke stops.
@@ -122,6 +148,7 @@ export default function DevicesSecuritySettings() {
   return (
     <div className="tw-flex tw-flex-col tw-gap-5">
       <E2eeNewDeviceNotice />
+      <SigningDeviceNotices />
       <LocalDataAlert
         leftover={security.leftoverLocalData}
         onRemove={security.removeLeftoverLocalData}
@@ -213,6 +240,7 @@ export default function DevicesSecuritySettings() {
                     <DeviceRow
                       key={device.id}
                       device={device}
+                      isNew={isNew(device)}
                       approval={security.approvalFor(device)}
                       engine={security.engine}
                       canRevoke={security.canRevoke(device)}
@@ -259,6 +287,7 @@ export default function DevicesSecuritySettings() {
                     <DeviceRow
                       key={device.id}
                       device={device}
+                      isNew={isNew(device)}
                       approval={security.approvalFor(device)}
                       engine={security.engine}
                       canRevoke={security.canRevoke(device)}
@@ -308,7 +337,7 @@ export default function DevicesSecuritySettings() {
         key={cleanUp.run}
         signed={security.signsRevocations}
         devices={security.earlierSetups.filter(security.canRevoke)}
-        findActive={(id) => findDevice(security, id)}
+        findActive={(id) => findDeviceById(security, id)}
         open={cleanUp.open}
         onRevoke={security.revoke}
         onClose={() => setCleanUp(({ run }) => ({ open: false, run }))}

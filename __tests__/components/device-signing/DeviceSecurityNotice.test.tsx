@@ -9,6 +9,7 @@ import {
   revokeDeviceGrant,
 } from "@/services/api/device-grants-api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import {
   act,
   fireEvent,
@@ -117,10 +118,15 @@ describe("device security notices", () => {
     expect(await mobileWave.findByText(copy)).toBeVisible();
     expect(await browserWave.findByText(copy)).toBeVisible();
 
+    const invalidate = jest.spyOn(mobile, "invalidateQueries");
     await act(async () => {
       fireEvent.click(mobileDms.getByRole("button", { name: /^This was me/u }));
     });
     expect(acknowledgeDeviceGrant).toHaveBeenCalledWith("0xgrant");
+    // A combined notice touches the encrypted device too: its list reloads.
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: [QueryKey.E2EE_PROFILE_DEVICES],
+    });
     expect(acknowledgeEncryptedDmDevice).not.toHaveBeenCalled();
     expect(mobileDms.queryByText(copy)).toBeNull();
     expect(mobileWave.queryByText(copy)).toBeNull();
@@ -177,6 +183,11 @@ describe("device security notices", () => {
       })
     );
     const dialog = within(screen.getByRole("dialog"));
+    // The revoke is the grant's alone (unsigned): the device keeps its
+    // chats until they're removed there.
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Encrypted chats already on it stay there until they’re removed on that device."
+    );
     const confirm = dialog.getByRole("button", { name: "Revoke access" });
     fireEvent.click(confirm);
     expect(await dialog.findByRole("alert")).toHaveTextContent(

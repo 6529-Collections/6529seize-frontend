@@ -35,6 +35,7 @@ jest.mock(
 jest.mock("@/components/preferences/devices-security/BackupCard", () => ({
   BackupCard: () => null,
 }));
+let mockAnnounced = new Set<string>();
 let mockBackupSnapshot: { phase: string } | null = null;
 jest.mock("@/hooks/e2ee/useE2eeBackup", () => ({
   useE2eeBackup: () => ({ manager: null, snapshot: mockBackupSnapshot }),
@@ -42,6 +43,21 @@ jest.mock("@/hooks/e2ee/useE2eeBackup", () => ({
 jest.mock("@/components/e2ee/devices/E2eeNewDeviceNotice", () => ({
   E2eeNewDeviceNotice: () => null,
 }));
+jest.mock(
+  "@/components/preferences/devices-security/SigningDeviceNotices",
+  () => ({ SigningDeviceNotices: () => null })
+);
+// The devices the new-device alert announces, by encrypted-DMs device key.
+jest.mock(
+  "@/components/preferences/devices-security/useAnnouncedDevices",
+  () => ({
+    useAnnouncedDevices:
+      () =>
+      (device: { readonly encryptedDevice: { deviceKey: string } | null }) =>
+        device.encryptedDevice !== null &&
+        mockAnnounced.has(device.encryptedDevice.deviceKey),
+  })
+);
 let mockDeviceSecurity = { proof: "on", canEnableEncryption: false };
 jest.mock("@/components/device-signing/DeviceSecurityStatus", () => ({
   useDeviceSecurityState: () => mockDeviceSecurity,
@@ -137,6 +153,18 @@ describe("DevicesSecuritySettings", () => {
   beforeEach(() => {
     mockState = state();
     mockDeviceSecurity = { proof: "on", canEnableEncryption: false };
+    mockAnnounced = new Set();
+  });
+
+  it("marks a device the new-device alert announces as New", () => {
+    mockAnnounced = new Set(["phone"]);
+    render(<DevicesSecuritySettings />);
+    const others = screen.getByRole("list", { name: "Other devices · 1" });
+    expect(within(others).getByText("New")).toBeVisible();
+    const earlier = screen.getByRole("list", {
+      name: "Earlier setups of this browser · 1",
+    });
+    expect(within(earlier).queryByText("New")).not.toBeInTheDocument();
   });
 
   it("pins this browser and groups the rest", () => {
@@ -513,6 +541,72 @@ describe("DevicesSecuritySettings", () => {
       expect(mockState.revoke).toHaveBeenCalledWith(
         expect.objectContaining({ id: "this" })
       )
+    );
+  });
+
+  it("follows this browser's card to its encrypted device when a revoke ended only its separate grant", async () => {
+    const OWN = `0x${"a".repeat(64)}`;
+    // Signed posts set up apart from encrypted DMs: two keys, one card.
+    const listed = (postsRevoked: boolean) =>
+      classifyDevices({
+        grants: [
+          grant("posts", {
+            device_key: OWN,
+            revoked_at: postsRevoked ? NOW - HOUR : null,
+          }),
+        ],
+        encryptedDevices: [encrypted("e-this", { isThisDevice: true })],
+        ownSigningKeys: [OWN],
+        now: NOW,
+      });
+    const revoke = jest.fn(async () => {
+      throw new Error("engine");
+    });
+    mockState = state({ ...listed(false), revoke });
+    const user = userEvent.setup();
+    const { rerender } = render(<DevicesSecuritySettings />);
+    const card = screen.getByRole("region", { name: "Brave on Windows" });
+    await user.click(
+      within(card).getByRole("button", { name: "More actions for this browser" })
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Revoke this browser…" })
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Revoke this browser?",
+    });
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Revoke this browser" })
+      );
+    });
+    expect(revoke).toHaveBeenCalledTimes(1);
+    // The grant was revoked, the encrypted device not: the card is now the
+    // encrypted device alone, under another id.
+    const retry = jest.fn(async () => undefined);
+    mockState = state({ ...listed(true), revoke: retry });
+    rerender(<DevicesSecuritySettings />);
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Revoke this browser" })
+      );
+    });
+    // It shows what is left before revoking it...
+    expect(retry).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(
+      "This device changed while this was open."
+    );
+    // ...and the next confirm revokes the encrypted device.
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Revoke this browser" })
+      );
+    });
+    expect(retry).toHaveBeenCalledWith(
+      expect.objectContaining({
+        encryptedDevice: expect.objectContaining({ deviceKey: "e-this" }),
+        encryptedDms: expect.objectContaining({ status: "active" }),
+      })
     );
   });
 

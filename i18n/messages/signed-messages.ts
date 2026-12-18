@@ -79,7 +79,7 @@ export const SIGNED_MESSAGES_MESSAGES = {
   "deviceSecurity.notice.revokeLabel": "Revoke access for {label}",
   "deviceSecurity.notice.revokeTitle": "Revoke access for {label}?",
   "deviceSecurity.notice.revoke.both":
-    "This device will stop signing posts and receiving encrypted DMs. The app clears its local encrypted chat history when it processes the revocation.",
+    "This device will stop signing posts and receiving encrypted DMs. Encrypted chats already on it stay there until they’re removed on that device.",
   "deviceSecurity.notice.revoke.posts":
     "This device will lose permission to sign posts as you.",
   "deviceSecurity.notice.revoke.encryptedDms":

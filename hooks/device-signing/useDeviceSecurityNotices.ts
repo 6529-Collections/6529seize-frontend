@@ -48,6 +48,13 @@ export function useDeviceSecurityNotices(enabled: boolean) {
         queryKey: [QueryKey.DEVICE_GRANTS],
       });
     }
+    if (notice.encrypted_dm_device_key) {
+      // A revoke from the notice ends the encrypted device too: lists of
+      // encrypted-DMs devices read from the API show it at once.
+      void queryClient.invalidateQueries({
+        queryKey: [QueryKey.E2EE_PROFILE_DEVICES],
+      });
+    }
   };
 
   return { notices: canQuery ? notices : undefined, removeNotice };

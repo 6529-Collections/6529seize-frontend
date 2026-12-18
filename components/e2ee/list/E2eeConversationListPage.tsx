@@ -52,10 +52,19 @@ function DevicesLink({ phone }: { readonly phone: boolean }) {
         aria-hidden="true"
         className={phone ? "tw-size-5" : "tw-size-4"}
       />
+      {/* Phones use the header's icon actions; the accessible name says
+          Devices & security. */}
       {!phone && (
-        <span className="tw-hidden sm:tw-inline">
-          {t(locale, "e2ee.action.devices")}
-        </span>
+        <>
+          {/* A short label on narrow screens (no icon-only entry to backup),
+              the full one from sm; the accessible name contains both. */}
+          <span className="sm:tw-hidden">
+            {t(locale, "e2ee.action.devicesShort")}
+          </span>
+          <span className="tw-hidden sm:tw-inline">
+            {t(locale, "e2ee.action.devices")}
+          </span>
+        </>
       )}
     </Link>
   );
@@ -212,6 +221,7 @@ export function E2eeConversationListPage() {
           <E2eeBadge
             variant={phone ? "encrypted-label" : "encrypted"}
             label={t(locale, "e2ee.badge.encrypted")}
+            shortLabel={t(locale, "e2ee.badge.encryptedShort")}
           />
         ) : undefined
       }
