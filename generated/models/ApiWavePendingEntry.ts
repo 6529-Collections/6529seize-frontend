@@ -23,6 +23,14 @@ export class ApiWavePendingEntry {
     'text': string | null;
     'image_url': string | null;
     'author_handle': string | null;
+    /**
+    * Public entry score at this completed block. Available only with real_time_rating. A preview has no rank.
+    */
+    'rating'?: number;
+    /**
+    * Signed vote total at the same block as rating. This is voting weight, not a voter count.
+    */
+    'real_time_rating'?: number;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -70,6 +78,18 @@ export class ApiWavePendingEntry {
             "baseName": "author_handle",
             "type": "string",
             "format": ""
+        },
+        {
+            "name": "rating",
+            "baseName": "rating",
+            "type": "number",
+            "format": "int64"
+        },
+        {
+            "name": "real_time_rating",
+            "baseName": "real_time_rating",
+            "type": "number",
+            "format": "int64"
         }    ];
 
     static getAttributeTypeMap() {

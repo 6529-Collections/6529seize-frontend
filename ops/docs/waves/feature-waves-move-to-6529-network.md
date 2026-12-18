@@ -174,7 +174,10 @@ The connected wallet signs entries. The browser key cannot sign them.
 
 - Look for **In a block · awaiting listing** in the wave or on the leaderboard.
   You can preview a submission there if the site can share it with you.
-  Anonymous or restricted entries may stay hidden.
+  The count covers only the previews you see. Public rankings can show each
+  entry’s score and vote weight for that block. Vote weight is the total of
+  positive and negative votes. The preview has no rank. The site hides anonymous
+  submissions and previews you don’t have permission to read.
 - If the network replaces the block, the submission may disappear. When
   6529.io lists the entry, the regular drop replaces the preview. Open the
   drop to vote or reply. Wait for confirmation before submitting again.
