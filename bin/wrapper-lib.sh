@@ -118,6 +118,20 @@ seize_wrapper_resolve() {
   return 0
 }
 
+# pnpm 11 can install before scripts. Check every exported spelling because
+# Windows reads environment keys case-insensitively. Nested pnpm scripts
+# legitimately inherit "false". Keep nocasematch local to this check.
+seize_wrapper_check_implicit_installs() (
+  local setting
+  shopt -s nocasematch
+  while IFS= read -r setting; do
+    if [[ "$setting" == pnpm_config_verify_deps_before_run && "${!setting}" != false ]]; then
+      echo "Automatic dependency installs are disabled. Use 6529 ci." >&2
+      exit 1
+    fi
+  done < <(compgen -e)
+)
+
 # Counts this wrapper start and stops the chain when it is too deep. Call it
 # once, early, in every wrapper.
 seize_wrapper_enter() {
@@ -131,5 +145,6 @@ seize_wrapper_enter() {
     echo "Check PATH for the bin folder of more than one checkout of this repository." >&2
     exit 97
   fi
+  seize_wrapper_check_implicit_installs
   export SEIZE_WRAPPER_DEPTH="$((depth + 1))"
 }

@@ -172,16 +172,18 @@ describe("repo command wrappers", () => {
   });
 
   it.each([
-    ["run", "pnpm_config_verify_deps_before_run"],
-    ["exec", "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN"],
-    ["prune:prod", "pnpm_config_verify_deps_before_run"],
-  ])("blocks automatic installs before %s", (command, key) => {
+    ["6529", "run", "pnpm_config_verify_deps_before_run"],
+    ["6529", "exec", "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN"],
+    ["6529", "prune:prod", "pnpm_config_verify_deps_before_run"],
+    ["pnpm", "run", "pNpM_cOnFiG_verify_deps_before_run"],
+    ["pnpm", "exec", "pnpm_config_verify_deps_before_run"],
+  ])("blocks automatic installs before %s %s", (wrapper, command, key) => {
     const own = makeCheckout(
-      "automatic-" + command.replace(":", "-"),
+      `automatic-${wrapper}-${command.replace(":", "-")}`,
       "current"
     );
     const result = run(
-      path.join(own, "6529"),
+      path.join(own, wrapper),
       [command, "hello"],
       [own, realDir],
       { [key]: "install" }
@@ -192,6 +194,21 @@ describe("repo command wrappers", () => {
       "Automatic dependency installs are disabled"
     );
     expect(result.stdout).toBe("");
+  });
+
+  it("accepts pnpm's inherited no-install setting for nested scripts", () => {
+    const own = makeCheckout("nested-script", "current");
+    const result = run(
+      path.join(own, "pnpm"),
+      ["run", "hello"],
+      [own, realDir],
+      {
+        pnpm_config_verify_deps_before_run: "false",
+      }
+    );
+
+    expect(result.status).toBe(0);
+    expect(result.stdout.trim()).toBe("REAL pnpm run hello");
   });
 
   it("skip their own folder when PATH spells it with a trailing separator", () => {

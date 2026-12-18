@@ -80,7 +80,16 @@ and a fresh config directory instead of the user or global settings.
 
 Run `6529 ci` after a lockfile change. `verifyDepsBeforeRun: false` prevents
 `run` and `exec` from installing dependencies outside Socket Firewall, including
-when CI checks for npm lockfiles before the frozen install.
+when CI checks for npm lockfiles before the frozen install. The `error`
+setting would also block the PR planner before dependencies exist. With
+`false`, pnpm neither updates nor checks for stale dependencies before
+scripts. Refresh them explicitly with `6529 ci`.
+
+The repository's Bash and Windows command wrappers reject inherited settings
+that turn automatic installs back on. An external Windows launcher that calls
+pnpm directly runs before those checks. It must clear inherited
+`pnpm_config_verify_deps_before_run` overrides before starting pnpm, including
+case variants. Use the repository wrapper in CI.
 
 Windows scripts that use Bash syntax, such as `6529 run dev:webpack`, need a
 Bash shell. If your launcher sets `npm_config_script_shell`, pnpm 11 ignores it.
