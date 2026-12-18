@@ -349,6 +349,14 @@
     scrollbar-gutter: stable both-edges;
   }
 }
+
+/* The scroll lock's body padding preserves the original gutter width. */
+:root[data-desktop-titlebar="overlay"][data-desktop-platform="macos"]:has(
+    > body[data-seize-body-scrollbar-gap="true"]
+  ) {
+  scrollbar-gutter: auto;
+}
+
 html {
   /* iOS paints the root canvas (default white) wherever the layout viewport
      extends past the body — most visibly when the software keyboard scrolls

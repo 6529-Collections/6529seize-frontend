@@ -227,7 +227,11 @@ describe("DesktopUpdatePanel", () => {
       );
       rerender(<DesktopUpdatePanel state={parsed("U1")} locale="en-US" />);
       await act(async () => updater.onUpdateNotAvailable.mock.calls[0]?.[0]());
-      expect(screen.getByRole("status")).toHaveTextContent("No updates found.");
+      await waitFor(() =>
+        expect(screen.getByRole("status")).toHaveTextContent(
+          "No updates found."
+        )
+      );
       expect(check).toHaveAccessibleName("Check now");
       expect(check).toHaveFocus();
 
@@ -244,6 +248,28 @@ describe("DesktopUpdatePanel", () => {
       );
     }
   );
+
+  it("announces checking and failure on each immediate update check error", async () => {
+    installAutoHost(STATES.U1);
+    updater.checkUpdates.mockImplementation(() => {
+      throw new Error("Updater unavailable");
+    });
+    render(<DesktopUpdatePanel state={parsed("U1")} locale="en-US" />);
+
+    const user = userEvent.setup();
+    const check = screen.getByRole("button", { name: "Check now" });
+    const status = screen.getByRole("status");
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      await user.click(check);
+      expect(status).toHaveTextContent("Checking for updates");
+      await waitFor(() =>
+        expect(status).toHaveTextContent(
+          "Couldn’t check for updates. Try again."
+        )
+      );
+    }
+  });
 
   it("changes the two settings through the app", async () => {
     installAutoHost(STATES.U1);

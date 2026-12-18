@@ -10,7 +10,10 @@ import { getDesktopShellApi } from "@/helpers/desktop-shell";
 import type { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatUtcDateTime } from "@/i18n/format";
 import { t } from "@/i18n/messages";
-import type { DesktopUpdateCheckResult } from "@/lib/desktop/checkDesktopUpdates";
+import {
+  type DesktopUpdateCheckResult,
+  waitForUpdateCheckFeedback,
+} from "@/lib/desktop/checkDesktopUpdates";
 import { DEFAULT_DESKTOP_DOWNLOAD_PAGE } from "@/lib/desktop/updateDownloadPage";
 import {
   type DesktopUpdateState,
@@ -142,11 +145,15 @@ function useUpdateCheck(stateKey: string, updating: boolean) {
   const checkNow = () => {
     if (checkDisabled) return;
     setChecking(true);
-    const finish = (result: DesktopUpdateCheckResult) => {
-      setCompleted({ stateKey: latestStateKey.current, result });
-      setChecking(false);
-    };
-    void checkDesktopUpdateNow().then(finish, () => finish("failed"));
+    const request = Promise.resolve()
+      .then(checkDesktopUpdateNow)
+      .catch((): DesktopUpdateCheckResult => "failed");
+    void Promise.all([request, waitForUpdateCheckFeedback()]).then(
+      ([result]) => {
+        setCompleted({ stateKey: latestStateKey.current, result });
+        setChecking(false);
+      }
+    );
   };
   return { checkState, checking, checkDisabled, checkNow };
 }

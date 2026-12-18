@@ -32,6 +32,7 @@ import {
 import {
   checkDesktopUpdates,
   type DesktopUpdateCheckResult,
+  waitForUpdateCheckFeedback,
 } from "@/lib/desktop/checkDesktopUpdates";
 import styles from "./DesktopTitleStrip.module.css";
 
@@ -57,8 +58,6 @@ const UPDATE_CHECK_MESSAGES = {
 } as const;
 
 type UpdateCheckStatus = "idle" | keyof typeof UPDATE_CHECK_MESSAGES;
-
-const UPDATE_CHECK_MIN_VISIBLE_MS = 350;
 
 /** The page's public address (the app itself runs on a local server). */
 const getPublicLink = (): string => {
@@ -194,11 +193,10 @@ function DesktopUpdateCheck() {
     if (!updater || pendingCheck.current) return;
     setUpdateCheckStatus("checking");
 
-    // Cached replies can arrive before the checking state has painted.
-    const visible = new Promise<void>((resolve) => {
-      setTimeout(resolve, UPDATE_CHECK_MIN_VISIBLE_MS);
-    });
-    const check = Promise.all([checkDesktopUpdates(updater), visible]);
+    const check = Promise.all([
+      checkDesktopUpdates(updater),
+      waitForUpdateCheckFeedback(),
+    ]);
     pendingCheck.current = check;
     void check.then(([result]) => {
       if (pendingCheck.current !== check) return;
