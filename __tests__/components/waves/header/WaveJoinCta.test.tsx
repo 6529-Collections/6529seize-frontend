@@ -139,6 +139,30 @@ describe("WaveJoinCta", () => {
         .textContent
     );
   });
+
+  it("omits both the control and its hint for a restricted wave member", () => {
+    mockJoin.isJoined = true;
+    const wave = {
+      ...createWave(),
+      chain_id: "0x" + "1".repeat(64),
+      stays_on_site: false,
+    };
+    const { container } = render(<WaveJoinCta wave={wave} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("tolerates partial Network chat and visibility cache entries", () => {
+    const wave = {
+      ...createWave(),
+      chain_id: "0x" + "1".repeat(64),
+      stays_on_site: false,
+      visibility: {},
+      chat: {},
+    } as ApiWave;
+    render(<WaveJoinCta wave={wave} />);
+    expect(getJoinButton()).not.toHaveAttribute("aria-describedby");
+  });
+
   it("offers a labelled primary Join to signed-in non-members", () => {
     render(<WaveJoinCta wave={createWave()} tooltipId="header-actions" />);
 

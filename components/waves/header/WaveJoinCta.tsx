@@ -272,7 +272,12 @@ export default function WaveJoinCta({
   );
 }
 
-function hasGroupOrParent(wave: Partial<ApiWave>): boolean {
+// Cached header data can contain a visibility or chat config without scope.
+function hasGroupOrParent(wave: {
+  readonly visibility?: Partial<ApiWave["visibility"]> | null;
+  readonly chat?: Partial<ApiWave["chat"]> | null;
+  readonly parent_wave?: ApiWave["parent_wave"];
+}): boolean {
   return Boolean(
     wave.visibility?.scope?.group ?? wave.chat?.scope?.group ?? wave.parent_wave
   );
