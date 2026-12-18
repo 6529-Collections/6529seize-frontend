@@ -383,12 +383,12 @@ async function fetchRegistryPackageInfo(name, version) {
     };
   }
 
-  const versionMetadata = metadata.versions?.[version];
-  const timestamp = metadata.time?.[version];
+  const versionMetadata = metadata?.versions?.[version];
+  const timestamp = metadata?.time?.[version];
   if (versionMetadata?.version !== version || typeof timestamp !== "string") {
     return {
       publishedAt: null,
-      scripts: {},
+      scripts: versionMetadata?.scripts ?? {},
       error: "Missing package version or publication timestamp",
     };
   }
@@ -436,9 +436,10 @@ async function collectRegistryFindings(directChanges, fetchPackageInfo) {
 
 function collectPackageAgeFindings(registryFindings, now) {
   return registryFindings.map((finding) => {
-    const ageMs = finding.publishedAt instanceof Date
-      ? now.getTime() - finding.publishedAt.getTime()
-      : Number.NaN;
+    const ageMs =
+      finding.publishedAt instanceof Date
+        ? now.getTime() - finding.publishedAt.getTime()
+        : Number.NaN;
     if (finding.error || !Number.isFinite(ageMs) || ageMs < 0) {
       return { ...finding, publishedAt: null, ageMs: null, status: "unknown" };
     }

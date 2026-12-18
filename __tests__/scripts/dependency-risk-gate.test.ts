@@ -273,17 +273,31 @@ describe("dependency-risk-gate", () => {
     }
   );
 
-  it("reads full registry metadata and blocks new install scripts", async () => {
-    const fetchMock = jest.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          versions: {
-            "3.8.2": { version: "3.8.2", scripts: { postinstall: "build" } },
-          },
-          time: { "3.8.2": JUST_PUBLISHED.toISOString() },
-        })
-      )
-    );
+  const versions = {
+    "3.8.2": { version: "3.8.2", scripts: { postinstall: "build" } },
+  };
+  const time = { "3.8.2": JUST_PUBLISHED.toISOString() };
+
+  it.each([
+    {
+      reason: "a new install script",
+      metadata: { versions, time },
+      age: "known",
+    },
+    {
+      reason: "a missing date with an install script",
+      metadata: { versions },
+      age: "unknown",
+    },
+    {
+      reason: "a date without matching version metadata",
+      metadata: { time },
+      age: "unknown",
+    },
+  ])("blocks $reason", async ({ metadata, age }) => {
+    const fetchMock = jest
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(JSON.stringify(metadata)));
     try {
       const result = await analyzeDependencyRisk({
         now: NOW,
@@ -298,8 +312,10 @@ describe("dependency-risk-gate", () => {
         expect.objectContaining({ headers: { accept: "application/json" } })
       );
       expect(result.autoMergeEligible).toBe(false);
-      expect(result.labels).toContain("deps:install-script");
-      expect(result.packageAgeFindings[0]?.status).toBe("known");
+      expect(result.labels.includes("deps:install-script")).toBe(
+        "versions" in metadata
+      );
+      expect(result.packageAgeFindings[0]?.status).toBe(age);
     } finally {
       fetchMock.mockRestore();
     }
