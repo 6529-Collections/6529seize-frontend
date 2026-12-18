@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useAnimate } from "framer-motion";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { areEqualAddresses } from "@/helpers/Helpers";
 import { useDropdownDisclosure } from "@/components/utils/select/dropdown/useDropdownDisclosure";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -18,6 +18,7 @@ export default function UserSettingsPrimaryWallet({
   readonly selected: string;
   readonly onSelect: (wallet: string) => void;
 }) {
+  const optionsRef = useRef<HTMLUListElement>(null);
   const {
     isOpen,
     setIsOpen,
@@ -27,7 +28,7 @@ export default function UserSettingsPrimaryWallet({
     rootProps,
     triggerProps,
     optionsProps,
-  } = useDropdownDisclosure();
+  } = useDropdownDisclosure(optionsRef);
   const [iconScope, animateIcon] = useAnimate();
   const toggleOpen = () => setIsOpen((open) => !open);
   useEffect(() => {
@@ -41,10 +42,9 @@ export default function UserSettingsPrimaryWallet({
   const selectedWallet = wallets.find((w) =>
     areEqualAddresses(w.wallet, selected)
   );
-  const title =
-    selectedWallet?.display ||
-    selectedWallet?.wallet ||
-    t(locale, "user.profileHeader.edit.selectWallet");
+  const title = selectedWallet
+    ? selectedWallet.display || selectedWallet.wallet
+    : t(locale, "user.profileHeader.edit.selectWallet");
   const selectWallet = (wallet: string) => {
     onSelect(wallet);
     closeAndFocus();
@@ -105,6 +105,7 @@ export default function UserSettingsPrimaryWallet({
               <div className="tw-absolute tw-z-10 tw-mt-1 tw-w-full tw-max-w-full tw-overflow-hidden tw-rounded-md tw-bg-iron-800 tw-shadow-2xl tw-ring-1 tw-ring-white/10">
                 <div className="tw-flow-root tw-max-h-[calc(240px+_-5vh)] tw-overflow-y-auto tw-overflow-x-hidden tw-py-1">
                   <ul
+                    ref={optionsRef}
                     {...optionsProps}
                     className="tw-mx-0 tw-mb-0 tw-flex tw-list-none tw-flex-col tw-px-2"
                   >

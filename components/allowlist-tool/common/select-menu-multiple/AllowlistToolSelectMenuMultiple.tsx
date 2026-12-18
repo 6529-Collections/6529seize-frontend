@@ -5,7 +5,7 @@ import {
   DROPDOWN_CHEVRON_CLASSES,
 } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 import { motion, useAnimate } from "framer-motion";
-import { useEffect } from "react";
+import { useEffect, useRef, useCallback } from "react";
 import { useDropdownDisclosure } from "@/components/utils/select/dropdown/useDropdownDisclosure";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatNumber } from "@/i18n/format";
@@ -42,6 +42,7 @@ export default function AllowlistToolSelectMenuMultiple({
   allSelectedTitle: string;
   someSelectedTitleSuffix: string;
 }) {
+  const optionsRef = useRef<HTMLUListElement>(null);
   const {
     isOpen,
     setIsOpen,
@@ -50,7 +51,7 @@ export default function AllowlistToolSelectMenuMultiple({
     rootProps,
     triggerProps,
     optionsProps,
-  } = useDropdownDisclosure();
+  } = useDropdownDisclosure(optionsRef);
   const [iconScope, animateIcon] = useAnimate();
   const locale = useBrowserLocale();
   useEffect(() => {
@@ -61,10 +62,10 @@ export default function AllowlistToolSelectMenuMultiple({
     }
   });
 
-  const optionsRef = optionsProps.ref;
-  useEffect(() => {
-    if (isOpen) focusInitialOption(optionsRef.current);
-  }, [isOpen, optionsRef]);
+  const attachOptions = useCallback((list: HTMLUListElement | null) => {
+    optionsRef.current = list;
+    focusInitialOption(list);
+  }, []);
 
   const selectedCount = selectedOptions.length;
   let title = placeholder;
@@ -137,6 +138,7 @@ export default function AllowlistToolSelectMenuMultiple({
               >
                 <AllowlistToolSelectMenuMultipleList
                   options={options}
+                  ref={attachOptions}
                   {...optionsProps}
                   toggleSelectedOption={toggleSelectedOption}
                   selectedOptions={selectedOptions}

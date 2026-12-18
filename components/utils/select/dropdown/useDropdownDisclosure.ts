@@ -6,11 +6,14 @@ import {
   useRef,
   useState,
   type FocusEvent,
+  type RefObject,
   type KeyboardEvent,
 } from "react";
 import { useClickAway } from "react-use";
 
-export function useDropdownDisclosure() {
+export function useDropdownDisclosure(
+  optionsRef: RefObject<HTMLUListElement | null>
+) {
   const [isOpen, setIsOpen] = useState(false);
   const id = useId();
   const labelId = `${id}-label`;
@@ -18,7 +21,6 @@ export function useDropdownDisclosure() {
   const optionsId = `${id}-options`;
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const optionsRef = useRef<HTMLUListElement>(null);
 
   const closeAndFocus = () => {
     setIsOpen(false);
@@ -58,7 +60,6 @@ export function useDropdownDisclosure() {
     },
     optionsProps: {
       id: optionsId,
-      ref: optionsRef,
       "aria-labelledby": labelId,
     },
   };

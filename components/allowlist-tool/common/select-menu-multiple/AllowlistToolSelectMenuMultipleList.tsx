@@ -1,6 +1,6 @@
 "use client";
 
-import type { KeyboardEvent, RefObject } from "react";
+import type { KeyboardEvent, Ref } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { DROPDOWN_PANEL_SURFACE_CLASSES } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
@@ -34,7 +34,7 @@ export default function AllowlistToolSelectMenuList({
   toggleSelectedOption,
 }: {
   readonly id: string;
-  readonly ref: RefObject<HTMLUListElement | null>;
+  readonly ref: Ref<HTMLUListElement>;
   readonly "aria-labelledby": string;
   options: AllowlistToolSelectMenuMultipleOption[];
   selectedOptions: AllowlistToolSelectMenuMultipleOption[];
