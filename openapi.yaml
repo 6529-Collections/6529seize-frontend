@@ -23048,37 +23048,35 @@ paths:
         - name: page
           in: query
           required: false
+          description: >-
+            Default is 1. A value below 1, or one that is not a whole number,
+            reads the first page.
           schema:
             type: number
-            minimum: 1
         - name: page_size
           in: query
           required: false
+          description: >-
+            Default is 200. A value below 1 reads one rating; the route sets no
+            upper limit.
           schema:
             type: number
-            minimum: 1
-            maximum: 2000
         - name: order
           in: query
           required: false
           description: >-
-            Sort direction, descending by default. Case does not matter:
-            `asc` in any case sorts ascending, any other value descending.
+            Sort direction, descending by default. `asc` in any letter case
+            sorts ascending; any other value sorts descending.
           schema:
             type: string
-            enum:
-              - ASC
-              - DESC
-              - asc
-              - desc
         - name: order_by
           in: query
           required: false
+          description: >-
+            `rating` in any letter case sorts by rating; any other value, like
+            the default, sorts by `last_modified`.
           schema:
             type: string
-            enum:
-              - last_modified
-              - rating
       responses:
         "200":
           description: successful operation
@@ -23323,37 +23321,35 @@ paths:
         - name: page
           in: query
           required: false
+          description: >-
+            Default is 1. A value below 1, or one that is not a whole number,
+            reads the first page.
           schema:
             type: number
-            minimum: 1
         - name: page_size
           in: query
           required: false
+          description: >-
+            Default is 200. A value below 1 reads one rating; the route sets no
+            upper limit.
           schema:
             type: number
-            minimum: 1
-            maximum: 2000
         - name: order
           in: query
           required: false
           description: >-
-            Sort direction, descending by default. Case does not matter:
-            `asc` in any case sorts ascending, any other value descending.
+            Sort direction, descending by default. `asc` in any letter case
+            sorts ascending; any other value sorts descending.
           schema:
             type: string
-            enum:
-              - ASC
-              - DESC
-              - asc
-              - desc
         - name: order_by
           in: query
           required: false
+          description: >-
+            `rating` in any letter case sorts by rating; any other value, like
+            the default, sorts by `last_modified`.
           schema:
             type: string
-            enum:
-              - last_modified
-              - rating
         - name: category
           in: query
           required: false
