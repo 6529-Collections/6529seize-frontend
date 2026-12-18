@@ -24,24 +24,26 @@ import {
   savePageShareTarget,
 } from "./pageShareTargetCookie";
 import {
+  createReadyQrCodeSource,
+  generateQrCodeSource,
+  type IsStaleGeneration,
+} from "./qrCodeSource";
+import {
   bodyScrollLock,
   buildConnectionShareFailureKey,
   buildDesktopConnectionSharePath,
   buildNavigateDeepLinkUrl,
   buildNativeConnectionShareUrls,
   buildRouterPath,
-  createReadyQrCodeSource,
   getCurrentPageLocation,
   type CachedConnectionShare,
   type ConnectionShareSessionVerificationStatus,
   type ConnectionShareStatus,
-  generateQrCodeSource,
   getCachedConnectionShare,
   getFocusableElements,
   trapFocusInDialog,
   isAbortError,
   isSessionUpgradeRequiredError,
-  type IsStaleGeneration,
   type NativeConnectionShare,
   type TerminalConnectionShareStatus,
 } from "./shareUtils";
