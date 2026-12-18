@@ -16,6 +16,7 @@ export * from '../models/ApiAddRememeTokenErrorsNftsInner';
 export * from '../models/ApiAggregatedActivity';
 export * from '../models/ApiAggregatedActivityMemes';
 export * from '../models/ApiAggregatedActivityPage';
+export * from '../models/ApiAggregatedActivityRow';
 export * from '../models/ApiAlchemyContractMetadataBatchRequest';
 export * from '../models/ApiAlchemyContractMetadataBatchResponse';
 export * from '../models/ApiAlchemyContractMetadataRequest';
@@ -1201,6 +1202,7 @@ import { ApiAddRememeTokenErrorsNftsInnerClass } from '../models/ApiAddRememeTok
 import { ApiAggregatedActivity } from '../models/ApiAggregatedActivity';
 import { ApiAggregatedActivityMemes } from '../models/ApiAggregatedActivityMemes';
 import { ApiAggregatedActivityPage } from '../models/ApiAggregatedActivityPage';
+import { ApiAggregatedActivityRow } from '../models/ApiAggregatedActivityRow';
 import { ApiAlchemyContractMetadataBatchRequest } from '../models/ApiAlchemyContractMetadataBatchRequest';
 import { ApiAlchemyContractMetadataBatchResponse } from '../models/ApiAlchemyContractMetadataBatchResponse';
 import { ApiAlchemyContractMetadataRequest , ApiAlchemyContractMetadataRequestChainEnum   } from '../models/ApiAlchemyContractMetadataRequest';
@@ -2766,6 +2768,7 @@ let typeMap: {[index: string]: any} = {
     "ApiAggregatedActivity": ApiAggregatedActivity,
     "ApiAggregatedActivityMemes": ApiAggregatedActivityMemes,
     "ApiAggregatedActivityPage": ApiAggregatedActivityPage,
+    "ApiAggregatedActivityRow": ApiAggregatedActivityRow,
     "ApiAlchemyContractMetadataBatchRequest": ApiAlchemyContractMetadataBatchRequest,
     "ApiAlchemyContractMetadataBatchResponse": ApiAlchemyContractMetadataBatchResponse,
     "ApiAlchemyContractMetadataRequest": ApiAlchemyContractMetadataRequest,
