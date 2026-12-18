@@ -282,23 +282,30 @@ const useMemesQuickVoteWindowSync = ({
         };
         const primaryRequest = async () => {
           try {
-            responses[0] = await queryClient.fetchQuery({
-              queryKey: getMemesQuickVoteUndiscoveredDropQueryKey({
-                contextProfile,
-                proxyId,
-                sessionId: 0,
-                skip: 0,
-                waveId,
-              }),
-              queryFn: ({ signal }) =>
-                fetchMemesQuickVoteUndiscoveredDrop({
-                  signal,
-                  skip: 0,
-                  waveId,
-                }),
-              staleTime: reusePrimary ? MEMES_QUICK_VOTE_CACHE_TIME_MS : 0,
-              retry: false,
+            const queryKey = getMemesQuickVoteUndiscoveredDropQueryKey({
+              contextProfile,
+              proxyId,
+              sessionId: 0,
+              skip: 0,
+              waveId,
             });
+            const fetchPrimary = (signal: AbortSignal) =>
+              fetchMemesQuickVoteUndiscoveredDrop({ signal, skip: 0, waveId });
+            // A restart can expire independently of the footer. Do not let a
+            // late response populate the shared cache or satisfy a retry.
+            if (buffered.isRestartingRound || buffered.hasDiscoveryError) {
+              const response = await fetchPrimary(abortController.signal);
+              if (abortController.signal.aborted) return;
+              queryClient.setQueryData(queryKey, response);
+              responses[0] = response;
+            } else {
+              responses[0] = await queryClient.fetchQuery({
+                queryKey,
+                queryFn: ({ signal }) => fetchPrimary(signal),
+                staleTime: reusePrimary ? MEMES_QUICK_VOTE_CACHE_TIME_MS : 0,
+                retry: false,
+              });
+            }
             publishResponses();
           } catch {
             // A usable background window can still recover a failed primary.
