@@ -36,7 +36,8 @@ so the `6529` shorthand commands above work directly inside the repository.
 
 ## Local setup
 
-Run these once on a fresh clone:
+Use Node.js 22.13 or newer with Corepack. CI uses Node.js 22.24.0. Run this
+once on a fresh clone.
 
 ```bash
 ./bin/6529 bootstrap
@@ -69,6 +70,61 @@ resolutions and integrity, package command
 arguments, and package-manager environment overrides before pnpm starts. It rejects
 registry, credential, proxy, TLS, hook, and project-root overrides. Package
 traffic stays behind Socket Firewall; no registry bypass is needed.
+
+The three workspaces configure pnpm 11 in `pnpm-workspace.yaml`. They pin
+exact versions on add, reject non-registry transitive sources, and fail on
+a package manager version mismatch. The wrapper rejects external
+`pnpm_config_*` settings and passes the reviewed registry, configuration and
+optional CI store directory to pnpm. Installs use the project registry file
+and a fresh config directory instead of the user or global settings.
+
+After a lockfile change, refresh the matching workspace. The root install
+leaves the other two dependency trees unchanged.
+
+- App (`pnpm-lock.yaml`). Run `6529 ci`.
+- API docs (`standalone/api-docs/pnpm-lock.yaml`). Run
+  `6529 run api-docs:install`. The docs build also runs a frozen install.
+- Review workspace (`.deepsec/pnpm-lock.yaml`). Run the following command
+  from the repository root in Bash. It drops the launcher's user agent and
+  shell settings and asks the same Socket runner to install the frozen lock
+  in `.deepsec`.
+
+```bash
+6529 exec node --input-type=commonjs <<'NODE'
+const { runSecurePnpm } = require("./scripts/run-secure-pnpm.cjs");
+const environment = { ...process.env };
+delete environment.npm_config_user_agent;
+delete environment.npm_config_script_shell;
+process.exitCode = runSecurePnpm({
+  args: ["install", "--frozen-lockfile"],
+  repositoryRoot: require("node:path").resolve(".deepsec"),
+  pnpmBinary: process.env.npm_execpath,
+  environment,
+});
+NODE
+```
+
+`verifyDepsBeforeRun: false` prevents `run` and `exec` from installing
+dependencies outside Socket Firewall. The `error` setting would block the
+PR planner and npm lockfile guard before dependencies exist. With `false`,
+pnpm neither updates nor checks for stale dependencies before scripts. The
+install runner removes the inherited `false` value before it validates other
+settings and starts Socket.
+
+The `useStderr: true` setting sends pnpm diagnostics to standard error. It
+keeps standard output available for tools that emit JSON, including the
+Playwright test inventory.
+
+The repository's Bash and Windows command wrappers reject inherited settings
+that turn automatic installs back on. An external Windows launcher that calls
+pnpm directly runs before those checks. It must clear inherited
+`pnpm_config_verify_deps_before_run` overrides before starting pnpm, including
+case variants. Use the repository wrapper in CI.
+
+Windows scripts that use Bash syntax, such as `6529 run dev:webpack`, need a
+Bash shell. If your launcher sets `npm_config_script_shell`, pnpm 11 ignores it.
+Set `pnpm_config_script_shell` to the absolute Git Bash executable path for
+that script process only. Dependency commands reject shell overrides.
 
 The removed release-request CLI has no special package pin, exemption or ban.
 Any future addition follows the ordinary public dependency policy and review
@@ -198,7 +254,7 @@ automatic validation, use [Deployment](deployment.md).
 
 ## Guardrails in this repo
 
-- [`package.json`](../../../package.json) pins `pnpm@10.34.10`.
+- [`package.json`](../../../package.json) pins `pnpm@11.29.1`.
 - [`package.json`](../../../package.json) has a `preinstall` guard that rejects `npm`, `yarn`, and insecure `pnpm install`.
 - [`scripts/require-6529-command.cjs`](../../../scripts/require-6529-command.cjs) rejects repo script execution unless it came through `6529`.
 - [`scripts/assert-no-package-lock.cjs`](../../../scripts/assert-no-package-lock.cjs) fails if `package-lock.json` reappears.
