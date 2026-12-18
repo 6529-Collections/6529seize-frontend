@@ -1,28 +1,12 @@
-import { z } from "zod";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { Hex } from "viem";
 import type { ApiCompletedIdentity } from "@/generated/models/ApiCompletedIdentity";
 import { toProfileIdentitySegment } from "@/helpers/profile-identity-segment";
 import { publicEnv } from "@/config/env";
 import { commonApiFetch } from "@/services/api/common-api";
+import type { CompletedIdentity } from "./completedIdentitySchema";
 
-const word = z
-  .string()
-  .regex(/^0x(?!0{64}$)[a-f0-9]{64}$/)
-  .transform((v) => v as Hex);
-const count = z.number().int().safe().nonnegative();
-const projection = z.object({
-  chain_id: word,
-  network: word,
-  root: word,
-  height: count.positive(),
-  finalized_height: count,
-  created_height: count.positive(),
-  rep: z.number().int().safe(),
-  cic: z.number().int().safe(),
-  level: count.nullable(),
-});
-export type CompletedIdentity = z.output<typeof projection>;
+export type { CompletedIdentity } from "./completedIdentitySchema";
 
 // Public display only. Strip unknown fields before crossing the RSC boundary.
 // The API checks the current alias and refuses conflicting site mappings.
@@ -38,15 +22,17 @@ export async function readCompletedIdentity(
     )
   )
     throw new Error("Invalid identity");
-  const read = projection.parse(
-    await commonApiFetch<ApiCompletedIdentity>({
+  const [response, { projection }] = await Promise.all([
+    commonApiFetch<ApiCompletedIdentity>({
       endpoint: `identities/${segment}/completed`,
       signal,
       includeWalletAuth: false,
       cache: "no-store",
       errorMode: "structured",
-    })
-  );
+    }),
+    import("./completedIdentitySchema"),
+  ]);
+  const read = projection.parse(response);
   const network = publicEnv.NEXT_PUBLIC_CHAIN_NETWORK_ID?.trim().toLowerCase();
   if (
     (network && read.network !== network) ||

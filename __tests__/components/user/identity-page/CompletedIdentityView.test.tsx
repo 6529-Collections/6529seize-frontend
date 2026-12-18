@@ -171,6 +171,7 @@ it.each([
   { finalized_height: 102 },
   { height: 0 },
   { rep: 0.1 },
+  { rep: Number.MAX_SAFE_INTEGER + 1 },
 ])("rejects an inconsistent read %#", async (fields) => {
   fetchPublic.mockResolvedValue({ ...first, ...fields });
   await expect(readCompletedIdentity(first.chain_id)).rejects.toThrow();

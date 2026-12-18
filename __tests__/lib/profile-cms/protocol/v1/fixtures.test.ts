@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import {
+  blockSchema,
   cmsPackageSchema,
   validateCmsPackageV1,
   type CmsPackageV1,
@@ -66,6 +67,34 @@ describe("CMS Phase 1 fixtures", () => {
       );
     }
   );
+
+  it("checks nested JSON in extra block fields", () => {
+    const block = {
+      id: "example",
+      block_type: "heading",
+      details: { items: [1, true, null, "text"] },
+    };
+    expect(blockSchema.parse(block)).toEqual(block);
+    expect(
+      blockSchema.safeParse({ ...block, details: { items: [1n] } }).success
+    ).toBe(false);
+  });
+
+  it("preserves compact timestamp offsets in signed CMS content", () => {
+    const fixture = readFixture(
+      path.join(VALID_FIXTURE_DIR, "minimal-profile-homepage.package.json")
+    );
+    const withTimestamp = (value: string) => ({
+      ...fixture,
+      provenance: { ...fixture.provenance, created_at: value },
+    });
+    const input = withTimestamp("2026-01-01T01:05:30+0200");
+
+    expect(cmsPackageSchema.parse(input)).toEqual(input);
+    expect(
+      cmsPackageSchema.safeParse(withTimestamp("2026-01-01T01:05:30")).success
+    ).toBe(false);
+  });
 
   it("rejects fixture signatures and storage in production mode", () => {
     const fixture = readFixture(
@@ -217,9 +246,13 @@ describe("CMS Phase 1 fixtures", () => {
       },
     };
 
-    expect(
-      validateCmsPackageV1(invalidPrefix).issues.map((issue) => issue.code)
-    ).toEqual(expect.arrayContaining(["hash.invalid"]));
+    expect(validateCmsPackageV1(invalidPrefix).issues).toContainEqual(
+      expect.objectContaining({
+        code: "hash.invalid",
+        path: "/integrity/payload_hash",
+        message: "Invalid",
+      })
+    );
     expect(
       validateCmsPackageV1(uppercaseHash).issues.map((issue) => issue.code)
     ).toEqual(expect.arrayContaining(["hash.invalid"]));
