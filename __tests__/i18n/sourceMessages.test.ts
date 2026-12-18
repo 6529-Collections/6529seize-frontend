@@ -154,6 +154,26 @@ describe("server source messages", () => {
 });
 
 describe("browser source messages", () => {
+  it("loads the avatar backup row immediately and device settings with their feature", () => {
+    jest.isolateModules(() => {
+      jest.requireActual(BROWSER_MODULE);
+      const registry = jest.requireActual<RegistryModule>(
+        "@/i18n/messageRegistry"
+      );
+      const key = "devicesSecurity.device.rename";
+      expect(registry.getSourceMessage("e2ee.backupLine.label")).toBe(
+        EN_US_MESSAGES["e2ee.backupLine.label"]
+      );
+      expect(registry.getSourceMessage("e2ee.deviceStatus.checking")).toBe(
+        EN_US_MESSAGES["e2ee.deviceStatus.checking"]
+      );
+      expect(registry.getSourceMessage(key)).toBeUndefined();
+
+      jest.requireActual("@/i18n/namespaces/devices-security");
+      expect(registry.getSourceMessage(key)).toBe(EN_US_MESSAGES[key]);
+    });
+  });
+
   it("renders root copy and locale fallbacks from the root dictionary", () => {
     const { messages } = loadBrowserModules();
 
