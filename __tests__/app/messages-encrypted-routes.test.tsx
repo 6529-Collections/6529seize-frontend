@@ -5,10 +5,12 @@ import MessagesLoading from "@/app/messages/loading";
 import EncryptedMessagesDevicesPage from "@/app/messages/encrypted/devices/page";
 import NewEncryptedChatPage from "@/app/messages/encrypted/new/page";
 import EncryptedMessagesPage from "@/app/messages/encrypted/page";
+import { usePathname } from "next/navigation";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
 
 jest.mock("@/config/e2eeEnv", () => ({ isE2eeEnabled: jest.fn() }));
 jest.mock("next/navigation", () => ({
+  usePathname: jest.fn(),
   notFound: jest.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
   }),
@@ -58,13 +60,45 @@ describe("/messages/encrypted routes", () => {
   });
 
   it.each([
-    { Loading: MessagesLoading, label: "Loading messages" },
-    { Loading: EncryptedMessagesLoading, label: "Loading encrypted chats…" },
-  ])("renders one visible route status for $label", ({ Loading, label }) => {
-    render(<Loading />);
-    expect(screen.getAllByRole("status")).toHaveLength(1);
-    expect(screen.getByRole("status", { name: label })).toBeVisible();
-  });
+    {
+      Loading: MessagesLoading,
+      path: "/messages",
+      kind: "inbox",
+      label: "Loading messages",
+    },
+    {
+      Loading: MessagesLoading,
+      path: "/messages/new",
+      kind: "compose",
+      label: "Loading new message form…",
+    },
+    {
+      Loading: EncryptedMessagesLoading,
+      path: "/messages/encrypted/new",
+      kind: "compose",
+      label: "Loading new message form…",
+    },
+    {
+      Loading: EncryptedMessagesLoading,
+      path: "/messages/encrypted/" + GROUP,
+      kind: "chat",
+      label: "Loading chat…",
+    },
+  ])(
+    "keeps the $path fallback inside its pane",
+    ({ Loading, path, kind, label }) => {
+      jest.mocked(usePathname).mockReturnValue(path);
+      const { container } = render(<Loading />);
+      expect(screen.getByRole("status")).toHaveTextContent(label);
+      expect(screen.getByRole("status")).toHaveClass("tw-sr-only");
+      expect(
+        container.querySelector('[data-messages-skeleton="' + kind + '"]')
+      ).toBeInTheDocument();
+      expect(
+        container.querySelectorAll('[data-messages-skeleton="rows"]')
+      ).toHaveLength(kind === "inbox" ? 1 : 0);
+    }
+  );
 
   it("keeps the former inbox unavailable when encryption is disabled", async () => {
     isE2eeEnabledMock.mockReturnValue(false);

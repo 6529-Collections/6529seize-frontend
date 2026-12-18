@@ -24,7 +24,8 @@ import { E2eeNewDeviceNotice } from "../devices/E2eeNewDeviceNotice";
 import { getE2eeActionErrorKey } from "../e2eeErrors";
 import { findMember, getMemberName } from "../e2eeFormat";
 import { setE2eeChatMuted, useMutedE2eeChats } from "../e2eeMutedChats";
-import { E2eeLoadingState, E2eeRouteGate } from "../gate/E2eeRouteGate";
+import { MessageDetailSkeleton } from "@/components/messages/MessagesSkeleton";
+import { E2eeRouteGate } from "../gate/E2eeRouteGate";
 import { E2eeConversationInfo } from "../info/E2eeConversationInfo";
 import { E2eeBanner } from "../ui/E2eeBanner";
 import { E2eeConfirmDialog } from "../ui/E2eeConfirmDialog";
@@ -285,7 +286,7 @@ function ConversationScreen({ g, e2ee }: ConversationScreenProps) {
             body={t(locale, "e2ee.conversation.notFound.body")}
           />
         ) : (
-          <E2eeLoadingState label={t(locale, "e2ee.conversation.loading")} />
+          <MessageDetailSkeleton kind="chat" header={false} />
         )}
       </E2eePageShell>
     );
@@ -571,6 +572,7 @@ export function E2eeConversationView({ g }: { readonly g: string }) {
   const backHref = getEncryptedMessagesRoute();
   return (
     <E2eeRouteGate
+      loading={<MessageDetailSkeleton kind="chat" header={false} />}
       shell={(content) => (
         <E2eePageShell
           title={t(locale, "e2ee.title")}
@@ -585,9 +587,7 @@ export function E2eeConversationView({ g }: { readonly g: string }) {
       {(e2ee) => {
         const { engine } = e2ee;
         if (!engine) {
-          return (
-            <E2eeLoadingState label={t(locale, "e2ee.conversation.loading")} />
-          );
+          return <MessageDetailSkeleton kind="chat" />;
         }
         return (
           <E2eeEmojiProvider>

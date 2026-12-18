@@ -999,18 +999,18 @@ test.describe("Encrypted DMs between real users on staging @large @e2ee", () => 
       );
       b2 = await addSession(browser, testInfo, b.user, "B (second device)");
       await expect(
-        b2.page.getByRole("status").filter({
-          hasText: "Waiting for encrypted chats to sync to this device…",
-        })
-      ).toBeVisible({ timeout: UI_TIMEOUT_MS });
-      await expect(
-        b2.page.getByRole("heading", { name: "No encrypted chats yet" })
-      ).toHaveCount(0);
-      await expect(
         b2.page.getByRole("heading", {
           name: "No encrypted chats available on this device yet",
         })
       ).toBeVisible({ timeout: UI_TIMEOUT_MS });
+      await expect(
+        b2.page.getByRole("status").filter({
+          hasText: "Waiting for encrypted chats to sync to this device…",
+        })
+      ).toHaveCount(0);
+      await expect(
+        b2.page.getByRole("heading", { name: "No encrypted chats yet" })
+      ).toHaveCount(0);
       await expect(
         b2.page.getByRole("link", { name: "Check device setup" })
       ).toHaveAttribute("href", "/preferences?tab=security");

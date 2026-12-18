@@ -312,6 +312,19 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     const list = await inbox.elementHandle();
     if (!list) throw new Error("Missing Messages inbox");
     const fullWidth = await pane.evaluate((node) => node.clientWidth);
+    const nestedInbox = await page.evaluateHandle(() => {
+      const selector =
+        '[data-messages-detail] [data-messages-skeleton="inbox"], [data-messages-detail] [data-testid="stream-route-loading-shell"]';
+      let duplicate = false;
+      const observer = new MutationObserver(() => {
+        if (document.querySelector(selector)) duplicate = true;
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+      return () => {
+        observer.disconnect();
+        return duplicate;
+      };
+    });
     expect(fullWidth).toBeGreaterThan(320);
     await bobLink.click();
     await expect(bobLink).toHaveAttribute("aria-current", "page");
@@ -320,6 +333,8 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await expect(groupLink).toHaveAttribute("aria-current", "page");
     await expect(inbox).toHaveCount(1);
     await expect(groupLink).toBeInViewport();
+    expect(await nestedInbox.evaluate((finish) => finish())).toBe(false);
+    await nestedInbox.dispose();
     await page.goBack();
     await expect(page).toHaveURL(/\/messages$/u);
     await expect(pane).toHaveCSS("width", `${fullWidth}px`);
@@ -553,8 +568,13 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       keyPackages.resolve();
 
       await expect(
-        page.getByText("Loading encrypted chats…", { exact: true })
+        page
+          .getByRole("region", { name: "Messages", exact: true })
+          .locator('[data-messages-scroll] [data-messages-skeleton="rows"]')
       ).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
+      await expect(
+        page.getByRole("status").filter({ hasText: "Loading encrypted chats…" })
+      ).toHaveClass(/tw-sr-only/);
       await expect(empty).toHaveCount(0);
       await page.screenshot({
         path: testInfo.outputPath("encrypted-inbox-loading.png"),
@@ -574,6 +594,9 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
         .getByRole("button", { name: "Try again", exact: true })
         .click();
       await expect(empty).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
+      await expect(
+        page.getByRole("link", { name: "New message", exact: true })
+      ).toHaveAttribute("href", "/messages/new");
     } finally {
       keyPackages.resolve();
       firstInbox.resolve();
@@ -635,9 +658,6 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
         name: "No encrypted chats yet",
         exact: true,
       });
-      await expect(waiting).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
-      await expect(empty).toHaveCount(0);
-
       const awaitingInvitation = phone.page.getByRole("heading", {
         name: "No encrypted chats available on this device yet",
         exact: true,
@@ -645,7 +665,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await expect(awaitingInvitation).toBeVisible({
         timeout: E2EE_UI_TIMEOUT_MS,
       });
-      await expect(waiting).toBeHidden();
+      await expect(waiting).toHaveCount(0);
       await expect(empty).toHaveCount(0);
       const retry = phone.page.getByRole("button", {
         name: "Try again",
