@@ -41,9 +41,9 @@
       "id": "profile",
       "label": "Profile",
       "route": "[user]/(profile)",
-      "chunks": 69,
-      "gzip_bytes": 1471922,
-      "brotli_bytes": 1258400
+      "chunks": 66,
+      "gzip_bytes": 1485619,
+      "brotli_bytes": 1262899
     },
     {
       "id": "museum",
