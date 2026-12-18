@@ -1,4 +1,5 @@
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/devices-security";
 import "@/i18n/namespaces/e2ee-backup-setup";
 import type { SupportedLocale } from "@/i18n/locales";
 

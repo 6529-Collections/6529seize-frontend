@@ -1,20 +1,18 @@
 /**
  * en-US copy for encrypted-chat backup: the backup card, its setup, restore
  * and turn-off dialogs and errors, the inbox backup reminder, the last step
- * of encrypted-DM setup, the security status's backup line and the sign-out
- * backup note. Only the pages that show them need it, so it stays out of the
- * root dictionary; see `@/i18n/namespaces/e2ee-backup-setup`.
+ * of encrypted-DM setup and the sign-out note. The avatar uses the root
+ * dictionary so the backup line appears as soon as the tooltip opens.
  */
 export const E2EE_BACKUP_SETUP_MESSAGES = {
-  "e2ee.backupLine.label": "Encrypted backup: {status}",
-  "e2ee.backupLine.elsewhere": "not restored here",
   "e2ee.signOutBackup.off":
     "Encrypted backup is off, so chats removed from this browser can’t be restored.",
   "e2ee.signOutBackup.setUp": "Set up backup first",
   "e2ee.signOutBackup.elsewhere":
     "Your encrypted backup is from another device and doesn’t include this browser. Messages that are only on this device may be lost if you remove them.",
   "e2ee.backup.pill.unfinished": "Didn’t finish",
-  "e2ee.backup.status.keepOpen": "Keep 6529 open in this tab until it finishes.",
+  "e2ee.backup.status.keepOpen":
+    "Keep 6529 open in this tab until it finishes.",
   "e2ee.backup.counts.chats.one": "{count} chat",
   "e2ee.backup.counts.chats.other": "{count} chats",
   "e2ee.backup.counts.messages.one": "{count} message",
@@ -94,11 +92,8 @@ export const E2EE_BACKUP_SETUP_MESSAGES = {
   "e2ee.backup.description":
     "Keep an encrypted copy of your message history so you can restore it on a new device with a recovery code. 6529 stores only encrypted data: it can’t read your messages or recover your code.",
   "e2ee.backup.status.loading": "Checking your backup…",
-  "e2ee.backup.status.off":
-    "Backup is off. If you lose all your devices or clear this browser’s data, you lose this history.",
   "e2ee.backup.status.available":
     "You have an encrypted backup from another device. Enter its recovery code to restore your messages here and back up this device too.",
-  "e2ee.backup.status.on": "Backup is on.",
   "e2ee.backup.status.uploading": "Backing up your history…",
   "e2ee.backup.status.lastBackup": "Last backed up {time}.",
   "e2ee.backup.status.usage": "{used} of {quota} used",
@@ -109,9 +104,7 @@ export const E2EE_BACKUP_SETUP_MESSAGES = {
   "e2ee.backup.action.backupNow": "Back up now",
   "e2ee.backup.action.newCode": "Replace recovery code",
   "e2ee.backup.action.turnOff": "Turn off backup",
-  "e2ee.backup.action.turnOffMenu": "Turn off backup…",
   "e2ee.backup.action.retry": "Try again",
-  "e2ee.backup.more": "More backup options",
   "e2ee.backup.upToDate": "Backup is up to date.",
   "e2ee.backup.startOver.title": "Start a new backup without restoring?",
   "e2ee.backup.startOver.body":
