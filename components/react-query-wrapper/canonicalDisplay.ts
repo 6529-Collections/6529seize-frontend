@@ -49,11 +49,14 @@ function headKey(status: Status) {
   ].join(":");
 }
 
-function updateCategorySources(query: Query) {
-  const [kind, scope] = query.queryKey;
+function updateCategorySources(query: QueryCacheNotifyEvent["query"]) {
+  const key: unknown = query.queryKey;
+  if (!Array.isArray(key)) return;
+  const kind: unknown = key[0];
+  const scope: unknown = key[1];
   if (
     kind !== QueryKey.REP_CATEGORIES ||
-    !scope ||
+    scope === null ||
     typeof scope !== "object" ||
     !("handleOrWallet" in scope) ||
     typeof scope.handleOrWallet !== "string" ||
@@ -63,8 +66,8 @@ function updateCategorySources(query: Query) {
   )
     return;
 
-  const data = query.state.data;
-  if (!data || typeof data !== "object" || !("pages" in data)) return;
+  const data: unknown = query.state.data;
+  if (data === null || typeof data !== "object" || !("pages" in data)) return;
   const pages: unknown = data.pages;
   if (!Array.isArray(pages) || !pages.length) return;
   if (
