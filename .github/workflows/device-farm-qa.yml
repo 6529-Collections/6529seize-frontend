@@ -170,9 +170,9 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --no-audit --no-fund
-          # bundleDependencies: true in package.json makes npm pack embed
-          # node_modules in the tarball, which is the layout Device Farm's
-          # APPIUM_NODE/APPIUM_WEB_NODE test types expect inside the zip.
+          # npm ignores overrides for bundled dependencies during resolution.
+          # Enable bundling after npm ci so the tarball uses the locked versions.
+          npm pkg set bundleDependencies=true --json
           npm pack
           mkdir -p dist
           zip -j dist/devicefarm-tests.zip ./*.tgz
