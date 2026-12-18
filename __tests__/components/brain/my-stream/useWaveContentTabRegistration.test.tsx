@@ -8,8 +8,9 @@ import { ApiCompetitionLifecycle } from "@/generated/models/ApiCompetitionLifecy
 import { ApiCompetitionType } from "@/generated/models/ApiCompetitionType";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useWavePollSummary } from "@/hooks/useWaveHasPolls";
+import { useWaveTimers } from "@/hooks/useWaveTimers";
 import { MyStreamWaveTab } from "@/types/waves.types";
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 
 const updateAvailableTabs = jest.fn();
 const setActiveTab = jest.fn();
@@ -80,10 +81,10 @@ jest.mock("@/hooks/useWaveHasPolls", () => ({
 }));
 
 jest.mock("@/hooks/useWaveTimers", () => ({
-  useWaveTimers: () => ({
+  useWaveTimers: jest.fn(() => ({
     voting: mockVoting,
     decisions: { firstDecisionDone: mockFirstDecisionDone },
-  }),
+  })),
 }));
 
 jest.mock("@/hooks/waves/useWaveMetadata", () => ({
@@ -225,6 +226,61 @@ describe("useWaveContentTabRegistration", () => {
       expect(updateAvailableTabs).toHaveBeenLastCalledWith(
         expect.objectContaining({ votingState: WaveVotingState.ENDED })
       );
+    }
+  });
+
+  it("switches at voting close without new props or a refetch", () => {
+    const timers = jest.requireActual<typeof import("@/hooks/useWaveTimers")>(
+      "@/hooks/useWaveTimers"
+    );
+    mockWaveInfo.isMemesWave = true;
+    mockWaveInfo.isRankWave = true;
+    mockDefaultId = "primary";
+    const rolling = createMockApiWave({
+      id: wave.id,
+      wave: {
+        ...wave.wave,
+        decisions_strategy: {
+          first_decision_time: 1000,
+          subsequent_decisions: [86_400_000],
+          is_rolling: true,
+        },
+      },
+      participation: { ...wave.participation, period: { min: 1, max: 1000 } },
+      voting: { ...wave.voting, period: { min: 1, max: 3000 } },
+    });
+    const contest = {
+      id: "primary",
+      wave_id: wave.id,
+      capabilities: [ApiCompetitionCapability.MainStage],
+      type: ApiCompetitionType.Rank,
+      lifecycle: ApiCompetitionLifecycle.Published,
+      computed_phase: ApiCompetitionComputedPhase.VotingOpen,
+      voting: { ends_at: 3000 },
+    };
+    jest.useFakeTimers().setSystemTime(2000);
+    try {
+      const timerHook = jest.mocked(useWaveTimers);
+      timerHook.withImplementation(timers.useWaveTimers, () => {
+        const { unmount } = renderHook(() =>
+          useWaveContentTabRegistration(rolling, false, contest)
+        );
+        act(() => {
+          jest.advanceTimersByTime(1000);
+        });
+        expect(updateAvailableTabs).toHaveBeenLastCalledWith(
+          expect.objectContaining({ votingState: WaveVotingState.ONGOING })
+        );
+        act(() => {
+          jest.advanceTimersByTime(1000);
+        });
+        expect(updateAvailableTabs).toHaveBeenLastCalledWith(
+          expect.objectContaining({ votingState: WaveVotingState.ENDED })
+        );
+        unmount();
+      });
+    } finally {
+      jest.useRealTimers();
     }
   });
 
