@@ -739,6 +739,9 @@ export const DE_DE_MESSAGES = {
   "quickDm.openButtonUnreadAriaLabel":
     "Schnelle Direktnachrichten öffnen, {count} ungelesene Nachrichten",
   "quickDm.openButtonTitle": "Direktnachrichten",
+  "quickDm.placeholderTitle": "Unterhaltung auswählen",
+  "quickDm.placeholderBody":
+    "Wähle in der Seitenleiste eine Unterhaltung aus, um die Direktnachrichten zu lesen und zu antworten.",
   "quickDm.listTitle": "Nachrichten",
   "quickDm.chatTitleFallback": "Nachrichten",
   "quickDm.closeAriaLabel": "Schnelle Direktnachrichten schließen",

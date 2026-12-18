@@ -55,7 +55,7 @@ import {
   diagnosticsMark,
   type DiagnosticsMark,
   e2eeConsoleProblems,
-  ENCRYPTED_ROUTE,
+  INBOX_ROUTE,
   expectEnrollmentCard,
   configureStagingJourney,
   gotoStaging,
@@ -202,8 +202,8 @@ async function checkOrderSync(
 ) {
   const { a, b } = current;
   await Promise.all([
-    gotoStaging(b.page, ENCRYPTED_ROUTE),
-    gotoStaging(second.page, ENCRYPTED_ROUTE),
+    gotoStaging(b.page, INBOX_ROUTE),
+    gotoStaging(second.page, INBOX_ROUTE),
   ]);
   const inbox = encryptedInbox(b.page);
   const sibling = encryptedInbox(second.page);
@@ -228,7 +228,7 @@ async function checkOrderSync(
     timeout: SYNC_TIMEOUT_MS,
   });
   await expect(otherLinks.nth(1)).toContainText(a.user.handle);
-  await expect(b.page).toHaveURL((url) => url.pathname === ENCRYPTED_ROUTE);
+  await expect(b.page).toHaveURL((url) => url.pathname === INBOX_ROUTE);
 }
 
 /** One more enrolled device (a new user, or another device of a user). */
@@ -263,7 +263,7 @@ test.describe("Encrypted DMs between real users on staging @large @e2ee", () => 
     const probe = await probeEncryptedRoute(browser, testInfo);
     test.skip(
       !probe.available,
-      `${ENCRYPTED_ROUTE} is not the encrypted messages page on this staging build (${probe.detail}): it was built without NEXT_PUBLIC_E2EE_DM_ENABLED or without the encrypted messages frontend (PR #4274).`
+      `${INBOX_ROUTE} is not the encrypted messages page on this staging build (${probe.detail}): it was built without NEXT_PUBLIC_E2EE_DM_ENABLED or without the encrypted messages frontend (PR #4274).`
     );
 
     const runId = newRunId();
@@ -327,9 +327,9 @@ test.describe("Encrypted DMs between real users on staging @large @e2ee", () => 
         `${session.label}: CSP blocked WebAssembly`
       ).toEqual([]);
       const csp = session.evidence.documentCsp.find(
-        (document) => document.path === ENCRYPTED_ROUTE
+        (document) => document.path === INBOX_ROUTE
       )?.csp;
-      expect(csp, `staging served no CSP for ${ENCRYPTED_ROUTE}`).toBeTruthy();
+      expect(csp, `staging served no CSP for ${INBOX_ROUTE}`).toBeTruthy();
       const scriptSrc = scriptSrcTokens(csp ?? "");
       // WebAssembly compilation is allowed without allowing JavaScript eval.
       expect(scriptSrc).toContain("'wasm-unsafe-eval'");
@@ -392,35 +392,40 @@ test.describe("Encrypted DMs between real users on staging @large @e2ee", () => 
     await expectNothingUndecryptable(a);
     await expectNothingUndecryptable(b);
 
-    await gotoStaging(b.page, ENCRYPTED_ROUTE);
-    const lists = b.page.getByRole("list", {
-      name: e2eeMessage("e2ee.list.label"),
-    });
-    await expect(lists).toHaveCount(2, { timeout: UI_TIMEOUT_MS });
-    const sidebar = lists.first();
+    await gotoStaging(b.page, INBOX_ROUTE);
+    const inbox = encryptedInbox(b.page);
+    await expect(inbox).toHaveCount(1, { timeout: UI_TIMEOUT_MS });
     const pinButton = {
       name: e2eeMessage("e2ee.list.pinChat", { title: a.user.handle }),
       exact: true,
     };
-    const withPin = { has: b.page.getByRole("button", pinButton) };
-    const sidebarRow = sidebar.getByRole("listitem").filter(withPin);
-    const inboxRow = lists.last().getByRole("listitem").filter(withPin);
-    const sidebarPin = sidebarRow.getByRole("button", pinButton);
-    const inboxPin = inboxRow.getByRole("button", pinButton);
-    const sidebarChat = sidebarRow.getByRole("link", { name: a.user.handle });
-    await expect(sidebarChat).toHaveAttribute(
-      "href",
-      `${ENCRYPTED_ROUTE}/${dm}`
-    );
-    await sidebarChat.hover();
-    await sidebarPin.click();
-    await expect(inboxPin).toHaveAttribute("aria-pressed", "true");
-    await expectPinBeforeTimestamp(sidebarRow);
-    await expectPinBeforeTimestamp(inboxRow);
-    await expect(b.page).toHaveURL((url) => url.pathname === ENCRYPTED_ROUTE);
-    await inboxPin.click();
-    await expect(sidebarPin).toHaveAttribute("aria-pressed", "false");
-    await expect(b.page).toHaveURL((url) => url.pathname === ENCRYPTED_ROUTE);
+    const row = inbox.getByRole("listitem").filter({
+      has: b.page.getByRole("button", pinButton),
+    });
+    const pin = row.getByRole("button", pinButton);
+    const chat = row.getByRole("link", { name: a.user.handle });
+    const chatPath = `${INBOX_ROUTE}/encrypted/${dm}`;
+    await expect(chat).toHaveAttribute("href", chatPath);
+    await chat.hover();
+    await pin.click();
+    await expect(pin).toHaveAttribute("aria-pressed", "true");
+    await expectPinBeforeTimestamp(row);
+    await expect(b.page).toHaveURL((url) => url.pathname === INBOX_ROUTE);
+    await chat.click();
+    await expect(b.page).toHaveURL((url) => url.pathname === chatPath);
+    await expect(inbox).toHaveCount(1);
+    await expect(chat).toHaveAttribute("aria-current", "page");
+    await expect(chat).toHaveAttribute("href", INBOX_ROUTE);
+    await expect(pin).toHaveAttribute("aria-pressed", "true");
+    await chat.hover();
+    await expectPinBeforeTimestamp(row);
+    await pin.click();
+    await expect(pin).toHaveAttribute("aria-pressed", "false");
+    await expect(b.page).toHaveURL((url) => url.pathname === chatPath);
+    await chat.click();
+    await expect(b.page).toHaveURL((url) => url.pathname === INBOX_ROUTE);
+    await expect(chat).toHaveAttribute("href", chatPath);
+    await expect(pin).toHaveAttribute("aria-pressed", "false");
 
     expect(
       a.evidence.requestsMatching(

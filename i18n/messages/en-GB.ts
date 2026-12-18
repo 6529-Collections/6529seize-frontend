@@ -704,6 +704,9 @@ export const EN_GB_MESSAGES = {
   "quickDm.openButtonUnreadAriaLabel":
     "Open quick direct messages, {count} unread messages",
   "quickDm.openButtonTitle": "Direct messages",
+  "quickDm.placeholderTitle": "Select a Conversation",
+  "quickDm.placeholderBody":
+    "Choose a direct message conversation from the sidebar to view messages and continue the discussion.",
   "quickDm.listTitle": "Messages",
   "quickDm.chatTitleFallback": "Messages",
   "quickDm.closeAriaLabel": "Close quick direct messages",

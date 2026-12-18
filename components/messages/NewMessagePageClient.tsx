@@ -7,7 +7,6 @@ import {
   PROFILE_MESSAGE_PREFILL_PARAM,
   useE2eeComposePrefill,
 } from "@/components/e2ee/e2eeComposePrefill";
-import MessagesLayout from "@/components/messages/layout/MessagesLayout";
 import CreateDirectMessage from "@/components/waves/create-dm/CreateDirectMessage";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { getMessagesBaseRoute } from "@/helpers/navigation.helpers";
@@ -48,13 +47,9 @@ function NewMessageComposer({ profile }: { readonly profile: ApiIdentity }) {
 export default function NewMessagePageClient() {
   const { connectedProfile } = useAuth();
 
-  return (
-    <MessagesLayout>
-      {connectedProfile ? (
-        <Suspense fallback={null}>
-          <NewMessageComposer profile={connectedProfile} />
-        </Suspense>
-      ) : null}
-    </MessagesLayout>
-  );
+  return connectedProfile ? (
+    <Suspense fallback={null}>
+      <NewMessageComposer profile={connectedProfile} />
+    </Suspense>
+  ) : null;
 }

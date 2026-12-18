@@ -1583,6 +1583,9 @@ const QUICK_DM_MESSAGES = objectMessages("quickDm", {
     "Open quick direct messages, {count} unread messages",
   openButtonTitle: "Direct messages",
   listTitle: "Messages",
+  placeholderTitle: "Select a Conversation",
+  placeholderBody:
+    "Choose a direct message conversation from the sidebar to view messages and continue the discussion.",
   chatTitleFallback: "Messages",
   closeAriaLabel: "Close quick direct messages",
   newDirectMessageAriaLabel: "New direct message",

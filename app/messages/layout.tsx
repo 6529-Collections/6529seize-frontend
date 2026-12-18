@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import MessagesLayout from "@/components/messages/layout/MessagesLayout";
+import MessagesRouteLoading from "@/components/messages/MessagesRouteLoading";
 
 // Chat routes render per request: the shell's wave providers, mounted above
 // this layout, read the query (`?serialNo=`, `?drop=`) in their server render
@@ -11,5 +13,10 @@ export default function MessagesRouteLayout({
 }: {
   readonly children: ReactNode;
 }) {
-  return children;
+  // The inbox and its scroll container survive navigation between chats.
+  return (
+    <Suspense fallback={<MessagesRouteLoading />}>
+      <MessagesLayout>{children}</MessagesLayout>
+    </Suspense>
+  );
 }

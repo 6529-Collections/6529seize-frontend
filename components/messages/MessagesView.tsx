@@ -25,6 +25,7 @@ const MessagesView: React.FC = () => {
 
   const serialisedWaveId = getActiveWaveIdFromUrl({ pathname, searchParams });
 
+  if (!serialisedWaveId && isE2eeEnabled()) return null;
   const showPlaceholder = !serialisedWaveId && !isApp;
 
   let content: React.ReactNode = null;
@@ -40,21 +41,19 @@ const MessagesView: React.FC = () => {
     content = (
       <div className="tw-flex tw-h-full tw-flex-col tw-items-center tw-justify-center tw-p-8 tw-text-center">
         <h2 className="tw-mb-4 tw-text-xl tw-font-bold tw-text-iron-50">
-          Select a Conversation
+          {t(locale, "quickDm.placeholderTitle")}
         </h2>
         <p className="tw-mb-6 tw-max-w-md tw-text-iron-400">
-          Choose a direct message conversation from the sidebar to view messages
-          and continue the discussion.
+          {t(locale, "quickDm.placeholderBody")}
         </p>
-        {!isE2eeEnabled() && (
-          <Button onClick={openDirectMessage} variant="primary" size="md">
-            <FontAwesomeIcon
-              icon={faPaperPlane}
-              className="tw-size-4 tw-flex-shrink-0"
-            />
-            <span>{t(locale, "quickDm.createDmLabel")}</span>
-          </Button>
-        )}
+
+        <Button onClick={openDirectMessage} variant="primary" size="md">
+          <FontAwesomeIcon
+            icon={faPaperPlane}
+            className="tw-size-4 tw-flex-shrink-0"
+          />
+          <span>{t(locale, "quickDm.createDmLabel")}</span>
+        </Button>
       </div>
     );
   }

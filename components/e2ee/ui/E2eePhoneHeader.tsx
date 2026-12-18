@@ -35,7 +35,7 @@ export function E2eePhoneHeader({
           onNavigate={(event) => {
             event.preventDefault();
             runPhoneChevronBackTransition(backHref, () =>
-              router.push(backHref, { scroll: false })
+              router.replace(backHref, { scroll: false })
             );
           }}
         >

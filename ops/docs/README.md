@@ -79,7 +79,7 @@ March 19, 2026.
 - [Content Moderation](content-moderation.md): `/preferences`,
   `/content-preferences`, and authorized `/content-moderation`
 - [Encrypted Messages](encrypted-messages.md): staging-only
-  `/messages/encrypted`, `/messages/encrypted/new`,
+  `/messages`, `/messages/new`,
   `/messages/encrypted/{chat}`; `/messages/encrypted/devices` redirects to
   `/preferences?tab=security`
 - [Realtime](realtime/README.md): `/nft-activity`
@@ -179,7 +179,7 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   file yet, use **Try again** to check the same address without uploading
   the image again. You can link the art once the size and hash match.
 - Encrypted messages, on builds with the encrypted-messages flag (on in
-  staging and production): `/messages/encrypted`, `/messages/encrypted/new`,
+  staging and production): `/messages`, `/messages/new`,
   `/messages/encrypted/{chat}`; `/messages/encrypted/devices` redirects to
   `/preferences?tab=security`
 - Drop Forge:
