@@ -102,6 +102,22 @@ describe("sentry-sanitizer", () => {
     ).not.toBeNull();
   });
 
+  it.each([SYNTHETIC_WAVE_ID, `0x${"a".repeat(64)}`])(
+    "drops UI breadcrumbs beside the encrypted sidebar on a saved wave link for %s",
+    (wave) => {
+      const path = `/messages/${wave}`;
+      for (const category of ["ui.click", "ui.input"]) {
+        expect(sanitizeSentryBreadcrumb({ category }, path)).toBeNull();
+      }
+      expect(
+        sanitizeSentryBreadcrumb({ category: "navigation" }, path)
+      ).not.toBeNull();
+      expect(
+        sanitizeSentryBreadcrumb({ category: "ui.click" }, `/waves/${wave}`)
+      ).not.toBeNull();
+    }
+  );
+
   it("reads the current page when no path is given", () => {
     window.history.replaceState(
       null,
