@@ -7,6 +7,7 @@ import {
   useChainRatingWriter,
 } from "@/components/chain-identity/useChainRatingWriter";
 import { useGrantRepWrite } from "@/components/user/rep/new-rep/useGrantRepWrite";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { scheduleIndexRefresh } from "@/lib/chain-waves/optimistic";
 
 jest.mock("@/components/chain-identity/useChainRatingWriter", () => ({
@@ -48,6 +49,61 @@ describe("a REP or NIC rating on the 6529 Network", () => {
     expect(scheduleIndexRefresh).not.toHaveBeenCalled();
     await refreshRatings(false, refresh);
     expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it("limits draft guidance to the open form before submission", () => {
+    jest.mocked(useChainRatingWriter).mockReturnValue(jest.fn());
+    const { result } = renderHook(() => useGrantRepWrite(profile as never), {
+      wrapper,
+    });
+    const describeFailure = result.current.failureDescription;
+    const missing = new ChainOperationError(
+      "signer_mismatch",
+      "Missing wallet",
+      "NO_WALLET"
+    );
+    expect(describeFailure(missing, "inline")).toContain("Your REP draft");
+    expect(describeFailure(missing, "toast")).not.toContain("draft");
+    expect(describeFailure(new Error("NO_WALLET"), "inline")).not.toContain(
+      "draft"
+    );
+    const pending = new ChainOperationError("timeout", "Waiting for finality");
+    expect(describeFailure(pending, "inline")).toContain(
+      "The change was sent but isn't final yet."
+    );
+    expect(describeFailure(pending, "inline")).not.toMatch(
+      /nothing changed|draft|try again/i
+    );
+  });
+
+  it("shows only sanitized site validation messages on save failure", () => {
+    jest.mocked(useChainRatingWriter).mockReturnValue(null);
+    const { result } = renderHook(() => useGrantRepWrite(profile as never), {
+      wrapper,
+    });
+    const describeFailure = (error: unknown) =>
+      result.current.failureDescription(error, "inline");
+    expect(
+      describeFailure({
+        status: 400,
+        response: { body: { message: "Check your rating." } },
+      })
+    ).toBe("Check your rating.");
+    expect(
+      describeFailure({
+        status: 400,
+        response: { body: { error: "Check this category." } },
+      })
+    ).toBe("Check this category.");
+    expect(
+      describeFailure({
+        status: 400,
+        response: { body: { error: "secret value" } },
+      })
+    ).not.toContain("secret value");
+    expect(describeFailure(new Error("Server internals"))).toBe(
+      "Please try again."
+    );
   });
 
   it("gives the grant REP form the same toast and refresh", async () => {

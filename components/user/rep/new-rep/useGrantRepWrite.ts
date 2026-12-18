@@ -10,16 +10,21 @@ import {
   refreshRatings,
   useChainRatingWriter,
 } from "@/components/chain-identity/useChainRatingWriter";
-import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
-import { commonApiPost } from "@/services/api/common-api";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import {
+  commonApiPost,
+  getStructuredApiErrorBody,
+  getStructuredApiErrorStatus,
+} from "@/services/api/common-api";
+import { sanitizeErrorForUser } from "@/utils/error-sanitizer";
 
 /**
  * How the Grant Rep form saves a REP rating: on the 6529 Network once its
  * flows are on and the switch-on has passed, where the rating carries its
  * own signature, else through 6529.io's API after the site's sign-in. Also
- * the failure toast's text for each way, and the text for a rating the
+ * the failure text for each way, and the text for a rating the
  * 6529 Network won't take.
  */
 export function useGrantRepWrite(profile: ApiIdentity) {
@@ -40,17 +45,33 @@ export function useGrantRepWrite(profile: ApiIdentity) {
         : await commonApiPost<{ amount: number; category: string }, void>({
             endpoint: `profiles/${profile.query ?? ""}/rep/rating`,
             body: { amount, category },
+            errorMode: "structured",
           }),
     // On the 6529 Network the rating carries its own signature.
     signIn: async (): Promise<{ success: boolean }> =>
       chainWrite ? { success: true } : await requestAuth(),
-    failureToast: (error: unknown, siteMessage: string) =>
-      chainWrite
-        ? { description: chainRatingFailureText(locale, error) }
-        : {
-            description: t(locale, "rep.categories.grant.toast.tryAgain"),
-            details: getToastErrorDetails(error, siteMessage),
-          },
+    failureDescription: (error: unknown, surface: "inline" | "toast") => {
+      // The signer check runs before submission. Only the open dialog can
+      // promise that the current draft is still available.
+      if (
+        chainWrite &&
+        surface === "inline" &&
+        error instanceof ChainOperationError &&
+        error.reason === "signer_mismatch" &&
+        error.resultName === "NO_WALLET"
+      ) {
+        return t(locale, "rep.categories.grant.errors.connectWallet");
+      }
+      if (chainWrite) return chainRatingFailureText(locale, error);
+      if (getStructuredApiErrorStatus(error) === 400) {
+        const body = getStructuredApiErrorBody(error);
+        const message = body?.["error"] ?? body?.["message"];
+        if (typeof message === "string" && message.trim()) {
+          return sanitizeErrorForUser(message);
+        }
+      }
+      return t(locale, "rep.categories.grant.toast.tryAgain");
+    },
     blockedText: (chainError: unknown) =>
       chainRatingBlockedText(locale, chainError),
     // On the 6529 Network: final in a few minutes, and 6529.io's REP

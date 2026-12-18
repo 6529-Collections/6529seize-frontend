@@ -1245,8 +1245,13 @@ test.describe("Profile REP edit dialog @auth @medium @local-only", () => {
     await amount.fill("13");
     await grant.getByRole("button", { name: "Save", exact: true }).click();
     await expect(
+      grant.getByRole("heading", { name: "Couldn't update this REP rating." })
+    ).toBeVisible();
+    await expect(
       grant.getByText("Layout test save error", { exact: true })
     ).toBeVisible();
+    await expect(grant.getByText(/AI filter/)).toHaveCount(0);
+    await expect(search).toHaveAttribute("aria-invalid", "false");
     await expectCompactGrantLayout(grant);
     await grant
       .getByRole("button", { name: "Dismiss error", exact: true })
