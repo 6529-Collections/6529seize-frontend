@@ -209,11 +209,20 @@ export const PROFILE_CURATION_MESSAGES = {
     "A winning entry can't be edited here.",
   "profileCuration.quickPost.title": "Add post",
   "profileCuration.quickPost.subtitle": "to {curationName}",
-  "profileCuration.quickPost.retrySuccess": "Post added to Curation.",
+  "profileCuration.quickPost.desktopTitle": "Add post to {curationName}",
+  "profileCuration.quickPost.defaultTitle": "Create a New Drop",
+  "profileCuration.quickPost.close": "Close create drop",
+  "profileCuration.quickPost.sessionChanged":
+    "Your account changed. Switch back and check the Wave and Curation before posting again.",
   "profileCuration.quickPost.retryError":
-    "The post still could not be added. Try again.",
+    "Not every post could be added. Try again.",
   "profileCuration.quickPost.partialInline":
-    "Your post was created in the source Wave, but it is not in this Curation yet. Retry to finish without posting again.",
+    "Retry without posting again. You can also open each saved post in the source Wave and choose {action}.",
+  "profileCuration.quickPost.added": "Post added to Curation.",
+  "profileCuration.quickPost.failedAdd":
+    "Post created, but it could not be added to this Curation.",
+  "profileCuration.quickPost.savedWithoutId":
+    "Your post was saved in the source Wave. To add it here, open the post in that Wave and choose {action}. Do not post it again.",
   "profileCuration.quickPost.retry": "Retry add",
   "profileCuration.disconnect.title": "Hide from profile?",
   "profileCuration.disconnect.message":
