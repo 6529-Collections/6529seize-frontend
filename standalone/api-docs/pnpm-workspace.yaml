@@ -80,8 +80,8 @@ overrides:
   undici@>=8.0.0 <8.14.1: 8.14.1
   # uuid <11.1.1 has active advisories; 11.x keeps patched CJS-compatible APIs for wallet transitive deps.
   uuid@<11.1.1: 11.1.1
-  "@walletconnect/jsonrpc-ws-connection@1.0.16>ws": 7.5.15
-  ws@>=8.0.0 <8.23.2: 8.23.2
+  "@walletconnect/jsonrpc-ws-connection@1.0.16>ws": 7.5.16
+  ws@>=8.0.0 <8.23.4: 8.23.4
   # porto accepts zod ^4.1.5; 4.6.6+ caps validation issues on oversized arrays.
   # zod 3.x has no patched release, so the 3.x copies stay as they are.
   porto>zod: 4.6.7
