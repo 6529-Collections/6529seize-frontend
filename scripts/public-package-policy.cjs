@@ -16,7 +16,14 @@ const ALLOWED_BUILD_DEPENDENCIES = new Set([
   "unrs-resolver",
   "utf-8-validate",
 ]);
+const REQUIRED_PACKAGE_SETTINGS = [
+  "saveExact: true",
+  "blockExoticSubdeps: true",
+  "verifyDepsBeforeRun: false",
+  "pmOnFail: error",
+];
 const ALLOWED_WORKSPACE_KEYS = new Set([
+  ...REQUIRED_PACKAGE_SETTINGS.map((line) => line.split(":")[0]),
   "allowBuilds",
   "minimumReleaseAge",
   "overrides",
@@ -112,8 +119,8 @@ function validateNpmrc(text) {
 
 function validatePackageJson(text) {
   const manifest = JSON.parse(text);
-  if (manifest.packageManager !== "pnpm@10.34.10") {
-    throw policyError("packageManager must remain pnpm@10.34.10");
+  if (manifest.packageManager !== "pnpm@11.29.1") {
+    throw policyError("packageManager must remain pnpm@11.29.1");
   }
   for (const section of [
     "dependencies",
@@ -144,8 +151,14 @@ function validatePackageJson(text) {
 }
 
 function validateWorkspace(text) {
+  const lines = text.split(/\r?\n/);
+  for (const rule of REQUIRED_PACKAGE_SETTINGS) {
+    if (!lines.includes(rule)) {
+      throw policyError(`pnpm-workspace.yaml must set ${rule}`);
+    }
+  }
   const topLevelKeys = new Set();
-  for (const rawLine of text.split(/\r?\n/)) {
+  for (const rawLine of lines) {
     const trimmedLine = rawLine.trim();
     if (
       trimmedLine === "" ||
@@ -455,6 +468,9 @@ function validateEnvironment(environment) {
 
   for (const key of Object.keys(environment)) {
     const normalizedKey = key.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (normalizedKey.startsWith("pnpmconfig")) {
+      throw policyError(`package environment override is not allowed: ${key}`);
+    }
     if (!normalizedKey.startsWith("npmconfig")) {
       continue;
     }
@@ -475,6 +491,7 @@ function validateEnvironment(environment) {
 function validateRepositoryFiles(repositoryRoot) {
   for (const relativePath of [
     ".pnpmfile.cjs",
+    ".pnpmfile.mjs",
     ".pnpmfile.js",
     "package-lock.json",
   ]) {

@@ -73,9 +73,13 @@ function packageEnvironment(environment, repositoryRoot, pnpmConfigHome) {
   childEnvironment.npm_config_registry = "https://registry.npmjs.org/";
   childEnvironment.npm_config_userconfig = projectNpmrc;
   childEnvironment.npm_config_globalconfig = projectNpmrc;
+  // pnpm 11 reads its own settings and a separate user registry file.
+  childEnvironment.pnpm_config_registry = childEnvironment.npm_config_registry;
+  childEnvironment.pnpm_config_npmrc_auth_file = projectNpmrc;
   childEnvironment.XDG_CONFIG_HOME = pnpmConfigHome;
   if (configuredStoreDir !== undefined) {
     childEnvironment.npm_config_store_dir = configuredStoreDir;
+    childEnvironment.pnpm_config_store_dir = configuredStoreDir;
   }
 
   return childEnvironment;
@@ -112,7 +116,12 @@ function runSecurePnpm({
   const command = useWindowsShell
     ? quoteWindowsShellArgument(sfwCommand)
     : sfwCommand;
-  const commandArguments = [trustedPnpmBinary, ...args];
+  // On Windows pnpm exposes its JS entrypoint as npm_execpath. Let
+  // Socket run Node explicitly so file associations cannot open an editor.
+  const commandArguments =
+    useWindowsShell && /\.[cm]?js$/i.test(trustedPnpmBinary)
+      ? [process.execPath, trustedPnpmBinary, ...args]
+      : [trustedPnpmBinary, ...args];
   const pnpmConfigHome = fs.mkdtempSync(
     path.join(os.tmpdir(), "6529-pnpm-config-")
   );

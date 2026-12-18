@@ -1,5 +1,10 @@
 # Set zero explicitly so pnpm does not delay newly published fixes.
 minimumReleaseAge: 0
+saveExact: true
+blockExoticSubdeps: true
+# Only the Socket Firewall wrapper may install packages.
+verifyDepsBeforeRun: false
+pmOnFail: error
 allowBuilds:
   "@nestjs/core": true
   "@openapitools/openapi-generator-cli": true

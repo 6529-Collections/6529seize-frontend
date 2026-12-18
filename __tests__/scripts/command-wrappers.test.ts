@@ -171,6 +171,29 @@ describe("repo command wrappers", () => {
     expect(result.status).toBe(0);
   });
 
+  it.each([
+    ["run", "pnpm_config_verify_deps_before_run"],
+    ["exec", "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN"],
+    ["prune:prod", "pnpm_config_verify_deps_before_run"],
+  ])("blocks automatic installs before %s", (command, key) => {
+    const own = makeCheckout(
+      "automatic-" + command.replace(":", "-"),
+      "current"
+    );
+    const result = run(
+      path.join(own, "6529"),
+      [command, "hello"],
+      [own, realDir],
+      { [key]: "install" }
+    );
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      "Automatic dependency installs are disabled"
+    );
+    expect(result.stdout).toBe("");
+  });
+
   it("skip their own folder when PATH spells it with a trailing separator", () => {
     const own = makeCheckout("trailing", "current");
 

@@ -82,6 +82,18 @@ fi
 
 cd "$REPO_ROOT"
 
+# pnpm 11 can install before a run or exec. Nested scripts legitimately
+# inherit "false" from pnpm. Do not allow a caller to re-enable installs.
+case "$command_name" in
+  run|exec|prune:prod)
+    if [[ "${pnpm_config_verify_deps_before_run:-false}" != false ||
+          "${PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN:-false}" != false ]]; then
+      echo "Automatic dependency installs are disabled. Use 6529 ci." >&2
+      exit 1
+    fi
+    ;;
+esac
+
 case "$command_name" in
   dev|dev:webpack|dev:open|build|test|lint|start)
     echo "Use \`6529 run $command_name\` for package.json scripts." >&2
