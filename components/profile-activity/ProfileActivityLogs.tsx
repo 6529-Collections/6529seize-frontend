@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import ProfileActivityLogsResults from "./ProfileActivityLogsResults";
 import ProfileNicActivityLogs from "./ProfileNicActivityLogs";
 
@@ -9,7 +11,7 @@ import {
 } from "@/hooks/useProfileQueryViewer";
 import { profileActivityLogsQueryOptions } from "@/services/api/profile-page-queries";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ProfileActivityLogsFilter from "./filter/ProfileActivityLogsFilter";
 
 import { useActiveGroup } from "@/contexts/ActiveGroupContext";
@@ -138,6 +140,8 @@ export default function ProfileActivityLogs({
   });
   const isProfileNic = params.activity_scope === "NIC";
 
+  const locale = useBrowserLocale();
+  const results = useRef<HTMLElement>(null);
   const viewer = useProfileQueryViewer();
   const { data: logs, isPlaceholderData } = useQuery({
     ...profileActivityLogsQueryOptions(params, viewer),
@@ -244,13 +248,24 @@ export default function ProfileActivityLogs({
           enabled={enabled}
         />
       ) : (
-        <ProfileActivityLogsResults
-          logs={logs}
-          loading={isPlaceholderData}
-          user={initialParams.handleOrWallet}
-          currentPage={currentPage}
-          setCurrentPage={setCurrentPage}
-        />
+        <section
+          ref={results}
+          tabIndex={-1}
+          aria-label={t(locale, "profileActivity.heading")}
+          aria-busy={isPlaceholderData}
+        >
+          <ProfileActivityLogsResults
+            logs={logs}
+            loading={isPlaceholderData}
+            user={initialParams.handleOrWallet}
+            currentPage={currentPage}
+            setCurrentPage={(page) => {
+              // The initiating button may disappear when the new page arrives.
+              results.current?.focus();
+              setCurrentPage(page);
+            }}
+          />
+        </section>
       )}
     </div>
   );

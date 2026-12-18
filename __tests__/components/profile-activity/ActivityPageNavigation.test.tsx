@@ -80,8 +80,12 @@ it("keeps Previous when a refresh removes the only entry on page two", async () 
   });
   expect(await screen.findByText("No Activity Log")).toBeInTheDocument();
   expect(screen.queryByRole("button", next)).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", previous));
+  const back = screen.getByRole("button", previous);
+  back.focus();
+  expect(back).toHaveFocus();
+  fireEvent.click(back);
   expect(await screen.findByText("newest")).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "Activity Log" })).toHaveFocus();
   expect(getLogs).toHaveBeenCalledTimes(3);
 });
 
@@ -91,6 +95,9 @@ it("does not advance a profile using the previous page's Next flag", async () =>
   showLogs("sample");
   fireEvent.click(await screen.findByRole("button", next));
   expect(screen.getByText("newest")).toBeInTheDocument();
+  const region = screen.getByRole("region", { name: "Activity Log" });
+  expect(region).toHaveFocus();
+  expect(region).toHaveAttribute("aria-busy", "true");
   const button = screen.getByRole("button", next);
   expect(button).toBeDisabled();
   fireEvent.click(button);
@@ -98,6 +105,8 @@ it("does not advance a profile using the previous page's Next flag", async () =>
   pending.resolve(empty);
   expect(await screen.findByText("No Activity Log")).toBeInTheDocument();
   expect(screen.getByRole("button", previous)).toBeEnabled();
+  expect(region).toHaveFocus();
+  expect(region).toHaveAttribute("aria-busy", "false");
 });
 
 it("shows no pagination for an empty first page", async () => {
