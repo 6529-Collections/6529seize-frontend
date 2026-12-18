@@ -59,15 +59,17 @@ beforeEach(() => {
   mockRefresh.mockClear();
 });
 afterAll(() => history.mockRestore());
-function show() {
+async function show() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
-  render(
-    <QueryClientProvider client={client}>
-      <CompletedIdentityView snapshot={first} user={first.chain_id} history />
-    </QueryClientProvider>
-  );
+  await act(async () => {
+    render(
+      <QueryClientProvider client={client}>
+        <CompletedIdentityView snapshot={first} user={first.chain_id} history />
+      </QueryClientProvider>
+    );
+  });
   return client;
 }
 function response(snapshot: typeof first, includes: boolean) {
@@ -112,7 +114,7 @@ it.each(["owner", "visitor"])(
     history.mockImplementation(async () =>
       response(current, current.root === first.root)
     );
-    const client = show();
+    const client = await show();
     const refresh = async () =>
       act(async () => {
         await client.refetchQueries({ predicate: isNetworkDisplay });
