@@ -358,6 +358,7 @@ export * from '../models/ApiCreateCompetitionEntryRequest';
 export * from '../models/ApiCreateCompetitionRequest';
 export * from '../models/ApiCreateConnectionShareRequest';
 export * from '../models/ApiCreateConnectionShareResponse';
+export * from '../models/ApiCreateDropConflict';
 export * from '../models/ApiCreateDropMedia';
 export * from '../models/ApiCreateDropPart';
 export * from '../models/ApiCreateDropPollRequest';
@@ -1546,6 +1547,7 @@ import { ApiCreateCompetitionEntryRequest } from '../models/ApiCreateCompetition
 import { ApiCreateCompetitionRequest } from '../models/ApiCreateCompetitionRequest';
 import { ApiCreateConnectionShareRequest , ApiCreateConnectionShareRequestTargetClientTypeEnum   , ApiCreateConnectionShareRequestClientTypeEnum     } from '../models/ApiCreateConnectionShareRequest';
 import { ApiCreateConnectionShareResponse    , ApiCreateConnectionShareResponseTargetClientTypeEnum    } from '../models/ApiCreateConnectionShareResponse';
+import { ApiCreateDropConflict } from '../models/ApiCreateDropConflict';
 import { ApiCreateDropMedia } from '../models/ApiCreateDropMedia';
 import { ApiCreateDropPart } from '../models/ApiCreateDropPart';
 import { ApiCreateDropPollRequest } from '../models/ApiCreateDropPollRequest';
@@ -3088,6 +3090,7 @@ let typeMap: {[index: string]: any} = {
     "ApiCreateCompetitionRequest": ApiCreateCompetitionRequest,
     "ApiCreateConnectionShareRequest": ApiCreateConnectionShareRequest,
     "ApiCreateConnectionShareResponse": ApiCreateConnectionShareResponse,
+    "ApiCreateDropConflict": ApiCreateDropConflict,
     "ApiCreateDropMedia": ApiCreateDropMedia,
     "ApiCreateDropPart": ApiCreateDropPart,
     "ApiCreateDropPollRequest": ApiCreateDropPollRequest,

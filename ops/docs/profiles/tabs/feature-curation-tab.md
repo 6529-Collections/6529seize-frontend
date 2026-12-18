@@ -21,7 +21,7 @@ controls.
   title to open it. Long Wave names truncate on one line. On mobile web and in
   the app, source post and joined counts appear on their own line with thousands
   separators.
-- Use `Manage curations` from a post's Wave action menu to add or remove that
+- Use `Manage Curations` from a post's Wave action menu to add or remove that
   post from a named Curation you can manage.
 
 ## User Journey
@@ -86,7 +86,7 @@ leave without submitting. Their desktop dialogs also offer Cancel.
   the input, and the `Advanced permissions` chevron expands the criteria and
   member preview. The same arrangement applies when editing a Curation.
 - **Empty Curation:** `Add your first post` opens the post composer.
-- **Existing post:** from its Wave menu, choose `Manage curations`, then add or
+- **Existing post:** from its Wave menu, choose `Manage Curations`, then add or
   remove the post from an eligible named Curation.
 - **Profile post actions:** open the card menu to open the original Wave, edit
   the post when you are its author, or remove it from the Curation. Removal is
@@ -143,9 +143,13 @@ leave without submitting. Their desktop dialogs also offer Cancel.
   actionable error feedback.
 - Loading and API failures expose retry actions without discarding the current
   profile selection.
-- If a new post is created but cannot be added to the Curation, the dialog
-  keeps the successful post and offers `Retry add`; retrying does not publish a
-  second post.
+- A post can be saved in the source Wave before it appears in the Curation.
+  If the site receives a saved post ID without the post itself, it checks the
+  Wave and author before adding it.
+- Use `Retry add` to retry only the remaining additions without posting again.
+  Posts already added are left alone.
+- When the site confirms a post was saved but cannot retrieve its ID, open the
+  post in the source Wave and choose `Manage Curations`. Do not post it again.
 - Failed removal or membership changes keep their dialog open and can be
   retried.
 
