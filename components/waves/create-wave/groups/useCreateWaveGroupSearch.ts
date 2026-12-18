@@ -2,6 +2,7 @@ import {
   useNetworkWavePicker,
   isNetworkWaveGroup,
   holderIssue,
+  ownershipRules,
 } from "./networkWaveGroups";
 import {
   type Dispatch,
@@ -120,7 +121,7 @@ function useCreateWaveGroupSuggestions({
             group.visible &&
             !group.is_private &&
             !group.is_direct_message &&
-            group.group?.owns_nfts?.length
+            Boolean(ownershipRules(group)?.length)
         )
       : undefined;
   return {

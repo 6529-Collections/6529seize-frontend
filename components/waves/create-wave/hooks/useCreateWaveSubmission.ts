@@ -58,6 +58,8 @@ interface UseCreateWaveSubmissionParams {
   readonly onLeave?: (() => void) | undefined;
 }
 
+const WAVE_CREATION_FAILURE = "competitions.waveCreationFailure";
+
 const getAdminGroupErrorToast = (error: unknown, locale: SupportedLocale) => {
   if (!(error instanceof WaveAdminGroupError)) {
     return {
@@ -260,7 +262,7 @@ export function useCreateWaveSubmission({
       if (issue) {
         setToast({
           type: "error",
-          title: t(locale, "competitions.waveCreationFailure"),
+          title: t(locale, WAVE_CREATION_FAILURE),
           description: t(locale, issue),
         });
         return false;
@@ -372,7 +374,7 @@ export function useCreateWaveSubmission({
       if (result.message !== null) {
         setToast({
           type: "error",
-          title: t(locale, "competitions.waveCreationFailure"),
+          title: t(locale, WAVE_CREATION_FAILURE),
           description: result.message,
         });
       }
@@ -488,7 +490,7 @@ export function useCreateWaveSubmission({
     if (onChain && desktopWaveUnavailable(inDesktop)) {
       setToast({
         type: "error",
-        title: t(locale, "competitions.waveCreationFailure"),
+        title: t(locale, WAVE_CREATION_FAILURE),
         description: t(locale, "chainIdentity.waves.create.inDesktop"),
       });
       finishSubmitting();
@@ -555,7 +557,7 @@ export function useCreateWaveSubmission({
       }
       setToast({
         type: "error",
-        title: t(locale, "competitions.waveCreationFailure"),
+        title: t(locale, WAVE_CREATION_FAILURE),
         description: nativeHubRequest.current
           ? t(locale, "competitions.hubRetry")
           : t(locale, "competitions.tryAgain"),

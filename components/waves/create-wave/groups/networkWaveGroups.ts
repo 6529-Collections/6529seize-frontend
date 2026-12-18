@@ -21,13 +21,25 @@ const holderCollections = new Set<string>([
 ]);
 const unavailable = "waves.create.groups.networkUnavailable";
 
+export function ownershipRules(group: Partial<ApiGroupDetails>) {
+  return group.group?.owns_nfts;
+}
+
+function supportedHolder(item: { readonly name: string } | null) {
+  return item !== null && holderCollections.has(item.name);
+}
+
 export function holderIssue(group: ApiGroupDetails) {
-  const requirements = group.group?.owns_nfts;
+  const requirements = ownershipRules(group);
   if (!Array.isArray(requirements)) return unavailable;
   if (!requirements.length) return null;
-  return requirements.every((item) => holderCollections.has(item?.name))
+  return requirements.every(supportedHolder)
     ? "waves.create.groups.holderUnavailable"
     : "waves.create.groups.holderUnsupported";
+}
+
+function usableSiteFlag(native: boolean, flag: unknown) {
+  return flag === false || (native && flag === true);
 }
 
 function matchesNetworkGroup(group: ApiGroupDetails): boolean {
@@ -44,8 +56,7 @@ function matchesNetworkGroup(group: ApiGroupDetails): boolean {
   // after the import. Only its exact native ID can disambiguate that case.
   const native = id.toLowerCase() === chainId.toLowerCase();
   return (
-    (group.stays_on_site === false ||
-      (native && group.stays_on_site === true)) &&
+    usableSiteFlag(native, group.stays_on_site) &&
     group.visible === true &&
     group.is_private === false &&
     !group.is_direct_message &&
@@ -55,6 +66,40 @@ function matchesNetworkGroup(group: ApiGroupDetails): boolean {
 
 export function isNetworkWaveGroup(group: ApiGroupDetails): boolean {
   return matchesNetworkGroup(group) && holderIssue(group) === null;
+}
+
+// The settings editor also lists imported groups before their chain ID
+// appears on the site. The writer derives that ID and checks the Network.
+// A cached or frozen membership list cannot prove live NFT ownership.
+function assignable(group: ApiGroupDetails) {
+  if (group.chain_id !== null) return matchesNetworkGroup(group);
+  return (
+    group.stays_on_site === false &&
+    group.visible === true &&
+    group.is_private === false &&
+    !group.is_direct_message &&
+    typeof group.id === "string" &&
+    Boolean(group.id.trim())
+  );
+}
+
+export async function savedNetworkGroupIssue(
+  selected: ApiGroupDetails | string
+) {
+  const id = typeof selected === "string" ? selected : selected.id;
+  if (typeof id !== "string" || !id.trim()) return unavailable;
+  if (typeof selected !== "string") {
+    const issue = holderIssue(selected);
+    if (issue) return issue;
+    if (!assignable(selected)) return unavailable;
+  }
+  try {
+    const current = await fetchGroupById(id, { cache: "no-store" });
+    if (current.id !== id || !assignable(current)) return unavailable;
+    return holderIssue(current);
+  } catch {
+    return unavailable;
+  }
 }
 
 // Drafts and inherited subwave permissions can bypass the picker. Check

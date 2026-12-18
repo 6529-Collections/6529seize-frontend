@@ -1,7 +1,11 @@
 "use client";
 
 import { useContext, useMemo, useState, type ReactNode } from "react";
-import { ArrowPathIcon, GlobeAltIcon } from "@heroicons/react/24/outline";
+import {
+  ArrowPathIcon,
+  GlobeAltIcon,
+  UserGroupIcon,
+} from "@heroicons/react/24/outline";
 import GroupAssignmentDialog from "@/components/groups/assignment/GroupAssignmentDialog";
 import { MobilePageContext } from "@/components/mobile-navigation/MobilePageContext";
 import MobileWrapperConfirmationDialog from "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog";
@@ -63,7 +67,37 @@ const EDIT_ACCESS_MESSAGES = {
   confirmUseVisibility: "waves.create.groups.editAccess.confirmUseVisibility",
 } as const;
 
-type ConfirmationAction = typeof MAKE_PUBLIC_ACTION | "use-visibility";
+type ConfirmationAction =
+  | typeof MAKE_PUBLIC_ACTION
+  | "use-visibility"
+  | { readonly adminId: string; readonly snapshot: string };
+
+function adminChatTarget(wave: ApiWave, type: WaveGroupType) {
+  const admin = wave.wave.admin_group.group;
+  const chat = wave.chat.scope.group;
+  if (
+    type !== WaveGroupType.CHAT ||
+    !wave.chat.enabled ||
+    !admin?.id?.trim() ||
+    !admin.name?.trim() ||
+    admin.is_hidden !== false ||
+    admin.is_direct_message ||
+    chat?.id === admin.id ||
+    (chat !== null && !chat.id)
+  )
+    return null;
+  return {
+    adminId: admin.id,
+    name: admin.name,
+    snapshot: JSON.stringify([
+      wave.id,
+      admin.id,
+      admin.name,
+      chat?.id,
+      wave.chat.replies?.open,
+    ]),
+  };
+}
 
 function AccessShortcut({
   description,
@@ -80,14 +114,14 @@ function AccessShortcut({
 }) {
   return (
     <div className="tw-flex tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900/70 tw-p-3 sm:tw-flex-row sm:tw-items-center sm:tw-justify-between">
-      <p className="tw-mb-0 tw-text-sm tw-leading-5 tw-text-iron-300">
+      <p className="tw-mb-0 tw-min-w-0 tw-break-words tw-text-sm tw-leading-5 tw-text-iron-300">
         {description}
       </p>
       <Button
         variant="secondary"
         size="sm"
         disabled={disabled}
-        className="tw-w-full sm:tw-w-auto"
+        className="tw-w-full sm:tw-w-auto sm:tw-shrink-0"
         onClick={onClick}
       >
         {icon}
@@ -107,6 +141,7 @@ export default function WaveGroupChangeDialog({
   embedded = false,
   onClose,
   onGroupChange,
+  onUseAdminGroup,
   onCreateGroup,
   canReplaceGroup,
   onReplaceGroup,
@@ -122,6 +157,7 @@ export default function WaveGroupChangeDialog({
   readonly onGroupChange: (
     group: ApiGroupDetails | null
   ) => void | boolean | Promise<void | boolean>;
+  readonly onUseAdminGroup?: ((id: string) => Promise<boolean>) | undefined;
   readonly onCreateGroup: (
     payload: ApiCreateGroup
   ) => Promise<ApiGroupDetails | null>;
@@ -201,16 +237,55 @@ export default function WaveGroupChangeDialog({
     );
   }
 
+  const admin = onUseAdminGroup && adminChatTarget(wave, type);
+  const reviewingAdmin =
+    confirmationAction !== null && typeof confirmationAction === "object";
+  const adminChanged =
+    reviewingAdmin && admin?.snapshot !== confirmationAction.snapshot;
+  if (admin) {
+    shortcut = (
+      <div className="tw-flex tw-flex-col tw-gap-3">
+        <AccessShortcut
+          description={t(
+            locale,
+            "waves.create.groups.editAccess.useAdminsDescription",
+            {
+              name: admin.name,
+            }
+          )}
+          disabled={disabled}
+          icon={<UserGroupIcon aria-hidden="true" className="tw-size-4" />}
+          label={t(locale, "waves.create.groups.editAccess.useAdmins")}
+          onClick={() => setConfirmationAction(admin)}
+        />
+        {shortcut}
+      </div>
+    );
+  }
+
   const confirmShortcut = async () => {
     if (confirmationAction === null || disabled || isConfirming) {
       return;
     }
     setIsConfirming(true);
     try {
+      if (reviewingAdmin) {
+        if (!adminChanged && onUseAdminGroup) {
+          await onUseAdminGroup(confirmationAction.adminId);
+        }
+        return;
+      }
+      if (confirmationAction === "use-visibility" && !showUseVisibility) return;
       const nextGroup =
         confirmationAction === MAKE_PUBLIC_ACTION
           ? null
           : (visibilityCriteria.criteria?.group ?? null);
+      if (
+        confirmationAction === "use-visibility" &&
+        !visibilityIsPublic &&
+        nextGroup?.id !== visibilityGroupId
+      )
+        return;
       await onGroupChange(nextGroup);
     } finally {
       setIsConfirming(false);
@@ -232,7 +307,7 @@ export default function WaveGroupChangeDialog({
       : undefined;
   const confirmationIsPublic =
     confirmationAction === MAKE_PUBLIC_ACTION || visibilityIsPublic;
-  const confirmationTitleKey =
+  let confirmationTitleKey: MessageKey =
     confirmationAction === MAKE_PUBLIC_ACTION
       ? EDIT_ACCESS_MESSAGES.makePublicConfirmTitle
       : EDIT_ACCESS_MESSAGES.useVisibilityConfirmTitle;
@@ -244,9 +319,22 @@ export default function WaveGroupChangeDialog({
     confirmationMessageKey =
       EDIT_ACCESS_MESSAGES.useVisibilityPublicConfirmMessage;
   }
-  const confirmationConfirmTextKey = confirmationIsPublic
+  let confirmationConfirmTextKey: MessageKey = confirmationIsPublic
     ? EDIT_ACCESS_MESSAGES.confirmMakePublic
     : EDIT_ACCESS_MESSAGES.confirmUseVisibility;
+  if (reviewingAdmin) {
+    confirmationTitleKey =
+      "waves.create.groups.editAccess.useAdminsConfirmTitle";
+    confirmationMessageKey = "waves.create.groups.editAccess.useAdminsConfirm";
+    if (adminChanged) {
+      confirmationMessageKey =
+        "waves.create.groups.editAccess.useAdminsChanged";
+    } else if (wave.chat.replies?.open) {
+      confirmationMessageKey =
+        "waves.create.groups.editAccess.useAdminsOpenConfirm";
+    }
+    confirmationConfirmTextKey = "waves.create.groups.editAccess.useAdmins";
+  }
 
   return (
     <>
@@ -287,13 +375,14 @@ export default function WaveGroupChangeDialog({
         isOpen={confirmationAction !== null}
         title={t(locale, confirmationTitleKey)}
         message={t(locale, confirmationMessageKey, {
+          name: admin?.name ?? "",
           groupLabel: accessLabel,
         })}
         confirmText={t(locale, confirmationConfirmTextKey)}
         cancelText={t(locale, "waves.create.actions.cancel")}
         confirmVariant="destructive"
         isConfirming={isConfirming}
-        confirmDisabled={disabled}
+        confirmDisabled={disabled || adminChanged}
         onClose={() => setConfirmationAction(null)}
         onConfirm={() => {
           void confirmShortcut();

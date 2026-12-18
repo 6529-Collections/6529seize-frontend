@@ -197,13 +197,7 @@ export default function WaveJoinCta({
 
     const isSignIn = state === "sign-in";
     const restricted =
-      wave.stays_on_site === false &&
-      !!wave.chain_id &&
-      !!(
-        wave.visibility?.scope?.group ||
-        wave.chat?.scope?.group ||
-        wave.parent_wave
-      );
+      wave.stays_on_site === false && !!wave.chain_id && hasGroupOrParent(wave);
     const joinHint = restricted
       ? "waves.join.restrictedTooltip"
       : "waves.join.actionTooltip";
@@ -263,5 +257,11 @@ export default function WaveJoinCta({
           : ""}
       </output>
     </div>
+  );
+}
+
+function hasGroupOrParent(wave: Partial<ApiWave>): boolean {
+  return Boolean(
+    wave.visibility?.scope.group ?? wave.chat?.scope.group ?? wave.parent_wave
   );
 }

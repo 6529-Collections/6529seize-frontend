@@ -4826,7 +4826,9 @@
         "edit drop group",
         "edit vote group",
         "edit chat access",
-        "edit admin group"
+        "edit admin group",
+        "limit chat to admins after a competition",
+        "use admin group"
       ],
       "keywords": [
         "waves",
@@ -4843,15 +4845,17 @@
       ],
       "facts": [
         "Selecting an access-row gear in Wave Configuration opens the group editor directly without an intermediate context menu.",
+        "Ending a decision does not change chat access. On an open Network wave with chat enabled, use a browser wallet as controller or admin group member. In Configuration, open the Chat access gear and choose Use admin group if the visible admin group differs from the chat group. Confirm the group and sign. Desktop cannot sign this group change yet.",
+        "Starting a new chat post requires wave visibility and membership in the selected group, including for the controller. If nonmembers must not reply either, separately turn off Anyone who can see this wave can reply. Collapsing replies only changes their display. If Admins later changes to another group, review Chat access again.",
+        "The editor checks the saved group before signing. A snapshot of NFT holders cannot enforce live ownership. Keep the restriction in place if current ownership is required.",
         "On desktop and tablets using the narrow information sidebar, Configuration access editing opens in a separate modal on Identities with Save changes and Hide criteria and members in its footer. On phones, it opens on the criteria list. The Identities screen contains Included/Excluded tabs, search, Include me, EMMA, CSV, and the unique identity count, followed by After editing and the privacy toggle. Save changes stays at the bottom. Back returns to the criteria list, where the helper, Visibility shortcut, and Before editing summary remain. Configuration retains its comparison captions; Create Wave uses the simplified Network Filter copy. Wave access editors do not offer Choose group. It preloads the row's rules, included and excluded identities, NFT and grant requirements, and criteria/member privacy setting.",
         "A public access row starts a new criteria draft with the editor's primary wallet explicitly included by default; Include me can be turned off from Identities.",
         "An already restricted row keeps its saved included and excluded identities and does not add the editor automatically.",
         "Included and Excluded use segmented tabs across Create Wave, Edit access, and Network Filter. Saved wallets resolve to profile pictures and handles, with ENS or a shortened wallet address for wallets without profiles. Each saved wallet remains independently removable and is labelled to distinguish multiple wallets belonging to one profile. Long lists show 20 wallets per page. Loading or failed lookups do not block editing or saving; Retry profile lookup retries a failed lookup.",
         "Saving edited criteria creates a separate group and normally updates only the selected access row; it does not mutate the original group or other access rows that use it.",
-        "When Visibility, Drop, Vote, and Chat access are all public, assigning a Visibility group assigns that same group to all four non-admin access rows in one save and leaves Admins unchanged.",
-        "The Visibility cascade does not run when any non-admin access row is already restricted; in that case only Visibility changes and normal containment validation applies.",
+        "When Visibility and Chat access are both public, assigning a Visibility group also assigns it to Chat access. Admins and decision Drop and Vote rules stay unchanged.",
         "Visibility offers Make wave public when it is restricted, with a confirmation explaining that everyone will be able to find and view the wave.",
-        "Drop, Vote, and Chat access offer Use visibility criteria when their effective criteria differ from Visibility; if Visibility is public, the selected access row becomes public after confirmation.",
+        "Chat access offers Use visibility criteria when it differs from Visibility. If Visibility is public, chat becomes public after confirmation. Decision Settings manages Drop and Vote access.",
         "Admins never offers the Use visibility criteria shortcut.",
         "If the existing criteria or identity lists cannot be loaded, the editor shows a retry state instead of substituting empty criteria."
       ],

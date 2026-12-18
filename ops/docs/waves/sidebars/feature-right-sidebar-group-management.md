@@ -15,7 +15,7 @@ Users can:
 - follow visible `1 user` or `X users` counts to inspect both criteria and
   current members
 - open a prefilled group editor from a `Visibility`, `Chat access`, or `Admins` gear
-- edit criteria and identities or choose a different existing group
+- edit criteria and identities or reuse the admin group for Network chat
 - make wave visibility public or align an eligible access row with Visibility
 - turn `Admins can delete posts` on or off
 - create, edit, delete, and reorder wave curations without leaving the thread
@@ -88,11 +88,10 @@ Users can:
 12. Authenticate when prompted.
 13. Saving edited criteria creates a separate group and assigns that copy only
     to the access row whose gear was opened. The original group, other access
-    rows, and other waves using it remain unchanged. Choosing an existing group
-    also changes only the selected access row, except for the public Chat
-    assignment described above.
-14. The app verifies that an updated `Chat access` or `Admins`
-    group is contained in `Visibility` before saving.
+    rows, and other waves using it remain unchanged.
+14. Site-managed waves check that updated `Chat access` or `Admins` groups
+    fit within `Visibility`. In Network waves, users still need visibility
+    to post, including when you use the admin group for chat.
 15. After success, the affected rows refresh.
 16. Below `Admins`, `Admins can delete posts` shows `On` or `Off`. Editors can
     select its gear, check or clear `Allow admins to delete posts`, and save.
@@ -113,6 +112,35 @@ Users can:
     overlays also offer Close. Successful saves return to Configuration. Failed
     saves keep the draft open. On desktop,
     curations open in dialogs.
+
+## Limit chat after a competition ends
+
+Ending a decision does not close the wave or change chat permissions.
+For an open Network wave with chat enabled, use a connected browser wallet
+on 6529.io. Desktop cannot sign this group change yet.
+
+1. As the controller or a member of the admin group, open `Configuration`
+   and the gear next to `Chat access`.
+2. If there is a visible admin group different from the chat group,
+   select `Use admin group`. Review the group name before confirming.
+   The site checks the saved group again before asking you to sign.
+   Wait for the update to appear in Configuration.
+3. If only members should reply too, open the reply settings, turn off
+   `Anyone who can see this wave can reply`, and save separately.
+   Collapsing replies only changes where they appear.
+
+New chat posts require visibility **and** membership in the selected group.
+A controller outside the group also needs membership to post. The change
+follows that group's membership. If the wave later switches to a different
+admin group, review Chat access again. Visibility, admin permissions and
+competition results stay unchanged.
+
+With no suitable admin group, use the chat access editor to set a list of
+identities. Review the included and excluded identities before signing.
+If your rule depends on current NFT ownership, keep the restriction in
+place. A list saved at migration or shown in a preview cannot track a sale
+or transfer. The Network cannot yet enforce current ownership of The Memes,
+Gradients, Meme Lab or NextGen as a wave group rule.
 
 ## Common Scenarios
 

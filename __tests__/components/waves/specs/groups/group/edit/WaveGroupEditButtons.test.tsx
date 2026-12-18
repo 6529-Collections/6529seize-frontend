@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import WaveGroupEditButtons from "@/components/waves/specs/groups/group/edit/WaveGroupEditButtons";
@@ -16,6 +17,11 @@ import { ApiGroupFilterDirection } from "@/generated/models/ApiGroupFilterDirect
 import { ApiGroupTdhInclusionStrategy } from "@/generated/models/ApiGroupTdhInclusionStrategy";
 import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
 import { createDeferredPromise } from "@/__tests__/utils/deferredPromise";
+
+const mockFetchGroupById = jest.fn();
+jest.mock("@/services/api/groups-api", () => ({
+  fetchGroupById: (...args: unknown[]) => mockFetchGroupById(...args),
+}));
 
 const mockSubmitInlineGroup = jest.fn();
 // The 6529 Network's side of a moved wave: off unless a test turns it on.
@@ -308,6 +314,7 @@ describe("WaveGroupEditButtons", () => {
     mockInlinePanelProps = null;
     auth.requestAuth.mockResolvedValue({ success: true });
     mockChain.onChain = false;
+    mockChain.canSign = false;
     mutateAsync.mockResolvedValue({});
     mockConvertWaveToUpdateWave.mockReturnValue({
       name: "Wave 1",
@@ -850,6 +857,9 @@ describe("WaveGroupEditButtons", () => {
 
     beforeEach(() => {
       mockChain.onChain = true;
+      mockFetchGroupById
+        .mockReset()
+        .mockResolvedValue(createFullGroup("selected-group", { level: 10 }));
       mockChain.saveGroup.mockResolvedValue({
         changed: true,
         txId: `0x${"77".repeat(32)}`,
@@ -860,6 +870,161 @@ describe("WaveGroupEditButtons", () => {
         txId: `0x${"78".repeat(32)}`,
         docCid: `0x${"01".repeat(36)}`,
       });
+    });
+
+    const adminChatWave = {
+      ...wave,
+      chat: {
+        ...wave.chat,
+        enabled: true,
+        replies: { open: true, collapsed: false },
+      },
+      wave: {
+        ...wave.wave,
+        admin_group: { group: { ...groupSummaries.admin, is_hidden: false } },
+      },
+    };
+    const openAdminReview = () => {
+      fireEvent.click(screen.getByRole("button", { name: "Edit Chat access" }));
+      fireEvent.click(screen.getByRole("button", { name: "Use admin group" }));
+      return screen.getByRole("alertdialog", {
+        name: "Use the admin group for chat?",
+      });
+    };
+
+    it("confirms the exact admin group for chat only and warns about open replies", async () => {
+      mockChain.canSign = true;
+      mockFetchGroupById.mockResolvedValue(createFullGroup("admin-group"));
+      render(
+        <WaveGroupEditButtons wave={adminChatWave} type={WaveGroupType.CHAT} />,
+        {
+          wrapper,
+        }
+      );
+      const review = openAdminReview();
+      expect(review).toHaveTextContent("Admin Group");
+      expect(review).toHaveTextContent("can still reply");
+      expect(mockChain.saveGroup).not.toHaveBeenCalled();
+      expect(mockFetchGroupById).not.toHaveBeenCalled();
+      fireEvent.click(
+        within(review).getByRole("button", { name: "Use admin group" })
+      );
+      await waitFor(() =>
+        expect(mockChain.saveGroup).toHaveBeenCalledWith(
+          ["post"],
+          "admin-group"
+        )
+      );
+      expect(mockFetchGroupById).toHaveBeenCalledWith("admin-group", {
+        cache: "no-store",
+      });
+      expect(mockChain.createGroup).not.toHaveBeenCalled();
+      expect(mockChain.replaceGroup).not.toHaveBeenCalled();
+      expect(mutateAsync).not.toHaveBeenCalled();
+    });
+
+    it("blocks stale confirmation if the admin group changes", () => {
+      mockChain.canSign = true;
+      const { rerender } = render(
+        <WaveGroupEditButtons wave={adminChatWave} type={WaveGroupType.CHAT} />,
+        { wrapper }
+      );
+      openAdminReview();
+      const changed = {
+        ...adminChatWave,
+        wave: { ...adminChatWave.wave, admin_group: { group: null } },
+      };
+      rerender(
+        <WaveGroupEditButtons wave={changed} type={WaveGroupType.CHAT} />
+      );
+      expect(
+        within(screen.getByRole("alertdialog")).getByRole("button", {
+          name: "Use admin group",
+        })
+      ).toBeDisabled();
+      expect(mockChain.saveGroup).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [false, true, true, false, "admin-group"],
+      [true, false, true, false, "admin-group"],
+      [true, true, false, false, "admin-group"],
+      [true, true, true, true, "admin-group"],
+      [true, true, true, false, "chat-group"],
+      [true, true, true, false, ""],
+    ] as const)(
+      "hides an ineligible shortcut (%s,%s,%s,%s,%s)",
+      (network, manager, enabled, hidden, id) => {
+        mockChain.onChain = network;
+        mockChain.canSign = manager;
+        const target = {
+          ...adminChatWave,
+          chat: { ...adminChatWave.chat, enabled },
+          wave: {
+            ...adminChatWave.wave,
+            admin_group: {
+              group: { ...groupSummaries.admin, is_hidden: hidden, id },
+            },
+          },
+        };
+        render(
+          <WaveGroupEditButtons wave={target} type={WaveGroupType.CHAT} />,
+          { wrapper }
+        );
+        fireEvent.click(
+          screen.getByRole("button", { name: "Edit Chat access" })
+        );
+        expect(
+          screen.queryByRole("button", { name: "Use admin group" })
+        ).not.toBeInTheDocument();
+      }
+    );
+
+    it("discards the admin lookup if signing authority is lost", async () => {
+      mockChain.canSign = true;
+      const pending = createDeferredPromise<ApiGroupFull>();
+      mockFetchGroupById.mockReturnValue(pending.promise);
+      const { rerender } = render(
+        <WaveGroupEditButtons wave={adminChatWave} type={WaveGroupType.CHAT} />,
+        { wrapper }
+      );
+      const review = openAdminReview();
+      fireEvent.click(
+        within(review).getByRole("button", { name: "Use admin group" })
+      );
+      expect(mockFetchGroupById).toHaveBeenCalledTimes(1);
+      mockChain.canSign = false;
+      rerender(
+        <WaveGroupEditButtons wave={adminChatWave} type={WaveGroupType.CHAT} />
+      );
+      await act(async () => {
+        pending.resolve(createFullGroup("admin-group"));
+        await pending.promise;
+      });
+      expect(mockChain.saveGroup).not.toHaveBeenCalled();
+      expect(mutateAsync).not.toHaveBeenCalled();
+    });
+
+    it("keeps an unavailable admin group from turning chat public", async () => {
+      mockChain.canSign = true;
+      mockFetchGroupById.mockRejectedValue(new Error("offline"));
+      render(
+        <WaveGroupEditButtons wave={adminChatWave} type={WaveGroupType.CHAT} />,
+        {
+          wrapper,
+        }
+      );
+      const review = openAdminReview();
+      fireEvent.click(
+        within(review).getByRole("button", { name: "Use admin group" })
+      );
+      await waitFor(() =>
+        expect(auth.setToast).toHaveBeenCalledWith(
+          expect.objectContaining({ type: "error" })
+        )
+      );
+      expect(mockChain.saveGroup).not.toHaveBeenCalled();
+      expect(mutateAsync).not.toHaveBeenCalled();
     });
 
     it("sets a chosen group with the wallet, not 6529.io's API", async () => {
@@ -881,6 +1046,79 @@ describe("WaveGroupEditButtons", () => {
       expect(mutateAsync).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ["MEMES", /can’t verify current holders/],
+      ["MEMELAB", /can’t verify current holders/],
+      ["NEXTGEN", /can’t verify current holders/],
+      ["GRADIENTS", /can’t verify current holders/],
+      ["OTHER", /collection can’t be used/],
+    ] as const)(
+      "keeps a %s requirement out of a frozen chat list",
+      async (name, message) => {
+        const selected = createFullGroup("selected-group");
+        mockFetchGroupById.mockResolvedValue({
+          ...selected,
+          group: { ...selected.group, owns_nfts: [{ name }] },
+        });
+        render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+          wrapper,
+        });
+        fireEvent.click(
+          screen.getByRole("button", { name: "Edit Chat access" })
+        );
+        fireEvent.click(screen.getByText("select existing group"));
+        await waitFor(() =>
+          expect(auth.setToast).toHaveBeenCalledWith({
+            type: "error",
+            message: expect.stringMatching(message),
+          })
+        );
+        expect(mockFetchGroupById).toHaveBeenCalledWith("selected-group", {
+          cache: "no-store",
+        });
+        expect(mockChain.saveGroup).not.toHaveBeenCalled();
+        expect(mutateAsync).not.toHaveBeenCalled();
+        expect(screen.getByTestId("inline-panel")).toBeInTheDocument();
+      }
+    );
+
+    it.each([
+      { id: "other" },
+      { chain_id: CHAIN_GROUP },
+      { group: {} },
+      { is_direct_message: true },
+      { visible: false },
+      { stays_on_site: true },
+      { is_private: true },
+      null,
+    ])(
+      "declines an unavailable or changed group %j before signing",
+      async (change) => {
+        if (change === null) {
+          mockFetchGroupById.mockRejectedValue(new Error("offline"));
+        } else {
+          mockFetchGroupById.mockResolvedValue({
+            ...createFullGroup("selected-group"),
+            ...change,
+          });
+        }
+        render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
+          wrapper,
+        });
+        fireEvent.click(
+          screen.getByRole("button", { name: "Edit Chat access" })
+        );
+        fireEvent.click(screen.getByText("select existing group"));
+        await waitFor(() =>
+          expect(auth.setToast).toHaveBeenCalledWith(
+            expect.objectContaining({ type: "error" })
+          )
+        );
+        expect(mockChain.saveGroup).not.toHaveBeenCalled();
+        expect(mutateAsync).not.toHaveBeenCalled();
+      }
+    );
+
     it("makes a new group on the 6529 Network, then sets it", async () => {
       render(<WaveGroupEditButtons wave={wave} type={WaveGroupType.CHAT} />, {
         wrapper,
@@ -891,6 +1129,7 @@ describe("WaveGroupEditButtons", () => {
       await waitFor(() =>
         expect(mockChain.saveGroup).toHaveBeenCalledWith(["post"], CHAIN_GROUP)
       );
+      expect(mockFetchGroupById).not.toHaveBeenCalled();
       expect(mockChain.createGroup).toHaveBeenCalledWith(
         expect.objectContaining({ name: "Draft Group" })
       );

@@ -1172,6 +1172,12 @@ of the saved claim without invitation checks. The frontend corpus records
 that pending invitations never delay voting or minting, and that attribution
 confers neither editing rights nor payment/airdrop arrangements.
 
+The `waves.configuration-access-group-editor` record covers reusing an admin
+group for chat on an open Network wave after a competition. It distinguishes
+group membership from management rights and the separate open replies
+setting. It also records the browser wallet requirement and the lack of
+live NFT ownership checks on saved groups.
+
 ## Create Wave criteria navigation
 
 Network Wave creation offers Choose group for saved public Network groups.

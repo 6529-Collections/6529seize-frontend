@@ -1877,6 +1877,16 @@ const WAVE_CREATE_GROUPS_MESSAGES = objectMessages("waves.create.groups", {
     "{groupLabel} access will use the same group as Visibility. Only this access setting will change.",
   "editAccess.useVisibilityPublicConfirmMessage":
     "Visibility is public, so {groupLabel} access will become public too. Only this access setting will change.",
+  "editAccess.useAdmins": "Use admin group",
+  "editAccess.useAdminsDescription":
+    "Limit new chat posts to members of {name}. Use a browser wallet on 6529.io to sign this change.",
+  "editAccess.useAdminsChanged":
+    "The wave’s groups or reply settings changed. Close this review and check Chat access again.",
+  "editAccess.useAdminsConfirmTitle": "Use the admin group for chat?",
+  "editAccess.useAdminsConfirm":
+    "Only members of {name} who can see this wave can start chat posts. You need membership too. Visibility, replies and admin rights stay the same. Review the Network fee before signing.",
+  "editAccess.useAdminsOpenConfirm":
+    "Only members of {name} who can see this wave can start chat posts. You need membership too. Everyone who can view it can still reply. Visibility and admin rights stay the same. Review the Network fee before signing.",
   "editAccess.confirmMakePublic": "Make public",
   "editAccess.confirmUseVisibility": "Use visibility criteria",
   "actions.editCriteria": "Edit criteria",

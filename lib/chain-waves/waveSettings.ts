@@ -139,7 +139,9 @@ async function isGroupOfEveryone(
     group === null ||
     lower(group.groupId ?? "") !== ref.groupId ||
     (ref.version !== 0 && ref.version !== group.version) ||
-    !Array.isArray(group.definition?.clauses)
+    !Array.isArray(group.definition?.clauses) ||
+    (group.definition.predicateMode !== "list_only" &&
+      group.definition.predicateMode !== "all_clauses")
   ) {
     return null;
   }
@@ -476,6 +478,19 @@ export async function writeChainWaveGroup(
       throw error;
     });
     group = { groupId: lower(found.groupId) as Hex, version: 0 };
+  }
+  // Zero clauses under ALL_CLAUSES grant no admin rights but would let
+  // everyone post. Check that distinction even for the wave controller.
+  if (
+    input.roles.includes("post") &&
+    input.groupId !== null &&
+    group.groupId === wave.adminGroup.groupId &&
+    (await isGroupOfEveryone(group, signal)) !== false
+  ) {
+    throw new WaveSettingsRefusal(
+      "adminChatScope",
+      "The Network could not confirm a restricted admin group for chat."
+    );
   }
   const groups = withGroup(wave, input.roles, group);
   if (
