@@ -8,6 +8,7 @@ import {
 import { formatNumber } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-setup";
 import { areEqualAddresses } from "@/helpers/Helpers";
 import type { ApiWallet } from "@/generated/models/ApiWallet";
 
@@ -32,7 +33,7 @@ export default function UserSettingsPrimaryWalletItem({
         className={`tw-flex tw-min-h-11 tw-w-full tw-cursor-pointer tw-select-none tw-items-center tw-justify-between tw-rounded-lg tw-border-0 tw-p-2.5 tw-text-left tw-transition-colors tw-duration-150 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-primary-400 ${DROPDOWN_OPTION_ACTIVE_CLASSES} ${isActive ? DROPDOWN_SELECTED_OPTION_CLASSES : "tw-bg-transparent tw-text-iron-200"}`}
       >
         <span className="tw-min-w-0 tw-break-all tw-text-sm tw-font-medium">
-          {t(locale, "user.profileHeader.edit.walletOption", {
+          {t(locale, "profileSetup.walletOption", {
             wallet: wallet.display || wallet.wallet,
             tdh: formatNumber(
               locale,

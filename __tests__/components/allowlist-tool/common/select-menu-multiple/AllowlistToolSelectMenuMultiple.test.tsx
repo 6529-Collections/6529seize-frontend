@@ -49,7 +49,7 @@ function renderComponent(
       toggleSelectedOption={toggle}
       options={options}
       allSelectedTitle="All"
-      someSelectedTitleSuffix="selected"
+      formatSelectedTitle={(count) => `${count} selected`}
     />
   );
 }
@@ -123,7 +123,7 @@ describe("AllowlistToolSelectMenuMultiple", () => {
           }
           options={options}
           allSelectedTitle="All"
-          someSelectedTitleSuffix="selected"
+          formatSelectedTitle={(count) => `${count} selected`}
         />
       );
     }

@@ -1,4 +1,10 @@
-import { act, fireEvent, render, renderHook } from "@testing-library/react";
+import {
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  renderHook,
+} from "@testing-library/react";
 import { createElement } from "react";
 import useLongPressInteraction from "@/hooks/useLongPressInteraction";
 
@@ -75,6 +81,24 @@ describe("useLongPressInteraction", () => {
     expect(button).toHaveAttribute("data-triggered", "false");
     expect(button).toHaveAttribute("aria-pressed", "true");
   });
+
+  it.each([true, false])(
+    "keeps a completed hold active on movement with preventDefault=%s",
+    (preventDefault) => {
+      const { button } = setup({ preventDefault });
+      fireEvent.touchStart(button, oneFinger);
+      waitForHold();
+      const move = createEvent.touchMove(button, {
+        cancelable: true,
+        touches: [{ clientX: 140, clientY: 100 }],
+      });
+      const prevent = jest.spyOn(move, "preventDefault");
+      fireEvent(button, move);
+      expect(prevent).toHaveBeenCalledTimes(preventDefault ? 1 : 0);
+      expect(button).toHaveAttribute("aria-pressed", "true");
+      fireEvent.touchEnd(button);
+    }
+  );
 
   it("cancels a long press beyond the movement threshold", () => {
     const { button, onInteractionStart } = setup({ moveThreshold: 10 });

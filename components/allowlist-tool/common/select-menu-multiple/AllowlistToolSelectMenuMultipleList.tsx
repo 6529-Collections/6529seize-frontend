@@ -3,6 +3,7 @@
 import type { KeyboardEvent, Ref } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/allowlist-picker";
 import { DROPDOWN_PANEL_SURFACE_CLASSES } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 import type { AllowlistToolSelectMenuMultipleOption } from "./AllowlistToolSelectMenuMultiple";
 import AllowlistToolSelectMenuMultipleListItem from "./AllowlistToolSelectMenuMultipleListItem";

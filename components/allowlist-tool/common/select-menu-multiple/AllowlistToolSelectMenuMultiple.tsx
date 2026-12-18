@@ -7,8 +7,6 @@ import {
 import { motion, useAnimate } from "framer-motion";
 import { useEffect, useRef, useCallback } from "react";
 import { useDropdownDisclosure } from "@/components/utils/select/dropdown/useDropdownDisclosure";
-import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatNumber } from "@/i18n/format";
 import AllowlistToolAnimationWrapper from "../animation/AllowlistToolAnimationWrapper";
 import AllowlistToolSelectMenuMultipleList from "./AllowlistToolSelectMenuMultipleList";
 
@@ -32,7 +30,7 @@ export default function AllowlistToolSelectMenuMultiple({
   toggleSelectedOption,
   options,
   allSelectedTitle,
-  someSelectedTitleSuffix,
+  formatSelectedTitle,
 }: {
   label: string;
   placeholder: string;
@@ -40,7 +38,7 @@ export default function AllowlistToolSelectMenuMultiple({
   toggleSelectedOption: (option: AllowlistToolSelectMenuMultipleOption) => void;
   options: AllowlistToolSelectMenuMultipleOption[];
   allSelectedTitle: string;
-  someSelectedTitleSuffix: string;
+  formatSelectedTitle: (count: number) => string;
 }) {
   const optionsRef = useRef<HTMLUListElement>(null);
   const {
@@ -53,7 +51,6 @@ export default function AllowlistToolSelectMenuMultiple({
     optionsProps,
   } = useDropdownDisclosure(optionsRef);
   const [iconScope, animateIcon] = useAnimate();
-  const locale = useBrowserLocale();
   useEffect(() => {
     if (isOpen) {
       animateIcon(iconScope.current, { rotate: 180 });
@@ -75,7 +72,7 @@ export default function AllowlistToolSelectMenuMultiple({
     title =
       selectedCount === options.length
         ? allSelectedTitle
-        : `${formatNumber(locale, selectedCount)} ${someSelectedTitleSuffix}`;
+        : formatSelectedTitle(selectedCount);
   }
 
   return (
