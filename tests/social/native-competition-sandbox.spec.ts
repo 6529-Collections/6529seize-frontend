@@ -4788,6 +4788,11 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         );
         if (testInfo.project.name === "web-mobile-chromium")
           await page.setViewportSize({ width: 320, height: 844 });
+        const runtimeErrors: string[] = [];
+        page.on("pageerror", (error) => runtimeErrors.push(error.message));
+        // At 320px the Next dev badge covers the Approve option on iOS.
+        if (surface === "app" && mode === "approve")
+          await hideNextDevOverlay(page.context());
         if (surface === "app")
           await installSurfaceSimulation(
             page.context(),
@@ -4939,6 +4944,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
             if (step < steps - 1) await action.click();
           }
         }
+        expect(runtimeErrors).toEqual([]);
       });
     }
   }
