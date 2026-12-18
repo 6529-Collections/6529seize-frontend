@@ -198,7 +198,7 @@ export default function CreateWaveGroups({
             group: null,
             groupType: CreateWaveGroupConfigType.CAN_VIEW,
             syncPrivilegeGroups: false,
-            syncMatchingViewGroups: true,
+            syncMatchingViewGroups: inlineCreateOff === null,
           })
         }
         setDropsAdminCanDelete={setDropsAdminCanDelete}

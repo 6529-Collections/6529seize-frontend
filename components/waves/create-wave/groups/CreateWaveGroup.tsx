@@ -1,6 +1,10 @@
 "use client";
 
-import { holderIssue, useNetworkWavePicker } from "./networkWaveGroups";
+import {
+  holderIssue,
+  isNetworkWaveGroup,
+  useNetworkWavePicker,
+} from "./networkWaveGroups";
 import { useQuery } from "@tanstack/react-query";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { WaveGroupsConfig } from "@/types/waves.types";
@@ -230,7 +234,17 @@ export default function CreateWaveGroup({
     }
     setChatEnabled(enabled);
   };
+  const networkView =
+    networkPicker && groupType === CreateWaveGroupConfigType.CAN_VIEW;
+  const allowPublic =
+    !networkView ||
+    (selectedGroup !== null &&
+      selectedGroup.id === selectedGroupId &&
+      isNetworkWaveGroup(selectedGroup) &&
+      !hasRestoreError &&
+      !isRestoringCriteria);
   const onSelectedGroupChange = (group: ApiGroupDetails | null) => {
+    if (!group && (networkView || blocked)) return;
     onGroupResolutionChange(false);
     onGroupSelect(group);
   };
@@ -303,7 +317,7 @@ export default function CreateWaveGroup({
         defaultLabel={defaultLabel}
         disabled={inputDisabled}
         selectedGroup={selectedGroup}
-        allowGroupClear={!blocked}
+        allowGroupClear={!networkView && !blocked}
         selectedGroupIncludedWallets={selectedGroupIncludedWallets}
         selectedGroupExcludedWallets={selectedGroupExcludedWallets}
         membersRoleLabel={groupLabel}
@@ -312,9 +326,11 @@ export default function CreateWaveGroup({
         showMakeWavePublic={
           groupType === CreateWaveGroupConfigType.CAN_VIEW &&
           selectedGroupId !== null &&
+          allowPublic &&
           !blocked
         }
         onMakeWavePublic={() => {
+          if (!allowPublic || blocked) return;
           onCriteriaReplacementChange(false);
           onGroupResolutionChange(false);
           onMakeWavePublic?.();

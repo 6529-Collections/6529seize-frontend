@@ -170,6 +170,24 @@ function renderStatefulSearchField({
 }
 
 describe("CreateWaveGroupSearchField", () => {
+  it("keeps the selected group and distinguishes a failed Network search from no matches", async () => {
+    const user = userEvent.setup();
+    mockCommonApiFetch.mockRejectedValue(new Error("offline"));
+    const { onSelect } = renderSearchField({
+      network: true,
+      selectedGroup: groups[0],
+    });
+    const search = screen.getByRole("combobox");
+    await user.click(search);
+    expect(
+      await screen.findByText(/Couldn’t load Network groups/)
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No groups found")).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(search).toHaveValue("Alpha Group");
+  });
+
   it.each(["MEMES", "GRADIENTS", "MEMELAB", "NEXTGEN", "OTHER"])(
     "explains why a %s holder group and a manual inclusion cannot be used for Network creation",
     async (name) => {

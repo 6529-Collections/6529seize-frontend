@@ -93,7 +93,7 @@ function useCreateWaveGroupSuggestions({
   readonly isOpen: boolean;
 }) {
   const savedOnly = useNetworkWavePicker();
-  const { data, isFetching } = useQuery<ApiGroupFull[]>({
+  const { data, isFetching, isError } = useQuery<ApiGroupFull[]>({
     queryKey: [QueryKey.GROUPS, { group_name: debouncedValue || null }],
     queryFn: async () => {
       const params: Mutable<NonNullableNotRequired<GroupsRequestParams>> = {};
@@ -110,10 +110,11 @@ function useCreateWaveGroupSuggestions({
       });
     },
     enabled: isOpen && !disabled,
-    placeholderData: keepPreviousData,
+    ...(savedOnly ? {} : { placeholderData: keepPreviousData }),
   });
 
-  const groups = data ?? [];
+  const unavailable = savedOnly && isError;
+  const groups = unavailable ? [] : (data ?? []);
   const skipped =
     savedOnly && isOpen && !isFetching && debouncedValue
       ? groups.find(
@@ -124,9 +125,12 @@ function useCreateWaveGroupSuggestions({
             Boolean(ownershipRules(group)?.length)
         )
       : undefined;
+  const holderReason = skipped ? holderIssue(skipped) : null;
   return {
     isFetching,
-    skippedReason: skipped ? holderIssue(skipped) : null,
+    skippedReason: unavailable
+      ? "waves.create.groups.searchFailed"
+      : holderReason,
     suggestions: (savedOnly ? groups.filter(isNetworkWaveGroup) : groups).slice(
       0,
       MAX_RESULTS

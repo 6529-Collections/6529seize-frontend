@@ -221,44 +221,51 @@ describe("CreateWaveGroups", () => {
     ).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("makes access public while requesting matching privileges to follow", () => {
-    const onGroupSelect = jest.fn();
-    render(
-      <CreateWaveGroups
-        waveName="Test Wave"
-        waveType={ApiWaveType.Chat}
-        groups={{
-          admin: null,
-          canView: "view-group",
-          canDrop: null,
-          canVote: null,
-          canChat: "view-group",
-        }}
-        onGroupSelect={onGroupSelect}
-        onGroupMatchView={jest.fn()}
-        onCriteriaReplacementChange={jest.fn()}
-        onGroupResolutionChange={jest.fn()}
-        onInlineGroupCreate={jest.fn()}
-        chatEnabled={true}
-        adminCanDeleteDrops={true}
-        groupsCache={{}}
-        invalidRoles={[]}
-        isValidating={false}
-        validationUnavailable={false}
-        setChatEnabled={jest.fn()}
-        setDropsAdminCanDelete={jest.fn()}
-      />
-    );
+  it.each([
+    ["site", null, true],
+    ["Network", "Choose a saved group", false],
+  ] as const)(
+    "makes %s access public with the intended matching privileges",
+    (_mode, inlineCreateOff, sync) => {
+      const onGroupSelect = jest.fn();
+      render(
+        <CreateWaveGroups
+          inlineCreateOff={inlineCreateOff}
+          waveName="Test Wave"
+          waveType={ApiWaveType.Chat}
+          groups={{
+            admin: null,
+            canView: "view-group",
+            canDrop: null,
+            canVote: null,
+            canChat: "view-group",
+          }}
+          onGroupSelect={onGroupSelect}
+          onGroupMatchView={jest.fn()}
+          onCriteriaReplacementChange={jest.fn()}
+          onGroupResolutionChange={jest.fn()}
+          onInlineGroupCreate={jest.fn()}
+          chatEnabled={true}
+          adminCanDeleteDrops={true}
+          groupsCache={{}}
+          invalidRoles={[]}
+          isValidating={false}
+          validationUnavailable={false}
+          setChatEnabled={jest.fn()}
+          setDropsAdminCanDelete={jest.fn()}
+        />
+      );
 
-    fireEvent.click(screen.getByRole("button", { name: "make public" }));
+      fireEvent.click(screen.getByRole("button", { name: "make public" }));
 
-    expect(onGroupSelect).toHaveBeenCalledWith({
-      group: null,
-      groupType: CreateWaveGroupConfigType.CAN_VIEW,
-      syncPrivilegeGroups: false,
-      syncMatchingViewGroups: true,
-    });
-  });
+      expect(onGroupSelect).toHaveBeenCalledWith({
+        group: null,
+        groupType: CreateWaveGroupConfigType.CAN_VIEW,
+        syncPrivilegeGroups: false,
+        syncMatchingViewGroups: sync,
+      });
+    }
+  );
 
   it("offers a one-click match for a privilege that differs from access", () => {
     const onGroupMatchView = jest.fn();

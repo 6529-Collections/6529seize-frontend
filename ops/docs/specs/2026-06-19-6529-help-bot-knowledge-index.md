@@ -1181,6 +1181,8 @@ live NFT ownership checks on saved groups.
 ## Create Wave criteria navigation
 
 Network Wave creation offers Choose group for saved public Network groups.
+Search failures preserve the selection. Make wave public changes only Network
+visibility. The inline group editor separately updates matching permissions.
 The help record separates access from posting, notes that a subwave requires
 parent access too, and explains that joining is a subscription. Restricted
 access does not make the wave document confidential. The record names The Memes,

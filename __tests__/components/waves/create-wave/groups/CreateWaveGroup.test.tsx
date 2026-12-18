@@ -171,6 +171,26 @@ describe("CreateWaveGroup", () => {
     );
   };
 
+  it("keeps Network visibility restricted during and after a failed group restore", async () => {
+    mockedCommonApiFetch.mockRejectedValue(new Error("offline"));
+    renderComponent(
+      {
+        groupType: CreateWaveGroupConfigType.CAN_VIEW,
+        groups: { ...defaultGroups, canView: exampleGroup.id },
+      },
+      true
+    );
+    expect(inlinePanelProps?.showMakeWavePublic).toBe(false);
+    expect(inlinePanelProps?.allowGroupClear).toBe(false);
+    await screen.findByRole("alert");
+    expect(inlinePanelProps?.showMakeWavePublic).toBe(false);
+    expect(inlinePanelProps?.allowGroupClear).toBe(false);
+    inlinePanelProps?.onMakeWavePublic?.();
+    await inlinePanelProps?.onChange(null);
+    expect(mockOnGroupSelect).not.toHaveBeenCalled();
+    expect(mockOnMakeWavePublic).not.toHaveBeenCalled();
+  });
+
   it("keeps an inherited holder gate restricted and blocks public shortcuts on restore", async () => {
     mockedCommonApiFetch.mockResolvedValue({
       ...exampleGroup,

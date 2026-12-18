@@ -664,6 +664,77 @@ describe("createChainWave", () => {
     expect(uploads).not.toHaveBeenCalled();
   });
 
+  describe.each(["read", "post", "admin"] as const)(
+    "a selected %s group",
+    (role) => {
+      it.each([
+        ["missing definition", undefined],
+        ["unknown mode", { predicateMode: "other", clauses: [] }],
+        ["missing clauses", { predicateMode: "all_clauses" }],
+        ["contradictory list", { predicateMode: "list_only", clauses: [{}] }],
+      ] as const)(
+        "rejects %s before any upload or signature",
+        async (_case, definition) => {
+          const groups = {
+            read: null,
+            post: null,
+            admin: null,
+            [role]: VIEW_GROUP,
+          };
+          groupRead.mockResolvedValue({
+            ...chainGroup(chainGroupIdOf(VIEW_GROUP)),
+            definition,
+          });
+          await expect(
+            createChainWave(config, WALLET, input({ groups }))
+          ).rejects.toMatchObject({
+            reason: "draft_mismatch",
+          });
+          expect(uploads).not.toHaveBeenCalled();
+          expect(uploadDoc).not.toHaveBeenCalled();
+          expect(run).not.toHaveBeenCalled();
+        }
+      );
+    }
+  );
+
+  it("does not suggest an empty admin group when chat is off", async () => {
+    groupsAre([], [ADMIN_GROUP]);
+    await expect(
+      createChainWave(
+        config,
+        WALLET,
+        input({
+          chatEnabled: false,
+          groups: { read: null, post: null, admin: ADMIN_GROUP },
+        })
+      )
+    ).rejects.toThrow(/Choose another group\.$/);
+    expect(uploads).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("does not use an everyone group as a restricted parent’s read boundary", async () => {
+    groupsAre([], [VIEW_GROUP]);
+    gateway.getWave.mockResolvedValue(
+      parentWave({ readGroup: { groupId: OTHER, version: 0 } })
+    );
+    await expect(
+      createChainWave(
+        config,
+        WALLET,
+        input({
+          parentWaveId: PARENT_CHAIN,
+          parentIsSubwave: false,
+          groups: { read: VIEW_GROUP, post: null, admin: null },
+        })
+      )
+    ).rejects.toThrow("Choose an access group for this subwave.");
+    expect(uploads).not.toHaveBeenCalled();
+    expect(uploadDoc).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it("takes a group of everyone to see or post", async () => {
     groupsAre([], [VIEW_GROUP]);
     run.mockResolvedValueOnce(inBlock);

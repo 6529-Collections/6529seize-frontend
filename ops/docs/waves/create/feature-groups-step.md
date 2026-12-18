@@ -69,8 +69,10 @@ are configured separately in [decision setup](../competitions/feature-manage-com
 ## Access on the 6529 Network
 
 - In Optional settings or Access, select `Choose group` under `Who can access this wave`.
-  Search for a public Network group. This limits who can open the wave on
-  6529.io. A subwave also requires access to its parent. If the parent has
+  Search for a public Network group. Check its rules before selecting it.
+  A group that lets everyone in does not restrict access. If the search
+  cannot load, close it and try again. The current selection stays in place.
+  A restricted group limits who can open the wave on 6529.io. A subwave also requires access to its parent. If the parent has
   restricted access, choose an access group for the subwave itself. The
   Network stores the parent link as metadata. If the site cannot attach
   the subwave to its parent, the subwave's own group controls access.
@@ -207,7 +209,10 @@ are configured separately in [decision setup](../competitions/feature-manage-com
 ## Permission Shortcuts
 
 - A restricted `Who can access this wave` row offers `Make wave public`.
-- At the moment it is selected, the access row changes to `Everyone`. Chat,
+- When choosing saved groups for a Network wave, `Make wave public` changes
+  only the access row. Chat and admin groups stay in place. Restore a missing
+  or unavailable group before changing its restriction.
+- In the inline group editor, the access row changes to `Everyone`. Chat,
   submission, and voting also change to `Everyone` only when each one still
   matches the access group at that moment. Independently customized rows remain
   unchanged. Admins is never changed.

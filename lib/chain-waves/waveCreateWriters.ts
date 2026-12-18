@@ -97,23 +97,23 @@ const ROLE_WORDS: Readonly<Record<WaveGroupRole, string>> = {
 };
 
 /**
- * What to do about a group the wave can't use. A subwave's empty admin
- * group falls back to its parent's, so there it can't be left empty.
+ * What to do about a group the wave can't use. Subwaves inherit the parent’s
+ * admin group if empty. With chat off, every wave needs an admin group.
  */
-const nextStep = (role: WaveGroupRole, subwave: boolean): string => {
+const nextStep = (role: WaveGroupRole, adminRequired: boolean): string => {
   if (role !== "admin") {
     return "Choose a Network group that matches your access rules.";
   }
-  return subwave
+  return adminRequired
     ? "Choose another group."
     : "Choose another group, or leave it empty so only you manage the wave.";
 };
 
-const groupMissing = (role: WaveGroupRole, subwave: boolean): string =>
-  `The group for ${ROLE_WORDS[role]} isn't on the 6529 Network yet, so a new wave can't use it. ${nextStep(role, subwave)}`;
+const groupMissing = (role: WaveGroupRole, adminRequired: boolean): string =>
+  `The group for ${ROLE_WORDS[role]} isn't on the 6529 Network yet, so a new wave can't use it. ${nextStep(role, adminRequired)}`;
 
-const adminEveryone = (subwave: boolean): string =>
-  `The wave's admin group lets everyone in, so it can't manage a wave. ${nextStep("admin", subwave)}`;
+const adminEveryone = (adminRequired: boolean): string =>
+  `The wave's admin group lets everyone in, so it can't manage a wave. ${nextStep("admin", adminRequired)}`;
 
 const lower = (value: string): string => value.toLowerCase();
 
@@ -274,11 +274,11 @@ interface ChainWaveCreateReceipt {
 async function chainGroupFor(
   role: WaveGroupRole,
   groupId: string | null,
-  subwave: boolean,
+  adminRequired: boolean,
   signal?: AbortSignal
-): Promise<ChainGroupRef> {
+): Promise<{ readonly ref: ChainGroupRef; readonly open: boolean }> {
   if (groupId === null) {
-    return NO_GROUP;
+    return { ref: NO_GROUP, open: true };
   }
   const chainId = chainGroupIdOf(groupId);
   const group = await chainGatewayGet<{
@@ -293,24 +293,32 @@ async function chainGroupFor(
     nullOn404: true,
   });
   if (group === null) {
-    return refuse(groupMissing(role, subwave));
+    return refuse(groupMissing(role, adminRequired));
   }
-  if (lower(group.groupId ?? "") !== chainId) {
+  if (typeof group.groupId !== "string" || lower(group.groupId) !== chainId) {
     // The page shows its own sentence for this reason.
     throw new ChainOperationError(
       "draft_mismatch",
       "The 6529 Network answered for another group."
     );
   }
+  const mode = group.definition?.predicateMode;
+  const clauses = group.definition?.clauses;
   if (
-    role === "admin" &&
-    group.definition?.predicateMode === "all_clauses" &&
-    Array.isArray(group.definition.clauses) &&
-    group.definition.clauses.length === 0
+    !Array.isArray(clauses) ||
+    (mode !== "all_clauses" && mode !== "list_only") ||
+    (mode === "list_only" && clauses.length !== 0)
   ) {
-    refuse(adminEveryone(subwave));
+    throw new ChainOperationError(
+      "draft_mismatch",
+      "The 6529 Network could not confirm the group’s access rules."
+    );
   }
-  return { groupId: chainId, version: 0 };
+  const open = mode === "all_clauses" && clauses.length === 0;
+  if (role === "admin" && open) {
+    refuse(adminEveryone(adminRequired));
+  }
+  return { ref: { groupId: chainId, version: 0 }, open };
 }
 
 /**
@@ -321,7 +329,7 @@ async function chainGroupFor(
 async function checkParent(
   parentWaveId: string,
   principalId: Hex,
-  childAccess: ChainGroupRef,
+  childOpen: boolean,
   signal?: AbortSignal
 ): Promise<void> {
   const parent = await resolveWave(parentWaveId, signal).catch(
@@ -338,7 +346,7 @@ async function checkParent(
   // A parent link is metadata. If the mirror cannot attach it, the child
   // has only its own read policy. Never rely on the link for protection.
   if (
-    childAccess.groupId === NO_GROUP.groupId &&
+    childOpen &&
     (parent.readGroup?.groupId !== NO_GROUP.groupId ||
       parent.readGroup.version !== 0)
   ) {
@@ -394,22 +402,29 @@ async function createChainWaveOnce(
   await assertGatewayReady(signal, { signed: again });
   await assertNoWavePending(walletId, signal);
   const creator = await identityOfWallet(wallet, signal);
-  const [readGroup, chatGroup, adminGroup] = await Promise.all([
+  const [read, chat, admin] = await Promise.all([
     chainGroupFor("read", input.groups.read, subwave, signal),
     input.chatEnabled
       ? chainGroupFor("post", input.groups.post, subwave, signal)
       : Promise.resolve(null),
-    chainGroupFor("admin", input.groups.admin, subwave, signal),
+    chainGroupFor(
+      "admin",
+      input.groups.admin,
+      subwave || !input.chatEnabled,
+      signal
+    ),
   ]);
   // With chat off the wave's post group is its admin group, as the import
   // gave the waves it brought in; turning chat on later opens it to them.
   // Chat off with no admin group was refused above.
-  const postGroup = chatGroup ?? adminGroup;
+  const readGroup = read.ref;
+  const adminGroup = admin.ref;
+  const postGroup = chat?.ref ?? adminGroup;
   if (input.parentWaveId !== null) {
     await checkParent(
       input.parentWaveId,
       creator.principalId,
-      readGroup,
+      read.open,
       signal
     );
   }
