@@ -28574,6 +28574,20 @@ paths:
         - Waves
       summary: Get wave by ID.
       operationId: getWaveById
+      security:
+        - bearerAuth: []
+        - {}
+      x-6529-router:
+        enabled: true
+        auth: optional
+        cache:
+          middleware:
+            import: "@/api/waves/wave-response-cache"
+            name: anonymousWaveResponseCache
+            args: []
+        handler:
+          import: "@/api/waves/wave-by-id.handler"
+          name: handleGetWaveById
       parameters:
         - name: id
           in: path
@@ -28590,6 +28604,8 @@ paths:
                 $ref: "#/components/schemas/ApiWave"
         "404":
           description: Wave not found
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
     delete:
       tags:
         - Waves
