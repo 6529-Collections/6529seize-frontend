@@ -109,8 +109,9 @@ shortcodes literal.
 
 Open **Messages** to see all your chats. On desktop, select a chat to move
 the list to the left and open the chat beside it. Choose another chat to switch.
-To expand the list again, select the open chat, use the back arrow, press
-**Escape** or select **Messages** in the navigation bar.
+To expand the list again, select the open chat, use the back arrow or select
+**Messages** in the navigation bar. You can also press **Escape** when focus
+is outside the editor and no menu or dialog is open.
 
 On a phone, the chat fills the screen. The back arrow returns to your place
 in the list. Tap the name or avatar to open **Chat info**, or use the search

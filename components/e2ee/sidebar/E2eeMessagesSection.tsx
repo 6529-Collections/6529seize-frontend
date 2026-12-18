@@ -46,8 +46,8 @@ function CollapsedSection({ data }: { readonly data: SectionData }) {
     >
       <Link
         href={getEncryptedMessagesRoute()}
-        aria-label={t(locale, "e2ee.list.entry")}
-        title={t(locale, "e2ee.list.entry")}
+        aria-label={t(locale, "quickDm.listTitle")}
+        title={t(locale, "quickDm.listTitle")}
         aria-current={data.onMessages ? "page" : undefined}
         className="tw-flex tw-size-9 tw-items-center tw-justify-center tw-rounded-lg tw-bg-emerald-500/10 tw-text-emerald-300 tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
       >
@@ -82,7 +82,7 @@ function ExpandedSection({
   const inset = variant === "web" && !phone ? "tw-px-1" : "";
   return (
     <>
-      <section aria-label={t(locale, "e2ee.list.label")} className="tw-mb-3">
+      <div className="tw-mb-3">
         {data.hasList ? (
           <div className={inset}>
             <E2eeConversationList
@@ -95,13 +95,13 @@ function ExpandedSection({
           </div>
         ) : (
           <Link
-            className="tw-block tw-px-4 tw-py-3 tw-text-iron-200"
+            className="tw-block tw-px-4 tw-py-3 tw-text-iron-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
             href={getEncryptedMessagesRoute()}
           >
             {t(locale, "quickDm.listTitle")}
           </Link>
         )}
-      </section>
+      </div>
       {/* Labels the existing plaintext DM list that follows this section. */}
       {legacyDmsClosed ? null : (
         <h2 className={`tw-mb-1 ${HEADING_CLASS} ${padding}`}>

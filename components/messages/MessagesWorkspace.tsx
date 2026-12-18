@@ -1,7 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+} from "react";
+import { isEditableElement } from "@/hooks/nativeKeyboardFocus";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { useLayout } from "@/components/brain/my-stream/layout/LayoutContext";
 import { E2eeConversationListPage } from "@/components/e2ee/list/E2eeConversationListPage";
 import { getEncryptedMessagesRoute } from "@/helpers/navigation.helpers";
@@ -27,22 +36,23 @@ function hasOpenOverlay() {
 
 function useCloseChatOnEscape(enabled: boolean) {
   const router = useRouter();
+  const close = useEffectEvent((event: KeyboardEvent) => {
+    if (
+      event.key !== "Escape" ||
+      event.defaultPrevented ||
+      event.isComposing ||
+      globalThis.innerWidth < SIDEBAR_MOBILE_BREAKPOINT ||
+      isEditableElement(document.activeElement) ||
+      hasOpenOverlay()
+    )
+      return;
+    router.replace(getEncryptedMessagesRoute(), { scroll: false });
+  });
   useEffect(() => {
     if (!enabled) return;
-    const close = (event: KeyboardEvent) => {
-      if (
-        event.key !== "Escape" ||
-        event.defaultPrevented ||
-        event.isComposing ||
-        globalThis.innerWidth < SIDEBAR_MOBILE_BREAKPOINT ||
-        hasOpenOverlay()
-      )
-        return;
-      router.replace(getEncryptedMessagesRoute(), { scroll: false });
-    };
     globalThis.addEventListener("keydown", close);
     return () => globalThis.removeEventListener("keydown", close);
-  }, [enabled, router]);
+  }, [enabled]);
 }
 
 /** Keep the detail pane at its final width so text never reflows during the reveal. */
@@ -53,7 +63,17 @@ export default function MessagesWorkspace({
 }: Props) {
   const { contentContainerStyle } = useLayout();
   const open = activeGroup !== null || composing;
+  const locale = useBrowserLocale();
+  const detail = useRef<HTMLElement>(null);
   useCloseChatOnEscape(activeGroup !== null);
+  useLayoutEffect(() => {
+    const pane = detail.current;
+    if (!open || !pane || globalThis.innerWidth >= SIDEBAR_MOBILE_BREAKPOINT)
+      return;
+    if (!pane.contains(document.activeElement) && !hasOpenOverlay()) {
+      pane.focus({ preventScroll: true });
+    }
+  }, [open]);
   return (
     <div
       className="tw-relative tw-w-full tw-min-w-0 tw-overflow-hidden tw-border-y-0 tw-border-l-0 tw-border-r tw-border-solid tw-border-iron-800"
@@ -61,18 +81,23 @@ export default function MessagesWorkspace({
       data-messages-workspace=""
     >
       <div
-        data-messages-inbox=""
         className={`tw-relative tw-z-10 tw-h-full tw-min-w-0 tw-shrink-0 tw-bg-black motion-safe:lg:tw-transition-[width] motion-safe:lg:tw-duration-[230ms] motion-safe:lg:tw-ease-[cubic-bezier(.22,.74,.24,1)] ${open ? "tw-hidden lg:tw-block lg:tw-w-80" : "tw-w-full"}`}
       >
         <E2eeConversationListPage activeGroup={activeGroup} compact={open} />
       </div>
-      <div
+      <section
+        ref={detail}
+        aria-label={t(
+          locale,
+          composing ? "quickDm.createModalTitle" : "e2ee.title"
+        )}
+        tabIndex={-1}
         data-messages-detail=""
         inert={!open}
         className={`tw-absolute tw-inset-0 tw-flex tw-min-w-0 tw-flex-col tw-border-y-0 tw-border-l tw-border-r-0 tw-border-solid tw-border-iron-800 lg:tw-left-80 motion-safe:lg:tw-transition-opacity motion-safe:lg:tw-duration-[230ms] ${open ? "tw-opacity-100" : "tw-invisible tw-opacity-0"}`}
       >
         {children}
-      </div>
+      </section>
     </div>
   );
 }

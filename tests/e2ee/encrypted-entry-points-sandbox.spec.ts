@@ -353,7 +353,9 @@ test.describe("Encrypted chat entry points @medium @local-only @e2ee", () => {
     ).toHaveCount(0);
     // Phones show the list only on Messages itself, not beside an open chat.
     await gotoPath(page, "/messages");
-    await expect(page.locator("[data-messages-scroll]")).toBeVisible({
+    await expect(
+      page.getByRole("region", { name: "Messages", exact: true })
+    ).toBeVisible({
       timeout: E2EE_UI_TIMEOUT_MS,
     });
     await expect(

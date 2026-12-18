@@ -254,7 +254,11 @@ function InboxHeader({
       className={`tw-flex tw-shrink-0 tw-items-center tw-gap-2 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-bg-black tw-px-4 ${sharedHeader ? "tw-min-h-11" : "tw-min-h-[74px] tw-py-3"}`}
     >
       <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col">
-        {!sharedHeader && (
+        {sharedHeader ? (
+          <Heading className="tw-sr-only">
+            {t(locale, "quickDm.listTitle")}
+          </Heading>
+        ) : (
           <div className="tw-flex tw-items-center tw-gap-1">
             <Heading className="tw-m-0 tw-truncate tw-text-xl tw-font-bold tw-leading-tight tw-text-iron-50">
               {t(locale, "quickDm.listTitle")}
@@ -328,10 +332,12 @@ export function E2eeConversationListPage({
   const { mobileWavesViewStyle } = useLayout();
   useSyncEncryptedPush();
   const { status } = useE2ee();
+  const locale = useBrowserLocale();
   const list = useSelectedRow(activeGroup);
   const inset = phone ? "tw-mx-4" : "tw-mx-2";
   return (
-    <div
+    <section
+      aria-label={t(locale, "quickDm.listTitle")}
       style={native ? mobileWavesViewStyle : undefined}
       className="tw-flex tw-h-full tw-min-h-0 tw-w-full tw-flex-col tw-bg-black"
     >
@@ -367,6 +373,6 @@ export function E2eeConversationListPage({
           </E2eeRouteGate>
         )}
       </div>
-    </div>
+    </section>
   );
 }

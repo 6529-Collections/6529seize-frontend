@@ -28,10 +28,9 @@ export async function checkConversationPreviews(
       if (mode === "compact") {
         await row.click();
         await expect(row).toHaveAttribute("aria-current", "page");
-        await expect(page.locator("[data-messages-inbox]")).toHaveCSS(
-          "width",
-          "320px"
-        );
+        await expect(
+          page.getByRole("region", { name: "Messages", exact: true })
+        ).toHaveCSS("width", "320px");
       }
       await expect(row).toBeVisible();
       await expect(row.getByText("Bold", { exact: true })).toHaveJSProperty(

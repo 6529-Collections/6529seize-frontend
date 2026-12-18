@@ -389,34 +389,39 @@ test.describe("Encrypted DMs between real users on staging @large @e2ee", () => 
     await expectNothingUndecryptable(b);
 
     await gotoStaging(b.page, INBOX_ROUTE);
-    const lists = b.page.getByRole("list", {
-      name: e2eeMessage("e2ee.list.label"),
-    });
-    await expect(lists).toHaveCount(2, { timeout: UI_TIMEOUT_MS });
-    const sidebar = lists.first();
+    const inbox = encryptedInbox(b.page);
+    await expect(inbox).toHaveCount(1, { timeout: UI_TIMEOUT_MS });
     const pinButton = {
       name: e2eeMessage("e2ee.list.pinChat", { title: a.user.handle }),
       exact: true,
     };
-    const withPin = { has: b.page.getByRole("button", pinButton) };
-    const sidebarRow = sidebar.getByRole("listitem").filter(withPin);
-    const inboxRow = lists.last().getByRole("listitem").filter(withPin);
-    const sidebarPin = sidebarRow.getByRole("button", pinButton);
-    const inboxPin = inboxRow.getByRole("button", pinButton);
-    const sidebarChat = sidebarRow.getByRole("link", { name: a.user.handle });
-    await expect(sidebarChat).toHaveAttribute(
-      "href",
-      `${INBOX_ROUTE}/encrypted/${dm}`
-    );
-    await sidebarChat.hover();
-    await sidebarPin.click();
-    await expect(inboxPin).toHaveAttribute("aria-pressed", "true");
-    await expectPinBeforeTimestamp(sidebarRow);
-    await expectPinBeforeTimestamp(inboxRow);
+    const row = inbox.getByRole("listitem").filter({
+      has: b.page.getByRole("button", pinButton),
+    });
+    const pin = row.getByRole("button", pinButton);
+    const chat = row.getByRole("link", { name: a.user.handle });
+    const chatPath = `${INBOX_ROUTE}/encrypted/${dm}`;
+    await expect(chat).toHaveAttribute("href", chatPath);
+    await chat.hover();
+    await pin.click();
+    await expect(pin).toHaveAttribute("aria-pressed", "true");
+    await expectPinBeforeTimestamp(row);
     await expect(b.page).toHaveURL((url) => url.pathname === INBOX_ROUTE);
-    await inboxPin.click();
-    await expect(sidebarPin).toHaveAttribute("aria-pressed", "false");
+    await chat.click();
+    await expect(b.page).toHaveURL((url) => url.pathname === chatPath);
+    await expect(inbox).toHaveCount(1);
+    await expect(chat).toHaveAttribute("aria-current", "page");
+    await expect(chat).toHaveAttribute("href", INBOX_ROUTE);
+    await expect(pin).toHaveAttribute("aria-pressed", "true");
+    await chat.hover();
+    await expectPinBeforeTimestamp(row);
+    await pin.click();
+    await expect(pin).toHaveAttribute("aria-pressed", "false");
+    await expect(b.page).toHaveURL((url) => url.pathname === chatPath);
+    await chat.click();
     await expect(b.page).toHaveURL((url) => url.pathname === INBOX_ROUTE);
+    await expect(chat).toHaveAttribute("href", chatPath);
+    await expect(pin).toHaveAttribute("aria-pressed", "false");
 
     expect(
       a.evidence.requestsMatching(

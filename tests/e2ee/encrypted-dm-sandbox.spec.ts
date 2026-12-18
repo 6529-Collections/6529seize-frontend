@@ -124,9 +124,9 @@ async function tapEncryptedBackAndExpectSlide(page: Page) {
   await expect(
     page.getByRole("button", { name: /^(Back|Go back)$/u })
   ).toHaveCount(0);
-  const retainedInbox = page.locator(
-    '[data-phone-navigation-screen="messages"]'
-  );
+  const retainedInbox = page
+    .getByRole("main", { includeHidden: true })
+    .locator('xpath=ancestor::*[@data-phone-navigation-screen="messages"]');
   if (await retainedInbox.count()) {
     const underlay = await retainedInbox.elementHandle();
     if (!underlay) throw new Error("Missing retained encrypted inbox");
@@ -308,7 +308,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     });
 
     if (mobile) return;
-    const pane = page.locator("[data-messages-inbox]");
+    const pane = page.getByRole("region", { name: "Messages", exact: true });
     const list = await inbox.elementHandle();
     if (!list) throw new Error("Missing Messages inbox");
     const fullWidth = await pane.evaluate((node) => node.clientWidth);
@@ -329,7 +329,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await expect(page).toHaveURL(/\/messages$/u);
     await bobLink.click();
     await expect(bobLink).toHaveAttribute("aria-current", "page");
-    await page.keyboard.press("Escape");
+    await bobLink.press("Escape");
     await expect(page).toHaveURL(/\/messages$/u);
     expect(await list.evaluate((element) => element.isConnected)).toBe(true);
     await list.dispose();
@@ -918,6 +918,9 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await expect(
         page.getByRole("link", { name: "All encrypted chats" })
       ).toHaveCount(0);
+      await expect(
+        page.getByRole("heading", { name: "Messages", exact: true, level: 1 })
+      ).toHaveCount(1);
       const inboxTitle = page.getByText("End-to-end encrypted", {
         exact: true,
       });
@@ -1143,6 +1146,20 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await expect(webBack).toBeVisible();
     await bob.page.setViewportSize({ width: 834, height: 1194 });
     await expect(webBack).toBeVisible();
+    await webBack.click();
+    const row = encryptedInbox(bob.page).getByRole("link", { name: /alice/u });
+    await expect(row).toBeFocused();
+    await row.press("Enter");
+    await expect(webBack).toBeVisible();
+    const detail = bob.page.getByRole("region", {
+      name: "Encrypted messages",
+      exact: true,
+    });
+    await expect
+      .poll(() => detail.evaluate((pane) => pane.matches(":focus-within")))
+      .toBe(true);
+    await webBack.click();
+    await expect(row).toBeFocused();
   });
 
   test("recovers names after a rate-limited profile lookup across reloads", async ({

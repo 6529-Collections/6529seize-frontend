@@ -41,11 +41,10 @@ const MessagesView: React.FC = () => {
     content = (
       <div className="tw-flex tw-h-full tw-flex-col tw-items-center tw-justify-center tw-p-8 tw-text-center">
         <h2 className="tw-mb-4 tw-text-xl tw-font-bold tw-text-iron-50">
-          Select a Conversation
+          {t(locale, "quickDm.placeholderTitle")}
         </h2>
         <p className="tw-mb-6 tw-max-w-md tw-text-iron-400">
-          Choose a direct message conversation from the sidebar to view messages
-          and continue the discussion.
+          {t(locale, "quickDm.placeholderBody")}
         </p>
 
         <Button onClick={openDirectMessage} variant="primary" size="md">

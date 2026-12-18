@@ -282,6 +282,46 @@ describe("encrypted conversation list", () => {
     expect(realRow).not.toHaveTextContent("bob");
   });
 
+  it("keeps a page heading in the native inbox under the shared app header", () => {
+    render(
+      <E2eeTestProvider
+        value={contextFor(createFakeE2eeEngine({ conversations }))}
+      >
+        <E2eeConversationListPage native />
+      </E2eeTestProvider>
+    );
+    const inbox = screen.getByRole("region", { name: "Messages" });
+    expect(
+      within(inbox).getByRole("heading", { name: "Messages", level: 1 })
+    ).toBeInTheDocument();
+  });
+
+  it("moves focus out of the hidden list and back to the same row on narrow screens", () => {
+    const value = contextFor(createFakeE2eeEngine({ conversations }));
+    const workspace = (activeGroup: string | null) => (
+      <E2eeTestProvider value={value}>
+        <MessagesWorkspace activeGroup={activeGroup} composing={false}>
+          {activeGroup}
+        </MessagesWorkspace>
+      </E2eeTestProvider>
+    );
+    const width = globalThis.innerWidth;
+    try {
+      globalThis.innerWidth = 834;
+      const view = render(workspace(null));
+      const row = screen.getByRole("link", { name: /Collectors/ });
+      row.focus();
+      view.rerender(workspace(GROUP_G));
+      expect(
+        screen.getByRole("region", { name: "Encrypted messages" })
+      ).toHaveFocus();
+      view.rerender(workspace(null));
+      expect(row).toHaveFocus();
+    } finally {
+      globalThis.innerWidth = width;
+    }
+  });
+
   it("retains the complete inbox and its scroll position as chats open, switch and close", () => {
     const chats = Array.from({ length: 14 }, (_, i) =>
       conversation({
@@ -324,6 +364,12 @@ describe("encrypted conversation list", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(mockReplace).not.toHaveBeenCalled();
     dialog.remove();
+    const composer = document.createElement("textarea");
+    document.body.append(composer);
+    composer.focus();
+    fireEvent.keyDown(composer, { key: "Escape" });
+    expect(mockReplace).not.toHaveBeenCalled();
+    composer.remove();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(mockReplace).toHaveBeenCalledWith("/messages", { scroll: false });
     view.rerender(workspace(null));
@@ -630,6 +676,12 @@ describe("E2eeMessagesSection", () => {
           <E2eeMessagesSection collapsed={collapsed} />
         </E2eeTestProvider>
       );
+      if (collapsed) {
+        expect(screen.getByRole("link", { name: "Messages" })).toHaveAttribute(
+          "href",
+          "/messages"
+        );
+      }
       const list = within(
         await screen.findByRole("list", { name: "Encrypted chats" })
       );
