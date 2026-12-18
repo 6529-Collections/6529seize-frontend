@@ -1,4 +1,8 @@
-import { encodeFunctionData, parseAbi, type Hex, type TransactionReceipt } from "viem";
+import {
+  ChainMismatchError, ContractFunctionExecutionError, encodeFunctionData, parseAbi,
+  TransactionExecutionError, type Hex, type TransactionReceipt,
+} from "viem";
+import { sepolia } from "viem/chains";
 
 import { sendCreation } from "@/components/stream-sepolia/sendCreation";
 import { StreamTxError, type TxRequest } from "@/components/stream-sepolia/sendStreamTx";
@@ -236,6 +240,71 @@ it("does not reserve calls refused in simulation or explicitly rejected by the w
   await expect(run()).rejects.toMatchObject({ errorName: "rejected" });
   await expect(run()).resolves.toMatchObject(receipt);
   expect(write).toHaveBeenCalledTimes(2);
+});
+
+it("revalidates the old revert after simulation, before the wallet or reservation", async () => {
+  const { write, run, client } = setup();
+  const reverted = { ...receipt, status: "reverted" };
+  client.waitForTransactionReceipt.mockResolvedValueOnce(reverted);
+  await expect(run()).rejects.toMatchObject({ errorName: "failed", hash });
+  const key = localStorage.key(0)!;
+  const before = localStorage.getItem(key);
+  client.getTransactionReceipt.mockResolvedValueOnce(reverted);
+  client.simulateContract.mockImplementationOnce(async () => {
+    client.getBlock.mockResolvedValue({ baseFeePerGas: 10n, number: 10n, hash: other });
+    return {};
+  });
+  await expect(run()).rejects.toMatchObject({ errorName: "creationUnknown", hash });
+  expect(write).toHaveBeenCalledTimes(1);
+  expect(localStorage.getItem(key)).toBe(before);
+});
+
+it("releases a viem chain mismatch before dispatch but never trusts a provider error name", async () => {
+  const { write, run } = setup();
+  const mismatch = new ChainMismatchError({ chain: sepolia, currentChainId: 1 });
+  const failure = new TransactionExecutionError(mismatch, { account: null, chain: sepolia });
+  write.mockRejectedValueOnce(new ContractFunctionExecutionError(failure, { abi, functionName: "createCollection", args: [...collection.args] }));
+  await expect(run()).rejects.toMatchObject({ errorName: "chain" });
+  write.mockRejectedValueOnce({ cause: { name: "ChainMismatchError" } });
+  await expect(run()).rejects.toMatchObject({ errorName: "creationUnknown" });
+  await expect(run()).rejects.toMatchObject({ errorName: "creationUnknown" });
+  expect(write).toHaveBeenCalledTimes(2);
+});
+
+it("returns the explorer hash when saving it fails, retaining the original reservation", async () => {
+  const { run, write } = setup();
+  write.mockImplementationOnce(async () => {
+    jest.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => { throw new Error("quota"); });
+    return hash;
+  });
+  await expect(run()).rejects.toMatchObject({ errorName: "creationUnknown", hash });
+  await expect(run()).rejects.toMatchObject({ errorName: "creationUnknown", hash: undefined });
+  expect(write).toHaveBeenCalledTimes(1);
+});
+
+it.each(["repriced", "cancelled"])("rechecks the %s candidate on reload after an unavailable block", async (reason) => {
+  const { run, write, client } = setup();
+  const cancel = reason === "cancelled";
+  const replacement = { ...transaction, hash: other, to: cancel ? account : target, input: cancel ? "0x" : transaction.input };
+  const mined = { ...receipt, transactionHash: other, to: replacement.to, status: cancel ? "success" : "reverted" };
+  client.waitForTransactionReceipt.mockImplementationOnce(({ onReplaced }) => {
+    onReplaced({ reason, transaction: replacement, replacedTransaction: transaction });
+    client.getBlock.mockRejectedValueOnce(new Error("temporary outage"));
+    return Promise.resolve(mined);
+  });
+  client.getTransaction.mockResolvedValue(replacement);
+  client.getTransactionReceipt.mockResolvedValue(mined);
+  await expect(run()).rejects.toMatchObject({ errorName: "creationUnknown", hash });
+  expect(write).toHaveBeenCalledTimes(1);
+  const next = setup();
+  let nonce = 43;
+  next.client.getTransaction.mockImplementation(async ({ hash: id }) => id === other ? { ...replacement, nonce } : transaction);
+  next.client.getTransactionReceipt.mockImplementation(async ({ hash: id }) => id === other ? mined : null);
+  await expect(next.run()).rejects.toMatchObject({ errorName: "creationUnknown", hash });
+  expect(next.write).not.toHaveBeenCalled();
+  nonce = transaction.nonce;
+  await expect(next.run()).resolves.toMatchObject(receipt);
+  expect(next.write).toHaveBeenCalledTimes(1);
 });
 
 it("retains the original hash if a different transaction consumes the nonce", async () => {
