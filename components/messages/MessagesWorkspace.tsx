@@ -11,7 +11,6 @@ import {
 import { isEditableElement } from "@/hooks/nativeKeyboardFocus";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
-import { useLayout } from "@/components/brain/my-stream/layout/LayoutContext";
 import { E2eeConversationListPage } from "@/components/e2ee/list/E2eeConversationListPage";
 import { getEncryptedMessagesRoute } from "@/helpers/navigation.helpers";
 import { SIDEBAR_MOBILE_BREAKPOINT } from "@/constants/sidebar";
@@ -24,7 +23,7 @@ interface Props {
 
 function hasOpenOverlay() {
   const overlays = document.querySelectorAll<HTMLElement>(
-    'dialog[open], [role="dialog"], [role="menu"], [role="listbox"], [data-pin-dragging], [data-messages-detail] [aria-expanded="true"]'
+    'dialog[open], [role="dialog"], [role="menu"], [role="listbox"], [data-pin-dragging], [data-wave-drop-overlay], [data-messages-detail] [aria-expanded="true"]'
   );
   return Array.from(overlays).some(
     (element) =>
@@ -61,7 +60,6 @@ export default function MessagesWorkspace({
   composing,
   children,
 }: Props) {
-  const { contentContainerStyle } = useLayout();
   const open = activeGroup !== null || composing;
   const locale = useBrowserLocale();
   const detail = useRef<HTMLElement>(null);
@@ -76,8 +74,7 @@ export default function MessagesWorkspace({
   }, [open]);
   return (
     <div
-      className="tw-relative tw-w-full tw-min-w-0 tw-overflow-hidden tw-border-y-0 tw-border-l-0 tw-border-r tw-border-solid tw-border-iron-800"
-      style={contentContainerStyle}
+      className="tw-relative tw-flex tw-h-full tw-w-full tw-min-w-0 tw-overflow-hidden"
       data-messages-workspace=""
     >
       <div

@@ -19,7 +19,7 @@ jest.mock(
 );
 jest.mock("@/components/messages/MessagesWorkspace", () => jest.fn(() => null));
 jest.mock("@/components/shared/WavesMessagesWrapper", () =>
-  jest.fn(() => null)
+  jest.fn(({ children }: PropsWithChildren) => children)
 );
 
 const id = `0x${"Ab".repeat(32)}`;
@@ -49,7 +49,12 @@ describe("Messages desktop routes", () => {
         composing,
         children: "detail",
       });
-      expect(WavesMessagesWrapper).not.toHaveBeenCalled();
+      expect(
+        jest.mocked(WavesMessagesWrapper).mock.calls[0]?.[0]
+      ).toMatchObject({
+        defaultPath: "/messages",
+        showLeftSidebar: false,
+      });
     }
   );
 

@@ -25,22 +25,26 @@ const MessagesDesktop: React.FC<Props> = ({ children }) => {
   const composing =
     isMessageComposePathname(pathname) ||
     pathname === getNewEncryptedChatRoute();
-  if (
+  const unifiedInbox =
     isE2eeEnabled() &&
-    (isMessagesInboxPathname(pathname) || group || composing)
-  ) {
-    return (
-      <MessagesWorkspace
-        activeGroup={group?.toLowerCase() ?? null}
-        composing={composing}
-      >
-        {children}
-      </MessagesWorkspace>
-    );
-  }
+    (isMessagesInboxPathname(pathname) || group !== null || composing);
+
+  // The shared layout handles ?drop and ?create=wave. The inbox supplies its own list.
   return (
-    <WavesMessagesWrapper defaultPath="/messages" showLeftSidebar={true}>
-      {children}
+    <WavesMessagesWrapper
+      defaultPath="/messages"
+      showLeftSidebar={!unifiedInbox}
+    >
+      {unifiedInbox ? (
+        <MessagesWorkspace
+          activeGroup={group?.toLowerCase() ?? null}
+          composing={composing}
+        >
+          {children}
+        </MessagesWorkspace>
+      ) : (
+        children
+      )}
     </WavesMessagesWrapper>
   );
 };

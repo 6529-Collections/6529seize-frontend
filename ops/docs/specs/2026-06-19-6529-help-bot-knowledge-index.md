@@ -29,8 +29,9 @@ and the thread-header pin control. In Pinned, press and hold the wave name, then
 drag it up or down to reorder.
 
 The encrypted chats record points to the inbox at `/messages` and explains
-where old `/messages/encrypted` links lead. It covers the desktop list beside
-an open chat and how Back returns to the list on phones. It also describes
+where old `/messages/encrypted` links lead. It covers links that open Create
+Wave or a drop over the desktop inbox, the list beside an open chat and how
+Back returns to the list on phones. It also describes
 how to reorder pinned chats with a mouse, touch or keyboard, where new pins
 appear, how pins sync to trusted devices and what encrypted backup saves.
 

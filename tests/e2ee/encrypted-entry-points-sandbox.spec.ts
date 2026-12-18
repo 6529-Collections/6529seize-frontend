@@ -88,6 +88,47 @@ test.describe("Encrypted chat entry points @medium @local-only @e2ee", () => {
     await closeE2eeUsers(open);
   });
 
+  test("opens legacy wave and drop links over the single Messages inbox", async ({
+    baseURL,
+    browser,
+  }, testInfo) => {
+    const users = await resetE2eeSandbox(baseURL);
+    const alice = await openE2eeUser(browser, testInfo, baseURL, users.alice);
+    sessions = [alice];
+    await enroll(alice);
+    const { page } = alice;
+    const inbox = page.getByRole("region", { name: "Messages", exact: true });
+    const onInbox = (url: URL) => url.pathname === INBOX_ROUTE && !url.search;
+
+    await gotoPath(page, `${INBOX_ROUTE}?create=wave`);
+    await expect(
+      page.getByRole("heading", { name: "Create Wave", exact: true })
+    ).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
+    await page.keyboard.press("Escape");
+    await expectUrlState(page, onInbox);
+    await expect(inbox).toBeVisible();
+
+    const dropId = "unavailable-inbox-drop";
+    await page.route("**/api/v2/drops?**", (route) => {
+      const ids = new URL(route.request().url()).searchParams.get("ids");
+      if (!ids?.split(",").includes(dropId)) return route.fallback();
+      return route.fulfill({
+        status: 404,
+        json: { error: "Drop unavailable" },
+      });
+    });
+    await gotoPath(page, `${INBOX_ROUTE}?drop=${dropId}`);
+    const close = page.getByRole("button", {
+      name: "Close panel",
+      exact: true,
+    });
+    await expect(close).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
+    await expect(inbox).toHaveCount(0);
+    await close.click();
+    await expectUrlState(page, onInbox);
+    await expect(inbox).toBeVisible();
+  });
+
   test("the Messages gear opens privacy settings with independent saves", async ({
     baseURL,
     browser,

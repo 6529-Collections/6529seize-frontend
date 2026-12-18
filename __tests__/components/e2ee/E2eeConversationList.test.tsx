@@ -364,6 +364,12 @@ describe("encrypted conversation list", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(mockReplace).not.toHaveBeenCalled();
     dialog.remove();
+    const drop = document.createElement("div");
+    drop.setAttribute("data-wave-drop-overlay", "");
+    document.body.append(drop);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(mockReplace).not.toHaveBeenCalled();
+    drop.remove();
     const composer = document.createElement("textarea");
     document.body.append(composer);
     composer.focus();

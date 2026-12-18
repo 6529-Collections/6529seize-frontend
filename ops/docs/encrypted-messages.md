@@ -178,6 +178,9 @@ profile you sign out of, or for every profile with Sign Out All Profiles.
 
 - `/messages` lists your chats on this device. Old `/messages/encrypted`
   links open the same inbox.
+- On desktop, `/messages?create=wave` opens **Create Wave** over the inbox.
+  A `/messages?drop={id}` link opens the drop if you have access. Close the
+  dialog or drop to return to the inbox.
 - Select the gear for message settings or **Devices & security** to manage
   devices and encrypted backup in Preferences (`/preferences?tab=security`).
 - Select **+** to start a direct message or group at `/messages/new`.
