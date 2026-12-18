@@ -1,14 +1,15 @@
+import { createMockDrop } from "@/__tests__/utils/editDropTestUtils";
 import { createInitialState } from "@/components/waves/memes/submission/hooks/artworkSubmissionFormState";
 import { buildMemesSubmissionDraftFromDrop } from "@/components/waves/memes/submission/utils/submissionDraft";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 
 describe("buildMemesSubmissionDraftFromDrop", () => {
   it("fills missing draft fields with independent fresh submission defaults", () => {
-    const drop = {
+    const drop = createMockDrop({
       title: "Early draft",
       parts: [],
       metadata: [{ data_key: "commentary", data_value: "Saved text" }],
-    } as ApiDrop;
+    });
     const fresh = createInitialState({}).operationalData;
     const restored = buildMemesSubmissionDraftFromDrop(drop).operationalData;
     expect(restored).toEqual({ ...fresh, commentary: "Saved text" });

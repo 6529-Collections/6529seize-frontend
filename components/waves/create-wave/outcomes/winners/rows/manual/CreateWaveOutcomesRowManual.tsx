@@ -1,6 +1,8 @@
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { Tooltip } from "react-tooltip";
 import { useId } from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import type { CreateWaveOutcomeConfig } from "@/types/waves.types";
 import {
@@ -21,16 +23,24 @@ export default function CreateWaveOutcomesRowManual({
   readonly removeOutcome: () => void;
 }) {
   const tooltipId = useId();
+  const locale = useBrowserLocale();
 
   if (waveType === ApiWaveType.Chat) {
     return <div />;
   }
 
+  const title = outcome.title?.trim();
+  const removeLabel = title
+    ? t(locale, "waves.create.outcomes.removeNamed", { title })
+    : t(locale, "waves.create.outcomes.remove");
+
   return (
     <>
       <div className={CREATE_WAVE_OUTCOME_ROW_SURFACE_CLASSES}>
         <div className={CREATE_WAVE_OUTCOME_ROW_GRID_CLASSES}>
-          <h3 className={CREATE_WAVE_OUTCOME_ROW_TYPE_CLASSES}>Manual</h3>
+          <h3 className={CREATE_WAVE_OUTCOME_ROW_TYPE_CLASSES}>
+            {t(locale, "waves.create.review.manual")}
+          </h3>
           <p
             className={`${CREATE_WAVE_OUTCOME_ROW_DETAIL_CLASSES} tw-truncate`}
             data-tooltip-id={tooltipId}
@@ -40,7 +50,7 @@ export default function CreateWaveOutcomesRowManual({
           <button
             type="button"
             onClick={removeOutcome}
-            aria-label="Remove"
+            aria-label={removeLabel}
             className={CREATE_WAVE_OUTCOME_ROW_ACTION_CLASSES}
           >
             <svg

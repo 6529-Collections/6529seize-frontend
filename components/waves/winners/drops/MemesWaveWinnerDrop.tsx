@@ -143,8 +143,13 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
     : "tw-text-iron-50";
 
   const extendedDrop = convertApiDropToExtendedDrop(winner.drop);
-  const { hasTouchScreen, handleClick, handleClickCapture, touchHandlers, menu } =
-    useWaveWinnerMenu(extendedDrop, onDropClick);
+  const {
+    hasTouchScreen,
+    handleClick,
+    handleClickCapture,
+    touchHandlers,
+    menu,
+  } = useWaveWinnerMenu(extendedDrop, onDropClick);
 
   const author = (
     <div className="tw-order-1 tw-px-[13px] tw-pb-[13px] md:tw-order-none md:tw-border-x-0 md:tw-border-b md:tw-border-t-0 md:tw-border-solid md:tw-border-white/5 md:tw-py-[8px]">

@@ -61,10 +61,28 @@ describe("CreateWaveOutcomesRowManual", () => {
       });
       expect(new Set(ids).size).toBe(2);
 
-      const buttons = screen.getAllByRole("button", { name: "Remove" });
-      await user.click(buttons[1]!);
+      expect(
+        screen.getByRole("button", { name: "Remove Winner" })
+      ).toBeEnabled();
+      await user.click(
+        screen.getByRole("button", { name: "Remove Runner up" })
+      );
       expect(removeFirst).not.toHaveBeenCalled();
       expect(removeSecond).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it.each([null, "   "])(
+    "keeps the Remove label when the title is %j",
+    (title) => {
+      render(
+        <CreateWaveOutcomesRowManual
+          waveType={ApiWaveType.Rank}
+          outcome={{ ...outcome, title }}
+          removeOutcome={jest.fn()}
+        />
+      );
+      expect(screen.getByRole("button", { name: "Remove" })).toBeEnabled();
     }
   );
 

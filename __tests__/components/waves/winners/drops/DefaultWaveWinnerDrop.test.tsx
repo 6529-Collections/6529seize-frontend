@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { DefaultWaveWinnersDrop } from "@/components/waves/winners/drops/DefaultWaveWinnerDrop";
 
 const mockMobileMenuOpenClick = jest.fn();
-const mockWaveWinnersDropContent = jest.fn(() => <div data-testid="content" />);
+const mockWaveWinnersDropContent = jest.fn();
 
 jest.mock("@/helpers/waves/drop.helpers", () => ({
   convertApiDropToExtendedDrop: jest.fn(() => ({
@@ -42,7 +42,10 @@ jest.mock(
   () => () => <div data-testid="outcome" />
 );
 jest.mock("@/components/waves/winners/drops/WaveWinnersDropContent", () => ({
-  WaveWinnersDropContent: (props: any) => mockWaveWinnersDropContent(props),
+  WaveWinnersDropContent: (props: unknown) => {
+    mockWaveWinnersDropContent(props);
+    return <div data-testid="content" />;
+  },
 }));
 jest.mock("@/components/waves/winners/identity/WaveWinnerIdentity", () => ({
   WaveWinnerIdentity: () => <div data-testid="identity" />,
