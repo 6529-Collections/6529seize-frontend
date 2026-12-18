@@ -75,6 +75,45 @@ beforeEach(() => {
   mockDrop.mockReset();
 });
 
+it("counts visible previews once and replaces both weights on a new block", async () => {
+  const scored = { ...entry, rating: 0, real_time_rating: -1234 };
+  mockRead
+    .mockResolvedValueOnce({ ...block, data: [scored, scored] })
+    .mockResolvedValueOnce({
+      ...block,
+      root: id("ea"),
+      data: [{ ...scored, rating: 82, real_time_rating: 82 }],
+    })
+    .mockResolvedValueOnce(replacement);
+  mockDrop.mockRejectedValueOnce(new Error("unlisted"));
+  const view = setup();
+  expect(
+    await screen.findByRole("heading", {
+      name: "In a block · awaiting listing (1)",
+    })
+  ).toBeVisible();
+  expect(screen.getByText("Score 0 · Vote weight -1,234")).toBeVisible();
+  expect(screen.queryByText(/rank/i)).toBeNull();
+  await view.refresh();
+  expect(await screen.findByText("Score 82 · Vote weight 82")).toBeVisible();
+  await view.refresh();
+  await waitFor(() => expect(screen.queryByRole("region")).toBeNull());
+  view.dispose();
+});
+
+it.each([
+  { rating: 1 },
+  { real_time_rating: 2 },
+  { rating: 3.2, real_time_rating: 9 },
+  { rating: 5, real_time_rating: Number.MAX_SAFE_INTEGER + 1 },
+])("hides both weights on an incomplete or invalid pair %#", async (values) => {
+  mockRead.mockResolvedValueOnce({ ...block, data: [{ ...entry, ...values }] });
+  const view = setup();
+  expect(await screen.findByText("Blue")).toBeVisible();
+  expect(screen.queryByText(/Score|Vote weight/)).toBeNull();
+  view.dispose();
+});
+
 it.each(["sender", "third-party"])(
   "shows the actual submission for %s before listing, then retracts it on replacement",
   async (viewer) => {

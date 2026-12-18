@@ -17,7 +17,7 @@ import { useWaveMayHaveCompetitionEntries } from "@/hooks/competitions/useWaveMa
 import { useWaveDiscoveryViewer } from "@/hooks/useWaveDiscoveryViewer";
 import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatDate } from "@/i18n/format";
+import { formatDate, formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { commonApiFetch } from "@/services/api/common-api";
@@ -194,7 +194,9 @@ export default function PendingDecisionEntries({
         listed={listed}
       />
     ) : null;
-  const label = t(locale, "chainIdentity.waves.entries.pending");
+  const label = t(locale, "chainIdentity.waves.entries.pending", {
+    count: formatInteger(locale, rows.length),
+  });
   return (
     <>
       {reconcile}
@@ -245,6 +247,16 @@ export default function PendingDecisionEntries({
                       })}
                     </time>
                   </p>
+                  {query.fetchStatus === "idle" &&
+                    Number.isSafeInteger(row.rating) &&
+                    Number.isSafeInteger(row.real_time_rating) && (
+                      <p className="tw-m-0 tw-mt-1 tw-text-xs tw-tabular-nums tw-text-iron-200">
+                        {t(locale, "chainIdentity.waves.entries.weights", {
+                          score: formatInteger(locale, row.rating),
+                          weight: formatInteger(locale, row.real_time_rating),
+                        })}
+                      </p>
+                    )}
                   {row.title && (
                     <p className="tw-m-0 tw-mt-1 tw-text-sm tw-font-semibold tw-text-iron-50">
                       {row.title}
