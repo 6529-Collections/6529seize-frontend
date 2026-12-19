@@ -549,6 +549,43 @@ describe("current admin chat from the Desktop browser request", () => {
       expect((await proof()).kind).toBe("stale");
     }
   );
+  it.each([
+    ["-0002", "003"],
+    [-2, 3],
+    ["-2", 3],
+    [0, "0"],
+    ["-9223372036854775808", "9223372036854775807"],
+    [Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER],
+  ])("accepts exact bounds %p through %p", async (min, max) => {
+    facts = fixture(2, [{ metric: "rep", min, max }]);
+    expect((await proof()).kind).toBe("changes");
+  });
+  it.each([
+    [Number.MIN_SAFE_INTEGER - 1, 0],
+    [0, Number.MAX_SAFE_INTEGER + 1],
+    ["-9223372036854775809", 0],
+    [0, "9223372036854775808"],
+    ["9007199254740993", "9007199254740992"],
+    [2, "1"],
+    [null, 2],
+    [1, 1.5],
+    ["", 0],
+    [1, "2e3"],
+    [" 1", 2],
+  ])("refuses invalid bounds %p through %p", async (min, max) => {
+    facts = fixture(2, [{ metric: "rep", min, max }]);
+    expect((await proof()).kind).toBe("stale");
+  });
+  it("refuses a pinned read group with matching references", async () => {
+    const readGroup = { groupId: ADMIN, version: 3 };
+    facts.wave.data.readGroup = readGroup;
+    const result = await readWavePolicyChange(
+      { ...signed, readGroup },
+      new AbortController().signal,
+      actor
+    );
+    expect(result.kind).toBe("stale");
+  });
   it.each(["", "1", "2", "other", 0, 3])(
     "refuses unknown mode %s",
     async (mode) => {
@@ -656,6 +693,7 @@ describe("current admin chat from the Desktop browser request", () => {
     "old definition",
     "wrong fee asset",
     "future group",
+    "pinned read",
     "pinned admin",
     "pinned post",
     "no fee",
@@ -670,6 +708,7 @@ describe("current admin chat from the Desktop browser request", () => {
     if (why === "old definition") facts.group.data.definition.version = 2;
     if (why === "wrong fee asset") facts.ops.data.currencyAsset = ADMIN;
     if (why === "future group") facts.group.data.activeFrom = 101;
+    if (why === "pinned read") facts.wave.data.readGroup.version = 2;
     if (why === "pinned admin") facts.wave.data.adminGroup.version = 2;
     if (why === "pinned post") facts.wave.data.postGroup.version = 2;
     const maxFee = why === "no fee" ? 0n : actor.maxFee;

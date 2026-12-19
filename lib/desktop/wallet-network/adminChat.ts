@@ -51,6 +51,30 @@ export function sameChatReview(before: ChatChange, after: ChatChange): boolean {
   );
 }
 
+function clauseBound(value: unknown): bigint | null {
+  if (typeof value === "number" && Number.isSafeInteger(value)) {
+    return BigInt(value);
+  }
+  if (typeof value === "string" && /^-?0*\d{1,19}$/.test(value)) {
+    return BigInt(value);
+  }
+  return null;
+}
+
+const INT64_LIMIT = 1n << 63n;
+
+function validRange(clause: Json): boolean {
+  const min = clauseBound(clause["min"]);
+  const max = clauseBound(clause["max"]);
+  return (
+    min !== null &&
+    max !== null &&
+    min >= -INT64_LIMIT &&
+    min <= max &&
+    max < INT64_LIMIT
+  );
+}
+
 function restricted(definition: unknown, version: number): boolean {
   if (
     !isRecord(definition) ||
@@ -70,10 +94,7 @@ function restricted(definition: unknown, version: number): boolean {
         isRecord(clause) &&
         typeof clause["metric"] === "string" &&
         ["tdh", "rep", "nic", "level"].includes(clause["metric"]) &&
-        typeof clause["min"] === "string" &&
-        /^-?\d+$/.test(clause["min"]) &&
-        typeof clause["max"] === "string" &&
-        /^-?\d+$/.test(clause["max"])
+        validRange(clause)
     )
   );
 }
