@@ -3545,7 +3545,10 @@
         "purchases"
       ],
       "facts": [
-        "Network activity shows network-level activity such as NFT-related events and metric movement.",
+        "Network activity shows profile edits, proxy changes, and REP and NIC rating updates.",
+        "In the ungrouped feed, public REP and NIC edits can appear when a block completes. A replacement block can change or remove those edits. The feed can fall back to finalized ratings.",
+        "The combined feed shows up to 1,000 entries including site activity. Wave activity still depends on your read access.",
+        "If a refresh leaves a later page empty, use Previous below No Activity Log. Paging buttons are disabled while an earlier page is shown during a page change.",
         "Use /network/activity when users ask where to browse live or recent Network activity.",
         "Profile-specific activity belongs on profile tabs rather than the global Network feed."
       ],
@@ -4138,7 +4141,7 @@
       ],
       "facts": [
         "A direct link to a new public wave may show its ID, version and latest checked block before the wave opens. A preview includes only names and pictures 6529.io has cleared for display. After a settings change, the wave keeps its published content while the new version is checked. A replacement block can remove these notices. Access still depends on 6529.io.",
-        "In a block · awaiting listing shows Decision submissions the site can share with you in the wave or leaderboard. A replacement block can remove a submission. Once the site lists it, the regular drop replaces the preview. Wait for confirmation before you submit again.",
+        "In a block · awaiting listing counts the previews you can see in the wave or leaderboard. Public rankings can show the score and vote weight for that block. A preview has no rank. A replacement block can remove a submission. Once the site lists it, the regular drop replaces the preview. Wait for confirmation before you submit again.",
         "Votes, entries, polls, wave REP, and wave and decision settings move from 6529.io to the 6529 Network. A notice in each wave and on the waves list says when.",
         "From the freeze until the switch-on, at the times the notice gives, you can't change them. Vote buttons are disabled, submissions show Submissions Paused, poll ballots show results only, the Wave REP dialog can't save, wave and decision settings have no edit controls, and new waves and decisions can't be created. A request sent anyway shows Paused for the move to the 6529 Network.",
         "Chat keeps working: posts, replies, edits and deletions of chat posts without a poll, reactions and direct messages are not affected. Curations, pins, boosts, bookmarks and notification settings are not affected either. Changing a group that a wave, a decision or a curation uses, and editing an entry post, are refused from the freeze; after the switch-on they stay closed on this site, like the rest.",
@@ -7061,7 +7064,8 @@
       "facts": [
         "Open a post's More actions menu (desktop; signed-out visitors use the image button beside Copy link) or long-press a post (touch) and choose Share as image. That post is the first post; select another post to set the last one. Every loaded post between them is included, up to 20 per image.",
         "Next opens the options and a live preview. Times default to UTC; other choices are Time since first post, Hide times, or Another time zone. Choosing the device's own zone shows a warning that the image would reveal it.",
-        "The image never includes the viewer's unread line, badges, profile button, message box, own reaction highlight or the phone status bar. It is made on the device and nothing is uploaded.",
+        "In the preview, choose Back to choosing posts or use the Android app's Back button to keep your selection and change the range. Close clears the selection.",
+        "The image never includes the viewer's unread line, badges, profile button, message box, own reaction highlight or the phone status bar. Your device creates the PNG. The preview can fetch pictures over the network. Creating the image does not send the PNG to 6529. The app you choose for sharing receives the file.",
         "Copy image, Download image and Share (system share sheet on phones) export a 1080-pixel-wide PNG. The app shows one Save or share button instead, which opens the system share sheet to save or share the image. On supported iOS builds, choose Save to Photos in the sheet. Android app versions that can save to the phone show Download image, which saves the image to the phone's gallery, and Share. Copy text copies the posts as text with the same times. Direct messages and private waves get a neutral file name and a reminder that the posts are private.",
         "Images the browser cannot read appear as dark placeholders with a warning; videos and files are noted but not drawn."
       ],
@@ -7459,6 +7463,7 @@
         "If the first NIC activity page cannot load, the placeholders are replaced by Unable to load activity log. and a Retry button. A failed later page keeps the current entries and paging controls available.",
         "The profile Identity tab includes activity logs for REP and NIC where data is available.",
         "Activity logs show three compact row placeholders while loading and No Activity Log when no entries match.",
+        "Use Previous if a refresh leaves a later page of All or REP activity empty.",
         "Changing the window between mobile and desktop layouts may briefly show activity loading placeholders. While staying on the same profile, each layout keeps its selected filters and current page when returning to it.",
         "Desktop activity logs support matter filters such as All, REP, and NIC plus direction filters such as All, Incoming, and Outgoing.",
         "On mobile web and in the app, the activity-type filter opens a bottom sheet. Selecting or deselecting types keeps it open for multiple changes. Close it with the close button, backdrop, or a downward swipe. Desktop keeps its dropdown.",

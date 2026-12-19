@@ -22,6 +22,7 @@ import {
 import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
 import ComponentConfigNextBtn from "./ComponentConfigNextBtn";
 import ComponentConfigMeta from "./ComponentConfigMeta";
+import { useExclusionPickerLabels } from "./useExclusionPickerLabels";
 import { distributionPlanApiPost } from "@/services/distribution-plan-api";
 import { useQuery } from "@tanstack/react-query";
 
@@ -59,6 +60,7 @@ export default function SnapshotExcludeOtherSnapshots({
   readonly title: string;
   readonly onClose: () => void;
 }) {
+  const pickerLabels = useExclusionPickerLabels("snapshots");
   const { operations, distributionPlan, setToasts } = useContext(
     DistributionPlanToolContext
   );
@@ -243,10 +245,7 @@ export default function SnapshotExcludeOtherSnapshots({
 
       <div className="tw-mt-6">
         <AllowlistToolSelectMenuMultiple
-          label="Select Snapshots To Exclude"
-          placeholder="No snapshots excluded"
-          allSelectedTitle="All Snapshots Excluded"
-          someSelectedTitleSuffix="Snapshots Excluded"
+          {...pickerLabels}
           options={options}
           selectedOptions={selectedOptions}
           toggleSelectedOption={toggleSelectedOption}

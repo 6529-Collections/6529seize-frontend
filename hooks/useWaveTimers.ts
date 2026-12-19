@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useLatestTimeBoundary } from "./useLatestTimeBoundary";
 import { usePageVisible } from "./usePageVisibility";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { Time } from "@/helpers/time";
@@ -40,7 +41,35 @@ interface WaveTimersResult {
   };
 }
 
-// Using the shared constants from time.utils.ts
+/** Navigation needs voting and decision flags, without a countdown. */
+export function useWaveNavigationPhases(
+  wave: ApiWave | null | undefined,
+  competitionEndsAt?: number | null
+) {
+  const startsAt = wave
+    ? (wave.voting.period?.min ?? FALLBACK_START_TIME)
+    : Infinity;
+  const endsAt = wave ? calculateLastDecisionTime(wave) : FALLBACK_END_TIME;
+  const decisionTime = wave?.wave.decisions_strategy?.first_decision_time ?? 0;
+  const firstDecision = decisionTime === 0 ? Infinity : decisionTime;
+  // Voting remains open at the exact end timestamp.
+  const completedAt = endsAt === FALLBACK_END_TIME ? Infinity : endsAt + 1;
+  // A rolling Main Stage can stay open beyond the wave's last decision.
+  const competitionClosedAt = (competitionEndsAt ?? Infinity) + 1;
+  const boundaries = useMemo(
+    () => [startsAt, firstDecision, completedAt, competitionClosedAt],
+    [startsAt, firstDecision, completedAt, competitionClosedAt]
+  );
+  const latest = useLatestTimeBoundary(boundaries);
+  const isUpcoming = latest === null || latest < startsAt;
+  return {
+    isReady: latest !== null,
+    voting: { isUpcoming, isCompleted: !isUpcoming && latest >= completedAt },
+    decisions: {
+      firstDecisionDone: latest !== null && latest >= firstDecision,
+    },
+  };
+}
 
 /**
  * Hook for handling timers in waves.

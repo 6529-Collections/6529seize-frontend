@@ -1,3 +1,4 @@
+import { createDeferredPromise as deferred } from "@/__tests__/utils/deferredPromise";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useMemesQuickVoteSubmit } from "@/hooks/useMemesQuickVoteSubmit";
@@ -29,13 +30,6 @@ const drop = (id: string, wave: object = { id: "memes-wave" }) =>
 /** A drop whose wave moved to the 6529 Network. */
 const movedDrop = (id: string) =>
   drop(id, { id: "moved-wave", stays_on_site: false });
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
 function setup(requestAuth = jest.fn().mockResolvedValue({ success: true })) {
   const client = new QueryClient();
   const options = {
@@ -103,6 +97,45 @@ it("continues queued votes while the same runtime remains mounted", async () => 
   });
   expect(post).toHaveBeenCalledTimes(2);
   expect(onRatingSuccess).toHaveBeenCalledTimes(2);
+  expect(result.current.pendingDropIds).toEqual([]);
+});
+
+it("finishes a queued skip after the vote ahead of it fails", async () => {
+  const firstRating = deferred<ApiDrop>();
+  const secondRating = deferred<ExtendedDrop>();
+  post
+    .mockReturnValueOnce(firstRating.promise)
+    .mockReturnValueOnce(secondRating.promise);
+  const { result, onRatingFailure, onRatingSuccess } = setup();
+  await act(async () => {
+    await result.current.submitVote(drop("first"), 100);
+    await result.current.submitSkip(drop("second"));
+  });
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(result.current.pendingDropIds).toEqual(["first", "second"]);
+
+  await act(async () => firstRating.reject(new Error("refused")));
+  expect(post).toHaveBeenCalledTimes(2);
+  expect(result.current.pendingDropIds).toEqual(["second"]);
+  expect(onRatingFailure).toHaveBeenCalledWith(
+    drop("first"),
+    100,
+    "vote",
+    "refused"
+  );
+  expect(onRatingSuccess).not.toHaveBeenCalled();
+
+  await act(async () => secondRating.resolve(drop("second")));
+  expect(post).toHaveBeenCalledTimes(2);
+  expect(onRatingFailure).toHaveBeenCalledTimes(1);
+  expect(onRatingSuccess).toHaveBeenCalledTimes(1);
+  expect(onRatingSuccess).toHaveBeenCalledWith(
+    drop("second"),
+    0,
+    1000,
+    "skip",
+    false
+  );
   expect(result.current.pendingDropIds).toEqual([]);
 });
 

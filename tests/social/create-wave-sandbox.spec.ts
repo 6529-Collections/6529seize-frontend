@@ -1443,6 +1443,12 @@ test.describe("Create wave local sandbox @auth @medium @local-only", () => {
     await expect(
       page.getByText(SANDBOX_SCHEDULED_OUTCOME_TITLE).first()
     ).toBeVisible();
+    await expect(
+      page.getByRole("button", {
+        name: `Remove ${SANDBOX_SCHEDULED_OUTCOME_TITLE}`,
+        exact: true,
+      })
+    ).toBeVisible();
     await nextStepButton(page).click();
 
     await expect(
@@ -1780,6 +1786,12 @@ test.describe("Create wave mobile reachability @auth @medium @local-only", () =>
     await page.getByRole("button", { name: "Save" }).click();
     const savedOutcomeTitle = page.getByText("Mobile manual outcome").first();
     await expect(savedOutcomeTitle).toBeVisible();
+    await expect(
+      page.getByRole("button", {
+        name: "Remove Mobile manual outcome",
+        exact: true,
+      })
+    ).toBeVisible();
     const savedLabelBox = await page
       .getByRole("heading", { name: "Manual" })
       .boundingBox();

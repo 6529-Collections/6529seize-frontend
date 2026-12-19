@@ -11,7 +11,6 @@ import type { PublishedMemesStatus } from "@/hooks/usePublishedMemes";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import { toPng } from "html-to-image";
 import Link from "next/link";
 import {
   memo,
@@ -390,71 +389,23 @@ function MemeCalendarOverviewNextMintContent({
     countdownText
   );
   const handleScreenshot = useCallback(async () => {
-    if (!cardRef.current) {
-      setScreenshotStatus("error");
-      return;
-    }
-    let mount: HTMLDivElement | null = null;
     try {
       setIsCapturing(true);
       setScreenshotStatus("loading");
+      const { downloadMintCard } = await import("./downloadMintCard");
+      // The selection can change while the screenshot module loads.
+      const card = cardRef.current;
+      if (card?.dataset["mintNumber"] !== String(mintDetails.mintNumber)) {
+        setScreenshotStatus("error");
+        return;
+      }
 
-      // Clone the card and strip ignored elements
-      const clone = cardRef.current.cloneNode(true) as HTMLElement;
-      clone
-        .querySelectorAll("[data-ignore-screenshot]")
-        .forEach((el) => el.remove());
-
-      // Create a tight, offscreen wrapper so there is no outside gap
-      mount = document.createElement("div");
-      const rect = cardRef.current.getBoundingClientRect();
-      Object.assign(mount.style, {
-        position: "fixed",
-        left: "-10000px",
-        top: "0",
-        padding: "0",
-        margin: "0",
-        background: "transparent",
-        display: "inline-block",
-        lineHeight: "normal",
-        width: `${rect.width}px`, // lock width to avoid reflow differences
-      } as CSSStyleDeclaration);
-
-      // Ensure the clone itself doesn't carry margins
-      Object.assign(clone.style, {
-        margin: "0",
-        height: "auto",
-        minHeight: "0",
-        display: "block",
-      } as CSSStyleDeclaration);
-
-      mount.appendChild(clone);
-      document.body.appendChild(mount);
-
-      // Measure tight dimensions and render the clone directly
-      const width = Math.ceil(clone.scrollWidth || rect.width);
-      const height = Math.ceil(
-        clone.scrollHeight || clone.getBoundingClientRect().height || 0
-      );
-
-      const dataUrl = await toPng(clone, {
-        cacheBust: true,
-        pixelRatio: window.devicePixelRatio || 1,
-        width,
-        height,
-        backgroundColor: getComputedStyle(cardRef.current).backgroundColor,
-      });
-
-      const link = document.createElement("a");
-      link.href = dataUrl;
-      link.download = `meme-${mintDetails.mintNumber}-mint.png`;
-      link.click();
+      await downloadMintCard(card, mintDetails.mintNumber);
       setScreenshotStatus("success");
     } catch (error) {
       console.error("Failed to capture meme calendar panel", error);
       setScreenshotStatus("error");
     } finally {
-      mount?.remove();
       setIsCapturing(false);
     }
   }, [mintDetails]);
@@ -463,6 +414,7 @@ function MemeCalendarOverviewNextMintContent({
     <div className="tw-relative tw-h-full">
       <div
         ref={cardRef}
+        data-mint-number={mintDetails.mintNumber}
         className={`${OVERVIEW_CARD_CLASS} tw-relative tw-flex tw-h-full tw-flex-col tw-justify-between tw-overflow-hidden tw-p-5 sm:tw-p-6`}
       >
         <div
