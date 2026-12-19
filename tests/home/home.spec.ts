@@ -1,5 +1,7 @@
+import jaShare from "../../i18n/catalogs/page-share/ja-JP.json";
 import {
   expect,
+  expectAxeClean,
   expectNoHorizontalOverflow,
   test,
   waitForRouteReady,
@@ -2677,3 +2679,96 @@ for (const { width, stored, expectedWidth } of [
     await expectNoHorizontalOverflow(page);
   });
 }
+
+test.describe("header share accessibility (ja-JP)", () => {
+  test.use({ locale: "ja-JP" });
+
+  test("localized share dialog keyboard flow @medium", async ({
+    page,
+  }, testInfo) => {
+    test.skip(!isDesktopWebProject(testInfo.project.name), "Desktop web only");
+
+    await page.goto("/about", { waitUntil: "domcontentloaded" });
+
+    const trigger = page.getByRole("button", {
+      name: jaShare["headerShare.trigger.ariaLabel"],
+      exact: true,
+    });
+    await expect(trigger).toHaveAttribute("lang", "ja-JP", {
+      timeout: RESPONSE_TIMEOUT_MS,
+    });
+
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+
+    const dialog = page.getByRole("dialog", {
+      name: jaShare["headerShare.shareModal.title"],
+      exact: true,
+    });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute("lang", "ja-JP");
+
+    const closeButton = dialog.getByRole("button", {
+      name: jaShare["headerShare.shareModal.closeAriaLabel"],
+      exact: true,
+    });
+    await expect(closeButton).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    const farcaster = dialog.getByRole("link", {
+      name: jaShare["headerShare.social.farcaster"],
+      exact: true,
+    });
+    const systemShare = dialog.getByRole("button", {
+      name: `${jaShare["headerShare.social.more"]} — ${jaShare["headerShare.social.systemShare"]}`,
+      exact: true,
+    });
+    // The native share action, when available, follows Farcaster.
+    await expect(farcaster.or(systemShare).last()).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(closeButton).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    const browserItem = dialog.getByRole("button", {
+      name: jaShare["headerShare.menu.browser"],
+      exact: true,
+    });
+    await expect(browserItem).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    const appItem = dialog.getByRole("button", {
+      name: jaShare["headerShare.menu.app"],
+      exact: true,
+    });
+    await expect(appItem).toBeFocused();
+
+    await page.keyboard.press("Space");
+    await expect(appItem).toHaveAttribute("aria-pressed", "true");
+
+    await expectAxeClean(page, { include: ["dialog[open]"] });
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+
+    await expect(trigger).toBeFocused();
+  });
+
+  test("localized page sharing at 320px @medium", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      !isMobileWebProject(testInfo.project.name),
+      "Small-screen web header"
+    );
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/about", { waitUntil: "domcontentloaded" });
+    const trigger = page.getByRole("button", {
+      name: jaShare["headerPageShare.trigger.ariaLabel"],
+      exact: true,
+    });
+    await expect(trigger).toHaveAttribute("lang", "ja-JP", {
+      timeout: RESPONSE_TIMEOUT_MS,
+    });
+    await expect(trigger).toBeInViewport();
+    await expectNoHorizontalOverflow(page);
+  });
+});

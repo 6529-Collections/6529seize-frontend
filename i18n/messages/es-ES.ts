@@ -19,6 +19,7 @@ import explainedTdhHowMessages from "@/i18n/messages/explainedTdhHow.es-ES.json"
 import explainedTdhWalletsMessages from "@/i18n/messages/explainedTdhWallets.es-ES.json";
 import explainedTdhDesignMessages from "@/i18n/messages/explainedTdhDesign.es-ES.json";
 import explainedTdhProofsMessages from "@/i18n/messages/explainedTdhProofs.es-ES.json";
+import pageShareMessages from "@/i18n/catalogs/page-share/es-ES.json";
 import profileCmsAgentMessages from "@/i18n/messages/profileCmsAgent.es-ES.json";
 import studioTemplateDescriptions from "@/i18n/messages/studioTemplateDescriptions.es-ES.json";
 import profileCmsStudioUploadMessages from "@/i18n/messages/profileCmsStudioUpload.es-ES.json";
@@ -102,6 +103,7 @@ export const ES_ES_MESSAGES = {
   ...explainedTdhWalletsMessages,
   ...explainedTdhDesignMessages,
   ...explainedTdhProofsMessages,
+  ...pageShareMessages,
   ...profileCmsStudioMessages,
   ...profileCmsAgentMessages,
   ...studioTemplateDescriptions,

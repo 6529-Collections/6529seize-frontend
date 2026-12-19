@@ -16,15 +16,18 @@ The initial locale set is:
 
 Use BCP 47 locale identifiers. Treat "EN-UK" as `en-GB`.
 
-Header search and artwork sharing also support Brazilian Portuguese
+Header search, artwork sharing, page sharing and device connection also
+support Brazilian Portuguese
 (`pt-BR`), Japanese (`ja-JP`), Simplified and Traditional Chinese (`zh-Hans`
 and `zh-Hant`), Korean (`ko-KR`), Turkish (`tr-TR`) and Russian (`ru-RU`).
 Keep the document and route locales on the five site-wide tags.
 
-Use `useBrowserLocale("headerSearch")` for search and
-`useBrowserLocale("artworkShare")` for sharing. For artwork sharing, a
-supported route locale takes priority over the browser preference. Set `lang`
-on the trigger and on the dialog rendered through a portal.
+Use `useBrowserLocale("headerSearch")` for search and the `artworkShare` scope
+for artwork sharing. Page sharing and device connection use
+`usePageShareLocale()`, which calls `useBrowserLocale("pageShare", override)`.
+Both sharing scopes give a supported route locale priority over the browser
+preference. Set `lang` on each translated trigger and dialog, including
+dialogs rendered through a portal.
 
 Browser preferences apply in order. For each preference, use an exact match
 or the single compatible language variant, such as `es-ES` for `es-MX`.
@@ -35,7 +38,7 @@ Query parameters still require a supported site-wide tag.
 
 ### Shared catalogs
 
-6529 Translate owns the English messages and locale overlays for both features.
+6529 Translate owns the English messages and overlays for all three catalogs.
 The website bundles the following snapshots without a runtime connection to
 the translation repository.
 
@@ -43,6 +46,8 @@ the translation repository.
   in `i18n/catalogs/header-search/`
 - [Artwork sharing](https://github.com/6529-Collections/6529-translate/tree/d7081dd05b916d7c9abb994c67d1f49adda97884/catalogs/artwork-share)
   in `i18n/catalogs/artwork-share/`
+- [Page sharing and device connection](https://github.com/6529-Collections/6529-translate/tree/811fe17d937f75adf6b4d4a630911d5e0544220a/catalogs/page-share)
+  in `i18n/catalogs/page-share/`
 
 The artwork catalog also supplies four `saveToDevice` messages for saves to
 the gallery or Downloads, denied access and other failures. Keep their English
@@ -189,9 +194,9 @@ available.
 For each migrated page or component:
 
 - Render with `en-US`, `en-GB`, `fr-FR`, `es-ES`, and `de-DE`.
-- Check all 12 locales for header search and artwork sharing. Verify `lang`
-  separately on the translated region, any dialog rendered in a portal, and
-  the surrounding page.
+- Check all 12 locales for header search, artwork sharing, page sharing and
+  device connection. Verify `lang` separately on the translated region, any
+  dialog rendered in a portal and the surrounding page.
 - Check that long labels wrap without overlap or clipped buttons.
 - Check that accessible labels translate or fall back consistently.
 - Check that dates, numbers, and sorted labels follow the selected locale.
