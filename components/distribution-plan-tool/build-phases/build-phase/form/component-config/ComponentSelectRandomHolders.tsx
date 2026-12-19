@@ -1,9 +1,12 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/emma";
 import DistributionPlanSecondaryText from "@/components/distribution-plan-tool/common/DistributionPlanSecondaryText";
 import { DistributionPlanToolContext } from "@/components/distribution-plan-tool/DistributionPlanToolContext";
 import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useId, useEffect, useState } from "react";
 import {
   PhaseConfigStep,
   RandomHoldersType,
@@ -37,6 +40,9 @@ export default function ComponentSelectRandomHolders({
   isLoadingUniqueWalletsCount?: boolean | undefined;
   onClose: () => void;
 }>) {
+  const locale = useBrowserLocale();
+  const randomValueId = useId();
+  const randomSeedId = useId();
   const { setToasts, distributionPlan } = useContext(
     DistributionPlanToolContext
   );
@@ -48,11 +54,11 @@ export default function ComponentSelectRandomHolders({
 
   const sideBarOptions: BuildPhaseFormConfigModalSidebarOption[] = [
     {
-      label: "Randomized by count",
+      label: t(locale, "emma.phase.byCount"),
       value: RandomHoldersType.BY_COUNT,
     },
     {
-      label: "Randomized by %",
+      label: t(locale, "emma.phase.byPercent"),
       value: RandomHoldersType.BY_PERCENTAGE,
     },
   ];
@@ -134,13 +140,17 @@ export default function ComponentSelectRandomHolders({
   };
 
   const inputLabels: Record<RandomHoldersType, string> = {
-    [RandomHoldersType.BY_COUNT]: "Random holders count (#)",
-    [RandomHoldersType.BY_PERCENTAGE]: "Random holders percentage (%)",
+    [RandomHoldersType.BY_COUNT]: t(locale, "emma.phase.countLabel"),
+    [RandomHoldersType.BY_PERCENTAGE]: t(locale, "emma.phase.percentLabel"),
   };
 
   const inputPlaceholders: Record<RandomHoldersType, string> = {
-    [RandomHoldersType.BY_COUNT]: "Example: 100",
-    [RandomHoldersType.BY_PERCENTAGE]: "Example: 10",
+    [RandomHoldersType.BY_COUNT]: t(locale, "emma.phase.example", {
+      value: "100",
+    }),
+    [RandomHoldersType.BY_PERCENTAGE]: t(locale, "emma.phase.example", {
+      value: "10",
+    }),
   };
 
   const [isDisabled, setIsDisabled] = useState<boolean>(false);
@@ -199,16 +209,16 @@ export default function ComponentSelectRandomHolders({
 
   return (
     <div>
-      <div className="tw-flex">
+      <div className="tw-flex tw-flex-col sm:tw-flex-row">
         <BuildPhaseFormConfigModalSidebar
-          label="Random type"
+          label={t(locale, "emma.phase.randomType")}
           options={sideBarOptions}
           selectedOption={randomHoldersType}
           setSelectedOption={(type) =>
             setRandomHoldersType(type as RandomHoldersType)
           }
         />
-        <div className="tw-w-full tw-px-6 tw-pb-6 tw-pt-4">
+        <div className="tw-w-full tw-min-w-0 tw-px-6 tw-pb-6 tw-pt-4">
           <BuildPhaseFormConfigModalTitle title={title} onClose={onClose} />
           <DistributionPlanSecondaryText>
             Do you want to select random holders?
@@ -220,7 +230,10 @@ export default function ComponentSelectRandomHolders({
               onChange={setWeightType}
             />
             <div>
-              <label className="tw-block tw-text-sm tw-font-medium tw-leading-6 tw-text-white">
+              <label
+                htmlFor={randomValueId}
+                className="tw-block tw-text-sm tw-font-medium tw-leading-6 tw-text-white"
+              >
                 {inputLabels[randomHoldersType]}
               </label>
               <div className="tw-mt-1.5">
@@ -228,10 +241,11 @@ export default function ComponentSelectRandomHolders({
                   className={`tw-flex tw-rounded-md tw-bg-white/5 tw-ring-1 tw-ring-inset tw-transition tw-duration-300 tw-ease-out focus-within:tw-ring-1 focus-within:tw-ring-inset ${
                     isError
                       ? "tw-ring-error focus-within:tw-ring-error"
-                      : "tw-ring-iron-700/40 focus-within:tw-ring-primary-400 hover:tw-ring-iron-700"
+                      : "tw-ring-iron-500 focus-within:tw-ring-primary-400 hover:tw-ring-iron-400"
                   }`}
                 >
                   <input
+                    id={randomValueId}
                     type="number"
                     value={value}
                     onChange={(event) =>
@@ -239,30 +253,36 @@ export default function ComponentSelectRandomHolders({
                         ? setValue(Number(event.target.value))
                         : setValue("")
                     }
-                    className="tw-form-input tw-flex-1 tw-border-0 tw-bg-transparent tw-px-3 tw-py-3 tw-text-white placeholder:tw-text-iron-500 focus:tw-ring-0 sm:tw-text-sm sm:tw-leading-6"
+                    aria-invalid={isError}
+                    className="tw-form-input tw-min-w-0 tw-flex-1 tw-border-0 tw-bg-transparent tw-px-3 tw-py-3 tw-text-white placeholder:tw-text-iron-400 focus:tw-ring-0 sm:tw-text-sm sm:tw-leading-6"
                     placeholder={inputPlaceholders[randomHoldersType]}
                   />
                 </div>
               </div>
             </div>
             <div>
-              <label className="tw-block tw-text-sm tw-font-medium tw-leading-6 tw-text-white">
-                Random seed
+              <label
+                htmlFor={randomSeedId}
+                className="tw-block tw-text-sm tw-font-medium tw-leading-6 tw-text-white"
+              >
+                {t(locale, "emma.phase.seed")}
               </label>
               <div className="tw-mt-1.5">
                 <div
                   className={`tw-flex tw-rounded-md tw-bg-white/5 tw-ring-1 tw-ring-inset tw-transition tw-duration-300 tw-ease-out focus-within:tw-ring-1 focus-within:tw-ring-inset ${
                     !seed.length
                       ? "tw-ring-error focus-within:tw-ring-error"
-                      : "tw-ring-iron-700/40 focus-within:tw-ring-primary-400 hover:tw-ring-iron-700"
+                      : "tw-ring-iron-500 focus-within:tw-ring-primary-400 hover:tw-ring-iron-400"
                   }`}
                 >
                   <input
+                    id={randomSeedId}
                     type="text"
                     value={seed}
                     onChange={(event) => setSeed(event.target.value)}
-                    placeholder="Random seed"
-                    className="tw-form-input tw-flex-1 tw-border-0 tw-bg-transparent tw-px-3 tw-py-3 tw-text-white placeholder:tw-text-iron-500 focus:tw-ring-0 sm:tw-text-sm sm:tw-leading-6"
+                    aria-invalid={!seed.length}
+                    placeholder={t(locale, "emma.phase.seed")}
+                    className="tw-form-input tw-min-w-0 tw-flex-1 tw-border-0 tw-bg-transparent tw-px-3 tw-py-3 tw-text-white placeholder:tw-text-iron-400 focus:tw-ring-0 sm:tw-text-sm sm:tw-leading-6"
                   />
                 </div>
               </div>

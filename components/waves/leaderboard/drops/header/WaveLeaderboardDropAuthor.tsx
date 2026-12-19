@@ -15,6 +15,8 @@ import ApprovalStatusBadge from "@/components/waves/approval/ApprovalStatusBadge
 import { isOfficiallyApprovedDrop } from "@/helpers/waves/approve-wave.helpers";
 import { DropAuthorBadges } from "@/components/waves/drops/DropAuthorBadges";
 import { isAnonymousAuthor } from "@/helpers/anonymous-author.helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { getMessageLocale, t } from "@/i18n/messages";
 import {
   AnonymousAuthorAvatar,
   AnonymousAuthorName,
@@ -33,14 +35,19 @@ interface WaveLeaderboardDropAuthorAvatarProps {
 export const WaveLeaderboardDropAuthorAvatar: React.FC<
   WaveLeaderboardDropAuthorAvatarProps
 > = ({ drop }) => {
+  const locale = useBrowserLocale();
   if (isAnonymousAuthor(drop.author)) return <AnonymousAuthorAvatar />;
   const authorLabel = drop.author.handle ?? drop.author.primary_address;
 
   return (
     <Link
       href={`/${authorLabel}`}
+      lang={getMessageLocale(locale, "waves.leaderboard.grid.authorProfile")}
+      aria-label={t(locale, "waves.leaderboard.grid.authorProfile", {
+        author: authorLabel,
+      })}
       onClick={(e) => e.stopPropagation()}
-      className="group tw-flex tw-items-center tw-gap-x-2 tw-no-underline"
+      className="group tw-flex tw-items-center tw-gap-x-2 tw-rounded-lg tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300"
     >
       <div className="tw-relative tw-h-10 tw-w-10 tw-flex-shrink-0 tw-rounded-lg tw-bg-iron-900">
         {drop.author.pfp ? (
@@ -52,7 +59,7 @@ export const WaveLeaderboardDropAuthorAvatar: React.FC<
                     drop.author.pfp,
                     ImageScale.W_AUTO_H_50
                   )}
-                  alt="Profile picture"
+                  alt=""
                   width={40}
                   height={40}
                   className="tw-rounded-lg tw-object-contain"

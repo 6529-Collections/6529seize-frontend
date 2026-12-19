@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { KeyboardEvent } from "react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -65,6 +67,7 @@ export function NftEditRanges({
   onCancel,
   onClear,
 }: NftEditRangesProps) {
+  const locale = useBrowserLocale();
   const isFlat = variant === "flat";
   const canonical = useMemo(() => formatCanonical(ranges), [ranges]);
   const total = useMemo(
@@ -169,7 +172,7 @@ export function NftEditRanges({
                   size="sm"
                   className="tw-border-primary-500/50 tw-bg-transparent tw-text-primary-300 desktop-hover:hover:tw-border-primary-500 desktop-hover:hover:tw-bg-transparent desktop-hover:hover:tw-text-white"
                   onClick={handleCopy}
-                  aria-label="Copy token selection"
+                  aria-label={t(locale, "common.copyTokenSelection")}
                 >
                   {copyStatus === "copied" ? (
                     <span className="tw-inline-flex tw-items-center tw-gap-2 tw-font-semibold tw-text-emerald-300">
@@ -179,7 +182,7 @@ export function NftEditRanges({
                   ) : (
                     <>
                       <FontAwesomeIcon icon={faCopy} />
-                      <span>Copy</span>
+                      <span>{t(locale, "common.copy")}</span>
                     </>
                   )}
                 </Button>
@@ -240,10 +243,10 @@ export function NftEditRanges({
           )}
           <div className="tw-flex tw-justify-end tw-gap-2">
             <Button variant="secondary" size="sm" onClick={onCancel}>
-              Cancel
+              {t(locale, "common.cancel")}
             </Button>
             <Button variant="action" size="sm" onClick={onApply}>
-              Apply
+              {t(locale, "common.apply")}
             </Button>
           </div>
         </div>

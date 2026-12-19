@@ -7,19 +7,10 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
-import { isSupportedLocale, normalizeLocale } from "@/i18n/locales";
+import { resolveExplicitLocale } from "@/i18n/locales";
 import { getMessageLocale, t } from "@/i18n/messages";
 import ArtworkShareDialog from "./ArtworkShareDialog";
 import type { ArtworkShareDetails } from "./artworkShare";
-
-function resolveExplicitLocale(
-  searchParams: Pick<URLSearchParams, "get"> | null | undefined
-) {
-  const explicitLocale = searchParams?.get("locale");
-  return isSupportedLocale(explicitLocale)
-    ? normalizeLocale(explicitLocale)
-    : undefined;
-}
 
 export default function ArtworkShareButton({
   artwork,

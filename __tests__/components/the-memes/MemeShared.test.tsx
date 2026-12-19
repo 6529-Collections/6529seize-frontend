@@ -1,3 +1,5 @@
+import { withoutLocaleDictionary } from "@/__tests__/utils/withoutLocaleDictionary";
+import { t } from "@/i18n/messages";
 import {
   getMemeFocusLabel,
   getMemeTabTitle,
@@ -29,13 +31,30 @@ describe("getMemeTabTitle", () => {
     ).toBe("The Memes #3 | Your Transactions");
   });
 
-  it("normalizes focus aliases before applying fallback labels", () => {
+  it("uses English focus labels and normalizes history when the dictionary is unavailable", async () => {
+    await withoutLocaleDictionary(() => {
+      expect(getMemeFocusLabel(MEME_FOCUS.COLLECTORS, "fr-FR")).toBe(
+        "Collectors"
+      );
+      expect(
+        getMemeTabTitle(
+          "The Memes",
+          "3",
+          undefined,
+          MEME_FOCUS.HISTORY,
+          "fr-FR"
+        )
+      ).toBe("The Memes #3 | Activity");
+    });
+  });
+
+  it("normalizes focus aliases before applying localized labels", () => {
     expect(getMemeFocusLabel(MEME_FOCUS.COLLECTORS, "fr-FR")).toBe(
-      "Collectors"
+      t("fr-FR", "theMemes.detail.tabs.collectors")
     );
     expect(
       getMemeTabTitle("The Memes", "3", undefined, MEME_FOCUS.HISTORY, "fr-FR")
-    ).toBe("The Memes #3 | Activity");
+    ).toBe(`The Memes #3 | ${t("fr-FR", "theMemes.detail.tabs.activity")}`);
     expect(
       getMemeTabTitle("The Memes", "3", undefined, MEME_FOCUS.THE_ART)
     ).toBe("The Memes #3");

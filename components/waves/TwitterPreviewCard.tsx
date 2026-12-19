@@ -213,6 +213,7 @@ function UnavailableCard({
   readonly copied: boolean;
   readonly onCopy: (event: MouseEvent<HTMLButtonElement>) => void;
 }) {
+  const locale = useBrowserLocale();
   return (
     <article
       className={TWITTER_CARD_CLASSES}
@@ -263,7 +264,9 @@ function UnavailableCard({
             fullWidth
           >
             <LinkIcon className="tw-h-5 tw-w-5" />
-            <span>{copied ? "Copied" : "Copy"}</span>
+            <span>
+              {copied ? t(locale, "common.copied") : t(locale, "common.copy")}
+            </span>
           </Button>
         </div>
       </div>

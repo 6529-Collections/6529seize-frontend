@@ -305,7 +305,7 @@ export default function DatePickerModal(props: Readonly<Props>) {
                   variant="secondary"
                   size="md"
                 >
-                  Cancel
+                  {t(locale, "common.cancel")}
                 </Button>
                 <Button
                   onClick={() => {
@@ -316,7 +316,7 @@ export default function DatePickerModal(props: Readonly<Props>) {
                   variant="primary"
                   size="md"
                 >
-                  Apply
+                  {t(locale, "common.apply")}
                 </Button>
               </span>
             </div>

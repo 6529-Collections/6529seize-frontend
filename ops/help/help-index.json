@@ -1154,10 +1154,56 @@
       ]
     },
     {
+      "id": "navigation.language-preferences",
+      "kind": "ui_affordance",
+      "title": "Choose a display language",
+      "aliases": [
+        "change language",
+        "browser language",
+        "site language",
+        "translate 6529",
+        "why is part of the page in English"
+      ],
+      "keywords": [
+        "language",
+        "translation",
+        "locale",
+        "browser preferences",
+        "English"
+      ],
+      "facts": [
+        "Set your preferred languages in your browser. Controls that follow these preferences use the first supported match, or US English if none match. The site supports US and UK English, French, German, Spanish, Brazilian Portuguese, Japanese, Korean, Simplified and Traditional Chinese, Turkish and Russian.",
+        "Pages that support a language choice in the URL accept only en-US, en-GB, fr-FR, es-ES or de-DE as explicit overrides. A translated dialog can differ from the surrounding page. Choose the other languages in the browser.",
+        "Some pages and messages are in English while loading or when no translation exists. A failed download can leave the previous language in place. Changing the display language leaves posts, names, filenames and artwork unchanged.",
+        "The web sidebar and the About and Tools indexes use the browser language when a label or description is available. Titles, labels and descriptions can appear in different languages. A linked article can remain in English.",
+        "Drop actions such as Copy link and Edit, image viewer controls and PDF navigation can follow your browser language. Original Drop text and filenames stay unchanged."
+      ],
+      "canonical_path": "/",
+      "suppress_source_links": true,
+      "tags": ["navigation", "ui"],
+      "source_refs": [
+        "ops/docs/navigation/flow-navigation-entry-and-switching.md",
+        "i18n/locales.ts",
+        "hooks/useBrowserLocale.ts",
+        "components/providers/DocumentLanguage.tsx",
+        "components/about/AboutIndex.tsx",
+        "components/tools/ToolsIndex.tsx",
+        "ops/docs/waves/drop-actions/feature-content-display.md"
+      ]
+    },
+    {
       "id": "navigation.sidebar",
       "kind": "ui_affordance",
       "title": "Sidebar navigation",
-      "aliases": ["sidebar", "left nav", "app menu", "main menu", "navigation"],
+      "aliases": [
+        "sidebar",
+        "left nav",
+        "app menu",
+        "main menu",
+        "navigation",
+        "skip to main content",
+        "skip navigation"
+      ],
       "keywords": [
         "sidebar",
         "menu",
@@ -1167,6 +1213,7 @@
         "expand"
       ],
       "facts": [
+        "On pages with the standard web navigation, press Tab from the top of the page to show Skip to main content. Press Enter to focus the main area without changing the address. Press Tab again to continue through the page content. Native screens and standalone views do not use this web link.",
         "The sidebar orders primary navigation as NFTs, Museum, Waves, DMs, Join 6529 (Validator for signed-in members with a profile), 6529 AI, and About, with gated Drop Forge after About. The same slot and membership rule apply to desktop collapsed and expanded rails, mobile web, native app menus, and page search. The slot uses the existing navigation styling without a special highlight. While wallet/profile restoration is unresolved, the slot reserves space without showing the wrong action. Validator links to /validator and is not added to public navigation. 6529 AI links to /ai for everyone, signed in or not, in the same styling, is active on every /ai page, and is under Pages in page search.",
         "Museum is a standalone web and app sidebar row linking to the 6529 Network Museum at /museum/network, and stays highlighted on every Museum page; historical /museum gallery routes remain available from the Museum entry point.",
         "Home remains available through the 6529 logo link to /.",
@@ -1196,6 +1243,8 @@
       ],
       "tags": ["navigation", "ui"],
       "source_refs": [
+        "ops/docs/navigation/flow-navigation-entry-and-switching.md",
+        "components/layout/WebLayout.tsx",
         "ops/docs/navigation/feature-sidebar-navigation.md",
         "ops/docs/navigation/feature-app-sidebar-menu.md",
         "ops/docs/navigation/feature-wallet-account-controls.md"
@@ -2280,6 +2329,7 @@
         "Generating a secure QR does not create an active device. The receiving app registers it when setup completes. Working receiver keys and history are preserved; source history is not copied. Restore encrypted backup for earlier history on a new device.",
         "Connection links expire shortly, work once and should be used only on a device you own. Proxy sessions cannot authorize secure setup. The receiving app clears one-time credentials from the address bar, so reload alone cannot reopen them; open the original link again.",
         "Every connection link names the account it connects. The receiving app shows that full wallet address, refuses a link without a valid address (Missing required parameters), and accepts only a sign-in for that same address. A secure setup link is not shown as text; its field reads Connection ready, and the Mobile QR code or Desktop launch control and the copy icon still carry it.",
+        "Connect Device follows the first supported browser language across 12 locales unless the page specifies en-US, en-GB, fr-FR, es-ES or de-DE. If copying a connection link fails, the dialog shows an error that screen readers can announce.",
         "Use Download apps beside the title to open the Apps page. Page sharing is a separate navigation action and never appears in the connection dialog."
       ],
       "canonical_path": "/",
@@ -4625,6 +4675,7 @@
         "Rank/Approve waves expose voting controls such as vote sliders and vote summaries when the user is eligible.",
         "Vote dialogs, mobile sheets and submission cards share a Your vote header with compact Slider / Numeric tabs. Switching modes keeps the entered amount without saving, and the voting panel stays the same height. Full-size dialogs and sheets give the chat-icon Explain vote control its own row, with the reply below it and Vote after the reply. Compact decision submission cards that offer replies keep Explain vote on the left and a small Vote button on the right of one footer row, with the reply above it.",
         "The Vote action includes the signed amount and credit label, such as Vote +250 TDH, including when an explanation is enabled. Positive amounts use green, negative amounts use red and zero uses a neutral style. Full-size dialogs and sheets keep the action full width, including on desktop; submission-card actions remain compact within their footer row.",
+        "A screen reader can announce the formatted vote amount and its unit. The slider track and handle are separate Tab stops that control the same amount. Changing the value does not submit the vote.",
         "Keyboard focus highlights the slider handle; clicking or dragging does not draw a focus box around the whole slider area.",
         "On compact screens, single-submission voting and leaderboard voting open as a bottom sheet. Wider screens use a centered dialog. In the iPhone app, voting sheets and compact artist, participant and My submissions galleries follow the keyboard while the wave behind them keeps its position. This includes compact landscape. Opening an optional reply uses the same motion curve. Dismissing the keyboard preserves the vote amount and reply draft.",
         "Full voting dialogs and sheets open in Slider mode. Decision submission cards also start in Slider; mini cards outside decisions start in Numeric and have no rationale reply control. Full and compact numeric fields share the app font, neutral background and visible keyboard focus, with the credit label beside the amount. Full Numeric panels and compact submission cards in waves and decisions use a bordered field with up/down arrows. Percentage shortcuts appear in full panels; compact cards keep the arrows without the percentage row. The shortcuts use the allowed vote on this drop or decision entry. Negative shortcuts appear only when negative votes are allowed. Enter or Space on a focused step button, a pointer click, or a tap changes the draft once. Releasing or cancelling a held press stops repeated stepping. These controls do not submit the vote.",
@@ -5025,11 +5076,13 @@
         "sales",
         "sort",
         "group",
-        "eligibility"
+        "eligibility",
+        "keyboard"
       ],
       "facts": [
         "Wave leaderboard docs cover winners, my votes, top voters, sales, sorting, price filters, results timelines, and drop eligibility states.",
         "Leaderboard availability depends on the wave type and configuration.",
+        "On a standard Leaderboard list card, press Tab until the card has focus, then Enter or Space to open the drop. Screen readers announce Open followed by the drop title or number when available. On proposal cards, use Read full.",
         "Use the selected decision’s main Leaderboard tab to inspect its entries and ranking.",
         "Decision leaderboard cards appear with each page. Background score refreshes keep loaded artwork visible; opening a card loads its full drop.",
         "Non-Memes Grid view and Content only cards show previews for supported NFT marketplace links when no media is uploaded. Content only hides the text summary for those previews. Unsupported links stay readable as text, and unavailable NFT previews show a compact card with the known title or URL-derived marketplace and token identity, the readable original URL, Open link and Copy link. Preview unavailable appears as secondary text. Cached artwork remains visible in its normal card. Shared marketplace previews open and copy the original link. The iOS app hides the price button.",
@@ -6746,7 +6799,8 @@
         "The desktop-web Share dialog places the Browser or App QR target and QR code on the left of wider layouts, with equal-width labeled actions on the right; narrow layouts stack these sections.",
         "Mobile web and the native app open the platform system share sheet directly from the header Share button; they do not open the 6529 Share dialog.",
         "Desktop web uses the Web Share API for the dialog's More action when the secure context, payload support, and document permissions policy allow it; mobile web invokes the Web Share API directly, and the native app invokes Capacitor sharing directly.",
-        "Copy changes to a green Copied state for about 1.5 seconds.",
+        "The Share and Connect Device dialogs support the same twelve browser locales as artwork sharing. A page locale of en-US, en-GB, fr-FR, es-ES or de-DE takes priority. The system controls the language of the share sheet.",
+        "Copy changes to a green Copied state for about 1.5 seconds. If copying fails, the dialog stays open and shows an error that screen readers can announce. Select Copy Link to try again or choose another sharing action.",
         "System sharing uses the browser URL at invocation time, including search parameters and the hash; on NextGen token routes it removes the transient profile Collected return context before sharing. Cancellation is silent; desktop runtime unavailability hides More and provides accessible feedback, while direct mobile or native failure shows an error without falling back to Copy.",
         "Desktop web supports page sharing on home, while mobile web and the native app hide it there; all three surfaces hide page sharing on Messages, Notifications, and the Messages query view, while Waves and the Waves query view remain shareable.",
         "When a wave is active in the native app, the general Share page button is hidden and the wave-specific arrow share action remains inside the More menu.",
@@ -8090,6 +8144,7 @@
         "post"
       ],
       "facts": [
+        "On a published storm, use Previous part or Next part to switch between parts. Press Tab to reach an available arrow, then Enter or Space to activate it. The counter shows the current part.",
         "Select Storm in the compact composer or Break into storm in the expanded composer to open the private Storm draft workspace before writing the first part.",
         "An empty Storm draft shows 0 parts and Write part 1; if valid text or media is already present, selecting Storm saves it as part 1.",
         "The primary action says Add part until at least one valid part is saved, Save changes while editing, and Post storm when a saved Storm has an empty current editor.",
@@ -8101,6 +8156,7 @@
       "related_paths": ["/messages"],
       "tags": ["waves", "composer", "storm", "workflow"],
       "source_refs": [
+        "ops/docs/waves/drop-actions/feature-content-display.md",
         "ops/docs/waves/composer/feature-storm-composer.md",
         "components/waves/CreateDropStormParts.tsx",
         "components/waves/create-drop-content/CreateDropLayout.tsx"
@@ -8231,6 +8287,7 @@
         "rows"
       ],
       "facts": [
+        "In the expanded Drop composer, select Add title to move focus to the optional Drop title field on desktop or mobile.",
         "In Submit drop or standard Drop mode, select the Add metadata code icon beside the input. On compact layouts, open composer actions and select Metadata. The section stays hidden until opened, including when metadata is required.",
         "Use Add field, then fill Field name and Value, such as Medium and Digital. Closing Metadata hides the entire section and retains its fields in the current draft. Reopen it from the icon. Metadata is included when submitting the drop; there is no separate save action.",
         "Required field names are locked and their rows cannot be removed. Optional fields have a trash button. A populated value needs a field name, and missing required values block submission.",
@@ -8243,6 +8300,8 @@
       "tags": ["waves", "composer", "metadata"],
       "source_refs": [
         "ops/docs/waves/composer/feature-metadata-submissions.md",
+        "components/drops/create/full/desktop/CreateDropFullDesktop.tsx",
+        "components/drops/create/full/mobile/CreateDropFullMobile.tsx",
         "ops/docs/waves/memes/README.md"
       ]
     },
@@ -8444,9 +8503,18 @@
       "kind": "ui_affordance",
       "title": "Wave drop image viewer and scaling",
       "aliases": ["image viewer", "open image", "zoom image", "scale image"],
-      "keywords": ["waves", "drop", "image", "viewer", "scaling", "zoom"],
+      "keywords": [
+        "waves",
+        "drop",
+        "image",
+        "viewer",
+        "scaling",
+        "zoom",
+        "pan"
+      ],
       "facts": [
         "A submitted message and its text stay visible while its image processes. Once an image is ready, delayed processing updates do not restore its processing placeholder. Unavailable first-party thread previews retry about every eleven seconds for about a minute, then offer Retry.",
+        "Use Zoom in, Zoom out or Reset zoom in the expanded image viewer. Four pan arrows appear while the image is enlarged. Tab to a button and press Enter or Space.",
         "On a Memes submission's detail view, Preview Image and images in Additional Media open the same zoomable image viewer with download, open-original, and supported fullscreen controls. Desktop hover or keyboard focus reveals inline image actions. Promo Video and supporting videos also offer download and open-original actions; formats such as MOV omit direct browser opening.",
         "Drop images use scaled previews in feeds and the image viewer. The Memes submission artwork view and its popup use responsive quality-100 previews from first-party still artwork uploads. The browser selects a resolution for its display density. On desktop, GIF artwork in the single-submission view tries animated CDN previews first; if they are unavailable, the original GIF animation loads automatically without an HD click, including in its popup. Mobile browsers, tablets, and native mobile apps keep bounded previews and require HD to load the original. Failed high-quality preview requests fall back to existing scaled previews. Feeds, DMs, and supplemental images keep their current scaling. Submission descriptions preserve authored line breaks, blank lines, and spaces as plain text.",
         "GIF previews preserve animation when processing limits allow; a fallback preview may be static. In the expanded viewer, the top-right HD icon offers View original to load the original animation, then View optimized to switch back. HD highlights when the original is selected. While it loads, the optimized image remains visible with a small loader, then switches when the original is ready. View optimized cancels a pending switch. Moving to another image resets the choice. In the Memes submission artwork view, HD is always visible for still images and GIFs in the initial view and popup, including touch devices. HD is the leftmost toolbar action in both views. The quality choice carries between these two views. GIF artwork in submission, leaderboard, participation, and winner cards uses a subtle backdrop filling its reserved media frame with a centered spinner. On every platform in the single-submission view, the same indicator stays visible while the original loads, automatically on desktop or after a manual HD selection on mobile, without a separate Loading original GIF stage. Reduced-motion settings disable the spin and HD remains available. Cards keep existing GIF processing limits and do not load originals automatically. Ordinary thread and DM GIF attachments keep the compact loading placeholder. Still-image and other media loaders are unchanged. Ordinary thread images have no inline HD control or GIF preview badge. If the original fails, the optimized preview returns and the HD button shows a warning icon. Select it to retry; the HD icon returns.",
@@ -8558,10 +8626,13 @@
         "mobile",
         "swipe",
         "reply",
-        "timestamp"
+        "timestamp",
+        "keyboard"
       ],
       "facts": [
         "Wave drop touch menu behavior covers long-press and touch action button entry points.",
+        "On touch layouts, tab to Open drop actions. On eligible messages, submission cards and winner cards without a visible menu button, Drop actions appears on focus. Press Enter or Space to open the same sheet as a long press.",
+        "The chat action sheet shows the timestamp in your display time zone. Focusing Drop actions on a grouped message also reveals its timestamp.",
         "While editing a chat drop in a wave or direct message, pressing and holding inside the editor keeps the edit open and preserves unsaved text. Use normal cursor placement, text selection and paste gestures; the drop actions sheet stays closed. This also applies to the active part of a storm drop.",
         "In the native mobile app on a touchscreen, a short tap on a Memes leaderboard List or artwork Grid card opens the drop, including taps on its media. The List username opens the author's profile, while the List avatar and author badges open the submission; the Grid username opens the submission. A long press still opens the action sheet without also opening the drop on release. Explicit vote, rating, and other action buttons stay independent.",
         "Scrolling gestures, cancelled touches, and touches that stop ongoing scrolling do not open native-app leaderboard cards; tap normally once scrolling settles. Browser views, including mobile browsers, retain their own profile-link and media behavior.",
@@ -8671,11 +8742,13 @@
         "drops",
         "memes",
         "main stage",
-        "minted card"
+        "minted card",
+        "keyboard"
       ],
       "facts": [
         "Winners shows the most recent win first and loads older winners through Load more.",
         "Winner cards appear with each page. Background score refreshes keep loaded artwork visible; opening a winner loads its full drop.",
+        "On standard and Memes winner cards, press Tab until the card has focus, then Enter or Space to open the winning drop. Profile links open separately.",
         "When the winner voter list at result time was not saved, the card shows Voters unavailable instead of zero. Select it for an explanation and open Vote log to inspect any recorded changes. The final score remains visible; current allocations cannot establish the historical voter list.",
         "Availability depends on wave result state and whether the wave has winner outcomes.",
         "Single-result and multi-result waves have different winner display behavior.",
@@ -9721,6 +9794,7 @@
         "Opening /emma while signed in goes directly to /emma/plans, including with a restored session and no live wallet connection. A connected wallet alone is not a signed-in session.",
         "Signed-out users at /emma see wallet guidance and a Connect wallet or Sign in action. Opening a plan while signed out preserves that plan destination through sign-in.",
         "About EMMA, the question-mark link beside the title on the entry and plans pages, opens /emma/help. This public help page contains the full introduction, Janus link, TDH policy, and Back to EMMA link.",
+        "Tab to an EMMA plan name and press Enter to open it. In Create Custom Snapshot, select Download example CSV file to save a sample. In Build Phases, tab to a group option and press Enter or Space to select it. Use the arrow keys to change the weight for random holders. In the Snapshot list, move with the arrow keys and press Enter to select.",
         "The distribution plan tool helps build mint plans with airdrops, allowlists, and public minting in one or more phases.",
         "An EMMA plan step is encoded in the URL, for example ?step=review. Refreshing or reopening the link restores the requested step if the saved plan is ready for it. Otherwise EMMA opens the first step that needs attention.",
         "In EMMA Review, distribution administrators confirm the token ID and choose Prepare manually or Process and Finalize. This browser remembers the confirmed token for the signed-in profile and plan. Use Change Token ID to update it. The first saved manual action or creation of a background job sets the mode. Reset Subscriptions clears subscriber work and restores both choices while keeping artist and team uploads.",
@@ -9743,6 +9817,7 @@
         "app/emma/help/page.tsx",
         "app/emma/plans/page.tsx",
         "components/distribution-plan-tool/EmmaAuthGate.tsx",
+        "ops/docs/emma/flow-emma-distribution-plan-operations.md",
         "ops/docs/emma/feature-subscriptions-distribution-review.md",
         "components/distribution-plan-tool/create-snapshots/form/CreateSnapshotForm.tsx",
         "components/distribution-plan-tool/create-snapshots/form/CreateSnapshotFormCollections.tsx",
@@ -9883,14 +9958,17 @@
       ],
       "facts": [
         "Block Finder lives at /tools/block-finder.",
-        "It has documented mode and validation rules, loading behavior, result states, and recovery.",
-        "Use this tool when users ask how to find a block from supported lookup inputs."
+        "Select a date and time for a predicted Ethereum block. To search for digit sequences, choose a duration under Select window length and enter comma-separated numbers in Block number includes. None disables this field.",
+        "Press Enter or Space to open the window list. Move with the arrow keys and press Enter to select. Escape closes the list without changing the duration and returns focus to the control.",
+        "Select a result row to open the matching blocks. With the keyboard, press Tab to reach its magnifying glass button, then Enter or Space to open it. The button name includes the digits you entered. Focus starts on Close. Escape closes the dialog and returns focus to the button."
       ],
       "canonical_path": "/tools/block-finder",
       "related_paths": ["/tools/api"],
       "tags": ["tools", "block-finder"],
       "source_refs": [
         "app/tools/block-finder/page.tsx",
+        "components/block-picker/BlockPickerTimeWindowSelect.tsx",
+        "components/block-picker/result/BlockPickerResultTableRow.tsx",
         "ops/docs/api-tool/feature-block-finder.md"
       ]
     },
@@ -10252,11 +10330,17 @@
         "published",
         "page",
         "route",
-        "capitalization"
+        "capitalization",
+        "3D object",
+        "3D room",
+        "camera"
       ],
       "facts": [
         "Published custom profile pages have readable addresses such as /{user}/studio and /{user}/about. The normal 6529 profile stays at /{user}.",
         "Use the profile header Website link or the published website navigation. Existing package paths ending in /index.html remain readable, and archived HTML keeps its file paths.",
+        "On a profile website with a 3D preview, select Load 3D object or Enter room if prompted. Once ready, use the eye buttons to look around. Objects also have hand buttons to pan and magnifiers to zoom. Tab to a button and press Enter or Space.",
+        "Focus Interactive 3D preview in a room to walk with Up and Down or W and S, move sideways with A and D, turn with Left and Right, and jump with Space.",
+        "Below 768 pixels wide, the viewer shows a static preview. If the preview is static or fails to load, use the available source or artwork links.",
         "The studio accepts unique lowercase page addresses made from letters, numbers, and hyphen-separated words, up to 80 characters. Existing profile routes such as brain, cms, collected, identity, and subscriptions are reserved.",
         "Profile handles in custom page links are case-insensitive; existing imported page names after the handle remain case-sensitive. The page must exist in the active publication, not just a draft.",
         "Show in site menu controls the menu link only. Hiding a page from navigation does not make its published address private.",

@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import React, {
   useCallback,
   useEffect,
@@ -103,6 +105,7 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
   waveName,
   wavePfp,
 }) => {
+  const locale = useBrowserLocale();
   const { hasTouchScreen } = useDeviceInfo();
   const isMobileLayoutViewport = useIsMobileLayoutViewport();
   const isClientHydrated = useSyncExternalStore(
@@ -230,7 +233,7 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
             {previewCard}
           </CurationHoverPreview>
         }
-        ariaLabel={`Wave details for ${waveLabel}`}
+        ariaLabel={t(locale, "waves.waveDetails", { name: waveLabel })}
         placement={hoverLayout?.placement ?? "bottom"}
         alignment="start"
         delayShow={500}
@@ -242,7 +245,7 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
       </HoverCard>
       {usesSheetPreview && (
         <MobileWrapperDialog
-          ariaLabel={`Wave details for ${waveLabel}`}
+          ariaLabel={t(locale, "waves.waveDetails", { name: waveLabel })}
           isOpen={isMobilePreviewOpen}
           onClose={() => setIsMobilePreviewOpen(false)}
           noPadding

@@ -302,15 +302,19 @@ describe("Subscriptions report page", () => {
         </AuthContext.Provider>
       );
       expect(
-        screen.getByRole("heading", { name: "Subscriptions Report" })
+        screen.getByRole("heading", {
+          name: t(locale, "tools.contents.pages.subscriptionsReport"),
+        })
       ).toBeInTheDocument();
       const link = await screen.findByRole("link", {
-        name: "Learn more about The Memes subscriptions",
+        name: t(locale, "tools.subscriptionsReport.learnMore.ariaLabel"),
       });
-      expect(link).toHaveTextContent("Learn More");
+      expect(link).toHaveTextContent(
+        t(locale, "tools.subscriptionsReport.learnMore.label")
+      );
       expect(link).toHaveAttribute("href", "/about/subscriptions");
       expect(
-        await screen.findAllByText("No Subscriptions Found")
+        await screen.findAllByText(t(locale, "tools.subscriptionsReport.empty"))
       ).not.toHaveLength(0);
     }
   );

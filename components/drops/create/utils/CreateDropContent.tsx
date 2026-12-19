@@ -1,10 +1,10 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { InitialConfigType } from "@lexical/react/LexicalComposer";
 import { LexicalComposer } from "@lexical/react/LexicalComposer";
 import { $convertFromMarkdownString } from "@lexical/markdown";
 import { CreateDropDraftContext } from "../CreateDropDraftContext";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { EditorState } from "lexical";
 import { MentionNode } from "../lexical/nodes/MentionNode";
@@ -144,6 +144,7 @@ const CreateDropContent = forwardRef<
     },
     ref
   ) => {
+    const locale = useBrowserLocale();
     const draftContext = useContext(CreateDropDraftContext);
     const initialMarkdown =
       draftContext?.initialDrop?.parts.at(-1)?.content ?? "";
@@ -223,9 +224,9 @@ const CreateDropContent = forwardRef<
         case CreateDropType.DROP:
           // This legacy editor's only remaining consumer is the create-wave
           // Description step, so the placeholder speaks to that context.
-          return t(DEFAULT_LOCALE, "waves.create.description.placeholder");
+          return t(locale, "waves.create.description.placeholder");
         case CreateDropType.QUOTE:
-          return "Quote a drop";
+          return t(locale, "waves.composer.placeholder.quoteDrop");
         default:
           assertUnreachable(type);
           return "";

@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useState } from "react";
 import { useEnsName } from "wagmi";
 
@@ -39,6 +41,8 @@ interface Props {
 export default function RevokeDelegationWithSubComponent(
   props: Readonly<Props>
 ) {
+  const locale = useBrowserLocale();
+  const managerLabel = t(locale, "delegation.register.manager.label");
   const [newDelegationCollection, setNewDelegationCollection] =
     useState<string>("0");
   const [newDelegationUseCase, setNewDelegationUseCase] = useState<number>(0);
@@ -123,14 +127,14 @@ export default function RevokeDelegationWithSubComponent(
         </DelegationFormRow>
         <DelegationFormRow>
           <DelegationFormLabel
-            title="Delegation Manager"
+            title={managerLabel}
             tooltip="Address executing the revocation"
           />
           <DelegationFormField>
             <DelegationAddressDisabledInput
               address={props.address}
               ens={props.ens}
-              label="Delegation Manager"
+              label={managerLabel}
             />
           </DelegationFormField>
         </DelegationFormRow>

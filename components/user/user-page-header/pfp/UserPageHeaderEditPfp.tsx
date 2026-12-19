@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { AuthContext } from "@/components/auth/Auth";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import {
@@ -41,6 +43,7 @@ export default function UserPageHeaderEditPfp({
   readonly onBack?: (() => void) | undefined;
   readonly onClose: () => void;
 }) {
+  const locale = useBrowserLocale();
   const { setToast, requestAuth } = useContext(AuthContext);
   const { onProfileEdit } = useContext(ReactQueryWrapperContext);
 
@@ -238,7 +241,7 @@ export default function UserPageHeaderEditPfp({
           fullWidth
           className="tw-hidden md:tw-inline-flex md:tw-w-auto"
         >
-          Cancel
+          {t(locale, "common.cancel")}
         </Button>
       </div>
     </form>

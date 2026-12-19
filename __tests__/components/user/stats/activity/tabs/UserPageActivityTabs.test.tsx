@@ -9,6 +9,9 @@ jest.mock("@/hooks/useMediaQuery", () => ({
   useMediaQuery: jest.fn(() => false),
 }));
 
+const actualText =
+  jest.requireActual<typeof import("@/i18n/messages")>("@/i18n/messages").t;
+
 jest.mock("@/i18n/messages", () => {
   const actual =
     jest.requireActual<typeof import("@/i18n/messages")>("@/i18n/messages");
@@ -41,11 +44,17 @@ describe("UserPageActivityTabs", () => {
       );
       expect(
         screen.getByRole("tablist", {
-          name: "Activity details sections",
+          name: actualText(
+            "fr-FR",
+            "user.collected.stats.activityTabs.listLabel"
+          ),
         })
       ).toBeInTheDocument();
       const walletBtn = screen.getByRole("tab", {
-        name: "Wallet Activity",
+        name: actualText(
+          "fr-FR",
+          "user.collected.stats.activityTabs.walletActivity"
+        ),
       });
       expect(walletBtn).toBeInTheDocument();
       expect(translateMock).toHaveBeenCalledWith(
@@ -78,7 +87,10 @@ describe("UserPageActivityTabs", () => {
       );
       screen
         .getByRole("tab", {
-          name: "Distributions",
+          name: actualText(
+            "de-DE",
+            "user.collected.stats.activityTabs.distributions"
+          ),
         })
         .focus();
       expect(translateMock).toHaveBeenCalledWith(

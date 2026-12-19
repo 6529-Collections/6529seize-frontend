@@ -1,3 +1,4 @@
+import sitewideMessages from "@/i18n/catalogs/sitewide/de-DE.json";
 import searchMessages from "@/i18n/catalogs/header-search/de-DE.json";
 import safeCollectingMessages from "@/i18n/messages/safeCollecting.de-DE.json";
 import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.de-DE.json";
@@ -10,6 +11,7 @@ import { DE_DE_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { DE_SUBMISSION_DISCOVERY_MESSAGES } from "@/i18n/messages/submission-discovery";
 import { DE_DE_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
 import artworkShareMessages from "@/i18n/catalogs/artwork-share/de-DE.json";
+import pageShareMessages from "@/i18n/catalogs/page-share/de-DE.json";
 import profileCmsAgentMessages from "@/i18n/messages/profileCmsAgent.de-DE.json";
 import studioTemplateDescriptions from "@/i18n/messages/studioTemplateDescriptions.de-DE.json";
 import profileCmsStudioUploadMessages from "@/i18n/messages/profileCmsStudioUpload.de-DE.json";
@@ -33,6 +35,7 @@ import profileCmsStudioMessages from "@/i18n/messages/profileCmsStudio.de-DE.jso
 const RETRY_LABEL = "Erneut versuchen";
 
 export const DE_DE_MESSAGES = {
+  ...sitewideMessages,
   "desktop.home.playArtwork": "Kunstwerk abspielen",
   "desktop.home.stopArtwork": "Kunstwerk stoppen",
   "rep.categories.validation.unavailable":
@@ -80,6 +83,7 @@ export const DE_DE_MESSAGES = {
   "singleDrop.chatLabel": "Drop-Chat",
   "singleDrop.closeChat": "Chat schließen",
   ...artworkShareMessages,
+  ...pageShareMessages,
   ...profileCmsStudioMessages,
   ...profileCmsAgentMessages,
   ...studioTemplateDescriptions,

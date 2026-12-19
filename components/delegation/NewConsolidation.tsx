@@ -51,6 +51,9 @@ interface Props {
  */
 export default function NewConsolidationComponent(props: Readonly<Props>) {
   const locale = useBrowserLocale();
+  const addressLabel = props.subdelegation
+    ? t(locale, "delegation.register.manager.label")
+    : t(locale, "delegation.register.delegator.label");
   const { limits } = useConsolidationPolicy();
   const [newDelegationCollection, setNewDelegationCollection] =
     useState<string>("0");
@@ -158,7 +161,7 @@ export default function NewConsolidationComponent(props: Readonly<Props>) {
         )}
         <DelegationFormRow>
           <DelegationFormLabel
-            title={props.subdelegation ? `Delegation Manager` : `Delegator`}
+            title={addressLabel}
             tooltip={`Address ${
               props.subdelegation ? `executing` : `registering`
             } the consolidation`}
@@ -167,7 +170,7 @@ export default function NewConsolidationComponent(props: Readonly<Props>) {
             <DelegationAddressDisabledInput
               address={props.address}
               ens={props.ens}
-              label={props.subdelegation ? "Delegation Manager" : "Delegator"}
+              label={addressLabel}
             />
           </DelegationFormField>
         </DelegationFormRow>

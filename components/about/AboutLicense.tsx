@@ -7,7 +7,7 @@ import {
 
 export default function AboutLicense() {
   return (
-    <Container fluid horizontalPadding={false}>
+    <Container lang="en-US" fluid horizontalPadding={false}>
       <Row>
         <Col>
           <h1>License</h1>

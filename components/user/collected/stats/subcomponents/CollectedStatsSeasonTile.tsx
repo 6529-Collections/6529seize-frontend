@@ -52,7 +52,7 @@ const getLabelClassName = (
   isSelected: boolean
 ): string => {
   if (!season.isStarted) {
-    return "tw-text-iron-600";
+    return "tw-text-iron-400";
   }
 
   return isSelected ? "tw-text-iron-100" : "tw-text-iron-300";
@@ -67,7 +67,7 @@ const getSetsHeldClassName = (season: DisplaySeason): string => {
     return "tw-text-iron-300";
   }
 
-  return season.isStarted ? "tw-text-iron-500" : "tw-text-iron-650";
+  return season.isStarted ? "tw-text-iron-400" : "tw-text-iron-500";
 };
 
 const getDetailTextClassName = (

@@ -30,7 +30,7 @@ interface DropVoteProgressingVisualClasses {
   readonly valueClasses: string;
 }
 
-const MUTED_TEXT_CLASS_NAME = "tw-text-iron-600";
+const MUTED_TEXT_CLASS_NAME = "tw-text-iron-400";
 
 const getBaseVisualClasses = (
   subtle: boolean,
@@ -39,7 +39,7 @@ const getBaseVisualClasses = (
 ): DropVoteProgressingVisualClasses => {
   if (subtle) {
     return {
-      color: isPositiveProgressing ? "tw-text-iron-400" : MUTED_TEXT_CLASS_NAME,
+      color: isPositiveProgressing ? "tw-text-iron-350" : MUTED_TEXT_CLASS_NAME,
       arrowColor: MUTED_TEXT_CLASS_NAME,
       wrapperClasses: "tw-flex tw-items-center tw-gap-2",
       valueClasses: "tw-tracking-tight",

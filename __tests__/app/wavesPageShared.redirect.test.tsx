@@ -103,7 +103,7 @@ describe("renderWavesPageContent route family redirects", () => {
       ok: false,
       waveId: "regular-wave",
     });
-    (redirect as jest.Mock).mockImplementation(() => {
+    jest.mocked(redirect).mockImplementation(() => {
       throw new Error("NEXT_REDIRECT");
     });
   });
@@ -407,7 +407,7 @@ describe("selected drop server preview", () => {
       })
     );
     expect(
-      screen.getByText("Published 15 juin 2025 (UTC)")
+      screen.getByText("Publié le 15 juin 2025 (UTC)")
     ).toBeInTheDocument();
   });
 

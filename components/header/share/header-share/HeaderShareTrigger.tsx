@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageShareLocale } from "./usePageShareLocale";
 import { Suspense, useState } from "react";
 
 import ShareArrowIcon from "@/components/common/icons/ShareArrowIcon";
@@ -11,7 +12,6 @@ import { getActiveViewFromUrl } from "@/components/navigation/ViewContext";
 import { usePathname, useSearchParams } from "next/navigation";
 import { isPageShareSupported } from "../page-share-support";
 
-import { HEADER_SHARE_LOCALE } from "./constants";
 import {
   LazyHeaderPageShareModal,
   preloadHeaderQRModal,
@@ -26,6 +26,7 @@ function HeaderShareContent({
   const isMobileDevice = useIsMobileDevice();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const locale = usePageShareLocale();
   const [showQRModal, setShowQRModal] = useState<boolean>(false);
   const [hasRequestedModal, setHasRequestedModal] = useState<boolean>(false);
   const activeWaveId = getActiveWaveIdFromUrl({ pathname, searchParams });
@@ -49,9 +50,11 @@ function HeaderShareContent({
   return (
     <div className="tailwind-scope tw-relative tw-px-3">
       <button
+        lang={locale}
+        aria-haspopup="dialog"
         type="button"
-        aria-label={t(HEADER_SHARE_LOCALE, "headerShare.trigger.ariaLabel")}
-        title={t(HEADER_SHARE_LOCALE, "headerShare.trigger.title")}
+        aria-label={t(locale, "headerShare.trigger.ariaLabel")}
+        title={t(locale, "headerShare.trigger.title")}
         onPointerEnter={preloadHeaderQRModal}
         onFocus={preloadHeaderQRModal}
         onClick={() => {
@@ -64,10 +67,7 @@ function HeaderShareContent({
             : "desktop-hover:hover:tw-bg-iron-900 desktop-hover:hover:tw-text-white"
         } active:tw-bg-transparent`}
         data-tooltip-id="sidebar-tooltip"
-        data-tooltip-content={t(
-          HEADER_SHARE_LOCALE,
-          "headerShare.trigger.text"
-        )}
+        data-tooltip-content={t(locale, "headerShare.trigger.text")}
         data-tooltip-hidden={!isCollapsed}
       >
         <div
@@ -76,14 +76,17 @@ function HeaderShareContent({
           }`}
         >
           <div className="tw-flex tw-w-10 tw-flex-shrink-0 tw-items-center tw-justify-center">
-            <ShareArrowIcon className="tw-size-5 tw-flex-shrink-0" />
+            <ShareArrowIcon
+              aria-hidden="true"
+              className="tw-size-5 tw-flex-shrink-0"
+            />
           </div>
           <span
             className={`tw-block tw-overflow-hidden tw-whitespace-nowrap tw-transition-all tw-duration-300 ${
               isCollapsed ? "tw-w-0 tw-opacity-0" : "tw-flex-1 tw-opacity-100"
             }`}
           >
-            {t(HEADER_SHARE_LOCALE, "headerShare.trigger.text")}
+            {t(locale, "headerShare.trigger.text")}
           </span>
         </div>
       </button>

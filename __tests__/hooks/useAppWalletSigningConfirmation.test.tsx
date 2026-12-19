@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { parseEther } from "viem";
@@ -292,10 +293,14 @@ describe("useAppWalletSigningConfirmation", () => {
       });
 
       const dialog = await screen.findByRole("dialog", {
-        name: "Approve this transaction?",
+        name: t("de-DE", "appWallet.signing.transactionTitle"),
       });
       expect(dialog.textContent).toContain("1.234.567,123456789012345678 ETH");
-      await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+      await user.click(
+        within(dialog).getByRole("button", {
+          name: t("de-DE", "appWallet.modal.cancel"),
+        })
+      );
       await expect(outcome).resolves.toBe("rejected");
     } finally {
       mockLocale = "en-US";

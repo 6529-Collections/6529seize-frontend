@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import ContentModerationAccessError from "@/components/content-moderation/ContentModerationAccessError";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { render, screen } from "@testing-library/react";
@@ -15,11 +16,13 @@ it.each(SUPPORTED_LOCALES)(
       />
     );
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Couldn't check your WatchTower access. Try again."
+      t(locale, "contentModeration.moderator.accessError")
     );
     await userEvent.tab();
     expect(
-      screen.getByRole("button", { name: "Retry permission check" })
+      screen.getByRole("button", {
+        name: t(locale, "contentModeration.moderator.retryAccess"),
+      })
     ).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     expect(retry).toHaveBeenCalledTimes(1);

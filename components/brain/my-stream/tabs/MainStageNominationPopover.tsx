@@ -160,7 +160,7 @@ function RepProgressSection({
         </span>
         <span className="tw-whitespace-nowrap tw-text-sm tw-font-semibold tw-text-iron-200">
           {formattedCurrentRep}
-          <span className="tw-text-xs tw-font-medium tw-text-iron-600">
+          <span className="tw-text-xs tw-font-medium tw-text-iron-350">
             {" / "}
             {formattedRequiredRep}
           </span>

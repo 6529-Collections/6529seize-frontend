@@ -1,3 +1,4 @@
+import sitewideMessages from "@/i18n/catalogs/sitewide/es-ES.json";
 import searchMessages from "@/i18n/catalogs/header-search/es-ES.json";
 import safeCollectingMessages from "@/i18n/messages/safeCollecting.es-ES.json";
 import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.es-ES.json";
@@ -10,6 +11,7 @@ import { ES_ES_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { ES_SUBMISSION_DISCOVERY_MESSAGES } from "@/i18n/messages/submission-discovery";
 import { ES_ES_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
 import artworkShareMessages from "@/i18n/catalogs/artwork-share/es-ES.json";
+import pageShareMessages from "@/i18n/catalogs/page-share/es-ES.json";
 import profileCmsAgentMessages from "@/i18n/messages/profileCmsAgent.es-ES.json";
 import studioTemplateDescriptions from "@/i18n/messages/studioTemplateDescriptions.es-ES.json";
 import profileCmsStudioUploadMessages from "@/i18n/messages/profileCmsStudioUpload.es-ES.json";
@@ -31,6 +33,7 @@ import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import profileCmsStudioMessages from "@/i18n/messages/profileCmsStudio.es-ES.json";
 
 export const ES_ES_MESSAGES = {
+  ...sitewideMessages,
   "desktop.home.playArtwork": "Reproducir obra",
   "desktop.home.stopArtwork": "Detener obra",
   "rep.categories.validation.unavailable":
@@ -77,6 +80,7 @@ export const ES_ES_MESSAGES = {
   "singleDrop.chatLabel": "Chat del drop",
   "singleDrop.closeChat": "Cerrar chat",
   ...artworkShareMessages,
+  ...pageShareMessages,
   ...profileCmsStudioMessages,
   ...profileCmsAgentMessages,
   ...studioTemplateDescriptions,

@@ -681,7 +681,7 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
                 size="sm"
                 className="tw-flex-1"
               >
-                Cancel
+                {t(locale, "common.cancel")}
               </Button>
               <Button
                 type="button"
@@ -709,7 +709,7 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
                 variant="secondary"
                 size="xs"
               >
-                Cancel
+                {t(locale, "common.cancel")}
               </Button>
             </div>
           )}

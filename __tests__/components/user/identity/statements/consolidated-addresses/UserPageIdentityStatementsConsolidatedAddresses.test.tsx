@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import UserPageIdentityStatementsConsolidatedAddresses from "@/components/user/identity/statements/consolidated-addresses/UserPageIdentityStatementsConsolidatedAddresses";
 import { AuthContext, type AuthContextType } from "@/components/auth/Auth";
@@ -90,25 +91,33 @@ describe("UserPageIdentityStatementsConsolidatedAddresses", () => {
     }
   );
 
-  it.each(SUPPORTED_LOCALES)(
-    "uses English fallback wallet copy for %s",
-    (locale) => {
-      const languages = jest
-        .spyOn(navigator, "languages", "get")
-        .mockReturnValue([locale]);
-      try {
-        render(
-          <UserPageIdentityStatementsConsolidatedAddresses profile={profile} />
-        );
-        expect(
-          screen.getByRole("heading", { name: "alice's Wallet" })
-        ).toBeInTheDocument();
-        expect(screen.getByText("2 of 4 addresses")).toBeInTheDocument();
-      } finally {
-        languages.mockRestore();
-      }
+  it.each(SUPPORTED_LOCALES)("uses localized wallet copy for %s", (locale) => {
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue([locale]);
+    try {
+      render(
+        <UserPageIdentityStatementsConsolidatedAddresses profile={profile} />
+      );
+      expect(
+        screen.getByRole("heading", {
+          name: t(locale, "user.profile.identity.statements.walletHeading", {
+            name: "alice's",
+          }),
+        })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          t(locale, "user.profile.identity.statements.walletCount", {
+            count: 2,
+            limit: 4,
+          })
+        )
+      ).toBeInTheDocument();
+    } finally {
+      languages.mockRestore();
     }
-  );
+  });
 
   it("does not flash a bare count before limits load, and keeps the viewed count current", () => {
     mockLimits = null;

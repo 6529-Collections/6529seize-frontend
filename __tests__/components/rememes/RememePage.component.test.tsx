@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import { CookieConsentProvider } from "@/components/cookies/CookieConsentContext";
 import RememePage from "@/components/rememes/RememePage";
 import { TitleProvider } from "@/contexts/TitleContext";
@@ -98,30 +99,46 @@ it("loads data and switches tabs", async () => {
   await waitFor(() => expect(fetchUrl).toHaveBeenCalled());
   // Name from metadata should render
   await screen.findByText("Meme Name");
-  expect(screen.getByRole("link", { name: "Back to ReMemes" })).toHaveAttribute(
-    "href",
-    "/rememes?locale=de-DE"
-  );
-  expect(screen.getByRole("link", { name: "View replica #2" })).toHaveAttribute(
-    "href",
-    "/rememes/0xabc/2?locale=de-DE"
-  );
+  expect(
+    screen.getByRole("link", {
+      name: t("de-DE", "rememes.detail.backLink.ariaLabel"),
+    })
+  ).toHaveAttribute("href", "/rememes?locale=de-DE");
+  expect(
+    screen.getByRole("link", {
+      name: t("de-DE", "rememes.detail.replicas.link", { tokenId: 2 }),
+    })
+  ).toHaveAttribute("href", "/rememes/0xabc/2?locale=de-DE");
 
-  await userEvent.click(screen.getByRole("button", { name: "Metadata" }));
-  expect(screen.getByRole("button", { name: "Metadata" })).toHaveAttribute(
-    "aria-pressed",
-    "true"
+  await userEvent.click(
+    screen.getByRole("button", {
+      name: t("de-DE", "rememes.detail.tabs.metadata"),
+    })
   );
-  expect(await screen.findByText("Token URI")).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", {
+      name: t("de-DE", "rememes.detail.tabs.metadata"),
+    })
+  ).toHaveAttribute("aria-pressed", "true");
+  expect(
+    await screen.findByText(t("de-DE", "rememes.detail.tokenUri"))
+  ).toBeInTheDocument();
 
-  await userEvent.click(screen.getByRole("button", { name: "References" }));
+  await userEvent.click(
+    screen.getByRole("button", {
+      name: t("de-DE", "rememes.detail.tabs.references"),
+    })
+  );
   expect(fetchAllPages).toHaveBeenCalledWith(
     expect.stringMatching(/&id=1$/),
     expect.objectContaining({ signal: expect.any(AbortSignal) })
   );
   expect(
     await screen.findByRole("link", {
-      name: "View referenced Meme Card #1: Reference Meme",
+      name: t("de-DE", "rememes.detail.references.card", {
+        tokenId: 1,
+        name: "Reference Meme",
+      }),
     })
   ).toHaveAttribute("href", "/the-memes/1?locale=de-DE");
 });
@@ -190,8 +207,12 @@ describe("external links", () => {
     const { container } = renderRememe({ tokenUri: dataUri });
     await screen.findByText("Meme Name");
 
-    await userEvent.click(screen.getByRole("button", { name: "Metadata" }));
-    await screen.findByText("Token URI");
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: t("de-DE", "rememes.detail.tabs.metadata"),
+      })
+    );
+    await screen.findByText(t("de-DE", "rememes.detail.tokenUri"));
 
     expect(screen.getByText(dataUri)).toBeInTheDocument();
     expect(container.querySelector('a[href^="data:"]')).toBeNull();
@@ -202,8 +223,12 @@ describe("external links", () => {
     renderRememe({ tokenUri: ipfsUri });
     await screen.findByText("Meme Name");
 
-    await userEvent.click(screen.getByRole("button", { name: "Metadata" }));
-    await screen.findByText("Token URI");
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: t("de-DE", "rememes.detail.tabs.metadata"),
+      })
+    );
+    await screen.findByText(t("de-DE", "rememes.detail.tokenUri"));
 
     const href = screen.getByText(ipfsUri).closest("a")?.getAttribute("href");
     expect(href).toContain(

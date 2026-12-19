@@ -159,7 +159,7 @@ function CommonCalendarView({
         <p className="tw-text-base tw-font-medium tw-text-iron-50">
           {MONTHS[month]}
         </p>
-        <div className="tw-mt-4 tw-grid tw-grid-cols-7 tw-px-3 tw-text-sm tw-font-medium tw-leading-6 tw-text-iron-500">
+        <div className="tw-mt-4 tw-grid tw-grid-cols-7 tw-px-3 tw-text-sm tw-font-medium tw-leading-6 tw-text-iron-400">
           <div>Mo</div>
           <div>Tu</div>
           <div>We</div>

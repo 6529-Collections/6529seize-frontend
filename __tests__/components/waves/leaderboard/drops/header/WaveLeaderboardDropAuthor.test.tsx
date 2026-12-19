@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { WaveLeaderboardDropAuthorAvatar } from "@/components/waves/leaderboard/drops/header/WaveLeaderboardDropAuthor";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { ImageScale } from "@/helpers/image.helpers";
@@ -9,6 +9,20 @@ import {
 } from "@/__tests__/utils/avatarSrc";
 
 describe("WaveLeaderboardDropAuthorAvatar", () => {
+  it.each(["alice", null])(
+    "names a linked avatar without a photo for %s",
+    (handle) => {
+      const drop = {
+        author: { handle, primary_address: "0x1", pfp: null },
+      } as ExtendedDrop;
+      render(<WaveLeaderboardDropAuthorAvatar drop={drop} />);
+      const label = handle ?? "0x1";
+      expect(
+        screen.getByRole("link", { name: `View ${label}'s profile` })
+      ).toHaveAttribute("href", `/${label}`);
+    }
+  );
+
   it("uses a neutral non-interactive avatar for an anonymous submission", () => {
     const drop = {
       author: {

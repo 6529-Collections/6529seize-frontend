@@ -412,8 +412,8 @@ export default function QuorumProposalDropModal({
     } catch (error) {
       setToast({
         type: "error",
-        title: "Couldn't submit this proposal.",
-        description: "Please try again.",
+        title: t(locale, "waves.quorumProposal.submitFailedTitle"),
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });
     } finally {
@@ -422,6 +422,7 @@ export default function QuorumProposalDropModal({
       }
     }
   }, [
+    locale,
     submitting,
     termsAccepted,
     hasProposalContent,
@@ -526,12 +527,12 @@ export default function QuorumProposalDropModal({
     <>
       <MobileWrapperDialog
         isOpen
-        title="Create Proposal"
+        title={t(locale, "waves.submissionButtonLabel.defaultCreateProposal")}
         eyebrow="QUORUM"
         onClose={requestClose}
         onBeforeDragClose={canClose}
         busy={submitting}
-        closeLabel="Close modal"
+        closeLabel={t(locale, "common.closeModal")}
         closeOnBackdropClick
         preserveFocusOnEscape
         tall
@@ -554,7 +555,7 @@ export default function QuorumProposalDropModal({
                 size="md"
               >
                 <ArrowLeftIcon aria-hidden="true" className="tw-size-4" />
-                Back
+                {t(locale, "common.back")}
               </Button>
             )}
             {isLastStep ? (
@@ -576,7 +577,7 @@ export default function QuorumProposalDropModal({
                 size="md"
                 className="tw-ml-auto"
               >
-                <span>Next</span>
+                <span>{t(locale, "common.nextStep")}</span>
               </Button>
             )}
           </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import PendingDecisionEntries from "@/components/chain-waves/PendingDecisionEntries";
 import React, { useCallback } from "react";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
@@ -28,6 +30,7 @@ const MyStreamWaveSubmissions: React.FC<MyStreamWaveSubmissionsProps> = ({
   wave,
   onDropClick,
 }) => {
+  const locale = useBrowserLocale();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -92,7 +95,7 @@ const MyStreamWaveSubmissions: React.FC<MyStreamWaveSubmissionsProps> = ({
           Unable to load submissions.
         </p>
         <Button onClick={handleRetry} variant="tertiary" size="sm">
-          Try again
+          {t(locale, "common.tryAgain")}
         </Button>
       </div>
     );
@@ -102,7 +105,7 @@ const MyStreamWaveSubmissions: React.FC<MyStreamWaveSubmissionsProps> = ({
     content = (
       <div className="tw-mt-10">
         <p className="tw-text-center tw-text-sm tw-text-iron-500">
-          No submissions to show.
+          {t(locale, "competitions.noSubmissions")}
         </p>
       </div>
     );

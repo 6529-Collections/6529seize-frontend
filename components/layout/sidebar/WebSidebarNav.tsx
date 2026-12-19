@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import {
   SIDEBAR_HOVER_CLOSE_DELAY_MS,
@@ -29,7 +30,6 @@ import { useDropForgePermissions } from "@/hooks/useDropForgePermissions";
 import { useContentModeratorAccess } from "@/hooks/content-moderation/useContentModeratorAccess";
 import { useSectionMap, useSidebarSections } from "@/hooks/useSidebarSections";
 import { useUnreadIndicator } from "@/hooks/useUnreadIndicator";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { usePathname } from "next/navigation";
 import React, {
@@ -62,6 +62,7 @@ const WebSidebarNav = React.forwardRef<
   { closeSubmenu: () => void },
   WebSidebarNavProps
 >(({ isCollapsed = false }, ref) => {
+  const locale = useBrowserLocale();
   const membershipNavigation = useMembershipNavigation();
   const pathname = usePathname();
   const safePathname = getSafePathname(pathname);
@@ -454,7 +455,7 @@ const WebSidebarNav = React.forwardRef<
             icon={ChatBubbleIcon}
             active={safePathname.startsWith("/messages")}
             collapsed={isCollapsed}
-            label={t(DEFAULT_LOCALE, "navigation.primary.dms")}
+            label={t(locale, "navigation.primary.dms")}
             hasIndicator={hasUnreadMessages}
           />
         </li>
@@ -525,10 +526,10 @@ const WebSidebarNav = React.forwardRef<
                 safePathname.startsWith("/content-moderation/")
               }
               collapsed={isCollapsed}
-              label={t(DEFAULT_LOCALE, "contentModeration.moderator.menu")}
+              label={t(locale, "contentModeration.moderator.menu")}
               hasIndicator={hasPendingModerationCases}
               indicatorLabel={t(
-                DEFAULT_LOCALE,
+                locale,
                 "contentModeration.moderator.openReportsIndicator"
               )}
             />

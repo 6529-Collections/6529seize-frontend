@@ -155,7 +155,7 @@ const ShareDropsImageCard = forwardRef<
                     {drop.author.level}
                   </span>
                   {timeLabel && (
-                    <span className="tw-whitespace-nowrap tw-text-xs tw-text-white/40">
+                    <span className="tw-whitespace-nowrap tw-text-xs tw-text-iron-400">
                       · {timeLabel}
                     </span>
                   )}

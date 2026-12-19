@@ -106,6 +106,7 @@ export function MappingToolSubmitButton({
   processing,
   onSubmit,
 }: MappingToolSubmitButtonProps) {
+  const locale = useBrowserLocale();
   return (
     <div className="-tw-mx-3 tw-flex tw-flex-wrap tw-pt-3">
       <div className="tw-w-full tw-px-3">
@@ -117,7 +118,9 @@ export function MappingToolSubmitButton({
           disabled={disabled}
           onClick={onSubmit}
         >
-          {processing ? "Processing" : "Submit"}
+          {processing
+            ? t(locale, "common.processing")
+            : t(locale, "common.submit")}
           {processing && (
             <div className="tw-inline">
               <output

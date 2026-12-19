@@ -20,7 +20,6 @@ import { t } from "@/i18n/messages";
 import { replaceWaveMetadata } from "@/services/api/wave-metadata-replacement";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
 import WaveSettingEditorActions from "./WaveSettingEditorActions";
 import WaveSettingRow from "./WaveSettingRow";
 
@@ -217,7 +216,7 @@ export default function WaveCustomRules({
       </p>
     ) : (
       <p className="tw-mb-0 tw-font-normal tw-italic tw-text-iron-500">
-        {waveRightPanelText("waves.sidebar.rightPanel.rules.emptyGuidelines")}
+        {t(locale, "waves.sidebar.rightPanel.rules.emptyGuidelines")}
       </p>
     );
   } else {
@@ -238,7 +237,7 @@ export default function WaveCustomRules({
       editLabel={t(locale, "waves.create.rules.guidelinesSettingsEditLabel")}
       label={
         isConfiguration
-          ? waveRightPanelText("waves.sidebar.rightPanel.rules.guidelinesTitle")
+          ? t(locale, "waves.sidebar.rightPanel.rules.guidelinesTitle")
           : t(locale, "waves.create.rules.guidelinesSettingsLabel")
       }
       onOpen={resetEditor}

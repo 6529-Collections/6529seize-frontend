@@ -164,7 +164,6 @@ export default function CreateDrop({
     if (canUseChatComposer) return false;
     if (entriesPausedForMove) return false; // chat while the move pauses entries
     if (wave.participation.authenticated_user_eligible) return true;
-    if (activeDrop) return false;
     return false;
   };
 
@@ -172,10 +171,9 @@ export default function CreateDrop({
     activeDrop === null
       ? "none"
       : `${activeDrop.action}:${activeDrop.drop.id}:${activeDrop.partId}`;
-  const modeScopeKey =
+  const modeScopeToken =
     `${wave.id}:${fixedDropMode}:${canUseChatComposer}:` +
     `${wave.participation.authenticated_user_eligible}:${activeDropScope}`;
-  const modeScopeToken = modeScopeKey;
   const defaultIsDropMode = getDefaultIsDropMode();
   const isDropMode =
     dropModeOverride?.scopeKey === modeScopeToken
@@ -224,7 +222,7 @@ export default function CreateDrop({
 
       if (!newIsDropMode && !canUseChatComposer) {
         setToast({
-          message: "You are not eligible to chat in this wave",
+          message: t(locale, "waves.drop.actions.replyUnavailable"),
           type: "error",
         });
         return false;
@@ -232,7 +230,7 @@ export default function CreateDrop({
 
       return true;
     },
-    [canUseChatComposer, fixedDropMode, refuseDropMode, setToast, wave]
+    [locale, canUseChatComposer, fixedDropMode, refuseDropMode, setToast, wave]
   );
 
   const onDropModeChange = useCallback(
@@ -692,7 +690,7 @@ export default function CreateDrop({
       submitDrop,
       dropModeToggleExitLabel:
         fixedDropMode === DropMode.PARTICIPATION && hasExitFixedDropMode
-          ? "Close create drop"
+          ? t(locale, "profileCuration.quickPost.close")
           : null,
       canExitDropMode:
         (fixedDropMode === DropMode.BOTH &&
@@ -711,6 +709,7 @@ export default function CreateDrop({
       initialMarkdownKey,
     };
   }, [
+    locale,
     activeDrop,
     onCancelReplyQuote,
     onReplyTargetUnavailable,
