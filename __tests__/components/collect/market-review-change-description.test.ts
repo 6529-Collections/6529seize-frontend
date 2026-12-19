@@ -1,3 +1,5 @@
+import { withoutLocaleDictionary } from "@/__tests__/utils/withoutLocaleDictionary";
+import { t } from "@/i18n/messages";
 import {
   marketReviewChangeDescription,
   marketReviewChangeNotice,
@@ -117,7 +119,7 @@ it("discloses a component increase even when the total fee cap decreases", () =>
   expect(notice.details).toEqual(
     expect.arrayContaining([
       {
-        label: "Gas price limit",
+        label: t("fr-FR", "collect.review.gasPriceLimit"),
         before: "0,00000001 Gwei",
         after: "0,000000011 Gwei",
       },
@@ -247,15 +249,20 @@ it("does not invent a missing fee breakdown or incomplete maximum", () => {
   expect(message).not.toContain("Maximum total");
 });
 
-it("formats exact differences using the requested locale with English fallback", () => {
+it("formats exact differences using the requested locale even when copy falls back to English", async () => {
   const { operation: before } = batchFixture();
   const after = {
     ...before,
     transaction: { ...before.transaction!, gas_limit: "600001" },
   };
-  expect(
-    marketReviewChangeDescription(before, after, "de-DE", "gas")
-  ).toContain("600.000 to 600.001");
+  const describeChange = () =>
+    marketReviewChangeDescription(before, after, "de-DE", "gas");
+  expect(describeChange()).toBe(
+    `${t("de-DE", "collect.trade.changedGasLimit", { before: "600.000", after: "600.001" })} ${t("de-DE", "collect.trade.reviewUpdatedTerms")}`
+  );
+  await withoutLocaleDictionary(() => {
+    expect(describeChange()).toContain("600.000 to 600.001");
+  });
 });
 
 it("does not invent a monetary difference for an unrecognized terms change", () => {

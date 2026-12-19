@@ -78,6 +78,7 @@ describe("CreateDropFullMobile", () => {
   it("shows title input after clicking add title", () => {
     renderComponent();
     fireEvent.click(screen.getByRole("button", { name: /add title/i }));
+    expect(screen.getByRole("textbox", { name: "Drop title" })).toHaveFocus();
     expect(screen.getByPlaceholderText("Drop title")).toBeInTheDocument();
   });
 

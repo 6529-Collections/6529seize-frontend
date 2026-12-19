@@ -7,8 +7,9 @@ import {
 } from "./DropImagePreview";
 import { GiphyPlaybackToggle, GiphyVideoPreview } from "./GiphyVideoPreview";
 import Button from "@/components/utils/button/Button";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import { formatInteger } from "@/i18n/format";
 import Image from "next/image";
 import { resolveIpfsUrlSync } from "@/components/ipfs/IPFSContext";
 import { ImageScale } from "@/helpers/image.helpers";
@@ -232,6 +233,7 @@ export function ImageMediaModal({
       }
     | undefined;
 }) {
+  const locale = useBrowserLocale();
   const dialogRef = useRef<HTMLDialogElement>(null);
   useAndroidBackLayer(true, dialogRef, onClose);
   const localOriginalQuality = useOriginalImage(src);
@@ -245,7 +247,7 @@ export function ImageMediaModal({
       ? quality.requestAutomatically
       : undefined);
   const loadingOriginalLabel = t(
-    DEFAULT_LOCALE,
+    locale,
     isGif ? "drop.media.loadingOriginalGif" : "drop.media.loadingOriginalImage"
   );
   const [zoomState, setZoomState] = useState({ src, isZoomed: false });
@@ -330,7 +332,7 @@ export function ImageMediaModal({
         ref={dialogRef}
         tabIndex={-1}
         aria-modal="true"
-        aria-label={t(DEFAULT_LOCALE, "drop.media.previewAlt")}
+        aria-label={t(locale, "drop.media.previewAlt")}
         className="tailwind-scope tw-relative tw-z-[1100] tw-m-0 tw-cursor-default tw-border-0 tw-bg-transparent tw-p-0 tw-text-inherit focus:tw-outline-none"
         onTouchStart={(event) => event.stopPropagation()}
         onTouchEnd={(event) => event.stopPropagation()}
@@ -338,7 +340,7 @@ export function ImageMediaModal({
       >
         <button
           type="button"
-          aria-label="Close modal"
+          aria-label={t(locale, "common.closeModal")}
           data-testid="modal-backdrop"
           onClick={(event) => {
             event.stopPropagation();
@@ -367,7 +369,7 @@ export function ImageMediaModal({
                   >
                     <button
                       type="button"
-                      aria-label="Close modal"
+                      aria-label={t(locale, "common.closeModal")}
                       className="tw-relative tw-h-full tw-w-full tw-border-0 tw-bg-transparent tw-p-0"
                       onClick={handleExpandedImageButtonClick}
                     >
@@ -378,7 +380,7 @@ export function ImageMediaModal({
                           ref={playingOriginal ? imageRef : null}
                           src={resolveIpfsUrlSync(src)}
                           alt={t(
-                            DEFAULT_LOCALE,
+                            locale,
                             isGif
                               ? "drop.media.originalGifAlt"
                               : "drop.media.originalImageAlt"
@@ -400,10 +402,7 @@ export function ImageMediaModal({
                           videoRef={videoRef}
                           alt={
                             videoAlt ??
-                            t(
-                              DEFAULT_LOCALE,
-                              "drop.media.expandedGifAnimationAlt"
-                            )
+                            t(locale, "drop.media.expandedGifAnimationAlt")
                           }
                           onLoad={video.onLoad}
                           onError={video.onError}
@@ -426,7 +425,7 @@ export function ImageMediaModal({
                             preferGifPoster={preferGifPoster}
                             allowOriginalGif={false}
                             onAnimatedPreviewUnavailable={requestGifOriginal}
-                            alt={t(DEFAULT_LOCALE, "drop.media.previewAlt")}
+                            alt={t(locale, "drop.media.previewAlt")}
                             fill
                             sizes="95vw"
                             style={EXPANDED_MEDIA_STYLE}
@@ -463,7 +462,7 @@ export function ImageMediaModal({
                 retryPreview();
               }}
             >
-              {t(DEFAULT_LOCALE, "drop.media.retryPreview")}
+              {t(locale, "drop.media.retryPreview")}
             </Button>
           </div>
         )}
@@ -471,8 +470,8 @@ export function ImageMediaModal({
           <>
             <button
               type="button"
-              aria-label="Previous image"
-              title="Previous image"
+              aria-label={t(locale, "drop.media.previousImage")}
+              title={t(locale, "drop.media.previousImage")}
               disabled={!gallery.canGoPrevious}
               onClick={(event) => {
                 event.stopPropagation();
@@ -484,8 +483,8 @@ export function ImageMediaModal({
             </button>
             <button
               type="button"
-              aria-label="Next image"
-              title="Next image"
+              aria-label={t(locale, "drop.media.nextImage")}
+              title={t(locale, "drop.media.nextImage")}
               disabled={!gallery.canGoNext}
               onClick={(event) => {
                 event.stopPropagation();
@@ -502,7 +501,8 @@ export function ImageMediaModal({
                 bottom: "calc(env(safe-area-inset-bottom, 0px) + 1rem)",
               }}
             >
-              {gallery.currentIndex + 1} / {gallery.total}
+              {formatInteger(locale, gallery.currentIndex + 1)} /{" "}
+              {formatInteger(locale, gallery.total)}
             </div>
           </>
         )}

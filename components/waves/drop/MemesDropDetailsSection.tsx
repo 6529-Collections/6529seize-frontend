@@ -90,7 +90,7 @@ export function MemesDropDetailsSection({
               {previewImageData && (
                 <>
                   <span className="tw-inline-flex tw-items-baseline tw-gap-x-1.5">
-                    <span className="tw-text-xs tw-font-medium tw-text-iron-600">
+                    <span className="tw-text-xs tw-font-medium tw-text-iron-400">
                       Preview:
                     </span>
                     <span className="tw-text-xs tw-font-medium tw-text-iron-400">
@@ -109,7 +109,7 @@ export function MemesDropDetailsSection({
               {promoVideoData && (
                 <>
                   <span className="tw-inline-flex tw-items-baseline tw-gap-x-1.5">
-                    <span className="tw-text-xs tw-font-medium tw-text-iron-600">
+                    <span className="tw-text-xs tw-font-medium tw-text-iron-400">
                       Promo Video:
                     </span>
                     <span className="tw-text-xs tw-font-medium tw-text-iron-400">

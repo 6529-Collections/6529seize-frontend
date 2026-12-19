@@ -11,6 +11,7 @@ jest.mock("@/components/about/tech/TechReportMarkdown", () => ({
 describe("TechReportPage", () => {
   it("points live updates to Follow The Repo with message-backed copy", () => {
     render(<TechReportPage />);
+    expect(screen.getByRole("article")).toHaveAttribute("lang", "en-US");
 
     const followTheRepoLink = screen.getByRole("link", {
       name: "Follow The Repo",

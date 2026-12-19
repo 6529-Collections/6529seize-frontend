@@ -518,19 +518,11 @@ processed; they do not automatically recover rows stranded by earlier failures.
 - Route or component: `/{user}/subscriptions`,
   `components/user/subscriptions/*`, and the shared
   `components/common/OnchainTransactionModal.tsx` status surface.
-- Untranslated surface: subscription controls, the Phase / Subscription Position /
-  Airdrop Address / Subscription Count metadata in both row layouts, plus the
-  shared transaction status, transaction-link, close-control, and backdrop
-  accessible names. The coverage summary's new uncovered, partial-edition,
-  payment-check, passed-deadline and stale-data messages also await translation
-  in `en-GB`, `fr-FR`, `es-ES` and `de-DE`.
-- Current fallback behavior: these surfaces use hardcoded canonical `en-US`
-  in all supported locales except the coverage summary, which uses the existing
-  translation catalog with canonical `en-US` fallback and locale-aware numbers
-  and dates. The `No subscription allocation` status uses
-  `profile.subscriptions.noAllocation` and is translated in all five locales.
-- User impact: the English UI remains fully functional, but these controls and
-  states are not translated yet.
+- The coverage summary and some subscription controls use your browser
+  language. The summary formats dates and numbers for that language.
+  Missing translations appear in US English.
+- Some controls and transaction messages appear in English, including
+  accessible names in the shared transaction dialog.
 - Owner or follow-up issue: frontend i18n backlog.
 - Expected remediation path: move the complete subscriptions and on-chain
   transaction message families into the shared i18n dictionaries together so

@@ -404,7 +404,7 @@ const ArtworkDetails: React.FC<ArtworkDetailsProps> = (props) => {
               htmlFor="field-description"
               className={`tw-absolute -tw-top-2 tw-left-3 tw-z-10 tw-bg-iron-900 tw-px-1 tw-font-medium tw-transition-all ${size === "sm" ? "tw-text-[11px]" : "tw-text-xs"} ${descriptionLabelStateClass}`}
             >
-              Description
+              {t(locale, "common.description")}
               {showRequiredMarkers && (
                 <>
                   {" "}

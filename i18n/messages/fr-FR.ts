@@ -1,3 +1,4 @@
+import sitewideMessages from "@/i18n/catalogs/sitewide/fr-FR.json";
 import searchMessages from "@/i18n/catalogs/header-search/fr-FR.json";
 import safeCollectingMessages from "@/i18n/messages/safeCollecting.fr-FR.json";
 import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.fr-FR.json";
@@ -10,6 +11,7 @@ import { FR_FR_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { FR_SUBMISSION_DISCOVERY_MESSAGES } from "@/i18n/messages/submission-discovery";
 import { FR_FR_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
 import artworkShareMessages from "@/i18n/catalogs/artwork-share/fr-FR.json";
+import pageShareMessages from "@/i18n/catalogs/page-share/fr-FR.json";
 import profileCmsAgentMessages from "@/i18n/messages/profileCmsAgent.fr-FR.json";
 import studioTemplateDescriptions from "@/i18n/messages/studioTemplateDescriptions.fr-FR.json";
 import profileCmsStudioUploadMessages from "@/i18n/messages/profileCmsStudioUpload.fr-FR.json";
@@ -33,6 +35,7 @@ import profileCmsStudioMessages from "@/i18n/messages/profileCmsStudio.fr-FR.jso
 const LOADING_LABEL = "Chargement…";
 
 export const FR_FR_MESSAGES = {
+  ...sitewideMessages,
   "desktop.home.playArtwork": "Lire l’œuvre",
   "desktop.home.stopArtwork": "Arrêter l’œuvre",
   "rep.categories.validation.unavailable":
@@ -79,6 +82,7 @@ export const FR_FR_MESSAGES = {
   "singleDrop.chatLabel": "Chat du drop",
   "singleDrop.closeChat": "Fermer le chat",
   ...artworkShareMessages,
+  ...pageShareMessages,
   ...profileCmsStudioMessages,
   ...profileCmsAgentMessages,
   ...studioTemplateDescriptions,

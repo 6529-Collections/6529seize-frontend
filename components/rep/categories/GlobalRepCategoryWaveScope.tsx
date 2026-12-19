@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { getUnderlineTabClasses } from "@/components/common/underlineTabStyles";
 
 import { useAuth } from "@/components/auth/Auth";
@@ -18,7 +19,6 @@ import { ApiProfileProxyActionType } from "@/generated/models/ApiProfileProxyAct
 import { formatNumberWithCommas } from "@/helpers/Helpers";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import Image from "next/image";
@@ -49,7 +49,6 @@ import {
 } from "./RepCategoryUi";
 
 type WaveRepTab = "waves" | "contributors";
-const REP_CATEGORY_LOCALE = DEFAULT_LOCALE;
 
 type WaveRowWithRank = {
   readonly item: ApiGlobalRepCategoryWave;
@@ -189,10 +188,11 @@ function TopContributors({
 }: {
   readonly contributors: ApiGlobalRepCategoryWaveContributor[];
 }) {
+  const locale = useBrowserLocale();
   if (contributors.length === 0) {
     return (
       <span className="tw-text-sm tw-text-iron-500">
-        {t(REP_CATEGORY_LOCALE, "rep.categories.wave.empty.contributors")}
+        {t(locale, "rep.categories.wave.empty.contributors")}
       </span>
     );
   }
@@ -277,36 +277,34 @@ function WavesTable({
   readonly category: string;
   readonly rows: WaveRowWithRank[];
 }) {
+  const locale = useBrowserLocale();
   return (
     <div className="rep-category-table-frame tw-overflow-x-auto tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.08]">
       <table className="rep-category-table tw-w-full tw-min-w-[54rem] tw-border-collapse tw-bg-white/[0.02] tw-text-left">
         <caption className="tw-sr-only">
-          {t(REP_CATEGORY_LOCALE, "rep.categories.wave.table.wavesCaption", {
+          {t(locale, "rep.categories.wave.table.wavesCaption", {
             category,
           })}
         </caption>
         <thead className="rep-category-table-head tw-bg-white/[0.04] tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
           <tr>
             <th scope="col" className="tw-w-16 tw-px-4 tw-py-3 tw-text-right">
-              {t(REP_CATEGORY_LOCALE, "rep.categories.wave.table.rank")}
+              {t(locale, "rep.categories.wave.table.rank")}
             </th>
             <th scope="col" className="tw-px-4 tw-py-3">
-              {t(REP_CATEGORY_LOCALE, "rep.categories.wave.table.wave")}
+              {t(locale, "rep.categories.wave.table.wave")}
             </th>
             <th scope="col" className="tw-px-4 tw-py-3 tw-text-right">
-              {t(REP_CATEGORY_LOCALE, "rep.categories.wave.table.rep")}
+              {t(locale, "rep.categories.wave.table.rep")}
             </th>
             <th scope="col" className="tw-px-4 tw-py-3 tw-text-right">
-              {t(REP_CATEGORY_LOCALE, "rep.categories.wave.table.contributors")}
+              {t(locale, "rep.categories.wave.table.contributors")}
             </th>
             <th scope="col" className="tw-px-4 tw-py-3">
-              {t(
-                REP_CATEGORY_LOCALE,
-                "rep.categories.wave.table.leadingContributors"
-              )}
+              {t(locale, "rep.categories.wave.table.leadingContributors")}
             </th>
             <th scope="col" className="tw-px-4 tw-py-3 tw-text-right">
-              {t(REP_CATEGORY_LOCALE, "rep.categories.wave.table.lastModified")}
+              {t(locale, "rep.categories.wave.table.lastModified")}
             </th>
           </tr>
         </thead>
@@ -331,32 +329,31 @@ function ContributorsTable({
   readonly category: string;
   readonly rows: ContributorRowWithRank[];
 }) {
+  const locale = useBrowserLocale();
   return (
     <div className="rep-category-table-frame tw-overflow-x-auto tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.08]">
       <table className="rep-category-table tw-w-full tw-min-w-[44rem] tw-border-collapse tw-bg-white/[0.02] tw-text-left">
         <caption className="tw-sr-only">
-          {t(
-            REP_CATEGORY_LOCALE,
-            "rep.categories.wave.table.contributorsCaption",
-            { category }
-          )}
+          {t(locale, "rep.categories.wave.table.contributorsCaption", {
+            category,
+          })}
         </caption>
         <thead className="rep-category-table-head tw-bg-white/[0.04] tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
           <tr>
             <th scope="col" className="tw-w-16 tw-px-4 tw-py-3 tw-text-right">
-              {t(REP_CATEGORY_LOCALE, "rep.categories.wave.table.rank")}
+              {t(locale, "rep.categories.wave.table.rank")}
             </th>
             <th scope="col" className="tw-px-4 tw-py-3">
-              {t(REP_CATEGORY_LOCALE, "rep.categories.wave.table.contributor")}
+              {t(locale, "rep.categories.wave.table.contributor")}
             </th>
             <th scope="col" className="tw-px-4 tw-py-3">
-              {t(REP_CATEGORY_LOCALE, "rep.categories.wave.table.wave")}
+              {t(locale, "rep.categories.wave.table.wave")}
             </th>
             <th scope="col" className="tw-px-4 tw-py-3 tw-text-right">
-              {t(REP_CATEGORY_LOCALE, "rep.categories.wave.table.rep")}
+              {t(locale, "rep.categories.wave.table.rep")}
             </th>
             <th scope="col" className="tw-px-4 tw-py-3 tw-text-right">
-              {t(REP_CATEGORY_LOCALE, "rep.categories.wave.table.lastModified")}
+              {t(locale, "rep.categories.wave.table.lastModified")}
             </th>
           </tr>
         </thead>
@@ -381,10 +378,11 @@ function SortControls({
   readonly sort: GlobalRepCategorySort;
   readonly onSortChange: (sort: GlobalRepCategorySort) => void;
 }) {
+  const locale = useBrowserLocale();
   const items: ReadonlyArray<CommonSelectItem<GlobalRepCategorySort>> =
     WAVE_REP_SORTS.map((option) => ({
       key: option.key,
-      label: t(REP_CATEGORY_LOCALE, option.labelKey),
+      label: t(locale, option.labelKey),
       value: option.value,
     }));
 
@@ -395,7 +393,7 @@ function SortControls({
         connectedSize="sm"
         items={items}
         activeItem={sort}
-        filterLabel={t(REP_CATEGORY_LOCALE, "rep.categories.wave.sort.label")}
+        filterLabel={t(locale, "rep.categories.wave.sort.label")}
         setSelected={onSortChange}
         size="sm"
         fill={false}
@@ -423,12 +421,13 @@ function WaveRepRowsContent({
   readonly onRetry: () => void;
   readonly waveRows: WaveRowWithRank[];
 }) {
+  const locale = useBrowserLocale();
   if (isPending) {
     return (
       <output
-        aria-label={t(REP_CATEGORY_LOCALE, "rep.categories.wave.loading.rows", {
+        aria-label={t(locale, "rep.categories.wave.loading.rows", {
           tab: t(
-            REP_CATEGORY_LOCALE,
+            locale,
             activeTab === "waves"
               ? "rep.categories.wave.tabs.waves"
               : "rep.categories.wave.tabs.contributors"
@@ -444,10 +443,10 @@ function WaveRepRowsContent({
   if (isError) {
     return (
       <StateBlock
-        title={t(REP_CATEGORY_LOCALE, "rep.categories.wave.error.rowsTitle")}
+        title={t(locale, "rep.categories.wave.error.rowsTitle")}
         message={getErrorMessage(
           error,
-          t(REP_CATEGORY_LOCALE, "rep.categories.wave.error.rowsMessage")
+          t(locale, "rep.categories.wave.error.rowsMessage")
         )}
         onRetry={onRetry}
       />
@@ -494,11 +493,12 @@ function WaveRepLoadedContent({
   readonly setActiveTab: (tab: WaveRepTab) => void;
   readonly waveRows: WaveRowWithRank[];
 }) {
+  const locale = useBrowserLocale();
   if (overview.wave_count === 0) {
     return (
       <StateBlock
-        title={t(REP_CATEGORY_LOCALE, "rep.categories.wave.empty.title")}
-        message={t(REP_CATEGORY_LOCALE, "rep.categories.wave.empty.message")}
+        title={t(locale, "rep.categories.wave.empty.title")}
+        message={t(locale, "rep.categories.wave.empty.message")}
       />
     );
   }
@@ -508,7 +508,7 @@ function WaveRepLoadedContent({
       <div className="rep-category-preview-grid tw-grid tw-grid-cols-1 tw-gap-5 lg:tw-grid-cols-2">
         <section className="rep-category-preview-section">
           <h3 className="rep-category-preview-title tw-mb-3 tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
-            {t(REP_CATEGORY_LOCALE, "rep.categories.wave.preview.waves")}
+            {t(locale, "rep.categories.wave.preview.waves")}
           </h3>
           <div className="rep-category-preview-list tw-flex tw-flex-col tw-gap-2">
             {overview.top_waves.map((wave) => (
@@ -528,7 +528,7 @@ function WaveRepLoadedContent({
         </section>
         <section className="rep-category-preview-section">
           <h3 className="rep-category-preview-title tw-mb-3 tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
-            {t(REP_CATEGORY_LOCALE, "rep.categories.wave.preview.contributors")}
+            {t(locale, "rep.categories.wave.preview.contributors")}
           </h3>
           <div className="rep-category-preview-list tw-flex tw-flex-col tw-gap-2">
             {overview.top_contributors.map((contributor) => (
@@ -551,10 +551,7 @@ function WaveRepLoadedContent({
 
       <div className="rep-category-wave-controls tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3 tw-border-b tw-border-l-0 tw-border-r-0 tw-border-t-0 tw-border-solid tw-border-white/10 tw-pb-2">
         <div
-          aria-label={t(
-            REP_CATEGORY_LOCALE,
-            "rep.categories.wave.sections.label"
-          )}
+          aria-label={t(locale, "rep.categories.wave.sections.label")}
           className="rep-category-section-tabs tw-flex tw-gap-x-1 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800"
         >
           {WAVE_REP_TABS.map((tab) => (
@@ -565,7 +562,7 @@ function WaveRepLoadedContent({
               onClick={() => setActiveTab(tab.id)}
               className={`${getUnderlineTabClasses({ active: activeTab === tab.id, size: "sm" })} rep-category-section-tab tw-px-3 tw-py-3`}
             >
-              {t(REP_CATEGORY_LOCALE, tab.labelKey)}
+              {t(locale, tab.labelKey)}
             </button>
           ))}
         </div>
@@ -597,8 +594,8 @@ function WaveRepLoadedContent({
             className="rep-category-load-more tw-self-center"
           >
             {rowsIsFetchingNextPage
-              ? t(REP_CATEGORY_LOCALE, "rep.categories.wave.loadingMore")
-              : t(REP_CATEGORY_LOCALE, "rep.categories.wave.loadMore")}
+              ? t(locale, "rep.categories.wave.loadingMore")
+              : t(locale, "rep.categories.wave.loadMore")}
           </Button>
         </>
       )}
@@ -611,6 +608,7 @@ export default function GlobalRepCategoryWaveScope({
 }: {
   readonly category: string;
 }) {
+  const locale = useBrowserLocale();
   const { activeProfileProxy, connectedProfile } = useAuth();
   const [activeTab, setActiveTab] = useState<WaveRepTab>("waves");
   const [sort, setSort] = useState<GlobalRepCategorySort>("rep_desc");
@@ -700,10 +698,7 @@ export default function GlobalRepCategoryWaveScope({
   if (overviewQuery.isPending) {
     return (
       <output
-        aria-label={t(
-          REP_CATEGORY_LOCALE,
-          "rep.categories.wave.loading.overview"
-        )}
+        aria-label={t(locale, "rep.categories.wave.loading.overview")}
         className="tw-flex tw-justify-center tw-py-12"
       >
         <CircleLoader size={CircleLoaderSize.XXLARGE} />
@@ -714,13 +709,10 @@ export default function GlobalRepCategoryWaveScope({
   if (overviewQuery.isError) {
     return (
       <StateBlock
-        title={t(
-          REP_CATEGORY_LOCALE,
-          "rep.categories.wave.error.overviewTitle"
-        )}
+        title={t(locale, "rep.categories.wave.error.overviewTitle")}
         message={getErrorMessage(
           overviewQuery.error,
-          t(REP_CATEGORY_LOCALE, "rep.categories.wave.error.overviewMessage")
+          t(locale, "rep.categories.wave.error.overviewMessage")
         )}
         onRetry={() => {
           overviewQuery.refetch().catch(() => undefined);
@@ -735,18 +727,15 @@ export default function GlobalRepCategoryWaveScope({
     <div className="rep-category-wave-content tw-flex tw-flex-col tw-gap-5">
       <div className="rep-category-metrics rep-category-wave-metrics tw-grid tw-w-full tw-max-w-xl tw-grid-cols-2 tw-gap-3 sm:tw-grid-cols-3">
         <MetricTile
-          label={t(REP_CATEGORY_LOCALE, "rep.categories.wave.metrics.rep")}
+          label={t(locale, "rep.categories.wave.metrics.rep")}
           value={overview.total_rep}
         />
         <MetricTile
-          label={t(REP_CATEGORY_LOCALE, "rep.categories.wave.metrics.waves")}
+          label={t(locale, "rep.categories.wave.metrics.waves")}
           value={overview.wave_count}
         />
         <MetricTile
-          label={t(
-            REP_CATEGORY_LOCALE,
-            "rep.categories.wave.metrics.contributors"
-          )}
+          label={t(locale, "rep.categories.wave.metrics.contributors")}
           value={overview.contributor_count}
         />
       </div>

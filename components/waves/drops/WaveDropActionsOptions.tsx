@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import DropsListItemDeleteDropModal from "@/components/drops/view/item/options/delete/DropsListItemDeleteDropModal";
 import CommonAnimationOpacity from "@/components/utils/animation/CommonAnimationOpacity";
 import CommonAnimationWrapper from "@/components/utils/animation/CommonAnimationWrapper";
@@ -19,6 +21,7 @@ const WaveDropActionsOptions: React.FC<WaveDropActionsOptionsProps> = ({
   isDropdownItem = false,
   onDelete,
 }) => {
+  const locale = useBrowserLocale();
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
   if (isDropdownItem) {
@@ -32,7 +35,9 @@ const WaveDropActionsOptions: React.FC<WaveDropActionsOptionsProps> = ({
         className="tw-flex tw-w-full tw-cursor-pointer tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-0 tw-bg-transparent tw-px-3 tw-py-2 tw-text-iron-300 tw-transition-colors tw-duration-200 desktop-hover:hover:tw-bg-iron-800 desktop-hover:hover:tw-text-rose-400"
       >
         <TrashIcon className="tw-h-4 tw-w-4 tw-flex-shrink-0" />
-        <span className="tw-text-sm tw-font-medium">Delete</span>
+        <span className="tw-text-sm tw-font-medium">
+          {t(locale, "waves.drop.actions.delete.delete")}
+        </span>
       </button>
     );
   }
@@ -44,12 +49,15 @@ const WaveDropActionsOptions: React.FC<WaveDropActionsOptionsProps> = ({
 
   return (
     <>
-      <DropActionTooltip content="Delete" disabled={isDeleteModalOpen}>
+      <DropActionTooltip
+        content={t(locale, "waves.drop.actions.delete.delete")}
+        disabled={isDeleteModalOpen}
+      >
         <button
           type="button"
           onClick={handleOpenModal}
           className="tw-cursor-pointer tw-border-0 tw-bg-transparent tw-px-2 tw-text-iron-400 tw-transition-colors desktop-hover:hover:tw-text-rose-400"
-          aria-label="Delete drop"
+          aria-label={t(locale, "waves.drop.actions.deleteDrop")}
         >
           <TrashIcon className="tw-h-4 tw-w-4 tw-flex-shrink-0" />
         </button>

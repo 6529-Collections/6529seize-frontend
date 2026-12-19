@@ -1,5 +1,6 @@
 "use client";
 
+import type { SupportedLocale } from "@/i18n/locales";
 import {
   PROFILE_ACTIVITY_BODY,
   PROFILE_ACTIVITY_EMPHASIS,
@@ -13,7 +14,6 @@ import { ProfileActivityLogRatingEditContentChangeReason } from "@/entities/IPro
 import { formatNumberWithCommas } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { RateMatter } from "@/types/enums";
 import Link from "next/link";
@@ -32,15 +32,14 @@ const ACTION: Record<ProfileActivityLogRateType, string> = {
   [ProfileActivityLogRateType.REMOVED]: "reduced",
 };
 
-const LOG_MATTER_STR: Record<RateMatter, string> = {
+const getMatterLabels = (
+  locale: SupportedLocale
+): Record<RateMatter, string> => ({
   [RateMatter.REP]: "Rep",
   [RateMatter.NIC]: "NIC",
   [RateMatter.DROP_REP]: "Drop Rep",
-  [RateMatter.WAVE_REP]: t(
-    DEFAULT_LOCALE,
-    "profileActivity.rate.matter.waveRep"
-  ),
-};
+  [RateMatter.WAVE_REP]: t(locale, "profileActivity.rate.matter.waveRep"),
+});
 
 const TO_FROM: Record<ProfileActivityLogRateType, string> = {
   [ProfileActivityLogRateType.ADDED]: "to",
@@ -92,10 +91,11 @@ export default function ProfileActivityLogRate({
   };
 
   // Historical activity payloads still name NIC as CIC.
+  const matterLabels = getMatterLabels(locale);
   const matterLabel =
     String(log.contents.rating_matter) === "CIC"
-      ? LOG_MATTER_STR[RateMatter.NIC]
-      : LOG_MATTER_STR[log.contents.rating_matter];
+      ? matterLabels[RateMatter.NIC]
+      : matterLabels[log.contents.rating_matter];
 
   const handleOrWallet = log.target_profile_handle ?? "";
 
@@ -139,7 +139,7 @@ export default function ProfileActivityLogRate({
         <span
           className={`${getTotalRatingClass()} tw-whitespace-nowrap tw-text-sm tw-font-semibold sm:tw-text-base ${PROFILE_ACTIVITY_EMPHASIS}`}
         >
-          {t(DEFAULT_LOCALE, "profileActivity.rate.runningTotal", {
+          {t(locale, "profileActivity.rate.runningTotal", {
             total: newRatingStr,
           })}
         </span>

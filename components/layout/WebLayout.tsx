@@ -15,6 +15,9 @@ import SmallScreenLayoutHeader from "./SmallScreenLayoutHeader";
 import { isSmallWebStartupExpected } from "./smallWebStartup";
 import type { CSSProperties, ReactNode } from "react";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { getMessageLocale, t } from "@/i18n/messages";
+
 const DESKTOP_MAX_WIDTH = 1324;
 
 interface WebLayoutProps {
@@ -36,6 +39,7 @@ const WebLayoutContent = ({ children, isSmall = false }: WebLayoutProps) => {
   const { isRightSidebarOpen } = useSidebarState();
   const pathname = usePathname();
   const params = useParams();
+  const locale = useBrowserLocale();
   const isPhoneWidth = useMediaQuery(PHONE_WAVES_LAYOUT_QUERY);
   useLayoutEffect(() => {
     if (isSmall && isPhoneWidth) {
@@ -94,6 +98,21 @@ const WebLayoutContent = ({ children, isSmall = false }: WebLayoutProps) => {
       data-small={isSmall ? "true" : "false"}
       data-sidebar-ready={isSidebarReady}
     >
+      <a
+        href="#main-content"
+        lang={getMessageLocale(locale, "navigation.skipToMain")}
+        className="tw-fixed tw-left-2 tw-top-2 -tw-translate-y-[150%] focus:tw-z-[90] focus:tw-inline-flex focus:tw-max-w-[calc(100vw-1rem)] focus:tw-translate-y-0 focus:tw-items-center focus:tw-rounded focus:tw-bg-iron-950 focus:tw-px-3 focus:tw-py-2 focus:tw-text-sm focus:tw-font-medium focus:tw-text-white focus:tw-underline focus:tw-shadow-md focus:tw-outline focus:tw-outline-2 focus:tw-outline-primary-300"
+        onClick={(event) => {
+          const target = document.getElementById("main-content");
+          if (!target) {
+            return;
+          }
+          event.preventDefault();
+          target.focus();
+        }}
+      >
+        {t(locale, "navigation.skipToMain")}
+      </a>
       <SmallScreenLayoutHeader
         active={showSiteHeader}
         useMessagesHeader={isPhoneWidth && pathname === "/messages"}
@@ -113,6 +132,8 @@ const WebLayoutContent = ({ children, isSmall = false }: WebLayoutProps) => {
         />
       </div>
       <main
+        id="main-content"
+        tabIndex={-1}
         className={
           isSmall
             ? "tw-transition-opacity tw-duration-300"

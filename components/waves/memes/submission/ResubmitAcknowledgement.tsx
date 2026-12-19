@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import PrimaryButton from "@/components/utils/button/PrimaryButton";
 import SecondaryButton from "@/components/utils/button/SecondaryButton";
 
@@ -12,6 +14,7 @@ export function ResubmitAcknowledgement({
   onAccept,
   onCancel,
 }: ResubmitAcknowledgementProps) {
+  const locale = useBrowserLocale();
   return (
     <div className="tw-h-full tw-overflow-y-auto tw-px-4 tw-pb-8 tw-pt-6 md:tw-px-8 md:tw-pt-8">
       <div className="tw-mx-auto tw-w-full tw-max-w-2xl">
@@ -46,7 +49,9 @@ export function ResubmitAcknowledgement({
         </div>
 
         <div className="tw-mt-6 tw-flex tw-flex-col-reverse tw-gap-3 sm:tw-flex-row sm:tw-justify-end">
-          <SecondaryButton onClicked={onCancel}>Cancel</SecondaryButton>
+          <SecondaryButton onClicked={onCancel}>
+            {t(locale, "common.cancel")}
+          </SecondaryButton>
           <PrimaryButton onClicked={onAccept} disabled={false} loading={false}>
             I Understand, Start Resubmission
           </PrimaryButton>

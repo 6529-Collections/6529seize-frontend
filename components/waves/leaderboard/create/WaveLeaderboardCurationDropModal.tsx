@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import IconButton from "@/components/utils/button/IconButton";
 
 import { trapTabFocus } from "@/components/utils/modal/focusTrap";
@@ -23,6 +25,7 @@ export function WaveLeaderboardCurationDropModal({
   onClose,
   initialUrl = null,
 }: WaveLeaderboardCurationDropModalProps) {
+  const locale = useBrowserLocale();
   const canUseDOM = typeof document !== "undefined";
   const panelRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -130,7 +133,7 @@ export function WaveLeaderboardCurationDropModal({
               size={36}
               variant="outline"
               shape="circle"
-              aria-label="Close modal"
+              aria-label={t(locale, "common.closeModal")}
             >
               <XMarkIcon className="tw-size-6 tw-flex-shrink-0" />
             </IconButton>

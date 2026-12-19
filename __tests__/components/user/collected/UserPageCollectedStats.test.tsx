@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import UserPageCollectedStats from "@/components/user/collected/UserPageCollectedStats";
 import { useAuth } from "@/components/auth/Auth";
 import { getCollectedClick } from "@/components/user/collected/collectedTracking";
@@ -481,9 +482,21 @@ describe("UserPageCollectedStats", () => {
     expect(screen.getByText("x1.200")).toBeInTheDocument();
     expect(screen.getByText("Memes")).toBeInTheDocument();
     expect(screen.getByText("x3.107")).toBeInTheDocument();
-    expect(screen.getByText("unique x1.465")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        t("de-DE", "user.collected.stats.metrics.unique", { value: "1.465" })
+      )
+    ).toBeInTheDocument();
     expect(screen.getByText("x1,76")).toBeInTheDocument();
-    expect(screen.getByText("1.000/1.234 to set 1")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        t("de-DE", "user.collected.stats.seasonTile.toNextSet", {
+          held: "1.000",
+          total: "1.234",
+          setNumber: 1,
+        })
+      )
+    ).toBeInTheDocument();
   });
 
   it("uses collection shortcuts for collection-backed metrics and keeps boost informational", async () => {
@@ -883,7 +896,6 @@ describe("UserPageCollectedStats", () => {
   });
 
   it("clears the previous collected stats while a different profile fetch is in flight", async () => {
-    const nextCollectedStatsDeferred = createDeferred<typeof collectedStats>();
     const nextCollectedStats = {
       ...collectedStats,
       nextgen_balance: 99,
@@ -891,6 +903,8 @@ describe("UserPageCollectedStats", () => {
       unique_memes: 99,
       seasons: [],
     };
+    const nextCollectedStatsDeferred =
+      createDeferred<typeof nextCollectedStats>();
     const queryClient = new QueryClient({
       defaultOptions: {
         queries: {
@@ -962,17 +976,19 @@ describe("UserPageCollectedStats", () => {
     expect(
       getCollectedClick(
         container,
-        screen.getByRole("link", { name: "Complete my set" })
+        screen.getByRole("link", { name: t("de-DE", "collect.entry.complete") })
       )
     ).toEqual({ section: "Collection summary", action: "Complete my set" });
     expect(
       getCollectedClick(
         container,
-        screen.getByRole("link", { name: "Manage orders" })
+        screen.getByRole("link", { name: t("de-DE", "collect.entry.manage") })
       )
     ).toEqual({ section: "Collection summary", action: "Manage orders" });
 
-    const detailsButton = screen.getByRole("button", { name: "Details" });
+    const detailsButton = screen.getByRole("button", {
+      name: t("de-DE", "user.collected.stats.details.show"),
+    });
     expect(detailsButton).toHaveAttribute("data-profile-action", "Details");
     await user.click(detailsButton);
     expect(detailsButton).toHaveAttribute(
@@ -1102,7 +1118,9 @@ describe("UserPageCollectedStats", () => {
     await waitFor(() => expect(apiMock).toHaveBeenCalledTimes(4));
 
     expect(
-      screen.getByRole("button", { name: "Hide Details" })
+      screen.getByRole("button", {
+        name: t("de-DE", "user.collected.stats.details.hide"),
+      })
     ).toBeInTheDocument();
     expect(await screen.findByTestId("details")).toHaveAttribute(
       "data-locale",

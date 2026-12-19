@@ -58,7 +58,7 @@ export const WaveSmallLeaderboardItemContent: React.FC<
       <button
         type="button"
         onClick={openProposalCard}
-        className="tw-w-full tw-cursor-pointer tw-rounded-xl tw-border-0 tw-bg-transparent tw-p-0 tw-text-left focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+        className="tw-w-full tw-cursor-pointer tw-rounded-xl tw-border-0 tw-bg-transparent tw-p-0 tw-text-left before:tw-absolute before:tw-inset-0 before:-tw-z-[1] before:tw-content-[''] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300"
       >
         <ProposalCardContent drop={drop} density="compact" />
       </button>
@@ -69,8 +69,7 @@ export const WaveSmallLeaderboardItemContent: React.FC<
     <div>
       <div
         ref={contentRef}
-        onClick={onDropClick}
-        className="tw-relative tw-max-h-52 tw-cursor-pointer tw-space-y-3 tw-overflow-hidden"
+        className="tw-relative tw-max-h-52 tw-space-y-3 tw-overflow-hidden"
       >
         {previewImageUrl ? (
           <div className="tw-flex tw-w-full tw-justify-center">
@@ -187,7 +186,9 @@ export const WaveSmallLeaderboardItemContent: React.FC<
                 zIndex: 10,
               }}
             >
-              <span className="tw-text-xs">Metadata</span>
+              <span className="tw-text-xs">
+                {t(locale, "waves.metadata.title")}
+              </span>
             </Tooltip>
           </>
         )}

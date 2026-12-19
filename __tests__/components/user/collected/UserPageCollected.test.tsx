@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import { TransferProvider } from "@/components/nft-transfer/TransferState";
 import UserPageCollected from "@/components/user/collected/UserPageCollected";
 import { CollectedCollectionType, CollectionSort } from "@/entities/IProfile";
@@ -301,10 +302,12 @@ describe("UserPageCollected", () => {
       });
       renderWithTransferProvider(<UserPageCollected profile={mockProfile} />);
       expect(screen.getByRole("status")).toHaveTextContent(
-        "No artwork matches these filters."
+        t("fr-FR", "user.collected.empty.filtered")
       );
       await userEvent.click(
-        screen.getByRole("button", { name: "Clear filters" })
+        screen.getByRole("button", {
+          name: t("fr-FR", "user.collected.empty.clearFilters"),
+        })
       );
       const query = getLastPushParams();
       expect(query.get("collection")).toBe(network ? "network" : null);

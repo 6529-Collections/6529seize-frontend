@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import { renderHook } from "@testing-library/react";
 import { useExclusionPickerLabels } from "@/components/distribution-plan-tool/build-phases/build-phase/form/component-config/useExclusionPickerLabels";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -14,17 +15,33 @@ it.each(["en-US", "en-GB", "fr-FR", "es-ES", "de-DE"] as const)(
     }));
     const count = new Intl.NumberFormat(locale).format(12345);
     const { groups, snapshots } = result.current;
-    expect(groups.label).toBe("Select Groups To Exclude");
-    expect(groups.placeholder).toBe("No groups excluded");
-    expect(groups.allSelectedTitle).toBe("All Groups Excluded");
-    expect(groups.formatSelectedTitle(1)).toBe("1 Group Excluded");
-    expect(groups.formatSelectedTitle(12345)).toBe(`${count} Groups Excluded`);
-    expect(snapshots.label).toBe("Select Snapshots To Exclude");
-    expect(snapshots.placeholder).toBe("No snapshots excluded");
-    expect(snapshots.allSelectedTitle).toBe("All Snapshots Excluded");
-    expect(snapshots.formatSelectedTitle(1)).toBe("1 Snapshot Excluded");
+    expect(groups.label).toBe(t(locale, "allowlist.exclusion.groups.label"));
+    expect(groups.placeholder).toBe(
+      t(locale, "allowlist.exclusion.groups.placeholder")
+    );
+    expect(groups.allSelectedTitle).toBe(
+      t(locale, "allowlist.exclusion.groups.all")
+    );
+    expect(groups.formatSelectedTitle(1)).toBe(
+      t(locale, "allowlist.exclusion.groups.one", { count: "1" })
+    );
+    expect(groups.formatSelectedTitle(12345)).toBe(
+      t(locale, "allowlist.exclusion.groups.other", { count })
+    );
+    expect(snapshots.label).toBe(
+      t(locale, "allowlist.exclusion.snapshots.label")
+    );
+    expect(snapshots.placeholder).toBe(
+      t(locale, "allowlist.exclusion.snapshots.placeholder")
+    );
+    expect(snapshots.allSelectedTitle).toBe(
+      t(locale, "allowlist.exclusion.snapshots.all")
+    );
+    expect(snapshots.formatSelectedTitle(1)).toBe(
+      t(locale, "allowlist.exclusion.snapshots.one", { count: "1" })
+    );
     expect(snapshots.formatSelectedTitle(12345)).toBe(
-      `${count} Snapshots Excluded`
+      t(locale, "allowlist.exclusion.snapshots.other", { count })
     );
   }
 );

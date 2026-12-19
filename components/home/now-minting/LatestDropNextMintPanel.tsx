@@ -185,7 +185,7 @@ export default function LatestDropNextMintPanel({
               />
             ) : (
               <div className="tw-flex tw-size-full tw-items-center tw-justify-center tw-bg-black/40">
-                <span className="tw-text-sm tw-text-white/40">
+                <span className="tw-text-sm tw-text-iron-400">
                   {t(locale, "home.nextMint.noImage")}
                 </span>
               </div>

@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import { render, screen } from "@testing-library/react";
 
 import UserStatsRow, {
@@ -298,7 +299,10 @@ describe("UserStatsRow", () => {
     expect(screen.getByText("1.234")).toBeInTheDocument();
     expect(
       screen.getByRole("link", {
-        name: "View bob's collected TDH: 1.234",
+        name: t("de-DE", "user.statsRow.links.tdh", {
+          handle: "bob",
+          value: "1.234",
+        }),
       })
     ).toHaveAttribute("href", "/bob/collected");
   });

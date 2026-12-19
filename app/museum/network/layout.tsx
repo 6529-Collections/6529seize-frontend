@@ -56,6 +56,7 @@ export default async function MuseumNetworkLayout({
 
   return (
     <div
+      lang={DEFAULT_LOCALE}
       className={`${styles["root"] ?? ""} tailwind-scope tw-min-h-screen tw-min-w-0 tw-overflow-x-clip tw-bg-black tw-text-iron-100`}
     >
       {/* Shown only where the site's rail gives way to the reading column. */}

@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import { fireEvent, render, screen } from "@testing-library/react";
 import WalletFunding from "@/components/drop-forge/automation/WalletFunding";
 import type { ApiDropForgeSettings } from "@/generated/models/ApiDropForgeSettings";
@@ -57,13 +58,19 @@ it("uses the same locale for the top-up amount and fee in the review", () => {
   mockLocale = "de-DE";
   const funding = <WalletFunding settings={settings} onConfirmed={jest.fn()} />;
   const view = render(funding);
-  fireEvent.click(screen.getByRole("button", { name: "Top Up ETH" }));
-  const input = screen.getByRole("textbox", { name: "Amount (ETH)" });
+  fireEvent.click(
+    screen.getByRole("button", { name: t("de-DE", "dropForge.funding.topUp") })
+  );
+  const input = screen.getByRole("textbox", {
+    name: t("de-DE", "dropForge.funding.amount"),
+  });
   fireEvent.change(input, { target: { value: "0.5" } });
   mockReview = { fee: "0.0001" };
   view.rerender(<WalletFunding settings={settings} onConfirmed={jest.fn()} />);
   expect(screen.getByText("0,5 ETH")).toBeVisible();
-  expect(screen.getByText(/0,0001 ETH/)).toBeVisible();
+  expect(
+    screen.getByText(t("de-DE", "dropForge.funding.fee", { amount: "0,0001" }))
+  ).toBeVisible();
   expect(input).toHaveValue("0.5");
 });
 

@@ -197,7 +197,7 @@ const MyStreamWavePolls: React.FC<MyStreamWavePollsProps> = ({
           Unable to load polls.
         </p>
         <Button onClick={handleRetry} variant="tertiary" size="sm">
-          Try again
+          {t(locale, "common.tryAgain")}
         </Button>
       </div>
     );

@@ -67,7 +67,7 @@ function List({
             }`}
           >
             <span
-              className={`tw-w-5 tw-flex-none tw-text-right tw-text-xs tw-tabular-nums ${index === current ? "tw-text-primary-300" : "tw-text-iron-600"}`}
+              className={`tw-w-5 tw-flex-none tw-text-right tw-text-xs tw-tabular-nums ${index === current ? "tw-text-primary-300" : "tw-text-iron-400"}`}
             >
               {index + 1}
             </span>

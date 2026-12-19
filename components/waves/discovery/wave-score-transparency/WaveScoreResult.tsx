@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { useEffect, useRef, useState } from "react";
 
@@ -56,6 +58,7 @@ import {
 } from "./scoreUtils";
 
 export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
+  const locale = useBrowserLocale();
   const zone = useDisplayTimeZone();
   const score = wave.wave_score;
   const waveHref = getWaveHref(wave);
@@ -297,13 +300,13 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
             toneClass="tw-bg-violet-400"
           />
           <ScoreStat
-            label="Quality"
+            label={t(locale, "waves.score.summary.quality")}
             value={score.quality_score}
             icon={ShieldCheckIcon}
             toneClass="tw-bg-sky-400"
           />
           <ScoreStat
-            label="Hotness"
+            label={t(locale, "waves.score.summary.hotness")}
             value={score.hotness_score}
             icon={FireIcon}
             toneClass="tw-bg-amber-400"
@@ -344,7 +347,7 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
               detail="Penalty floor is 0.25"
             />
             <MiniEquation
-              label="Quality"
+              label={t(locale, "waves.score.summary.quality")}
               value={score.quality_score}
               detail={
                 hasScoreFormulaMetadata
@@ -397,7 +400,7 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
 
       <div className="tw-grid tw-gap-5 lg:tw-grid-cols-3">
         <FormulaResultPanel
-          title="Hotness"
+          title={t(locale, "waves.score.summary.hotness")}
           icon={FireIcon}
           toneClasses="tw-bg-amber-500/10 tw-text-amber-200 tw-ring-amber-400/25"
           rows={[
