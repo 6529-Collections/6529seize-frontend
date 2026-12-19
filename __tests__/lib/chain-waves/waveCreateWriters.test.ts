@@ -59,8 +59,9 @@ jest.mock("@/lib/chain-identity/operation", () => ({
 jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
   followInBlock: jest.fn(),
 }));
+const mockWalletSign = jest.fn();
 jest.mock("@/lib/chain-identity/signers", () => ({
-  walletSigner: jest.fn(() => ({ keyType: 1, sign: jest.fn() })),
+  walletSigner: jest.fn(() => ({ keyType: 1, sign: mockWalletSign })),
   sessionSigner: jest.fn(() => ({ keyType: 2, sign: jest.fn() })),
 }));
 
@@ -129,12 +130,14 @@ const inBlock = {
 };
 
 /** A group on the chain, by its chain id; `everyone` lets everyone in. */
-const chainGroup = (chainId: Hex, everyone = false) => ({
+const chainGroup = (chainId: Hex, everyone = false, version = 3) => ({
   groupId: chainId,
-  version: 3,
-  definition: everyone
-    ? { predicateMode: "all_clauses", clauses: [] }
-    : { predicateMode: "all_clauses", clauses: [{ kind: "tdh" }] },
+  version,
+  definition: {
+    version,
+    predicateMode: "all_clauses",
+    clauses: everyone ? [] : [{ kind: "tdh" }],
+  },
 });
 
 /** The gateway's groups: every one asked for is there, unless listed. */
@@ -733,6 +736,156 @@ describe("createChainWave", () => {
     expect(uploads).not.toHaveBeenCalled();
     expect(uploadDoc).not.toHaveBeenCalled();
     expect(run).not.toHaveBeenCalled();
+  });
+
+  describe("a subwave's access at signing", () => {
+    const id = chainGroupIdOf(VIEW_GROUP);
+    const same = { groupId: id, version: 0 };
+    const subwave = () =>
+      input({
+        parentWaveId: PARENT_CHAIN,
+        parentIsSubwave: false,
+        groups: { read: VIEW_GROUP, post: null, admin: null },
+      });
+
+    const draft = () =>
+      run.mockImplementationOnce(
+        async (
+          _request: unknown,
+          _type: unknown,
+          signer: { sign: (draft: unknown) => Promise<unknown> }
+        ) => {
+          await signer.sign(inBlock.draft);
+          return inBlock;
+        }
+      );
+
+    it.each([
+      ["a different restricted group", { groupId: OTHER, version: 0 }],
+      ["a pinned definition of the same group", { ...same, version: 3 }],
+      ["an unknown read policy", undefined],
+    ] as const)("blocks %s before uploads", async (_label, readGroup) => {
+      gateway.getWave.mockResolvedValue(parentWave({ readGroup }));
+      await expect(createChainWave(config, WALLET, subwave())).rejects.toThrow(
+        "Use the same current access group"
+      );
+      expect(uploads).not.toHaveBeenCalled();
+      expect(uploadDoc).not.toHaveBeenCalled();
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["missing", { ...chainGroup(id), version: undefined }],
+      ["inconsistent", { ...chainGroup(id), version: 2 }],
+      ["zero", chainGroup(id, false, 0)],
+      ["fractional", chainGroup(id, false, 3.5)],
+      ["out of range", chainGroup(id, false, 0x100000000)],
+    ] as const)(
+      "blocks an unconfirmed group version %s before uploads",
+      async (_reason, group) => {
+        gateway.getWave.mockResolvedValue(parentWave({ readGroup: same }));
+        groupRead.mockResolvedValue(group);
+        await expect(
+          createChainWave(config, WALLET, subwave())
+        ).rejects.toThrow("Use the same current access group");
+        expect(uploads).not.toHaveBeenCalled();
+        expect(run).not.toHaveBeenCalled();
+      }
+    );
+
+    it("checks the same live group before upload and again after drafting", async () => {
+      gateway.getWave.mockResolvedValue(parentWave({ readGroup: same }));
+      draft();
+      await createChainWave(config, WALLET, subwave());
+      expect(run.mock.calls[0]?.[0]).toMatchObject({
+        body: { readGroup: same },
+      });
+      expect(groupRead).toHaveBeenCalledTimes(2);
+      expect(gateway.getWaveRights).toHaveBeenCalledTimes(2);
+      expect(groupRead.mock.invocationCallOrder[1]).toBeGreaterThan(
+        run.mock.invocationCallOrder[0] ?? 0
+      );
+      expect(mockWalletSign).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      [
+        "the parent becomes public",
+        () => gateway.getWave.mockResolvedValue(parentWave()),
+      ],
+      [
+        "the parent changes groups",
+        () =>
+          gateway.getWave.mockResolvedValue(
+            parentWave({ readGroup: { ...same, groupId: OTHER } })
+          ),
+      ],
+      [
+        "the parent settings change",
+        () =>
+          gateway.getWave.mockResolvedValue(
+            parentWave({ readGroup: same, version: 3 })
+          ),
+      ],
+      [
+        "the policy changes",
+        () =>
+          gateway.getWave.mockResolvedValue(
+            parentWave({ readGroup: same, policyVersion: 2 })
+          ),
+      ],
+      [
+        "the group changes definition",
+        () => groupRead.mockResolvedValue(chainGroup(id, false, 4)),
+      ],
+      [
+        "the group opens",
+        () => groupRead.mockResolvedValue(chainGroup(id, true)),
+      ],
+      [
+        "the manager check fails",
+        () => gateway.getWaveRights.mockResolvedValue(null),
+      ],
+    ] as const)(
+      "stops before the wallet if %s during upload",
+      async (_label, change) => {
+        gateway.getWave.mockResolvedValue(parentWave({ readGroup: same }));
+        draft();
+        const beforeSubmit = jest.fn();
+        await expect(
+          createChainWave(config, WALLET, {
+            ...subwave(),
+            beforeSubmit,
+            content: async () => {
+              change();
+              return PLAIN;
+            },
+          })
+        ).rejects.toThrow(
+          /Access changed|access group|confirm that you manage/
+        );
+        expect(uploadDoc).toHaveBeenCalledTimes(1);
+        expect(mockWalletSign).not.toHaveBeenCalled();
+        expect(beforeSubmit).not.toHaveBeenCalled();
+      }
+    );
+
+    it("still allows a different group under a public parent", async () => {
+      draft();
+      await createChainWave(config, WALLET, subwave());
+      expect(mockWalletSign).toHaveBeenCalledTimes(1);
+    });
+
+    it("rechecks a public parent before signing a public child", async () => {
+      gateway.getWave
+        .mockResolvedValueOnce(parentWave())
+        .mockResolvedValue(parentWave({ readGroup: same }));
+      draft();
+      await expect(
+        createChainWave(config, WALLET, input({ parentWaveId: PARENT_CHAIN }))
+      ).rejects.toThrow("Choose an access group");
+      expect(mockWalletSign).not.toHaveBeenCalled();
+    });
   });
 
   it("takes a group of everyone to see or post", async () => {

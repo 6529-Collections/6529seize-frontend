@@ -56,12 +56,12 @@ are configured separately in [decision setup](../competitions/feature-manage-com
   `Only me` for administration.
 - A new subwave starts with the parent wave's exact access group and admin
   group. Chat starts with that same access group. A public parent's subwaves start with `Everyone`.
-- The inherited subwave groups are editable. Subwave access does not have to
-  match the parent's group.
+- You can edit the inherited groups. For a Network subwave, the access
+  rule below applies even if you choose to continue after a warning.
 - Before creating a subwave, the app checks whether its access group includes
   anyone outside the parent's audience. If it does, a warning explains that
-  those members cannot open the subwave. `Continue anyway` creates it with the
-  chosen group; `Go back` keeps the draft open. A different group whose members
+  those members cannot open the subwave. `Continue anyway` keeps the
+  chosen group and proceeds to the remaining checks. `Go back` keeps the draft open. A different group whose members
   can all access the parent needs no warning, nor does a public parent.
 - Members need access to both the subwave and its parent. Making a subwave
   public does not bypass a restricted parent.
@@ -72,10 +72,16 @@ are configured separately in [decision setup](../competitions/feature-manage-com
   Search for a public Network group. Check its rules before selecting it.
   A group that lets everyone in does not restrict access. If the search
   cannot load, close it and try again. The current selection stays in place.
-  A restricted group limits who can open the wave on 6529.io. A subwave also requires access to its parent. If the parent has
-  restricted access, choose an access group for the subwave itself. The
-  Network stores the parent link as metadata. If the site cannot attach
+  A restricted group limits who can open the wave on 6529.io.
+- To create a subwave under a restricted Network parent, use the same
+  access group as the parent. Both waves must follow its current rules.
+  You cannot use a parent with a fixed group version or unconfirmed access.
+  The app checks before upload and again before asking you to sign.
+  If access changes, refresh the parent and review the group.
+- The Network stores the parent link as metadata. If the site cannot attach
   the subwave to its parent, the subwave's own group controls access.
+  Changes to the shared group's rules affect both waves. If the parent
+  switches to another group later, review the subwave separately.
 - To let everyone read a top-level wave but limit who can start posts,
   leave access at `Everyone` and select a group under `Customize other permissions`
   → `Who can chat`. Readers still need to meet the chat rules to start posts.
