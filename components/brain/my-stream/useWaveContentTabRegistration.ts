@@ -4,11 +4,17 @@ import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/auth/Auth";
 import { useCompetitionNavigation } from "@/contexts/CompetitionNavigationContext";
+import type { ApiCompetition } from "@/generated/models/ApiCompetition";
+import { ApiCompetitionCapability } from "@/generated/models/ApiCompetitionCapability";
+import { ApiCompetitionComputedPhase } from "@/generated/models/ApiCompetitionComputedPhase";
+import { ApiCompetitionLifecycle } from "@/generated/models/ApiCompetitionLifecycle";
+import { ApiCompetitionType } from "@/generated/models/ApiCompetitionType";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import {
   getCompetitionIdFromPathname,
   isCompetitionPathname,
 } from "@/helpers/competition.helpers";
+import { Time } from "@/helpers/time";
 import { useWaveCompetitionsTab } from "@/hooks/competitions/useWaveCompetitionsTab";
 import { useWave } from "@/hooks/useWave";
 import { useWavePollSummary } from "@/hooks/useWaveHasPolls";
@@ -16,6 +22,34 @@ import { useWaveNavigationPhases } from "@/hooks/useWaveTimers";
 import { useWaveMetadata } from "@/hooks/waves/useWaveMetadata";
 import { MyStreamWaveTab } from "@/types/waves.types";
 import { useContentTab, WaveVotingState } from "../ContentTabContext";
+
+type TabCompetition = Pick<
+  ApiCompetition,
+  "id" | "wave_id" | "capabilities" | "type" | "lifecycle" | "computed_phase"
+> & {
+  readonly chain_id?: ApiCompetition["chain_id"];
+  readonly voting: Pick<ApiCompetition["voting"], "ends_at">;
+};
+
+// A rolling contest can still be open after its last scheduled decision.
+function isSelectedMainStage(
+  competition: TabCompetition | undefined,
+  waveId: string | undefined,
+  selectedId: string | null
+): boolean {
+  return (
+    competition !== undefined &&
+    competition.wave_id === waveId &&
+    Boolean(selectedId) &&
+    (competition.id === selectedId || competition.chain_id === selectedId) &&
+    competition.capabilities.includes(ApiCompetitionCapability.MainStage) &&
+    competition.type === ApiCompetitionType.Rank &&
+    competition.lifecycle === ApiCompetitionLifecycle.Published &&
+    (competition.computed_phase ===
+      ApiCompetitionComputedPhase.ParticipationOpen ||
+      competition.computed_phase === ApiCompetitionComputedPhase.VotingOpen)
+  );
+}
 
 const getVotingState = (
   isUpcoming: boolean,
@@ -29,7 +63,8 @@ const getVotingState = (
 // Register from the content mounted on every surface; the app has its own tab row.
 export function useWaveContentTabRegistration(
   wave: ApiWave | undefined,
-  competitionOnly: boolean
+  competitionOnly: boolean,
+  competition?: TabCompetition
 ) {
   const { updateAvailableTabs } = useContentTab();
   const pathname = usePathname();
@@ -55,12 +90,19 @@ export function useWaveContentTabRegistration(
     waveId: wave?.id,
     enabled: Boolean(wave),
   });
+  const mainStage = isSelectedMainStage(competition, wave?.id, selectedId)
+    ? competition
+    : undefined;
   const {
     isReady: phasesReady,
     voting: { isUpcoming, isCompleted },
     decisions: { firstDecisionDone },
-  } = useWaveNavigationPhases(wave);
-  const votingState = getVotingState(isUpcoming, isCompleted);
+  } = useWaveNavigationPhases(wave, mainStage?.voting.ends_at);
+  const mainStageOpen =
+    mainStage !== undefined &&
+    (mainStage.voting.ends_at === null ||
+      mainStage.voting.ends_at >= Time.currentMillis());
+  const votingState = getVotingState(isUpcoming, isCompleted && !mainStageOpen);
   const { isPending: metadataPending } = useWaveMetadata(wave?.id, {
     enabled: isRankWave || isApproveWave,
   });
@@ -90,6 +132,7 @@ export function useWaveContentTabRegistration(
       isCurationWave,
       isApproveWave,
       votingState,
+      mainStageOpen,
       hasFirstDecisionPassed: firstDecisionDone,
       transientPreferredTab: hasSerialTarget ? MyStreamWaveTab.CHAT : null,
     });
@@ -113,6 +156,7 @@ export function useWaveContentTabRegistration(
     hasAuthenticatedProfile,
     isCurationWave,
     votingState,
+    mainStageOpen,
     firstDecisionDone,
     hasSerialTarget,
     updateAvailableTabs,

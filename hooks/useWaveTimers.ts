@@ -42,7 +42,10 @@ interface WaveTimersResult {
 }
 
 /** Navigation needs voting and decision flags, without a countdown. */
-export function useWaveNavigationPhases(wave: ApiWave | null | undefined) {
+export function useWaveNavigationPhases(
+  wave: ApiWave | null | undefined,
+  competitionEndsAt?: number | null
+) {
   const startsAt = wave
     ? (wave.voting.period?.min ?? FALLBACK_START_TIME)
     : Infinity;
@@ -51,9 +54,11 @@ export function useWaveNavigationPhases(wave: ApiWave | null | undefined) {
   const firstDecision = decisionTime === 0 ? Infinity : decisionTime;
   // Voting remains open at the exact end timestamp.
   const completedAt = endsAt === FALLBACK_END_TIME ? Infinity : endsAt + 1;
+  // A rolling Main Stage can stay open beyond the wave's last decision.
+  const competitionClosedAt = (competitionEndsAt ?? Infinity) + 1;
   const boundaries = useMemo(
-    () => [startsAt, firstDecision, completedAt],
-    [startsAt, firstDecision, completedAt]
+    () => [startsAt, firstDecision, completedAt, competitionClosedAt],
+    [startsAt, firstDecision, completedAt, competitionClosedAt]
   );
   const latest = useLatestTimeBoundary(boundaries);
   const isUpcoming = latest === null || latest < startsAt;

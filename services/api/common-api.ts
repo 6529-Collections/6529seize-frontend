@@ -253,6 +253,7 @@ const handleApiError = async (
 
 interface ExecuteApiRequestParams {
   readonly manageWalletAuth?: boolean | undefined;
+  readonly onDisplaySource?: ((source: string | null) => void) | undefined;
   readonly url: string;
   readonly method: string;
   readonly headers: Record<string, string>;
@@ -382,6 +383,7 @@ const normalizeFetchError = (error: unknown, url: string): unknown => {
 
 const executeApiRequest = async <T>({
   manageWalletAuth = true,
+  onDisplaySource,
   url,
   method,
   headers,
@@ -425,7 +427,9 @@ const executeApiRequest = async <T>({
       typeof window !== "undefined" &&
       res.headers instanceof Headers
     ) {
-      reportDisplayResponse(url, res.headers.get("X-6529-Display"));
+      const source = res.headers.get("X-6529-Display");
+      reportDisplayResponse(url, source);
+      onDisplaySource?.(source);
     }
     return data;
   } catch (error) {
@@ -458,6 +462,7 @@ export const commonApiFetch = async <T, U = Record<string, string>>(param: {
   errorMode?: ApiErrorMode | undefined;
   includeWalletAuth?: boolean | undefined;
   cache?: RequestCache | undefined;
+  onDisplaySource?: ((source: string | null) => void) | undefined;
 }): Promise<T> => {
   const url = buildUrl(
     param.endpoint,
@@ -474,6 +479,7 @@ export const commonApiFetch = async <T, U = Record<string, string>>(param: {
 
   return executeApiRequest<T>({
     manageWalletAuth: param.includeWalletAuth !== false,
+    onDisplaySource: param.onDisplaySource,
     url,
     method: "GET",
     headers: getHeaders(
@@ -484,7 +490,8 @@ export const commonApiFetch = async <T, U = Record<string, string>>(param: {
     signal: param.signal,
     errorMode: param.errorMode ?? "legacy-string",
     cache:
-      typeof window !== "undefined" && isCanonicalDisplayEndpoint(param.endpoint)
+      typeof window !== "undefined" &&
+      isCanonicalDisplayEndpoint(param.endpoint)
         ? "no-store"
         : param.cache,
   });
