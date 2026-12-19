@@ -346,6 +346,10 @@ function restoreVideoPlayback(
   videoElement.addEventListener("loadedmetadata", restore, { once: true });
 }
 
+function getVideoQualityLabel(locale: SupportedLocale) {
+  return t(locale, "waves.linkPreview.xVideo.videoQualityLabel");
+}
+
 function VideoQualityMenu({
   locale,
   autoQuality,
@@ -372,7 +376,7 @@ function VideoQualityMenu({
     <dialog
       open
       className="tw-absolute tw-left-auto tw-right-3 tw-top-11 tw-z-30 tw-m-0 tw-w-fit tw-min-w-40 tw-max-w-[calc(100%-1.5rem)] tw-overflow-hidden tw-rounded-xl tw-border-0 tw-bg-[#171717] tw-px-1.5 tw-pb-1.5 tw-pt-0 tw-text-white tw-shadow-xl"
-      aria-label={t(locale, "waves.linkPreview.xVideo.videoQualityLabel")}
+      aria-label={getVideoQualityLabel(locale)}
     >
       <span
         aria-hidden="true"
@@ -394,13 +398,13 @@ function VideoQualityMenu({
           <ArrowLeftIcon className="tw-h-4 tw-w-4" />
         </button>
         <span className="tw-text-xs tw-font-semibold tw-leading-6 tw-text-white">
-          {t(locale, "waves.linkPreview.xVideo.videoQualityLabel")}
+          {getVideoQualityLabel(locale)}
         </span>
       </div>
       <div
         className="tw-rounded-lg tw-bg-black tw-px-2.5 tw-py-2"
         role="radiogroup"
-        aria-label={t(locale, "waves.linkPreview.xVideo.videoQualityLabel")}
+        aria-label={getVideoQualityLabel(locale)}
       >
         {options.map((option) => {
           const isSelected = option.id === selectedId;
@@ -595,7 +599,7 @@ function TwitterVideoPlayer({
           )}
           <button
             type="button"
-            aria-label={t(locale, "waves.linkPreview.xVideo.videoQualityLabel")}
+            aria-label={getVideoQualityLabel(locale)}
             aria-expanded={isMenuOpen}
             onClick={(event) => {
               stopMediaEvent(event);
