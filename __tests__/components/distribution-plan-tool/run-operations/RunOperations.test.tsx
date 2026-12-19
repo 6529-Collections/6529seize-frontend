@@ -40,6 +40,25 @@ describe('RunOperations', () => {
     expect(document.querySelector('svg')).toBeInTheDocument();
   });
 
+  it('announces a refresh in the same live region until it finishes', () => {
+    const props = {
+      distributionPlan: null,
+      isOpeningPlan: false,
+      pollRunStatus: jest.fn(),
+    };
+    const { rerender } = render(<RunOperations {...props} fetching={false} />);
+    const status = screen.getByRole('status');
+    expect(status).toHaveAttribute('aria-live', 'polite');
+    expect(status).toHaveAttribute('aria-atomic', 'true');
+    expect(status).toBeEmptyDOMElement();
+    rerender(<RunOperations {...props} fetching />);
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toHaveTextContent('Loading…');
+    rerender(<RunOperations {...props} fetching={false} />);
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toBeEmptyDOMElement();
+  });
+
   it('sets interval when loading', () => {
     renderOperations({
       distributionPlan: { id: '1', activeRun: { status: AllowlistRunStatus.CLAIMED } },

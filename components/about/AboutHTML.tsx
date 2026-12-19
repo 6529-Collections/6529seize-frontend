@@ -24,8 +24,11 @@ const ENS_INLINE_LABEL_CLASS = "tw-font-semibold tw-text-iron-100";
 const ENS_ACCENTED_TEXT_CLASS = "tw-font-semibold tw-text-primary-300";
 const ENS_DOMAINS_LINK_CLASS =
   "tw-text-primary-300 tw-underline tw-decoration-primary-400/50 tw-underline-offset-4 tw-transition-colors hover:tw-text-primary-400 hover:tw-decoration-primary-300 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-[#0D0D0F] motion-reduce:tw-transition-none";
-const ENS_INLINE_LABEL_PATTERN =
-  /('My\s+Names'|'Set as\s+primary name'|Open\s+Safe App|Subdomains\s+Tab|New\s+subname|Edit\s+Records|Set as\s+primary name|Add\s+more info|Skip\s+profile|Available|Finish|Records|Apps|My\s+Names|More|app\.safe\.global|Once the 2nd transaction is executed successfully your name will be\s+registered\.)/g;
+const ENS_INLINE_LABEL_PATTERNS = [
+  /('My\s+Names'|'Set as\s+primary name'|My\s+Names|Set as\s+primary name)/g,
+  /(Open\s+Safe App|Subdomains\s+Tab|New\s+subname|Edit\s+Records|Add\s+more info|Skip\s+profile)/g,
+  /(Available|Finish|Records|Apps|More|app\.safe\.global|Once the 2nd transaction is executed successfully your name will be\s+registered\.)/g,
+];
 const ENS_REGISTRATION_SUCCESS_CLASS =
   "tw-flex tw-items-start tw-gap-2.5 tw-font-medium tw-text-emerald-400";
 const ENS_REGISTRATION_SUCCESS_ICON_CLASS =
@@ -106,6 +109,18 @@ function ensRegistrationSuccess(parsed: Document) {
   return status;
 }
 
+function splitEnsLabels(text: string) {
+  // Captures occupy odd slots. Split only the remaining prose so that
+  // "Edit Records" stays intact when we later look for "Records".
+  let parts = [text];
+  for (const pattern of ENS_INLINE_LABEL_PATTERNS) {
+    parts = parts.flatMap((part, index) =>
+      index % 2 === 0 ? part.split(pattern) : [part]
+    );
+  }
+  return parts;
+}
+
 // Only style text nodes. A label such as "Finish" can also appear in alt text.
 function emphasizeEnsLabels(parsed: Document) {
   const labelOccurrences = new Map<string, number>();
@@ -115,7 +130,7 @@ function emphasizeEnsLabels(parsed: Document) {
     if (node instanceof Text) texts.push(node);
   }
   for (const text of texts) {
-    const parts = text.data.split(ENS_INLINE_LABEL_PATTERN);
+    const parts = splitEnsLabels(text.data);
     if (parts.length === 1) continue;
     text.replaceWith(
       ...parts.map((part, index) => {

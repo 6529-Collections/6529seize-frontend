@@ -11,8 +11,8 @@ import {
 import DistributionPlanSecondaryText from "@/components/distribution-plan-tool/common/DistributionPlanSecondaryText";
 import { DistributionPlanToolContext } from "@/components/distribution-plan-tool/DistributionPlanToolContext";
 import { useContext, useId, useEffect, useState } from "react";
-import type { PhaseGroupSnapshotConfig } from "../BuildPhaseFormConfigModal";
-import { TopHolderType } from "../BuildPhaseFormConfigModal";
+import type { PhaseGroupSnapshotConfig } from "../BuildPhaseFormConfigModal.types";
+import { TopHolderType } from "../BuildPhaseFormConfigModal.types";
 import type { BuildPhaseFormConfigModalSidebarOption } from "./BuildPhaseFormConfigModalSidebar";
 import BuildPhaseFormConfigModalSidebar from "./BuildPhaseFormConfigModalSidebar";
 import BuildPhaseFormConfigModalTitle from "./BuildPhaseFormConfigModalTitle";

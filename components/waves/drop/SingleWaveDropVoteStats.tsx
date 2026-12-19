@@ -17,6 +17,8 @@ interface SingleWaveDropVoteStatsProps {
   readonly className?: string | undefined;
 }
 
+const SUBTLE_TEXT_CLASS = "tw-text-iron-400";
+
 export const SingleWaveDropVoteStats: FC<SingleWaveDropVoteStatsProps> = ({
   currentRating,
   maxRating,
@@ -28,15 +30,15 @@ export const SingleWaveDropVoteStats: FC<SingleWaveDropVoteStatsProps> = ({
   className = "",
 }) => {
   const maxLabel = getWaveVoteScopeMaxLabel(creditScope);
-  const labelClassName = subtle ? "tw-text-iron-400" : "tw-text-iron-350";
+  const labelClassName = subtle ? SUBTLE_TEXT_CLASS : "tw-text-iron-350";
   const currentRatingClassName = subtle
-    ? "tw-text-iron-400"
+    ? SUBTLE_TEXT_CLASS
     : "tw-text-iron-300";
   const currentRatingLabelClassName = subtle
     ? currentRatingClassName
     : "tw-text-iron-500";
-  const maxSymbolClassName = subtle ? "tw-text-iron-400" : "tw-text-iron-500";
-  const maxRatingClassName = subtle ? "tw-text-iron-400" : "tw-text-iron-200";
+  const maxSymbolClassName = subtle ? SUBTLE_TEXT_CLASS : "tw-text-iron-500";
+  const maxRatingClassName = subtle ? SUBTLE_TEXT_CLASS : "tw-text-iron-200";
 
   return (
     <div

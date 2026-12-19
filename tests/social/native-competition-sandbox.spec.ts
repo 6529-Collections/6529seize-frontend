@@ -12959,37 +12959,57 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       // The summary can wrap between groups, but each group stays on one line.
       expect(box!.height).toBeLessThanOrEqual(18);
     }
-    const voteSlider = await dialog.getByRole("slider").first().boundingBox();
+    const range = dialog.getByRole("slider");
+    await expect(range).toHaveCount(1);
+    await expect(range).toHaveAccessibleName("Your vote amount");
+    const voteSlider = await range.boundingBox();
     expect(voteSlider).not.toBeNull();
     expect(creditBoxes[0]!.y).toBeGreaterThan(voteSlider!.y);
     const closedVoteHeight = await expectVoteHeight(dialog);
-    const rangeInputs = dialog.getByRole("slider");
     const thumb = dialog
       .getByRole("group", { name: "Vote controls", exact: true })
       .locator("[data-vote-slider-thumb]");
-    await expect(rangeInputs).toHaveCount(2);
     await modeTabs
       .getByRole("button", { name: "Numeric", exact: true })
       .focus();
     // WebKit's default traversal includes range controls with Option-Tab.
     const tabKey = browserName === "webkit" ? "Alt+Tab" : "Tab";
-    // Both transparent range inputs must expose focus on their shared visible thumb.
-    for (const index of [0, 1]) {
-      const range = rangeInputs.nth(index);
-      await page.keyboard.press(tabKey);
-      await expect(range).toBeFocused();
-      await expect(thumb).toHaveCSS("outline-style", "solid");
-      await expect(thumb).toHaveCSS("outline-width", "2px");
-      await expect(
-        dialog
-          .getByRole("slider")
-          .nth(index)
-          .locator("xpath=ancestor::fieldset[1]")
-      ).toHaveCSS("box-shadow", "none");
-    }
-    await page.keyboard.press(`Shift+${tabKey}`);
-    await expect(rangeInputs.nth(0)).toBeFocused();
+    // The track and thumb adjust the same vote and share one keyboard stop.
+    await page.keyboard.press(tabKey);
+    await expect(range).toBeFocused();
     await expect(thumb).toHaveCSS("outline-style", "solid");
+    await expect(thumb).toHaveCSS("outline-width", "2px");
+    await expect(
+      dialog.getByRole("slider").locator("xpath=ancestor::fieldset[1]")
+    ).toHaveCSS("box-shadow", "none");
+    // One expanded native hit target covers both the track and the zero thumb.
+    expect(
+      await range.evaluate((input) => {
+        const rect = input.getBoundingClientRect();
+        const y = rect.top + rect.height / 2;
+        return [0.1, 0.5, 0.9].every(
+          (x) =>
+            document.elementFromPoint(rect.left + rect.width * x, y) === input
+        );
+      })
+    ).toBe(true);
+    await page.keyboard.press("Home");
+    await expect(range).toHaveValue("-100");
+    await expect(range).toHaveAttribute("aria-valuetext", "-100 TDH");
+    await page.keyboard.press("End");
+    await expect(range).toHaveValue("100");
+    await expect(range).toHaveAttribute("aria-valuetext", "100 TDH");
+    // Restore the initial zero vote before exercising the numeric controls.
+    for (let step = 0; step < 5; step++) {
+      await page.keyboard.press("PageDown");
+    }
+    await expect(range).toHaveAttribute("aria-valuetext", "0 TDH");
+    await page.keyboard.press(tabKey);
+    await expect(range).not.toBeFocused();
+    await page.keyboard.press(`Shift+${tabKey}`);
+    await expect(range).toBeFocused();
+    await expect(thumb).toHaveCSS("outline-style", "solid");
+    await expect(thumb).toHaveCSS("outline-width", "2px");
     await voteHeading.click();
     await expect(thumb).not.toHaveCSS("outline-style", "solid");
     await dialog.getByRole("button", { name: "Numeric", exact: true }).click();

@@ -72,9 +72,13 @@ export default function BlockPickerAdvancedItemBlock({
           className="tw-h-5 tw-w-5"
         />
       </button>
-      <span role="status" className="tw-text-iron-100">
+      <output
+        aria-live="polite"
+        aria-atomic="true"
+        className="tw-text-iron-100"
+      >
         {showConfirmation ? t(locale, "tools.blockFinder.copied") : null}
-      </span>
+      </output>
       {!showConfirmation && (
         <BlockPickerAdvancedItemBlockLink block={block} blockParts={parts} />
       )}

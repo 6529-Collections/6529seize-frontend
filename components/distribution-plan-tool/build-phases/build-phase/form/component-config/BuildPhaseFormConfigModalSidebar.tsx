@@ -19,18 +19,11 @@ export default function BuildPhaseFormConfigModalSidebar({
     "tw-bg-transparent tw-text-iron-300 hover:tw-text-iron-100";
 
   return (
-    <div
-      role="group"
-      aria-label={label}
-      className="tw-w-full tw-rounded-t-lg tw-bg-[#212121] tw-px-6 tw-py-4 sm:tw-w-48 sm:tw-shrink-0 sm:tw-rounded-l-lg sm:tw-rounded-tr-none sm:tw-py-6"
-    >
-      <div className="tw-text-sm tw-font-medium tw-leading-6 tw-text-iron-100">
+    <fieldset className="tw-m-0 tw-w-full tw-min-w-0 tw-rounded-t-lg tw-border-0 tw-bg-[#212121] tw-px-6 tw-py-4 sm:tw-w-48 sm:tw-shrink-0 sm:tw-rounded-l-lg sm:tw-rounded-tr-none sm:tw-py-6">
+      <legend className="tw-float-left tw-mb-2 tw-w-full tw-p-0 tw-text-sm tw-font-medium tw-leading-6 tw-text-iron-100">
         {label}
-      </div>
-      <ul
-        role="list"
-        className="tw-mx-0 tw-mb-0 tw-mt-2 tw-list-none tw-space-y-1 tw-p-0"
-      >
+      </legend>
+      <ul className="tw-clear-both tw-m-0 tw-list-disc tw-space-y-1 tw-p-0 marker:tw-text-transparent">
         {options.map((option) => {
           const isSelected = selectedOption === option.value;
           return (
@@ -47,6 +40,6 @@ export default function BuildPhaseFormConfigModalSidebar({
           );
         })}
       </ul>
-    </div>
+    </fieldset>
   );
 }

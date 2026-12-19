@@ -1,3 +1,5 @@
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import SingleWaveDropVoteSlider from "@/components/waves/drop/SingleWaveDropVoteSlider";
 import { SingleWaveDropVoteSize } from "@/components/waves/drop/SingleWaveDropVote.types";
@@ -67,17 +69,77 @@ describe("SingleWaveDropVoteSlider", () => {
   it("renders slider with basic elements", () => {
     render(<SingleWaveDropVoteSlider {...defaultProps} />);
 
-    const sliders = screen.getAllByRole("slider");
-    expect(sliders.length).toBeGreaterThan(0);
+    expect(screen.getByRole("slider")).toBeInTheDocument();
     expectTooltipValue("50");
   });
 
-  it("announces the displayed amount on both keyboard targets", () => {
-    render(<SingleWaveDropVoteSlider {...defaultProps} />);
-    const ranges = screen.getAllByRole("slider", { name: "Your vote amount" });
-    expect(ranges).toHaveLength(2);
-    for (const range of ranges) {
+  it.each(Object.values(SingleWaveDropVoteSize))(
+    "has one named keyboard stop with a visible thumb focus style in %s",
+    async (size) => {
+      const user = userEvent.setup();
+      const { container } = render(
+        <>
+          <SingleWaveDropVoteSlider {...defaultProps} size={size} />
+          <button type="button">After</button>
+        </>
+      );
+      const range = screen.getByRole("slider");
+      expect(range).toHaveAccessibleName("Your vote amount");
       expect(range).toHaveAttribute("aria-valuetext", "50 Rep");
+      expect(range).toHaveAttribute("type", "range");
+      expect(range).toHaveClass("tw-w-full");
+      const padding = size === SingleWaveDropVoteSize.MINI ? "-16px" : "-24px";
+      expect(range.style.top).toBe(padding);
+      expect(range.style.height).toBe(
+        size === SingleWaveDropVoteSize.MINI
+          ? "calc(100% + 32px)"
+          : "calc(100% + 48px)"
+      );
+      await user.tab();
+      expect(range).toHaveFocus();
+      expect(range.parentElement).toHaveClass("tw-group/vote-slider");
+      expect(container.querySelector("[data-vote-slider-thumb]")).toHaveClass(
+        "group-has-[input:focus-visible]/vote-slider:tw-outline",
+        "group-has-[input:focus-visible]/vote-slider:tw-outline-2"
+      );
+      await user.tab();
+      expect(screen.getByRole("button", { name: "After" })).toHaveFocus();
+      await user.tab({ shift: true });
+      expect(range).toHaveFocus();
+    }
+  );
+
+  it("steps in actual votes through zero and reaches both endpoints", async () => {
+    const user = userEvent.setup();
+    function Vote() {
+      const [value, setValue] = useState<string | number>(0);
+      return (
+        <SingleWaveDropVoteSlider
+          {...defaultProps}
+          voteValue={value}
+          setVoteValue={setValue}
+        />
+      );
+    }
+    render(<Vote />);
+    const range = screen.getByRole("slider");
+    await user.tab();
+    for (const [key, amount] of [
+      ["ArrowRight", 1],
+      ["ArrowUp", 2],
+      ["ArrowLeft", 1],
+      ["ArrowDown", 0],
+      ["ArrowLeft", -1],
+      ["PageUp", 19],
+      ["PageDown", -1],
+      ["Home", -100],
+      ["ArrowDown", -100],
+      ["End", 100],
+      ["ArrowRight", 100],
+    ] as const) {
+      await user.keyboard(`{${key}}`);
+      expect(range).toHaveAttribute("aria-valuetext", `${amount} Rep`);
+      expect(range).toHaveFocus();
     }
   });
 
@@ -99,13 +161,12 @@ describe("SingleWaveDropVoteSlider", () => {
       <SingleWaveDropVoteSlider {...defaultProps} setVoteValue={setVoteValue} />
     );
 
-    const sliders = screen.getAllByRole("slider");
-    fireEvent.change(sliders[0], { target: { value: "50" } });
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "50" } });
 
-    expect(setVoteValue).toHaveBeenCalled();
+    expect(setVoteValue).toHaveBeenCalledWith(10);
   });
 
-  it("calls onValueAccepted when either range input is clicked", () => {
+  it("accepts clicks near the track start and thumb through the same range", () => {
     const onValueAccepted = jest.fn();
     render(
       <SingleWaveDropVoteSlider
@@ -114,9 +175,9 @@ describe("SingleWaveDropVoteSlider", () => {
       />
     );
 
-    const sliders = screen.getAllByRole("slider");
-    fireEvent.click(sliders[0]);
-    fireEvent.click(sliders[1]);
+    const range = screen.getByRole("slider");
+    fireEvent.click(range, { clientX: 2 });
+    fireEvent.click(range, { clientX: 93 });
 
     expect(onValueAccepted).toHaveBeenCalledTimes(2);
   });
@@ -133,7 +194,7 @@ describe("SingleWaveDropVoteSlider", () => {
       />
     );
 
-    fireEvent.click(screen.getAllByRole("slider")[0]);
+    fireEvent.click(screen.getByRole("slider"));
 
     expect(onValueAccepted).toHaveBeenLastCalledWith(0);
 
@@ -147,7 +208,7 @@ describe("SingleWaveDropVoteSlider", () => {
       />
     );
 
-    fireEvent.click(screen.getAllByRole("slider")[0]);
+    fireEvent.click(screen.getByRole("slider"));
 
     expect(onValueAccepted).toHaveBeenLastCalledWith(100);
   });
@@ -218,7 +279,7 @@ describe("SingleWaveDropVoteSlider", () => {
   it("stops click propagation from the range input", () => {
     render(<SingleWaveDropVoteSlider {...defaultProps} />);
 
-    const slider = screen.getAllByRole("slider")[0];
+    const slider = screen.getByRole("slider");
     const clickEvent = new MouseEvent("click", { bubbles: true });
     const stopPropagation = jest.spyOn(clickEvent, "stopPropagation");
 
@@ -227,24 +288,37 @@ describe("SingleWaveDropVoteSlider", () => {
     expect(stopPropagation).toHaveBeenCalled();
   });
 
-  it("handles mouse events for dragging state", () => {
-    render(<SingleWaveDropVoteSlider {...defaultProps} />);
-
-    const slider = screen.getAllByRole("slider")[1]; // Second slider (thumb hit area)
-
+  it("keeps mouse drag events within the slider", () => {
+    const parent = jest.fn();
+    render(
+      <div onMouseDown={parent} onMouseUp={parent}>
+        <SingleWaveDropVoteSlider {...defaultProps} />
+      </div>
+    );
+    const slider = screen.getByRole("slider");
     fireEvent.mouseDown(slider);
-    // Can't easily test isDragging state change due to component encapsulation
-
     fireEvent.mouseUp(slider);
+    expect(parent).not.toHaveBeenCalled();
   });
 
-  it("handles touch events for dragging state", () => {
-    render(<SingleWaveDropVoteSlider {...defaultProps} />);
-
-    const slider = screen.getAllByRole("slider")[1]; // Second slider (thumb hit area)
-
+  it("focuses on touch and accepts the value only when the drag finishes", () => {
+    const onValueAccepted = jest.fn();
+    render(
+      <SingleWaveDropVoteSlider
+        {...defaultProps}
+        voteValue={0}
+        onValueAccepted={onValueAccepted}
+      />
+    );
+    const slider = screen.getByRole("slider");
+    fireEvent.touchStart(slider);
+    expect(slider).toHaveFocus();
+    fireEvent.touchCancel(slider);
+    expect(onValueAccepted).not.toHaveBeenCalled();
     fireEvent.touchStart(slider);
     fireEvent.touchEnd(slider);
+    expect(onValueAccepted).toHaveBeenCalledTimes(1);
+    expect(onValueAccepted).toHaveBeenCalledWith(0);
   });
 
   it("displays correct credit type in tooltip", () => {
@@ -270,7 +344,7 @@ describe("SingleWaveDropVoteSlider", () => {
   it("formats large numbers with commas in tooltip", () => {
     render(<SingleWaveDropVoteSlider {...defaultProps} voteValue={1234567} />);
 
-    const tooltips = screen.getAllByText((content, element) => {
+    const tooltips = screen.getAllByText((_content, element) => {
       return Boolean(element?.textContent?.includes("1,234,567"));
     });
     expect(tooltips.length).toBeGreaterThan(0);

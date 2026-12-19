@@ -48,15 +48,21 @@ describe("BlockPickerAdvancedItemBlock", () => {
     const button = screen.getByRole("button", {
       name: "Copy block number 1234",
     });
+    const status = screen.getByRole("status");
+    expect(status).toHaveAttribute("aria-live", "polite");
+    expect(status).toHaveAttribute("aria-atomic", "true");
+    expect(status).toBeEmptyDOMElement();
     await user.tab();
     await user.keyboard("{Enter}");
     expect(mockCopy).toHaveBeenCalledWith("1234");
     expect(button).toHaveFocus();
-    expect(screen.getByRole("status")).toHaveTextContent("Copied");
+    expect(screen.getByRole("status")).toBe(status);
+    expect(status).toHaveTextContent("Copied");
     act(() => {
       jest.advanceTimersByTime(1000);
     });
-    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    expect(screen.getByRole("status")).toBe(status);
+    expect(status).toBeEmptyDOMElement();
     expect(screen.getByRole("link")).toHaveTextContent("1234");
   });
 });

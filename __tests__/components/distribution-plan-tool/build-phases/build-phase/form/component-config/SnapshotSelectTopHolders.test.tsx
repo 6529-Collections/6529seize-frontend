@@ -1,6 +1,6 @@
 import userEvent from '@testing-library/user-event';
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import SnapshotSelectTopHolders from '@/components/distribution-plan-tool/build-phases/build-phase/form/component-config/SnapshotSelectTopHolders';
 import { DistributionPlanToolContext } from '@/components/distribution-plan-tool/DistributionPlanToolContext';
 import { AllowlistOperationCode, Pool } from '@/components/allowlist-tool/allowlist-tool.types';
@@ -52,14 +52,26 @@ describe('SnapshotSelectTopHolders', () => {
       { wrapper: Wrapper }
     );
     const user = userEvent.setup();
-    const tdh = screen.getByRole('button', { name: 'TDH', pressed: false });
+    const group = screen.getByRole('group', { name: 'Ranked by' });
+    const choices = within(group).getByRole('list');
+    expect(within(choices).getAllByRole('listitem')).toHaveLength(3);
+    const tdh = within(choices).getByRole('button', { name: 'TDH', pressed: false });
     expect(screen.getByRole('spinbutton', { name: 'From (included)' })).toBeEnabled();
     expect(screen.getByRole('spinbutton', { name: 'To (included)' })).toBeEnabled();
-    tdh.focus();
+    const total = within(choices).getByRole('button', { name: 'Total tokens count', pressed: true });
+    const unique = within(choices).getByRole('button', { name: 'Unique tokens count' });
+    await user.tab();
+    expect(total).toHaveFocus();
+    await user.tab();
+    expect(unique).toHaveFocus();
+    await user.keyboard(' ');
+    expect(unique).toHaveAttribute('aria-pressed', 'true');
+    await user.tab();
+    expect(tdh).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(tdh).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Total tokens count' })).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByText('Unique tokens count')).toBeInTheDocument();
+    expect(total).toHaveAttribute('aria-pressed', 'false');
+    expect(unique).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('shows only total tokens option otherwise', () => {

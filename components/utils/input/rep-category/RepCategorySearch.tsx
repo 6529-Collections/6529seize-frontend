@@ -52,7 +52,7 @@ export default function RepCategorySearch({
     [RepCategorySearchSize.MD]: "tw-text-md",
   };
 
-  const showClearButton = !!category?.length;
+  const showClearButton = (category ?? "").length > 0;
   const [isOpen, setIsOpen] = useState(false);
   const [draftCriteria, setDraftCriteria] = useState<string | null | undefined>(
     undefined
@@ -109,7 +109,7 @@ export default function RepCategorySearch({
     if (disableInputCategoryAsValue) {
       return data ?? [];
     }
-    if (!data?.length) {
+    if (!data || data.length === 0) {
       return [debouncedValue];
     }
     return [debouncedValue, ...data.filter((i) => i !== debouncedValue)];

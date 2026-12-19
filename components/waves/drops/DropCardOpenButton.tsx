@@ -15,11 +15,15 @@ export function DropCardOpenButton({
   onOpen,
 }: DropCardOpenButtonProps) {
   const locale = useBrowserLocale();
-  const name =
-    title?.trim() ||
-    (serialNo
+  const trimmedTitle = title?.trim();
+  const numberedTitle =
+    serialNo !== undefined && serialNo !== 0 && Number.isFinite(serialNo)
       ? t(locale, "waves.publicDrop.title", { number: serialNo })
-      : t(locale, "waves.leaderboard.grid.untitled"));
+      : null;
+  const name =
+    trimmedTitle !== undefined && trimmedTitle.length > 0
+      ? trimmedTitle
+      : (numberedTitle ?? t(locale, "waves.leaderboard.grid.untitled"));
 
   return (
     <button

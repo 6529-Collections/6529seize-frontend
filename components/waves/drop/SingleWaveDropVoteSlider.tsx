@@ -1,6 +1,6 @@
 "use client";
 
-import type { Dispatch, SetStateAction } from "react";
+import type { Dispatch, KeyboardEvent, SetStateAction } from "react";
 import { useState } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
@@ -38,8 +38,6 @@ type SliderVoteState = {
 
 type SliderGeometry = {
   readonly hitAreaPadding: number;
-  readonly thumbHitWidth: number;
-  readonly thumbHitHeight: number;
   readonly rootClassName: string;
   readonly trackContainerClassName: string;
   readonly tooltipBottomClassName: string;
@@ -146,8 +144,6 @@ const getSliderGeometry = (isMini: boolean): SliderGeometry => {
   if (isMini) {
     return {
       hitAreaPadding: 16,
-      thumbHitWidth: 72,
-      thumbHitHeight: 48,
       rootClassName: "tw-flex tw-h-6 tw-items-center [touch-action:none]",
       trackContainerClassName:
         "tw-group tw-group/vote-slider tw-relative tw-mt-3 tw-h-[6px]",
@@ -157,8 +153,6 @@ const getSliderGeometry = (isMini: boolean): SliderGeometry => {
 
   return {
     hitAreaPadding: 24,
-    thumbHitWidth: 96,
-    thumbHitHeight: 64,
     rootClassName: "tw-flex tw-h-[72px] tw-items-center [touch-action:none]",
     trackContainerClassName:
       "tw-group tw-group/vote-slider tw-relative tw-mt-8 tw-h-[7px]",
@@ -502,7 +496,7 @@ export default function WaveDropVoteSlider({
     locale,
     "waves.myVotes.sort.voteAmount"
   );
-  // Each hit area uses a logarithmic coordinate. Announce the displayed amount.
+  // The native range uses logarithmic coordinates. Announce the displayed amount.
   const voteAmountText = `${formatInteger(locale, voteState.numericVoteValue)} ${label}`;
   const visualState = getSliderVisualState({
     isMini,
@@ -518,6 +512,45 @@ export default function WaveDropVoteSlider({
   });
 
   const thumbScale = getThumbScale(rangeState.currentPercentage);
+
+  // One logarithmic step can round back to the same vote, especially at zero.
+  // Move by actual votes for keyboard input while keeping pointer motion logarithmic.
+  const handleSliderKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    const current = clampToRange(
+      voteState.numericVoteValue,
+      minValue,
+      maxValue
+    );
+    const page = Math.max(1, Math.round((maxValue - minValue) / 10));
+    let next: number;
+    switch (event.key) {
+      case "ArrowRight":
+      case "ArrowUp":
+        next = current + 1;
+        break;
+      case "ArrowLeft":
+      case "ArrowDown":
+        next = current - 1;
+        break;
+      case "PageUp":
+        next = current + page;
+        break;
+      case "PageDown":
+        next = current - page;
+        break;
+      case "Home":
+        next = minValue;
+        break;
+      case "End":
+        next = maxValue;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    setVoteValue(clampToRange(next, minValue, maxValue));
+  };
 
   return (
     <LazyMotion features={domAnimation}>
@@ -537,19 +570,32 @@ export default function WaveDropVoteSlider({
                 e.stopPropagation();
                 handleSliderValueAccepted(Number(e.currentTarget.value));
               }}
+              onMouseDown={(e) => {
+                e.stopPropagation();
+                setIsDragging(true);
+              }}
+              onMouseUp={(e) => {
+                e.stopPropagation();
+                setIsDragging(false);
+              }}
               onTouchStart={(e) => {
                 e.stopPropagation();
+                setIsDragging(true);
                 // Force immediate focus to allow dragging without double-tap
                 e.currentTarget.focus();
               }}
               onTouchEnd={(e) => {
                 e.stopPropagation();
+                setIsDragging(false);
                 handleSliderValueAccepted(Number(e.currentTarget.value));
               }}
-              className="tw-absolute tw-left-0 tw-right-0 tw-z-10 tw-w-full tw-cursor-pointer tw-appearance-none tw-opacity-0"
+              onTouchCancel={() => setIsDragging(false)}
+              onBlur={() => setIsDragging(false)}
+              onKeyDown={handleSliderKeyDown}
+              className="tw-absolute tw-left-0 tw-right-0 tw-z-30 tw-w-full tw-cursor-pointer tw-appearance-none tw-opacity-0"
               style={{
                 top: -geometry.hitAreaPadding,
-                bottom: -geometry.hitAreaPadding,
+                height: `calc(100% + ${geometry.hitAreaPadding * 2}px)`,
               }}
             />
 
@@ -573,50 +619,6 @@ export default function WaveDropVoteSlider({
               progressOriginPercentage={rangeState.progressOriginPercentage}
               zeroMarkerClasses={visualState.zeroMarkerClasses}
             />
-
-            <div
-              className="tw-absolute tw-left-0 tw-right-0 tw-z-30"
-              style={{
-                top: -geometry.hitAreaPadding,
-                bottom: -geometry.hitAreaPadding,
-                clipPath: `ellipse(${geometry.thumbHitWidth / 2}px ${geometry.thumbHitHeight / 2}px at ${rangeState.currentPercentage}% 50%)`,
-              }}
-            >
-              <input
-                type="range"
-                lang={voteAmountLang}
-                aria-label={voteAmountName}
-                aria-valuetext={voteAmountText}
-                min={minValue}
-                max={maxValue}
-                value={rangeState.logValue}
-                onChange={(e) => handleSliderChange(Number(e.target.value))}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleSliderValueAccepted(Number(e.currentTarget.value));
-                }}
-                onMouseDown={(e) => {
-                  e.stopPropagation();
-                  setIsDragging(true);
-                }}
-                onMouseUp={(e) => {
-                  e.stopPropagation();
-                  setIsDragging(false);
-                }}
-                onTouchStart={(e) => {
-                  e.stopPropagation();
-                  setIsDragging(true);
-                  // Force immediate focus to allow dragging without double-tap
-                  e.currentTarget.focus();
-                }}
-                onTouchEnd={(e) => {
-                  e.stopPropagation();
-                  setIsDragging(false);
-                  handleSliderValueAccepted(Number(e.currentTarget.value));
-                }}
-                className="tw-absolute tw-inset-y-0 tw-left-0 tw-right-0 tw-w-full tw-cursor-pointer tw-appearance-none tw-opacity-0"
-              />
-            </div>
 
             <m.div
               style={{

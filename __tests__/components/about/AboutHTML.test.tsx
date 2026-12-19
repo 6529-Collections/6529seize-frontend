@@ -138,10 +138,21 @@ describe("AboutHTML", () => {
       );
     });
 
+    it("serves the standalone ENS guide as a titled English HTML document", () => {
+      const source = readFileSync("public/ens.html", "utf8");
+      const guide = new DOMParser().parseFromString(source, "text/html");
+      expect(guide.doctype?.name).toBe("html");
+      expect(guide.compatMode).toBe("CSS1Compat");
+      expect(guide.documentElement.lang).toBe("en-US");
+      expect(guide.title).toBe(
+        "ENS registration, primary names and subdomains | 6529"
+      );
+      expect(guide.body.querySelector("h1")?.textContent).toBe("ENS");
+    });
+
     it("uses the static guide alternatives for all 15 hosted screenshots", async () => {
       const source = readFileSync("public/ens.html", "utf8");
       const guide = new DOMParser().parseFromString(source, "text/html");
-      expect(guide.documentElement.lang).toBe("en-US");
       const expected = Array.from(guide.images, (image) => {
         expect(image.hasAttribute("alt")).toBe(true);
         const alt = image.alt;
@@ -191,6 +202,34 @@ describe("AboutHTML", () => {
       expect(images[3]).not.toHaveAttribute("alt");
       expect(images[4]).not.toHaveAttribute("alt");
       expect(images[5]).toHaveAttribute("alt", success);
+    });
+
+    it("keeps quoted and multiword labels intact and counts standalone labels in order", async () => {
+      const container = await renderAbout(
+        "ens",
+        "<p>Records, Edit\nRecords, Records. 'My Names', 'My\tNames', 'My Names'. More More.</p>" +
+          "<p>Set as\nprimary name, 'Set as primary name', FinishAvailable</p>"
+      );
+      await screen.findByText("Edit Records");
+      expect(
+        Array.from(
+          container.querySelectorAll("p span"),
+          (span) => span.textContent
+        )
+      ).toEqual([
+        "Edit Records",
+        "Records",
+        "'My Names'",
+        "'My Names'",
+        "More",
+        "Set as primary name",
+        "'Set as primary name'",
+        "Finish",
+        "Available",
+      ]);
+      expect(container.querySelector("p")?.textContent).toBe(
+        "Records, Edit Records, Records. 'My Names', 'My Names', 'My Names'. More More."
+      );
     });
 
     it("keeps the presentation markup added for the ENS document", async () => {

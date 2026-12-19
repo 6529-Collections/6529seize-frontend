@@ -40,9 +40,9 @@ export default function RunOperations({
   );
   return (
     <>
-      <div className="tw-sr-only" role="status">
+      <output aria-live="polite" aria-atomic="true" className="tw-sr-only">
         {showLoader ? t(locale, "common.loading") : null}
-      </div>
+      </output>
       {showLoader && (
         <div className="tw-relative tw-z-10" aria-hidden="true">
           <div className="tw-fixed tw-inset-0 tw-bg-gray-600 tw-bg-opacity-50">
