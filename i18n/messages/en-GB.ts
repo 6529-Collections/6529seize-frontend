@@ -1,10 +1,11 @@
+import searchMessages from "@/i18n/catalogs/header-search/en-GB.json";
 import safeCollectingMessages from "@/i18n/messages/safeCollecting.en-GB.json";
 import delegationTapGuideMessages from "@/i18n/messages/delegationTapGuide.en-GB.json";
 import networkTdhConsolidationMessages from "@/i18n/messages/networkTdhConsolidation.en-GB.json";
 import { EN_US_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { EN_SUBMISSION_DISCOVERY_MESSAGES } from "@/i18n/messages/submission-discovery";
 import { EN_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
-import artworkShareMessages from "@/i18n/messages/artworkShare.en-GB.json";
+import artworkShareMessages from "@/i18n/catalogs/artwork-share/en-GB.json";
 import profileCmsAgentMessages from "@/i18n/messages/profileCmsAgent.en-GB.json";
 import studioTemplateDescriptions from "@/i18n/messages/studioTemplateDescriptions.en-GB.json";
 import profileCmsStudioUploadMessages from "@/i18n/messages/profileCmsStudioUpload.en-GB.json";
@@ -185,9 +186,7 @@ export const EN_GB_MESSAGES = {
   "navigation.primary.loading.network": "Loading network",
   "navigation.primary.loading.collections": "Loading collections",
   "navigation.primary.loading.notifications": "Loading notifications",
-  "headerSearch.wave.byAuthor": "by {author}",
-  "headerSearch.wave.serial": "Wave #{serial}",
-  "headerSearch.wave.label": "Wave",
+  ...searchMessages,
   "waves.subwaves.accessWarning.title": "Parent wave restrictions apply",
   "waves.subwaves.accessWarning.message":
     "Some members of this group cannot access the parent wave, so they will not be able to open this subwave. You can still use this group.",
@@ -290,12 +289,6 @@ export const EN_GB_MESSAGES = {
   "saveToDevice.shareNamed": "Share {name}",
   "saveToDevice.shareMedia": "Share media",
   "saveToDevice.downloadNamed": "Download {name}",
-  "saveToDevice.savedToGallery": "Saved to your gallery.",
-  "saveToDevice.savedToDownloads": "Saved to Downloads.",
-  "saveToDevice.failed":
-    "Couldn’t save to your phone. Try again, or use Share.",
-  "saveToDevice.denied":
-    "Couldn’t save without storage access. Allow it in your phone’s settings, then try again.",
   "saveToDevice.sharePage": "Share page",
   "saveToDevice.shareAllPages": "Share all pages",
   "saveToDevice.shareResolution": "Share {resolution} image",

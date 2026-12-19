@@ -455,9 +455,7 @@ export default function MemePage({
               nft={nft}
               showBalance={true}
               locale={locale}
-              actions={
-                <NftArtworkShareButton nft={nft} kind="memes" locale={locale} />
-              }
+              actions={<NftArtworkShareButton nft={nft} kind="memes" />}
             />
           </div>
           {userLoaded && (

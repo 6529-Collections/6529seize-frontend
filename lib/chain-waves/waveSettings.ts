@@ -12,6 +12,7 @@ import {
 import type { ChainWave } from "./gateway";
 import { isChainId, resolveGroup, resolveWave } from "./ids";
 import { chainGroupIdOf } from "./groupIds";
+import { groupPredicateMode } from "./groupPredicateMode";
 import { WaveSettingsRefusal } from "./settingsRefusal";
 import { wavePolicyReplace, type ChainGroupRef } from "./settingsOps";
 import { assertGatewayReady, identityOfWallet, walletSigning } from "./signing";
@@ -127,7 +128,7 @@ async function isGroupOfEveryone(
     readonly groupId?: string;
     readonly version?: number;
     readonly definition?: {
-      readonly predicateMode?: string;
+      readonly predicateMode?: string | number;
       readonly clauses?: readonly unknown[];
     };
   } | null>(`/v1/groups/${ref.groupId}`, {
@@ -139,16 +140,17 @@ async function isGroupOfEveryone(
     group === null ||
     lower(group.groupId ?? "") !== ref.groupId ||
     (ref.version !== 0 && ref.version !== group.version) ||
-    !Array.isArray(group.definition?.clauses) ||
-    (group.definition.predicateMode !== "list_only" &&
-      group.definition.predicateMode !== "all_clauses")
+    !Array.isArray(group.definition?.clauses)
   ) {
     return null;
   }
-  return (
-    group.definition.predicateMode === "all_clauses" &&
-    group.definition.clauses.length === 0
-  );
+  const mode = groupPredicateMode(group.definition.predicateMode);
+  if (
+    mode === null ||
+    (mode === "list_only" && group.definition.clauses.length > 0)
+  )
+    return null;
+  return mode === "all_clauses" && group.definition.clauses.length === 0;
 }
 
 /**
@@ -404,19 +406,25 @@ export async function writeChainWaveGroup(
     readonly groupId: string | null;
     readonly on6529io: WaveOn6529io;
     /**
-     * Whether the wallet is 6529 Desktop's forwarding. Its page refuses a
-     * WAVE_POLICY_REPLACE whose groups aren't the wave's own, so the
-     * change stops here, before anything is read.
+     * Desktop reviews one group change: limit chat to the wave's existing
+     * admin group. Other group changes stop before any read.
      */
     readonly inDesktop?: boolean | undefined;
     readonly onStage?: ((stage: ChainEntryStage) => void) | undefined;
   },
   signal?: AbortSignal
 ): Promise<ChainWaveSettingsReceipt> {
-  if (input.inDesktop === true) {
+  const onlyAdminChat =
+    input.roles.length === 1 &&
+    input.roles[0] === "post" &&
+    input.groupId !== null &&
+    input.groupId === input.on6529io.adminGroup &&
+    input.on6529io.postGroup !== undefined &&
+    input.groupId !== input.on6529io.postGroup;
+  if (input.inDesktop === true && !onlyAdminChat) {
     throw new WaveSettingsRefusal(
       "inDesktop",
-      "6529 Desktop can't change a wave's groups on the 6529 Network yet, so nothing was signed. Open this wave on 6529.io in your web browser to change them."
+      "Desktop cannot review this group change. Open the Wave on 6529.io in your browser."
     );
   }
   input.onStage?.("preparing");
@@ -478,6 +486,18 @@ export async function writeChainWaveGroup(
       throw error;
     });
     group = { groupId: lower(found.groupId) as Hex, version: 0 };
+  }
+  if (
+    input.inDesktop === true &&
+    (ZERO_ID.test(group.groupId) ||
+      !sameRef(group, wave.adminGroup) ||
+      wave.postGroup.version !== 0 ||
+      doc["chat"] === null ||
+      typeof doc["chat"] !== "object" ||
+      !("enabled" in doc["chat"]) ||
+      doc["chat"].enabled !== true)
+  ) {
+    throw new WaveSettingsRefusal("adminChatScope", MISMATCH);
   }
   // Zero clauses under ALL_CLAUSES grant no admin rights but would let
   // everyone post. Check that distinction even for the wave controller.

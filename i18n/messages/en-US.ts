@@ -1,3 +1,4 @@
+import searchMessages from "@/i18n/catalogs/header-search/en-US.json";
 import { BOOKMARK_MESSAGES } from "@/i18n/messages/bookmarks";
 import { NOTIFICATIONS_INBOX_MESSAGES } from "@/i18n/messages/notifications-inbox";
 import { VOTING_CREDIT_RETURN_MESSAGES } from "@/i18n/messages/voting-credit-returns";
@@ -8,7 +9,7 @@ import waveCreationMessages from "@/i18n/messages/wave-creation.en-US.json";
 import { COMPETITION_MESSAGES } from "@/i18n/messages/competitions";
 import { EN_US_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { EN_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
-import artworkShareMessages from "@/i18n/messages/artworkShare.en-US.json";
+import { EN_US_ARTWORK_SHARE_MESSAGES as artworkShareMessages } from "@/i18n/messages/artwork-share";
 import profileCmsAgentMessages from "@/i18n/messages/profileCmsAgent.en-US.json";
 import studioTemplateDescriptions from "@/i18n/messages/studioTemplateDescriptions.en-US.json";
 import profileCmsStudioUploadMessages from "@/i18n/messages/profileCmsStudioUpload.en-US.json";
@@ -3331,62 +3332,6 @@ const DELEGATION_SUMMARY_MESSAGES = objectMessages("delegation.summary", {
   tokenId: "Token ID {tokenId}",
 } as const);
 
-const HEADER_SEARCH_MESSAGES = objectMessages("headerSearch", {
-  "wave.byAuthor": "by {author}",
-  "wave.serial": "Wave #{serial}",
-  "wave.label": "Wave",
-  "category.all": "All",
-  "category.nfts": "NFTs",
-  "category.pages": "Pages",
-  "category.profiles": "Profiles",
-  "category.waves": "Waves",
-  "category.messages": "Messages",
-  "category.error": "Some results could not be loaded",
-  "category.loading": "Loading {category} results",
-  clear: "Clear search",
-  clearShort: "Clear",
-  close: "Close search",
-  "dialogTitle.site": "Search 6529",
-  "dialogTitle.wave": "Search this Wave",
-  "dialogDescription.site": "Find pages, NFTs, profiles, Waves, and messages.",
-  error: "Something went wrong while searching. Please try again.",
-  "error.partial.one": "{category} results could not be loaded.",
-  "error.partial.other": "Some result types could not be loaded: {categories}.",
-  goBack: "Go back",
-  idle: "Start typing to search 6529.io",
-  "idleWithCountdown.one":
-    "Start typing to search 6529.io ({count} more character)",
-  "idleWithCountdown.other":
-    "Start typing to search 6529.io ({count} more characters)",
-  "inputDescription.site":
-    "Type at least {minLength} characters to search 6529.io.",
-  "inputDescription.wave":
-    "Type at least {minLength} characters to search messages in this Wave.",
-  inputLabel: "Search 6529",
-  loading: "Searching...",
-  loadingFor: 'Searching for "{query}"',
-  "mode.site": "Site-wide",
-  "mode.wave": "In this Wave",
-  noResults: "No results found",
-  noResultsFor: 'No matches in {category} for "{query}"',
-  noResultsHint:
-    "Check the spelling, try fewer words, or choose another result type.",
-  "placeholder.site": "Search 6529.io",
-  "placeholder.wave": "Search messages",
-  retry: "Try Again",
-  "results.count.one": "{count} result",
-  "results.count.other": "{count} results",
-  "results.queryPrefix": "for",
-  "results.panelLabel": "{category} results",
-  "results.status.one": '{count} result for "{query}"',
-  "results.status.other": '{count} results for "{query}"',
-  "recent.description": "Pick up where you left off.",
-  "recent.title": "Recent searches",
-  scopeLabel: "Result type",
-  "scope.allResults": "all results",
-  viewAllCategory: "View all {category}",
-} as const);
-
 const OPEN_DATA_DOWNLOAD_MESSAGES = objectMessages("openData.downloads", {
   pageTitle: "{title} Downloads",
   "royalties.title": "Royalties",
@@ -5857,7 +5802,7 @@ export const EN_US_ROOT_MESSAGES = {
   ...OPEN_DATA_DOWNLOAD_MESSAGES,
   ...DATE_PICKER_MESSAGES,
   ...MEME_DATA_TABLE_MESSAGES,
-  ...HEADER_SEARCH_MESSAGES,
+  ...searchMessages,
   ...NEW_VERSION_TOAST_MESSAGES,
   ...NAVIGATION_MESSAGES,
   "navigation.nfts.theMemes": "The Memes",

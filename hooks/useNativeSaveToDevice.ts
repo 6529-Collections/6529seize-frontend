@@ -7,7 +7,7 @@ import {
   type MediaSaveResult,
 } from "@/helpers/native-media-save.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import type { SupportedLocale } from "@/i18n/locales";
+import type { MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/save-to-device";
 import { useCallback, useSyncExternalStore } from "react";
@@ -22,7 +22,7 @@ export type SaveToDeviceOutcome =
 
 /** One line saying where a saved file went, or why it was not saved. */
 export function getSaveToDeviceMessage(
-  locale: SupportedLocale,
+  locale: MessageLocale,
   outcome: SaveToDeviceOutcome
 ): string {
   if ("result" in outcome) {

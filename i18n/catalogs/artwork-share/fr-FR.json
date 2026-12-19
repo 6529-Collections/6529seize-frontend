@@ -32,5 +32,10 @@
   "artworkShare.format.portrait": "Fil · 4:5",
   "artworkShare.format.square": "Carré · 1:1",
   "artworkShare.format.story": "Story · 9:16",
-  "artworkShare.format.landscape": "Paysage · 1,91:1"
+  "artworkShare.format.landscape": "Paysage · 1,91:1",
+  "artworkShare.ready": "Image prête à être partagée.",
+  "saveToDevice.savedToGallery": "Enregistré dans votre galerie.",
+  "saveToDevice.savedToDownloads": "Enregistré dans le dossier Téléchargements.",
+  "saveToDevice.failed": "Impossible d’enregistrer sur votre téléphone. Réessayez ou utilisez Partager.",
+  "saveToDevice.denied": "Impossible d’enregistrer sans accès au stockage. Autorisez-le dans les réglages de votre téléphone, puis réessayez."
 }

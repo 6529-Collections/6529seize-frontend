@@ -155,6 +155,13 @@ describe("writeChainWaveGroup", () => {
 
   it.each([
     { predicateMode: "all_clauses", clauses: [] },
+    { predicateMode: "ALL_CLAUSES", clauses: [] },
+    { predicateMode: 2, clauses: [] },
+    { predicateMode: 3, clauses: [] },
+    { predicateMode: 1, clauses: [{ metric: "tdh" }] },
+    { predicateMode: "LIST_ONLY", clauses: [{ metric: "tdh" }] },
+    { predicateMode: "2", clauses: [{ metric: "tdh" }] },
+    { predicateMode: "", clauses: [] },
     { predicateMode: "unknown", clauses: [] },
     { predicateMode: "list_only" },
     null,
@@ -238,6 +245,68 @@ describe("writeChainWaveGroup", () => {
     expect((await refusalOf(write(["read"], NEW_GROUP))).reason).toBe("failed");
     expect(sendWalletWrite).not.toHaveBeenCalled();
   });
+
+  it.each([
+    { predicateMode: "list_only", clauses: [] },
+    { predicateMode: "LIST_ONLY", clauses: [] },
+    { predicateMode: 1, clauses: [] },
+    { predicateMode: "all_clauses", clauses: [{ metric: "tdh" }] },
+    { predicateMode: "ALL_CLAUSES", clauses: [{ metric: "tdh" }] },
+    { predicateMode: 2, clauses: [{ metric: "tdh" }] },
+  ])(
+    "forwards only the reviewed admin chat target unchanged (%j)",
+    async (definition) => {
+      jest
+        .mocked(resolveGroup)
+        .mockResolvedValue({ groupId: ADMIN_GROUP } as never);
+      jest.mocked(chainGatewayGet).mockResolvedValue({
+        groupId: ADMIN_GROUP,
+        version: 1,
+        definition,
+      });
+      await writeChainWaveGroup(config, WALLET, {
+        waveId: LEGACY,
+        roles: ["post"],
+        groupId: ADMIN_6529IO,
+        on6529io: ON_6529IO,
+        inDesktop: true,
+      });
+      expect(bodySent()).toMatchObject({
+        waveId: WAVE_ID,
+        expectedVersion: 1,
+        readGroup: NONE,
+        postGroup: ADMIN,
+        adminGroup: ADMIN,
+        metadataCid: CID,
+      });
+    }
+  );
+
+  it.each([
+    { roles: ["post"], target: NEW_GROUP },
+    { roles: ["post"], target: null },
+    { roles: ["post", "read"], target: ADMIN_6529IO },
+    { roles: ["admin"], target: ADMIN_6529IO },
+  ] as const)(
+    "holds every other Desktop change before lookup (%j)",
+    async ({ roles, target }) => {
+      expect(
+        (
+          await refusalOf(
+            writeChainWaveGroup(config, WALLET, {
+              waveId: LEGACY,
+              roles,
+              groupId: target,
+              on6529io: ON_6529IO,
+              inDesktop: true,
+            })
+          )
+        ).code
+      ).toBe("inDesktop");
+      expect(resolveWave).not.toHaveBeenCalled();
+      expect(sendWalletWrite).not.toHaveBeenCalled();
+    }
+  );
 
   it("stops in 6529 Desktop before anything is read", async () => {
     const refusal = await refusalOf(

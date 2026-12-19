@@ -114,7 +114,7 @@ interface WaveChainSettings {
  * wave's groups change that a new group is made for.
  */
 const NEW_GROUP_IN_DESKTOP =
-  "6529 Desktop can't change a wave's groups on the 6529 Network yet, so no group was made and nothing was signed. Open this wave on 6529.io in your web browser to change them.";
+  "Desktop cannot assign a new group. Nothing was created or signed. Open this wave on 6529.io in your browser.";
 
 /**
  * Whether `config` signs through 6529 Desktop's wallet forwarding, which

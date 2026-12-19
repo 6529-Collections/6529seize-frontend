@@ -1,3 +1,4 @@
+import searchMessages from "@/i18n/catalogs/header-search/de-DE.json";
 import safeCollectingMessages from "@/i18n/messages/safeCollecting.de-DE.json";
 import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.de-DE.json";
 import shareDropsImageMessages from "@/i18n/messages/shareDropsImage.de-DE.json";
@@ -8,7 +9,7 @@ import safeCollectingNetworkMessages from "@/i18n/messages/safeCollectingNetwork
 import { DE_DE_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { DE_SUBMISSION_DISCOVERY_MESSAGES } from "@/i18n/messages/submission-discovery";
 import { DE_DE_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
-import artworkShareMessages from "@/i18n/messages/artworkShare.de-DE.json";
+import artworkShareMessages from "@/i18n/catalogs/artwork-share/de-DE.json";
 import profileCmsAgentMessages from "@/i18n/messages/profileCmsAgent.de-DE.json";
 import studioTemplateDescriptions from "@/i18n/messages/studioTemplateDescriptions.de-DE.json";
 import profileCmsStudioUploadMessages from "@/i18n/messages/profileCmsStudioUpload.de-DE.json";
@@ -203,9 +204,7 @@ export const DE_DE_MESSAGES = {
   "navigation.primary.loading.collections": "Sammlungen werden geladen",
   "navigation.primary.loading.notifications":
     "Benachrichtigungen werden geladen",
-  "headerSearch.wave.byAuthor": "von {author}",
-  "headerSearch.wave.serial": "Wave Nr. {serial}",
-  "headerSearch.wave.label": "Wave",
+  ...searchMessages,
   "waves.subwaves.accessWarning.title":
     "Die Einschränkungen der übergeordneten Wave gelten",
   "waves.subwaves.accessWarning.message":
@@ -314,12 +313,6 @@ export const DE_DE_MESSAGES = {
   "saveToDevice.shareNamed": "Teilen: {name}",
   "saveToDevice.shareMedia": "Medien teilen",
   "saveToDevice.downloadNamed": "Herunterladen: {name}",
-  "saveToDevice.savedToGallery": "In deiner Galerie gespeichert.",
-  "saveToDevice.savedToDownloads": "In Downloads gespeichert.",
-  "saveToDevice.failed":
-    "Speichern auf deinem Telefon fehlgeschlagen. Versuche es erneut oder nutze Teilen.",
-  "saveToDevice.denied":
-    "Ohne Speicherzugriff kann nichts gespeichert werden. Erlaube ihn in den Einstellungen deines Telefons und versuche es erneut.",
   "saveToDevice.sharePage": "Seite teilen",
   "saveToDevice.shareAllPages": "Alle Seiten teilen",
   "saveToDevice.shareResolution": "Teilen: {resolution}-Bild",

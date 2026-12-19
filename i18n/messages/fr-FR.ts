@@ -1,3 +1,4 @@
+import searchMessages from "@/i18n/catalogs/header-search/fr-FR.json";
 import safeCollectingMessages from "@/i18n/messages/safeCollecting.fr-FR.json";
 import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.fr-FR.json";
 import shareDropsImageMessages from "@/i18n/messages/shareDropsImage.fr-FR.json";
@@ -8,7 +9,7 @@ import safeCollectingNetworkMessages from "@/i18n/messages/safeCollectingNetwork
 import { FR_FR_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { FR_SUBMISSION_DISCOVERY_MESSAGES } from "@/i18n/messages/submission-discovery";
 import { FR_FR_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
-import artworkShareMessages from "@/i18n/messages/artworkShare.fr-FR.json";
+import artworkShareMessages from "@/i18n/catalogs/artwork-share/fr-FR.json";
 import profileCmsAgentMessages from "@/i18n/messages/profileCmsAgent.fr-FR.json";
 import studioTemplateDescriptions from "@/i18n/messages/studioTemplateDescriptions.fr-FR.json";
 import profileCmsStudioUploadMessages from "@/i18n/messages/profileCmsStudioUpload.fr-FR.json";
@@ -203,9 +204,7 @@ export const FR_FR_MESSAGES = {
   "navigation.primary.loading.network": "Chargement du réseau",
   "navigation.primary.loading.collections": "Chargement des collections",
   "navigation.primary.loading.notifications": "Chargement des notifications",
-  "headerSearch.wave.byAuthor": "par {author}",
-  "headerSearch.wave.serial": "Wave nº {serial}",
-  "headerSearch.wave.label": "Wave",
+  ...searchMessages,
   "waves.subwaves.accessWarning.title":
     "Les restrictions de la wave parente s’appliquent",
   "waves.subwaves.accessWarning.message":
@@ -313,13 +312,6 @@ export const FR_FR_MESSAGES = {
   "saveToDevice.shareNamed": "Partager {name}",
   "saveToDevice.shareMedia": "Partager le média",
   "saveToDevice.downloadNamed": "Télécharger {name}",
-  "saveToDevice.savedToGallery": "Enregistré dans votre galerie.",
-  "saveToDevice.savedToDownloads":
-    "Enregistré dans le dossier Téléchargements.",
-  "saveToDevice.failed":
-    "Impossible d’enregistrer sur votre téléphone. Réessayez ou utilisez Partager.",
-  "saveToDevice.denied":
-    "Impossible d’enregistrer sans accès au stockage. Autorisez-le dans les réglages de votre téléphone, puis réessayez.",
   "saveToDevice.sharePage": "Partager la page",
   "saveToDevice.shareAllPages": "Partager toutes les pages",
   "saveToDevice.shareResolution": "Partager l’image {resolution}",
