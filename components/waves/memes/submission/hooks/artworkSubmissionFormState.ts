@@ -15,7 +15,7 @@ import type {
   OperationalData,
   PaymentInfo,
 } from "../types/OperationalData";
-import { AIRDROP_TOTAL } from "../types/OperationalData";
+import { getDefaultOperationalData } from "../utils/operationalDefaults";
 import { SubmissionStep } from "../types/Steps";
 import type { TraitsData } from "../types/TraitsData";
 import type {
@@ -91,26 +91,6 @@ export interface FormState {
   operationalData: OperationalData;
   isAdditionalActionPromised: boolean;
 }
-
-/** Initialize optional submission fields, including an empty action plan, without publishing defaults. */
-const getDefaultOperationalData = (): OperationalData => ({
-  airdrop_config: [{ id: "initial", address: "", count: AIRDROP_TOTAL }],
-  payment_info: {
-    payment_address: "",
-    has_designated_payee: false,
-    designated_payee_name: "",
-  },
-  allowlist_batches: [],
-  additional_media: {
-    artist_profile_media: [],
-    artwork_commentary_media: [],
-    preview_image: "",
-    promo_video: "",
-  },
-  commentary: "",
-  about_artist: "",
-  additional_action_plan: "",
-});
 
 export interface CreateInitialStateInput {
   readonly initialDraft?: MemesSubmissionInitialDraft | undefined;

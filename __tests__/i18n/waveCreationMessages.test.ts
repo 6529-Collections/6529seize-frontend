@@ -14,4 +14,16 @@ describe("wave creation message fallback", () => {
       );
     }
   );
+
+  it.each(SUPPORTED_LOCALES)(
+    "names the manual outcome being removed in %s",
+    (locale) => {
+      expect(t(locale, "waves.create.outcomes.remove")).toBe("Remove");
+      expect(
+        t(locale, "waves.create.outcomes.removeNamed", {
+          title: "Galería 作品",
+        })
+      ).toBe("Remove Galería 作品");
+    }
+  );
 });
