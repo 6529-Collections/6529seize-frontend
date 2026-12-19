@@ -4,8 +4,6 @@ const path = require("node:path");
 const NO_FOLLOW = fs.constants.O_NOFOLLOW ?? 0;
 
 const ALLOWED_BUILD_DEPENDENCIES = new Set([
-  "@nestjs/core",
-  "@openapitools/openapi-generator-cli",
   "@parcel/watcher",
   "@reown/appkit",
   "@sentry/cli",
