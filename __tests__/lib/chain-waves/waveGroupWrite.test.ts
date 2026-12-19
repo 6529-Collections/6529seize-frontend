@@ -155,6 +155,13 @@ describe("writeChainWaveGroup", () => {
 
   it.each([
     { predicateMode: "all_clauses", clauses: [] },
+    { predicateMode: "ALL_CLAUSES", clauses: [] },
+    { predicateMode: 2, clauses: [] },
+    { predicateMode: 3, clauses: [] },
+    { predicateMode: 1, clauses: [{ metric: "tdh" }] },
+    { predicateMode: "LIST_ONLY", clauses: [{ metric: "tdh" }] },
+    { predicateMode: "2", clauses: [{ metric: "tdh" }] },
+    { predicateMode: "", clauses: [] },
     { predicateMode: "unknown", clauses: [] },
     { predicateMode: "list_only" },
     null,
@@ -239,26 +246,41 @@ describe("writeChainWaveGroup", () => {
     expect(sendWalletWrite).not.toHaveBeenCalled();
   });
 
-  it("forwards only the reviewed admin chat target with other settings intact", async () => {
-    jest
-      .mocked(resolveGroup)
-      .mockResolvedValue({ groupId: ADMIN_GROUP } as never);
-    await writeChainWaveGroup(config, WALLET, {
-      waveId: LEGACY,
-      roles: ["post"],
-      groupId: ADMIN_6529IO,
-      on6529io: ON_6529IO,
-      inDesktop: true,
-    });
-    expect(bodySent()).toMatchObject({
-      waveId: WAVE_ID,
-      expectedVersion: 1,
-      readGroup: NONE,
-      postGroup: ADMIN,
-      adminGroup: ADMIN,
-      metadataCid: CID,
-    });
-  });
+  it.each([
+    { predicateMode: "list_only", clauses: [] },
+    { predicateMode: "LIST_ONLY", clauses: [] },
+    { predicateMode: 1, clauses: [] },
+    { predicateMode: "all_clauses", clauses: [{ metric: "tdh" }] },
+    { predicateMode: "ALL_CLAUSES", clauses: [{ metric: "tdh" }] },
+    { predicateMode: 2, clauses: [{ metric: "tdh" }] },
+  ])(
+    "forwards only the reviewed admin chat target unchanged (%j)",
+    async (definition) => {
+      jest
+        .mocked(resolveGroup)
+        .mockResolvedValue({ groupId: ADMIN_GROUP } as never);
+      jest.mocked(chainGatewayGet).mockResolvedValue({
+        groupId: ADMIN_GROUP,
+        version: 1,
+        definition,
+      });
+      await writeChainWaveGroup(config, WALLET, {
+        waveId: LEGACY,
+        roles: ["post"],
+        groupId: ADMIN_6529IO,
+        on6529io: ON_6529IO,
+        inDesktop: true,
+      });
+      expect(bodySent()).toMatchObject({
+        waveId: WAVE_ID,
+        expectedVersion: 1,
+        readGroup: NONE,
+        postGroup: ADMIN,
+        adminGroup: ADMIN,
+        metadataCid: CID,
+      });
+    }
+  );
 
   it.each([
     { roles: ["post"], target: NEW_GROUP },

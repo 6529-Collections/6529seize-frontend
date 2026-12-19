@@ -12,6 +12,7 @@ import {
 import type { ChainWave } from "./gateway";
 import { isChainId, resolveGroup, resolveWave } from "./ids";
 import { chainGroupIdOf } from "./groupIds";
+import { groupPredicateMode } from "./groupPredicateMode";
 import { WaveSettingsRefusal } from "./settingsRefusal";
 import { wavePolicyReplace, type ChainGroupRef } from "./settingsOps";
 import { assertGatewayReady, identityOfWallet, walletSigning } from "./signing";
@@ -127,7 +128,7 @@ async function isGroupOfEveryone(
     readonly groupId?: string;
     readonly version?: number;
     readonly definition?: {
-      readonly predicateMode?: string;
+      readonly predicateMode?: string | number;
       readonly clauses?: readonly unknown[];
     };
   } | null>(`/v1/groups/${ref.groupId}`, {
@@ -139,16 +140,17 @@ async function isGroupOfEveryone(
     group === null ||
     lower(group.groupId ?? "") !== ref.groupId ||
     (ref.version !== 0 && ref.version !== group.version) ||
-    !Array.isArray(group.definition?.clauses) ||
-    (group.definition.predicateMode !== "list_only" &&
-      group.definition.predicateMode !== "all_clauses")
+    !Array.isArray(group.definition?.clauses)
   ) {
     return null;
   }
-  return (
-    group.definition.predicateMode === "all_clauses" &&
-    group.definition.clauses.length === 0
-  );
+  const mode = groupPredicateMode(group.definition.predicateMode);
+  if (
+    mode === null ||
+    (mode === "list_only" && group.definition.clauses.length > 0)
+  )
+    return null;
+  return mode === "all_clauses" && group.definition.clauses.length === 0;
 }
 
 /**

@@ -413,7 +413,10 @@ describe("current admin chat from the Desktop browser request", () => {
   };
   const proof = (actorOverride = actor) =>
     readWavePolicyChange(signed, new AbortController().signal, actorOverride);
-  const fixture = () => {
+  const fixture = (
+    predicateMode: string | number = "list_only",
+    clauses: readonly unknown[] = []
+  ) => {
     const read = {
       at: "head",
       root: WAVE,
@@ -430,9 +433,9 @@ describe("current admin chat from the Desktop browser request", () => {
       visibility: "public",
       definition: {
         version: 3,
-        predicateMode: "list_only",
+        predicateMode,
         defHash: ADMIN,
-        clauses: [],
+        clauses,
       },
     };
     return {
@@ -528,6 +531,33 @@ describe("current admin chat from the Desktop browser request", () => {
     globalThis.fetch = original;
     setTestPublicEnv({});
   });
+  it.each(["list_only", "LIST_ONLY", 1])(
+    "keeps list mode %s restricted to an empty clause list",
+    async (mode) => {
+      facts = fixture(mode);
+      expect((await proof()).kind).toBe("changes");
+      facts = fixture(mode, [{ metric: "tdh", min: "1", max: "20" }]);
+      expect((await proof()).kind).toBe("stale");
+    }
+  );
+  it.each(["all_clauses", "ALL_CLAUSES", 2])(
+    "requires a valid clause for mode %s",
+    async (mode) => {
+      facts = fixture(mode, [{ metric: "tdh", min: "1", max: "20" }]);
+      expect((await proof()).kind).toBe("changes");
+      facts = fixture(mode);
+      expect((await proof()).kind).toBe("stale");
+    }
+  );
+  it.each(["", "1", "2", "other", 0, 3])(
+    "refuses unknown mode %s",
+    async (mode) => {
+      facts = fixture(mode);
+      expect((await proof()).kind).toBe("stale");
+      facts = fixture(mode, [{ metric: "tdh", min: "1", max: "20" }]);
+      expect((await proof()).kind).toBe("stale");
+    }
+  );
   it("rejects a replaced block or a rollback between checks", async () => {
     const result = await proof();
     const first = result.kind === "changes" && result.changes[0];

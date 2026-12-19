@@ -1,5 +1,6 @@
 import type { Hex } from "viem";
 import { getChainGatewayUrl } from "@/lib/chain-identity/config";
+import { groupPredicateMode } from "@/lib/chain-waves/groupPredicateMode";
 import type { NetworkWavePolicy } from "./checkValues";
 import { getJson, ID, isRecord, type Json } from "./gatewayJson";
 import { configuredNetworkId } from "./networkId";
@@ -59,7 +60,7 @@ function restricted(definition: unknown, version: number): boolean {
   )
     return false;
   const clauses: readonly unknown[] = definition["clauses"];
-  const mode = definition["predicateMode"];
+  const mode = groupPredicateMode(definition["predicateMode"]);
   if (mode === "list_only") return clauses.length === 0;
   return (
     mode === "all_clauses" &&
