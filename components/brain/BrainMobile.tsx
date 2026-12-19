@@ -45,7 +45,7 @@ import { singleWaveDropLoader } from "@/components/waves/drop/singleWaveDropLoad
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { DropSize } from "@/helpers/waves/drop.helpers";
 import { useWaveData } from "@/hooks/useWaveData";
-import { useWaveTimers } from "@/hooks/useWaveTimers";
+import { useWaveNavigationPhases } from "@/hooks/useWaveTimers";
 import { useWave } from "@/hooks/useWave";
 import { useWavePollSummary } from "@/hooks/useWaveHasPolls";
 import {
@@ -269,9 +269,10 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
     hasAvailableCompetitions || isCompetitionPathname(pathname);
 
   const {
+    isReady: phasesReady,
     voting: { isCompleted },
     decisions: { firstDecisionDone },
-  } = useWaveTimers(wave);
+  } = useWaveNavigationPhases(wave);
   const { hasPolls, isPending: isWavePollsPending } = useWavePollSummary({
     waveId,
     enabled: Boolean(wave),
@@ -280,6 +281,7 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
     !waveId ||
     Boolean(
       wave &&
+      phasesReady &&
       !fetchingProfile &&
       !(isCompetitionWave && isWaveMetadataPending) &&
       !isWavePollsPending
@@ -299,7 +301,8 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
     defaultSelectionEnabled,
     pathname,
     searchParams,
-    wave,
+    // Preserve the requested tab until its voting phase can be checked.
+    wave: phasesReady ? wave : undefined,
     waveId,
     restoredView: getRestoredWaveView(isApp, waveId, currentWaveView),
   });

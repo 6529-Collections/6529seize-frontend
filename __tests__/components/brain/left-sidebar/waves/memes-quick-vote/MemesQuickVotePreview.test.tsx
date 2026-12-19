@@ -1,5 +1,5 @@
 import MemesQuickVotePreview from "@/components/brain/left-sidebar/waves/memes-quick-vote/MemesQuickVotePreview";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
 
 let mockHasTouchScreen = false;
@@ -116,6 +116,63 @@ describe("MemesQuickVotePreview interactive HTML artwork", () => {
     mockGetMediaGatewayFallbackUrls.mockReset();
     mockGetMediaGatewayFallbackUrls.mockReturnValue([HTML_MEDIA_GATEWAY_URL]);
   });
+
+  it.each([80, -80])(
+    "cancels a fallback swipe of %i px when the preview unmounts before 220 ms",
+    (dx) => {
+      const originalTouch = Object.getOwnPropertyDescriptor(
+        globalThis,
+        "Touch"
+      );
+      Object.defineProperty(globalThis, "Touch", {
+        configurable: true,
+        value: undefined,
+      });
+      jest.useFakeTimers();
+      try {
+        const onAdvanceStart = jest.fn();
+        const onSkip = jest.fn();
+        const onVoteWithSwipe = jest.fn();
+        const { unmount } = render(
+          <MemesQuickVotePreview
+            drop={createHtmlDrop()}
+            isBusy={false}
+            isMobile
+            leftThisRoundCount={2}
+            swipeVoteAmount={10}
+            uncastPower={1000}
+            unratedCount={2}
+            votingLabel="TDH"
+            onAdvanceStart={onAdvanceStart}
+            onSkip={onSkip}
+            onVoteWithSwipe={onVoteWithSwipe}
+          />
+        );
+        const card = screen.getByTestId("quick-vote-preview-card");
+        const end = { clientX: 100 + dx, clientY: 100 };
+        fireEvent.touchStart(card, {
+          touches: [{ clientX: 100, clientY: 100 }],
+        });
+        fireEvent.touchMove(card, { touches: [end] });
+        fireEvent.touchEnd(card, { changedTouches: [end] });
+        expect(onAdvanceStart).toHaveBeenCalledTimes(1);
+        act(() => {
+          jest.advanceTimersByTime(219);
+        });
+        unmount();
+        act(() => {
+          jest.advanceTimersByTime(1);
+        });
+        expect(onVoteWithSwipe).not.toHaveBeenCalled();
+        expect(onSkip).not.toHaveBeenCalled();
+      } finally {
+        jest.useRealTimers();
+        if (originalTouch)
+          Object.defineProperty(globalThis, "Touch", originalTouch);
+        else Reflect.deleteProperty(globalThis, "Touch");
+      }
+    }
+  );
 
   it("loads the sandboxed HTML artwork right away on desktop", () => {
     renderPreview({ isMobile: false });

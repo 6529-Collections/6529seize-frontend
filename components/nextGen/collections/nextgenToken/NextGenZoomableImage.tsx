@@ -284,6 +284,7 @@ export default function NextGenZoomableImage(
             onTouchMove={handleDragging}
             onMouseUp={handleDragEnd}
             onTouchEnd={handleDragEnd}
+            onTouchCancel={handleDragEnd}
             onMouseLeave={handleDragEnd}
             src={getImageUrl()}
             alt={props.token.name}
