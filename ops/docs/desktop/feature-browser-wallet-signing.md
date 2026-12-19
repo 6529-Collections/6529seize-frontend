@@ -167,22 +167,21 @@ or if the check fails, the page says so and offers nothing to sign (with
 signs only a change at the wave's own scope: no decision, no new controller,
 and a document under a raw content id, on nonce lane 0.
 
-A compatible Desktop and browser wallet page can also set chat access to the
-Wave’s existing admin group. This does not check current NFT ownership.
-The browser compares the latest and finalized permissions before signing
-and again before returning a signature. The page shows the current group, the new
-admin group ID and the versions it checked. The permission follows later
-changes to that group. Visibility, replies, administration and the document
-remain unchanged. Check the signer and maximum fee. If the page cannot
-confirm the same access and wallet details when you sign or return, it
-withholds the signature. Older builds can still refuse this request. Use a
-browser wallet directly on 6529.io in that case.
+**Restrict chat to the admin group**
 
-Ship order: this part goes out with or after the website change that writes
-these settings for moved waves (the Configuration panel and the wave header)
-and the 6529.io mirror change that copies a change to a wave's document back
-to 6529.io. Without the first, the site sends no such request; without the
-second, 6529.io doesn't show the change.
+On a moved wave, you can limit new chat posts to members of the existing
+admin group. Check who can post now, the admin group ID, the wave and group
+versions, the signing wallet and the maximum fee. Future changes to that
+group will affect who can post. The group can use a saved list. This check
+doesn't prove anyone owns an NFT. Visibility, replies, admin rights and
+the wave document stay the same.
+
+The browser checks your permissions at the latest and finalized blocks
+before opening your wallet and before returning a signature. If the blocks
+advance during a check, the page tries again once. Choose **Check again**
+if it still can't confirm access. If the wallet or permissions change,
+the page withholds the signature. If your Desktop version doesn't support
+this change, open 6529.io in your browser.
 
 A cancel names the waiting change by its id. Before it offers to sign, the
 page reads your identity's waiting changes on the 6529 Network and says what
@@ -298,29 +297,15 @@ All four are signed for your identity, by this wallet's own key, on nonce
 lane 0. The 6529 Network checks that your identity controls the group, or
 manages or moderates the wave, when it includes the change.
 
-Ship order for groups, disqualifying and new waves (`GroupCreate`,
-`GroupReplace`, `ModerationDecide`, `WaveCreate`):
+Your version of 6529 Desktop determines which changes you can send
+to a browser wallet. If it doesn't support the requested change, it
+asks you to continue on 6529.io in a browser before you sign anything.
 
-1. This change merges, and for `WaveCreate` the website change that makes new
-   waves on the 6529 Network too.
-2. The 6529 Desktop change adds the four operations to its host's table, with
-   the same body checks and this website's fixtures.
-3. The next 6529 Desktop release is built with the website pinned at a commit
-   that has both.
-
-Released 6529 Desktop builds keep their own table, so 6529.io can deploy this
-change first. In a 6529 Desktop build whose table lists them, changing a group
-in place and disqualifying an entry go to the browser page. A 6529 Desktop that
-doesn't report this website's table refuses them before anything is signed,
-and the dialog says to continue on 6529.io in your browser.
-
-A new group in a moved wave's group editor is set on the wave next, which
-assigns a new group. Desktop supports only the existing admin group for chat. So the editor
-still makes no group in 6529 Desktop: before anything is read or signed, it
-asks you to open 6529.io in
-a web browser. For a new wave or subwave, the form checks that the app
-can sign the request before asking you to sign in or upload anything.
-If it cannot, update 6529 Desktop or open 6529.io in your browser.
+To create and assign a new group on a moved wave, open 6529.io in a web
+browser. Desktop can restrict chat to the wave's existing admin group.
+For a new wave or subwave, the form checks whether the app can sign the
+request before asking you to sign in or upload anything. If it cannot,
+update 6529 Desktop or open 6529.io in your browser.
 
 For a proxy TDH grant, check each holder's full identity ID or wallet
 address, the amount, the scope and the end date in UTC. Your identity keeps
@@ -356,9 +341,9 @@ The page shows the grant ID, the identity or wave you are rating, the value
 and the category if one applies. A rating of zero removes the rating you
 made through that grant. The network checks that the grant covers the rating.
 
-Transfers, the added wallet's own signature, a wave's groups or
-controller, and decision settings are not sent this way: they show
-**Continue in your browser**. A 6529 Desktop build that does not support 6529
+For other group assignments, controller changes, decision settings,
+transfers or the added wallet's own signature, choose **Continue in your
+browser**. A 6529 Desktop build that does not support 6529
 Network signatures, or supports an older list of them, shows **Continue in your
 browser** for all of them.
 

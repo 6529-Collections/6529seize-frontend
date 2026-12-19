@@ -22,11 +22,8 @@ import {
   walletRequestCode,
   type WalletResult,
 } from "@/lib/desktop/wallet-forwarding";
-import { shortWalletPayloadHash } from "@/lib/desktop/walletRequestContext";
-import type {
-  WalletRequestDescription,
-  WalletRequestRefusal,
-} from "@/lib/desktop/walletRequestDescribe";
+import type { ChatChange } from "@/lib/desktop/wallet-network/adminChat";
+import type { WalletRequestRefusal } from "@/lib/desktop/walletRequestDescribe";
 import {
   BUTTON_CLASS,
   ContinueOnSite,
@@ -39,7 +36,7 @@ import { ALERT_BOX_CLASS } from "./BrowserWalletNetworkNotices";
 import BrowserWalletNetworkView, {
   networkTitle,
 } from "./BrowserWalletNetworkView";
-import BrowserWalletRequestContent from "./BrowserWalletRequestContent";
+import BrowserWalletDetails from "./BrowserWalletDetails";
 import {
   useArchiveGuard,
   useDecisionAdminCheck,
@@ -96,72 +93,6 @@ type Step =
 
 type Locale = ReturnType<typeof useBrowserLocale>;
 type Request = ParsedWalletRequestFragment["request"];
-
-function Details({
-  description,
-  locale,
-}: {
-  readonly description: Exclude<
-    WalletRequestDescription,
-    { readonly kind: "transaction" | "safeTx" | "network" }
-  >;
-  readonly locale: Locale;
-}) {
-  if (description.kind === "message") {
-    const { payloadHash } = description;
-    return (
-      <>
-        <p className="tw-m-0 tw-text-lg tw-font-semibold">
-          {t(locale, `browserConnector.wallet.format.${description.format}`)}
-        </p>
-        {payloadHash === null ? (
-          // A message with nothing behind it (the fee drip): its text is all.
-          <pre className="tw-m-0 tw-whitespace-pre-wrap tw-break-words tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-font-mono tw-text-sm tw-text-iron-100">
-            {description.text}
-          </pre>
-        ) : (
-          <BrowserWalletRequestContent
-            text={description.text}
-            fingerprint={shortWalletPayloadHash(payloadHash)}
-            content={description.content}
-            locale={locale}
-          />
-        )}
-      </>
-    );
-  }
-  return (
-    <>
-      <p className="tw-m-0 tw-text-lg tw-font-semibold">
-        {t(
-          locale,
-          `browserConnector.wallet.schema.${description.schema}`,
-          description.summary
-        )}
-      </p>
-      {description.statement && (
-        <p className="tw-m-0 tw-text-sm tw-text-iron-200">
-          {description.statement}
-        </p>
-      )}
-      <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
-        <summary className="tw-cursor-pointer tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
-          {t(locale, "browserConnector.wallet.details")}
-        </summary>
-        <dl className="tw-m-0 tw-mt-3 tw-flex tw-flex-col tw-gap-2 tw-text-sm">
-          {description.details.map((detail) => (
-            <div key={detail.label}>
-              <dt className="tw-font-mono tw-text-iron-400">{detail.label}</dt>
-              <dd className="tw-m-0 tw-break-all tw-font-mono tw-text-iron-100">
-                {detail.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </details>
-    </>
-  );
-}
 
 /** The sentence that introduces what a signature request asks for. */
 const signatureIntroKey = (kind: "message" | "typedData" | "network") => {
@@ -544,14 +475,21 @@ export default function BrowserWalletRequestPanel({
     const current = attempt.current;
     const stillCurrent = () => current === attempt.current && !answered.current;
     const revision = review.current;
-    const chatReady = async () => {
-      const check = wavePolicy.recheckChat;
-      if (!check) return true;
-      const ok = await check();
+    const checkChat = wavePolicy.recheckChat;
+    const chatReady = (verifiedChat: ChatChange | null) => {
       if (!stillCurrent()) return false;
-      if (ok && revision === review.current && !hasExpired(endsAt)) return true;
-      wavePolicy.retry();
-      setStep({ kind: "chatChanged" });
+      if (
+        verifiedChat !== null &&
+        revision === review.current &&
+        !hasExpired(endsAt)
+      )
+        return true;
+      flushSync(() => {
+        wavePolicy.retry();
+        setStep({ kind: "chatChanged" });
+      });
+      alertRef.current?.focus({ preventScroll: true });
+      alertRef.current?.scrollIntoView({ block: "center" });
       return false;
     };
     setStep({ kind: "signing" });
@@ -562,7 +500,8 @@ export default function BrowserWalletRequestPanel({
         setStep({ kind: "idle" });
         return;
       }
-      if (wavePolicy.recheckChat && !(await chatReady())) return;
+      const beforePrompt = checkChat ? await checkChat() : null;
+      if (checkChat && !chatReady(beforePrompt)) return;
       const value = await signRequest(request, {
         signMessage: signMessageAsync,
         signTypedData: signTypedDataAsync,
@@ -577,7 +516,12 @@ export default function BrowserWalletRequestPanel({
         setStep({ kind: "idle" });
         return;
       }
-      if (wavePolicy.recheckChat && !(await chatReady())) return;
+      if (
+        checkChat &&
+        beforePrompt &&
+        !chatReady(await checkChat(beforePrompt))
+      )
+        return;
       if (isTransaction) answered.current = false;
       returnToApp({ v: 1, id: envelope.id, ok: true, value }, false);
     } catch (error) {
@@ -748,7 +692,7 @@ export default function BrowserWalletRequestPanel({
           />
         ) : (
           <>
-            <Details description={description} locale={locale} />
+            <BrowserWalletDetails description={description} locale={locale} />
             <p className="tw-m-0 tw-text-sm tw-text-iron-300">
               {t(locale, "browserConnector.wallet.safety")}
             </p>
@@ -809,6 +753,7 @@ export default function BrowserWalletRequestPanel({
         )}
         <div
           ref={alertRef}
+          tabIndex={-1}
           role="alert"
           className={`${ALERT_BOX_CLASS} empty:tw-hidden`}
         >

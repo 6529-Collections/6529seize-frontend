@@ -1144,7 +1144,9 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
               await screen.findByText(/Chat will follow future changes/)
             ).toBeInTheDocument();
             expect(
-              screen.getByText("everyone with Wave access")
+              screen.getByText(
+                /Anyone with Wave access can currently post in chat/
+              )
             ).toBeInTheDocument();
             await waitFor(() =>
               expect(
@@ -1167,60 +1169,92 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
       }
     );
 
-    it.each(["steady", "before signature", "after signature"])(
-      "rechecks current admin chat %s",
-      async (when) => {
-        const review = {
-          kind: "changes",
-          changes: [
-            {
-              field: "postGroup",
-              before: "0x" + "00".repeat(32),
-              after: "0x" + "41".repeat(32),
-              waveVersion: 7,
-              groupVersion: 4,
-              proof: "reviewed",
-              head: { key: "h", height: 10, time: 100 },
-              finalized: { key: "f", height: 9, time: 98 },
-            },
-          ],
-        } as const;
-        const check = jest
-          .spyOn(networkNames, "readWavePolicyChange")
-          .mockResolvedValue(review);
-        render(
-          <BrowserWalletRequestPanel
-            hash={await fragmentFor("wave-policy-replace")}
-          />
-        );
-        expect(
-          await screen.findByText(/Chat will follow future changes/)
-        ).toBeInTheDocument();
-        expect(
-          screen.getByText("everyone with Wave access")
-        ).toBeInTheDocument();
-        expect(
-          screen.getAllByText("0x" + "41".repeat(32)).length
-        ).toBeGreaterThan(0);
-        const sign = screen.getByRole("button", { name: "Sign in wallet" });
-        await waitFor(() => expect(sign).not.toBeDisabled());
-        if (when === "after signature") check.mockResolvedValueOnce(review);
-        if (when !== "steady") check.mockResolvedValue({ kind: "stale" });
-        await userEvent.click(sign);
-        if (when === "steady") {
-          await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
-          expect(check.mock.calls.length).toBeGreaterThanOrEqual(3);
-        } else {
-          expect(
-            await screen.findByText(/No signature was returned/)
-          ).toBeInTheDocument();
-          expect(assign).not.toHaveBeenCalled();
-        }
-        expect(signTypedDataAsync).toHaveBeenCalledTimes(
-          when === "before signature" ? 0 : 1
-        );
+    it.each([
+      "steady",
+      "before signature",
+      "after signature",
+      "advancing",
+      "rollback",
+      "busy before",
+      "busy after",
+      "chain switched",
+    ])("rechecks current admin chat %s", async (when) => {
+      const review = {
+        kind: "changes",
+        changes: [
+          {
+            field: "postGroup",
+            before: "0x" + "00".repeat(32),
+            after: "0x" + "41".repeat(32),
+            waveVersion: 7,
+            groupVersion: 4,
+            proof: "reviewed",
+            head: { key: "h", height: 10, time: 100 },
+            finalized: { key: "f", height: 9, time: 98 },
+          },
+        ],
+      } as const;
+      const check = jest
+        .spyOn(networkNames, "readWavePolicyChange")
+        .mockResolvedValue(review);
+      const hash = await fragmentFor("wave-policy-replace");
+      const { rerender } = render(<BrowserWalletRequestPanel hash={hash} />);
+      if (when === "chain switched") {
+        signTypedDataAsync.mockImplementationOnce(async () => {
+          const previous = account.chainId;
+          try {
+            account.chainId = 11_155_111;
+            rerender(<BrowserWalletRequestPanel hash={hash} />);
+          } finally {
+            account.chainId = previous;
+            rerender(<BrowserWalletRequestPanel hash={hash} />);
+          }
+          return SIGNATURE;
+        });
       }
-    );
+      expect(
+        await screen.findByText(/Chat will follow future changes/)
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/Anyone with Wave access can currently post in chat/)
+      ).toBeInTheDocument();
+      expect(
+        screen.getAllByText("0x" + "41".repeat(32)).length
+      ).toBeGreaterThan(0);
+      const sign = screen.getByRole("button", { name: "Sign in wallet" });
+      await waitFor(() => expect(sign).not.toBeDisabled());
+      const [change] = review.changes;
+      const next = {
+        ...review,
+        changes: [{ ...change, head: { key: "next", height: 11, time: 101 } }],
+      } as const;
+      if (when === "after signature" || when === "busy after")
+        check.mockResolvedValueOnce(review);
+      if (when === "before signature" || when === "after signature")
+        check.mockResolvedValue({ kind: "stale" });
+      if (when === "busy before" || when === "busy after")
+        check.mockResolvedValue({ kind: "unavailable" });
+      if (when === "advancing") check.mockResolvedValue(next);
+      if (when === "rollback") check.mockResolvedValueOnce(next);
+      sign.focus();
+      await userEvent.keyboard("{Enter}");
+      if (when === "steady" || when === "advancing") {
+        await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+        expect(check.mock.calls.length).toBeGreaterThanOrEqual(3);
+      } else {
+        expect(
+          await screen.findByText(/No signature was returned/)
+        ).toHaveFocus();
+        if (when.startsWith("busy"))
+          expect(
+            await screen.findByRole("button", { name: "Check again" })
+          ).toBeEnabled();
+        expect(assign).not.toHaveBeenCalled();
+      }
+      expect(signTypedDataAsync).toHaveBeenCalledTimes(
+        when === "before signature" || when === "busy before" ? 0 : 1
+      );
+    });
     it("shows what the new document changes, then signs it", async () => {
       jest.spyOn(networkNames, "readWavePolicyChange").mockResolvedValue({
         kind: "changes",

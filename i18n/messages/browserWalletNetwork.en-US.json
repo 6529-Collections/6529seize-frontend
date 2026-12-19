@@ -108,7 +108,7 @@
   "browserConnector.network.names.settingsWave": "Wave: “{name}”",
   "browserConnector.network.wave.adminOnly": "Use the current admin group for new chat posts. You’re reviewing Wave version {wave} and group version {group}. Chat will follow future changes to that group. This group can use a saved list. It does not check current NFT ownership. Visibility, replies and admin rights stay the same.",
   "browserConnector.network.wave.postGroup": "Who can post in chat changes from {before} to the admin group {after}.",
-  "browserConnector.network.wave.openChat": "everyone with Wave access",
+  "browserConnector.network.wave.openChat": "Anyone with Wave access can currently post in chat. Only the admin group {after} will be able to post.",
   "browserConnector.network.wave.notReturned": "We couldn’t confirm the same access and wallet details. No signature was returned to Desktop. Check the request again.",
   "browserConnector.network.wave.heading": "What changes, from 6529 Network data (the wave's current and new documents):",
   "browserConnector.network.wave.name": "Name: “{before}” to “{after}”",

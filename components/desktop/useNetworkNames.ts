@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { sameChatReview } from "@/lib/desktop/wallet-network/adminChat";
+import {
+  sameChatReview,
+  type ChatChange,
+} from "@/lib/desktop/wallet-network/adminChat";
 import type { Hex } from "viem";
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
 import type { NetworkWavePolicy } from "@/lib/desktop/wallet-network/checkValues";
@@ -227,7 +230,7 @@ export function useWavePolicyCheck(
   network: NetworkSignature | null,
   address?: string
 ): {
-  readonly recheckChat?: () => Promise<boolean>;
+  readonly recheckChat?: (previous?: ChatChange) => Promise<ChatChange | null>;
   readonly state: WavePolicyState;
   readonly changes: readonly WaveSettingChange[];
   readonly retry: () => void;
@@ -285,9 +288,9 @@ export function useWavePolicyCheck(
   const first = changes[0];
   if (first?.field !== "postGroup")
     return { state: result.check.kind, changes, retry };
-  let last = first;
-  const recheckChat = async () => {
-    if (!wallet || !principal || maxFee === null) return false;
+  const recheckChat = async (previous: ChatChange = first) => {
+    if (!wallet || !principal || maxFee === null || result.signal.aborted)
+      return null;
     const latest = await readWavePolicyChange(wave, result.signal, {
       wallet,
       principal,
@@ -298,12 +301,11 @@ export function useWavePolicyCheck(
       latest?.kind !== "changes" ||
       latest.changes.length !== 1
     )
-      return false;
+      return null;
     const change = latest.changes[0];
-    if (change?.field !== "postGroup" || !sameChatReview(last, change))
-      return false;
-    last = change;
-    return true;
+    return change?.field === "postGroup" && sameChatReview(previous, change)
+      ? change
+      : null;
   };
   return { state: "changes", changes, retry, recheckChat };
 }

@@ -681,6 +681,7 @@ export async function readWavePolicyChange(
       return { kind: "other" };
     }
     const change = await readAdminChat(signed, actor, old["groupId"], signal);
+    if (change === "unavailable") return { kind: "unavailable" };
     return change === null
       ? { kind: "stale" }
       : { kind: "changes", changes: [change] };

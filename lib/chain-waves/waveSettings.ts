@@ -490,7 +490,7 @@ export async function writeChainWaveGroup(
     (ZERO_ID.test(group.groupId) ||
       !sameRef(group, wave.adminGroup) ||
       wave.postGroup.version !== 0 ||
-      !doc["chat"] ||
+      doc["chat"] === null ||
       typeof doc["chat"] !== "object" ||
       !("enabled" in doc["chat"]) ||
       doc["chat"].enabled !== true)

@@ -31,9 +31,6 @@ function waveSettingValue(
 ): string {
   switch (change.field) {
     case "postGroup":
-      return /^0x0{64}$/i.test(String(value))
-        ? t(locale, "browserConnector.network.wave.openChat")
-        : String(value);
     case "name":
       return String(value);
     case "slowMode":
@@ -157,12 +154,18 @@ export default function BrowserWalletWavePolicy({
         <ul className="tw-m-0 tw-mt-2 tw-flex tw-list-none tw-flex-col tw-gap-1 tw-p-0 tw-text-iron-100 [overflow-wrap:anywhere]">
           {changes.map((change) => (
             <li key={change.field}>
-              {tRich(locale, WAVE_CHANGE_KEYS[change.field], {
-                before: nameNode(
-                  waveSettingValue(locale, change, change.before)
-                ),
-                after: nameNode(waveSettingValue(locale, change, change.after)),
-              })}
+              {change.field === "postGroup" && /^0x0{64}$/i.test(change.before)
+                ? tRich(locale, "browserConnector.network.wave.openChat", {
+                    after: nameNode(change.after),
+                  })
+                : tRich(locale, WAVE_CHANGE_KEYS[change.field], {
+                    before: nameNode(
+                      waveSettingValue(locale, change, change.before)
+                    ),
+                    after: nameNode(
+                      waveSettingValue(locale, change, change.after)
+                    ),
+                  })}
             </li>
           ))}
         </ul>

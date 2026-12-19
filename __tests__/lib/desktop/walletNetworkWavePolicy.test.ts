@@ -458,6 +458,7 @@ describe("current admin chat from the Desktop browser request", () => {
   };
   let facts = fixture();
   let revoked = false;
+  let moving = 0;
   const original = globalThis.fetch;
   beforeEach(() => {
     setTestPublicEnv({
@@ -466,6 +467,7 @@ describe("current admin chat from the Desktop browser request", () => {
     });
     facts = fixture();
     revoked = false;
+    moving = 0;
     globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
       const path = new URL(String(input)).pathname;
       if (path === "/v1/docs/" + CURRENT_CID)
@@ -482,6 +484,22 @@ describe("current admin chat from the Desktop browser request", () => {
       ]);
       const response = map.get(path);
       if (new URL(String(input)).searchParams.get("at") !== "finalized") {
+        if (path === "/v1/groups/" + ADMIN && moving > 0) {
+          moving -= 1;
+          return {
+            ok: true,
+            json: async () => ({
+              ...facts.group,
+              read: {
+                ...facts.group.read,
+                height: 9,
+                headHeight: 9,
+                time: 98,
+                root: ADMIN,
+              },
+            }),
+          };
+        }
         return { ok: map.has(path), json: async () => response };
       }
       const data =
@@ -513,6 +531,17 @@ describe("current admin chat from the Desktop browser request", () => {
     if (!first || first.field !== "postGroup")
       throw new Error("Missing chat review");
     expect(sameChatReview(first, first)).toBe(true);
+    const nextHead = { key: "next", height: 11, time: 102 };
+    expect(
+      sameChatReview(first, { ...first, head: nextHead, finalized: first.head })
+    ).toBe(true);
+    expect(
+      sameChatReview(first, {
+        ...first,
+        head: nextHead,
+        finalized: { ...first.head, key: "replacement" },
+      })
+    ).toBe(false);
     expect(
       sameChatReview(first, {
         ...first,
@@ -531,6 +560,21 @@ describe("current admin chat from the Desktop browser request", () => {
         head: { key: "next", height: 11, time: 102 },
       })
     ).toBe(true);
+  });
+  it("rechecks one moving snapshot before showing the change", async () => {
+    moving = 1;
+    expect((await proof()).kind).toBe("changes");
+  });
+  it("offers a retry instead of authorizing persistently mixed snapshots", async () => {
+    moving = 3;
+    expect((await proof()).kind).toBe("unavailable");
+    expect(moving).toBe(1);
+  });
+  it("never retries a revoked membership during block movement", async () => {
+    revoked = true;
+    moving = 2;
+    expect((await proof()).kind).toBe("stale");
+    expect(moving).toBe(1);
   });
   it("refuses head-only authority", async () => {
     revoked = true;

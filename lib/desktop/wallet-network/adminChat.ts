@@ -43,6 +43,8 @@ function continues(before: ReviewedBlock, after: ReviewedBlock): boolean {
 export function sameChatReview(before: ChatChange, after: ChatChange): boolean {
   return (
     before.proof === after.proof &&
+    (before.head.height !== after.finalized.height ||
+      before.head.key === after.finalized.key) &&
     continues(before.head, after.head) &&
     continues(before.finalized, after.finalized)
   );
@@ -167,11 +169,7 @@ async function readAt(
     !g ||
     !m ||
     !b ||
-    ![g, m, b].every((row) => sameStamp(w, row)) ||
-    (side === "head" &&
-      (!ops ||
-        !sameStamp(w, ops) ||
-        ops.data["currencyAsset"] !== NETWORK_FEE_ASSET)) ||
+    (side === "head" && ops?.data["currencyAsset"] !== NETWORK_FEE_ASSET) ||
     b.data["status"] !== "active" ||
     b.data["principalId"] !== actor.principal
   )
@@ -240,7 +238,49 @@ async function readAt(
       group["activeFrom"],
     ]),
   };
-  return { change, stamp: w };
+  const records = ops ? [w, g, m, b, ops] : [w, g, m, b];
+  return { change, stamp: w, records };
+}
+
+// A block may advance between reads. A fork at one height is never a retry.
+function consistentBlocks(records: readonly Snapshot[]): boolean {
+  const observed = new Map<number, string>();
+  for (const row of records) {
+    const key = observed.get(row.height);
+    if (key !== undefined && key !== row.key) return false;
+    observed.set(row.height, row.key);
+  }
+  return true;
+}
+
+async function sample(
+  signed: NetworkWavePolicy,
+  actor: ChatSigner,
+  expectedPost: string,
+  signal: AbortSignal
+) {
+  const [head, final] = await Promise.all([
+    readAt("head", signed, actor, expectedPost, signal),
+    readAt("finalized", signed, actor, expectedPost, signal),
+  ]);
+  if (signal.aborted || !head || !final) return null;
+  if (head.change.proof !== final.change.proof) return null;
+  const h = head.stamp;
+  const f = final.stamp;
+  const records = [...head.records, ...final.records];
+  if (!consistentBlocks(records)) return null;
+  const coherent =
+    head.records.every((row) => sameStamp(h, row)) &&
+    final.records.every((row) => sameStamp(f, row)) &&
+    h.finalized === f.height &&
+    h.height === f.head;
+  if (coherent && h.time < f.time) return null;
+  const block = ({ key, height, time }: Snapshot) => ({ key, height, time });
+  return {
+    change: { ...head.change, head: block(h), finalized: block(f) },
+    coherent,
+    records,
+  };
 }
 
 /** Only signing waits for agreement. Activity keeps using completed blocks. */
@@ -249,27 +289,24 @@ export async function readAdminChat(
   actor: ChatSigner,
   expectedPost: string,
   signal: AbortSignal
-): Promise<ChatChange | null> {
-  const [head, final] = await Promise.all([
-    readAt("head", signed, actor, expectedPost, signal),
-    readAt("finalized", signed, actor, expectedPost, signal),
-  ]);
+): Promise<ChatChange | "unavailable" | null> {
+  const first = await sample(signed, actor, expectedPost, signal);
+  if (signal.aborted || !first) return null;
+  if (first.coherent) return first.change;
+  // Retry the entire pair once, never just the lagging record. Missing data,
+  // revocation, changed terms and rollback must still stop the handoff.
+  const next = await sample(signed, actor, expectedPost, signal);
   if (
     signal.aborted ||
-    !head ||
-    !final ||
-    head.change.proof !== final.change.proof
+    !next ||
+    !sameChatReview(first.change, next.change) ||
+    !consistentBlocks([...first.records, ...next.records])
   )
     return null;
-  const h = head.stamp;
-  const f = final.stamp;
-  if (
-    h.finalized !== f.height ||
-    h.height !== f.head ||
-    h.time < f.time ||
-    (h.height === f.height && h.key !== f.key)
-  )
+  if (!next.coherent) return "unavailable";
+  const head = next.change.head.height;
+  const finalized = next.change.finalized.height;
+  if (first.records.some((r) => r.head > head || r.finalized > finalized))
     return null;
-  const block = ({ key, height, time }: Snapshot) => ({ key, height, time });
-  return { ...head.change, head: block(h), finalized: block(f) };
+  return next.change;
 }
