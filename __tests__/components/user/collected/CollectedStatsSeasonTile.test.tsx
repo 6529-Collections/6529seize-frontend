@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import { CollectedStatsSeasonTile } from "@/components/user/collected/stats/subcomponents/CollectedStatsSeasonTile";
 import type { DisplaySeason } from "@/components/user/collected/stats/types";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -237,7 +238,7 @@ describe("CollectedStatsSeasonTile", () => {
     );
   });
 
-  it("uses source-locale set count labels", () => {
+  it("uses localized set count labels", () => {
     const { rerender } = render(
       <CollectedStatsSeasonTile
         season={buildSeason({ setsHeld: 1 })}
@@ -276,6 +277,12 @@ describe("CollectedStatsSeasonTile", () => {
       />
     );
 
-    expect(screen.getByText("3.000 sets")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        t("de-DE", "user.collected.stats.seasonTile.sets.many", {
+          count: "3.000",
+        })
+      )
+    ).toBeInTheDocument();
   });
 });

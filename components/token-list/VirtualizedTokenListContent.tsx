@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/token-picker";
 import { useEffect, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 
@@ -36,6 +39,7 @@ export function VirtualizedTokenListContent({
 
   tokens,
 }: VirtualizedTokenListContentProps) {
+  const locale = useBrowserLocale();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const initialOffset = usePersistentScrollOffset(
     scrollKey,
@@ -124,7 +128,7 @@ export function VirtualizedTokenListContent({
     <div className={className}>
       <div ref={scrollContainerRef} className={scrollContainerClassName}>
         <ul
-          aria-label="Selected tokens"
+          aria-label={t(locale, "tokenPicker.selected.accessibleName")}
           className="tw-relative tw-m-0 tw-list-none tw-p-0"
           style={{ height: virtualizer.getTotalSize(), position: "relative" }}
         >

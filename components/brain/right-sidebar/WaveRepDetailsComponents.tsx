@@ -162,7 +162,7 @@ export function CategoryRow({
         <span className="tw-block tw-break-words tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-50">
           {label}
         </span>
-        <span className="tw-mt-0 tw-block tw-text-xs tw-leading-4 tw-text-iron-500">
+        <span className="tw-mt-0 tw-block tw-text-xs tw-leading-4 tw-text-iron-400">
           {getContributorCountLabel(contributorCount)}
         </span>
       </span>
@@ -198,7 +198,7 @@ export function CategorySearch({
         placeholder={detailText(
           "waves.rep.details.categories.searchPlaceholder"
         )}
-        className="tw-h-11 tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-py-2 tw-pl-10 tw-pr-3 tw-text-base tw-font-normal tw-text-iron-100 tw-outline-none tw-transition-colors placeholder:tw-text-base placeholder:tw-text-iron-500 focus:tw-border-primary-400 focus:tw-ring-2 focus:tw-ring-primary-400/30 desktop-hover:hover:tw-bg-iron-800 md:tw-h-10 md:tw-pl-9 md:tw-text-sm md:placeholder:tw-text-sm"
+        className="tw-h-11 tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-py-2 tw-pl-10 tw-pr-3 tw-text-base tw-font-normal tw-text-iron-100 tw-outline-none tw-transition-colors placeholder:tw-text-base placeholder:tw-text-iron-400 focus:tw-border-primary-400 focus:tw-ring-2 focus:tw-ring-primary-400/30 desktop-hover:hover:tw-bg-iron-800 md:tw-h-10 md:tw-pl-9 md:tw-text-sm md:placeholder:tw-text-sm"
       />
     </div>
   );

@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-creation-settings";
 import type { ChangeEvent } from "react";
 import { CheckIcon, ChevronRightIcon } from "@heroicons/react/24/solid";
 import { parsePositiveWholeNumberInput } from "../utils/positiveWholeNumberInput";
@@ -38,6 +41,7 @@ export default function CreateWaveVotingThreshold({
   readonly error: boolean;
   readonly setThreshold: (threshold: number | null) => void;
 }) {
+  const locale = useBrowserLocale();
   const onThresholdChange = (e: ChangeEvent<HTMLInputElement>) => {
     setThreshold(parsePositiveWholeNumberInput(e.target.value));
   };
@@ -60,7 +64,7 @@ export default function CreateWaveVotingThreshold({
         </>
       }
       inputId={inputId}
-      label="Approval threshold"
+      label={t(locale, "waves.creationSettings.vote.approvalThresholdLabel")}
     >
       <ApprovalThresholdPreview />
       <input

@@ -285,7 +285,10 @@ async function expectNavigation(page: Page, name: string) {
 async function expectTableHasRows(page: Page, regionName: string) {
   const region = page.getByRole("region", { name: regionName });
   await expect(
-    region.getByRole("table", { name: "NFT activity" }).getByRole("row").first()
+    region
+      .getByRole("table", { name: "NFT-Aktivität" })
+      .getByRole("row")
+      .first()
   ).toBeVisible({ timeout: 20000 });
 }
 
@@ -1637,38 +1640,38 @@ test.describe("Media, mint, and detail read-only coverage @surface @medium @larg
   }) => {
     await gotoReady(page, "/the-memes/1?focus=activity&locale=de-DE");
 
-    await expectNavigation(page, "Meme history sections");
-    await expect(page.getByRole("button", { name: "History" })).toHaveAttribute(
+    await expectNavigation(page, "Abschnitte zur Meme-Historie");
+    await expect(page.getByRole("button", { name: "Verlauf" })).toHaveAttribute(
       "aria-current",
       "page"
     );
     await expect(
-      page.getByRole("tab", { name: "Card Activity" })
+      page.getByRole("tab", { name: "Kartenaktivität" })
     ).toBeVisible();
     await expect(
-      page.getByRole("tab", { name: "Card Activity" })
+      page.getByRole("tab", { name: "Kartenaktivität" })
     ).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("tab", { name: "Card Activity" })).toHaveCSS(
+    await expect(page.getByRole("tab", { name: "Kartenaktivität" })).toHaveCSS(
       "font-size",
       "13px"
     );
-    await expect(page.getByRole("tab", { name: "Card Activity" })).toHaveCSS(
+    await expect(page.getByRole("tab", { name: "Kartenaktivität" })).toHaveCSS(
       "border-radius",
       "9999px"
     );
-    await expect(page.getByRole("tab", { name: "Card Activity" })).toHaveCSS(
+    await expect(page.getByRole("tab", { name: "Kartenaktivität" })).toHaveCSS(
       "height",
       "32px"
     );
-    await expect(page.getByRole("tab", { name: "Timeline" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Zeitleiste" })).toBeVisible();
     await expect(
-      page.getByRole("region", { name: "The Memes card activity" })
+      page.getByRole("region", { name: "The Memes Kartenaktivität" })
     ).toBeVisible();
     if (!isLocalBaseURL(baseURL)) {
-      await expectTableHasRows(page, "The Memes card activity");
+      await expectTableHasRows(page, "The Memes Kartenaktivität");
     }
     await expect(
-      page.getByRole("link", { name: "View SZN 1 cards" })
+      page.getByRole("link", { name: "SZN-1-Karten anzeigen" })
     ).toHaveAttribute(
       "href",
       "/the-memes?szn=1&sort=age&sort_dir=ASC&locale=de-DE"
@@ -1766,37 +1769,36 @@ test.describe("Media, mint, and detail read-only coverage @surface @medium @larg
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Meme Lab Card 1 - Spread the Memes",
+        name: "Meme Lab Karte 1 - Spread the Memes",
       })
     ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     await expect(page).toHaveTitle(
-      "Spread the Memes | Meme Lab #1 | Card Activity"
+      "Spread the Memes | Meme Lab #1 | Kartenaktivität"
     );
     await expect(
-      page.getByRole("link", { name: "Back to Meme Lab" })
+      page.getByRole("link", { name: "Zurück zu Meme Lab" })
     ).toHaveAttribute("href", "/meme-lab?locale=de-DE");
-    await expectNavigation(page, "Meme Lab page sections");
-    await expectNavigation(page, "Meme Lab history sections");
-    await expect(page.getByRole("tab", { name: "Card Activity" })).toHaveCSS(
+    await expectNavigation(page, "Seitenbereiche von Meme Lab");
+    await expectNavigation(page, "Bereiche der Meme Lab-Historie");
+    await expect(page.getByRole("tab", { name: "Kartenaktivität" })).toHaveCSS(
       "font-size",
       "14px"
     );
-    await expect(page.getByRole("tab", { name: "Card Activity" })).toHaveCSS(
+    await expect(page.getByRole("tab", { name: "Kartenaktivität" })).toHaveCSS(
       "height",
       "32px"
     );
-    await expect(page.getByRole("button", { name: "History" })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
     await expect(
-      page.getByRole("region", { name: "Meme Lab activity" })
+      page.getByRole("button", { name: "Historie" })
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      page.getByRole("region", { name: "Meme Lab-Aktivität" })
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Card Volumes" })
+      page.getByRole("heading", { name: "Handelsvolumen je Karte" })
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Card Activity" })
+      page.getByRole("heading", { name: "Kartenaktivität" })
     ).toBeVisible();
     if (!isLocalBaseURL(baseURL)) {
       await expect(

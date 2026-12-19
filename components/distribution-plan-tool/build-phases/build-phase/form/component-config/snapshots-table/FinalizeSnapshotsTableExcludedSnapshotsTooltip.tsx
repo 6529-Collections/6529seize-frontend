@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { AllowlistOperation } from "@/components/allowlist-tool/allowlist-tool.types";
 import {
   AllowlistOperationCode,
@@ -26,6 +28,7 @@ export default function FinalizeSnapshotsTableExcludedSnapshotsTooltip({
 }: {
   excludedSnapshots: { snapshotId: string; snapshotType: Pool }[];
 }) {
+  const locale = useBrowserLocale();
   const { operations, tokenPools } = useContext(DistributionPlanToolContext);
 
   const tokenPoolOperations = operations.filter((operation) =>
@@ -91,7 +94,7 @@ export default function FinalizeSnapshotsTableExcludedSnapshotsTooltip({
           scope="col"
           className="tw-whitespace-nowrap tw-py-3 tw-pl-4 tw-pr-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400 sm:tw-pl-6"
         >
-          Name
+          {t(locale, "emma.snapshots.name")}
         </th>
         <th
           scope="col"

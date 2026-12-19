@@ -1,0 +1,15 @@
+{
+  "profileDisplay.category.classification": "Profile classification",
+  "profileDisplay.nic.heading": "Network Identity Check (NIC)",
+  "profileDisplay.nic.question": "Does the network believe this identity is who it says it is?",
+  "profileDisplay.nic.ratersLabel": "Raters:",
+  "profileDisplay.nic.ratingLabel": "Rating:",
+  "profileDisplay.nic.statusLabel": "Status:",
+  "profileDisplay.rep.noneGiven": "This identity hasn't given any rep yet.",
+  "profileDisplay.rep.noneReceived": "This identity hasn't received any rep yet.",
+  "profileDisplay.rep.othersRecognizeGiven": "What this identity recognizes others for.",
+  "profileDisplay.rep.othersRecognizeReceived": "What others recognize this identity for.",
+  "profileDisplay.rep.top": "Top Rep",
+  "profileDisplay.rep.total": "Total Rep",
+  "profileDisplay.search.clearIdentity": "Clear identity"
+}

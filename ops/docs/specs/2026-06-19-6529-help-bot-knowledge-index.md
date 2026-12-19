@@ -7,6 +7,14 @@ created: 2026-06-19
 
 # 6529 Help Bot Knowledge Index
 
+The `waves.drop.image-viewer` and `profiles.cms-pages` records explain image
+zoom and panning, 3D camera controls and keyboard navigation in rooms.
+The `waves.drop.touch-menu` record covers keyboard access to the action sheet
+and the chat timestamp. The `waves.leaderboard` and `waves.leaderboard.winners`
+records explain how to open a card with the keyboard.
+The `waves.leaderboard` record also covers how to check rank rewards with
+the compact sidebar's `Outcome` button without opening the drop.
+
 The `stream.collection` record covers creating a Sepolia work, choosing
 storage, checking a pinned image and linking its address after the sale starts.
 It explains when an image fits only on IPFS, when retrying a pin can reuse
@@ -150,6 +158,15 @@ visible following successful setup on Identity, reduced-motion support, unchange
 keyboard focus, and no
 repeated scroll on ordinary return or reload. Setup entered from Wave creation
 returns to that flow instead.
+
+The `navigation.language-preferences` record distinguishes the 12 browser
+locales from the five explicit page choices. It explains mixed-language pages,
+English fallback and unchanged user content. The `navigation.sidebar` record
+covers keyboard access to `Skip to main content` on the web. Storm and voting
+records describe keyboard controls for published parts and the vote amount
+and unit available to screen readers. The composer record covers focus after
+`Add title`. Block Finder and EMMA records explain keyboard selection,
+including how to inspect matching blocks and choose phase options.
 
 The search record covers punctuation-tolerant Wave names across site search,
 sidebar search, composer mentions and the message-search Wave picker. It explains

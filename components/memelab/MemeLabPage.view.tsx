@@ -144,6 +144,7 @@ export function MemeLabCollectors({
       )}
       <div className="tw-pt-3">
         <MemeLabLeaderboard
+          locale={locale}
           contract={nft.contract}
           nftId={Number.parseInt(nftId)}
         />

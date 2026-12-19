@@ -7,6 +7,7 @@ import type { LabExtendedData, LabNFT } from "@/entities/INFT";
 import { VolumeType } from "@/entities/INFT";
 import { SortDirection } from "@/entities/ISort";
 import { MemeLabSort } from "@/types/enums";
+import { t } from "@/i18n/messages";
 import { render } from "@testing-library/react";
 
 // Mock helper functions
@@ -106,7 +107,9 @@ describe("MemeLab utilities", () => {
       </div>
     );
 
-    expect(container.textContent).toContain("Edition Size: 1.234");
+    expect(container.textContent).toContain(
+      t("de-DE", "memeLab.card.metric.editionSize", { value: "1.234" })
+    );
   });
 
   it("sortChanged sorts and updates router", () => {

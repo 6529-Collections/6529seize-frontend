@@ -331,8 +331,8 @@ them happens today.
 - Interactive mode is fixed to `text/html`.
 - `Additional Information`, preview, and submit phases are documented in
   dedicated pages.
-- Localization fallback debt: Additional Action messages use the `en-US` source
-  copy for `en-GB`, `fr-FR`, `es-ES`, and `de-DE`.
+- `Additional Action` controls use your browser language where available.
+  Missing translations appear in US English.
 
 ## Related Pages
 

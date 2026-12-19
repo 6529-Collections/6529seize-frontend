@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
@@ -44,6 +46,7 @@ function WebSidebar({
   onCloseOffcanvas,
   sidebarWidth,
 }: WebSidebarProps) {
+  const locale = useBrowserLocale();
   const navRef = useRef<{ closeSubmenu: () => void }>(null);
   const pathname = usePathname();
   const { address, hasValidWalletAuth } = useSeizeConnectContext();
@@ -156,7 +159,7 @@ function WebSidebar({
               : "tw-fixed tw-inset-0 tw-z-30 tw-border-0 tw-bg-gray-600 tw-bg-opacity-50 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-primary-400"
           }
           onClick={onCloseOffcanvas}
-          aria-label="Close menu overlay"
+          aria-label={t(locale, "navigation.sidebar.closeOverlay")}
         />
       )}
       <div
@@ -170,7 +173,8 @@ function WebSidebar({
         <div
           className="tw-group/sidebar tw-group tw-relative tw-z-50 tw-h-full tw-border-0 tw-border-y-0 tw-border-l-0 tw-border-r tw-border-solid tw-border-iron-800 tw-bg-black tw-transition-[width] tw-duration-300 tw-ease-in-out focus:tw-outline-none"
           style={{ width: sidebarWidth }}
-          aria-label="Primary sidebar"
+          role="group"
+          aria-label={t(locale, "navigation.sidebar.primary")}
           data-primary-sidebar="true"
           ref={scrollContainerRef}
         >
@@ -227,7 +231,7 @@ function WebSidebar({
                         icon={MagnifyingGlassIcon}
                         active={false}
                         collapsed={shouldShowCollapsed}
-                        label="Search"
+                        label={t(locale, "common.search")}
                       />
                     </div>
                   )}
@@ -249,7 +253,7 @@ function WebSidebar({
                           icon={BellIcon}
                           active={pathname.startsWith("/notifications")}
                           collapsed={shouldShowCollapsed}
-                          label="Notifications"
+                          label={t(locale, "navigation.account.notifications")}
                           hasIndicator={haveUnreadNotifications}
                         />
                       ) : (

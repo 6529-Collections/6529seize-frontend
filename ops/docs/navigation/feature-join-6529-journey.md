@@ -70,5 +70,5 @@ the full journey.
 
 The route is available at `/join-6529`; `/join` redirects there for compatibility.
 
-Join 6529 copy is source-complete in `en-US`. Other supported locales currently
-fall back to `en-US` for this surface until full translations are added.
+Join 6529 uses the first supported browser language where translations are
+available. Missing labels and instructions appear in US English.

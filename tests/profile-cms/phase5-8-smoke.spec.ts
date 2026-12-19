@@ -141,7 +141,24 @@ test.describe("profile CMS Phase 5-8 browser smoke", () => {
     const pageErrors = await gotoAndCheck(page, path);
 
     const canvas = page.locator("canvas").first();
-    if (await canvas.count()) {
+    // A covered viewer keeps its canvas mounted behind the mobile poster.
+    const fallback = page.getByText(/This mobile view uses the static poster/);
+    if (await fallback.isVisible()) {
+      await expect(page.getByTestId("cms-3d-canvas").first()).toHaveAttribute(
+        "inert",
+        ""
+      );
+      await expect(page.getByRole("button", { name: "Look left" })).toHaveCount(
+        0
+      );
+      await expect(
+        page
+          .getByRole("navigation", { name: "Room artworks" })
+          .getByRole("link")
+          .first()
+      ).toBeVisible();
+      await captureSmokeScreenshot(page, testInfo, "room-mobile");
+    } else if (await canvas.count()) {
       await captureSmokeScreenshot(page, testInfo, "room-mobile");
       await expectNonBlankCanvas(canvas);
     } else {
@@ -155,6 +172,50 @@ test.describe("profile CMS Phase 5-8 browser smoke", () => {
       pageErrors,
       path,
       "post-room assertions"
+    );
+  });
+
+  test("3D room camera is reachable by keyboard and individual clicks", async ({
+    page,
+    browserName,
+  }, testInfo) => {
+    const path = requireSmokePath("PROFILE_CMS_ROOM_PATH");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const pageErrors = await gotoAndCheck(page, path);
+    const room = page
+      .getByRole("region")
+      .filter({
+        has: page.getByRole("navigation", { name: "Room artworks" }),
+      })
+      .last();
+    const enter = room.getByRole("button", { name: "Enter room" });
+    const needsActivation = await enter.isVisible();
+    if (needsActivation) {
+      await enter.press("Enter");
+    }
+    const canvas = room.getByTestId("cms-3d-canvas");
+    await expect(canvas).toHaveAttribute("tabindex", "0", { timeout: 30000 });
+    const lookLeft = room.getByRole("button", { name: "Look left" });
+    if (needsActivation) {
+      await expect(canvas).toBeFocused();
+      await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+    } else {
+      await expect(canvas).not.toBeFocused();
+      await lookLeft.focus();
+    }
+    await expect(lookLeft).toBeFocused();
+    await expect(lookLeft).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("Enter");
+    await expect(lookLeft).toBeFocused();
+    await room.getByRole("button", { name: "Look up" }).click();
+    await expect(room.getByRole("button", { name: "Look down" })).toBeEnabled();
+    await expectNoHorizontalOverflow(page);
+    await captureSmokeScreenshot(page, testInfo, "room-controls");
+    await assertNoCollectedPageErrorsAfterSettle(
+      page,
+      pageErrors,
+      path,
+      "post-camera assertions"
     );
   });
 

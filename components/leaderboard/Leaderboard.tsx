@@ -1,5 +1,9 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/network-browse";
+import "@/i18n/namespaces/network-tdh";
 import { apiUrl } from "@/services/api/api-endpoints";
 import { NETWORK_PAGE_TITLE_CLASSES } from "@/components/network/networkPageLayoutClasses";
 import type { MemeSeason, MemeSeasonResponse } from "@/entities/ISeason";
@@ -101,6 +105,7 @@ export default function Leaderboard(
     setTdhView: (tdhView: ApiConsolidatedTdhView) => void;
   }>
 ) {
+  const locale = useBrowserLocale();
   const [content, setContent] = useState<Content>(Content.ALL);
   const [collector, setCollector] = useState<Collector>(Collector.ALL);
   const [seasons, setSeasons] = useState<MemeSeason[]>([]);
@@ -115,7 +120,8 @@ export default function Leaderboard(
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [searchWallets, setSearchWallets] = useState<string[]>([]);
 
-  const [globalTdhHistory, setGlobalTdhHistory] = useState<ApiGlobalTdhHistory>();
+  const [globalTdhHistory, setGlobalTdhHistory] =
+    useState<ApiGlobalTdhHistory>();
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const isUnboostedTdhView = props.tdhView === ApiConsolidatedTdhView.Unboosted;
   const selectedNetworkTdh = getSelectedNetworkTdh(
@@ -340,13 +346,17 @@ export default function Leaderboard(
         <div className={styles["networkHeaderMain"]}>
           {isNetworkPage && (
             <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
-              <span className={NETWORK_META_LABEL_CLASS_NAME}>TDH View</span>
+              <span className={NETWORK_META_LABEL_CLASS_NAME}>
+                {t(locale, "networkBrowse.leaderboard.tdhView")}
+              </span>
               {printTdhViewToggle()}
             </div>
           )}
           <div className={styles["networkStats"]}>
             <div className={styles["networkStat"]}>
-              <span className={NETWORK_META_LABEL_CLASS_NAME}>TDH Block</span>
+              <span className={NETWORK_META_LABEL_CLASS_NAME}>
+                {t(locale, "networkBrowse.leaderboard.tdhBlock")}
+              </span>
               <span className={styles["networkStatValue"]}>
                 {lastTDH ? (
                   <a
@@ -362,7 +372,9 @@ export default function Leaderboard(
               </span>
             </div>
             <div className={styles["networkStat"]}>
-              <span className={NETWORK_META_LABEL_CLASS_NAME}>Network TDH</span>
+              <span className={NETWORK_META_LABEL_CLASS_NAME}>
+                {t(locale, "network.stats.summary.networkTdh")}
+              </span>
               <span className={styles["networkStatValue"]}>
                 {selectedNetworkTdh === undefined ? (
                   <DotLoader />
@@ -373,7 +385,7 @@ export default function Leaderboard(
             </div>
             <div className={styles["networkStat"]}>
               <span className={NETWORK_META_LABEL_CLASS_NAME}>
-                Daily Change
+                {t(locale, "network.stats.summary.dailyChange")}
               </span>
               <span
                 className={clsx(

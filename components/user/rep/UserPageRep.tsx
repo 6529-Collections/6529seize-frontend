@@ -315,7 +315,7 @@ export default function UserPageRep({
       />
 
       <MobileWrapperDialog
-        title="Rate NIC"
+        title={t(locale, "user.profile.rep.nic.rateAction")}
         isOpen={isNicRateOpen}
         onClose={() => setIsNicRateOpen(false)}
         noPadding

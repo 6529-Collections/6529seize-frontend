@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import DropPartMarkdownWithPropLogger from "@/components/drops/view/part/DropPartMarkdownWithPropLogger";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import UserCICAndLevel, {
@@ -118,6 +120,7 @@ function getQuoteContainerAccessibility(
 const WaveDropQuoteProfilePicture: React.FC<
   WaveDropQuoteProfilePictureProps
 > = ({ drop }) => {
+  const locale = useBrowserLocale();
   if (!drop) {
     return (
       <div className="tw-h-full tw-w-full tw-max-w-full tw-animate-pulse tw-overflow-hidden tw-rounded-md tw-bg-iron-900" />
@@ -134,7 +137,9 @@ const WaveDropQuoteProfilePicture: React.FC<
       <div className="tw-relative tw-h-full tw-w-full">
         <Image
           src={resolvedPfp}
-          alt={`${drop.author.handle ?? drop.author.primary_address}'s profile picture`}
+          alt={t(locale, "common.profilePicture", {
+            name: drop.author.handle ?? drop.author.primary_address,
+          })}
           fill
           sizes="24px"
           className="tw-rounded-md tw-bg-transparent tw-object-cover"

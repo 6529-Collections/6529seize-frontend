@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-creation-settings";
 import type { ChangeEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { parsePositiveWholeNumberInput } from "../utils/positiveWholeNumberInput";
@@ -68,6 +71,7 @@ export default function CreateWaveVotingThresholdTime({
   readonly usesTimeWeightedScore?: boolean | undefined;
   readonly setThresholdTimeMs: (thresholdTimeMs: number | null) => void;
 }) {
+  const locale = useBrowserLocale();
   const [unit, setUnit] = useState<ThresholdTimeUnit>(() =>
     getPreferredUnit(thresholdTimeMs)
   );
@@ -148,7 +152,10 @@ export default function CreateWaveVotingThresholdTime({
         </>
       }
       inputId={inputId}
-      label="Minimum time above threshold"
+      label={t(
+        locale,
+        "waves.creationSettings.vote.minimumTimeAboveThresholdLabel"
+      )}
       surface="nested"
     >
       <div className="tw-grid tw-gap-3 sm:tw-grid-cols-[minmax(0,1fr)_9rem]">
@@ -171,7 +178,10 @@ export default function CreateWaveVotingThresholdTime({
           value={unit}
           options={THRESHOLD_TIME_UNIT_OPTIONS}
           onChange={onUnitChange}
-          ariaLabel="Minimum time above threshold unit"
+          ariaLabel={t(
+            locale,
+            "waves.creationSettings.vote.minimumTimeAboveThresholdUnitLabel"
+          )}
           ariaDescribedBy={hasError ? `${errorId} ${helpId}` : helpId}
           ariaInvalid={hasError}
           hasError={hasError}

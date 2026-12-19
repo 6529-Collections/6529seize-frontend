@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/nextgen-gallery";
 import {
   faArrowCircleRight,
   faCheckCircle,
@@ -171,10 +172,14 @@ export default function NextGenTraitSets(
     if (!setsLoaded) {
       content = (
         <output
-          aria-label="Loading ultimate trait sets"
+          aria-label={t(
+            locale,
+            "nextgenGallery.collection.loadingUltimateTraitSets"
+          )}
           className="tw-flex tw-min-h-[40vh] tw-items-center tw-justify-center tw-gap-2 tw-py-8 tw-text-sm tw-text-iron-400"
         >
-          Loading ultimate trait sets <DotLoader />
+          {t(locale, "nextgenGallery.collection.loadingUltimateTraitSets")}{" "}
+          <DotLoader />
         </output>
       );
     } else if (totalResults == 0) {
@@ -215,10 +220,11 @@ export default function NextGenTraitSets(
     if (!setsLoaded) {
       return (
         <output
-          aria-label="Loading trait sets"
+          aria-label={t(locale, "nextgenGallery.collection.loadingTraitSets")}
           className="tw-flex tw-items-center tw-justify-center tw-gap-2 tw-py-8 tw-text-sm tw-text-iron-400"
         >
-          Loading trait sets <DotLoader />
+          {t(locale, "nextgenGallery.collection.loadingTraitSets")}{" "}
+          <DotLoader />
         </output>
       );
     }
@@ -263,7 +269,7 @@ export default function NextGenTraitSets(
       )}
       <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-4">
         <h2 className="tw-m-0 tw-text-xl tw-font-semibold tw-tracking-tight tw-text-iron-100 sm:tw-text-2xl">
-          Trait Sets
+          {t(locale, "nextgenGallery.traitSets.listHeading")}
         </h2>
         {props.preview && (
           <Link
@@ -324,7 +330,7 @@ export default function NextGenTraitSets(
       {!hasAvailableTraits && (
         <div className="tw-mt-5 tw-rounded-xl tw-border tw-border-dashed tw-border-iron-700 tw-bg-iron-900/50 tw-px-6 tw-py-12 tw-text-center">
           <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-            No trait sets are configured for this collection.
+            {t(locale, "nextgenGallery.traitSets.emptyState")}
           </p>
         </div>
       )}

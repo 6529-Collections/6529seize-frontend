@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import { screen } from "@testing-library/react";
 import TDHCurrentRules from "@/app/network/tdh/TDHCurrentRules";
 import TDHExample from "@/app/network/tdh/TDHExample";
@@ -52,8 +53,8 @@ describe("TDHCurrentRules", () => {
     renderRules("fr-FR");
 
     expect(await screen.findByText(/1,75/)).toBeInTheDocument();
-    expect(screen.getByText(/Season 15/i)).toBeInTheDocument();
-    expect(screen.queryByText(/Season 16/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Saison 15/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Saison 16/i)).not.toBeInTheDocument();
     expect(screen.getByText(/2,24/)).toBeInTheDocument();
   });
 
@@ -109,7 +110,7 @@ describe("TDHCurrentRules", () => {
     ["es-ES", "1,75", "2,24"],
     ["de-DE", "1,75", "2,24"],
   ] as const)(
-    "keeps numeric formatting and fallback labels in %s",
+    "keeps numeric formatting and localized labels in %s",
     async (locale, fullMultiplier, ceiling) => {
       fetchMock.mockResolvedValue(rules);
       renderWithQueryClient(
@@ -120,17 +121,31 @@ describe("TDHCurrentRules", () => {
       );
 
       expect(
-        await screen.findByText(`${fullMultiplier}× before Gradients`)
+        await screen.findByText(
+          t(locale, "network.tdh.rules.full.multiplier", {
+            value: fullMultiplier,
+          })
+        )
       ).toBeInTheDocument();
       expect(
-        screen.getByText(`Final rounded multiplier ceiling: ${ceiling}×`)
-      ).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Today" })).toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: "+30 days" })
+        screen.getByText(
+          t(locale, "network.tdh.rules.future.ceiling", { multiplier: ceiling })
+        )
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("checkbox", { name: /sell nakamoto/i })
+        screen.getByRole("button", {
+          name: t(locale, "network.tdh.example.today"),
+        })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", {
+          name: t(locale, "network.tdh.example.inThirtyDays"),
+        })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("checkbox", {
+          name: t(locale, "network.tdh.example.sellNakamoto"),
+        })
       ).toBeInTheDocument();
     }
   );

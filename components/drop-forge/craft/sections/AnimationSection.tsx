@@ -1,3 +1,6 @@
+import "@/i18n/namespaces/drop-forge";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { PlusIcon } from "@heroicons/react/24/outline";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/Auth";
@@ -47,6 +50,7 @@ function AnimationReplaceControls({
   onCancel: () => void;
   onRemoveAnimation: () => void;
 }>) {
+  const locale = useBrowserLocale();
   if (replaceMode === null) {
     return (
       <>
@@ -80,7 +84,7 @@ function AnimationReplaceControls({
           Paste link
         </button>
         <button type="button" onClick={onCancel} className={BTN_TERTIARY}>
-          Cancel
+          {t(locale, "common.cancel")}
         </button>
       </div>
     );
@@ -100,6 +104,7 @@ export default function AnimationSection({
   onUpdated: (c: MintingClaim) => void;
   onPendingChange: (dirty: boolean) => void;
 }>) {
+  const locale = useBrowserLocale();
   const { setToast } = useAuth();
   const [pendingAnimation, setPendingAnimation] = useState<
     string | null | undefined
@@ -303,7 +308,7 @@ export default function AnimationSection({
           }}
           className={BTN_TERTIARY}
         >
-          Cancel
+          {t(locale, "common.cancel")}
         </button>
       </div>
     </div>
@@ -360,7 +365,7 @@ export default function AnimationSection({
                 onClick={() => setReplaceMode(null)}
                 className={BTN_DANGER}
               >
-                Cancel
+                {t(locale, "common.cancel")}
               </button>
             </div>
           </div>
@@ -430,10 +435,10 @@ export default function AnimationSection({
               {saving ? (
                 <span className="tw-inline-flex tw-items-center tw-gap-2">
                   <CircleLoader size={CircleLoaderSize.SMALL} />
-                  <span>Saving…</span>
+                  <span>{t(locale, "dropForge.settings.saving")}</span>
                 </span>
               ) : (
-                "Save"
+                t(locale, "common.save")
               )}
             </button>
             <button

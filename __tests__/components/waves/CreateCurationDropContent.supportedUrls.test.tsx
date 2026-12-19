@@ -277,7 +277,13 @@ describe("CreateCurationDropContent supported URLs", () => {
             name: t(locale, "competitions.terms"),
           });
           const submitButton = screen.getByRole("button", {
-            name: variant === "leaderboard" ? "Submit to Curation" : "Drop",
+            name:
+              variant === "leaderboard"
+                ? t(
+                    locale,
+                    "waves.composition.curatedSubmission.submitToCuration"
+                  )
+                : "Drop",
           });
           const requiredMessage = t(locale, "competitions.termsRequired");
           expect(requiredMessage.trim()).not.toBe("");
@@ -285,7 +291,9 @@ describe("CreateCurationDropContent supported URLs", () => {
           expect(checkbox).toHaveAccessibleDescription(terms);
           expect(submitButton).toBeDisabled();
           expect(screen.queryByRole("alert")).toBeNull();
-          const url = screen.getByRole("textbox", { name: "Curation URL" });
+          const url = screen.getByRole("textbox", {
+            name: t(locale, "waves.composition.curatedSubmission.curationUrl"),
+          });
           await user.click(url);
           await user.keyboard("{Enter}");
           expect(screen.getByRole("alert")).toHaveTextContent(requiredMessage);

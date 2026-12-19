@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
@@ -285,6 +286,7 @@ function DropForgePhaseConfigurationSection({
   subscriptionAirdropSections: LaunchSubscriptionAirdropSectionView[];
 }>) {
   const locale = useBrowserLocale();
+  const costId = useId();
   const inlineStatuses = getLaunchInlineStatuses(
     automationLaunch,
     selectedPhase
@@ -306,12 +308,14 @@ function DropForgePhaseConfigurationSection({
         </DropForgeFieldBox>
         <DropForgeFieldBox
           label="Cost (ETH)"
+          htmlFor={costId}
           className={selectedPhaseDiffs.cost ? changedFieldBoxClassName : ""}
           labelClassName={
             selectedPhaseDiffs.cost ? changedFieldBoxLabelClassName : ""
           }
         >
           <input
+            id={costId}
             type="number"
             inputMode="decimal"
             min="0"

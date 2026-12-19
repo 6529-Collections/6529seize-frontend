@@ -93,6 +93,7 @@ export default function CommonTimeSelect({
             className={`tw-w-[72px] [&_input]:tw-text-right ${NUMBER_INPUT_WITHOUT_SPIN_BUTTONS}`}
           >
             <CommonInput
+              aria-label={timeModeLabel}
               value={value.toString()}
               inputType="number"
               disabled={disabled}
@@ -154,6 +155,7 @@ export default function CommonTimeSelect({
         >
           <div className={`${fieldWidth} ${NUMBER_INPUT_WITHOUT_SPIN_BUTTONS}`}>
             <CommonInput
+              aria-label={timeModeLabel}
               value={value.toString()}
               inputType="number"
               disabled={disabled}

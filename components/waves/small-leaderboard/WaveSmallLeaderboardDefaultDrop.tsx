@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import React from "react";
 import { AnonymousAuthorName } from "@/components/waves/drops/AnonymousDropAuthor";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -38,6 +40,7 @@ export const WaveSmallLeaderboardDefaultDrop: React.FC<
   isVotingControlsLocked = false,
   outcomesVisible = true,
 }) => {
+  const locale = useBrowserLocale();
   const authorLabel = drop.author.handle ?? drop.author.primary_address;
   const isVotingActionLocked = isVotingClosed || isVotingControlsLocked;
   const isApprovedDrop = isApproveWave && isOfficiallyApprovedDrop(drop);
@@ -124,7 +127,13 @@ export const WaveSmallLeaderboardDefaultDrop: React.FC<
                           drop.author.pfp,
                           ImageScale.W_AUTO_H_50
                         )}
-                        alt={`${authorLabel}'s profile picture`}
+                        alt={
+                          drop.author.handle
+                            ? ""
+                            : t(locale, "common.profilePicture", {
+                                name: authorLabel,
+                              })
+                        }
                         width={24}
                         height={24}
                         unoptimized

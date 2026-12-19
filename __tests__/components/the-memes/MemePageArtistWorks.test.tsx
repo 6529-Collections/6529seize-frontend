@@ -1,3 +1,5 @@
+import { withoutLocaleDictionary } from "@/__tests__/utils/withoutLocaleDictionary";
+import { t } from "@/i18n/messages";
 import MemePageArtistWorks from "@/components/the-memes/MemePageArtistWorks";
 import { MEMES_CONTRACT } from "@/constants/constants";
 import type { ApiArtistNameItem } from "@/generated/models/ApiArtistNameItem";
@@ -219,17 +221,33 @@ it("retries both failed profile and winner requests with one action", async () =
 });
 
 it.each<SupportedLocale>(["en-US", "en-GB", "fr-FR", "es-ES", "de-DE"])(
-  "keeps %s links and falls back to source copy",
+  "keeps %s links and uses the localized artist heading or source fallback",
   async (locale) => {
     renderGallery(locale);
     const link = await screen.findByRole("link", { name: /Artwork 6/ });
     const suffix = locale === "en-US" ? "" : `?locale=${locale}`;
     expect(link).toHaveAttribute("href", `/the-memes/6${suffix}`);
     expect(
-      screen.getByRole("heading", { name: "More by Arsonic" })
+      screen.getByRole("heading", {
+        name: t(locale, "theMemes.detail.artistWorks.title", {
+          artist: "Arsonic",
+        }),
+      })
     ).toBeInTheDocument();
   }
 );
+
+it("keeps the requested gallery route when the locale dictionary is unavailable", async () => {
+  await withoutLocaleDictionary(async () => {
+    renderGallery("fr-FR");
+    expect(
+      await screen.findByRole("link", { name: /Artwork 6/ })
+    ).toHaveAttribute("href", "/the-memes/6?locale=fr-FR");
+    expect(
+      screen.getByRole("heading", { name: "More by Arsonic" })
+    ).toBeInTheDocument();
+  });
+});
 
 it("omits the gallery when the credited artist has no other cards", async () => {
   mockCatalogue([{ name: "Debut artist", cards: [1] }]);

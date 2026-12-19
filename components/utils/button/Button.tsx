@@ -37,6 +37,13 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const inactive = disabled || loading;
     const showChildren = !loading || !hideChildrenWhenLoading;
 
+    const loadingLabel =
+      !showChildren &&
+      !buttonProps["aria-labelledby"] &&
+      (typeof children === "string" || typeof children === "number")
+        ? String(children)
+        : undefined;
+
     return (
       <button
         {...buttonProps}
@@ -44,6 +51,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         type={type}
         disabled={inactive}
         aria-busy={loading ? true : ariaBusy}
+        aria-label={buttonProps["aria-label"] ?? loadingLabel}
         className={getButtonClasses({
           variant,
           size,

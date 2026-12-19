@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/network-browse";
 import type { MemeSeason } from "@/entities/ISeason";
 import { SortDirection } from "@/entities/ISort";
 import { ApiConsolidatedTdhView } from "@/generated/models/ApiConsolidatedTdhView";
@@ -65,6 +68,7 @@ interface Props {
 export default function LeaderboardCardsCollectedComponent(
   props: Readonly<Props>
 ) {
+  const locale = useBrowserLocale();
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<{
     sort: LeaderboardCardsCollectedSort;
@@ -114,7 +118,7 @@ export default function LeaderboardCardsCollectedComponent(
   if (leaderboard.length === 0 && !props.isLoading) {
     return (
       <div className={styles["leaderboardEmpty"]}>
-        No results found. Change filters and try again.
+        {t(locale, "networkBrowse.leaderboard.noResults")}
       </div>
     );
   }
@@ -130,7 +134,7 @@ export default function LeaderboardCardsCollectedComponent(
               <th
                 className={clsx(HEADER_CELL_CLASS_NAME, RANK_CELL_CLASS_NAME)}
               >
-                Rank
+                {t(locale, "theMemes.detail.collectors.rank")}
               </th>
               <th
                 className={clsx(
@@ -138,7 +142,7 @@ export default function LeaderboardCardsCollectedComponent(
                   COLLECTOR_CELL_CLASS_NAME
                 )}
               >
-                <span>Collector</span>
+                <span>{t(locale, "theMemes.detail.collectors.collector")}</span>
                 <span className={styles["totalResults"]}>
                   {props.isLoading && totalResults === 0
                     ? "..."

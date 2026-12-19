@@ -19,6 +19,18 @@ in their artwork media controls. It opens a separate dialog for credited
 image exports and captions. See
 [Artwork Sharing](../media/nft/feature-artwork-sharing.md) for that flow.
 
+## Language preferences
+
+The `Share` and `Connect Device` dialogs and page sharing controls use the
+first supported language in your browser preferences. If none is supported,
+they use US English. The supported languages are US English, UK English,
+Spanish, Brazilian Portuguese, Japanese, Simplified Chinese, Traditional
+Chinese, Korean, French, German, Turkish and Russian.
+
+A `locale` value in the page URL takes priority if it is `en-US`, `en-GB`,
+`fr-FR`, `es-ES` or `de-DE`. Other page controls can use a different language.
+Your operating system sets the language of its share sheet.
+
 ## Location in the Site
 
 Page sharing belongs to the shared navigation surface. On supported desktop-web
@@ -209,8 +221,9 @@ The operating system selects the registered handler for the link.
   toast and leaves the user on the current page. On desktop, the `More` action
   is hidden for the current dialog and the dialog announces that system sharing
   is unavailable. Copy remains a separate desktop action.
-- Clipboard errors leave the dialog open so another sharing action can be
-  selected.
+- If copying fails, the dialog stays open and shows an error. A screen reader
+  can announce the error. For a page link, select `Copy Link` to try again or
+  choose another sharing action.
 
 ## Limitations / Notes
 

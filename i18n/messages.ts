@@ -55,11 +55,17 @@ function getMessageTemplate(locale: MessageLocale, key: MessageKey): string {
   return getLocaleDictionary(locale)?.[key] ?? sourceTemplate;
 }
 
+// The braces in this product name are literal, even if a caller supplies Wallet.
+const messageParameter = /Safe\{Wallet\}|\{(\w+)\}/g;
+
 function interpolateMessage(template: string, params: MessageParams): string {
-  return template.replace(/\{(\w+)\}/g, (match, paramName) => {
-    const value = params[paramName];
-    return value === undefined ? match : String(value);
-  });
+  return template.replace(
+    messageParameter,
+    (match, paramName: string | undefined) => {
+      const value = paramName === undefined ? undefined : params[paramName];
+      return value === undefined ? match : String(value);
+    }
+  );
 }
 
 export function t(
@@ -77,10 +83,9 @@ export function tRich<Value>(
 ): Array<string | Value> {
   const template = getMessageTemplate(locale, key);
   const parts: Array<string | Value> = [];
-  const placeholderPattern = /\{(\w+)\}/g;
   let cursor = 0;
 
-  for (const match of template.matchAll(placeholderPattern)) {
+  for (const match of template.matchAll(messageParameter)) {
     const matchIndex = match.index;
     if (matchIndex > cursor) {
       parts.push(template.slice(cursor, matchIndex));

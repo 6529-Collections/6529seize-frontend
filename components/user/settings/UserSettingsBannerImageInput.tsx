@@ -16,13 +16,8 @@ export default function UserSettingsBannerImageInput({
   readonly imageToShow: string | null;
   readonly setFile: (file: File) => void;
 }) {
-  const { error, shake, dragging, onFileChange, dragHandlers } = useImageUpload(
-    {
-      maxSizeBytes: 2097152,
-      maxSizeLabel: "2MB",
-      setFile,
-    }
-  );
+  const { error, locale, shake, dragging, onFileChange, dragHandlers } =
+    useImageUpload(setFile);
 
   const restingSurfaceClass = compact
     ? "tw-border-white/[0.06] tw-bg-transparent"
@@ -93,6 +88,7 @@ export default function UserSettingsBannerImageInput({
             <p
               id="banner-upload-error"
               role="alert"
+              lang={locale}
               className="tw-text-xs tw-font-medium tw-text-error"
             >
               {error}
@@ -104,6 +100,7 @@ export default function UserSettingsBannerImageInput({
           type="file"
           aria-label={message("user.profileHeader.edit.uploadCover")}
           className="tw-sr-only"
+          aria-invalid={error ? true : undefined}
           aria-describedby={error ? "banner-upload-error" : undefined}
           accept={ACCEPTED_FORMATS_DISPLAY}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => {

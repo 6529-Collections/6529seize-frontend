@@ -330,7 +330,7 @@ export default function ApprovalDropVoteSummary({
           <DropVoteProgressing
             current={current}
             projected={drop.realtime_rating}
-            tooltipLabel="Votes given now"
+            tooltipLabel={t(locale, "waves.myVotes.votesGivenNow")}
             compact
           />
         </div>

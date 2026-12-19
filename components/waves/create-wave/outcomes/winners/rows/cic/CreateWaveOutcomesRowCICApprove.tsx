@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { formatLargeNumber } from "@/helpers/Helpers";
 import type { CreateWaveOutcomeConfig } from "@/types/waves.types";
 import {
@@ -15,6 +17,7 @@ export default function CreateWaveOutcomesRowCICApprove({
   readonly outcome: CreateWaveOutcomeConfig;
   readonly removeOutcome: () => void;
 }) {
+  const locale = useBrowserLocale();
   return (
     <div className={CREATE_WAVE_OUTCOME_ROW_SURFACE_CLASSES}>
       <div className={CREATE_WAVE_OUTCOME_ROW_GRID_CLASSES}>
@@ -30,7 +33,7 @@ export default function CreateWaveOutcomesRowCICApprove({
           <button
             type="button"
             onClick={removeOutcome}
-            aria-label="Remove"
+            aria-label={t(locale, "waves.create.outcomes.remove")}
             className={CREATE_WAVE_OUTCOME_ROW_ACTION_CLASSES}
           >
             <svg

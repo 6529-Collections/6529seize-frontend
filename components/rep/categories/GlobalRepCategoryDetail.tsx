@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { getUnderlineTabClasses } from "@/components/common/underlineTabStyles";
 
 import CircleLoader, {
@@ -17,7 +18,6 @@ import type { ApiGlobalRepCategoryRecipient } from "@/generated/models/ApiGlobal
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import {
   ArrowLeftIcon,
@@ -61,8 +61,6 @@ const TABS: ReadonlyArray<{
 ];
 
 type RepCategoryScope = "profile" | "wave";
-
-const REP_CATEGORY_LOCALE = DEFAULT_LOCALE;
 
 const SCOPES: ReadonlyArray<CommonSelectItem<RepCategoryScope>> = [
   { key: "profile", label: "Profile REP", value: "profile" },
@@ -182,13 +180,14 @@ function RatingMiniRow({
 }: {
   readonly item: ApiGlobalRepCategoryRating;
 }) {
+  const locale = useBrowserLocale();
   return (
     <div className="rep-category-preview-row rep-category-activity-row tw-rounded-lg tw-border tw-border-solid tw-border-white/5 tw-bg-white/[0.02] tw-px-3 tw-py-2.5">
       <div className="rep-category-activity-grid tw-grid tw-grid-cols-[minmax(0,1fr)_minmax(0,1fr)_5.5rem] tw-items-center tw-gap-2 md:tw-gap-4">
         <div className="rep-category-activity-giver tw-flex tw-min-w-0 tw-items-center tw-justify-between tw-gap-2">
           <ProfileCell profile={item.giver} compact />
           <span className="tw-sr-only">
-            {t(REP_CATEGORY_LOCALE, "rep.categories.activity.direction")}
+            {t(locale, "rep.categories.activity.direction")}
           </span>
           <ArrowRightIcon
             aria-hidden="true"
@@ -199,7 +198,7 @@ function RatingMiniRow({
           <ProfileCell profile={item.recipient} compact />
         </div>
         <span className="rep-category-preview-value tw-whitespace-nowrap tw-text-right tw-text-sm tw-font-semibold tw-text-iron-200">
-          {t(REP_CATEGORY_LOCALE, "rep.categories.activity.value", {
+          {t(locale, "rep.categories.activity.value", {
             value: formatNumberWithCommas(item.rep),
           })}
         </span>
@@ -209,6 +208,7 @@ function RatingMiniRow({
 }
 
 function OverviewContent({ category }: { readonly category: string }) {
+  const locale = useBrowserLocale();
   const overviewQuery = useQuery({
     queryKey: getGlobalRepCategoryOverviewQueryKey(category),
     queryFn: async () => await fetchGlobalRepCategoryOverview(category),
@@ -219,7 +219,7 @@ function OverviewContent({ category }: { readonly category: string }) {
       <div
         role="status"
         aria-live="polite"
-        aria-label="Loading category overview"
+        aria-label={t(locale, "rep.categories.loadingOverview")}
         className="tw-flex tw-justify-center tw-py-12"
       >
         <CircleLoader size={CircleLoaderSize.XXLARGE} />
@@ -309,23 +309,24 @@ function OverviewContent({ category }: { readonly category: string }) {
 }
 
 function TableHeader({ tab }: { readonly tab: GlobalRepCategoryTab }) {
+  const locale = useBrowserLocale();
   if (tab === "recipients") {
     return (
       <tr>
         <th scope="col" className="tw-w-16 tw-px-4 tw-py-3 tw-text-right">
-          Rank
+          {t(locale, "rep.categories.wave.table.rank")}
         </th>
         <th scope="col" className="tw-px-4 tw-py-3 tw-text-left">
           Recipient
         </th>
         <th scope="col" className="tw-px-4 tw-py-3 tw-text-right">
-          REP
+          {t(locale, "rep.categories.wave.table.rep")}
         </th>
         <th scope="col" className="tw-px-4 tw-py-3 tw-text-right">
           Raters
         </th>
         <th scope="col" className="tw-px-4 tw-py-3 tw-text-right">
-          Last modified
+          {t(locale, "rep.categories.wave.table.lastModified")}
         </th>
       </tr>
     );
@@ -335,19 +336,19 @@ function TableHeader({ tab }: { readonly tab: GlobalRepCategoryTab }) {
     return (
       <tr>
         <th scope="col" className="tw-w-16 tw-px-4 tw-py-3 tw-text-right">
-          Rank
+          {t(locale, "rep.categories.wave.table.rank")}
         </th>
         <th scope="col" className="tw-px-4 tw-py-3 tw-text-left">
           Giver
         </th>
         <th scope="col" className="tw-px-4 tw-py-3 tw-text-right">
-          REP
+          {t(locale, "rep.categories.wave.table.rep")}
         </th>
         <th scope="col" className="tw-px-4 tw-py-3 tw-text-right">
           Recipients
         </th>
         <th scope="col" className="tw-px-4 tw-py-3 tw-text-right">
-          Last modified
+          {t(locale, "rep.categories.wave.table.lastModified")}
         </th>
       </tr>
     );
@@ -356,7 +357,7 @@ function TableHeader({ tab }: { readonly tab: GlobalRepCategoryTab }) {
   return (
     <tr>
       <th scope="col" className="tw-w-16 tw-px-4 tw-py-3 tw-text-right">
-        Rank
+        {t(locale, "rep.categories.wave.table.rank")}
       </th>
       <th scope="col" className="tw-px-4 tw-py-3 tw-text-left">
         Giver
@@ -365,10 +366,10 @@ function TableHeader({ tab }: { readonly tab: GlobalRepCategoryTab }) {
         Recipient
       </th>
       <th scope="col" className="tw-px-4 tw-py-3 tw-text-right">
-        REP
+        {t(locale, "rep.categories.wave.table.rep")}
       </th>
       <th scope="col" className="tw-px-4 tw-py-3 tw-text-right">
-        Last modified
+        {t(locale, "rep.categories.wave.table.lastModified")}
       </th>
     </tr>
   );
@@ -440,6 +441,7 @@ function PaginatedTable({
   readonly sort: GlobalRepCategorySort;
   readonly onSortChange: (sort: GlobalRepCategorySort) => void;
 }) {
+  const locale = useBrowserLocale();
   const effectiveSort = tab === "recent" ? "recent" : sort;
   const pageQuery = useInfiniteQuery({
     queryKey: getGlobalRepCategoryPageQueryKey({
@@ -570,7 +572,9 @@ function PaginatedTable({
             onClick={loadNextPage}
             className="rep-category-load-more tw-self-center"
           >
-            {pageQuery.isFetchingNextPage ? "Loading..." : "Load more"}
+            {pageQuery.isFetchingNextPage
+              ? t(locale, "rep.categories.wave.loadingMore")
+              : t(locale, "common.loadMore")}
           </Button>
         </>
       )}
@@ -591,6 +595,7 @@ export default function GlobalRepCategoryDetail({
   readonly showSearchLink?: boolean;
   readonly className?: string;
 }) {
+  const locale = useBrowserLocale();
   const [activeTab, setActiveTab] = useState<GlobalRepCategoryTab>("overview");
   const [sort, setSort] = useState<GlobalRepCategorySort>("rep_desc");
   const [activeScope, setActiveScope] = useState<RepCategoryScope>("profile");
@@ -660,7 +665,7 @@ export default function GlobalRepCategoryDetail({
           <>
             <div
               role="tablist"
-              aria-label="Global REP category sections"
+              aria-label={t(locale, "rep.categories.globalSections")}
               className="rep-category-section-tabs tw-flex tw-gap-x-1 tw-overflow-x-auto tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800"
             >
               {TABS.map((tab) => (

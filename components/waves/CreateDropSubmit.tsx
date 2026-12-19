@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-composition";
 import React from "react";
 import { PaperAirplaneIcon } from "@heroicons/react/24/outline";
 import Button from "../utils/button/Button";
@@ -22,8 +25,15 @@ export const CreateDropSubmit: React.FC<CreateDropSubmitProps> = ({
   showLabelOnMobile = false,
   onDrop,
 }) => {
-  const submitLabel = label ?? (isDropMode ? "Drop" : "Post");
-  const ariaLabel = submitting ? `${submitLabel} in progress` : submitLabel;
+  const locale = useBrowserLocale();
+  const submitLabel =
+    label ??
+    (isDropMode
+      ? t(locale, "waves.submissionButtonLabel.defaultDrop")
+      : t(locale, "waves.composition.postAction"));
+  const ariaLabel = submitting
+    ? t(locale, "waves.composition.actionInProgress", { action: submitLabel })
+    : submitLabel;
   const iconOnly = !isDropMode && !label && !showLabelOnMobile;
   const title = !canSubmit && disabledTooltip ? disabledTooltip : undefined;
   const labelClassName = `${

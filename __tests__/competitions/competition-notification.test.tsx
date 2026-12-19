@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import { render, screen } from "@testing-library/react";
 import NotificationCompetitionLifecycle from "@/components/brain/notifications/NotificationCompetitionLifecycle";
 import { ApiNotificationCause } from "@/generated/models/ApiNotificationCause";
@@ -43,14 +44,16 @@ it("links the results sentence to the competition entry with a decorative trophy
 });
 
 it.each(["en-US", "en-GB", "fr-FR", "es-ES", "de-DE"] as const)(
-  "keeps readable results copy with the current %s dictionary fallback",
+  "keeps the competition name in the %s result announcement",
   (locale) => {
     jest.mocked(useBrowserLocale).mockReturnValue(locale);
     const { container } = render(
       <NotificationCompetitionLifecycle notification={notification} />
     );
     expect(container).toHaveTextContent(
-      "Results are in for Community competition"
+      t(locale, "competitions.notification.resultsFor", {
+        competition: "Community competition",
+      })
     );
     expect(
       screen.getByRole("link", { name: "Community competition" })

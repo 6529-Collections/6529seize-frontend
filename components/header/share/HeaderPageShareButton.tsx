@@ -1,6 +1,6 @@
 "use client";
 
-import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { usePageShareLocale } from "./header-share/usePageShareLocale";
 import { t } from "@/i18n/messages";
 import { Share } from "@capacitor/share";
 import ShareArrowIcon from "@/components/common/icons/ShareArrowIcon";
@@ -20,7 +20,7 @@ const CAPACITOR_PAGE_SHARE_ADAPTER: PageShareSystemShareAdapter = {
 };
 
 export function useHeaderPageShare(isCapacitor: boolean) {
-  const locale = useBrowserLocale();
+  const locale = usePageShareLocale();
   const { isPending, shareCurrentPage } = useSystemShare({
     enabled: true,
     systemShareAdapter: isCapacitor ? CAPACITOR_PAGE_SHARE_ADAPTER : undefined,
@@ -32,12 +32,16 @@ export function useHeaderPageShare(isCapacitor: boolean) {
     if (outcome === "unavailable") {
       showAppToast({
         type: "error",
-        message: t(locale, "headerShare.social.systemShareUnavailable"),
+        title: (
+          <span lang={locale}>
+            {t(locale, "headerShare.social.systemShareUnavailable")}
+          </span>
+        ),
       });
     }
   };
 
-  return { isPending, sharePage };
+  return { locale, isPending, sharePage };
 }
 
 export default function HeaderPageShareButton({
@@ -45,11 +49,11 @@ export default function HeaderPageShareButton({
 }: {
   readonly isCapacitor: boolean;
 }) {
-  const locale = useBrowserLocale();
-  const { isPending, sharePage } = useHeaderPageShare(isCapacitor);
+  const { locale, isPending, sharePage } = useHeaderPageShare(isCapacitor);
 
   return (
     <IconButton
+      lang={locale}
       type="button"
       variant="contrast"
       size={36}

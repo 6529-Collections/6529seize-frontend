@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-stream-controls";
 import React, { useCallback } from "react";
 import CommonDropdown from "@/components/utils/select/dropdown/CommonDropdown";
 import type { CommonSelectItem } from "@/components/utils/select/CommonSelect";
@@ -194,10 +195,10 @@ const MyStreamWavePolls: React.FC<MyStreamWavePollsProps> = ({
     content = (
       <div className="tw-mt-10 tw-flex tw-flex-col tw-items-center tw-gap-4 tw-text-center">
         <p className="tw-mb-0 tw-text-sm tw-text-iron-300">
-          Unable to load polls.
+          {t(locale, "waves.streamControls.polls.loadError")}
         </p>
         <Button onClick={handleRetry} variant="tertiary" size="sm">
-          Try again
+          {t(locale, "common.tryAgain")}
         </Button>
       </div>
     );
@@ -247,7 +248,7 @@ const MyStreamWavePolls: React.FC<MyStreamWavePollsProps> = ({
       <div className="tw-sticky tw-top-0 tw-z-30 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3 tw-bg-black tw-py-4">
         <div
           role="tablist"
-          aria-label="Poll state"
+          aria-label={t(locale, "waves.streamControls.poll.stateLabel")}
           className={`tw-inline-flex tw-w-fit tw-flex-none tw-items-center [&_[role=tab]]:tw-text-meta ${CONNECTED_TAB_LIST_CLASSES}`}
         >
           {STATE_FILTER_ITEMS.map((item) => (

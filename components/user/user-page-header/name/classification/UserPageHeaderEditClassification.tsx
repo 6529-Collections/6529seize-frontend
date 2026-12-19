@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { AuthContext } from "@/components/auth/Auth";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
@@ -28,6 +30,7 @@ export default function UserPageHeaderEditClassification({
   readonly onBack?: (() => void) | undefined;
   readonly onClose: () => void;
 }) {
+  const locale = useBrowserLocale();
   const { setToast, requestAuth } = useContext(AuthContext);
   const { onProfileEdit } = useContext(ReactQueryWrapperContext);
 
@@ -126,7 +129,7 @@ export default function UserPageHeaderEditClassification({
           fullWidth
           className="md:tw-w-auto"
         >
-          Save
+          {t(locale, "common.save")}
         </Button>
         <Button
           variant="ghost"
@@ -136,7 +139,7 @@ export default function UserPageHeaderEditClassification({
           fullWidth
           className="tw-hidden md:tw-inline-flex md:tw-w-auto"
         >
-          Cancel
+          {t(locale, "common.cancel")}
         </Button>
       </div>
     </form>

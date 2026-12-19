@@ -258,7 +258,11 @@ function MobileWaveSubwavesBar({ wave }: MobileWaveSubwavesBarProps) {
                 key={item.id}
                 type="button"
                 aria-current={isActive ? "true" : undefined}
-                aria-label={`Open ${item.label}`}
+                aria-label={t(
+                  locale,
+                  "waves.sidebar.highlyRatedPreviewOpenAriaLabel.none",
+                  { waveName: item.label }
+                )}
                 onClick={() => onItemClick(item)}
                 className={`tw-relative tw-flex tw-h-7 tw-flex-shrink-0 tw-items-center tw-gap-1.5 tw-rounded-full tw-border tw-border-solid tw-px-2 tw-text-left tw-transition ${
                   isActive

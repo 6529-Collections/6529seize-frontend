@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-link-previews";
 import { useEffect, useId, useMemo, useState } from "react";
 
 import Image from "next/image";
@@ -19,23 +22,23 @@ const PRODUCT_CONFIG: Record<
   {
     readonly badge: string;
     readonly product: string;
-    readonly fallbackTitle: string;
+    readonly fallbackTitleKey: MessageKey;
   }
 > = {
   "google.docs": {
     badge: "Docs",
     product: "Google Docs",
-    fallbackTitle: "Untitled Doc",
+    fallbackTitleKey: "waves.linkPreview.google.untitledDoc",
   },
   "google.sheets": {
     badge: "Sheets",
     product: "Google Sheets",
-    fallbackTitle: "Untitled Sheet",
+    fallbackTitleKey: "waves.linkPreview.google.untitledSheet",
   },
   "google.slides": {
     badge: "Slides",
     product: "Google Slides",
-    fallbackTitle: "Untitled Slides",
+    fallbackTitleKey: "waves.linkPreview.google.untitledSlides",
   },
 };
 
@@ -43,6 +46,7 @@ export default function GoogleWorkspaceCard({
   href,
   data,
 }: GoogleWorkspaceCardProps) {
+  const locale = useBrowserLocale();
   const previewContainerId = useId();
   const [showPreview, setShowPreview] = useState(false);
   const [imageError, setImageError] = useState(false);
@@ -79,10 +83,13 @@ export default function GoogleWorkspaceCard({
     if (typeof data.title === "string" && data.title.trim().length > 0) {
       return data.title.trim();
     }
-    return productConfig.fallbackTitle;
-  }, [data.title, productConfig.fallbackTitle]);
+    return t(locale, productConfig.fallbackTitleKey);
+  }, [data.title, locale, productConfig.fallbackTitleKey]);
 
-  const thumbnailAlt = `Preview image of ${productName}: ${displayTitle}`;
+  const thumbnailAlt = t(locale, "waves.linkPreview.google.thumbnail", {
+    product: productName,
+    title: displayTitle,
+  });
   const previewUrl = useMemo(() => {
     const rawEmbedUrl =
       "embedPub" in data.links && typeof data.links.embedPub === "string"
@@ -110,7 +117,16 @@ export default function GoogleWorkspaceCard({
     }
   }, [data.links.open]);
 
-  const openLabel = `Open in ${productName}`;
+  const openLabel = t(locale, "waves.linkPreview.google.open", {
+    product: productName,
+  });
+  const previewLabel = viewLiveActive
+    ? t(locale, "waves.linkPreview.google.hideLivePreview")
+    : t(locale, "waves.linkPreview.google.viewLivePreview");
+  const previewTitle = t(locale, "waves.linkPreview.google.livePreview", {
+    product: productName,
+  });
+  const downloadLabel = t(locale, "waves.linkPreview.google.downloadPdf");
   const downloadUrl =
     "exportPdf" in data.links && typeof data.links.exportPdf === "string"
       ? data.links.exportPdf
@@ -164,8 +180,9 @@ export default function GoogleWorkspaceCard({
               </h3>
               {data.availability === "restricted" ? (
                 <p className="tw-m-0 tw-text-sm tw-text-amber-300">
-                  This file may require permission to view. You can still open
-                  it directly in {productName}.
+                  {t(locale, "waves.linkPreview.google.restricted", {
+                    product: productName,
+                  })}
                 </p>
               ) : null}
             </div>
@@ -178,7 +195,9 @@ export default function GoogleWorkspaceCard({
               prefetch={false}
               variant="action"
               size="sm"
-              aria-label={`${openLabel} (opens in a new tab)`}
+              aria-label={t(locale, "waves.linkPreview.google.newTab", {
+                action: openLabel,
+              })}
             >
               {openLabel}
             </ButtonLink>
@@ -191,9 +210,13 @@ export default function GoogleWorkspaceCard({
                 aria-controls={previewContainerId}
                 aria-expanded={viewLiveActive}
                 aria-pressed={viewLiveActive}
-                aria-label={`${viewLiveActive ? "Hide" : "View"} live preview for ${productName}`}
+                aria-label={t(
+                  locale,
+                  "waves.linkPreview.google.previewAction",
+                  { action: previewLabel, product: productName }
+                )}
               >
-                {viewLiveActive ? "Hide live preview" : "View live preview"}
+                {previewLabel}
               </Button>
             ) : null}
             {downloadUrl ? (
@@ -204,9 +227,12 @@ export default function GoogleWorkspaceCard({
                 prefetch={false}
                 variant="tertiary"
                 size="sm"
-                aria-label={`Download ${productName} as PDF (opens in a new tab)`}
+                aria-label={t(locale, "waves.linkPreview.google.pdfAction", {
+                  action: downloadLabel,
+                  product: productName,
+                })}
               >
-                Download PDF
+                {downloadLabel}
               </ButtonLink>
             ) : null}
           </div>
@@ -215,12 +241,12 @@ export default function GoogleWorkspaceCard({
               className="tw-space-y-3"
               id={previewContainerId}
               role="region"
-              aria-label={`${productName} live preview`}
+              aria-label={previewTitle}
             >
               <div className="tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/30 tw-p-2">
                 <iframe
                   src={activePreviewUrl}
-                  title={`${productName} live preview`}
+                  title={previewTitle}
                   className="tw-h-72 tw-w-full tw-rounded tw-border-0 tw-bg-iron-900"
                   sandbox="allow-scripts allow-same-origin allow-presentation"
                   referrerPolicy="no-referrer"

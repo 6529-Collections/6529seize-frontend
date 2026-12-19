@@ -78,7 +78,7 @@
   "safeCollectingNetwork.contractTools.identityLink": "Tu identidad en la 6529 Network",
   "safeCollectingNetwork.tap.vault.connects": "Nada, salvo una visita para unirse a tu identidad",
   "safeCollectingNetwork.tap.vault.kind": "Una cartera de hardware. Un SAFE todavía no puede firmar en la 6529 Network, así que una bóveda SAFE nueva no puede unirse a una identidad.",
-  "safeCollectingNetwork.tap.levels.description": "Un buen TAP ya mantiene tus NFT a salvo del phishing. Un gran TAP además protege tu bóveda con más de una clave, lo que requiere una SAFE, y una bóveda SAFE nueva todavía no puede unirse a una identidad en la 6529 Network.",
+  "safeCollectingNetwork.tap.levels.description": "Un buen TAP ya mantiene tus NFT a salvo del phishing. Un excelente TAP además protege tu bóveda con más de una clave, lo que requiere una SAFE, y una bóveda SAFE nueva todavía no puede unirse a una identidad en la 6529 Network.",
   "safeCollectingNetwork.tap.levels.great.summary": "Tu bóveda necesita más de una clave para mover cualquier cosa. Una bóveda SAFE nueva todavía no puede unirse a una identidad en la 6529 Network.",
   "safeCollectingNetwork.tap.vault.never": "Nunca la conectes a ningún sitio ni aplicación. Las excepciones son una visita a 6529.io para iniciar sesión y unirse a tu identidad, y firmar registros de NFTDelegation para los mints de NextGen.",
   "safeCollectingNetwork.tap.vault.rule": "En 6529 visita una sola vez, para iniciar sesión y unirse a tu identidad. Solo las delegaciones de mint de NextGen todavía necesitan que firme en NFTDelegation.",
