@@ -175,6 +175,31 @@ describe("DesktopNotificationsBridge", () => {
     expect(bridges.notifications.showNotification).toHaveBeenCalledTimes(1);
   });
 
+  it("retries a failed formatter import without losing the cursor or logging user data", async () => {
+    installDesktopShell();
+    jest.useFakeTimers();
+    const warning = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const path = "@/helpers/desktop-notification-text";
+    try {
+      jest.doMock(path, () => {
+        throw new Error("private chunk details");
+      });
+      render(<DesktopNotificationsBridge />);
+      await act(async () => jest.advanceTimersByTimeAsync(15000));
+      expect(bridges.notifications.showNotification).not.toHaveBeenCalled();
+      expect(warning).toHaveBeenCalledTimes(1);
+      expect(warning).toHaveBeenCalledWith(
+        "Desktop notification formatter unavailable. Retrying on the next poll."
+      );
+      jest.dontMock(path);
+      await act(async () => jest.advanceTimersByTimeAsync(30000));
+      expect(bridges.notifications.showNotification).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.dontMock(path);
+      warning.mockRestore();
+    }
+  });
+
   it("shows every notification newer than the last seen, oldest first", async () => {
     installDesktopShell();
     jest.useFakeTimers();

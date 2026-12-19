@@ -44,6 +44,8 @@ import { TRANSACTIONS_MESSAGES } from "@/i18n/namespaces/transactions";
 import { VALIDATOR_AUTHORIZE_MESSAGES } from "@/i18n/namespaces/validator-authorize";
 import { VALIDATOR_FILES_MESSAGES } from "@/i18n/namespaces/validator-files";
 import { WAVE_CHAIN_SETTINGS_MESSAGES } from "@/i18n/namespaces/wave-chain-settings";
+import { WAVE_PILOT_MESSAGES } from "@/i18n/namespaces/wave-pilot";
+import { WAVE_PILOT_ACTION_MESSAGES } from "@/i18n/namespaces/wave-pilot-action";
 import { WAVE_SIDEBAR_MESSAGES } from "@/i18n/namespaces/wave-sidebar";
 import { XTDH_RECORD_MESSAGES } from "@/i18n/namespaces/xtdh-record";
 
@@ -105,6 +107,8 @@ export const EN_US_MESSAGES = {
   ...VALIDATOR_AUTHORIZE_MESSAGES,
   ...VALIDATOR_FILES_MESSAGES,
   ...WAVE_CHAIN_SETTINGS_MESSAGES,
+  ...WAVE_PILOT_MESSAGES,
+  ...WAVE_PILOT_ACTION_MESSAGES,
   ...WAVE_SIDEBAR_MESSAGES,
   ...XTDH_RECORD_MESSAGES,
 } as const;

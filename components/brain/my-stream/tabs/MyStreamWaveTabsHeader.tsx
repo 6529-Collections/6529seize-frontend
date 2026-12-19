@@ -30,7 +30,10 @@ import { useAuth } from "@/components/auth/Auth";
 import { AnnouncementWaveIcon } from "@/components/brain/left-sidebar/waves/SidebarIconTile";
 import { useSeizeSettingsOptional } from "@/contexts/SeizeSettingsContext";
 import type { ApiWave } from "@/generated/models/ApiWave";
-import { getWaveHomeRoute } from "@/helpers/navigation.helpers";
+import {
+  getWaveHomeRoute,
+  getWaveIdFromPathname,
+} from "@/helpers/navigation.helpers";
 import { getDirectMessageProfileHref } from "@/helpers/waves/direct-message-profile.helpers";
 import { getWaveDescriptionPreviewText } from "@/helpers/waves/waveDescriptionPreview";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
@@ -50,6 +53,7 @@ import WaveParentNavigation from "@/components/waves/header/WaveParentNavigation
 import WaveRepButton from "@/components/waves/header/rep/WaveRepButton";
 import WaveJoinCta from "@/components/waves/header/WaveJoinCta";
 import CompactWaveActions from "./CompactWaveActions";
+import { useWavePilotAction } from "./useWavePilotAction";
 import WaveHeaderDisplayMenu from "./WaveHeaderDisplayMenu";
 import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
 import { BRAIN_RIGHT_SIDEBAR_ID } from "@/components/brain/right-sidebar/BrainRightSidebarTypes";
@@ -369,6 +373,12 @@ export default function MyStreamWaveTabsHeader({
   const [isDescriptionPreviewTruncated, setIsDescriptionPreviewTruncated] =
     useState(false);
   const isDirectMessage = getWaveIsDirectMessage(wave);
+  const pilot = useWavePilotAction(
+    !isDirectMessage && getWaveIdFromPathname(pathname) === wave.id
+      ? wave.id
+      : null,
+    locale
+  );
   const isCompactWave = isCompact && !isDirectMessage;
   const isPhoneWave = !isApp && isCompactWave;
   const phoneActionGap =
@@ -475,7 +485,7 @@ export default function MyStreamWaveTabsHeader({
   };
   const externalOverflowMenuItems =
     isCompact || !isDirectMessage
-      ? (renderOverflowMenuItems?.(actionContext) ?? [])
+      ? [...(renderOverflowMenuItems?.(actionContext) ?? []), ...pilot.items]
       : [];
   const headerOverflowMenuItems: CompactMenuItem[] = isCompact
     ? [
@@ -723,6 +733,7 @@ export default function MyStreamWaveTabsHeader({
         </div>
       </header>
       <MyStreamActionTooltip id={headerActionsTooltipId} />
+      {pilot.panel}
     </>
   );
 }
