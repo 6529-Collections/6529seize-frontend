@@ -28,6 +28,10 @@ describe("SelectSnapshotDropdown", () => {
         setSelectedSnapshot={jest.fn()}
       />
     );
+    expect(screen.getByRole("listbox")).toHaveClass(
+      "focus-visible:tw-ring-2",
+      "focus-visible:tw-ring-iron-400"
+    );
     expect(
       screen.getByRole("option", { name: "No snapshots found" })
     ).toHaveAttribute("aria-disabled", "true");
