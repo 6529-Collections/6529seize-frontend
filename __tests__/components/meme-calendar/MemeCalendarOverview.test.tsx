@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import MemeCalendarOverview from "@/components/meme-calendar/MemeCalendarOverview";
 import {
   getRangeDatesByZoom,
@@ -55,13 +56,17 @@ describe("MemeCalendarOverview upcoming mints card", () => {
   it.each([
     {
       serverTime: "2026-09-15T23:59:59Z",
-      tableName: "Upcoming Mints for SZN 16",
+      tableName: t("de-DE", "memeCalendar.overview.upcoming.currentSeason", {
+        season: "16",
+      }),
       nextMintTime: "2026-09-16T14:40:00Z",
       firstTableMintTime: "2026-09-18T14:40:00Z",
     },
     {
       serverTime: "2026-09-28T23:59:59Z",
-      tableName: "Upcoming SZN 17",
+      tableName: t("de-DE", "memeCalendar.overview.upcoming.nextSeason", {
+        season: "17",
+      }),
       nextMintTime: "2026-09-30T14:40:00Z",
       firstTableMintTime: "2026-10-02T14:40:00Z",
     },
@@ -72,7 +77,9 @@ describe("MemeCalendarOverview upcoming mints card", () => {
       jest.useFakeTimers().setSystemTime(serverNow);
       const element = <MemeCalendarOverview displayTz="local" locale="de-DE" />;
       const html = renderToString(element);
-      expect(html).toContain("The Memes Minting Calendar");
+      const title = t("de-DE", "memeCalendar.title");
+      expect(title).not.toBe(t("en-US", "memeCalendar.title"));
+      expect(html).toContain(title);
       expect(html).not.toContain("<table");
       const container = document.createElement("div");
       document.body.appendChild(container);
@@ -183,39 +190,61 @@ describe("MemeCalendarOverview upcoming mints card", () => {
     render(<MemeCalendarOverview displayTz="utc" locale="de-DE" showViewAll />);
 
     expect(
-      screen.getByRole("heading", { name: "The Memes Minting Calendar" })
+      screen.getByRole("heading", { name: t("de-DE", "memeCalendar.title") })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "View full Memes minting calendar" })
+      screen.getByRole("link", {
+        name: t("de-DE", "memeCalendar.viewFullCalendarAriaLabel"),
+      })
     ).toHaveAttribute("href", "/meme-calendar?locale=de-DE");
     expect(
-      screen.getByRole("button", { name: "Next Mint" })
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText("Meme #")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Show mint schedule" })
+      screen.getByRole("button", {
+        name: t("de-DE", "memeCalendar.overview.controls.nextMint"),
+      })
     ).toBeInTheDocument();
     expect(
-      screen.getAllByRole("link", { name: "Add to Calendar" }).length
+      screen.getByLabelText(
+        t("de-DE", "memeCalendar.overview.controls.memeNumber")
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: t("de-DE", "memeCalendar.overview.controls.showSchedule"),
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("link", {
+        name: t("de-DE", "memeCalendar.invites.addToCalendar"),
+      }).length
     ).toBeGreaterThan(0);
     expect(
-      screen.getAllByRole("link", { name: "Add to Google Calendar" }).length
+      screen.getAllByRole("link", {
+        name: t("de-DE", "memeCalendar.invites.addToGoogleCalendar"),
+      }).length
     ).toBeGreaterThan(0);
     expect(
-      screen.getByRole("columnheader", { name: "Meme number" })
+      screen.getByRole("columnheader", {
+        name: t("de-DE", "memeCalendar.overview.upcoming.memeNumber"),
+      })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("columnheader", { name: "Mint time" })
+      screen.getByRole("columnheader", {
+        name: t("de-DE", "memeCalendar.overview.upcoming.mintTime"),
+      })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("columnheader", { name: "Calendar links" })
+      screen.getByRole("columnheader", {
+        name: t("de-DE", "memeCalendar.overview.upcoming.calendarLinks"),
+      })
     ).toBeInTheDocument();
     expect(
       screen.getByText(getSznDivisionRange(now, "de-DE"))
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Screenshot" })).toHaveClass(
-      "focus-visible:tw-outline"
-    );
+    expect(
+      screen.getByRole("button", {
+        name: t("de-DE", "memeCalendar.overview.controls.screenshot"),
+      })
+    ).toHaveClass("focus-visible:tw-outline");
   });
 
   it("links a selected published Meme and describes an unpublished selection", () => {

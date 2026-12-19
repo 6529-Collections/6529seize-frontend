@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import { AuthContext } from "@/components/auth/Auth";
 import MemePage from "@/components/the-memes/MemePage";
 import { MEME_FOCUS } from "@/components/the-memes/MemeShared";
@@ -410,14 +411,17 @@ describe("MemePage tab navigation", () => {
       "data-locale",
       "de-DE"
     );
-    expect(screen.getByRole("button", { name: "Overview" })).toHaveAttribute(
-      "aria-current",
-      "page"
-    );
+    expect(
+      screen.getByRole("button", {
+        name: t("de-DE", "theMemes.detail.tabs.overview"),
+      })
+    ).toHaveAttribute("aria-current", "page");
     expect(screen.getByTestId("live-sub")).toBeVisible();
     expect(screen.getByTestId("market-depth")).not.toBeVisible();
     expect(
-      screen.queryByRole("button", { name: "Details" })
+      screen.queryByRole("button", {
+        name: t("de-DE", "theMemes.detail.tabs.details"),
+      })
     ).not.toBeInTheDocument();
   });
 
@@ -1099,22 +1103,34 @@ describe("MemePage navigation integration", () => {
     await waitFor(
       () => {
         expect(
-          screen.getByRole("link", { name: "Back to The Memes" })
+          screen.getByRole("link", {
+            name: t("de-DE", "theMemes.detail.backLink.ariaLabel"),
+          })
         ).toHaveAttribute("href", "/the-memes?locale=de-DE");
         expect(
-          screen.getByRole("link", { name: "View SZN 1 cards" })
+          screen.getByRole("link", {
+            name: t("de-DE", "memeCalendar.periods.seasonLinkAriaLabel", {
+              season: 1,
+            }),
+          })
         ).toHaveAttribute(
           "href",
           "/the-memes?szn=1&sort=age&sort_dir=ASC&locale=de-DE"
         );
         expect(
-          screen.getByRole("link", { name: "View Year 0 cards" })
+          screen.getByRole("link", {
+            name: t("de-DE", "memeCalendar.periods.yearLinkAriaLabel", {
+              year: 0,
+            }),
+          })
         ).toHaveAttribute(
           "href",
           "/the-memes?year=0&sort=age&sort_dir=ASC&locale=de-DE"
         );
         expect(
-          screen.getByLabelText("Meme calendar position")
+          screen.getByLabelText(
+            t("de-DE", "memeCalendar.periods.positionLabel")
+          )
         ).toBeInTheDocument();
       },
       { timeout: 5000 }

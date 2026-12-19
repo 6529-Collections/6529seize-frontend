@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import MemesMintingCalendar from "@/components/meme-calendar/MemesMintingCalendar";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -31,11 +32,17 @@ describe("MemesMintingCalendar timezone toggle", () => {
     render(<MemesMintingCalendar locale="de-DE" />);
 
     expect(
-      screen.getByRole("tablist", { name: "Calendar timezone" })
+      screen.getByRole("tablist", {
+        name: t("de-DE", "memeCalendar.timezone.regionLabel"),
+      })
     ).toBeInTheDocument();
 
-    const localButton = screen.getByRole("tab", { name: "Local" });
-    const utcButton = screen.getByRole("tab", { name: "UTC" });
+    const localButton = screen.getByRole("tab", {
+      name: t("de-DE", "memeCalendar.timezone.local"),
+    });
+    const utcButton = screen.getByRole("tab", {
+      name: t("de-DE", "memeCalendar.timezone.utc"),
+    });
 
     expect(localButton).toHaveAttribute("aria-selected", "true");
     expect(utcButton).toHaveAttribute("aria-selected", "false");

@@ -11,6 +11,9 @@ import type { SupportedLocale } from "@/i18n/locales";
 import { t as translate } from "@/i18n/messages";
 import { render, screen } from "@testing-library/react";
 
+const actualText =
+  jest.requireActual<typeof import("@/i18n/messages")>("@/i18n/messages").t;
+
 jest.mock("@/i18n/messages", () => {
   const actual =
     jest.requireActual<typeof import("@/i18n/messages")>("@/i18n/messages");
@@ -44,6 +47,7 @@ describe("UserPageCollectedCardsNoCards messages", () => {
 
   const mockSeason: MemeSeason = {
     id: 4,
+    boost: 0.05,
     start_index: 1,
     end_index: 100,
     count: 100,
@@ -67,10 +71,12 @@ describe("UserPageCollectedCardsNoCards messages", () => {
         />
       );
       expect(screen.getByRole("status")).toHaveTextContent(
-        "No artwork matches these filters."
+        actualText(locale, "user.collected.empty.filtered")
       );
       expect(
-        screen.getByRole("button", { name: "Clear filters" })
+        screen.getByRole("button", {
+          name: actualText(locale, "user.collected.empty.clearFilters"),
+        })
       ).toBeDisabled();
     }
   );
@@ -102,8 +108,12 @@ describe("UserPageCollectedCardsNoCards messages", () => {
       },
       "de-DE"
     );
-    expect(screen.getByRole("status")).toHaveTextContent("No cards to display");
-    expect(screen.getByText("No cards to display")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      actualText("de-DE", "user.collected.empty.noCards")
+    );
+    expect(
+      screen.getByText(actualText("de-DE", "user.collected.empty.noCards"))
+    ).toBeInTheDocument();
     expect(translateMock).toHaveBeenCalledWith(
       "de-DE",
       "user.collected.empty.noCards"
@@ -134,7 +144,11 @@ describe("UserPageCollectedCardsNoCards messages", () => {
       "fr-FR"
     );
     expect(
-      screen.getByText("Congratulations, SZN 4 full setter!")
+      screen.getByText(
+        actualText("fr-FR", "user.collected.empty.seasonFullSetter", {
+          season: "SZN 4",
+        })
+      )
     ).toBeInTheDocument();
     expect(translateMock).toHaveBeenCalledWith(
       "fr-FR",
@@ -143,7 +157,7 @@ describe("UserPageCollectedCardsNoCards messages", () => {
     );
   });
 
-  it("shows source-locale network empty state", () => {
+  it("shows localized network empty state", () => {
     renderComponent(
       {
         seized: CollectionSeized.NOT_SEIZED,
@@ -153,7 +167,7 @@ describe("UserPageCollectedCardsNoCards messages", () => {
       "de-DE"
     );
     expect(screen.getByRole("status")).toHaveTextContent(
-      "No network tokens found"
+      actualText("de-DE", "user.collected.networkCards.empty")
     );
     expect(translateMock).toHaveBeenCalledWith(
       "de-DE",

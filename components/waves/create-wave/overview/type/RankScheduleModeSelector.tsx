@@ -1,31 +1,25 @@
 "use client";
 
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t, type MessageKey } from "@/i18n/messages";
 import { getCreateWaveOptionStyles } from "../../utils/createWaveFormStyles";
 
 type RankScheduleMode = "ANNOUNCE_WINNERS" | "PERPETUAL_RANKING";
 
 const RANK_SCHEDULE_MODES: {
   readonly mode: RankScheduleMode;
-  readonly title: string;
-  readonly description: string;
+  readonly titleKey: MessageKey;
+  readonly descriptionKey: MessageKey;
 }[] = [
   {
     mode: "ANNOUNCE_WINNERS",
-    title: t(DEFAULT_LOCALE, "waves.create.rank.mode.announceWinners.title"),
-    description: t(
-      DEFAULT_LOCALE,
-      "waves.create.rank.mode.announceWinners.description"
-    ),
+    titleKey: "waves.create.rank.mode.announceWinners.title",
+    descriptionKey: "waves.create.rank.mode.announceWinners.description",
   },
   {
     mode: "PERPETUAL_RANKING",
-    title: t(DEFAULT_LOCALE, "waves.create.rank.mode.perpetualRanking.title"),
-    description: t(
-      DEFAULT_LOCALE,
-      "waves.create.rank.mode.perpetualRanking.description"
-    ),
+    titleKey: "waves.create.rank.mode.perpetualRanking.title",
+    descriptionKey: "waves.create.rank.mode.perpetualRanking.description",
   },
 ];
 
@@ -114,6 +108,7 @@ export default function RankScheduleModeSelector({
   readonly isCompetition?: boolean;
   readonly onChange: (ongoingRanking: boolean) => void;
 }) {
+  const locale = useBrowserLocale();
   const optionStyles = getCreateWaveOptionStyles(isCompetition);
   const selectedScheduleMode: RankScheduleMode = ongoingRanking
     ? "PERPETUAL_RANKING"
@@ -134,16 +129,17 @@ export default function RankScheduleModeSelector({
       className={`tw-m-0 tw-min-w-0 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-dashed tw-border-iron-700/80 tw-p-0 tw-pt-4 ${isCompetition ? "max-md:tw-border-solid max-md:tw-border-white/[0.06]" : ""}`}
     >
       <legend className="tw-sr-only">
-        {t(DEFAULT_LOCALE, "waves.create.rank.mode.legend")}
+        {t(locale, "waves.create.rank.mode.legend")}
       </legend>
       <p
         aria-hidden="true"
         className={`tw-m-0 tw-mb-3 tw-text-base tw-font-semibold tw-text-iron-100 ${isCompetition ? "max-md:tw-text-[15px] max-md:tw-leading-5 max-md:tw-text-iron-50" : ""}`}
       >
-        {t(DEFAULT_LOCALE, "waves.create.rank.mode.legend")}
+        {t(locale, "waves.create.rank.mode.legend")}
       </p>
       <div className={optionStyles.grid}>
-        {RANK_SCHEDULE_MODES.map(({ mode, title, description }) => {
+        {RANK_SCHEDULE_MODES.map(({ mode, titleKey, descriptionKey }) => {
+          const title = t(locale, titleKey);
           const isSelected = selectedScheduleMode === mode;
           const titleColorClass = isSelected
             ? "tw-text-primary-400"
@@ -196,8 +192,8 @@ export default function RankScheduleModeSelector({
                     className={`tw-mt-1 tw-block ${optionStyles.description} ${descriptionColorClass}`}
                   >
                     {isCompetition && mode === "ANNOUNCE_WINNERS"
-                      ? t(DEFAULT_LOCALE, "competitions.announceDescription")
-                      : description}
+                      ? t(locale, "competitions.announceDescription")
+                      : t(locale, descriptionKey)}
                   </span>
                 </span>
               </div>

@@ -1,5 +1,9 @@
 "use client";
 
+import type { SupportedLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-creation-settings";
 import { type ReactNode, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NftPicker } from "@/components/nft-picker";
@@ -99,11 +103,13 @@ const useMemeCardSearch = (searchCriteria: string) => {
 };
 
 function MemeCardSearch({
+  locale,
   selectedIds,
   memeCount,
   onAdd,
   onReject,
 }: {
+  readonly locale: SupportedLocale;
   readonly selectedIds: ReadonlySet<number>;
   readonly memeCount: number | null;
   readonly onAdd: (tokenId: number) => void;
@@ -143,7 +149,7 @@ function MemeCardSearch({
   if (isFetching) {
     searchResultItems = (
       <li className="tw-px-3 tw-py-2 tw-text-sm tw-text-iron-300">
-        Loading...
+        {t(locale, "waves.creationSettings.memeCard.loading")}
       </li>
     );
   } else if (memeResults.length > 0) {
@@ -164,7 +170,7 @@ function MemeCardSearch({
               <span
                 className={`tw-shrink-0 tw-text-xs tw-font-semibold ${DROPDOWN_CHECKMARK_CLASSES}`}
               >
-                Selected
+                {t(locale, "waves.creationSettings.memeCard.selected")}
               </span>
             )}
           </button>
@@ -174,7 +180,7 @@ function MemeCardSearch({
   } else {
     searchResultItems = (
       <li className="tw-px-3 tw-py-2 tw-text-sm tw-text-iron-300">
-        No Meme card results
+        {t(locale, "waves.creationSettings.memeCard.noResults")}
       </li>
     );
   }
@@ -185,7 +191,7 @@ function MemeCardSearch({
         htmlFor="meme-card-set-search"
         className="tw-text-sm tw-font-semibold tw-text-iron-100"
       >
-        Add by search
+        {t(locale, "waves.creationSettings.memeCard.addBySearch")}
       </label>
       <input
         id="meme-card-set-search"
@@ -196,7 +202,10 @@ function MemeCardSearch({
           setIsOpen(true);
         }}
         onFocus={() => setIsOpen(true)}
-        placeholder="Search Meme card name or ID"
+        placeholder={t(
+          locale,
+          "waves.creationSettings.memeCard.searchPlaceholder"
+        )}
         className="tw-h-11 tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-950 tw-px-3 tw-py-2.5 tw-text-base tw-font-medium tw-text-iron-200 tw-caret-primary-400 tw-shadow-inner tw-ring-1 tw-ring-inset tw-ring-white/10 tw-transition tw-duration-300 tw-ease-out placeholder:tw-text-iron-500 focus:tw-border-primary-400 focus:tw-bg-iron-950 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-inset focus:tw-ring-primary-400 desktop-hover:hover:tw-ring-white/15 desktop-hover:hover:focus:tw-ring-primary-400 sm:tw-text-sm"
       />
       {isOpen && searchCriteria.trim().length > 0 && (
@@ -225,6 +234,7 @@ export default function MemeCardSetPicker({
   readonly errors: CREATE_WAVE_VALIDATION_ERROR[];
   readonly onCreditNftsChange: (creditNfts: ApiWaveCreditNft[]) => void;
 }) {
+  const locale = useBrowserLocale();
   const [localError, setLocalError] = useState<string | null>(null);
   const [pickerSyncVersion, setPickerSyncVersion] = useState(0);
 
@@ -379,26 +389,27 @@ export default function MemeCardSetPicker({
     <section className="tw-col-span-full tw-mt-2 tw-flex tw-flex-col tw-gap-4 tw-rounded-xl tw-border tw-border-solid tw-border-white/5 tw-bg-iron-900/60 tw-p-4">
       <div>
         <p className="tw-mb-0 tw-text-base tw-font-semibold tw-text-iron-50">
-          Meme Card TDH
+          {t(locale, "waves.creationSettings.memeCard.tdhLabel")}
         </p>
         <p className="tw-mb-0 tw-mt-1 tw-text-sm tw-text-iron-400">
-          Select specific Meme cards. Choosing every Meme card is normal TDH.
+          {t(locale, "waves.creationSettings.memeCard.selectionDescription")}
         </p>
       </div>
 
       {isMemeCountLoading && (
         <div className="tw-rounded-lg tw-border tw-border-solid tw-border-white/5 tw-bg-iron-950/40 tw-p-3 tw-text-sm tw-text-iron-300">
-          Loading Meme card count...
+          {t(locale, "waves.creationSettings.memeCard.countLoading")}
         </div>
       )}
 
       {isMemeCountError && (
         <div className="tw-rounded-lg tw-border tw-border-solid tw-border-error/40 tw-bg-error/10 tw-p-3 tw-text-sm tw-text-error">
-          Unable to load Meme card count. You cannot continue until it loads.
+          {t(locale, "waves.creationSettings.memeCard.countLoadError")}
         </div>
       )}
 
       <MemeCardSearch
+        locale={locale}
         selectedIds={selectedIdSet}
         memeCount={memeCount}
         onAdd={addTokenId}

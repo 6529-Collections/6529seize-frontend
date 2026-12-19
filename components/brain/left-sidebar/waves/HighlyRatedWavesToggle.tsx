@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/wave-sidebar";
 import type { MouseEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -12,10 +14,8 @@ import type { MinimalWave } from "@/contexts/wave/hooks/useEnhancedWavesListCore
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { useHoverIntent } from "@/hooks/useHoverIntent";
 import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
-const SIDEBAR_LOCALE = DEFAULT_LOCALE;
 export const HIGHLY_RATED_PREVIEW_MAX_VISIBLE_COUNT = 6 as const;
 const PREVIEW_THUMBNAIL_WIDTH_PX = 32;
 const PREVIEW_TOUCH_THUMBNAIL_WIDTH_PX = 44;
@@ -135,13 +135,16 @@ export function buildHighlyRatedWavePreviewItems({
   }));
 }
 
-const getWaveScoreLabel = (wave: MinimalWave): string | null => {
+const getWaveScoreLabel = (
+  locale: SupportedLocale,
+  wave: MinimalWave
+): string | null => {
   const score = wave.waveScore?.visibility_score;
   if (typeof score !== "number" || !Number.isFinite(score)) {
     return null;
   }
 
-  return formatInteger(SIDEBAR_LOCALE, Math.round(score));
+  return formatInteger(locale, Math.round(score));
 };
 
 const getScoreBadgeFontSize = (scoreLabel: string) => {
@@ -295,27 +298,20 @@ function HighlyRatedWavePreviewLink({
   readonly item: HighlyRatedWavePreviewItem;
   readonly scoreDetailsDisabled: boolean;
 }) {
+  const locale = useBrowserLocale();
   const { wave } = item;
   const isDropWave = wave.type !== ApiWaveType.Chat;
-  const scoreLabel = getWaveScoreLabel(wave);
+  const scoreLabel = getWaveScoreLabel(locale, wave);
   const latestDropTimestamp = getLatestDropTimestamp(wave);
   const linkLabel =
     scoreLabel === null
-      ? t(
-          SIDEBAR_LOCALE,
-          "waves.sidebar.highlyRatedPreviewOpenAriaLabel.none",
-          {
-            waveName: wave.name,
-          }
-        )
-      : t(
-          SIDEBAR_LOCALE,
-          "waves.sidebar.highlyRatedPreviewOpenAriaLabel.withScore",
-          {
-            waveName: wave.name,
-            score: scoreLabel,
-          }
-        );
+      ? t(locale, "waves.sidebar.highlyRatedPreviewOpenAriaLabel.none", {
+          waveName: wave.name,
+        })
+      : t(locale, "waves.sidebar.highlyRatedPreviewOpenAriaLabel.withScore", {
+          waveName: wave.name,
+          score: scoreLabel,
+        });
   // Hover prefetches only after the pointer rests on the preview, not while it
   // sweeps across the row. Clicking prefetches right away instead.
   const { schedule: scheduleHoverIntent, cancel: cancelHoverIntent } =
@@ -341,14 +337,10 @@ function HighlyRatedWavePreviewLink({
         title: wave.name,
         meta:
           latestDropTimestamp === null ? (
-            <span>
-              {t(SIDEBAR_LOCALE, "waves.score.summary.noMessagesYet")}
-            </span>
+            <span>{t(locale, "waves.score.summary.noMessagesYet")}</span>
           ) : (
             <>
-              <span>
-                {t(SIDEBAR_LOCALE, "waves.score.summary.lastMessage")}
-              </span>
+              <span>{t(locale, "waves.score.summary.lastMessage")}</span>
               <BrainLeftSidebarWaveDropTime time={latestDropTimestamp} />
             </>
           ),

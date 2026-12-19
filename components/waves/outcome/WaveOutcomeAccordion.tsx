@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-results-panel";
 import type { FC, ReactNode } from "react";
 import { useId, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -43,6 +46,7 @@ export const WaveOutcomeAccordion: FC<WaveOutcomeAccordionProps> = ({
   pool,
   metadata,
 }) => {
+  const locale = useBrowserLocale();
   const panelId = useId();
   const shouldReduceMotion = useReducedMotion() ?? false;
   const [isOpen, setIsOpen] = useState(false);
@@ -176,7 +180,7 @@ export const WaveOutcomeAccordion: FC<WaveOutcomeAccordionProps> = ({
 
               {isLoading && (
                 <div className="tw-px-[13px] tw-py-[21px] tw-text-sm tw-text-iron-500 sm:tw-px-[21px]">
-                  Loading winners...
+                  {t(locale, "waves.resultsPanel.winners.loading")}
                 </div>
               )}
 
@@ -188,7 +192,7 @@ export const WaveOutcomeAccordion: FC<WaveOutcomeAccordionProps> = ({
 
               {!isLoading && !isError && items.length === 0 && (
                 <div className="tw-px-[13px] tw-py-[21px] tw-text-sm tw-text-iron-500 sm:tw-px-[21px]">
-                  No winners yet
+                  {t(locale, "waves.resultsPanel.winners.noneShort")}
                 </div>
               )}
 

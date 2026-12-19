@@ -1,3 +1,4 @@
+import { DropCardOpenButton } from "@/components/waves/drops/DropCardOpenButton";
 import WaveDropActionsOpen from "@/components/waves/drops/WaveDropActionsOpen";
 import type { ApiWaveDecisionWinner } from "@/generated/models/ApiWaveDecisionWinner";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
@@ -37,6 +38,7 @@ export const DefaultWaveWinnersDrop: React.FC<DefaultWaveWinnersDropProps> = ({
   const extendedDrop = convertApiDropToExtendedDrop(winner.drop);
   const {
     hasTouchScreen,
+    openDrop,
     handleClick,
     handleClickCapture,
     touchHandlers,
@@ -56,14 +58,19 @@ export const DefaultWaveWinnersDrop: React.FC<DefaultWaveWinnersDropProps> = ({
     <div
       onClickCapture={handleClickCapture}
       onClick={handleClick}
-      className={`tw-group tw-cursor-pointer tw-rounded-xl tw-transition-all tw-duration-200 tw-ease-out ${
+      className={`tw-group tw-relative tw-isolate tw-cursor-pointer tw-rounded-xl tw-transition-all tw-duration-200 tw-ease-out ${
         isQuorumCompact
           ? `tw-bg-iron-950 ${QUORUM_PROPOSAL_CARD_SURFACE_CLASS}`
           : "tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 desktop-hover:hover:tw-border-iron-700"
       }`}
     >
+      <DropCardOpenButton
+        title={winner.drop.title}
+        serialNo={winner.drop.serial_no}
+        onOpen={openDrop}
+      />
       <div
-        className={`tw-rounded-xl tw-p-4 ${isQuorumCompact ? "sm:tw-p-5" : ""}`}
+        className={`tw-relative tw-z-0 tw-rounded-xl tw-p-4 ${isQuorumCompact ? "sm:tw-p-5" : ""}`}
         {...touchHandlers}
       >
         <div className="tw-relative tw-z-10 tw-flex tw-w-full tw-justify-between tw-gap-x-3 tw-border-0 tw-bg-transparent tw-text-left">

@@ -1,20 +1,19 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/emma";
 import {
-    AllowlistOperationCode,
-    Pool,
+  AllowlistOperationCode,
+  Pool,
 } from "@/components/allowlist-tool/allowlist-tool.types";
 import DistributionPlanSecondaryText from "@/components/distribution-plan-tool/common/DistributionPlanSecondaryText";
 import { DistributionPlanToolContext } from "@/components/distribution-plan-tool/DistributionPlanToolContext";
-import { useContext, useEffect, useState } from "react";
-import type {
-    PhaseGroupSnapshotConfig} from "../BuildPhaseFormConfigModal";
-import {
-    TopHolderType,
-} from "../BuildPhaseFormConfigModal";
-import type {
-    BuildPhaseFormConfigModalSidebarOption,
-} from "./BuildPhaseFormConfigModalSidebar";
+import { useContext, useId, useEffect, useState } from "react";
+import type { PhaseGroupSnapshotConfig } from "../BuildPhaseFormConfigModal.types";
+import { TopHolderType } from "../BuildPhaseFormConfigModal.types";
+import type { BuildPhaseFormConfigModalSidebarOption } from "./BuildPhaseFormConfigModalSidebar";
 import BuildPhaseFormConfigModalSidebar from "./BuildPhaseFormConfigModalSidebar";
 import BuildPhaseFormConfigModalTitle from "./BuildPhaseFormConfigModalTitle";
 import ComponentConfigMeta from "./ComponentConfigMeta";
@@ -39,6 +38,9 @@ export default function SnapshotSelectTopHolders({
   title: string;
   onClose: () => void;
 }) {
+  const locale = useBrowserLocale();
+  const fromId = useId();
+  const toId = useId();
   const { operations } = useContext(DistributionPlanToolContext);
 
   const [isMemes, setIsMemes] = useState<boolean>(false);
@@ -198,50 +200,42 @@ export default function SnapshotSelectTopHolders({
     });
   };
 
-  const [sideBarOptions, setSideBarOptions] = useState<
-    BuildPhaseFormConfigModalSidebarOption[]
-  >([
+  const max =
+    config.uniqueWalletsCount !== null
+      ? formatInteger(locale, config.uniqueWalletsCount)
+      : "∞";
+  const sideBarOptions: BuildPhaseFormConfigModalSidebarOption[] = [
     {
-      label: "Total tokens count",
+      label: t(locale, "emma.phase.tokenCount"),
       value: TopHolderType.TOTAL_TOKENS_COUNT,
     },
-  ]);
+  ];
 
-  useEffect(() => {
-    const options: BuildPhaseFormConfigModalSidebarOption[] = [
-      {
-        label: "Total tokens count",
-        value: TopHolderType.TOTAL_TOKENS_COUNT,
-      },
-    ];
-    if (config.snapshotSchema === "erc1155") {
-      options.push({
-        label: "Unique tokens count",
-        value: TopHolderType.UNIQUE_TOKENS_COUNT,
-      });
-    }
+  if (config.snapshotSchema === "erc1155") {
+    sideBarOptions.push({
+      label: t(locale, "emma.phase.uniqueCount"),
+      value: TopHolderType.UNIQUE_TOKENS_COUNT,
+    });
+  }
 
-    if (isMemes) {
-      options.push({
-        label: "TDH",
-        value: TopHolderType.MEMES_TDH,
-      });
-    }
-
-    setSideBarOptions(options);
-  }, [isMemes, config.snapshotSchema]);
+  if (isMemes) {
+    sideBarOptions.push({
+      label: "TDH",
+      value: TopHolderType.MEMES_TDH,
+    });
+  }
 
   return (
     <div>
-      <div className="tw-flex">
+      <div className="tw-flex tw-flex-col sm:tw-flex-row">
         <BuildPhaseFormConfigModalSidebar
-          label="Ranked by"
+          label={t(locale, "emma.phase.rankBy")}
           options={sideBarOptions}
           selectedOption={topHolderType}
           setSelectedOption={(type) => setTopHolderType(type as TopHolderType)}
         />
 
-        <div className="tw-w-full tw-px-6 tw-pb-6 tw-pt-4">
+        <div className="tw-w-full tw-min-w-0 tw-px-6 tw-pb-6 tw-pt-4">
           <BuildPhaseFormConfigModalTitle title={title} onClose={onClose} />
           <DistributionPlanSecondaryText>
             Do you want to include only some members of this group?
@@ -249,18 +243,22 @@ export default function SnapshotSelectTopHolders({
 
           <div className="tw-mt-6 tw-flex tw-flex-col tw-gap-y-4">
             <div>
-              <label className="tw-block tw-text-sm tw-font-medium tw-leading-6 tw-text-white">
-                From (included)
+              <label
+                htmlFor={fromId}
+                className="tw-block tw-text-sm tw-font-medium tw-leading-6 tw-text-white"
+              >
+                {t(locale, "emma.phase.from")}
               </label>
               <div className="tw-mt-1.5">
                 <div
-                  className={`
-                  tw-flex tw-rounded-md tw-bg-white/5 tw-ring-1 tw-ring-inset focus-within:tw-ring-1 focus-within:tw-ring-inset tw-transition tw-duration-300 tw-ease-out ${
+                  className={`tw-flex tw-rounded-md tw-bg-white/5 tw-ring-1 tw-ring-inset tw-transition tw-duration-300 tw-ease-out focus-within:tw-ring-1 focus-within:tw-ring-inset ${
                     isFromError
                       ? "tw-ring-error focus-within:tw-ring-error"
-                      : "tw-ring-iron-700/40 focus-within:tw-ring-primary-400"
-                  }`}>
+                      : "tw-ring-iron-500 focus-within:tw-ring-primary-400"
+                  }`}
+                >
                   <input
+                    id={fromId}
                     type="number"
                     value={from}
                     min={1}
@@ -270,27 +268,30 @@ export default function SnapshotSelectTopHolders({
                         ? setFrom(Number(event.target.value))
                         : setFrom("")
                     }
-                    className="tw-form-input tw-flex-1 tw-border-0 tw-bg-transparent placeholder:tw-text-iron-500 tw-py-3 tw-px-3 tw-text-white focus:tw-ring-0 sm:tw-text-sm sm:tw-leading-6 "
-                    placeholder={`From (1 - ${
-                      config.uniqueWalletsCount ?? "∞"
-                    })`}
+                    aria-invalid={isFromError}
+                    className="tw-form-input tw-min-w-0 tw-flex-1 tw-border-0 tw-bg-transparent tw-px-3 tw-py-3 tw-text-white placeholder:tw-text-iron-400 focus:tw-ring-0 sm:tw-text-sm sm:tw-leading-6"
+                    placeholder={t(locale, "emma.phase.fromRange", { max })}
                   />
                 </div>
               </div>
             </div>
             <div>
-              <label className="tw-block tw-text-sm tw-font-medium tw-leading-6 tw-text-white">
-                To (included)
+              <label
+                htmlFor={toId}
+                className="tw-block tw-text-sm tw-font-medium tw-leading-6 tw-text-white"
+              >
+                {t(locale, "emma.phase.to")}
               </label>
               <div className="tw-mt-1.5">
                 <div
-                  className={`
-                  tw-flex tw-rounded-md tw-bg-white/5 tw-ring-1 tw-ring-inset focus-within:tw-ring-1 focus-within:tw-ring-inset tw-transition tw-duration-300 tw-ease-out ${
+                  className={`tw-flex tw-rounded-md tw-bg-white/5 tw-ring-1 tw-ring-inset tw-transition tw-duration-300 tw-ease-out focus-within:tw-ring-1 focus-within:tw-ring-inset ${
                     isToError
                       ? "tw-ring-error focus-within:tw-ring-error"
-                      : "tw-ring-iron-700/40 focus-within:tw-ring-primary-400"
-                  }`}>
+                      : "tw-ring-iron-500 focus-within:tw-ring-primary-400"
+                  }`}
+                >
                   <input
+                    id={toId}
                     type="number"
                     min={1}
                     max={config.uniqueWalletsCount ?? Infinity}
@@ -300,8 +301,9 @@ export default function SnapshotSelectTopHolders({
                         ? setTo(Number(event.target.value))
                         : setTo("")
                     }
-                    className="tw-form-input tw-flex-1 tw-border-0 tw-bg-transparent placeholder:tw-text-iron-500 tw-py-3 tw-px-3 tw-text-white focus:tw-ring-0 sm:tw-text-sm sm:tw-leading-6"
-                    placeholder={`To (1 - ${config.uniqueWalletsCount ?? "∞"})`}
+                    aria-invalid={isToError}
+                    className="tw-form-input tw-min-w-0 tw-flex-1 tw-border-0 tw-bg-transparent tw-px-3 tw-py-3 tw-text-white placeholder:tw-text-iron-400 focus:tw-ring-0 sm:tw-text-sm sm:tw-leading-6"
+                    placeholder={t(locale, "emma.phase.toRange", { max })}
                   />
                 </div>
               </div>
@@ -312,7 +314,8 @@ export default function SnapshotSelectTopHolders({
             showNextBtn={!isDisabled}
             isDisabled={isDisabled}
             onSkip={onSelectTopHoldersSkip}
-            onNext={onSelectTopHolders}>
+            onNext={onSelectTopHolders}
+          >
             <ComponentConfigMeta
               tags={[]}
               walletsCount={localUniqueWalletsCount}

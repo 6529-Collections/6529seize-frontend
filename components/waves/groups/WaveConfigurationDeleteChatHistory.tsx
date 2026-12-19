@@ -5,17 +5,12 @@ import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrappe
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import Button from "@/components/utils/button/Button";
 import type { ApiWave } from "@/generated/models/ApiWave";
-import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
 import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWaveMovedToChain } from "@/hooks/useWavesMovePhase";
 import { t } from "@/i18n/messages";
 import { useContext, useId, useState } from "react";
 import { useWaveChatHistoryPurge } from "./useWaveChatHistoryPurge";
-
-const text = (key: Parameters<typeof waveRightPanelText>[0], params = {}) =>
-  waveRightPanelText(key, params);
 
 function DeleteChatHistory({
   waveId,
@@ -24,6 +19,8 @@ function DeleteChatHistory({
   readonly waveId: string;
   readonly profileId: string;
 }) {
+  const locale = useBrowserLocale();
+
   const { setToast } = useAuth();
   const { invalidateDrops } = useContext(ReactQueryWrapperContext);
   const [isOpen, setIsOpen] = useState(false);
@@ -34,7 +31,8 @@ function DeleteChatHistory({
       invalidateDrops();
       if (completed) {
         setToast({
-          message: text(
+          message: t(
+            locale,
             "waves.sidebar.rightPanel.configuration.deleteChatHistory.success"
           ),
           type: "warning",
@@ -59,7 +57,8 @@ function DeleteChatHistory({
         onClick={() => setIsOpen(true)}
         className="!tw-whitespace-normal !tw-px-3 !tw-text-xs !tw-font-medium"
       >
-        {text(
+        {t(
+          locale,
           "waves.sidebar.rightPanel.configuration.deleteChatHistory.button"
         )}
       </Button>
@@ -68,14 +67,16 @@ function DeleteChatHistory({
         onClose={close}
         tabletModal
         dismissible={!busy}
-        title={text(
+        title={t(
+          locale,
           "waves.sidebar.rightPanel.configuration.deleteChatHistory.modalTitle"
         )}
         maxWidthClass="md:tw-max-w-lg"
       >
         <div className="tw-px-4 sm:tw-px-6">
           <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-leading-6 tw-text-iron-300">
-            {text(
+            {t(
+              locale,
               "waves.sidebar.rightPanel.configuration.deleteChatHistory.modalMessage"
             )}
           </p>
@@ -86,16 +87,18 @@ function DeleteChatHistory({
             className="tw-mt-4 tw-text-sm tw-leading-6 tw-text-iron-300"
           >
             {busy &&
-              text(
+              t(
+                locale,
                 "waves.sidebar.rightPanel.configuration.deleteChatHistory.progress",
-                { count: formatInteger(DEFAULT_LOCALE, state.deletedCount) }
+                { count: formatInteger(locale, state.deletedCount) }
               )}
             {paused &&
-              text(
+              t(
+                locale,
                 state.error === null
                   ? "waves.sidebar.rightPanel.configuration.deleteChatHistory.paused"
                   : "waves.sidebar.rightPanel.configuration.deleteChatHistory.confirmedProgress",
-                { count: formatInteger(DEFAULT_LOCALE, state.deletedCount) }
+                { count: formatInteger(locale, state.deletedCount) }
               )}
           </div>
           {state.error !== null && (
@@ -103,7 +106,8 @@ function DeleteChatHistory({
               role="alert"
               className="tw-mt-3 tw-text-sm tw-leading-6 tw-text-error"
             >
-              {text(
+              {t(
+                locale,
                 "waves.sidebar.rightPanel.configuration.deleteChatHistory.errorDescription"
               )}
             </p>
@@ -117,7 +121,8 @@ function DeleteChatHistory({
               fullWidth
               className="sm:tw-w-auto"
             >
-              {text(
+              {t(
+                locale,
                 paused
                   ? "waves.sidebar.rightPanel.configuration.deleteChatHistory.close"
                   : "waves.sidebar.rightPanel.configuration.deleteChatHistory.cancel"
@@ -132,7 +137,8 @@ function DeleteChatHistory({
               fullWidth
               className="!tw-whitespace-normal sm:tw-w-auto"
             >
-              {text(
+              {t(
+                locale,
                 paused
                   ? "waves.sidebar.rightPanel.configuration.deleteChatHistory.retry"
                   : "waves.sidebar.rightPanel.configuration.deleteChatHistory.confirm"
@@ -168,7 +174,8 @@ export default function WaveConfigurationDeleteChatHistory({
           aria-describedby={oneByOneId}
           className="!tw-whitespace-normal !tw-px-3 !tw-text-xs !tw-font-medium"
         >
-          {text(
+          {t(
+            locale,
             "waves.sidebar.rightPanel.configuration.deleteChatHistory.button"
           )}
         </Button>

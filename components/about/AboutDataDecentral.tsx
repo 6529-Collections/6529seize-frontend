@@ -108,6 +108,7 @@ function DataSourceSection({
 export default function AboutDataDecentral() {
   return (
     <article
+      lang="en-US"
       className={`tw-w-full tw-pb-12 ${ABOUT_MOBILE_COLUMN_GUTTER_BREAKOUT_CLASS}`}
     >
       <header className="tw-max-w-4xl tw-px-1 tw-pb-10 tw-pt-4 sm:tw-px-2 sm:tw-pb-12 sm:tw-pt-8">

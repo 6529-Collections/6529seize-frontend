@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
 import { loadLocaleMessages, t } from "@/i18n/messages";
 
 // Resolve dictionaries the way Turbopack browser bundles do.
@@ -67,6 +68,31 @@ describe("useBrowserLocale with on-demand dictionaries", () => {
       expect(result.current).toBe("en-US");
     }
   );
+
+  it("keeps page and scoped copy in sync during a language change", async () => {
+    setBrowserLanguages(["ko-KR"]);
+    const { result } = renderHook(() => ({
+      page: useBrowserLocale(),
+      search: useBrowserLocale("headerSearch"),
+      share: useBrowserLocale("artworkShare", "fr-FR"),
+    }));
+    expect(result.current.page).toBe("en-US");
+    await act(async () => {
+      setBrowserLanguages(["pt-BR"]);
+      globalThis.dispatchEvent(new Event("languagechange"));
+      await Promise.all([
+        loadLocaleMessages("ko-KR"),
+        loadLocaleMessages("pt-BR"),
+        loadLocaleMessages("fr-FR"),
+      ]);
+    });
+    expect(result.current).toEqual({
+      page: "pt-BR",
+      search: "pt-BR",
+      share: "fr-FR",
+    });
+    expect(formatInteger(result.current.page, 12345)).toBe("12.345");
+  });
 
   it("loads a route override after navigation and resumes the browser locale when cleared", async () => {
     setBrowserLanguages(["en-US"]);

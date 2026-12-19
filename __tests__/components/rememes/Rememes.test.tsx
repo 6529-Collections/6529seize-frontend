@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import Rememes from "@/components/rememes/Rememes";
 import { RememeSort } from "@/components/rememes/rememesTypes";
 import { TitleProvider } from "@/contexts/TitleContext";
@@ -184,7 +185,7 @@ describe("Rememes component", () => {
       },
     });
     const memeReferenceButton = await screen.findByRole("button", {
-      name: "Meme Reference: All",
+      name: `${t("de-DE", "rememes.memeReference.filterLabel")}: ${t("de-DE", "rememes.memeReference.all")}`,
     });
 
     await userEvent.click(memeReferenceButton);
@@ -236,16 +237,19 @@ describe("Rememes component", () => {
       )
     );
     expect(screen.getAllByText("(x1.234)")).toHaveLength(2);
-    expect(screen.getByRole("link", { name: "Add ReMeme" })).toHaveAttribute(
-      "href",
-      "/rememes/add?locale=de-DE"
-    );
+    expect(
+      screen.getByRole("link", { name: t("de-DE", "rememes.actions.add") })
+    ).toHaveAttribute("href", "/rememes/add?locale=de-DE");
     expect(
       screen.getAllByText(
         (_, element) => element?.textContent?.includes("(x2)") ?? false
       ).length
     ).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: "Sort: Random" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", {
+        name: `${t("de-DE", "rememes.sorting.filterLabel")}: ${t("de-DE", "rememes.sort.random")}`,
+      })
+    ).toBeTruthy();
   });
 
   it("syncs the selected meme when the initial meme id prop changes", async () => {

@@ -1,5 +1,7 @@
 "use client";
 
+import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/art-browse";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import Address from "@/components/address/Address";
 import { AuthContext } from "@/components/auth/Auth";
@@ -160,10 +162,12 @@ function GradientMetadataLink({ url }: { readonly url?: string | undefined }) {
 }
 
 function GradientOwnerMetric({
+  locale,
   owner,
   ownerDisplay,
   isOwner,
 }: {
+  readonly locale: SupportedLocale;
   readonly owner: string;
   readonly ownerDisplay: string | null;
   readonly isOwner: boolean;
@@ -177,7 +181,7 @@ function GradientOwnerMetric({
 
   return (
     <GradientInfoMetric
-      label="Owner"
+      label={t(locale, "artBrowse.details.ownerLabel")}
       valueClassName="tw-min-w-0 !tw-flex-nowrap"
     >
       <ProfileAvatar
@@ -197,7 +201,13 @@ function GradientOwnerMetric({
   );
 }
 
-function GradientArtistMetric({ nft }: { readonly nft: GradientNft }) {
+function GradientArtistMetric({
+  locale,
+  nft,
+}: {
+  readonly locale: SupportedLocale;
+  readonly nft: GradientNft;
+}) {
   const artistIdentity = getFirstArtistIdentity(nft);
   const { profile } = useIdentity({
     handleOrWallet: artistIdentity,
@@ -206,7 +216,7 @@ function GradientArtistMetric({ nft }: { readonly nft: GradientNft }) {
   const avatarLabel = artistIdentity ?? nft.artist;
 
   return (
-    <GradientInfoMetric label="Artist">
+    <GradientInfoMetric label={t(locale, "memeData.columns.artist")}>
       <ProfileAvatar
         pfpUrl={profile?.pfp}
         size={ProfileBadgeSize.SMALL}
@@ -260,12 +270,14 @@ function getInitials(value: string | undefined) {
 }
 
 function GradientDetailsPanel({
+  locale,
   nft,
   isOwner,
   collectionRank,
   collectionCount,
   showMarketplaceLinks,
 }: {
+  readonly locale: SupportedLocale;
   readonly nft: GradientNft;
   readonly isOwner: boolean;
   readonly collectionRank: number;
@@ -277,18 +289,19 @@ function GradientDetailsPanel({
   return (
     <div className="tw-w-full">
       <section
-        aria-label="Card Details"
+        aria-label={t(locale, "artBrowse.details.cardSectionName")}
         className="tw-border-0 tw-border-b tw-border-solid tw-border-iron-800 tw-pb-6 md:tw-pb-8"
       >
         <div className="tw-flex tw-flex-wrap tw-items-start tw-justify-between tw-gap-x-4 tw-gap-y-6 sm:tw-gap-x-8">
           <GradientOwnerMetric
+            locale={locale}
             owner={nft.owner}
             ownerDisplay={nft.owner_display}
             isOwner={isOwner}
           />
         </div>
         <div className="tw-mt-6 tw-grid tw-grid-cols-2 tw-gap-x-4 tw-gap-y-6 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-6 sm:tw-gap-x-8 md:tw-grid-cols-3 md:tw-gap-x-10">
-          <GradientArtistMetric nft={nft} />
+          <GradientArtistMetric locale={locale} nft={nft} />
           <GradientMetadataLink url={nft.uri} />
           <GradientInfoMetric label="Mint Date">
             {printMintDate(nft.mint_date)}
@@ -300,10 +313,14 @@ function GradientDetailsPanel({
           <GradientInfoMetric label="TDH">
             {formatGradientNumber(nft.boosted_tdh)}
           </GradientInfoMetric>
-          <GradientInfoMetric label="Unweighted TDH">
+          <GradientInfoMetric
+            label={t(locale, "theMemes.detail.art.fields.unweightedTdh")}
+          >
             {formatGradientNumber(nft.tdh__raw)}
           </GradientInfoMetric>
-          <GradientInfoMetric label="Gradient Rank">
+          <GradientInfoMetric
+            label={t(locale, "artBrowse.details.gradientRankLabel")}
+          >
             {hasCollectionRank ? `${collectionRank}/${collectionCount}` : "..."}
           </GradientInfoMetric>
         </div>
@@ -311,7 +328,7 @@ function GradientDetailsPanel({
       <section className="tw-pt-6 md:tw-pt-8">
         <div className="tw-grid tw-grid-cols-2 tw-gap-x-4 tw-gap-y-6 sm:tw-gap-x-8 md:tw-grid-cols-3 md:tw-gap-x-10">
           <GradientMarketMetric
-            label="TDH Rate"
+            label={t(locale, "artBrowse.details.tdhRateLabel")}
             value={nft.hodl_rate}
             decimals={100}
           />
@@ -614,6 +631,7 @@ export default function GradientPageComponent({
               </div>
               <div className="tw-pt-6 md:tw-pt-8 lg:tw-pt-2">
                 <GradientDetailsPanel
+                  locale={locale}
                   nft={nft}
                   isOwner={isOwner}
                   collectionRank={collectionRank}

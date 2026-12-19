@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import CommonDropdownItemsMobileWrapper from "@/components/utils/select/dropdown/CommonDropdownItemsMobileWrapper";
 import ContentModerationDropActions from "@/components/content-moderation/ContentModerationDropActions";
 import ReportDropModal from "@/components/content-moderation/ReportDropModal";
@@ -28,6 +30,7 @@ export const WaveLeaderboardGridItemMobileActionsMenu: React.FC<
   canShowVotingAction,
   onVoteClick,
 }) => {
+  const locale = useBrowserLocale();
   const [isReportOpen, setIsReportOpen] = useState(false);
   const handleMobileVoteClick = useCallback(() => {
     setIsActive(false);
@@ -83,7 +86,7 @@ export const WaveLeaderboardGridItemMobileActionsMenu: React.FC<
                 />
               </svg>
               <span className="tw-text-base tw-font-semibold tw-text-iron-300">
-                Vote
+                {t(locale, "waves.myVotes.vote")}
               </span>
             </button>
           )}

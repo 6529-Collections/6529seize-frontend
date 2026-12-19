@@ -23,6 +23,12 @@ import { EN_US_MESSAGES } from "@/i18n/messages/en-US.complete";
 import { ES_ES_MESSAGES } from "@/i18n/messages/es-ES";
 import { FR_FR_MESSAGES } from "@/i18n/messages/fr-FR";
 
+// Exercise English fallback with the optional sitewide overlays absent.
+// sitewideMessages.test.ts checks the real overlays against the live registry.
+jest.mock("@/i18n/catalogs/sitewide/fr-FR.json", () => ({}));
+jest.mock("@/i18n/catalogs/sitewide/es-ES.json", () => ({}));
+jest.mock("@/i18n/catalogs/sitewide/de-DE.json", () => ({}));
+
 const PROFILE_WAVE_FEED_MESSAGE_KEYS = [
   "waves.profileFeed.title",
   "waves.profileFeed.description",
@@ -102,6 +108,24 @@ describe("frontend i18n helpers", () => {
     );
   });
 
+  it("preserves Safe{Wallet} as a product name next to a nonce", () => {
+    const key = "provenance.governance.post.done";
+    const params = { Wallet: "replacement", nonce: 42 };
+    const message = t("en-US", key, params);
+    expect(message).toContain("Safe{Wallet}");
+    expect(message).toContain("nonce 42");
+    expect(tRich("en-US", key, params).join("")).toBe(message);
+  });
+
+  it("describes the effect of pausing and resuming results", () => {
+    expect(t("en-US", "transactions.rows.votes.pause.line")).toContain(
+      "Pauses results for a decision. Voting continues."
+    );
+    expect(t("en-US", "transactions.rows.votes.pauseEnd.line")).toContain(
+      "Resumes results for a decision."
+    );
+  });
+
   it("keeps rich values in the message-defined order", () => {
     const artistLink = { type: "artist-link" } as const;
 
@@ -173,10 +197,10 @@ describe("frontend i18n helpers", () => {
     expect(t("en-US", "media.video.player")).toBe("Video player");
     expect(t("en-US", "media.video.seek")).toBe("Seek video");
     expect(t("en-GB", "media.video.exitFullscreen")).toBe("Exit full screen");
-    expect(t("fr-FR", "media.video.play")).toBe("Lire la video");
+    expect(t("fr-FR", "media.video.play")).toBe("Lire la vidéo");
     expect(t("es-ES", "media.video.fullscreen")).toBe("Pantalla completa");
     expect(t("de-DE", "media.video.unsupported")).toBe(
-      "Ihr Browser unterstuetzt das Video-Tag nicht."
+      "Dein Browser unterstützt das Video-Tag nicht."
     );
     expect(t("fr-FR", "waves.leaderboard.timeline.nextWinner")).toBe(
       "Prochain gagnant"
@@ -594,7 +618,7 @@ describe("frontend i18n helpers", () => {
     expect(t("en-US", "waves.drop.actions.copyFailed")).toBe("Copy failed");
     expect(t("en-GB", "waves.drop.actions.copyFailed")).toBe("Copy failed");
     expect(t("fr-FR", "waves.drop.actions.copyFailed")).toBe(
-      "Echec de la copie"
+      "Échec de la copie"
     );
     expect(t("es-ES", "waves.drop.actions.copyFailed")).toBe(
       "No se pudo copiar"

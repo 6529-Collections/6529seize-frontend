@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { ReactNode } from "react";
 
 import type { SupportedChain, TokenMetadata, TokenRange } from "../types";
@@ -28,6 +30,7 @@ export function NftTokenList({
   renderTokenExtra,
   onRemove,
 }: NftTokenListProps) {
+  const locale = useBrowserLocale();
   const isFlat = variant === "flat";
 
   return (
@@ -41,7 +44,7 @@ export function NftTokenList({
       action={
         onRemove
           ? {
-              label: "Remove",
+              label: t(locale, "common.remove"),
               onClick: onRemove,
               getAriaLabel: (tokenLabel: string) =>
                 `Remove token ${tokenLabel}`,

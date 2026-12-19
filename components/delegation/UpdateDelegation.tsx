@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useEnsResolution } from "@/hooks/useEnsResolution";
 import { useState } from "react";
@@ -48,6 +49,7 @@ interface Props {
 
 export default function UpdateDelegationComponent(props: Readonly<Props>) {
   const locale = useBrowserLocale();
+  const delegatorLabel = t(locale, "delegation.register.delegator.label");
   const isDelegation = ![
     CONSOLIDATION_USE_CASE.use_case,
     SUB_DELEGATION_USE_CASE.use_case,
@@ -138,7 +140,7 @@ export default function UpdateDelegationComponent(props: Readonly<Props>) {
       <form>
         <DelegationFormRow>
           <DelegationFormLabel
-            title="Delegator"
+            title={delegatorLabel}
             tooltip="Original Delegator"
             span={4}
           />
@@ -146,7 +148,7 @@ export default function UpdateDelegationComponent(props: Readonly<Props>) {
             <DelegationAddressDisabledInput
               address={props.address}
               ens={props.ens}
-              label="Delegator"
+              label={delegatorLabel}
             />
           </DelegationFormField>
         </DelegationFormRow>

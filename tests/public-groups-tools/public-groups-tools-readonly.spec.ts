@@ -846,15 +846,15 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "The Memes Minting Calendar",
+        name: "Der The Memes-Mint-Kalender",
       })
     ).toBeVisible();
 
     const timezoneTabs = page.getByRole("tablist", {
-      name: "Calendar timezone",
+      name: "Zeitzone des Kalenders",
     });
     const localTab = timezoneTabs.getByRole("tab", {
-      name: "Local",
+      name: "Lokal",
       exact: true,
     });
     const utcTab = timezoneTabs.getByRole("tab", {
@@ -867,30 +867,32 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
     await expect(utcTab).toHaveAttribute("aria-selected", "true");
     await expect(localTab).toHaveAttribute("aria-selected", "false");
 
-    await expect(page.getByRole("button", { name: "Next Mint" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Nächster Mint" })
+    ).toBeVisible();
     const overviewMemeNumberInput = page.getByLabel("Meme #").first();
     const calendarMemeNumberInput = page.getByLabel("Meme #").last();
     await expect(overviewMemeNumberInput).toBeVisible();
     await expect(calendarMemeNumberInput).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Show mint schedule" })
+      page.getByRole("button", { name: "Mint-Zeitplan anzeigen" })
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Find mint date" })
+      page.getByRole("button", { name: "Prägedatum finden" })
     ).toBeVisible();
 
     await overviewMemeNumberInput.fill("551");
-    await page.getByRole("button", { name: "Show mint schedule" }).click();
+    await page.getByRole("button", { name: "Mint-Zeitplan anzeigen" }).click();
     await expect(
-      page.getByRole("link", { name: "Open Meme #551" })
+      page.getByRole("link", { name: "Meme #551 öffnen" })
     ).toHaveAttribute("href", "/the-memes/551?locale=de-DE", {
       timeout: 30000,
     });
     await calendarMemeNumberInput.fill("551");
-    await page.getByRole("button", { name: "Find mint date" }).click();
+    await page.getByRole("button", { name: "Prägedatum finden" }).click();
     const tooltipArtworkLink = page
       .getByRole("tooltip")
-      .getByRole("link", { name: "Open Meme #551" });
+      .getByRole("link", { name: "Meme #551 öffnen" });
     await expect(tooltipArtworkLink).toBeVisible({ timeout: 30000 });
     await tooltipArtworkLink.focus();
     await expect(tooltipArtworkLink).toBeFocused();
@@ -908,10 +910,10 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
     ).toBeVisible();
 
     const calendarLink = page
-      .getByRole("link", { name: "Add to Calendar" })
+      .getByRole("link", { name: "Zum Kalender hinzufügen" })
       .first();
     const googleCalendarLink = page
-      .getByRole("link", { name: "Add to Google Calendar" })
+      .getByRole("link", { name: "Zu Google Kalender hinzufügen" })
       .first();
     await expect(calendarLink).toHaveAttribute(
       "href",

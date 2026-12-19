@@ -1,3 +1,5 @@
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-creation-settings";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { ApiWaveType } from "@/generated/models/ApiWaveType";
 import {
@@ -25,7 +27,10 @@ export default function CreateWavesMainSteps({
   const activeStepIndex = steps.indexOf(activeStep);
   return (
     <div className="tw-hidden tw-min-h-full tw-w-full lg:tw-block">
-      <nav aria-label="Progress" className="tw-h-full">
+      <nav
+        aria-label={t(locale, "waves.creationSettings.creation.progressLabel")}
+        className="tw-h-full"
+      >
         <div className="tw-flex tw-h-full tw-flex-col tw-items-end">
           {steps.map((step, stepIndex) => (
             <CreateWavesMainStep

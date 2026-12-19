@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n/messages";
 import {
   DROPDOWN_CHECKMARK_CLASSES,
   DROPDOWN_PANEL_SURFACE_CLASSES,
@@ -587,7 +588,7 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
                   className="tw-rounded-md tw-border-0 tw-bg-transparent tw-px-2 tw-py-1 tw-text-sm tw-text-iron-300 tw-underline hover:tw-text-white focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
                   onClick={() => setSelectedTraitValues([])}
                 >
-                  Clear
+                  {t(locale, "common.clear")}
                 </button>
               )}
             </div>

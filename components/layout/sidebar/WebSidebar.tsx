@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
@@ -44,6 +46,7 @@ function WebSidebar({
   onCloseOffcanvas,
   sidebarWidth,
 }: WebSidebarProps) {
+  const locale = useBrowserLocale();
   const navRef = useRef<{ closeSubmenu: () => void }>(null);
   const pathname = usePathname();
   const { address, hasValidWalletAuth } = useSeizeConnectContext();
@@ -227,7 +230,7 @@ function WebSidebar({
                         icon={MagnifyingGlassIcon}
                         active={false}
                         collapsed={shouldShowCollapsed}
-                        label="Search"
+                        label={t(locale, "common.search")}
                       />
                     </div>
                   )}
@@ -249,7 +252,7 @@ function WebSidebar({
                           icon={BellIcon}
                           active={pathname.startsWith("/notifications")}
                           collapsed={shouldShowCollapsed}
-                          label="Notifications"
+                          label={t(locale, "navigation.account.notifications")}
                           hasIndicator={haveUnreadNotifications}
                         />
                       ) : (

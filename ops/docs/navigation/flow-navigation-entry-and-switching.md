@@ -6,6 +6,38 @@ This flow covers how users switch routes across web sidebar navigation, small-
 screen overlay menus, and app-shell controls (bottom tabs, sidebar drawer, and
 context-aware `Back`).
 
+## Choose a display language
+
+Set your preferred languages in your browser. Controls that follow these
+preferences use the first supported match, or US English if none match.
+The site supports US and UK English, French, German, Spanish, Brazilian
+Portuguese, Japanese, Korean, Simplified and Traditional Chinese, Turkish
+and Russian.
+
+On pages that support a language choice in the URL, `locale` accepts
+`en-US`, `en-GB`, `fr-FR`, `es-ES` and `de-DE`. The choice can apply
+to one part of a page. For example, if Japanese comes first in your browser
+preferences and the artwork page URL includes `?locale=fr-FR`, the
+[artwork sharing dialog](../media/nft/feature-artwork-sharing.md) uses French
+and header search uses Japanese.
+
+The web sidebar and the About and Tools indexes use your browser language
+where translations exist. A link can open an article in English even when
+the link label appears in your preferred language.
+
+Some pages start in English while translations load. If loading fails, the
+previous language or US English can stay on screen. Some labels, articles and
+error messages use English even after loading. Changing the display language
+leaves posts, names, filenames and artwork unchanged.
+
+## Skip navigation with a keyboard
+
+On desktop and small-screen web pages with site navigation, press `Tab` from
+the start of the page to reveal `Skip to main content`. Press `Enter` to
+focus the main area without changing the address or losing a link to a
+section. Press `Tab` again to continue through the content. The native app and
+standalone views use separate layouts.
+
 ## Location in the Site
 
 - Desktop web: fixed left sidebar with the 6529 logo home link, direct rows,

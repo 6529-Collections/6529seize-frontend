@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-creation-settings";
 import CommonAnimationHeight from "@/components/utils/animation/CommonAnimationHeight";
 import { ApiWaveParticipationIdentitySubmissionAllowDuplicates } from "@/generated/models/ApiWaveParticipationIdentitySubmissionAllowDuplicates";
 import { ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted } from "@/generated/models/ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted";
@@ -219,6 +221,7 @@ export default function CreateWaveDropsSubmissionMode({
     submissionStrategy: ApiWaveParticipationSubmissionStrategy | null
   ) => void;
 }) {
+  const locale = useBrowserLocale();
   const selectedMode =
     submissionStrategy === null
       ? CreateWaveSubmissionMode.STANDARD
@@ -303,10 +306,10 @@ export default function CreateWaveDropsSubmissionMode({
     <div className="tw-flex tw-flex-col">
       <div className="tw-space-y-1">
         <h3 className={CREATE_WAVE_FORM_STYLES.sectionTitle}>
-          Submission type
+          {t(locale, "waves.creationSettings.submission.typeHeading")}
         </h3>
         <p className={CREATE_WAVE_FORM_STYLES.compactSupportingText}>
-          Choose whether participants submit drops or nominate identities.
+          {t(locale, "waves.creationSettings.submission.typeDescription")}
         </p>
       </div>
 
@@ -345,7 +348,10 @@ export default function CreateWaveDropsSubmissionMode({
               <p
                 className={`tw-mb-0 tw-text-base tw-font-semibold tw-text-iron-100 ${DECISION_EDITOR_MOBILE_STYLES.heading}`}
               >
-                Which identities can a participant submit?
+                {t(
+                  locale,
+                  "waves.creationSettings.nominations.allowedIdentitiesQuestion"
+                )}
               </p>
               <div className="tw-mt-3 tw-grid tw-grid-cols-1 tw-gap-3">
                 {(
@@ -388,7 +394,10 @@ export default function CreateWaveDropsSubmissionMode({
               <p
                 className={`tw-mb-0 tw-text-base tw-font-semibold tw-text-iron-100 ${DECISION_EDITOR_MOBILE_STYLES.heading}`}
               >
-                When can the same identity be submitted again?
+                {t(
+                  locale,
+                  "waves.creationSettings.nominations.resubmissionQuestion"
+                )}
               </p>
               <div className="tw-mt-3 tw-grid tw-grid-cols-1 tw-gap-3">
                 {duplicatesOptions.map((option) => {
@@ -428,7 +437,10 @@ export default function CreateWaveDropsSubmissionMode({
       >
         {showSubmissionStrategyError && (
           <div className="tw-text-sm tw-font-medium tw-text-error">
-            Complete the identity nomination settings before continuing.
+            {t(
+              locale,
+              "waves.creationSettings.nominations.completeSettingsError"
+            )}
           </div>
         )}
       </CommonAnimationHeight>

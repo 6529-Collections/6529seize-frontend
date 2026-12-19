@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { WaveInformationPanelContext } from "@/components/brain/mobile/WaveInformationPanelContext";
 import WaveSettingSwitch from "./WaveSettingSwitch";
 import type { ApiWave } from "@/generated/models/ApiWave";
@@ -7,7 +9,6 @@ import { useCallback, useContext, useState } from "react";
 import WaveDisableLinksEditorForm from "./WaveDisableLinksEditorForm";
 import WaveSettingRow from "./WaveSettingRow";
 import { useWaveSettingUpdater } from "./useWaveSettingUpdater";
-import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
 
 interface WaveDisableLinksProps {
   readonly wave: ApiWave;
@@ -18,13 +19,16 @@ export default function WaveDisableLinks({
   wave,
   display = "settings",
 }: WaveDisableLinksProps) {
+  const locale = useBrowserLocale();
+
   const phoneDetails =
     useContext(WaveInformationPanelContext)?.isPhone === true;
   const { canEdit, mutating, saveChatUpdate } = useWaveSettingUpdater(wave);
   const linksDisabled = wave.chat.links_disabled === true;
   let valueLabel = linksDisabled ? "On" : "Off";
   if (display === "configuration") {
-    valueLabel = waveRightPanelText(
+    valueLabel = t(
+      locale,
       linksDisabled
         ? "waves.sidebar.rightPanel.configuration.chat.links.disabled"
         : "waves.sidebar.rightPanel.configuration.chat.links.allowed"
@@ -60,7 +64,8 @@ export default function WaveDisableLinks({
   if (phoneDetails && display === "configuration")
     return (
       <WaveSettingSwitch
-        label={waveRightPanelText(
+        label={t(
+          locale,
           "waves.sidebar.rightPanel.configuration.chat.links.label"
         )}
         checked={!linksDisabled}
@@ -80,16 +85,12 @@ export default function WaveDisableLinks({
       editIcon={display === "configuration" ? "gear" : "pencil"}
       editLabel={
         display === "configuration"
-          ? waveRightPanelText(
-              "waves.sidebar.rightPanel.configuration.chat.links.edit"
-            )
+          ? t(locale, "waves.sidebar.rightPanel.configuration.chat.links.edit")
           : "Edit disable links"
       }
       label={
         display === "configuration"
-          ? waveRightPanelText(
-              "waves.sidebar.rightPanel.configuration.chat.links.label"
-            )
+          ? t(locale, "waves.sidebar.rightPanel.configuration.chat.links.label")
           : "Disable links"
       }
       onOpen={resetEditor}

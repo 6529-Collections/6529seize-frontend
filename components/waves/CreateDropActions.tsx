@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-composition";
 import { DROP_UPLOAD_ACCEPT } from "@/services/uploads/mediaUploadMimeType";
 import { publicEnv } from "@/config/env";
 import { buildTooltipId } from "@/helpers/tooltip.helpers";
@@ -442,7 +443,7 @@ const CreateDropActions: React.FC<CreateDropActionsProps> = memo(
                       {isDropMode && (
                         <>
                           <button
-                            aria-label="Add metadata"
+                            aria-label={t(locale, "waves.metadata.addMetadata")}
                             onClick={onAddMetadataClick}
                             className={`tw-flex-shrink-0 ${
                               isRequiredMetadataMissing
@@ -560,7 +561,10 @@ const CreateDropActions: React.FC<CreateDropActionsProps> = memo(
                       {...chevronMotionProps}
                       onClick={onSetShowIconsClick}
                       type="button"
-                      aria-label="Show drop actions"
+                      aria-label={t(
+                        locale,
+                        "waves.composition.dropComposer.showDropActions"
+                      )}
                       className={`tw-absolute tw-inset-y-0 tw-left-0 tw-my-auto tw-flex-shrink-0 ${
                         (isDropMode && isRequiredMetadataMissing) ||
                         isRequiredMediaMissing ||

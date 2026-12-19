@@ -1,0 +1,9 @@
+{
+  "networkBrowse.leaderboard.noResults": "No results found. Change filters and try again.",
+  "networkBrowse.leaderboard.scrollLeft": "Scroll table left",
+  "networkBrowse.leaderboard.scrollRight": "Scroll table right",
+  "networkBrowse.leaderboard.tdhBlock": "TDH Block",
+  "networkBrowse.leaderboard.tdhView": "TDH View",
+  "networkBrowse.members.lastSeen": "Last Seen",
+  "networkBrowse.members.loading": "Loading Network members"
+}

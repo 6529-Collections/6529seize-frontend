@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import useDialogKeyboard from "@/hooks/useDialogKeyboard";
 import { observeFocusedField } from "@/helpers/focused-field-visibility";
 import {
@@ -33,6 +36,7 @@ export default function ArtistPreviewAppWrapper({
   readonly onClose: () => void;
   readonly children: ReactNode;
 }) {
+  const locale = useBrowserLocale();
   const { isCapacitor, isIos, isAndroid } = useCapacitor();
   const followsIosKeyboard = isCapacitor && isIos;
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -114,7 +118,10 @@ export default function ArtistPreviewAppWrapper({
                 <div className="tw-absolute -tw-top-16 tw-right-0 -tw-ml-8 tw-flex tw-pr-2 tw-pt-4 sm:-tw-ml-10 sm:tw-pr-4">
                   <MobileWrapperDialogCloseButton
                     onClick={onClose}
-                    label="Close panel"
+                    label={t(
+                      locale,
+                      "waves.dropControls.artistProfile.closePanelLabel"
+                    )}
                     variant="minimal"
                     size="compact"
                     className="!tw-text-white"

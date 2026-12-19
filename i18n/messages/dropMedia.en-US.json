@@ -1,0 +1,17 @@
+{
+  "dropMedia.attachmentPreview.hide": "Hide preview",
+  "dropMedia.attachmentPreview.hideAttachment": "Hide attachment preview",
+  "dropMedia.attachmentPreview.render": "Render preview",
+  "dropMedia.attachmentPreview.renderAttachment": "Render attachment preview",
+  "dropMedia.clap.forDrop": "Clap for drop",
+  "dropMedia.csv.empty": "Empty CSV",
+  "dropMedia.csv.loading": "Loading CSV...",
+  "dropMedia.imagePreview.mediaContent": "Media content",
+  "dropMedia.modelViewer.accessibleName": "3D model viewer",
+  "dropMedia.modelViewer.disableControls": "Disable 3D controls",
+  "dropMedia.modelViewer.disableControlsTooltip": "Click to disable 3D controls",
+  "dropMedia.modelViewer.enableControls": "Enable 3D controls",
+  "dropMedia.modelViewer.enableControlsTooltip": "Click to enable 3D controls",
+  "dropMedia.multipart.removePart": "Remove part",
+  "dropMedia.publicList.noDrops": "No Drops to show"
+}

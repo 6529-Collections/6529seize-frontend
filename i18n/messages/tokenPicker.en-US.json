@@ -1,0 +1,19 @@
+{
+  "tokenPicker.allSelected.deselectAccessible": "Deselect all tokens and return to manual selection",
+  "tokenPicker.allSelected.deselectAction": "Deselect All",
+  "tokenPicker.allSelected.deselectForSpecific": "Click \"Deselect All\" to add specific tokens",
+  "tokenPicker.allSelected.selectAction": "Select All",
+  "tokenPicker.allSelected.selectActionCount": "Select All({count})",
+  "tokenPicker.allSelected.statusAccessible": "All tokens selected status",
+  "tokenPicker.allSelected.statusLabel": "All tokens selected",
+  "tokenPicker.collection.floorLabel": "Floor",
+  "tokenPicker.collection.supplyLabel": "Supply",
+  "tokenPicker.emptySelection.addOrSelectAll": "Add tokens using the input above or choose Select All to include the entire collection.",
+  "tokenPicker.emptySelection.addUsingInput": "Add tokens using the input above.",
+  "tokenPicker.emptySelection.noTokensSelected": "No tokens selected",
+  "tokenPicker.idRange.inputAccessible": "Add token IDs or ranges",
+  "tokenPicker.selected.accessibleName": "Selected tokens",
+  "tokenPicker.suggestions.accessibleName": "NFT collections suggestions",
+  "tokenPicker.suggestions.chooseCollection": "Choose an NFT collection from the following suggestions.",
+  "tokenPicker.suggestions.empty": "No suggestions available"
+}

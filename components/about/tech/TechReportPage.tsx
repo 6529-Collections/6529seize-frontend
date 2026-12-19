@@ -24,7 +24,10 @@ export default function TechReportPage({
   const formattedRepoCount = formatInteger(locale, report.repos.length);
 
   return (
-    <article className="tw-flex tw-flex-col tw-gap-10 tw-text-iron-200">
+    <article
+      lang={locale}
+      className="tw-flex tw-flex-col tw-gap-10 tw-text-iron-200"
+    >
       <header className="tw-pb-2">
         <Link
           href="/about/tech"

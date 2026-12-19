@@ -391,7 +391,10 @@ describe("DistributionPage", () => {
         ).toBeInTheDocument();
         expect(
           screen.getByRole("table", {
-            name: /Test Card #123 distribution wallet allocations/i,
+            name: t("de-DE", "distribution.table.caption", {
+              collection: "Test",
+              tokenId: "123",
+            }),
           })
         ).toBeInTheDocument();
         expect(screen.getByText("x2.000")).toBeInTheDocument();

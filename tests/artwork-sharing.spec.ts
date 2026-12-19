@@ -457,6 +457,10 @@ test.describe("Artwork sharing keyboard and languages @readonly @surface", () =>
           locale,
           labels
         );
+        await expect(page.locator("html")).toHaveAttribute(
+          "lang",
+          locale === "fr-FR" ? "ja-JP" : locale
+        );
         const select = dialog.getByRole("combobox", {
           name: labels["artworkShare.format"],
         });

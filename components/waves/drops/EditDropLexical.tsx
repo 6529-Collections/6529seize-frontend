@@ -643,7 +643,7 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
               variant="secondary"
               size="sm"
             >
-              Cancel
+              {t(locale, "common.cancel")}
             </Button>
             <Button
               onClick={handleSave}
@@ -652,7 +652,7 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
               variant="action"
               size="sm"
             >
-              {isSaving ? "Saving..." : "Save"}
+              {isSaving ? t(locale, "common.saving") : t(locale, "common.save")}
             </Button>
           </div>
         </div>

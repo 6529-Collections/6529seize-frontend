@@ -1,0 +1,12 @@
+{
+  "artBrowse.details.cardDetailsTitle": "Card details",
+  "artBrowse.details.cardSectionName": "Card Details",
+  "artBrowse.details.gradientRankLabel": "Gradient Rank",
+  "artBrowse.details.ownerLabel": "Owner",
+  "artBrowse.details.tdhRateLabel": "TDH Rate",
+  "artBrowse.details.websiteLabel": "Website",
+  "artBrowse.edition.burntLabel": "Burnt",
+  "artBrowse.edition.sizeExcludingBurntLabel": "Edition Size ex. Burnt",
+  "artBrowse.sorting.gradientLabel": "Gradient sorting",
+  "artBrowse.volume.cardVolumesHeading": "Card Volumes"
+}

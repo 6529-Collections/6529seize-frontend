@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-composition";
 import { getDropdownTriggerClasses } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 import { presentationCompetition } from "@/helpers/competition-presentation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -412,8 +413,8 @@ export default function QuorumProposalDropModal({
     } catch (error) {
       setToast({
         type: "error",
-        title: "Couldn't submit this proposal.",
-        description: "Please try again.",
+        title: t(locale, "waves.quorumProposal.submitFailedTitle"),
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });
     } finally {
@@ -422,6 +423,7 @@ export default function QuorumProposalDropModal({
       }
     }
   }, [
+    locale,
     submitting,
     termsAccepted,
     hasProposalContent,
@@ -526,12 +528,12 @@ export default function QuorumProposalDropModal({
     <>
       <MobileWrapperDialog
         isOpen
-        title="Create Proposal"
+        title={t(locale, "waves.submissionButtonLabel.defaultCreateProposal")}
         eyebrow="QUORUM"
         onClose={requestClose}
         onBeforeDragClose={canClose}
         busy={submitting}
-        closeLabel="Close modal"
+        closeLabel={t(locale, "common.closeModal")}
         closeOnBackdropClick
         preserveFocusOnEscape
         tall
@@ -554,7 +556,7 @@ export default function QuorumProposalDropModal({
                 size="md"
               >
                 <ArrowLeftIcon aria-hidden="true" className="tw-size-4" />
-                Back
+                {t(locale, "common.back")}
               </Button>
             )}
             {isLastStep ? (
@@ -566,7 +568,9 @@ export default function QuorumProposalDropModal({
                 size="md"
                 className="tw-ml-auto"
               >
-                <span>Submit Proposal</span>
+                <span>
+                  {t(locale, "waves.composition.quorumProposal.submitProposal")}
+                </span>
               </Button>
             ) : (
               <Button
@@ -576,7 +580,7 @@ export default function QuorumProposalDropModal({
                 size="md"
                 className="tw-ml-auto"
               >
-                <span>Next</span>
+                <span>{t(locale, "common.nextStep")}</span>
               </Button>
             )}
           </div>
@@ -620,9 +624,10 @@ export default function QuorumProposalDropModal({
 
           {currentStepIndex === 0 && (
             <p className="tw-mb-5 tw-mt-0 tw-rounded-xl tw-bg-white/[0.035] tw-px-3.5 tw-py-3 tw-text-[13px]/5 tw-text-iron-400">
-              QUORUM validates proposals that are ready for implementation. Once
-              a proposal reaches the required votes, it can move into production
-              planning without a second vote.
+              {t(
+                locale,
+                "waves.composition.quorumProposal.quorumValidationExplanation"
+              )}
             </p>
           )}
 
@@ -665,7 +670,7 @@ export default function QuorumProposalDropModal({
           )}
           {showValidation && !hasProposalContent && (
             <p className="tw-mb-0 tw-mt-4 tw-text-sm tw-font-medium tw-text-error">
-              Add at least one proposal field before submitting.
+              {t(locale, "waves.composition.quorumProposal.addProposalField")}
             </p>
           )}
         </div>

@@ -14,7 +14,7 @@ import DropForgeTestnetIndicator from "@/components/drop-forge/DropForgeTestnetI
 import { getDropForgeStorageLocationInfo } from "@/components/drop-forge/drop-forge-storage-location.helpers";
 import type { DropForgeLaunchClaimPermissionFallbackViewProps } from "@/components/drop-forge/launch/view/types";
 import type { ApiMintingClaimAction } from "@/generated/models/ApiMintingClaimAction";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 export const BTN_SUBSCRIPTIONS_AIRDROP =
   "tw-h-12 tw-w-full lg:tw-w-64 tw-rounded-lg tw-border-0 tw-ring-1 tw-ring-inset tw-ring-primary-400/60 tw-bg-primary-500 tw-px-5 tw-text-base tw-font-semibold tw-text-white tw-transition-colors tw-duration-150 enabled:hover:tw-bg-primary-600 enabled:hover:tw-ring-primary-300 enabled:active:tw-bg-primary-700 enabled:active:tw-ring-primary-300 disabled:tw-cursor-not-allowed disabled:tw-opacity-50";
@@ -42,13 +42,16 @@ export function DropForgePhaseDateTimeField({
   changedFieldBoxClassName: string;
   changedFieldBoxLabelClassName: string;
 }>) {
+  const dateTimeId = useId();
   return (
     <DropForgeFieldBox
       label={label}
+      htmlFor={dateTimeId}
       className={changed ? changedFieldBoxClassName : ""}
       labelClassName={changed ? changedFieldBoxLabelClassName : ""}
     >
       <input
+        id={dateTimeId}
         type="datetime-local"
         value={isPhaseSelected ? value : ""}
         onChange={(e) => onChange(e.target.value)}

@@ -6,6 +6,8 @@ import type { ApiWaveDecisionWinner } from "@/generated/models/ApiWaveDecisionWi
 import { formatNumberWithCommas } from "@/helpers/Helpers";
 import Link from "next/link";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { getMessageLocale, t } from "@/i18n/messages";
 
 interface WaveWinnersDropHeaderVoterProps {
   readonly voter: ApiDropRater;
@@ -18,6 +20,7 @@ export default function WaveWinnersDropHeaderVoter({
   winner,
   index,
 }: WaveWinnersDropHeaderVoterProps) {
+  const locale = useBrowserLocale();
   const voterLabel = voter.profile.handle ?? voter.profile.primary_address;
 
   return (
@@ -27,12 +30,22 @@ export default function WaveWinnersDropHeaderVoter({
         style={{ zIndex: winner.drop.top_raters.length - index }}
         data-tooltip-id={`winner-voter-${voter.profile.id}`}
       >
-        <Link href={`/${voterLabel}`}>
+        <Link
+          href={`/${voterLabel}`}
+          lang={getMessageLocale(
+            locale,
+            "waves.leaderboard.grid.authorProfile"
+          )}
+          aria-label={t(locale, "waves.leaderboard.grid.authorProfile", {
+            author: voterLabel,
+          })}
+          className="tw-flex tw-size-6 tw-rounded-md focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300"
+        >
           {voter.profile.pfp ? (
             // Winner voter avatars can come from arbitrary remote hosts, so this stays unoptimized.
             <img
               src={getScaledImageUri(voter.profile.pfp, ImageScale.W_AUTO_H_50)}
-              alt={`${voterLabel}'s Profile`}
+              alt=""
               className="tw-h-6 tw-w-6 tw-rounded-md tw-border-2 tw-border-solid tw-border-[#111] tw-bg-iron-800 tw-object-contain"
             />
           ) : (

@@ -67,6 +67,9 @@ their own allowed range.
   values are easier to reach.
 - Keyboard focus highlights the slider handle. Clicking or dragging does not
   draw a focus box around the whole slider area.
+- The slider track and handle are separate `Tab` stops. Both control the same
+  amount. A screen reader can announce `Your vote amount` with the formatted
+  value and its unit.
 - Full-size numeric controls offer `-100%`, `-50%`, `+50%`, and `+100%`.
   The shortcuts use the allowed vote on this drop or decision entry. For
   example, `+50%` fills in 40 if the maximum is 80. Negative shortcuts are

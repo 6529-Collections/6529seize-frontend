@@ -1,15 +1,16 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useContext } from "react";
 import { IdentityActivityContext } from "./IdentityActivityContext";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
 export default function ProfileActivityLogsSkeleton() {
+  const locale = useBrowserLocale();
   const compact = useContext(IdentityActivityContext);
   return (
     <output
-      aria-label={t(DEFAULT_LOCALE, "profileActivity.loading")}
+      aria-label={t(locale, "profileActivity.loading")}
       aria-busy="true"
       className={`tw-mt-4 tw-block md:tw-mt-6 ${compact ? "tw-overflow-hidden tw-rounded-xl tw-bg-iron-950" : "tw-space-y-2.5"}`}
     >

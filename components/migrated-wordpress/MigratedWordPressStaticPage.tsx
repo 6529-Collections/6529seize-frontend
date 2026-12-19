@@ -340,6 +340,7 @@ function StaticPageShell({
 }) {
   return (
     <main
+      lang="en-US"
       className="tailwind-scope tw-min-h-screen tw-overflow-x-hidden tw-bg-black tw-text-white"
       data-content-source={content.source}
     >

@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-link-previews";
 import { useEffect, useId, useMemo, useState } from "react";
 
 import Image from "next/image";
@@ -43,6 +46,7 @@ export default function GoogleWorkspaceCard({
   href,
   data,
 }: GoogleWorkspaceCardProps) {
+  const locale = useBrowserLocale();
   const previewContainerId = useId();
   const [showPreview, setShowPreview] = useState(false);
   const [imageError, setImageError] = useState(false);
@@ -193,7 +197,9 @@ export default function GoogleWorkspaceCard({
                 aria-pressed={viewLiveActive}
                 aria-label={`${viewLiveActive ? "Hide" : "View"} live preview for ${productName}`}
               >
-                {viewLiveActive ? "Hide live preview" : "View live preview"}
+                {viewLiveActive
+                  ? t(locale, "waves.linkPreview.google.hideLivePreview")
+                  : t(locale, "waves.linkPreview.google.viewLivePreview")}
               </Button>
             ) : null}
             {downloadUrl ? (
@@ -206,7 +212,7 @@ export default function GoogleWorkspaceCard({
                 size="sm"
                 aria-label={`Download ${productName} as PDF (opens in a new tab)`}
               >
-                Download PDF
+                {t(locale, "waves.linkPreview.google.downloadPdf")}
               </ButtonLink>
             ) : null}
           </div>

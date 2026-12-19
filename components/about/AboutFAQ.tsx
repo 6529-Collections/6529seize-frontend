@@ -42,6 +42,7 @@ export default function AboutFAQ() {
 
   return (
     <article
+      lang={locale}
       className={`tw-w-full tw-pb-12 tw-text-iron-100 ${ABOUT_MOBILE_COLUMN_GUTTER_BREAKOUT_CLASS}`}
     >
       <header

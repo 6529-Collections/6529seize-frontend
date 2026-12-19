@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import Button from "@/components/utils/button/Button";
 import { useTitle } from "@/contexts/TitleContext";
 import {
@@ -24,6 +26,7 @@ export default function ErrorComponent({
   digest,
   onReset,
 }: ErrorComponentProps = {}) {
+  const locale = useBrowserLocale();
   const { setTitle } = useTitle();
   const searchParams = useSearchParams();
   const [isStacktraceExpanded, setIsStacktraceExpanded] = useState(false);
@@ -132,7 +135,9 @@ export default function ErrorComponent({
                   variant="primary"
                   size="sm"
                 >
-                  {isCopied ? "Copied" : "Copy"}{" "}
+                  {isCopied
+                    ? t(locale, "common.copied")
+                    : t(locale, "common.copy")}{" "}
                   {!isCopied && <FontAwesomeSvgIcon icon={faCopy} />}
                 </Button>
               )}

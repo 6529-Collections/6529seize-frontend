@@ -319,7 +319,7 @@ function Scores({ model }: { readonly model: AiModel }) {
               href={benchmark.source}
               rel="noopener noreferrer"
               title={benchmark.note ?? undefined}
-              className={`tw-min-w-0 ${QUIET_LINK}`}
+              className={`-tw-my-0.5 tw-min-h-6 tw-min-w-0 tw-py-0.5 ${QUIET_LINK}`}
             >
               <span className="tw-line-clamp-2">
                 {benchmark.name}

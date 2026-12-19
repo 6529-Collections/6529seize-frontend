@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { AnimatePresence, LazyMotion, domAnimation, m } from "framer-motion";
 import RepCategorySearchItem from "./RepCategorySearchItem";
 
@@ -16,10 +18,11 @@ export default function RepCategorySearchDropdown({
   readonly disabledCategories?: string[] | undefined;
   readonly onSelect: (newV: string) => void;
 }) {
+  const locale = useBrowserLocale();
   const noResultsText =
     !selected || selected.length < 3
       ? "Type at least 3 characters"
-      : "No results";
+      : t(locale, "common.noResults");
   return (
     <LazyMotion features={domAnimation}>
       <AnimatePresence mode="wait" initial={false}>

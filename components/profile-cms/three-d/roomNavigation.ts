@@ -1,9 +1,13 @@
 import type { PerspectiveCamera } from "three";
 
 import { getCmsRoomPreset } from "@/lib/profile-cms/runtime/threeD";
-import type { ThreeModule } from "@/components/profile-cms/three-d/types";
+import type {
+  CameraAction,
+  ThreeModule,
+} from "@/components/profile-cms/three-d/types";
 
 type CmsRoomNavigation = {
+  readonly moveCamera: (action: CameraAction) => void;
   readonly dispose: () => void;
   readonly update: (delta: number) => void;
 };
@@ -62,7 +66,6 @@ export function createRoomNavigation({
     Math.PI / 2.8
   );
   camera.rotation.set(pitch, yaw, 0);
-  canvas.focus({ preventScroll: true });
   canvas.style.cursor = "grab";
 
   const roomHalfWidth = Math.max(0.8, preset.roomWidth / 2 - 0.85);
@@ -107,6 +110,11 @@ export function createRoomNavigation({
     canvas.setPointerCapture?.(event.pointerId);
   };
 
+  const turn = (horizontal: number, vertical: number) => {
+    yaw += horizontal;
+    pitch = clampNumber(pitch + vertical, -Math.PI / 2.8, Math.PI / 2.8);
+  };
+
   const onPointerMove = (event: PointerEvent) => {
     if (!isDragging) {
       return;
@@ -116,12 +124,7 @@ export function createRoomNavigation({
     const deltaY = event.clientY - lastPointerY;
     lastPointerX = event.clientX;
     lastPointerY = event.clientY;
-    yaw -= deltaX * ROOM_LOOK_SENSITIVITY;
-    pitch = clampNumber(
-      pitch - deltaY * ROOM_LOOK_SENSITIVITY,
-      -Math.PI / 2.8,
-      Math.PI / 2.8
-    );
+    turn(-deltaX * ROOM_LOOK_SENSITIVITY, -deltaY * ROOM_LOOK_SENSITIVITY);
   };
 
   const finishPointer = (event: PointerEvent) => {
@@ -132,6 +135,8 @@ export function createRoomNavigation({
     }
   };
 
+  const clearPressedKeys = () => pressedKeys.clear();
+  canvas.addEventListener("blur", clearPressedKeys);
   globalThis.addEventListener("keydown", onKeyDown);
   globalThis.addEventListener("keyup", onKeyUp);
   canvas.addEventListener("pointerdown", onPointerDown);
@@ -140,7 +145,15 @@ export function createRoomNavigation({
   canvas.addEventListener("pointercancel", finishPointer);
 
   return {
+    moveCamera: (action) => {
+      const step = Math.PI / 12;
+      if (action === "lookLeft") turn(step, 0);
+      if (action === "lookRight") turn(-step, 0);
+      if (action === "lookUp") turn(0, step);
+      if (action === "lookDown") turn(0, -step);
+    },
     dispose: () => {
+      canvas.removeEventListener("blur", clearPressedKeys);
       globalThis.removeEventListener("keydown", onKeyDown);
       globalThis.removeEventListener("keyup", onKeyUp);
       canvas.removeEventListener("pointerdown", onPointerDown);
