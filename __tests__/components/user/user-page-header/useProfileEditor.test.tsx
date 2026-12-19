@@ -186,6 +186,31 @@ it("retries remaining profile changes without writing an already saved About aga
   expect(result.current.dirty).toBe(false);
 });
 
+it("preserves profile filters and scroll position when renaming a handle", async () => {
+  const originalUrl = globalThis.location.href;
+  const originalState: unknown = globalThis.history.state;
+  globalThis.history.replaceState(
+    null,
+    "",
+    "/owner/identity?tab=rep&sort=desc"
+  );
+  try {
+    const { result } = setup();
+    post.mockResolvedValueOnce({ ...profile, handle: "NewName" });
+    act(() => result.current.updateDraft({ name: "NewName" }));
+    await act(async () => {
+      expect(await result.current.save()).toBe(true);
+    });
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenCalledWith(
+      "/newname/identity?tab=rep&sort=desc",
+      { scroll: false }
+    );
+  } finally {
+    globalThis.history.replaceState(originalState, "", originalUrl);
+  }
+});
+
 it("shows a statement that arrives after opening an untouched editor", async () => {
   const { result, rerender } = setup();
   rerender({ defaultBanner1: "#000000", defaultBanner2: "#111111", statement });
