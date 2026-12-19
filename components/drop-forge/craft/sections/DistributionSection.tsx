@@ -4,6 +4,9 @@ import {
 } from "@heroicons/react/24/outline";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import DropForgeFieldBox from "@/components/drop-forge/DropForgeFieldBox";
 import {
   getErrorMessage,
@@ -17,7 +20,6 @@ import { apiUrl } from "@/services/api/api-endpoints";
 import { MEMES_CONTRACT } from "@/constants/constants";
 import type { DistributionPhoto } from "@/entities/IDistribution";
 import { fetchAllPages } from "@/services/6529api";
-import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import {
   type MemesMintingAirdropSummaryItem as ClaimPhaseSummaryItem,
@@ -28,9 +30,11 @@ import {
 export default function DistributionSection({
   claimId,
   summariesRefreshNonce,
+  networkMuseum = false,
 }: Readonly<{
   claimId: number;
   summariesRefreshNonce: number;
+  networkMuseum?: boolean;
 }>) {
   const locale = useBrowserLocale();
   const [photos, setPhotos] = useState<DistributionPhoto[]>([]);
@@ -204,7 +208,7 @@ export default function DistributionSection({
     const total = Number(normalized?.total_airdrops ?? 0);
     return (
       <DropForgeFieldBox
-        label="Address Count / Total Airdrops"
+        label={t(locale, "dropForge.airdropCounts")}
         contentClassName={`tw-text-base ${
           airdropSummariesLoading ? "tw-text-iron-400" : "tw-text-white"
         }`}
@@ -238,10 +242,12 @@ export default function DistributionSection({
   }
 
   function getAggregatedAirdropSummary(
-    keyword: "team" | "artist"
+    keyword: "team" | "artist" | "museum"
   ): { addresses: number; total: number } | null {
     const matching = airdropSummaries.filter((item) =>
-      matchesTeamArtistAirdropPhase(item.phase, keyword)
+      keyword === "museum"
+        ? normalizeDistributionPhase(item.phase) === "airdropnetworkmuseum"
+        : matchesTeamArtistAirdropPhase(item.phase, keyword)
     );
 
     if (matching.length === 0) {
@@ -258,14 +264,16 @@ export default function DistributionSection({
     );
   }
 
-  function renderAggregatedAirdropSummaryBox(keyword: "team" | "artist") {
+  function renderAggregatedAirdropSummaryBox(
+    keyword: "team" | "artist" | "museum"
+  ) {
     const summary = getAggregatedAirdropSummary(keyword);
     const addresses = summary?.addresses ?? 0;
     const total = summary?.total ?? 0;
 
     return (
       <DropForgeFieldBox
-        label="Address Count / Total Airdrops"
+        label={t(locale, "dropForge.airdropCounts")}
         contentClassName={`tw-text-base ${
           airdropSummariesLoading ? "tw-text-iron-400" : "tw-text-white"
         }`}
@@ -296,18 +304,20 @@ export default function DistributionSection({
     );
   }
 
-  function renderTeamArtistTotalSummaryBox() {
-    const teamSummary = getAggregatedAirdropSummary("team");
+  function renderFixedAirdropTotalSummaryBox() {
+    const secondarySummary = getAggregatedAirdropSummary(
+      networkMuseum ? "museum" : "team"
+    );
     const artistSummary = getAggregatedAirdropSummary("artist");
     const summary = {
       addresses:
-        (teamSummary?.addresses ?? 0) + (artistSummary?.addresses ?? 0),
-      total: (teamSummary?.total ?? 0) + (artistSummary?.total ?? 0),
+        (secondarySummary?.addresses ?? 0) + (artistSummary?.addresses ?? 0),
+      total: (secondarySummary?.total ?? 0) + (artistSummary?.total ?? 0),
     };
 
     return (
       <DropForgeFieldBox
-        label="Address Count / Total Airdrops"
+        label={t(locale, "dropForge.airdropCounts")}
         contentClassName={`tw-text-base ${
           airdropSummariesLoading ? "tw-text-iron-400" : "tw-text-white"
         }`}
@@ -430,26 +440,32 @@ export default function DistributionSection({
 
         <div className="tw-space-y-2">
           <h3 className="tw-mb-0 tw-text-base tw-font-medium tw-text-iron-100">
-            Artist and Team
+            {networkMuseum
+              ? t(locale, "dropForge.artistAndNetworkMuseum")
+              : t(locale, "dropForge.artistAndTeam")}
           </h3>
           <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-3 md:tw-gap-3">
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Artist
+                {t(locale, "dropForge.distributionArtist")}
               </p>
               {renderAggregatedAirdropSummaryBox("artist")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Team
+                {networkMuseum
+                  ? t(locale, "dropForge.networkMuseum")
+                  : t(locale, "dropForge.distributionTeam")}
               </p>
-              {renderAggregatedAirdropSummaryBox("team")}
+              {renderAggregatedAirdropSummaryBox(
+                networkMuseum ? "museum" : "team"
+              )}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Total
+                {t(locale, "dropForge.distributionTotal")}
               </p>
-              {renderTeamArtistTotalSummaryBox()}
+              {renderFixedAirdropTotalSummaryBox()}
             </div>
           </div>
         </div>

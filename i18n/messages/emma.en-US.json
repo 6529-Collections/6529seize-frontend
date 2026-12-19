@@ -1,4 +1,7 @@
 {
+  "emma.review.epochOneMuseumConflict": "Check the Network Museum allocation on this Epoch 1 card before uploading Team airdrops or publishing.",
+  "emma.review.assetNetworkMuseum": "Network Museum",
+  "emma.review.publishNeedsNetworkMuseum": "The Network Museum allocation must contain one copy before publishing.",
   "emma.title": "EMMA",
   "emma.about": "About EMMA",
   "emma.connectHeading": "Connect Your Wallet",

@@ -10305,6 +10305,47 @@ paths:
           description: Operation not found
         "409":
           description: Conflicting operation
+  /drop-forge/launches/{contract}/{claim_id}/network-museum-airdrop:
+    get:
+      tags:
+        - Drop Forge
+      summary: Get the single Network Museum recipient saved for this claim
+      security:
+        - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/drop-forge/drop-forge-operations.handlers"
+          name: getDropForgeMuseumAirdrop
+      operationId: getDropForgeMuseumAirdrop
+      parameters:
+        - name: contract
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: claim_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: The saved wallet and one copy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PhaseAirdrop"
+        "400":
+          description: >-
+            Invalid contract or claim ID, or no valid Network Museum allocation
+            for the claim. This includes an unknown claim ID.
+        "401":
+          description: Authentication required
+        "403":
+          description: Launch access required for the configured contract
   /drop-forge/launches/{contract}/{claim_id}/manual:
     post:
       tags:
@@ -44397,8 +44438,65 @@ components:
           minimum: 1
         error:
           type: string
+    ApiDropForgeAirdropBatch:
+      type: object
+      additionalProperties: false
+      required:
+        - action
+        - recipients
+      properties:
+        action:
+          type: string
+          pattern: >-
+            ^(ARTIST_AIRDROP|TEAM_AIRDROP|NETWORK_MUSEUM_AIRDROP|PHASE0_AIRDROP|PHASE1_AIRDROP|PHASE2_AIRDROP|PUBLIC_PHASE_AIRDROP|RESEARCH_AIRDROP)$
+        recipients:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          description: Each amount must be an integer from 1 through 4294967295.
+          items:
+            $ref: "#/components/schemas/PhaseAirdrop"
+    ApiDropForgeAirdropReservation:
+      type: object
+      required:
+        - id
+        - batches
+        - state
+        - owned
+      properties:
+        id:
+          type: string
+        batches:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiDropForgeAirdropBatch"
+        state:
+          type: string
+          enum:
+            - RESERVED
+            - SUBMITTED
+            - CONFIRMED
+        owned:
+          type: boolean
+        replacement_hash:
+          type: string
+          description: >-
+            Replacement awaiting on-chain verification. The original remains
+            reserved.
+        hash:
+          type: string
+        error:
+          type: string
     ApiDropForgeManualRequest:
       type: object
+      description: >-
+        Only RESERVE_AIRDROP accepts batches and requires at least one.
+        RECORD_AIRDROP and RECOVER_AIRDROP require lease_id and hash. Use
+        RECOVER_AIRDROP for a wallet replacement or a recovered hash.
+        REJECT_AIRDROP requires lease_id after a definite wallet rejection.
+        ABANDON_AIRDROP requires lease_id and explicit confirmation by the
+        original operator that they dismissed the wallet without submitting.
+        SUBMIT requires hash.
       additionalProperties: false
       required:
         - operation
@@ -44408,6 +44506,7 @@ components:
           enum:
             - ARTIST_AIRDROP
             - TEAM_AIRDROP
+            - NETWORK_MUSEUM_AIRDROP
             - PHASE0_AIRDROP
             - PHASE1_AIRDROP
             - PHASE2_AIRDROP
@@ -44420,6 +44519,19 @@ components:
             - BEGIN
             - SUBMIT
             - CANCEL
+            - RESERVE_AIRDROP
+            - RECORD_AIRDROP
+            - REJECT_AIRDROP
+            - RECOVER_AIRDROP
+            - ABANDON_AIRDROP
+            - AIRDROP_STATUS
+        batches:
+          type: array
+          minItems: 1
+          maxItems: 8
+          description: Allocations to reserve together before prompting the wallet.
+          items:
+            $ref: "#/components/schemas/ApiDropForgeAirdropBatch"
         lease_id:
           type: string
           format: uuid
@@ -44431,6 +44543,10 @@ components:
       required:
         - lease_id
       properties:
+        reservations:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiDropForgeAirdropReservation"
         lease_id:
           type: string
           nullable: true
@@ -50710,6 +50826,11 @@ components:
         percent_unique_cleaned_rank:
           type: integer
           format: int64
+    ApiMemesAirdropPolicy:
+      type: string
+      enum:
+        - EPOCH_1
+        - NETWORK_MUSEUM
     ApiMemesExtendedData:
       type: object
       description: >-
@@ -62683,6 +62804,13 @@ components:
           type: integer
           format: int64
           description: Total count in the Airdrop - Team phase
+        airdrop_policy:
+          $ref: "#/components/schemas/ApiMemesAirdropPolicy"
+        network_museum_airdrops_count:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Number of copies allocated to the Network Museum
         github_publication:
           nullable: true
           description: >-
@@ -62797,9 +62925,13 @@ components:
           nullable: true
         media_uploading:
           type: boolean
+        airdrop_policy:
+          $ref: "#/components/schemas/ApiMemesAirdropPolicy"
         has_auto_launch_plan:
           type: boolean
-          description: Whether this claim has a saved Drop Forge automatic launch plan. Included on the claims list.
+          description: >-
+            Whether this claim has a saved Drop Forge automatic launch plan.
+            Included on the claims list.
         edition_size:
           type: integer
           format: int32

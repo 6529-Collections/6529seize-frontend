@@ -1,3 +1,4 @@
+import type { MintingClaim } from "@/generated/models/MintingClaim";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
@@ -30,6 +31,7 @@ import type {
   RenderSelectedPhasePanelProps,
   LaunchPhaseSelectionSectionProps,
   LaunchPhaseConfigView,
+  LaunchMuseumReceipt,
   LaunchPhaseDiffsView,
   LaunchSubscriptionAirdropSectionView,
 } from "@/components/drop-forge/launch/view/types";
@@ -235,6 +237,10 @@ function DropForgePhaseConfigurationSection({
   selectedPhaseActionLabel,
   claimWritePending,
   showPhase0AirdropSections,
+  museumReceipt,
+  airdropPolicy,
+  museumAirdrop,
+  museumLoading,
   phase0AirdropsError,
   phase0AirdropsLoading,
   isInitialized,
@@ -268,6 +274,10 @@ function DropForgePhaseConfigurationSection({
   selectedPhaseActionLabel: string;
   claimWritePending: boolean;
   showPhase0AirdropSections: boolean;
+  museumReceipt?: LaunchMuseumReceipt | undefined;
+  airdropPolicy: MintingClaim["airdrop_policy"];
+  museumAirdrop?: PhaseAirdrop | undefined;
+  museumLoading?: boolean | undefined;
   phase0AirdropsError: string | null;
   phase0AirdropsLoading: boolean;
   isInitialized: boolean;
@@ -365,6 +375,10 @@ function DropForgePhaseConfigurationSection({
       <DropForgePhase0AirdropsSection
         inlineStatuses={inlineStatuses}
         visible={showPhase0AirdropSections}
+        museumReceipt={museumReceipt}
+        airdropPolicy={airdropPolicy}
+        museumAirdrop={museumAirdrop}
+        museumLoading={museumLoading}
         phase0AirdropsError={phase0AirdropsError}
         phase0AirdropsLoading={phase0AirdropsLoading}
         isInitialized={isInitialized}

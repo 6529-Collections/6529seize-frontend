@@ -1,4 +1,6 @@
 "use client";
+
+import { NETWORK_MUSEUM_AIRDROP_LABEL } from "@/constants/network-museum-airdrop";
 import { ChevronRightIcon } from "@heroicons/react/20/solid";
 import { formatDropForgeActionTime } from "./drop-forge-retry-time";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -153,9 +155,13 @@ function ActionRow({
     } as Partial<Record<number, string>>
   )[launch.chain_id];
   const labelKey = actionLabels[action.kind];
+  const airdropLabel =
+    action.label === NETWORK_MUSEUM_AIRDROP_LABEL
+      ? t(locale, "dropForge.networkMuseumAirdrop")
+      : action.label;
   const label =
     labelKey === undefined
-      ? (action.label ?? launch.phases[action.phase]?.name)
+      ? (airdropLabel ?? launch.phases[action.phase]?.name)
       : t(locale, labelKey);
   const manual = getManualInlineStatus(action, launch.chain_id);
   const automated = getAutomatedConfirmationStatus(action, launch.chain_id);

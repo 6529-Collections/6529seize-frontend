@@ -1,3 +1,4 @@
+import { ApiMemesAirdropPolicy } from "@/generated/models/ApiMemesAirdropPolicy";
 import { useCallback, useEffect } from "react";
 import type { useAuth } from "@/components/auth/Auth";
 import {
@@ -388,7 +389,7 @@ export function useLaunchClaimDataEffects({
 
   useEffect(() => {
     if (!hasWallet || !canAccessLaunchPage) return;
-    if (selectedPhase !== "phase0") return;
+    if (selectedPhase !== "phase0" || claim?.claim_id !== claimId) return;
     if (artistAirdrops !== null && teamAirdrops !== null) return;
 
     let cancelled = false;
@@ -397,7 +398,9 @@ export function useLaunchClaimDataEffects({
 
     Promise.all([
       getDistributionAirdropsArtist(MEMES_CONTRACT, claimId),
-      getDistributionAirdropsTeam(MEMES_CONTRACT, claimId),
+      claim.airdrop_policy === ApiMemesAirdropPolicy.NetworkMuseum
+        ? Promise.resolve([])
+        : getDistributionAirdropsTeam(MEMES_CONTRACT, claimId),
     ])
       .then(([artist, team]) => {
         if (cancelled) return;
@@ -405,10 +408,7 @@ export function useLaunchClaimDataEffects({
         setTeamAirdrops(team);
       })
       .catch((e) => {
-        const msg = getErrorMessage(
-          e,
-          "Failed to load artist/team airdrop data"
-        );
+        const msg = getErrorMessage(e, "Failed to load Phase 0 airdrop data");
         if (cancelled) return;
         setPhase0AirdropsError(msg);
       })
@@ -425,6 +425,8 @@ export function useLaunchClaimDataEffects({
     hasWallet,
     canAccessLaunchPage,
     selectedPhase,
+    claim?.claim_id,
+    claim?.airdrop_policy,
     artistAirdrops,
     teamAirdrops,
     claimId,

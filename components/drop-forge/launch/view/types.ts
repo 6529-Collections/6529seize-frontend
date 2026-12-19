@@ -23,6 +23,7 @@ export type LaunchClaimMintTimeline = NonNullable<
 type LaunchAirdropActionLabel =
   | "Airdrop Artist"
   | "Airdrop Team"
+  | "Airdrop Network Museum"
   | "Airdrop Subscriptions";
 
 export interface LaunchPhaseConfigView {
@@ -107,7 +108,15 @@ interface LaunchSelectedPhaseConfigProps {
   selectedPhaseActionLabel: string;
 }
 
+export type LaunchMuseumReceipt = Readonly<{
+  hash: `0x${string}`;
+  chainId: number;
+}>;
+
 interface LaunchPhase0AirdropsProps {
+  museumAirdrop?: PhaseAirdrop | undefined;
+  museumLoading?: boolean | undefined;
+  museumReceipt?: LaunchMuseumReceipt | undefined;
   showPhase0AirdropSections: boolean;
   phase0AirdropsError: string | null;
   phase0AirdropsLoading: boolean;
@@ -144,6 +153,9 @@ export type LaunchPhasePanelSharedProps = LaunchResearchPhaseProps &
   LaunchAirdropWriteProps;
 
 export type LaunchPhasePanelProps = LaunchPhasePanelSharedProps & {
+  airdropPolicy: MintingClaim["airdrop_policy"];
+  museumAirdrop?: PhaseAirdrop | undefined;
+  museumLoading?: boolean | undefined;
   claimWritePending: boolean;
   isInitialized: boolean;
   manifoldClaim: ManifoldClaim | null;
