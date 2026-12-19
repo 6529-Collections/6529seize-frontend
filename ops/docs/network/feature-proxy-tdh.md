@@ -4,12 +4,12 @@ Parent: [Network Index](README.md)
 
 ## Overview
 
-`/network/proxy-tdh` explains proxy TDH on the 6529 Network. An identity lets
-other identities use its TDH for votes or ratings until an end date, and
-either side can end it sooner. The page opens with one picture, then five
-short sections. When network signing is enabled, connect a wallet of your
-own identity to use `Grant proxy TDH` here or follow the link to manage
-grants and ratings in your Proxy tab.
+Proxy TDH lets another identity use your TDH for votes or ratings until
+a date you choose. Either of you can end the proxy sooner.
+
+When network signing is available, connect a wallet linked to your identity.
+Select `Grant proxy TDH` at `/network/proxy-tdh` to choose who can use your TDH.
+Open your Proxy tab to manage grants and ratings.
 
 ## Location in the site
 
@@ -20,13 +20,10 @@ grants and ratings in your Proxy tab.
 
 ## What the page says
 
-- The picture: you grant another identity proxy TDH, an amount of your TDH
-  until an end date, that it votes with for you. Either of you can end it at
-  any time.
-  - From the `sm` breakpoint (640px) up, it's a drawing with the two
-    identities side by side. On a narrower screen, the same boxes stack in
-    page-sized text, so no label shrinks.
-  - Screen readers hear the picture once, by its one name, on any screen.
+- The picture shows how another identity can vote with your TDH.
+  Wide screens show the two identities side by side. Narrow screens stack
+  the boxes to keep the text legible. Screen readers announce one
+  description of the diagram in either layout.
 - Lead: "Proxy TDH lets other identities use your TDH for you. It lasts until
   its end date, and either side can end it sooner."
 - What it is: you choose who holds proxy TDH, how much, what it covers and
@@ -37,8 +34,19 @@ grants and ratings in your Proxy tab.
   decisions.
 - When it starts: a proxy that covers votes starts after the next daily TDH
   update. A proxy for ratings only starts at once.
-- When it ends: on its end date, a UTC day from 2 to 366 days ahead, or
-  sooner if either side ends it. When a proxy for votes you granted ends,
-  your votes count again after the next daily TDH update.
+- When it ends: for a new proxy, choose a UTC end date 3 to 366 TDH days
+  ahead. This leaves time for the TDH day to change while you sign. Either
+  side can end the proxy sooner. If the proxy ends before it takes effect
+  for votes, you get your voting power back at once. For an active voting
+  proxy, you get it back after the next daily TDH update.
 - Where to see it: open an identity page and select the
   [Proxy tab](../profiles/tabs/feature-proxy-tdh-tab.md). Proxy TDH comes first.
+
+## Changing an end date
+
+Choose a UTC date 2 to 366 TDH days ahead. Either side can shorten a
+grant. Only the identity that granted it can extend it.
+
+The network accepts an end date at least 2 TDH days ahead for a new proxy
+or 1 day ahead for a change. The form adds a day to each minimum in case
+the TDH day changes while you sign.

@@ -6,10 +6,10 @@ import type { ApiDropVoteDistribution } from "@/generated/models/ApiDropVoteDist
 import type { ApiDropVoteSummary } from "@/generated/models/ApiDropVoteSummary";
 import { isWsDropUpdateRefData, WsMessageType } from "@/helpers/Types";
 import { useDebouncedQueryRefetch } from "@/hooks/useDebouncedQueryRefetch";
-import { DROP_DETAIL_STALE_TIME_MS } from "@/services/api/drop-api";
+import { useVoteReadScope, useVisibleVoteRead } from "@/hooks/useVoteReadScope";
 import { fetchDropVoteSummaryByIdV2 } from "@/services/api/drop-vote-summary-api";
 import { useWebSocketMessage } from "@/services/websocket/useWebSocketMessage";
-import { replaceEqualDeep, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { getVoteSides } from "./dropVoteDistribution.helpers";
 
@@ -30,26 +30,6 @@ export const DISABLED_DROP_VOTE_SUMMARY_STATE = {
   status: "disabled",
 } as const satisfies DropVoteSummaryState;
 
-function preserveValidVoteSummary(previous: unknown, next: unknown): unknown {
-  if (next === null || typeof next !== "object") {
-    return next;
-  }
-  const nextSummary = next as ApiDropVoteSummary;
-  const previousSummary =
-    previous !== null && typeof previous === "object"
-      ? (previous as ApiDropVoteSummary)
-      : undefined;
-  const nextDistribution = nextSummary.vote_distribution;
-  if (
-    previousSummary &&
-    getVoteSides(previousSummary.vote_distribution) &&
-    !getVoteSides(nextDistribution)
-  ) {
-    return previousSummary;
-  }
-  return replaceEqualDeep(previous, nextSummary);
-}
-
 export function useDropVoteSummary({
   dropId,
   waveId,
@@ -59,17 +39,26 @@ export function useDropVoteSummary({
   readonly waveId: string;
   readonly enabled: boolean;
 }): DropVoteSummaryState {
-  const { data, isFetching, refetch } = useQuery<ApiDropVoteSummary>({
-    queryKey: [QueryKey.DROP, { drop_id: dropId, view: "vote-summary" }],
-    queryFn: ({ signal }) => fetchDropVoteSummaryByIdV2(dropId, signal),
-    enabled,
-    staleTime: DROP_DETAIL_STALE_TIME_MS,
-    retry: 1,
-    structuralSharing: preserveValidVoteSummary,
+  const { entry, viewer, read } = useVoteReadScope(dropId, enabled);
+  const query = useQuery<ApiDropVoteSummary>({
+    queryKey: [
+      QueryKey.DROP,
+      { drop_id: entry, view: "vote-summary", waveId },
+      viewer,
+    ],
+    queryFn: ({ signal }) =>
+      read(signal, (id) => fetchDropVoteSummaryByIdV2(id, signal)),
+    enabled: !!entry,
+    staleTime: 0,
+    retry: (count, error) =>
+      count < 1 && error instanceof Error && !("status" in error),
+    meta: { sitePreview: true },
   });
+  const { isFetching, refetch } = query;
+  const data = useVisibleVoteRead(entry, viewer, query);
   const refetchWhenEnabled = useCallback(
-    () => (enabled ? refetch() : Promise.resolve()),
-    [enabled, refetch]
+    () => (entry ? refetch() : Promise.resolve()),
+    [entry, refetch]
   );
   const requestRefetch = useDebouncedQueryRefetch({
     refetch: refetchWhenEnabled,
@@ -120,7 +109,7 @@ export function useDropVoteSummary({
       retry,
     };
   }
-  if (isFetching) {
+  if (isFetching || !entry) {
     return { status: "loading" };
   }
   return { status: "unavailable", retry };

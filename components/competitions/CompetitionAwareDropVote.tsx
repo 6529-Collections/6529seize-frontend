@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useState, type ReactNode } from "react";
+import { useVoteReadScope } from "@/hooks/useVoteReadScope";
 import { VoteModeControl } from "@/components/voting/VoteModeControl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
@@ -64,20 +65,28 @@ export default function CompetitionAwareDropVote(
   const [localVoteMode, setLocalVoteMode] =
     useState<SingleWaveDropVoteMode>("slider");
   const { drop } = props;
+  const {
+    viewer: session,
+    entry: selected,
+    read,
+  } = useVoteReadScope(drop.id, true);
   const knownContext = getKnownContext(drop, viewer);
   const contextQueryKey = [
     QueryKey.COMPETITION_DROP_CONTEXT,
-    { wave_id: drop.wave.id, drop_id: drop.id, viewer },
+    {
+      wave_id: drop.wave.id,
+      drop_id: drop.id,
+      viewer,
+      ...(session ? { session } : {}),
+    },
   ] as const;
   const context = useQuery({
     queryKey: contextQueryKey,
     queryFn: async ({ signal, client, queryKey }) => {
       const query = client.getQueryCache().find({ queryKey, exact: true });
       try {
-        const result = await fetchDropCompetitionContext(
-          drop.wave.id,
-          drop.id,
-          signal
+        const result = await read(signal, (id) =>
+          fetchDropCompetitionContext(drop.wave.id, id, signal)
         );
         if (query) accessDeniedContexts.delete(query);
         return result;
@@ -88,7 +97,7 @@ export default function CompetitionAwareDropVote(
         throw error;
       }
     },
-    enabled: knownContext === undefined,
+    enabled: !!selected && knownContext === undefined,
     retry: false,
     staleTime: 0,
     // A fresh response can restore access even when cached data is unchanged.
