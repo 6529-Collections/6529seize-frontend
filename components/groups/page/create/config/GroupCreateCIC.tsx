@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/group-criteria";
 import {
   GROUP_CREATE_PANEL_STYLES,
   GROUP_CREATE_TITLE_STYLES,
@@ -19,6 +22,7 @@ export default function GroupCreateCIC({
   readonly cic: ApiCreateGroupDescription["cic"];
   readonly setCIC: (cic: ApiCreateGroupDescription["cic"]) => void;
 }) {
+  const locale = useBrowserLocale();
   // A group on the 6529 Network counts everyone's NIC, not one person's.
   // A person loaded from 6529.io stays shown, so it can be removed.
   const networkGroup = useNetworkGroup();
@@ -39,8 +43,8 @@ export default function GroupCreateCIC({
           <p className={GROUP_CREATE_TITLE_STYLES}>NIC</p>
           <p className={GROUP_CREATE_DESCRIPTION_STYLES}>
             {networkGroup
-              ? "Specify the NIC."
-              : "Specify the NIC and optionally set the identity who gave it."}
+              ? t(locale, "groupCriteria.nic.specifyOnly")
+              : t(locale, "groupCriteria.nic.specifyWithGiver")}
           </p>
         </div>
         {!networkGroup && cic.user_identity && cic.direction !== null && (
@@ -54,8 +58,7 @@ export default function GroupCreateCIC({
         )}
         {networkGroup && personSet && (
           <p className={`tw-mb-4 ${GROUP_CREATE_DESCRIPTION_STYLES}`}>
-            On the 6529 Network a NIC limit counts everyone&apos;s NIC. Remove
-            the person to save the group.
+            {t(locale, "groupCriteria.nic.limitIncludesEveryone")}
           </p>
         )}
         <div className="tw-flex tw-flex-col tw-gap-x-3 tw-gap-y-4 lg:tw-gap-y-5">
@@ -71,7 +74,7 @@ export default function GroupCreateCIC({
           )}
           <GroupCreateNumericValue
             value={cic.min}
-            label="NIC at least"
+            label={t(locale, "groupCriteria.nic.minimumLabel")}
             labelId="floating_cic"
             setValue={(value) => setCIC({ ...cic, min: value })}
           />

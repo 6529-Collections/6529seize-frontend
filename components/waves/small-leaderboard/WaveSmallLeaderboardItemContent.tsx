@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-results-panel";
 import MediaTypeBadge from "@/components/drops/media/MediaTypeBadge";
 import { DropImagePreview } from "@/components/drops/view/item/content/media/DropImagePreview";
 import { isUploadedDropGif } from "@/helpers/gif-preview.helpers";
@@ -155,7 +156,9 @@ export const WaveSmallLeaderboardItemContent: React.FC<
                 zIndex: 10,
               }}
             >
-              <span className="tw-text-xs">Storm</span>
+              <span className="tw-text-xs">
+                {t(locale, "waves.composer.actions.storm")}
+              </span>
             </Tooltip>
           </>
         )}
@@ -219,7 +222,9 @@ export const WaveSmallLeaderboardItemContent: React.FC<
                 zIndex: 10,
               }}
             >
-              <span className="tw-text-xs">Media</span>
+              <span className="tw-text-xs">
+                {t(locale, "waves.resultsPanel.summary.media")}
+              </span>
             </Tooltip>
           </>
         )}

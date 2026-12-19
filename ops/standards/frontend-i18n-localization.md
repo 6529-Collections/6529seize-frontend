@@ -40,40 +40,51 @@ script first. Otherwise use the region to select the script, such as
 
 ### Shared catalogs
 
-The [sitewide catalog](https://github.com/6529-Collections/6529-translate/tree/46c31ba3e33b947dc158355958c6efdeab3c9555/catalogs/sitewide)
-provides ten non-English translation files in `i18n/catalogs/sitewide/`.
-The frontend assembles the English source in `i18n/messages/en-US.complete.ts`.
-Preserve the separate UK English overrides. Load the sitewide translations
-first in each locale dictionary so that feature translations take priority.
+Contribute shared UI text, including US English and UK overrides, in
+[6529 Translate](https://github.com/6529-Collections/6529-translate).
+The [translation lock](../../i18n/catalogs/translation-lock.json) pins one
+commit for sitewide messages, header search, artwork sharing and
+page sharing. These files ship with the frontend. Neither the app nor its
+build fetches translations or needs a separate checkout.
 
-6529 Translate also supplies the English messages and translations for
-three feature catalogs. The website bundles these snapshots and needs no
-runtime connection to the translation repository.
+When you introduce a new US English ID, choose its frontend root or feature
+namespace as described below. Keep the registration and the upstream change
+together in the consuming frontend PR. Provide all ten translations in 6529
+Translate. A UK entry can match the US text and still mark a label as UK
+English. Missing UK entries use the US source. Consult the
+[project brief](https://github.com/6529-Collections/6529-translate/blob/main/BRIEF.md),
+glossary and screen notes before translation or review. Speakers can submit
+corrections there at any time. Check product terms, placeholders, plurals
+and spoken labels. An imported entry can still need linguistic review.
 
-- [Header search](https://github.com/6529-Collections/6529-translate/tree/1754bdbd45a614461da9746b1f61190b7720867d/catalogs/header-search)
-  in `i18n/catalogs/header-search/`
-- [Artwork sharing](https://github.com/6529-Collections/6529-translate/tree/d7081dd05b916d7c9abb994c67d1f49adda97884/catalogs/artwork-share)
-  in `i18n/catalogs/artwork-share/`
-- [Page sharing and device connection](https://github.com/6529-Collections/6529-translate/tree/811fe17d937f75adf6b4d4a630911d5e0544220a/catalogs/page-share)
-  in `i18n/catalogs/page-share/`
+For an update, check the upstream review manifest and run the catalog tests
+there. Select its full commit SHA and run the following commands from the
+frontend checkout.
 
-The artwork catalog also supplies four `saveToDevice` messages for saves to
-the gallery or Downloads, denied access and other failures. Keep their English
-registration in the save-to-device namespace and check that the dialog uses
-its own locale for these messages.
+```sh
+6529 exec node scripts/translations/sync.cjs --write <local-translate-repo> <full-commit>
+6529 exec node scripts/translations/sync.cjs --check <local-translate-repo> <full-commit>
+6529 exec node scripts/translations/sync.cjs --check
+```
 
-Use the [project brief](https://github.com/6529-Collections/6529-translate/blob/main/BRIEF.md),
-glossary, screen notes and example values for translation and review.
-DeepSeek and Codex can prepare and review the initial translations. Check
-meaning, product terms, parameters, plurals, spoken labels and narrow layouts.
-Release through normal app checks. Speakers can submit corrections in
-6529 Translate at any time.
+The tool reads Git objects from the selected commit. It stages a temporary
+copy and verifies the assembled dictionaries before changing frontend files.
+The first two commands need the local 6529 Translate repository. The final
+check and the translation pin test use only the frontend snapshot. Never
+refresh the lock by hand. Review the generated diff and commit the snapshot
+and lock together. Verify changed labels, spoken names and narrow layouts in
+the affected screens.
 
-Check the upstream manifest and run its catalog checks. Copy the files for
-the affected catalog and its `NOTICE` from one commit. Update the matching
-link above. Each feature catalog has 12 locale files. For the sitewide
-catalog, copy only the ten non-English translations. Check the resulting
-labels and accessible names in the UI.
+Keep the English source split across the root and feature namespaces. The
+artwork catalog owns four native save outcomes registered by the save-to-device
+namespace. Sitewide overlays omit keys already in a dedicated catalog or an
+existing typed or JSON dictionary. Keep each ID in one place. A computed
+literal that cannot be updated unambiguously needs an explicit keyed string
+in its owning module. Remove retired native UK entries when the upstream
+catalog returns to US inheritance. Run the sync again after such registration
+changes. For protected fragments, the upstream slot bindings must match the
+trusted US source in the frontend. Never edit a link, command or markup
+through a translation.
 
 The header search maintainers own the remaining English fallbacks.
 The page index builds English titles and breadcrumbs with `DEFAULT_LOCALE`.

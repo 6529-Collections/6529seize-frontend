@@ -54,7 +54,7 @@ function WaveRulesCustomSection({
         <Heading className="tw-m-0 !tw-text-[0.6875rem] !tw-font-semibold tw-uppercase !tw-leading-4 tw-tracking-[0.06em] !tw-text-iron-400 sm:tw-tracking-[0.1em]">
           {t(locale, "waves.sidebar.rightPanel.rules.guidelinesTitle")}
         </Heading>
-        <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-font-light tw-italic tw-leading-5 tw-text-iron-500">
+        <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-font-light tw-italic tw-leading-5 tw-text-iron-400">
           {t(locale, "waves.sidebar.rightPanel.rules.emptyGuidelines")}
         </p>
       </section>
@@ -163,13 +163,13 @@ export default function WaveRulesPanel({
                     key={row.id}
                     className="tw-grid tw-min-h-9 tw-grid-cols-[minmax(6.5rem,0.7fr)_minmax(0,1.3fr)] tw-items-center tw-gap-x-3 tw-gap-y-1.5 tw-py-2 tw-text-sm"
                   >
-                    <dt className="tw-min-w-0 tw-break-words tw-font-normal tw-leading-5 tw-text-iron-500">
+                    <dt className="tw-min-w-0 tw-break-words tw-font-normal tw-leading-5 tw-text-iron-400">
                       {row.label}
                     </dt>
                     <dd className="tw-mb-0 tw-ml-0 tw-min-w-0 tw-break-words tw-text-right tw-font-medium tw-leading-5 tw-text-iron-50">
                       {getRenderedRowValue(row)}
                       {row.description && (
-                        <span className="tw-mt-1 tw-block tw-text-xs tw-font-medium tw-leading-4 tw-text-iron-500">
+                        <span className="tw-mt-1 tw-block tw-text-xs tw-font-medium tw-leading-4 tw-text-iron-400">
                           {row.description}
                         </span>
                       )}

@@ -1,5 +1,7 @@
 "use client";
 
+import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/wave-link-previews";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import {
   withDisplayTimeZone,
@@ -231,7 +233,7 @@ function UnavailableCard({
           </div>
           <div className="tw-min-w-0 tw-flex-1">
             <p className="tw-m-0 tw-text-base tw-font-semibold tw-leading-6 tw-text-iron-50">
-              X post preview unavailable
+              {t(locale, "waves.linkPreview.x.postPreviewUnavailable")}
             </p>
             <Link
               href={href}
@@ -254,7 +256,7 @@ function UnavailableCard({
             size="md"
             fullWidth
           >
-            Open on X
+            {t(locale, "waves.linkPreview.x.openOnX")}
           </ButtonLink>
           <Button
             type="button"
@@ -410,12 +412,14 @@ function TweetKicker({
 }
 
 function TweetBodyText({
+  locale,
   authorName,
   hasArticle,
   href,
   replyToHandle,
   text,
 }: {
+  readonly locale: SupportedLocale;
   readonly authorName: string;
   readonly href: string;
   readonly replyToHandle: string | undefined;
@@ -444,7 +448,7 @@ function TweetBodyText({
   return (
     <div className="tw-flex tw-flex-col tw-gap-y-2">
       <p className="tw-m-0 tw-text-base tw-font-semibold tw-leading-6 tw-text-iron-50">
-        X post preview unavailable
+        {t(locale, "waves.linkPreview.x.postPreviewUnavailable")}
       </p>
       <p className="tw-m-0 tw-break-all tw-text-sm tw-leading-5 tw-text-iron-400">
         {href || authorName}
@@ -541,6 +545,7 @@ function TweetImage({
 }
 
 function TweetMediaLink({ mediaLink }: { readonly mediaLink: string }) {
+  const locale = useBrowserLocale();
   return (
     <Link
       href={mediaLink}
@@ -549,7 +554,7 @@ function TweetMediaLink({ mediaLink }: { readonly mediaLink: string }) {
       onClick={stopCardEvent}
       className="tw-flex tw-min-h-24 tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900/60 tw-p-4 tw-text-center tw-text-sm tw-font-semibold tw-text-iron-300 tw-no-underline tw-transition hover:tw-border-iron-600 hover:tw-text-iron-100"
     >
-      Media on X
+      {t(locale, "waves.linkPreview.x.mediaOnX")}
     </Link>
   );
 }
@@ -730,7 +735,7 @@ export default function TwitterPreviewCard({
         href={href}
         target="_blank"
         rel="noopener noreferrer nofollow"
-        aria-label="Open post on X"
+        aria-label={t(locale, "waves.linkPreview.x.openPostLabel")}
         className="tw-absolute tw-inset-0 tw-z-0 tw-rounded-lg"
       />
       <div className="tw-pointer-events-none tw-relative tw-z-10 tw-flex tw-flex-col tw-gap-y-3 tw-p-3 tw-pl-4 sm:tw-p-4 sm:tw-pl-5 [&_a]:tw-pointer-events-auto [&_button]:tw-pointer-events-auto [&_video]:tw-pointer-events-auto">
@@ -753,6 +758,7 @@ export default function TwitterPreviewCard({
         />
 
         <TweetBodyText
+          locale={locale}
           authorName={authorName}
           href={href}
           replyToHandle={preview.replyToHandle}

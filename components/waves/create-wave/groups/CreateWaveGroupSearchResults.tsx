@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/wave-creation-settings";
 import {
   DROPDOWN_CHECKMARK_CLASSES,
   getDropdownOptionStateClasses,
@@ -180,6 +181,7 @@ function CreateWaveGroupSearchResultsList({
   readonly onActiveIndexChange: (index: number) => void;
   readonly onOptionSelect: (group: ApiGroupDetails) => void;
 }) {
+  const locale = useBrowserLocale();
   if (isFetching) {
     return (
       <li
@@ -189,7 +191,9 @@ function CreateWaveGroupSearchResultsList({
         className="tw-flex tw-items-center tw-justify-center tw-py-4"
       >
         <div role="status" aria-live="polite">
-          <span className="tw-sr-only">Loading groups</span>
+          <span className="tw-sr-only">
+            {t(locale, "waves.creationSettings.groups.loading")}
+          </span>
           <CircleLoader size={CircleLoaderSize.SMALL} />
         </div>
       </li>

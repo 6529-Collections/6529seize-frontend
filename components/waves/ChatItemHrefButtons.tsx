@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-link-previews";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import Link from "next/link";
@@ -482,7 +483,10 @@ export default function ChatItemHrefButtons({
         <button
           type="button"
           tabIndex={-1}
-          aria-label="Dismiss link actions"
+          aria-label={t(
+            locale,
+            "waves.linkPreview.dropLinkActions.dismissLabel"
+          )}
           className="tw-absolute tw-inset-0 tw-z-10 tw-cursor-default tw-border-0 tw-bg-transparent tw-p-0"
           onClick={dismissOverlayMenu}
           onPointerDown={dismissOverlayMenu}
@@ -503,7 +507,10 @@ export default function ChatItemHrefButtons({
             type="button"
             size={32}
             variant="surface"
-            aria-label="Link actions"
+            aria-label={t(
+              locale,
+              "waves.linkPreview.dropLinkActions.actionsLabel"
+            )}
             aria-haspopup="true"
             aria-expanded={isMenuOpen}
             onClick={handleTriggerClick}

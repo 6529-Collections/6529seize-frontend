@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/network-browse";
 import {
   ChevronDoubleLeftIcon,
   ChevronDoubleRightIcon,
@@ -20,6 +23,7 @@ interface Props {
 export default function LeaderboardTableScrollShell({
   children,
 }: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const scrollElementRef = useRef<HTMLDivElement>(null);
   const [scrollState, setScrollState] = useState({
     canScrollLeft: false,
@@ -110,7 +114,7 @@ export default function LeaderboardTableScrollShell({
     >
       {scrollState.canScrollLeft && (
         <button
-          aria-label="Scroll table left"
+          aria-label={t(locale, "networkBrowse.leaderboard.scrollLeft")}
           className={clsx(styles["scrollCue"], styles["scrollCueLeft"])}
           onClick={() => scrollTable(-1)}
           type="button"
@@ -120,7 +124,7 @@ export default function LeaderboardTableScrollShell({
       )}
       {scrollState.canScrollRight && (
         <button
-          aria-label="Scroll table right"
+          aria-label={t(locale, "networkBrowse.leaderboard.scrollRight")}
           className={clsx(styles["scrollCue"], styles["scrollCueRight"])}
           onClick={() => scrollTable(1)}
           type="button"

@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import type React from "react";
 import { useCallback, useId, useRef, useState } from "react";
 import Link from "next/link";
@@ -193,56 +196,59 @@ const PreviewActions: React.FC<{
   className = "",
   waveLinkRef,
   toggleRef,
-}) => (
-  <div
-    className={`${
-      variant === "sheet"
-        ? "tw-flex tw-flex-col tw-gap-1 tw-px-4 tw-pb-3"
-        : "tw-sticky tw-bottom-0 tw-flex tw-flex-shrink-0 tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-4 tw-gap-y-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-bg-iron-950 tw-px-5 tw-py-3"
-    } ${className}`}
-  >
-    <Link
-      ref={waveLinkRef}
-      href={waveHref}
-      prefetch={false}
-      className={`tw-group/open-wave tw-inline-flex tw-items-center tw-gap-1.5 tw-no-underline tw-transition-colors tw-duration-300 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-iron-950 ${
+}) => {
+  const locale = useBrowserLocale();
+  return (
+    <div
+      className={`${
         variant === "sheet"
-          ? "tw-h-11 tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-white/[0.06] tw-text-[15px] tw-font-medium tw-text-iron-50 active:tw-bg-white/10"
-          : "tw-min-h-10 tw-text-[13px] tw-font-semibold tw-text-primary-400 desktop-hover:hover:tw-text-primary-300"
-      }`}
+          ? "tw-flex tw-flex-col tw-gap-1 tw-px-4 tw-pb-3"
+          : "tw-sticky tw-bottom-0 tw-flex tw-flex-shrink-0 tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-4 tw-gap-y-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-bg-iron-950 tw-px-5 tw-py-3"
+      } ${className}`}
     >
-      Open profile wave
-      <ArrowRightIcon
-        className="tw-h-3.5 tw-w-3.5 tw-transition-transform tw-duration-300 tw-ease-out desktop-hover:group-hover/open-wave:tw-translate-x-0.5"
-        aria-hidden="true"
-      />
-    </Link>
-    {canShowCreatedWavesPanel && (
-      <button
-        ref={toggleRef}
-        type="button"
-        onClick={onToggleCreatedWaves}
-        aria-expanded={isCreatedWavesExpanded}
-        aria-controls={createdWavesPanelId}
-        className={`tw-group/show-waves tw-inline-flex tw-min-h-10 tw-items-center tw-gap-1.5 tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-300 tw-transition-colors tw-duration-300 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-iron-950 desktop-hover:hover:tw-text-iron-50 ${variant === "sheet" ? "tw-h-11 tw-justify-center tw-text-sm tw-font-medium" : "tw-text-[13px] tw-font-semibold"}`}
+      <Link
+        ref={waveLinkRef}
+        href={waveHref}
+        prefetch={false}
+        className={`tw-group/open-wave tw-inline-flex tw-items-center tw-gap-1.5 tw-no-underline tw-transition-colors tw-duration-300 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-iron-950 ${
+          variant === "sheet"
+            ? "tw-h-11 tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-white/[0.06] tw-text-[15px] tw-font-medium tw-text-iron-50 active:tw-bg-white/10"
+            : "tw-min-h-10 tw-text-[13px] tw-font-semibold tw-text-primary-400 desktop-hover:hover:tw-text-primary-300"
+        }`}
       >
-        {isCreatedWavesExpanded && (
-          <CreatedWavesToggleIcon
-            isExpanded={isCreatedWavesExpanded}
-            variant={variant}
-          />
-        )}
-        {isCreatedWavesExpanded ? "Hide waves" : "Show all waves"}
-        {!isCreatedWavesExpanded && (
-          <CreatedWavesToggleIcon
-            isExpanded={isCreatedWavesExpanded}
-            variant={variant}
-          />
-        )}
-      </button>
-    )}
-  </div>
-);
+        {t(locale, "waves.dropControls.waveActivity.openProfileWaveLabel")}
+        <ArrowRightIcon
+          className="tw-h-3.5 tw-w-3.5 tw-transition-transform tw-duration-300 tw-ease-out desktop-hover:group-hover/open-wave:tw-translate-x-0.5"
+          aria-hidden="true"
+        />
+      </Link>
+      {canShowCreatedWavesPanel && (
+        <button
+          ref={toggleRef}
+          type="button"
+          onClick={onToggleCreatedWaves}
+          aria-expanded={isCreatedWavesExpanded}
+          aria-controls={createdWavesPanelId}
+          className={`tw-group/show-waves tw-inline-flex tw-min-h-10 tw-items-center tw-gap-1.5 tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-300 tw-transition-colors tw-duration-300 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-iron-950 desktop-hover:hover:tw-text-iron-50 ${variant === "sheet" ? "tw-h-11 tw-justify-center tw-text-sm tw-font-medium" : "tw-text-[13px] tw-font-semibold"}`}
+        >
+          {isCreatedWavesExpanded && (
+            <CreatedWavesToggleIcon
+              isExpanded={isCreatedWavesExpanded}
+              variant={variant}
+            />
+          )}
+          {isCreatedWavesExpanded ? "Hide waves" : "Show all waves"}
+          {!isCreatedWavesExpanded && (
+            <CreatedWavesToggleIcon
+              isExpanded={isCreatedWavesExpanded}
+              variant={variant}
+            />
+          )}
+        </button>
+      )}
+    </div>
+  );
+};
 
 const getPreviewLayout = (
   variant: CurationWavePreviewCardVariant,
@@ -478,6 +484,7 @@ const CreatedWavesPanel: React.FC<{
   readonly variant: CurationWavePreviewCardVariant;
   readonly twoColumns: boolean;
 }> = ({ id, identity, profileBrainHref, variant, twoColumns }) => {
+  const locale = useBrowserLocale();
   const wavesState = useWaveCreatorPreviewWaves({
     identity,
     enabled: true,
@@ -487,7 +494,7 @@ const CreatedWavesPanel: React.FC<{
   return (
     <section
       id={id}
-      aria-label="Created waves"
+      aria-label={t(locale, "user.brain.sidebar.createdMobileHeading")}
       className={`tw-flex tw-min-h-0 tw-min-w-0 tw-flex-col ${
         isSheet
           ? "tw-flex-none tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-px-4 tw-pb-5 tw-pt-4"
@@ -497,7 +504,7 @@ const CreatedWavesPanel: React.FC<{
       <div className="tw-flex tw-flex-row tw-items-center tw-justify-between tw-gap-3">
         <div className="tw-min-w-0">
           <div className="tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-[0.06em] tw-text-iron-400">
-            Created waves
+            {t(locale, "user.brain.sidebar.createdMobileHeading")}
           </div>
         </div>
         <Link
@@ -505,7 +512,10 @@ const CreatedWavesPanel: React.FC<{
           prefetch={false}
           className="tw-inline-flex tw-min-h-8 tw-flex-shrink-0 tw-items-center tw-gap-1 tw-text-xs tw-font-semibold tw-text-primary-400 tw-no-underline tw-transition-colors tw-duration-300 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-iron-950 desktop-hover:hover:tw-text-primary-300"
         >
-          Show all brain activity
+          {t(
+            locale,
+            "waves.dropControls.waveActivity.showAllBrainActivityLabel"
+          )}
           <ArrowRightIcon className="tw-h-3 tw-w-3" aria-hidden="true" />
         </Link>
       </div>
@@ -529,6 +539,7 @@ const PreviewContent: React.FC<{
   readonly isPending: boolean;
   readonly previewItems: ReturnType<typeof getPreviewItems>;
 }> = ({ isPending, previewItems }) => {
+  const locale = useBrowserLocale();
   if (previewItems.length > 0) {
     return (
       <div className="tw-mt-4 tw-columns-2 tw-gap-3">
@@ -567,7 +578,9 @@ const PreviewContent: React.FC<{
             d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
           />
         </svg>
-        <span>Loading...</span>
+        <span>
+          {t(locale, "waves.dropControls.waveActivity.loadingStatus")}
+        </span>
       </div>
     );
   }

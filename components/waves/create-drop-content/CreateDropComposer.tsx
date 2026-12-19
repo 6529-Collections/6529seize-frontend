@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/wave-composition";
 import { COMPOSER_ROW_GAP_CLASS_NAME } from "../composerPresentation";
 import { CHAT_LINK_RESTRICTION_MESSAGE } from "@/helpers/waves/chat-link-restriction.helpers";
 import { t } from "@/i18n/messages";
@@ -233,7 +234,7 @@ export default function CreateDropComposer({
                   className="tw-border-0 tw-bg-transparent tw-p-0 tw-text-[11px] tw-font-medium tw-text-amber-300 tw-underline tw-transition desktop-hover:hover:tw-text-amber-100"
                   onClick={onSwitchToDropMode}
                 >
-                  Submit it as a drop
+                  {t(locale, "waves.composition.dropComposer.submitAsDrop")}
                 </button>
               ) : (
                 <span>{curationUrlSubmitRestrictionMessage}</span>

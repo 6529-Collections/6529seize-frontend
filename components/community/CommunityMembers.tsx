@@ -417,7 +417,7 @@ export default function CommunityMembers() {
       <div className="tw-flex tw-items-center tw-justify-between tw-gap-2">
         <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-2">
           <h1 className={`${NETWORK_PAGE_TITLE_CLASSES} tw-flex-shrink-0`}>
-            Network
+            {t(locale, "titleContext.routes.network")}
           </h1>
           <div className="tw-flex tw-flex-shrink-0 tw-items-center tw-gap-1 tw-rounded-lg tw-bg-iron-900/75 tw-p-1 tw-shadow-lg tw-shadow-black/30 tw-ring-1 tw-ring-inset tw-ring-white/10">
             <NetworkHeaderActionButton
@@ -512,7 +512,7 @@ export default function CommunityMembers() {
       </MobileWrapperDialog>
 
       <MobileWrapperDialog
-        title="Sort"
+        title={t(locale, "rememes.sorting.filterLabel")}
         isOpen={mobileSortOpen}
         onClose={() => setMobileSortOpen(false)}
         noPadding

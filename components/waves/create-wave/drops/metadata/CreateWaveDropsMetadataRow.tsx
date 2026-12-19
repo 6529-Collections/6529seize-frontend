@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-creation-settings";
 import type { ApiWaveMetadataType } from "@/generated/models/ApiWaveMetadataType";
 import type { CreateWaveDropsRequiredMetadata } from "@/types/waves.types";
 import CreateWaveDropsMetadataRowType from "./CreateWaveDropsMetadataRowType";
@@ -19,6 +22,7 @@ export default function CreateWaveDropsMetadataRow({
   }) => void;
   readonly onItemRemove: (index: number) => void;
 }) {
+  const locale = useBrowserLocale();
   const onKeyChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     onItemChange({
       index,
@@ -64,7 +68,10 @@ export default function CreateWaveDropsMetadataRow({
           />
           <button
             type="button"
-            aria-label="Remove item"
+            aria-label={t(
+              locale,
+              "waves.creationSettings.metadata.removeItemLabel"
+            )}
             className="tw-absolute tw-right-3 tw-top-4 tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-text-iron-400"
             onClick={() => onItemRemove(index)}
           >
@@ -92,7 +99,7 @@ export default function CreateWaveDropsMetadataRow({
                 : "tw-text-iron-500 peer-focus:tw-text-primary-400"
             } tw-absolute tw-start-1 tw-top-2 tw-z-10 tw-origin-[0] -tw-translate-y-4 tw-scale-75 tw-transform tw-cursor-text tw-bg-iron-950 tw-px-2 tw-text-sm tw-font-normal tw-duration-300 peer-placeholder-shown:tw-top-1/2 peer-placeholder-shown:-tw-translate-y-1/2 peer-placeholder-shown:tw-scale-100 peer-focus:tw-top-2 peer-focus:-tw-translate-y-4 peer-focus:tw-scale-75 peer-focus:tw-bg-iron-950 peer-focus:tw-px-2 rtl:peer-focus:tw-left-auto rtl:peer-focus:tw-translate-x-1/4`}
           >
-            Name
+            {t(locale, "waves.creationSettings.metadata.name")}
           </label>
         </div>
       </div>

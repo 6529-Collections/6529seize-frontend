@@ -1,0 +1,23 @@
+{
+  "waves.composition.curatedSubmission.curationUrl": "Curation URL",
+  "waves.composition.curatedSubmission.hideSupportedUrls": "Hide Supported URLs",
+  "waves.composition.curatedSubmission.singleUrlInstruction": "Submit one URL only. It must match one of these formats:",
+  "waves.composition.curatedSubmission.submitToCuration": "Submit to Curation",
+  "waves.composition.curatedSubmission.submittingToCuration": "Submit to Curation: submitting",
+  "waves.composition.curatedSubmission.viewSupportedUrls": "View Supported URLs",
+  "waves.composition.curatedSubmission.waveClosed": "Wave is closed",
+  "waves.composition.dropComposer.addContentInstruction": "Add content below to submit this drop.",
+  "waves.composition.dropComposer.cancelReply": "Cancel reply",
+  "waves.composition.dropComposer.changeIdentity": "Change identity",
+  "waves.composition.dropComposer.closeIdentityPicker": "Close identity picker",
+  "waves.composition.dropComposer.closeIdentitySelection": "Close identity selection",
+  "waves.composition.dropComposer.identitySelectionDisabled": "Identity selection is disabled while the drop is submitting.",
+  "waves.composition.dropComposer.identityUnavailable": "Identity unavailable",
+  "waves.composition.dropComposer.searchIdentity": "Search identity",
+  "waves.composition.dropComposer.selectIdentity": "Select identity",
+  "waves.composition.dropComposer.showDropActions": "Show drop actions",
+  "waves.composition.dropComposer.submitAsDrop": "Submit it as a drop",
+  "waves.composition.quorumProposal.addProposalField": "Add at least one proposal field before submitting.",
+  "waves.composition.quorumProposal.quorumValidationExplanation": "QUORUM validates proposals that are ready for implementation. Once a proposal reaches the required votes, it can move into production planning without a second vote.",
+  "waves.composition.quorumProposal.submitProposal": "Submit Proposal"
+}

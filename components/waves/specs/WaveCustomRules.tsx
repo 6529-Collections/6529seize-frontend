@@ -74,13 +74,13 @@ function WaveCustomRulesEditor({
         rows={5}
         value={draft}
         onChange={(event) => onDraftChange(event.target.value)}
-        className="tw-form-textarea tw-block tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-px-3 tw-py-2 tw-text-sm tw-font-medium tw-text-white tw-shadow-sm tw-ring-1 tw-ring-inset tw-ring-iron-650 placeholder:tw-text-iron-500 focus:tw-bg-iron-900 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400"
+        className="tw-form-textarea tw-block tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-px-3 tw-py-2 tw-text-sm tw-font-medium tw-text-white tw-shadow-sm tw-ring-1 tw-ring-inset tw-ring-iron-650 placeholder:tw-text-iron-400 focus:tw-bg-iron-900 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400"
         placeholder={t(locale, "waves.create.rules.guidelinesPlaceholder")}
       />
       <div
         id={counterId}
         aria-live="polite"
-        className="tw-flex tw-justify-end tw-text-xs tw-font-medium tw-text-iron-500"
+        className="tw-flex tw-justify-end tw-text-xs tw-font-medium tw-text-iron-400"
       >
         {normalizedDraft.length}/{WAVE_CUSTOM_RULES_MAX_LENGTH}
       </div>
@@ -215,7 +215,7 @@ export default function WaveCustomRules({
         {customRules}
       </p>
     ) : (
-      <p className="tw-mb-0 tw-font-normal tw-italic tw-text-iron-500">
+      <p className="tw-mb-0 tw-font-normal tw-italic tw-text-iron-400">
         {t(locale, "waves.sidebar.rightPanel.rules.emptyGuidelines")}
       </p>
     );

@@ -1795,7 +1795,7 @@ test.describe("Media, mint, and detail read-only coverage @surface @medium @larg
       page.getByRole("region", { name: "Meme Lab-Aktivität" })
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Card Volumes" })
+      page.getByRole("heading", { name: "Handelsvolumen je Karte" })
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Kartenaktivität" })

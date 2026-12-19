@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/group-criteria";
 import { useCallback, useRef, useState } from "react";
 import GroupCardConfig from "./GroupCardConfig";
 import type { GroupCardConfigProps } from "./GroupCardConfigs";
@@ -11,6 +14,7 @@ export default function GroupCardConfigsScroller({
   readonly configs: readonly GroupCardConfigProps[];
   readonly quiet?: boolean | undefined;
 }) {
+  const locale = useBrowserLocale();
   const [isLeftHidden, setIsLeftHidden] = useState(false);
   const [isRightHidden, setIsRightHidden] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -75,7 +79,7 @@ export default function GroupCardConfigsScroller({
               event.stopPropagation();
               scrollContainer("left");
             }}
-            aria-label="Scroll left"
+            aria-label={t(locale, "groupCriteria.scroll.leftName")}
             className="tw-absolute tw-left-0 tw-top-1/2 tw-z-30 tw-inline-flex tw-h-7 tw-w-7 -tw-translate-x-3 tw-translate-y-[-50%] tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-solid tw-border-white/5 tw-bg-iron-800 tw-text-white tw-transition tw-duration-200 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-500 desktop-hover:hover:tw-bg-iron-700"
           >
             <svg
@@ -111,7 +115,7 @@ export default function GroupCardConfigsScroller({
               event.stopPropagation();
               scrollContainer("right");
             }}
-            aria-label="Scroll right"
+            aria-label={t(locale, "groupCriteria.scroll.rightName")}
             className="tw-absolute tw-right-0 tw-top-1/2 tw-z-30 tw-inline-flex tw-h-7 tw-w-7 tw-translate-x-3 tw-translate-y-[-50%] tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-solid tw-border-white/5 tw-bg-iron-800 tw-text-white tw-transition tw-duration-200 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-500 desktop-hover:hover:tw-bg-iron-700"
           >
             <svg

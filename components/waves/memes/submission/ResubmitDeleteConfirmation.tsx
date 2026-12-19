@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-art-submission";
 import PrimaryButton from "@/components/utils/button/PrimaryButton";
 import SecondaryButton from "@/components/utils/button/SecondaryButton";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
@@ -142,7 +143,7 @@ export function ResubmitDeleteConfirmation({
           <div className="tw-grid tw-gap-4 sm:tw-grid-cols-2">
             <div>
               <span className="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-500">
-                Original
+                {t(locale, "waves.artSubmission.resubmission.original")}
               </span>
               <p className="tw-mb-0 tw-mt-1 tw-text-sm tw-font-medium tw-text-iron-200">
                 {originalTitle}
@@ -150,7 +151,7 @@ export function ResubmitDeleteConfirmation({
             </div>
             <div>
               <span className="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-500">
-                New
+                {t(locale, "waves.artSubmission.resubmission.new")}
               </span>
               <p className="tw-mb-0 tw-mt-1 tw-text-sm tw-font-medium tw-text-iron-200">
                 {replacementTitle}

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-stream-controls";
 import React, { useEffect, useMemo, useRef } from "react";
 import { UserCircleIcon } from "@heroicons/react/24/outline";
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
@@ -178,11 +179,18 @@ const getTabLabel = ({
 };
 
 function ProfileCurationIcon({ tooltipId }: { readonly tooltipId: string }) {
+  const locale = useBrowserLocale();
   return (
     <span
-      aria-label="Profile curation"
+      aria-label={t(
+        locale,
+        "waves.streamControls.profileCuration.accessibleLabel"
+      )}
       data-tooltip-id={tooltipId}
-      data-tooltip-content="Profile curation"
+      data-tooltip-content={t(
+        locale,
+        "waves.streamControls.profileCuration.accessibleLabel"
+      )}
       className="tw-inline-flex tw-size-3.5 tw-flex-shrink-0 tw-items-center tw-justify-center tw-leading-none tw-text-primary-300"
     >
       <UserCircleIcon
@@ -225,6 +233,7 @@ function SortableCurationTabOption({
 }: DesktopTabButtonProps & {
   readonly isSortingDisabled: boolean;
 }) {
+  const locale = useBrowserLocale();
   const {
     attributes,
     isDragging,
@@ -253,7 +262,10 @@ function SortableCurationTabOption({
         disabled={isSortingDisabled}
         aria-label={`Drag ${option.label} curation tab`}
         data-tooltip-id={reorderTooltipId}
-        data-tooltip-content="Drag to reorder"
+        data-tooltip-content={t(
+          locale,
+          "waves.streamControls.reorder.dragTooltip"
+        )}
         className="tw-inline-flex tw-h-8 tw-w-4 tw-flex-shrink-0 tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-text-iron-600 tw-transition hover:tw-text-iron-300 disabled:tw-cursor-not-allowed disabled:tw-opacity-40"
         {...attributes}
         {...listeners}

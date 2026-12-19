@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-stream-controls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { AuthContext } from "@/components/auth/Auth";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
@@ -327,7 +328,7 @@ export default function WaveRepRatingModal({
               htmlFor={categoryInputId}
               className="tw-block tw-text-sm tw-font-medium tw-text-iron-400"
             >
-              Category
+              {t(locale, "waves.streamControls.waveHeader.categoryLabel")}
             </label>
             <input
               id={categoryInputId}
@@ -357,7 +358,7 @@ export default function WaveRepRatingModal({
               htmlFor={amountInputId}
               className="tw-block tw-text-sm tw-font-medium tw-text-iron-400"
             >
-              Your total Wave REP for this category
+              {t(locale, "waves.streamControls.rep.totalForCategory")}
             </label>
             <div className="tw-relative tw-mt-1.5 tw-flex">
               <UserPageRateInput
@@ -402,7 +403,11 @@ export default function WaveRepRatingModal({
               type="submit"
               disabled={isSaveDisabled}
               loading={mutating}
-              aria-label={mutating ? "Saving Wave REP" : "Save Wave REP"}
+              aria-label={
+                mutating
+                  ? t(locale, "waves.streamControls.rep.savingAccessibleLabel")
+                  : t(locale, "waves.streamControls.rep.saveAccessibleLabel")
+              }
               variant="action"
               size="lg"
               fullWidth
