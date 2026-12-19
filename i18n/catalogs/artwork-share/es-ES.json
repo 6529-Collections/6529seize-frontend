@@ -32,5 +32,10 @@
   "artworkShare.format.portrait": "Feed · 4:5",
   "artworkShare.format.square": "Cuadrado · 1:1",
   "artworkShare.format.story": "Historia · 9:16",
-  "artworkShare.format.landscape": "Horizontal · 1,91:1"
+  "artworkShare.format.landscape": "Horizontal · 1,91:1",
+  "artworkShare.ready": "Imagen lista para compartir.",
+  "saveToDevice.savedToGallery": "Guardado en tu galería.",
+  "saveToDevice.savedToDownloads": "Guardado en Descargas.",
+  "saveToDevice.failed": "No se pudo guardar en tu teléfono. Inténtalo de nuevo o usa Compartir.",
+  "saveToDevice.denied": "No se puede guardar sin acceso al almacenamiento. Permítelo en los ajustes del teléfono y vuelve a intentarlo."
 }

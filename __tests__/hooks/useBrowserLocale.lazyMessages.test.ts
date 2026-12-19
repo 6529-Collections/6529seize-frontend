@@ -48,17 +48,39 @@ afterEach(() => {
 });
 
 describe("useBrowserLocale with on-demand dictionaries", () => {
-  it("ignores a stale search dictionary when the user switches languages", async () => {
-    setBrowserLanguages(["pt-BR"]);
-    const { result } = renderHook(() => useBrowserLocale("headerSearch"));
+  it.each([
+    { scope: "headerSearch", language: "pt-BR" },
+    { scope: "artworkShare", language: "ja-JP" },
+  ] as const)(
+    "ignores a stale $scope dictionary when the user switches languages from $language",
+    async ({ scope, language }) => {
+      setBrowserLanguages([language]);
+      const { result } = renderHook(() => useBrowserLocale(scope));
+      expect(result.current).toBe("en-US");
+
+      await act(async () => {
+        setBrowserLanguages(["en-US"]);
+        globalThis.dispatchEvent(new Event("languagechange"));
+        await loadLocaleMessages(language);
+      });
+
+      expect(result.current).toBe("en-US");
+    }
+  );
+
+  it("loads a route override after navigation and resumes the browser locale when cleared", async () => {
+    setBrowserLanguages(["en-US"]);
+    const initialProps: { override: "fr-FR" | undefined } = {
+      override: undefined,
+    };
+    const { result, rerender } = renderHook(
+      ({ override }) => useBrowserLocale("artworkShare", override),
+      { initialProps }
+    );
     expect(result.current).toBe("en-US");
-
-    await act(async () => {
-      setBrowserLanguages(["en-US"]);
-      globalThis.dispatchEvent(new Event("languagechange"));
-      await loadLocaleMessages("pt-BR");
-    });
-
+    rerender({ override: "fr-FR" });
+    await waitFor(() => expect(result.current).toBe("fr-FR"));
+    rerender({ override: undefined });
     expect(result.current).toBe("en-US");
   });
 

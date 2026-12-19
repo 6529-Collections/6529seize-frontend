@@ -10,9 +10,11 @@ export const SUPPORTED_LOCALES = [
 
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
-// Extra catalogs cover header search only. Do not use them to select the
+export type MessageLocaleScope = "headerSearch" | "artworkShare";
+
+// Extra catalogs cover scoped messages only. Do not use them to select the
 // document language or resolve explicit route locales.
-export const HEADER_SEARCH_LOCALES = [
+export const MESSAGE_LOCALES = [
   ...SUPPORTED_LOCALES,
   "pt-BR",
   "ja-JP",
@@ -22,7 +24,7 @@ export const HEADER_SEARCH_LOCALES = [
   "tr-TR",
   "ru-RU",
 ] as const;
-export type MessageLocale = (typeof HEADER_SEARCH_LOCALES)[number];
+export type MessageLocale = (typeof MESSAGE_LOCALES)[number];
 
 function findExactLocale<T extends string>(
   locale: string | null | undefined,
@@ -46,7 +48,7 @@ export function normalizeLocale(
 export function normalizeMessageLocale(
   locale: string | null | undefined
 ): MessageLocale {
-  return findExactLocale(locale, HEADER_SEARCH_LOCALES) ?? DEFAULT_LOCALE;
+  return findExactLocale(locale, MESSAGE_LOCALES) ?? DEFAULT_LOCALE;
 }
 
 function matchPreference(
@@ -85,10 +87,9 @@ function matchPreference(
 
 /** Prefer the user's language order, then fall back to the source language. */
 export function getBrowserLocale(): SupportedLocale;
-export function getBrowserLocale(scope?: "headerSearch"): MessageLocale;
-export function getBrowserLocale(scope?: "headerSearch"): MessageLocale {
-  const available =
-    scope === "headerSearch" ? HEADER_SEARCH_LOCALES : SUPPORTED_LOCALES;
+export function getBrowserLocale(scope?: MessageLocaleScope): MessageLocale;
+export function getBrowserLocale(scope?: MessageLocaleScope): MessageLocale {
+  const available = scope === undefined ? SUPPORTED_LOCALES : MESSAGE_LOCALES;
   const browser = (globalThis as { navigator?: Navigator }).navigator;
   const languages: unknown = browser?.languages;
   if (Array.isArray(languages)) {

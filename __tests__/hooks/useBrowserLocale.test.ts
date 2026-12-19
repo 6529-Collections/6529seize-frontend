@@ -102,32 +102,46 @@ describe("useBrowserLocale", () => {
     ["ru-Latn", "fr-FR"],
     ["zh-Latn", "fr-FR"],
   ])(
-    "matches %s in header search and preserves the document language",
+    "matches %s in search and artwork sharing and preserves the document language",
     (language, expected) => {
       setNavigatorValue("languages", [language, "fr-FR"]);
       const { result } = renderHook(() => ({
         page: useBrowserLocale(),
         search: useBrowserLocale("headerSearch"),
+        artwork: useBrowserLocale("artworkShare"),
       }));
-      expect(result.current).toEqual({ page: "fr-FR", search: expected });
+      expect(result.current).toEqual({
+        page: "fr-FR",
+        search: expected,
+        artwork: expected,
+      });
     }
   );
 
-  it("uses Brazilian Portuguese only for search and updates both scopes on language change", () => {
+  it("uses Brazilian Portuguese for both scoped surfaces and updates on language change", () => {
     setNavigatorValue("languages", ["pt-BR", "es-MX"]);
     setNavigatorValue("language", "pt-BR");
     const { result } = renderHook(() => ({
       page: useBrowserLocale(),
       search: useBrowserLocale("headerSearch"),
+      artwork: useBrowserLocale("artworkShare"),
     }));
-    expect(result.current).toEqual({ page: "es-ES", search: "pt-BR" });
+    expect(result.current).toEqual({
+      page: "es-ES",
+      search: "pt-BR",
+      artwork: "pt-BR",
+    });
 
     setNavigatorValue("languages", ["en-GB", "pt-BR"]);
     act(() => {
       globalThis.dispatchEvent(new Event("languagechange"));
     });
 
-    expect(result.current).toEqual({ page: "en-GB", search: "en-GB" });
+    expect(result.current).toEqual({
+      page: "en-GB",
+      search: "en-GB",
+      artwork: "en-GB",
+    });
   });
 
   it("falls back to navigator.language when languages is unavailable", async () => {
