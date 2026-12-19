@@ -354,7 +354,7 @@ export const DE_DE_TRANSFER_MESSAGES = {
   "recipientSelector.wallets.noneFound":
     "Keine Wallets für {profile} gefunden.",
   "recipientSelector.wallets.chooseDestination": "Ziel-Wallet auswählen",
-  "recipientSelector.profileStats": "TDH: {tdh} — Level: {level}",
+  "recipientSelector.profileStats": "TDH: {tdh} — Stufe: {level}",
   "recipientSelector.change": "Ändern",
   "recipientSelector.scrollForMore": "Scrollen, um mehr zu sehen",
 } satisfies Partial<Record<keyof typeof TRANSFER_MESSAGES, string>>;

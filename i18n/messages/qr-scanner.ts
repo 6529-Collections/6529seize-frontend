@@ -56,9 +56,9 @@ export const EN_GB_QR_SCANNER_MESSAGES = buildQRScannerMessages([
 ]);
 
 export const FR_FR_QR_SCANNER_MESSAGES = buildQRScannerMessages([
-  "Pointez votre camera vers un QR code valide sur 6529.io",
-  "Echec du scan.",
-  "Assurez-vous d'utiliser la derniere version de l'app mobile 6529 et que l'acces a la camera est active dans les reglages de votre appareil.",
+  "Pointez votre caméra vers un QR code valide sur 6529.io",
+  "Échec du scan.",
+  "Assurez-vous d'utiliser la dernière version de l'app mobile 6529 et que l'accès à la caméra est activé dans les réglages de votre appareil.",
   "Ce QR code n'est pas valide.",
   "Scanner un QR code",
   "Scanner un QR code",
@@ -68,22 +68,22 @@ export const FR_FR_QR_SCANNER_MESSAGES = buildQRScannerMessages([
 ]);
 
 export const ES_ES_QR_SCANNER_MESSAGES = buildQRScannerMessages([
-  "Apunta la camara a un codigo QR valido en 6529.io",
-  "El escaneo fallo.",
-  "Asegurate de usar la ultima version de la app movil de 6529 y de que el acceso a la camara este activado en los ajustes del dispositivo.",
-  "Este codigo QR no es valido.",
-  "Escanear codigo QR",
-  "Escanear codigo QR",
-  "Escaner de codigo QR",
-  "Escaner de codigo QR",
-  "Escaner QR",
+  "Apunta la cámara a un código QR válido en 6529.io",
+  "El escaneo falló.",
+  "Asegúrate de usar la última versión de la app móvil de 6529 y de que el acceso a la cámara esté activado en los ajustes del dispositivo.",
+  "Este código QR no es válido.",
+  "Escanear código QR",
+  "Escanear código QR",
+  "Escáner de código QR",
+  "Escáner de código QR",
+  "Escáner QR",
 ]);
 
 export const DE_DE_QR_SCANNER_MESSAGES = buildQRScannerMessages([
-  "Richte deine Kamera auf einen gueltigen QR-Code auf 6529.io",
+  "Richte deine Kamera auf einen gültigen QR-Code auf 6529.io",
   "Scan fehlgeschlagen.",
-  "Stelle sicher, dass du die neueste Version der mobilen 6529-App verwendest und dass der Kamerazugriff in den Geraeteeinstellungen aktiviert ist.",
-  "Dieser QR-Code ist nicht gueltig.",
+  "Stelle sicher, dass du die neueste Version der mobilen 6529-App verwendest und dass der Kamerazugriff in den Geräteeinstellungen aktiviert ist.",
+  "Dieser QR-Code ist nicht gültig.",
   "QR-Code scannen",
   "QR-Code scannen",
   "QR-Code-Scanner",
