@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-display";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { numberWithCommas } from "@/helpers/Helpers";
 import { useIdentityActivity } from "@/hooks/useIdentityActivity";
@@ -34,6 +37,7 @@ function ActivityCardHeader({
   periodLabel?: string | undefined;
   totalDrops?: number | undefined;
 }>) {
+  const locale = useBrowserLocale();
   const totalDropsLabel = totalDrops === 0 ? "0" : numberWithCommas(totalDrops);
 
   return (
@@ -43,7 +47,7 @@ function ActivityCardHeader({
           id="brain-activity-heading"
           className="tw-m-0 tw-text-[15px]/5 tw-font-semibold tw-tracking-wide tw-text-iron-100"
         >
-          Activity
+          {t(locale, "profileDisplay.controls.activityHeading")}
         </h3>
       </div>
       {periodLabel && totalDrops !== undefined && (

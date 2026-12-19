@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/profile-display";
 import { getWaveCreationReturnPath } from "@/helpers/waves/create-wave-return.helpers";
 
 import { useContext, useState, type ReactNode } from "react";
@@ -182,7 +183,9 @@ export default function UserPageSetUpProfile({
                 selected={classification}
                 onSelect={setClassification}
               />
-              <FieldHelper>You can change this later.</FieldHelper>
+              <FieldHelper>
+                {t(locale, "profileDisplay.controls.canChangeLater")}
+              </FieldHelper>
             </div>
 
             {haveConsolidations && (

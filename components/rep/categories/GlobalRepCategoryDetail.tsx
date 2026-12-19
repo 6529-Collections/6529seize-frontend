@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/rating-display";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { getUnderlineTabClasses } from "@/components/common/underlineTabStyles";
 
@@ -230,7 +231,7 @@ function OverviewContent({ category }: { readonly category: string }) {
   if (overviewQuery.isError) {
     return (
       <StateBlock
-        title="Could not load category overview"
+        title={t(locale, "ratingDisplay.category.overviewLoadError")}
         message={
           overviewQuery.error instanceof Error
             ? overviewQuery.error.message
@@ -248,14 +249,28 @@ function OverviewContent({ category }: { readonly category: string }) {
   return (
     <div className="rep-category-overview tw-flex tw-flex-col tw-gap-6">
       <div className="rep-category-metrics tw-grid tw-w-full tw-max-w-3xl tw-grid-cols-2 tw-gap-3 lg:tw-grid-cols-4">
-        <MetricTile label="Total REP" value={overview.total_rep} />
-        <MetricTile label="Givers" value={overview.giver_count} />
-        <MetricTile label="Recipients" value={overview.recipient_count} />
-        <MetricTile label="Pairings" value={overview.pair_count} />
+        <MetricTile
+          label={t(locale, "ratingDisplay.category.totalRepLabel")}
+          value={overview.total_rep}
+        />
+        <MetricTile
+          label={t(locale, "ratingDisplay.category.giversLabel")}
+          value={overview.giver_count}
+        />
+        <MetricTile
+          label={t(locale, "ratingDisplay.category.recipientsLabel")}
+          value={overview.recipient_count}
+        />
+        <MetricTile
+          label={t(locale, "ratingDisplay.category.pairingsLabel")}
+          value={overview.pair_count}
+        />
       </div>
 
       <div className="rep-category-preview-grid tw-grid tw-grid-cols-1 tw-gap-5 lg:tw-grid-cols-2">
-        <MiniList title="Recipients preview">
+        <MiniList
+          title={t(locale, "ratingDisplay.category.recipientsPreviewLabel")}
+        >
           {overview.top_recipients.length > 0 ? (
             overview.top_recipients.map((item) => (
               <RepTotalMiniRow
@@ -266,12 +281,14 @@ function OverviewContent({ category }: { readonly category: string }) {
             ))
           ) : (
             <p className="tw-mb-0 tw-text-sm tw-text-iron-500">
-              No recipients found.
+              {t(locale, "ratingDisplay.category.noRecipientsFound")}
             </p>
           )}
         </MiniList>
 
-        <MiniList title="Givers preview">
+        <MiniList
+          title={t(locale, "ratingDisplay.category.giversPreviewLabel")}
+        >
           {overview.top_givers.length > 0 ? (
             overview.top_givers.map((item) => (
               <RepTotalMiniRow
@@ -282,14 +299,16 @@ function OverviewContent({ category }: { readonly category: string }) {
             ))
           ) : (
             <p className="tw-mb-0 tw-text-sm tw-text-iron-500">
-              No givers found.
+              {t(locale, "ratingDisplay.category.noGiversFound")}
             </p>
           )}
         </MiniList>
       </div>
 
       <div className="tw-pt-2 sm:tw-pt-6">
-        <MiniList title="Recent activity">
+        <MiniList
+          title={t(locale, "ratingDisplay.category.recentActivityLabel")}
+        >
           {overview.recently_updated.length > 0 ? (
             overview.recently_updated.map((item) => (
               <RatingMiniRow
@@ -299,7 +318,7 @@ function OverviewContent({ category }: { readonly category: string }) {
             ))
           ) : (
             <p className="tw-mb-0 tw-text-sm tw-text-iron-500">
-              No recent activity found.
+              {t(locale, "ratingDisplay.category.noRecentActivityFound")}
             </p>
           )}
         </MiniList>
@@ -317,13 +336,13 @@ function TableHeader({ tab }: { readonly tab: GlobalRepCategoryTab }) {
           {t(locale, "rep.categories.wave.table.rank")}
         </th>
         <th scope="col" className="tw-px-4 tw-py-3 tw-text-left">
-          Recipient
+          {t(locale, "ratingDisplay.category.repRecipientLabel")}
         </th>
         <th scope="col" className="tw-px-4 tw-py-3 tw-text-right">
           {t(locale, "rep.categories.wave.table.rep")}
         </th>
         <th scope="col" className="tw-px-4 tw-py-3 tw-text-right">
-          Raters
+          {t(locale, "ratingDisplay.category.repRatersLabel")}
         </th>
         <th scope="col" className="tw-px-4 tw-py-3 tw-text-right">
           {t(locale, "rep.categories.wave.table.lastModified")}
@@ -339,13 +358,13 @@ function TableHeader({ tab }: { readonly tab: GlobalRepCategoryTab }) {
           {t(locale, "rep.categories.wave.table.rank")}
         </th>
         <th scope="col" className="tw-px-4 tw-py-3 tw-text-left">
-          Giver
+          {t(locale, "ratingDisplay.category.repGiverLabel")}
         </th>
         <th scope="col" className="tw-px-4 tw-py-3 tw-text-right">
           {t(locale, "rep.categories.wave.table.rep")}
         </th>
         <th scope="col" className="tw-px-4 tw-py-3 tw-text-right">
-          Recipients
+          {t(locale, "ratingDisplay.category.recipientsLabel")}
         </th>
         <th scope="col" className="tw-px-4 tw-py-3 tw-text-right">
           {t(locale, "rep.categories.wave.table.lastModified")}
@@ -360,10 +379,10 @@ function TableHeader({ tab }: { readonly tab: GlobalRepCategoryTab }) {
         {t(locale, "rep.categories.wave.table.rank")}
       </th>
       <th scope="col" className="tw-px-4 tw-py-3 tw-text-left">
-        Giver
+        {t(locale, "ratingDisplay.category.repGiverLabel")}
       </th>
       <th scope="col" className="tw-px-4 tw-py-3 tw-text-left">
-        Recipient
+        {t(locale, "ratingDisplay.category.repRecipientLabel")}
       </th>
       <th scope="col" className="tw-px-4 tw-py-3 tw-text-right">
         {t(locale, "rep.categories.wave.table.rep")}
@@ -492,7 +511,7 @@ function PaginatedTable({
   if (pageQuery.isError) {
     return (
       <StateBlock
-        title="Could not load category data"
+        title={t(locale, "ratingDisplay.category.repCategoryLoadError")}
         message={
           pageQuery.error instanceof Error
             ? pageQuery.error.message
@@ -527,7 +546,7 @@ function PaginatedTable({
 
       {rows.length === 0 ? (
         <StateBlock
-          title="No rows found"
+          title={t(locale, "ratingDisplay.category.repNoRowsFound")}
           message="No global REP rows were found for this category."
         />
       ) : (
@@ -608,7 +627,7 @@ export default function GlobalRepCategoryDetail({
         <div className="rep-category-header tw-flex tw-flex-col tw-gap-4 sm:tw-flex-row sm:tw-items-start sm:tw-justify-between">
           <div className="tw-min-w-0">
             <p className="rep-category-eyebrow tw-mb-2 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-primary-300">
-              REP Category
+              {t(locale, "ratingDisplay.category.repCategoryLabel")}
             </p>
             <h1
               className={`rep-category-title tw-break-words ${
@@ -627,7 +646,7 @@ export default function GlobalRepCategoryDetail({
                   aria-hidden="true"
                   className="tw-size-3.5 tw-flex-shrink-0"
                 />
-                Back to category search
+                {t(locale, "ratingDisplay.category.repBackToCategorySearch")}
               </ButtonLink>
             </div>
           )}
@@ -652,7 +671,7 @@ export default function GlobalRepCategoryDetail({
               variant="tertiary"
               size="sm"
             >
-              Open full page
+              {t(locale, "ratingDisplay.category.repOpenFullPage")}
               <ArrowUpRightIcon
                 aria-hidden="true"
                 className="tw-size-3.5 tw-flex-shrink-0"

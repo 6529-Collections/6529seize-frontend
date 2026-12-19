@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/emma";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { BuildPhasesPhase } from "@/components/distribution-plan-tool/build-phases/BuildPhases";
@@ -116,7 +117,7 @@ export default function FinalizeComponent({
             type="button"
             className="tw-inline-flex tw-cursor-pointer tw-items-center tw-justify-center tw-rounded-lg tw-border-2 tw-border-solid tw-border-iron-700 tw-bg-transparent tw-px-4 tw-py-3 tw-text-sm tw-font-medium tw-text-white tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-800/80"
           >
-            Start again
+            {t(locale, "emma.plan.startAgain")}
           </button>
           <button
             disabled={loading}

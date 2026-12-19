@@ -1,11 +1,8 @@
 "use client";
 
-import {
-  useEffect,
-  useState,
-  type CSSProperties,
-  type FormEvent,
-} from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { getAddress, isAddress } from "viem";
 import {
   AUTH_STORAGE_KEYS,
@@ -349,6 +346,7 @@ function redirectHomeSoon(): void {
 }
 
 export default function AgentLoginClient() {
+  const locale = useBrowserLocale();
   const [rawPayload, setRawPayload] = useState("");
   const [status, setStatus] = useState<Status>({
     kind: "idle",
@@ -428,13 +426,15 @@ export default function AgentLoginClient() {
               style={{
                 ...styles.button,
                 ...(isApplyDisabled ? styles.disabledButton : undefined),
-              }}>
-              Apply
+              }}
+            >
+              {t(locale, "common.apply")}
             </button>
             <button
               type="button"
               onClick={onLogout}
-              style={styles.secondaryButton}>
+              style={styles.secondaryButton}
+            >
               Logout
             </button>
           </div>
@@ -446,7 +446,8 @@ export default function AgentLoginClient() {
             ...styles.status,
             ...(status.kind === "success" ? styles.success : undefined),
             ...(status.kind === "error" ? styles.error : undefined),
-          }}>
+          }}
+        >
           {status.message}
         </div>
       </section>

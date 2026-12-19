@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/profile-display";
 import UserPageProfileWaveMasonry, {
   type ProfileIdentitySummary,
 } from "@/components/user/waves/UserPageProfileWaveMasonry";
@@ -97,7 +98,7 @@ export default function UserPageProfileWaveContent({
     case "curations_error":
       return (
         <InfoPanel
-          title="Unable to load curations"
+          title={t(locale, "profileDisplay.curations.unableToLoadCurations")}
           message="There was a temporary problem loading the curations in this wave."
           actions={
             <RetryButton
@@ -108,7 +109,11 @@ export default function UserPageProfileWaveContent({
         />
       );
     case "loading_curations":
-      return <LoadingPanel label="Loading curations..." />;
+      return (
+        <LoadingPanel
+          label={t(locale, "profileDisplay.curations.loadingCurations")}
+        />
+      );
     case "no_curation":
       return (
         <CurationEmptyPanel
@@ -135,7 +140,7 @@ export default function UserPageProfileWaveContent({
     case "drops_error":
       return (
         <InfoPanel
-          title="Unable to load curation"
+          title={t(locale, "profileDisplay.curations.unableToLoadCuration")}
           message="There was a temporary problem loading drops for this curation."
           actions={
             <RetryButton
@@ -146,7 +151,11 @@ export default function UserPageProfileWaveContent({
         />
       );
     case "loading_drops":
-      return <LoadingPanel label="Loading curation..." />;
+      return (
+        <LoadingPanel
+          label={t(locale, "profileDisplay.curations.loadingCuration")}
+        />
+      );
     case "ready":
       return (
         <CurationOrganize

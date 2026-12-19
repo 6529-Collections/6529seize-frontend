@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/wave-stream-controls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-art-submission";
@@ -16,14 +17,14 @@ import type { BrowserWarningProps } from "../reducers/types";
 const BrowserWarning: React.FC<BrowserWarningProps> = ({ reason }) => {
   const locale = useBrowserLocale();
   return (
-    <div className="tw-absolute tw-inset-0 tw-bg-iron-950/90 tw-flex tw-items-center tw-justify-center tw-p-6 tw-z-10">
-      <div className="tw-max-w-lg tw-bg-iron-900 tw-p-6 tw-rounded-xl tw-border tw-border-iron-800">
-        <div className="tw-flex tw-items-center tw-mb-4 tw-text-[#FEDF89]">
+    <div className="tw-absolute tw-inset-0 tw-z-10 tw-flex tw-items-center tw-justify-center tw-bg-iron-950/90 tw-p-6">
+      <div className="tw-max-w-lg tw-rounded-xl tw-border tw-border-iron-800 tw-bg-iron-900 tw-p-6">
+        <div className="tw-mb-4 tw-flex tw-items-center tw-text-[#FEDF89]">
           <svg
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 24 24"
             fill="currentColor"
-            className="tw-w-6 tw-h-6 tw-mr-2"
+            className="tw-mr-2 tw-h-6 tw-w-6"
           >
             <path
               fillRule="evenodd"
@@ -35,10 +36,12 @@ const BrowserWarning: React.FC<BrowserWarningProps> = ({ reason }) => {
             {t(locale, "waves.artSubmission.compatibility.heading")}
           </h3>
         </div>
-        <p className="tw-text-iron-300 tw-mb-4">{reason}</p>
-        <p className="tw-text-iron-400 tw-text-sm">
-          We recommend using a modern browser like Chrome, Firefox, Edge, or
-          Safari for the best experience.
+        <p className="tw-mb-4 tw-text-iron-300">{reason}</p>
+        <p className="tw-text-sm tw-text-iron-400">
+          {t(
+            locale,
+            "waves.streamControls.discussion.modernBrowserRecommendation"
+          )}
         </p>
       </div>
     </div>

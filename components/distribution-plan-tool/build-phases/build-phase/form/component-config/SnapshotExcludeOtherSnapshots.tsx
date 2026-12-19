@@ -1,9 +1,10 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/emma";
 import { useContext, useEffect, useMemo, useState } from "react";
-import type {
-  AllowlistToolSelectMenuMultipleOption,
-} from "@/components/allowlist-tool/common/select-menu-multiple/AllowlistToolSelectMenuMultiple";
+import type { AllowlistToolSelectMenuMultipleOption } from "@/components/allowlist-tool/common/select-menu-multiple/AllowlistToolSelectMenuMultiple";
 import AllowlistToolSelectMenuMultiple from "@/components/allowlist-tool/common/select-menu-multiple/AllowlistToolSelectMenuMultiple";
 import type {
   DistributionPlanSnapshot,
@@ -13,8 +14,7 @@ import type {
 import BuildPhaseFormConfigModalTitle from "./BuildPhaseFormConfigModalTitle";
 import DistributionPlanSecondaryText from "@/components/distribution-plan-tool/common/DistributionPlanSecondaryText";
 import { DistributionPlanToolContext } from "@/components/distribution-plan-tool/DistributionPlanToolContext";
-import type {
-  CustomTokenPoolParamsToken} from "@/components/allowlist-tool/allowlist-tool.types";
+import type { CustomTokenPoolParamsToken } from "@/components/allowlist-tool/allowlist-tool.types";
 import {
   AllowlistOperationCode,
   Pool,
@@ -60,6 +60,7 @@ export default function SnapshotExcludeOtherSnapshots({
   readonly title: string;
   readonly onClose: () => void;
 }) {
+  const locale = useBrowserLocale();
   const pickerLabels = useExclusionPickerLabels("snapshots");
   const { operations, distributionPlan, setToasts } = useContext(
     DistributionPlanToolContext
@@ -115,27 +116,27 @@ export default function SnapshotExcludeOtherSnapshots({
           snapshotType === Pool.TOKEN_POOL
             ? []
             : snapshotType === Pool.WALLET_POOL
-            ? Array.from(
-                new Set(
-                  operations.find(
-                    (o2) =>
-                      o2.code === AllowlistOperationCode.CREATE_WALLET_POOL &&
-                      o2.params["id"] === o.value
-                  )?.params["wallets"] ?? []
-                )
-              )
-            : snapshotType === Pool.CUSTOM_TOKEN_POOL
-            ? extractOwnersFromTokens(
-                (operations
-                  .find(
-                    (o2) =>
-                      o2.code ===
-                        AllowlistOperationCode.CREATE_CUSTOM_TOKEN_POOL &&
-                      o2.params["id"] === o.value
+              ? Array.from(
+                  new Set(
+                    operations.find(
+                      (o2) =>
+                        o2.code === AllowlistOperationCode.CREATE_WALLET_POOL &&
+                        o2.params["id"] === o.value
+                    )?.params["wallets"] ?? []
                   )
-                  ?.params["tokens"]) as CustomTokenPoolParamsToken[] | undefined
-              )
-            : assertUnreachable(snapshotType);
+                )
+              : snapshotType === Pool.CUSTOM_TOKEN_POOL
+                ? extractOwnersFromTokens(
+                    operations.find(
+                      (o2) =>
+                        o2.code ===
+                          AllowlistOperationCode.CREATE_CUSTOM_TOKEN_POOL &&
+                        o2.params["id"] === o.value
+                    )?.params["tokens"] as
+                      | CustomTokenPoolParamsToken[]
+                      | undefined
+                  )
+                : assertUnreachable(snapshotType);
         return {
           snapshotId: o.value,
           snapshotType,
@@ -159,7 +160,9 @@ export default function SnapshotExcludeOtherSnapshots({
     if (!operation) {
       return [];
     }
-    const tokens = operation.params["tokens"] as CustomTokenPoolParamsToken[] | undefined;
+    const tokens = operation.params["tokens"] as
+      | CustomTokenPoolParamsToken[]
+      | undefined;
     return extractOwnersFromTokens(tokens);
   }, [config.snapshotId, config.snapshotType, operations]);
 
@@ -240,7 +243,7 @@ export default function SnapshotExcludeOtherSnapshots({
     <div className="tw-relative tw-px-6 tw-pb-6 tw-pt-4">
       <BuildPhaseFormConfigModalTitle title={title} onClose={onClose} />
       <DistributionPlanSecondaryText>
-        Exclude Other Snapshots Members.
+        {t(locale, "emma.plan.excludeOtherSnapshotsMembers")}
       </DistributionPlanSecondaryText>
 
       <div className="tw-mt-6">
@@ -256,7 +259,8 @@ export default function SnapshotExcludeOtherSnapshots({
         showNextBtn={!!selectedOptions.length}
         isDisabled={!selectedOptions.length}
         onSkip={onSkip}
-        onNext={onNext}>
+        onNext={onNext}
+      >
         <ComponentConfigMeta
           tags={[]}
           walletsCount={localUniqueWalletsCount}

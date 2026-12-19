@@ -39,7 +39,8 @@ export default function SnapshotSelectTokenIds({
     <div className="tw-relative tw-px-6 tw-pb-6 tw-pt-4">
       <BuildPhaseFormConfigModalTitle title={title} onClose={onClose} />
       <DistributionPlanSecondaryText>
-        Include only wallets that hold <strong>ALL</strong> specific token IDs.
+        Include only wallets that hold{" "}
+        <strong>{t(locale, "emma.plan.filterAll")}</strong> specific token IDs.
       </DistributionPlanSecondaryText>
 
       <div className="tw-mt-6">

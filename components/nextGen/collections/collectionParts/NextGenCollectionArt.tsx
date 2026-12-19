@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/nextgen-gallery";
 import { t } from "@/i18n/messages";
 import {
   DROPDOWN_CHECKMARK_CLASSES,
@@ -334,7 +335,7 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
       <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-4">
         <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-3">
           <h2 className="tw-m-0 tw-text-2xl tw-font-semibold tw-tracking-tight tw-text-iron-100 sm:tw-text-3xl">
-            The Art
+            {t(locale, "nextgenGallery.traits.theArtHeading")}
           </h2>
           {totalResultsSet && (
             <span className="tw-inline-flex tw-rounded-full tw-bg-white/5 tw-px-2.5 tw-py-1 tw-text-xs tw-font-semibold tw-text-iron-300 tw-ring-1 tw-ring-inset tw-ring-white/10">
@@ -368,7 +369,7 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
               )}/art`}
               className="tw-inline-flex tw-min-h-10 tw-items-center tw-gap-2 tw-rounded-lg tw-px-3 tw-py-2 tw-text-sm tw-font-semibold tw-text-iron-200 tw-no-underline tw-transition hover:tw-bg-white/5 hover:tw-text-white focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
             >
-              View All
+              {t(locale, "nextgenGallery.traits.viewAllAction")}
               <FontAwesomeIcon
                 icon={faArrowCircleRight}
                 className="tw-h-5 tw-w-5"
@@ -410,7 +411,9 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
                 <label
                   className={`${getDropdownTriggerClasses({ variant: "form", metrics: { minHeight: 40, x: 12, y: 8, text: "sm" } })} tw-relative tw-flex tw-min-w-0 tw-max-w-full tw-items-center tw-gap-2 focus-within:tw-ring-2 focus-within:tw-ring-primary-400 desktop-hover:hover:tw-bg-iron-800`}
                 >
-                  <span className="tw-min-w-0 tw-truncate">Listing status</span>
+                  <span className="tw-min-w-0 tw-truncate">
+                    {t(locale, "nextgenGallery.traits.listingStatusLabel")}
+                  </span>
                   <span
                     aria-hidden="true"
                     className="tw-relative tw-grid tw-shrink-0 tw-items-center tw-pr-6"
@@ -575,7 +578,7 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
             <div className="tw-flex tw-items-center tw-justify-between tw-gap-3">
               <span className="tw-flex tw-min-w-0 tw-flex-col sm:tw-flex-row sm:tw-items-baseline sm:tw-gap-2">
                 <span className="tw-text-sm tw-font-normal tw-text-iron-200">
-                  Traits
+                  {t(locale, "nextgenGallery.traits.traitsLabel")}
                 </span>
                 {selectedTraitValues.length > 0 && (
                   <span className="tw-text-xs tw-text-iron-400">

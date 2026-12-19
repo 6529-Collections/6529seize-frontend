@@ -38,5 +38,12 @@
   "waves.streamControls.waveDescription.showLabel": "Show wave description",
   "waves.streamControls.waveHeader.categoryLabel": "Category",
   "waves.streamControls.waveHeader.nameLabel": "Wave name",
-  "waves.streamControls.waveHeader.selectNamePlaceholder": "Please select a name"
+  "waves.streamControls.waveHeader.selectNamePlaceholder": "Please select a name",
+  "waves.streamControls.notifications.repScoreChangeLabel": "Change",
+  "waves.streamControls.notifications.repNewRatingLabel": "New rating",
+  "waves.streamControls.notifications.olderNotificationsLoadingStatus": "Loading older notifications...",
+  "waves.streamControls.notifications.userProfileAltText": "User profile",
+  "waves.streamControls.discussion.editedPostIndicator": "(edited)",
+  "waves.streamControls.discussion.votersLoadError": "Voters could not be loaded.",
+  "waves.streamControls.discussion.modernBrowserRecommendation": "We recommend using a modern browser like Chrome, Firefox, Edge, or Safari for the best experience."
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   DROPDOWN_CHECKMARK_CLASSES,
   getDropdownOptionStateClasses,
@@ -52,6 +53,7 @@ export default function HeaderUserMenuDropdown({
   readonly onClose: () => void;
   readonly onOpenConnect?: (() => void) | undefined;
 }) {
+  const locale = useBrowserLocale();
   const {
     address,
     isConnected,
@@ -259,8 +261,14 @@ export default function HeaderUserMenuDropdown({
                             className="tw-relative tw-h-6 tw-w-6 tw-flex-none tw-flex-shrink-0 tw-overflow-hidden tw-rounded-lg"
                             title={
                               activeProfileProxy
-                                ? "Use primary profile"
-                                : "Primary profile"
+                                ? t(
+                                    locale,
+                                    "navigation.controls.usePrimaryProfile"
+                                  )
+                                : t(
+                                    locale,
+                                    "navigation.controls.primaryProfileLabel"
+                                  )
                             }
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element -- profile pictures come from arbitrary remote hosts at a fixed 24px size; keep them unoptimized as before. */}
@@ -282,8 +290,14 @@ export default function HeaderUserMenuDropdown({
                             } tw-h-6 tw-w-6 tw-flex-none tw-flex-shrink-0 tw-rounded-lg tw-transition tw-duration-300 tw-ease-out`}
                             title={
                               activeProfileProxy
-                                ? "Use primary profile"
-                                : "Primary profile"
+                                ? t(
+                                    locale,
+                                    "navigation.controls.usePrimaryProfile"
+                                  )
+                                : t(
+                                    locale,
+                                    "navigation.controls.primaryProfileLabel"
+                                  )
                             }
                           ></div>
                         )}

@@ -67,11 +67,15 @@ function TraitAccordion(
           </span>
           <span className="tw-grid tw-grid-cols-2 tw-gap-4 tw-text-sm sm:tw-gap-8">
             <span>
-              <span className="tw-text-iron-400">Rank:</span>{" "}
+              <span className="tw-text-iron-400">
+                {translateMessage(locale, "nextgenGallery.traits.rankLabel")}
+              </span>{" "}
               {props.rank === null ? "—" : `#${props.rank.toLocaleString()}`}
             </span>
             <span>
-              <span className="tw-text-iron-400">Score:</span>{" "}
+              <span className="tw-text-iron-400">
+                {translateMessage(locale, "nextgenGallery.traits.scoreLabel")}
+              </span>{" "}
               {props.score === null ? "—" : displayScore(props.score)}
             </span>
           </span>
@@ -303,11 +307,10 @@ export default function NextgenTokenRarity(props: Readonly<Props>) {
           )}
         </h2>
         <p className="tw-text-base tw-text-white">
-          Please be careful with rarity in generative collections.
+          {translateMessage(locale, "nextgenGallery.traits.rarityCaution")}
         </p>
         <p className="tw-mb-0 tw-text-base tw-leading-7 tw-text-iron-300">
-          While it can be interesting to know, rarity does not necessarily
-          correlate with aesthetic quality or the value of generative art.
+          {translateMessage(locale, "nextgenGallery.traits.rarityQualityNote")}
         </p>
       </div>
 

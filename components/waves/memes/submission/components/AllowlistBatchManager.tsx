@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-art-submission";
 import React, { useCallback } from "react";
 import FormSection from "../ui/FormSection";
 import MetadataLengthHint from "../ui/MetadataLengthHint";
@@ -23,6 +26,7 @@ const AllowlistBatchManager: React.FC<AllowlistBatchManagerProps> = ({
   errors,
   allowlistLengthStatus,
 }) => {
+  const locale = useBrowserLocale();
   const handleAddBatch = useCallback(() => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
     onBatchesChange([...batches, { id, contract: "", token_ids_raw: "" }]);
@@ -51,12 +55,14 @@ const AllowlistBatchManager: React.FC<AllowlistBatchManagerProps> = ({
   );
 
   return (
-    <FormSection title="Allowlist Configuration">
+    <FormSection
+      title={t(locale, "waves.artSubmission.allowlist.configurationTitle")}
+    >
       <MetadataLengthHint status={allowlistLengthStatus} className="tw-mb-4" />
       <div className="tw-flex tw-flex-col tw-gap-y-6">
         {batches.length === 0 ? (
           <div className="-tw-mt-1 tw-mb-1 tw-text-[13px] tw-italic tw-text-iron-500">
-            No allowlist batches added.
+            {t(locale, "waves.artSubmission.allowlist.noBatchesAdded")}
           </div>
         ) : (
           batches.map((batch, index) => (
@@ -88,7 +94,10 @@ const AllowlistBatchManager: React.FC<AllowlistBatchManagerProps> = ({
 
               {/* Token IDs */}
               <TraitWrapper
-                label="Token IDs (e.g. 1,2,5-10)"
+                label={t(
+                  locale,
+                  "waves.artSubmission.allowlist.tokenIdsInputLabel"
+                )}
                 id={`batch-${index}-token-ids`}
                 error={errors?.[index]?.token_ids}
                 isFieldFilled={
@@ -99,7 +108,10 @@ const AllowlistBatchManager: React.FC<AllowlistBatchManagerProps> = ({
               >
                 <input
                   type="text"
-                  placeholder="Optional"
+                  placeholder={t(
+                    locale,
+                    "waves.artSubmission.allowlist.optionalInputHint"
+                  )}
                   value={batch.token_ids_raw}
                   onChange={(e) =>
                     handleBatchChange(index, "token_ids_raw", e.target.value)
@@ -133,7 +145,7 @@ const AllowlistBatchManager: React.FC<AllowlistBatchManagerProps> = ({
         className="-tw-ml-2 tw-mt-3 tw-flex tw-w-max tw-cursor-pointer tw-items-center tw-gap-x-1 tw-border-0 tw-bg-transparent tw-text-[13px] tw-font-semibold tw-text-primary-400 tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-text-primary-400"
       >
         <PlusIcon className="tw-size-4 tw-flex-shrink-0" />
-        Add Batch
+        {t(locale, "waves.artSubmission.allowlist.actionAddBatch")}
       </button>
     </FormSection>
   );

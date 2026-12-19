@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/token-picker";
 import { useMemo } from "react";
 import { createBreakpoint } from "react-use";
 
@@ -24,7 +27,9 @@ export function VirtualizedTokenList({
   footerContent,
   footerClassName,
   emptyState = (
-    <div className="tw-text-sm tw-text-iron-300">No tokens available.</div>
+    <div className="tw-text-sm tw-text-iron-300">
+      {t(locale, "tokenPicker.list.noTokensAvailable")}
+    </div>
   ),
   onEndReached,
   endReachedOffset,
@@ -33,6 +38,7 @@ export function VirtualizedTokenList({
 
   tokens,
 }: Readonly<VirtualizedTokenListProps>) {
+  const locale = useBrowserLocale();
   const breakpoint = useBreakpoint();
   const responsiveColumns =
     breakpoint === "LG" ? 3 : breakpoint === "MD" ? 2 : 1;

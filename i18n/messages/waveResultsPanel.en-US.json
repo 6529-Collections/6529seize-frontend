@@ -32,5 +32,22 @@
   "waves.resultsPanel.winners.noneDescription": "No winners have been announced for this wave yet. Check back later.",
   "waves.resultsPanel.winners.noneHeading": "No Winners Yet",
   "waves.resultsPanel.winners.noneShort": "No winners yet",
-  "waves.resultsPanel.winners.outcomePrefix": "Outcome:"
+  "waves.resultsPanel.winners.outcomePrefix": "Outcome:",
+  "waves.resultsPanel.faq.decentralizedCurationDescription": "We are engaging in decentralized, networked curation of an important NFT art collection focused on decentralization.",
+  "waves.resultsPanel.faq.collectionExcellenceGoal": "The goal is excellence, defined as a collection that will age well over decades.",
+  "waves.resultsPanel.faq.excellenceFormatsIntro": "Excellence can come in many formats:",
+  "waves.resultsPanel.faq.artistBriefReadingPrompt": "There is a long artist brief here that both artists and first-time voters should read.",
+  "waves.resultsPanel.faq.actionReadArtistBrief": "Read Artist Brief",
+  "waves.resultsPanel.faq.presentationNote": "These FAQs are a summary of this presentation but not a substitute for reading it.",
+  "waves.resultsPanel.faq.continuousLeaderboardDescription": "Voting is a continuous leaderboard – art is submitted and it stays on the leaderboard until it is removed by the artist who submitted it.",
+  "waves.resultsPanel.faq.votingPhasesIntro": "You can think of the voting in three phases:",
+  "waves.resultsPanel.faq.submissionEligibilityIntro": "There are two ways you can be eligible to submit:",
+  "waves.resultsPanel.faq.nominationWaveLink": "Nomination Wave",
+  "waves.resultsPanel.faq.faqWaveLink": "FAQ Wave",
+  "waves.resultsPanel.faq.tdhCentralMetric": "TDH is the central metric of 6529 ecosystem.",
+  "waves.resultsPanel.faq.tdhMetricDescription": "It is a quantitative metric reflecting how long you have held a 6529 NFT, how many you have held and how diverse your holdings are. It primarily rewards longevity.",
+  "waves.resultsPanel.faq.theoryLabel": "Theory",
+  "waves.resultsPanel.faq.formulaLabel": "Formula",
+  "waves.resultsPanel.faq.welcomeAboardHeading": "Welcome aboard!",
+  "waves.resultsPanel.score.contestTotalPoolLabel": "total pool"
 }

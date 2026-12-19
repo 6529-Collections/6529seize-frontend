@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import { AuthContext } from "@/components/auth/Auth";
 import { UserFollowBtnSize } from "@/components/user/utils/UserFollowBtn";
 import { ApiNotificationCause } from "@/generated/models/ApiNotificationCause";
@@ -90,6 +93,7 @@ function NotificationRatingInlinePart({
 export default function NotificationIdentityRating({
   notification,
 }: NotificationIdentityRatingProps) {
+  const locale = useBrowserLocale();
   const { connectedProfile } = useContext(AuthContext);
   const isRep = notification.cause === ApiNotificationCause.IdentityRep;
   const { amount, rater_rating, total } = notification.additional_context;
@@ -143,9 +147,18 @@ export default function NotificationIdentityRating({
             ratingPhrase
           )}
         </span>
-        <NotificationRatingInlinePart label="Change" value={amount} />
         <NotificationRatingInlinePart
-          label="New rating"
+          label={t(
+            locale,
+            "waves.streamControls.notifications.repScoreChangeLabel"
+          )}
+          value={amount}
+        />
+        <NotificationRatingInlinePart
+          label={t(
+            locale,
+            "waves.streamControls.notifications.repNewRatingLabel"
+          )}
           value={rater_rating}
           separator="arrow"
         />

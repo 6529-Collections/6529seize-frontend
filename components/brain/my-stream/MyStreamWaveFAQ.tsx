@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-results-panel";
 import UtcScheduleTime from "@/components/utils/time/UtcScheduleTime";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import {
@@ -8,7 +9,7 @@ import {
 } from "@/helpers/waves/memes-checkpoint.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
-import { tRich } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import { MyStreamWaveTab } from "@/types/waves.types";
 import {
   ArrowUpTrayIcon,
@@ -394,24 +395,22 @@ function IntroContent() {
 }
 
 function GoalsContent() {
+  const locale = useBrowserLocale();
   return (
     <>
       <p className="tw-mb-[13px]">
-        We are engaging in decentralized, networked curation of an important NFT
-        art collection focused on decentralization.
+        {t(locale, "waves.resultsPanel.faq.decentralizedCurationDescription")}
       </p>
       <p className="tw-mb-[13px]">
-        The goal is excellence, defined as a collection that will age well over
-        decades.
+        {t(locale, "waves.resultsPanel.faq.collectionExcellenceGoal")}
       </p>
       <p className="tw-mb-2 tw-text-iron-200">
-        Excellence can come in many formats:
+        {t(locale, "waves.resultsPanel.faq.excellenceFormatsIntro")}
       </p>
       <NeatList items={EXCELLENCE_TYPES} />
       <AttentionBox>
         <p className="tw-mb-[13px] tw-font-medium tw-text-iron-100">
-          There is a long artist brief here that both artists and first-time
-          voters should read.
+          {t(locale, "waves.resultsPanel.faq.artistBriefReadingPrompt")}
         </p>
         <p className="tw-mb-[13px] tw-text-[13px] tw-leading-6 tw-text-iron-400">
           It is a much more detailed FAQ than this one and if you want to be
@@ -424,12 +423,11 @@ function GoalsContent() {
           href={LINKS.artistBrief}
           className="tw-min-h-11 tw-border tw-border-solid tw-border-white/10 tw-bg-white/[0.04] tw-px-[13px] tw-py-[8px] desktop-hover:hover:tw-bg-white/[0.08]"
         >
-          Read Artist Brief
+          {t(locale, "waves.resultsPanel.faq.actionReadArtistBrief")}
         </FaqLink>
       </AttentionBox>
       <p className="tw-mb-0 tw-text-xs tw-leading-5 tw-text-iron-500">
-        These FAQs are a summary of this presentation but not a substitute for
-        reading it.
+        {t(locale, "waves.resultsPanel.faq.presentationNote")}
       </p>
     </>
   );
@@ -459,8 +457,7 @@ function VotingContent({ wave }: Readonly<{ wave: ApiWave }>) {
   return (
     <>
       <p className="tw-mb-[13px]">
-        Voting is a continuous leaderboard – art is submitted and it stays on
-        the leaderboard until it is removed by the artist who submitted it.
+        {t(locale, "waves.resultsPanel.faq.continuousLeaderboardDescription")}
       </p>
       <p className="tw-mb-[13px]">
         Three times a week, the top submission on the leaderboard is selected to
@@ -490,7 +487,7 @@ function VotingContent({ wave }: Readonly<{ wave: ApiWave }>) {
       </p>
 
       <h4 className="tw-mb-[8px] tw-text-sm tw-font-medium tw-text-iron-50">
-        You can think of the voting in three phases:
+        {t(locale, "waves.resultsPanel.faq.votingPhasesIntro")}
       </h4>
       <VotingTimeline />
 
@@ -503,10 +500,11 @@ function VotingContent({ wave }: Readonly<{ wave: ApiWave }>) {
 }
 
 function SubmissionContent() {
+  const locale = useBrowserLocale();
   return (
     <>
       <p className="tw-mb-[13px]">
-        There are two ways you can be eligible to submit:
+        {t(locale, "waves.resultsPanel.faq.submissionEligibilityIntro")}
       </p>
       <div className="tw-mb-[34px]">
         <IconList items={ELIGIBILITY_RULES} />
@@ -518,7 +516,9 @@ function SubmissionContent() {
             Go to the The Memes - Seeking Nomination wave and share your
             existing work and story and someone may nominate you:
           </p>
-          <FaqLink href={LINKS.nominationWave}>Nomination Wave</FaqLink>
+          <FaqLink href={LINKS.nominationWave}>
+            {t(locale, "waves.resultsPanel.faq.nominationWaveLink")}
+          </FaqLink>
         </QaPair>
 
         <p className="tw-mb-0">
@@ -545,7 +545,9 @@ function SubmissionContent() {
             Go to the The Memes - FAQ wave (after you have read the artist
             brief)
           </p>
-          <FaqLink href={LINKS.faqWave}>FAQ Wave</FaqLink>
+          <FaqLink href={LINKS.faqWave}>
+            {t(locale, "waves.resultsPanel.faq.faqWaveLink")}
+          </FaqLink>
         </QaPair>
       </div>
     </>
@@ -553,23 +555,29 @@ function SubmissionContent() {
 }
 
 function TdhContent() {
+  const locale = useBrowserLocale();
   return (
     <>
-      <p className="tw-mb-2">TDH is the central metric of 6529 ecosystem.</p>
+      <p className="tw-mb-2">
+        {t(locale, "waves.resultsPanel.faq.tdhCentralMetric")}
+      </p>
       <p className="tw-mb-[21px]">
-        It is a quantitative metric reflecting how long you have held a 6529
-        NFT, how many you have held and how diverse your holdings are. It
-        primarily rewards longevity.
+        {t(locale, "waves.resultsPanel.faq.tdhMetricDescription")}
       </p>
       <div className="tw-flex tw-flex-wrap tw-gap-x-[21px] tw-gap-y-[13px]">
-        <FaqLink href={LINKS.tdhTheory}>Theory</FaqLink>
-        <FaqLink href={LINKS.tdhFormula}>Formula</FaqLink>
+        <FaqLink href={LINKS.tdhTheory}>
+          {t(locale, "waves.resultsPanel.faq.theoryLabel")}
+        </FaqLink>
+        <FaqLink href={LINKS.tdhFormula}>
+          {t(locale, "waves.resultsPanel.faq.formulaLabel")}
+        </FaqLink>
       </div>
     </>
   );
 }
 
 function MintingContent() {
+  const locale = useBrowserLocale();
   return (
     <>
       <p className="tw-mb-0">
@@ -587,7 +595,9 @@ function MintingContent() {
       <FaqLink href={LINKS.subscriptions} className="tw-mb-[34px]">
         Subscriptions
       </FaqLink>
-      <p className="tw-mb-0 tw-font-medium tw-text-iron-100">Welcome aboard!</p>
+      <p className="tw-mb-0 tw-font-medium tw-text-iron-100">
+        {t(locale, "waves.resultsPanel.faq.welcomeAboardHeading")}
+      </p>
     </>
   );
 }

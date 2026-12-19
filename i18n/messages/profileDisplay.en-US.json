@@ -11,5 +11,17 @@
   "profileDisplay.rep.othersRecognizeReceived": "What others recognize this identity for.",
   "profileDisplay.rep.top": "Top Rep",
   "profileDisplay.rep.total": "Total Rep",
-  "profileDisplay.search.clearIdentity": "Clear identity"
+  "profileDisplay.search.clearIdentity": "Clear identity",
+  "profileDisplay.controls.statusActive": "Active",
+  "profileDisplay.controls.profileWaveLabel": "Profile wave",
+  "profileDisplay.controls.activityHeading": "Activity",
+  "profileDisplay.curations.unableToLoadCurations": "Unable to load curations",
+  "profileDisplay.curations.loadingCurations": "Loading curations...",
+  "profileDisplay.curations.unableToLoadCuration": "Unable to load curation",
+  "profileDisplay.curations.loadingCuration": "Loading curation...",
+  "profileDisplay.controls.loadingActivityHeatmap": "Loading activity heatmap",
+  "profileDisplay.controls.canChangeLater": "You can change this later.",
+  "profileDisplay.controls.savePfp": "Save PFP",
+  "profileDisplay.controls.selectMeme": "Select Meme",
+  "profileDisplay.controls.directMessage": "Direct Message"
 }

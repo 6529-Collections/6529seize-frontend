@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/art-browse";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
@@ -260,7 +261,7 @@ export default function RememeAddComponent({
             className="tw-mb-1.5 tw-block tw-text-sm tw-font-medium tw-text-iron-100"
             htmlFor="rememe-token-ids"
           >
-            Token IDs
+            {t(locale, "artBrowse.rememes.tokenIdsLabel")}
           </label>
           <input
             id="rememe-token-ids"
@@ -298,12 +299,12 @@ export default function RememeAddComponent({
               type="search"
               value={referenceSearch}
               onChange={(event) => setReferenceSearch(event.target.value)}
-              placeholder="Meme References"
+              placeholder={t(locale, "artBrowse.rememes.memeReferencesLabel")}
               autoComplete="off"
               className={`${getDropdownTriggerClasses({ variant: "form", border: "inset", textInput: true, metrics: { minHeight: 44, x: 12, y: 10, left: 40, right: 44, text: "responsive" } })} tw-form-input tw-block tw-w-full tw-text-iron-50 placeholder:tw-text-iron-500 [&::-webkit-search-cancel-button]:tw-hidden`}
             />
             <ComboboxButton
-              aria-label="Meme References"
+              aria-label={t(locale, "artBrowse.rememes.memeReferencesLabel")}
               className="tw-absolute tw-right-0 tw-top-0 tw-flex tw-size-11 tw-items-center tw-justify-center tw-rounded-lg tw-border-0 tw-bg-transparent tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-text-iron-100"
             >
               <ChevronUpDownIcon aria-hidden="true" className="tw-size-5" />
@@ -389,7 +390,7 @@ export default function RememeAddComponent({
               {nftResponses.length > 0 && (
                 <div className="tw-rounded-lg tw-bg-iron-900 tw-p-4">
                   <h3 className="tw-mb-3 tw-mt-0 tw-text-sm tw-font-semibold tw-text-iron-100">
-                    Tokens
+                    {t(locale, "artBrowse.rememes.tokensLabel")}
                   </h3>
                   <ul className="tw-m-0 tw-space-y-2 tw-pl-5 tw-text-sm tw-text-iron-300">
                     {nftResponses.map((nft) =>
@@ -458,7 +459,7 @@ export default function RememeAddComponent({
             loading={verifying}
             disabled={!contract || !tokenIdDisplay || references.length === 0}
           >
-            Validate
+            {t(locale, "artBrowse.rememes.validateAction")}
           </Button>
         ) : (
           <div className="tw-flex tw-flex-col tw-items-start tw-gap-3 sm:tw-flex-row sm:tw-items-center sm:tw-justify-between">

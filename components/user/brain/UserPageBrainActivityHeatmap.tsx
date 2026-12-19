@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-display";
 import clsx from "clsx";
 import { useId } from "react";
 import { Tooltip } from "react-tooltip";
@@ -52,12 +55,13 @@ const LOADING_HEATMAP_CELLS = Array.from(
 );
 
 export function UserPageBrainActivityHeatmapLoading() {
+  const locale = useBrowserLocale();
   const { viewportRef } = useHeatmapViewport("loading");
 
   return (
     <div
       className="tw-flex tw-gap-3 tw-px-4"
-      aria-label="Loading activity heatmap"
+      aria-label={t(locale, "profileDisplay.controls.loadingActivityHeatmap")}
     >
       <HeatmapDayLabels />
       <div ref={viewportRef} className={HEATMAP_VIEWPORT_CLASS_NAME}>

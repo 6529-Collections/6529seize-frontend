@@ -180,10 +180,14 @@ function DropForgePhaseRootInfoSection({
       >
         <span>
           {rootsLoading && !selectedPhaseConfig?.root ? (
-            <span className="tw-text-iron-400">loading</span>
+            <span className="tw-text-iron-400">
+              {t(locale, "dropForge.craft.phaseLoading")}
+            </span>
           ) : (
             (selectedPhaseConfig?.root?.merkle_root ?? (
-              <span className="tw-text-rose-300">missing</span>
+              <span className="tw-text-rose-300">
+                {t(locale, "dropForge.craft.missingStatus")}
+              </span>
             ))
           )}
         </span>
@@ -197,7 +201,9 @@ function DropForgePhaseRootInfoSection({
               {addresses !== null ? (
                 formatInteger(locale, addresses)
               ) : (
-                <span className="tw-text-rose-300">missing</span>
+                <span className="tw-text-rose-300">
+                  {t(locale, "dropForge.craft.missingStatus")}
+                </span>
               )}
             </span>
             <span className="tw-px-1">/</span>
@@ -205,7 +211,9 @@ function DropForgePhaseRootInfoSection({
               {spots !== null ? (
                 formatInteger(locale, spots)
               ) : (
-                <span className="tw-text-rose-300">missing</span>
+                <span className="tw-text-rose-300">
+                  {t(locale, "dropForge.craft.missingStatus")}
+                </span>
               )}
             </span>
           </span>
@@ -303,7 +311,9 @@ function DropForgePhaseConfigurationSection({
         }
       />
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 lg:tw-grid-cols-2 lg:tw-gap-x-5">
-        <DropForgeFieldBox label="Remaining Editions">
+        <DropForgeFieldBox
+          label={t(locale, "dropForge.craft.remainingEditionsLabel")}
+        >
           {manifoldClaim ? formatInteger(locale, manifoldClaim.remaining) : "—"}
         </DropForgeFieldBox>
         <DropForgeFieldBox
@@ -339,7 +349,7 @@ function DropForgePhaseConfigurationSection({
 
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 tw-pt-3 lg:tw-grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:tw-items-start lg:tw-gap-x-5">
         <DropForgePhaseDateTimeField
-          label="Phase Start"
+          label={t(locale, "dropForge.craft.phaseStartLabel")}
           value={selectedPhaseWindowStartValue}
           onChange={onSelectedPhaseStartChange}
           isPhaseSelected={Boolean(selectedPhase)}
@@ -348,7 +358,7 @@ function DropForgePhaseConfigurationSection({
           changedFieldBoxLabelClassName={changedFieldBoxLabelClassName}
         />
         <DropForgePhaseDateTimeField
-          label="Phase End"
+          label={t(locale, "dropForge.craft.phaseEndLabel")}
           value={selectedPhaseWindowEndValue}
           onChange={onSelectedPhaseEndChange}
           isPhaseSelected={Boolean(selectedPhase)}

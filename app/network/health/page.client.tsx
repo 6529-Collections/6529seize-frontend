@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/network-browse";
 import { AboutContentsDropdown } from "@/components/about/AboutContentsDropdown";
 import {
   NETWORK_PAGE_TITLE_CLASSES,
@@ -31,6 +34,7 @@ import MetricsSkeleton from "./components/MetricsSkeleton";
 import MintMetricsCard from "./components/MintMetricsCard";
 
 export default function MetricsPageClient() {
+  const locale = useBrowserLocale();
   useSetTitle("Health");
 
   const dailyQuery = useCommunityMetrics("DAY");
@@ -56,9 +60,11 @@ export default function MetricsPageClient() {
         />
         <article className="tw-mx-auto tw-w-full tw-max-w-7xl tw-pb-12 tw-pt-4 max-sm:tw-px-1 sm:tw-pt-8">
           <header className="tw-mb-8">
-            <h1 className={NETWORK_PAGE_TITLE_CLASSES}>Health</h1>
+            <h1 className={NETWORK_PAGE_TITLE_CLASSES}>
+              {t(locale, "networkBrowse.metrics.networkHealthHeading")}
+            </h1>
             <p className="tw-mb-0 tw-mt-2 tw-text-sm tw-leading-6 tw-text-iron-400">
-              Activity overview across different time periods
+              {t(locale, "networkBrowse.metrics.networkActivityOverview")}
             </p>
           </header>
 
@@ -79,7 +85,7 @@ export default function MetricsPageClient() {
                   icon={<MintIcon />}
                 />
                 <MetricCard
-                  title="Posters"
+                  title={t(locale, "networkBrowse.metrics.networkPostersLabel")}
                   dailyData={dailyQuery.data.distinctDroppers}
                   weeklyData={weeklyQuery.data.distinctDroppers}
                   icon={<DroppersIcon />}
@@ -90,7 +96,7 @@ export default function MetricsPageClient() {
                   sparklineDates={series?.stepsStartTimes}
                 />
                 <MetricCard
-                  title="Posts"
+                  title={t(locale, "networkBrowse.metrics.networkPostsLabel")}
                   dailyData={dailyQuery.data.dropsCreated}
                   weeklyData={weeklyQuery.data.dropsCreated}
                   icon={<DropsIcon />}
@@ -101,7 +107,7 @@ export default function MetricsPageClient() {
                   sparklineDates={series?.stepsStartTimes}
                 />
                 <MetricCard
-                  title="Submissions"
+                  title={t(locale, "competitions.submissions")}
                   dailyData={dailyQuery.data.mainStageSubmissions}
                   weeklyData={weeklyQuery.data.mainStageSubmissions}
                   icon={<SubmissionsIcon />}
@@ -112,7 +118,7 @@ export default function MetricsPageClient() {
                   sparklineDates={series?.stepsStartTimes}
                 />
                 <MetricCard
-                  title="Voters"
+                  title={t(locale, "competitions.voters")}
                   dailyData={dailyQuery.data.mainStageDistinctVoters}
                   weeklyData={weeklyQuery.data.mainStageDistinctVoters}
                   icon={<VotersIcon />}
@@ -123,7 +129,10 @@ export default function MetricsPageClient() {
                   sparklineDates={series?.stepsStartTimes}
                 />
                 <MetricCard
-                  title="Vote Volume"
+                  title={t(
+                    locale,
+                    "networkBrowse.metrics.networkVoteVolumeLabel"
+                  )}
                   dailyData={dailyQuery.data.mainStageVotes}
                   weeklyData={weeklyQuery.data.mainStageVotes}
                   icon={<VotesIcon />}
@@ -135,7 +144,10 @@ export default function MetricsPageClient() {
                   sparklineDates={series?.stepsStartTimes}
                 />
                 <CumulativeMetricCard
-                  title="Active Votes"
+                  title={t(
+                    locale,
+                    "networkBrowse.metrics.networkActiveVotesLabel"
+                  )}
                   dailyData={dailyQuery.data.tdhOnMainStageSubmissions}
                   weeklyData={weeklyQuery.data.tdhOnMainStageSubmissions}
                   icon={<TdhIcon />}
@@ -147,7 +159,7 @@ export default function MetricsPageClient() {
                   sparklineDates={series?.stepsStartTimes}
                 />
                 <CumulativeMetricCard
-                  title="Network TDH"
+                  title={t(locale, "networkBrowse.metrics.networkTdhLabel")}
                   dailyData={dailyQuery.data.networkTdh}
                   weeklyData={weeklyQuery.data.networkTdh}
                   icon={<NetworkTdhIcon />}
@@ -160,7 +172,10 @@ export default function MetricsPageClient() {
                   sparklineDates={series?.stepsStartTimes}
                 />
                 <CumulativeMetricCard
-                  title="TDH Utilization %"
+                  title={t(
+                    locale,
+                    "networkBrowse.metrics.networkTdhUtilizationLabel"
+                  )}
                   dailyData={dailyQuery.data.tdhOnMainStagePercentage}
                   weeklyData={weeklyQuery.data.tdhOnMainStagePercentage}
                   icon={<PercentageIcon />}
@@ -172,7 +187,10 @@ export default function MetricsPageClient() {
                   sparklineDates={series?.stepsStartTimes}
                 />
                 <CumulativeMetricCard
-                  title="Identities"
+                  title={t(
+                    locale,
+                    "networkBrowse.metrics.networkIdentitiesLabel"
+                  )}
                   dailyData={dailyQuery.data.profileCount}
                   weeklyData={weeklyQuery.data.profileCount}
                   icon={<ProfileIcon />}
@@ -183,7 +201,10 @@ export default function MetricsPageClient() {
                   sparklineDates={series?.stepsStartTimes}
                 />
                 <MetricCard
-                  title="Active Identities"
+                  title={t(
+                    locale,
+                    "networkBrowse.metrics.networkActiveIdentitiesLabel"
+                  )}
                   dailyData={dailyQuery.data.activeIdentities}
                   weeklyData={weeklyQuery.data.activeIdentities}
                   icon={<ActiveIdentitiesIcon />}
@@ -194,7 +215,10 @@ export default function MetricsPageClient() {
                   sparklineDates={series?.stepsStartTimes}
                 />
                 <MetricCard
-                  title="Consolidations Formed"
+                  title={t(
+                    locale,
+                    "networkBrowse.metrics.networkConsolidationsFormedLabel"
+                  )}
                   dailyData={dailyQuery.data.consolidationsFormed}
                   weeklyData={weeklyQuery.data.consolidationsFormed}
                   icon={<ConsolidationsIcon />}

@@ -1,3 +1,4 @@
+import interfaceControlsMessages from "@/i18n/messages/interfaceControls.en-US.json";
 import searchMessages from "@/i18n/catalogs/header-search/en-US.json";
 import { BOOKMARK_MESSAGES } from "@/i18n/messages/bookmarks";
 import { NOTIFICATIONS_INBOX_MESSAGES } from "@/i18n/messages/notifications-inbox";
@@ -3417,6 +3418,7 @@ const TOKEN_NUMBER_MESSAGE = "Token #{tokenId}";
  * both into the complete dictionary.
  */
 export const EN_US_ROOT_MESSAGES = {
+  ...interfaceControlsMessages,
   "customSnapshot.addWallets.title": "Add wallets",
   "customSnapshot.addWallets.capacity":
     "Each custom snapshot supports up to {limit} wallets. Larger lists are split automatically.",

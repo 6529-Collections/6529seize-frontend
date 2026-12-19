@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import { useDropLinkPreviewToggleControl } from "@/components/waves/drops/useDropLinkPreviewToggleControl";
 import DropPartMarkdownWithPropLogger from "@/components/drops/view/part/DropPartMarkdownWithPropLogger";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
@@ -91,6 +94,7 @@ const WaveDropPartContentMarkdown: React.FC<
   quorumCompactOpenSectionKeys,
   onQuorumCompactSectionOpenChange,
 }) => {
+  const locale = useBrowserLocale();
   const { connectedProfile } = useAuth();
   const linkPreviewToggleControl = useDropLinkPreviewToggleControl(drop);
   const dropId = drop?.id;
@@ -226,7 +230,7 @@ const WaveDropPartContentMarkdown: React.FC<
         {typeof drop?.updated_at === "number" &&
           drop.updated_at !== drop.created_at && (
             <div className="tw-mt-0.5 tw-text-[10px] tw-font-normal tw-leading-none tw-text-iron-500">
-              (edited)
+              {t(locale, "waves.streamControls.discussion.editedPostIndicator")}
             </div>
           )}
       </div>

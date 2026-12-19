@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/drop-forge";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
@@ -251,7 +252,7 @@ export function DropForgeLaunchClaimDetailsSection({
   const locale = useBrowserLocale();
   return (
     <DropForgeAccordionSection
-      title="Details"
+      title={t(locale, "dropForge.craft.detailsTitle")}
       subtitle=""
       tone="neutral"
       defaultOpen={false}
@@ -271,7 +272,10 @@ export function DropForgeLaunchClaimDetailsSection({
       childrenClassName="tw-space-y-5"
     >
       <div className="tw-grid tw-grid-cols-1 tw-gap-x-4 tw-gap-y-6 sm:tw-grid-cols-2">
-        <DropForgeFieldBox label="Artwork Title" className="sm:tw-col-span-2">
+        <DropForgeFieldBox
+          label={t(locale, "dropForge.craft.artworkTitleLabel")}
+          className="sm:tw-col-span-2"
+        >
           <span className="tw-break-words">{claim.name || "—"}</span>
         </DropForgeFieldBox>
         <DropForgeFieldBox
@@ -282,7 +286,10 @@ export function DropForgeLaunchClaimDetailsSection({
             {claim.description || "—"}
           </span>
         </DropForgeFieldBox>
-        <DropForgeFieldBox label="External URL" className="sm:tw-col-span-2">
+        <DropForgeFieldBox
+          label={t(locale, "dropForge.craft.externalUrlLabel")}
+          className="sm:tw-col-span-2"
+        >
           <DropForgeExternalUrlFieldValue
             externalUrl={claim.external_url}
             safeExternalUrl={safeClaimExternalUrl}
@@ -357,7 +364,9 @@ export function DropForgeOnChainClaimSection({
     >
       {manifoldClaim ? (
         <div className="tw-grid tw-grid-cols-1 tw-gap-x-4 tw-gap-y-6 sm:tw-grid-cols-2">
-          <DropForgeFieldBox label="Instance ID">
+          <DropForgeFieldBox
+            label={t(locale, "dropForge.craft.instanceIdLabel")}
+          >
             {formatInteger(locale, manifoldClaim.instanceId)}
           </DropForgeFieldBox>
           <DropForgeFieldBox label="Cost (ETH)">
@@ -366,32 +375,36 @@ export function DropForgeOnChainClaimSection({
           <DropForgeFieldBox label="Claim Phase">
             {manifoldClaim.memePhase?.name ?? "—"}
           </DropForgeFieldBox>
-          <DropForgeFieldBox label="Status">
+          <DropForgeFieldBox label={t(locale, "dropForge.craft.statusLabel")}>
             {capitalizeEveryWord(manifoldClaim.status)}
           </DropForgeFieldBox>
           <DropForgeFieldBox label="Total Minted">
             {formatInteger(locale, manifoldClaim.total)}
           </DropForgeFieldBox>
-          <DropForgeFieldBox label="Total Max">
+          <DropForgeFieldBox label={t(locale, "dropForge.craft.totalMaxLabel")}>
             {formatInteger(locale, manifoldClaim.totalMax)}
           </DropForgeFieldBox>
-          <DropForgeFieldBox label="Remaining Editions">
+          <DropForgeFieldBox
+            label={t(locale, "dropForge.craft.remainingEditionsLabel")}
+          >
             {formatInteger(locale, manifoldClaim.remaining)}
           </DropForgeFieldBox>
           <DropForgeFieldBox
-            label="Metadata Location"
+            label={t(locale, "dropForge.craft.metadataLocationLabel")}
             contentClassName="tw-text-sm"
           >
             <span className="tw-break-all">
               <DropForgeArweaveLinkValue value={manifoldClaim.location} />
             </span>
           </DropForgeFieldBox>
-          <DropForgeFieldBox label="Start Date">
+          <DropForgeFieldBox
+            label={t(locale, "dropForge.craft.startDateLabel")}
+          >
             {formatLocalDateTime(
               Time.seconds(manifoldClaim.startDate).toDate()
             )}
           </DropForgeFieldBox>
-          <DropForgeFieldBox label="End Date">
+          <DropForgeFieldBox label={t(locale, "dropForge.craft.endDateLabel")}>
             {formatLocalDateTime(Time.seconds(manifoldClaim.endDate).toDate())}
           </DropForgeFieldBox>
         </div>

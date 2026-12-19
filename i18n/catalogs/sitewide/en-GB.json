@@ -1,1 +1,9 @@
-{}
+{
+  "networkBrowse.metrics.networkTdhUtilizationLabel": "TDH Utilisation %",
+  "nextgenGallery.about.cc0LicencePreference": "We have a strong bias towards all NextGen collections being released under a CC0 licence.",
+  "nextgenGallery.about.decentralizationCollections": "Collections that support our decentralisation objectives",
+  "nextgenGallery.about.randomizationMethods": "NextGen supports three different randomisation methods with the capacity to integrate more approaches in the future.",
+  "nextgenGallery.details.licenseHeading": "Licence",
+  "nextgenGallery.details.licenseLabel": "Licence:",
+  "waves.resultsPanel.faq.decentralizedCurationDescription": "We are engaging in decentralised, networked curation of an important NFT art collection focused on decentralisation."
+}

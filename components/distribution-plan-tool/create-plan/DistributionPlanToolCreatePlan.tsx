@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/emma";
 import { useState } from "react";
 import AllowlistToolCommonModalWrapper, {
   AllowlistToolModalSize,
@@ -8,6 +11,7 @@ import CreateDistributionPlan from "./CreateDistributionPlan";
 import { useRouter } from "next/navigation";
 
 export default function DistributionPlanToolCreatePlan() {
+  const locale = useBrowserLocale();
   const [isNewPlanModalOpen, setIsNewPlanModalOpen] = useState(false);
   const router = useRouter();
   const onSuccess = (distributionPlanId: string) => {
@@ -18,12 +22,14 @@ export default function DistributionPlanToolCreatePlan() {
       <button
         onClick={() => setIsNewPlanModalOpen(true)}
         type="button"
-        className="tw-inline-flex tw-items-center tw-gap-x-2 tw-px-4 tw-py-3 tw-bg-primary-500 tw-text-white tw-font-medium tw-text-sm tw-border tw-border-primary-500 tw-rounded-lg hover:tw-bg-primary-600 hover:tw-border-primary-600 tw-transition tw-duration-300 tw-ease-out">
+        className="tw-inline-flex tw-items-center tw-gap-x-2 tw-rounded-lg tw-border tw-border-primary-500 tw-bg-primary-500 tw-px-4 tw-py-3 tw-text-sm tw-font-medium tw-text-white tw-transition tw-duration-300 tw-ease-out hover:tw-border-primary-600 hover:tw-bg-primary-600"
+      >
         <svg
-          className="tw-h-5 tw-w-5 -tw-ml-1"
+          className="-tw-ml-1 tw-h-5 tw-w-5"
           viewBox="0 0 24 24"
           fill="none"
-          xmlns="http://www.w3.org/2000/svg">
+          xmlns="http://www.w3.org/2000/svg"
+        >
           <path
             d="M12 5V19M5 12H19"
             stroke="currentColor"
@@ -32,14 +38,15 @@ export default function DistributionPlanToolCreatePlan() {
             strokeLinejoin="round"
           />
         </svg>
-        Create new
+        {t(locale, "emma.plan.createNew")}
       </button>
       <AllowlistToolCommonModalWrapper
         showModal={isNewPlanModalOpen}
         onClose={() => setIsNewPlanModalOpen(false)}
         title={`Create new Distribution plan`}
         modalSize={AllowlistToolModalSize.X_LARGE}
-        showTitle={false}>
+        showTitle={false}
+      >
         <CreateDistributionPlan onSuccess={onSuccess} />
       </AllowlistToolCommonModalWrapper>
     </>

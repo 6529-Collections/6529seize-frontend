@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/network-browse";
 import type { CommunityMembersQuery } from "@/app/network/page";
 import { useAuth } from "@/components/auth/Auth";
 import { NETWORK_PAGE_TITLE_CLASSES } from "@/components/network/networkPageLayoutClasses";
@@ -458,7 +459,9 @@ export default function CommunityMembers() {
               label={t(locale, "network.actions.openNerd")}
               onClick={goToNerd}
             >
-              <span className="tw-whitespace-nowrap">Nerd view</span>
+              <span className="tw-whitespace-nowrap">
+                {t(locale, "networkBrowse.members.nerdViewLabel")}
+              </span>
               <ChevronRightIcon className="-tw-mr-0.5 tw-h-3.5 tw-w-3.5 tw-flex-shrink-0 tw-text-iron-500 tw-transition tw-duration-200 tw-ease-out group-hover:tw-translate-x-0.5 group-hover:tw-text-iron-200" />
             </NetworkHeaderActionButton>
           </div>
