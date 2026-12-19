@@ -7,7 +7,9 @@ import { CreateRunError } from "./createErrors";
 import { getStreamInstance } from "./instances";
 import { itemHashOf, mediaMatchesItem } from "./item";
 import { mediaStored } from "./mediaStored";
+import { hasCanonicalBlock } from "./receiptBlock";
 import { startCallOf, type PendingStart } from "./startFile";
+import { saleIntent } from "./startConfirmation";
 import { streamTx, type StreamTxRequest } from "./streamTx";
 
 /**
@@ -16,7 +18,7 @@ import { streamTx, type StreamTxRequest } from "./streamTx";
  */
 /** Starts a waiting work's sale from its stored start and returns the token it minted. */
 export async function startFromFile(start: PendingStart, io: CreateIo): Promise<bigint> {
-  const receipt = await io.send(startCallOf(start) as unknown as StreamTxRequest);
+  const receipt = await io.send(startCallOf(start) as unknown as StreamTxRequest, [saleIntent(start.token, start.itemHash)]);
   const tokenId = tokenIdFromStart(receipt, start.token);
   if (tokenId === null) throw new CreateRunError("failed", "no SaleStarted");
   return tokenId;
@@ -36,7 +38,8 @@ async function confirmedRevert(lost: LostStart): Promise<boolean> {
   const tx = await client.getTransaction({ hash: lost.hash });
   return tx.hash === lost.hash && tx.chainId === STREAM_CHAIN.id &&
     tx.from.toLowerCase() === lost.account.toLowerCase() && tx.to?.toLowerCase() === lost.target.toLowerCase() &&
-    tx.blockHash === receipt.blockHash && tx.blockNumber === receipt.blockNumber;
+    tx.blockHash === receipt.blockHash && tx.blockNumber === receipt.blockNumber &&
+    hasCanonicalBlock(client, receipt);
 }
 
 /** Anyone may have started this exact work, including a wallet speedup with another hash.

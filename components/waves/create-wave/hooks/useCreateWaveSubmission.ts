@@ -32,6 +32,7 @@ import {
   WaveAdminGroupError,
 } from "../services/waveGroupService";
 import { getWaveGroupValidationRequest } from "@/helpers/waves/wave-group-validation.helpers";
+import { networkGroupIssue } from "../groups/networkWaveGroups";
 import { validateWaveGroups } from "@/services/api/wave-group-validation-api";
 import { useSubwaveAccessConfirmation } from "@/components/waves/hooks/useSubwaveAccessConfirmation";
 import {
@@ -56,6 +57,8 @@ interface UseCreateWaveSubmissionParams {
    */
   readonly onLeave?: (() => void) | undefined;
 }
+
+const WAVE_CREATION_FAILURE = "competitions.waveCreationFailure";
 
 const getAdminGroupErrorToast = (error: unknown, locale: SupportedLocale) => {
   if (!(error instanceof WaveAdminGroupError)) {
@@ -253,9 +256,18 @@ export function useCreateWaveSubmission({
   const validateRestrictedAccess = async (
     configuredAdminGroupId: string | null
   ): Promise<boolean> => {
-    if (config.groups.canView === null) return true;
     let groupValidation;
     try {
+      const issue = onChain ? await networkGroupIssue(config) : null;
+      if (issue) {
+        setToast({
+          type: "error",
+          title: t(locale, WAVE_CREATION_FAILURE),
+          description: t(locale, issue),
+        });
+        return false;
+      }
+      if (config.groups.canView === null) return true;
       groupValidation = await validateWaveGroups(
         getWaveGroupValidationRequest({
           groups: {
@@ -362,7 +374,7 @@ export function useCreateWaveSubmission({
       if (result.message !== null) {
         setToast({
           type: "error",
-          title: t(locale, "competitions.waveCreationFailure"),
+          title: t(locale, WAVE_CREATION_FAILURE),
           description: result.message,
         });
       }
@@ -478,7 +490,7 @@ export function useCreateWaveSubmission({
     if (onChain && desktopWaveUnavailable(inDesktop)) {
       setToast({
         type: "error",
-        title: t(locale, "competitions.waveCreationFailure"),
+        title: t(locale, WAVE_CREATION_FAILURE),
         description: t(locale, "chainIdentity.waves.create.inDesktop"),
       });
       finishSubmitting();
@@ -545,7 +557,7 @@ export function useCreateWaveSubmission({
       }
       setToast({
         type: "error",
-        title: t(locale, "competitions.waveCreationFailure"),
+        title: t(locale, WAVE_CREATION_FAILURE),
         description: nativeHubRequest.current
           ? t(locale, "competitions.hubRetry")
           : t(locale, "competitions.tryAgain"),

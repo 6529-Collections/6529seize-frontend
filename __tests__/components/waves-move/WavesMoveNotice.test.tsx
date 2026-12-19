@@ -208,7 +208,7 @@ describe("WavesMoveNotice with the chain flows on", () => {
           .textContent?.includes("Wave managers can create polls")
       ).toBe(polls === "true");
       expect(screen.getByTestId("waves-move-notice")).toHaveTextContent(
-        "Votes, entries and wave settings moved to the 6529 Network on Thursday 26 November. Your votes, poll ballots, wave REP, entries, wave names, chat settings, admin post deletion and new waves go there from this site. Other wave settings can't be changed here yet. Chat keeps working."
+        "Votes, entries and wave settings moved to the 6529 Network on Thursday 26 November. Your votes, poll ballots, wave REP, entries, wave names, access groups, chat settings, admin post deletion and new waves go there from this site. Chat keeps working."
       );
     }
   );

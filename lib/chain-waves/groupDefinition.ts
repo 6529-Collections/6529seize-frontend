@@ -41,7 +41,7 @@ const XTDH =
 const LEVEL =
   "The 6529 Network can't hold a level limit in a group yet. Remove it, then try again.";
 const NFTS =
-  "The 6529 Network can't hold NFT ownership in a group yet. Remove it, then try again.";
+  "The 6529 Network can’t verify current NFT ownership in a group yet. Keep the holder rule in place if access depends on it.";
 const GRANT =
   "The 6529 Network can't hold an xTDH grant in a group yet. Remove it, then try again.";
 const REP_GIVEN =

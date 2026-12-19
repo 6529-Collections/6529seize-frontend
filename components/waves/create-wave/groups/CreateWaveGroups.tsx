@@ -58,6 +58,7 @@ export default function CreateWaveGroups({
   setChatEnabled,
   setDropsAdminCanDelete,
   inlineCreateOff = null,
+  inheritAdmin = false,
 }: {
   readonly waveName: string;
   readonly waveType: ApiWaveType;
@@ -93,6 +94,7 @@ export default function CreateWaveGroups({
    * button shows under that group instead of making one.
    */
   readonly inlineCreateOff?: string | null | undefined;
+  readonly inheritAdmin?: boolean;
 }) {
   const locale = useBrowserLocale();
   const [createTried, setCreateTried] =
@@ -198,7 +200,7 @@ export default function CreateWaveGroups({
             group: null,
             groupType: CreateWaveGroupConfigType.CAN_VIEW,
             syncPrivilegeGroups: false,
-            syncMatchingViewGroups: true,
+            syncMatchingViewGroups: inlineCreateOff === null,
           })
         }
         setDropsAdminCanDelete={setDropsAdminCanDelete}
@@ -214,6 +216,7 @@ export default function CreateWaveGroups({
           {customizableGroupTypes.map((groupType) => (
             <CreateWaveGroup
               key={groupType}
+              inheritAdmin={inheritAdmin}
               waveName={waveName}
               groupType={groupType}
               waveType={waveType}
