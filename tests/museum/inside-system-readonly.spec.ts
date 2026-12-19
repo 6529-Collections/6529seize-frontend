@@ -94,6 +94,47 @@ test.describe("Museum series pages @surface @readonly", () => {
     });
   });
 
+  test("keeps the Squiggle bytes readable and moves one row at a time with enlarged text", async ({
+    page,
+  }) => {
+    await withDiagnostics(page, async () => {
+      await openMuseumAcceptanceRoute(
+        page,
+        `${seriesPath("chromie-squiggle")}/script`
+      );
+      const bytes = page
+        .getByRole("radiogroup", { name: "The hash's thirty-two bytes" })
+        .getByRole("radio");
+      await expect(bytes).toHaveCount(32);
+      await page.evaluate(async () => {
+        document.documentElement.style.fontSize = "200%";
+        await document.fonts.ready;
+      });
+
+      const layout = await bytes.evaluateAll((cells) => {
+        const firstTop = cells[0]!.getBoundingClientRect().top;
+        const columns = cells.filter(
+          (cell) => cell.getBoundingClientRect().top === firstTop
+        ).length;
+        const overflowing = cells.filter((cell) => {
+          const box = cell.getBoundingClientRect();
+          return Array.from(cell.children).some((child) => {
+            const text = child.getBoundingClientRect();
+            return text.left < box.left || text.right > box.right;
+          });
+        });
+        return { columns, overflowing: overflowing.length };
+      });
+      expect(layout.overflowing).toBe(0);
+      await bytes.first().press("ArrowDown");
+      await expect(bytes.nth(layout.columns)).toBeFocused();
+      await expect(bytes.nth(layout.columns)).toBeChecked();
+      await page.keyboard.press("ArrowUp");
+      await expect(bytes.first()).toBeFocused();
+      await expect(bytes.first()).toBeChecked();
+    });
+  });
+
   test("shows a work's object number and links its series", async ({
     page,
   }) => {

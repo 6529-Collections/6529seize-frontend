@@ -758,6 +758,41 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     });
     expect(focusAndTarget.hasVisibleFocus).toBe(true);
     expect(focusAndTarget.height).toBeGreaterThanOrEqual(44);
+
+    await page.evaluate(async () => {
+      document.documentElement.style.fontSize = "200%";
+      await document.fonts.ready;
+      window.scrollTo({ top: 0, behavior: "instant" });
+    });
+    await expectMuseumNavigation(page, { label: null, exact: true });
+    const search = page.getByRole("search");
+    if (page.viewportSize()?.width === DESKTOP_VIEWPORT.width) {
+      await expect(search.getByRole("button")).toBeVisible();
+    }
+    const targets = links
+      .or(search.getByRole("searchbox"))
+      .or(search.getByRole("button"));
+    const collisions = await targets.evaluateAll((controls) => {
+      const boxes = controls.map((control) => control.getBoundingClientRect());
+      return controls.flatMap((control, index) => {
+        const box = boxes[index]!;
+        const center = document.elementFromPoint(
+          box.left + box.width / 2,
+          box.top + box.height / 2
+        );
+        const overlaps = boxes.some(
+          (other) =>
+            other !== box &&
+            other.left < box.right &&
+            other.right > box.left &&
+            other.top < box.bottom &&
+            other.bottom > box.top
+        );
+        if (!overlaps && control.contains(center)) return [];
+        return [control.textContent?.trim() || control.tagName];
+      });
+    });
+    expect(collisions).toEqual([]);
   });
 });
 

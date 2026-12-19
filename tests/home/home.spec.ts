@@ -2708,5 +2708,47 @@ test.describe("header share accessibility (ja-JP)", () => {
     });
     await expect(trigger).toBeInViewport();
     await expectNoHorizontalOverflow(page);
+
+    const header = page.getByRole("banner").filter({ has: trigger });
+    const home = header.getByRole("link", { name: "6529Seize", exact: true });
+    for (const width of [320, 390]) {
+      await test.step(`Mobile header at ${width}px with 200% text`, async () => {
+        await page.setViewportSize({ width, height: width === 320 ? 640 : 844 });
+        await page.evaluate(async () => {
+          document.documentElement.style.fontSize = "200%";
+          await document.fonts.ready;
+        });
+        const buttons = header.getByRole("button");
+        await expect(buttons).toHaveCount(3);
+        const controls = [home, ...(await buttons.all())];
+        for (const target of controls) {
+          await expect(target).toBeInViewport({ ratio: 1 });
+          await target.click({ trial: true });
+          expect(
+            await target.evaluate((element) => {
+              const rect = element.getBoundingClientRect();
+              const hit = element.ownerDocument.elementFromPoint(
+                rect.left + rect.width / 2,
+                rect.top + rect.height / 2
+              );
+              return {
+                clear: element.contains(hit),
+                largeEnough: rect.width >= 36 && rect.height >= 36,
+              };
+            })
+          ).toEqual({ clear: true, largeEnough: true });
+        }
+        expect(
+          await header.evaluate(
+            (element) => element.scrollWidth <= element.clientWidth
+          )
+        ).toBe(true);
+        await home.focus();
+        await page.keyboard.press("Tab");
+        await expect(trigger).toBeFocused();
+        await page.keyboard.press("Shift+Tab");
+        await expect(home).toBeFocused();
+      });
+    }
   });
 });
