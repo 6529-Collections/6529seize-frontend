@@ -160,6 +160,27 @@ describe("ParticipationDropVoteDetailsTrigger", () => {
     });
   });
 
+  it("uses the latest voter page count after a retraction", async () => {
+    const user = userEvent.setup();
+    mockUseDropVoters.mockReturnValue({
+      voters: [],
+      count: 0,
+      isError: false,
+      isLoading: false,
+      hasNextPage: false,
+    });
+    render(<ParticipationDropVoteDetailsTrigger drop={drop} />);
+    await user.click(screen.getByRole("button", { name: triggerButtonName }));
+    expect(await screen.findByText("0 voters")).toBeInTheDocument();
+    expect(screen.getByText("No voters yet.")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Vote log" }));
+    expect(mockUseDropVoters).toHaveBeenLastCalledWith({
+      dropId: "drop-1",
+      enabled: true,
+    });
+    expect(screen.getByText("0 voters")).toBeInTheDocument();
+  });
+
   it("retains a genuine zero voter count when records are available", () => {
     render(
       <ParticipationDropVoteDetailsTrigger
@@ -372,6 +393,34 @@ describe("ParticipationDropVoteDetailsTrigger", () => {
 
     expect(screen.getByTestId("mobile-sheet")).toBeInTheDocument();
     expect(resizeObserver.observe).not.toHaveBeenCalled();
+  });
+
+  it("loads the current count only after opening and keeps it on the mobile log tab", async () => {
+    const user = userEvent.setup();
+    mockUseIsMobileScreen.mockReturnValue(true);
+    mockUseDropVoters.mockReturnValue({
+      voters: [],
+      count: 0,
+      isError: false,
+      isLoading: false,
+      hasNextPage: false,
+    });
+    render(<ParticipationDropVoteDetailsTrigger drop={drop} />);
+    expect(mockUseDropVoters).not.toHaveBeenCalled();
+    expect(mockUseDropVoteLogs).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: triggerButtonName }));
+    expect(await screen.findByText("0 voters")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Vote log" }));
+    expect(screen.getByText("0 voters")).toBeInTheDocument();
+    expect(mockUseDropVoters).toHaveBeenLastCalledWith({
+      dropId: "drop-1",
+      enabled: true,
+    });
+    expect(mockUseDropVoteLogs).toHaveBeenLastCalledWith({
+      dropId: "drop-1",
+      enabled: true,
+    });
   });
 
   it("loads vote logs only after selecting the log tab", async () => {

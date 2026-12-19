@@ -40596,6 +40596,14 @@ components:
         user_vote:
           type: integer
           format: int64
+        completed_user_vote:
+          type: integer
+          format: int64
+          nullable: true
+          description: >-
+            Display-only vote for the acting profile at the completed block.
+            Zero means no current vote. Absent or null when unavailable.
+            Use user_vote for the finalized value and voting controls.
         rank:
           type: integer
           format: int64

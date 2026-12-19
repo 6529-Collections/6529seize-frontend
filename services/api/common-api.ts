@@ -1,5 +1,5 @@
 import { isCanonicalDisplayEndpoint } from "./canonical-display-endpoint";
-import { reportDisplayResponse } from "./display-response";
+import { type DisplayListener, readDisplayResponse } from "./display-response";
 import { publicEnv } from "@/config/env";
 import { getApiBase } from "@/services/api/api-endpoints";
 import { countApiRequest } from "@/services/analytics/telemetry/collector";
@@ -254,7 +254,7 @@ const handleApiError = async (
 
 interface ExecuteApiRequestParams {
   readonly manageWalletAuth?: boolean | undefined;
-  readonly onDisplaySource?: ((source: string | null) => void) | undefined;
+  readonly onDisplaySource?: DisplayListener | undefined;
   readonly url: string;
   readonly method: string;
   readonly headers: Record<string, string>;
@@ -428,9 +428,7 @@ const executeApiRequest = async <T>({
       typeof window !== "undefined" &&
       res.headers instanceof Headers
     ) {
-      const source = res.headers.get("X-6529-Display");
-      reportDisplayResponse(url, source);
-      onDisplaySource?.(source);
+      readDisplayResponse(url, res.headers, onDisplaySource);
     }
     return data;
   } catch (error) {
@@ -465,7 +463,7 @@ export const commonApiFetch = async <T, U = Record<string, string>>(param: {
   errorMode?: ApiErrorMode | undefined;
   includeWalletAuth?: boolean | undefined;
   cache?: RequestCache | undefined;
-  onDisplaySource?: ((source: string | null) => void) | undefined;
+  onDisplaySource?: DisplayListener | undefined;
 }): Promise<T> => {
   const url = buildUrl(
     param.endpoint,

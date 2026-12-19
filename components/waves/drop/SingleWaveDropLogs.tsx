@@ -108,7 +108,7 @@ export const SingleWaveDropLogs: React.FC<SingleWaveDropLogsProps> = ({
               className="tw-overflow-hidden"
             >
               <div className="tw-max-h-[19.75rem] tw-overflow-y-auto tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 desktop-hover:hover:tw-scrollbar-thumb-iron-300">
-                {hasLoadError && (
+                {isDecisionEntry && decisionLogs.isError && (
                   <DropVoteLoadError
                     kind="logs"
                     onRetry={() => void decisionLogs.refetch()}

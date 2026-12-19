@@ -118,19 +118,21 @@ export function ParticipationDropVoteDetailsContent({
   const locale = useBrowserLocale();
   const votersUnavailable = drop.voters_count_available === false;
   const creditLabel = WAVE_VOTING_LABELS[drop.wave.voting_credit_type];
+  const votersQuery = useDropVoters({
+    dropId: drop.id,
+    // Both layouts show the count above the tabs, even without a title.
+    enabled: isOpen && !votersUnavailable,
+  });
+  const count = votersQuery.count ?? drop.raters_count;
   const voterCountMessageKey =
-    selectPluralCategory(locale, drop.raters_count) === "one"
+    selectPluralCategory(locale, count) === "one"
       ? "waves.voteDetails.voters.one"
       : "waves.voteDetails.voters.other";
   const voterCountLabel = votersUnavailable
     ? t(locale, "waves.voteDetails.voters.unavailable")
     : t(locale, voterCountMessageKey, {
-        count: formatInteger(locale, drop.raters_count),
+        count: formatInteger(locale, count),
       });
-  const votersQuery = useDropVoters({
-    dropId: drop.id,
-    enabled: isOpen && activeTab === "voters" && !votersUnavailable,
-  });
   const logsQuery = useDropVoteLogs({
     dropId: drop.id,
     enabled: isOpen && activeTab === "logs",
@@ -168,16 +170,15 @@ export function ParticipationDropVoteDetailsContent({
         />
       );
     }
-    if (votersQuery.isError) {
-      return (
-        <VoteDetailsErrorState
-          label={t(locale, "waves.voteDetails.voters.error")}
-          onRetry={() => {
-            void votersQuery.refetch();
-          }}
-        />
-      );
-    }
+    const error = votersQuery.isError ? (
+      <VoteDetailsErrorState
+        label={t(locale, "waves.voteDetails.voters.error")}
+        onRetry={() => {
+          void votersQuery.refetch();
+        }}
+      />
+    ) : null;
+    if (error && votersQuery.voters.length === 0) return error;
 
     if (votersQuery.voters.length === 0 && votersQuery.isLoading) {
       return (
@@ -197,6 +198,7 @@ export function ParticipationDropVoteDetailsContent({
 
     return (
       <div className="tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-white/[0.06]">
+        {error}
         {votersQuery.voters.map((voter) => (
           <ParticipationDropVoteDetailsVoterRow
             key={voter.voter.id}
@@ -209,16 +211,15 @@ export function ParticipationDropVoteDetailsContent({
   };
 
   const renderLogs = () => {
-    if (logsQuery.isError) {
-      return (
-        <VoteDetailsErrorState
-          label={t(locale, "waves.voteDetails.logs.error")}
-          onRetry={() => {
-            void logsQuery.refetch();
-          }}
-        />
-      );
-    }
+    const error = logsQuery.isError ? (
+      <VoteDetailsErrorState
+        label={t(locale, "waves.voteDetails.logs.error")}
+        onRetry={() => {
+          void logsQuery.refetch();
+        }}
+      />
+    ) : null;
+    if (error && logsQuery.logs.length === 0) return error;
 
     if (logsQuery.logs.length === 0 && logsQuery.isLoading) {
       return (
@@ -238,6 +239,7 @@ export function ParticipationDropVoteDetailsContent({
 
     return (
       <div className="tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-white/[0.06]">
+        {error}
         {logsQuery.logs.map((log) => (
           <ParticipationDropVoteDetailsLogRow
             key={log.id}

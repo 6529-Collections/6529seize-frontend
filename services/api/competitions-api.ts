@@ -79,16 +79,31 @@ export async function fetchDropCompetitionContext(
   dropId: string,
   signal?: AbortSignal
 ) {
+  const display = { completed: false };
   const context = await scheduleDropCompetitionContext(
     () =>
       commonApiFetch<ApiDropCompetitionContext>({
         endpoint: `v3/waves/${encodeURIComponent(waveId)}/drops/${encodeURIComponent(dropId)}/competition-context`,
         signal,
         errorMode: "structured",
+        onDisplaySource: (source) => {
+          display.completed = source === "completed";
+        },
       }),
     signal
   );
-  return checkedDropCompetitionContext(context, waveId, dropId);
+  const current = checkedDropCompetitionContext(context, waveId, dropId);
+  // A missing header is not proof of completed-block provenance.
+  if (
+    !display.completed &&
+    current.vote_summary?.completed_user_vote !== undefined
+  ) {
+    return {
+      ...current,
+      vote_summary: { ...current.vote_summary, completed_user_vote: null },
+    };
+  }
+  return current;
 }
 
 export function checkedDropCompetitionContext(
@@ -421,6 +436,9 @@ async function invalidateCompetitionScope(
     }),
     client.invalidateQueries({ queryKey: [QueryKey.DROP_VOTERS] }),
     client.invalidateQueries({ queryKey: [QueryKey.DROP_VOTE_LOGS] }),
+    client.invalidateQueries({
+      queryKey: [QueryKey.DROP, { view: "vote-summary", waveId }],
+    }),
     client.invalidateQueries({
       queryKey: [QueryKey.COMPETITIONS, { wave_id: waveId }],
     }),
