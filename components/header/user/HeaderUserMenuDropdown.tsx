@@ -24,7 +24,6 @@ import { DisplayedProfileChangedError } from "@/services/auth/displayed-wallet-g
 import { useChainSwitcher } from "@/components/header/useChainSwitcher";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import DevicesIcon from "@/components/common/icons/DevicesIcon";
 import HeaderUserConnectedAccounts from "./connected/HeaderUserConnectedAccounts";
@@ -37,8 +36,6 @@ import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
 
 import DeviceSetupMenuAction from "@/components/device-signing/DeviceSetupMenuAction";
 import { isDeviceSecurityStatusEnabled } from "@/components/device-signing/DeviceSecurityStatus";
-
-const HEADER_USER_MENU_LOCALE = DEFAULT_LOCALE;
 
 export default function HeaderUserMenuDropdown({
   isOpen,
@@ -94,10 +91,7 @@ export default function HeaderUserMenuDropdown({
     hasConnectDeviceAction || hasSessionUpgradeAction;
   const { chains, currentChainName, nextChainName, switchToNextChain } =
     useChainSwitcher();
-  const upgradeAuthenticationLabel = t(
-    HEADER_USER_MENU_LOCALE,
-    "auth.sessionUpgrade.action"
-  );
+  const upgradeAuthenticationLabel = t(locale, "auth.sessionUpgrade.action");
 
   const onActivateProfileProxy = async (
     profileProxy: ApiProfileProxy | null
@@ -234,7 +228,7 @@ export default function HeaderUserMenuDropdown({
                             ),
                           pendingKey: "logout-all",
                           errorMessage: t(
-                            HEADER_USER_MENU_LOCALE,
+                            locale,
                             "auth.signOut.error.allProfilesRetry"
                           ),
                         });
@@ -393,18 +387,12 @@ export default function HeaderUserMenuDropdown({
                         <button
                           onClick={onOpenConnect}
                           type="button"
-                          aria-label={t(
-                            HEADER_USER_MENU_LOCALE,
-                            "headerUserMenu.connectDevice"
-                          )}
+                          aria-label={t(locale, "headerUserMenu.connectDevice")}
                           className="tw-relative tw-grid tw-h-full tw-w-full tw-cursor-pointer tw-select-none tw-grid-cols-[1.5rem_minmax(0,1fr)] tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-bg-transparent tw-px-3 tw-py-2.5 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-800 hover:tw-text-iron-50 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400"
                         >
                           <DevicesIcon className="tw-size-5 tw-flex-shrink-0" />
                           <span>
-                            {t(
-                              HEADER_USER_MENU_LOCALE,
-                              "headerUserMenu.connectDevice"
-                            )}
+                            {t(locale, "headerUserMenu.connectDevice")}
                           </span>
                         </button>
                       )}
@@ -462,10 +450,7 @@ export default function HeaderUserMenuDropdown({
                       <Link
                         href={profilePath}
                         onClick={onClose}
-                        aria-label={t(
-                          HEADER_USER_MENU_LOCALE,
-                          "headerUserMenu.profile"
-                        )}
+                        aria-label={t(locale, "headerUserMenu.profile")}
                         className="tw-relative tw-grid tw-h-11 tw-min-w-0 tw-flex-1 tw-cursor-pointer tw-select-none tw-grid-cols-[1.5rem_minmax(0,1fr)] tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-bg-iron-800 tw-px-3 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-no-underline tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-700 hover:tw-text-iron-50 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400"
                       >
                         <FontAwesomeSvgIcon
@@ -473,18 +458,13 @@ export default function HeaderUserMenuDropdown({
                           height={20}
                           width={20}
                         />
-                        <span>
-                          {t(HEADER_USER_MENU_LOCALE, "headerUserMenu.profile")}
-                        </span>
+                        <span>{t(locale, "headerUserMenu.profile")}</span>
                       </Link>
                     )}
                     <Link
                       href="/preferences"
                       onClick={onClose}
-                      aria-label={t(
-                        HEADER_USER_MENU_LOCALE,
-                        "profilePreferences.button"
-                      )}
+                      aria-label={t(locale, "profilePreferences.button")}
                       className="tw-relative tw-flex tw-size-11 tw-flex-shrink-0 tw-cursor-pointer tw-select-none tw-items-center tw-justify-center tw-rounded-lg tw-border-none tw-bg-iron-800 tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-700 hover:tw-text-iron-50 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400"
                     >
                       <FontAwesomeSvgIcon
@@ -511,18 +491,12 @@ export default function HeaderUserMenuDropdown({
                             seizeDisconnectAndLogout
                           ),
                         pendingKey: "logout",
-                        errorMessage: t(
-                          HEADER_USER_MENU_LOCALE,
-                          "auth.signOut.error.retry"
-                        ),
+                        errorMessage: t(locale, "auth.signOut.error.retry"),
                       });
                     }}
                     disabled={pendingAction !== null}
                     type="button"
-                    aria-label={t(
-                      HEADER_USER_MENU_LOCALE,
-                      "headerUserMenu.logout"
-                    )}
+                    aria-label={t(locale, "headerUserMenu.logout")}
                     className="tw-relative tw-grid tw-h-full tw-w-full tw-cursor-pointer tw-select-none tw-grid-cols-[1.5rem_minmax(0,1fr)] tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-bg-transparent tw-px-3 tw-py-2.5 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-800 hover:tw-text-iron-50 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400"
                   >
                     <FontAwesomeSvgIcon
@@ -530,9 +504,7 @@ export default function HeaderUserMenuDropdown({
                       height={20}
                       width={20}
                     />
-                    <span>
-                      {t(HEADER_USER_MENU_LOCALE, "headerUserMenu.logout")}
-                    </span>
+                    <span>{t(locale, "headerUserMenu.logout")}</span>
                   </button>
                 </li>
               </ul>

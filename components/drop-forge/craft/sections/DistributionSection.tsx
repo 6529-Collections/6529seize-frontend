@@ -35,6 +35,9 @@ export default function DistributionSection({
   summariesRefreshNonce: number;
 }>) {
   const locale = useBrowserLocale();
+  const totalLabel = t(locale, "dropForge.distribution.totalLabel");
+  const airdropLabel = t(locale, "dropForge.distribution.airdropLabel");
+  const allowlistLabel = t(locale, "dropForge.distribution.allowlistLabel");
   const [photos, setPhotos] = useState<DistributionPhoto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -449,7 +452,7 @@ export default function DistributionSection({
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                {t(locale, "dropForge.distribution.totalLabel")}
+                {totalLabel}
               </p>
               {renderTeamArtistTotalSummaryBox()}
             </div>
@@ -463,19 +466,19 @@ export default function DistributionSection({
           <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-3 md:tw-gap-3">
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                {t(locale, "dropForge.distribution.airdropLabel")}
+                {airdropLabel}
               </p>
               {renderPhaseSummaryBox("phase0")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                {t(locale, "dropForge.distribution.allowlistLabel")}
+                {allowlistLabel}
               </p>
               {renderAllowlistSummaryBox("phase0")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                {t(locale, "dropForge.distribution.totalLabel")}
+                {totalLabel}
               </p>
               {renderPhaseTotalSummaryBox("phase0")}
             </div>
@@ -489,19 +492,19 @@ export default function DistributionSection({
           <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-3 md:tw-gap-3">
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                {t(locale, "dropForge.distribution.airdropLabel")}
+                {airdropLabel}
               </p>
               {renderPhaseSummaryBox("phase1")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                {t(locale, "dropForge.distribution.allowlistLabel")}
+                {allowlistLabel}
               </p>
               {renderAllowlistSummaryBox("phase1")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                {t(locale, "dropForge.distribution.totalLabel")}
+                {totalLabel}
               </p>
               {renderPhaseTotalSummaryBox("phase1")}
             </div>
@@ -515,19 +518,19 @@ export default function DistributionSection({
           <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-3 md:tw-gap-3">
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                {t(locale, "dropForge.distribution.airdropLabel")}
+                {airdropLabel}
               </p>
               {renderPhaseSummaryBox("phase2")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                {t(locale, "dropForge.distribution.allowlistLabel")}
+                {allowlistLabel}
               </p>
               {renderAllowlistSummaryBox("phase2")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                {t(locale, "dropForge.distribution.totalLabel")}
+                {totalLabel}
               </p>
               {renderPhaseTotalSummaryBox("phase2")}
             </div>
@@ -541,7 +544,7 @@ export default function DistributionSection({
           <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-3 md:tw-gap-3">
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                {t(locale, "dropForge.distribution.airdropLabel")}
+                {airdropLabel}
               </p>
               {renderPhaseSummaryBox("public")}
             </div>

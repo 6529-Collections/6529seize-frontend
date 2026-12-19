@@ -43,7 +43,7 @@ export default function DistributionPlanToolCreatePlan() {
       <AllowlistToolCommonModalWrapper
         showModal={isNewPlanModalOpen}
         onClose={() => setIsNewPlanModalOpen(false)}
-        title={`Create new Distribution plan`}
+        title={t(locale, "emma.plan.createNewDistributionPlanTitle")}
         modalSize={AllowlistToolModalSize.X_LARGE}
         showTitle={false}
       >

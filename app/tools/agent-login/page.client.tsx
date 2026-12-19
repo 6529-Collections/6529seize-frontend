@@ -435,7 +435,7 @@ export default function AgentLoginClient() {
               onClick={onLogout}
               style={styles.secondaryButton}
             >
-              Logout
+              {t(locale, "headerUserMenu.logout")}
             </button>
           </div>
         </form>

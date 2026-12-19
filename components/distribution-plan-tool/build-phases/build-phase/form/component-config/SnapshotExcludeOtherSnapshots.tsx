@@ -14,7 +14,10 @@ import type {
 import BuildPhaseFormConfigModalTitle from "./BuildPhaseFormConfigModalTitle";
 import DistributionPlanSecondaryText from "@/components/distribution-plan-tool/common/DistributionPlanSecondaryText";
 import { DistributionPlanToolContext } from "@/components/distribution-plan-tool/DistributionPlanToolContext";
-import type { CustomTokenPoolParamsToken } from "@/components/allowlist-tool/allowlist-tool.types";
+import type {
+  AllowlistOperation,
+  CustomTokenPoolParamsToken,
+} from "@/components/allowlist-tool/allowlist-tool.types";
 import {
   AllowlistOperationCode,
   Pool,
@@ -41,6 +44,35 @@ const extractOwnersFromTokens = (
     .map((owner) => owner.toLowerCase());
   return Array.from(new Set(owners));
 };
+
+function snapshotExtras(
+  operations: readonly AllowlistOperation[],
+  snapshotType: Pool,
+  id: string
+): string[] {
+  switch (snapshotType) {
+    case Pool.TOKEN_POOL:
+      return [];
+    case Pool.WALLET_POOL: {
+      const wallets = operations.find(
+        (op) =>
+          op.code === AllowlistOperationCode.CREATE_WALLET_POOL &&
+          op.params["id"] === id
+      )?.params["wallets"] as readonly string[] | undefined;
+      return Array.from(new Set(wallets ?? []));
+    }
+    case Pool.CUSTOM_TOKEN_POOL: {
+      const tokens = operations.find(
+        (op) =>
+          op.code === AllowlistOperationCode.CREATE_CUSTOM_TOKEN_POOL &&
+          op.params["id"] === id
+      )?.params["tokens"] as CustomTokenPoolParamsToken[] | undefined;
+      return extractOwnersFromTokens(tokens);
+    }
+    default:
+      return assertUnreachable(snapshotType);
+  }
+}
 
 export default function SnapshotExcludeOtherSnapshots({
   snapshots,
@@ -112,31 +144,7 @@ export default function SnapshotExcludeOtherSnapshots({
           throw new Error(`Unknown snapshot id: ${o.value}`);
         }
         const snapshotType = snapshot.poolType;
-        const extraWallets: string[] =
-          snapshotType === Pool.TOKEN_POOL
-            ? []
-            : snapshotType === Pool.WALLET_POOL
-              ? Array.from(
-                  new Set(
-                    operations.find(
-                      (o2) =>
-                        o2.code === AllowlistOperationCode.CREATE_WALLET_POOL &&
-                        o2.params["id"] === o.value
-                    )?.params["wallets"] ?? []
-                  )
-                )
-              : snapshotType === Pool.CUSTOM_TOKEN_POOL
-                ? extractOwnersFromTokens(
-                    operations.find(
-                      (o2) =>
-                        o2.code ===
-                          AllowlistOperationCode.CREATE_CUSTOM_TOKEN_POOL &&
-                        o2.params["id"] === o.value
-                    )?.params["tokens"] as
-                      | CustomTokenPoolParamsToken[]
-                      | undefined
-                  )
-                : assertUnreachable(snapshotType);
+        const extraWallets = snapshotExtras(operations, snapshotType, o.value);
         return {
           snapshotId: o.value,
           snapshotType,

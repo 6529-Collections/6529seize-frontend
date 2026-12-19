@@ -26,11 +26,7 @@ export function VirtualizedTokenList({
   rowClassName,
   footerContent,
   footerClassName,
-  emptyState = (
-    <div className="tw-text-sm tw-text-iron-300">
-      {t(locale, "tokenPicker.list.noTokensAvailable")}
-    </div>
-  ),
+  emptyState,
   onEndReached,
   endReachedOffset,
   layout = "list",
@@ -39,6 +35,14 @@ export function VirtualizedTokenList({
   tokens,
 }: Readonly<VirtualizedTokenListProps>) {
   const locale = useBrowserLocale();
+  const resolvedEmptyState =
+    emptyState === undefined ? (
+      <div className="tw-text-sm tw-text-iron-300">
+        {t(locale, "tokenPicker.list.noTokensAvailable")}
+      </div>
+    ) : (
+      emptyState
+    );
   const breakpoint = useBreakpoint();
   const responsiveColumns =
     breakpoint === "LG" ? 3 : breakpoint === "MD" ? 2 : 1;
@@ -67,7 +71,7 @@ export function VirtualizedTokenList({
       footerClassName={footerClassName}
       onEndReached={onEndReached}
       endReachedOffset={endReachedOffset}
-      emptyState={emptyState}
+      emptyState={resolvedEmptyState}
       layout={layout}
       columns={columns}
       tokens={tokens}
