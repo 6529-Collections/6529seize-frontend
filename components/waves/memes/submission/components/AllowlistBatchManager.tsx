@@ -4,7 +4,7 @@ import { formatInteger } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-art-submission";
-import React, { useCallback } from "react";
+import React, { useCallback, useLayoutEffect, useRef } from "react";
 import FormSection from "../ui/FormSection";
 import MetadataLengthHint from "../ui/MetadataLengthHint";
 import { TraitWrapper } from "../../traits/TraitWrapper";
@@ -28,8 +28,29 @@ const AllowlistBatchManager: React.FC<AllowlistBatchManagerProps> = ({
   allowlistLengthStatus,
 }) => {
   const locale = useBrowserLocale();
+  const batchList = useRef<HTMLDivElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const pendingIndex = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    const index = pendingIndex.current;
+    if (index === null) {
+      return;
+    }
+    pendingIndex.current = null;
+    if (index < 0) {
+      addButton.current?.focus();
+      return;
+    }
+    const input = batchList.current?.querySelector<HTMLInputElement>(
+      `#batch-${index}-contract`
+    );
+    input?.focus();
+  }, [batches]);
+
   const handleAddBatch = useCallback(() => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+    pendingIndex.current = batches.length;
     onBatchesChange([...batches, { id, contract: "", token_ids_raw: "" }]);
   }, [batches, onBatchesChange]);
 
@@ -37,6 +58,7 @@ const AllowlistBatchManager: React.FC<AllowlistBatchManagerProps> = ({
     (index: number) => {
       const newBatches = [...batches];
       newBatches.splice(index, 1);
+      pendingIndex.current = Math.min(index, newBatches.length - 1);
       onBatchesChange(newBatches);
     },
     [batches, onBatchesChange]
@@ -60,7 +82,7 @@ const AllowlistBatchManager: React.FC<AllowlistBatchManagerProps> = ({
       title={t(locale, "waves.artSubmission.allowlist.configurationTitle")}
     >
       <MetadataLengthHint status={allowlistLengthStatus} className="tw-mb-4" />
-      <div className="tw-flex tw-flex-col tw-gap-y-6">
+      <div ref={batchList} className="tw-flex tw-flex-col tw-gap-y-6">
         {batches.length === 0 ? (
           <div className="-tw-mt-1 tw-mb-1 tw-text-[13px] tw-italic tw-text-iron-500">
             {t(locale, "waves.artSubmission.allowlist.noBatchesAdded")}
@@ -149,8 +171,9 @@ const AllowlistBatchManager: React.FC<AllowlistBatchManagerProps> = ({
       {/* Add Batch button */}
       <button
         type="button"
+        ref={addButton}
         onClick={handleAddBatch}
-        className="-tw-ml-2 tw-mt-3 tw-flex tw-w-max tw-cursor-pointer tw-items-center tw-gap-x-1 tw-border-0 tw-bg-transparent tw-text-[13px] tw-font-semibold tw-text-primary-400 tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-text-primary-400"
+        className="-tw-ml-2 tw-mt-3 tw-flex tw-w-max tw-cursor-pointer tw-items-center tw-gap-x-1 tw-border-0 tw-bg-transparent tw-text-[13px] tw-font-semibold tw-text-primary-400 tw-transition tw-duration-300 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 desktop-hover:hover:tw-text-primary-400"
       >
         <PlusIcon className="tw-size-4 tw-flex-shrink-0" />
         {t(locale, "waves.artSubmission.allowlist.actionAddBatch")}

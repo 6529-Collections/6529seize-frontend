@@ -267,7 +267,7 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
   }, [routerLoaded, selectedTraitValues, traits]);
 
   useEffect(() => {
-    const handlePointerDown = (event: MouseEvent) => {
+    const closeOutsideSort = (event: Event) => {
       if (
         sortMenuRef.current &&
         event.target instanceof Node &&
@@ -287,11 +287,13 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
       }
     };
 
-    globalThis.addEventListener("mousedown", handlePointerDown);
+    globalThis.addEventListener("mousedown", closeOutsideSort);
+    globalThis.addEventListener("focusin", closeOutsideSort);
     globalThis.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      globalThis.removeEventListener("mousedown", handlePointerDown);
+      globalThis.removeEventListener("mousedown", closeOutsideSort);
+      globalThis.removeEventListener("focusin", closeOutsideSort);
       globalThis.removeEventListener("keydown", handleKeyDown);
     };
   }, []);

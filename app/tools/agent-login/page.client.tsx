@@ -400,6 +400,14 @@ export default function AgentLoginClient() {
     redirectHomeSoon();
   };
 
+  let statusText: string;
+  if (typeof status.message === "string") {
+    statusText = status.message;
+  } else {
+    const { key, address } = status.message;
+    statusText = t(locale, key, address ? { address } : {});
+  }
+
   return (
     <main style={styles.main}>
       <section aria-labelledby="agent-login-title" style={styles.panel}>
@@ -458,15 +466,7 @@ export default function AgentLoginClient() {
             ...(status.kind === "error" ? styles.error : undefined),
           }}
         >
-          {typeof status.message === "string"
-            ? status.message
-            : t(
-                locale,
-                status.message.key,
-                status.message.address
-                  ? { address: status.message.address }
-                  : {}
-              )}
+          {statusText}
         </div>
       </section>
     </main>

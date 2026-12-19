@@ -139,6 +139,24 @@ describe("NextGenCollectionArt", () => {
     expect(trigger).toHaveFocus();
     expect(trigger).toHaveAccessibleName("Sort: Listed Price");
   });
+  it("closes the sort options when keyboard focus moves outside", async () => {
+    const user = userEvent.setup();
+    (commonApiFetch as jest.Mock).mockResolvedValue([]);
+    render(<NextGenCollectionArt collection={collection} />);
+    await screen.findByTestId("token-list");
+    const trigger = screen.getByRole("button", { name: "Sort: ID" });
+    await user.click(trigger);
+    await user.tab();
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await user.tab({ shift: true });
+    expect(trigger).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.getByRole("combobox", { name: "Listing status" })
+    ).toHaveFocus();
+  });
+
   it("hides filters on small screens", async () => {
     Object.defineProperty(window, "innerWidth", {
       configurable: true,

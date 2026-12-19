@@ -210,6 +210,10 @@ function HeatmapTooltipContent({
   intensity,
 }: HeatmapTooltipData) {
   const locale = useBrowserLocale();
+  const postCountKey =
+    count === 1
+      ? "profileDisplay.activity.singlePost"
+      : "profileDisplay.activity.posts";
   const indicatorCell: UserPageBrainActivityCell = {
     key: "tooltip",
     isoDate,
@@ -227,13 +231,7 @@ function HeatmapTooltipContent({
       <span className="tw-text-meta/4 tw-font-medium tw-tabular-nums tw-text-iron-100">
         {count === 0
           ? t(locale, "profileDisplay.activity.noPosts")
-          : t(
-              locale,
-              count === 1
-                ? "profileDisplay.activity.singlePost"
-                : "profileDisplay.activity.posts",
-              { count: formatInteger(locale, count) }
-            )}
+          : t(locale, postCountKey, { count: formatInteger(locale, count) })}
       </span>
       <span className="tw-h-3 tw-w-px tw-bg-white/15" />
       <span className="tw-text-meta/4 tw-font-normal tw-tabular-nums tw-text-iron-500">

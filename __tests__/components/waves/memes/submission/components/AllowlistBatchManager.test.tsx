@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import AllowlistBatchManager from "@/components/waves/memes/submission/components/AllowlistBatchManager";
@@ -85,6 +86,36 @@ describe("AllowlistBatchManager", () => {
     expect(onBatchesChange).toHaveBeenCalledWith([
       { id: "batch-2", contract: "0x2", token_ids_raw: "2" },
     ]);
+  });
+
+  it("keeps keyboard focus in the list after adding and removing batches", async () => {
+    const user = userEvent.setup();
+    function Editor() {
+      const [batches, setBatches] = useState([
+        { id: "first", contract: "0x1", token_ids_raw: "1" },
+        { id: "middle", contract: "0x2", token_ids_raw: "2" },
+        { id: "last", contract: "0x3", token_ids_raw: "3" },
+      ]);
+      return (
+        <AllowlistBatchManager batches={batches} onBatchesChange={setBatches} />
+      );
+    }
+    render(<Editor />);
+    const remove = async (index: number) => {
+      screen.getByRole("button", { name: `Remove Batch ${index}` }).focus();
+      await user.keyboard("{Enter}");
+    };
+
+    await remove(2);
+    expect(screen.getByDisplayValue("0x3")).toHaveFocus();
+    await remove(2);
+    expect(screen.getByDisplayValue("0x1")).toHaveFocus();
+    await remove(1);
+    expect(screen.getByRole("button", { name: /Add Batch/i })).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(
+      screen.getByRole("textbox", { name: /Contract Address/ })
+    ).toHaveFocus();
   });
 
   it("shows allowlist metadata warning when near limit", () => {
