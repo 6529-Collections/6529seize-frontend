@@ -1394,6 +1394,39 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     expect(scan.found).toEqual([]);
   });
 
+  test("compact message actions leave wrapped links clickable", async ({
+    baseURL,
+    browser,
+  }, testInfo) => {
+    const users = await resetE2eeSandbox(baseURL);
+    const alice = await openE2eeUser(browser, testInfo, baseURL, users.alice);
+    const bob = await openE2eeUser(browser, testInfo, baseURL, users.bob);
+    sessions = [alice, bob];
+
+    await enroll(alice);
+    await enroll(bob);
+
+    await startChat(alice, ["bob"]);
+    const first = "A short message before the link.";
+    const compact = "And another.";
+    const url = `https://example.invalid/${"x".repeat(240)}`;
+    await sendMessage(alice.page, first);
+    await sendMessage(alice.page, compact);
+    await sendMessage(alice.page, url);
+    await checkMessageHitTargets(alice.page, compact, url);
+
+    const scan = await e2eeSandboxControls.plaintextScan(baseURL, [
+      first,
+      compact,
+      url,
+    ]);
+    expect(scan.scannedBytes).toBeGreaterThan(0);
+    expect(scan.found).toEqual([]);
+    expect(scan.foundInReports).toEqual([]);
+    expect(alice.signatureCount()).toBe(1);
+    expect(bob.signatureCount()).toBe(1);
+  });
+
   test("enroll once each, then send, receive, edit, delete, react, search and report", async ({
     baseURL,
     browser,
@@ -1417,9 +1450,6 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await sendMessage(alice.page, hello);
     await sendMessage(alice.page, typo);
     await sendMessage(alice.page, doomed);
-    const url = `https://example.invalid/${"x".repeat(240)}`;
-    await sendMessage(alice.page, url);
-    await checkMessageHitTargets(alice.page, typo, url);
 
     await openConversationFromList(bob.page, "alice");
     await expectMessage(bob.page, hello);
@@ -1501,7 +1531,6 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       typo,
       fixed,
       doomed,
-      url,
       reply,
     ]);
     expect(scan.scannedBytes).toBeGreaterThan(0);
