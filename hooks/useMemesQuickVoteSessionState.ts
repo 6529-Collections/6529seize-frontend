@@ -295,7 +295,7 @@ const useMemesQuickVoteWindowSync = ({
             // late response populate the shared cache or satisfy a retry.
             if (buffered.isRestartingRound || buffered.hasDiscoveryError) {
               const response = await fetchPrimary(abortController.signal);
-              if (abortController.signal.aborted) return;
+              if (syncRequestIdRef.current !== requestId) return;
               // Supersede a footer refresh only once a live replacement is ready.
               await queryClient.cancelQueries({ queryKey, exact: true });
               if (abortController.signal.aborted) return;
