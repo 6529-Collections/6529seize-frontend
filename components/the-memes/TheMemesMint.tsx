@@ -12,6 +12,7 @@ import type {
 import { useTitle } from "@/contexts/TitleContext";
 import { MemesMintingRootsProvider } from "@/contexts/MemesMintingRootsContext";
 import { Time } from "@/helpers/time";
+import { t } from "@/i18n/messages";
 import type { LatestMeme } from "@/services/api/memes-latest";
 
 const ManifoldMinting = dynamic(
@@ -43,11 +44,23 @@ function TheMemesMintContent({ nft, standalone = false }: TheMemesMintProps) {
   const { setTitle } = useTitle();
 
   useEffect(() => {
-    const collection = standalone ? "The Memes by 6529" : "The Memes";
-    const title =
-      typeof nft.name === "string"
-        ? `Mint #${nft.id} | ${nft.name.trim()} | ${collection}`
-        : `Mint | ${collection}`;
+    const name = typeof nft.name === "string" ? nft.name.trim() : null;
+    let title: string;
+    if (standalone) {
+      // The standalone page is the backup mint page; keep that in the tab title.
+      title =
+        name === null
+          ? t("en-US", "standaloneMint.meta.title")
+          : t("en-US", "standaloneMint.meta.mintTitle", {
+              id: String(nft.id),
+              name,
+            });
+    } else {
+      title =
+        name === null
+          ? "Mint | The Memes"
+          : `Mint #${nft.id} | ${name} | The Memes`;
+    }
     setTitle(title);
   }, [nft.id, nft.name, setTitle, standalone]);
 

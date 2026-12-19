@@ -106,6 +106,17 @@ describe("TheMemesMint purchasing visibility", () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
+  it("labels the standalone page's tab title as the backup mint", () => {
+    mockPlatform = "web";
+    mockCountry = "CY";
+
+    render(<TheMemesMint nft={nft} standalone />);
+
+    expect(mockSetTitle).toHaveBeenCalledWith(
+      "Backup Mint #123 | First film | The Memes by 6529"
+    );
+  });
+
   it("omits the mint flow from server HTML before the platform is known", () => {
     mockPlatform = "ios";
     mockCountry = "CY";

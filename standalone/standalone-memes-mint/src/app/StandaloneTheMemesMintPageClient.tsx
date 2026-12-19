@@ -1,8 +1,11 @@
 "use client";
 
 import TheMemesMint from "@/components/the-memes/TheMemesMint";
+import { useTitle } from "@/contexts/TitleContext";
 import { useNowMinting } from "@/hooks/useNowMinting";
+import { t } from "@/i18n/messages";
 import styles from "@/styles/Home.module.css";
+import { useEffect } from "react";
 
 const MINT_STATUS_CARD_CLASS =
   "tw-flex tw-aspect-square tw-w-full tw-max-w-[20rem] tw-flex-col tw-items-center tw-justify-center tw-gap-3 tw-rounded-2xl tw-border tw-border-iron-700/35 tw-bg-[#1a1a1a] tw-px-5 tw-py-6 tw-text-center tw-shadow-[0_0_0_1px_rgba(255,255,255,0.03)]";
@@ -70,6 +73,15 @@ function LoadingState() {
 
 export default function StandaloneTheMemesMintPageClient() {
   const { nft, isFetching, isLoading, isFetched, error } = useNowMinting();
+  const { setTitle } = useTitle();
+
+  // Until the mint loads (TheMemesMint then sets its own backup title), keep
+  // the backup label in the tab instead of the default 6529.io title.
+  useEffect(() => {
+    if (!nft) {
+      setTitle(t("en-US", "standaloneMint.meta.title"));
+    }
+  }, [nft, setTitle]);
   let content = null;
 
   if (nft) {
