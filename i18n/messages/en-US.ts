@@ -5816,6 +5816,7 @@ export const EN_US_ROOT_MESSAGES = {
   "profileActivity.types": "Activity types",
   "profileActivity.filterTypesLabel": "Filter activity types: {title}",
   "profileActivity.loading": "Loading activity log",
+  "profileActivity.empty": "No Activity Log",
   "profileActivity.loadError": "Unable to load activity log.",
   "profileActivity.retry": "Retry",
   ...USER_RATE_MESSAGES,
