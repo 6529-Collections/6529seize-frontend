@@ -21,6 +21,9 @@ describe("SelectSnapshotDropdown", () => {
     await user.click(screen.getByRole("button", { name: /Snapshot/ }));
     expect(screen.getByRole("option", { name: /First/ })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: /Second/ })).toBeInTheDocument();
+    expect(screen.getByRole("listbox")).not.toHaveClass(
+      "focus-visible:tw-ring-2"
+    );
     rerender(
       <SelectSnapshotDropdown
         snapshots={[]}

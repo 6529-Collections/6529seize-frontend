@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { AuthContext } from "@/components/auth/Auth";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
@@ -55,6 +56,7 @@ export default function WaveRepRatingModal({
   readonly wave: ApiWave;
   readonly onClose: () => void;
 }) {
+  const locale = useBrowserLocale();
   const queryClient = useQueryClient();
   const { activeProfileProxy, requestAuth, setToast } = useContext(AuthContext);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -406,7 +408,7 @@ export default function WaveRepRatingModal({
               fullWidth
               className="sm:tw-w-auto"
             >
-              Save
+              {t(locale, "common.save")}
             </Button>
             {canRemoveRating && (
               <Button
@@ -430,7 +432,7 @@ export default function WaveRepRatingModal({
               fullWidth
               className="tw-hidden md:tw-inline-flex md:tw-w-auto"
             >
-              Cancel
+              {t(locale, "common.cancel")}
             </Button>
           </div>
         </form>

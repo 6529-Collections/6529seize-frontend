@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import AuthLoadingPlaceholder from "@/components/auth/AuthLoadingPlaceholder";
 import { useContext, useEffect, useState } from "react";
 
@@ -48,6 +50,7 @@ interface Props {
 }
 
 export default function NewAssignPrimaryAddress(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const {
     address,
     subdelegation,
@@ -57,6 +60,9 @@ export default function NewAssignPrimaryAddress(props: Readonly<Props>) {
     setNewPrimaryAddressQuery,
     onSetToast,
   } = props;
+  const addressLabel = subdelegation
+    ? t(locale, "delegation.register.manager.label")
+    : t(locale, "delegation.register.delegator.label");
   const { connectedProfile, fetchingProfile } = useContext(AuthContext);
 
   const [selectedToAddress, setSelectedToAddress] = useState<string>("");
@@ -177,7 +183,7 @@ export default function NewAssignPrimaryAddress(props: Readonly<Props>) {
         )}
         <DelegationFormRow>
           <DelegationFormLabel
-            title={subdelegation ? `Delegation Manager` : `Delegator`}
+            title={addressLabel}
             tooltip={`Address ${
               subdelegation ? `executing` : `registering`
             } the Primary Address assignment`}
@@ -186,7 +192,7 @@ export default function NewAssignPrimaryAddress(props: Readonly<Props>) {
             <DelegationAddressDisabledInput
               address={address}
               ens={ens}
-              label={subdelegation ? "Delegation Manager" : "Delegator"}
+              label={addressLabel}
             />
           </DelegationFormField>
         </DelegationFormRow>

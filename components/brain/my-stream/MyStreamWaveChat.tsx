@@ -652,7 +652,10 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
           <WaveChatSubmitDropModal
             isOpen
             wave={wave}
-            title={chatSubmitDropAction?.label ?? "Submit drop"}
+            title={
+              chatSubmitDropAction?.label ??
+              t(locale, "waves.submissionButtonLabel.defaultSubmitDrop")
+            }
             initialCurationUrl={chatSubmitDrop?.initialCurationUrl ?? null}
             onClose={closeChatSubmitDrop}
           />

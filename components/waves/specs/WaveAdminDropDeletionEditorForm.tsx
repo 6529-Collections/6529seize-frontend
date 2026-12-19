@@ -1,5 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { useId } from "react";
-import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
 import WaveSettingEditorActions from "./WaveSettingEditorActions";
 
 interface WaveAdminDropDeletionEditorFormProps {
@@ -17,6 +18,8 @@ export default function WaveAdminDropDeletionEditorForm({
   onCheckedChange,
   onSave,
 }: WaveAdminDropDeletionEditorFormProps) {
+  const locale = useBrowserLocale();
+
   const descriptionId = useId();
   return (
     <form
@@ -36,7 +39,8 @@ export default function WaveAdminDropDeletionEditorForm({
           className="tw-form-checkbox tw-mt-0.5 tw-h-4 tw-w-4 tw-shrink-0 tw-rounded tw-border tw-border-solid tw-border-iron-500 tw-bg-iron-900 tw-text-primary-500 focus:tw-ring-primary-400 focus:tw-ring-offset-0 disabled:tw-cursor-not-allowed disabled:tw-opacity-50"
         />
         <span>
-          {waveRightPanelText(
+          {t(
+            locale,
             "waves.sidebar.rightPanel.configuration.adminDropDeletion.editorLabel"
           )}
         </span>
@@ -45,7 +49,8 @@ export default function WaveAdminDropDeletionEditorForm({
         id={descriptionId}
         className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400"
       >
-        {waveRightPanelText(
+        {t(
+          locale,
           "waves.sidebar.rightPanel.configuration.adminDropDeletion.description"
         )}
       </p>

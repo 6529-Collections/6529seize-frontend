@@ -1,4 +1,5 @@
 import React from "react";
+import userEvent from "@testing-library/user-event";
 import {
   act,
   fireEvent,
@@ -640,6 +641,49 @@ describe("WaveDrop", () => {
 
     expect(mobileMenuProps.isOpen).toBe(false);
   });
+
+  it.each([true, false])(
+    "opens touch-only actions by keyboard on a phone (grouped: %s)",
+    async (grouped) => {
+      const user = userEvent.setup();
+      isMobileMock.mockReturnValue(true);
+      mockIsMdViewport = false;
+      setViewportWidth(390);
+      const previous = {
+        ...drop,
+        id: "previous",
+        stableHash: "previous",
+        created_at: 1_700_000_000_000,
+      };
+      renderWithEditingDropProvider(
+        <WaveDrop
+          drop={{ ...drop, created_at: 1_700_000_040_000 }}
+          previousDrop={grouped ? previous : null}
+          nextDrop={null}
+          showWaveInfo={false}
+          activeDrop={null}
+          showReplyAndQuote
+          location={DropLocation.WAVE}
+          dropViewDropId={null}
+          onReply={jest.fn()}
+          onReplyClick={jest.fn()}
+          onQuoteClick={jest.fn()}
+        />
+      );
+      const button = screen.getByRole("button", { name: "Drop actions" });
+      expect(button.parentElement).toHaveClass(
+        "tw-opacity-0",
+        "focus-within:tw-opacity-100"
+      );
+      await user.tab();
+      expect(button).toHaveFocus();
+      if (grouped) {
+        expect(button.parentElement?.querySelector("time")).toBeInTheDocument();
+      }
+      await user.keyboard("{Enter}");
+      await waitFor(() => expect(mobileMenuProps?.isOpen).toBe(true));
+    }
+  );
 
   it("keeps mobile drop interactions for true mobile devices", () => {
     isMobileMock.mockReturnValue(true);

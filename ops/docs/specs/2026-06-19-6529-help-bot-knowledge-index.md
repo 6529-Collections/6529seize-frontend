@@ -7,6 +7,12 @@ created: 2026-06-19
 
 # 6529 Help Bot Knowledge Index
 
+The `waves.drop.image-viewer` and `profiles.cms-pages` records explain image
+zoom and panning, 3D camera controls and keyboard navigation in rooms.
+The `waves.drop.touch-menu` record covers keyboard access to the action sheet
+and the chat timestamp. The `waves.leaderboard` and `waves.leaderboard.winners`
+records explain how to open a card with the keyboard.
+
 The `stream.collection` record covers creating a Sepolia work, choosing
 storage, checking a pinned image and linking its address after the sale starts.
 It explains when an image fits only on IPFS, when retrying a pin can reuse

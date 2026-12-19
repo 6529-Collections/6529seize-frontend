@@ -265,7 +265,7 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
               aria-label="Copy wave score analysis as Markdown"
             >
               <ClipboardDocumentIcon className="tw-size-4" aria-hidden="true" />
-              Copy
+              {t(locale, "common.copy")}
             </Button>
             <Button
               type="button"

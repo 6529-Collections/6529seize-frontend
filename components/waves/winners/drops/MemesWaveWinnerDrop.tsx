@@ -13,6 +13,7 @@ import UserCICAndLevel, {
   UserCICAndLevelSize,
 } from "@/components/user/utils/UserCICAndLevel";
 import UserProfileTooltipWrapper from "@/components/utils/tooltip/UserProfileTooltipWrapper";
+import { DropCardOpenButton } from "@/components/waves/drops/DropCardOpenButton";
 import WaveDropActionsOpen from "@/components/waves/drops/WaveDropActionsOpen";
 import ParticipationDropVoteDetailsTrigger from "@/components/waves/drops/participation/ratings/ParticipationDropVoteDetailsTrigger";
 import WaveDropTime from "@/components/waves/drops/time/WaveDropTime";
@@ -34,7 +35,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { formatDate } from "@/i18n/format";
-import { t } from "@/i18n/messages";
+import { getMessageLocale, t } from "@/i18n/messages";
 import { withDisplayTimeZoneDate } from "@/lib/display-time-zone/displayTimeZone";
 import Image from "next/image";
 import Link from "next/link";
@@ -115,10 +116,11 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
   onDropClick,
 }) => {
   const phoneLayout = useMediaQuery(PHONE_WAVES_LAYOUT_QUERY);
+  const locale = useBrowserLocale();
   const title =
     getNonEmptyText(winner.drop.title) ??
     getMetadataValue(winner, "title") ??
-    "Artwork Title";
+    t(locale, "memes.quickVote.untitledSubmission");
   const description =
     getNonEmptyText(winner.drop.parts.at(0)?.content) ??
     getMetadataValue(winner, "description") ??
@@ -145,6 +147,7 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
   const extendedDrop = convertApiDropToExtendedDrop(winner.drop);
   const {
     hasTouchScreen,
+    openDrop,
     handleClick,
     handleClickCapture,
     touchHandlers,
@@ -281,9 +284,14 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
       data-testid="memes-winner-card"
       onClickCapture={handleClickCapture}
       onClick={handleClick}
-      className="touch-select-none tw-w-full tw-cursor-pointer tw-rounded-xl tw-transition-all tw-duration-300 tw-ease-out"
+      className="touch-select-none tw-relative tw-isolate tw-w-full tw-cursor-pointer tw-rounded-xl tw-transition-all tw-duration-300 tw-ease-out"
     >
-      <div className="tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-iron-900 tw-bg-iron-950 tw-transition-all tw-duration-200 tw-ease-out desktop-hover:hover:tw-border-white/10">
+      <DropCardOpenButton
+        title={title}
+        serialNo={winner.drop.serial_no}
+        onOpen={openDrop}
+      />
+      <div className="tw-relative tw-z-0 tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-iron-900 tw-bg-iron-950 tw-transition-all tw-duration-200 tw-ease-out desktop-hover:hover:tw-border-white/10">
         <div className="tw-flex tw-flex-col" {...touchHandlers}>
           {!phoneLayout && (
             <>
@@ -341,17 +349,30 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
 
               <div
                 data-testid="memes-winner-voters"
-                className="tw-flex tw-items-center tw-gap-2 tw-whitespace-nowrap tw-text-sm tw-leading-5 md:tw-ml-auto"
+                className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-2 tw-whitespace-nowrap tw-text-sm tw-leading-5 md:tw-ml-auto"
               >
                 {topVoters.length > 0 && (
-                  <div className="tw-flex tw-items-center -tw-space-x-2">
+                  <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-1">
                     {topVoters.map((voter) => (
-                      <React.Fragment key={voter.profile.handle}>
+                      <React.Fragment key={voter.profile.id}>
                         <Link
                           href={`/${voter.profile.handle ?? voter.profile.id}`}
+                          lang={getMessageLocale(
+                            locale,
+                            "waves.leaderboard.grid.authorProfile"
+                          )}
+                          aria-label={t(
+                            locale,
+                            "waves.leaderboard.grid.authorProfile",
+                            {
+                              author:
+                                voter.profile.handle ??
+                                voter.profile.primary_address,
+                            }
+                          )}
                           onClick={(e) => e.stopPropagation()}
                           scroll={false}
-                          className="tw-transition-transform desktop-hover:hover:tw-translate-y-[-2px]"
+                          className="tw-flex tw-size-6 tw-rounded-md tw-transition-transform focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 desktop-hover:hover:tw-translate-y-[-2px]"
                           data-tooltip-id={`voter-${voter.profile.handle ?? voter.profile.primary_address}-${voter.rating}`}
                         >
                           {voter.profile.pfp ? (
@@ -361,9 +382,7 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
                                 voter.profile.pfp,
                                 ImageScale.W_AUTO_H_50
                               )}
-                              alt={`${
-                                voter.profile.handle ?? voter.profile.id
-                              }'s profile picture`}
+                              alt=""
                               width={24}
                               height={24}
                             />

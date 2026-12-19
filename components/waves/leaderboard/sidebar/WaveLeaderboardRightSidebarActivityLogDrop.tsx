@@ -1,9 +1,10 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import IconButton from "@/components/utils/button/IconButton";
 
 import type { FC } from "react";
-import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
 
 type WaveLeaderboardRightSidebarActivityLogDropProps = {
   readonly onDropClick: () => void;
@@ -12,7 +13,10 @@ type WaveLeaderboardRightSidebarActivityLogDropProps = {
 export const WaveLeaderboardRightSidebarActivityLogDrop: FC<
   WaveLeaderboardRightSidebarActivityLogDropProps
 > = ({ onDropClick }) => {
-  const openDropLabel = waveRightPanelText(
+  const locale = useBrowserLocale();
+
+  const openDropLabel = t(
+    locale,
     "waves.sidebar.rightPanel.activity.openDropAriaLabel"
   );
   const handleClick = () => {

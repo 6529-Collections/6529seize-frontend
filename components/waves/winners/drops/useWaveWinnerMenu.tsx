@@ -3,6 +3,7 @@
 import CommonDropdownItemsMobileWrapper from "@/components/utils/select/dropdown/CommonDropdownItemsMobileWrapper";
 import ContentModerationDropActions from "@/components/content-moderation/ContentModerationDropActions";
 import ReportDropModal from "@/components/content-moderation/ReportDropModal";
+import { isDropCardSurfaceClick } from "@/components/waves/drops/isDropCardSurfaceClick";
 import WaveDropMobileMenuCopyLink from "@/components/waves/drops/WaveDropMobileMenuCopyLink";
 import WaveDropMobileMenuOpen from "@/components/waves/drops/WaveDropMobileMenuOpen";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
@@ -68,15 +69,15 @@ export function useWaveWinnerMenu(
     handleMobileMenuOpenChange(false);
   }, [handleMobileMenuOpenChange]);
 
+  const openDrop = React.useCallback(() => {
+    onDropClick(extendedDrop);
+  }, [extendedDrop, onDropClick]);
+
   const handleClick = React.useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
-      if (!isClickFromCardDom(event)) {
-        return;
-      }
-
-      onDropClick(extendedDrop);
+      if (isDropCardSurfaceClick(event)) openDrop();
     },
-    [extendedDrop, onDropClick]
+    [openDrop]
   );
 
   const menu = (
@@ -121,6 +122,7 @@ export function useWaveWinnerMenu(
 
   return {
     hasTouchScreen,
+    openDrop,
     handleClick,
     handleClickCapture,
     touchHandlers,

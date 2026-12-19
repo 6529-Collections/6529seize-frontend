@@ -72,7 +72,11 @@ describe("CreateDropFullMobileMetadata", () => {
       target: { value: "Value" },
     });
     fireEvent.click(screen.getByRole("button", { name: /add/i }));
-    fireEvent.click(screen.getByRole("button", { name: /remove file/i }));
+    const removeCategory = screen.getByRole("button", {
+      name: "Remove Category",
+    });
+    expect(removeCategory).toBeDisabled();
+    fireEvent.click(removeCategory);
 
     expect(onMetadataEdit).not.toHaveBeenCalled();
     expect(onMetadataRemove).not.toHaveBeenCalled();

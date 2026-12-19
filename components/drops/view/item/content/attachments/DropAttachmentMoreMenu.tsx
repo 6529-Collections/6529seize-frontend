@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import CommonDropdownItemsDefaultWrapper from "@/components/utils/select/dropdown/CommonDropdownItemsDefaultWrapper";
 import { t } from "@/i18n/messages";
 import {
@@ -47,6 +48,7 @@ export function AttachmentMoreMenu({
   /** Opens the share panel in phone apps whose download saves the file. */
   readonly onShare?: (() => void) | undefined;
 }) {
+  const locale = useBrowserLocale();
   const getMenuItemClassName = (active = false) =>
     clsx(
       "tw-flex tw-w-full tw-cursor-pointer tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-0 tw-bg-transparent tw-px-3 tw-py-2 tw-text-left tw-transition-colors tw-duration-200 desktop-hover:hover:tw-bg-iron-800",
@@ -103,7 +105,9 @@ export function AttachmentMoreMenu({
                 aria-hidden="true"
               />
               <span className="tw-text-sm tw-font-medium">
-                {copiedLink ? "Copied" : "Copy link"}
+                {copiedLink
+                  ? t(locale, "common.copied")
+                  : t(locale, "common.copyLink")}
               </span>
             </button>
             <button

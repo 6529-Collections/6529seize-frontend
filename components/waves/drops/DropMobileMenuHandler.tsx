@@ -12,6 +12,7 @@ import {
 } from "@/helpers/waves/drop-reply-eligibility";
 import { useSwipeToReply } from "@/hooks/useSwipeToReply";
 import { cancelHorizontalSwipe } from "@/hooks/useHorizontalSwipe";
+import DropMenuFocusButton from "./DropMenuFocusButton";
 import { SwipeReplyHint } from "./SwipeReplyHint";
 import {
   useWaveDropMobileMenu,
@@ -195,6 +196,15 @@ function DropMobileMenuHandlerInner({
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchEnd}
     >
+      {canUseTouchActionSheet && !isTemporaryDrop && (
+        <DropMenuFocusButton
+          onOpen={(event) => {
+            event.stopPropagation();
+            setLongPressTriggered(false);
+            setIsSlideUp(true);
+          }}
+        />
+      )}
       {canReply && <SwipeReplyHint />}
       <div
         ref={swipeContentRef}

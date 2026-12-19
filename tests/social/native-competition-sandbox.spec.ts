@@ -209,6 +209,24 @@ async function expectArtworkTitleHitTarget(title: Locator, action: Locator) {
     .toBe(await action.getAttribute("aria-label"));
 }
 
+async function expectWinnerCardFocus(card: Locator, title: string) {
+  const open = card.getByRole("button", { name: `Open ${title}`, exact: true });
+  const voter = card.getByRole("link", {
+    name: "View voter0's profile",
+    exact: true,
+  });
+  await expect(voter).toHaveAttribute("href", "/voter0");
+  await voter.click({ trial: true });
+  await open.focus();
+  await open.press("Tab");
+  await expect(open).not.toBeFocused();
+  await card.page().keyboard.press("Shift+Tab");
+  await expect(open).toBeFocused();
+  await expect
+    .poll(() => open.evaluate((element) => element.matches(":focus-visible")))
+    .toBe(true);
+}
+
 async function expectVoteSurface(dialog: Locator, opensAsSheet: boolean) {
   await expect(
     dialog.getByRole("heading", { name: "Vote for this artwork", exact: true })
@@ -4770,6 +4788,23 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         path: testInfo.outputPath(`leaderboard-author-spacing-${width}.png`),
       });
     }
+    const open = leaderboard.getByRole("button", {
+      name: "Open Recorded alpha entry",
+      exact: true,
+    });
+    const profile = leaderboard.getByRole("link", {
+      name: "View playwright's profile",
+      exact: true,
+    });
+    await open.focus();
+    await open.press("Tab");
+    await expect(profile).toBeFocused();
+    await profile.press("Shift+Tab");
+    await expect(open).toBeFocused();
+    await open.press("Enter");
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get("drop"))
+      .toBe(entryDropId("alpha"));
     await expectNoUnsafeSandboxMutations(baseURL);
   });
 
@@ -21936,6 +21971,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           });
           await expect(mintLink).toHaveAttribute("href", "/the-memes/1");
           await expect(voters).toBeVisible();
+          await expectWinnerCardFocus(card, title);
           const widths =
             testInfo.project.name === "web-mobile-chromium"
               ? [360, 390, 640, 767, 768]
@@ -21982,6 +22018,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
             .locator(".tw-group.tw-cursor-pointer")
             .filter({ has: voters });
           await expect(card).toHaveCount(1);
+          await expectWinnerCardFocus(card, title);
           const widths =
             testInfo.project.name === "web-mobile-chromium"
               ? [320, 440]

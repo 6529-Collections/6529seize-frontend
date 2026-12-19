@@ -104,7 +104,7 @@ export default function NextGenTokenProvenance(props: Readonly<Props>) {
                 className={ERROR_ACTION_CLASSES}
                 onClick={() => setLogsRequestVersion((value) => value + 1)}
               >
-                Retry
+                {t(locale, "common.retry")}
               </button>
             </div>
           )}
