@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import React from "react";
-import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useDropVoters } from "@/hooks/useDropVoters";
 import { commonApiFetch } from "@/services/api/common-api";
 
@@ -10,13 +10,21 @@ jest.mock("@/services/api/common-api", () => ({
 }));
 
 jest.mock("@/components/react-query-wrapper/utils/query-utils", () => ({
-  getDefaultQueryRetry: jest.fn(() => ({ retry: false })),
+  getDefaultQueryRetry: jest.fn(() => ({ retry: () => false })),
 }));
 
 const mockCommonApiFetch = commonApiFetch as jest.MockedFunction<
   typeof commonApiFetch
 >;
 
+let mockViewer: string | null = null;
+jest.mock("@/hooks/useProfileQueryViewer", () => ({
+  useProfileQueryViewer: () => mockViewer,
+  PENDING_PROFILE_QUERY_VIEWER: "pending",
+}));
+jest.mock("@/services/auth/profile-query-viewer", () => ({
+  getCurrentProfileQueryViewer: () => mockViewer,
+}));
 const createQueryClient = () =>
   new QueryClient({
     defaultOptions: {
@@ -29,7 +37,11 @@ const createQueryClient = () =>
   });
 
 const createWrapper = (queryClient: QueryClient) => {
-  return function Wrapper({ children }: { readonly children: React.ReactNode }) {
+  return function Wrapper({
+    children,
+  }: {
+    readonly children: React.ReactNode;
+  }) {
     return React.createElement(
       QueryClientProvider,
       { client: queryClient },
@@ -40,7 +52,8 @@ const createWrapper = (queryClient: QueryClient) => {
 
 describe("useDropVoters", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    mockViewer = null;
+    mockCommonApiFetch.mockReset();
     mockCommonApiFetch.mockResolvedValue({
       data: [],
       count: 0,
@@ -77,6 +90,9 @@ describe("useDropVoters", () => {
 
     await waitFor(() => expect(result.current.voters).toHaveLength(1));
     expect(mockCommonApiFetch).toHaveBeenCalledWith({
+      signal: expect.any(AbortSignal),
+      errorMode: "structured",
+      onDisplaySource: expect.any(Function),
       endpoint: "v2/drops/drop-1/votes",
       params: {
         page_size: "20",
@@ -114,6 +130,9 @@ describe("useDropVoters", () => {
 
     await waitFor(() => expect(result.current.voters).toHaveLength(2));
     expect(mockCommonApiFetch).toHaveBeenLastCalledWith({
+      signal: expect.any(AbortSignal),
+      errorMode: "structured",
+      onDisplaySource: expect.any(Function),
       endpoint: "v2/drops/drop-1/votes",
       params: {
         page_size: "20",
@@ -138,4 +157,97 @@ describe("useDropVoters", () => {
       queryClient.getQueryCache().findAll({ queryKey: [QueryKey.DROP_VOTERS] })
     ).toHaveLength(2);
   });
+
+  it("discards another viewer\x27s voters and revokes the current page on denial", async () => {
+    const client = createQueryClient();
+    mockCommonApiFetch
+      .mockResolvedValueOnce({
+        data: [{ voter: { id: "first" }, vote: 9 }],
+        page: 1,
+        next: false,
+      })
+      .mockResolvedValueOnce({
+        data: [{ voter: { id: "proxy" }, vote: 0 }],
+        page: 1,
+        next: false,
+      })
+      .mockRejectedValueOnce({ status: 403 });
+    const { result, rerender } = renderHook(
+      () => useDropVoters({ dropId: "one" }),
+      {
+        wrapper: createWrapper(client),
+      }
+    );
+    await waitFor(() =>
+      expect(result.current.voters[0]?.voter.id).toBe("first")
+    );
+    mockViewer = "proxy";
+    rerender();
+    expect(result.current.voters).toEqual([]);
+    await waitFor(() =>
+      expect(result.current.voters[0]?.voter.id).toBe("proxy")
+    );
+    await act(async () => {
+      await result.current.refetch();
+    });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.voters).toEqual([]);
+  });
+  it.each(["finalized", "changed root"])(
+    "retains only the coherent first page on %s until a fresh read",
+    async (reason) => {
+      const stamp = (hex: string) =>
+        "0x" + "a".repeat(64) + ":51:0x" + hex.repeat(64);
+      const mode = reason === "finalized" ? "finalized" : "completed";
+      mockCommonApiFetch
+        .mockImplementationOnce(async ({ onDisplaySource }) => {
+          onDisplaySource?.("completed", stamp("b"));
+          return {
+            page: 1,
+            count: 2,
+            next: true,
+            data: [{ voter: { id: "old" } }],
+          };
+        })
+        .mockImplementationOnce(async ({ onDisplaySource }) => {
+          onDisplaySource?.(mode, mode === "completed" ? stamp("c") : null);
+          return {
+            page: 2,
+            count: 2,
+            next: false,
+            data: [{ voter: { id: "mixed" } }],
+          };
+        })
+        .mockImplementationOnce(async ({ onDisplaySource }) => {
+          onDisplaySource?.(mode, mode === "completed" ? stamp("c") : null);
+          return {
+            page: 1,
+            count: 1,
+            next: false,
+            data: [{ voter: { id: "current" } }],
+          };
+        });
+      const { result } = renderHook(() => useDropVoters({ dropId: "one" }), {
+        wrapper: createWrapper(createQueryClient()),
+      });
+      await waitFor(() => expect(result.current.hasNextPage).toBe(true));
+      await act(async () => {
+        await result.current.fetchNextPage();
+      });
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(result.current.hasNextPage).toBe(false);
+      expect(result.current.voters).toHaveLength(1);
+      expect(result.current.voters[0]?.voter.id).toBe("old");
+      await act(async () => {
+        await result.current.refetch();
+      });
+      expect(mockCommonApiFetch).toHaveBeenCalledTimes(3);
+      expect(mockCommonApiFetch.mock.calls[2]?.[0]?.params).toMatchObject({
+        page: "1",
+      });
+      await waitFor(() =>
+        expect(result.current.voters[0]?.voter.id).toBe("current")
+      );
+    }
+  );
 });

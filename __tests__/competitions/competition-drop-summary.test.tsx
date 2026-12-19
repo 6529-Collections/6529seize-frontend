@@ -376,3 +376,19 @@ it("carries winner history availability through the competition summary", () => 
     voters_count_available: false,
   });
 });
+
+it.each([0, -11, 22])(
+  "keeps the finalized editor and credit separate from completed vote %i",
+  (value) => {
+    const snapshot = {
+      ...context,
+      vote_summary: { ...context.vote_summary!, completed_user_vote: value },
+    };
+    const result = applyCompetitionDropSummary(drop, snapshot);
+    expect(result.context_profile_context?.rating).toBe(-30);
+    expect(result.context_profile_context?.reaction).toBe("heart");
+    expect(snapshot.vote_summary.completed_user_vote).toBe(value);
+    expect(result.rank).toBe(4);
+    expect(drop.context_profile_context?.rating).toBe(0);
+  }
+);
