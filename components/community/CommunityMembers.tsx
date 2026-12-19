@@ -67,6 +67,7 @@ function NetworkHeaderActionButton({
   readonly label: string;
   readonly onClick: () => void;
 }) {
+  const locale = useBrowserLocale();
   const hasHydrated = useHasHydrated();
   const buttonClassName = [
     "tw-group tw-relative tw-inline-flex tw-items-center tw-justify-center tw-gap-1.5 tw-rounded-lg tw-border-0 tw-text-xs tw-font-semibold tw-transition tw-duration-200 tw-ease-out focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-primary-400/40 focus-visible:tw-ring-primary-400",
@@ -84,7 +85,9 @@ function NetworkHeaderActionButton({
       disabled={!hasHydrated}
       className={buttonClassName}
       onClick={onClick}
-      aria-label={active ? `${label} (active)` : label}
+      aria-label={
+        active ? t(locale, "network.actions.active", { label }) : label
+      }
       aria-haspopup={hasPopup ? "dialog" : undefined}
       aria-expanded={hasPopup ? expanded : undefined}
     >

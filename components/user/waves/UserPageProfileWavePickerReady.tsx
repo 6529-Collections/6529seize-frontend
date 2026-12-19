@@ -111,7 +111,11 @@ function PanelCandidateWaveRow({
           {imageSrc ? (
             <Image
               src={imageSrc}
-              alt={wave.name ? `Wave ${wave.name}` : "Wave picture"}
+              alt={
+                wave.name
+                  ? t(locale, "waves.namedImage", { name: wave.name })
+                  : t(locale, "waves.imageFallback")
+              }
               width={40}
               height={40}
               className="tw-h-full tw-w-full tw-rounded-full tw-object-cover"

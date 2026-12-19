@@ -1,3 +1,5 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { openUrlInNewTab } from "@/helpers/open-url.helpers";
 
 const LEVEL_CLASSES: { minLevel: number; classes: string }[] = [
@@ -21,6 +23,7 @@ export default function UserLevel({
   readonly showLabel?: boolean | undefined;
   readonly circle?: boolean;
 }) {
+  const locale = useBrowserLocale();
   const getColorClasses = () =>
     LEVEL_CLASSES.find((levelClass) => levelClass.minLevel <= level)?.classes ??
     LEVEL_CLASSES.at(0)!.classes;
@@ -43,7 +46,8 @@ export default function UserLevel({
     openUrlInNewTab("/network/levels");
   };
 
-  const content = showLabel ? `Level ${level}` : `${level}`;
+  const levelLabel = t(locale, "waves.preview.level", { level });
+  const content = showLabel ? levelLabel : String(level);
   const badgeShape = showLabel
     ? "tw-rounded-xl tw-px-2"
     : "tw-rounded-full tw-min-w-[2rem]";
@@ -63,7 +67,7 @@ export default function UserLevel({
   return (
     <button
       type="button"
-      aria-label={`Level ${level}`}
+      aria-label={levelLabel}
       data-wave-typography="preserve"
       onClick={openLevelsPage}
       className={`tw-border-none tw-bg-transparent ${sharedClasses}`}

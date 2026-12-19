@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-drop-controls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import type { ApiDropMetadata } from "@/generated/models/ApiDropMetadata";
@@ -33,9 +34,11 @@ const MetadataItem: React.FC<{
   readonly isCompactLayout: boolean;
   readonly onCompactSelect: (trait: SelectedTrait) => void;
 }> = ({ label, value, isCompactLayout, onCompactSelect }) => {
-  // Format display value
-  const displayValue =
-    typeof value === "boolean" ? (value ? "Yes" : "No") : String(value);
+  const locale = useBrowserLocale();
+  let displayValue = String(value);
+  if (typeof value === "boolean") {
+    displayValue = t(locale, value ? "common.yes" : "common.no");
+  }
   const tooltipId = `trait-${label}-${displayValue}`;
   const cardClassName =
     "tw-flex tw-min-h-11 tw-min-w-[100px] tw-flex-1 tw-flex-col tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900 tw-px-3 tw-py-2";
@@ -72,7 +75,10 @@ const MetadataItem: React.FC<{
     return (
       <button
         type="button"
-        aria-label={`View full ${label} trait: ${displayValue}`}
+        aria-label={t(locale, "waves.dropControls.expandTrait", {
+          label,
+          value: displayValue,
+        })}
         className={`${cardClassName} tw-cursor-pointer tw-appearance-none tw-text-left`}
         onClick={(e) => {
           e.stopPropagation();

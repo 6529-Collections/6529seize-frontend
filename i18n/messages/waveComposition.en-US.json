@@ -1,4 +1,5 @@
 {
+  "waves.composition.actionInProgress": "{action} in progress",
   "waves.composition.curatedSubmission.curationUrl": "Curation URL",
   "waves.composition.curatedSubmission.hideSupportedUrls": "Hide Supported URLs",
   "waves.composition.curatedSubmission.singleUrlInstruction": "Submit one URL only. It must match one of these formats:",
@@ -17,6 +18,7 @@
   "waves.composition.dropComposer.selectIdentity": "Select identity",
   "waves.composition.dropComposer.showDropActions": "Show drop actions",
   "waves.composition.dropComposer.submitAsDrop": "Submit it as a drop",
+  "waves.composition.postAction": "Post",
   "waves.composition.quorumProposal.addProposalField": "Add at least one proposal field before submitting.",
   "waves.composition.quorumProposal.coreFeatures.label": "Core features",
   "waves.composition.quorumProposal.coreFeatures.placeholder": "Feature 1, feature 2, feature 3...",
@@ -61,5 +63,6 @@
   "waves.composition.quorumProposal.whatImproves.label": "What improves",
   "waves.composition.quorumProposal.whatImproves.placeholder": "Outcome or operational improvement.",
   "waves.composition.quorumProposal.whoBenefits.label": "Who benefits",
-  "waves.composition.quorumProposal.whoBenefits.placeholder": "Primary beneficiaries."
+  "waves.composition.quorumProposal.whoBenefits.placeholder": "Primary beneficiaries.",
+  "waves.composition.quoteAction": "Quote"
 }

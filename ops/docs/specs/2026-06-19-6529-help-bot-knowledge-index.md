@@ -12,6 +12,8 @@ zoom and panning, 3D camera controls and keyboard navigation in rooms.
 The `waves.drop.touch-menu` record covers keyboard access to the action sheet
 and the chat timestamp. The `waves.leaderboard` and `waves.leaderboard.winners`
 records explain how to open a card with the keyboard.
+The `waves.leaderboard` record also covers how to check rank rewards with
+the compact sidebar's `Outcome` button without opening the drop.
 
 The `stream.collection` record covers creating a Sepolia work, choosing
 storage, checking a pinned image and linking its address after the sale starts.

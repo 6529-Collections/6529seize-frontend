@@ -106,7 +106,9 @@ export default function WaveDropReply({
                         drop.author.pfp,
                         ImageScale.W_AUTO_H_50
                       )}
-                      alt={`${authorHandle}'s avatar`}
+                      alt={t(locale, "common.avatarPossessive", {
+                        name: authorHandle,
+                      })}
                       fill
                       sizes="24px"
                       className="tw-rounded-md tw-bg-transparent tw-object-contain"

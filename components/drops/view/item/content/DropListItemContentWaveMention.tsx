@@ -1,3 +1,5 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import Link from "next/link";
 import { FallbackImage } from "@/components/common/FallbackImage";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
@@ -10,6 +12,7 @@ export default function DropListItemContentWaveMention({
 }: {
   readonly wave: ApiMentionedWave;
 }) {
+  const locale = useBrowserLocale();
   const wavePicture = wave.wave?.picture ?? null;
   return (
     <WaveProfileTooltipWrapper
@@ -31,7 +34,9 @@ export default function DropListItemContentWaveMention({
                 ImageScale.W_AUTO_H_50
               )}
               fallbackSrc={wavePicture}
-              alt={`Wave ${wave.wave_name_in_content} avatar`}
+              alt={t(locale, "waves.mentionAvatar", {
+                name: wave.wave_name_in_content,
+              })}
               width={12}
               height={12}
               sizes="12px"

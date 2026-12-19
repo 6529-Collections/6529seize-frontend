@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
@@ -17,6 +18,37 @@ import {
 } from "@/components/searchModal/SearchModal";
 
 describe("SearchWalletsDisplay", () => {
+  it("removes the named search filter without translating its value", () => {
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["es-ES"]);
+    try {
+      const identity = "Name-{token}";
+      const setSearchWallets = jest.fn();
+      render(
+        <SearchWalletsDisplay
+          searchWallets={[identity, "other.eth"]}
+          setSearchWallets={setSearchWallets}
+          setShowSearchModal={jest.fn()}
+        />
+      );
+      const remove = t("es-ES", "identityFilter.removeFromSearch", {
+        identity,
+      });
+      expect(remove).toContain(identity);
+      expect(remove).not.toBe(`Remove ${identity} from search`);
+      fireEvent.click(screen.getByRole("button", { name: remove }));
+      expect(setSearchWallets).toHaveBeenCalledWith(["other.eth"]);
+      expect(
+        screen.getByRole("button", {
+          name: t("es-ES", "identityFilter.clearSearch"),
+        })
+      ).toBeInTheDocument();
+    } finally {
+      languages.mockRestore();
+    }
+  });
+
   it("formats addresses", () => {
     function Wrapper() {
       const [wallets, setWallets] = React.useState([
@@ -34,7 +66,9 @@ describe("SearchWalletsDisplay", () => {
     render(<Wrapper />);
     expect(screen.getByText("0x1234...5678")).toBeInTheDocument();
     expect(screen.getByText("bob.eth")).toBeInTheDocument();
-    fireEvent.click(screen.getAllByText("x")[0]);
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Remove 0x[a-f0-9]+ from search$/i })
+    );
     expect(screen.queryByText("0x1234...5678")).not.toBeInTheDocument();
   });
 });
