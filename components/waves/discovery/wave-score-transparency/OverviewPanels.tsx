@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-discovery-score";
 import type { FormEvent } from "react";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 
@@ -70,6 +73,7 @@ export function FormulaPipeline() {
 }
 
 export function FormulaSummary() {
+  const locale = useBrowserLocale();
   return (
     <section className="tw-grid tw-gap-4 lg:tw-grid-cols-[minmax(0,1fr)_22rem]">
       <div className="tw-rounded-lg tw-bg-iron-950/60 tw-p-5 tw-ring-1 tw-ring-inset tw-ring-white/10">
@@ -79,41 +83,47 @@ export function FormulaSummary() {
           </div>
           <div>
             <h2 className="tw-text-base tw-font-semibold tw-text-white">
-              What the score is trying to do
+              {t(locale, "waves.discoveryScore.scoreModel.heading")}
             </h2>
             <p className="tw-mt-1 tw-text-sm tw-text-iron-400">
-              Reward durable TDH-backed trust, keep momentum useful, and reduce
-              obvious spam/cross-post pressure.
+              {t(locale, "waves.discoveryScore.scoreModel.summary")}
             </p>
           </div>
         </div>
         <div className="tw-mt-5 tw-grid tw-gap-3 sm:tw-grid-cols-3">
           <SignalTile
-            label="TDH matters"
+            label={t(locale, "waves.discoveryScore.qualityInputs.tdhLabel")}
             value="Creator + posters"
-            description="Creator level and level-weighted posters are explicit quality inputs."
+            description={t(
+              locale,
+              "waves.discoveryScore.qualityInputs.tdhDescription"
+            )}
           />
           <SignalTile
-            label="REP matters more"
+            label={t(locale, "waves.discoveryScore.qualityInputs.repLabel")}
             value="35%"
-            description="Wave REP is the largest single quality component."
+            description={t(
+              locale,
+              "waves.discoveryScore.qualityInputs.repDescription"
+            )}
           />
           <SignalTile
-            label="Hotness is gated"
+            label={t(locale, "waves.discoveryScore.qualityInputs.hotnessLabel")}
             value="25 quality"
-            description="Hotness only gets full visibility credit once quality clears the threshold."
+            description={t(
+              locale,
+              "waves.discoveryScore.qualityInputs.hotnessDescription"
+            )}
           />
         </div>
       </div>
 
       <div className="tw-rounded-lg tw-bg-iron-950/60 tw-p-5 tw-ring-1 tw-ring-inset tw-ring-white/10">
         <h2 className="tw-text-base tw-font-semibold tw-text-white">
-          REP curve
+          {t(locale, "waves.discoveryScore.repCurve.heading")}
         </h2>
         <p className="tw-mt-1 tw-text-sm tw-text-iron-400">
-          Raw Wave REP can be very large or very negative. The score uses the
-          raw TDH-sized number, then maps it to a bounded component for
-          discovery math.
+          {t(locale, "waves.discoveryScore.repCurve.explanation")}
         </p>
         <RepCurveGraphic />
       </div>
@@ -146,13 +156,14 @@ function SignalTile({
 }
 
 function RepCurveGraphic() {
+  const locale = useBrowserLocale();
   return (
     <div className="tw-mt-5 tw-rounded-lg tw-bg-black/25 tw-p-4 tw-ring-1 tw-ring-inset tw-ring-white/10">
       <svg
         viewBox="0 0 340 150"
         className="tw-h-36 tw-w-full"
         role="img"
-        aria-label="Wave REP component curve from negative REP to positive REP"
+        aria-label={t(locale, "waves.discoveryScore.repCurve.accessibleLabel")}
       >
         <line
           x1="22"
@@ -211,6 +222,7 @@ export function CalculatorPanel({
   readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   readonly onSelectMatch: (waveId: string) => void;
 }) {
+  const locale = useBrowserLocale();
   const isLoading = status === "loading";
   const hasHydrated = useHasHydrated();
   const errorId = "wave-score-calculator-error";
@@ -223,10 +235,10 @@ export function CalculatorPanel({
         </div>
         <div>
           <h2 className="tw-text-base tw-font-semibold tw-text-white">
-            Calculate a wave
+            {t(locale, "waves.discoveryScore.calculator.heading")}
           </h2>
           <p className="tw-mt-1 tw-text-sm tw-text-iron-400">
-            Paste a wave URL, wave id, or search by wave name.
+            {t(locale, "waves.discoveryScore.calculator.instruction")}
           </p>
         </div>
       </div>
@@ -236,7 +248,7 @@ export function CalculatorPanel({
           htmlFor="wave-score-calculator-input"
           className="tw-text-sm tw-font-medium tw-text-iron-200"
         >
-          Wave name or URL
+          {t(locale, "waves.discoveryScore.calculator.inputLabel")}
         </label>
         <div className="tw-flex tw-gap-2">
           <div className="tw-relative tw-min-w-0 tw-flex-1">
@@ -270,7 +282,11 @@ export function CalculatorPanel({
             ) : (
               <CalculatorIcon className="tw-size-4" aria-hidden="true" />
             )}
-            <span>{isLoading ? "Loading" : "Score"}</span>
+            <span>
+              {isLoading
+                ? t(locale, "waves.discoveryScore.calculator.loading")
+                : t(locale, "waves.discoveryScore.calculator.submit")}
+            </span>
           </Button>
         </div>
       </form>
@@ -278,7 +294,7 @@ export function CalculatorPanel({
       <div className="tw-mt-4 tw-min-h-6">
         {status === "loading" && (
           <output aria-live="polite" className="tw-text-sm tw-text-iron-300">
-            Looking up the wave and its score fields...
+            {t(locale, "waves.discoveryScore.calculator.lookupStatus")}
           </output>
         )}
         {error && (
@@ -295,7 +311,7 @@ export function CalculatorPanel({
       {matches.length > 1 && (
         <div className="tw-mt-5">
           <h3 className="tw-text-sm tw-font-semibold tw-text-white">
-            Similar waves
+            {t(locale, "waves.discoveryScore.calculator.similarWavesHeading")}
           </h3>
           <div className="tw-mt-3 tw-space-y-2">
             {matches.map((match) => (

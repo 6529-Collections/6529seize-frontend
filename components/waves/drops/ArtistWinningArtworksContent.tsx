@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import React from "react";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { withDisplayTimeZoneDate } from "@/lib/display-time-zone/displayTimeZone";
@@ -199,6 +202,7 @@ const WinnerTrophyCard: React.FC<{
 export const ArtistWinningArtworksContent: React.FC<
   ArtistWinningArtworksContentProps
 > = ({ user, isOpen, onDropClick }) => {
+  const locale = useBrowserLocale();
   const { winningDrops, isLoading: isWinningDropsLoading } =
     useUserWinningArtworks({
       user,
@@ -236,7 +240,10 @@ export const ArtistWinningArtworksContent: React.FC<
         <div className="tw-flex tw-flex-col tw-items-center tw-gap-4">
           <div className="tw-h-8 tw-w-8 tw-animate-spin tw-rounded-full tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-400"></div>
           <span className="tw-animate-fade-in-out tw-text-sm tw-text-iron-400">
-            Loading minted memes...
+            {t(
+              locale,
+              "waves.dropControls.artistProfile.loadingMintedMemesStatus"
+            )}
           </span>
         </div>
       </div>
@@ -270,7 +277,7 @@ export const ArtistWinningArtworksContent: React.FC<
       {trophyItems.length === 0 && (
         <div className="tw-flex tw-h-72 tw-items-center tw-justify-center">
           <p className="tw-mb-0 tw-text-sm tw-text-iron-400">
-            No minted memes found.
+            {t(locale, "waves.dropControls.artistProfile.noMintedMemesMessage")}
           </p>
         </div>
       )}

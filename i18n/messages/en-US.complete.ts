@@ -43,6 +43,14 @@ import { STREAM_SEPOLIA_NETWORK_MESSAGES } from "@/i18n/namespaces/stream-sepoli
 import { TRANSACTIONS_MESSAGES } from "@/i18n/namespaces/transactions";
 import { VALIDATOR_AUTHORIZE_MESSAGES } from "@/i18n/namespaces/validator-authorize";
 import { VALIDATOR_FILES_MESSAGES } from "@/i18n/namespaces/validator-files";
+import { WAVE_ART_SUBMISSION_MESSAGES } from "@/i18n/namespaces/wave-art-submission";
+import { WAVE_COMPOSITION_MESSAGES } from "@/i18n/namespaces/wave-composition";
+import { WAVE_CREATION_SETTINGS_MESSAGES } from "@/i18n/namespaces/wave-creation-settings";
+import { WAVE_DISCOVERY_SCORE_MESSAGES } from "@/i18n/namespaces/wave-discovery-score";
+import { WAVE_DROP_CONTROLS_MESSAGES } from "@/i18n/namespaces/wave-drop-controls";
+import { WAVE_LINK_PREVIEWS_MESSAGES } from "@/i18n/namespaces/wave-link-previews";
+import { WAVE_RESULTS_PANEL_MESSAGES } from "@/i18n/namespaces/wave-results-panel";
+import { WAVE_STREAM_CONTROLS_MESSAGES } from "@/i18n/namespaces/wave-stream-controls";
 import { WAVE_CHAIN_SETTINGS_MESSAGES } from "@/i18n/namespaces/wave-chain-settings";
 import { WAVE_SIDEBAR_MESSAGES } from "@/i18n/namespaces/wave-sidebar";
 import { XTDH_RECORD_MESSAGES } from "@/i18n/namespaces/xtdh-record";
@@ -104,6 +112,14 @@ export const EN_US_MESSAGES = {
   ...TRANSACTIONS_MESSAGES,
   ...VALIDATOR_AUTHORIZE_MESSAGES,
   ...VALIDATOR_FILES_MESSAGES,
+  ...WAVE_ART_SUBMISSION_MESSAGES,
+  ...WAVE_COMPOSITION_MESSAGES,
+  ...WAVE_CREATION_SETTINGS_MESSAGES,
+  ...WAVE_DISCOVERY_SCORE_MESSAGES,
+  ...WAVE_DROP_CONTROLS_MESSAGES,
+  ...WAVE_LINK_PREVIEWS_MESSAGES,
+  ...WAVE_RESULTS_PANEL_MESSAGES,
+  ...WAVE_STREAM_CONTROLS_MESSAGES,
   ...WAVE_CHAIN_SETTINGS_MESSAGES,
   ...WAVE_SIDEBAR_MESSAGES,
   ...XTDH_RECORD_MESSAGES,

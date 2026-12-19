@@ -1,5 +1,9 @@
 "use client";
 
+import type { SupportedLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-link-previews";
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -343,6 +347,7 @@ function restoreVideoPlayback(
 }
 
 function VideoQualityMenu({
+  locale,
   autoQuality,
   isOpen,
   onClose,
@@ -350,6 +355,7 @@ function VideoQualityMenu({
   options,
   selection,
 }: {
+  readonly locale: SupportedLocale;
   readonly autoQuality: number | undefined;
   readonly isOpen: boolean;
   readonly onClose: () => void;
@@ -366,7 +372,7 @@ function VideoQualityMenu({
     <dialog
       open
       className="tw-absolute tw-left-auto tw-right-3 tw-top-11 tw-z-30 tw-m-0 tw-w-fit tw-min-w-40 tw-max-w-[calc(100%-1.5rem)] tw-overflow-hidden tw-rounded-xl tw-border-0 tw-bg-[#171717] tw-px-1.5 tw-pb-1.5 tw-pt-0 tw-text-white tw-shadow-xl"
-      aria-label="Video quality"
+      aria-label={t(locale, "waves.linkPreview.xVideo.videoQualityLabel")}
     >
       <span
         aria-hidden="true"
@@ -375,7 +381,10 @@ function VideoQualityMenu({
       <div className="tw-flex tw-items-center tw-gap-x-2 tw-py-2">
         <button
           type="button"
-          aria-label="Close video quality"
+          aria-label={t(
+            locale,
+            "waves.linkPreview.xVideo.closeVideoQualityLabel"
+          )}
           onClick={(event) => {
             stopMediaEvent(event);
             onClose();
@@ -385,13 +394,13 @@ function VideoQualityMenu({
           <ArrowLeftIcon className="tw-h-4 tw-w-4" />
         </button>
         <span className="tw-text-xs tw-font-semibold tw-leading-6 tw-text-white">
-          Video quality
+          {t(locale, "waves.linkPreview.xVideo.videoQualityLabel")}
         </span>
       </div>
       <div
         className="tw-rounded-lg tw-bg-black tw-px-2.5 tw-py-2"
         role="radiogroup"
-        aria-label="Video quality"
+        aria-label={t(locale, "waves.linkPreview.xVideo.videoQualityLabel")}
       >
         {options.map((option) => {
           const isSelected = option.id === selectedId;
@@ -457,6 +466,7 @@ function TwitterVideoPlayer({
   readonly variants: readonly TweetPreviewVideoVariant[] | undefined;
   readonly videoUrl: string;
 }) {
+  const locale = useBrowserLocale();
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<HlsType | null>(null);
   const fallbackPlaybackSnapshotRef = useRef<{
@@ -572,7 +582,10 @@ function TwitterVideoPlayer({
           {isMenuOpen && (
             <button
               type="button"
-              aria-label="Close video quality menu"
+              aria-label={t(
+                locale,
+                "waves.linkPreview.xVideo.closeVideoQualityMenuLabel"
+              )}
               onClick={(event) => {
                 stopMediaEvent(event);
                 setIsMenuOpen(false);
@@ -582,7 +595,7 @@ function TwitterVideoPlayer({
           )}
           <button
             type="button"
-            aria-label="Video quality"
+            aria-label={t(locale, "waves.linkPreview.xVideo.videoQualityLabel")}
             aria-expanded={isMenuOpen}
             onClick={(event) => {
               stopMediaEvent(event);
@@ -593,6 +606,7 @@ function TwitterVideoPlayer({
             <Cog6ToothIcon className="tw-h-4 tw-w-4" />
           </button>
           <VideoQualityMenu
+            locale={locale}
             autoQuality={currentAutoQuality}
             isOpen={isMenuOpen}
             onClose={() => setIsMenuOpen(false)}
@@ -662,6 +676,7 @@ export function TweetMediaGridVideo({
 }: {
   readonly media: TweetPreviewMedia;
 }) {
+  const locale = useBrowserLocale();
   const [playing, setPlaying] = useState(false);
   const posterUrl = media.posterUrl ?? media.imageUrl;
 
@@ -679,7 +694,7 @@ export function TweetMediaGridVideo({
       >
         <img
           src={posterUrl}
-          alt="Tweet video"
+          alt={t(locale, "waves.linkPreview.xVideo.tweetVideo")}
           className="tw-h-full tw-w-full tw-object-cover"
           loading="lazy"
         />

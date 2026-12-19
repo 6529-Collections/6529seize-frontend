@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-results-panel";
 import PendingDecisionEntries from "@/components/chain-waves/PendingDecisionEntries";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
@@ -108,7 +109,7 @@ export const WaveLeaderboardGrid: React.FC<WaveLeaderboardGridProps> = ({
       <div
         className="tw-@container"
         role="status"
-        aria-label="Loading drops"
+        aria-label={t(locale, "waves.resultsPanel.leaderboard.loadingDrops")}
         aria-busy="true"
       >
         <div className="tw-grid tw-gap-4 @lg:tw-grid-cols-2 @3xl:tw-grid-cols-3">

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-creation-settings";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import TimePicker from "@/components/common/TimePicker";
@@ -106,7 +107,7 @@ export default function DecisionsFirst({
         {/* Date selection */}
         <div className="tw-w-full">
           <p className={`tw-mb-2 ${CREATE_WAVE_FORM_STYLES.fieldLabel}`}>
-            Select Date:
+            {t(locale, "waves.creationSettings.decisionDateTime.selectDate")}
           </p>
           <CommonCalendar
             initialMonth={selectedDate.getMonth()}

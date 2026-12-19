@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-link-previews";
 import { FocusTrap } from "focus-trap-react";
 import {
   useCallback,
@@ -81,6 +84,7 @@ export default function ArtBlocksTokenCard({
   href,
   id,
 }: ArtBlocksTokenCardProps) {
+  const locale = useBrowserLocale();
   const [meta, setMeta] = useState<ArtBlocksMeta | null>(null);
   const [metaLoaded, setMetaLoaded] = useState(false);
   const [imgError, setImgError] = useState(false);
@@ -274,7 +278,10 @@ export default function ArtBlocksTokenCard({
           type="button"
           className="tw-relative tw-w-full tw-overflow-hidden tw-rounded-xl tw-border tw-border-iron-800 tw-bg-iron-900 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
           onClick={(event) => openLiveViewer(event.currentTarget)}
-          aria-label="View live render on Art Blocks"
+          aria-label={t(
+            locale,
+            "waves.linkPreview.artBlocks.viewLiveRenderLabel"
+          )}
           aria-expanded={showLive}
         >
           <div className="tw-relative tw-block tw-aspect-square tw-w-full tw-bg-iron-800">
@@ -300,7 +307,7 @@ export default function ArtBlocksTokenCard({
         {metaLoaded && features.length > 0 && (
           <div className="tw-flex tw-flex-col tw-gap-y-2">
             <span className="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400">
-              Features
+              {t(locale, "waves.linkPreview.artBlocks.features")}
             </span>
             <div className="tw-grid tw-grid-cols-1 tw-gap-2 md:tw-grid-cols-2">
               {displayedFeatures.map(([trait, value]) => (
@@ -338,11 +345,14 @@ export default function ArtBlocksTokenCard({
           type="button"
           variant="action"
           size="sm"
-          aria-label="View live render on Art Blocks"
+          aria-label={t(
+            locale,
+            "waves.linkPreview.artBlocks.viewLiveRenderLabel"
+          )}
           aria-expanded={showLive}
           onClick={(event) => openLiveViewer(event.currentTarget)}
         >
-          View live
+          {t(locale, "waves.linkPreview.artBlocks.viewLive")}
         </Button>
         <ButtonLink
           href={href}
@@ -350,10 +360,10 @@ export default function ArtBlocksTokenCard({
           rel="noopener noreferrer"
           variant="tertiary"
           size="sm"
-          aria-label="Open this token on Art Blocks"
+          aria-label={t(locale, "waves.linkPreview.artBlocks.openTokenLabel")}
           onClick={handleAnchorClick}
         >
-          Open on Art Blocks
+          {t(locale, "waves.linkPreview.artBlocks.openOnArtBlocks")}
         </ButtonLink>
       </div>
 
@@ -373,14 +383,17 @@ export default function ArtBlocksTokenCard({
                     {headerTitle} #{headerToken}
                   </span>
                   <span className="tw-text-xs tw-text-iron-400">
-                    Live render
+                    {t(locale, "waves.linkPreview.artBlocks.liveRender")}
                   </span>
                 </div>
                 <button
                   ref={closeButtonRef}
                   type="button"
                   className="tw-inline-flex tw-h-8 tw-w-8 tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-iron-700 tw-bg-transparent tw-text-iron-200 hover:tw-text-primary-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
-                  aria-label="Close live render"
+                  aria-label={t(
+                    locale,
+                    "waves.linkPreview.artBlocks.closeLiveRenderLabel"
+                  )}
                   onClick={handleCloseLive}
                 >
                   <span aria-hidden="true">×</span>

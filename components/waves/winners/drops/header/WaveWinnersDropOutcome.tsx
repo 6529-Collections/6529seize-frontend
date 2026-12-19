@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-results-panel";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
 import type { ApiWaveDecisionWinner } from "@/generated/models/ApiWaveDecisionWinner";
 import { ApiWaveOutcomeCredit } from "@/generated/models/ApiWaveOutcomeCredit";
@@ -12,6 +15,7 @@ export default function WaveWinnersDropOutcome({
   winner,
   outcomesVisible = true,
 }: WaveWinnersDropOutcomeProps) {
+  const locale = useBrowserLocale();
   if (!outcomesVisible) {
     return null;
   }
@@ -61,7 +65,7 @@ export default function WaveWinnersDropOutcome({
   return (
     <div className="tw-flex tw-items-start tw-gap-2">
       <span className="tw-text-sm tw-font-normal tw-text-iron-400">
-        Outcome:
+        {t(locale, "waves.resultsPanel.winners.outcomePrefix")}
       </span>
       <div className="tw-flex tw-flex-wrap tw-gap-1.5">
         {nicOutcomes.map((nicOutcome) => (

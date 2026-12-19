@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-drop-controls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import type { QueryStatus } from "@tanstack/react-query";
@@ -161,7 +162,7 @@ export const WaveCreatorPreviewList: React.FC<WaveCreatorPreviewListProps> = ({
               : "tw-px-4 tw-py-3 tw-text-sm"
           }`}
         >
-          Unable to load waves right now. Please try again.
+          {t(locale, "waves.dropControls.waveActivity.loadWavesError")}
         </div>
       )}
       {state.showEmptyState && (
@@ -172,7 +173,7 @@ export const WaveCreatorPreviewList: React.FC<WaveCreatorPreviewListProps> = ({
               : "tw-px-4 tw-py-3 tw-text-sm"
           }`}
         >
-          No waves created yet.
+          {t(locale, "waves.dropControls.waveActivity.noWavesMessage")}
         </div>
       )}
       {state.waves.length > 0 && (

@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-art-submission";
 import React from "react";
 import { motion } from "framer-motion";
 import dynamic from "next/dynamic";
@@ -47,6 +50,7 @@ const FilePreview: React.FC<FilePreviewProps> = ({
   videoCompatibility,
   isCheckingCompatibility,
 }) => {
+  const locale = useBrowserLocale();
   const effectiveMimeType = file?.type ?? mimeType ?? "";
 
   // Determine file type
@@ -174,7 +178,7 @@ const FilePreview: React.FC<FilePreviewProps> = ({
           <div className="tw-flex tw-flex-col tw-items-center tw-gap-3">
             <div className="tw-h-10 tw-w-10 tw-animate-spin tw-rounded-full tw-border-b-2 tw-border-t-2 tw-border-primary-500" />
             <span className="tw-text-iron-300">
-              Checking video compatibility...
+              {t(locale, "waves.artSubmission.compatibility.checkingVideo")}
             </span>
           </div>
         </div>
@@ -194,7 +198,7 @@ const FilePreview: React.FC<FilePreviewProps> = ({
           onClick={onRemove}
           variant="tertiary"
           size="xs"
-          aria-label="Change uploaded file"
+          aria-label={t(locale, "waves.artSubmission.upload.changeFileLabel")}
           tabIndex={0}
           data-testid="artwork-replace-button"
         >
@@ -202,7 +206,7 @@ const FilePreview: React.FC<FilePreviewProps> = ({
             icon={faArrowsRotate}
             className="tw-h-3.5 tw-w-3.5 tw-flex-shrink-0"
           />
-          Change
+          {t(locale, "waves.artSubmission.upload.change")}
         </Button>
       </div>
     </motion.div>

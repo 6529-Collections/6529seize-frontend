@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-discovery-score";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useRef, useState, type FormEvent } from "react";
 
@@ -134,7 +135,7 @@ export function WaveScoreTransparencyPage({
               {t(locale, "waveScore.navigation.breadcrumb")}
             </p>
             <h1 className="tw-mt-5 tw-text-3xl tw-font-semibold tw-leading-tight tw-text-white md:tw-text-4xl">
-              Wave score transparency
+              {t(locale, "waves.discoveryScore.transparency.heading")}
             </h1>
             <p className="tw-mt-4 tw-max-w-3xl tw-text-base tw-leading-7 tw-text-iron-300">
               {t(locale, "waveScore.navigation.description")}
@@ -168,8 +169,14 @@ export function WaveScoreTransparencyPage({
                 }`}
               >
                 {apiHasFormulaMetadata
-                  ? "This result is using formula constants returned by the API."
-                  : "This result is using the v1 fallback constants because the API response did not include formula metadata yet."}
+                  ? t(
+                      locale,
+                      "waves.discoveryScore.transparency.apiConstantsNotice"
+                    )
+                  : t(
+                      locale,
+                      "waves.discoveryScore.transparency.fallbackConstantsNotice"
+                    )}
               </div>
             )}
             <WaveScoreResult wave={wave} />

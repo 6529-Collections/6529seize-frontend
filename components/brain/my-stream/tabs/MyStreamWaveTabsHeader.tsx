@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-stream-controls";
 import { runPhoneChevronBackTransition } from "@/helpers/waves/wave-navigation-transition";
 
 import IconButton from "@/components/utils/button/IconButton";
@@ -308,7 +309,10 @@ function MyStreamWaveHeaderIdentity({
           <WaveDescriptionPopover
             wave={wave}
             align="left"
-            ariaLabel="Show wave description"
+            ariaLabel={t(
+              locale,
+              "waves.streamControls.waveDescription.showLabel"
+            )}
             triggerClassName="tw-group tw-flex tw-min-h-6 tw-min-w-0 tw-max-w-full tw-cursor-pointer tw-items-center tw-self-start tw-rounded-sm tw-border-0 tw-bg-transparent tw-p-0 tw-text-left focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 md:tw-max-w-[min(100%,20rem)]"
           >
             <span className="tw-flex tw-w-full tw-min-w-0 tw-items-center tw-gap-x-1.5">
@@ -610,7 +614,7 @@ export default function MyStreamWaveTabsHeader({
               onClick={handleMobileBack}
               size={isPhoneWave ? 44 : undefined}
               layout={isPhoneWave ? undefined : backLayout}
-              aria-label="Go back"
+              aria-label={t(locale, "waves.streamControls.navigation.goBack")}
             >
               <ArrowLeftIcon
                 aria-hidden="true"

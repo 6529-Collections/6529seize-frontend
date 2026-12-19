@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import IconButton from "@/components/utils/button/IconButton";
 
 import type { MouseEvent } from "react";
@@ -28,6 +31,7 @@ export function WaveDropsScrollControlsUnreadButton({
   onScrollToUnread,
   onDismissUnread,
 }: WaveDropsScrollControlsUnreadButtonProps) {
+  const locale = useBrowserLocale();
   const { swipeOffset, swipeOpacity, consumeSuppressClick, handlers } =
     useSwipeDismiss({
       onDismiss: onDismissUnread,
@@ -110,7 +114,7 @@ export function WaveDropsScrollControlsUnreadButton({
           onClick={handleDismiss}
           layout="unread-dismiss"
           className="tw-absolute -tw-right-2 -tw-top-2 tw-z-50"
-          aria-label="Dismiss"
+          aria-label={t(locale, "waves.dropControls.waveChat.dismissLabel")}
         >
           <svg
             className="tw-size-3.5"
@@ -137,7 +141,10 @@ export function WaveDropsScrollControlsUnreadButton({
           onMouseUp={handlers.onMouseUp}
           onMouseLeave={handlers.onMouseLeave}
           className={`tw-flex tw-h-10 tw-min-w-[2.75rem] tw-items-center tw-justify-center tw-gap-2 tw-border-0 tw-bg-indigo-500 tw-px-4 tw-text-white tw-opacity-50 tw-transition-all tw-duration-300 desktop-hover:hover:tw-opacity-100 touch-only:tw-opacity-100 lg:tw-h-8 ${roundedClassName} ${isCombined ? combinedWidthClassName : ""}`}
-          aria-label="Scroll to first unread message"
+          aria-label={t(
+            locale,
+            "waves.dropControls.waveChat.scrollToFirstUnreadLabel"
+          )}
         >
           {unreadContent}
         </button>

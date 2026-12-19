@@ -335,7 +335,7 @@ describe("CurationWavePreviewCard", () => {
     expect(createdWavesPanel).toHaveAttribute("id", controlsId ?? "");
     expect(
       within(createdWavesPanel).getByRole("link", {
-        name: "Show all brain activity",
+        name: "Show all Brain activity",
       })
     ).toHaveAttribute("href", "/alice/brain");
     expect(
