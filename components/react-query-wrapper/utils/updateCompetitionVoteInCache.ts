@@ -95,7 +95,11 @@ export async function updateCompetitionVoteInCache(
     old.entry?.id === entryId && old.vote_summary
       ? {
           ...old,
-          vote_summary: { ...old.vote_summary, user_vote: currentVote },
+          vote_summary: {
+            ...old.vote_summary,
+            user_vote: currentVote,
+            completed_user_vote: null,
+          },
         }
       : old;
   client.setQueriesData<ApiDropCompetitionContext>(

@@ -253,7 +253,9 @@ const handleApiError = async (
 
 interface ExecuteApiRequestParams {
   readonly manageWalletAuth?: boolean | undefined;
-  readonly onDisplaySource?: ((source: string | null) => void) | undefined;
+  readonly onDisplaySource?:
+    | ((source: string | null, voteStamp?: string | null) => void)
+    | undefined;
   readonly url: string;
   readonly method: string;
   readonly headers: Record<string, string>;
@@ -429,7 +431,7 @@ const executeApiRequest = async <T>({
     ) {
       const source = res.headers.get("X-6529-Display");
       reportDisplayResponse(url, source);
-      onDisplaySource?.(source);
+      onDisplaySource?.(source, res.headers.get("X-6529-Vote-Stamp"));
     }
     return data;
   } catch (error) {
@@ -462,7 +464,9 @@ export const commonApiFetch = async <T, U = Record<string, string>>(param: {
   errorMode?: ApiErrorMode | undefined;
   includeWalletAuth?: boolean | undefined;
   cache?: RequestCache | undefined;
-  onDisplaySource?: ((source: string | null) => void) | undefined;
+  onDisplaySource?:
+    | ((source: string | null, voteStamp?: string | null) => void)
+    | undefined;
 }): Promise<T> => {
   const url = buildUrl(
     param.endpoint,

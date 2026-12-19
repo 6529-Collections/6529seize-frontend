@@ -1,3 +1,4 @@
+import { InvalidVotePage, VotePageChanged } from "@/services/api/vote-page";
 import { takeNetworkActivityRecheck } from "@/services/api/activity-display";
 import type {
   Query,
@@ -90,6 +91,8 @@ function updateCategorySources(query: QueryCacheNotifyEvent["query"]) {
 function retryDisplay(query: Query) {
   const { error, status } = query.state;
   if (status !== "error") return false;
+  if (error instanceof VotePageChanged || error instanceof InvalidVotePage)
+    return false;
   if (
     query.meta?.["sitePreview"] !== true ||
     typeof error !== "object" ||

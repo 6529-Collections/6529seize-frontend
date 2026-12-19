@@ -160,6 +160,21 @@ describe("ParticipationDropVoteDetailsTrigger", () => {
     });
   });
 
+  it("uses the latest voter page count after a retraction", async () => {
+    const user = userEvent.setup();
+    mockUseDropVoters.mockReturnValue({
+      voters: [],
+      count: 0,
+      isError: false,
+      isLoading: false,
+      hasNextPage: false,
+    });
+    render(<ParticipationDropVoteDetailsTrigger drop={drop} />);
+    await user.click(screen.getByRole("button", { name: triggerButtonName }));
+    expect(await screen.findByText("0 voters")).toBeInTheDocument();
+    expect(screen.getByText("No voters yet.")).toBeInTheDocument();
+  });
+
   it("retains a genuine zero voter count when records are available", () => {
     render(
       <ParticipationDropVoteDetailsTrigger
