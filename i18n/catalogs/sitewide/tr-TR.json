@@ -7848,7 +7848,7 @@
   "memes.submission.draft.readFailed": "Bu cihaz kayıtlı taslağını yükleyemedi. Taslağını değiştirmeden devam etmek için tekrar dene.",
   "memes.submission.draft.removeFailed": "Bu cihaz kayıtlı taslağı kaldıramadı. Formu yeniden açmak temizliği tekrar deneyecek.",
   "memes.submission.draft.storageFailed": "Bu cihaz taslağını kaydedemedi. Düzenlemeye devam etmek için bu pencereyi açık tut.",
-  "memes.submission.failed": "Gönderim başarısız. Lütfen tekrar deneyin.",
+  "memes.submission.failed": "Gönderim başarısız. Lütfen tekrar dene.",
   "memes.submission.failedTitle": "Bu sanat eseri gönderilemedi.",
   "memes.submission.identity.changedBeforeSubmit": "Etkin cüzdan değişti. Doğru kimliği kullandığından emin olup tekrar dene.",
   "memes.submission.identity.checkError": "Bu profilin uygunluğu doğrulanamadı. Göndermeden önce tekrar dene.",
