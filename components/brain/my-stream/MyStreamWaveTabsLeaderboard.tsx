@@ -2,7 +2,7 @@ import React from "react";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { BrainView } from "../mobile/brainMobileViews";
-import { useWaveTimers } from "@/hooks/useWaveTimers";
+import { useWaveNavigationPhases } from "@/hooks/useWaveTimers";
 import { useApproveWaveCustomTabLabels } from "@/hooks/waves/useWaveMetadata";
 import { useCompetitionNavigation } from "@/contexts/CompetitionNavigationContext";
 import { useContentTab } from "../ContentTabContext";
@@ -44,7 +44,7 @@ export function WaveLeaderboardTabOptions({
   const {
     voting: { isCompleted: timerCompleted },
     decisions: { firstDecisionDone },
-  } = useWaveTimers(wave);
+  } = useWaveNavigationPhases(wave);
   const { openMainStageWaveId } = useContentTab();
   // Match the shared tab row when a rolling decision precedes voting close.
   const isCompleted =

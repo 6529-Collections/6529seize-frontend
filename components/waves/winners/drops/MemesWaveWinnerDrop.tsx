@@ -2,8 +2,6 @@
 
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import ClientOnly from "@/components/client-only/ClientOnly";
-import ContentModerationDropActions from "@/components/content-moderation/ContentModerationDropActions";
-import ReportDropModal from "@/components/content-moderation/ReportDropModal";
 import MediaTypeBadge from "@/components/drops/media/MediaTypeBadge";
 import DropListItemContentMedia from "@/components/drops/view/item/content/media/DropListItemContentMedia";
 import MainStageMemeCardLink, {
@@ -14,12 +12,9 @@ import { getMintTimelineDetails } from "@/components/meme-calendar/meme-calendar
 import UserCICAndLevel, {
   UserCICAndLevelSize,
 } from "@/components/user/utils/UserCICAndLevel";
-import CommonDropdownItemsMobileWrapper from "@/components/utils/select/dropdown/CommonDropdownItemsMobileWrapper";
 import UserProfileTooltipWrapper from "@/components/utils/tooltip/UserProfileTooltipWrapper";
 import WaveDropActionsOpen from "@/components/waves/drops/WaveDropActionsOpen";
 import ParticipationDropVoteDetailsTrigger from "@/components/waves/drops/participation/ratings/ParticipationDropVoteDetailsTrigger";
-import WaveDropMobileMenuCopyLink from "@/components/waves/drops/WaveDropMobileMenuCopyLink";
-import WaveDropMobileMenuOpen from "@/components/waves/drops/WaveDropMobileMenuOpen";
 import WaveDropTime from "@/components/waves/drops/time/WaveDropTime";
 import { WithDropAuthorSignedMarker } from "@/components/waves/drops/signature/DropAuthorSignedMarker";
 import { DropAuthorBadges } from "@/components/waves/drops/DropAuthorBadges";
@@ -35,10 +30,8 @@ import {
 } from "@/helpers/waves/waves.constants";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
-import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
-import useLongPressInteraction from "@/hooks/useLongPressInteraction";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { formatDate } from "@/i18n/format";
 import { t } from "@/i18n/messages";
@@ -46,7 +39,7 @@ import { withDisplayTimeZoneDate } from "@/lib/display-time-zone/displayTimeZone
 import Image from "next/image";
 import Link from "next/link";
 import React from "react";
-import { createPortal } from "react-dom";
+import { useWaveWinnerMenu } from "./useWaveWinnerMenu";
 import { Tooltip } from "react-tooltip";
 import WaveWinnersDropHeaderAuthorPfp from "./header/WaveWinnersDropHeaderAuthorPfp";
 import { WaveWinnerIdentity } from "../identity/WaveWinnerIdentity";
@@ -58,12 +51,6 @@ interface MemesWaveWinnersDropProps {
   readonly wave: ApiWave;
   readonly onDropClick: (drop: ExtendedDrop) => void;
 }
-
-const isClickFromCardDom = (
-  event: React.MouseEvent<HTMLDivElement>
-): boolean => {
-  return event.currentTarget.contains(event.target as Node);
-};
 
 const getNonEmptyText = (
   value: string | null | undefined
@@ -127,59 +114,7 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
   wave,
   onDropClick,
 }) => {
-  // Get device info from useDeviceInfo hook
-  const { hasTouchScreen } = useDeviceInfo();
   const phoneLayout = useMediaQuery(PHONE_WAVES_LAYOUT_QUERY);
-  const [isReportOpen, setIsReportOpen] = React.useState(false);
-  const suppressNextClickRef = React.useRef(false);
-
-  const handleInteractionStart = React.useCallback(() => {
-    suppressNextClickRef.current = true;
-  }, []);
-
-  const handleClickCapture = React.useCallback(
-    (event: React.MouseEvent<HTMLDivElement>) => {
-      if (!isClickFromCardDom(event)) {
-        return;
-      }
-
-      if (!suppressNextClickRef.current) {
-        return;
-      }
-
-      suppressNextClickRef.current = false;
-      event.preventDefault();
-      event.stopPropagation();
-    },
-    []
-  );
-
-  const handleMenuClickCapture = React.useCallback(() => {
-    suppressNextClickRef.current = false;
-  }, []);
-
-  // Use long press interaction hook with touch screen info from device hook
-  const { isActive, setIsActive, touchHandlers } = useLongPressInteraction({
-    hasTouchScreen,
-    onInteractionStart: handleInteractionStart,
-    preventDefault: false,
-  });
-
-  const handleMobileMenuOpenChange = React.useCallback(
-    (nextIsActive: boolean) => {
-      if (!nextIsActive) {
-        suppressNextClickRef.current = false;
-      }
-
-      setIsActive(nextIsActive);
-    },
-    [setIsActive]
-  );
-
-  const handleMobileMenuClose = React.useCallback(() => {
-    handleMobileMenuOpenChange(false);
-  }, [handleMobileMenuOpenChange]);
-
   const title =
     getNonEmptyText(winner.drop.title) ??
     getMetadataValue(winner, "title") ??
@@ -207,19 +142,14 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
     ? "tw-text-rose-400"
     : "tw-text-iron-50";
 
-  // Convert the drop to ExtendedDrop using the helper function
   const extendedDrop = convertApiDropToExtendedDrop(winner.drop);
-
-  const handleClick = React.useCallback(
-    (event: React.MouseEvent<HTMLDivElement>) => {
-      if (!isClickFromCardDom(event)) {
-        return;
-      }
-
-      onDropClick(extendedDrop);
-    },
-    [extendedDrop, onDropClick]
-  );
+  const {
+    hasTouchScreen,
+    handleClick,
+    handleClickCapture,
+    touchHandlers,
+    menu,
+  } = useWaveWinnerMenu(extendedDrop, onDropClick);
 
   const author = (
     <div className="tw-order-1 tw-px-[13px] tw-pb-[13px] md:tw-order-none md:tw-border-x-0 md:tw-border-b md:tw-border-t-0 md:tw-border-solid md:tw-border-white/5 md:tw-py-[8px]">
@@ -465,43 +395,7 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
             </div>
           </div>
 
-          {/* Touch slide-up menu */}
-          {hasTouchScreen &&
-            createPortal(
-              <CommonDropdownItemsMobileWrapper
-                isOpen={isActive}
-                setOpen={handleMobileMenuOpenChange}
-              >
-                <div
-                  onClickCapture={handleMenuClickCapture}
-                  className="tw-grid tw-grid-cols-1 tw-gap-y-2"
-                >
-                  {/* Open drop option */}
-                  <WaveDropMobileMenuOpen
-                    drop={extendedDrop}
-                    onOpenChange={handleMobileMenuClose}
-                  />
-                  <WaveDropMobileMenuCopyLink
-                    drop={extendedDrop}
-                    onCopy={() => setIsActive(false)}
-                  />
-                  <ContentModerationDropActions
-                    drop={extendedDrop}
-                    mobile
-                    onReport={() => {
-                      handleMobileMenuClose();
-                      setIsReportOpen(true);
-                    }}
-                  />
-                </div>
-              </CommonDropdownItemsMobileWrapper>,
-              document.body
-            )}
-          <ReportDropModal
-            drop={extendedDrop}
-            isOpen={isReportOpen}
-            onClose={() => setIsReportOpen(false)}
-          />
+          {menu}
         </div>
       </div>
     </div>

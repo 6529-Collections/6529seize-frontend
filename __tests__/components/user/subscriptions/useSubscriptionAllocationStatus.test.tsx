@@ -41,6 +41,79 @@ const finalQueryKey = [
 ];
 const cutoffQueryKey = [...finalQueryKey, "after-cutoff"];
 
+describe("allocation polling", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it.each([{ waitForRefresh: true }, { verifyAbsence: true }])(
+    "confirms publication immediately then polls the final allocation once per minute (%j)",
+    async (verification) => {
+      let paymentReads = 0;
+      let publicationReads = 0;
+      let paid = false;
+      fetchMock.mockImplementation(async ({ endpoint }) => {
+        if (endpoint.startsWith("subscriptions/")) {
+          paymentReads++;
+          if (!paid) throw { status: 404 };
+          return { phase: "Phase 1", phase_position: 0 };
+        }
+        publicationReads++;
+        return { has_distribution: true, allocations: [] };
+      });
+      const { result } = renderHook(
+        () =>
+          useSubscriptionAllocationStatus({ ...baseProps, ...verification }),
+        { wrapper }
+      );
+      await waitFor(() => expect(result.current.hasNoAllocation).toBe(true));
+      expect(paymentReads).toBe(2);
+      expect(publicationReads).toBe(1);
+      await act(() => jest.advanceTimersByTimeAsync(60_000));
+      expect(paymentReads).toBe(3);
+      expect(publicationReads).toBe(2);
+      paid = true;
+      await act(() => jest.advanceTimersByTimeAsync(60_000));
+      expect(paymentReads).toBe(4);
+      expect(publicationReads).toBe(3);
+      expect(result.current.final?.phase).toBe("Phase 1");
+      expect(result.current.hasNoAllocation).toBe(false);
+    }
+  );
+
+  it("resumes the base poll when publication evidence is withdrawn", async () => {
+    let published = true;
+    let paymentReads = 0;
+    fetchMock.mockImplementation(async ({ endpoint }) => {
+      if (!endpoint.startsWith("subscriptions/")) {
+        return { has_distribution: published, allocations: [] };
+      }
+      paymentReads++;
+      if (published) throw { status: 404 };
+      return { phase: "Phase 2", phase_position: 1 };
+    });
+    const { result } = renderHook(
+      () =>
+        useSubscriptionAllocationStatus({ ...baseProps, verifyAbsence: true }),
+      { wrapper }
+    );
+    await waitFor(() => expect(result.current.hasNoAllocation).toBe(true));
+    published = false;
+    await act(async () => {
+      await client.invalidateQueries({
+        queryKey: ["subscription-distribution-publication"],
+      });
+    });
+    await waitFor(() => expect(result.current.hasNoAllocation).toBe(false));
+    await act(() => jest.advanceTimersByTimeAsync(60_050));
+    expect(paymentReads).toBe(3);
+    expect(result.current.final?.phase).toBe("Phase 2");
+  });
+});
+
 it("waits for one fresh cutoff read, then retains the result during background refreshes", async () => {
   const cached = { phase: "Phase 1", phase_position: 0 };
   client.setQueryData(cutoffQueryKey, cached);

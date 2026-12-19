@@ -1,5 +1,6 @@
 import { EN_US_ROOT_MESSAGES } from "@/i18n/messages/en-US";
 import { AI_DOWNLOAD_MESSAGES } from "@/i18n/namespaces/ai-download";
+import { ALLOWLIST_PICKER_MESSAGES } from "@/i18n/namespaces/allowlist-picker";
 import { APPROVALS_MESSAGES } from "@/i18n/namespaces/approvals";
 import { BROWSER_WALLET_NETWORK_MESSAGES } from "@/i18n/namespaces/browser-wallet-network";
 import { ARTWORK_DOCUMENTATION_MESSAGES } from "@/i18n/namespaces/artwork-documentation";
@@ -26,6 +27,7 @@ import { NETWORK_TDH_CONSOLIDATION_MESSAGES } from "@/i18n/namespaces/network-td
 import { NFT_DELEGATION_MOVE_MESSAGES } from "@/i18n/namespaces/nft-delegation-move";
 import { SAFE_COLLECTING_NETWORK_MESSAGES } from "@/i18n/namespaces/safe-collecting-network";
 import { PROFILE_PROXY_MESSAGES } from "@/i18n/namespaces/profile-proxy";
+import { PROFILE_SETUP_MESSAGES } from "@/i18n/namespaces/profile-setup";
 import { PROXY_TDH_MESSAGES } from "@/i18n/namespaces/proxy-tdh";
 import { PROVENANCE_EXPLORER_MESSAGES } from "@/i18n/namespaces/provenance-explorer";
 import { PROVENANCE_GOVERNANCE_MESSAGES } from "@/i18n/namespaces/provenance-governance";
@@ -62,6 +64,7 @@ export const EN_US_MESSAGES = {
   ...EN_US_ROOT_MESSAGES,
   ...STREAM_NAMESPACE_MESSAGES,
   ...AI_DOWNLOAD_MESSAGES,
+  ...ALLOWLIST_PICKER_MESSAGES,
   ...APPROVALS_MESSAGES,
   ...ARTWORK_DOCUMENTATION_MESSAGES,
   ...BOT_GRANT_MESSAGES,
@@ -87,6 +90,7 @@ export const EN_US_MESSAGES = {
   ...NFT_DELEGATION_MOVE_MESSAGES,
   ...SAFE_COLLECTING_NETWORK_MESSAGES,
   ...PROFILE_PROXY_MESSAGES,
+  ...PROFILE_SETUP_MESSAGES,
   ...PROXY_TDH_MESSAGES,
   ...PROVENANCE_EXPLORER_MESSAGES,
   ...PROVENANCE_GOVERNANCE_MESSAGES,

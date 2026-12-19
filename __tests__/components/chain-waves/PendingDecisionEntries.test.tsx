@@ -1,3 +1,4 @@
+import { createDeferredPromise } from "@/__tests__/utils/deferredPromise";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import {
   onlineManager,
@@ -270,6 +271,55 @@ it.each([
   await waitFor(() => expect(mockDrop).toHaveBeenCalledTimes(1));
   expect(mockInsert).not.toHaveBeenCalled();
   view.dispose();
+});
+
+it("ignores a late lookup after a pending entry returns and reconciles its next removal once", async () => {
+  mockRead
+    .mockResolvedValueOnce(block)
+    .mockResolvedValueOnce(replacement)
+    .mockResolvedValueOnce(block)
+    .mockResolvedValue(replacement);
+  const drop = {
+    id: entry.chain_id,
+    chain_id: entry.chain_id,
+    wave: { id: "wave" },
+  };
+  const stale = createDeferredPromise<typeof drop>();
+  const current = createDeferredPromise<typeof drop>();
+  mockDrop
+    .mockReturnValueOnce(stale.promise)
+    .mockReturnValueOnce(current.promise);
+  const view = setup();
+  try {
+    await screen.findByText("Blue");
+    await view.refresh();
+    await waitFor(() =>
+      expect(mockDrop).toHaveBeenCalledWith(
+        entry.chain_id,
+        expect.objectContaining({ aborted: false })
+      )
+    );
+    await view.refresh();
+    expect(await screen.findByText("Blue")).toBeVisible();
+    expect(mockDrop).toHaveBeenNthCalledWith(
+      1,
+      entry.chain_id,
+      expect.objectContaining({ aborted: true })
+    );
+
+    await view.refresh();
+    await waitFor(() => expect(mockDrop).toHaveBeenCalledTimes(2));
+    await act(async () => stale.resolve(drop));
+    expect(mockInsert).not.toHaveBeenCalled();
+    await act(async () => current.resolve(drop));
+    expect(mockInsert).toHaveBeenCalledWith(drop, "DROP_INSERT", {
+      canonicalDrop: drop,
+    });
+    await view.refresh();
+    expect(mockInsert).toHaveBeenCalledTimes(1);
+  } finally {
+    view.dispose();
+  }
 });
 
 it("removes previously readable content when access is refused", async () => {

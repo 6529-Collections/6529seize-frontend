@@ -18,7 +18,7 @@ import { Time } from "@/helpers/time";
 import { useWaveCompetitionsTab } from "@/hooks/competitions/useWaveCompetitionsTab";
 import { useWave } from "@/hooks/useWave";
 import { useWavePollSummary } from "@/hooks/useWaveHasPolls";
-import { useWaveTimers } from "@/hooks/useWaveTimers";
+import { useWaveNavigationPhases } from "@/hooks/useWaveTimers";
 import { useWaveMetadata } from "@/hooks/waves/useWaveMetadata";
 import { MyStreamWaveTab } from "@/types/waves.types";
 import { useContentTab, WaveVotingState } from "../ContentTabContext";
@@ -32,7 +32,7 @@ type TabCompetition = Pick<
 };
 
 // A rolling contest can still be open after its last scheduled decision.
-function isOpenMainStage(
+function isSelectedMainStage(
   competition: TabCompetition | undefined,
   waveId: string | undefined,
   selectedId: string | null
@@ -45,8 +45,6 @@ function isOpenMainStage(
     competition.capabilities.includes(ApiCompetitionCapability.MainStage) &&
     competition.type === ApiCompetitionType.Rank &&
     competition.lifecycle === ApiCompetitionLifecycle.Published &&
-    (competition.voting.ends_at === null ||
-      competition.voting.ends_at >= Time.currentMillis()) &&
     (competition.computed_phase ===
       ApiCompetitionComputedPhase.ParticipationOpen ||
       competition.computed_phase === ApiCompetitionComputedPhase.VotingOpen)
@@ -92,11 +90,18 @@ export function useWaveContentTabRegistration(
     waveId: wave?.id,
     enabled: Boolean(wave),
   });
+  const mainStage = isSelectedMainStage(competition, wave?.id, selectedId)
+    ? competition
+    : undefined;
   const {
+    isReady: phasesReady,
     voting: { isUpcoming, isCompleted },
     decisions: { firstDecisionDone },
-  } = useWaveTimers(wave);
-  const mainStageOpen = isOpenMainStage(competition, wave?.id, selectedId);
+  } = useWaveNavigationPhases(wave, mainStage?.voting.ends_at);
+  const mainStageOpen =
+    mainStage !== undefined &&
+    (mainStage.voting.ends_at === null ||
+      mainStage.voting.ends_at >= Time.currentMillis());
   const votingState = getVotingState(isUpcoming, isCompleted && !mainStageOpen);
   const { isPending: metadataPending } = useWaveMetadata(wave?.id, {
     enabled: isRankWave || isApproveWave,
@@ -109,7 +114,7 @@ export function useWaveContentTabRegistration(
   const hasSerialTarget = search.get("serialNo") !== null;
 
   useEffect(() => {
-    if (!wave) return;
+    if (!wave || !phasesReady) return;
     updateAvailableTabs({
       waveId: wave.id,
       tabsReady,
@@ -133,6 +138,7 @@ export function useWaveContentTabRegistration(
     });
   }, [
     wave,
+    phasesReady,
     tabsReady,
     nativeDefault,
     isMemesWave,
