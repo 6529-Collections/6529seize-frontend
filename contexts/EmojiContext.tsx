@@ -254,7 +254,13 @@ export const EmojiProvider = ({ children }: { children: ReactNode }) => {
   const findNativeEmoji = useCallback(
     (emojiId: string) => {
       const normalizedId = emojiId.replaceAll(":", "");
-      return emojiData?.emojis?.[normalizedId] ?? null;
+      const emojis = emojiData?.emojis;
+      // Own keys only: the data is a plain object, so "constructor" or
+      // "toString" would otherwise find a member every object has.
+      if (emojis === undefined || !Object.hasOwn(emojis, normalizedId)) {
+        return null;
+      }
+      return emojis[normalizedId] ?? null;
     },
     [emojiData]
   );
