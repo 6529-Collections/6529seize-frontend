@@ -3,6 +3,7 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-link-previews";
+import Image from "next/image";
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 
 import ButtonLink from "@/components/utils/button/ButtonLink";
@@ -329,13 +330,16 @@ const ChannelBody = ({
     <div className="tw-space-y-3">
       <div className="tw-flex tw-items-center tw-gap-3">
         {preview.channel.iconUrl && (
-          <img
+          <Image
             src={preview.channel.iconUrl}
             alt={
               preview.channel.name
                 ? `${preview.channel.name} icon`
                 : "Channel icon"
             }
+            width={48}
+            height={48}
+            unoptimized
             loading="lazy"
             decoding="async"
             className="tw-h-12 tw-w-12 tw-rounded-full tw-object-cover"
@@ -385,11 +389,13 @@ const FrameBody = ({
   return (
     <div className="tw-space-y-4">
       {preview.frame.imageUrl && (
-        <div className="tw-aspect-video tw-min-h-40 tw-overflow-hidden tw-rounded-xl tw-bg-iron-900/40">
+        <div className="tw-relative tw-aspect-video tw-min-h-40 tw-overflow-hidden tw-rounded-xl tw-bg-iron-900/40">
           {/* Farcaster frame images are raw social embeds; the frame reserves space before load. */}
-          <img
+          <Image
             src={preview.frame.imageUrl}
             alt={preview.frame.title ?? "Frame preview"}
+            fill
+            unoptimized
             loading="lazy"
             decoding="async"
             className="tw-h-full tw-w-full tw-object-cover"

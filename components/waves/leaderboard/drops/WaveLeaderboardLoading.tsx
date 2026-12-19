@@ -5,11 +5,11 @@ import React from "react";
 export const WaveLeaderboardLoading: React.FC = () => {
   const locale = useBrowserLocale();
   return (
-    <div className="tw-w-full tw-py-8">
+    <div role="status" className="tw-w-full tw-py-8">
       <div className="tw-flex tw-flex-col tw-items-center tw-justify-center tw-gap-3">
-        <div className="tw-animate-spin">
+        <div aria-hidden="true" className="motion-safe:tw-animate-spin">
           <svg
-            className="tw-h-8 tw-w-8 tw-text-iron-500"
+            className="tw-h-8 tw-w-8 tw-text-iron-300"
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"
@@ -29,7 +29,7 @@ export const WaveLeaderboardLoading: React.FC = () => {
             ></path>
           </svg>
         </div>
-        <div className="tw-text-sm tw-text-iron-500">
+        <div className="tw-text-sm tw-text-iron-300">
           {t(locale, "waves.leaderboard.loading")}
         </div>
       </div>
