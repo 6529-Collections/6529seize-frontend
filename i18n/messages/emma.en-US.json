@@ -180,7 +180,6 @@
   "emma.review.manualOpen": "Manual controls are open. You can still use Process and Finalize until a manual action saves subscriber work.",
   "emma.review.preparationLoadError": "Couldn’t load preparation mode. Retry",
   "emma.review.preparationLoading": "Loading preparation mode…",
-  "emma.plan.stageLoadNotice": "* Please note: During this stage, some processes may take a moment to load.",
   "emma.plan.noCollectionSnapshotsAddedTitle": "No Collection Snapshots Added",
   "emma.plan.addSnapshotsToProceedMessage": "To proceed, please add your snapshots. This space will showcase your collection once they're added.",
   "emma.plan.statusHeading": "Status",
@@ -226,5 +225,7 @@
   "emma.plan.includeOnlySomeGroupMembersQuestion": "Do you want to include only some members of this group?",
   "emma.plan.selectRandomHoldersQuestion": "Do you want to select random holders?",
   "emma.plan.excludeOtherSnapshotsMembers": "Exclude Other Snapshots Members.",
-  "emma.plan.uploadCsv": "Upload a CSV"
+  "emma.plan.uploadCsv": "Upload a CSV",
+  "emma.plan.tokenRequirement": "Include only wallets that hold {all} specific token IDs.",
+  "emma.plan.stageLoadNotice": "Some steps may take a moment to load."
 }

@@ -120,5 +120,15 @@
   "nextgenGallery.collection.inputHintEnterHeight": "enter height",
   "nextgenGallery.collection.renderHeightPixelsLabel": "Custom render height in pixels",
   "nextgenGallery.collection.aboutTheArtistHeading": "About the Artist",
-  "nextgenGallery.collection.noResultsFound": "No results found"
+  "nextgenGallery.collection.noResultsFound": "No results found",
+  "nextgenGallery.collection.viewAllArtwork": "{action} {collection} artwork",
+  "nextgenGallery.token.contractId": "Contract Token ID",
+  "nextgenGallery.token.minted": "Minted",
+  "nextgenGallery.token.mintPrice": "Mint Price",
+  "nextgenGallery.token.freePrice": "Free",
+  "nextgenGallery.traits.tokenCount": "Token count: {count}",
+  "nextgenGallery.collection.showFilters": "Show filters",
+  "nextgenGallery.collection.hideFilters": "Hide filters",
+  "nextgenGallery.collection.sortOrder": "Sort: {sort}",
+  "nextgenGallery.collection.selectedFilterCount": "{action} ({count} selected)"
 }

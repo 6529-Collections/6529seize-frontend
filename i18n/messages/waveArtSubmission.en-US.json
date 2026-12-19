@@ -47,5 +47,6 @@
   "waves.artSubmission.interactive.artworkReadyStatus": "Interactive artwork ready",
   "waves.artSubmission.interactive.mediaReuseNotice": "The existing interactive media will be reused unless you change it.",
   "waves.artSubmission.active.submissionsLoadingStatus": "Loading submissions...",
-  "waves.artSubmission.active.tdhTotalLabel": "TDH total"
+  "waves.artSubmission.active.tdhTotalLabel": "TDH total",
+  "waves.artSubmission.compatibility.browserRecommendation": "We recommend using a modern browser like Chrome, Firefox, Edge, or Safari for the best experience."
 }

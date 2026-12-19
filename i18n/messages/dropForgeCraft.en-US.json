@@ -45,9 +45,16 @@
   "dropForge.craft.artworkTraitsLabel": "Artwork Traits",
   "dropForge.craft.backToDropForgeLink": "Back to Drop Forge",
   "dropForge.craft.imageMissingStatus": "*image missing",
-  "dropForge.craft.artistAirdropsTooltip": "Artist Airdrops",
-  "dropForge.craft.teamAirdropsTooltip": "Team Airdrops",
-  "dropForge.craft.actionOpenExplorer": "Open explorer",
   "dropForge.craft.actionBackToCraftList": "Back to Craft list",
-  "dropForge.craft.actionGoToDrop": "Go to Drop"
+  "dropForge.craft.actionGoToDrop": "Go to Drop",
+  "dropForge.craft.artistAirdropsTitle": "Artist Airdrops",
+  "dropForge.craft.teamAirdropsTitle": "Team Airdrops",
+  "dropForge.craft.explorer": "Explorer",
+  "dropForge.craft.claimCost": "Cost (ETH)",
+  "dropForge.craft.claimPhase": "Claim Phase",
+  "dropForge.craft.totalMinted": "Total Minted",
+  "dropForge.craft.onChainClaim": "On-Chain Claim",
+  "dropForge.craft.uninitializedClaim": "On-Chain Claim - Not Initialized",
+  "dropForge.craft.refreshingClaim": "Refreshing on-chain claim",
+  "dropForge.craft.unavailableClaim": "On-chain claim data is not available."
 }

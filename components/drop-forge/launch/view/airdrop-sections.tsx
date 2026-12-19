@@ -152,7 +152,7 @@ export function DropForgePhase0AirdropsSection({
       )}
 
       <DropForgeAirdropSummaryActionRow
-        title={t(locale, "dropForge.craft.artistAirdropsTooltip")}
+        title={t(locale, "dropForge.craft.artistAirdropsTitle")}
         inlineStatus={inlineStatuses?.artist}
         loading={phase0AirdropsLoading}
         summary={artistAirdropSummary}
@@ -178,7 +178,7 @@ export function DropForgePhase0AirdropsSection({
       />
 
       <DropForgeAirdropSummaryActionRow
-        title={t(locale, "dropForge.craft.teamAirdropsTooltip")}
+        title={t(locale, "dropForge.craft.teamAirdropsTitle")}
         inlineStatus={inlineStatuses?.team}
         loading={phase0AirdropsLoading}
         summary={teamAirdropSummary}

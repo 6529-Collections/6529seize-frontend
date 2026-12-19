@@ -347,7 +347,9 @@ export function DropForgeOnChainClaimSection({
   return (
     <DropForgeAccordionSection
       title={
-        isInitialized ? "On-Chain Claim" : "On-Chain Claim - Not Initialized"
+        isInitialized
+          ? t(locale, "dropForge.craft.onChainClaim")
+          : t(locale, "dropForge.craft.uninitializedClaim")
       }
       subtitle=""
       tone={isInitialized ? "neutral" : "warning"}
@@ -355,7 +357,7 @@ export function DropForgeOnChainClaimSection({
       disabled={!isInitialized}
       headerRight={
         onChainClaimSpinnerVisible ? (
-          <span aria-label="Refreshing on-chain claim">
+          <span aria-label={t(locale, "dropForge.craft.refreshingClaim")}>
             <CircleLoader size={CircleLoaderSize.MEDIUM} />
           </span>
         ) : null
@@ -369,16 +371,16 @@ export function DropForgeOnChainClaimSection({
           >
             {formatInteger(locale, manifoldClaim.instanceId)}
           </DropForgeFieldBox>
-          <DropForgeFieldBox label="Cost (ETH)">
+          <DropForgeFieldBox label={t(locale, "dropForge.craft.claimCost")}>
             {formatWeiToEth(manifoldClaim.costWei ?? 0n, 5, locale)}
           </DropForgeFieldBox>
-          <DropForgeFieldBox label="Claim Phase">
+          <DropForgeFieldBox label={t(locale, "dropForge.craft.claimPhase")}>
             {manifoldClaim.memePhase?.name ?? "—"}
           </DropForgeFieldBox>
           <DropForgeFieldBox label={t(locale, "dropForge.craft.statusLabel")}>
             {capitalizeEveryWord(manifoldClaim.status)}
           </DropForgeFieldBox>
-          <DropForgeFieldBox label="Total Minted">
+          <DropForgeFieldBox label={t(locale, "dropForge.craft.totalMinted")}>
             {formatInteger(locale, manifoldClaim.total)}
           </DropForgeFieldBox>
           <DropForgeFieldBox label={t(locale, "dropForge.craft.totalMaxLabel")}>
@@ -410,7 +412,7 @@ export function DropForgeOnChainClaimSection({
         </div>
       ) : (
         <p className="tw-mb-0 tw-text-sm tw-text-iron-400">
-          On-chain claim data is not available.
+          {t(locale, "dropForge.craft.unavailableClaim")}
         </p>
       )}
     </DropForgeAccordionSection>

@@ -23,5 +23,7 @@
   "profileDisplay.controls.canChangeLater": "You can change this later.",
   "profileDisplay.controls.savePfp": "Save PFP",
   "profileDisplay.controls.selectMeme": "Select Meme",
-  "profileDisplay.controls.directMessage": "Direct Message"
+  "profileDisplay.controls.directMessage": "Direct Message",
+  "profileDisplay.curations.loadFailedMessage": "There was a temporary problem loading the curations in this wave.",
+  "profileDisplay.curations.dropsFailedMessage": "There was a temporary problem loading drops for this curation."
 }

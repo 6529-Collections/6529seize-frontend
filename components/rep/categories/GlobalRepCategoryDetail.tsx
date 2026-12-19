@@ -235,7 +235,7 @@ function OverviewContent({ category }: { readonly category: string }) {
         message={
           overviewQuery.error instanceof Error
             ? overviewQuery.error.message
-            : "The category overview failed to load."
+            : t(locale, "ratingDisplay.category.overviewErrorMessage")
         }
         onRetry={() => {
           overviewQuery.refetch().catch(() => undefined);
@@ -515,7 +515,7 @@ function PaginatedTable({
         message={
           pageQuery.error instanceof Error
             ? pageQuery.error.message
-            : "The category data failed to load."
+            : t(locale, "ratingDisplay.category.dataErrorMessage")
         }
         onRetry={() => {
           pageQuery.refetch().catch(() => undefined);
@@ -547,7 +547,7 @@ function PaginatedTable({
       {rows.length === 0 ? (
         <StateBlock
           title={t(locale, "ratingDisplay.category.repNoRowsFound")}
-          message="No global REP rows were found for this category."
+          message={t(locale, "ratingDisplay.category.noRowsMessage")}
         />
       ) : (
         <div className="rep-category-table-frame tw-overflow-x-auto tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.08]">

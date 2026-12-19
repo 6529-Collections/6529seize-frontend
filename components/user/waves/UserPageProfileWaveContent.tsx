@@ -99,7 +99,7 @@ export default function UserPageProfileWaveContent({
       return (
         <InfoPanel
           title={t(locale, "profileDisplay.curations.unableToLoadCurations")}
-          message="There was a temporary problem loading the curations in this wave."
+          message={t(locale, "profileDisplay.curations.loadFailedMessage")}
           actions={
             <RetryButton
               isLoading={areCurationsFetching}
@@ -141,7 +141,7 @@ export default function UserPageProfileWaveContent({
       return (
         <InfoPanel
           title={t(locale, "profileDisplay.curations.unableToLoadCuration")}
-          message="There was a temporary problem loading drops for this curation."
+          message={t(locale, "profileDisplay.curations.dropsFailedMessage")}
           actions={
             <RetryButton
               isLoading={areDropsFetching}

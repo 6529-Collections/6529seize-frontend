@@ -35,7 +35,7 @@ import MintMetricsCard from "./components/MintMetricsCard";
 
 export default function MetricsPageClient() {
   const locale = useBrowserLocale();
-  useSetTitle("Health");
+  useSetTitle(t(locale, "networkBrowse.metrics.networkHealthHeading"));
 
   const dailyQuery = useCommunityMetrics("DAY");
   const weeklyQuery = useCommunityMetrics("WEEK");
@@ -71,7 +71,9 @@ export default function MetricsPageClient() {
           {isLoading && <MetricsSkeleton />}
 
           {error && !isLoading && (
-            <MetricsError message="Failed to load metrics. Please try again later." />
+            <MetricsError
+              message={t(locale, "networkBrowse.metrics.loadFailure")}
+            />
           )}
 
           {!isLoading &&

@@ -9,6 +9,7 @@ import {
 } from "@/helpers/waves/memes-checkpoint.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
+import type { SupportedLocale } from "@/i18n/locales";
 import { t, tRich } from "@/i18n/messages";
 import { MyStreamWaveTab } from "@/types/waves.types";
 import {
@@ -602,53 +603,58 @@ function MintingContent() {
   );
 }
 
-const FAQ_SECTIONS: readonly WaveFaqSection<FaqSectionId>[] = [
-  {
-    id: "intro",
-    title: "Intro",
-    Icon: InformationCircleIcon,
-    Content: IntroContent,
-  },
-  {
-    id: "goals",
-    title: "What are the goals of the voting?",
-    Icon: FlagIcon,
-    Content: GoalsContent,
-  },
-  {
-    id: "not-goals",
-    title: "What Are Not The Goals Of The Voting",
-    Icon: NoSymbolIcon,
-    Content: NotGoalsContent,
-  },
-  {
-    id: "voting",
-    title: "How Does Voting Work?",
-    Icon: ChartBarIcon,
-    Content: VotingContent,
-  },
-  {
-    id: "submission",
-    title: "How Does Submission Work?",
-    Icon: ArrowUpTrayIcon,
-    Content: SubmissionContent,
-  },
-  {
-    id: "tdh",
-    title: "What is TDH?",
-    Icon: ArrowTrendingUpIcon,
-    Content: TdhContent,
-  },
-  {
-    id: "minting",
-    title: "Minting a Meme Card",
-    Icon: SparklesIcon,
-    Content: MintingContent,
-  },
-];
+function getFaqSections(
+  locale: SupportedLocale
+): readonly WaveFaqSection<FaqSectionId>[] {
+  return [
+    {
+      id: "intro",
+      title: t(locale, "waves.resultsPanel.faq.intro"),
+      Icon: InformationCircleIcon,
+      Content: IntroContent,
+    },
+    {
+      id: "goals",
+      title: t(locale, "waves.resultsPanel.faq.goals"),
+      Icon: FlagIcon,
+      Content: GoalsContent,
+    },
+    {
+      id: "not-goals",
+      title: t(locale, "waves.resultsPanel.faq.nonGoals"),
+      Icon: NoSymbolIcon,
+      Content: NotGoalsContent,
+    },
+    {
+      id: "voting",
+      title: t(locale, "waves.resultsPanel.faq.voting"),
+      Icon: ChartBarIcon,
+      Content: VotingContent,
+    },
+    {
+      id: "submission",
+      title: t(locale, "waves.resultsPanel.faq.submission"),
+      Icon: ArrowUpTrayIcon,
+      Content: SubmissionContent,
+    },
+    {
+      id: "tdh",
+      title: t(locale, "waves.resultsPanel.faq.tdh"),
+      Icon: ArrowTrendingUpIcon,
+      Content: TdhContent,
+    },
+    {
+      id: "minting",
+      title: t(locale, "waves.resultsPanel.faq.minting"),
+      Icon: SparklesIcon,
+      Content: MintingContent,
+    },
+  ];
+}
 
 const MyStreamWaveFAQ: React.FC<MyStreamWaveFAQProps> = ({ wave }) => {
   const { hideNftPurchasing } = useNftPurchasingVisibility();
+  const locale = useBrowserLocale();
   const { setActiveContentTab } = useContentTab();
   const { faqViewStyle } = useLayout();
   const shouldReduceMotion = useReducedMotion() ?? false;
@@ -709,21 +715,21 @@ const MyStreamWaveFAQ: React.FC<MyStreamWaveFAQProps> = ({ wave }) => {
     >
       <div className="tw-w-full tw-px-[8px] tw-pb-[13px] sm:tw-px-[13px]">
         <div className="tw-flex tw-flex-col tw-gap-[13px]">
-          {FAQ_SECTIONS.filter(
-            (section) => !hideNftPurchasing || section.id !== "minting"
-          ).map((section) => (
-            <MyStreamWaveFAQAccordionItem
-              key={section.id}
-              section={section}
-              wave={wave}
-              sectionRef={(element) => {
-                sectionRefs.current[section.id] = element;
-              }}
-              isOpen={openSectionId === section.id}
-              shouldReduceMotion={shouldReduceMotion}
-              onToggle={() => handleSectionToggle(section.id)}
-            />
-          ))}
+          {getFaqSections(locale)
+            .filter((section) => !hideNftPurchasing || section.id !== "minting")
+            .map((section) => (
+              <MyStreamWaveFAQAccordionItem
+                key={section.id}
+                section={section}
+                wave={wave}
+                sectionRef={(element) => {
+                  sectionRefs.current[section.id] = element;
+                }}
+                isOpen={openSectionId === section.id}
+                shouldReduceMotion={shouldReduceMotion}
+                onToggle={() => handleSectionToggle(section.id)}
+              />
+            ))}
         </div>
       </div>
     </div>

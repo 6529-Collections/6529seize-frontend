@@ -23,11 +23,10 @@ import {
   formatAddress,
   getRoyaltyImage,
   isNullAddress,
-  numberWithCommas,
 } from "@/helpers/Helpers";
 import { formatMintDate } from "@/helpers/mint-date.helpers";
 import { useIdentity } from "@/hooks/useIdentity";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { formatNumber, formatInteger } from "@/i18n/format";
 import { commonApiFetch } from "@/services/api/common-api";
 import { faFire } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -124,11 +123,13 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
         >
           {props.token.normalised_id}
         </DetailRow>
-        <DetailRow label="Contract Token ID">{props.token.id}</DetailRow>
-        <DetailRow label="Minted">
-          {formatMintDate(DEFAULT_LOCALE, props.token.mint_date)}
+        <DetailRow label={t(locale, "nextgenGallery.token.contractId")}>
+          {props.token.id}
         </DetailRow>
-        <DetailRow label="Mint Price">
+        <DetailRow label={t(locale, "nextgenGallery.token.minted")}>
+          {formatMintDate(locale, props.token.mint_date)}
+        </DetailRow>
+        <DetailRow label={t(locale, "nextgenGallery.token.mintPrice")}>
           {props.token.mint_price ? (
             <span className="tw-flex tw-items-center">
               {props.token.mint_price}
@@ -137,7 +138,7 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
               </span>
             </span>
           ) : (
-            "Free"
+            t(locale, "nextgenGallery.token.freePrice")
           )}
         </DetailRow>
         <DetailRow label={t(locale, "nextgenGallery.token.collectorLabel")}>
@@ -183,7 +184,7 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
           </span>
         </DetailRow>
         <DetailRow label={t(locale, "nextgenGallery.token.collectorTdhLabel")}>
-          {numberWithCommas(Math.round((profile?.tdh ?? 0) * 100) / 100)}
+          {formatNumber(locale, Math.round((profile?.tdh ?? 0) * 100) / 100)}
         </DetailRow>
         {!hideNftPurchasing && (
           <DetailRow
@@ -359,13 +360,16 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
               <span className="tw-text-iron-400">
                 {t(locale, "nextgenGallery.token.rateLabel")}
               </span>{" "}
-              {numberWithCommas(Math.round(props.token.hodl_rate * 100) / 100)}
+              {formatNumber(
+                locale,
+                Math.round(props.token.hodl_rate * 100) / 100
+              )}
             </span>
             <span>
               <span className="tw-text-iron-400">
                 {t(locale, "nextgenGallery.token.totalLabel")}
               </span>{" "}
-              {numberWithCommas(Math.round(tdh * 100) / 100)}
+              {formatNumber(locale, Math.round(tdh * 100) / 100)}
             </span>
           </span>
         </DetailRow>
@@ -391,7 +395,7 @@ export function TraitScore(
             {t(locale, "nextgenGallery.token.scoreLabel")}
           </span>
           &nbsp;
-          {displayScore(props.score)}
+          {displayScore(props.score, locale)}
         </span>
         <span className="tw-text-iron-400">|</span>
         <span className="tw-flex tw-min-w-fit tw-items-center tw-whitespace-nowrap">
@@ -399,7 +403,7 @@ export function TraitScore(
             {t(locale, "nextgenGallery.rarityTable.rankColumn")}
           </span>
           &nbsp;#
-          {props.rank.toLocaleString()}
+          {formatInteger(locale, props.rank)}
         </span>
       </span>
     </span>

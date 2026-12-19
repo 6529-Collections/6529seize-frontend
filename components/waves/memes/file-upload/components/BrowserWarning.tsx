@@ -1,4 +1,3 @@
-import "@/i18n/namespaces/wave-stream-controls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-art-submission";
@@ -38,10 +37,7 @@ const BrowserWarning: React.FC<BrowserWarningProps> = ({ reason }) => {
         </div>
         <p className="tw-mb-4 tw-text-iron-300">{reason}</p>
         <p className="tw-text-sm tw-text-iron-400">
-          {t(
-            locale,
-            "waves.streamControls.discussion.modernBrowserRecommendation"
-          )}
+          {t(locale, "waves.artSubmission.compatibility.browserRecommendation")}
         </p>
       </div>
     </div>

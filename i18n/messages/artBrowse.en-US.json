@@ -22,5 +22,7 @@
   "artBrowse.rememes.addedCountLabel": "Rememes Added:",
   "artBrowse.rememes.viewAction": "view",
   "artBrowse.rememes.addAnotherAction": "Add Another",
-  "artBrowse.rememes.submissionRequirementsHeading": "Submission Requirements:"
+  "artBrowse.rememes.submissionRequirementsHeading": "Submission Requirements:",
+  "artBrowse.rememes.addInstructions": "Please use this page to only add ReMemes {requirements}",
+  "artBrowse.rememes.addingRememe": "Adding Rememe"
 }

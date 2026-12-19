@@ -44,10 +44,17 @@
   "waves.resultsPanel.faq.submissionEligibilityIntro": "There are two ways you can be eligible to submit:",
   "waves.resultsPanel.faq.nominationWaveLink": "Nomination Wave",
   "waves.resultsPanel.faq.faqWaveLink": "FAQ Wave",
-  "waves.resultsPanel.faq.tdhCentralMetric": "TDH is the central metric of 6529 ecosystem.",
+  "waves.resultsPanel.faq.tdhCentralMetric": "TDH is the central metric of the 6529 ecosystem.",
   "waves.resultsPanel.faq.tdhMetricDescription": "It is a quantitative metric reflecting how long you have held a 6529 NFT, how many you have held and how diverse your holdings are. It primarily rewards longevity.",
   "waves.resultsPanel.faq.theoryLabel": "Theory",
   "waves.resultsPanel.faq.formulaLabel": "Formula",
-  "waves.resultsPanel.faq.welcomeAboardHeading": "Welcome aboard!",
-  "waves.resultsPanel.score.contestTotalPoolLabel": "total pool"
+  "waves.resultsPanel.score.contestTotalPoolLabel": "total pool",
+  "waves.resultsPanel.faq.intro": "Intro",
+  "waves.resultsPanel.faq.goals": "What are the goals of the voting?",
+  "waves.resultsPanel.faq.nonGoals": "What Are Not The Goals Of The Voting",
+  "waves.resultsPanel.faq.voting": "How Does Voting Work?",
+  "waves.resultsPanel.faq.submission": "How Does Submission Work?",
+  "waves.resultsPanel.faq.tdh": "What is TDH?",
+  "waves.resultsPanel.faq.minting": "Minting a Meme Card",
+  "waves.resultsPanel.faq.welcomeAboardHeading": "Welcome aboard"
 }

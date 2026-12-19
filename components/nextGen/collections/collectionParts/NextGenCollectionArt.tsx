@@ -325,6 +325,9 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
     );
   }
 
+  const filterAction = showFilters
+    ? t(locale, "nextgenGallery.collection.hideFilters")
+    : t(locale, "nextgenGallery.collection.showFilters");
   const sortButtonClassName = `${getDropdownTriggerClasses({ variant: "form", metrics: { minHeight: 40, x: 12, y: 8, text: "sm" } })} tw-inline-flex tw-items-center tw-gap-2 `;
   const sortMenuItemClassName =
     "tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-2 tw-rounded-lg tw-border-0 tw-px-3 tw-py-2 tw-text-left tw-text-sm tw-transition-colors tw-duration-150 focus:tw-outline-none focus-visible:tw-ring-1 focus-visible:tw-ring-primary-400 motion-reduce:tw-transition-none";
@@ -383,7 +386,7 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
                 variant="surface"
                 size={40}
                 onClick={() => setShowFilters(!showFilters)}
-                aria-label={`${showFilters ? "Hide" : "Show"} filters`}
+                aria-label={filterAction}
                 data-tooltip-id={`nextgen-collection-art-filters-${props.collection.id}`}
               >
                 <FontAwesomeIcon
@@ -401,11 +404,12 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
                 place="bottom"
                 delayShow={250}
               >
-                {`${showFilters ? "Hide" : "Show"} Filters${
-                  selectedTraitValues.length > 0
-                    ? ` (${selectedTraitValues.length} selected)`
-                    : ""
-                }`}
+                {selectedTraitValues.length > 0
+                  ? t(locale, "nextgenGallery.collection.selectedFilterCount", {
+                      action: filterAction,
+                      count: formatInteger(locale, selectedTraitValues.length),
+                    })
+                  : filterAction}
               </Tooltip>
               {!hideNftPurchasing && (
                 <label
@@ -463,7 +467,11 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
                     aria-expanded={isSortMenuOpen}
                     onClick={() => setIsSortMenuOpen((isOpen) => !isOpen)}
                   >
-                    <span>Sort: {sort}</span>
+                    <span>
+                      {t(locale, "nextgenGallery.collection.sortOrder", {
+                        sort,
+                      })}
+                    </span>
                     <FontAwesomeIcon
                       icon={faChevronDown}
                       className={`tw-h-3 tw-w-3 tw-transition-transform ${

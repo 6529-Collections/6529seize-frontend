@@ -17,7 +17,6 @@
   "networkBrowse.metrics.networkVoteVolumeLabel": "Vote Volume",
   "networkBrowse.metrics.networkActiveVotesLabel": "Active Votes",
   "networkBrowse.metrics.networkTdhLabel": "Network TDH",
-  "networkBrowse.metrics.networkTdhUtilizationLabel": "TDH Utilization %",
   "networkBrowse.metrics.networkIdentitiesLabel": "Identities",
   "networkBrowse.metrics.networkActiveIdentitiesLabel": "Active Identities",
   "networkBrowse.metrics.networkConsolidationsFormedLabel": "Consolidations Formed",
@@ -26,5 +25,7 @@
   "networkBrowse.metrics.accessibleBackToNetworkView": "Back to main Network view",
   "networkBrowse.metrics.networkNavLabel": "Network",
   "networkBrowse.metrics.networkActivityHeading": "Network Activity",
-  "networkBrowse.tools.blockFinder": "Block Finder"
+  "networkBrowse.tools.blockFinder": "Block Finder",
+  "networkBrowse.metrics.loadFailure": "Failed to load metrics. Please try again later.",
+  "networkBrowse.metrics.networkTdhUtilizationLabel": "TDH used (%)"
 }

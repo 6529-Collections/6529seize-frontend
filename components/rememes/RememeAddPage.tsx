@@ -1,7 +1,7 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t as translateMessage } from "@/i18n/messages";
+import { t as translateMessage, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/art-browse";
 import { isWalletConnectionResolving } from "@/components/auth/authResolution";
 import { AuthLoadingBoundary } from "@/components/auth/AuthLoadingPlaceholder";
@@ -376,13 +376,16 @@ export default function RememeAddPage() {
             </div>
             <div className="tw-pt-1 tw-text-sm tw-text-iron-300">
               <div className="tw-flex tw-flex-wrap tw-gap-x-1">
-                Please use this page to only add ReMemes{" "}
-                <Link href="#requirements">
-                  {translateMessage(
-                    locale,
-                    "artBrowse.rememes.viewRequirementsAction"
-                  )}
-                </Link>
+                {tRich(locale, "artBrowse.rememes.addInstructions", {
+                  requirements: (
+                    <Link key="requirements" href="#requirements">
+                      {translateMessage(
+                        locale,
+                        "artBrowse.rememes.viewRequirementsAction"
+                      )}
+                    </Link>
+                  ),
+                })}
               </div>
             </div>
             <div className="tw-pb-4 tw-pt-8">
@@ -450,7 +453,11 @@ export default function RememeAddPage() {
                 <div className="tw-w-full">
                   <span className="tw-inline-flex tw-items-center tw-gap-2">
                     {signMessage.isPending && "Signing Message"}
-                    {submitting && "Adding Rememe"}
+                    {submitting &&
+                      translateMessage(
+                        locale,
+                        "artBrowse.rememes.addingRememe"
+                      )}
                     <div
                       className={`${styles["loader"]} tw-inline-block tw-animate-spin tw-rounded-full tw-border-solid tw-border-current tw-border-r-transparent`}
                       role="status"

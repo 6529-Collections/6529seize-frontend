@@ -17,6 +17,7 @@ export default function DropForgeExplorerLink({
   className?: string;
 }>) {
   const locale = useBrowserLocale();
+  const explorerLabel = t(locale, "dropForge.craft.explorer");
   const { mode } = useDropForgeMintingConfig();
   const { address } = useSeizeConnectContext();
 
@@ -33,13 +34,12 @@ export default function DropForgeExplorerLink({
       target="_blank"
       rel="noopener noreferrer"
       className={`tw-inline-flex tw-items-center tw-gap-2 tw-rounded-md tw-border tw-border-iron-700 tw-bg-iron-900/80 tw-px-2.5 tw-py-1 tw-text-sm tw-font-semibold tw-text-iron-50 tw-no-underline tw-transition-colors hover:tw-bg-iron-800 sm:tw-text-base ${className}`}
-      aria-label={t(locale, "dropForge.craft.actionOpenExplorer")}
-      title="Explorer"
+      title={explorerLabel}
     >
       <span className="tw-h-4 tw-w-4 tw-flex-shrink-0">
         <EtherscanIcon />
       </span>
-      <span>EXPLORER</span>
+      <span className="tw-uppercase">{explorerLabel}</span>
     </a>
   );
 }
