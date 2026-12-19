@@ -589,6 +589,7 @@ Localization debt, en-US only today:
 | Route              | Component and source                                           | What stays English                                                                     |
 | ------------------ | -------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | `/ai`              | `AiDownloads`, `AiDownloadPage`; `lib/ai-page/releaseFiles.ts` | Each file's kind and system needs ("Disk image", "macOS 13.3 or later, Apple silicon") |
+| `/ai/download/*`   | `app/ai/download/[...path]/route.ts`                           | Plain-text errors for a missing file or an unavailable list or notes                   |
 | `/ai/guide`        | `AiGuidePage`, `AiGuideSteps`; `lib/ai-page/content/guide.ts`  | Every step, result, need, code-block label and fold title                              |
 | `/ai/known-issues` | `AiKnownIssuesPage`; `lib/ai-page/content/knownIssues.ts`      | Every issue, workaround and code-block label                                           |
 | `/ai/use`          | `AiUsePage`, `AiUseBlocks`; `lib/ai-page/content/use/`         | The whole walk-through, its pictures' alt text and its code-block labels               |

@@ -55,18 +55,18 @@ async function readExactBytes(
   const bytes = new Uint8Array(size);
   let offset = 0;
   try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) {
-        return offset === size ? bytes : null;
-      }
+    let chunk = await reader.read();
+    while (!chunk.done) {
+      const { value } = chunk;
       if (value.byteLength > size - offset) {
         cancel();
         return null;
       }
       bytes.set(value, offset);
       offset += value.byteLength;
+      chunk = await reader.read();
     }
+    return offset === size ? bytes : null;
   } finally {
     signal.removeEventListener("abort", cancel);
     reader.releaseLock();

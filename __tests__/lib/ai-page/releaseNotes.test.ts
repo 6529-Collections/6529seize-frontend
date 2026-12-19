@@ -97,6 +97,13 @@ describe("reading full AI release notes", () => {
     expect(cancel).toHaveBeenCalledTimes(1);
   });
 
+  it("verifies the bytes without a Content-Length header", async () => {
+    const response = new Response(example);
+    expect(response.headers.has("Content-Length")).toBe(false);
+    jest.spyOn(globalThis, "fetch").mockResolvedValue(response);
+    expect(await readAiReleaseNotes(version, listed())).toEqual(example);
+  });
+
   it("refuses a short body even if its digest matches", async () => {
     jest.spyOn(globalThis, "fetch").mockResolvedValue(new Response(example));
     expect(
