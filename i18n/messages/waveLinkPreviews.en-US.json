@@ -8,6 +8,7 @@
   "waves.linkPreview.artBlocks.viewLiveRenderLabel": "View live render on Art Blocks",
   "waves.linkPreview.dropLinkActions.actionsLabel": "Link actions",
   "waves.linkPreview.dropLinkActions.dismissLabel": "Dismiss link actions",
+  "waves.linkPreview.farcaster.framePreviewAlt": "Frame preview",
   "waves.linkPreview.farcaster.latestCast": "Latest cast",
   "waves.linkPreview.farcaster.openFrameUrl": "Open frame URL",
   "waves.linkPreview.farcaster.openInWarpcast": "Open in Warpcast",

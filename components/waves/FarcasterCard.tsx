@@ -393,7 +393,10 @@ const FrameBody = ({
           {/* Farcaster frame images are raw social embeds; the frame reserves space before load. */}
           <Image
             src={preview.frame.imageUrl}
-            alt={preview.frame.title ?? "Frame preview"}
+            alt={
+              preview.frame.title ??
+              t(locale, "waves.linkPreview.farcaster.framePreviewAlt")
+            }
             fill
             unoptimized
             loading="lazy"

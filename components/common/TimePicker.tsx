@@ -159,7 +159,7 @@ export default function TimePicker({
             <button
               onClick={toggleAmPm}
               disabled={disabled}
-              aria-label="Toggle AM/PM"
+              aria-label={t(locale, "dateControls.timePicker.togglePeriod")}
               className={`tw-h-10 tw-w-20 tw-rounded-lg tw-border-0 tw-px-3 tw-py-2 tw-transition-all tw-duration-200 ${
                 disabled
                   ? "tw-cursor-not-allowed tw-bg-iron-800 tw-text-iron-500"

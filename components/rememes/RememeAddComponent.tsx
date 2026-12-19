@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   getDropdownTriggerClasses,
   DROPDOWN_OPTION_ACTIVE_CLASSES,
@@ -117,6 +119,7 @@ export default function RememeAddComponent({
   verifiedAction,
   verifiedRememe,
 }: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const [contract, setContract] = useState("");
   const [tokenIdDisplay, setTokenIdDisplay] = useState("");
   const [tokenIds, setTokenIds] = useState<string[]>([]);
@@ -471,7 +474,7 @@ export default function RememeAddComponent({
                 onClick={editVerifiedDetails}
                 className="tw-rounded-md tw-border-0 tw-bg-transparent tw-px-2 tw-py-1 tw-text-sm tw-font-semibold tw-text-iron-200 tw-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-text-white"
               >
-                Edit
+                {t(locale, "common.edit")}
               </button>
             </div>
             {verifiedAction}

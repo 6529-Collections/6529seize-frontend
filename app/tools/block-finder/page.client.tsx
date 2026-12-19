@@ -254,7 +254,7 @@ export default function BlockFinderClient() {
               disabled={!date || !time}
               loading={loading}
             >
-              Submit
+              {t(locale, "common.submit")}
             </PrimaryButton>
           </div>
         </div>

@@ -1,13 +1,14 @@
 "use client";
 
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { Pool } from "@/components/allowlist-tool/allowlist-tool.types";
 import AllowlistToolAnimationWrapper from "@/components/allowlist-tool/common/animation/AllowlistToolAnimationWrapper";
 import type {
-    DistributionPlanSnapshot,
-    PhaseGroupSnapshotConfig} from "@/components/distribution-plan-tool/build-phases/build-phase/form/BuildPhaseFormConfigModal";
-import {
-    TopHolderType,
+  DistributionPlanSnapshot,
+  PhaseGroupSnapshotConfig,
 } from "@/components/distribution-plan-tool/build-phases/build-phase/form/BuildPhaseFormConfigModal";
+import { TopHolderType } from "@/components/distribution-plan-tool/build-phases/build-phase/form/BuildPhaseFormConfigModal";
 import type { BuildPhasesPhase } from "@/components/distribution-plan-tool/build-phases/BuildPhases";
 import { useEffect, useState } from "react";
 import FinalizeSnapshotsTableRow from "./FinalizeSnapshotsTableRow";
@@ -38,6 +39,7 @@ export default function FinalizeSnapshotsTable({
   snapshots: DistributionPlanSnapshot[];
   phases: BuildPhasesPhase[];
 }) {
+  const locale = useBrowserLocale();
   const [rows, setRows] = useState<FinalizeSnapshotRow[]>([]);
 
   useEffect(() => {
@@ -110,15 +112,15 @@ export default function FinalizeSnapshotsTable({
             groupSnapshot.excludeSnapshots.length > 1
               ? `${groupSnapshot.excludeSnapshots.length} snapshots`
               : groupSnapshot.excludeSnapshots.length === 1
-              ? `1 snapshot`
-              : "",
+                ? `1 snapshot`
+                : "",
           excludeComponentWinners: groupSnapshot.excludeComponentWinners,
           excludeComponentWinnersText:
             groupSnapshot.excludeComponentWinners.length > 1
               ? `${groupSnapshot.excludeComponentWinners.length} components`
               : groupSnapshot.excludeComponentWinners.length === 1
-              ? `1 component`
-              : "",
+                ? `1 component`
+                : "",
           requiredTokens: groupSnapshot.tokenIds ?? null,
           topHoldersFilter: getTopHoldersFilter({
             type: groupSnapshot.topHoldersFilter?.type ?? null,
@@ -135,47 +137,54 @@ export default function FinalizeSnapshotsTable({
   }, [groupSnapshots, snapshots]);
   return (
     <div className="tw-mt-6 tw-flow-root">
-      <div className="tw-overflow-x-auto tw-ring-1 tw-ring-white/10 tw-rounded-lg">
+      <div className="tw-overflow-x-auto tw-rounded-lg tw-ring-1 tw-ring-white/10">
         <table className="tw-min-w-full tw-divide-y tw-divide-iron-700/60">
           <thead className="tw-bg-iron-800/60">
             <tr>
               <th
                 scope="col"
-                className="tw-py-3 tw-pl-4 tw-pr-3 tw-whitespace-nowrap tw-text-left tw-text-[0.6875rem] tw-leading-[1.125rem] tw-font-medium tw-text-iron-400 tw-uppercase tw-tracking-[0.25px] sm:tw-pl-6">
-                Name
+                className="tw-whitespace-nowrap tw-py-3 tw-pl-4 tw-pr-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400 sm:tw-pl-6"
+              >
+                {t(locale, "emma.snapshots.name")}
               </th>
               <th
                 scope="col"
-                className="tw-px-3 tw-py-3 tw-whitespace-nowrap tw-text-left tw-text-[0.6875rem] tw-leading-[1.125rem] tw-font-medium tw-text-iron-400 tw-uppercase tw-tracking-[0.25px]">
+                className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
+              >
                 Wallets
               </th>
               <th
                 scope="col"
-                className="tw-px-3 tw-py-3 tw-whitespace-nowrap tw-text-left tw-text-[0.6875rem] tw-leading-[1.125rem] tw-font-medium tw-text-iron-400 tw-uppercase tw-tracking-[0.25px]">
+                className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
+              >
                 Exclude snapshots
               </th>
               <th
                 scope="col"
-                className="tw-px-3 tw-py-3 tw-whitespace-nowrap tw-text-left tw-text-[0.6875rem] tw-leading-[1.125rem] tw-font-medium tw-text-iron-400 tw-uppercase tw-tracking-[0.25px]">
+                className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
+              >
                 Exclude components
               </th>
               <th
                 scope="col"
-                className="tw-px-3 tw-py-3 tw-whitespace-nowrap tw-text-left tw-text-[0.6875rem] tw-leading-[1.125rem] tw-font-medium tw-text-iron-400 tw-uppercase tw-tracking-[0.25px]">
+                className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
+              >
                 Required Tokens
               </th>
               <th
                 scope="col"
-                className="tw-px-3 tw-py-3 tw-whitespace-nowrap tw-text-left tw-text-[0.6875rem] tw-leading-[1.125rem] tw-font-medium tw-text-iron-400 tw-uppercase tw-tracking-[0.25px]">
+                className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
+              >
                 Top holders
               </th>
 
               <th
                 scope="col"
-                className="tw-px-3 tw-py-3 tw-whitespace-nowrap tw-text-left tw-text-[0.6875rem] tw-leading-[1.125rem] tw-font-medium tw-text-iron-400 tw-uppercase tw-tracking-[0.25px]"></th>
+                className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
+              ></th>
             </tr>
           </thead>
-          <tbody className="tw-bg-iron-800/60 tw-divide-y tw-divide-iron-700/40">
+          <tbody className="tw-divide-y tw-divide-iron-700/40 tw-bg-iron-800/60">
             <AllowlistToolAnimationWrapper mode="wait" initial={false}>
               {rows.map((row) => (
                 <FinalizeSnapshotsTableRow

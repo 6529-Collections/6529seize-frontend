@@ -110,7 +110,7 @@ export default function DatePickerModal(props: Readonly<Props>) {
   function applyDate() {
     if (fromDate && toDate) {
       if (fromDate > toDate) {
-        setError("The start date must be before the end date.");
+        setError(t(locale, "dateControls.datePicker.startBeforeEndError"));
         return;
       }
     }
@@ -128,11 +128,11 @@ export default function DatePickerModal(props: Readonly<Props>) {
     const fromBlockInt = Number.parseInt(fromBlock, 10);
     const toBlockInt = Number.parseInt(toBlock, 10);
     if (isNaN(fromBlockInt) || isNaN(toBlockInt)) {
-      setError("Please enter a valid start and end block.");
+      setError(t(locale, "dateControls.datePicker.invalidBlockRangeError"));
       return;
     }
     if (fromBlockInt > toBlockInt) {
-      setError("The start block must be before the end block.");
+      setError(t(locale, "dateControls.datePicker.startBlockBeforeEndError"));
       return;
     }
     props.onApplyBlock?.(fromBlockInt, toBlockInt);

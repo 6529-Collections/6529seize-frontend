@@ -1,3 +1,5 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { CustomTokenPoolParamsToken } from "@/components/allowlist-tool/allowlist-tool.types";
 import CreateCustomSnapshotFormTable from "./CreateCustomSnapshotFormTable";
 import CreateCustomSnapshotFormUpload from "./CreateCustomSnapshotFormUpload";
@@ -6,9 +8,7 @@ interface CreateCustomSnapshotFormAddWalletsModalProps {
   readonly fileName: string | null;
   readonly setFileName: (fileName: string | null) => void;
   readonly tokens: CustomTokenPoolParamsToken[];
-  readonly addUploadedTokens: (
-    tokens: CustomTokenPoolParamsToken[],
-  ) => boolean;
+  readonly addUploadedTokens: (tokens: CustomTokenPoolParamsToken[]) => boolean;
   readonly chunkSize: number;
   readonly maxRows: number;
   readonly setManualWallet: (manualWallet: string | null) => void;
@@ -28,18 +28,17 @@ export default function CreateCustomSnapshotFormAddWalletsModal({
   addManualWallet,
   onRemoveToken,
 }: CreateCustomSnapshotFormAddWalletsModalProps) {
+  const locale = useBrowserLocale();
   const totalWallets = tokens.length;
   const chunkCount =
-    totalWallets > 0 && chunkSize > 0
-      ? Math.ceil(totalWallets / chunkSize)
-      : 0;
+    totalWallets > 0 && chunkSize > 0 ? Math.ceil(totalWallets / chunkSize) : 0;
   const walletLabel = totalWallets === 1 ? "wallet" : "wallets";
   const snapshotLabel =
     chunkCount === 1 ? "custom snapshot" : "custom snapshots";
 
   return (
     <div className="tw-overflow-hidden tw-rounded-lg">
-      <div className="tw-max-h-[calc(100vh_+_-100px)] tw-overflow-x-hidden tw-overflow-y-auto">
+      <div className="tw-max-h-[calc(100vh_+_-100px)] tw-overflow-y-auto tw-overflow-x-hidden">
         <div className="tw-rounded-lg tw-p-6">
           <h2 className="tw-m-0 tw-max-w-sm tw-pr-12 tw-text-lg tw-font-medium tw-text-white">
             Add wallets
@@ -56,7 +55,8 @@ export default function CreateCustomSnapshotFormAddWalletsModal({
               <>
                 <p className="tw-text-xs tw-text-iron-100">
                   Currently added {totalWallets.toLocaleString()} {walletLabel}.
-                  This will create {chunkCount.toLocaleString()} {snapshotLabel}.
+                  This will create {chunkCount.toLocaleString()} {snapshotLabel}
+                  .
                 </p>
                 {totalWallets > maxRows && (
                   <p className="tw-text-xs tw-text-yellow-400">
@@ -90,8 +90,7 @@ export default function CreateCustomSnapshotFormAddWalletsModal({
                         e.preventDefault();
                       }
                     }}
-                    className="tw-form-input tw-block tw-w-full tw-rounded-lg tw-border-0 tw-py-3 tw-pl-3 tw-pr-3 tw-bg-iron-700/40 tw-text-white tw-font-light tw-caret-primary-400 tw-shadow-sm tw-ring-1 tw-ring-inset tw-ring-iron-700/40
-              hover:tw-ring-iron-700 placeholder:tw-text-iron-500 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 tw-text-base sm:tw-leading-6 tw-transition tw-duration-300 tw-ease-out"
+                    className="tw-form-input tw-block tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-700/40 tw-py-3 tw-pl-3 tw-pr-3 tw-text-base tw-font-light tw-text-white tw-caret-primary-400 tw-shadow-sm tw-ring-1 tw-ring-inset tw-ring-iron-700/40 tw-transition tw-duration-300 tw-ease-out placeholder:tw-text-iron-500 hover:tw-ring-iron-700 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 sm:tw-leading-6"
                   />
                 </div>
               </div>
@@ -99,9 +98,9 @@ export default function CreateCustomSnapshotFormAddWalletsModal({
                 <button
                   onClick={addManualWallet}
                   type="button"
-                  className="tw-w-full tw-cursor-pointer tw-rounded-lg tw-border-2 tw-border-solid tw-border-iron-700 tw-bg-transparent tw-px-4 tw-py-3 tw-text-sm tw-font-medium tw-text-white tw-transition tw-duration-300 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 sm:tw-w-auto desktop-hover:hover:tw-bg-iron-800/80"
+                  className="tw-w-full tw-cursor-pointer tw-rounded-lg tw-border-2 tw-border-solid tw-border-iron-700 tw-bg-transparent tw-px-4 tw-py-3 tw-text-sm tw-font-medium tw-text-white tw-transition tw-duration-300 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-bg-iron-800/80 sm:tw-w-auto"
                 >
-                  Add
+                  {t(locale, "common.add")}
                 </button>
               </div>
             </div>

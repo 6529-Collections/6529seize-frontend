@@ -132,7 +132,13 @@ function MemeLabMarketMetric({
   );
 }
 
-function MemeLabMetadataLink({ url }: { readonly url: unknown }) {
+function MemeLabMetadataLink({
+  url,
+  locale,
+}: {
+  readonly locale: SupportedLocale;
+  readonly url: unknown;
+}) {
   const metadataUrl = trimToEmpty(url);
   const safeMetadataUrl = getSafeExternalUrl(metadataUrl);
 
@@ -149,7 +155,7 @@ function MemeLabMetadataLink({ url }: { readonly url: unknown }) {
         rel="noopener noreferrer"
         className="tw-text-sm tw-font-semibold tw-leading-5 tw-text-white tw-no-underline hover:tw-text-iron-300 md:tw-text-iron-100"
       >
-        View
+        {t(locale, "common.view")}
       </Link>
     </div>
   );
@@ -287,7 +293,7 @@ function MemeLabLiveDetails({
               unit="ETH"
             />
           )}
-          <MemeLabMetadataLink url={nft.uri} />
+          <MemeLabMetadataLink url={nft.uri} locale={locale} />
           {showMarketplaceLinks && (
             <div className="tw-flex tw-min-w-[8.5rem] tw-items-end">
               <NFTMarketplaceLinks contract={nft.contract} id={nft.id} />

@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import CircleLoader, {
@@ -273,7 +274,10 @@ export function DropForgeLaunchClaimDetailsSection({
         <DropForgeFieldBox label="Artwork Title" className="sm:tw-col-span-2">
           <span className="tw-break-words">{claim.name || "—"}</span>
         </DropForgeFieldBox>
-        <DropForgeFieldBox label="Description" className="sm:tw-col-span-2">
+        <DropForgeFieldBox
+          label={t(locale, "common.description")}
+          className="sm:tw-col-span-2"
+        >
           <span className="tw-whitespace-pre-wrap tw-break-words">
             {claim.description || "—"}
           </span>

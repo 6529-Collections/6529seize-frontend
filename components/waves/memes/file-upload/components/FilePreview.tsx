@@ -70,7 +70,7 @@ const FilePreview: React.FC<FilePreviewProps> = ({
   const renderImagePreview = () => (
     <img
       src={url}
-      alt="Artwork preview"
+      alt={t(locale, "waves.artSubmission.artworkUpload.previewAlt")}
       className="tw-h-full tw-w-full tw-object-contain tw-shadow-lg"
     />
   );

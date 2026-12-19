@@ -208,6 +208,7 @@ function RatingMiniRow({
 }
 
 function OverviewContent({ category }: { readonly category: string }) {
+  const locale = useBrowserLocale();
   const overviewQuery = useQuery({
     queryKey: getGlobalRepCategoryOverviewQueryKey(category),
     queryFn: async () => await fetchGlobalRepCategoryOverview(category),
@@ -218,7 +219,7 @@ function OverviewContent({ category }: { readonly category: string }) {
       <div
         role="status"
         aria-live="polite"
-        aria-label="Loading category overview"
+        aria-label={t(locale, "rep.categories.loadingOverview")}
         className="tw-flex tw-justify-center tw-py-12"
       >
         <CircleLoader size={CircleLoaderSize.XXLARGE} />
@@ -594,6 +595,7 @@ export default function GlobalRepCategoryDetail({
   readonly showSearchLink?: boolean;
   readonly className?: string;
 }) {
+  const locale = useBrowserLocale();
   const [activeTab, setActiveTab] = useState<GlobalRepCategoryTab>("overview");
   const [sort, setSort] = useState<GlobalRepCategorySort>("rep_desc");
   const [activeScope, setActiveScope] = useState<RepCategoryScope>("profile");
@@ -663,7 +665,7 @@ export default function GlobalRepCategoryDetail({
           <>
             <div
               role="tablist"
-              aria-label="Global REP category sections"
+              aria-label={t(locale, "rep.categories.globalSections")}
               className="rep-category-section-tabs tw-flex tw-gap-x-1 tw-overflow-x-auto tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800"
             >
               {TABS.map((tab) => (
