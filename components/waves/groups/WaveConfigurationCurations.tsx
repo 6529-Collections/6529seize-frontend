@@ -94,7 +94,7 @@ function WaveConfigurationCurationRow({
 
   return (
     <div className="tw-relative tw-grid tw-min-h-9 tw-w-full tw-grid-cols-[minmax(5.5rem,0.7fr)_minmax(0,1.3fr)_2.75rem] tw-items-center tw-gap-x-2 tw-gap-y-1 tw-px-2 tw-py-1.5 tw-text-sm sm:tw-grid-cols-[minmax(5.5rem,0.7fr)_minmax(0,1.3fr)_1.75rem] [&_a]:tw-relative [&_a]:tw-z-10">
-      <span className="tw-min-w-0 tw-break-words tw-py-0.5 tw-font-normal tw-leading-5 tw-text-iron-500">
+      <span className="tw-min-w-0 tw-break-words tw-py-0.5 tw-font-normal tw-leading-5 tw-text-iron-400">
         {curation.name}
       </span>
       <div className="tw-flex tw-min-w-0 tw-justify-end tw-text-right">
@@ -173,7 +173,7 @@ function WaveConfigurationCurationsAuthorizedContent({
   let content: ReactNode;
   if (curationsQuery.isPending) {
     content = (
-      <p className="tw-mb-0 tw-px-2 tw-py-1.5 tw-text-sm tw-text-iron-500">
+      <p className="tw-mb-0 tw-px-2 tw-py-1.5 tw-text-sm tw-text-iron-400">
         {t(locale, "waves.sidebar.rightPanel.configuration.curations.loading")}
       </p>
     );
@@ -188,7 +188,7 @@ function WaveConfigurationCurationsAuthorizedContent({
     );
   } else if (curations.length === 0) {
     content = (
-      <p className="tw-mb-0 tw-px-2 tw-py-1.5 tw-text-sm tw-font-normal tw-italic tw-text-iron-500">
+      <p className="tw-mb-0 tw-px-2 tw-py-1.5 tw-text-sm tw-font-normal tw-italic tw-text-iron-400">
         {t(locale, "waves.sidebar.rightPanel.configuration.curations.empty")}
       </p>
     );
