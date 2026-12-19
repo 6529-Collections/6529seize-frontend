@@ -10,10 +10,10 @@ android_test_host: amazon_linux_2
 phases:
   install:
     commands:
-      # The suite in tests/device-farm targets Node 20+ and Appium 2.
-      - devicefarm-cli use node 20
+      # WebdriverIO 10.2 needs Appium 3 and Node 22.23.4 or later in the 22.x series.
+      - devicefarm-cli use node 22
       - node --version
-      - devicefarm-cli use appium 2
+      - devicefarm-cli use appium 3
       - appium --version
       - export APPIUM_BASE_PATH=
 

@@ -43,6 +43,11 @@ Same rules as the `readonlyMutationGuard` Playwright packs.
 
 ## Packaging (what CI does)
 
+The Android and iOS test specs select Node 22 and Appium 3 from the
+[versions available on Device Farm](https://docs.aws.amazon.com/devicefarm/latest/developerguide/custom-test-environments-hosts-software.html).
+WebdriverIO 10.2 needs at least Node 22.23.4 on this release line. Each
+spec logs the installed versions before it starts Appium.
+
 npm skips overrides when it resolves bundled dependencies. Enable bundling
 after the locked install so Device Farm gets the same versions in the tarball.
 The subshell restores the local manifest when it exits.
