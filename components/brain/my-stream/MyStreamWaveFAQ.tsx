@@ -611,7 +611,11 @@ function MintingContent() {
       <p className="tw-mb-0">{t(locale, "waves.resultsPanel.faq.mintSame")}</p>
       <StatsRow items={getMintStats(locale)} />
       <p className="tw-mb-[13px]">
-        {t(locale, "waves.resultsPanel.faq.mintEligibility")}
+        {t(locale, "waves.resultsPanel.faq.mintEligibility", {
+          phases: formatList(locale, ["P0", "P1", "P2"], {
+            type: "disjunction",
+          }),
+        })}
       </p>
       <p className="tw-mb-[13px]">
         {t(locale, "waves.resultsPanel.faq.advancePriority")}

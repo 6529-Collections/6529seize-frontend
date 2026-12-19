@@ -19759,7 +19759,7 @@
   "waves.resultsPanel.faq.maximumAnswer": "전부 사용할 수 있어요. 찬성표와 반대표의 합계가 총 TDH까지 될 수 있어요.",
   "waves.resultsPanel.faq.maximumQuestion": "TDH를 얼마나 사용할 수 있나요?",
   "waves.resultsPanel.faq.memetic": "밈적 우수성",
-  "waves.resultsPanel.faq.mintEligibility": "자신의 TDH에 따른 Allowlist Phase(P0, P1, P2) 또는 공개 단계(공개로 진행되는 경우)에 따라 발행할 수 있어요.",
+  "waves.resultsPanel.faq.mintEligibility": "TDH에 따라 허용 목록의 어느 단계에서 민팅할 수 있는지 결정돼요({phases}). 판매가 공개 단계까지 이어지면 그때도 민팅할 수 있어요.",
   "waves.resultsPanel.faq.mintSame": "Meme Card 발행에 관한 모든 것은 그대로 유지돼요.",
   "waves.resultsPanel.faq.minting": "Meme Card 민팅하기",
   "waves.resultsPanel.faq.moreAnswer": "계속 읽기",

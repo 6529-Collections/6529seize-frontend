@@ -17446,7 +17446,7 @@
   "waves.resultsPanel.faq.maximumAnswer": "Todo: la suma de tus votos positivos y negativos puede llegar a tu TDH total",
   "waves.resultsPanel.faq.maximumQuestion": "¿Cuánto de tu TDH puedes usar?",
   "waves.resultsPanel.faq.memetic": "Excelencia memética",
-  "waves.resultsPanel.faq.mintEligibility": "Puedes acuñar según la fase de lista de permitidos en la que te encuentres en función de tu TDH (P0, P1, P2) o en la fase pública (si llega a ser pública).",
+  "waves.resultsPanel.faq.mintEligibility": "Tu TDH determina en qué fase de la lista de acceso puedes acuñar ({phases}). También puedes acuñar en la fase pública si la venta llega a ella.",
   "waves.resultsPanel.faq.mintSame": "Todo lo relacionado con la acuñación de una Meme Card sigue sin cambios.",
   "waves.resultsPanel.faq.minting": "Acuñar una Meme Card",
   "waves.resultsPanel.faq.moreAnswer": "Seguir leyendo",

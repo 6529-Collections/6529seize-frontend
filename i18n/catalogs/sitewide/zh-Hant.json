@@ -19759,7 +19759,7 @@
   "waves.resultsPanel.faq.maximumAnswer": "全部——你的正投票與負投票的總和可以加總至你的 TDH 總量",
   "waves.resultsPanel.faq.maximumQuestion": "你可以使用多少 TDH？",
   "waves.resultsPanel.faq.memetic": "迷因卓越",
-  "waves.resultsPanel.faq.mintEligibility": "你可以依 TDH（P0、P1、P2）所屬的允許名單階段鑄造，或於公開階段鑄造（若進入公開階段）。",
+  "waves.resultsPanel.faq.mintEligibility": "你的 TDH 決定了你可以在哪個允許名單階段（{phases}）鑄造。如果銷售進入公開階段，你也可以在該階段鑄造。",
   "waves.resultsPanel.faq.mintSame": "鑄造 Meme Card 的一切規定維持不變。",
   "waves.resultsPanel.faq.minting": "鑄造 Meme Card",
   "waves.resultsPanel.faq.moreAnswer": "繼續閱讀",

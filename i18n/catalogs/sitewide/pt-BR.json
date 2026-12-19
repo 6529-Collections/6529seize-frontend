@@ -19759,7 +19759,7 @@
   "waves.resultsPanel.faq.maximumAnswer": "Todo ele - a soma dos seus votos positivos e negativos pode chegar ao seu TDH total",
   "waves.resultsPanel.faq.maximumQuestion": "Quanto do seu TDH você pode usar?",
   "waves.resultsPanel.faq.memetic": "Excelência memética",
-  "waves.resultsPanel.faq.mintEligibility": "Você pode cunhar conforme a Allowlist Phase em que está, com base no seu TDH (P0, P1, P2) ou na fase pública (se chegar à fase pública).",
+  "waves.resultsPanel.faq.mintEligibility": "Seu TDH determina em qual fase da lista de permissão você pode cunhar ({phases}). Você também pode cunhar na fase pública, se a venda chegar a essa etapa.",
   "waves.resultsPanel.faq.mintSame": "Tudo sobre cunhar um Meme Card permanece inalterado.",
   "waves.resultsPanel.faq.minting": "Cunhagem de um Meme Card",
   "waves.resultsPanel.faq.moreAnswer": "Continue lendo",

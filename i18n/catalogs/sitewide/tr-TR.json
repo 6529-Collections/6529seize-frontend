@@ -19759,7 +19759,7 @@
   "waves.resultsPanel.faq.maximumAnswer": "Tamamını – olumlu ve olumsuz oylarının toplamı, toplam TDH'nin kadar olabilir.",
   "waves.resultsPanel.faq.maximumQuestion": "TDH'nin ne kadarını kullanabilirsin?",
   "waves.resultsPanel.faq.memetic": "Memetik mükemmellik",
-  "waves.resultsPanel.faq.mintEligibility": "TDH'ne göre bulunduğun İzin Listesi Aşamasına (P0, P1, P2) veya halka açık aşamaya (halka açılırsa) göre basım yapabilirsin.",
+  "waves.resultsPanel.faq.mintEligibility": "İzin listesinin hangi aşamasında mint yapabileceğini TDH miktarın belirler ({phases}). Satış herkese açık aşamaya ulaşırsa o aşamada da mint yapabilirsin.",
   "waves.resultsPanel.faq.mintSame": "Meme Card basımına ilişkin her şey değişmeden kalır.",
   "waves.resultsPanel.faq.minting": "Meme Kartı Basma",
   "waves.resultsPanel.faq.moreAnswer": "Okumaya devam et",

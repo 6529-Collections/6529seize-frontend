@@ -17446,7 +17446,7 @@
   "waves.resultsPanel.faq.maximumAnswer": "Tout : la somme de vos votes positifs et négatifs peut atteindre votre TDH total",
   "waves.resultsPanel.faq.maximumQuestion": "Combien de votre TDH pouvez-vous utiliser ?",
   "waves.resultsPanel.faq.memetic": "Excellence mémétique",
-  "waves.resultsPanel.faq.mintEligibility": "Vous pouvez frapper selon la phase d’allowlist dans laquelle vous vous trouvez, en fonction de votre TDH (P0, P1, P2), ou en accès public (si la vente passe en public).",
+  "waves.resultsPanel.faq.mintEligibility": "Votre TDH détermine la phase de la liste d’accès pendant laquelle vous pouvez frapper une carte ({phases}). Vous pouvez également le faire pendant la phase publique si la vente atteint ce stade.",
   "waves.resultsPanel.faq.mintSame": "Tout ce qui concerne la frappe d’une Meme Card reste inchangé.",
   "waves.resultsPanel.faq.minting": "Frapper une Meme Card",
   "waves.resultsPanel.faq.moreAnswer": "Poursuivre la lecture",

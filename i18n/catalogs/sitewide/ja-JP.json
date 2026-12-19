@@ -19759,7 +19759,7 @@
   "waves.resultsPanel.faq.maximumAnswer": "すべてです。賛成票と反対票の合計は、保有する TDH の合計まで使えます。",
   "waves.resultsPanel.faq.maximumQuestion": "TDH のうちどれだけを使えますか？",
   "waves.resultsPanel.faq.memetic": "ミーム的卓越性",
-  "waves.resultsPanel.faq.mintEligibility": "TDHに基づくAllowlist Phase（P0、P1、P2）に応じて、または公開（公開に進んだ場合）に基づいてミントできます。",
+  "waves.resultsPanel.faq.mintEligibility": "ミントできる許可リストのフェーズ（{phases}）はTDHによって決まります。販売が一般公開のフェーズに進んだ場合は、その段階でもミントできます。",
   "waves.resultsPanel.faq.mintSame": "Meme Cardのミントに関するすべては変わりません。",
   "waves.resultsPanel.faq.minting": "Memeカードのミント",
   "waves.resultsPanel.faq.moreAnswer": "続きを読む",

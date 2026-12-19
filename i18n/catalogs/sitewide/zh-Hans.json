@@ -19759,7 +19759,7 @@
   "waves.resultsPanel.faq.maximumAnswer": "全部都可以——你的正向投票和负向投票合计最高可达你的总 TDH",
   "waves.resultsPanel.faq.maximumQuestion": "可以使用多少 TDH？",
   "waves.resultsPanel.faq.memetic": "模因卓越",
-  "waves.resultsPanel.faq.mintEligibility": "你可以根据自己所属的 Allowlist Phase（按 TDH 划分为 P0、P1、P2）或 Public（如果进入公开阶段）进行铸造。",
+  "waves.resultsPanel.faq.mintEligibility": "你的 TDH 决定了你可以在哪个白名单阶段（{phases}）铸造。如果销售进入公开阶段，你也可以在该阶段铸造。",
   "waves.resultsPanel.faq.mintSame": "铸造 Meme Card 的规则保持不变。",
   "waves.resultsPanel.faq.minting": "铸造 Meme 卡",
   "waves.resultsPanel.faq.moreAnswer": "继续阅读",

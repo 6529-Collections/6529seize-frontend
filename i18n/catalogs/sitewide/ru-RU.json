@@ -19759,7 +19759,7 @@
   "waves.resultsPanel.faq.maximumAnswer": "Всю — сумма ваших положительных и отрицательных голосов может достигать вашего общего TDH",
   "waves.resultsPanel.faq.maximumQuestion": "Какую часть своего TDH можно использовать?",
   "waves.resultsPanel.faq.memetic": "Меметическое совершенство",
-  "waves.resultsPanel.faq.mintEligibility": "Вы можете минтить в зависимости от этапа Allowlist, на котором находитесь, исходя из вашего TDH (P0, P1, P2), или в публичном этапе (если до него дойдет).",
+  "waves.resultsPanel.faq.mintEligibility": "Ваш TDH определяет, на каком этапе списка допуска можно минтить карту ({phases}). Если продажа дойдёт до открытого этапа, карту можно будет минтить и тогда.",
   "waves.resultsPanel.faq.mintSame": "Все, что касается минта Meme Card, остается без изменений.",
   "waves.resultsPanel.faq.minting": "Выпуск Meme Card",
   "waves.resultsPanel.faq.moreAnswer": "Читать далее",
