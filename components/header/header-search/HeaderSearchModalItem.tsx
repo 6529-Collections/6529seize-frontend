@@ -25,9 +25,8 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import { getProfileTargetRoute } from "@/helpers/Helpers";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
-import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { SidebarWave } from "@/types/waves.types";
 
@@ -161,6 +160,7 @@ const renderHighlightedText = (text: string, query: string): ReactNode => {
 
 export default function HeaderSearchModalItem({
   content,
+  locale,
   searchValue,
   isSelected,
   optionId,
@@ -172,11 +172,11 @@ export default function HeaderSearchModalItem({
   readonly searchValue: string;
   readonly optionId?: string | undefined;
   readonly content: HeaderSearchModalItemType;
+  readonly locale: MessageLocale;
   readonly onHover: (state: boolean) => void;
   readonly onClose: () => void;
   readonly onWaveSelect?: (wave: HeaderSearchWave) => void;
 }) {
-  const locale = useBrowserLocale("headerSearch");
   const pathname = usePathname();
   const { isApp } = useDeviceInfo();
 
@@ -303,6 +303,7 @@ export default function HeaderSearchModalItem({
     >
       <Link
         id={optionId}
+        // The sidebar and the search-only page index both use DEFAULT_LOCALE.
         lang={isPageResult(content) ? DEFAULT_LOCALE : undefined}
         role="option"
         aria-selected={isSelected}

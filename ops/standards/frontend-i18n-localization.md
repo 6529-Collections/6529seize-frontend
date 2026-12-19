@@ -16,29 +16,42 @@ The initial locale set is:
 
 Use BCP 47 locale identifiers. Treat "EN-UK" as `en-GB`.
 
-Brazilian Portuguese (`pt-BR`) is available in header search. Use
-`useBrowserLocale("headerSearch")` there and set `lang` on the translated
-region. Keep the document and explicit route locales on the site-wide list
-above until the rest of the interface supports Portuguese.
+Header search also supports Brazilian Portuguese (`pt-BR`), Japanese
+(`ja-JP`), Simplified and Traditional Chinese (`zh-Hans` and `zh-Hant`),
+Korean (`ko-KR`), Turkish (`tr-TR`) and Russian (`ru-RU`). Use
+`useBrowserLocale("headerSearch")` and set `lang` on the translated
+region. Keep the document and explicit route locales on the site-wide list.
 
 Browser preferences apply in order. For each preference, use an exact match
 or the single compatible language variant, such as `es-ES` for `es-MX`.
-English defaults to `en-US` outside the UK. Skip incompatible scripts.
+English defaults to `en-US` outside the UK. For Chinese, honor an explicit
+script first. Otherwise use the region to select the script, such as
+`zh-Hant` for `zh-TW`. Skip incompatible scripts.
 Query parameters still require a supported site-wide tag.
 
 ### Shared search catalog
 
-The [6529 Translate search catalog](https://github.com/6529-Collections/6529-translate/tree/a8480d780f2b42f48849b031c710753b4b755fef/catalogs/header-search)
+The [6529 Translate search catalog](https://github.com/6529-Collections/6529-translate/tree/fa191fe67bc2f12ed460ec5c6dc40bad7601d21c/catalogs/header-search)
 owns the English search messages and locale overlays. The website bundles a
 snapshot under `i18n/catalogs/header-search/`. It needs no runtime connection
-to the translation repository. The first non-English additions are preview
-translations awaiting fluent review.
+to the translation repository.
 
-To update, check the context and review status in the upstream manifest and
-run its catalog checks. Copy the six web locale files and NOTICE from one commit,
-update the pinned link above and check the messages in the dialog. Keep
-the UK overrides separate from US English. A new catalog locale needs
-explicit review before the website can use it.
+Use the [project brief](https://github.com/6529-Collections/6529-translate/blob/main/BRIEF.md),
+glossary, screen notes and example values for translation and review.
+DeepSeek and Codex can prepare and review the initial translations. Check
+meaning, product terms, parameters, plurals, spoken labels and narrow layouts.
+Release through normal app checks. Speakers can submit corrections in
+6529 Translate at any time.
+
+To update, check the upstream manifest and run its catalog checks. Copy
+the 12 locale files and NOTICE from one commit, update the pinned link
+above and check the messages in the dialog. Keep UK overrides separate
+from US English.
+
+The header search maintainers own the remaining English fallbacks.
+The page index builds English titles and breadcrumbs with `DEFAULT_LOCALE`.
+Localize that index and the advanced message search controls separately,
+then check their language tags with a screen reader in mixed-language results.
 
 ## Applies To
 

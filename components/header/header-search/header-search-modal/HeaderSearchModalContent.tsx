@@ -51,6 +51,7 @@ import {
   type SidebarPageEntry,
   useSidebarSections,
 } from "@/hooks/useSidebarSections";
+import { getLocaleDictionary } from "@/i18n/localeDictionaries";
 import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { commonApiFetch } from "@/services/api/common-api";
@@ -234,6 +235,17 @@ function ScopedHeaderSearchModal({
   locale,
   storageScope,
 }: ScopedHeaderSearchModalProps) {
+  const pageLocale = useBrowserLocale();
+  // The advanced message controls have their own catalog. Mark the fallback
+  // in the language actually available for the input and results.
+  const pageMessages =
+    pageLocale === DEFAULT_LOCALE ? undefined : getLocaleDictionary(pageLocale);
+  const inputLocale = pageMessages?.["waves.drops.searchModal.placeholder"]
+    ? pageLocale
+    : DEFAULT_LOCALE;
+  const messagesLocale = pageMessages?.["waves.drops.searchModal.idle.title"]
+    ? pageLocale
+    : DEFAULT_LOCALE;
   useLayoutViewportLock(true);
   useBodyScrollLock({ reserveScrollbarGap: true });
   const pathname = usePathname();
@@ -672,7 +684,7 @@ function ScopedHeaderSearchModal({
               </div>
 
               <div
-                lang={isMessagesCategory ? DEFAULT_LOCALE : locale}
+                lang={isMessagesCategory ? inputLocale : locale}
                 className="tw-flex-shrink-0 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-px-4 tw-py-3 sm:tw-px-5"
               >
                 {isMessagesCategory ? (
@@ -702,6 +714,7 @@ function ScopedHeaderSearchModal({
 
               <HeaderSearchSiteResults
                 locale={locale}
+                messagesLocale={messagesLocale}
                 inputRef={inputRef}
                 selectedItemIndex={selectedItemIndex}
                 setSelectedItemIndex={setSelectedItemIndex}

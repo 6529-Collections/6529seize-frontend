@@ -10,9 +10,18 @@ export const SUPPORTED_LOCALES = [
 
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
-// Brazilian Portuguese currently covers header search only. Keep it out of
-// document language selection and routes that accept an explicit locale.
-const HEADER_SEARCH_LOCALES = [...SUPPORTED_LOCALES, "pt-BR"] as const;
+// Extra catalogs cover header search only. Do not use them to select the
+// document language or resolve explicit route locales.
+export const HEADER_SEARCH_LOCALES = [
+  ...SUPPORTED_LOCALES,
+  "pt-BR",
+  "ja-JP",
+  "zh-Hans",
+  "zh-Hant",
+  "ko-KR",
+  "tr-TR",
+  "ru-RU",
+] as const;
 export type MessageLocale = (typeof HEADER_SEARCH_LOCALES)[number];
 
 function findExactLocale<T extends string>(
@@ -49,10 +58,16 @@ function matchPreference(
   if (exact) return exact;
 
   try {
-    const { language, region, script } = new Intl.Locale(preference);
-    // All current translations use Latin script. A different script is
-    // not interchangeable even if the language is the same.
-    if (script && script !== "Latn") return undefined;
+    const requested = new Intl.Locale(preference);
+    const { language, region, script } = requested;
+    if (language === "zh") {
+      const writingSystem = requested.maximize().script;
+      return writingSystem
+        ? findExactLocale(`zh-${writingSystem}`, available)
+        : undefined;
+    }
+    if (script && new Intl.Locale(language).maximize().script !== script)
+      return undefined;
     if (region) {
       const regional = findExactLocale(`${language}-${region}`, available);
       if (regional) return regional;

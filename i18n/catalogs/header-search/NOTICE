@@ -6,4 +6,5 @@ https://github.com/6529-Collections/6529seize-frontend/tree/fec9467e3c625889396b
 The original en-US headerSearch entries and existing wave label,
 serial and author overrides were extracted into JSON. Profile statistics
 reuse the existing English, French, Spanish and German profile wording.
-Other translations are new drafts. See the catalog manifest for review status.
+Other translations were produced and reviewed with AI. Community corrections
+are welcome. See the catalog manifest for review history.

@@ -3,9 +3,10 @@ import { ExclamationCircleIcon } from "@heroicons/react/24/outline";
 import { formatInteger } from "@/i18n/format";
 import type { MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import { CATEGORY } from "./header-search-modal/constants";
 
 interface HeaderSearchTabOption {
-  readonly key: string;
+  readonly key: CATEGORY;
   readonly label: string;
   readonly hasIndicator?: boolean | undefined;
   readonly panelId: string;
@@ -17,8 +18,8 @@ interface HeaderSearchTabOption {
 interface HeaderSearchTabToggleProps {
   readonly locale: MessageLocale;
   readonly options: readonly HeaderSearchTabOption[];
-  readonly activeKey: string;
-  readonly onSelect: (key: string) => void;
+  readonly activeKey: CATEGORY;
+  readonly onSelect: (key: CATEGORY) => void;
   readonly fullWidth?: boolean | undefined;
   readonly orientation?: "horizontal" | "vertical" | undefined;
 }
@@ -99,9 +100,12 @@ export const HeaderSearchTabToggle: React.FC<HeaderSearchTabToggleProps> = ({
         let description: string | undefined;
         let metadata: React.ReactNode = null;
         if (option.isLoading) {
-          description = t(locale, "headerSearch.category.loading", {
-            category: option.label,
-          });
+          description =
+            option.key === CATEGORY.ALL
+              ? t(locale, "headerSearch.loading")
+              : t(locale, "headerSearch.category.loading", {
+                  category: option.label,
+                });
           metadata = (
             <span
               className="tw-size-3 tw-shrink-0 tw-rounded-full tw-border tw-border-solid tw-border-iron-500 tw-border-t-primary-300 motion-safe:tw-animate-spin"

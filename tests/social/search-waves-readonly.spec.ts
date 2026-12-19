@@ -1220,13 +1220,14 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
     const searchPanel = page.getByRole("tabpanel", { name: "All results" });
     await expect(allResults).toBeFocused();
     await searchInput.focus();
-    await expect(
-      searchPanel.getByRole("group", { name: "Pages" })
-    ).toBeVisible();
+    const results = searchPanel.getByRole("listbox", { name: "all results" });
+    await expect(results.getByRole("group", { name: "Pages" })).toBeVisible();
+    await expect(results.getByRole("button")).toHaveCount(0);
+    await expect(results.getByRole("heading")).toHaveCount(0);
     await expect(searchPanel.getByRole("status")).toContainText(
       /\d+ results? for "wave score"/
     );
-    const selectedOption = searchPanel.getByRole("option", { selected: true });
+    const selectedOption = results.getByRole("option", { selected: true });
     await expect(selectedOption).toBeVisible();
     await expect(searchInput).toHaveAttribute("aria-activedescendant", /\S/);
     await expect(selectedOption).toHaveAttribute(

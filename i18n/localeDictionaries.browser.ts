@@ -29,7 +29,33 @@ const LOCALE_DICTIONARY_LOADERS: Record<
   "de-DE": () =>
     import("@/i18n/messages/de-DE").then((module) => module.DE_DE_MESSAGES),
   "pt-BR": () =>
-    import("@/i18n/messages/pt-BR").then((module) => module.PT_BR_MESSAGES),
+    import("@/i18n/catalogs/header-search/pt-BR.json").then(
+      (module) => module.default
+    ),
+  "ja-JP": () =>
+    import("@/i18n/catalogs/header-search/ja-JP.json").then(
+      (module) => module.default
+    ),
+  "zh-Hans": () =>
+    import("@/i18n/catalogs/header-search/zh-Hans.json").then(
+      (module) => module.default
+    ),
+  "zh-Hant": () =>
+    import("@/i18n/catalogs/header-search/zh-Hant.json").then(
+      (module) => module.default
+    ),
+  "ko-KR": () =>
+    import("@/i18n/catalogs/header-search/ko-KR.json").then(
+      (module) => module.default
+    ),
+  "tr-TR": () =>
+    import("@/i18n/catalogs/header-search/tr-TR.json").then(
+      (module) => module.default
+    ),
+  "ru-RU": () =>
+    import("@/i18n/catalogs/header-search/ru-RU.json").then(
+      (module) => module.default
+    ),
 };
 
 const loadedDictionaries = new Map<NonDefaultLocale, LocaleDictionary>();

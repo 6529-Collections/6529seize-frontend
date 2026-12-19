@@ -4,7 +4,13 @@ import { EN_GB_MESSAGES } from "@/i18n/messages/en-GB";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import { ES_ES_MESSAGES } from "@/i18n/messages/es-ES";
 import { FR_FR_MESSAGES } from "@/i18n/messages/fr-FR";
-import { PT_BR_MESSAGES } from "@/i18n/messages/pt-BR";
+import PT_BR_MESSAGES from "@/i18n/catalogs/header-search/pt-BR.json";
+import JA_JP_MESSAGES from "@/i18n/catalogs/header-search/ja-JP.json";
+import ZH_HANS_MESSAGES from "@/i18n/catalogs/header-search/zh-Hans.json";
+import ZH_HANT_MESSAGES from "@/i18n/catalogs/header-search/zh-Hant.json";
+import KO_KR_MESSAGES from "@/i18n/catalogs/header-search/ko-KR.json";
+import TR_TR_MESSAGES from "@/i18n/catalogs/header-search/tr-TR.json";
+import RU_RU_MESSAGES from "@/i18n/catalogs/header-search/ru-RU.json";
 
 // Dictionaries for every locale except the en-US default, which
 // `@/i18n/messages` always bundles. Server rendering, SSR of client
@@ -23,6 +29,12 @@ const LOCALE_DICTIONARIES: Record<NonDefaultLocale, LocaleDictionary> = {
   "es-ES": ES_ES_MESSAGES,
   "de-DE": DE_DE_MESSAGES,
   "pt-BR": PT_BR_MESSAGES,
+  "ja-JP": JA_JP_MESSAGES,
+  "zh-Hans": ZH_HANS_MESSAGES,
+  "zh-Hant": ZH_HANT_MESSAGES,
+  "ko-KR": KO_KR_MESSAGES,
+  "tr-TR": TR_TR_MESSAGES,
+  "ru-RU": RU_RU_MESSAGES,
 };
 
 /** Returns the dictionary if it can be used now, without waiting. */

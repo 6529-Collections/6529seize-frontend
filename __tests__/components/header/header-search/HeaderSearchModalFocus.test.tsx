@@ -188,6 +188,34 @@ const SITE_SEARCH_DIALOG_TITLE = "Search 6529";
 const SITE_SEARCH_PLACEHOLDER = "Search 6529.io";
 
 describe("HeaderSearchModal focus management", () => {
+  it.each([
+    { languages: ["fr-FR"], title: "Rechercher sur 6529" },
+    { languages: ["pt-BR", "es-MX"], title: "Buscar no 6529" },
+  ])(
+    "marks the English message-search fallback inside $title",
+    async ({ languages, title }) => {
+      const preferences = jest
+        .spyOn(globalThis.navigator, "languages", "get")
+        .mockReturnValue(languages);
+      try {
+        useLocalPreferenceMock.mockReturnValue(["MESSAGES", jest.fn()]);
+        const user = userEvent.setup();
+        render(<HeaderSearchButton wave={null} />);
+        await user.click(await screen.findByRole("button", { name: title }));
+        expect(
+          await screen.findByRole("dialog", { name: title })
+        ).toHaveAttribute("lang", languages[0]);
+        const input = screen.getByPlaceholderText("Search messages");
+        expect(input.closest("[lang]")).toHaveAttribute("lang", "en-US");
+        expect(
+          screen.getByText("Ready to search").closest("[lang]")
+        ).toHaveAttribute("lang", "en-US");
+      } finally {
+        preferences.mockRestore();
+      }
+    }
+  );
+
   it("names the search and announces pending queries in Brazilian Portuguese", async () => {
     const preferences = jest
       .spyOn(globalThis.navigator, "languages", "get")
@@ -226,9 +254,7 @@ describe("HeaderSearchModal focus management", () => {
       });
       expect(tabs).toHaveLength(2);
       for (const tab of tabs) {
-        expect(tab).toHaveAccessibleDescription(
-          "Carregando resultados de Todos"
-        );
+        expect(tab).toHaveAccessibleDescription("Buscando...");
       }
       expect(tabs[0]?.getAttribute("aria-describedby")).not.toBe(
         tabs[1]?.getAttribute("aria-describedby")

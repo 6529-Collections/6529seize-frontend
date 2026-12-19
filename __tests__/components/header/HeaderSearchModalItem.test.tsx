@@ -5,15 +5,12 @@ import HeaderSearchModalItem, {
 } from "@/components/header/header-search/HeaderSearchModalItem";
 import { MEMES_CONTRACT } from "@/constants/constants";
 import type { ApiWave } from "@/generated/models/ApiWave";
+import type { MessageLocale } from "@/i18n/locales";
 import type { SidebarWave } from "@/types/waves.types";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 const useHoverDirty = jest.fn();
-const mockLocale = jest.fn(() => "en-US");
-jest.mock("@/hooks/useBrowserLocale", () => ({
-  useBrowserLocale: () => mockLocale(),
-}));
 
 jest.mock("react-use", () => ({
   useHoverDirty: (...args: any[]) => useHoverDirty(...args),
@@ -30,8 +27,14 @@ jest.mock("@/hooks/useDeviceInfo", () => ({
 
 jest.mock("next/link", () => ({
   __esModule: true,
-  default: ({ href, children, onClick, role }: any) => (
-    <a href={href} onClick={onClick} role={role} data-testid="link">
+  default: ({
+    href,
+    children,
+    onClick,
+    role,
+    lang,
+  }: React.ComponentProps<"a">) => (
+    <a href={href} onClick={onClick} role={role} lang={lang} data-testid="link">
       {children}
     </a>
   ),
@@ -70,7 +73,6 @@ beforeEach(() => {
     removeListener: jest.fn(),
   });
   jest.clearAllMocks();
-  mockLocale.mockReturnValue("en-US");
 });
 
 const publicWaveScope = { group: null };
@@ -95,6 +97,7 @@ const renderComponent = (
   searchValue: string,
   isSelected: boolean,
   options: {
+    readonly locale?: MessageLocale;
     readonly onWaveSelect?: ((wave: HeaderSearchWave) => void) | undefined;
   } = {}
 ) => {
@@ -110,6 +113,7 @@ const renderComponent = (
     <QueryClientProvider client={queryClient}>
       <HeaderSearchModalItem
         content={content}
+        locale={options.locale ?? "en-US"}
         searchValue={searchValue}
         isSelected={isSelected}
         onHover={onHover}
@@ -148,7 +152,6 @@ describe("HeaderSearchModalItem", () => {
   });
 
   it("localizes profile statistics and floors TDH before formatting", () => {
-    mockLocale.mockReturnValue("pt-BR");
     renderComponent(
       {
         profile_id: null,
@@ -163,7 +166,8 @@ describe("HeaderSearchModalItem", () => {
         tdh: 12345.9,
       },
       "ali",
-      false
+      false,
+      { locale: "pt-BR" }
     );
 
     expect(screen.getByText("TDH: 12.345 - Nível: 12")).toHaveAttribute(
@@ -239,12 +243,12 @@ describe("HeaderSearchModalItem", () => {
     ["fr-FR", "par museum"],
     ["es-ES", "por museum"],
     ["de-DE", "von museum"],
-  ])("localizes wave attribution in %s", (locale, attribution) => {
-    mockLocale.mockReturnValue(locale);
+  ] as const)("localizes wave attribution in %s", (locale, attribution) => {
     renderComponent(
       createWaveResult({ author: { handle: "museum" } }),
       "wave",
-      false
+      false,
+      { locale }
     );
     expect(screen.getByTestId("link")).toHaveTextContent(attribution);
   });
@@ -308,8 +312,9 @@ describe("HeaderSearchModalItem", () => {
       breadcrumbs: ["Tools", "Safe Collecting"],
       icon: PageIcon,
     };
-    renderComponent(page, "delegation", false);
+    renderComponent(page, "delegation", false, { locale: "fr-FR" });
     const link = screen.getByRole("option");
+    expect(link).toHaveAttribute("lang", "en-US");
     expect(link.tagName).toBe("A");
     expect(link.querySelector("a")).toBeNull();
     expect(link).toHaveAttribute("href", "/safe-collecting/faq");

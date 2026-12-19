@@ -11,12 +11,11 @@ The search control opens one of two clearly scoped experiences:
 
 ## Language and screen readers
 
-Site search follows your browser's preferred languages. Its controls and
-result summaries support US and UK English, Brazilian Portuguese, Spanish,
-French and German. The browser tries your preferences in order. For example,
-Mexican Spanish uses the Spanish translation. Brazilian Portuguese currently
-applies to these search controls. Page names and advanced message search
-follow the site's usual language settings.
+Search uses the first supported language in your browser preferences.
+Controls and result summaries support US and UK English, Spanish, Brazilian
+Portuguese, Japanese, Simplified and Traditional Chinese, Korean, French,
+German, Turkish and Russian. Page names and advanced message search still
+use English. Search leaves names, artwork titles and your query unchanged.
 
 Use the result type tabs to narrow a search. When results arrive, screen
 readers can announce the count and query together. Use the arrow keys to

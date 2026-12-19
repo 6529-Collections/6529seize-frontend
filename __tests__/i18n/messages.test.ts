@@ -665,7 +665,19 @@ describe("frontend i18n helpers", () => {
     );
   });
 
-  it.each(["de-DE", "es-ES", "fr-FR", "pt-BR", "en-GB"] as const)(
+  it.each([
+    "de-DE",
+    "es-ES",
+    "fr-FR",
+    "pt-BR",
+    "en-GB",
+    "zh-Hans",
+    "zh-Hant",
+    "ja-JP",
+    "ko-KR",
+    "tr-TR",
+    "ru-RU",
+  ] as const)(
     "preserves the shared search keys and parameters in %s",
     (locale) => {
       const messages = getLocaleDictionary(locale);
@@ -677,7 +689,11 @@ describe("frontend i18n helpers", () => {
         expect(template.trim()).not.toBe("");
         expect(params(template)).toEqual(params(searchSource[key]));
         // British English deliberately inherits most of the source catalog.
-        if (locale !== "en-GB") expect(messages?.[key]).toBe(template);
+        if (locale === "en-GB") {
+          expect(template).toBe(messages?.[key] ?? searchSource[key]);
+        } else {
+          expect(messages?.[key]).toBe(template);
+        }
       }
     }
   );

@@ -70,6 +70,49 @@ describe("useBrowserLocale", () => {
     }
   );
 
+  it("selects the search catalog independently in production builds", () => {
+    setNavigatorValue("languages", ["pt-BR", "fr-FR"]);
+    const env = jest.replaceProperty(process, "env", {
+      ...process.env,
+      NODE_ENV: "production",
+    });
+    try {
+      jest.isolateModules(() => {
+        const { getBrowserLocale } =
+          jest.requireActual<typeof import("@/i18n/locales")>("@/i18n/locales");
+        expect(getBrowserLocale("headerSearch")).toBe("pt-BR");
+        expect(getBrowserLocale()).toBe("fr-FR");
+      });
+    } finally {
+      env.restore();
+    }
+  });
+
+  it.each([
+    ["zh-TW", "zh-Hant"],
+    ["zh-HK", "zh-Hant"],
+    ["zh-CN", "zh-Hans"],
+    ["zh-SG", "zh-Hans"],
+    ["zh-Hant-CN", "zh-Hant"],
+    ["zh", "zh-Hans"],
+    ["ja", "ja-JP"],
+    ["ko", "ko-KR"],
+    ["tr", "tr-TR"],
+    ["ru", "ru-RU"],
+    ["ru-Latn", "fr-FR"],
+    ["zh-Latn", "fr-FR"],
+  ])(
+    "matches %s in header search and preserves the document language",
+    (language, expected) => {
+      setNavigatorValue("languages", [language, "fr-FR"]);
+      const { result } = renderHook(() => ({
+        page: useBrowserLocale(),
+        search: useBrowserLocale("headerSearch"),
+      }));
+      expect(result.current).toEqual({ page: "fr-FR", search: expected });
+    }
+  );
+
   it("uses Brazilian Portuguese only for search and updates both scopes on language change", () => {
     setNavigatorValue("languages", ["pt-BR", "es-MX"]);
     setNavigatorValue("language", "pt-BR");

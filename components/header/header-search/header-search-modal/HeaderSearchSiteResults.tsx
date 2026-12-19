@@ -24,7 +24,7 @@ import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import { getProfileTargetRoute } from "@/helpers/Helpers";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { formatInteger, formatList, selectPluralCategory } from "@/i18n/format";
-import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
+import type { MessageLocale, SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
 import HeaderSearchModalItem, {
@@ -94,6 +94,7 @@ const getGroupId = (group: PreviewGroup) =>
   `header-search-group-${group.category}`;
 interface HeaderSearchSiteResultsProps {
   readonly locale: MessageLocale;
+  readonly messagesLocale: SupportedLocale;
   readonly inputRef: RefObject<HTMLInputElement | null>;
   readonly selectedItemIndex: number;
   readonly setSelectedItemIndex: Dispatch<SetStateAction<number>>;
@@ -125,6 +126,7 @@ interface HeaderSearchSiteResultsProps {
 
 export function HeaderSearchSiteResults({
   locale,
+  messagesLocale,
   inputRef,
   selectedItemIndex,
   setSelectedItemIndex,
@@ -418,6 +420,7 @@ export function HeaderSearchSiteResults({
     >
       <HeaderSearchModalItem
         content={item}
+        locale={locale}
         searchValue={searchValue}
         optionId={getResultOptionId(index)}
         isSelected={index === activeItemIndex}
@@ -433,14 +436,13 @@ export function HeaderSearchSiteResults({
     </div>
   );
 
-  const renderListbox = (options: ReactNode, ownedGroups?: string) => (
+  const renderListbox = (options: ReactNode) => (
     <div
       id={HEADER_SEARCH_RESULTS_LISTBOX_ID}
       role={
         "listbox" /* NOSONAR: rich search results use the ARIA combobox listbox pattern */
       }
       aria-label={activeCategoryLabel}
-      aria-owns={ownedGroups}
     >
       {options}
     </div>
@@ -448,51 +450,57 @@ export function HeaderSearchSiteResults({
 
   const renderSuccessContent = () => {
     if (selectedCategory === CATEGORY.ALL) {
-      // Keep headings and View all buttons outside the listbox. It contains
-      // the first group directly and owns later groups in visual order.
-      const additionalGroups = previewGroups.slice(1).map(getGroupId).join(" ");
-      return previewGroups.map((group, groupIndex) => {
-        const headingId = `${getGroupId(group)}-heading`;
-        const options = (
-          <div
-            id={getGroupId(group)}
-            role="group"
-            aria-labelledby={headingId}
-            className="tw-space-y-1"
-          >
-            {group.items.map(({ item, index }) => renderItem(item, index))}
-          </div>
-        );
-        return (
-          <section key={group.category} className="tw-mb-5 last:tw-mb-0">
-            <div className="tw-mb-2 tw-flex tw-items-center tw-justify-between tw-gap-3">
-              <h3
-                id={headingId}
-                className="tw-m-0 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-400"
-              >
-                {getCategoryLabel(group.category)}
-              </h3>
-              {group.total > group.items.length && (
+      const expandableGroups = previewGroups.filter(
+        (group) => group.total > group.items.length
+      );
+      return (
+        <>
+          {expandableGroups.length > 0 && (
+            <fieldset
+              aria-label={t(locale, "headerSearch.scopeLabel")}
+              className="tw-mx-0 tw-mb-4 tw-mt-0 tw-flex tw-min-w-0 tw-flex-wrap tw-gap-2 tw-border-0 tw-p-0"
+            >
+              {expandableGroups.map(({ category }) => (
                 <button
+                  key={category}
                   type="button"
                   onClick={() => {
-                    handleCategorySelect(group.category);
+                    handleCategorySelect(category);
                     inputRef.current?.focus();
                   }}
-                  className="tw-inline-flex tw-min-h-8 tw-items-center tw-rounded-full tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-py-1 tw-text-xs tw-font-medium tw-text-iron-200 tw-transition hover:tw-border-iron-500 hover:tw-bg-iron-800 hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+                  className="tw-inline-flex tw-min-h-8 tw-max-w-full tw-items-center tw-break-words tw-rounded-full tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-py-1 tw-text-xs tw-font-medium tw-text-iron-200 tw-transition hover:tw-border-iron-500 hover:tw-bg-iron-800 hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-300"
                 >
                   {t(locale, "headerSearch.viewAllCategory", {
-                    category: getCategoryLabel(group.category),
+                    category: getCategoryLabel(category),
                   })}
                 </button>
-              )}
-            </div>
-            {groupIndex === 0
-              ? renderListbox(options, additionalGroups || undefined)
-              : options}
-          </section>
-        );
-      });
+              ))}
+            </fieldset>
+          )}
+          {renderListbox(
+            previewGroups.map((group) => (
+              <fieldset
+                key={group.category}
+                aria-labelledby={getGroupId(group)}
+                className="tw-mx-0 tw-mb-5 tw-mt-0 tw-min-w-0 tw-border-0 tw-p-0 last:tw-mb-0"
+              >
+                <legend
+                  id={getGroupId(group)}
+                  aria-hidden="true"
+                  className="tw-mb-2 tw-p-0 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-400"
+                >
+                  {getCategoryLabel(group.category)}
+                </legend>
+                <div className="tw-space-y-1">
+                  {group.items.map(({ item, index }) =>
+                    renderItem(item, index)
+                  )}
+                </div>
+              </fieldset>
+            ))
+          )}
+        </>
+      );
     }
 
     if (!isFilterableCategory(selectedCategory)) return null;
@@ -562,7 +570,9 @@ export function HeaderSearchSiteResults({
                     : {
                         categories: formatList(
                           locale,
-                          failedCategories.map(getCategoryLabel)
+                          failedCategories.map((category) =>
+                            getCategoryLabel(category)
+                          )
                         ),
                       }
                 )}
@@ -696,7 +706,7 @@ export function HeaderSearchSiteResults({
           locale={locale}
           options={tabOptions}
           activeKey={selectedCategory}
-          onSelect={(key) => handleCategorySelect(key as CATEGORY)}
+          onSelect={handleCategorySelect}
           fullWidth
         />
       </div>
@@ -710,7 +720,7 @@ export function HeaderSearchSiteResults({
             locale={locale}
             options={tabOptions}
             activeKey={selectedCategory}
-            onSelect={(key) => handleCategorySelect(key as CATEGORY)}
+            onSelect={handleCategorySelect}
             fullWidth
             orientation="vertical"
           />
@@ -730,7 +740,7 @@ export function HeaderSearchSiteResults({
           className="tw-min-h-0 tw-overflow-y-auto tw-px-4 tw-pb-5 tw-pt-4 tw-scrollbar-thin tw-scrollbar-track-transparent tw-scrollbar-thumb-white/20 desktop-hover:hover:tw-scrollbar-thumb-white/30 md:tw-px-0"
         >
           {selectedCategory === CATEGORY.MESSAGES ? (
-            <div lang={DEFAULT_LOCALE}>{messagesContent}</div>
+            <div lang={messagesLocale}>{messagesContent}</div>
           ) : (
             renderPanelContent()
           )}
