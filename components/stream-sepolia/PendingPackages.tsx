@@ -162,7 +162,7 @@ function AcceptCard({ pkg }: { readonly pkg: PendingPackage }) {
     <section className={CARD} aria-label={t(locale, "streamSepolia.pending.acceptTitle")}>
       <PackageSummary pkg={pkg} />
       <div className="tw-mt-4">
-        <StepRunner steps={steps} context={holder} startLabel={t(locale, "streamSepolia.pending.accept")} />
+        <StepRunner protectCreation steps={steps} context={holder} startLabel={t(locale, "streamSepolia.pending.accept")} />
       </div>
     </section>
   );
@@ -200,6 +200,7 @@ function StartCard({ pkg }: { readonly pkg: PendingPackage }) {
       <PackageSummary pkg={pkg} />
       <div className="tw-mt-4">
         <StepRunner
+          protectCreation
           steps={steps}
           context={run}
           startLabel={t(locale, "streamSepolia.start.button")}
