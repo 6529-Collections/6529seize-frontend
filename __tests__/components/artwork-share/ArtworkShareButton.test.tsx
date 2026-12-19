@@ -2,7 +2,9 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { t } from "@/i18n/messages";
 import ArtworkShareButton from "@/components/artwork-share/ArtworkShareButton";
 
-const mockQuery = { current: new URLSearchParams() };
+const mockQuery: { current: URLSearchParams | null } = {
+  current: new URLSearchParams(),
+};
 
 jest.mock("next/navigation", () => ({
   useSearchParams: () => mockQuery.current,
@@ -29,14 +31,15 @@ it.each([
   { query: "?locale=en-US", expectedLang: "en-US" },
   { query: "?locale=FR-fr", expectedLang: "fr-FR" },
   { query: "?locale=pt-BR", expectedLang: "ja-JP" },
+  { query: null, expectedLang: "ja-JP" },
 ] as const)(
-  "uses $expectedLang for trigger and dialog with query '$query'",
+  "uses $expectedLang for trigger and dialog with query $query",
   ({ query, expectedLang }) => {
     const title = t(expectedLang, "artworkShare.title");
     jest
       .spyOn(globalThis.navigator, "languages", "get")
       .mockReturnValue(["ja-JP"]);
-    mockQuery.current = new URLSearchParams(query);
+    mockQuery.current = query === null ? null : new URLSearchParams(query);
     render(<ArtworkShareButton artwork={artwork} />);
     const button = screen.getByRole("button", { name: title });
     expect(button).toHaveAttribute("title", title);

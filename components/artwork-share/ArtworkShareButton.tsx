@@ -18,7 +18,7 @@ export default function ArtworkShareButton({
   readonly artwork: ArtworkShareDetails;
 }) {
   const searchParams = useSearchParams();
-  const explicitLocale = searchParams.get("locale");
+  const explicitLocale = searchParams?.get("locale");
   const override = isSupportedLocale(explicitLocale)
     ? normalizeLocale(explicitLocale)
     : undefined;
