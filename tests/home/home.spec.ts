@@ -29,6 +29,12 @@ import {
   loadingTestArtwork,
 } from "./homeDropFixtures";
 
+test.afterEach(async ({ page }) => {
+  // An SSR artwork iframe can still be under inspection after the last
+  // assertion. Drain page handlers before teardown without hiding errors.
+  await page.unrouteAll({ behavior: "wait" });
+});
+
 test("homepage fixture isolates only the artwork document, not other frames @smoke @medium @large", async ({
   page,
 }) => {
