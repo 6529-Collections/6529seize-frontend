@@ -54,6 +54,13 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.tx.slow": "This transaction is taking longer than usual. Check its status on Etherscan.",
   "streamSepolia.tx.underpriced": "The network fee rose above what your wallet offered: this goes through when the fee falls, or you can speed it up in your wallet.",
   "streamSepolia.tx.error.replaced": "Your wallet replaced this transaction with another, so it did not go through. You can send it again.",
+  "streamSepolia.tx.error.creationChecked": "This step is still incomplete. Check your wallet. Continue can prompt for remaining work, but this browser blocks the same unresolved transaction.",
+  "streamSepolia.tx.error.creationWallet": "Return to the original account and Sepolia network to check progress.",
+  "streamSepolia.tx.error.creationUnknown": "The result is unknown. Check your wallet activity, even if there is no transaction link. Use Check progress to look again without opening your wallet. This browser blocks the same unresolved transaction. Do not switch browsers or clear site data to retry.",
+  "streamSepolia.tx.error.creationBusy": "Another creation request is open for this account. Check your wallet or the other tab before continuing.",
+  "streamSepolia.tx.error.retryStorage": "This browser cannot save or check transaction progress. Check your wallet first. Allow site storage and use the same browser to continue.",
+  "streamSepolia.tx.error.batchStale": "Sepolia has not shown all the changes yet. Wait for it to catch up, then continue.",
+  "streamSepolia.tx.error.batchLimit": "This run paused at its transaction check limit. Continue to check progress and finish the remaining steps.",
   "streamSepolia.tx.error.outcomeUnknown": "This page lost track of the transaction. If you sped it up in your wallet, it may have gone through, so check your wallet before you send it again.",
   "streamSepolia.tx.error.rejected": "You canceled it in your wallet. Nothing was sent.",
   "streamSepolia.tx.error.chain": "Your wallet is not on Sepolia. Switch to Sepolia and try again.",
@@ -374,6 +381,7 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.create.step.facts": "Publish the work's details",
 
 
+  "streamSepolia.steps.check": "Check progress",
   "streamSepolia.steps.continue": "Continue",
   "streamSepolia.steps.already": "Already on Sepolia. Nothing sent.",
   "streamSepolia.steps.status.waiting": "(waiting)",

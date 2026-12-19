@@ -11,7 +11,7 @@ import {
 import { getStreamClient, STREAM_CHAIN } from "@/lib/stream/clientSource";
 import { streamErrorName } from "@/lib/stream/errorNames";
 
-import { feeHeadroom, TransactionGoneError, waitForOutcome, type SentTransaction, type WaitClient } from "./txWait";
+import { feeHeadroom, TransactionGoneError, waitForOutcome, type Replacement, type SentTransaction, type WaitClient } from "./txWait";
 
 export interface TxRequest {
   readonly address: Address;
@@ -127,6 +127,8 @@ export async function sendStreamTx(args: {
   readonly account: Address;
   readonly request: TxRequest;
   readonly writeContractAsync: WriteContract;
+  readonly checkReplacement?: (replacement: Replacement) => Promise<void>;
+  readonly checkReceipt?: (receipt: TransactionReceipt, hash: Hex, reprice?: Replacement) => Promise<void>;
   readonly onState: (state: TxState) => void;
   /** Asks the sending wallet for a transaction the site's node has not seen. */
   readonly walletTransaction?: ((hash: Hex) => Promise<SentTransaction | null>) | undefined;
@@ -158,7 +160,7 @@ export async function sendStreamTx(args: {
   ]);
   const sentHash = await args.writeContractAsync({ ...call, chainId: STREAM_CHAIN.id, ...(fees ?? {}) } as never);
   onState({ phase: "pending", hash: sentHash });
-  let outcome: { receipt: TransactionReceipt; hash: Hex };
+  let outcome: Awaited<ReturnType<typeof waitForOutcome>>;
   try {
     outcome = await waitForOutcome({
       client: client as unknown as WaitClient,
@@ -166,13 +168,18 @@ export async function sendStreamTx(args: {
       account,
       fromWallet: args.walletTransaction,
       nonceBefore,
+      stopAfterMs: args.checkReceipt ? 300_000 : undefined,
       onPhase: (phase) => onState({ phase, hash: sentHash }),
     });
   } catch (error) {
-    if (error instanceof TransactionGoneError) throw new StreamTxError(error.certain ? "replaced" : "outcomeUnknown", sentHash);
+    if (error instanceof TransactionGoneError) {
+      if (error.replacement) await args.checkReplacement?.(error.replacement);
+      throw new StreamTxError(error.certain ? "replaced" : "outcomeUnknown", sentHash);
+    }
     throw error;
   }
   const { receipt, hash } = outcome;
+  await args.checkReceipt?.(receipt, hash, outcome.reprice);
   if (receipt.status !== "success") {
     let name = "failed";
     try {

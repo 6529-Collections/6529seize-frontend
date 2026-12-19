@@ -37,6 +37,11 @@ const NOT_A_REFUSAL = new Set([
   "historyUnavailable",
   "insufficientFunds",
   "replaced",
+  "creationUnknown",
+  "creationBusy",
+  "retryStorage",
+  "batchStale",
+  "batchLimit",
   "outcomeUnknown",
 ]);
 

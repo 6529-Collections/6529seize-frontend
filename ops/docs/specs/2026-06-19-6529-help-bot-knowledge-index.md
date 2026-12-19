@@ -1181,9 +1181,26 @@ of the saved claim without invitation checks. The frontend corpus records
 that pending invitations never delay voting or minting, and that attribution
 confers neither editing rights nor payment/airdrop arrangements.
 
+The `waves.configuration-access-group-editor` record covers reusing an admin
+group for chat on an open Network wave after a competition. It distinguishes
+group membership from management rights and the separate open replies
+setting. It also records the browser wallet requirement and the lack of
+live NFT ownership checks on saved groups.
+
 ## Create Wave criteria navigation
 
-Create Wave access editing uses a vertical category list on smaller screens and
+Network Wave creation offers Choose group for saved public Network groups.
+Explain the difference between removing a top-level admin group and
+replacing an inherited admin group when creating a subwave.
+Search failures preserve the selection. Make wave public changes only Network
+visibility. The inline group editor separately updates matching permissions.
+The help record separates access from posting, notes that a subwave requires
+parent access too, and explains that joining is a subscription. Restricted
+access does not make the wave document confidential. The record names The Memes,
+Gradients, Meme Lab and NextGen as the only collections in scope and explains
+that current ownership cannot be inferred from a preview or saved membership list.
+
+Where inline group creation is available, access editing uses a vertical category list on smaller screens and
 touch devices. Selecting a category opens its fields; the shared Back control
 returns to the list and preserves the pending criteria. Desktop keeps its
 left-side criteria list. The help corpus distinguishes this from Configuration

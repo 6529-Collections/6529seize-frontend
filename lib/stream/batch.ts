@@ -6,7 +6,7 @@ import { getStreamClient } from "./clientSource";
 import type { StoredFile } from "./content";
 import { CreateRunError, sendWithKeptSignature } from "./createErrors";
 import { getStreamInstance } from "./instances";
-import { streamTx, type StreamTxRequest } from "./streamTx";
+import { requestDigest, streamTx, type StreamTxRequest } from "./streamTx";
 
 /**
  * Sends a create run's calls in as few wallet transactions as fit: the calls
@@ -242,10 +242,6 @@ const STALE_PAUSE_MS = 3_000;
 /** A run of many works takes several transactions; this bounds the loop. */
 const MAX_ROUNDS = 40;
 
-function keyOf(request: StreamTxRequest): string {
-  return `${request.address}:${encodeFunctionData({ abi: request.abi, functionName: request.functionName, args: request.args ?? [] })}`;
-}
-
 /** What a round of a run reads from the chain. */
 interface RoundPlan {
   /** The pieces of files the content store does not hold yet. */
@@ -272,7 +268,7 @@ interface RoundArgs {
 function identityOf(call: PlannedCall): string {
   if (call.id !== undefined) return call.id;
   if (call.request === STAND_IN) throw new Error("a stand-in call needs an id");
-  return keyOf(call.request);
+  return requestDigest(call.request);
 }
 
 /** The next transaction of a run. */
@@ -298,9 +294,16 @@ async function nextTransaction(args: RoundArgs): Promise<NextTransaction | null>
     };
   }
   if (args.mode === "pieces" || outline.length === 0) return null;
+  const calls = planTransactions({ pieces, rest: outline }).rest[0]!.map(identityOf);
   return {
-    calls: planTransactions({ pieces, rest: outline }).rest[0]!.map(identityOf),
-    request: async () => batchRequest(planTransactions({ pieces, rest: await build() }).rest[0]!),
+    calls,
+    request: async () => {
+      const built = planTransactions({ pieces, rest: await build() }).rest[0];
+      if (built?.length !== calls.length || built.some((call, index) => identityOf(call) !== calls[index])) {
+        throw new CreateRunError("notSent", "the signed calls changed after planning");
+      }
+      return batchRequest(built);
+    },
     signed: true,
   };
 }
@@ -329,7 +332,7 @@ export async function sendInRounds(args: RoundArgs): Promise<boolean> {
     if (!next) return sent;
     if (next.calls.some((call) => done.has(call))) {
       stale += 1;
-      if (stale > STALE_READS) throw new CreateRunError("failed", "the chain does not show the last transaction yet");
+      if (stale > STALE_READS) throw new CreateRunError("batchStale", "the chain does not show the last transaction yet");
       await new Promise((resolve) => setTimeout(resolve, args.pauseMs ?? STALE_PAUSE_MS));
       continue;
     }
@@ -340,5 +343,5 @@ export async function sendInRounds(args: RoundArgs): Promise<boolean> {
     for (const call of next.calls) done.add(call);
     sent = true;
   }
-  throw new CreateRunError("failed", "the run did not finish");
+  throw new CreateRunError("batchLimit", "the run did not finish");
 }

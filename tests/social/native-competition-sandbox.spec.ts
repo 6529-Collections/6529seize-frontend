@@ -2833,6 +2833,10 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     ).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(editor).toHaveAccessibleName("Edit Chat access");
+    // A site-managed wave must not offer the Network-only posting change.
+    await expect(
+      editor.getByRole("button", { name: "Use admin group", exact: true })
+    ).toHaveCount(0);
 
     await page.setViewportSize({ width: 900, height: 850 });
     const cancelDiscard = page

@@ -172,7 +172,19 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   before you sign. Review the remaining signatures and transactions in
   your wallet. Sales can start together. After the token IDs are confirmed,
   your wallet may ask for a separate transaction to finish records or open
-  edition sales. If confirmation is delayed, use **Continue** to check again.
+  edition sales. If the page loses track of a transaction, open your wallet
+  activity, even if there is no transaction link. **Check progress** looks
+  for the result on Sepolia without asking you to sign or send anything.
+  **Continue** can ask you to sign or submit the remaining steps.
+  Use the same account, Stream instance and browser profile. This site saves
+  transaction references in the browser to block a repeat while a result
+  is uncertain. Changing devices or clearing site data loses that protection.
+  **Do not submit the same step twice.** Stream cannot verify
+  a failure more than 64 blocks old, even if your wallet shows it failed.
+  For a manual check, provide the Stream instance, the step, your public
+  wallet address, the approximate time and time zone, and the Sepolia
+  transaction hash if available. Never share a recovery phrase, private
+  key or signature. A manual check does not allow another submission.
   After the sale starts, use **Link the art** to record its
   IPFS address. If someone else starts the sale, open the work with the
   artist wallet to finish linking the art. If the gateway cannot read the

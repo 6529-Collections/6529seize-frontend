@@ -1696,6 +1696,8 @@ const WAVE_JOIN_MESSAGES = objectMessages("waves.join", {
   action: "Join",
   actionAriaLabel: "Join {waveName}",
   actionTooltip: "Add this wave to your Joined list",
+  restrictedTooltip:
+    "Add this wave to your Joined list. Joining doesn’t change who can read or post.",
   joined: "Joined",
   joinedAnnouncement: "You joined {waveName}.",
   listFollow: "Follow",
@@ -1812,6 +1814,26 @@ const WAVE_ACCESS_MESSAGES = objectMessages("waves.access", {
 } as const);
 
 const WAVE_CREATE_GROUPS_MESSAGES = objectMessages("waves.create.groups", {
+  holderNotice:
+    "NFT holder access isn’t available for new Network waves yet. A member preview won’t track transfers. Keep your draft if the wave must stay holder-only.",
+  searchFailed:
+    "Couldn’t load Network groups. Your selection hasn’t changed. Close the search and try again.",
+  holderUnavailable:
+    "This group requires NFT ownership. The Network can’t verify current holders yet. A saved list or an included identity can’t replace this rule. Keep your access restriction in place.",
+  holderUnsupported:
+    "This collection can’t be used for Wave access. Only The Memes, Gradients, Meme Lab and NextGen are in scope. Live holder checks aren’t available yet.",
+  networkUnavailable:
+    "One of these groups isn’t available on the 6529 Network. Choose an existing Network group for each restricted permission.",
+  networkPicker:
+    "Choose an existing public Network group to limit who can open this wave on 6529.io. You can limit chat separately.",
+  networkRead:
+    "Only members of the access group can open this wave on 6529.io. Joining the wave doesn’t grant access.",
+  networkPost:
+    "Anyone can read this wave. Only members of the chat group can start a post.",
+  networkParent:
+    "Readers also need access to the parent wave. If the parent is restricted, choose an access group for this subwave. Its own group controls access if the site cannot attach it to the parent.",
+  networkPublic:
+    "The Network publishes the wave name, description, attachments and group rules. Keep confidential information out of this wave.",
   title: "Access",
   description: "Choose who can access, participate in, and manage this wave.",
   viewGroupName: "Who can access this wave",
@@ -1877,6 +1899,16 @@ const WAVE_CREATE_GROUPS_MESSAGES = objectMessages("waves.create.groups", {
     "{groupLabel} access will use the same group as Visibility. Only this access setting will change.",
   "editAccess.useVisibilityPublicConfirmMessage":
     "Visibility is public, so {groupLabel} access will become public too. Only this access setting will change.",
+  "editAccess.useAdmins": "Use admin group",
+  "editAccess.useAdminsDescription":
+    "Limit new chat posts to members of {name}. Use a browser wallet on 6529.io to sign this change.",
+  "editAccess.useAdminsChanged":
+    "The wave’s groups or reply settings changed. Close this review and check Chat access again.",
+  "editAccess.useAdminsConfirmTitle": "Use the admin group for chat?",
+  "editAccess.useAdminsConfirm":
+    "Only members of {name} who can see this wave can start chat posts. You need membership too. Visibility, replies and admin rights stay the same. Review the Network fee before signing.",
+  "editAccess.useAdminsOpenConfirm":
+    "Only members of {name} who can see this wave can start chat posts. You need membership too. Everyone who can view it can still reply. Visibility and admin rights stay the same. Review the Network fee before signing.",
   "editAccess.confirmMakePublic": "Make public",
   "editAccess.confirmUseVisibility": "Use visibility criteria",
   "actions.editCriteria": "Edit criteria",

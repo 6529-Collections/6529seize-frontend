@@ -29,6 +29,7 @@ export function startReceipt(token: Address, ids: readonly bigint[]): Transactio
 }
 
 export const confirmationReads = {
+  getBlock: async () => ({ number: 19n, hash: blockHash }),
   getChainId: async () => 11_155_111,
   getTransaction: async () => ({ hash: transactionHash, chainId: 11_155_111, blockHash, blockNumber: 19n }),
 };

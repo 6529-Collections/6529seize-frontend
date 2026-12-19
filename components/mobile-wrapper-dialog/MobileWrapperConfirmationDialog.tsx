@@ -4,14 +4,14 @@ import type { ButtonVariant } from "@/components/utils/button/buttonStyles";
 import Button from "@/components/utils/button/Button";
 import MobileWrapperDialog from "./MobileWrapperDialog";
 import { Description } from "@headlessui/react";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 interface MobileWrapperConfirmationDialogProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly onConfirm: () => void;
   readonly title: string;
-  readonly message: string;
+  readonly message: string | ReactElement;
   readonly confirmText: string;
   readonly cancelText?: string | undefined;
   readonly isConfirming?: boolean | undefined;

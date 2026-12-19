@@ -8,11 +8,8 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-chain-settings";
 
-/**
- * In a moved wave, the line at the Access settings that says what this site
- * can change there: for the wave's managers on the 6529 Network, that its
- * groups and chat status can't be changed here yet; for someone 6529.io
- * lists as an admin whom the chain doesn't let sign, who can.
+/** Show the Network role required for each access change, including when
+ * the active profile has site admin rights but cannot sign the change.
  */
 export default function WaveChainSettingsNote({
   wave,
@@ -26,12 +23,12 @@ export default function WaveChainSettingsNote({
     return null;
   }
   let key:
-    | "waves.chainSettings.accessNotYet"
+    | "waves.chainSettings.groupChanges"
     | "waves.chainSettings.notManager"
     | "waves.chainSettings.unknown"
     | null = null;
   if (manager === "yes") {
-    key = "waves.chainSettings.accessNotYet";
+    key = "waves.chainSettings.groupChanges";
   } else if (
     (manager === "no" || manager === "unknown") &&
     canEditWave({ connectedProfile, activeProfileProxy, wave })

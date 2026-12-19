@@ -157,6 +157,7 @@ export async function sendWalletWrite(
     pending,
     onStage,
     onSigned,
+    beforeSign,
     beforeSubmit,
     signal,
     about,
@@ -167,6 +168,8 @@ export async function sendWalletWrite(
       expiresAt: number | null
     ) => ChainOperationError;
     readonly onStage: ((stage: ChainEntryStage) => void) | undefined;
+    /** Recheck after drafting, before the wallet prompt. */
+    readonly beforeSign?: (() => Promise<void>) | undefined;
     /** A required local checkpoint. Throwing here prevents submission. */
     readonly beforeSubmit?:
       | ((txId: Hex, expiresAt: number | null) => void)
@@ -188,6 +191,10 @@ export async function sendWalletWrite(
     signer: {
       keyType: signing.signer.keyType,
       sign: async (draft) => {
+        if (beforeSign) {
+          await beforeSign();
+          signal?.throwIfAborted();
+        }
         onStage?.("wallet");
         const signature = await signing.signer.sign(draft);
         beforeSubmit?.(draft.txId, draftExpiresAt(draft));
