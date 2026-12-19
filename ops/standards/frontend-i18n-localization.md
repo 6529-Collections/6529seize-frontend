@@ -46,7 +46,7 @@ the translation repository.
   in `i18n/catalogs/header-search/`
 - [Artwork sharing](https://github.com/6529-Collections/6529-translate/tree/d7081dd05b916d7c9abb994c67d1f49adda97884/catalogs/artwork-share)
   in `i18n/catalogs/artwork-share/`
-- [Page sharing and device connection](https://github.com/6529-Collections/6529-translate/tree/2b5e29ae7179b34564b19224d93c9b18eeb18ed5/catalogs/page-share)
+- [Page sharing and device connection](https://github.com/6529-Collections/6529-translate/tree/811fe17d937f75adf6b4d4a630911d5e0544220a/catalogs/page-share)
   in `i18n/catalogs/page-share/`
 
 The artwork catalog also supplies four `saveToDevice` messages for saves to

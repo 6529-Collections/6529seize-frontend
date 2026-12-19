@@ -16,12 +16,7 @@ import { DesktopConnectionLink } from "./DesktopConnectionLink";
 import DeviceConnectionShare from "./DeviceConnectionShare";
 import { faCopy, faRotate } from "@fortawesome/free-solid-svg-icons";
 import FontAwesomeSvgIcon from "@/components/common/icons/FontAwesomeSvgIcon";
-import {
-  ArrowDownTrayIcon,
-  ComputerDesktopIcon,
-  EllipsisHorizontalIcon,
-  XMarkIcon,
-} from "@heroicons/react/24/outline";
+import { ArrowDownTrayIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -44,17 +39,13 @@ import {
 import type { HeaderShareModalViewProps } from "./HeaderShareModalView.types";
 import {
   buildNavigateDeepLinkUrl,
-  buildSocialShareUrls,
   getDesktopConnectionShareScheme,
   type ConnectionShareStatus,
 } from "./shareUtils";
-import { FarcasterLogo, XLogo } from "./SocialShareIcons";
+import { PageShareActions } from "./PageShareActions";
 import { useSystemShare } from "./useSystemShare";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
 
-const SHARE_ACTION_CLASS_NAME =
-  "tw-inline-flex tw-min-h-12 tw-w-full tw-items-center tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-4 tw-py-2 tw-text-left tw-text-sm tw-font-medium tw-text-iron-200 tw-no-underline tw-transition-colors hover:tw-border-iron-500 hover:tw-bg-iron-800 hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 motion-reduce:tw-transition-none";
-const SHARE_ACTION_ICON_CLASS_NAME = "tw-size-5 tw-flex-shrink-0";
 const CONNECTION_SHARE_STATUS_KEYS = {
   loading: "headerShare.connectionRefresh.loading",
   ready: "headerShare.connectionRefresh.ready",
@@ -149,12 +140,7 @@ export function HeaderShareModalView({
     ? desktopConnectionShareStatus
     : mobileConnectionShareStatus;
   const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const {
-    isAvailable: isSystemShareAvailable,
-    isPending: isSystemSharePending,
-    isUnavailable: isSystemShareUnavailable,
-    shareCurrentPage,
-  } = useSystemShare({
+  const systemShare = useSystemShare({
     enabled:
       mode === Mode.PAGE_SHARE && isVisible && Boolean(navigateBrowserUrl),
     usePublicUrl: false,
@@ -435,121 +421,9 @@ export function HeaderShareModalView({
     );
   };
 
-  const renderPageShareActions = (url: string, desktopUrl: string) => {
-    if (mode !== Mode.PAGE_SHARE || !url) {
-      return null;
-    }
-
-    const shareTitle =
-      typeof document === "undefined"
-        ? "6529"
-        : document.title.trim() || "6529";
-    const socialShareUrls = buildSocialShareUrls({
-      url,
-      title: shareTitle,
-    });
-    const copyLabel = t(
-      locale,
-      urlCopied ? "headerShare.copy.copied" : "headerShare.copy.default"
-    );
-    let liveStatus = "";
-    if (urlCopied) {
-      liveStatus = copiedLabel;
-    } else if (copyFailed) {
-      liveStatus = t(locale, "headerShare.copy.failed");
-    } else if (isSystemShareUnavailable) {
-      liveStatus = t(locale, "headerShare.social.systemShareUnavailable");
-    }
-    return (
-      <div
-        data-testid="page-share-actions"
-        className="tw-flex tw-w-full tw-flex-col tw-gap-2"
-      >
-        <button
-          type="button"
-          onClick={() => void copyUrl(url)}
-          className={`${SHARE_ACTION_CLASS_NAME} ${
-            urlCopied
-              ? "tw-border-green-500 tw-bg-green-500/15 !tw-text-success"
-              : ""
-          }`}
-        >
-          <FontAwesomeSvgIcon
-            icon={faCopy}
-            className={`${SHARE_ACTION_ICON_CLASS_NAME} ${
-              urlCopied ? "!tw-text-success" : ""
-            }`}
-            aria-hidden="true"
-          />
-          <span className={urlCopied ? "!tw-text-success" : undefined}>
-            {copyLabel}
-          </span>
-        </button>
-        {desktopUrl && (
-          <a href={desktopUrl} className={SHARE_ACTION_CLASS_NAME}>
-            <ComputerDesktopIcon
-              className={SHARE_ACTION_ICON_CLASS_NAME}
-              aria-hidden="true"
-            />
-            <span>{t(locale, "headerShare.social.desktop")}</span>
-          </a>
-        )}
-        <a
-          href={socialShareUrls.x}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={SHARE_ACTION_CLASS_NAME}
-        >
-          <XLogo className={SHARE_ACTION_ICON_CLASS_NAME} />
-          <span>{t(locale, "headerShare.social.x")}</span>
-        </a>
-        <a
-          href={socialShareUrls.farcaster}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={SHARE_ACTION_CLASS_NAME}
-        >
-          <FarcasterLogo className={SHARE_ACTION_ICON_CLASS_NAME} />
-          <span>{t(locale, "headerShare.social.farcaster")}</span>
-        </a>
-        {isSystemShareAvailable && (
-          <button
-            type="button"
-            aria-label={`${t(locale, "headerShare.social.more")} — ${t(
-              locale,
-              "headerShare.social.systemShare"
-            )}`}
-            onClick={() => void shareCurrentPage()}
-            disabled={isSystemSharePending}
-            aria-busy={isSystemSharePending ? "true" : undefined}
-            className={`${SHARE_ACTION_CLASS_NAME} disabled:tw-cursor-wait disabled:tw-opacity-70`}
-          >
-            <EllipsisHorizontalIcon
-              className={SHARE_ACTION_ICON_CLASS_NAME}
-              aria-hidden="true"
-            />
-            <span>{t(locale, "headerShare.social.more")}</span>
-          </button>
-        )}
-        <span
-          className={
-            copyFailed || isSystemShareUnavailable
-              ? "tw-w-full tw-text-sm tw-text-iron-300"
-              : "tw-sr-only"
-          }
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          {liveStatus}
-        </span>
-      </div>
-    );
-  };
-
   function renderActiveContent() {
     const { content, url } = getDisplayContent();
-    const pageShareQrSize = isSystemShareAvailable ? "14.25rem" : "10.75rem";
+    const pageShareQrSize = systemShare.isAvailable ? "14.25rem" : "10.75rem";
     const qrContent = (
       <div
         id="header-share-content"
@@ -596,7 +470,15 @@ export function HeaderShareModalView({
             data-testid="page-share-actions-column"
             className="tw-flex tw-items-center"
           >
-            {renderPageShareActions(navigateBrowserUrl, navigateCoreUrl)}
+            <PageShareActions
+              locale={locale}
+              url={navigateBrowserUrl}
+              desktopUrl={navigateCoreUrl}
+              copyUrl={copyUrl}
+              urlCopied={urlCopied}
+              copyFailed={copyFailed}
+              systemShare={systemShare}
+            />
           </div>
         </div>
       );
@@ -747,7 +629,7 @@ export function HeaderShareModalView({
         aria-modal="true"
         aria-labelledby="header-share-title"
         data-testid="header-share-modal"
-        className={`tw-[overflow-wrap:anywhere] tw-relative tw-flex tw-max-h-full tw-w-full tw-min-w-0 tw-flex-col tw-overflow-hidden tw-rounded-xl tw-border tw-border-iron-700 tw-bg-iron-950 tw-p-0 tw-text-left tw-shadow-xl tw-transition-all tw-duration-200 motion-reduce:tw-transition-none ${modalMaxWidthClassName} ${
+        className={`tw-relative tw-flex tw-max-h-full tw-w-full tw-min-w-0 tw-flex-col tw-overflow-hidden tw-rounded-xl tw-border tw-border-iron-700 tw-bg-iron-950 tw-p-0 tw-text-left tw-shadow-xl tw-transition-all tw-duration-200 [overflow-wrap:anywhere] motion-reduce:tw-transition-none ${modalMaxWidthClassName} ${
           isVisible
             ? "tw-translate-y-0 tw-scale-100 tw-opacity-100"
             : "tw-translate-y-1 tw-scale-95 tw-opacity-0"
