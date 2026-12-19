@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/token-picker";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import type { KeyboardEvent } from "react";
@@ -230,7 +231,7 @@ export function NftEditRanges({
             onChange={(event) => onTextChange(event.target.value)}
             onKeyDown={handleTextareaKeyDown}
             className="tw-h-32 tw-w-full tw-rounded-md tw-border tw-border-iron-700 tw-bg-iron-950 tw-p-2 tw-text-sm tw-text-iron-100 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-primary-500"
-            aria-label="Edit token ranges"
+            aria-label={t(locale, "tokenPicker.editTokenRanges")}
           />
           {parseErrors.length > 0 && (
             <ul className="tw-text-red-300 tw-list-disc tw-pl-5 tw-text-xs">

@@ -172,10 +172,14 @@ export default function NextGenTraitSets(
     if (!setsLoaded) {
       content = (
         <output
-          aria-label="Loading ultimate trait sets"
+          aria-label={t(
+            locale,
+            "nextgenGallery.collection.loadingUltimateTraitSets"
+          )}
           className="tw-flex tw-min-h-[40vh] tw-items-center tw-justify-center tw-gap-2 tw-py-8 tw-text-sm tw-text-iron-400"
         >
-          Loading ultimate trait sets <DotLoader />
+          {t(locale, "nextgenGallery.collection.loadingUltimateTraitSets")}{" "}
+          <DotLoader />
         </output>
       );
     } else if (totalResults == 0) {
@@ -216,10 +220,11 @@ export default function NextGenTraitSets(
     if (!setsLoaded) {
       return (
         <output
-          aria-label="Loading trait sets"
+          aria-label={t(locale, "nextgenGallery.collection.loadingTraitSets")}
           className="tw-flex tw-items-center tw-justify-center tw-gap-2 tw-py-8 tw-text-sm tw-text-iron-400"
         >
-          Loading trait sets <DotLoader />
+          {t(locale, "nextgenGallery.collection.loadingTraitSets")}{" "}
+          <DotLoader />
         </output>
       );
     }

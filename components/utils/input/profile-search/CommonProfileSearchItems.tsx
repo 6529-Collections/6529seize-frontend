@@ -109,7 +109,7 @@ export default function CommonProfileSearchItems({
               <ul
                 id={resolvedListboxId}
                 role="listbox"
-                aria-label="Profile suggestions"
+                aria-label={t(locale, "profile.search.suggestions")}
                 aria-busy={busy}
                 className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-y-1 tw-px-2"
               >

@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { AllowlistDescription } from "@/components/allowlist-tool/allowlist-tool.types";
 import DistributionPlanToolPlansTableItem from "./DistributionPlanToolPlansTableItem";
 
@@ -10,6 +12,7 @@ export default function DistributionPlanToolPlansTable({
   plans: AllowlistDescription[];
   onDeleted: (id: string) => void;
 }) {
+  const locale = useBrowserLocale();
   return (
     <div>
       <div className="tw-mt-8 tw-flow-root">
@@ -38,7 +41,7 @@ export default function DistributionPlanToolPlansTable({
                       scope="col"
                       className="tw-break-words tw-px-2 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400 sm:tw-px-3"
                     >
-                      Description
+                      {t(locale, "common.description")}
                     </th>
                     <th
                       role="columnheader"

@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import IconButton from "@/components/utils/button/IconButton";
 
 import { ChevronLeftIcon } from "@heroicons/react/24/outline";
@@ -13,6 +15,7 @@ interface WebSidebarHeaderProps {
 }
 
 function WebSidebarHeader({ collapsed, onToggle }: WebSidebarHeaderProps) {
+  const locale = useBrowserLocale();
   return (
     <div className="tw-shrink-0">
       <div className="tw-flex tw-h-16 tw-items-center tw-justify-between">
@@ -44,7 +47,7 @@ function WebSidebarHeader({ collapsed, onToggle }: WebSidebarHeaderProps) {
             ? "[body:has([data-sidebar-flyout])_&]:tw-hidden"
             : undefined
         }
-        aria-label="Toggle right sidebar"
+        aria-label={t(locale, "navigation.sidebar.toggleRight")}
         aria-expanded={!collapsed}
       >
         {/* The open stroke meets the existing divider at its center; no second right edge. */}

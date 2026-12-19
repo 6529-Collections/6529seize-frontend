@@ -3417,6 +3417,30 @@ const TOKEN_NUMBER_MESSAGE = "Token #{tokenId}";
  * both into the complete dictionary.
  */
 export const EN_US_ROOT_MESSAGES = {
+  "customSnapshot.addWallets.title": "Add wallets",
+  "customSnapshot.addWallets.capacity":
+    "Each custom snapshot supports up to {limit} wallets. Larger lists are split automatically.",
+  "customSnapshot.addWallets.batchLimit":
+    "You can add up to {limit} wallets in one batch.",
+  "customSnapshot.addWallets.summary":
+    "Wallets added: {wallets}. Custom snapshots to create: {snapshots}.",
+  "customSnapshot.addWallets.warning":
+    "Batch limit exceeded. Maximum wallets per batch: {limit}.",
+  "drop.attachments.options": "Attachment options",
+  "header.moreActions": "More header actions",
+  "mappingTools.dropFile": "Drag and drop your file here, or click to upload",
+  "mappingTools.uploadCsvFile": "Upload CSV file",
+  "mappingTools.uploadFile": "Upload File",
+  "navigation.sidebar.closeOverlay": "Close menu overlay",
+  "navigation.sidebar.desktop": "Desktop navigation",
+  "navigation.sidebar.primary": "Primary sidebar",
+  "navigation.sidebar.toggleRight": "Toggle right sidebar",
+  "profile.avatar.fileSizeError": "File size must be {limit} or less",
+  "profile.search.suggestions": "Profile suggestions",
+  "rep.categories.globalSections": "Global REP category sections",
+  "rep.categories.loadingOverview": "Loading category overview",
+  "toast.dismissNotification": "Dismiss notification",
+  "waves.vote.choosePositive": "Choose positive votes",
   "navigation.skipToMain": "Skip to main content",
   "groups.ratings.updateFailedTitle": "Couldn't update group members' ratings.",
   "waves.curation.submitFailedTitle": "Couldn't submit this curation drop.",

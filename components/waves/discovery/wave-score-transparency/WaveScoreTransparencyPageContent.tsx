@@ -79,7 +79,7 @@ export function WaveScoreTransparencyPage({
     setWave(null);
     if (trimmedInput.length < 2) {
       setStatus("error");
-      setError("Enter a wave name, wave id, or wave URL.");
+      setError(t(locale, "waves.discoveryScore.calculator.enterReference"));
       return;
     }
 
@@ -100,7 +100,7 @@ export function WaveScoreTransparencyPage({
       });
       if (searchMatches.length === 0) {
         setStatus("error");
-        setError("No matching waves found.");
+        setError(t(locale, "waves.discoveryScore.calculator.noMatches"));
         return;
       }
 

@@ -8,6 +8,10 @@ import {
   QueryKey,
   ReactQueryWrapperContext,
 } from "@/components/react-query-wrapper/ReactQueryWrapper";
+import {
+  getProfileImageSizeError,
+  isProfileImageTooLarge,
+} from "@/components/user/settings/imageValidation";
 import UserSettingsImgSelectFile from "@/components/user/settings/UserSettingsImgSelectFile";
 import type { ApiMemesLite } from "@/generated/models/ApiMemesLite";
 import type { ApiMemesLitePage } from "@/generated/models/ApiMemesLitePage";
@@ -63,7 +67,7 @@ export default function UserPageHeaderEditPfp({
 
   const [selectedMeme, setSelectedMeme] = useState<ApiMemesLite | null>(null);
   const [file, setFile] = useState<File | null>();
-  const [error, setError] = useState<string | null>(null);
+  const [hasSizeError, setHasSizeError] = useState(false);
 
   // The preview URL is revoked when the file is replaced or cleared and when
   // the editor unmounts.
@@ -78,13 +82,13 @@ export default function UserPageHeaderEditPfp({
   const setSelectedMemeAndRemoveFile = (meme: ApiMemesLite) => {
     setSelectedMeme(meme);
     setFile(null);
-    setError(null);
+    setHasSizeError(false);
   };
 
   const setFileAndRemoveMeme = (file: File) => {
     setFile(file);
     setSelectedMeme(null);
-    setError(null);
+    setHasSizeError(false);
   };
 
   const [saving, setSaving] = useState<boolean>(false);
@@ -167,7 +171,7 @@ export default function UserPageHeaderEditPfp({
     }
 
     if (!file && !selectedMeme) {
-      setError(null);
+      setHasSizeError(false);
       setToast({
         message: "Select an image.",
         type: "error",
@@ -175,8 +179,8 @@ export default function UserPageHeaderEditPfp({
       return;
     }
 
-    if (file && file.size > 2097152) {
-      setError("File size must be less than 2MB");
+    if (file && isProfileImageTooLarge(file)) {
+      setHasSizeError(true);
       return;
     }
 
@@ -213,12 +217,13 @@ export default function UserPageHeaderEditPfp({
         imageToShow={imageToShow}
         setFile={setFileAndRemoveMeme}
       />
-      {error && (
+      {hasSizeError && (
         <p
           role="alert"
+          lang={locale}
           className="tw-mt-3 tw-rounded-lg tw-border tw-border-solid tw-border-error/20 tw-bg-error/10 tw-px-3 tw-py-2 tw-text-sm tw-text-error"
         >
-          {error}
+          {getProfileImageSizeError(locale)}
         </p>
       )}
       <div className="tw-flex tw-flex-col tw-gap-2 tw-pt-5 md:tw-flex-row-reverse md:tw-justify-start">

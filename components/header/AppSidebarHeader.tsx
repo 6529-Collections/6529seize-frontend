@@ -1,4 +1,6 @@
 "use client";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,6 +14,7 @@ interface AppSidebarHeaderProps {
 }
 
 const AppSidebarHeader: FC<AppSidebarHeaderProps> = ({ onClose }) => {
+  const locale = useBrowserLocale();
   const { address } = useSeizeConnectContext();
 
   return (
@@ -21,7 +24,7 @@ const AppSidebarHeader: FC<AppSidebarHeaderProps> = ({ onClose }) => {
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close menu"
+          aria-label={t(locale, "header.menu.close")}
           className="tw-ml-auto tw-border-none tw-bg-transparent tw-p-0 tw-text-iron-400 tw-transition-colors tw-duration-200 hover:tw-text-white focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-iron-900 active:tw-text-white"
         >
           <XMarkIcon className="tw-size-6 tw-flex-shrink-0" />
@@ -33,7 +36,7 @@ const AppSidebarHeader: FC<AppSidebarHeaderProps> = ({ onClose }) => {
         ) : (
           <Link
             href="/"
-            aria-label="Home"
+            aria-label={t(locale, "navigation.primary.home")}
             className="tw-inline-flex tw-items-center tw-gap-2"
           >
             <Image

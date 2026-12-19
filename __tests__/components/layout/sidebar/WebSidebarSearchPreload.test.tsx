@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import WebSidebar from "@/components/layout/sidebar/WebSidebar";
 import { fireEvent, render, screen } from "@testing-library/react";
 
@@ -69,6 +70,20 @@ const sidebarProps = {
 };
 
 beforeEach(() => jest.clearAllMocks());
+
+it("names the sidebar group in the preferred language", () => {
+  const languages = jest
+    .spyOn(navigator, "languages", "get")
+    .mockReturnValue(["ja-JP"]);
+  try {
+    render(<WebSidebar {...sidebarProps} />);
+    const name = t("ja-JP", "navigation.sidebar.primary");
+    expect(name).not.toBe("Primary sidebar");
+    expect(screen.getByRole("group", { name })).toBeInTheDocument();
+  } finally {
+    languages.mockRestore();
+  }
+});
 
 describe("WebSidebar search chunk warm-up", () => {
   it("asks to warm the search modal early, only where the sidebar has desktop search", () => {

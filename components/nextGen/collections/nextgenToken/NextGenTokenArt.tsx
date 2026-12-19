@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/nextgen-gallery";
 import {
   faDownload,
   faExternalLink,
@@ -251,7 +252,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
           </button>
           <button
             type="button"
-            aria-label="Live mode"
+            aria-label={t(locale, "nextgenGallery.token.liveMode")}
             aria-pressed={mode === Mode.LIVE}
             className={`${iconButtonClassName} ${
               mode === Mode.LIVE ? "tw-bg-white tw-text-iron-950" : ""
@@ -270,7 +271,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
             place="bottom"
             className="!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white"
           >
-            Live
+            {t(locale, "nextgenGallery.token.liveTooltip")}
           </Tooltip>
         </div>
         {mode === Mode.HIGH_RES && (
@@ -279,7 +280,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
               <>
                 <button
                   type="button"
-                  aria-label="Zoom out"
+                  aria-label={t(locale, "profileCms.art.zoomOut")}
                   className={iconButtonClassName}
                   disabled={zoomScale === MIN_ZOOM_SCALE}
                   onClick={handleScaleDown}
@@ -295,7 +296,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
                 </span>
                 <button
                   type="button"
-                  aria-label="Zoom in"
+                  aria-label={t(locale, "profileCms.art.zoomIn")}
                   className={iconButtonClassName}
                   disabled={zoomScale === MAX_ZOOM_SCALE}
                   onClick={handleScaleUp}
@@ -308,7 +309,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
                 </button>
                 <button
                   type="button"
-                  aria-label="Reset zoom"
+                  aria-label={t(locale, "profileCms.art.resetZoom")}
                   className={iconButtonClassName}
                   disabled={zoomScale === MIN_ZOOM_SCALE}
                   onClick={() => setZoomScale(MIN_ZOOM_SCALE)}
@@ -326,7 +327,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
         <div className="tw-ml-auto tw-flex tw-items-center tw-gap-0.5 tw-rounded-lg tw-bg-black/25 tw-p-1">
           <button
             type="button"
-            aria-label="Open blackbox"
+            aria-label={t(locale, "nextgenGallery.token.openBlackbox")}
             className={iconButtonClassName}
             onClick={() => setShowBlackbox(true)}
           >
@@ -334,7 +335,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
           </button>
           <button
             type="button"
-            aria-label="Open lightbox"
+            aria-label={t(locale, "nextgenGallery.token.openLightbox")}
             className={iconButtonClassName}
             onClick={() => setShowLightbox(true)}
           >
@@ -430,7 +431,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
           </div>
           <button
             type="button"
-            aria-label="Open token image in new tab"
+            aria-label={t(locale, "nextgenGallery.token.openImageNewTab")}
             className={iconButtonClassName}
             onClick={() => {
               openUrlInNewTab(getCurrentHref());
@@ -448,11 +449,11 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
             place="bottom"
             className="!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white"
           >
-            Open in new tab
+            {t(locale, "media.openInNewTab")}
           </Tooltip>
           <button
             type="button"
-            aria-label="Toggle fullscreen"
+            aria-label={t(locale, "nextgenGallery.token.toggleFullscreen")}
             className={iconButtonClassName}
             onClick={toggleFullScreen}
             data-tooltip-id={`fullscreen-tooltip-${props.token.id}`}
@@ -468,7 +469,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
             place="bottom"
             className="!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white"
           >
-            Fullscreen
+            {t(locale, "profileCms.art.fullscreen")}
           </Tooltip>
           <ArtworkShareButton
             artwork={{

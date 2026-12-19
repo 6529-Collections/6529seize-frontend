@@ -139,7 +139,13 @@ function GradientMarketplaceLinks({ nft }: { readonly nft: GradientNft }) {
   );
 }
 
-function GradientMetadataLink({ url }: { readonly url?: string | undefined }) {
+function GradientMetadataLink({
+  url,
+  locale,
+}: {
+  readonly locale: SupportedLocale;
+  readonly url?: string | undefined;
+}) {
   const metadataUrl = url?.trim() ?? "";
 
   if (!metadataUrl) {
@@ -154,7 +160,7 @@ function GradientMetadataLink({ url }: { readonly url?: string | undefined }) {
         rel="noopener noreferrer"
         className="tw-inline-flex tw-items-center tw-gap-1.5 tw-text-white tw-no-underline hover:tw-text-iron-300"
       >
-        <span>View</span>
+        <span>{t(locale, "common.view")}</span>
         <ArrowTopRightOnSquareIcon className="tw-h-4 tw-w-4 tw-text-iron-400" />
       </Link>
     </GradientInfoMetric>
@@ -302,7 +308,7 @@ function GradientDetailsPanel({
         </div>
         <div className="tw-mt-6 tw-grid tw-grid-cols-2 tw-gap-x-4 tw-gap-y-6 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-6 sm:tw-gap-x-8 md:tw-grid-cols-3 md:tw-gap-x-10">
           <GradientArtistMetric locale={locale} nft={nft} />
-          <GradientMetadataLink url={nft.uri} />
+          <GradientMetadataLink url={nft.uri} locale={locale} />
           <GradientInfoMetric label="Mint Date">
             {printMintDate(nft.mint_date)}
           </GradientInfoMetric>

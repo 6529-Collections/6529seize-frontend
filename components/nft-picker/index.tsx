@@ -470,7 +470,7 @@ export function NftPicker(props: Readonly<NftPickerProps>) {
                   tokenInput={tokenInput}
                   tokenInputPlaceholder={
                     ranges.length > 0
-                      ? "Add more tokens or ranges..."
+                      ? t(locale, "tokenPicker.addMoreTokens")
                       : "e.g., 1, 5, 30-55, 89, 98-100"
                   }
                   tokenInputDisabled={maxSelectionReached}

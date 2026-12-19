@@ -1,4 +1,5 @@
 {
+  "tokenPicker.addMoreTokens": "Add more tokens or ranges...",
   "tokenPicker.allSelected.deselectAccessible": "Deselect all tokens and return to manual selection",
   "tokenPicker.allSelected.deselectAction": "Deselect All",
   "tokenPicker.allSelected.deselectForSpecific": "Click \"Deselect All\" to add specific tokens",
@@ -8,6 +9,7 @@
   "tokenPicker.allSelected.statusLabel": "All tokens selected",
   "tokenPicker.collection.floorLabel": "Floor",
   "tokenPicker.collection.supplyLabel": "Supply",
+  "tokenPicker.editTokenRanges": "Edit token ranges",
   "tokenPicker.emptySelection.addOrSelectAll": "Add tokens using the input above or choose Select All to include the entire collection.",
   "tokenPicker.emptySelection.addUsingInput": "Add tokens using the input above.",
   "tokenPicker.emptySelection.noTokensSelected": "No tokens selected",

@@ -440,7 +440,7 @@ const WebSidebarNav = React.forwardRef<
           ? "tw-pt-4"
           : "tw-mt-4 tw-flex tw-h-full tw-flex-col tw-overflow-y-auto tw-overflow-x-hidden tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 desktop-hover:hover:tw-scrollbar-thumb-iron-300"
       }`}
-      aria-label="Desktop navigation"
+      aria-label={t(locale, "navigation.sidebar.desktop")}
     >
       <ul className="tw-m-0 tw-list-none tw-p-0">
         {nftsSection && renderExpandableSection(nftsSection)}

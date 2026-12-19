@@ -1,9 +1,11 @@
 {
+  "waves.discoveryScore.calculator.enterReference": "Enter a wave name, wave id, or wave URL.",
   "waves.discoveryScore.calculator.heading": "Calculate a wave",
   "waves.discoveryScore.calculator.inputLabel": "Wave name or URL",
   "waves.discoveryScore.calculator.instruction": "Paste a wave URL, wave id, or search by wave name.",
   "waves.discoveryScore.calculator.loading": "Loading",
   "waves.discoveryScore.calculator.lookupStatus": "Looking up the wave and its score fields...",
+  "waves.discoveryScore.calculator.noMatches": "No matching waves found.",
   "waves.discoveryScore.calculator.similarWavesHeading": "Similar waves",
   "waves.discoveryScore.calculator.submit": "Score",
   "waves.discoveryScore.constants.activitySaturationLabel": "Activity saturation",

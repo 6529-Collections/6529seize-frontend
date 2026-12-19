@@ -63,8 +63,8 @@ export function AttachmentMoreMenu({
         ref={buttonRef}
         type="button"
         onClick={onToggle}
-        aria-label="Attachment options"
-        title="More"
+        aria-label={t(locale, "drop.attachments.options")}
+        title={t(locale, "common.more")}
         className="tw-inline-flex tw-size-8 tw-items-center tw-justify-center tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800 tw-text-iron-100 tw-transition desktop-hover:hover:tw-bg-iron-700"
       >
         <EllipsisHorizontalIcon className="tw-size-4" aria-hidden="true" />

@@ -1,3 +1,6 @@
+import "@/i18n/namespaces/drop-forge";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import CircleLoader, {
@@ -27,6 +30,7 @@ export default function CoreInformationSection({
   onPendingChange: (dirty: boolean) => void;
   onEditionSizeSaved: () => void;
 }>) {
+  const locale = useBrowserLocale();
   const { setToast } = useAuth();
   const [editionSize, setEditionSize] = useState(
     formatNullableEditionSize(claim.edition_size)
@@ -198,10 +202,10 @@ export default function CoreInformationSection({
           {coreSaving ? (
             <span className="tw-inline-flex tw-items-center tw-gap-2">
               <CircleLoader size={CircleLoaderSize.SMALL} />
-              <span>Saving…</span>
+              <span>{t(locale, "dropForge.settings.saving")}</span>
             </span>
           ) : (
-            "Save"
+            t(locale, "common.save")
           )}
         </button>
         <button

@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type {
   AllowlistOperation,
   CustomTokenPoolParamsToken,
@@ -19,7 +21,7 @@ import { distributionPlanApiPost } from "@/services/distribution-plan-api";
 import { faPlus } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useMutation } from "@tanstack/react-query";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useId, useContext, useEffect, useMemo, useState } from "react";
 import CreateCustomSnapshotFormAddWalletsModal from "./CreateCustomSnapshotFormAddWalletsModal";
 import CreateCustomSnapshotFormTable from "./CreateCustomSnapshotFormTable";
 
@@ -27,6 +29,8 @@ const MAX_CUSTOM_SNAPSHOT_ROWS = 100000;
 const CUSTOM_SNAPSHOT_CHUNK_SIZE = 5000;
 
 export default function CreateCustomSnapshotForm() {
+  const locale = useBrowserLocale();
+  const fieldId = useId();
   const { distributionPlan, setToasts, fetchOperations } = useContext(
     DistributionPlanToolContext
   );
@@ -353,11 +357,15 @@ export default function CreateCustomSnapshotForm() {
       <form onSubmit={handleSubmit}>
         <div className="tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-[minmax(0,1fr)_auto] sm:tw-items-start md:tw-grid-cols-[minmax(12rem,1fr)_13rem_13rem]">
           <div className="tw-min-w-0">
-            <label className="tw-block tw-text-sm tw-font-normal tw-leading-5 tw-text-iron-100">
-              Name
+            <label
+              htmlFor={fieldId}
+              className="tw-block tw-text-sm tw-font-normal tw-leading-5 tw-text-iron-100"
+            >
+              {t(locale, "emma.snapshots.name")}
             </label>
             <div className="tw-mt-2">
               <input
+                id={fieldId}
                 type="text"
                 name="name"
                 required
@@ -372,7 +380,7 @@ export default function CreateCustomSnapshotForm() {
             <button
               onClick={() => setIsAddWalletsOpen(true)}
               type="button"
-              className="tw-inline-flex tw-w-full tw-cursor-pointer tw-items-center tw-justify-center tw-gap-2 tw-whitespace-nowrap tw-rounded-lg tw-border-2 tw-border-solid tw-border-iron-700 tw-bg-transparent tw-px-4 tw-py-3 tw-text-sm tw-font-medium tw-text-white tw-transition tw-duration-300 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 sm:tw-w-auto md:tw-w-52 desktop-hover:hover:tw-bg-iron-800/80"
+              className="tw-inline-flex tw-w-full tw-cursor-pointer tw-items-center tw-justify-center tw-gap-2 tw-whitespace-nowrap tw-rounded-lg tw-border-2 tw-border-solid tw-border-iron-700 tw-bg-transparent tw-px-4 tw-py-3 tw-text-sm tw-font-medium tw-text-white tw-transition tw-duration-300 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-bg-iron-800/80 sm:tw-w-auto md:tw-w-52"
             >
               <FontAwesomeIcon icon={faPlus} className="tw-size-5" />
               <span>Add wallets</span>
