@@ -32,9 +32,13 @@ function waveSettingValue(
     case "name":
       return String(value);
     case "slowMode":
-      return typeof value === "number"
-        ? slowModeText(locale, value)
-        : t(locale, "browserConnector.network.wave.off");
+      if (typeof value === "number") return slowModeText(locale, value);
+      return t(
+        locale,
+        value === null
+          ? "browserConnector.network.wave.off"
+          : "browserConnector.network.wave.notSet"
+      );
     case "linksDisabled":
       return t(
         locale,
