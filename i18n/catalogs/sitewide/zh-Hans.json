@@ -17408,7 +17408,7 @@
   "waves.chainSettings.refusal.closed": "此 Wave 已关闭。",
   "waves.chainSettings.refusal.connectWallet": "连接钱包以在 6529 Network 上更改此 Wave 的设置。",
   "waves.chainSettings.refusal.groupNotOnChain": "该群组不在 6529 Network 上，因此那里的 Wave 无法使用它。请在此重新创建该群组，或选择另一个。",
-  "waves.chainSettings.refusal.inDesktop": "6529 Desktop 尚无法在 6529 Network 上更改 Wave 的群组，因此没有签署任何内容。请在网页浏览器中于 6529.io 打开此 Wave 以更改群组。",
+  "waves.chainSettings.refusal.inDesktop": "Desktop 无法审核此群组变更。未签署任何内容。请在网络浏览器中打开 6529.io 上的 Wave。",
   "waves.chainSettings.refusal.inFlight": "对此 Wave 设置的另一次更改正在进行中。请等待完成后再试。",
   "waves.chainSettings.refusal.mismatch": "6529 Network 对此 Wave 的记录与 6529.io 不一致，因此没有签署任何内容。请重新加载页面并重试。",
   "waves.chainSettings.refusal.nameLength": "Wave 名称的长度必须为 {min} 到 {max} 个字符。",

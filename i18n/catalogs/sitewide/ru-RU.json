@@ -17408,7 +17408,7 @@
   "waves.chainSettings.refusal.closed": "Эта Wave закрыта.",
   "waves.chainSettings.refusal.connectWallet": "Подключите кошелёк, чтобы изменить настройки этой Wave в 6529 Network.",
   "waves.chainSettings.refusal.groupNotOnChain": "Этой группы нет в 6529 Network, поэтому Wave там не может её использовать. Создайте группу здесь заново или выберите другую.",
-  "waves.chainSettings.refusal.inDesktop": "6529 Desktop пока не может менять группы Wave в 6529 Network, поэтому ничего не подписано. Откройте эту Wave на 6529.io в браузере, чтобы изменить их.",
+  "waves.chainSettings.refusal.inDesktop": "Desktop не может проверить это изменение группы. Ничего не подписано. Откройте Wave на 6529.io в браузере.",
   "waves.chainSettings.refusal.inFlight": "Ещё одно изменение настроек этой Wave ещё не внесено. Дождитесь его завершения, затем попробуйте снова.",
   "waves.chainSettings.refusal.mismatch": "Запись этой Wave в 6529 Network не совпадает с записью на 6529.io, поэтому ничего не подписано. Перезагрузите страницу и попробуйте снова.",
   "waves.chainSettings.refusal.nameLength": "Название Wave должно содержать от {min} до {max} символов.",

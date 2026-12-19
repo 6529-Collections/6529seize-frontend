@@ -17408,7 +17408,7 @@
   "waves.chainSettings.refusal.closed": "Bu Wave kapalı.",
   "waves.chainSettings.refusal.connectWallet": "Bu Wave'in ayarlarını 6529 Network'te değiştirmek için cüzdanınızı bağla.",
   "waves.chainSettings.refusal.groupNotOnChain": "Bu grup 6529 Network'te değil, bu nedenle oradaki bir Wave onu kullanamaz. Grubu burada yeniden oluşturun veya başka bir grup seç.",
-  "waves.chainSettings.refusal.inDesktop": "6529 Desktop, 6529 Network'te bir Wave'in gruplarını henüz değiştiremez, bu yüzden hiçbir şey imzalanmadı. Grupları değiştirmek için bu Wave'i web tarayıcında 6529.io üzerinde aç.",
+  "waves.chainSettings.refusal.inDesktop": "Desktop bu grup değişikliğini inceleyemiyor. Hiçbir şey imzalanmadı. Wave’i web tarayıcında 6529.io üzerinden aç.",
   "waves.chainSettings.refusal.inFlight": "Bu Wave'in ayarlarına başka bir değişiklik yolda. Bitmesini bekleyip tekrar dene.",
   "waves.chainSettings.refusal.mismatch": "6529 Network'ün bu Wave kaydı 6529.io ile eşleşmedi, bu yüzden hiçbir şey imzalanmadı. Sayfayı yeniden yükle ve Tekrar dene.",
   "waves.chainSettings.refusal.nameLength": "Wave adı {min} ile {max} karakter arasında olmalıdır.",

@@ -17408,7 +17408,7 @@
   "waves.chainSettings.refusal.closed": "이 wave는 종료됐어요.",
   "waves.chainSettings.refusal.connectWallet": "6529 Network에서 이 wave의 설정을 변경하려면 지갑을 연결하세요.",
   "waves.chainSettings.refusal.groupNotOnChain": "해당 그룹은 6529 Network에 없으므로 그곳의 wave에서 사용할 수 없어요. 여기서 그룹을 다시 만들거나 다른 그룹을 선택하세요.",
-  "waves.chainSettings.refusal.inDesktop": "6529 Desktop에서는 아직 6529 Network의 Wave 그룹을 변경할 수 없어서 아무것도 서명되지 않았어요. 그룹을 변경하려면 웹 브라우저에서 6529.io의 이 Wave를 열어 주세요.",
+  "waves.chainSettings.refusal.inDesktop": "Desktop에서는 이 그룹 변경 사항을 검토할 수 없어요. 아무것도 서명되지 않았어요. 웹 브라우저에서 6529.io의 Wave를 열어 주세요.",
   "waves.chainSettings.refusal.inFlight": "이 wave의 설정에 대한 다른 변경 사항이 처리 중이에요. 완료될 때까지 기다린 후 다시 시도하세요.",
   "waves.chainSettings.refusal.mismatch": "6529 Network의 이 Wave 기록이 6529.io의 기록과 일치하지 않아서 아무것도 서명되지 않았어요. 페이지를 새로고침하고 다시 시도해 주세요.",
   "waves.chainSettings.refusal.nameLength": "Wave 이름은 {min}자에서 {max}자 사이여야 해요.",

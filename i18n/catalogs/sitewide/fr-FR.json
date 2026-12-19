@@ -15534,7 +15534,7 @@
   "waves.chainSettings.refusal.closed": "Cette Wave est fermée.",
   "waves.chainSettings.refusal.connectWallet": "Connectez votre portefeuille pour modifier les paramètres de cette Wave sur le 6529 Network.",
   "waves.chainSettings.refusal.groupNotOnChain": "Ce groupe n’est pas sur le 6529 Network, une Wave du réseau ne peut donc pas l’utiliser. Recréez le groupe ici ou choisissez-en un autre.",
-  "waves.chainSettings.refusal.inDesktop": "6529 Desktop ne peut pas encore modifier les groupes d'une Wave sur le 6529 Network, donc rien n'a été signé. Ouvrez cette Wave sur 6529.io dans votre navigateur web pour les modifier.",
+  "waves.chainSettings.refusal.inDesktop": "Desktop ne peut pas examiner cette modification de groupe. Rien n’a été signé. Ouvrez la Wave sur 6529.io dans votre navigateur web.",
   "waves.chainSettings.refusal.inFlight": "Une autre modification des paramètres de cette Wave est en cours. Attendez qu’elle se termine, puis réessayez.",
   "waves.chainSettings.refusal.mismatch": "L'enregistrement du 6529 Network pour cette Wave ne correspond pas à celui de 6529.io, donc rien n'a été signé. Rechargez la page et réessayez.",
   "waves.chainSettings.refusal.nameLength": "Le nom d’une Wave doit comporter de {min} à {max} caractères.",
