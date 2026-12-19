@@ -35,7 +35,7 @@ export function NftContractHeader({
             className="tw-h-full tw-w-full tw-object-cover"
           />
         ) : (
-          <div className="tw-flex tw-h-full tw-w-full tw-items-center tw-justify-center tw-text-xs tw-font-semibold tw-text-iron-500">
+          <div className="tw-flex tw-h-full tw-w-full tw-items-center tw-justify-center tw-text-xs tw-font-semibold tw-text-iron-400">
             NFT
           </div>
         )}

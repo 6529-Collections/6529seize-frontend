@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/drop-forge";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -209,10 +210,10 @@ export default function MetadataSection({
           {traitsSaving ? (
             <span className="tw-inline-flex tw-items-center tw-gap-2">
               <CircleLoader size={CircleLoaderSize.SMALL} />
-              <span>Saving…</span>
+              <span>{t(locale, "dropForge.settings.saving")}</span>
             </span>
           ) : (
-            "Save"
+            t(locale, "common.save")
           )}
         </button>
         <button

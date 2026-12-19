@@ -61,8 +61,8 @@ The editor has two modes:
 ## Edge Cases
 
 - Unsupported file formats show `Invalid file type`.
-- Files larger than `2MB` show `File size must be less than 2MB`, briefly shake
-  the upload area, and block save.
+- The upload panel accepts images up to 2 MB. For a larger file, the panel
+  briefly shakes, shows the limit in your selected language and blocks saving.
 - While dragging, the drop target highlights until drag leaves or the file is
   dropped.
 - The file picker allows selecting the same file again after a failed attempt.

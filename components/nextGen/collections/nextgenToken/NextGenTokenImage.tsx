@@ -1,3 +1,5 @@
+import "@/i18n/namespaces/nextgen-gallery";
+import { t } from "@/i18n/messages";
 import type { NextGenTokenRarityType } from "@/components/nextGen/nextgen_helpers";
 import ProfileAvatar, {
   ProfileBadgeSize,
@@ -92,7 +94,7 @@ export function NextGenTokenImage(
         <button
           type="button"
           className="tw-flex tw-h-10 tw-w-10 tw-cursor-pointer tw-items-center tw-justify-end tw-rounded-lg tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-300 hover:tw-text-white focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
-          aria-label="More info"
+          aria-label={t(locale, "nextgenGallery.token.moreInfo")}
           data-tooltip-id={`owner-info-${props.token.id}`}
           onClick={(e) => {
             e.preventDefault();

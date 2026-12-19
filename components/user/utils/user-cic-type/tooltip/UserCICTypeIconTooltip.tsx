@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-display";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { CIC_META } from "@/components/user/utils/user-cic-status/UserCICStatus";
@@ -20,6 +23,7 @@ export default function UserCICTypeIconTooltip({
 }: {
   readonly profile: ApiIdentity;
 }) {
+  const locale = useBrowserLocale();
   const { address } = useSeizeConnectContext();
   const [isMyProfile, setIsMyProfile] = useState<boolean>(true);
 
@@ -67,20 +71,20 @@ export default function UserCICTypeIconTooltip({
       <UserCICTypeIconTooltipHeaders />
       <div className="tw-mt-4 tw-space-y-0.5">
         <span className="tw-block tw-font-semibold tw-text-iron-200">
-          <span>Rating:</span>
+          <span>{t(locale, "profileDisplay.nic.ratingLabel")}</span>
           <span className="tw-ml-1 tw-font-bold tw-text-iron-200">
             {formatNumberWithCommas(profile.cic)}
           </span>
         </span>
         <span className="tw-block tw-font-semibold tw-text-iron-200">
-          <span>Status:</span>
+          <span>{t(locale, "profileDisplay.nic.statusLabel")}</span>
           <span className={`${CIC_META[cicType].class} tw-ml-1 tw-font-bold`}>
             {CIC_META[cicType].title}
           </span>
         </span>
 
         <span className="tw-block tw-font-semibold tw-text-iron-200">
-          <span>Raters:</span>
+          <span>{t(locale, "profileDisplay.nic.ratersLabel")}</span>
           <span className="tw-ml-1 tw-font-bold tw-text-iron-200">
             {formatNumberWithCommas(ratings?.count ?? 0)}
           </span>

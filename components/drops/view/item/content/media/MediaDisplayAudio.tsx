@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import React from "react";
 import { getMediaPlaybackUrl } from "./mediaPlaybackUrl";
 
@@ -12,6 +14,7 @@ function MediaDisplayAudio({
   readonly src: string;
   readonly showControls?: boolean | undefined;
 }) {
+  const locale = useBrowserLocale();
   // A stored first-party gateway link plays from the configured endpoint.
   const src = getMediaPlaybackUrl(storedSrc);
   return (
@@ -23,7 +26,9 @@ function MediaDisplayAudio({
         </audio>
       ) : (
         <div className="tw-bg-iron-850 tw-flex tw-items-center tw-justify-center tw-rounded-lg tw-p-2">
-          <span className="tw-text-xs tw-text-iron-400">Audio</span>
+          <span className="tw-text-xs tw-text-iron-400">
+            {t(locale, "competitions.media.AUDIO")}
+          </span>
         </div>
       )}
     </div>

@@ -8,6 +8,9 @@ import {
   getActivityTabId,
 } from "@/components/user/stats/activity/tabs/activity-tabs.helpers";
 
+const actualText =
+  jest.requireActual<typeof import("@/i18n/messages")>("@/i18n/messages").t;
+
 jest.mock("@/i18n/messages", () => {
   const actual =
     jest.requireActual<typeof import("@/i18n/messages")>("@/i18n/messages");
@@ -37,7 +40,10 @@ describe("UserPageActivityTab", () => {
       />
     );
     const btn = screen.getByRole("tab", {
-      name: "Distributions",
+      name: actualText(
+        "de-DE",
+        "user.collected.stats.activityTabs.distributions"
+      ),
     });
     expect(translateMock).toHaveBeenCalledWith(
       "de-DE",
@@ -71,7 +77,10 @@ describe("UserPageActivityTab", () => {
       />
     );
     const btn = screen.getByRole("tab", {
-      name: "Wallet Activity",
+      name: actualText(
+        "fr-FR",
+        "user.collected.stats.activityTabs.walletActivity"
+      ),
     });
     expect(translateMock).toHaveBeenCalledWith(
       "fr-FR",

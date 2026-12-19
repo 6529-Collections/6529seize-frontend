@@ -158,6 +158,37 @@ describe("DefaultWaveWinnerDrop", () => {
     });
   });
 
+  it.each([false, true])(
+    "opens the winner once per activation with touch=%s",
+    async (touch) => {
+      useDeviceInfo.mockReturnValue({ hasTouchScreen: touch });
+      const user = userEvent.setup();
+      const onDropClick = jest.fn();
+      render(
+        <DefaultWaveWinnersDrop
+          winner={{
+            ...winner,
+            drop: { ...winner.drop, title: null, serial_no: 12 },
+          }}
+          onDropClick={onDropClick}
+        />
+      );
+      const action = screen.getByRole("button", { name: "Open Drop #12" });
+      expect(action).not.toContainElement(screen.getByTestId("content"));
+      await user.tab();
+      expect(action).toHaveFocus();
+      await user.keyboard("{Enter}");
+      expect(onDropClick).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "ext-drop" })
+      );
+      expect(onDropClick).toHaveBeenCalledTimes(1);
+      await user.keyboard(" ");
+      expect(onDropClick).toHaveBeenCalledTimes(2);
+      await user.click(action);
+      expect(onDropClick).toHaveBeenCalledTimes(3);
+    }
+  );
+
   it("renders the winner identity section", () => {
     render(<DefaultWaveWinnersDrop winner={winner} onDropClick={jest.fn()} />);
 

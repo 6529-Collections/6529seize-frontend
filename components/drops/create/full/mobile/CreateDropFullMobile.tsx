@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import {
   CreateDropType,
   CreateDropViewType,
@@ -20,7 +22,13 @@ import type { ApiWaveParticipationRequirement } from "@/generated/models/ApiWave
 import type { ApiWaveRequiredMetadata } from "@/generated/models/ApiWaveRequiredMetadata";
 import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
 import type { EditorState } from "lexical";
-import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import {
+  forwardRef,
+  useCallback,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import CreateDropFullMobileMetadata from "./CreateDropFullMobileMetadata";
 import CreateDropFullMobileWrapper from "./CreateDropFullMobileWrapper";
 
@@ -120,6 +128,15 @@ const CreateDropFullMobile = forwardRef<
       }
     };
 
+    const locale = useBrowserLocale();
+    const titleLabel = t(locale, "waves.metadata.dropTitle");
+    const shouldFocusInput = useRef(false);
+    const setInputNode = useCallback((node: HTMLInputElement | null) => {
+      if (node && shouldFocusInput.current) {
+        shouldFocusInput.current = false;
+        node.focus();
+      }
+    }, []);
     const [titleState, setTitleState] = useState<TITLE_STATE>(
       title?.length ? TITLE_STATE.INPUT : TITLE_STATE.BUTTON
     );
@@ -157,6 +174,7 @@ const CreateDropFullMobile = forwardRef<
                 <button
                   onClick={() => {
                     if (!loading) {
+                      shouldFocusInput.current = true;
                       setTitleState(TITLE_STATE.INPUT);
                     }
                   }}
@@ -179,14 +197,16 @@ const CreateDropFullMobile = forwardRef<
                       strokeLinejoin="round"
                     />
                   </svg>
-                  <span>Add title</span>
+                  <span>{t(locale, "waves.metadata.addTitle")}</span>
                 </button>
               )}
             </div>
             {titleState === TITLE_STATE.INPUT && (
               <input
                 type="text"
-                placeholder="Drop title"
+                ref={setInputNode}
+                placeholder={titleLabel}
+                aria-label={titleLabel}
                 value={title ?? ""}
                 onChange={(e) => {
                   if (!loading) {
@@ -239,7 +259,7 @@ const CreateDropFullMobile = forwardRef<
                         }
                       }}
                       type="button"
-                      aria-label="Remove file"
+                      aria-label={t(locale, "drop.upload.removeFile")}
                       disabled={loading}
                       className="-tw-mb-0.5 tw-flex tw-h-8 tw-w-8 tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-transparent hover:tw-bg-iron-800"
                     >

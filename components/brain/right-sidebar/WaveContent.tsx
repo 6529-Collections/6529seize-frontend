@@ -1,9 +1,9 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { createPortal } from "react-dom";
 import { useWaveInformationPanel } from "@/components/brain/mobile/WaveInformationPanelContext";
 import WaveFollowersList from "@/components/waves/followers/WaveFollowersList";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import React, { type JSX } from "react";
 import clsx from "clsx";
@@ -18,7 +18,6 @@ import BrainRightSidebarFollowers from "./BrainRightSidebarFollowers";
 import BrainRightSidebarConfiguration from "./BrainRightSidebarConfiguration";
 import { Mode, SidebarTab } from "./BrainRightSidebarTypes";
 import WaveRepDetails from "./WaveRepDetails";
-import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
 import { WavesMoveScope } from "@/components/waves-move/WavesMoveScope";
 
 interface WaveContentProps {
@@ -54,20 +53,20 @@ export const WaveContentTabs: React.FC<WaveContentTabsProps> = ({
   variant = "compactPills",
   aboutTabLabel,
 }) => {
+  const locale = useBrowserLocale();
+
   const options: TabOption[] = [
     {
       key: SidebarTab.ABOUT,
-      label:
-        aboutTabLabel ??
-        waveRightPanelText("waves.sidebar.rightPanel.tabs.about"),
+      label: aboutTabLabel ?? t(locale, "waves.sidebar.rightPanel.tabs.about"),
     },
     {
       key: SidebarTab.REP,
-      label: waveRightPanelText("waves.sidebar.rightPanel.tabs.rep"),
+      label: t(locale, "waves.sidebar.rightPanel.tabs.rep"),
     },
     {
       key: SidebarTab.CONFIGURATION,
-      label: waveRightPanelText("waves.sidebar.rightPanel.tabs.configuration"),
+      label: t(locale, "waves.sidebar.rightPanel.tabs.configuration"),
     },
   ];
 
@@ -103,8 +102,10 @@ export const WaveContent: React.FC<WaveContentProps> = ({
   aboutTabLabel,
   showTabs = true,
 }) => {
+  const locale = useBrowserLocale();
+
   const members = useWaveInformationPanel(
-    t(DEFAULT_LOCALE, "waves.information.members"),
+    t(locale, "waves.information.members"),
     "wave-members"
   );
   const onFollowersClick = () => {

@@ -15,6 +15,7 @@ const CONTACT_LINK_CLASS =
 export default function AboutContactUs() {
   return (
     <article
+      lang="en-US"
       className={`tw-w-full tw-pb-16 tw-text-iron-100 ${ABOUT_MOBILE_COLUMN_GUTTER_BREAKOUT_CLASS}`}
     >
       <div className="tw-mx-auto tw-w-full tw-max-w-3xl">

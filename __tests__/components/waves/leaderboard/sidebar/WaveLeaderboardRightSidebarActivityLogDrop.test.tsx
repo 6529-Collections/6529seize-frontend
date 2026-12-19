@@ -1,10 +1,10 @@
 import { render, screen, fireEvent } from "@testing-library/react";
-import React from "react";
 import { WaveLeaderboardRightSidebarActivityLogDrop } from "@/components/waves/leaderboard/sidebar/WaveLeaderboardRightSidebarActivityLogDrop";
-import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 
-jest.mock("@/helpers/waves/wave-right-panel.helpers", () => ({
-  waveRightPanelText: jest.fn(() => "View drop in chat"),
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: jest.fn(() => "en-US"),
 }));
 
 function setup() {
@@ -16,16 +16,22 @@ function setup() {
 }
 
 describe("WaveLeaderboardRightSidebarActivityLogDrop", () => {
-  it("resolves its accessible label when rendered", () => {
-    setup();
-
-    expect(waveRightPanelText).toHaveBeenCalledWith(
-      "waves.sidebar.rightPanel.activity.openDropAriaLabel"
-    );
-    expect(
-      screen.getByRole("button", { name: "View drop in chat" })
-    ).toBeInTheDocument();
-  });
+  it.each(["en-US", "fr-FR"] as const)(
+    "resolves its accessible label and title in %s",
+    (locale) => {
+      jest.mocked(useBrowserLocale).mockReturnValueOnce(locale);
+      setup();
+      const label = t(
+        locale,
+        "waves.sidebar.rightPanel.activity.openDropAriaLabel"
+      );
+      if (locale === "en-US") expect(label).toBe("View drop in chat");
+      expect(screen.getByRole("button", { name: label })).toHaveAttribute(
+        "title",
+        label
+      );
+    }
+  );
 
   it("calls the activity log drop handler", () => {
     const onClick = setup();

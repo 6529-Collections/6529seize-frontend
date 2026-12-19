@@ -1,3 +1,6 @@
+import "@/i18n/namespaces/drop-forge";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import CircleLoader, {
@@ -30,6 +33,7 @@ export default function ImageSection({
   onUpdated: (c: MintingClaim) => void;
   onPendingChange: (dirty: boolean) => void;
 }>) {
+  const locale = useBrowserLocale();
   const { setToast } = useAuth();
   const [pendingImageFile, setPendingImageFile] = useState<File | null>(null);
   const [pendingImagePreviewUrl, setPendingImagePreviewUrl] = useState<
@@ -183,10 +187,10 @@ export default function ImageSection({
             {saving ? (
               <span className="tw-inline-flex tw-items-center tw-gap-2">
                 <CircleLoader size={CircleLoaderSize.SMALL} />
-                <span>Saving…</span>
+                <span>{t(locale, "dropForge.settings.saving")}</span>
               </span>
             ) : (
-              "Save"
+              t(locale, "common.save")
             )}
           </button>
           <button

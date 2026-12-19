@@ -80,22 +80,22 @@ export const DE_DE_THE_MEMES_COLLECTORS_MESSAGES =
 
 export const ES_ES_THE_MEMES_COLLECTORS_MESSAGES =
   buildTheMemesCollectorsMessages([
-    "Clasificacion de coleccionistas",
+    "Clasificación de coleccionistas",
     "Descargar CSV",
     "Preparando CSV",
-    "Descargar la clasificacion de coleccionistas como CSV",
-    "No se pudo descargar el CSV de coleccionistas. Intentalo de nuevo.",
+    "Descargar la clasificación de coleccionistas como CSV",
+    "No se pudo descargar el CSV de coleccionistas. Inténtalo de nuevo.",
     "Preparando el CSV de coleccionistas.",
-    "La descarga del CSV de coleccionistas esta lista.",
+    "La descarga del CSV de coleccionistas está lista.",
   ]);
 
 export const FR_FR_THE_MEMES_COLLECTORS_MESSAGES =
   buildTheMemesCollectorsMessages([
     "Classement des collectionneurs",
-    "Telecharger le CSV",
-    "Preparation du CSV",
-    "Telecharger le classement des collectionneurs au format CSV",
-    "Impossible de telecharger le CSV des collectionneurs. Reessayez.",
-    "Preparation du CSV des collectionneurs.",
-    "Telechargement du CSV des collectionneurs pret.",
+    "Télécharger le CSV",
+    "Préparation du CSV",
+    "Télécharger le classement des collectionneurs au format CSV",
+    "Impossible de télécharger le CSV des collectionneurs. Réessayez.",
+    "Préparation du CSV des collectionneurs.",
+    "Téléchargement du CSV des collectionneurs prêt.",
   ]);

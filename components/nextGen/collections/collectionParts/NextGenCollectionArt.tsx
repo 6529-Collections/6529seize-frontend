@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n/messages";
 import {
   DROPDOWN_CHECKMARK_CLASSES,
   DROPDOWN_PANEL_SURFACE_CLASSES,
@@ -533,7 +534,7 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
                   <button
                     type="button"
                     onClick={() => setSortDir(SortDirection.ASC)}
-                    aria-label="Sort ascending"
+                    aria-label={t(locale, "theMemes.sorting.ascendingLabel")}
                     aria-pressed={sortDir === SortDirection.ASC}
                     className={`tw-inline-flex tw-h-9 tw-w-9 tw-items-center tw-justify-center tw-rounded-md tw-border-0 ${CONNECTED_TAB_INTERACTION_CLASSES} ${getConnectedTabStateClasses({ isActive: sortDir === SortDirection.ASC })}`}
                   >
@@ -546,7 +547,7 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
                   <button
                     type="button"
                     onClick={() => setSortDir(SortDirection.DESC)}
-                    aria-label="Sort descending"
+                    aria-label={t(locale, "theMemes.sorting.descendingLabel")}
                     aria-pressed={sortDir === SortDirection.DESC}
                     className={`tw-inline-flex tw-h-9 tw-w-9 tw-items-center tw-justify-center tw-rounded-md tw-border-0 ${CONNECTED_TAB_INTERACTION_CLASSES} ${getConnectedTabStateClasses({ isActive: sortDir === SortDirection.DESC })}`}
                   >
@@ -587,7 +588,7 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
                   className="tw-rounded-md tw-border-0 tw-bg-transparent tw-px-2 tw-py-1 tw-text-sm tw-text-iron-300 tw-underline hover:tw-text-white focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
                   onClick={() => setSelectedTraitValues([])}
                 >
-                  Clear
+                  {t(locale, "common.clear")}
                 </button>
               )}
             </div>

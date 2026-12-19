@@ -22,6 +22,7 @@ export default function WaveItemFollow({ wave }: { readonly wave: ApiWave }) {
     <Button
       onClick={toggle}
       disabled={!canSubscribe}
+      aria-label={label}
       loading={isPending}
       hideChildrenWhenLoading
       variant={isSubscribed ? "secondary" : "primary"}

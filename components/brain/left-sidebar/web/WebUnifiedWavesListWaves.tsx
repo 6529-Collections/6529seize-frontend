@@ -1,4 +1,5 @@
 "use client";
+import type { SupportedLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/wave-sidebar";
 import { SidebarAnnouncementSkeleton } from "@/components/brain/left-sidebar/waves/SidebarDiscoverySkeletons";
 import { SidebarDiscovery } from "@/components/brain/left-sidebar/waves/SidebarDiscovery";
@@ -61,7 +62,6 @@ import {
   prioritizeActiveWaveContainer,
 } from "../waves/sidebarWaveListUtils";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
 const EMPTY_WAVES_PLACEHOLDER_HEIGHT = "48px" as const;
@@ -71,24 +71,25 @@ const WAVE_ROW_HEIGHT_COLLAPSED = 44 as const;
 const DIRECT_MESSAGE_ROW_HEIGHT_COLLAPSED = 52 as const;
 const SUBWAVE_ROW_HEIGHT = 48 as const;
 const COLLAPSING_SUBWAVE_ROW_HEIGHT = 1 as const;
-const SIDEBAR_LOCALE = DEFAULT_LOCALE;
 
 function getVirtualizedAriaLabel({
+  locale,
   isDirectMessage,
   isJoinedFilterActive,
 }: {
+  readonly locale: SupportedLocale;
   readonly isDirectMessage: boolean;
   readonly isJoinedFilterActive: boolean;
 }) {
   if (isDirectMessage) {
-    return t(SIDEBAR_LOCALE, "waves.sidebar.directMessagesAriaLabel");
+    return t(locale, "waves.sidebar.directMessagesAriaLabel");
   }
 
   if (isJoinedFilterActive) {
-    return t(SIDEBAR_LOCALE, "waves.sidebar.followingListAriaLabel");
+    return t(locale, "waves.sidebar.followingListAriaLabel");
   }
 
-  return t(SIDEBAR_LOCALE, "waves.sidebar.allRecentActivityAriaLabel");
+  return t(locale, "waves.sidebar.allRecentActivityAriaLabel");
 }
 
 function getVirtualizedKey({
@@ -181,6 +182,7 @@ function WebWavesListHeader({
   readonly onCreateWave: () => void;
   readonly showCreateWaveButton: boolean;
 }) {
+  const locale = useBrowserLocale();
   if (isCollapsed) {
     if (!showCreateWaveButton) {
       return null;
@@ -195,7 +197,7 @@ function WebWavesListHeader({
 
   return (
     <SectionHeader
-      label="Waves"
+      label={t(locale, "navigation.primary.waves")}
       paddingClassName={`${headerPaddingClassName} tw-pb-2`}
       rightContent={
         <div className="tw-flex tw-items-center tw-gap-x-2">
@@ -352,6 +354,7 @@ const WebUnifiedWavesListWaves: React.FC<WebUnifiedWavesListWavesProps> = ({
   const hasAnnouncementRows = animatedAnnouncementRows.length > 0;
   const virtualizedRows = animatedAllRows;
   const virtualizedAriaLabel = getVirtualizedAriaLabel({
+    locale,
     isDirectMessage,
     isJoinedFilterActive: !isCollapsed && navigation.collection === "joined",
   });
@@ -550,10 +553,7 @@ const WebUnifiedWavesListWaves: React.FC<WebUnifiedWavesListWavesProps> = ({
             )}
           {hasAnnouncementRows && (
             <SidebarWaveRowsSection
-              ariaLabel={t(
-                SIDEBAR_LOCALE,
-                "waves.sidebar.announcementWavesAriaLabel"
-              )}
+              ariaLabel={t(locale, "waves.sidebar.announcementWavesAriaLabel")}
               className={sectionClassName}
               getRowHeight={getSidebarRowHeight}
               isRowVisible={(row) =>

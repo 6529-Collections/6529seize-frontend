@@ -173,7 +173,8 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
     ],
     queryFn: async ({ signal }) =>
       (await fetchDropV2ById(drop.id, signal)).poll ?? null,
-    enabled: live && nearViewport && !!drop.poll && !drop.id.startsWith("temp-"),
+    enabled:
+      live && nearViewport && !!drop.poll && !drop.id.startsWith("temp-"),
     retry: false,
   });
   // The site controls eligibility. Only replace counts for the same poll.
@@ -534,7 +535,7 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
       onKeyDown={stopPollEventPropagation}
     >
       <PollCardHeader
-        title="Poll"
+        title={t(locale, "waves.composer.actions.poll")}
         status={getPollClosingLabel(poll)}
         open={poll.is_open}
       />
@@ -681,7 +682,7 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
                 size="sm"
                 className="tw-flex-1"
               >
-                Cancel
+                {t(locale, "common.cancel")}
               </Button>
               <Button
                 type="button"
@@ -709,7 +710,7 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
                 variant="secondary"
                 size="xs"
               >
-                Cancel
+                {t(locale, "common.cancel")}
               </Button>
             </div>
           )}

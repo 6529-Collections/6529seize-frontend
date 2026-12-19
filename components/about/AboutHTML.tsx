@@ -24,8 +24,11 @@ const ENS_INLINE_LABEL_CLASS = "tw-font-semibold tw-text-iron-100";
 const ENS_ACCENTED_TEXT_CLASS = "tw-font-semibold tw-text-primary-300";
 const ENS_DOMAINS_LINK_CLASS =
   "tw-text-primary-300 tw-underline tw-decoration-primary-400/50 tw-underline-offset-4 tw-transition-colors hover:tw-text-primary-400 hover:tw-decoration-primary-300 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-[#0D0D0F] motion-reduce:tw-transition-none";
-const ENS_INLINE_LABEL_PATTERN =
-  /&apos;My\s+Names&apos;|&apos;Set as\s+primary name&apos;|Open\s+Safe App|Subdomains\s+Tab|New\s+subname|Edit\s+Records|Set as\s+primary name|Add\s+more info|Skip\s+profile|Available|Finish|Records|Apps|My\s+Names|More/g;
+const ENS_INLINE_LABEL_PATTERNS = [
+  /('My\s+Names'|'Set as\s+primary name'|My\s+Names|Set as\s+primary name)/g,
+  /(Open\s+Safe App|Subdomains\s+Tab|New\s+subname|Edit\s+Records|Add\s+more info|Skip\s+profile)/g,
+  /(Available|Finish|Records|Apps|More|app\.safe\.global|Once the 2nd transaction is executed successfully your name will be\s+registered\.)/g,
+];
 const ENS_REGISTRATION_SUCCESS_CLASS =
   "tw-flex tw-items-start tw-gap-2.5 tw-font-medium tw-text-emerald-400";
 const ENS_REGISTRATION_SUCCESS_ICON_CLASS =
@@ -38,8 +41,39 @@ const ENS_PAYMENT_METHOD_NOTES_PATTERN =
   /<br\s*\/?>\s*When you select the Ethereum payment method it(?:'|&apos;)s recommended to enable\s+the Use of the domain name as a primary name\.\s*<br\s*\/?>\s*If you select the Credit or debit card method, then you will need to revisit\s+your profile and set the primary domain name\./;
 const ENS_REGISTRATION_SUCCESS =
   "Once the 2nd transaction is executed successfully your name will be registered.";
-const ENS_REGISTRATION_SUCCESS_PATTERN =
-  /Once the 2nd transaction is executed successfully your name will be\s+registered\./;
+
+const ENS_IMAGE_PREFIX =
+  "https://6529bucket.s3.eu-west-1.amazonaws.com/seize_html/about/images/ens/";
+
+// The hosted English guide is published separately from public/ens.html.
+// Empty alternatives avoid repeating the immediately adjacent instructions.
+const ENS_IMAGE_ALTS = new Map([
+  ["register_1.png", ""],
+  ["register_2.png", "Search result for an available name."],
+  ["register_3.png", ""],
+  ["register_4.png", ""],
+  ["register_5.png", ""],
+  ["register_6.png", "Countdown to the second registration transaction."],
+  ["register_7.png", ""],
+  ["register_8.png", ""],
+  ["register_9.png", ""],
+  ["primary_1.png", "Primary name option in the selected name’s profile."],
+  ["primary_2.png", ""],
+  ["subdomain_1.png", "Subdomain settings for the selected name."],
+  ["subdomain_2.png", ""],
+  ["subdomain_3.png", "Subname field for the selected parent domain."],
+  ["subdomain_4.png", ""],
+]);
+
+function completeEnsImageAlts(body: HTMLElement) {
+  for (const image of body.querySelectorAll("img[src]:not([alt])")) {
+    const src = image.getAttribute("src");
+    if (!src?.startsWith(ENS_IMAGE_PREFIX)) continue;
+    const [file] = src.slice(ENS_IMAGE_PREFIX.length).split(/[?#]/);
+    const alt = ENS_IMAGE_ALTS.get(file ?? "");
+    if (alt !== undefined) image.setAttribute("alt", alt);
+  }
+}
 
 function formatEnsHtml(html: string) {
   const htmlWithPaymentMethodNotes = html.replace(
@@ -48,37 +82,82 @@ function formatEnsHtml(html: string) {
       (note) => `<li>${note}</li>`
     ).join("\n")}</ul>`
   );
-  const htmlWithRegistrationSuccess = htmlWithPaymentMethodNotes.replace(
-    ENS_REGISTRATION_SUCCESS_PATTERN,
-    `<span data-ens-registration-success class="${ENS_REGISTRATION_SUCCESS_CLASS}"><span aria-hidden="true" class="${ENS_REGISTRATION_SUCCESS_ICON_CLASS}">✓</span><span>${ENS_REGISTRATION_SUCCESS}</span></span>`
-  );
-  const htmlWithSafeAppAccent = htmlWithRegistrationSuccess.replace(
-    "app.safe.global",
-    `<span class="${ENS_ACCENTED_TEXT_CLASS}">app.safe.global</span>`
-  );
-  const htmlWithEnsDomainsLinkHover = htmlWithSafeAppAccent.replace(
+  const htmlWithEnsDomainsLinkHover = htmlWithPaymentMethodNotes.replace(
     '<a href="https://ens.domains"',
     `<a class="${ENS_DOMAINS_LINK_CLASS}" href="https://ens.domains"`
   );
-  const labelOccurrences = new Map<string, number>();
-
-  return htmlWithEnsDomainsLinkHover.replace(
-    ENS_INLINE_LABEL_PATTERN,
-    (label) => {
-      const normalizedLabel = label.replace(/\s+/g, " ");
-      const occurrence = (labelOccurrences.get(normalizedLabel) ?? 0) + 1;
-      labelOccurrences.set(normalizedLabel, occurrence);
-
-      const isMockupEmphasis =
-        (normalizedLabel !== "&apos;My Names&apos;" || occurrence <= 2) &&
-        (normalizedLabel !== "Records" || occurrence === 2) &&
-        (normalizedLabel !== "More" || occurrence === 1);
-
-      return isMockupEmphasis
-        ? `<span class="${ENS_INLINE_LABEL_CLASS}">${normalizedLabel}</span>`
-        : label;
-    }
+  const parsed = new DOMParser().parseFromString(
+    htmlWithEnsDomainsLinkHover,
+    "text/html"
   );
+  completeEnsImageAlts(parsed.body);
+  emphasizeEnsLabels(parsed);
+  return parsed.body.innerHTML;
+}
+
+function ensRegistrationSuccess(parsed: Document) {
+  const status = parsed.createElement("span");
+  status.dataset["ensRegistrationSuccess"] = "";
+  status.className = ENS_REGISTRATION_SUCCESS_CLASS;
+  const icon = parsed.createElement("span");
+  icon.className = ENS_REGISTRATION_SUCCESS_ICON_CLASS;
+  icon.setAttribute("aria-hidden", "true");
+  icon.textContent = "✓";
+  const message = parsed.createElement("span");
+  message.textContent = ENS_REGISTRATION_SUCCESS;
+  status.append(icon, message);
+  return status;
+}
+
+function splitEnsLabels(text: string) {
+  // Captures occupy odd slots. Split only the remaining prose so that
+  // "Edit Records" stays intact when we later look for "Records".
+  let parts = [text];
+  for (const pattern of ENS_INLINE_LABEL_PATTERNS) {
+    parts = parts.flatMap((part, index) =>
+      index % 2 === 0 ? part.split(pattern) : [part]
+    );
+  }
+  return parts;
+}
+
+// Only style text nodes. A label such as "Finish" can also appear in alt text.
+function emphasizeEnsLabels(parsed: Document) {
+  const labelOccurrences = new Map<string, number>();
+  const walker = parsed.createTreeWalker(parsed.body, NodeFilter.SHOW_TEXT);
+  const texts: Text[] = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node instanceof Text) texts.push(node);
+  }
+  for (const text of texts) {
+    const parts = splitEnsLabels(text.data);
+    if (parts.length === 1) continue;
+    text.replaceWith(
+      ...parts.map((part, index) => {
+        if (index % 2 === 0) return part;
+        const normalizedLabel = part.replace(/\s+/g, " ");
+        if (normalizedLabel === ENS_REGISTRATION_SUCCESS) {
+          return ensRegistrationSuccess(parsed);
+        }
+        const occurrence = (labelOccurrences.get(normalizedLabel) ?? 0) + 1;
+        labelOccurrences.set(normalizedLabel, occurrence);
+
+        const isMockupEmphasis =
+          (normalizedLabel !== "'My Names'" || occurrence <= 2) &&
+          (normalizedLabel !== "Records" || occurrence === 2) &&
+          (normalizedLabel !== "More" || occurrence === 1) &&
+          (normalizedLabel !== "app.safe.global" || occurrence === 1);
+        if (!isMockupEmphasis) return part;
+        const span = parsed.createElement("span");
+        span.className =
+          normalizedLabel === "app.safe.global"
+            ? ENS_ACCENTED_TEXT_CLASS
+            : ENS_INLINE_LABEL_CLASS;
+        span.textContent = normalizedLabel;
+        return span;
+      })
+    );
+  }
 }
 
 // formatEnsHtml adds presentation markup around the fetched document, so the
@@ -167,6 +246,7 @@ export default function AboutHTML(props: Readonly<Props>) {
 
   return (
     <Container
+      lang={isEns ? "en-US" : undefined}
       className={
         isEns
           ? `tw-pb-12 max-sm:tw-px-0 ${ABOUT_MOBILE_COLUMN_GUTTER_BREAKOUT_CLASS}`

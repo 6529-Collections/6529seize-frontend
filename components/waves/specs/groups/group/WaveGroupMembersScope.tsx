@@ -1,7 +1,7 @@
 import WaveRulesGroupMembersLink from "@/components/waves/specs/WaveRulesGroupMembersLink";
 import type { ApiGroup } from "@/generated/models/ApiGroup";
 import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 
 export default function WaveGroupMembersScope({
@@ -11,6 +11,7 @@ export default function WaveGroupMembersScope({
   readonly group: ApiGroup;
   readonly groupDetails?: ApiGroupDetails | undefined;
 }) {
+  const locale = useBrowserLocale();
   const groupId = group.id?.trim();
 
   // The waves API viewer-scopes private groups: unauthorized viewers receive
@@ -20,7 +21,7 @@ export default function WaveGroupMembersScope({
     return (
       <span className="tw-py-0.5 tw-font-medium tw-text-iron-50">
         {t(
-          DEFAULT_LOCALE,
+          locale,
           group.is_hidden || group.is_direct_message
             ? "waves.chatSettings.access.privateGroup"
             : "waves.chatSettings.access.unavailableGroup"

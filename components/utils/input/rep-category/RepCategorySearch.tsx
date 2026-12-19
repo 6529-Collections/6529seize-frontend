@@ -52,6 +52,7 @@ export default function RepCategorySearch({
     [RepCategorySearchSize.MD]: "tw-text-md",
   };
 
+  const showClearButton = (category ?? "").length > 0;
   const [isOpen, setIsOpen] = useState(false);
   const [draftCriteria, setDraftCriteria] = useState<string | null | undefined>(
     undefined
@@ -108,7 +109,7 @@ export default function RepCategorySearch({
     if (disableInputCategoryAsValue) {
       return data ?? [];
     }
-    if (!data?.length) {
+    if (!data || data.length === 0) {
       return [debouncedValue];
     }
     return [debouncedValue, ...data.filter((i) => i !== debouncedValue)];
@@ -144,7 +145,7 @@ export default function RepCategorySearch({
             searchCriteria
               ? "tw-text-primary-400 focus:tw-text-white"
               : "tw-text-white"
-          } tw-peer tw-border-iron-700 tw-bg-iron-900 tw-py-3 tw-pl-10 tw-pr-4 tw-font-medium tw-shadow-sm tw-ring-1 tw-ring-inset tw-transition tw-duration-300 tw-ease-out placeholder:tw-text-iron-500 focus:tw-bg-iron-900 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset ${inputClassName ?? ""}`}
+          } tw-peer tw-border-iron-700 tw-bg-iron-900 tw-py-3 tw-pl-10 ${showClearButton ? "tw-pr-10" : "tw-pr-4"} tw-font-medium tw-shadow-sm tw-ring-1 tw-ring-inset tw-transition tw-duration-300 tw-ease-out placeholder:tw-text-iron-500 focus:tw-bg-iron-900 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset ${inputClassName ?? ""}`}
           placeholder=" "
         />
         <svg
@@ -159,12 +160,12 @@ export default function RepCategorySearch({
             clipRule="evenodd"
           ></path>
         </svg>
-        {!!category?.length && (
+        {showClearButton && (
           <button
             type="button"
             onClick={() => onValueChange(null)}
             aria-label={t(locale, "network.groupInspection.clearCategory")}
-            className="tw-absolute tw-right-3 tw-top-1/2 tw-flex tw-h-5 tw-w-5 -tw-translate-y-1/2 tw-cursor-pointer tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-400 tw-transition tw-duration-300 tw-ease-out hover:tw-text-error focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+            className="tw-absolute tw-right-2.5 tw-top-1/2 tw-flex tw-size-6 -tw-translate-y-1/2 tw-cursor-pointer tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-400 tw-transition tw-duration-300 tw-ease-out hover:tw-text-error focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
           >
             <svg
               className="tw-h-5 tw-w-5"

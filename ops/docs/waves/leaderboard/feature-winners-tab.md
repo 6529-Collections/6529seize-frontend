@@ -26,6 +26,8 @@ right sidebar, and what users see for loading and empty states.
 1. Open a rank wave and switch to `Winners`.
 2. Review winner cards/rows in the current surface (main thread or sidebar).
 3. Select a winner to open that drop in the current thread context.
+   On standard and Memes winner cards, press Tab until the card has focus,
+   then Enter or Space to open the winning drop. Profile links open separately.
 4. Close the drop and continue from `Winners`.
 
 ## Main Thread Behavior

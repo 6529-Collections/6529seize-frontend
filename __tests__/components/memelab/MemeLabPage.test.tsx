@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import {
   memeLabCard,
   memeLabMarketData,
@@ -1190,7 +1191,9 @@ describe("MemeLabPageComponent", () => {
       });
 
       expect(
-        screen.getByRole("link", { name: "Back to Meme Lab" })
+        screen.getByRole("link", {
+          name: t("de-DE", "memeLab.detail.backLink.ariaLabel"),
+        })
       ).toHaveAttribute("href", "/meme-lab?locale=de-DE");
       expect(
         screen.getByText(
@@ -1208,7 +1211,11 @@ describe("MemeLabPageComponent", () => {
       );
 
       await act(async () => {
-        screen.getByRole("button", { name: "Collectors" }).click();
+        screen
+          .getByRole("button", {
+            name: t("de-DE", "memeLab.detail.tabs.collectors"),
+          })
+          .click();
       });
 
       await waitFor(() => {
@@ -1232,7 +1239,9 @@ describe("MemeLabPageComponent", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByRole("heading", { name: "The Memes References" })
+          screen.getByRole("heading", {
+            name: t("de-DE", "memeLab.detail.references.title"),
+          })
         ).toBeInTheDocument();
       });
       expect(mockPrintMemeReferences).toHaveBeenCalledWith(

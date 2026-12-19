@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-media";
 import { memo } from "react";
 import type {
   CreateDropPart,
@@ -49,6 +52,7 @@ const CreateDropStormViewPart = memo(
     disabled = false,
     removePart,
   }: CreateDropStormViewPartProps) => {
+    const locale = useBrowserLocale();
     const mediaUrls = useObjectUrls(part.media);
     const partMedias = part.media.flatMap((media, index) => {
       const prepared = getPreparedDropImagePreview(media);
@@ -101,7 +105,7 @@ const CreateDropStormViewPart = memo(
             }}
             disabled={disabled}
             type="button"
-            aria-label="Remove part"
+            aria-label={t(locale, "dropMedia.multipart.removePart")}
             className="tw-flex tw-h-8 tw-w-8 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-transparent tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-800 hover:tw-text-error"
           >
             <svg

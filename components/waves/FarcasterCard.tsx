@@ -1,5 +1,10 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-link-previews";
+import Image from "next/image";
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 
 import ButtonLink from "@/components/utils/button/ButtonLink";
@@ -122,16 +127,19 @@ const ExternalLink = ({
 
 const renderImageGrid = (
   embeds: readonly FarcasterCastEmbed[] | undefined,
-  authorName: string
+  imageAlt: string
 ): ReactNode => {
   if (!embeds) {
     return null;
   }
 
-  const images = embeds
-    .filter((embed) => embed.type === "image")
-    .map((embed) => embed.previewImageUrl ?? embed.url)
-    .filter((url): url is string => typeof url === "string" && url.length > 0);
+  const images = embeds.flatMap((embed) => {
+    const url = embed.previewImageUrl ?? embed.url;
+    if (embed.type !== "image" || !url) {
+      return [];
+    }
+    return [{ url, alt: embed.alt?.trim() ? embed.alt : imageAlt }];
+  });
 
   if (images.length === 0) {
     return null;
@@ -150,12 +158,13 @@ const renderImageGrid = (
 
   return (
     <div className={gridClass}>
-      {images.slice(0, 4).map((url, index) => (
+      {images.slice(0, 4).map(({ url, alt }, index) => (
         <div key={`${url}-${index}`} className={imageFrameClass}>
-          {/* Farcaster embed media is rendered as raw social content; the frame reserves space before load. */}
-          <img
+          <Image
             src={url}
-            alt={`Image from ${authorName}'s cast`}
+            fill
+            unoptimized
+            alt={alt}
             loading="lazy"
             decoding="async"
             className="tw-h-full tw-w-full tw-object-cover"
@@ -166,23 +175,30 @@ const renderImageGrid = (
   );
 };
 
+function avatarAlt(locale: SupportedLocale, name: string | undefined): string {
+  return name
+    ? t(locale, "common.avatarPossessive", { name })
+    : t(locale, "waves.linkPreview.farcaster.avatar");
+}
+
 const CastHeader = ({
   preview,
+  locale,
 }: {
   readonly preview: FarcasterCastPreview["cast"];
+  readonly locale: SupportedLocale;
 }) => {
   const timestamp = formatRelativeTime(preview.timestamp);
 
   return (
     <div className="tw-flex tw-items-start tw-gap-3">
       {preview.author.avatarUrl && (
-        <img
+        <Image
           src={preview.author.avatarUrl}
-          alt={
-            preview.author.displayName
-              ? `${preview.author.displayName}'s avatar`
-              : "Farcaster avatar"
-          }
+          width={48}
+          height={48}
+          unoptimized
+          alt={avatarAlt(locale, preview.author.displayName)}
           loading="lazy"
           decoding="async"
           className="tw-h-12 tw-w-12 tw-flex-shrink-0 tw-rounded-full tw-object-cover"
@@ -193,7 +209,7 @@ const CastHeader = ({
           <span className="tw-text-base tw-font-semibold tw-text-iron-100">
             {preview.author.displayName ??
               preview.author.username ??
-              "Farcaster user"}
+              t(locale, "waves.linkPreview.farcaster.user")}
           </span>
           {preview.author.username && (
             <span className="tw-text-sm tw-text-iron-400">
@@ -207,9 +223,14 @@ const CastHeader = ({
         {preview.channel?.name && (
           <div className="tw-mt-2 tw-inline-flex tw-items-center tw-gap-2 tw-rounded-full tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/40 tw-px-3 tw-py-1 tw-text-xs tw-font-medium tw-uppercase tw-tracking-wide tw-text-iron-300">
             {preview.channel.iconUrl && (
-              <img
+              <Image
                 src={preview.channel.iconUrl}
-                alt={`${preview.channel.name} channel icon`}
+                width={16}
+                height={16}
+                unoptimized
+                alt={t(locale, "waves.linkPreview.farcaster.channelIconNamed", {
+                  name: preview.channel.name,
+                })}
                 loading="lazy"
                 decoding="async"
                 className="tw-h-4 tw-w-4 tw-rounded-full tw-object-cover"
@@ -256,6 +277,7 @@ const renderReactions = (
 };
 
 const CastBody = ({ preview }: { readonly preview: FarcasterCastPreview }) => {
+  const locale = useBrowserLocale();
   const authorName =
     preview.cast.author.displayName ??
     preview.cast.author.username ??
@@ -263,13 +285,18 @@ const CastBody = ({ preview }: { readonly preview: FarcasterCastPreview }) => {
 
   return (
     <div className="tw-space-y-4">
-      <CastHeader preview={preview.cast} />
+      <CastHeader preview={preview.cast} locale={locale} />
       {preview.cast.text && (
         <p className="tw-m-0 tw-whitespace-pre-wrap tw-break-words tw-text-sm tw-leading-6 tw-text-iron-200">
           {preview.cast.text}
         </p>
       )}
-      {renderImageGrid(preview.cast.embeds, authorName)}
+      {renderImageGrid(
+        preview.cast.embeds,
+        t(locale, "waves.linkPreview.farcaster.castImage", {
+          author: authorName,
+        })
+      )}
       {renderReactions(preview.cast.reactions)}
     </div>
   );
@@ -279,145 +306,165 @@ const ProfileBody = ({
   preview,
 }: {
   readonly preview: FarcasterProfilePreview;
-}) => (
-  <div className="tw-flex tw-gap-3">
-    {preview.profile.avatarUrl && (
-      <img
-        src={preview.profile.avatarUrl}
-        alt={
-          preview.profile.displayName
-            ? `${preview.profile.displayName}'s avatar`
-            : "Farcaster avatar"
-        }
-        loading="lazy"
-        decoding="async"
-        className="tw-h-16 tw-w-16 tw-flex-shrink-0 tw-rounded-full tw-object-cover"
-      />
-    )}
-    <div className="tw-min-w-0 tw-space-y-2">
-      <div className="tw-space-y-1">
-        <p className="tw-m-0 tw-text-lg tw-font-semibold tw-text-iron-100">
-          {preview.profile.displayName ??
-            preview.profile.username ??
-            "Farcaster user"}
-        </p>
-        {preview.profile.username && (
-          <p className="tw-m-0 tw-text-sm tw-text-iron-400">
-            @{preview.profile.username}
+}) => {
+  const locale = useBrowserLocale();
+  return (
+    <div className="tw-flex tw-gap-3">
+      {preview.profile.avatarUrl && (
+        <Image
+          src={preview.profile.avatarUrl}
+          width={64}
+          height={64}
+          unoptimized
+          alt={avatarAlt(locale, preview.profile.displayName)}
+          loading="lazy"
+          decoding="async"
+          className="tw-h-16 tw-w-16 tw-flex-shrink-0 tw-rounded-full tw-object-cover"
+        />
+      )}
+      <div className="tw-min-w-0 tw-space-y-2">
+        <div className="tw-space-y-1">
+          <p className="tw-m-0 tw-text-lg tw-font-semibold tw-text-iron-100">
+            {preview.profile.displayName ??
+              preview.profile.username ??
+              t(locale, "waves.linkPreview.farcaster.user")}
+          </p>
+          {preview.profile.username && (
+            <p className="tw-m-0 tw-text-sm tw-text-iron-400">
+              @{preview.profile.username}
+            </p>
+          )}
+        </div>
+        {preview.profile.bio && (
+          <p className="tw-m-0 tw-whitespace-pre-wrap tw-break-words tw-text-sm tw-text-iron-200">
+            {preview.profile.bio}
           </p>
         )}
       </div>
-      {preview.profile.bio && (
-        <p className="tw-m-0 tw-whitespace-pre-wrap tw-break-words tw-text-sm tw-text-iron-200">
-          {preview.profile.bio}
-        </p>
-      )}
     </div>
-  </div>
-);
+  );
+};
 
 const ChannelBody = ({
   preview,
 }: {
   readonly preview: FarcasterChannelPreview;
-}) => (
-  <div className="tw-space-y-3">
-    <div className="tw-flex tw-items-center tw-gap-3">
-      {preview.channel.iconUrl && (
-        <img
-          src={preview.channel.iconUrl}
-          alt={
-            preview.channel.name
-              ? `${preview.channel.name} icon`
-              : "Channel icon"
-          }
-          loading="lazy"
-          decoding="async"
-          className="tw-h-12 tw-w-12 tw-rounded-full tw-object-cover"
-        />
+}) => {
+  const locale = useBrowserLocale();
+  return (
+    <div className="tw-space-y-3">
+      <div className="tw-flex tw-items-center tw-gap-3">
+        {preview.channel.iconUrl && (
+          <Image
+            src={preview.channel.iconUrl}
+            alt={
+              preview.channel.name
+                ? t(locale, "waves.linkPreview.farcaster.icon", {
+                    name: preview.channel.name,
+                  })
+                : t(locale, "waves.linkPreview.farcaster.channelIcon")
+            }
+            width={48}
+            height={48}
+            unoptimized
+            loading="lazy"
+            decoding="async"
+            className="tw-h-12 tw-w-12 tw-rounded-full tw-object-cover"
+          />
+        )}
+        <div className="tw-min-w-0">
+          <p className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-100">
+            {preview.channel.name ?? `/${preview.channel.id ?? "channel"}`}
+          </p>
+          {preview.channel.id && (
+            <p className="tw-m-0 tw-text-xs tw-uppercase tw-tracking-wide tw-text-iron-400">
+              /{preview.channel.id}
+            </p>
+          )}
+        </div>
+      </div>
+      {preview.channel.description && (
+        <p className="tw-m-0 tw-whitespace-pre-wrap tw-break-words tw-text-sm tw-text-iron-200">
+          {preview.channel.description}
+        </p>
       )}
-      <div className="tw-min-w-0">
-        <p className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-100">
-          {preview.channel.name ?? `/${preview.channel.id ?? "channel"}`}
-        </p>
-        {preview.channel.id && (
+      {preview.channel.latestCast?.text && (
+        <div className="tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/30 tw-p-3">
           <p className="tw-m-0 tw-text-xs tw-uppercase tw-tracking-wide tw-text-iron-400">
-            /{preview.channel.id}
+            {t(locale, "waves.linkPreview.farcaster.latestCast")}
           </p>
-        )}
-      </div>
+          <p className="tw-mt-2 tw-whitespace-pre-wrap tw-break-words tw-text-sm tw-text-iron-100">
+            {preview.channel.latestCast.text}
+          </p>
+          {preview.channel.latestCast.author && (
+            <p className="tw-m-0 tw-text-xs tw-text-iron-400">
+              @{preview.channel.latestCast.author}
+            </p>
+          )}
+        </div>
+      )}
     </div>
-    {preview.channel.description && (
-      <p className="tw-m-0 tw-whitespace-pre-wrap tw-break-words tw-text-sm tw-text-iron-200">
-        {preview.channel.description}
-      </p>
-    )}
-    {preview.channel.latestCast?.text && (
-      <div className="tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/30 tw-p-3">
-        <p className="tw-m-0 tw-text-xs tw-uppercase tw-tracking-wide tw-text-iron-400">
-          Latest cast
-        </p>
-        <p className="tw-mt-2 tw-whitespace-pre-wrap tw-break-words tw-text-sm tw-text-iron-100">
-          {preview.channel.latestCast.text}
-        </p>
-        {preview.channel.latestCast.author && (
-          <p className="tw-m-0 tw-text-xs tw-text-iron-400">
-            @{preview.channel.latestCast.author}
-          </p>
-        )}
-      </div>
-    )}
-  </div>
-);
+  );
+};
 
 const FrameBody = ({
   preview,
 }: {
   readonly preview: FarcasterFramePreview;
-}) => (
-  <div className="tw-space-y-4">
-    {preview.frame.imageUrl && (
-      <div className="tw-aspect-video tw-min-h-40 tw-overflow-hidden tw-rounded-xl tw-bg-iron-900/40">
-        {/* Farcaster frame images are raw social embeds; the frame reserves space before load. */}
-        <img
-          src={preview.frame.imageUrl}
-          alt={preview.frame.title ?? "Frame preview"}
-          loading="lazy"
-          decoding="async"
-          className="tw-h-full tw-w-full tw-object-cover"
-        />
-      </div>
-    )}
-    <div className="tw-space-y-1">
-      {preview.frame.title && (
-        <p className="tw-m-0 tw-text-lg tw-font-semibold tw-text-iron-100">
-          {preview.frame.title}
-        </p>
+}) => {
+  const locale = useBrowserLocale();
+  return (
+    <div className="tw-space-y-4">
+      {preview.frame.imageUrl && (
+        <div className="tw-relative tw-aspect-video tw-min-h-40 tw-overflow-hidden tw-rounded-xl tw-bg-iron-900/40">
+          {/* Farcaster frame images are raw social embeds; the frame reserves space before load. */}
+          <Image
+            src={preview.frame.imageUrl}
+            alt={
+              preview.frame.title ??
+              t(locale, "waves.linkPreview.farcaster.framePreviewAlt")
+            }
+            fill
+            unoptimized
+            loading="lazy"
+            decoding="async"
+            className="tw-h-full tw-w-full tw-object-cover"
+          />
+        </div>
       )}
-      <p className="tw-m-0 tw-text-sm tw-text-iron-400">
-        {preview.frame.siteName ?? new URL(preview.frame.frameUrl).host}
-      </p>
-    </div>
-    {preview.frame.buttons && preview.frame.buttons.length > 0 && (
-      <div className="tw-flex tw-flex-wrap tw-gap-2">
-        {preview.frame.buttons.map((label, index) => (
-          <span
-            key={`${label}-${index}`}
-            className="tw-inline-flex tw-items-center tw-rounded-full tw-bg-iron-800/60 tw-px-3 tw-py-1 tw-text-xs tw-font-semibold tw-text-iron-200"
-          >
-            {label}
-          </span>
-        ))}
+      <div className="tw-space-y-1">
+        {preview.frame.title && (
+          <p className="tw-m-0 tw-text-lg tw-font-semibold tw-text-iron-100">
+            {preview.frame.title}
+          </p>
+        )}
+        <p className="tw-m-0 tw-text-sm tw-text-iron-400">
+          {preview.frame.siteName ?? new URL(preview.frame.frameUrl).host}
+        </p>
       </div>
-    )}
-    <div className="tw-flex tw-flex-wrap tw-gap-3">
-      <ExternalLink href={preview.frame.castUrl ?? preview.frame.frameUrl}>
-        Open in Warpcast
-      </ExternalLink>
-      <ExternalLink href={preview.frame.frameUrl}>Open frame URL</ExternalLink>
+      {preview.frame.buttons && preview.frame.buttons.length > 0 && (
+        <div className="tw-flex tw-flex-wrap tw-gap-2">
+          {preview.frame.buttons.map((label, index) => (
+            <span
+              key={`${label}-${index}`}
+              className="tw-inline-flex tw-items-center tw-rounded-full tw-bg-iron-800/60 tw-px-3 tw-py-1 tw-text-xs tw-font-semibold tw-text-iron-200"
+            >
+              {label}
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="tw-flex tw-flex-wrap tw-gap-3">
+        <ExternalLink href={preview.frame.castUrl ?? preview.frame.frameUrl}>
+          {t(locale, "waves.linkPreview.farcaster.openInWarpcast")}
+        </ExternalLink>
+        <ExternalLink href={preview.frame.frameUrl}>
+          {t(locale, "waves.linkPreview.farcaster.openFrameUrl")}
+        </ExternalLink>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const renderContent = (
   preview: SupportedPreview,

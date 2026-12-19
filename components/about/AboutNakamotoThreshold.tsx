@@ -46,6 +46,7 @@ function NakamotoCheckListItem({ children }: { readonly children: ReactNode }) {
 export default function AboutNakamotoThreshold() {
   return (
     <article
+      lang="en-US"
       className={`tw-w-full tw-pb-12 tw-text-iron-100 ${ABOUT_MOBILE_COLUMN_GUTTER_BREAKOUT_CLASS}`}
     >
       <header className="tw-px-1 tw-pb-8 tw-pt-4 sm:tw-px-2 sm:tw-pb-12 sm:tw-pt-8">

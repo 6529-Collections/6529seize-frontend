@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import React, { useState } from "react";
 import { Tooltip } from "react-tooltip";
 import type { DropMetadata } from "@/entities/IDrop";
@@ -50,6 +52,7 @@ const MetadataItem: React.FC<{ label: string; value: string }> = ({
 };
 
 export default function WaveDropMetadata({ metadata }: WaveDropMetadataProps) {
+  const locale = useBrowserLocale();
   const [showAllMetadata, setShowAllMetadata] = useState(false);
 
   if (metadata.length === 0) {
@@ -93,7 +96,7 @@ export default function WaveDropMetadata({ metadata }: WaveDropMetadataProps) {
                 onClick={handleShowLess}
                 className="tw-cursor-pointer tw-self-end tw-whitespace-nowrap tw-border-0 tw-bg-transparent tw-pb-1 tw-text-left tw-text-xs tw-font-medium tw-text-iron-400 tw-transition-colors desktop-hover:hover:tw-text-iron-300"
               >
-                Show less
+                {t(locale, "waves.metadata.showLess")}
               </button>
             </>
           ) : (
@@ -101,7 +104,7 @@ export default function WaveDropMetadata({ metadata }: WaveDropMetadataProps) {
               onClick={handleShowMore}
               className="tw-cursor-pointer tw-self-end tw-whitespace-nowrap tw-border-0 tw-bg-transparent tw-pb-1 tw-text-left tw-text-xs tw-font-medium tw-text-iron-400 tw-transition-colors desktop-hover:hover:tw-text-iron-300"
             >
-              Show all
+              {t(locale, "waves.metadata.showAll")}
             </button>
           ))}
       </div>

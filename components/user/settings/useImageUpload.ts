@@ -2,28 +2,24 @@
 
 import { useCallback, useContext, useRef, useState } from "react";
 import { AuthContext } from "@/components/auth/Auth";
-import { isValidImageType } from "./imageValidation";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import {
+  getProfileImageSizeError,
+  isProfileImageTooLarge,
+  isValidImageType,
+} from "./imageValidation";
 
-interface UseImageUploadOptions {
-  maxSizeBytes: number;
-  maxSizeLabel: string;
-  setFile: (file: File) => void;
-}
-
-export function useImageUpload({
-  maxSizeBytes,
-  maxSizeLabel,
-  setFile,
-}: UseImageUploadOptions) {
+export function useImageUpload(setFile: (file: File) => void) {
+  const locale = useBrowserLocale();
   const { setToast } = useContext(AuthContext);
   const dragDepth = useRef(0);
-  const [error, setError] = useState<string | null>(null);
+  const [hasSizeError, setHasSizeError] = useState(false);
   const [shake, setShake] = useState<boolean>(false);
   const [dragging, setDragging] = useState(false);
 
   const onFileChange = useCallback(
     (file: File) => {
-      setError(null);
+      setHasSizeError(false);
       if (!isValidImageType(file)) {
         setToast({
           type: "error",
@@ -32,8 +28,8 @@ export function useImageUpload({
         return;
       }
 
-      if (file.size > maxSizeBytes) {
-        setError(`File size must be less than ${maxSizeLabel}`);
+      if (isProfileImageTooLarge(file)) {
+        setHasSizeError(true);
         setShake(true);
         setTimeout(() => setShake(false), 300);
         return;
@@ -41,7 +37,7 @@ export function useImageUpload({
 
       setFile(file);
     },
-    [setFile, setToast, maxSizeBytes, maxSizeLabel]
+    [setFile, setToast]
   );
 
   const onDragEnter = useCallback((e: React.DragEvent) => {
@@ -81,7 +77,8 @@ export function useImageUpload({
   );
 
   return {
-    error,
+    error: hasSizeError ? getProfileImageSizeError(locale) : null,
+    locale,
     shake,
     dragging,
     onFileChange,

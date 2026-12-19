@@ -136,7 +136,7 @@ export default function WaveDropsSearchModal({
                     id={DIALOG_DESCRIPTION_ID}
                     className="tw-m-0 tw-mt-0.5 tw-truncate tw-text-xs tw-leading-4"
                   >
-                    <span className="tw-text-iron-600">
+                    <span className="tw-text-iron-400">
                       {t(locale, "waves.drops.searchModal.descriptionPrefix")}
                     </span>{" "}
                     <span className="tw-min-w-0 tw-truncate tw-text-iron-300">

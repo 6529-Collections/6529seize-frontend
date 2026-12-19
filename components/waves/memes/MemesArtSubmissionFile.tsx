@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-art-submission";
 import React, {
   useCallback,
   useContext,
@@ -81,6 +84,7 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
   onExternalMimeTypeChange,
   onClearExternalMedia,
 }) => {
+  const locale = useBrowserLocale();
   const { setToast } = useContext(AuthContext);
 
   // Check for browser support
@@ -338,7 +342,10 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
             onClick={!artworkUploaded ? handleAreaClick : undefined}
             role={artworkUploaded ? undefined : "button"}
             tabIndex={artworkUploaded ? -1 : 0}
-            aria-label="Upload artwork"
+            aria-label={t(
+              locale,
+              "waves.artSubmission.artworkUpload.uploadArtworkLabel"
+            )}
             onKeyDown={handleKeyDown}
             aria-describedby={
               displayUploadError ? "file-upload-error" : undefined
@@ -390,7 +397,7 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
           >
             <div className="tw-flex tw-flex-col tw-gap-2">
               <span className="tw-text-sm tw-font-medium tw-text-iron-200">
-                Hosting Network
+                {t(locale, "waves.artSubmission.hostingNetwork.label")}
               </span>
               <div className="tw-w-fit tw-max-w-full">
                 <CommonTabs
@@ -457,7 +464,7 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
             <div className="tw-flex tw-flex-col tw-gap-y-4">
               <div className="tw-flex tw-flex-col tw-gap-2">
                 <span className="tw-text-sm tw-font-medium tw-text-iron-200">
-                  Media Type
+                  {t(locale, "waves.artSubmission.mediaType.label")}
                 </span>
                 <div className="tw-flex tw-w-full tw-items-center tw-justify-between tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-700 tw-py-2 tw-text-sm tw-text-iron-200">
                   <span>{mediaTypeLabel}</span>
@@ -492,7 +499,10 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
                   <SandboxedExternalIframe
                     key={externalPreviewUrl}
                     src={externalPreviewUrl}
-                    title="Interactive artwork preview"
+                    title={t(
+                      locale,
+                      "waves.artSubmission.preview.interactiveTitle"
+                    )}
                     className="tw-bg-transparent"
                     containerClassName="tw-flex-1 tw-flex tw-flex-col"
                     showFullscreenControl

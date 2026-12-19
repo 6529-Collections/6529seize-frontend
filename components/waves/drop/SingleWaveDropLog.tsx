@@ -189,7 +189,7 @@ export const SingleWaveDropLog = ({
           <TimeStamp
             createdAt={log.created_at}
             iconClassName="tw-w-3.5 tw-h-3.5 tw-text-iron-600 tw-flex-shrink-0"
-            textClassName="tw-text-xs tw-font-medium tw-text-iron-600"
+            textClassName="tw-text-xs tw-font-medium tw-text-iron-400"
           />
         </div>
       )}

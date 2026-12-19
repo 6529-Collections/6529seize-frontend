@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import {
   fireEvent,
   render,
@@ -5,7 +7,6 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import React from "react";
 import { MyStreamWaveTab } from "@/types/waves.types";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { Time } from "@/helpers/time";
@@ -122,7 +123,7 @@ jest.mock("@/components/auth/Auth", () => ({
 }));
 
 jest.mock("@/hooks/useBrowserLocale", () => ({
-  useBrowserLocale: () => "en-US",
+  useBrowserLocale: jest.fn(() => "en-US"),
 }));
 
 import MyStreamWaveDesktopTabs from "@/components/brain/my-stream/MyStreamWaveDesktopTabs";
@@ -163,6 +164,7 @@ function renderComponent(activeTab: MyStreamWaveTab = MyStreamWaveTab.CHAT) {
 }
 
 beforeEach(() => {
+  jest.mocked(useBrowserLocale).mockReturnValue("en-US");
   jest.clearAllMocks();
   mockCurations = [];
   mockApproveLabels.approvals = "Proposals";
@@ -303,6 +305,22 @@ describe("MyStreamWaveDesktopTabs", () => {
     expect(screen.getAllByText("Polls").length).toBeGreaterThan(0);
   });
 
+  it("localizes both tab rows while selecting the same Polls tab", () => {
+    jest.mocked(useBrowserLocale).mockReturnValue("es-ES");
+    mockAvailableTabs = [MyStreamWaveTab.CHAT, MyStreamWaveTab.POLLS];
+    renderComponent();
+
+    const name = t("es-ES", "wave.navigation.polls");
+    expect(name).not.toBe("Polls");
+    const tabs = screen.getAllByRole("tab", { name });
+    expect(tabs).toHaveLength(2);
+    for (const tab of tabs) {
+      setActiveTab.mockClear();
+      fireEvent.click(tab);
+      expect(setActiveTab).toHaveBeenLastCalledWith(MyStreamWaveTab.POLLS);
+    }
+  });
+
   it("renders unanswered poll count on the Polls tab", () => {
     mockAvailableTabs = [MyStreamWaveTab.CHAT, MyStreamWaveTab.POLLS];
     mockWavePollSummary = { hasPolls: true, unansweredPolls: 7 };
@@ -374,9 +392,11 @@ describe("MyStreamWaveDesktopTabs", () => {
 
     renderComponent(MyStreamWaveTab.CHAT);
 
-    fireEvent.click(screen.getAllByRole("tab", { name: "Polls" })[0]);
-
-    expect(setActiveTab).toHaveBeenCalledWith(MyStreamWaveTab.POLLS);
+    for (const tab of screen.getAllByRole("tab", { name: "Polls" })) {
+      setActiveTab.mockClear();
+      fireEvent.click(tab);
+      expect(setActiveTab).toHaveBeenLastCalledWith(MyStreamWaveTab.POLLS);
+    }
   });
 
   it("shows Votes for guests on normal rank waves", () => {
@@ -484,9 +504,11 @@ describe("MyStreamWaveDesktopTabs", () => {
     mockAvailableTabs = [MyStreamWaveTab.CHAT, MyStreamWaveTab.LEADERBOARD];
     renderComponent(MyStreamWaveTab.CHAT);
 
-    fireEvent.click(screen.getAllByRole("tab", { name: "Leaderboard" })[0]);
-
-    expect(setActiveTab).toHaveBeenCalledWith(MyStreamWaveTab.LEADERBOARD);
+    for (const tab of screen.getAllByRole("tab", { name: "Leaderboard" })) {
+      setActiveTab.mockClear();
+      fireEvent.click(tab);
+      expect(setActiveTab).toHaveBeenLastCalledWith(MyStreamWaveTab.LEADERBOARD);
+    }
   });
 
   it("shows compact scroll controls only where more tabs are available", () => {

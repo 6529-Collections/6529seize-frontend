@@ -262,6 +262,15 @@ test.describe("About Pages @smoke @medium @large", () => {
     await page.goto("/about", { waitUntil: "domcontentloaded" });
     await waitForRouteReady(page);
     await expect(page).toHaveTitle("About");
+    const skipLink = page.getByRole("link", { name: "Skip to main content" });
+    await expectKeyboardFocusOutline(page, skipLink);
+    await expect(skipLink).toBeInViewport();
+    await page.keyboard.press("Enter");
+    const main = page.getByRole("main").first();
+    await expect(main).toHaveAttribute("id", "main-content");
+    await expect(main).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("main").locator(":focus")).toHaveCount(1);
     await expect(
       page
         .getByRole("main")
@@ -284,12 +293,48 @@ test.describe("About Pages @smoke @medium @large", () => {
     ).toHaveCount(0);
   });
 
+  test.describe("Japanese browser language", () => {
+    test.use({ locale: "ja-JP" });
+
+    test("localizes the About index and keyboard skip link after hydration", async ({
+      page,
+    }) => {
+      await page.goto("/about", { waitUntil: "domcontentloaded" });
+      await waitForRouteReady(page);
+      const heading = page.getByRole("heading", {
+        level: 1,
+        name: "6529について",
+        exact: true,
+      });
+      await expect(heading).toBeVisible();
+      await expect
+        .poll(() =>
+          heading.evaluate((element) =>
+            element.closest("[lang]")?.getAttribute("lang")
+          )
+        )
+        .toBe("ja-JP");
+      const skipLink = page.getByRole("link", {
+        name: "メインコンテンツへスキップ",
+        exact: true,
+      });
+      await expect(skipLink).toHaveAttribute("lang", "ja-JP");
+      await expectKeyboardFocusOutline(page, skipLink);
+      await expect(skipLink).toBeInViewport();
+      await page.keyboard.press("Enter");
+      const main = page.getByRole("main").first();
+      await expect(main).toHaveAttribute("id", "main-content");
+      await expect(main).toBeFocused();
+      await expectNoHorizontalOverflow(page);
+    });
+  });
+
   test("should load the about/the-memes page", async ({ page }) => {
     await page.goto("/about/the-memes", { waitUntil: "domcontentloaded" });
     await waitForRouteReady(page);
     await expect(page).toHaveTitle("The Memes | About");
     await expectNoHorizontalOverflow(page);
-    const text = page.getByText("large edition, CCO (public domain) NFTs");
+    const text = page.getByText("large edition, CC0 (public domain) NFTs");
     await expect(text).toBeVisible();
   });
 

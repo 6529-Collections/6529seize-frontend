@@ -367,7 +367,8 @@ export function trapFocusInDialog(
     if (
       !activeInsideDialog ||
       activeElement === firstElement ||
-      activeElement === dialog
+      activeElement === dialog ||
+      activeElement?.id === "header-share-title"
     ) {
       event.preventDefault();
       lastElement.focus();

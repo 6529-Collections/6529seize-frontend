@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import NextGenTokenArt from "@/components/nextGen/collections/nextgenToken/NextGenTokenArt";
@@ -77,6 +78,26 @@ function renderComponent() {
 
 describe("NextGenTokenArt", () => {
   beforeEach(() => jest.clearAllMocks());
+
+  it("announces image controls in the preferred language", async () => {
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["es-ES"]);
+    try {
+      renderComponent();
+      const name = t("es-ES", "nextgenGallery.token.openImageNewTab");
+      expect(name).not.toBe("Open token image in new tab");
+      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+      await userEvent.click(screen.getByText("16K"));
+      expect(
+        screen.getByRole("button", {
+          name: t("es-ES", "profileCms.art.zoomIn"),
+        })
+      ).toBeInTheDocument();
+    } finally {
+      languages.mockRestore();
+    }
+  });
 
   it("opens image link by default", async () => {
     const open = jest.fn();

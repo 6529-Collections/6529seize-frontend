@@ -89,6 +89,7 @@ function PanelCandidateWaveRow({
   readonly isSubmitting: boolean;
   readonly onSelect: (waveId: string) => void;
 }) {
+  const locale = useBrowserLocale();
   const imageSrc = wave.picture
     ? getScaledImageUri(wave.picture, ImageScale.W_AUTO_H_50)
     : null;
@@ -137,7 +138,7 @@ function PanelCandidateWaveRow({
           prefetch={false}
           className="tw-inline-flex tw-min-h-9 tw-items-center tw-gap-1.5 tw-rounded-lg tw-bg-transparent tw-text-sm tw-font-medium tw-text-iron-400 tw-no-underline tw-transition tw-duration-300 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-iron-400 desktop-hover:hover:tw-text-iron-200 desktop-hover:hover:tw-no-underline"
         >
-          <span>View</span>
+          <span>{t(locale, "common.view")}</span>
           <ArrowTopRightOnSquareIcon className="tw-h-4 tw-w-4 tw-flex-shrink-0" />
         </Link>
 

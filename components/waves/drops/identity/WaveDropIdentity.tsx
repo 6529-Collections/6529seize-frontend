@@ -1,3 +1,7 @@
+import type { SupportedLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import ParticipationIdentityProfileCard, {
   type ParticipationIdentityProfileCardVariant,
 } from "@/components/waves/drops/participation/ParticipationIdentityProfileCard";
@@ -28,9 +32,11 @@ const getIdentityHref = (value: string) =>
   `/${encodeURIComponent(value.toLowerCase())}`;
 
 function IdentityFallbackCard({
+  locale,
   fallbackValue,
   testId,
 }: {
+  readonly locale: SupportedLocale;
   readonly fallbackValue: string;
   readonly testId: string;
 }) {
@@ -40,7 +46,7 @@ function IdentityFallbackCard({
       className="tw-rounded-xl tw-border tw-border-iron-800/60 tw-bg-iron-900/50 tw-p-4"
     >
       <span className="tw-text-[11px] tw-font-medium tw-uppercase tw-tracking-[0.14em] tw-text-iron-500">
-        Identity
+        {t(locale, "waves.dropControls.waveChat.identityLabel")}
       </span>
       <p className="tw-mb-0 tw-mt-3 tw-break-all tw-text-sm tw-font-semibold tw-text-iron-50">
         {fallbackValue}
@@ -56,6 +62,7 @@ export function WaveDropIdentity({
   className,
   testIdPrefix = "wave-drop-identity",
 }: WaveDropIdentityProps) {
+  const locale = useBrowserLocale();
   const identityProfile = getDropIdentityProfile({
     wave: drop.wave,
     metadata: drop.metadata,
@@ -84,6 +91,7 @@ export function WaveDropIdentity({
           </div>
         ) : (
           <IdentityFallbackCard
+            locale={locale}
             fallbackValue={fallbackValue!}
             testId={`${testIdPrefix}-full`}
           />
@@ -109,7 +117,7 @@ export function WaveDropIdentity({
       >
         <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-2">
           <span className="tw-flex-shrink-0 tw-text-xs tw-font-medium tw-uppercase tw-tracking-wide tw-text-iron-500">
-            Identity
+            {t(locale, "waves.dropControls.waveChat.identityLabel")}
           </span>
           {identityProfile ? (
             <Link

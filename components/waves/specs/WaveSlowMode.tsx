@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import {
   SLOW_MODE_MIN_MS,
@@ -12,7 +14,6 @@ import { useCallback, useRef, useState } from "react";
 import WaveSettingRow from "./WaveSettingRow";
 import WaveSlowModeEditorForm from "./WaveSlowModeEditorForm";
 import { useWaveSettingUpdater } from "./useWaveSettingUpdater";
-import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
 
 interface WaveSlowModeProps {
   readonly wave: ApiWave;
@@ -23,6 +24,8 @@ export default function WaveSlowMode({
   wave,
   display = "settings",
 }: WaveSlowModeProps) {
+  const locale = useBrowserLocale();
+
   const { canEdit, mutating, saveChatUpdate, setToast } =
     useWaveSettingUpdater(wave);
   const cooldownMs = wave.chat.slow_mode_cooldown_ms ?? null;
@@ -33,13 +36,10 @@ export default function WaveSlowMode({
     : "Off";
   if (display === "configuration") {
     slowModeLabel = isSlowModeEnabled
-      ? waveRightPanelText(
-          "waves.sidebar.rightPanel.configuration.chat.slowMode.on",
-          { interval: formatSlowModeInterval(cooldownMs) }
-        )
-      : waveRightPanelText(
-          "waves.sidebar.rightPanel.configuration.chat.slowMode.off"
-        );
+      ? t(locale, "waves.sidebar.rightPanel.configuration.chat.slowMode.on", {
+          interval: formatSlowModeInterval(cooldownMs),
+        })
+      : t(locale, "waves.sidebar.rightPanel.configuration.chat.slowMode.off");
   }
   const initialParts = getSlowModeInputParts(cooldownMs);
   const [value, setValue] = useState(String(initialParts.value));
@@ -107,14 +107,16 @@ export default function WaveSlowMode({
       editIcon={display === "configuration" ? "gear" : "pencil"}
       editLabel={
         display === "configuration"
-          ? waveRightPanelText(
+          ? t(
+              locale,
               "waves.sidebar.rightPanel.configuration.chat.slowMode.edit"
             )
           : "Edit slow mode"
       }
       label={
         display === "configuration"
-          ? waveRightPanelText(
+          ? t(
+              locale,
               "waves.sidebar.rightPanel.configuration.chat.slowMode.label"
             )
           : "Slow mode"

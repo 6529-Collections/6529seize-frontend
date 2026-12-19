@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-link-previews";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 
 import Image from "next/image";
@@ -37,18 +40,24 @@ interface GithubLinkPreviewProps {
   readonly href: string;
 }
 
-const LoadingStatus = () => (
-  <span className="tw-inline-flex tw-items-center tw-gap-1.5 tw-rounded-full tw-border tw-border-solid tw-border-iron-600/50 tw-bg-iron-950/80 tw-px-2.5 tw-py-1 tw-text-[11px] tw-font-semibold tw-leading-none tw-text-iron-200 tw-shadow-lg tw-shadow-black/30">
-    <span className="tw-h-2 tw-w-2 tw-animate-spin tw-rounded-full tw-border tw-border-solid tw-border-current tw-border-r-transparent" />
-    <span>Loading</span>
-  </span>
-);
+const LoadingStatus = () => {
+  const locale = useBrowserLocale();
+  return (
+    <span className="tw-inline-flex tw-items-center tw-gap-1.5 tw-rounded-full tw-border tw-border-solid tw-border-iron-600/50 tw-bg-iron-950/80 tw-px-2.5 tw-py-1 tw-text-[11px] tw-font-semibold tw-leading-none tw-text-iron-200 tw-shadow-lg tw-shadow-black/30">
+      <span className="tw-h-2 tw-w-2 tw-animate-spin tw-rounded-full tw-border tw-border-solid tw-border-current tw-border-r-transparent" />
+      <span>{t(locale, "waves.linkPreview.gitHub.loading")}</span>
+    </span>
+  );
+};
 
-const UnavailableStatus = () => (
-  <span className="tw-inline-flex tw-items-center tw-rounded-full tw-border tw-border-solid tw-border-iron-600/50 tw-bg-iron-950/80 tw-px-2.5 tw-py-1 tw-text-[11px] tw-font-semibold tw-leading-none tw-text-iron-300 tw-shadow-lg tw-shadow-black/30">
-    Status unavailable
-  </span>
-);
+const UnavailableStatus = () => {
+  const locale = useBrowserLocale();
+  return (
+    <span className="tw-inline-flex tw-items-center tw-rounded-full tw-border tw-border-solid tw-border-iron-600/50 tw-bg-iron-950/80 tw-px-2.5 tw-py-1 tw-text-[11px] tw-font-semibold tw-leading-none tw-text-iron-300 tw-shadow-lg tw-shadow-black/30">
+      {t(locale, "waves.linkPreview.gitHub.statusUnavailable")}
+    </span>
+  );
+};
 
 const FACT_TONE_CLASSES: Record<NonNullable<GithubFact["tone"]>, string> = {
   default: "tw-border-iron-800 tw-bg-iron-950/55 tw-text-iron-100",

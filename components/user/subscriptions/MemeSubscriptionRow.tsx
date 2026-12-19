@@ -410,7 +410,7 @@ export default function MemeSubscriptionRow(
           />
         </span>
         <span
-          className={`tw-pl-1 tw-pr-3 tw-leading-none tw-text-iron-500 ${isCompact ? "tw-text-sm" : "tw-text-meta tw-font-medium"}`}
+          className={`tw-pl-1 tw-pr-3 tw-leading-none tw-text-iron-400 ${isCompact ? "tw-text-sm" : "tw-text-meta tw-font-medium"}`}
         >
           / {formatInteger(locale, props.eligibilityCount)}
         </span>

@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-composition";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import type { SelectableIdentityOption } from "@/components/utils/input/profile-search/getSelectableIdentity";
 import { ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted } from "@/generated/models/ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted";
@@ -26,9 +29,10 @@ export default function CreateDropIdentityPickerModal({
   onClose,
   onSelect,
 }: CreateDropIdentityPickerModalProps) {
+  const locale = useBrowserLocale();
   return (
     <MobileWrapperDialog
-      title="Select identity"
+      title={t(locale, "waves.composition.dropComposer.selectIdentity")}
       isOpen={isOpen}
       onClose={onClose}
       dismissible={canClose}

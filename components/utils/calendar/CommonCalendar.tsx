@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/date-controls";
 import { useState } from "react";
 import { generateCalendar } from "@/helpers/calendar/calendar.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -114,7 +116,7 @@ function CommonCalendarView({
       <button
         onClick={setPreviousMonth}
         type="button"
-        aria-label="Previous month"
+        aria-label={t(locale, "dateControls.calendar.previousMonth")}
         className="tw-absolute tw-left-1.5 tw-top-1.5 tw-flex tw-items-center tw-justify-center tw-border tw-border-solid tw-border-transparent tw-bg-transparent tw-p-2 tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-text-iron-500"
       >
         <svg
@@ -136,7 +138,7 @@ function CommonCalendarView({
       <button
         onClick={setNextMonth}
         type="button"
-        aria-label="Next month"
+        aria-label={t(locale, "dateControls.calendar.nextMonth")}
         className="tw-absolute tw-right-1.5 tw-top-1.5 tw-flex tw-items-center tw-justify-center tw-border tw-border-solid tw-border-transparent tw-bg-transparent tw-p-2 tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-text-iron-500"
       >
         <svg
@@ -159,7 +161,7 @@ function CommonCalendarView({
         <p className="tw-text-base tw-font-medium tw-text-iron-50">
           {MONTHS[month]}
         </p>
-        <div className="tw-mt-4 tw-grid tw-grid-cols-7 tw-px-3 tw-text-sm tw-font-medium tw-leading-6 tw-text-iron-500">
+        <div className="tw-mt-4 tw-grid tw-grid-cols-7 tw-px-3 tw-text-sm tw-font-medium tw-leading-6 tw-text-iron-400">
           <div>Mo</div>
           <div>Tu</div>
           <div>We</div>
