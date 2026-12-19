@@ -1233,7 +1233,7 @@ describe("AppHeader", () => {
     await waitFor(() =>
       expect(mockShowAppToast).toHaveBeenCalledWith({
         type: "error",
-        message: "System sharing is unavailable.",
+        title: <span lang="en-US">System sharing is unavailable.</span>,
       })
     );
     expect(mockNativeShare).not.toHaveBeenCalled();
@@ -1250,7 +1250,7 @@ describe("AppHeader", () => {
     await waitFor(() =>
       expect(mockShowAppToast).toHaveBeenCalledWith({
         type: "error",
-        message: "System sharing is unavailable.",
+        title: <span lang="en-US">System sharing is unavailable.</span>,
       })
     );
     expect(mockWriteText).not.toHaveBeenCalled();

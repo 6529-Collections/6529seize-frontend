@@ -14,9 +14,10 @@ Use this skill for progressive internationalization work in this repository.
 3. Use `en-US` as the canonical source locale. The five site-wide locales are
    `en-US`, `en-GB`, `fr-FR`, `es-ES` and `de-DE`.
 
-   - Verify header search with `useBrowserLocale("headerSearch")` and artwork
-     sharing with `useBrowserLocale("artworkShare")` in all 12 locales. Check
-     that a supported page locale overrides the browser preference for sharing.
+   - Verify the `headerSearch`, `artworkShare` and `pageShare` scopes of
+     `useBrowserLocale` in all 12 locales. Check both Share and Connect Device
+     with `usePageShareLocale()`. A supported page locale takes priority over
+     the browser preference in both sharing scopes.
    - Check `lang` separately on the translated region, any dialog rendered
      through a portal and the surrounding page.
    - Give AI reviewers the project brief from 6529 Translate. Speakers can
@@ -58,5 +59,5 @@ Prefer focused checks:
 
 For visible UI, run browser checks for the affected route in `en-US`, `en-GB`,
 `fr-FR`, `es-ES`, and `de-DE` when locale switching is available for the touched
-surface. Include the seven additional browser locales for header search and
-artwork sharing.
+surface. Include the seven additional browser locales for header search,
+artwork sharing, page sharing and device connection.
