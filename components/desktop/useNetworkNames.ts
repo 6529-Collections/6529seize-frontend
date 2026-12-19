@@ -289,8 +289,7 @@ export function useWavePolicyCheck(
   if (first?.field !== "postGroup")
     return { state: result.check.kind, changes, retry };
   const recheckChat = async (previous: ChatChange = first) => {
-    if (!wallet || !principal || maxFee === null || result.signal.aborted)
-      return null;
+    if (!wallet || !principal || maxFee === null) return null;
     const latest = await readWavePolicyChange(wave, result.signal, {
       wallet,
       principal,

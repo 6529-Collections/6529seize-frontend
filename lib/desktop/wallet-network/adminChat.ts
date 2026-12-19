@@ -154,7 +154,7 @@ async function readAt(
     return null;
   const path = (p: string) =>
     getJson(base + "/v1/" + p + "?at=" + side, signal).then((answer) =>
-      atSide(answer, network, side)
+      answer === null ? undefined : atSide(answer, network, side)
     );
   const [w, g, m, b, ops] = await Promise.all([
     path("waves/" + signed.waveId),
@@ -163,6 +163,16 @@ async function readAt(
     path("identities/by-wallet/" + actor.wallet),
     side === "head" ? path("ops") : null,
   ]);
+  // A missing reply can be checked again. A received but invalid snapshot
+  // cannot authorize the request, even when the remaining records match.
+  if (
+    w === undefined ||
+    g === undefined ||
+    m === undefined ||
+    b === undefined ||
+    ops === undefined
+  )
+    return "unavailable" as const;
   if (
     signal.aborted ||
     !w ||
@@ -264,6 +274,8 @@ async function sample(
     readAt("finalized", signed, actor, expectedPost, signal),
   ]);
   if (signal.aborted || !head || !final) return null;
+  if (head === "unavailable" || final === "unavailable")
+    return "unavailable" as const;
   if (head.change.proof !== final.change.proof) return null;
   const h = head.stamp;
   const f = final.stamp;
@@ -291,14 +303,15 @@ export async function readAdminChat(
   signal: AbortSignal
 ): Promise<ChatChange | "unavailable" | null> {
   const first = await sample(signed, actor, expectedPost, signal);
-  if (signal.aborted || !first) return null;
+  if (!first) return null;
+  if (first === "unavailable") return first;
   if (first.coherent) return first.change;
   // Retry the entire pair once, never just the lagging record. Missing data,
   // revocation, changed terms and rollback must still stop the handoff.
   const next = await sample(signed, actor, expectedPost, signal);
+  if (signal.aborted || !next) return null;
+  if (next === "unavailable") return next;
   if (
-    signal.aborted ||
-    !next ||
     !sameChatReview(first.change, next.change) ||
     !consistentBlocks([...first.records, ...next.records])
   )

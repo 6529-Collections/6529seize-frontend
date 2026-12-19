@@ -459,6 +459,7 @@ describe("current admin chat from the Desktop browser request", () => {
   let facts = fixture();
   let revoked = false;
   let moving = 0;
+  let missing = "";
   const original = globalThis.fetch;
   beforeEach(() => {
     setTestPublicEnv({
@@ -468,6 +469,7 @@ describe("current admin chat from the Desktop browser request", () => {
     facts = fixture();
     revoked = false;
     moving = 0;
+    missing = "";
     globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
       const path = new URL(String(input)).pathname;
       if (path === "/v1/docs/" + CURRENT_CID)
@@ -482,6 +484,7 @@ describe("current admin chat from the Desktop browser request", () => {
         ["/v1/groups/" + ADMIN + "/members/" + principal, facts.member],
         ["/v1/identities/by-wallet/" + wallet, facts.identity],
       ]);
+      if (path === missing) return { ok: false, status: 503 };
       const response = map.get(path);
       if (new URL(String(input)).searchParams.get("at") !== "finalized") {
         if (path === "/v1/groups/" + ADMIN && moving > 0) {
@@ -560,6 +563,16 @@ describe("current admin chat from the Desktop browser request", () => {
         head: { key: "next", height: 11, time: 102 },
       })
     ).toBe(true);
+  });
+  it.each([
+    "/v1/ops",
+    "/v1/groups/" + ADMIN,
+    "/v1/identities/by-wallet/" + wallet,
+  ])("allows another check after a failed read of %s", async (path) => {
+    missing = path;
+    expect((await proof()).kind).toBe("unavailable");
+    missing = "";
+    expect((await proof()).kind).toBe("changes");
   });
   it("rechecks one moving snapshot before showing the change", async () => {
     moving = 1;
