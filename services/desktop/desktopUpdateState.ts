@@ -1,5 +1,8 @@
 import { getDesktopShellApi, getDesktopUpdater } from "@/helpers/desktop-shell";
-import { checkDesktopUpdates } from "@/lib/desktop/checkDesktopUpdates";
+import {
+  checkDesktopUpdates,
+  type DesktopUpdateCheckResult,
+} from "@/lib/desktop/checkDesktopUpdates";
 import {
   type DesktopUpdateState,
   parseDesktopUpdateState,
@@ -134,9 +137,9 @@ export const getServerDesktopAutoUpdate = (): DesktopAutoUpdateSnapshot =>
  * "Check now". Joins a check already in flight (the startup check), since
  * the app broadcasts each answer; the new state arrives as a state event.
  */
-export function checkDesktopUpdateNow(): void {
+export function checkDesktopUpdateNow(): Promise<DesktopUpdateCheckResult> {
   const updater = getDesktopUpdater();
-  if (updater) void checkDesktopUpdates(updater);
+  return updater ? checkDesktopUpdates(updater) : Promise.resolve("failed");
 }
 
 const MAX_REASON = 300;

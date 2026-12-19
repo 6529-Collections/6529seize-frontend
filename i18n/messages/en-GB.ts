@@ -21,6 +21,10 @@ import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import profileCmsStudioMessages from "@/i18n/messages/profileCmsStudio.en-GB.json";
 
 export const EN_GB_MESSAGES = {
+  "desktop.update.checkNow": "Check now",
+  "desktop.update.checking": "Checking",
+  "desktop.update.checkFailedRetry": "Select “{action}” to retry.",
+  "desktop.update.updating": "Updating",
   "desktop.home.playArtwork": "Play artwork",
   "desktop.home.stopArtwork": "Stop artwork",
   "waves.drops.searchModal.result.emoji": "Emoji {shortcode}",

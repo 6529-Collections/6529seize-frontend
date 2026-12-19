@@ -24,6 +24,21 @@ const STATES = {
     label: "Up to date",
     headline: "You're on the newest release. Checked 2027-01-15 08:00 UTC.",
   },
+  U2: {
+    ...BASE,
+    id: "U2",
+    state: "not_checked",
+    label: null,
+    headline: "Not checked yet.",
+    checkedAt: null,
+  },
+  U3: {
+    ...BASE,
+    id: "U3",
+    state: "couldnt_check",
+    label: null,
+    headline: "Couldn't check for updates. The network is unavailable.",
+  },
   U4: {
     ...BASE,
     auto: false,
@@ -155,7 +170,7 @@ afterEach(() => {
 });
 
 describe("DesktopUpdatePanel", () => {
-  it("shows the app's sentence, the last check and Check now", async () => {
+  it("shows the offer and lets the icon beside the last check recheck", async () => {
     installAutoHost(STATES.U1);
     render(<DesktopUpdatePanel state={parsed("U4")} locale="en-US" />);
 
@@ -166,14 +181,22 @@ describe("DesktopUpdatePanel", () => {
     expect(
       screen.getByText("Automatic updates are off (Settings).")
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("Last checked 2027-01-15 08:00 UTC.")
-    ).toBeInTheDocument();
+    const lastChecked = screen.getByText(/^Last checked/);
+    expect(lastChecked).toHaveTextContent(
+      "Last checked Jan 15, 2027, 8:00 AM UTC."
+    );
+    expect(lastChecked).toHaveAttribute("title", "Jan 15, 2027, 8:00 AM UTC");
 
-    await userEvent.click(screen.getByRole("button", { name: "Check now" }));
+    const refresh = screen.getByRole("button", { name: "Check now" });
+    expect(refresh).toHaveTextContent(/^$/);
+    await userEvent.click(refresh);
     expect(updater.checkUpdates).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveAccessibleName("Checking");
+    expect(refresh).toHaveFocus();
+    expect(refresh).toHaveAttribute("aria-disabled", "true");
     await userEvent.click(screen.getByRole("button", { name: "Update now" }));
     expect(updater.downloadUpdate).toHaveBeenCalledTimes(1);
+    await act(async () => updater.onUpdateAvailable.mock.calls[0]?.[0]());
     await userEvent.click(
       screen.getByRole("button", {
         name: "Release notes for 0.1.0-rc.4 on 6529.io",
@@ -184,14 +207,155 @@ describe("DesktopUpdatePanel", () => {
     );
   });
 
-  it("does not repeat the check time the up-to-date sentence already has", () => {
+  it("shows one check time beneath the short up-to-date status", () => {
     installAutoHost(STATES.U1);
     render(<DesktopUpdatePanel state={parsed("U1")} locale="en-US" />);
-    expect(screen.queryByText(/Last checked/)).not.toBeInTheDocument();
+    expect(screen.getByText("Up to date")).toBeVisible();
+    expect(screen.getAllByText(/Last checked/)).toHaveLength(1);
+    expect(screen.queryByText(STATES.U1.headline)).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Update now" })
     ).not.toBeInTheDocument();
   });
+
+  it.each(["U1", "U2"] as const)(
+    "announces a check from %s until the reported update state changes again",
+    async (startingState) => {
+      installAutoHost(STATES[startingState]);
+      const { rerender } = render(
+        <DesktopUpdatePanel state={parsed(startingState)} locale="en-US" />
+      );
+
+      const check = screen.getByRole("button", { name: "Check now" });
+      await userEvent.click(check);
+      expect(check).toHaveFocus();
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Checking for updates"
+      );
+      rerender(<DesktopUpdatePanel state={parsed("U1")} locale="en-US" />);
+      await act(async () => updater.onUpdateNotAvailable.mock.calls[0]?.[0]());
+      await waitFor(() =>
+        expect(screen.getByRole("status")).toHaveTextContent(
+          "No updates found."
+        )
+      );
+      expect(check).toHaveAccessibleName("Check now");
+      expect(check).toHaveFocus();
+
+      rerender(<DesktopUpdatePanel state={parsed("U4")} locale="en-US" />);
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "0.1.0-rc.4 is available."
+      );
+      expect(screen.getByRole("status")).not.toHaveTextContent(
+        "No updates found."
+      );
+      rerender(<DesktopUpdatePanel state={parsed("U1")} locale="en-US" />);
+      expect(screen.getByRole("status")).not.toHaveTextContent(
+        "No updates found."
+      );
+    }
+  );
+
+  it.each([
+    ["U1", "U4", "onUpdateNotAvailable", "No updates found."],
+    [
+      "U4",
+      "U1",
+      "onUpdateAvailable",
+      "A new version of 6529 Desktop is available.",
+    ],
+  ] as const)(
+    "drops check feedback that conflicts with the transition from %s to %s",
+    async (startingState, nextState, resultEvent, staleMessage) => {
+      installAutoHost(STATES[startingState]);
+      const { rerender } = render(
+        <DesktopUpdatePanel state={parsed(startingState)} locale="en-US" />
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Check now" }));
+
+      await act(async () => updater[resultEvent].mock.calls[0]?.[0]());
+      rerender(<DesktopUpdatePanel state={parsed(nextState)} locale="en-US" />);
+      await waitFor(() =>
+        expect(screen.getByRole("status")).not.toHaveTextContent(
+          "Checking for updates"
+        )
+      );
+
+      expect(screen.getByRole("status")).not.toHaveTextContent(staleMessage);
+    }
+  );
+
+  it("announces checking and failure on each immediate update check error", async () => {
+    installAutoHost(STATES.U1);
+    updater.checkUpdates.mockImplementation(() => {
+      throw new Error("Updater unavailable");
+    });
+    render(<DesktopUpdatePanel state={parsed("U1")} locale="en-US" />);
+
+    const user = userEvent.setup();
+    const check = screen.getByRole("button", { name: "Check now" });
+    const status = screen.getByRole("status");
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      await user.click(check);
+      expect(status).toHaveTextContent("Checking for updates");
+      const failure = await within(status).findByText(
+        "Couldn’t check for updates. Try again."
+      );
+      expect(failure).toBeVisible();
+      expect(failure).not.toHaveClass("tw-sr-only");
+    }
+  });
+
+  it.each([
+    ["en-US", "Check now", "Select “Check now” to retry."],
+    ["en-GB", "Check now", "Select “Check now” to retry."],
+    [
+      "de-DE",
+      "Jetzt prüfen",
+      "Wähle „Jetzt prüfen“, um es erneut zu versuchen.",
+    ],
+    [
+      "es-ES",
+      "Comprobar ahora",
+      "Selecciona «Comprobar ahora» para volver a intentarlo.",
+    ],
+    [
+      "fr-FR",
+      "Vérifier maintenant",
+      "Sélectionnez « Vérifier maintenant » pour réessayer.",
+    ],
+  ] as const)(
+    "names the check button in %s retry feedback alongside the host's error",
+    async (locale, action, retryMessage) => {
+      installAutoHost(STATES.U2);
+      const { rerender } = render(
+        <DesktopUpdatePanel state={parsed("U2")} locale={locale} />
+      );
+      const user = userEvent.setup();
+      const check = screen.getByRole("button", { name: action });
+      const status = screen.getByRole("status");
+
+      await user.click(check);
+      act(() => {
+        updater.onUpdateError.mock.calls[0]?.[0]();
+        rerender(<DesktopUpdatePanel state={parsed("U3")} locale={locale} />);
+      });
+      let retry = await within(status).findByText(retryMessage);
+      expect(retry).toBeVisible();
+      expect(retry).not.toHaveClass("tw-sr-only");
+      expect(status).toHaveTextContent(STATES.U3.headline);
+
+      await user.click(check);
+      expect(check).toHaveAttribute("aria-disabled", "true");
+      expect(within(status).queryByText(retryMessage)).not.toBeInTheDocument();
+      act(() => updater.onUpdateError.mock.calls[1]?.[0]());
+      retry = await within(status).findByText(retryMessage);
+      expect(retry).toBeVisible();
+      expect(retry).not.toHaveClass("tw-sr-only");
+      expect(status).toHaveTextContent(STATES.U3.headline);
+    }
+  );
 
   it("changes the two settings through the app", async () => {
     installAutoHost(STATES.U1);
@@ -572,7 +736,7 @@ describe("DesktopUpdateNotice in a build that installs its own updates", () => {
     });
     if (state === null) throw new Error("the fixture must parse");
     render(<DesktopUpdatePanel state={state} locale="en-US" />);
-    const box = screen.getByText(STATES.U5.headline).parentElement;
+    const box = screen.getByText(STATES.U5.headline).closest(".tw-rounded-lg");
     expect(box).toHaveClass("tw-border-red/70", "tw-bg-red/10");
     expect(box?.className).not.toMatch(/red-\d/);
   });

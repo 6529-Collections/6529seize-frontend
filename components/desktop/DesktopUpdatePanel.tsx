@@ -1,23 +1,33 @@
 "use client";
 
-import { useId, useState } from "react";
+import {
+  ArrowDownCircleIcon,
+  ArrowPathIcon,
+  CheckCircleIcon,
+} from "@heroicons/react/24/outline";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { getDesktopShellApi } from "@/helpers/desktop-shell";
 import type { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatUtcDateTime } from "@/i18n/format";
 import { t } from "@/i18n/messages";
+import {
+  type DesktopUpdateCheckResult,
+  waitForUpdateCheckFeedback,
+} from "@/lib/desktop/checkDesktopUpdates";
 import { DEFAULT_DESKTOP_DOWNLOAD_PAGE } from "@/lib/desktop/updateDownloadPage";
 import {
   type DesktopUpdateState,
   desktopUpdateTone,
-  formatDesktopUpdateTime,
 } from "@/lib/desktop/updateState";
 import {
   checkDesktopUpdateNow,
   setDesktopUpdateSettings,
 } from "@/services/desktop/desktopUpdateState";
 import {
-  DesktopUpdatePrimaryButtons,
+  desktopUpdatePrimaryAction,
   desktopUpdateStateKey,
   UPDATE_SECONDARY_CLASS,
+  UPDATE_TONE_CLASS,
   useDesktopUpdateActions,
 } from "./desktopUpdateActions";
 
@@ -31,13 +41,14 @@ const OFFERS_UPDATE = new Set(["U4", "U5", "U6", "U12", "U13"]);
 /** States about a release whose notes the person may want first (R57). */
 const HAS_NOTES = new Set(["U4", "U5", "U6", "U7", "U8", "U12", "U13"]);
 
-const TONE_CLASS = {
-  quiet: "tw-border-iron-700 tw-text-iron-100",
-  warning: "tw-border-amber-400/60 tw-text-amber-100",
-  // The theme defines red as one colour with no shades, so shade classes
-  // such as red-400 produce nothing here.
-  alert: "tw-border-red/70 tw-bg-red/10 tw-text-iron-50",
-} as const;
+const ACTION_LABELS = [
+  "desktop.update.checkNow",
+  "desktop.update.checking",
+  "desktop.update.updateNow",
+  "desktop.update.updating",
+  "desktop.update.restart",
+  "desktop.update.tryAgain",
+] as const;
 
 /** Opens a 6529.io page in the system browser. */
 function openOnWebsite(url: string): void {
@@ -50,45 +61,6 @@ function openOnWebsite(url: string): void {
 
 const releaseNotesUrl = (version: string) =>
   `${DEFAULT_DESKTOP_DOWNLOAD_PAGE}/releases#${encodeURIComponent(version)}`;
-
-/** The app's sentence for a state, in the look the standard gives it. */
-export function DesktopUpdateHeadline({
-  state,
-  locale,
-}: {
-  readonly state: DesktopUpdateState;
-  readonly locale: Locale;
-}) {
-  const tone = desktopUpdateTone(state);
-  const lastChecked =
-    state.checkedAt !== null && state.id !== "U1"
-      ? t(locale, "desktop.update.lastChecked", {
-          time: formatDesktopUpdateTime(state.checkedAt),
-        })
-      : null;
-  return (
-    <div
-      className={`tw-rounded-lg tw-border tw-border-solid tw-p-3 ${TONE_CLASS[tone]}`}
-    >
-      <p className="tw-m-0 tw-text-sm tw-font-semibold">{state.headline}</p>
-      {state.note && (
-        <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-300">
-          {state.note}
-        </p>
-      )}
-      {lastChecked && (
-        <p
-          className={`tw-m-0 tw-mt-1 tw-text-xs ${
-            // The red tint lightens the box, so the dimmer grey would lose contrast.
-            tone === "alert" ? "tw-text-iron-300" : "tw-text-iron-400"
-          }`}
-        >
-          {lastChecked}
-        </p>
-      )}
-    </div>
-  );
-}
 
 function SettingSwitch({
   label,
@@ -146,6 +118,232 @@ function SettingSwitch({
   );
 }
 
+const CHECK_STATUS = {
+  idle: null,
+  checking: "desktop.appInfo.checkingUpdates",
+  current: "desktop.appInfo.noUpdates",
+  available: "desktopUpdate.available",
+  failed: "desktop.appInfo.checkFailed",
+} as const;
+type UpdateCheckStatus = keyof typeof CHECK_STATUS;
+
+function getCheckMessage(
+  state: DesktopUpdateState,
+  checkStatus: UpdateCheckStatus
+) {
+  // The host sends its update state and check result as separate events.
+  if (state.id === "U3") {
+    // The host headline already explains the failure.
+    if (checkStatus === "failed") return "desktop.update.checkFailedRetry";
+    if (checkStatus !== "checking") return null;
+  }
+  if (checkStatus === "current" && state.version !== null) return null;
+  if (checkStatus === "available" && state.id === "U1") return null;
+  return CHECK_STATUS[checkStatus];
+}
+
+function useUpdateCheck(stateKey: string, updating: boolean) {
+  const [checking, setChecking] = useState(false);
+  const latestStateKey = useRef(stateKey);
+  useLayoutEffect(() => {
+    latestStateKey.current = stateKey;
+  }, [stateKey]);
+  const [completed, setCompleted] = useState<{
+    readonly stateKey: string;
+    readonly result: DesktopUpdateCheckResult;
+  } | null>(null);
+  if (completed && completed.stateKey !== stateKey) setCompleted(null);
+
+  const checkState: UpdateCheckStatus = checking
+    ? "checking"
+    : (completed?.result ?? "idle");
+  const checkDisabled = checking || updating;
+  const checkNow = () => {
+    if (checkDisabled) return;
+    setChecking(true);
+    const request = Promise.resolve()
+      .then(checkDesktopUpdateNow)
+      .catch((): DesktopUpdateCheckResult => "failed");
+    void Promise.all([request, waitForUpdateCheckFeedback()]).then(
+      ([result]) => {
+        setCompleted({ stateKey: latestStateKey.current, result });
+        setChecking(false);
+      }
+    );
+  };
+  return { checkState, checking, checkDisabled, checkNow };
+}
+
+function UpdateStatusCard({
+  state,
+  locale,
+  actions,
+}: {
+  readonly state: DesktopUpdateState;
+  readonly locale: Locale;
+  readonly actions: ReturnType<typeof useDesktopUpdateActions>;
+}) {
+  const updating = state.id === "U7" || actions.updating;
+  const { checkState, checking, checkDisabled, checkNow } = useUpdateCheck(
+    desktopUpdateStateKey(state),
+    updating
+  );
+  const primary = desktopUpdatePrimaryAction(
+    state,
+    OFFERS_UPDATE.has(state.id) && state.version !== null,
+    actions.update,
+    actions.restart
+  );
+  const showPrimary = primary !== null || updating;
+  const actionDisabled = updating || (primary === null && checking);
+  const checkLabel = t(
+    locale,
+    checking ? "desktop.update.checking" : "desktop.update.checkNow"
+  );
+  const idleActionLabel = primary ? t(locale, primary.label) : checkLabel;
+  const actionLabel = updating
+    ? t(locale, "desktop.update.updating")
+    : idleActionLabel;
+  const tone = desktopUpdateTone(state);
+  return (
+    <div
+      className={`tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-p-4 ${tone === "alert" ? "" : "tw-bg-white/[0.025]"} ${UPDATE_TONE_CLASS[tone]}`}
+    >
+      <div className="tw-min-w-0 tw-flex-[1_1_12rem]">
+        <UpdateStatusText
+          state={state}
+          locale={locale}
+          progress={actions.progress}
+          checkState={checkState}
+        />
+        {(state.checkedAt !== null || showPrimary) && (
+          <div className="tw-mt-1 tw-flex tw-flex-wrap tw-items-center tw-gap-1">
+            <LastChecked checkedAt={state.checkedAt} locale={locale} />
+            {showPrimary && (
+              <button
+                type="button"
+                aria-label={checkLabel}
+                aria-busy={checking}
+                title={checkLabel}
+                aria-disabled={checkDisabled}
+                onClick={checkNow}
+                className="tw-grid tw-size-7 tw-flex-none tw-place-items-center tw-rounded-md tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-300 aria-disabled:tw-opacity-50 hover:tw-bg-white/10 hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+              >
+                <ArrowPathIcon
+                  aria-hidden="true"
+                  className={`tw-size-4 ${checking ? "motion-safe:tw-animate-spin" : ""}`}
+                />
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      <button
+        type="button"
+        aria-busy={actionDisabled}
+        aria-disabled={actionDisabled}
+        onClick={() => {
+          if (!actionDisabled) (primary?.run ?? checkNow)();
+        }}
+        className={`${UPDATE_SECONDARY_CLASS} tw-ml-auto tw-inline-grid tw-max-w-full tw-text-sm aria-disabled:tw-opacity-50 ${showPrimary ? "!tw-border-white !tw-bg-white !tw-text-black" : ""}`}
+      >
+        {ACTION_LABELS.map((label) => (
+          <span
+            key={label}
+            aria-hidden="true"
+            className="tw-invisible tw-col-start-1 tw-row-start-1"
+          >
+            {t(locale, label)}
+          </span>
+        ))}
+        <span className="tw-col-start-1 tw-row-start-1">{actionLabel}</span>
+      </button>
+    </div>
+  );
+}
+
+function LastChecked({
+  checkedAt,
+  locale,
+}: {
+  readonly checkedAt: number | null;
+  readonly locale: Locale;
+}) {
+  if (checkedAt === null) return null;
+  const date = new Date(checkedAt * 1000);
+  const time = formatUtcDateTime(locale, date);
+  return (
+    <time
+      dateTime={date.toISOString()}
+      title={time}
+      className="tw-text-xs tw-text-iron-300"
+    >
+      {t(locale, "desktop.update.lastChecked", { time })}
+    </time>
+  );
+}
+
+function UpdateStatusText({
+  state,
+  locale,
+  progress,
+  checkState,
+}: {
+  readonly state: DesktopUpdateState;
+  readonly locale: Locale;
+  readonly progress: string | null;
+  readonly checkState: UpdateCheckStatus;
+}) {
+  const isCurrent = state.id === "U1";
+  const offersRelease =
+    state.id === "U8" ||
+    (state.version !== null && OFFERS_UPDATE.has(state.id));
+  const offerIcon = offersRelease ? ArrowDownCircleIcon : null;
+  const StatusIcon = isCurrent ? CheckCircleIcon : offerIcon;
+  const checkMessage = getCheckMessage(state, checkState);
+  return (
+    <output aria-live="polite" aria-atomic="true" className="tw-block">
+      <span className="tw-flex tw-items-center tw-gap-2 tw-break-words tw-text-sm tw-font-semibold">
+        {StatusIcon && (
+          <StatusIcon
+            aria-hidden="true"
+            className={`tw-size-4 tw-flex-none ${isCurrent ? "tw-text-emerald-300" : "tw-text-primary-300"}`}
+          />
+        )}
+        {state.label ?? state.headline}
+      </span>
+      {state.label && (!isCurrent || state.checkedAt === null) && (
+        <span className="tw-mt-1 tw-block tw-break-words tw-text-sm tw-text-iron-300">
+          {state.headline}
+        </span>
+      )}
+      {state.note && (
+        <span className="tw-mt-1 tw-block tw-text-sm tw-text-iron-300">
+          {state.note}
+        </span>
+      )}
+      {progress && (
+        <span className="tw-mt-1 tw-block tw-text-sm tw-text-iron-300">
+          {progress}
+        </span>
+      )}
+      <span
+        className={
+          checkMessage && checkState === "failed"
+            ? "tw-mt-1 tw-block tw-text-sm tw-text-amber-100"
+            : "tw-sr-only"
+        }
+      >
+        {checkMessage
+          ? t(locale, checkMessage, {
+              action: t(locale, "desktop.update.checkNow"),
+            })
+          : ""}
+      </span>
+    </output>
+  );
+}
+
 /**
  * The update view of 6529 Desktop's About dialog, for builds that install
  * their own updates: the running version, the state in the app's own words,
@@ -180,9 +378,7 @@ export default function DesktopUpdatePanel({
       .finally(() => setSaving(false));
   };
 
-  const offerUpdate = OFFERS_UPDATE.has(state.id) && state.version !== null;
-  const notesVersion =
-    HAS_NOTES.has(state.id) && state.version !== null ? state.version : null;
+  const notesVersion = HAS_NOTES.has(state.id) ? state.version : null;
 
   return (
     <section
@@ -192,14 +388,7 @@ export default function DesktopUpdatePanel({
       <h3 id={headingId} className="tw-m-0 tw-text-base tw-font-semibold">
         {t(locale, "desktop.update.heading")}
       </h3>
-      <output aria-live="polite" aria-atomic="true" className="tw-block">
-        <DesktopUpdateHeadline state={state} locale={locale} />
-        {actions.progress && (
-          <span className="tw-mt-2 tw-block tw-text-sm tw-text-iron-300">
-            {actions.progress}
-          </span>
-        )}
-      </output>
+      <UpdateStatusCard state={state} locale={locale} actions={actions} />
       {notesVersion && state.releaseNotes && (
         <section aria-labelledby={notesHeadingId}>
           <h4
@@ -243,22 +432,6 @@ export default function DesktopUpdatePanel({
         className="tw-text-sm tw-text-amber-100 empty:tw-hidden"
       >
         {actions.problem}
-      </div>
-      <div className="tw-flex tw-flex-wrap tw-gap-2">
-        <DesktopUpdatePrimaryButtons
-          state={state}
-          offerUpdate={offerUpdate}
-          locale={locale}
-          onUpdate={() => actions.update()}
-          onRestart={actions.restart}
-        />
-        <button
-          type="button"
-          className={UPDATE_SECONDARY_CLASS}
-          onClick={checkDesktopUpdateNow}
-        >
-          {t(locale, "desktop.update.checkNow")}
-        </button>
       </div>
       {state.canInstall && (
         <div className="tw-flex tw-flex-col tw-gap-3 tw-pt-1">
