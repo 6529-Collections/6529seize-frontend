@@ -289,33 +289,16 @@ provides another future result. It describes the voting result, not minting.
 - `NEXT MINT` timestamps are displayed in the viewer's local timezone/locale.
 - No auth or wallet gate is required to view these sections.
 
-### Homepage loading-message localization fallback debt
+### Language support
 
-- The artwork error, retry labels, Coming Up labels and loading status, and
-  unavailable mint stats use the `en-US` fallback in partial `en-GB`, `de-DE`,
-  `es-ES`, and `fr-FR` dictionaries.
-- In touch browsers, the Latest Drop preview in `NowMintingArtwork` still
-  shows `Tap to load` and announces `Load interactive artwork` in English.
-  The Desktop Play and Stop controls use the selected language.
-- Non-English visitors may see these short messages in English. Frontend i18n
-  follow-up should add reviewed translations for `home.latestDrop.*`,
-  `home.comingUp.*`, and `home.nowMinting.stats.unavailable` and check their
-  responsive presentation.
+The artwork loading and retry messages, Coming Up labels and unavailable
+mint statistics use your browser language where translations exist. Missing
+text appears in US English. On touch screens, the Latest Drop preview shows
+`Tap to load` and announces `Load interactive artwork` in English. The desktop
+Play and Stop controls use the selected language.
 
-### `/about/subscriptions` localization fallback debt
-
-- Route or component: `/about/subscriptions` and its subscription action.
-- Untranslated surface: the restyled subscription guide and primary
-  subscription action.
-- Current fallback behavior: `en-GB`, `de-DE`, `es-ES`, and `fr-FR` use the
-  complete `en-US` source messages for missing `about.subscriptions.*` keys.
-- User impact: non-English locale users can see English subscription guidance;
-  the page remains functional and locale-sensitive gas values still use the
-  viewer's number and percentage conventions.
-- Owner or follow-up issue: frontend i18n backlog.
-- Expected remediation path: add reviewed translations for the
-  `about.subscriptions.*` message family to each partial locale dictionary and
-  repeat the responsive and assistive-technology QA pass.
+The guide at `/about/subscriptions` also follows browser preferences. Gas
+amounts and percentages use the selected language's number formats.
 
 ## Homepage Presentation
 

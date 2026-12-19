@@ -212,7 +212,7 @@ const WaveDropMobileMenuDelete: React.FC<WaveDropMobileMenuDeleteProps> = ({
               size="lg"
               fullWidth
             >
-              Cancel
+              {t(locale, "common.cancel")}
             </Button>
           </motion.div>
         )}

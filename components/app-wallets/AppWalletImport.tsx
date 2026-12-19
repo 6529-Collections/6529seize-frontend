@@ -183,7 +183,7 @@ function AppWalletImportMnemonic() {
               autoComplete="off"
               placeholder={`word ${i + 1}`}
               value={w}
-              className="tw-h-11 tw-min-w-0 tw-flex-1 tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm tw-text-iron-100 tw-outline-none placeholder:tw-text-iron-600"
+              className="tw-h-11 tw-min-w-0 tw-flex-1 tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm tw-text-iron-100 tw-outline-none placeholder:tw-text-iron-400"
               onChange={(e) => {
                 const newPhrase = e.target.value;
                 if (/^[a-z]*$/.test(newPhrase)) {

@@ -75,6 +75,8 @@ and mobile app layouts.
 ## Flows
 
 - [Navigation Entry and Switching Flow](flow-navigation-entry-and-switching.md)
+  covers route changes, [display language](flow-navigation-entry-and-switching.md#choose-a-display-language)
+  and [skipping navigation with a keyboard](flow-navigation-entry-and-switching.md#skip-navigation-with-a-keyboard).
 
 ## Troubleshooting
 

@@ -88,7 +88,7 @@ export default function UserPageProfileWaveContent({
   };
   const createCurationAction = canManageOwnOfficialWave ? (
     <ProfileCurationActionButton
-      label="Create curation"
+      label={t(locale, "profileCuration.editor.createTitle")}
       onClick={onCreateCuration}
     />
   ) : undefined;

@@ -1,10 +1,10 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useRef, useState, type FormEvent } from "react";
 
 import { useSetTitle } from "@/contexts/TitleContext";
 import type { ApiWave } from "@/generated/models/ApiWave";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { fetchWaveById, searchWavesByName } from "@/services/api/waves-v2-api";
 import type { SidebarWave } from "@/types/waves.types";
@@ -33,6 +33,7 @@ export function WaveScoreTransparencyPage({
 }: {
   readonly initialReturnTo?: string | null | undefined;
 }) {
+  const locale = useBrowserLocale();
   useSetTitle("Wave Score | Network");
 
   const [input, setInput] = useState("");
@@ -130,13 +131,13 @@ export function WaveScoreTransparencyPage({
               {backLinkLabel}
             </Link>
             <p className="tw-mt-5 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-500">
-              {t(DEFAULT_LOCALE, "waveScore.navigation.breadcrumb")}
+              {t(locale, "waveScore.navigation.breadcrumb")}
             </p>
             <h1 className="tw-mt-5 tw-text-3xl tw-font-semibold tw-leading-tight tw-text-white md:tw-text-4xl">
               Wave score transparency
             </h1>
             <p className="tw-mt-4 tw-max-w-3xl tw-text-base tw-leading-7 tw-text-iron-300">
-              {t(DEFAULT_LOCALE, "waveScore.navigation.description")}
+              {t(locale, "waveScore.navigation.description")}
             </p>
           </div>
 

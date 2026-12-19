@@ -21,6 +21,9 @@ describe("CreateDropFullMobileMetadata", () => {
         onMetadataRemove={onMetadataRemove}
       />
     );
+    expect(screen.getByRole("form", { name: "Metadata" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Category" })).toBeEnabled();
+    expect(screen.getByRole("textbox", { name: "Value" })).toBeEnabled();
     expect(screen.getByText(/category/i)).toBeInTheDocument();
     expect(screen.getByText(/art/i)).toBeInTheDocument();
   });

@@ -1,3 +1,4 @@
+import sitewideMessages from "@/i18n/catalogs/sitewide/fr-FR.json";
 import searchMessages from "@/i18n/catalogs/header-search/fr-FR.json";
 import safeCollectingMessages from "@/i18n/messages/safeCollecting.fr-FR.json";
 import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.fr-FR.json";
@@ -34,6 +35,7 @@ import profileCmsStudioMessages from "@/i18n/messages/profileCmsStudio.fr-FR.jso
 const LOADING_LABEL = "Chargement…";
 
 export const FR_FR_MESSAGES = {
+  ...sitewideMessages,
   "desktop.home.playArtwork": "Lire l’œuvre",
   "desktop.home.stopArtwork": "Arrêter l’œuvre",
   "rep.categories.validation.unavailable":

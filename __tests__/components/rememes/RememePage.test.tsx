@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import { printMemeReferences } from "@/components/rememes/RememePage";
@@ -23,7 +24,12 @@ describe("RememePage helpers", () => {
     );
     expect(screen.getByTestId("nft-image")).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "View referenced Meme Card #1: Meme" })
+      screen.getByRole("link", {
+        name: t("de-DE", "rememes.detail.references.card", {
+          tokenId: 1,
+          name: "Meme",
+        }),
+      })
     ).toHaveAttribute("href", "/path/1?locale=de-DE");
     expect(container.querySelectorAll("a").length).toBe(1);
   });

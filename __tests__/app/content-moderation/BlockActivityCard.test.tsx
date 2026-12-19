@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import BlockActivityCard from "@/app/content-moderation/BlockActivityCard";
 import {
   type ApiContentModerationBlockActivityItem,
@@ -75,7 +76,7 @@ describe("BlockActivityCard", () => {
   );
 
   it.each(["en-US", "en-GB", "fr-FR", "es-ES", "de-DE"] as const)(
-    "supports the %s locale with complete fallback copy",
+    "supports the %s locale with localized action text",
     (locale) => {
       jest.mocked(useBrowserLocale).mockReturnValue(locale);
       const { container } = render(
@@ -83,10 +84,14 @@ describe("BlockActivityCard", () => {
           <BlockActivityCard item={{ ...item, action: Action.Unblocked }} />
         </ul>
       );
-      expect(screen.getByRole("listitem")).toHaveTextContent(
-        "@phoebeum Unblocked @usrname"
+      const action = t(
+        locale,
+        "contentModeration.moderator.blockActivity.unblocked"
       );
-      expect(screen.getByText("Unblocked")).toBeVisible();
+      expect(screen.getByRole("listitem")).toHaveTextContent(
+        `@phoebeum ${action} @usrname`
+      );
+      expect(screen.getByText(action)).toBeVisible();
       expect(container.querySelector("time")?.textContent).toBeTruthy();
     }
   );

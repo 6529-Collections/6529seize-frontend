@@ -26,6 +26,7 @@ import {
   SingleWaveDropVoteSize,
 } from "../drop/SingleWaveDropVote";
 import { AdditionalActionPromiseBadge } from "./AdditionalActionPromiseBadge";
+import { DropCardOpenButton } from "./DropCardOpenButton";
 import WinnerDropBadge from "./winner/WinnerDropBadge";
 
 interface ArtistActiveSubmissionContentProps {
@@ -126,11 +127,13 @@ export const ArtistActiveSubmissionContent: React.FC<
                 // Keep pending vote announcements accessible without a temporary card footer.
                 className="tw-flex tw-min-w-0 tw-flex-col tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-iron-800/70 tw-bg-iron-950/50 tw-shadow-sm [&>.is-mini:has(>[role=status])>[data-vote-panel-header]]:tw-hidden [&>.is-mini:has(>[role=status])>fieldset]:tw-hidden [&>.is-mini:has(>[role=status])]:tw-contents [&>.is-mini>[role=status]]:tw-sr-only [&>.is-mini]:tw-rounded-none [&>.is-mini]:tw-border-x-0 [&>.is-mini]:tw-border-b-0 [&>.is-mini]:tw-border-iron-800/60 [&>[role=status]]:tw-sr-only"
               >
-                <div
-                  className="tw-group tw-relative tw-flex tw-cursor-pointer tw-flex-col tw-overflow-hidden tw-bg-iron-950/50 tw-transition-colors tw-duration-300 tw-ease-out desktop-hover:hover:tw-bg-iron-900/50"
-                  onClick={() => handleDropClick(submission.id)}
-                >
-                  <div className="tw-relative tw-aspect-square tw-overflow-hidden tw-bg-iron-950/50">
+                <div className="tw-group tw-relative tw-isolate tw-flex tw-flex-col tw-overflow-hidden tw-bg-iron-950/50 tw-transition-colors tw-duration-300 tw-ease-out desktop-hover:hover:tw-bg-iron-900/50">
+                  <DropCardOpenButton
+                    title={submission.title}
+                    serialNo={submission.drop?.serial_no}
+                    onOpen={() => handleDropClick(submission.id)}
+                  />
+                  <div className="tw-pointer-events-none tw-relative tw-z-0 tw-aspect-square tw-overflow-hidden tw-bg-iron-950/50">
                     <div className="tw-flex tw-h-full tw-w-full tw-items-center tw-justify-center">
                       <MediaDisplay
                         media_url={submission.imageUrl}
@@ -147,7 +150,7 @@ export const ArtistActiveSubmissionContent: React.FC<
                       </div>
                     </div>
                   </div>
-                  <div className="tw-flex tw-flex-1 tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800/60 tw-bg-iron-950/50 tw-p-3">
+                  <div className="tw-pointer-events-none tw-relative tw-z-0 tw-flex tw-flex-1 tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800/60 tw-bg-iron-950/50 tw-p-3 [&_[data-tooltip-id]]:tw-pointer-events-auto [&_[tabindex]]:tw-pointer-events-auto [&_button]:tw-pointer-events-auto">
                     <div className="tw-w-full tw-min-w-0">
                       <div className="tw-flex tw-min-w-0 tw-items-center tw-justify-between tw-gap-2">
                         <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-wrap tw-items-center tw-gap-1.5">

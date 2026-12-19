@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import BrainLeftSidebarWavePin from "@/components/brain/left-sidebar/waves/BrainLeftSidebarWavePin";
@@ -6,6 +7,7 @@ import {
   usePinnedWavesServer,
 } from "@/hooks/usePinnedWavesServer";
 import { useAuth } from "@/components/auth/Auth";
+import { formatInteger } from "@/i18n/format";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 
 // Mock ResizeObserver
@@ -98,15 +100,20 @@ describe("BrainLeftSidebarWavePin", () => {
         .mockReturnValue([locale]);
       try {
         setup(false, [], () => false);
-        const button = screen.getByRole("button", { name: "Pin wave" });
+        const count = formatInteger(locale, MAX_PINNED_WAVES);
+        const button = screen.getByRole("button", {
+          name: t(locale, "waves.sidebar.pinControl.pinAriaLabel"),
+        });
         await userEvent.setup().click(button);
         expect(button).toHaveAttribute(
           "data-tooltip-content",
-          `Max ${MAX_PINNED_WAVES} pinned waves. Unpin another wave first.`
+          t(locale, "waves.sidebar.pinControl.limitTooltip", { count })
         );
         expect(setToast).toHaveBeenCalledWith({
           type: "error",
-          message: `Maximum ${MAX_PINNED_WAVES} pinned waves allowed`,
+          message: t(locale, "waves.sidebar.pinControl.limitMessage", {
+            count,
+          }),
         });
       } finally {
         languages.mockRestore();

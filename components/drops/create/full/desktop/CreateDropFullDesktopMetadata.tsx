@@ -1,10 +1,12 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import CreateDropMetadataItems from "@/components/drops/create/utils/metadata/CreateDropMetadataItems";
 import TooltipIconButton from "@/components/common/TooltipIconButton";
 import type { DropMetadata } from "@/entities/IDrop";
 import { faPlus } from "@fortawesome/free-solid-svg-icons";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 export default function CreateDropFullDesktopMetadata({
   metadata,
@@ -17,6 +19,10 @@ export default function CreateDropFullDesktopMetadata({
   readonly onMetadataRemove: (key: string) => void;
   readonly disabled?: boolean | undefined;
 }) {
+  const locale = useBrowserLocale();
+  const headingId = useId();
+  const categoryLabel = t(locale, "waves.metadata.category");
+  const valueLabel = t(locale, "waves.metadata.value");
   const [key, setKey] = useState<string | null>(null);
   const [value, setValue] = useState<string | null>(null);
 
@@ -37,14 +43,14 @@ export default function CreateDropFullDesktopMetadata({
 
   return (
     <div>
-      <label
-        htmlFor="metadata-form"
-        className="tw-block tw-text-sm tw-font-medium tw-text-iron-300"
+      <p
+        id={headingId}
+        className="tw-mb-0 tw-block tw-text-sm tw-font-medium tw-text-iron-300"
       >
-        Metadata
-      </label>
+        {t(locale, "waves.metadata.title")}
+      </p>
       <form
-        id="metadata-form"
+        aria-labelledby={headingId}
         onSubmit={onSubmit}
         className="tw-mt-1.5 tw-flex tw-w-full tw-items-center tw-gap-x-3"
       >
@@ -52,7 +58,8 @@ export default function CreateDropFullDesktopMetadata({
           <input
             ref={metadataKeyRef}
             type="text"
-            placeholder="Category"
+            placeholder={categoryLabel}
+            aria-label={categoryLabel}
             value={key ?? ""}
             onChange={(e) => {
               if (!disabled) {
@@ -67,7 +74,8 @@ export default function CreateDropFullDesktopMetadata({
         <div className="tw-w-full">
           <input
             type="text"
-            placeholder="Value"
+            placeholder={valueLabel}
+            aria-label={valueLabel}
             value={value ?? ""}
             onChange={(e) => {
               if (!disabled) {
@@ -81,8 +89,8 @@ export default function CreateDropFullDesktopMetadata({
         </div>
         <TooltipIconButton
           type="submit"
-          aria-label="Add metadata"
-          tooltipText="Add metadata"
+          aria-label={t(locale, "waves.metadata.addMetadata")}
+          tooltipText={t(locale, "waves.metadata.addMetadata")}
           tooltipWidth="tw-w-32"
           tooltipPosition="top"
           icon={faPlus}

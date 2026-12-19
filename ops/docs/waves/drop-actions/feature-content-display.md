@@ -16,6 +16,11 @@ original proposal.
 The shared body renderer handles markdown, mentions, emoji shortcodes, and links.
 Multipart drops ("storms") stay in one card while users switch parts.
 
+In Waves and direct messages, `Copy link`, `Edit` and `More actions` can follow
+your browser language. This also applies to image viewer controls and PDF
+navigation. Artwork, Drop text and filenames stay as supplied. Some errors
+appear in English.
+
 ## Location in the Site
 
 - Public or group waves: `/waves/{waveId}`
@@ -35,7 +40,9 @@ Multipart drops ("storms") stay in one card while users switch parts.
    select `Show more` to reveal the complete markdown.
 3. Use markdown links, mentions, and quoted-drop content from the body.
 4. Select `Show less` to shorten an expanded body again.
-5. If the drop is a storm, switch parts with previous/next controls and the part counter.
+5. On a storm, use `Previous part` or `Next part`. Press `Tab` to reach an
+   available arrow, then `Enter` or `Space` to activate it. The counter shows
+   the current part.
 6. In click-through surfaces, open drop detail only when no text is selected.
 7. Marketplace preview-card interactions stay scoped to the preview and do not
    bubble to parent-card click-through navigation.

@@ -289,7 +289,7 @@ const CreateDropStormParts: FC<CreateDropStormPartsProps> = ({
         >
           {parts.length === 0 && (
             <li className="tw-flex tw-min-h-14 tw-items-center tw-rounded-xl tw-bg-white/[0.025] tw-px-3 tw-py-3">
-              <p className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-500">
+              <p className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-400">
                 {t(locale, "waves.stormComposer.emptyDraft")}
               </p>
             </li>

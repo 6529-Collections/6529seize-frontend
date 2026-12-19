@@ -176,7 +176,7 @@ export function ParticipationDropVoteDetailsLogRow({
                 <span className="tw-whitespace-nowrap tw-font-medium tw-tabular-nums tw-text-iron-400">
                   {formatSignedVote(log.old_vote)}
                 </span>
-                <span className="tw-text-iron-600">-&gt;</span>
+                <span className="tw-text-iron-400">-&gt;</span>
               </>
             )}
             <span

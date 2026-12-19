@@ -26,8 +26,11 @@ time.
 1. Select date.
 2. Select time (enabled after date). Seconds are optional; when the time
    picker shows them, they are included in the request.
-3. Optional: select a window and enter `Block number includes` values
-   (`1, 7, 42`).
+3. To search for digit sequences, open `Select window length`. Choose a
+   duration and enter values such as `1, 7, 42` in `Block number includes`.
+   With the keyboard, press `Enter` or `Space` to open the list. Use the arrow
+   keys to move and `Enter` to select. Press `Escape` to close the list and
+   return focus to the control without changing the duration.
 4. Select `Submit`.
 5. Review either a closest-block result card or an include-sequence result
    table.
@@ -77,8 +80,11 @@ time.
   - countdown.
 - Include-sequence mode shows a table with `Block includes`, `Count`, and
   `Blocks`.
-- Selecting a table row opens a modal with matching blocks for that include
-  value.
+- Select a result row to see matching block numbers. With the keyboard,
+  press `Tab` to reach the magnifying glass, then `Enter` or `Space` to open
+  the dialog. The button name includes the digits you entered.
+- Focus starts on `Close`. Press `Escape` to close the dialog and return focus
+  to the magnifying glass.
 - Modal behavior:
   - matching digits are highlighted,
   - each block row has copy action with temporary `Copied` state,

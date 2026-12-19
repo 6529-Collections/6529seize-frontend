@@ -1,5 +1,6 @@
 export const DEFAULT_LOCALE = "en-US" as const;
 
+// Explicit route tags stay strict, independently of browser preferences.
 export const SUPPORTED_LOCALES = [
   DEFAULT_LOCALE,
   "en-GB",
@@ -8,12 +9,11 @@ export const SUPPORTED_LOCALES = [
   "de-DE",
 ] as const;
 
-export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
+export type RouteLocale = (typeof SUPPORTED_LOCALES)[number];
 
 export type MessageLocaleScope = "headerSearch" | "artworkShare" | "pageShare";
 
-// Extra catalogs cover scoped messages only. Do not use them to select the
-// document language or resolve explicit route locales.
+// Browser-selected UI and scoped controls share the same dictionaries.
 export const MESSAGE_LOCALES = [
   ...SUPPORTED_LOCALES,
   "pt-BR",
@@ -25,6 +25,7 @@ export const MESSAGE_LOCALES = [
   "ru-RU",
 ] as const;
 export type MessageLocale = (typeof MESSAGE_LOCALES)[number];
+export type SupportedLocale = MessageLocale;
 
 function findExactLocale<T extends string>(
   locale: string | null | undefined,
@@ -41,13 +42,13 @@ export function isSupportedLocale(locale: string | null | undefined): boolean {
 
 export function resolveExplicitLocale(
   searchParams: Pick<URLSearchParams, "get"> | null | undefined
-): SupportedLocale | undefined {
+): RouteLocale | undefined {
   return findExactLocale(searchParams?.get("locale"), SUPPORTED_LOCALES);
 }
 
 export function normalizeLocale(
   locale: string | null | undefined
-): SupportedLocale {
+): RouteLocale {
   return findExactLocale(locale, SUPPORTED_LOCALES) ?? DEFAULT_LOCALE;
 }
 
@@ -92,17 +93,14 @@ function matchPreference(
 }
 
 /** Prefer the user's language order, then fall back to the source language. */
-export function getBrowserLocale(): SupportedLocale;
-export function getBrowserLocale(scope?: MessageLocaleScope): MessageLocale;
-export function getBrowserLocale(scope?: MessageLocaleScope): MessageLocale {
-  const available = scope === undefined ? SUPPORTED_LOCALES : MESSAGE_LOCALES;
+export function getBrowserLocale(_scope?: MessageLocaleScope): MessageLocale {
   const browser = (globalThis as { navigator?: Navigator }).navigator;
   const languages: unknown = browser?.languages;
   if (Array.isArray(languages)) {
     for (const preference of languages) {
-      const match = matchPreference(preference, available);
+      const match = matchPreference(preference, MESSAGE_LOCALES);
       if (match) return match;
     }
   }
-  return matchPreference(browser?.language, available) ?? DEFAULT_LOCALE;
+  return matchPreference(browser?.language, MESSAGE_LOCALES) ?? DEFAULT_LOCALE;
 }

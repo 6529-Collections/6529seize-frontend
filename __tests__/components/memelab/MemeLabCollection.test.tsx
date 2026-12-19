@@ -1,3 +1,5 @@
+import { t } from "@/i18n/messages";
+import { withoutLocaleDictionary } from "@/__tests__/utils/withoutLocaleDictionary";
 import {
   memeLabCard,
   memeLabMarketData,
@@ -161,11 +163,17 @@ describe("MemeLabCollection", () => {
 
     await waitFor(() => expect(fetchAllPages).toHaveBeenCalledTimes(1));
     const resultsList = await screen.findByRole("list", {
-      name: "Meme Lab cards in Cool Collection",
+      name: t("de-DE", "memeLab.results.collectionGridLabel", {
+        collectionName: "Cool Collection",
+      }),
     });
     expect(within(resultsList).getAllByRole("listitem")).toHaveLength(1);
     expect(
-      screen.getByRole("link", { name: "View Cool Collection collection" })
+      screen.getByRole("link", {
+        name: t("de-DE", "memeLab.collection.viewAriaLabel", {
+          collectionName: "Cool Collection",
+        }),
+      })
     ).toHaveAttribute(
       "href",
       "/meme-lab/collection/Cool-Collection?locale=de-DE"
@@ -220,18 +228,43 @@ describe("MemeLabCollection", () => {
     expect(screen.getAllByRole("link", { name: /\.example$/ })).toHaveLength(3);
   });
 
-  it("preserves locale on card links and falls back to source list labels", async () => {
+  it("localizes the card list and preserves locale on card links", async () => {
     (fetchAllPages as jest.Mock).mockResolvedValueOnce([
       memeLabCard({ name: "NFT", stats: memeLabStats() }),
     ]);
     renderComponent({ locale: "de-DE" });
     await waitFor(() => expect(fetchAllPages).toHaveBeenCalledTimes(1));
     expect(
-      screen.getByRole("list", { name: "Meme Lab cards in Cool Collection" })
+      screen.getByRole("list", {
+        name: t("de-DE", "memeLab.results.collectionGridLabel", {
+          collectionName: "Cool Collection",
+        }),
+      })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "View NFT, Meme Lab card #1" })
+      screen.getByRole("link", {
+        name: t("de-DE", "memeLab.card.linkAriaLabel", {
+          name: "NFT",
+          tokenId: 1,
+        }),
+      })
     ).toHaveAttribute("href", "/meme-lab/1?locale=de-DE");
+  });
+
+  it("preserves locale on card links and falls back to source list labels", async () => {
+    await withoutLocaleDictionary(async () => {
+      (fetchAllPages as jest.Mock).mockResolvedValueOnce([
+        memeLabCard({ name: "NFT", stats: memeLabStats() }),
+      ]);
+      renderComponent({ locale: "de-DE" });
+      await waitFor(() => expect(fetchAllPages).toHaveBeenCalledTimes(1));
+      expect(
+        screen.getByRole("list", { name: "Meme Lab cards in Cool Collection" })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "View NFT, Meme Lab card #1" })
+      ).toHaveAttribute("href", "/meme-lab/1?locale=de-DE");
+    });
   });
 
   it("re-sorts by volume when the volume window changes", async () => {
