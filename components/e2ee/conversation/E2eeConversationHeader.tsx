@@ -12,7 +12,6 @@ import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import { getEncryptedMessagesRoute } from "@/helpers/navigation.helpers";
 import { runPhoneChevronBackTransition } from "@/helpers/waves/wave-navigation-transition";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import useCapacitor from "@/hooks/useCapacitor";
 import { t } from "@/i18n/messages";
 import type { E2eeConversation } from "@/lib/e2ee/types";
 import {
@@ -28,7 +27,6 @@ import {
   E2eePhoneHeader,
 } from "../ui/E2eePhoneHeader";
 import { E2eeProfileLink } from "../ui/E2eeProfileLink";
-import { getE2eeChatBackLabel } from "./e2eeChatOrigin";
 
 const ICON_BUTTON =
   "tw-flex tw-size-9 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.06] tw-bg-white/[0.05] tw-text-iron-200 tw-transition-colors hover:tw-border-white/10 hover:tw-bg-white/[0.08] hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 aria-expanded:tw-bg-white/10";
@@ -57,7 +55,6 @@ export function E2eeConversationHeader({
 }: E2eeConversationHeaderProps) {
   const locale = useBrowserLocale();
   const router = useRouter();
-  const { isCapacitor } = useCapacitor();
   const descriptionId = useId();
   const title = getConversationTitle(locale, conversation, selfProfileId);
   const peer = getDmPeer(conversation, selfProfileId);
@@ -70,7 +67,7 @@ export function E2eeConversationHeader({
       name: member.handle ?? title,
     }));
 
-  const backLabel = t(locale, getE2eeChatBackLabel(backHref));
+  const backLabel = t(locale, "e2ee.conversation.backToMessages");
   const showPeerAvatar =
     peer !== null || (conversation.kind === "dm" && !unpaired);
   const avatar = showPeerAvatar ? (
@@ -163,16 +160,20 @@ export function E2eeConversationHeader({
   return (
     <div className="tw-flex tw-flex-shrink-0 tw-items-center tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-3 tw-py-2.5 sm:tw-px-4">
       <Link
+        replace
+        scroll={false}
         href={backHref}
         onNavigate={(event) => {
           if (!window.matchMedia(PHONE_WAVES_LAYOUT_QUERY).matches) {
             return;
           }
           event.preventDefault();
-          runPhoneChevronBackTransition(backHref, () => router.push(backHref));
+          runPhoneChevronBackTransition(backHref, () =>
+            router.replace(backHref, { scroll: false })
+          );
         }}
         aria-label={backLabel}
-        className={`tw-flex tw-size-9 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-text-iron-300 tw-no-underline hover:tw-bg-iron-900 hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 ${isCapacitor ? "" : "lg:tw-hidden"}`}
+        className="tw-flex tw-size-9 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-text-iron-300 tw-no-underline hover:tw-bg-iron-900 hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
       >
         <ArrowLeftIcon aria-hidden="true" className="tw-size-5" />
       </Link>
