@@ -93,7 +93,7 @@ export default function ProfileActivityLogRate({
 
   // Historical activity payloads still name NIC as CIC.
   const matterLabel =
-    compact && String(log.contents.rating_matter) === "CIC"
+    String(log.contents.rating_matter) === "CIC"
       ? LOG_MATTER_STR[RateMatter.NIC]
       : LOG_MATTER_STR[log.contents.rating_matter];
 

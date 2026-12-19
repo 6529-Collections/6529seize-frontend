@@ -497,7 +497,8 @@ safe area and software keyboard.
 - Changing the window between mobile and desktop layouts may briefly show the
   activity loading placeholders. While you stay on the same profile, each
   layout keeps its selected filters and current page when you return to it.
-- Empty results show `No Activity Log`.
+- Empty results show `No Activity Log`. If a refresh empties a later page of
+  `All` or `REP` activity, use `Previous` to return to a newer page.
 - If the first NIC activity page cannot load, `Unable to load activity log.`
   replaces the placeholders. Use `Retry` to try again. A failed later page
   keeps the current entries and paging controls available.

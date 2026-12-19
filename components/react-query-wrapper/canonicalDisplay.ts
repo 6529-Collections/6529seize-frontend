@@ -1,3 +1,4 @@
+import { takeNetworkActivityRecheck } from "@/services/api/activity-display";
 import type {
   Query,
   QueryCacheNotifyEvent,
@@ -153,7 +154,12 @@ export function followCanonicalDisplay(
       for (const q of targets) {
         const last = observed.get(q);
         observed.set(q, stamp);
+        const recheck =
+          q.state.fetchStatus === "idle" &&
+          q.state.status === "success" &&
+          takeNetworkActivityRecheck(q);
         if (
+          !recheck &&
           !changed &&
           (last === stamp ||
             (last === undefined && q.state.status === "error")) &&
