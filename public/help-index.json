@@ -2320,6 +2320,7 @@
         "Generating a secure QR does not create an active device. The receiving app registers it when setup completes. Working receiver keys and history are preserved; source history is not copied. Restore encrypted backup for earlier history on a new device.",
         "Connection links expire shortly, work once and should be used only on a device you own. Proxy sessions cannot authorize secure setup. The receiving app clears one-time credentials from the address bar, so reload alone cannot reopen them; open the original link again.",
         "Every connection link names the account it connects. The receiving app shows that full wallet address, refuses a link without a valid address (Missing required parameters), and accepts only a sign-in for that same address. A secure setup link is not shown as text; its field reads Connection ready, and the Mobile QR code or Desktop launch control and the copy icon still carry it.",
+        "Connect Device follows the first supported browser language across 12 locales unless the page specifies en-US, en-GB, fr-FR, es-ES or de-DE. If copying a connection link fails, the dialog shows an error that screen readers can announce.",
         "Use Download apps beside the title to open the Apps page. Page sharing is a separate navigation action and never appears in the connection dialog."
       ],
       "canonical_path": "/",
@@ -6786,7 +6787,8 @@
         "The desktop-web Share dialog places the Browser or App QR target and QR code on the left of wider layouts, with equal-width labeled actions on the right; narrow layouts stack these sections.",
         "Mobile web and the native app open the platform system share sheet directly from the header Share button; they do not open the 6529 Share dialog.",
         "Desktop web uses the Web Share API for the dialog's More action when the secure context, payload support, and document permissions policy allow it; mobile web invokes the Web Share API directly, and the native app invokes Capacitor sharing directly.",
-        "Copy changes to a green Copied state for about 1.5 seconds.",
+        "The Share and Connect Device dialogs support the same twelve browser locales as artwork sharing. A page locale of en-US, en-GB, fr-FR, es-ES or de-DE takes priority. The system controls the language of the share sheet.",
+        "Copy changes to a green Copied state for about 1.5 seconds. If copying fails, the dialog stays open and shows an error that screen readers can announce. Select Copy Link to try again or choose another sharing action.",
         "System sharing uses the browser URL at invocation time, including search parameters and the hash; on NextGen token routes it removes the transient profile Collected return context before sharing. Cancellation is silent; desktop runtime unavailability hides More and provides accessible feedback, while direct mobile or native failure shows an error without falling back to Copy.",
         "Desktop web supports page sharing on home, while mobile web and the native app hide it there; all three surfaces hide page sharing on Messages, Notifications, and the Messages query view, while Waves and the Waves query view remain shareable.",
         "When a wave is active in the native app, the general Share page button is hidden and the wave-specific arrow share action remains inside the More menu.",

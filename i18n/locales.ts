@@ -11,7 +11,7 @@ export const SUPPORTED_LOCALES = [
 
 export type RouteLocale = (typeof SUPPORTED_LOCALES)[number];
 
-export type MessageLocaleScope = "headerSearch" | "artworkShare";
+export type MessageLocaleScope = "headerSearch" | "artworkShare" | "pageShare";
 
 // Browser-selected UI and scoped controls share the same dictionaries.
 export const MESSAGE_LOCALES = [
@@ -38,6 +38,12 @@ function findExactLocale<T extends string>(
 
 export function isSupportedLocale(locale: string | null | undefined): boolean {
   return findExactLocale(locale, SUPPORTED_LOCALES) !== undefined;
+}
+
+export function resolveExplicitLocale(
+  searchParams: Pick<URLSearchParams, "get"> | null | undefined
+): RouteLocale | undefined {
+  return findExactLocale(searchParams?.get("locale"), SUPPORTED_LOCALES);
 }
 
 export function normalizeLocale(
