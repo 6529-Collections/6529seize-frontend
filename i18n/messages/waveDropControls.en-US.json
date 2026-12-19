@@ -27,6 +27,8 @@
   "waves.dropControls.dropVoting.votedStatus": "Voted",
   "waves.dropControls.dropVoting.votingRangeLabel": "Voting Range",
   "waves.dropControls.dropVoting.yourVotingPowerLabel": "Your Voting Power",
+  "waves.dropControls.expandMetadata": "View full {label} metadata: {value}",
+  "waves.dropControls.expandTrait": "View full {label} trait: {value}",
   "waves.dropControls.mediaSummary.mediaTypeLabel": "Media Type:",
   "waves.dropControls.mediaSummary.previewLabel": "Preview:",
   "waves.dropControls.mediaSummary.promoVideoLabel": "Promo Video:",

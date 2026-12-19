@@ -260,7 +260,9 @@ function SortableCurationTabOption({
         ref={setActivatorNodeRef}
         type="button"
         disabled={isSortingDisabled}
-        aria-label={`Drag ${option.label} curation tab`}
+        aria-label={t(locale, "waves.streamControls.dragCurationTab", {
+          label: option.label,
+        })}
         data-tooltip-id={reorderTooltipId}
         data-tooltip-content={t(
           locale,

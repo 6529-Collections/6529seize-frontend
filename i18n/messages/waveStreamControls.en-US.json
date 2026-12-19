@@ -5,6 +5,7 @@
   "waves.streamControls.directMessages.createProfileToMessage": "Create a profile to start messaging",
   "waves.streamControls.directMessages.setUpProfile": "Set up your profile",
   "waves.streamControls.directMessages.welcomeToSeize": "Welcome to Seize",
+  "waves.streamControls.dragCurationTab": "Drag {label} curation tab",
   "waves.streamControls.eligibility.connectProfile": "Connect a profile to see your progress toward eligibility.",
   "waves.streamControls.eligibility.getNominated": "Get nominated",
   "waves.streamControls.eligibility.loading": "Loading...",

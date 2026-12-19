@@ -1,3 +1,5 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useTimeAgoShort } from "@/hooks/useDisplayTimeZone";
 import UserProfileTooltipWrapper from "@/components/utils/tooltip/UserProfileTooltipWrapper";
 import type { ApiDropVoteEditLog } from "@/generated/models/ApiDropVoteEditLog";
@@ -78,6 +80,7 @@ const normalizeDropVoteLogTimestampMs = (
 };
 
 function VoterAvatar({ identity }: { readonly identity: ApiIdentityOverview }) {
+  const locale = useBrowserLocale();
   const label = getIdentityLabel(identity);
   const avatarClassName =
     "tw-size-6 tw-flex-shrink-0 tw-rounded-md tw-bg-iron-800 tw-object-contain tw-ring-1 tw-ring-white/[0.08]";
@@ -91,7 +94,7 @@ function VoterAvatar({ identity }: { readonly identity: ApiIdentityOverview }) {
     <Image
       unoptimized
       src={getScaledImageUri(identity.pfp, ImageScale.W_AUTO_H_50)}
-      alt={`${label}'s avatar`}
+      alt={t(locale, "common.avatarPossessive", { name: label })}
       width={24}
       height={24}
       className={avatarClassName}

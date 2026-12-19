@@ -191,7 +191,9 @@ function MyStreamWaveHeaderIdentity({
     return (
       <Link
         href={directMessageProfileHref}
-        aria-label={`View ${wave.name}'s profile`}
+        aria-label={t(locale, "followers.profile.linkAriaLabel", {
+          handle: wave.name,
+        })}
         className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-[13px] tw-text-white/95 tw-no-underline tw-transition-colors desktop-hover:hover:tw-text-white"
       >
         <div className="tw-size-9 tw-flex-shrink-0 tw-rounded-full tw-ring-1 tw-ring-white/30 tw-ring-offset-1 tw-ring-offset-iron-950">

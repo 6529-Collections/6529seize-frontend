@@ -25,6 +25,7 @@ function IdentityAvatar({
 }: {
   readonly identity: SelectableIdentityOption;
 }) {
+  const locale = useBrowserLocale();
   if (!identity.avatarUrl) {
     return (
       <div className="tw-flex tw-size-10 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-xl tw-border tw-border-solid tw-border-white/5 tw-bg-iron-800 tw-text-sm tw-font-semibold tw-uppercase tw-text-iron-100">
@@ -38,7 +39,7 @@ function IdentityAvatar({
       {/* Profile avatars can come from arbitrary remote hosts, so this stays unoptimized. */}
       <Image
         src={getScaledImageUri(identity.avatarUrl, ImageScale.W_AUTO_H_50)}
-        alt={`${identity.label} avatar`}
+        alt={t(locale, "common.avatar", { name: identity.label })}
         fill
         unoptimized
         className="tw-object-cover"

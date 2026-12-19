@@ -5067,12 +5067,15 @@
         "sort",
         "group",
         "eligibility",
-        "keyboard"
+        "keyboard",
+        "outcome",
+        "rank rewards"
       ],
       "facts": [
         "Wave leaderboard docs cover winners, my votes, top voters, sales, sorting, price filters, results timelines, and drop eligibility states.",
         "Leaderboard availability depends on the wave type and configuration.",
         "On a standard Leaderboard list card, press Tab until the card has focus, then Enter or Space to open the drop. Screen readers announce Open followed by the drop title or number when available. On proposal cards, use Read full.",
+        "If the compact sidebar leaderboard shows Outcome, tab to the button to see rewards for that rank without opening the drop. Escape closes the details and keeps focus on the button. Press Enter or Space to reopen them. You can also hover over the button or tap it. Tap again to close the details.",
         "Use the selected decision’s main Leaderboard tab to inspect its entries and ranking.",
         "Decision leaderboard cards appear with each page. Background score refreshes keep loaded artwork visible; opening a card loads its full drop.",
         "Non-Memes Grid view and Content only cards show previews for supported NFT marketplace links when no media is uploaded. Content only hides the text summary for those previews. Unsupported links stay readable as text, and unavailable NFT previews show a compact card with the known title or URL-derived marketplace and token identity, the readable original URL, Open link and Copy link. Preview unavailable appears as secondary text. Cached artwork remains visible in its normal card. Shared marketplace previews open and copy the original link. The iOS app hides the price button.",

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-composition";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import {
@@ -144,9 +145,9 @@ const CreateDropFullMobile = forwardRef<
     const getSubmitText = () => {
       switch (type) {
         case CreateDropType.DROP:
-          return "Drop";
+          return t(locale, "waves.submissionButtonLabel.defaultDrop");
         case CreateDropType.QUOTE:
-          return "Quote";
+          return t(locale, "waves.composition.quoteAction");
         default:
           assertUnreachable(type);
           return "";
@@ -300,7 +301,11 @@ const CreateDropFullMobile = forwardRef<
                   loading={loading}
                   hideChildrenWhenLoading
                   aria-label={
-                    loading ? `${getSubmitText()} in progress` : undefined
+                    loading
+                      ? t(locale, "waves.composition.actionInProgress", {
+                          action: getSubmitText(),
+                        })
+                      : undefined
                   }
                   onClick={onDrop}
                   variant="action"
