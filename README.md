@@ -174,9 +174,12 @@ after installing dependencies. If you change the version in
 [`openapitools.json`](openapitools.json), update the size and digest in
 [`scripts/openapi-jar.cjs`](scripts/openapi-jar.cjs) in the same change.
 
-Set `JAVA_OPTS` to pass JVM flags such as `-Xmx1g` or `-Dlabel="two words"`.
+Use a trusted build environment. Set `JAVA_OPTS` to pass JVM flags such as
+`-Xmx1g`, `-Dlabel="two words"` or `--add-opens` with its module argument.
 The launcher preserves quoted values and runs Java without a shell. It rejects
-shell operators, argument files and alternate Java entry points.
+shell operators, argument files, alternate launch targets, agent flags,
+boot class path overrides and module patches in `JAVA_OPTS`. Java can also
+read options from its own environment variables.
 
 Before replacing `generated/`, the generator checks that it produced a nonempty
 `ApiDrop.ts`. If you rename that schema, update the check in

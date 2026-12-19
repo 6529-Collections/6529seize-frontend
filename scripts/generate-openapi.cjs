@@ -221,20 +221,32 @@ function parseFlags(source) {
   }
 }
 
-// Preserve quoted properties and separate module operands. Never allow another
-// entry point, a response file, or a shell command in place of the pinned JAR.
+// JAVA_OPTS comes from the trusted build environment. Keep quoted properties
+// and module access flags, but reject explicit launcher and code-loading flags.
+const unsupportedJavaFlags = new Set([
+  "-jar",
+  "-m",
+  "--module",
+  "--source",
+  "-javaagent",
+  "-agentpath",
+  "-agentlib",
+  "-Xbootclasspath",
+  "-Xbootclasspath/a",
+  "-Xbootclasspath/p",
+  "--patch-module",
+]);
+
 function javaOptions(source) {
   if (!source?.trim()) return [];
   const args = parseFlags(source);
   const options = [];
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (
-      typeof arg !== "string" ||
-      !arg.startsWith("-") ||
-      /^(?:-jar|-m|--module|--source)(?:=|$)/u.test(arg)
-    ) {
-      invalidJavaOptions();
+    if (typeof arg !== "string" || !arg.startsWith("-")) invalidJavaOptions();
+    const [flag] = arg.split(/[:=]/u, 1);
+    if (unsupportedJavaFlags.has(flag)) {
+      throw new Error("Unsupported JVM flag in JAVA_OPTS");
     }
     if (/^--(?:add-opens|add-exports|add-reads|add-modules)$/u.test(arg)) {
       const operand = args[++i];

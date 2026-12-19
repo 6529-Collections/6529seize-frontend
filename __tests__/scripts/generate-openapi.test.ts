@@ -16,10 +16,16 @@ const { runGenerator } = require("../../scripts/generate-openapi.cjs") as {
 let directory: string;
 let models: string;
 let model: string;
-const jar = "C:\\build cache\\.openapi-generator\\7.10.0.jar";
+let jar: string;
 
 beforeEach(() => {
   directory = fs.mkdtempSync(path.join(os.tmpdir(), "openapi generator-"));
+  jar = path.join(
+    directory,
+    "node_modules",
+    ".openapi-generator",
+    "7.10.0.jar"
+  );
   models = path.join(directory, "tmp_gen_outp", "models");
   model = path.join(models, "ApiDrop.ts");
   fs.mkdirSync(models, { recursive: true });
@@ -58,6 +64,14 @@ test("passes the exact JAR path, quoted JVM flags and model settings to Java", (
   );
 });
 
+test.each([undefined, "", "  "])("omits blank JVM options (%#)", (options) => {
+  const spawn = jest.fn().mockReturnValue({ status: 0 });
+  fs.writeFileSync(model, "export interface ApiDrop {}");
+  runGenerator(jar, directory, options, spawn);
+  const args: string[] | undefined = spawn.mock.calls[0]?.[1];
+  expect(args?.slice(0, 3)).toEqual(["-jar", jar, "generate"]);
+});
+
 test("requires a nonempty model even when Java exits successfully", () => {
   const spawn = jest.fn().mockReturnValue({ status: 0 });
   const generate = () => runGenerator(jar, directory, undefined, spawn);
@@ -69,6 +83,24 @@ test("requires a nonempty model even when Java exits successfully", () => {
 test.each([
   "-jar other.jar",
   "--module=other",
+  "-m other",
+  "--source=17",
+  "-javaagent:fixture",
+  "-agentpath:fixture",
+  "-agentlib:fixture",
+  "-Xbootclasspath:fixture",
+  "-Xbootclasspath/a:fixture",
+  "-Xbootclasspath/p:fixture",
+  "--patch-module=fixture",
+])("rejects unsupported JVM flags before spawning Java (%#)", (options) => {
+  const spawn = jest.fn();
+  expect(() => runGenerator(jar, directory, options, spawn)).toThrow(
+    "Unsupported JVM flag in JAVA_OPTS"
+  );
+  expect(spawn).not.toHaveBeenCalled();
+});
+
+test.each([
   "main",
   "@args",
   "-Xmx1g | other",
