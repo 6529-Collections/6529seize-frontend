@@ -533,10 +533,11 @@ const WaveDropMobileMenuContent: FC<WaveDropMobileMenuProps> = ({
       {!replyHandoff && (
         <MobileWrapperDialog
           ariaLabel={dialogLabel}
+          // The fixed overlay and sheet cannot size their absolute dialog root.
           className={
             activeView === "reactions"
-              ? "[--mobile-wrapper-dialog-viewport-reserve:max(4rem,env(safe-area-inset-top,0px))]"
-              : undefined
+              ? "tw-inset-0 [--mobile-wrapper-dialog-viewport-reserve:max(4rem,env(safe-area-inset-top,0px))]"
+              : "tw-inset-0"
           }
           avoidKeyboard={activeView === "reactions"}
           scrollableContent={activeView === "actions"}

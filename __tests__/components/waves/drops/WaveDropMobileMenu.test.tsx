@@ -317,6 +317,12 @@ test("releases the native modal before handing reply focus to the composer", asy
     expect(onReply).toHaveBeenCalledTimes(opening);
     await userEvent.click(screen.getByRole("button", { name: "Open actions" }));
     expect(screen.getByTestId("wrapper")).toBeInTheDocument();
+    expect(mobileWrapperMock.mock.calls.at(-1)?.[0]).toEqual(
+      expect.objectContaining({
+        ariaLabel: "Drop actions",
+        className: expect.stringMatching(/(?:^|\s)tw-inset-0(?:\s|$)/),
+      })
+    );
   }
 });
 
