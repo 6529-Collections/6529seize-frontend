@@ -33,14 +33,20 @@ Open your Proxy tab to manage grants and ratings.
   mix of them. A proxy can cover every wave decision, or only some waves or
   decisions.
 - When it starts: a proxy that covers votes starts after the next daily TDH
-  update. A proxy that covers only ratings starts at once.
-- When it ends: choose a UTC end date 3 to 366 TDH days ahead for a new
-  proxy. For an edit, choose a date 2 to 366 TDH days ahead. Only the
-  identity that granted the proxy can extend it.
-  - The network accepts a minimum of 2 TDH days for a new proxy and 1 for a
-    change. The form adds a day in case the TDH day changes while you sign.
-  - Either side can end the proxy sooner. If it ends before the
-    proxy can vote, you get your voting power back at once. If it ends
-    after the proxy can vote, you get it back at the next daily TDH update.
+  update. A proxy for ratings only starts at once.
+- When it ends: for a new proxy, choose a UTC end date 3 to 366 TDH days
+  ahead. This leaves time for the TDH day to change while you sign. Either
+  side can end the proxy sooner. If the proxy ends before it takes effect
+  for votes, you get your voting power back at once. For an active voting
+  proxy, you get it back after the next daily TDH update.
 - Where to see it: open an identity page and select the
   [Proxy tab](../profiles/tabs/feature-proxy-tdh-tab.md). Proxy TDH comes first.
+
+## Changing an end date
+
+Choose a UTC date 2 to 366 TDH days ahead. Either side can shorten a
+grant. Only the identity that granted it can extend it.
+
+The network accepts an end date at least 2 TDH days ahead for a new proxy
+or 1 day ahead for a change. The form adds a day to each minimum in case
+the TDH day changes while you sign.
