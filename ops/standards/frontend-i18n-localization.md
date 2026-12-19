@@ -40,7 +40,7 @@ script first. Otherwise use the region to select the script, such as
 
 ### Shared catalogs
 
-The [sitewide catalog](https://github.com/6529-Collections/6529-translate/tree/90b0489e3f1c960d74a625c79f84a0a5c9503eac/catalogs/sitewide)
+The [sitewide catalog](https://github.com/6529-Collections/6529-translate/tree/214113f1c64fd0d05f2b4bf67cec0a068dd33f51/catalogs/sitewide)
 provides ten non-English translation files in `i18n/catalogs/sitewide/`.
 The frontend assembles the English source in `i18n/messages/en-US.complete.ts`.
 Preserve the separate UK English overrides. Load the sitewide translations

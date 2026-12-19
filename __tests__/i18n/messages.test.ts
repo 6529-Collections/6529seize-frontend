@@ -108,6 +108,24 @@ describe("frontend i18n helpers", () => {
     );
   });
 
+  it("preserves Safe{Wallet} as a product name next to a nonce", () => {
+    const key = "provenance.governance.post.done";
+    const params = { Wallet: "replacement", nonce: 42 };
+    const message = t("en-US", key, params);
+    expect(message).toContain("Safe{Wallet}");
+    expect(message).toContain("nonce 42");
+    expect(tRich("en-US", key, params).join("")).toBe(message);
+  });
+
+  it("describes the effect of pausing and resuming results", () => {
+    expect(t("en-US", "transactions.rows.votes.pause.line")).toContain(
+      "Pauses results for a decision. Voting continues."
+    );
+    expect(t("en-US", "transactions.rows.votes.pauseEnd.line")).toContain(
+      "Resumes results for a decision."
+    );
+  });
+
   it("keeps rich values in the message-defined order", () => {
     const artistLink = { type: "artist-link" } as const;
 
