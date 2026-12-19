@@ -31,7 +31,7 @@ Query parameters still require a supported site-wide tag.
 
 ### Shared search catalog
 
-The [6529 Translate search catalog](https://github.com/6529-Collections/6529-translate/tree/fa191fe67bc2f12ed460ec5c6dc40bad7601d21c/catalogs/header-search)
+The [6529 Translate search catalog](https://github.com/6529-Collections/6529-translate/tree/1754bdbd45a614461da9746b1f61190b7720867d/catalogs/header-search)
 owns the English search messages and locale overlays. The website bundles a
 snapshot under `i18n/catalogs/header-search/`. It needs no runtime connection
 to the translation repository.

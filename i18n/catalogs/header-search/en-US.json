@@ -47,5 +47,6 @@
   "headerSearch.scopeLabel": "Result type",
   "headerSearch.scope.allResults": "all results",
   "headerSearch.viewAllCategory": "View all {category}",
-  "headerSearch.profile.stats": "TDH: {tdh} - Level: {level}"
+  "headerSearch.profile.stats": "TDH: {tdh} - Level: {level}",
+  "headerSearch.viewAllResults": "View all results"
 }

@@ -47,5 +47,6 @@
   "headerSearch.scopeLabel": "結果類型",
   "headerSearch.scope.allResults": "所有結果",
   "headerSearch.viewAllCategory": "查看所有{category}",
-  "headerSearch.profile.stats": "TDH：{tdh} - 等級：{level}"
+  "headerSearch.profile.stats": "TDH：{tdh} - 等級：{level}",
+  "headerSearch.viewAllResults": "檢視所有結果"
 }

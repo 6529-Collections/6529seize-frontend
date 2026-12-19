@@ -33,6 +33,17 @@ export async function loadLocaleMessages(locale: MessageLocale): Promise<void> {
   }
 }
 
+/** Match the element language to the translation t() can render right now. */
+export function getMessageLocale<L extends MessageLocale>(
+  locale: L,
+  key: MessageKey
+): L | typeof DEFAULT_LOCALE {
+  if (locale === DEFAULT_LOCALE) return DEFAULT_LOCALE;
+  return getLocaleDictionary(locale)?.[key] === undefined
+    ? DEFAULT_LOCALE
+    : locale;
+}
+
 function getMessageTemplate(locale: MessageLocale, key: MessageKey): string {
   const sourceTemplate =
     getSourceMessage(key) ?? resolveMissingSourceMessage(key);

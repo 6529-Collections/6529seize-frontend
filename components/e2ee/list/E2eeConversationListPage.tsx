@@ -190,10 +190,11 @@ export function E2eeConversationListPage() {
   const phoneSearch = phone && (
     <HeaderSearchButton
       wave={null}
-      renderTrigger={({ label, open }) => (
+      renderTrigger={({ label, lang, open }) => (
         <button
           type="button"
           className={E2EE_PHONE_HEADER_ACTION_CLASS}
+          lang={lang}
           aria-label={label}
           title={label}
           onClick={open}

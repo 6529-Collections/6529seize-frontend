@@ -47,5 +47,6 @@
   "headerSearch.scopeLabel": "결과 유형",
   "headerSearch.scope.allResults": "전체 결과",
   "headerSearch.viewAllCategory": "{category} 모두 보기",
-  "headerSearch.profile.stats": "TDH: {tdh} - 레벨: {level}"
+  "headerSearch.profile.stats": "TDH: {tdh} - 레벨: {level}",
+  "headerSearch.viewAllResults": "모든 결과 보기"
 }

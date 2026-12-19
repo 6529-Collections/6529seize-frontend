@@ -1179,7 +1179,7 @@ describe("HeaderSearchModal", () => {
       screen.getAllByTestId("item")
     );
 
-    const actions = screen.getByRole("group", { name: "Result type" });
+    const actions = screen.getByRole("group", { name: "View all results" });
     expect(listbox.previousElementSibling).toBe(actions);
     const expand = within(actions).getByRole("button", {
       name: "View all Waves",

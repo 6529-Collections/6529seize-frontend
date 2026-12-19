@@ -51,9 +51,8 @@ import {
   type SidebarPageEntry,
   useSidebarSections,
 } from "@/hooks/useSidebarSections";
-import { getLocaleDictionary } from "@/i18n/localeDictionaries";
-import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import type { MessageLocale } from "@/i18n/locales";
+import { getMessageLocale, t } from "@/i18n/messages";
 import { commonApiFetch } from "@/services/api/common-api";
 
 import type {
@@ -238,14 +237,14 @@ function ScopedHeaderSearchModal({
   const pageLocale = useBrowserLocale();
   // The advanced message controls have their own catalog. Mark the fallback
   // in the language actually available for the input and results.
-  const pageMessages =
-    pageLocale === DEFAULT_LOCALE ? undefined : getLocaleDictionary(pageLocale);
-  const inputLocale = pageMessages?.["waves.drops.searchModal.placeholder"]
-    ? pageLocale
-    : DEFAULT_LOCALE;
-  const messagesLocale = pageMessages?.["waves.drops.searchModal.idle.title"]
-    ? pageLocale
-    : DEFAULT_LOCALE;
+  const inputLocale = getMessageLocale(
+    pageLocale,
+    "waves.drops.searchModal.placeholder"
+  );
+  const messagesLocale = getMessageLocale(
+    pageLocale,
+    "waves.drops.searchModal.idle.title"
+  );
   useLayoutViewportLock(true);
   useBodyScrollLock({ reserveScrollbarGap: true });
   const pathname = usePathname();

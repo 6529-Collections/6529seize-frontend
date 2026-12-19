@@ -16,6 +16,11 @@ import type {
 
 const ROUTE_LOCALE_PARAM = "locale";
 
+// Keep a separate, statically discoverable lazy chunk per search locale.
+function searchCatalog(load: () => Promise<{ default: LocaleDictionary }>) {
+  return async () => (await load()).default;
+}
+
 const LOCALE_DICTIONARY_LOADERS: Record<
   NonDefaultLocale,
   () => Promise<LocaleDictionary>
@@ -28,34 +33,27 @@ const LOCALE_DICTIONARY_LOADERS: Record<
     import("@/i18n/messages/es-ES").then((module) => module.ES_ES_MESSAGES),
   "de-DE": () =>
     import("@/i18n/messages/de-DE").then((module) => module.DE_DE_MESSAGES),
-  "pt-BR": () =>
-    import("@/i18n/catalogs/header-search/pt-BR.json").then(
-      (module) => module.default
-    ),
-  "ja-JP": () =>
-    import("@/i18n/catalogs/header-search/ja-JP.json").then(
-      (module) => module.default
-    ),
-  "zh-Hans": () =>
-    import("@/i18n/catalogs/header-search/zh-Hans.json").then(
-      (module) => module.default
-    ),
-  "zh-Hant": () =>
-    import("@/i18n/catalogs/header-search/zh-Hant.json").then(
-      (module) => module.default
-    ),
-  "ko-KR": () =>
-    import("@/i18n/catalogs/header-search/ko-KR.json").then(
-      (module) => module.default
-    ),
-  "tr-TR": () =>
-    import("@/i18n/catalogs/header-search/tr-TR.json").then(
-      (module) => module.default
-    ),
-  "ru-RU": () =>
-    import("@/i18n/catalogs/header-search/ru-RU.json").then(
-      (module) => module.default
-    ),
+  "pt-BR": searchCatalog(
+    () => import("@/i18n/catalogs/header-search/pt-BR.json")
+  ),
+  "ja-JP": searchCatalog(
+    () => import("@/i18n/catalogs/header-search/ja-JP.json")
+  ),
+  "zh-Hans": searchCatalog(
+    () => import("@/i18n/catalogs/header-search/zh-Hans.json")
+  ),
+  "zh-Hant": searchCatalog(
+    () => import("@/i18n/catalogs/header-search/zh-Hant.json")
+  ),
+  "ko-KR": searchCatalog(
+    () => import("@/i18n/catalogs/header-search/ko-KR.json")
+  ),
+  "tr-TR": searchCatalog(
+    () => import("@/i18n/catalogs/header-search/tr-TR.json")
+  ),
+  "ru-RU": searchCatalog(
+    () => import("@/i18n/catalogs/header-search/ru-RU.json")
+  ),
 };
 
 const loadedDictionaries = new Map<NonDefaultLocale, LocaleDictionary>();

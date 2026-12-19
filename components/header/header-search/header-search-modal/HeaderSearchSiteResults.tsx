@@ -457,7 +457,7 @@ export function HeaderSearchSiteResults({
         <>
           {expandableGroups.length > 0 && (
             <fieldset
-              aria-label={t(locale, "headerSearch.scopeLabel")}
+              aria-label={t(locale, "headerSearch.viewAllResults")}
               className="tw-mx-0 tw-mb-4 tw-mt-0 tw-flex tw-min-w-0 tw-flex-wrap tw-gap-2 tw-border-0 tw-p-0"
             >
               {expandableGroups.map(({ category }) => (
