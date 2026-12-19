@@ -114,7 +114,7 @@ export default function ProxyTdhRowActions({
       if (endDay < fresh.least || endDay > fresh.most) {
         throw new ChainOperationError(
           "rejected",
-          t(locale, "proxyTdh.refused.PTDH_END_DAY")
+          dateHint(locale, side, fresh, null)
         );
       }
       return {
@@ -265,10 +265,8 @@ function checkDate(
   const picked = dayOfDate(dateText);
   let dateNote: string | null = null;
   let newDay: number | null = null;
-  if (range !== null) {
-    if (range.least > range.most) {
-      dateNote = t(locale, "proxyTdh.endSet.cannotSooner");
-    } else if (picked === null) {
+  if (range !== null && range.least <= range.most) {
+    if (picked === null) {
       dateNote = t(locale, "proxyTdh.grant.pickDate");
     } else if (picked === grant.endDay) {
       dateNote = t(locale, "proxyTdh.endSet.unchanged");
@@ -299,7 +297,9 @@ function dateHint(
   dateNote: string | null
 ) {
   if (!range) return t(locale, "proxyTdh.grant.noDay");
-  if (range.least > range.most) return dateNote;
+  if (range.least > range.most) {
+    return t(locale, "proxyTdh.endSet.cannotSooner");
+  }
   const key =
     side === "granted"
       ? "proxyTdh.endSet.grantedNote"
