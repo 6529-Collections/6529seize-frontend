@@ -1,6 +1,7 @@
 "use client";
 
 import type { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/browser-wallet-network";
 import { t } from "@/i18n/messages";
 import { shortWalletPayloadHash } from "@/lib/desktop/walletRequestContext";
 import type { WalletRequestDescription } from "@/lib/desktop/walletRequestDescribe";
