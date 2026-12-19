@@ -7432,7 +7432,7 @@
   "linkPreview.file.externalSource": "Fonte externa",
   "linkPreview.file.fact.mime": "MIME",
   "linkPreview.file.fact.size": "Tamanho",
-  "linkPreview.file.kind.archive": "Arquivo",
+  "linkPreview.file.kind.archive": "Compactado",
   "linkPreview.file.kind.audio": "Áudio",
   "linkPreview.file.kind.binary": "Binário",
   "linkPreview.file.kind.code": "Código",

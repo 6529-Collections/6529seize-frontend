@@ -474,7 +474,7 @@ export const FR_FR_MESSAGES = {
   "profileCms.builder.agent.packet.label.payloadHash":
     "Hash de la charge utile",
   "profileCms.builder.agent.packet.label.profile": "Profil",
-  "profileCms.builder.agent.packet.label.route": "Itinéraire",
+  "profileCms.builder.agent.packet.label.route": "Chemin",
   "profileCms.builder.agent.packet.label.site": "Site",
   "profileCms.builder.agent.packet.label.status": "Statut",
   "profileCms.builder.agent.packet.label.writable": "Modifiable",
@@ -488,7 +488,7 @@ export const FR_FR_MESSAGES = {
     "Correctif appliqué à ce brouillon.",
   "profileCms.builder.agent.patch.apply": "Appliquer au brouillon",
   "profileCms.builder.agent.patch.description":
-    "Collez ou téléchargez un correctif d'agent, examinez le diff, puis appliquez-le à ce brouillon.",
+    "Collez ou importez un correctif d'agent, examinez le diff, puis appliquez-le à ce brouillon.",
   "profileCms.builder.agent.patch.diff": "Diff proposé",
   "profileCms.builder.agent.patch.fileTooLarge":
     "Le fichier de correctif est trop volumineux. Collez un correctif JSON plus petit.",
@@ -497,7 +497,7 @@ export const FR_FR_MESSAGES = {
     "Le correctif a été rejeté avant de pouvoir modifier le brouillon.",
   "profileCms.builder.agent.patch.review": "Examiner le correctif",
   "profileCms.builder.agent.patch.title": "Examen du correctif",
-  "profileCms.builder.agent.patch.upload": "Télécharger le correctif",
+  "profileCms.builder.agent.patch.upload": "Importer le correctif",
   "profileCms.builder.agent.source.description":
     "Exporter le contexte du brouillon pour les outils locaux et examiner les limites du paquet.",
   "profileCms.builder.agent.source.title": "Paquet source",
@@ -509,7 +509,7 @@ export const FR_FR_MESSAGES = {
   "profileCms.builder.api.missingDraftId":
     "Enregistrez un brouillon avant de demander une publication.",
   "profileCms.builder.api.missingProfileId":
-    "Cet itinéraire n'a pas pu résoudre l'id du profil pour l'API du constructeur.",
+    "Ce chemin n'a pas pu résoudre l'id du profil pour l'API du constructeur.",
   "profileCms.builder.api.profileNotAuthorized":
     "Connectez-vous à ce profil avant d'utiliser les actions du constructeur du serveur.",
   "profileCms.builder.api.publishRequiresSignedStorage":
@@ -569,28 +569,27 @@ export const FR_FR_MESSAGES = {
   "profileCms.builder.gallery.collections.title": "Collections en vedette",
   "profileCms.builder.gallery.collections.unfeature": "Retirer de la vedette",
   "profileCms.builder.gallery.review.description":
-    "Examinez la copie d'écran du portefeuille gelé avant d'enregistrer le paquet de galerie généré.",
+    "Examinez l’instantané figé du portefeuille avant d'enregistrer le paquet de galerie généré.",
   "profileCms.builder.gallery.review.empty":
-    "Demandez une copie d'écran de portefeuille pour examiner les actifs, les collections, l'état des médias et l'aperçu généré.",
-  "profileCms.builder.gallery.review.title": "Examen de la copie d'écran",
+    "Demandez un instantané du portefeuille pour examiner les actifs, les collections, l'état des médias et l'aperçu généré.",
+  "profileCms.builder.gallery.review.title": "Examen de l’instantané",
   "profileCms.builder.gallery.settings": "Paramètres de la galerie",
-  "profileCms.builder.gallery.snapshot.api": "Copie d'écran du serveur",
+  "profileCms.builder.gallery.snapshot.api": "Instantané du serveur",
   "profileCms.builder.gallery.snapshot.signInRequired":
     "Connectez-vous pour demander un instantané de portefeuille.",
   "profileCms.builder.gallery.snapshot.sessionExpired":
     "Votre session n’a pas pu être vérifiée. Reconnectez-vous pour demander un instantané de portefeuille.",
   "profileCms.builder.gallery.snapshot.failed":
-    "Impossible de créer la copie d'écran de la galerie.",
-  "profileCms.builder.gallery.snapshot.fixture":
-    "Capture d'écran du dispositif",
+    "Impossible de créer l’instantané de la galerie.",
+  "profileCms.builder.gallery.snapshot.fixture": "Instantané de test",
   "profileCms.builder.gallery.snapshot.loading": "Demande en cours...",
   "profileCms.builder.gallery.snapshot.loadingDetail":
     "Collecte des avoirs et des candidats médias pour examen.",
-  "profileCms.builder.gallery.snapshot.request": "Demander une copie d'écran",
+  "profileCms.builder.gallery.snapshot.request": "Demander un instantané",
   "profileCms.builder.gallery.snapshot.warning.fixtureBackendDisabled":
-    "Copie d'écran du dispositif utilisée jusqu'à ce que le point de terminaison de copie d'écran du serveur de galerie soit activé.",
+    "Un instantané de test est utilisé jusqu’à l’activation du point de terminaison des instantanés sur le serveur de la galerie.",
   "profileCms.builder.gallery.snapshot.warning.partialMedia":
-    "Certains médias peuvent être en attente ou indisponibles dans la copie d'écran examinée.",
+    "Certains médias peuvent être en attente ou indisponibles dans l’instantané examiné.",
   "profileCms.builder.gallery.summary.hidden": "Œuvres cachées",
   "profileCms.builder.gallery.summary.partial": "Médias partiels",
   "profileCms.builder.gallery.summary.visible": "Œuvres visibles",
@@ -692,8 +691,7 @@ export const FR_FR_MESSAGES = {
   "profileCms.state.empty.title": "Page du site web non trouvée",
   "profileCms.state.eyebrow": "Site web du profil",
   "profileCms.state.loading.title": "Chargement du site web",
-  "profileCms.state.routeUnavailable.title":
-    "Itinéraire du site web indisponible",
+  "profileCms.state.routeUnavailable.title": "Chemin du site web indisponible",
   "profileCms.walletGallery.blockNumber": "Bloc",
   "profileCms.walletGallery.capturedAt": "Capturé",
   "profileCms.walletGallery.summary.many": "{count} portefeuilles",
@@ -1332,7 +1330,8 @@ export const FR_FR_MESSAGES = {
   "theMemes.card.metric.floorPrice": "Prix plancher : {value}",
   "theMemes.card.metric.floorPriceUnavailable": "Prix plancher : indisponible",
   "theMemes.card.metric.highestOffer": "Meilleure offre : {value}",
-  "theMemes.card.metric.highestOfferUnavailable": "Meilleure offre : indisponible",
+  "theMemes.card.metric.highestOfferUnavailable":
+    "Meilleure offre : indisponible",
   "theMemes.card.metric.marketCap": "Capitalisation : {value}",
   "theMemes.card.metric.marketCapUnavailable": "Capitalisation : indisponible",
   "theMemes.card.metric.volume": "Volume ({volumeType}) : {value}",

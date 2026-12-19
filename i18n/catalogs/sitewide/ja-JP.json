@@ -16986,7 +16986,7 @@
   "transactions.send.request.until": "{date}まで有効です。",
   "transactions.send.rules.cosign": "このウォレットのルールでは、すべての送金に別の署名者が必要です。署名も行える6529 validatorアプリから送信してください。",
   "transactions.send.rules.daily": "これは、このウォレットが本日単独で送信できる{left} $fake6529を超えています。さらに他の署名者も必要ですが、6529.ioは追加できません。6529バリデータアプリから送信するか、日次上限が回復するまでお待ちください。",
-  "transactions.send.rules.locked": "このウォレットはロックされているため、今は単独で送信できません。リカバリーコードがあれば、6529 validator アプリでこのウォレットによる承認ができます。",
+  "transactions.send.rules.locked": "このウォレットはロックされているため、今は単独で送信できません。6529 validator アプリでは、このウォレットとそのリカバリーコードを併用して承認できます。",
   "transactions.send.rules.shared": "共有ウォレットは、メンバーが提案に署名して6529 validatorアプリで送金します。",
   "transactions.send.rules.unread": "このウォレットのルールで何が許可されているかを、6529 Network から伝えられませんでした。一分後にもう一度試してください。",
   "transactions.send.sign": "署名して送信",
