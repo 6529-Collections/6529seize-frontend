@@ -9,7 +9,7 @@ import waveCreationMessages from "@/i18n/messages/wave-creation.en-US.json";
 import { COMPETITION_MESSAGES } from "@/i18n/messages/competitions";
 import { EN_US_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { EN_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
-import artworkShareMessages from "@/i18n/messages/artworkShare.en-US.json";
+import { EN_US_ARTWORK_SHARE_MESSAGES as artworkShareMessages } from "@/i18n/messages/artwork-share";
 import profileCmsAgentMessages from "@/i18n/messages/profileCmsAgent.en-US.json";
 import studioTemplateDescriptions from "@/i18n/messages/studioTemplateDescriptions.en-US.json";
 import profileCmsStudioUploadMessages from "@/i18n/messages/profileCmsStudioUpload.en-US.json";

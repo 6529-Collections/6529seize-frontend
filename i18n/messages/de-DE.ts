@@ -9,7 +9,7 @@ import safeCollectingNetworkMessages from "@/i18n/messages/safeCollectingNetwork
 import { DE_DE_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { DE_SUBMISSION_DISCOVERY_MESSAGES } from "@/i18n/messages/submission-discovery";
 import { DE_DE_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
-import artworkShareMessages from "@/i18n/messages/artworkShare.de-DE.json";
+import artworkShareMessages from "@/i18n/catalogs/artwork-share/de-DE.json";
 import profileCmsAgentMessages from "@/i18n/messages/profileCmsAgent.de-DE.json";
 import studioTemplateDescriptions from "@/i18n/messages/studioTemplateDescriptions.de-DE.json";
 import profileCmsStudioUploadMessages from "@/i18n/messages/profileCmsStudioUpload.de-DE.json";
@@ -313,12 +313,6 @@ export const DE_DE_MESSAGES = {
   "saveToDevice.shareNamed": "Teilen: {name}",
   "saveToDevice.shareMedia": "Medien teilen",
   "saveToDevice.downloadNamed": "Herunterladen: {name}",
-  "saveToDevice.savedToGallery": "In deiner Galerie gespeichert.",
-  "saveToDevice.savedToDownloads": "In Downloads gespeichert.",
-  "saveToDevice.failed":
-    "Speichern auf deinem Telefon fehlgeschlagen. Versuche es erneut oder nutze Teilen.",
-  "saveToDevice.denied":
-    "Ohne Speicherzugriff kann nichts gespeichert werden. Erlaube ihn in den Einstellungen deines Telefons und versuche es erneut.",
   "saveToDevice.sharePage": "Seite teilen",
   "saveToDevice.shareAllPages": "Alle Seiten teilen",
   "saveToDevice.shareResolution": "Teilen: {resolution}-Bild",

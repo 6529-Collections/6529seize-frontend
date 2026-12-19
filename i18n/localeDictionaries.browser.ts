@@ -16,11 +16,6 @@ import type {
 
 const ROUTE_LOCALE_PARAM = "locale";
 
-// Keep a separate, statically discoverable lazy chunk per search locale.
-function searchCatalog(load: () => Promise<{ default: LocaleDictionary }>) {
-  return async () => (await load()).default;
-}
-
 const LOCALE_DICTIONARY_LOADERS: Record<
   NonDefaultLocale,
   () => Promise<LocaleDictionary>
@@ -33,27 +28,20 @@ const LOCALE_DICTIONARY_LOADERS: Record<
     import("@/i18n/messages/es-ES").then((module) => module.ES_ES_MESSAGES),
   "de-DE": () =>
     import("@/i18n/messages/de-DE").then((module) => module.DE_DE_MESSAGES),
-  "pt-BR": searchCatalog(
-    () => import("@/i18n/catalogs/header-search/pt-BR.json")
-  ),
-  "ja-JP": searchCatalog(
-    () => import("@/i18n/catalogs/header-search/ja-JP.json")
-  ),
-  "zh-Hans": searchCatalog(
-    () => import("@/i18n/catalogs/header-search/zh-Hans.json")
-  ),
-  "zh-Hant": searchCatalog(
-    () => import("@/i18n/catalogs/header-search/zh-Hant.json")
-  ),
-  "ko-KR": searchCatalog(
-    () => import("@/i18n/catalogs/header-search/ko-KR.json")
-  ),
-  "tr-TR": searchCatalog(
-    () => import("@/i18n/catalogs/header-search/tr-TR.json")
-  ),
-  "ru-RU": searchCatalog(
-    () => import("@/i18n/catalogs/header-search/ru-RU.json")
-  ),
+  "pt-BR": () =>
+    import("@/i18n/messages/pt-BR").then((module) => module.PT_BR_MESSAGES),
+  "ja-JP": () =>
+    import("@/i18n/messages/ja-JP").then((module) => module.JA_JP_MESSAGES),
+  "zh-Hans": () =>
+    import("@/i18n/messages/zh-Hans").then((module) => module.ZH_HANS_MESSAGES),
+  "zh-Hant": () =>
+    import("@/i18n/messages/zh-Hant").then((module) => module.ZH_HANT_MESSAGES),
+  "ko-KR": () =>
+    import("@/i18n/messages/ko-KR").then((module) => module.KO_KR_MESSAGES),
+  "tr-TR": () =>
+    import("@/i18n/messages/tr-TR").then((module) => module.TR_TR_MESSAGES),
+  "ru-RU": () =>
+    import("@/i18n/messages/ru-RU").then((module) => module.RU_RU_MESSAGES),
 };
 
 const loadedDictionaries = new Map<NonDefaultLocale, LocaleDictionary>();

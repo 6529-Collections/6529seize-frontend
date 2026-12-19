@@ -16,11 +16,15 @@ The initial locale set is:
 
 Use BCP 47 locale identifiers. Treat "EN-UK" as `en-GB`.
 
-Header search also supports Brazilian Portuguese (`pt-BR`), Japanese
-(`ja-JP`), Simplified and Traditional Chinese (`zh-Hans` and `zh-Hant`),
-Korean (`ko-KR`), Turkish (`tr-TR`) and Russian (`ru-RU`). Use
-`useBrowserLocale("headerSearch")` and set `lang` on the translated
-region. Keep the document and explicit route locales on the site-wide list.
+Header search and artwork sharing also support Brazilian Portuguese
+(`pt-BR`), Japanese (`ja-JP`), Simplified and Traditional Chinese (`zh-Hans`
+and `zh-Hant`), Korean (`ko-KR`), Turkish (`tr-TR`) and Russian (`ru-RU`).
+Keep the document and route locales on the five site-wide tags.
+
+Use `useBrowserLocale("headerSearch")` for search and
+`useBrowserLocale("artworkShare")` for sharing. For artwork sharing, a
+supported route locale takes priority over the browser preference. Set `lang`
+on the trigger and on the dialog rendered through a portal.
 
 Browser preferences apply in order. For each preference, use an exact match
 or the single compatible language variant, such as `es-ES` for `es-MX`.
@@ -29,12 +33,21 @@ script first. Otherwise use the region to select the script, such as
 `zh-Hant` for `zh-TW`. Skip incompatible scripts.
 Query parameters still require a supported site-wide tag.
 
-### Shared search catalog
+### Shared catalogs
 
-The [6529 Translate search catalog](https://github.com/6529-Collections/6529-translate/tree/1754bdbd45a614461da9746b1f61190b7720867d/catalogs/header-search)
-owns the English search messages and locale overlays. The website bundles a
-snapshot under `i18n/catalogs/header-search/`. It needs no runtime connection
-to the translation repository.
+6529 Translate owns the English messages and locale overlays for both features.
+The website bundles the following snapshots without a runtime connection to
+the translation repository.
+
+- [Header search](https://github.com/6529-Collections/6529-translate/tree/1754bdbd45a614461da9746b1f61190b7720867d/catalogs/header-search)
+  in `i18n/catalogs/header-search/`
+- [Artwork sharing](https://github.com/6529-Collections/6529-translate/tree/d7081dd05b916d7c9abb994c67d1f49adda97884/catalogs/artwork-share)
+  in `i18n/catalogs/artwork-share/`
+
+The artwork catalog also supplies four `saveToDevice` messages for saves to
+the gallery or Downloads, denied access and other failures. Keep their English
+registration in the save-to-device namespace and check that the dialog uses
+its own locale for these messages.
 
 Use the [project brief](https://github.com/6529-Collections/6529-translate/blob/main/BRIEF.md),
 glossary, screen notes and example values for translation and review.
@@ -43,10 +56,10 @@ meaning, product terms, parameters, plurals, spoken labels and narrow layouts.
 Release through normal app checks. Speakers can submit corrections in
 6529 Translate at any time.
 
-To update, check the upstream manifest and run its catalog checks. Copy
-the 12 locale files and NOTICE from one commit, update the pinned link
-above and check the messages in the dialog. Keep UK overrides separate
-from US English.
+Check the upstream manifest, run catalog checks, then copy the twelve locale
+files and the `NOTICE` for the affected catalog from one commit. Update the
+pinned link in that same change and preserve UK overrides in `en-GB` files.
+Check the messages in the dialog.
 
 The header search maintainers own the remaining English fallbacks.
 The page index builds English titles and breadcrumbs with `DEFAULT_LOCALE`.
@@ -176,6 +189,9 @@ available.
 For each migrated page or component:
 
 - Render with `en-US`, `en-GB`, `fr-FR`, `es-ES`, and `de-DE`.
+- Check all 12 locales for header search and artwork sharing. Verify `lang`
+  separately on the translated region, any dialog rendered in a portal, and
+  the surrounding page.
 - Check that long labels wrap without overlap or clipped buttons.
 - Check that accessible labels translate or fall back consistently.
 - Check that dates, numbers, and sorted labels follow the selected locale.

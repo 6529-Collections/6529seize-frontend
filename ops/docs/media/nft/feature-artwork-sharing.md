@@ -23,6 +23,19 @@ the artwork-sharing dialog on desktop, mobile web, and the native app.
 The sidebar or header page-share control remains available separately; see
 [Page Sharing and Device Connection](../../navigation/feature-share-modal.md).
 
+## Language and screen readers
+
+Artwork sharing uses the first supported browser language, defaulting to US
+English. Supported languages are US and UK English, Spanish, Brazilian
+Portuguese, Japanese, Simplified and Traditional Chinese, Korean, French,
+German, Turkish and Russian. Only five `locale` values in the page URL
+override your browser preference. They are `en-US`, `en-GB`, `fr-FR`, `es-ES`
+and `de-DE`. Other page controls may use a different language. Titles, artist
+names and collection names stay unchanged.
+
+`Copy caption` and `Copy link` each show their own confirmation. Screen readers
+can announce the copy result, image preparation and preview readiness.
+
 ## User Journey
 
 1. Select the `Share artwork` icon in the artwork's media controls.
@@ -44,22 +57,24 @@ The sidebar or header page-share control remains available separately; see
    the formatted PNG preview. iOS asks for Photos access on the first attempt.
    Android app versions that can save to the phone show `Share image` and a
    `Download image` button that saves the image to the phone's gallery; the
-   result shows below the buttons.
-4. Select `Copy` beside `Caption and link` to copy the artwork title, available
-   artist credit, collection, and URL. The caption starts collapsed; select
-   `Caption and link` to inspect or copy its full text manually.
+   result appears below the buttons in the dialog's language. If the app
+   reports a storage permission error, allow access in your phone's settings
+   and try again.
+4. Select `Copy caption` beside `Caption and link` to copy the artwork title,
+   available artist credit, collection and URL. The caption starts collapsed.
+   Select `Caption and link` to inspect the full text.
 5. For a link post, use the `Share a link` section: choose `X`, `Facebook`, or
-   `Farcaster`, or select the copy icon beside the artwork URL. `More apps`
-   opens the system share sheet for the link when available.
+   `Farcaster`, or select the `Copy link` icon beside the artwork URL.
+   `More apps` opens the system share sheet for the link when available.
 6. Review and finish the post in the destination service, signing in or pasting
    your caption when needed. Close the artwork dialog with its close button or
    `Escape`.
 
 ## Common Scenarios
 
-- Instagram feed or Story: use `Copy` beside `Caption and link`, choose a feed
-  or Story format, then save or share the image. In Instagram, select the image
-  if needed and paste the caption before publishing.
+- Instagram feed or Story: use `Copy caption`, choose a feed or Story
+  format, then save or share the image. In Instagram, select the image if
+  needed and paste the caption before publishing.
 - X or Facebook link post: use the named link action. The destination controls
   its link preview; the prepared image is not attached by the link action.
 - Image post on X, Facebook, or another service: download or share the prepared
@@ -83,10 +98,12 @@ The sidebar or header page-share control remains available separately; see
 
 ## Failure and Recovery
 
-- If image preparation fails, select `Try again`, choose another format, or
-  continue with the link and caption actions.
-- If copying fails, the exact text is selected for manual copying. A collapsed
-  caption opens automatically; copy the selected caption or artwork URL manually.
+- If image preparation fails, select `Try again`, change the format or keep
+  using links and captions. When you activate `Try again` with the keyboard,
+  focus moves to `Image format`.
+- If copying the caption fails, it opens automatically. For either a caption
+  or a link, the dialog selects the text for manual copying if focus has
+  stayed in place. If focus has moved, select the text yourself.
 - If browser image sharing fails or is unavailable, use `Download image` and
   upload the saved image in the destination app.
 - If native image sharing fails, the dialog shows an error; try the image

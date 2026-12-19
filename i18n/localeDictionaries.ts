@@ -1,16 +1,16 @@
 import type { DEFAULT_LOCALE, MessageLocale } from "@/i18n/locales";
 import { DE_DE_MESSAGES } from "@/i18n/messages/de-DE";
 import { EN_GB_MESSAGES } from "@/i18n/messages/en-GB";
-import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import { ES_ES_MESSAGES } from "@/i18n/messages/es-ES";
 import { FR_FR_MESSAGES } from "@/i18n/messages/fr-FR";
-import PT_BR_MESSAGES from "@/i18n/catalogs/header-search/pt-BR.json";
-import JA_JP_MESSAGES from "@/i18n/catalogs/header-search/ja-JP.json";
-import ZH_HANS_MESSAGES from "@/i18n/catalogs/header-search/zh-Hans.json";
-import ZH_HANT_MESSAGES from "@/i18n/catalogs/header-search/zh-Hant.json";
-import KO_KR_MESSAGES from "@/i18n/catalogs/header-search/ko-KR.json";
-import TR_TR_MESSAGES from "@/i18n/catalogs/header-search/tr-TR.json";
-import RU_RU_MESSAGES from "@/i18n/catalogs/header-search/ru-RU.json";
+import { JA_JP_MESSAGES } from "@/i18n/messages/ja-JP";
+import { KO_KR_MESSAGES } from "@/i18n/messages/ko-KR";
+import { PT_BR_MESSAGES } from "@/i18n/messages/pt-BR";
+import { RU_RU_MESSAGES } from "@/i18n/messages/ru-RU";
+import { TR_TR_MESSAGES } from "@/i18n/messages/tr-TR";
+import { ZH_HANS_MESSAGES } from "@/i18n/messages/zh-Hans";
+import { ZH_HANT_MESSAGES } from "@/i18n/messages/zh-Hant";
+import type { MessageKey } from "@/i18n/messages/en-US.complete";
 
 // Dictionaries for every locale except the en-US default, which
 // `@/i18n/messages` always bundles. Server rendering, SSR of client
