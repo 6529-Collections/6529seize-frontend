@@ -73,7 +73,6 @@ function makeLock(revision, dictionaries, catalogs) {
 module.exports = {
   sourceLocale,
   ukLocale,
-  measure,
   digest,
   makeLock,
   checkLocale,

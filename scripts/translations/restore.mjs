@@ -12,7 +12,7 @@ const hash = (s) => createHash("sha256").update(s).digest("hex");
 const matches = (s, re) => s.match(re) ?? [];
 const spans = (s) =>
   [...s.matchAll(fragments)].map((m) => [m.index, m.index + m[0].length]);
-export function protectMessage(s) {
+function protectMessage(s) {
   assert(!matches(s, reserved).length, "Reserved source token");
   const ranges = spans(s);
   if (!ranges.length) return { text: s };

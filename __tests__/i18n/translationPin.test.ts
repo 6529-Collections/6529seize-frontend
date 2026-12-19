@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { getLocaleDictionary } from "@/i18n/localeDictionaries";
@@ -91,9 +92,8 @@ it("rejects a translation change or an unregistered English addition", () => {
 });
 
 it("restores protected parts only from the matching US source", () => {
-  const { protectMessage, restoreMessages } =
+  const { restoreMessages } =
     require("../../scripts/translations/restore.mjs") as {
-      protectMessage: (message: string) => { text: string; binding?: unknown };
       restoreMessages: (
         english: Text,
         source: Text,
@@ -103,7 +103,14 @@ it("restores protected parts only from the matching US source", () => {
     };
   const key = "a.help";
   const us = "Read <highlight>{title}</highlight> now";
-  const { text, binding } = protectMessage(us);
+  const text = "Read {fixed0}{title}{fixed1} now";
+  const binding = {
+    sha256: createHash("sha256").update(us).digest("hex"),
+    ranges: [
+      [5, 16],
+      [23, 35],
+    ],
+  };
   const source = { [key]: text };
   const context = { protectedParts: { [key]: binding } };
   const translated = "Lisez {fixed0}{title}{fixed1} maintenant";
