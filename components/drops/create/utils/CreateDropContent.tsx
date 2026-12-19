@@ -226,7 +226,7 @@ const CreateDropContent = forwardRef<
           // Description step, so the placeholder speaks to that context.
           return t(locale, "waves.create.description.placeholder");
         case CreateDropType.QUOTE:
-          return "Quote a drop";
+          return t(locale, "waves.composer.placeholder.quoteDrop");
         default:
           assertUnreachable(type);
           return "";

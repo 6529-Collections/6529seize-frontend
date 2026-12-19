@@ -111,7 +111,7 @@
   "explained.tdh.how.stacks.ruleMove": "misma identidad: llegan con sus horas",
   "explained.tdh.how.stacks.ruleOther": "si no: n entradas nuevas, con la hora actual",
   "explained.tdh.how.stacks.ruleRaw": "raw = Σ days(a) en las pilas → {raw}",
-  "explained.tdh.how.stacks.ruleSource": "P26 §7.1, §7.2. Última en llegar, primera en salir: es el orden heredado, y P26 lo mantiene a propósito.",
+  "explained.tdh.how.stacks.ruleSource": "P26 §7.1, §7.2. Última en llegar, primera en salir: es el orden heredado y se mantiene a propósito.",
   "explained.tdh.how.stacks.break": "trasladar la copia de B a A y luego vender una",
   "explained.tdh.how.stacks.tag": "Wallets de ejemplo",
   "explained.tdh.how.netting.label": "Dentro de una transacción",

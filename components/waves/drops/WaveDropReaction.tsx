@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-drop-controls";
 import { useAuth } from "@/components/auth/Auth";
 import { canReplyFromSession } from "@/helpers/waves/drop-reply-eligibility";
 import type { useEmoji } from "@/contexts/EmojiContext";
@@ -156,12 +157,14 @@ const getReactionClassNames = ({
 };
 
 function ReactionTooltipContent({
+  loadingText,
   displayProfiles,
   isDetailsLoading,
   moreCount,
   onMoreClick,
   total,
 }: {
+  readonly loadingText: string;
   readonly displayProfiles: ApiDropReaction["profiles"];
   readonly isDetailsLoading: boolean;
   readonly moreCount: number;
@@ -169,7 +172,7 @@ function ReactionTooltipContent({
   readonly total: number;
 }) {
   if (isDetailsLoading && displayProfiles.length === 0) {
-    return <span className="tw-whitespace-nowrap">Loading reactions...</span>;
+    return <span className="tw-whitespace-nowrap">{loadingText}</span>;
   }
 
   if (displayProfiles.length === 0) {
@@ -722,6 +725,10 @@ function WaveDropReaction({
     getReactionClassNames({ animate, canReact, selected });
   const tooltipContent = (
     <ReactionTooltipContent
+      loadingText={t(
+        locale,
+        "waves.dropControls.dropReactions.loadingReactionsStatus"
+      )}
       displayProfiles={tooltipProfiles.displayProfiles}
       isDetailsLoading={isDetailsLoading}
       moreCount={tooltipProfiles.moreCount}

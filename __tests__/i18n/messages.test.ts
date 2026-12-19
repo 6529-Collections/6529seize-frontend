@@ -197,10 +197,10 @@ describe("frontend i18n helpers", () => {
     expect(t("en-US", "media.video.player")).toBe("Video player");
     expect(t("en-US", "media.video.seek")).toBe("Seek video");
     expect(t("en-GB", "media.video.exitFullscreen")).toBe("Exit full screen");
-    expect(t("fr-FR", "media.video.play")).toBe("Lire la video");
+    expect(t("fr-FR", "media.video.play")).toBe("Lire la vidéo");
     expect(t("es-ES", "media.video.fullscreen")).toBe("Pantalla completa");
     expect(t("de-DE", "media.video.unsupported")).toBe(
-      "Ihr Browser unterstuetzt das Video-Tag nicht."
+      "Dein Browser unterstützt das Video-Tag nicht."
     );
     expect(t("fr-FR", "waves.leaderboard.timeline.nextWinner")).toBe(
       "Prochain gagnant"
@@ -618,7 +618,7 @@ describe("frontend i18n helpers", () => {
     expect(t("en-US", "waves.drop.actions.copyFailed")).toBe("Copy failed");
     expect(t("en-GB", "waves.drop.actions.copyFailed")).toBe("Copy failed");
     expect(t("fr-FR", "waves.drop.actions.copyFailed")).toBe(
-      "Echec de la copie"
+      "Échec de la copie"
     );
     expect(t("es-ES", "waves.drop.actions.copyFailed")).toBe(
       "No se pudo copiar"

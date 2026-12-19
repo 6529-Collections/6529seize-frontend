@@ -71,6 +71,7 @@ import { isDropAuthorSigned } from "./signature/dropAuthorSigned";
 import GroupedDropTimestamp from "./GroupedDropTimestamp";
 import ShareDropSelectOverlay from "./share-image/ShareDropSelectOverlay";
 import { useShareDropsSelection } from "./share-image/ShareDropsSelectionContext";
+import DropMenuFocusButton from "./DropMenuFocusButton";
 import { SwipeReplyHint } from "./SwipeReplyHint";
 
 const WaveDropInner = ({
@@ -602,6 +603,14 @@ const WaveDropInner = ({
   });
 
   const isChoosingSharePosts = useShareDropsSelection()?.isSelecting ?? false;
+  const hasHeaderTrigger = showAuthorInfo && showActionsButton;
+  const needsKeyboardMenu =
+    allowLongPress &&
+    !isChoosingSharePosts &&
+    !isEditing &&
+    !showStandaloneActionsButton &&
+    !drop.id.startsWith("temp-") &&
+    !(hasHeaderTrigger && (showActionsButtonOnMobile || isMdViewport));
   const dropClasses = `${getDropClasses(
     isActiveDrop,
     groupingClass,
@@ -714,6 +723,13 @@ const WaveDropInner = ({
         onClickCapture={handleClickCapture}
       >
         {isChoosingSharePosts && <ShareDropSelectOverlay drop={drop} />}
+        {needsKeyboardMenu && (
+          <DropMenuFocusButton
+            hasTabletTrigger={hasHeaderTrigger}
+            timestamp={showGroupedTimestamp ? drop.created_at : undefined}
+            onOpen={handleOpenTouchActions}
+          />
+        )}
         {canSwipeReply && <SwipeReplyHint />}
         {showGroupedTimestamp && (
           <GroupedDropTimestamp

@@ -19,13 +19,20 @@ import { IDENTITY_PAGE_MESSAGES } from "@/i18n/namespaces/identity-page";
 import { LATEST_DROP_MESSAGES } from "@/i18n/namespaces/latest-drop";
 import { MUSEUM_MESSAGES } from "@/i18n/namespaces/museum";
 import { MUSEUM_CATALOGUE_MESSAGES } from "@/i18n/namespaces/museum-catalogue";
-import { STREAM_NAMESPACE_MESSAGES } from "@/i18n/namespaces/stream";
 import { MUSEUM_ONCHAIN_MESSAGES } from "@/i18n/namespaces/museum-onchain";
 import { MUSEUM_SQUIGGLE_MESSAGES } from "@/i18n/namespaces/museum-squiggle";
 import { NETWORK_TDH_MESSAGES } from "@/i18n/namespaces/network-tdh";
 import { NETWORK_TDH_CONSOLIDATION_MESSAGES } from "@/i18n/namespaces/network-tdh-consolidation";
 import { NFT_DELEGATION_MOVE_MESSAGES } from "@/i18n/namespaces/nft-delegation-move";
 import { SAFE_COLLECTING_NETWORK_MESSAGES } from "@/i18n/namespaces/safe-collecting-network";
+import { ART_BROWSE_MESSAGES } from "@/i18n/namespaces/art-browse";
+import { DATE_CONTROLS_MESSAGES } from "@/i18n/namespaces/date-controls";
+import { DROP_MEDIA_MESSAGES } from "@/i18n/namespaces/drop-media";
+import { GROUP_CRITERIA_MESSAGES } from "@/i18n/namespaces/group-criteria";
+import { NETWORK_BROWSE_MESSAGES } from "@/i18n/namespaces/network-browse";
+import { NEXTGEN_GALLERY_MESSAGES } from "@/i18n/namespaces/nextgen-gallery";
+import { PROFILE_DISPLAY_MESSAGES } from "@/i18n/namespaces/profile-display";
+import { TOKEN_PICKER_MESSAGES } from "@/i18n/namespaces/token-picker";
 import { PROFILE_PROXY_MESSAGES } from "@/i18n/namespaces/profile-proxy";
 import { PROFILE_SETUP_MESSAGES } from "@/i18n/namespaces/profile-setup";
 import { PROXY_TDH_MESSAGES } from "@/i18n/namespaces/proxy-tdh";
@@ -45,6 +52,14 @@ import { SAVE_TO_DEVICE_MESSAGES } from "@/i18n/namespaces/save-to-device";
 import { TRANSACTIONS_MESSAGES } from "@/i18n/namespaces/transactions";
 import { VALIDATOR_AUTHORIZE_MESSAGES } from "@/i18n/namespaces/validator-authorize";
 import { VALIDATOR_FILES_MESSAGES } from "@/i18n/namespaces/validator-files";
+import { WAVE_ART_SUBMISSION_MESSAGES } from "@/i18n/namespaces/wave-art-submission";
+import { WAVE_COMPOSITION_MESSAGES } from "@/i18n/namespaces/wave-composition";
+import { WAVE_CREATION_SETTINGS_MESSAGES } from "@/i18n/namespaces/wave-creation-settings";
+import { WAVE_DISCOVERY_SCORE_MESSAGES } from "@/i18n/namespaces/wave-discovery-score";
+import { WAVE_DROP_CONTROLS_MESSAGES } from "@/i18n/namespaces/wave-drop-controls";
+import { WAVE_LINK_PREVIEWS_MESSAGES } from "@/i18n/namespaces/wave-link-previews";
+import { WAVE_RESULTS_PANEL_MESSAGES } from "@/i18n/namespaces/wave-results-panel";
+import { WAVE_STREAM_CONTROLS_MESSAGES } from "@/i18n/namespaces/wave-stream-controls";
 import { WAVE_CHAIN_SETTINGS_MESSAGES } from "@/i18n/namespaces/wave-chain-settings";
 import { WAVE_SIDEBAR_MESSAGES } from "@/i18n/namespaces/wave-sidebar";
 import { XTDH_RECORD_MESSAGES } from "@/i18n/namespaces/xtdh-record";
@@ -62,7 +77,6 @@ import { XTDH_RECORD_MESSAGES } from "@/i18n/namespaces/xtdh-record";
  */
 export const EN_US_MESSAGES = {
   ...EN_US_ROOT_MESSAGES,
-  ...STREAM_NAMESPACE_MESSAGES,
   ...AI_DOWNLOAD_MESSAGES,
   ...ALLOWLIST_PICKER_MESSAGES,
   ...APPROVALS_MESSAGES,
@@ -89,6 +103,14 @@ export const EN_US_MESSAGES = {
   ...NETWORK_TDH_CONSOLIDATION_MESSAGES,
   ...NFT_DELEGATION_MOVE_MESSAGES,
   ...SAFE_COLLECTING_NETWORK_MESSAGES,
+  ...ART_BROWSE_MESSAGES,
+  ...DATE_CONTROLS_MESSAGES,
+  ...DROP_MEDIA_MESSAGES,
+  ...GROUP_CRITERIA_MESSAGES,
+  ...NETWORK_BROWSE_MESSAGES,
+  ...NEXTGEN_GALLERY_MESSAGES,
+  ...PROFILE_DISPLAY_MESSAGES,
+  ...TOKEN_PICKER_MESSAGES,
   ...PROFILE_PROXY_MESSAGES,
   ...PROFILE_SETUP_MESSAGES,
   ...PROXY_TDH_MESSAGES,
@@ -108,6 +130,14 @@ export const EN_US_MESSAGES = {
   ...TRANSACTIONS_MESSAGES,
   ...VALIDATOR_AUTHORIZE_MESSAGES,
   ...VALIDATOR_FILES_MESSAGES,
+  ...WAVE_ART_SUBMISSION_MESSAGES,
+  ...WAVE_COMPOSITION_MESSAGES,
+  ...WAVE_CREATION_SETTINGS_MESSAGES,
+  ...WAVE_DISCOVERY_SCORE_MESSAGES,
+  ...WAVE_DROP_CONTROLS_MESSAGES,
+  ...WAVE_LINK_PREVIEWS_MESSAGES,
+  ...WAVE_RESULTS_PANEL_MESSAGES,
+  ...WAVE_STREAM_CONTROLS_MESSAGES,
   ...WAVE_CHAIN_SETTINGS_MESSAGES,
   ...WAVE_SIDEBAR_MESSAGES,
   ...XTDH_RECORD_MESSAGES,

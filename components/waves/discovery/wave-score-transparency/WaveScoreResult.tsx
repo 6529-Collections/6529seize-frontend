@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-discovery-score";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
@@ -97,7 +98,7 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
           {wave.name}
         </h2>
         <p className="tw-mt-2 tw-text-sm tw-text-iron-400">
-          This wave loaded, but the API did not return a score yet.
+          {t(locale, "waves.discoveryScore.results.noScoreMessage")}
         </p>
       </section>
     );
@@ -241,7 +242,9 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
             </p>
             {scoreMismatches.length > 0 && (
               <output className="tw-mt-4 tw-rounded-lg tw-bg-amber-500/10 tw-p-3 tw-text-sm tw-text-amber-100 tw-ring-1 tw-ring-inset tw-ring-amber-400/25">
-                <p className="tw-font-semibold">Formula drift detected</p>
+                <p className="tw-font-semibold">
+                  {t(locale, "waves.discoveryScore.results.formulaDriftLabel")}
+                </p>
                 <p className="tw-mt-1 tw-text-amber-100/85">
                   {scoreMismatchDetail}
                 </p>
@@ -262,10 +265,13 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
               onClick={() => void handleCopyMarkdown()}
               variant="secondary"
               size="md"
-              aria-label="Copy wave score analysis as Markdown"
+              aria-label={t(
+                locale,
+                "waves.discoveryScore.results.copyMarkdownAccessibleLabel"
+              )}
             >
               <ClipboardDocumentIcon className="tw-size-4" aria-hidden="true" />
-              Copy
+              {t(locale, "common.copy")}
             </Button>
             <Button
               type="button"
@@ -273,13 +279,16 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
               loading={shareStatus === SHARE_STATUS.SCREENSHOT_LOADING}
               variant="secondary"
               size="md"
-              aria-label="Download wave score analysis screenshot"
+              aria-label={t(
+                locale,
+                "waves.discoveryScore.results.downloadScreenshotAccessibleLabel"
+              )}
             >
               <CameraIcon className="tw-size-4" aria-hidden="true" />
-              Screenshot
+              {t(locale, "waves.discoveryScore.results.screenshotButton")}
             </Button>
             <ButtonLink href={waveHref} variant="tertiary" size="md">
-              Open wave
+              {t(locale, "waves.discoveryScore.results.openWaveLink")}
               <ArrowLongRightIcon className="tw-size-4" aria-hidden="true" />
             </ButtonLink>
           </div>
@@ -294,7 +303,7 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
 
         <div className="tw-mt-5 tw-grid tw-gap-3 sm:tw-grid-cols-2 xl:tw-grid-cols-4">
           <ScoreStat
-            label="Visibility"
+            label={t(locale, "waves.discoveryScore.results.visibilityLabel")}
             value={score.visibility_score}
             icon={SparklesIcon}
             toneClass="tw-bg-violet-400"
@@ -312,7 +321,7 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
             toneClass="tw-bg-amber-400"
           />
           <ScoreStat
-            label="REP component"
+            label={t(locale, "waves.discoveryScore.results.repComponentLabel")}
             value={score.components.wave_rep_component_score}
             icon={ScaleIcon}
             toneClass="tw-bg-fuchsia-400"
@@ -324,7 +333,10 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
         <div className="tw-rounded-lg tw-bg-iron-950/60 tw-p-5 tw-ring-1 tw-ring-inset tw-ring-white/10">
           <div className="tw-flex tw-items-center tw-justify-between tw-gap-3">
             <h3 className="tw-text-base tw-font-semibold tw-text-white">
-              Quality calculation
+              {t(
+                locale,
+                "waves.discoveryScore.results.qualityCalculationHeading"
+              )}
             </h3>
             <span className="tw-rounded-md tw-bg-black/35 tw-px-2 tw-py-1 tw-text-xs tw-text-iron-400">
               {formulaSource}
@@ -337,12 +349,15 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
           </div>
           <div className="tw-mt-5 tw-grid tw-gap-3 sm:tw-grid-cols-3">
             <MiniEquation
-              label="Base quality"
+              label={t(locale, "waves.discoveryScore.results.baseQualityLabel")}
               value={qualityBeforeSafety}
               detail="Weighted component sum"
             />
             <MiniEquation
-              label="Safety multiplier"
+              label={t(
+                locale,
+                "waves.discoveryScore.results.safetyMultiplierLabel"
+              )}
               value={safetyMultiplier}
               detail="Penalty floor is 0.25"
             />
@@ -360,7 +375,7 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
 
         <div className="tw-rounded-lg tw-bg-iron-950/60 tw-p-5 tw-ring-1 tw-ring-inset tw-ring-white/10">
           <h3 className="tw-text-base tw-font-semibold tw-text-white">
-            REP scale
+            {t(locale, "waves.discoveryScore.results.repScaleHeading")}
           </h3>
           <p className="tw-mt-2 tw-text-sm tw-leading-6 tw-text-iron-400">
             Raw Wave REP remains TDH-sized. This wave has{" "}
@@ -380,17 +395,17 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
           </div>
           <div className="tw-mt-4 tw-grid tw-grid-cols-3 tw-gap-2">
             <MiniEquation
-              label="Positive"
+              label={t(locale, "waves.discoveryScore.results.positiveRepLabel")}
               value={wave.wave_rep?.positive_rep ?? 0}
               detail="raw REP"
             />
             <MiniEquation
-              label="Negative"
+              label={t(locale, "waves.discoveryScore.results.negativeRepLabel")}
               value={wave.wave_rep?.negative_rep ?? 0}
               detail="raw REP"
             />
             <MiniEquation
-              label="Raters"
+              label={t(locale, "waves.discoveryScore.results.ratersLabel")}
               value={wave.wave_rep?.contributor_count ?? 0}
               detail="profiles"
             />
@@ -436,7 +451,7 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
         />
 
         <FormulaResultPanel
-          title="Quality gate"
+          title={t(locale, "waves.discoveryScore.results.qualityGateTitle")}
           icon={ChartBarIcon}
           toneClasses="tw-bg-emerald-500/10 tw-text-emerald-200 tw-ring-emerald-400/25"
           rows={[
@@ -462,7 +477,7 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
         />
 
         <FormulaResultPanel
-          title="Visibility"
+          title={t(locale, "waves.discoveryScore.results.visibilityLabel")}
           icon={SparklesIcon}
           toneClasses="tw-bg-violet-500/10 tw-text-violet-200 tw-ring-violet-400/25"
           rows={[
@@ -498,32 +513,39 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
 
       <div className="tw-rounded-lg tw-bg-iron-950/60 tw-p-5 tw-ring-1 tw-ring-inset tw-ring-white/10">
         <h3 className="tw-text-base tw-font-semibold tw-text-white">
-          Penalty detail
+          {t(locale, "waves.discoveryScore.penalties.heading")}
         </h3>
         <p className="tw-mt-2 tw-text-sm tw-text-iron-400">
-          These are percentage penalties stored with the wave score. Cross-post
-          pressure is exposed separately so users can see when repeated mentions
-          are pushing against visibility.
+          {t(locale, "waves.discoveryScore.penalties.explanation")}
         </p>
         <div className="tw-mt-4 tw-grid tw-gap-3 sm:tw-grid-cols-2 lg:tw-grid-cols-5">
           <PenaltyStat
-            label="Single actor"
+            label={t(locale, "waves.discoveryScore.penalties.singleActorLabel")}
             value={score.penalties.single_actor_penalty}
           />
           <PenaltyStat
-            label="Low trust flood"
+            label={t(
+              locale,
+              "waves.discoveryScore.penalties.lowTrustFloodLabel"
+            )}
             value={score.penalties.low_trust_flood_penalty}
           />
           <PenaltyStat
-            label="Cross-post pressure"
+            label={t(
+              locale,
+              "waves.discoveryScore.penalties.crossPostPressureLabel"
+            )}
             value={score.penalties.cross_post_pressure}
           />
           <PenaltyStat
-            label="Cross-post penalty"
+            label={t(
+              locale,
+              "waves.discoveryScore.penalties.crossPostPenaltyLabel"
+            )}
             value={score.penalties.cross_post_penalty}
           />
           <PenaltyStat
-            label="Negative REP"
+            label={t(locale, "waves.discoveryScore.penalties.negativeRepLabel")}
             value={score.penalties.negative_rep_penalty}
           />
         </div>
@@ -531,50 +553,67 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
 
       <div className="tw-rounded-lg tw-bg-iron-950/60 tw-p-5 tw-ring-1 tw-ring-inset tw-ring-white/10">
         <h3 className="tw-text-base tw-font-semibold tw-text-white">
-          Formula constants
+          {t(locale, "waves.discoveryScore.constants.heading")}
         </h3>
         <p className="tw-mt-2 tw-text-sm tw-leading-6 tw-text-iron-400">
-          These API-returned constants explain the curve shapes, recency decay,
-          and visibility tier cutoffs behind the stored scores.
+          {t(locale, "waves.discoveryScore.constants.explanation")}
         </p>
         <div className="tw-mt-4 tw-grid tw-gap-3 sm:tw-grid-cols-2 lg:tw-grid-cols-4">
           <ConstantStat
-            label="Recent window"
+            label={t(
+              locale,
+              "waves.discoveryScore.constants.recentWindowLabel"
+            )}
             value={formatDaysFromMs(formula.recent_activity_window_ms)}
             detail="trusted activity considered recent"
           />
           <ConstantStat
-            label="Recent half-life"
+            label={t(
+              locale,
+              "waves.discoveryScore.constants.recentHalfLifeLabel"
+            )}
             value={formatDaysFromMs(formula.recent_activity_half_life_ms)}
             detail="recency multiplier decay"
           />
           <ConstantStat
-            label="Post saturation"
+            label={t(
+              locale,
+              "waves.discoveryScore.constants.postSaturationLabel"
+            )}
             value={formatInteger(formula.participation_saturation_scale)}
             detail="level-weighted posts"
           />
           <ConstantStat
-            label="Activity saturation"
+            label={t(
+              locale,
+              "waves.discoveryScore.constants.activitySaturationLabel"
+            )}
             value={formatInteger(formula.recent_activity_saturation_scale)}
             detail="recent trusted activity"
           />
           <ConstantStat
-            label="Diversity saturation"
+            label={t(
+              locale,
+              "waves.discoveryScore.constants.diversitySaturationLabel"
+            )}
             value={formatInteger(formula.trusted_diversity_saturation_scale)}
             detail="trusted authors"
           />
           <ConstantStat
-            label="Subscription saturation"
+            label={t(
+              locale,
+              "waves.discoveryScore.constants.subscriptionSaturationLabel"
+            )}
             value={formatInteger(formula.trusted_subscription_saturation_scale)}
             detail="trusted subscribers"
           />
           <ConstantStat
-            label="Trusted tier"
+            label={t(locale, "waves.discoveryScore.constants.trustedTierLabel")}
             value={formatScore(formula.trusted_visible_min_visibility_score)}
             detail="minimum visibility score"
           />
           <ConstantStat
-            label="Neutral tier"
+            label={t(locale, "waves.discoveryScore.constants.neutralTierLabel")}
             value={formatScore(
               formula.exploration_neutral_min_visibility_score
             )}

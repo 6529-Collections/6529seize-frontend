@@ -1,9 +1,9 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
 import Image from "next/image";
-import {
-  getScaledImageUri,
-  ImageScale,
-} from "@/helpers/image.helpers";
+import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import type { RatingsData } from "../types";
@@ -20,6 +20,7 @@ export default function VoteBreakdownTooltip({
   drop,
   ratingsData,
 }: VoteBreakdownTooltipProps) {
+  const locale = useBrowserLocale();
   const { hasRaters, userRating } = ratingsData;
   const votingPower = drop.context_profile_context?.max_rating ?? 0;
   const votingLabel = WAVE_VOTING_LABELS[drop.wave.voting_credit_type];
@@ -40,7 +41,7 @@ export default function VoteBreakdownTooltip({
       {hasRaters && (
         <div className="tw-space-y-2">
           <span className="tw-text-xs tw-font-medium tw-text-iron-400">
-            Top Voters
+            {t(locale, "waves.dropControls.dropVoting.topVotersHeading")}
           </span>
           <div className="tw-space-y-1.5">
             {drop.top_raters.map((rater) => (
@@ -66,12 +67,14 @@ export default function VoteBreakdownTooltip({
                   </span>
                 </div>
                 <span
-                  className={`tw-text-xs tw-font-medium ${rater.rating >= 0
-                    ? "tw-text-emerald-400"
-                    : "tw-text-rose-400"
-                    }`}
+                  className={`tw-text-xs tw-font-medium ${
+                    rater.rating >= 0
+                      ? "tw-text-emerald-400"
+                      : "tw-text-rose-400"
+                  }`}
                 >
-                  {rater.rating > 0 && "+"}{formatNumberWithCommas(rater.rating)}
+                  {rater.rating > 0 && "+"}
+                  {formatNumberWithCommas(rater.rating)}
                 </span>
               </div>
             ))}
@@ -86,7 +89,7 @@ export default function VoteBreakdownTooltip({
               {pfp ? (
                 <Image
                   src={getScaledImageUri(pfp, ImageScale.W_AUTO_H_50)}
-                  alt="Profile picture"
+                  alt={t(locale, "user.profileHeader.edit.pfp")}
                   width={16}
                   height={16}
                   className="tw-h-4 tw-w-4 tw-rounded-md tw-ring-1 tw-ring-white/10"
@@ -95,16 +98,25 @@ export default function VoteBreakdownTooltip({
                 <div className="tw-h-4 tw-w-4 tw-rounded-md tw-ring-1 tw-ring-white/10 tw-bg-iron-800" />
               )}
               <span className="tw-text-xs tw-font-medium tw-text-iron-400">
-                Your Voting Power
+                {t(
+                  locale,
+                  "waves.dropControls.dropVoting.yourVotingPowerLabel"
+                )}
               </span>
             </div>
           </div>
           <div className="tw-flex tw-items-center tw-justify-between tw-pl-6">
-            <span className="tw-text-xs tw-text-iron-300">Voting Range</span>
+            <span className="tw-text-xs tw-text-iron-300">
+              {t(locale, "waves.dropControls.dropVoting.votingRangeLabel")}
+            </span>
             <div className="tw-flex tw-items-center">
               <div className="tw-flex tw-flex-col tw-items-center tw-mr-1 tw-leading-[0.15rem] -tw-space-y-2.5">
-                <span className="tw-text-xs tw-font-medium tw-text-emerald-400">+</span>
-                <span className="tw-text-xs tw-font-medium tw-text-rose-400">−</span>
+                <span className="tw-text-xs tw-font-medium tw-text-emerald-400">
+                  +
+                </span>
+                <span className="tw-text-xs tw-font-medium tw-text-rose-400">
+                  −
+                </span>
               </div>
               <span className="tw-text-xs tw-font-medium tw-text-iron-300">
                 {formatNumberWithCommas(votingPower)} {votingLabel}
@@ -112,7 +124,9 @@ export default function VoteBreakdownTooltip({
             </div>
           </div>
           <div className="tw-flex tw-items-center tw-justify-between tw-pl-6">
-            <span className="tw-text-xs tw-text-iron-300">Voted</span>
+            <span className="tw-text-xs tw-text-iron-300">
+              {t(locale, "waves.dropControls.dropVoting.votedStatus")}
+            </span>
             <span className="tw-text-xs tw-font-medium tw-text-iron-300">
               {formatNumberWithCommas(Math.abs(userRating))} {votingLabel}
             </span>

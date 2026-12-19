@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { Tooltip } from "react-tooltip";
 import Link from "next/link";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
@@ -17,6 +19,7 @@ export default function ParticipationDropRatingsVoterSection({
   ratingsData,
   emphasizeCurrent = false,
 }: ParticipationDropRatingsVoterSectionProps) {
+  const locale = useBrowserLocale();
   const { hasRaters } = ratingsData;
 
   return (
@@ -45,7 +48,9 @@ export default function ParticipationDropRatingsVoterSection({
                         rater.profile.pfp,
                         ImageScale.W_AUTO_H_50
                       )}
-                      alt={`${raterLabel}'s avatar`}
+                      alt={t(locale, "common.avatarPossessive", {
+                        name: raterLabel,
+                      })}
                       className="tw-h-5 tw-w-5 tw-rounded-md tw-bg-iron-800 tw-object-contain tw-ring-1 tw-ring-black"
                     />
                   </Link>

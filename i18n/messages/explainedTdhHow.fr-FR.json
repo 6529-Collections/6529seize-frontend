@@ -111,7 +111,7 @@
   "explained.tdh.how.stacks.ruleMove": "même identité : elles arrivent avec leurs heures",
   "explained.tdh.how.stacks.ruleOther": "sinon : n nouvelles entrées, datées de maintenant",
   "explained.tdh.how.stacks.ruleRaw": "raw = Σ days(a) sur les piles → {raw}",
-  "explained.tdh.how.stacks.ruleSource": "P26 §7.1, §7.2. Dernier arrivé, premier parti : c'est l'ordre historique, et P26 le garde volontairement.",
+  "explained.tdh.how.stacks.ruleSource": "P26 §7.1, §7.2. Dernier arrivé, premier sorti : c’est l’ordre historique, conservé volontairement.",
   "explained.tdh.how.stacks.break": "transférer l'exemplaire de B à A, puis en vendre un",
   "explained.tdh.how.stacks.tag": "Wallets d'exemple",
   "explained.tdh.how.netting.label": "Dans une seule transaction",

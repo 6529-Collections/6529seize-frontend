@@ -92,7 +92,7 @@
   "explained.tdh.wallets.before.profile": "Lier fusionne pour de bon les profils 6529.io de vos wallets, même si vous déliez plus tard ; celui à la plus haute note NIC garde son handle. Un wallet dans une autre consolidation la quitte.",
   "explained.tdh.wallets.before.keyTitle": "Chaque wallet est une clé",
   "explained.tdh.wallets.before.key": "Chaque wallet lié peut se connecter en tant que votre profil. Si l'un est compromis, révoquez aussitôt ses liens depuis vos autres wallets.",
-  "explained.tdh.wallets.before.votesTitle": "Les votes de wave peuvent diminuer",
+  "explained.tdh.wallets.before.votesTitle": "Les votes dans les Waves peuvent diminuer",
   "explained.tdh.wallets.before.votes": "Une séparation qui abaisse votre TDH pendant un jour réduit vos votes de waves sur 6529.io au-dessus, et ils ne sont pas rétablis : votez de nouveau une fois le groupe complet.",
   "explained.tdh.wallets.before.managerTitle": "Un manager, une clé",
   "explained.tdh.wallets.before.manager": "Un delegation manager qui agit pour tous vos wallets peut changer seul votre consolidation.",

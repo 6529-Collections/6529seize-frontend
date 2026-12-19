@@ -45,9 +45,6 @@ jest.mock("@/components/delegation/DelegationFormParts", () => {
     DelegationFormOriginalDelegatorFormGroup: (props: any) => (
       <div data-testid="original">{props.subdelegation.originalDelegator}</div>
     ),
-    DelegationAddressDisabledInput: ({ address }: any) => (
-      <input data-testid="disabled-address" value={address} readOnly />
-    ),
     DelegationFormCollectionFormGroup: ({ collection, setCollection }: any) => (
       <select
         data-testid="collection"
@@ -91,6 +88,11 @@ describe("NewConsolidationComponent", () => {
         "Register Consolidation"
       );
       expect(screen.queryByTestId("original")).toBeNull();
+      const addressLabel = t(locale, "delegation.register.delegator.label");
+      expect(screen.getByText(addressLabel)).toBeInTheDocument();
+      expect(
+        screen.getByRole("textbox", { name: addressLabel })
+      ).toBeDisabled();
       expect(
         screen.getByRole("heading", {
           name: t(locale, "delegation.consolidation.instructions.title"),

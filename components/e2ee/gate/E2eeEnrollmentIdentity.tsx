@@ -10,6 +10,7 @@ import { useAuth } from "@/components/auth/Auth";
 import { SeizeConnectContext } from "@/components/auth/seizeConnectContextValue";
 import { shortenAddress } from "@/helpers/address.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/devices-security";
 import { t } from "@/i18n/messages";
 
 /**

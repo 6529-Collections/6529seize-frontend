@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import React, { useCallback } from "react";
 import { WavesMoveScope } from "@/components/waves-move/WavesMoveScope";
 import { useWaveData } from "@/hooks/useWaveData";
@@ -18,6 +21,7 @@ const BrainContentInput: React.FC<BrainContentInputProps> = ({
   activeDrop,
   onCancelReplyQuote,
 }) => {
+  const locale = useBrowserLocale();
   const capacitor = useCapacitor();
   const handleWaveNotFound = useCallback(() => {
     onCancelReplyQuote();
@@ -44,7 +48,7 @@ const BrainContentInput: React.FC<BrainContentInputProps> = ({
         className={`${composerSurfaceClassName} motion-safe:tw-animate-pulse`}
       >
         <span className="tw-sr-only" role="status" aria-live="polite">
-          Loading reply composer
+          {t(locale, "waves.streamControls.replyComposer.loading")}
         </span>
         <div aria-hidden="true">
           <div className="-tw-mt-2 tw-mb-1 tw-flex tw-h-8 tw-items-center tw-justify-between">

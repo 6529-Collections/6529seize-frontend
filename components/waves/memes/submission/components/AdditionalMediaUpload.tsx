@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-art-submission";
 import { ExclamationTriangleIcon, PlusIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
 import {
@@ -394,7 +395,9 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
   );
 
   return (
-    <FormSection title="Supplemental Media & Commentary">
+    <FormSection
+      title={t(locale, "waves.artSubmission.details.supplementalMediaTitle")}
+    >
       <div className="tw-flex tw-flex-col tw-gap-y-6">
         {requiresPreviewImage && (
           <div className="tw-flex tw-flex-col tw-gap-y-2">
@@ -447,7 +450,10 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
               className="tw-pb-0"
             >
               <textarea
-                placeholder="Tell us about yourself as an artist..."
+                placeholder={t(
+                  locale,
+                  "waves.artSubmission.details.artistPlaceholder"
+                )}
                 value={aboutArtist}
                 onChange={(e) => onAboutArtistChange(e.target.value)}
                 aria-required="true"
@@ -470,7 +476,10 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
               className="tw-pb-0"
             >
               <textarea
-                placeholder="Artwork commentary"
+                placeholder={t(
+                  locale,
+                  "waves.artSubmission.details.commentaryPlaceholder"
+                )}
                 value={artworkCommentary}
                 onChange={(e) => onArtworkCommentaryChange(e.target.value)}
                 aria-required="true"

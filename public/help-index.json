@@ -5364,11 +5364,13 @@
         "sales",
         "sort",
         "group",
-        "eligibility"
+        "eligibility",
+        "keyboard"
       ],
       "facts": [
         "Wave leaderboard docs cover winners, my votes, top voters, sales, sorting, price filters, results timelines, and drop eligibility states.",
         "Leaderboard availability depends on the wave type and configuration.",
+        "On a standard Leaderboard list card, press Tab until the card has focus, then Enter or Space to open the drop. Screen readers announce Open followed by the drop title or number when available. On proposal cards, use Read full.",
         "Use the selected decision’s main Leaderboard tab to inspect its entries and ranking.",
         "Decision leaderboard cards appear with each page. Background score refreshes keep loaded artwork visible; opening a card loads its full drop.",
         "Non-Memes Grid view and Content only cards show previews for supported NFT marketplace links when no media is uploaded. Content only hides the text summary for those previews. Unsupported links stay readable as text, and unavailable NFT previews show a compact card with the known title or URL-derived marketplace and token identity, the readable original URL, Open link and Copy link. Preview unavailable appears as secondary text. Cached artwork remains visible in its normal card. Shared marketplace previews open and copy the original link. The iOS app hides the price button.",
@@ -8791,9 +8793,18 @@
       "kind": "ui_affordance",
       "title": "Wave drop image viewer and scaling",
       "aliases": ["image viewer", "open image", "zoom image", "scale image"],
-      "keywords": ["waves", "drop", "image", "viewer", "scaling", "zoom"],
+      "keywords": [
+        "waves",
+        "drop",
+        "image",
+        "viewer",
+        "scaling",
+        "zoom",
+        "pan"
+      ],
       "facts": [
         "A submitted message and its text stay visible while its image processes. Once an image is ready, delayed processing updates do not restore its processing placeholder. Unavailable first-party thread previews retry about every eleven seconds for about a minute, then offer Retry.",
+        "Use Zoom in, Zoom out or Reset zoom in the expanded image viewer. Four pan arrows appear while the image is enlarged. Tab to a button and press Enter or Space.",
         "On a Memes submission's detail view, Preview Image and images in Additional Media open the same zoomable image viewer with download, open-original, and supported fullscreen controls. Desktop hover or keyboard focus reveals inline image actions. Promo Video and supporting videos also offer download and open-original actions; formats such as MOV omit direct browser opening.",
         "Drop images use scaled previews in feeds and the image viewer. The Memes submission artwork view and its popup use responsive quality-100 previews from first-party still artwork uploads. The browser selects a resolution for its display density. On desktop, GIF artwork in the single-submission view tries animated CDN previews first; if they are unavailable, the original GIF animation loads automatically without an HD click, including in its popup. Mobile browsers, tablets, and native mobile apps keep bounded previews and require HD to load the original. Failed high-quality preview requests fall back to existing scaled previews. Feeds, DMs, and supplemental images keep their current scaling. Submission descriptions preserve authored line breaks, blank lines, and spaces as plain text.",
         "GIF previews preserve animation when processing limits allow; a fallback preview may be static. In the expanded viewer, the top-right HD icon offers View original to load the original animation, then View optimized to switch back. HD highlights when the original is selected. While it loads, the optimized image remains visible with a small loader, then switches when the original is ready. View optimized cancels a pending switch. Moving to another image resets the choice. In the Memes submission artwork view, HD is always visible for still images and GIFs in the initial view and popup, including touch devices. HD is the leftmost toolbar action in both views. The quality choice carries between these two views. GIF artwork in submission, leaderboard, participation, and winner cards uses a subtle backdrop filling its reserved media frame with a centered spinner. On every platform in the single-submission view, the same indicator stays visible while the original loads, automatically on desktop or after a manual HD selection on mobile, without a separate Loading original GIF stage. Reduced-motion settings disable the spin and HD remains available. Cards keep existing GIF processing limits and do not load originals automatically. Ordinary thread and DM GIF attachments keep the compact loading placeholder. Still-image and other media loaders are unchanged. Ordinary thread images have no inline HD control or GIF preview badge. If the original fails, the optimized preview returns and the HD button shows a warning icon. Select it to retry; the HD icon returns.",
@@ -8905,10 +8916,13 @@
         "mobile",
         "swipe",
         "reply",
-        "timestamp"
+        "timestamp",
+        "keyboard"
       ],
       "facts": [
         "Wave drop touch menu behavior covers long-press and touch action button entry points.",
+        "On touch layouts, tab to Open drop actions. On eligible messages, submission cards and winner cards without a visible menu button, Drop actions appears on focus. Press Enter or Space to open the same sheet as a long press.",
+        "The chat action sheet shows the timestamp in your display time zone. Focusing Drop actions on a grouped message also reveals its timestamp.",
         "While editing a chat drop in a wave or direct message, pressing and holding inside the editor keeps the edit open and preserves unsaved text. Use normal cursor placement, text selection and paste gestures; the drop actions sheet stays closed. This also applies to the active part of a storm drop.",
         "In the native mobile app on a touchscreen, a short tap on a Memes leaderboard List or artwork Grid card opens the drop, including taps on its media. The List username opens the author's profile, while the List avatar and author badges open the submission; the Grid username opens the submission. A long press still opens the action sheet without also opening the drop on release. Explicit vote, rating, and other action buttons stay independent.",
         "Scrolling gestures, cancelled touches, and touches that stop ongoing scrolling do not open native-app leaderboard cards; tap normally once scrolling settles. Browser views, including mobile browsers, retain their own profile-link and media behavior.",
@@ -9018,11 +9032,13 @@
         "drops",
         "memes",
         "main stage",
-        "minted card"
+        "minted card",
+        "keyboard"
       ],
       "facts": [
         "Winners shows the most recent win first and loads older winners through Load more.",
         "Winner cards appear with each page. Background score refreshes keep loaded artwork visible; opening a winner loads its full drop.",
+        "On standard and Memes winner cards, press Tab until the card has focus, then Enter or Space to open the winning drop. Profile links open separately.",
         "When the winner voter list at result time was not saved, the card shows Voters unavailable instead of zero. Select it for an explanation and open Vote log to inspect any recorded changes. The final score remains visible; current allocations cannot establish the historical voter list.",
         "Availability depends on wave result state and whether the wave has winner outcomes.",
         "Single-result and multi-result waves have different winner display behavior.",
@@ -10648,11 +10664,17 @@
         "published",
         "page",
         "route",
-        "capitalization"
+        "capitalization",
+        "3D object",
+        "3D room",
+        "camera"
       ],
       "facts": [
         "Published custom profile pages have readable addresses such as /{user}/studio and /{user}/about. The normal 6529 profile stays at /{user}.",
         "Use the profile header Website link or the published website navigation. Existing package paths ending in /index.html remain readable, and archived HTML keeps its file paths.",
+        "On a profile website with a 3D preview, select Load 3D object or Enter room if prompted. Once ready, use the eye buttons to look around. Objects also have hand buttons to pan and magnifiers to zoom. Tab to a button and press Enter or Space.",
+        "Focus Interactive 3D preview in a room to walk with Up and Down or W and S, move sideways with A and D, turn with Left and Right, and jump with Space.",
+        "Below 768 pixels wide, the viewer shows a static preview. If the preview is static or fails to load, use the available source or artwork links.",
         "The studio accepts unique lowercase page addresses made from letters, numbers, and hyphen-separated words, up to 80 characters. Existing profile routes such as brain, cms, collected, identity, and subscriptions are reserved.",
         "Profile handles in custom page links are case-insensitive; existing imported page names after the handle remain case-sensitive. The page must exist in the active publication, not just a draft.",
         "Show in site menu controls the menu link only. Hiding a page from navigation does not make its published address private.",

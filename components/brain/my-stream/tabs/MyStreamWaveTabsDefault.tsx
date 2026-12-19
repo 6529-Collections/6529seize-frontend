@@ -177,6 +177,7 @@ const MyStreamWaveTabsDefault: React.FC<MyStreamWaveTabsDefaultProps> = ({
   }: MyStreamWaveTabsHeaderActionContext): CompactMenuItem[] => {
     const items: CompactMenuItem[] = headerIsCompact
       ? getBoostedDropsDisplayPreferenceMenuItems({
+          locale,
           preference: boostedDropsDisplayPreference,
           setPreference: setBoostedDropsDisplayPreference,
         })

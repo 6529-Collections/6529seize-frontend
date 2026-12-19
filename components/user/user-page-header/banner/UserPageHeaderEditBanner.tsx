@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { AuthContext } from "@/components/auth/Auth";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
@@ -52,6 +54,7 @@ export default function UserPageHeaderEditBanner({
   readonly onBusyChange?: ((isBusy: boolean) => void) | undefined;
   readonly onClose: () => void;
 }) {
+  const locale = useBrowserLocale();
   const isSavingRef = useRef(false);
 
   const handleClose = () => {
@@ -258,7 +261,7 @@ export default function UserPageHeaderEditBanner({
           fullWidth
           className="tw-hidden md:tw-inline-flex md:tw-w-auto"
         >
-          Cancel
+          {t(locale, "common.cancel")}
         </Button>
       </div>
     </form>

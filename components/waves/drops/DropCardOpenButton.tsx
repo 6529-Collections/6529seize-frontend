@@ -1,5 +1,5 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { getMessageLocale, t } from "@/i18n/messages";
 
 interface DropCardOpenButtonProps {
   readonly title?: string | null | undefined;
@@ -28,6 +28,7 @@ export function DropCardOpenButton({
   return (
     <button
       type="button"
+      lang={getMessageLocale(locale, "waves.leaderboard.grid.openNamed")}
       aria-label={t(locale, "waves.leaderboard.grid.openNamed", {
         title: name,
       })}

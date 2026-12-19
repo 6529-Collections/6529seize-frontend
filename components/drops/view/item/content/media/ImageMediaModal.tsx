@@ -25,6 +25,7 @@ import useKeyPressEvent from "react-use/lib/useKeyPressEvent";
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 import { ExpandedMediaToolbar } from "./MediaActionToolbar";
 import { useLocalImagePreviewSource } from "./LocalImagePreviewContext";
+import { ImageZoomControls } from "./ImageZoomControls";
 import { ImageQualityToggle } from "./ImageQualityToggle";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
 import {
@@ -351,13 +352,15 @@ export function ImageMediaModal({
         <TransformWrapper
           key={src}
           panning={{ disabled: true }}
-          limitToBounds={!isZoomed}
+          limitToBounds
+          disablePadding
           smooth
-          onZoom={(event) =>
-            setZoomState({ src, isZoomed: event.state.scale > 1 })
-          }
+          onTransformed={(_, state) => {
+            const zoomed = state.scale > 1;
+            if (zoomed !== isZoomed) setZoomState({ src, isZoomed: zoomed });
+          }}
         >
-          {() => (
+          {(controls) => (
             <div className="tw-pointer-events-none tw-fixed tw-inset-0 tw-z-[1001] tw-flex tw-items-center tw-justify-center tw-overflow-hidden">
               <div className="tw-pointer-events-auto tw-relative tw-flex tw-h-[90dvh] tw-w-[95vw] tw-flex-col">
                 <div className="tw-flex tw-min-h-0 tw-min-w-0 tw-flex-1 tw-flex-col tw-items-center tw-justify-center">
@@ -436,6 +439,16 @@ export function ImageMediaModal({
                   </TransformComponent>
                 </div>
               </div>
+              <ImageZoomControls
+                controls={controls}
+                locale={locale}
+                isZoomed={isZoomed}
+                counter={
+                  showGalleryControls && gallery
+                    ? `${formatInteger(locale, gallery.currentIndex + 1)} / ${formatInteger(locale, gallery.total)}`
+                    : null
+                }
+              />
             </div>
           )}
         </TransformWrapper>
@@ -452,7 +465,12 @@ export function ImageMediaModal({
           </output>
         )}
         {!playingOriginal && !quality.loading && previewUnavailable && (
-          <div className="tw-fixed tw-bottom-20 tw-left-1/2 tw-z-[1102] -tw-translate-x-1/2">
+          <div
+            className="tw-fixed tw-left-1/2 tw-z-[1102] -tw-translate-x-1/2"
+            style={{
+              bottom: `calc(env(safe-area-inset-bottom, 0px) + ${isZoomed ? "7rem" : "5rem"})`,
+            }}
+          >
             <Button
               type="button"
               variant="tertiary"
@@ -494,16 +512,6 @@ export function ImageMediaModal({
             >
               <ChevronRightIcon className="tw-size-6" aria-hidden="true" />
             </button>
-            <div
-              className="tw-fixed tw-left-1/2 tw-z-[1101] -tw-translate-x-1/2 tw-rounded-lg tw-bg-iron-900/95 tw-px-3 tw-py-1.5 tw-text-sm tw-font-medium tw-text-iron-100 tw-shadow-lg tw-shadow-black/30 tw-ring-1 tw-ring-inset tw-ring-iron-700/70 tw-backdrop-blur"
-              data-testid="image-gallery-counter"
-              style={{
-                bottom: "calc(env(safe-area-inset-bottom, 0px) + 1rem)",
-              }}
-            >
-              {formatInteger(locale, gallery.currentIndex + 1)} /{" "}
-              {formatInteger(locale, gallery.total)}
-            </div>
           </>
         )}
         <ExpandedMediaToolbar

@@ -34,7 +34,7 @@ import { useDrop } from "@/hooks/useDrop";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { t } from "@/i18n/messages";
-import MyStreamWaveLeaderboard from "./MyStreamWaveLeaderboard";
+import { WaveLeaderboardLoading } from "@/components/waves/leaderboard/drops/WaveLeaderboardLoading";
 import MyStreamWaveDesktopTabs from "./MyStreamWaveDesktopTabs";
 import MyStreamWaveSubmissions from "./MyStreamWaveSubmissions";
 import MyStreamWaveOutcome from "./MyStreamWaveOutcome";
@@ -102,6 +102,11 @@ export interface MyStreamWaveProps {
 
 const CompetitionHub = dynamic(
   () => import("@/components/competitions/CompetitionHub")
+);
+
+const MyStreamWaveLeaderboard = dynamic(
+  () => import("./MyStreamWaveLeaderboard"),
+  { loading: () => <WaveLeaderboardLoading /> }
 );
 
 /** Give tabs and their panels the same stable accessibility identifier. */

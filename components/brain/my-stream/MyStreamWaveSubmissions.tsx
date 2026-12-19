@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-stream-controls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import PendingDecisionEntries from "@/components/chain-waves/PendingDecisionEntries";
@@ -92,7 +93,7 @@ const MyStreamWaveSubmissions: React.FC<MyStreamWaveSubmissionsProps> = ({
     content = (
       <div className="tw-mt-10 tw-flex tw-flex-col tw-items-center tw-gap-4 tw-text-center">
         <p className="tw-mb-0 tw-text-sm tw-text-iron-300">
-          Unable to load submissions.
+          {t(locale, "waves.streamControls.submissions.loadError")}
         </p>
         <Button onClick={handleRetry} variant="tertiary" size="sm">
           {t(locale, "common.tryAgain")}
@@ -105,7 +106,7 @@ const MyStreamWaveSubmissions: React.FC<MyStreamWaveSubmissionsProps> = ({
     content = (
       <div className="tw-mt-10">
         <p className="tw-text-center tw-text-sm tw-text-iron-500">
-          No submissions to show.
+          {t(locale, "competitions.noSubmissions")}
         </p>
       </div>
     );

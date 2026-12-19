@@ -35,6 +35,10 @@ This page covers:
 
 ## Common Scenarios
 
+- On a standard `Leaderboard` list card, press Tab until the card has focus,
+  then Enter or Space to open the drop. Screen readers announce `Open`
+  followed by the drop title or number when available. Profile links and
+  voting controls work independently. On proposal cards, use `Read full`.
 - On phones, a Main Stage submission shows the title, artist and submission details,
   vote totals, then the description below the artwork. Use **Read more** to
   expand descriptions longer than five lines or **Show less** to collapse them.

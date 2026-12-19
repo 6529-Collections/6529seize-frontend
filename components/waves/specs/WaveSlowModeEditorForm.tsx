@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import NativeSelect from "@/components/utils/select/NativeSelect";
 import {
   SLOW_MODE_UNITS,
@@ -34,6 +37,7 @@ export default function WaveSlowModeEditorForm({
   unit,
   value,
 }: WaveSlowModeEditorFormProps) {
+  const locale = useBrowserLocale();
   return (
     <form
       className="tw-flex tw-flex-col tw-gap-3"
@@ -45,7 +49,10 @@ export default function WaveSlowModeEditorForm({
       <div className="tw-flex tw-gap-2">
         <input
           ref={inputRef}
-          aria-label="Slow mode value"
+          aria-label={t(
+            locale,
+            "waves.streamControls.chatSettings.slowModeValueLabel"
+          )}
           autoFocus
           className="tw-min-w-0 tw-flex-1 tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-2.5 tw-py-2 tw-text-sm tw-text-iron-100 focus:tw-border-primary-400 focus:tw-outline-none"
           disabled={disabled}
@@ -58,7 +65,10 @@ export default function WaveSlowModeEditorForm({
         />
         <div className="tw-shrink-0">
           <NativeSelect
-            aria-label="Slow mode unit"
+            aria-label={t(
+              locale,
+              "waves.streamControls.chatSettings.slowModeUnitLabel"
+            )}
             metrics={{ minHeight: 0, x: 10 }}
             disabled={disabled}
             value={unit}

@@ -140,7 +140,7 @@ export const WaveDropVoteSummary = ({
           size="md"
           className={isBar ? "tw-min-h-11 tw-shrink-0" : undefined}
         >
-          Vote
+          {t(locale, "waves.myVotes.vote")}
         </Button>
       )}
     </div>

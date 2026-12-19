@@ -92,7 +92,7 @@
   "explained.tdh.wallets.before.profile": "Vincular fusiona para siempre los perfiles de 6529.io de tus wallets, aunque desvincules después; el de la valoración NIC más alta conserva su handle. Una wallet en otra consolidación sale de ella.",
   "explained.tdh.wallets.before.keyTitle": "Cada wallet es una llave",
   "explained.tdh.wallets.before.key": "Cada wallet vinculada puede iniciar sesión como tu perfil. Si una se ve comprometida, revoca sus vínculos desde tus otras wallets de inmediato.",
-  "explained.tdh.wallets.before.votesTitle": "Los votos en waves pueden reducirse",
+  "explained.tdh.wallets.before.votesTitle": "Los votos en Waves pueden reducirse",
   "explained.tdh.wallets.before.votes": "Una separación que baja tu TDH durante un día recorta tus votos de waves en 6529.io por encima, y no se restauran: vuelve a emitirlos cuando el grupo esté completo.",
   "explained.tdh.wallets.before.managerTitle": "Un manager, una llave",
   "explained.tdh.wallets.before.manager": "Un delegation manager que actúa para todas tus wallets puede cambiar tu consolidación por sí solo.",

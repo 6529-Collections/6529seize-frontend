@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/wave-composition";
 import { useAuth } from "@/components/auth/Auth";
 import { E2eeRenewalBanner } from "@/components/e2ee/gate/E2eeRenewalBanner";
 import SignedMessagesNotice from "@/components/device-signing/SignedMessagesNotice";
@@ -210,7 +211,7 @@ export default function CreateDropLayout(props: CreateDropLayoutProps) {
   if (isChatClosed) {
     return (
       <div className="tw-w-full tw-flex-grow tw-rounded-lg tw-bg-iron-900 tw-p-4 tw-text-center tw-text-sm tw-font-medium tw-text-iron-500">
-        Wave is closed
+        {t(locale, "waves.composition.curatedSubmission.waveClosed")}
       </div>
     );
   }

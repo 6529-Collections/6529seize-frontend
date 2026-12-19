@@ -111,7 +111,7 @@
   "explained.tdh.how.stacks.ruleMove": "gleiche Identität: sie kommen mit ihren Zeiten an",
   "explained.tdh.how.stacks.ruleOther": "sonst: n neue Einträge, mit der Zeit von jetzt",
   "explained.tdh.how.stacks.ruleRaw": "raw = Σ days(a) über die Bestände → {raw}",
-  "explained.tdh.how.stacks.ruleSource": "P26 §7.1, §7.2. Zuletzt rein, zuerst raus ist die überlieferte Reihenfolge, und P26 behält sie bewusst bei.",
+  "explained.tdh.how.stacks.ruleSource": "P26 §7.1, §7.2. Zuletzt rein, zuerst raus ist die bisherige Reihenfolge, die bewusst beibehalten wird.",
   "explained.tdh.how.stacks.break": "das Exemplar von B zu A schieben, dann eines verkaufen",
   "explained.tdh.how.stacks.tag": "Beispiel-Wallets",
   "explained.tdh.how.netting.label": "Innerhalb einer Transaktion",

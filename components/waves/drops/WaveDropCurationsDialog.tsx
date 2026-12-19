@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-drop-controls";
 import { useAuth } from "@/components/auth/Auth";
 import MyStreamWaveCurationCreateDialog from "@/components/brain/my-stream/tabs/MyStreamWaveCurationCreateDialog";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
@@ -307,7 +308,12 @@ export default function WaveDropCurationsDialog({
               <div className="tw-flex tw-flex-1 tw-items-center tw-justify-center tw-py-16">
                 <div className="tw-flex tw-items-center tw-gap-3 tw-text-sm tw-font-medium tw-text-iron-400">
                   <Spinner dimension={18} />
-                  <span>Loading curations...</span>
+                  <span>
+                    {t(
+                      locale,
+                      "waves.dropControls.dropActions.loadingCurationsStatus"
+                    )}
+                  </span>
                 </div>
               </div>
             )}
@@ -340,7 +346,10 @@ export default function WaveDropCurationsDialog({
                     size="sm"
                     className="tw-px-4"
                   >
-                    Create first curation
+                    {t(
+                      locale,
+                      "waves.dropControls.dropActions.createFirstCurationLabel"
+                    )}
                   </Button>
                 </div>
               </div>

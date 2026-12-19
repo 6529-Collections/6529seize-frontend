@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import LatestActivityRow, {
   printGas,
   printRoyalties,
@@ -112,6 +114,7 @@ function getActivityTransaction(log: NextGenLog): Transaction | undefined {
 }
 
 export default function NextGenCollectionProvenance(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const scrollTarget = useRef<HTMLDivElement>(null);
   const [logs, setLogs] = useState<NextGenLog[]>([]);
   const [logsLoaded, setLogsLoaded] = useState(false);
@@ -178,7 +181,7 @@ export default function NextGenCollectionProvenance(props: Readonly<Props>) {
                         setRequestVersion((version) => version + 1)
                       }
                     >
-                      Retry
+                      {t(locale, "common.retry")}
                     </button>
                   </div>
                 </td>

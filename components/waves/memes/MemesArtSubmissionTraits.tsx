@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-art-submission";
 import React, { useCallback } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import { Section, TraitField } from "./traits";
@@ -86,7 +87,7 @@ const MemesArtSubmissionTraits: React.FC<MemesArtSubmissionTraitsProps> = ({
     <div className="tw-flex tw-flex-col">
       {showTitle && (
         <h2 className="tw-mb-5 tw-text-base tw-font-semibold tw-tracking-tight tw-text-iron-100">
-          Artwork Traits
+          {t(locale, "waves.artSubmission.traits.heading")}
         </h2>
       )}
 

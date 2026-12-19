@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import React, { useState } from "react";
 import { Tooltip } from "react-tooltip";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
@@ -16,6 +18,7 @@ interface WaveSmallLeaderboardItemOutcomesProps {
 const WaveSmallLeaderboardItemOutcomesContent: React.FC<
   WaveSmallLeaderboardItemOutcomesProps
 > = ({ drop, isMobile: _isMobile = false }) => {
+  const locale = useBrowserLocale();
   const isTouch = useIsTouchDevice();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -50,7 +53,7 @@ const WaveSmallLeaderboardItemOutcomesContent: React.FC<
     <div className="tw-min-w-[200px] tw-space-y-3 tw-p-3">
       <div className="tw-space-y-2">
         <span className="tw-text-xs tw-font-medium tw-text-iron-400">
-          Outcome
+          {t(locale, "waves.leaderboard.podium.outcome")}
         </span>
         <div className="tw-space-y-1.5">
           {!!nicTotal && (
@@ -96,7 +99,7 @@ const WaveSmallLeaderboardItemOutcomesContent: React.FC<
         data-tooltip-id={`wave-outcomes-${drop.id}`}
       >
         <span className="tw-text-xs tw-font-medium tw-text-iron-400">
-          Outcome
+          {t(locale, "waves.leaderboard.podium.outcome")}
         </span>
       </button>
       <Tooltip

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-art-submission";
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
@@ -325,7 +326,7 @@ const ArtworkDetails: React.FC<ArtworkDetailsProps> = (props) => {
 
   return (
     <FormSection
-      title="Artwork Details"
+      title={t(locale, "waves.artSubmission.details.artworkDetailsTitle")}
       titleClassName="tw-text-base tw-font-semibold tw-text-iron-100 tw-tracking-tight tw-mb-2"
     >
       <div className="tw-grid tw-grid-cols-1 tw-gap-8">

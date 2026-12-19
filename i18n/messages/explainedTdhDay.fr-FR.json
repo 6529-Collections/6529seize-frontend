@@ -50,7 +50,7 @@
   "explained.tdh.day.glance.python": "Python",
   "explained.tdh.day.glance.pythonRun": "{runtime}, à partir de la même entrée",
   "explained.tdh.day.totals.label": "Deux totaux corrects",
-  "explained.tdh.day.totals.body": "Le fichier du jour ne publie que le total avec les deux adresses de burn, comme 6529.io le compte ; les validateurs les laisseront de côté. Pour le jour du {date}, le seul jour où les deux sont indiqués (P26 §13), ils étaient {withBurn} et {withoutBurn} : le premier est la somme du dépôt signé de 6529.io pour ce jour, le second en retire les deux lignes des adresses de burn.",
+  "explained.tdh.day.totals.body": "Le fichier du jour ne publie que le total avec les deux adresses de burn, comme le calcule 6529.io. Les validateurs les excluront (P26 §8.5). Pour le {date}, P26 §13 indique les deux totaux : {withBurn}, la somme du dépôt signé de 6529.io ce jour-là, et {withoutBurn}, sans les lignes des adresses de burn.",
   "explained.tdh.day.own.label": "Vous écrivez votre propre TDH ?",
   "explained.tdh.day.own.body": "Retrouvez le TDH final de chaque identité et les totaux : la {spec} reprend chaque règle, et le {pin} liste ce que fixe l'exécution d'un jour. Comparez ensuite vos enregistrements, un par un, aux dépôts signés de 6529.io, celui des {identities} et celui des {wallets}, sur Arweave, pour trouver tout écart. Les encodages des racines (P28, P11) ne sont pas encore publics : les racines ne peuvent donc pas être recalculées aujourd'hui.",
   "explained.tdh.day.own.spec": "Spécification",

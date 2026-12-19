@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/i18n/messages";
 import RatingDisplaySource from "./RatingDisplaySource";
 import CircleLoader, {
   CircleLoaderSize,
@@ -237,6 +238,7 @@ export default function RepContributorsDialog({
   contributorCount,
   onClose,
 }: RepContributorsDialogProps) {
+  const locale = useBrowserLocale();
   const queryClient = useQueryClient();
   const viewRef = useRef<HTMLDivElement>(null);
   const [orderBy, setOrderBy] = useState<RatingListOrder>("rating");
@@ -380,7 +382,7 @@ export default function RepContributorsDialog({
               onClick={refetchContributors}
               className="tw-mt-3"
             >
-              Retry
+              {t(locale, "common.retry")}
             </Button>
           </div>
         )}
@@ -418,7 +420,7 @@ export default function RepContributorsDialog({
                   onClick={fetchNextPage}
                   className="tw-cursor-pointer tw-border-none tw-bg-transparent tw-p-0 tw-text-xs tw-font-semibold tw-text-white tw-transition-colors hover:tw-text-iron-300"
                 >
-                  Retry
+                  {t(locale, "common.retry")}
                 </button>
               </div>
             )}

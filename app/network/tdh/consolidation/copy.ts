@@ -1,4 +1,5 @@
 import { fill } from "@/components/explained/i18n";
+import "@/i18n/namespaces/safe-collecting-network";
 import type { SupportedLocale } from "@/i18n/locales";
 import type { MessageKey } from "@/i18n/messages";
 

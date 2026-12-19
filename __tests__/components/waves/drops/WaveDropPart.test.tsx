@@ -10,6 +10,8 @@ import WaveDropPart from "@/components/waves/drops/WaveDropPart";
 import ProposalCardReadFullButton from "@/components/waves/drops/proposal/ProposalCardReadFullButton";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 
+const mockFollowLink = jest.fn();
+
 // Mock the WaveDropPartDrop component
 jest.mock("@/components/waves/drops/WaveDropPartDrop", () => {
   return function MockWaveDropPartDrop(props: any) {
@@ -19,7 +21,11 @@ jest.mock("@/components/waves/drops/WaveDropPartDrop", () => {
         <div data-testid="active-part-index">{props.activePartIndex}</div>
         <div data-testid="is-storm">{props.isStorm.toString()}</div>
         {props.proposalCardTextFooter}
+        <a href="#artist" onClick={mockFollowLink}>
+          Visit artist
+        </a>
         <button
+          type="button"
           data-testid="quote-button"
           onClick={() => props.onQuoteClick(props.drop)}
         >
@@ -37,49 +43,25 @@ describe("WaveDropPart", () => {
   const mockOnLongPress = jest.fn();
   const mockSetLongPressTriggered = jest.fn();
 
-  const mockSinglePartDrop: ExtendedDrop = {
-    id: "drop-1",
-    parts: [
-      {
-        content: "Single part content",
-        quoted_drop: null,
-        media: [],
-        attachments: [],
-      },
-    ],
-  } as ExtendedDrop;
+  function makeDrop(id: string, ...contents: string[]): ExtendedDrop {
+    const parts: ExtendedDrop["parts"] = contents.map((content, index) => ({
+      part_id: index + 1,
+      content,
+      quoted_drop: null,
+      media: [],
+      attachments: [],
+    }));
+    return { id, parts } as ExtendedDrop;
+  }
 
-  const mockMultiPartDrop: ExtendedDrop = {
-    id: "drop-2",
-    parts: [
-      {
-        content: "Part 1 content",
-        quoted_drop: null,
-        media: [],
-      },
-      {
-        content: "Part 2 content",
-        quoted_drop: null,
-        media: [],
-      },
-      {
-        content: "Part 3 content",
-        quoted_drop: null,
-        media: [],
-      },
-    ],
-  } as ExtendedDrop;
-
-  const mockTemporaryDrop: ExtendedDrop = {
-    id: "temp-123",
-    parts: [
-      {
-        content: "Temporary content",
-        quoted_drop: null,
-        media: [],
-      },
-    ],
-  } as ExtendedDrop;
+  const mockSinglePartDrop = makeDrop("drop-1", "Single part content");
+  const mockMultiPartDrop = makeDrop(
+    "drop-2",
+    "Part 1 content",
+    "Part 2 content",
+    "Part 3 content"
+  );
+  const mockTemporaryDrop = makeDrop("temp-123", "Temporary content");
 
   const defaultProps = {
     drop: mockSinglePartDrop,
@@ -204,6 +186,33 @@ describe("WaveDropPart", () => {
   });
 
   describe("Click Handling", () => {
+    it("allows an embedded link to handle Enter and click without opening its parent", async () => {
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      render(<WaveDropPart {...defaultProps} />);
+      const link = screen.getByRole("link", { name: "Visit artist" });
+      link.focus();
+      await user.keyboard("{Enter}");
+      expect(mockFollowLink).toHaveBeenCalledTimes(1);
+      await user.click(link);
+      expect(mockFollowLink).toHaveBeenCalledTimes(2);
+      expect(mockOnDropContentClick).not.toHaveBeenCalled();
+    });
+
+    it.each(["{Enter}", " "])(
+      "leaves %s on a child button to the child",
+      async (key) => {
+        const user = userEvent.setup({
+          advanceTimers: jest.advanceTimersByTime,
+        });
+        render(<WaveDropPart {...defaultProps} />);
+        const quote = screen.getByRole("button", { name: "Quote" });
+        quote.focus();
+        await user.keyboard(key);
+        expect(mockOnQuoteClick).toHaveBeenCalledTimes(1);
+        expect(mockOnDropContentClick).not.toHaveBeenCalled();
+      }
+    );
+
     it("calls onDropContentClick when clicked", async () => {
       const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
       const parentOnClick = jest.fn();

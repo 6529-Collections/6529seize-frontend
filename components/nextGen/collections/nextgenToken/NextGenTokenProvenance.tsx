@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/nextgen-gallery";
 import NftMarketActivity from "@/components/nft-market-activity/NftMarketActivity";
 import Pagination from "@/components/pagination/Pagination";
 import { NEXTGEN_CONTRACT } from "@/constants/constants";
@@ -87,10 +88,10 @@ export default function NextGenTokenProvenance(props: Readonly<Props>) {
           </h3>
           {!logsLoaded && (
             <output
-              aria-label="Loading collection provenance"
+              aria-label={t(locale, "nextgenGallery.token.loadingProvenance")}
               className="tw-block tw-py-5 tw-text-iron-400"
             >
-              Loading collection provenance…
+              {t(locale, "nextgenGallery.token.loadingProvenanceText")}
             </output>
           )}
           {logsError && (
@@ -104,7 +105,7 @@ export default function NextGenTokenProvenance(props: Readonly<Props>) {
                 className={ERROR_ACTION_CLASSES}
                 onClick={() => setLogsRequestVersion((value) => value + 1)}
               >
-                Retry
+                {t(locale, "common.retry")}
               </button>
             </div>
           )}

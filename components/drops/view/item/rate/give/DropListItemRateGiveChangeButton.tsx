@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { RateChangeType } from "./DropListItemRateGive";
 import { useContext } from "react";
 import { AuthContext } from "@/components/auth/Auth";
@@ -18,6 +20,7 @@ export default function DropListItemRateGiveChangeButton({
   readonly handleMouseUp: () => void;
   readonly isMobile?: boolean | undefined;
 }) {
+  const locale = useBrowserLocale();
   const { connectionStatus } = useContext(AuthContext);
 
   const svgpaths: Record<RateChangeType, string> = {
@@ -26,8 +29,8 @@ export default function DropListItemRateGiveChangeButton({
   };
 
   const ariaLabels: Record<RateChangeType, string> = {
-    [RateChangeType.INCREASE]: "Choose positive votes",
-    [RateChangeType.DECREASE]: "Decrease vote",
+    [RateChangeType.INCREASE]: t(locale, "waves.vote.choosePositive"),
+    [RateChangeType.DECREASE]: t(locale, "waves.vote.decreaseLabel"),
   };
 
   const onMouseDown = () => {

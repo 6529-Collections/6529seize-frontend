@@ -24,3 +24,28 @@ The catalog includes 60 original header messages, a private setup QR label
 adapted from device setup and a new copy failure message. UK English uses
 the US text. DeepSeek and Codex assisted with translation and review of
 ten other locales. See the page-share manifest for review history.
+
+The sitewide catalog adapts public interface messages from 6529seize-frontend
+under Apache-2.0.
+https://github.com/6529-Collections/6529seize-frontend/tree/c8ad252e5dffcc2028b56765e684333b7815f44e/i18n
+
+US English combines selected messages with a new skip link, common actions
+and Drop part controls. DeepSeek drafted and reviewed the translations in
+separate passes. Codex checked the catalog and sampled wording.
+
+The sitewide catalog also imports UK English, Spanish, French and German
+messages and six US source messages from 6529seize-frontend under Apache-2.0.
+https://github.com/6529-Collections/6529seize-frontend/tree/9b854ef60ea953558834ed36272f541c01d77d88/i18n
+
+The import includes corrections to product terminology, spelling, accents,
+accessible names and countdowns. DeepSeek assisted with the review and the
+six additional translations per language where they were missing. Existing
+review hashes cover their original revisions. Dedicated search and sharing
+catalogs remain separate.
+
+Additional app messages and Wave permissions prompts adapt the English
+sources from 6529seize-frontend under Apache-2.0.
+https://github.com/6529-Collections/6529seize-frontend/tree/9c48dbd6a1acaef7c1534a945c68ea90c9ea09c6/i18n
+
+Fixed placeholders identify original app fragments. DeepSeek helped draft
+and check the translations, with further code and wording review in Codex.

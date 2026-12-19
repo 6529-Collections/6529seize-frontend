@@ -127,7 +127,8 @@ export default function MyStreamWaveCurationContent({
     isError: order.isError,
   });
 
-  const curationTitle = curationName?.trim() ?? "Curation";
+  const curationTitle =
+    curationName?.trim() ?? t(locale, "wave.navigation.fallbackCuration");
   const standaloneQuickRemoveCuration = useMemo<QuickCurationAction | null>(
     () =>
       canManageActiveCuration && !isPlaceholderData

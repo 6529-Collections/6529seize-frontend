@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { FC } from "react";
 import { TrophyIcon } from "@heroicons/react/24/outline";
 import type { ApiWaveOutcomeDistributionItem } from "@/generated/models/ApiWaveOutcomeDistributionItem";
@@ -18,18 +20,21 @@ const renderManualItem = (item: ApiWaveOutcomeDistributionItem) =>
 export const WaveManualOutcome: FC<WaveManualOutcomeProps> = ({
   outcome,
   distribution,
-}) => (
-  <WaveOutcomeAccordion
-    title="Manual"
-    icon={<TrophyIcon className="tw-size-4 tw-text-[#E8D48A]" aria-hidden />}
-    iconClassName="tw-border-[#E8D48A]/20 tw-bg-[#E8D48A]/[0.05]"
-    itemKeyPrefix="wave-manual-outcome"
-    distribution={distribution}
-    renderItem={renderManualItem}
-    metadata={
-      outcome.description
-        ? { label: "Description", value: outcome.description }
-        : undefined
-    }
-  />
-);
+}) => {
+  const locale = useBrowserLocale();
+  return (
+    <WaveOutcomeAccordion
+      title={t(locale, "waves.create.review.manual")}
+      icon={<TrophyIcon className="tw-size-4 tw-text-[#E8D48A]" aria-hidden />}
+      iconClassName="tw-border-[#E8D48A]/20 tw-bg-[#E8D48A]/[0.05]"
+      itemKeyPrefix="wave-manual-outcome"
+      distribution={distribution}
+      renderItem={renderManualItem}
+      metadata={
+        outcome.description
+          ? { label: "Description", value: outcome.description }
+          : undefined
+      }
+    />
+  );
+};
