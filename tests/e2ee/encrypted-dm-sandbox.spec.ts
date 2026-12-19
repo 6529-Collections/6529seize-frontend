@@ -189,6 +189,11 @@ async function expectPhoneChatHeader(page: Page, title: string) {
   return topBar;
 }
 
+function expectEnrollmentOnly(alice: E2eeUserSession, bob: E2eeUserSession) {
+  expect(alice.signatureCount()).toBe(1);
+  expect(bob.signatureCount()).toBe(1);
+}
+
 async function checkMessageHitTargets(page: Page, text: string, url: string) {
   const row = messageRow(page, text);
   const button = row.getByRole("button", { name: "Message actions" });
@@ -1423,8 +1428,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     expect(scan.scannedBytes).toBeGreaterThan(0);
     expect(scan.found).toEqual([]);
     expect(scan.foundInReports).toEqual([]);
-    expect(alice.signatureCount()).toBe(1);
-    expect(bob.signatureCount()).toBe(1);
+    expectEnrollmentOnly(alice, bob);
   });
 
   test("enroll once each, then send, receive, edit, delete, react, search and report", async ({
@@ -1538,8 +1542,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     expect(scan.foundInReports).toEqual([hello]);
 
     // Enrollment was the only wallet prompt on each device.
-    expect(alice.signatureCount()).toBe(1);
-    expect(bob.signatureCount()).toBe(1);
+    expectEnrollmentOnly(alice, bob);
   });
 
   test("an encrypted image round-trips and the unread badge follows it", async ({
