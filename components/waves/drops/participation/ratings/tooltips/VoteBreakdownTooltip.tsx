@@ -56,7 +56,13 @@ export default function VoteBreakdownTooltip({
                         rater.profile.pfp,
                         ImageScale.W_AUTO_H_50
                       )}
-                      alt={`${rater.profile.handle}'s profile picture`}
+                      alt={
+                        rater.profile.handle
+                          ? t(locale, "common.profilePicture", {
+                              name: rater.profile.handle,
+                            })
+                          : ""
+                      }
                       width={16}
                       height={16}
                       className="tw-h-4 tw-w-4 tw-rounded-md tw-ring-1 tw-ring-white/10"

@@ -1,3 +1,5 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { ChainVoteStageDetail } from "@/components/chain-waves/ChainStageDetail";
 import React from "react";
 import Link from "next/link";
@@ -30,6 +32,7 @@ const WaveDropRatings: React.FC<WaveDropRatingsProps> = ({
   drop,
   winningThreshold,
 }) => {
+  const locale = useBrowserLocale();
   const [activeRaterId, setActiveRaterId] = React.useState<string | null>(null);
   const hasWinningThreshold =
     typeof winningThreshold === "number" &&
@@ -108,7 +111,9 @@ const WaveDropRatings: React.FC<WaveDropRatingsProps> = ({
                           rater.profile.pfp,
                           ImageScale.W_AUTO_H_50
                         )}
-                        alt={`${raterLabel}'s avatar`}
+                        alt={t(locale, "common.avatarPossessive", {
+                          name: raterLabel,
+                        })}
                         width={20}
                         height={20}
                         className="tw-h-5 tw-w-5 tw-rounded-md tw-bg-iron-800 tw-object-contain tw-ring-1 tw-ring-black"

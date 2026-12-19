@@ -102,7 +102,13 @@ export default function GroupCreateIdentitySelectedItems({
                         identity.pfp,
                         ImageScale.W_AUTO_H_50
                       )}
-                      alt={`Profile picture for ${identity.handle ?? "selected profile"}`}
+                      alt={
+                        !identity.handle
+                          ? t(locale, "groups.members.selectedPicture")
+                          : t(locale, "groups.members.profilePicture", {
+                              name: identity.handle,
+                            })
+                      }
                       fill
                       unoptimized
                       sizes="28px"

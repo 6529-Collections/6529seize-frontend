@@ -46,7 +46,7 @@ export default function CommunityMembersMobileCard({
             {member.pfp && (
               <Image
                 src={getScaledImageUri(member.pfp, ImageScale.W_AUTO_H_50)}
-                alt={`${member.display} avatar`}
+                alt={t(locale, "common.avatar", { name: member.display })}
                 fill
                 unoptimized
                 className="tw-object-contain"

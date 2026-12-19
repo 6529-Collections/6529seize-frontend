@@ -103,11 +103,17 @@ function CardContainer({
   );
 }
 
-function getCardLabel(href?: string, label?: string | null) {
+function getCardLabel(
+  locale: ReturnType<typeof useBrowserLocale>,
+  href?: string,
+  label?: string | null
+) {
   if (!href) {
     return undefined;
   }
-  return label ? `View wave ${label}` : "View wave";
+  return label
+    ? t(locale, "waves.explore.card.viewAriaLabel", { waveName: label })
+    : t(locale, "desktopNotifications.viewWave");
 }
 
 export default function WaveItemWide({
@@ -145,7 +151,7 @@ export default function WaveItemWide({
     : undefined;
 
   const labelValue = wave?.name ?? wave?.id;
-  const cardLabel = getCardLabel(waveHref, labelValue);
+  const cardLabel = getCardLabel(locale, waveHref, labelValue);
   const isInteractive = Boolean(waveHref);
 
   const authorAvatar = author?.pfp ? (
@@ -218,7 +224,9 @@ export default function WaveItemWide({
       onAuxClick={handleAuthorAuxClick}
       className={`${authorWrapperClass} tw-cursor-pointer tw-rounded-md tw-border-none tw-bg-transparent tw-p-0 tw-text-left tw-text-iron-200 tw-transition-colors focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 desktop-hover:hover:tw-text-opacity-80`}
       aria-label={
-        author?.handle ? `View @${author.handle}` : "View author profile"
+        author?.handle
+          ? t(locale, "profile.viewHandle", { handle: author.handle })
+          : t(locale, "profile.viewAuthor")
       }
       aria-describedby={authorLevelId}
     >
@@ -304,7 +312,7 @@ export default function WaveItemWide({
           {wave?.picture && (
             <Image
               src={getScaledImageUri(wave.picture, ImageScale.AUTOx450)}
-              alt={`Wave ${wave.name}`}
+              alt={t(locale, "waves.namedImage", { name: wave.name })}
               fill
               sizes="(max-width: 479px) 100vw, 430px"
               className="tw-object-cover"

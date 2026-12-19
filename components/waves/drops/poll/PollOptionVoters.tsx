@@ -21,6 +21,7 @@ function PollVoterAvatar({
 }: {
   readonly identity: ApiIdentityOverview;
 }) {
+  const locale = useBrowserLocale();
   const label = getIdentityLabel(identity);
   const avatarClassName =
     "tw-size-4 tw-flex-shrink-0 tw-rounded-full tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800 tw-object-cover";
@@ -33,7 +34,7 @@ function PollVoterAvatar({
     <Image
       unoptimized
       src={getScaledImageUri(identity.pfp, ImageScale.W_AUTO_H_50)}
-      alt={`${label}'s avatar`}
+      alt={t(locale, "common.avatarPossessive", { name: label })}
       width={16}
       height={16}
       className={avatarClassName}

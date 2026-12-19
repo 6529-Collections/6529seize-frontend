@@ -1,3 +1,5 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import React from "react";
 import { AnonymousAuthorName } from "@/components/waves/drops/AnonymousDropAuthor";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -29,6 +31,7 @@ export const WaveSmallLeaderboardTopThreeDrop: React.FC<
   contentPresentation = "default",
   outcomesVisible = true,
 }) => {
+  const locale = useBrowserLocale();
   const authorLabel = drop.author.handle ?? drop.author.primary_address;
 
   const getRankTextColor = (rank: number | null): string | null => {
@@ -132,7 +135,9 @@ export const WaveSmallLeaderboardTopThreeDrop: React.FC<
                             drop.author.pfp,
                             ImageScale.W_AUTO_H_50
                           )}
-                          alt={`${authorLabel}'s profile picture`}
+                          alt={t(locale, "common.profilePicture", {
+                            name: authorLabel,
+                          })}
                           width={24}
                           height={24}
                           unoptimized
