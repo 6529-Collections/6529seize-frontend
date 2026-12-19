@@ -296,6 +296,9 @@ const useMemesQuickVoteWindowSync = ({
             if (buffered.isRestartingRound || buffered.hasDiscoveryError) {
               const response = await fetchPrimary(abortController.signal);
               if (abortController.signal.aborted) return;
+              // Supersede a footer refresh only once a live replacement is ready.
+              await queryClient.cancelQueries({ queryKey, exact: true });
+              if (abortController.signal.aborted) return;
               queryClient.setQueryData(queryKey, response);
               responses[0] = response;
             } else {

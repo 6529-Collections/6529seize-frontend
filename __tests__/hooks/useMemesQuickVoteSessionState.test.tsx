@@ -302,6 +302,39 @@ it("allows a restart request to finish after the old three-second deadline", asy
   expect(fetchMock).toHaveBeenCalledTimes(8);
 });
 
+function startFooterRefresh(client: QueryClient) {
+  const footer = deferred<ApiUndiscoveredDrop>();
+  const refresh = client.prefetchQuery({
+    queryKey: primaryKey,
+    queryFn: () => footer.promise,
+  });
+  expect(client.isFetching({ queryKey: primaryKey, exact: true })).toBe(1);
+  return async (id: string) => {
+    footer.resolve(response(id, 2));
+    await refresh;
+  };
+}
+
+it("keeps the restarted candidate when a pending footer refresh finishes late", async () => {
+  const { result, client, slow } = await setupPendingRestart();
+  const finishFooter = startFooterRefresh(client);
+  await act(() => jest.advanceTimersByTimeAsync(300));
+  await act(async () => slow.resolve(response("restarted", 2)));
+  expect(result.current.sessionState.currentDrop?.id).toBe("restarted");
+  await act(() => finishFooter("previous-round"));
+  expect(client.getQueryData(primaryKey)).toEqual(response("restarted", 2));
+});
+
+it("allows a pending footer refresh to finish if the restart times out", async () => {
+  const { result, client, slow } = await setupPendingRestart();
+  const finishFooter = startFooterRefresh(client);
+  await act(() => jest.advanceTimersByTimeAsync(30_000));
+  expect(result.current.sessionState.hasDiscoveryError).toBe(true);
+  await act(() => finishFooter("footer"));
+  await act(async () => slow.resolve(response("expired", 2)));
+  expect(client.getQueryData(primaryKey)).toEqual(response("footer", 2));
+});
+
 it("discards the expired restart and recovers only from fresh discovery", async () => {
   const { result, client, slow } = await setupPendingRestart();
   await act(() => jest.advanceTimersByTimeAsync(29_999));
