@@ -442,11 +442,14 @@ async function recheckGroup(
 async function prepareAccess(
   parentId: string | null,
   principal: Hex,
-  read: CheckedGroup,
-  chat: CheckedGroup | null,
-  admin: CheckedGroup,
+  groups: {
+    readonly read: CheckedGroup;
+    readonly chat: CheckedGroup | null;
+    readonly admin: CheckedGroup;
+  },
   signal?: AbortSignal
 ) {
+  const { read, chat, admin } = groups;
   const subwave = parentId !== null;
   if (
     !subwave &&
@@ -534,9 +537,7 @@ async function createChainWaveOnce(
   const beforeSign = await prepareAccess(
     input.parentWaveId,
     creator.principalId,
-    read,
-    chat,
-    admin,
+    { read, chat, admin },
     signal
   );
   // Every check has passed: only now are the picture and media uploaded.
