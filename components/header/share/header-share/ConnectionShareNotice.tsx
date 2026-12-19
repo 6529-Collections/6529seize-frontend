@@ -1,6 +1,6 @@
+import { useDialogLocale } from "./usePageShareLocale";
 import Button from "@/components/utils/button/Button";
 import { t } from "@/i18n/messages";
-import { HEADER_SHARE_LOCALE } from "./constants";
 import type { ConnectionShareStatus } from "./shareUtils";
 
 const COPY = {
@@ -31,20 +31,21 @@ export function ConnectionShareNotice({
   readonly onClose: () => void;
   readonly onUpdate: () => void;
 }) {
+  const locale = useDialogLocale();
   const [title, message] =
     COPY[status === "ready" ? "unauthenticated" : status];
   return (
     <div
       data-testid="connection-share-notice"
       data-status={status}
-      className={`tw-flex tw-h-full tw-w-full tw-flex-col tw-items-center tw-justify-center tw-gap-5 tw-p-8 tw-text-center ${status === "loading" ? "" : "tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/50"}`}
+      className={`tw-flex tw-h-full tw-w-full tw-flex-col tw-items-center tw-justify-center tw-gap-3 tw-p-3 tw-text-center sm:tw-gap-5 sm:tw-p-8 ${status === "loading" ? "" : "tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/50"}`}
     >
       <div className="tw-flex tw-flex-col tw-gap-2">
         <div className="tw-text-lg tw-font-semibold tw-text-iron-50">
-          {t(HEADER_SHARE_LOCALE, title)}
+          {t(locale, title)}
         </div>
         <div className="tw-text-sm tw-leading-6 tw-text-iron-300">
-          {t(HEADER_SHARE_LOCALE, message)}
+          {t(locale, message)}
         </div>
       </div>
       {status === "legacy-auth" ? (
@@ -53,19 +54,19 @@ export function ConnectionShareNotice({
             type="button"
             variant="secondary"
             size="md"
-            className="tw-flex-1"
+            className="!tw-h-auto tw-min-h-10 tw-flex-1 !tw-whitespace-normal tw-py-2"
             onClick={onClose}
           >
-            {t(HEADER_SHARE_LOCALE, "headerShare.connectionNotice.cancel")}
+            {t(locale, "headerShare.connectionNotice.cancel")}
           </Button>
           <Button
             type="button"
             variant="primary"
             size="md"
-            className="tw-flex-1"
+            className="!tw-h-auto tw-min-h-10 tw-flex-1 !tw-whitespace-normal tw-py-2"
             onClick={onUpdate}
           >
-            {t(HEADER_SHARE_LOCALE, "headerShare.connectionNotice.update")}
+            {t(locale, "headerShare.connectionNotice.update")}
           </Button>
         </div>
       ) : null}

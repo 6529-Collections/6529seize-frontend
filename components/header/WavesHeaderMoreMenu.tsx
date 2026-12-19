@@ -22,7 +22,11 @@ export default function WavesHeaderMoreMenu({
 }) {
   const locale = useBrowserLocale();
   const { setPosition } = useScrollPositionContext();
-  const { isPending, sharePage } = useHeaderPageShare(isCapacitor);
+  const {
+    locale: shareLocale,
+    isPending,
+    sharePage,
+  } = useHeaderPageShare(isCapacitor);
   const items: CompactMenuItem[] = [
     {
       id: "profile-feed",
@@ -35,7 +39,11 @@ export default function WavesHeaderMoreMenu({
   if (showPageShareAction) {
     items.push({
       id: "share-page",
-      label: t(locale, "headerPageShare.trigger.ariaLabel"),
+      label: (
+        <span lang={shareLocale}>
+          {t(shareLocale, "headerPageShare.trigger.ariaLabel")}
+        </span>
+      ),
       icon: <ShareArrowIcon aria-hidden="true" className="tw-size-4" />,
       disabled: isPending,
       onSelect: () => void sharePage(),

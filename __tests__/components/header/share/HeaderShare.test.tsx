@@ -1,3 +1,5 @@
+import de from "@/i18n/catalogs/page-share/de-DE.json";
+import ja from "@/i18n/catalogs/page-share/ja-JP.json";
 import HeaderShare from "@/components/header/share/HeaderShare";
 // The modal's own behavior is tested eagerly; HeaderShare loads it on demand.
 import { HeaderConnectModal } from "@/components/header/share/header-share/HeaderQRModal";
@@ -418,7 +420,7 @@ describe("HeaderShare", () => {
 
     expect(mockShowAppToast).toHaveBeenCalledWith({
       type: "error",
-      message: "System sharing is unavailable.",
+      title: <span lang="en-US">System sharing is unavailable.</span>,
     });
     expect(screen.queryByTestId("header-share-modal")).not.toBeInTheDocument();
   });
@@ -455,6 +457,71 @@ describe("HeaderShare", () => {
     expect(
       screen.getByRole("button", { name: "Share this page" })
     ).toBeInTheDocument();
+  });
+
+  it("renders the Japanese share modal with localized accessibility and restores focus on Escape", async () => {
+    const languagesSpy = jest
+      .spyOn(window.navigator, "languages", "get")
+      .mockReturnValue(["ja-JP"]);
+
+    try {
+      mockUseCapacitor.mockReturnValue({
+        ...mockUseCapacitor(),
+        isCapacitor: false,
+      });
+      mockIsMobile.mockReturnValue(false);
+      renderWithProviders(<HeaderShare />);
+
+      const trigger = await screen.findByRole("button", {
+        name: ja["headerShare.trigger.ariaLabel"],
+      });
+
+      await userEvent.click(trigger);
+
+      const dialog = await screen.findByRole("dialog", {
+        name: ja["headerShare.shareModal.title"],
+      });
+      expect(dialog).toHaveAttribute("lang", "ja-JP");
+
+      const appButton = within(dialog).getByRole("button", {
+        name: ja["headerShare.menu.app"],
+      });
+      const browserButton = within(dialog).getByRole("button", {
+        name: ja["headerShare.menu.browser"],
+      });
+
+      await userEvent.click(appButton);
+      expect(appButton).toHaveAttribute("aria-pressed", "true");
+      await userEvent.click(browserButton);
+      expect(browserButton).toHaveAttribute("aria-pressed", "true");
+      const copy = within(dialog).getByRole("button", {
+        name: ja["headerShare.copy.default"],
+      });
+      jest
+        .mocked(navigator.clipboard.writeText)
+        .mockRejectedValueOnce(new Error("denied"));
+      await userEvent.click(copy);
+      await waitFor(() =>
+        expect(within(dialog).getByRole("status")).toHaveTextContent(
+          ja["headerShare.copy.failed"]
+        )
+      );
+      await userEvent.click(copy);
+      await waitFor(() =>
+        expect(within(dialog).getByRole("status")).toHaveTextContent(
+          ja["headerShare.copy.copied"]
+        )
+      );
+
+      await userEvent.keyboard("{Escape}");
+
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        expect(trigger).toHaveFocus();
+      });
+    } finally {
+      languagesSpy.mockRestore();
+    }
   });
 
   it("shows the share button and opens a share-only modal", async () => {
@@ -681,7 +748,7 @@ describe("HeaderShare", () => {
       screen.getByRole("button", { name: "Share this page" })
     );
     const systemShareButton = await screen.findByRole("button", {
-      name: "Share with another app",
+      name: "More — Share with another app",
     });
 
     expect(systemShareButton).toHaveTextContent("More");
@@ -720,7 +787,9 @@ describe("HeaderShare", () => {
     );
 
     expect(
-      await screen.findByRole("button", { name: "Share with another app" })
+      await screen.findByRole("button", {
+        name: "More — Share with another app",
+      })
     ).toBeInTheDocument();
   });
 
@@ -734,7 +803,7 @@ describe("HeaderShare", () => {
 
     await screen.findByTestId("header-share-modal");
     expect(
-      screen.queryByRole("button", { name: "Share with another app" })
+      screen.queryByRole("button", { name: "More — Share with another app" })
     ).not.toBeInTheDocument();
   });
 
@@ -757,7 +826,7 @@ describe("HeaderShare", () => {
 
     await screen.findByTestId("header-share-modal");
     expect(
-      screen.queryByRole("button", { name: "Share with another app" })
+      screen.queryByRole("button", { name: "More — Share with another app" })
     ).not.toBeInTheDocument();
   });
 
@@ -786,7 +855,7 @@ describe("HeaderShare", () => {
       })
     );
     expect(
-      screen.queryByRole("button", { name: "Share with another app" })
+      screen.queryByRole("button", { name: "More — Share with another app" })
     ).not.toBeInTheDocument();
   });
 
@@ -812,7 +881,7 @@ describe("HeaderShare", () => {
 
     await screen.findByTestId("header-share-modal");
     expect(
-      screen.queryByRole("button", { name: "Share with another app" })
+      screen.queryByRole("button", { name: "More — Share with another app" })
     ).not.toBeInTheDocument();
   });
 
@@ -839,7 +908,7 @@ describe("HeaderShare", () => {
       expect(allowsFeature).toHaveBeenCalledWith("web-share")
     );
     expect(
-      screen.queryByRole("button", { name: "Share with another app" })
+      screen.queryByRole("button", { name: "More — Share with another app" })
     ).not.toBeInTheDocument();
   });
 
@@ -870,7 +939,9 @@ describe("HeaderShare", () => {
     );
 
     expect(
-      await screen.findByRole("button", { name: "Share with another app" })
+      await screen.findByRole("button", {
+        name: "More — Share with another app",
+      })
     ).toBeInTheDocument();
     expect(canShare).toHaveBeenCalled();
     expect(allowsFeature).not.toHaveBeenCalled();
@@ -893,12 +964,14 @@ describe("HeaderShare", () => {
       screen.getByRole("button", { name: "Share this page" })
     );
     await userEvent.click(
-      await screen.findByRole("button", { name: "Share with another app" })
+      await screen.findByRole("button", {
+        name: "More — Share with another app",
+      })
     );
 
     await waitFor(() => expect(systemShare).toHaveBeenCalledTimes(1));
     expect(
-      screen.getByRole("button", { name: "Share with another app" })
+      screen.getByRole("button", { name: "More — Share with another app" })
     ).toBeInTheDocument();
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
     expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
@@ -931,13 +1004,15 @@ describe("HeaderShare", () => {
       );
       await userEvent.click(
         await screen.findByRole("button", {
-          name: "Share with another app",
+          name: "More — Share with another app",
         })
       );
 
       await waitFor(() =>
         expect(
-          screen.queryByRole("button", { name: "Share with another app" })
+          screen.queryByRole("button", {
+            name: "More — Share with another app",
+          })
         ).not.toBeInTheDocument()
       );
       expect(screen.getByRole("status")).toHaveTextContent(
@@ -1488,14 +1563,37 @@ describe("HeaderShare", () => {
       }
     });
 
+    it("honors a supported page locale for connection choices", async () => {
+      mockSearchParams = new URLSearchParams("locale=de-DE");
+      renderWithProviders(<HeaderShare />);
+      await userEvent.click(screen.getByRole("button", { name: "QR Code" }));
+      const dialog = await screen.findByRole("dialog", {
+        name: de["headerShare.connectModal.title"],
+      });
+      expect(dialog).toHaveAttribute("lang", "de-DE");
+      expect(
+        within(dialog).getByRole("group", {
+          name: de["headerShare.menu.deviceType"],
+        })
+      ).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole("button", {
+          name: de["headerShare.connectModal.only"],
+        })
+      ).toBeInTheDocument();
+    });
+
     it("keeps keyboard focus inside the connection dialog", async () => {
       renderWithProviders(<HeaderShare />);
       await userEvent.click(screen.getByRole("button", { name: "QR Code" }));
       const first = screen.getByRole("link", {
-        name: "Open 6529 app downloads",
+        name: "Download apps — Open 6529 app downloads",
       });
       await waitFor(() => expect(first).toHaveFocus());
       await chooseConnectOnly();
+      expect(screen.getByRole("heading", { level: 2 })).toHaveFocus();
+      await userEvent.tab({ shift: true });
+      expect(screen.getByRole("button", { name: "Back" })).toHaveFocus();
       const refresh = await screen.findByRole("button", {
         name: "Generate new code",
       });
@@ -1525,9 +1623,10 @@ describe("HeaderShare", () => {
       const modal = screen.getByTestId("header-share-modal");
       expect(modal).toHaveClass("tw-max-w-md");
       expect(modal.querySelector("#header-share-content")).toBeNull();
-      expect(
-        screen.getByRole("button", { name: "Mobile" })
-      ).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("button", { name: "Mobile" })).toHaveAttribute(
+        "aria-pressed",
+        "true"
+      );
       expect(
         screen.getByRole("button", { name: "Desktop" })
       ).toBeInTheDocument();
@@ -1538,7 +1637,7 @@ describe("HeaderShare", () => {
         screen.getByRole("group", { name: "Device type" })
       ).toBeInTheDocument();
       const downloadAppsLink = screen.getByRole("link", {
-        name: "Open 6529 app downloads",
+        name: "Download apps — Open 6529 app downloads",
       });
       expect(downloadAppsLink).toHaveAttribute("href", "/about/6529-apps");
       expect(downloadAppsLink).not.toHaveAttribute("target");
@@ -1565,7 +1664,7 @@ describe("HeaderShare", () => {
         screen.queryByRole("link", { name: "Share on Farcaster" })
       ).toBeNull();
       expect(
-        screen.queryByRole("button", { name: "Share with another app" })
+        screen.queryByRole("button", { name: "More — Share with another app" })
       ).toBeNull();
     });
 
@@ -1575,7 +1674,7 @@ describe("HeaderShare", () => {
       await userEvent.click(screen.getByRole("button", { name: "QR Code" }));
 
       const downloadAppsLink = await screen.findByRole("link", {
-        name: "Open 6529 app downloads",
+        name: "Download apps — Open 6529 app downloads",
       });
       await userEvent.click(downloadAppsLink);
 
@@ -1796,12 +1895,11 @@ describe("HeaderShare", () => {
         expect(
           screen.queryByRole("button", { name: "Desktop Classic" })
         ).toBeNull();
-        expect(
-          screen.queryByRole("button", { name: "Desktop" })
-        ).toBeNull();
-        expect(
-          screen.getByRole("button", { name: "Mobile" })
-        ).toHaveAttribute("aria-pressed", "true");
+        expect(screen.queryByRole("button", { name: "Desktop" })).toBeNull();
+        expect(screen.getByRole("button", { name: "Mobile" })).toHaveAttribute(
+          "aria-pressed",
+          "true"
+        );
       }
     );
 
@@ -2235,7 +2333,9 @@ describe("HeaderShare", () => {
         const restoreEnvironment = setConnectionEnvironment(environment);
         try {
           renderWithProviders(<HeaderShare />);
-          await userEvent.click(screen.getByRole("button", { name: "QR Code" }));
+          await userEvent.click(
+            screen.getByRole("button", { name: "QR Code" })
+          );
           await userEvent.click(
             screen.getByRole("button", { name: "Desktop" })
           );

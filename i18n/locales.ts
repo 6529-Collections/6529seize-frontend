@@ -10,7 +10,7 @@ export const SUPPORTED_LOCALES = [
 
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
-export type MessageLocaleScope = "headerSearch" | "artworkShare";
+export type MessageLocaleScope = "headerSearch" | "artworkShare" | "pageShare";
 
 // Extra catalogs cover scoped messages only. Do not use them to select the
 // document language or resolve explicit route locales.
@@ -37,6 +37,12 @@ function findExactLocale<T extends string>(
 
 export function isSupportedLocale(locale: string | null | undefined): boolean {
   return findExactLocale(locale, SUPPORTED_LOCALES) !== undefined;
+}
+
+export function resolveExplicitLocale(
+  searchParams: Pick<URLSearchParams, "get"> | null | undefined
+): SupportedLocale | undefined {
+  return findExactLocale(searchParams?.get("locale"), SUPPORTED_LOCALES);
 }
 
 export function normalizeLocale(
