@@ -11,8 +11,8 @@ jest.mock("@/contexts/CompetitionContext", () => ({
     competition: { id: "c1", wave_id: "w1", voting: { credit_type: "REP" } },
   }),
 }));
-jest.mock("@/hooks/competitions/useCompetitionQueries", () => ({
-  useCompetitionResource: () => ({
+jest.mock("@/hooks/competitions/useDecisionVotes", () => ({
+  useDecisionVoters: () => ({
     isPending: false,
     isError: false,
     data: {

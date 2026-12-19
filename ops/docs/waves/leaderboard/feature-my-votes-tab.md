@@ -56,6 +56,15 @@ wide views. Below 768px, including small tablet widths, the vote change and crea
 use separate lines below the voter, with a bent arrow beside the creator. The time and
 **View drop in chat** button stay on the first line. Both lists
 use subtle row dividers and keep **Load more** below the rows.
+While either list is open, it refreshes when the network reports a new block
+or replaces a block. A vote in a completed block can still change. When the
+list shows finalized votes, a recent vote can appear later. **Activity** shows
+recorded changes. Several edits in the same block can appear as one change.
+
+If the list changes while you load more rows, **Try again** starts at the
+first page. An earlier list can stay visible while the connection recovers.
+These totals do not change your available voting credit.
+
 While loading, both lists show placeholders that match their rows. All votes
 loads profiles as their rows approach the visible area and keeps a row placeholder
 while each profile loads. The placeholders stay still when reduced motion is enabled.
