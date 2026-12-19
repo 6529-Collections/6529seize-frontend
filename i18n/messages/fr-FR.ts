@@ -1,3 +1,4 @@
+import searchMessages from "@/i18n/catalogs/header-search/fr-FR.json";
 import safeCollectingMessages from "@/i18n/messages/safeCollecting.fr-FR.json";
 import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.fr-FR.json";
 import shareDropsImageMessages from "@/i18n/messages/shareDropsImage.fr-FR.json";
@@ -203,9 +204,7 @@ export const FR_FR_MESSAGES = {
   "navigation.primary.loading.network": "Chargement du réseau",
   "navigation.primary.loading.collections": "Chargement des collections",
   "navigation.primary.loading.notifications": "Chargement des notifications",
-  "headerSearch.wave.byAuthor": "par {author}",
-  "headerSearch.wave.serial": "Wave nº {serial}",
-  "headerSearch.wave.label": "Wave",
+  ...searchMessages,
   "waves.subwaves.accessWarning.title":
     "Les restrictions de la wave parente s’appliquent",
   "waves.subwaves.accessWarning.message":

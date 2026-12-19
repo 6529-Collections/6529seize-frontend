@@ -1,3 +1,4 @@
+import searchMessages from "@/i18n/catalogs/header-search/de-DE.json";
 import safeCollectingMessages from "@/i18n/messages/safeCollecting.de-DE.json";
 import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.de-DE.json";
 import shareDropsImageMessages from "@/i18n/messages/shareDropsImage.de-DE.json";
@@ -203,9 +204,7 @@ export const DE_DE_MESSAGES = {
   "navigation.primary.loading.collections": "Sammlungen werden geladen",
   "navigation.primary.loading.notifications":
     "Benachrichtigungen werden geladen",
-  "headerSearch.wave.byAuthor": "von {author}",
-  "headerSearch.wave.serial": "Wave Nr. {serial}",
-  "headerSearch.wave.label": "Wave",
+  ...searchMessages,
   "waves.subwaves.accessWarning.title":
     "Die Einschränkungen der übergeordneten Wave gelten",
   "waves.subwaves.accessWarning.message":

@@ -48,6 +48,20 @@ afterEach(() => {
 });
 
 describe("useBrowserLocale with on-demand dictionaries", () => {
+  it("ignores a stale search dictionary when the user switches languages", async () => {
+    setBrowserLanguages(["pt-BR"]);
+    const { result } = renderHook(() => useBrowserLocale("headerSearch"));
+    expect(result.current).toBe("en-US");
+
+    await act(async () => {
+      setBrowserLanguages(["en-US"]);
+      globalThis.dispatchEvent(new Event("languagechange"));
+      await loadLocaleMessages("pt-BR");
+    });
+
+    expect(result.current).toBe("en-US");
+  });
+
   it("keeps en-US copy until the browser locale's dictionary loads", async () => {
     setBrowserLanguages(["es-ES", "en-US"]);
 

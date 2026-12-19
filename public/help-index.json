@@ -2146,6 +2146,7 @@
       ],
       "facts": [
         "Search 6529 finds Pages, NFTs, Profiles, Waves, and Messages, with an always-visible result-type selector and a result count tied to the visible query.",
+        "Header search uses your browser preferences for US and UK English, Spanish, Brazilian Portuguese, Japanese, Simplified and Traditional Chinese, Korean, French, German, Turkish and Russian. Page names and advanced message search still use English. Use the arrow keys to move between results. Press Escape to close search.",
         "In Pages, 6529 Desktop and /desktop find the new Desktop test-release download page.",
         "Search 6529 ranks exact, prefix, and substring profile-handle matches before ENS-only matches, then orders each match group by level from highest to lowest.",
         "Wave results in Search 6529 exclude direct-message conversations.",

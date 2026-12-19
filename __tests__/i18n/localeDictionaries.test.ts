@@ -97,6 +97,26 @@ describe("server locale dictionaries", () => {
 });
 
 describe("browser locale dictionaries", () => {
+  it("loads Portuguese search messages on demand without blocking route hydration", async () => {
+    globalThis.history.replaceState(null, "", "/the-memes?locale=pt-BR");
+    setBrowserLanguages(["pt-BR", "es-MX"]);
+    const { dictionaries, messages } = loadBrowserModules();
+
+    expect(dictionaries.getPendingRouteLocaleLoad()).toBeNull();
+    await waitFor(() => {
+      expect(messages.hasLocaleMessages("es-ES")).toBe(true);
+    });
+    expect(messages.hasLocaleMessages("pt-BR")).toBe(false);
+    expect(messages.t("pt-BR", "headerSearch.clear")).toBe("Clear search");
+
+    await messages.loadLocaleMessages("pt-BR");
+    expect(messages.t("pt-BR", "headerSearch.clear")).toBe(
+      serverDictionaries.getLocaleDictionary("pt-BR")?.["headerSearch.clear"]
+    );
+    expect(messages.t("pt-BR", "headerSearch.clear")).not.toBe("Clear search");
+    expect(messages.t("pt-BR", POSTING_KEY)).toBe("Posting");
+  });
+
   it("renders en-US copy until a non-default dictionary loads", async () => {
     const { messages } = loadBrowserModules();
 

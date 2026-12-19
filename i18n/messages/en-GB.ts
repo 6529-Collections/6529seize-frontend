@@ -1,3 +1,4 @@
+import searchMessages from "@/i18n/catalogs/header-search/en-GB.json";
 import safeCollectingMessages from "@/i18n/messages/safeCollecting.en-GB.json";
 import delegationTapGuideMessages from "@/i18n/messages/delegationTapGuide.en-GB.json";
 import networkTdhConsolidationMessages from "@/i18n/messages/networkTdhConsolidation.en-GB.json";
@@ -185,9 +186,7 @@ export const EN_GB_MESSAGES = {
   "navigation.primary.loading.network": "Loading network",
   "navigation.primary.loading.collections": "Loading collections",
   "navigation.primary.loading.notifications": "Loading notifications",
-  "headerSearch.wave.byAuthor": "by {author}",
-  "headerSearch.wave.serial": "Wave #{serial}",
-  "headerSearch.wave.label": "Wave",
+  ...searchMessages,
   "waves.subwaves.accessWarning.title": "Parent wave restrictions apply",
   "waves.subwaves.accessWarning.message":
     "Some members of this group cannot access the parent wave, so they will not be able to open this subwave. You can still use this group.",

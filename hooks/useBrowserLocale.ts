@@ -4,20 +4,23 @@ import { useEffect, useState } from "react";
 import {
   DEFAULT_LOCALE,
   getBrowserLocale,
+  type MessageLocale,
   type SupportedLocale,
 } from "@/i18n/locales";
 import { hasLocaleMessages, loadLocaleMessages } from "@/i18n/messages";
 
-export const useBrowserLocale = (): SupportedLocale => {
+export function useBrowserLocale(scope: "headerSearch"): MessageLocale;
+export function useBrowserLocale(): SupportedLocale;
+export function useBrowserLocale(scope?: "headerSearch"): MessageLocale {
   // Keep SSR and the first hydration render identical. Browser preferences
   // are applied by the effect only after hydration has completed.
-  const [locale, setLocale] = useState<SupportedLocale>(DEFAULT_LOCALE);
+  const [locale, setLocale] = useState<MessageLocale>(DEFAULT_LOCALE);
 
   useEffect(() => {
     let active = true;
 
     const updateLocale = () => {
-      const browserLocale = getBrowserLocale();
+      const browserLocale = getBrowserLocale(scope);
       if (hasLocaleMessages(browserLocale)) {
         setLocale(browserLocale);
         return;
@@ -27,7 +30,7 @@ export const useBrowserLocale = (): SupportedLocale => {
       // formatting switch together. If it cannot load, stay where we are.
       loadLocaleMessages(browserLocale)
         .then(() => {
-          if (active && getBrowserLocale() === browserLocale) {
+          if (active && getBrowserLocale(scope) === browserLocale) {
             setLocale(browserLocale);
           }
         })
@@ -41,7 +44,7 @@ export const useBrowserLocale = (): SupportedLocale => {
       active = false;
       globalThis.removeEventListener("languagechange", updateLocale);
     };
-  }, []);
+  }, [scope]);
 
   return locale;
-};
+}
