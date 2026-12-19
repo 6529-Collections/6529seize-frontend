@@ -17566,7 +17566,20 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         MEMES_WAVE
       );
       sandbox.onlyCompetition("alpha");
-      await sandbox.legacyPrimary("alpha");
+      const wave = await sandbox.legacyPrimary("alpha");
+      if (from === "Chat" && !supersededBy) {
+        // The last decision precedes the end of the voting window.
+        const now = Date.now();
+        wave.wave.decisions_strategy = {
+          first_decision_time: now - 3_600_000,
+          subsequent_decisions: [86_400_000],
+          is_rolling: true,
+        };
+        wave.voting.period = { min: now - 86_400_000, max: now + 3_600_000 };
+        sandbox.setCompetition("alpha", {
+          computed_phase: "PARTICIPATION_OPEN",
+        });
+      }
       await page.route("**/api/settings", (route) =>
         route.fulfill({
           json: { memes_wave_id: MEMES_WAVE, curation_wave_id: WAVE },
