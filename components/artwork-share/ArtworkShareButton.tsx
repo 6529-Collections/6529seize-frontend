@@ -12,16 +12,21 @@ import { getMessageLocale, t } from "@/i18n/messages";
 import ArtworkShareDialog from "./ArtworkShareDialog";
 import type { ArtworkShareDetails } from "./artworkShare";
 
+function resolveExplicitLocale(
+  searchParams: Pick<URLSearchParams, "get"> | null | undefined
+) {
+  const explicitLocale = searchParams?.get("locale");
+  return isSupportedLocale(explicitLocale)
+    ? normalizeLocale(explicitLocale)
+    : undefined;
+}
+
 export default function ArtworkShareButton({
   artwork,
 }: {
   readonly artwork: ArtworkShareDetails;
 }) {
-  const searchParams = useSearchParams();
-  const explicitLocale = searchParams?.get("locale");
-  const override = isSupportedLocale(explicitLocale)
-    ? normalizeLocale(explicitLocale)
-    : undefined;
+  const override = resolveExplicitLocale(useSearchParams());
   const preferredLocale = useBrowserLocale("artworkShare", override);
   const hasHydrated = useHasHydrated();
   const locale = getMessageLocale(preferredLocale, "artworkShare.title");
