@@ -117,7 +117,10 @@ Users can:
 
 Ending a decision does not close the wave or change chat permissions.
 For an open Network wave with chat enabled, use a connected browser wallet
-on 6529.io. Desktop cannot sign this group change yet.
+on 6529.io. A compatible Desktop build can forward this specific change
+to the browser. Verify the previous and new access groups, the reviewed
+group version, the wallet and the maximum fee before signing. A saved
+admin list cannot verify current NFT ownership.
 
 1. As the controller or a member of the admin group, open `Configuration`
    and the gear next to `Chat access`.

@@ -1,4 +1,6 @@
 import { sha256, stringToBytes, type Hex } from "viem";
+import { sameChatReview } from "@/lib/desktop/wallet-network/adminChat";
+import { NETWORK_FEE_ASSET } from "@/lib/desktop/wallet-network/table";
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
 import { docBytes as writtenBytes } from "@/lib/chain-waves/docs";
 import { editWaveDocument } from "@/lib/chain-waves/waveDocument";
@@ -397,5 +399,193 @@ describe("a wave settings change on the browser wallet page", () => {
     await expect(read(signedFor(CURRENT_CID))).resolves.toEqual({
       kind: "unavailable",
     });
+  });
+});
+
+describe("current admin chat from the Desktop browser request", () => {
+  const network: Hex = ("0x" + "52".repeat(32)) as Hex;
+  const principal: Hex = ("0x" + "aa".repeat(32)) as Hex;
+  const wallet = "0x" + "bb".repeat(20);
+  const actor = { wallet, principal, maxFee: 20n };
+  const signed = {
+    ...signedFor(CURRENT_CID),
+    postGroup: { groupId: ADMIN, version: 0 },
+  };
+  const proof = (actorOverride = actor) =>
+    readWavePolicyChange(signed, new AbortController().signal, actorOverride);
+  const fixture = () => {
+    const read = {
+      at: "head",
+      root: WAVE,
+      network,
+      height: 10,
+      headHeight: 10,
+      finalizedHeight: 9,
+      time: 100,
+    };
+    const group = {
+      groupId: ADMIN,
+      version: 3,
+      activeFrom: 95,
+      visibility: "public",
+      definition: {
+        version: 3,
+        predicateMode: "list_only",
+        defHash: ADMIN,
+        clauses: [],
+      },
+    };
+    return {
+      wave: {
+        read,
+        ...chainWave(),
+        data: { ...chainWave().data, controller: ADMIN },
+      },
+      group: { read: { ...read }, data: group },
+      member: {
+        read,
+        data: {
+          groupId: ADMIN,
+          version: 3,
+          principalId: principal,
+          member: true,
+          active: true,
+        },
+      },
+      identity: { read, data: { principalId: principal, status: "active" } },
+      ops: { read, data: { currencyAsset: NETWORK_FEE_ASSET } },
+    };
+  };
+  let facts = fixture();
+  let revoked = false;
+  const original = globalThis.fetch;
+  beforeEach(() => {
+    setTestPublicEnv({
+      NEXT_PUBLIC_CHAIN_GATEWAY_URL: "https://gateway.example",
+      NEXT_PUBLIC_CHAIN_NETWORK_ID: network,
+    });
+    facts = fixture();
+    revoked = false;
+    globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input)).pathname;
+      if (path === "/v1/docs/" + CURRENT_CID)
+        return {
+          ok: true,
+          arrayBuffer: async () => CURRENT_BYTES.slice().buffer,
+        };
+      const map = new Map<string, unknown>([
+        ["/v1/ops", facts.ops],
+        ["/v1/waves/" + WAVE, facts.wave],
+        ["/v1/groups/" + ADMIN, facts.group],
+        ["/v1/groups/" + ADMIN + "/members/" + principal, facts.member],
+        ["/v1/identities/by-wallet/" + wallet, facts.identity],
+      ]);
+      const response = map.get(path);
+      if (new URL(String(input)).searchParams.get("at") !== "finalized") {
+        return { ok: map.has(path), json: async () => response };
+      }
+      const data =
+        path.includes("/members/") && revoked
+          ? { ...facts.member.data, member: false }
+          : (response as { data: unknown } | undefined)?.data;
+      return {
+        ok: map.has(path),
+        json: async () => ({
+          read: {
+            ...facts.wave.read,
+            at: "finalized",
+            height: 9,
+            root: ADMIN,
+            time: 98,
+          },
+          data,
+        }),
+      };
+    }) as unknown as typeof fetch;
+  });
+  afterEach(() => {
+    globalThis.fetch = original;
+    setTestPublicEnv({});
+  });
+  it("rejects a replaced block or a rollback between checks", async () => {
+    const result = await proof();
+    const first = result.kind === "changes" && result.changes[0];
+    if (!first || first.field !== "postGroup")
+      throw new Error("Missing chat review");
+    expect(sameChatReview(first, first)).toBe(true);
+    expect(
+      sameChatReview(first, {
+        ...first,
+        head: { ...first.head, key: "replacement" },
+      })
+    ).toBe(false);
+    expect(
+      sameChatReview(first, {
+        ...first,
+        finalized: { ...first.finalized, height: 8 },
+      })
+    ).toBe(false);
+    expect(
+      sameChatReview(first, {
+        ...first,
+        head: { key: "next", height: 11, time: 102 },
+      })
+    ).toBe(true);
+  });
+  it("refuses head-only authority", async () => {
+    revoked = true;
+    expect((await proof()).kind).not.toBe("changes");
+  });
+  it("refuses a held identity", async () => {
+    facts.identity.data.status = "held";
+    expect((await proof()).kind).not.toBe("changes");
+  });
+  it("accepts a manager with current proof", async () => {
+    expect(await proof()).toMatchObject({
+      kind: "changes",
+      changes: [
+        {
+          field: "postGroup",
+          before: ZERO,
+          after: ADMIN,
+          groupVersion: 3,
+          waveVersion: 1,
+        },
+      ],
+    });
+  });
+  it("also permits the controller with a restricted admin group", async () => {
+    facts.member.data.member = false;
+    facts.wave.data.controller = principal;
+    expect((await proof()).kind).toBe("changes");
+  });
+  it.each([
+    "different identity",
+    "different snapshot",
+    "unknown version",
+    "open group",
+    "not manager",
+    "inactive",
+    "old definition",
+    "wrong fee asset",
+    "future group",
+    "pinned admin",
+    "pinned post",
+    "no fee",
+  ])("refuses %s", async (why) => {
+    if (why === "different identity") facts.identity.data.principalId = ADMIN;
+    if (why === "different snapshot") facts.group.read.root = ADMIN;
+    if (why === "unknown version") facts.member.data.version = 4;
+    if (why === "open group")
+      facts.group.data.definition.predicateMode = "all_clauses";
+    if (why === "not manager") facts.member.data.member = false;
+    if (why === "inactive") facts.member.data.active = false;
+    if (why === "old definition") facts.group.data.definition.version = 2;
+    if (why === "wrong fee asset") facts.ops.data.currencyAsset = ADMIN;
+    if (why === "future group") facts.group.data.activeFrom = 101;
+    if (why === "pinned admin") facts.wave.data.adminGroup.version = 2;
+    if (why === "pinned post") facts.wave.data.postGroup.version = 2;
+    const maxFee = why === "no fee" ? 0n : actor.maxFee;
+    expect((await proof({ ...actor, maxFee })).kind).not.toBe("changes");
   });
 });

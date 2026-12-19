@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Hex } from "viem";
 import {
@@ -83,6 +83,7 @@ type Step =
   | { readonly kind: "idle" }
   | { readonly kind: "signing" }
   | { readonly kind: "failed" }
+  | { readonly kind: "chatChanged" }
   /** The user closed or refused the wallet prompt; they can sign again. */
   | { readonly kind: "rejected" }
   | {
@@ -288,11 +289,15 @@ function activeStepMessages(
         : "browserConnector.wallet.walletRejected"
     );
   }
+  const chatAlert =
+    step.kind === "chatChanged"
+      ? t(locale, "browserConnector.network.wave.notReturned")
+      : null;
   const failedKey = isTransaction
     ? "browserConnector.tx.failed"
     : "browserConnector.wallet.failed";
   return {
-    alert: step.kind === "failed" ? t(locale, failedKey) : null,
+    alert: step.kind === "failed" ? t(locale, failedKey) : chatAlert,
     status,
   };
 }
@@ -406,7 +411,17 @@ export default function BrowserWalletRequestPanel({
     verified.kind === "ready" && verified.description.kind === "network"
       ? verified.description.network
       : null;
-  const wavePolicy = useWavePolicyCheck(networkChange?.wave ?? null);
+  const wavePolicy = useWavePolicyCheck(
+    networkChange,
+    verified.kind === "ready" ? verified.fragment.request.address : undefined
+  );
+  const review = useRef(0);
+  useLayoutEffect(
+    () => () => {
+      review.current += 1;
+    },
+    [hash, live.address, live.chainId]
+  );
   const waitingChange = useWaitingChangeCheck(networkChange);
   const decisionAdmin = useDecisionAdminCheck(networkChange);
   const feeBlocked =
@@ -528,6 +543,17 @@ export default function BrowserWalletRequestPanel({
     attempt.current += 1;
     const current = attempt.current;
     const stillCurrent = () => current === attempt.current && !answered.current;
+    const revision = review.current;
+    const chatReady = async () => {
+      const check = wavePolicy.recheckChat;
+      if (!check) return true;
+      const ok = await check();
+      if (!stillCurrent()) return false;
+      if (ok && revision === review.current && !hasExpired(endsAt)) return true;
+      wavePolicy.retry();
+      setStep({ kind: "chatChanged" });
+      return false;
+    };
     setStep({ kind: "signing" });
     try {
       const allowed = !archiveReady || (await archiveReady(endsAt));
@@ -536,6 +562,7 @@ export default function BrowserWalletRequestPanel({
         setStep({ kind: "idle" });
         return;
       }
+      if (wavePolicy.recheckChat && !(await chatReady())) return;
       const value = await signRequest(request, {
         signMessage: signMessageAsync,
         signTypedData: signTypedDataAsync,
@@ -550,6 +577,7 @@ export default function BrowserWalletRequestPanel({
         setStep({ kind: "idle" });
         return;
       }
+      if (wavePolicy.recheckChat && !(await chatReady())) return;
       if (isTransaction) answered.current = false;
       returnToApp({ v: 1, id: envelope.id, ok: true, value }, false);
     } catch (error) {

@@ -24,6 +24,7 @@ import {
   type Json,
 } from "./gatewayJson";
 import { isNetworkHandle } from "./rules";
+import { readAdminChat, type ChatChange, type ChatSigner } from "./adminChat";
 
 const UUID = /^[0-9a-f-]{36}$/;
 /** The longest wave name shown; longer ones end in an ellipsis. */
@@ -331,6 +332,7 @@ export async function readFeeCurrency(
  * the document doesn't hold is null: 6529.io then keeps its own value.
  */
 export type WaveSettingChange =
+  | ChatChange
   | {
       readonly field: "name";
       readonly before: string;
@@ -633,8 +635,9 @@ function settingChanges(
 }
 
 /**
- * Checks a wave settings change against the wave at the head: open, the
- * version and the three groups signed, and a new document (checked against
+ * Checks the current open wave. A post group change requires separate
+ * approval checks at the head and at finality, with the document unchanged.
+ * A document edit keeps all three group references and uses a new document (checked against
  * its CID, as is the current one, and canonical) that differs from the
  * current one only in the settings the website changes there (name, links,
  * slow mode, replies, admin post deletion), each of the type the website
@@ -642,7 +645,8 @@ function settingChanges(
  */
 export async function readWavePolicyChange(
   signed: WavePolicySigned,
-  signal: AbortSignal
+  signal: AbortSignal,
+  actor?: ChatSigner
 ): Promise<WavePolicyCheck> {
   const wave = await gatewayRecord("waves", signed.waveId, signal);
   if (wave === null) return { kind: "unavailable" };
@@ -650,10 +654,36 @@ export async function readWavePolicyChange(
     wave["status"] !== "open" ||
     wave["version"] !== signed.expectedVersion ||
     !sameRef(wave["readGroup"], signed.readGroup) ||
-    !sameRef(wave["postGroup"], signed.postGroup) ||
     !sameRef(wave["adminGroup"], signed.adminGroup)
   ) {
     return { kind: "stale" };
+  }
+  if (!sameRef(wave["postGroup"], signed.postGroup)) {
+    const old = wave["postGroup"];
+    if (
+      !actor ||
+      !isRecord(old) ||
+      typeof old["groupId"] !== "string" ||
+      old["version"] !== 0 ||
+      wave["metadataCid"] !== signed.metadataCid ||
+      signed.postGroup.groupId !== signed.adminGroup.groupId
+    ) {
+      return { kind: "stale" };
+    }
+    const doc = await readWaveDocument(signed.metadataCid, signal);
+    if (doc.kind !== "doc") return { kind: doc.kind };
+    const chat = doc.doc["chat"];
+    if (
+      !isRecord(chat) ||
+      chat["enabled"] !== true ||
+      settingsOf(doc.doc) === null
+    ) {
+      return { kind: "other" };
+    }
+    const change = await readAdminChat(signed, actor, old["groupId"], signal);
+    return change === null
+      ? { kind: "stale" }
+      : { kind: "changes", changes: [change] };
   }
   const currentCid = text(wave["metadataCid"])?.toLowerCase() ?? "";
   if (!RAW_SHA256_CID.test(currentCid)) return { kind: "other" };

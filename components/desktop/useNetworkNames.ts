@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { sameChatReview } from "@/lib/desktop/wallet-network/adminChat";
 import type { Hex } from "viem";
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
 import type { NetworkWavePolicy } from "@/lib/desktop/wallet-network/checkValues";
@@ -222,42 +223,89 @@ export function useNetworkFeeCurrency(enabled: boolean): {
  */
 export type WavePolicyState = "none" | "checking" | WavePolicyCheck["kind"];
 
-export function useWavePolicyCheck(wave: NetworkWavePolicy | null): {
+export function useWavePolicyCheck(
+  network: NetworkSignature | null,
+  address?: string
+): {
+  readonly recheckChat?: () => Promise<boolean>;
   readonly state: WavePolicyState;
   readonly changes: readonly WaveSettingChange[];
   readonly retry: () => void;
 } {
+  const wave = network?.wave ?? null;
+  const principal = network?.principal ?? null;
+  const maxFee = network?.maxFee ?? null;
+  const wallet = address?.toLowerCase();
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{
     readonly wave: NetworkWavePolicy;
     readonly attempt: number;
+    readonly principal: Hex | null;
+    readonly maxFee: bigint | null;
+    readonly wallet: string | undefined;
     readonly check: WavePolicyCheck;
+    readonly signal: AbortSignal;
   } | null>(null);
   useEffect(() => {
     if (wave === null) return undefined;
     const controller = new AbortController();
-    readWavePolicyChange(wave, controller.signal)
-      .then((check) => {
-        if (!controller.signal.aborted) setResult({ wave, attempt, check });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setResult({ wave, attempt, check: { kind: "unavailable" } });
-        }
-      });
+    const actor =
+      wallet && principal && maxFee !== null
+        ? { wallet, principal, maxFee }
+        : undefined;
+    const finish = (check: WavePolicyCheck) => {
+      if (!controller.signal.aborted)
+        setResult({
+          wave,
+          attempt,
+          principal,
+          maxFee,
+          wallet,
+          check,
+          signal: controller.signal,
+        });
+    };
+    readWavePolicyChange(wave, controller.signal, actor)
+      .then(finish)
+      .catch(() => finish({ kind: "unavailable" }));
     return () => controller.abort();
-  }, [wave, attempt]);
+  }, [wave, attempt, principal, maxFee, wallet]);
   const retry = () => setAttempt((value) => value + 1);
   if (wave === null) return { state: "none", changes: [], retry };
-  // An answer for another change or attempt is never used.
-  if (result?.wave !== wave || result.attempt !== attempt) {
+  if (
+    result?.wave !== wave ||
+    result.attempt !== attempt ||
+    result.principal !== principal ||
+    result.maxFee !== maxFee ||
+    result.wallet !== wallet
+  ) {
     return { state: "checking", changes: [], retry };
   }
-  return {
-    state: result.check.kind,
-    changes: result.check.kind === "changes" ? result.check.changes : [],
-    retry,
+  const changes = result.check.kind === "changes" ? result.check.changes : [];
+  const first = changes[0];
+  if (first?.field !== "postGroup")
+    return { state: result.check.kind, changes, retry };
+  let last = first;
+  const recheckChat = async () => {
+    if (!wallet || !principal || maxFee === null) return false;
+    const latest = await readWavePolicyChange(wave, result.signal, {
+      wallet,
+      principal,
+      maxFee,
+    }).catch(() => null);
+    if (
+      result.signal.aborted ||
+      latest?.kind !== "changes" ||
+      latest.changes.length !== 1
+    )
+      return false;
+    const change = latest.changes[0];
+    if (change?.field !== "postGroup" || !sameChatReview(last, change))
+      return false;
+    last = change;
+    return true;
   };
+  return { state: "changes", changes, retry, recheckChat };
 }
 
 /** The waiting change a cancel names; null when it names no identity or change. */

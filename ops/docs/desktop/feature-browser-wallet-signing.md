@@ -146,7 +146,7 @@ and NIC, your identity pays if its remaining balance covers the whole fee.
 Otherwise the signing wallet pays, or the identity's first wallet if you use
 a session key.
 
-A moved wave's settings change names the wave (with its name where 6529 Network
+A change to a moved wave's document names the wave (with its name where 6529 Network
 data has one). Before it offers to sign, the page reads the wave on the 6529
 Network: it must be open, with the version and the three groups (view, chat,
 admin) the change signs; and it reads the wave's current document and the new
@@ -165,7 +165,18 @@ would look the same before and after (such as a hidden character in the name),
 or if the check fails, the page says so and offers nothing to sign (with
 **Check again** after a failed check, and **Continue on 6529.io**). The page
 signs only a change at the wave's own scope: no decision, no new controller,
-and a new document under a raw content id, on nonce lane 0.
+and a document under a raw content id, on nonce lane 0.
+
+A compatible Desktop and browser wallet page can also set chat access to the
+Wave’s existing admin group. This does not check current NFT ownership.
+The browser compares the latest and finalized permissions before signing
+and again before returning a signature. The page shows the current group, the new
+admin group ID and the versions it checked. The permission follows later
+changes to that group. Visibility, replies, administration and the document
+remain unchanged. Check the signer and maximum fee. If the page cannot
+confirm the same access and wallet details when you sign or return, it
+withholds the signature. Older builds can still refuse this request. Use a
+browser wallet directly on 6529.io in that case.
 
 Ship order: this part goes out with or after the website change that writes
 these settings for moved waves (the Configuration panel and the wave header)
@@ -304,9 +315,9 @@ doesn't report this website's table refuses them before anything is signed,
 and the dialog says to continue on 6529.io in your browser.
 
 A new group in a moved wave's group editor is set on the wave next, which
-changes the wave's groups, and 6529 Desktop doesn't send that. So the editor
+assigns a new group. Desktop supports only the existing admin group for chat. So the editor
 still makes no group in 6529 Desktop: before anything is read or signed, it
-says that 6529 Desktop can't change a wave's groups yet and to use 6529.io in
+asks you to open 6529.io in
 a web browser. For a new wave or subwave, the form checks that the app
 can sign the request before asking you to sign in or upload anything.
 If it cannot, update 6529 Desktop or open 6529.io in your browser.

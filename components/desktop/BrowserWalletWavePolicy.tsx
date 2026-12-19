@@ -15,6 +15,7 @@ const nameNode = (name: string) => <bdi key="name">{name}</bdi>;
 
 const WAVE_CHANGE_KEYS = {
   name: "browserConnector.network.wave.name",
+  postGroup: "browserConnector.network.wave.postGroup",
   adminDropDeletion: "browserConnector.network.wave.adminDropDeletion",
   linksDisabled: "browserConnector.network.wave.linksDisabled",
   repliesOpen: "browserConnector.network.wave.repliesOpen",
@@ -29,6 +30,10 @@ function waveSettingValue(
   value: WaveSettingChange["before"]
 ): string {
   switch (change.field) {
+    case "postGroup":
+      return /^0x0{64}$/i.test(String(value))
+        ? t(locale, "browserConnector.network.wave.openChat")
+        : String(value);
     case "name":
       return String(value);
     case "slowMode":
@@ -104,8 +109,8 @@ function replyText(
 }
 
 /**
- * For a wave settings change: what its new document changes, once the page
- * has checked it against the wave on the 6529 Network; while it checks, or
+ * For a wave settings change, show the document or access change once
+ * the page has checked it against the wave on the Network. While it checks, or
  * when the wave changed since, the change does more than those settings or
  * no answer came, what it says instead. Only "changes" offers to sign.
  */
@@ -136,7 +141,18 @@ export default function BrowserWalletWavePolicy({
     return (
       <div className="tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-text-sm">
         <p className="tw-m-0 tw-text-iron-400">
-          {t(locale, "browserConnector.network.wave.heading")}
+          {changes[0]?.field === "postGroup"
+            ? t(locale, "browserConnector.network.wave.adminOnly", {
+                wave: formatDecimalString(
+                  locale,
+                  String(changes[0].waveVersion)
+                ),
+                group: formatDecimalString(
+                  locale,
+                  String(changes[0].groupVersion)
+                ),
+              })
+            : t(locale, "browserConnector.network.wave.heading")}
         </p>
         <ul className="tw-m-0 tw-mt-2 tw-flex tw-list-none tw-flex-col tw-gap-1 tw-p-0 tw-text-iron-100 [overflow-wrap:anywhere]">
           {changes.map((change) => (

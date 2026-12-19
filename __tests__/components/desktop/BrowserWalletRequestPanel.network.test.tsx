@@ -4,6 +4,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { privateKeyToAccount } from "viem/accounts";
+import { sha256, stringToBytes } from "viem";
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
 import {
   buildNetworkVectors,
@@ -1038,6 +1039,188 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
   });
 
   describe("a wave settings change", () => {
+    it.each([true, false])(
+      "reads the forwarded post group with finalized membership %s",
+      async (member) => {
+        const vector = buildNetworkVectors().find(
+          (v) => v.name === "wave-policy-replace"
+        );
+        if (!vector) throw new Error("Missing wave vector");
+        const packet = JSON.parse(vector.params[1]) as {
+          message: {
+            body: {
+              adminGroup: { groupId: string; version: string };
+              postGroup: unknown;
+              metadataCid: string;
+            };
+          };
+        };
+        const body = packet.message.body;
+        body.postGroup = body.adminGroup;
+        const bytes = stringToBytes(
+          '{"chat":{"enabled":true},"kind":"wave","name":"Garden","v":1}\n'
+        );
+        body.metadataCid = "0x01551220" + sha256(bytes).slice(2);
+        const ref = (groupId: string) => ({ groupId, version: 0 });
+        const groupId = body.adminGroup.groupId;
+        const principalId = "0x" + "11".repeat(32);
+        const waveId = "0x" + "05".repeat(32);
+        const zero = ref("0x" + "00".repeat(32));
+        const original = globalThis.fetch;
+        globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
+          const url = new URL(String(input), globalThis.location.origin);
+          const p = url.pathname;
+          if (p === "/v1/docs/" + body.metadataCid)
+            return { ok: true, arrayBuffer: async () => bytes.slice().buffer };
+          const finalized = url.searchParams.get("at") === "finalized";
+          const read = {
+            network: NETWORK_VECTOR_ID,
+            at: finalized ? "finalized" : "head",
+            height: finalized ? 9 : 10,
+            headHeight: 10,
+            finalizedHeight: 9,
+            root: finalized ? groupId : waveId,
+            time: 100,
+          };
+          const records = new Map<string, unknown>([
+            ["/v1/ops", FEE_TOKEN_ANSWER.data],
+            [
+              "/v1/waves/" + waveId,
+              {
+                waveId,
+                status: "open",
+                version: 1,
+                controller: groupId,
+                readGroup: zero,
+                postGroup: zero,
+                adminGroup: ref(groupId),
+                metadataCid: body.metadataCid,
+              },
+            ],
+            [
+              "/v1/groups/" + groupId,
+              {
+                groupId,
+                version: 3,
+                visibility: "public",
+                activeFrom: 95,
+                definition: {
+                  version: 3,
+                  defHash: waveId,
+                  predicateMode: "list_only",
+                  clauses: [],
+                },
+              },
+            ],
+            [
+              "/v1/groups/" + groupId + "/members/" + principalId,
+              {
+                principalId,
+                groupId,
+                version: 3,
+                active: true,
+                member: !finalized || member,
+              },
+            ],
+            [
+              "/v1/identities/by-wallet/" + NETWORK_VECTOR_WALLET.toLowerCase(),
+              { principalId, status: "active" },
+            ],
+          ]);
+          if (!records.has(p)) return original(input);
+          return {
+            ok: true,
+            json: async () => ({ read, data: records.get(p) }),
+          };
+        }) as unknown as typeof fetch;
+        try {
+          const hash = await fragmentForRequest(vector.method, [
+            vector.params[0],
+            JSON.stringify(packet),
+          ]);
+          render(<BrowserWalletRequestPanel hash={hash} />);
+          if (member) {
+            expect(
+              await screen.findByText(/Chat will follow future changes/)
+            ).toBeInTheDocument();
+            expect(
+              screen.getByText("everyone with Wave access")
+            ).toBeInTheDocument();
+            await waitFor(() =>
+              expect(
+                screen.getByRole("button", { name: "Sign in wallet" })
+              ).toBeEnabled()
+            );
+          } else {
+            expect(
+              await screen.findByText(/doesn't match the wave/)
+            ).toBeInTheDocument();
+            expect(
+              screen.queryByRole("button", { name: "Sign in wallet" })
+            ).not.toBeInTheDocument();
+          }
+          expect(signTypedDataAsync).not.toHaveBeenCalled();
+          expect(assign).not.toHaveBeenCalled();
+        } finally {
+          globalThis.fetch = original;
+        }
+      }
+    );
+
+    it.each(["steady", "before signature", "after signature"])(
+      "rechecks current admin chat %s",
+      async (when) => {
+        const review = {
+          kind: "changes",
+          changes: [
+            {
+              field: "postGroup",
+              before: "0x" + "00".repeat(32),
+              after: "0x" + "41".repeat(32),
+              waveVersion: 7,
+              groupVersion: 4,
+              proof: "reviewed",
+              head: { key: "h", height: 10, time: 100 },
+              finalized: { key: "f", height: 9, time: 98 },
+            },
+          ],
+        } as const;
+        const check = jest
+          .spyOn(networkNames, "readWavePolicyChange")
+          .mockResolvedValue(review);
+        render(
+          <BrowserWalletRequestPanel
+            hash={await fragmentFor("wave-policy-replace")}
+          />
+        );
+        expect(
+          await screen.findByText(/Chat will follow future changes/)
+        ).toBeInTheDocument();
+        expect(
+          screen.getByText("everyone with Wave access")
+        ).toBeInTheDocument();
+        expect(
+          screen.getAllByText("0x" + "41".repeat(32)).length
+        ).toBeGreaterThan(0);
+        const sign = screen.getByRole("button", { name: "Sign in wallet" });
+        await waitFor(() => expect(sign).not.toBeDisabled());
+        if (when === "after signature") check.mockResolvedValueOnce(review);
+        if (when !== "steady") check.mockResolvedValue({ kind: "stale" });
+        await userEvent.click(sign);
+        if (when === "steady") {
+          await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+          expect(check.mock.calls.length).toBeGreaterThanOrEqual(3);
+        } else {
+          expect(
+            await screen.findByText(/No signature was returned/)
+          ).toBeInTheDocument();
+          expect(assign).not.toHaveBeenCalled();
+        }
+        expect(signTypedDataAsync).toHaveBeenCalledTimes(
+          when === "before signature" ? 0 : 1
+        );
+      }
+    );
     it("shows what the new document changes, then signs it", async () => {
       jest.spyOn(networkNames, "readWavePolicyChange").mockResolvedValue({
         kind: "changes",
