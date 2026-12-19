@@ -8,13 +8,13 @@ import {
   attachSessionEvidence,
   closeSessions,
   createThrowawayUser,
-  configureStagingJourney,
   gotoStaging,
   prepareProfileSession,
+  type SerialStagingJourney,
+  setUpStagingJourney,
   stagingApiError,
   stagingApiRequest,
   stagingJourneyOptInProblem,
-  startStagingJourneySetup,
   type StagingE2eeSession,
   SYNC_TIMEOUT_MS,
   UI_TIMEOUT_MS,
@@ -36,14 +36,17 @@ import {
  * post that arrives while the wave is open leaves no count behind.
  */
 
-const SETUP_TIMEOUT_MS = 10 * 60_000;
-const TEST_TIMEOUT_MS = 10 * 60_000;
-const DESKTOP_PROJECT = "web-desktop-chromium";
-
-const OPT_IN_PROBLEM = stagingJourneyOptInProblem(
-  "The staging wave unread journey",
-  process.env["PLAYWRIGHT_BASE_URL"]
-);
+const UNREAD_JOURNEY: SerialStagingJourney = {
+  setupTimeoutMs: 10 * 60_000,
+  testTimeoutMs: 10 * 60_000,
+  project: "web-desktop-chromium",
+  journey: "The staging unread journey",
+  pack: "The staging unread journey",
+  optInProblem: stagingJourneyOptInProblem(
+    "The staging wave unread journey",
+    process.env["PLAYWRIGHT_BASE_URL"]
+  ),
+};
 
 async function followWave(session: StagingE2eeSession, waveId: string) {
   const result = await stagingApiRequest(
@@ -170,19 +173,7 @@ function requireWorld(): World {
 
 test.describe("Live wave unread state between real users on staging @large", () => {
   // The steps build on each other.
-  configureStagingJourney(test, {
-    mode: "serial",
-    testTimeoutMs: TEST_TIMEOUT_MS,
-    optInProblem: OPT_IN_PROBLEM,
-  });
-
-  test.beforeAll(async ({ browser }, testInfo) => {
-    startStagingJourneySetup(testInfo, {
-      setupTimeoutMs: SETUP_TIMEOUT_MS,
-      project: DESKTOP_PROJECT,
-      journey: "The staging unread journey",
-      pack: "The staging unread journey",
-    });
+  setUpStagingJourney(test, UNREAD_JOURNEY, async (browser, testInfo) => {
     const runId = newRunId();
     // Both sign in again once the profile exists, as returning users do.
     const again = { signInAgainWithProfile: true };

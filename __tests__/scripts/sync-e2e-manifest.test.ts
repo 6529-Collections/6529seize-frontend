@@ -437,6 +437,7 @@ describe("E2E pack manifest", () => {
         specs: [
           "tests/staging-e2ee/encrypted-dm-staging.spec.ts",
           "tests/staging-e2ee/wave-unread-staging.spec.ts",
+          "tests/staging-e2ee/entry-edit-mention-staging.spec.ts",
         ],
         projects: ["web-desktop-chromium"],
         workers: 1,
