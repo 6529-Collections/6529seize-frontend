@@ -122,13 +122,16 @@ export default function WaveGroupEditButtons({
   // A late group lookup must not open a wallet prompt in another
   // editor, or after this wallet lost access to the original one.
   const reviewVersion = useRef(0);
+  const chatIsPublic = wave.chat.scope.group === null;
   useLayoutEffect(
     () => () => {
       reviewVersion.current += 1;
     },
     [
+      chain.onChain,
       chain.canSign,
       chain.signer,
+      chatIsPublic,
       connectedProfile?.id,
       panel.isOpen,
       type,
@@ -138,6 +141,9 @@ export default function WaveGroupEditButtons({
       wave.chat.replies?.open,
       wave.visibility.scope.group?.id,
       wave.wave.admin_group.group?.id,
+      wave.wave.admin_group.group?.name,
+      wave.wave.admin_group.group?.is_hidden,
+      wave.wave.admin_group.group?.is_direct_message,
     ]
   );
 
