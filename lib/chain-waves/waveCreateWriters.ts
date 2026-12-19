@@ -15,7 +15,7 @@ import {
   sendWalletWrite,
   type ChainEntryStage,
 } from "./entryWriters";
-import { wavesGateway } from "./gateway";
+import { type ChainWave, wavesGateway } from "./gateway";
 import { chainGroupIdOf } from "./groupIds";
 import { resolveWave } from "./ids";
 import type { ChainGroupRef } from "./settingsOps";
@@ -265,6 +265,12 @@ interface ChainWaveCreateReceipt {
   readonly metadataCid: Hex;
 }
 
+interface CheckedGroup {
+  readonly ref: ChainGroupRef;
+  readonly open: boolean;
+  readonly currentVersion: number;
+}
+
 /**
  * The group a 6529.io group is on the 6529 Network, following its current
  * version, or NO_GROUP. Refuses one the chain doesn't hold (the chain's
@@ -276,14 +282,16 @@ async function chainGroupFor(
   groupId: string | null,
   adminRequired: boolean,
   signal?: AbortSignal
-): Promise<{ readonly ref: ChainGroupRef; readonly open: boolean }> {
+): Promise<CheckedGroup> {
   if (groupId === null) {
-    return { ref: NO_GROUP, open: true };
+    return { ref: NO_GROUP, open: true, currentVersion: 0 };
   }
   const chainId = chainGroupIdOf(groupId);
   const group = await chainGatewayGet<{
     readonly groupId?: string;
+    readonly version?: number;
     readonly definition?: {
+      readonly version?: number;
       readonly predicateMode?: string;
       readonly clauses?: readonly unknown[];
     };
@@ -318,7 +326,57 @@ async function chainGroupFor(
   if (role === "admin" && open) {
     refuse(adminEveryone(adminRequired));
   }
-  return { ref: { groupId: chainId, version: 0 }, open };
+  if (
+    chainId === NO_GROUP.groupId ||
+    !knownVersion(group.version) ||
+    group.definition?.version !== group.version
+  ) {
+    return refuse(
+      "The Network could not confirm the current group version. Refresh the group and review its rules."
+    );
+  }
+  return {
+    ref: { groupId: chainId, version: 0 },
+    open,
+    currentVersion: group.version,
+  };
+}
+
+const knownVersion = (version: number | undefined): version is number =>
+  version !== undefined &&
+  Number.isInteger(version) &&
+  version > 0 &&
+  version <= 0xffffffff;
+
+// A subwave can be listed without its parent. Both must follow the same
+// live group when the parent restricts access. A pinned version or another
+// group with similar rules today can have a different audience tomorrow.
+function parentAccess(parent: ChainWave, read: CheckedGroup) {
+  const group = parent.readGroup;
+  if (group?.groupId === NO_GROUP.groupId && group.version === 0) {
+    return null;
+  }
+  if (read.open) {
+    refuse(
+      "Choose an access group for this subwave. The Network could not confirm that its parent is public."
+    );
+  }
+  if (
+    group?.version !== 0 ||
+    typeof group.groupId !== "string" ||
+    lower(group.groupId) !== read.ref.groupId ||
+    read.ref.groupId === NO_GROUP.groupId ||
+    !knownVersion(parent.version) ||
+    !knownVersion(parent.policyVersion)
+  ) {
+    return refuse(
+      "Use the same current access group as the parent wave. Refresh the parent and check its rules. You can't create a subwave if the parent uses a fixed group version."
+    );
+  }
+  return {
+    wave: parent.version,
+    policy: parent.policyVersion,
+  };
 }
 
 /**
@@ -329,9 +387,9 @@ async function chainGroupFor(
 async function checkParent(
   parentWaveId: string,
   principalId: Hex,
-  childOpen: boolean,
+  read: CheckedGroup,
   signal?: AbortSignal
-): Promise<void> {
+) {
   const parent = await resolveWave(parentWaveId, signal).catch(
     (error: unknown) => {
       if (error instanceof ChainOperationError && error.reason === "rejected") {
@@ -343,17 +401,7 @@ async function checkParent(
   if (parent.status !== "open") {
     refuse(PARENT_CLOSED);
   }
-  // A parent link is metadata. If the mirror cannot attach it, the child
-  // has only its own read policy. Never rely on the link for protection.
-  if (
-    childOpen &&
-    (parent.readGroup?.groupId !== NO_GROUP.groupId ||
-      parent.readGroup.version !== 0)
-  ) {
-    refuse(
-      "Choose an access group for this subwave. The Network could not confirm that its parent is public."
-    );
-  }
+  const access = parentAccess(parent, read);
   const rights = await wavesGateway.getWaveRights(
     parent.waveId,
     principalId,
@@ -365,6 +413,72 @@ async function checkParent(
   if (rights?.isManager !== true) {
     refuse(NOT_PARENT_MANAGER);
   }
+  return access;
+}
+
+async function recheckGroup(
+  role: WaveGroupRole,
+  approved: CheckedGroup,
+  adminRequired: boolean,
+  signal?: AbortSignal
+) {
+  if (approved.ref === NO_GROUP) return;
+  const current = await chainGroupFor(
+    role,
+    approved.ref.groupId,
+    adminRequired,
+    signal
+  );
+  if (
+    current.currentVersion !== approved.currentVersion ||
+    current.open !== approved.open
+  ) {
+    refuse(
+      "Access changed while you were creating this wave. Review the selected groups before trying again."
+    );
+  }
+}
+
+async function prepareAccess(
+  parentId: string | null,
+  principal: Hex,
+  groups: {
+    readonly read: CheckedGroup;
+    readonly chat: CheckedGroup | null;
+    readonly admin: CheckedGroup;
+  },
+  signal?: AbortSignal
+) {
+  const { read, chat, admin } = groups;
+  const subwave = parentId !== null;
+  if (
+    !subwave &&
+    read.ref === NO_GROUP &&
+    (chat === null || chat.ref === NO_GROUP) &&
+    admin.ref === NO_GROUP
+  ) {
+    return undefined;
+  }
+  const initial = subwave
+    ? await checkParent(parentId, principal, read, signal)
+    : null;
+  return async () => {
+    await assertGatewayReady(signal);
+    // Chat off uses the admin group for posting. Verify only the groups
+    // actually in the draft, even when the parent has no restrictions.
+    await Promise.all([
+      recheckGroup("read", read, subwave, signal),
+      chat && recheckGroup("post", chat, subwave, signal),
+      recheckGroup("admin", admin, subwave || chat === null, signal),
+    ]);
+    if (!subwave) return;
+    const latest = await checkParent(parentId, principal, read, signal);
+    if (initial?.wave !== latest?.wave || initial?.policy !== latest?.policy) {
+      refuse(
+        "Access changed while you were creating this subwave. Refresh the parent wave and check its group before trying again."
+      );
+    }
+  };
 }
 
 const descriptionParts = (
@@ -420,14 +534,12 @@ async function createChainWaveOnce(
   const readGroup = read.ref;
   const adminGroup = admin.ref;
   const postGroup = chat?.ref ?? adminGroup;
-  if (input.parentWaveId !== null) {
-    await checkParent(
-      input.parentWaveId,
-      creator.principalId,
-      read.open,
-      signal
-    );
-  }
+  const beforeSign = await prepareAccess(
+    input.parentWaveId,
+    creator.principalId,
+    { read, chat, admin },
+    signal
+  );
   // Every check has passed: only now are the picture and media uploaded.
   const content = await input.content();
   assertPlainDescription(content.description);
@@ -453,6 +565,7 @@ async function createChainWaveOnce(
       }),
     walletSigning(config, wallet),
     {
+      beforeSign,
       beforeSubmit: input.beforeSubmit,
       onSigned: (txId, expiresAt) => {
         // A draft that gives no end gets none, not one from this computer's

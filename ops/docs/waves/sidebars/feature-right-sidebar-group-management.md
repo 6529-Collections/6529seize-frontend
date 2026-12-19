@@ -86,9 +86,10 @@ Users can:
     when Visibility is public, Chat becomes public too. `Admins` does not offer
     this shortcut. Drop and Vote access are managed in decision Settings.
 12. Authenticate when prompted.
-13. Saving edited criteria creates a separate group and assigns that copy only
-    to the access row whose gear was opened. The original group, other access
-    rows, and other waves using it remain unchanged.
+13. Saving edited criteria creates a separate group for the row you opened.
+    If Visibility and Chat access were both public, assigning the copy to
+    Visibility also assigns it to Chat access. All other rows, the original
+    group, and other waves using it stay unchanged.
 14. Site-managed waves check that updated `Chat access` or `Admins` groups
     fit within `Visibility`. In Network waves, users still need visibility
     to post, including when you use the admin group for chat.

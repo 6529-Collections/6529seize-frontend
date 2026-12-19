@@ -990,7 +990,20 @@ describe("WaveGroupEditButtons", () => {
       }
     );
 
-    it("discards the admin lookup if signing authority is lost", async () => {
+    it.each([
+      { reason: "signing authority is lost", canSign: false, admin: {} },
+      { reason: "the group is renamed", canSign: true, admin: { name: "New" } },
+      {
+        reason: "the group is hidden",
+        canSign: true,
+        admin: { is_hidden: true },
+      },
+      {
+        reason: "the group becomes a direct message",
+        canSign: true,
+        admin: { is_direct_message: true },
+      },
+    ])("discards the admin lookup if $reason", async ({ canSign, admin }) => {
       mockChain.canSign = true;
       const pending = createDeferredPromise<ApiGroupFull>();
       mockFetchGroupById.mockReturnValue(pending.promise);
@@ -1003,9 +1016,14 @@ describe("WaveGroupEditButtons", () => {
         within(review).getByRole("button", { name: "Use admin group" })
       );
       expect(mockFetchGroupById).toHaveBeenCalledTimes(1);
-      mockChain.canSign = false;
+      mockChain.canSign = canSign;
+      const group = { ...adminChatWave.wave.admin_group.group, ...admin };
+      const refreshed = {
+        ...adminChatWave,
+        wave: { ...adminChatWave.wave, admin_group: { group } },
+      };
       rerender(
-        <WaveGroupEditButtons wave={adminChatWave} type={WaveGroupType.CHAT} />
+        <WaveGroupEditButtons wave={refreshed} type={WaveGroupType.CHAT} />
       );
       await act(async () => {
         pending.resolve(createFullGroup("admin-group"));
