@@ -274,3 +274,27 @@ it.each(MESSAGE_LOCALES)(
     expect(writeText).toHaveBeenCalledWith(caption);
   }
 );
+
+it.each([false, true])(
+  "ignores a second synchronous copy activation while the first is pending (caption: %s)",
+  async (isCaption) => {
+    let resolveWrite!: () => void;
+    writeText.mockReturnValue(
+      new Promise<void>((resolve) => {
+        resolveWrite = resolve;
+      })
+    );
+    renderCopy(isCaption);
+    const button = screen.getByRole("button", {
+      name: isCaption ? "Copy caption" : "Copy link",
+    });
+    act(() => {
+      button.click();
+      button.click();
+    });
+    expect(writeText).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      resolveWrite();
+    });
+  }
+);

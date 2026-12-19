@@ -37,6 +37,15 @@ const DIMENSIONS = {
   story: [1080, 1920],
 } as const;
 
+function isArtworkFileShareable(file: File | null, isNative: boolean): boolean {
+  if (file === null) return false;
+  if (isNative) return true;
+  return (
+    typeof navigator.canShare === "function" &&
+    canUseSystemShare({ files: [file] })
+  );
+}
+
 export default function ArtworkShareExport({
   artwork,
   format,
@@ -72,11 +81,7 @@ export default function ArtworkShareExport({
   const shareError = file !== null && failedFile === file;
   const saveOutcome =
     file !== null && save?.file === file ? save.outcome : null;
-  const canShareFile =
-    file !== null &&
-    (isNative ||
-      (typeof navigator.canShare === "function" &&
-        canUseSystemShare({ files: [file] })));
+  const canShareFile = isArtworkFileShareable(file, isNative);
 
   const shareImage = async () => {
     if (!file || isSharing) return;

@@ -22,6 +22,7 @@ export default function ArtworkShareCopy({
     "idle"
   );
   const pending = status === "pending";
+  const copyInFlightRef = useRef(false);
   const fieldId = useId();
   const statusId = useId();
   const fieldRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
@@ -32,7 +33,8 @@ export default function ArtworkShareCopy({
   const errorMessage = t(locale, "artworkShare.copyError");
 
   async function copy() {
-    if (pending) return;
+    if (pending || copyInFlightRef.current) return;
+    copyInFlightRef.current = true;
     const previouslyFocused = document.activeElement;
     setStatus("pending");
     try {
@@ -47,6 +49,8 @@ export default function ArtworkShareCopy({
         fieldRef.current?.focus();
         fieldRef.current?.select();
       }
+    } finally {
+      copyInFlightRef.current = false;
     }
   }
 

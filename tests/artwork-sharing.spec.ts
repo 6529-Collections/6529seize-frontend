@@ -300,7 +300,7 @@ test.describe("Artwork sharing keyboard and languages @readonly @surface", () =>
       route.fulfill({ contentType: "text/plain", body: "invalid" })
     );
     const { dialog, trigger } = await openArtwork(page);
-    const status = dialog.locator("figure").getByRole("status");
+    const status = dialog.getByRole("figure").getByRole("status");
     const error = dialog.getByRole("alert");
     const retry = dialog.getByRole("button", { name: "Try again" });
     const format = dialog.getByRole("combobox", { name: "Image format" });
@@ -465,10 +465,10 @@ test.describe("Artwork sharing keyboard and languages @readonly @surface", () =>
         await page.keyboard.press("ArrowDown");
         await expect(select).toHaveValue("square");
         await expect(select).toBeFocused();
-        await expect(select.locator("option:checked")).toHaveText(
+        await expect(select.getByRole("option", { selected: true })).toHaveText(
           labels["artworkShare.format.square"]
         );
-        const status = dialog.locator("figure").getByRole("status");
+        const status = dialog.getByRole("figure").getByRole("status");
         await expect(status).toHaveText(labels["artworkShare.ready"], {
           timeout: ARTWORK_PREPARATION_TIMEOUT_MS,
         });
