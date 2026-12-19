@@ -189,6 +189,44 @@ async function expectPhoneChatHeader(page: Page, title: string) {
   return topBar;
 }
 
+async function checkMessageHitTargets(page: Page, text: string, url: string) {
+  const row = messageRow(page, text);
+  const button = row.getByRole("button", { name: "Message actions" });
+  await button.scrollIntoViewIfNeeded();
+  await expect(button).toBeAttached();
+  const edges = await button.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const bounds = element.closest("[data-e2ee-row]")?.getBoundingClientRect();
+    return {
+      inside: !!bounds && box.top >= bounds.top && box.bottom <= bounds.bottom,
+      right: element.contains(
+        document.elementFromPoint(box.right - 2, box.top + box.height / 2)
+      ),
+      bottom: element.contains(
+        document.elementFromPoint(box.left + box.width / 2, box.bottom - 2)
+      ),
+    };
+  });
+  expect(edges).toEqual({ inside: true, right: true, bottom: true });
+
+  const link = messageRow(page, url).getByRole("link");
+  await link.scrollIntoViewIfNeeded();
+  const hits = await link.evaluate((element) =>
+    Array.from(element.getClientRects(), (line) =>
+      element.contains(
+        document.elementFromPoint(line.right - 2, line.top + line.height / 2)
+      )
+    )
+  );
+  expect(hits.length).toBeGreaterThan(1);
+  expect(hits).not.toContain(false);
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(button).toBeFocused();
+}
+
 /**
  * Encrypted 1:1 chat in two real browsers (D109 stories 1, 4, 8, 9, 10, 11).
  * Engine rules are covered in Jest (__tests__/lib/e2ee); this proves the
@@ -1354,6 +1392,39 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       reply,
     ]);
     expect(scan.found).toEqual([]);
+  });
+
+  test("compact message actions leave wrapped links clickable", async ({
+    baseURL,
+    browser,
+  }, testInfo) => {
+    const users = await resetE2eeSandbox(baseURL);
+    const alice = await openE2eeUser(browser, testInfo, baseURL, users.alice);
+    const bob = await openE2eeUser(browser, testInfo, baseURL, users.bob);
+    sessions = [alice, bob];
+
+    await enroll(alice);
+    await enroll(bob);
+
+    await startChat(alice, ["bob"]);
+    const first = "A short message before the link.";
+    const compact = "And another.";
+    const url = `https://example.invalid/${"x".repeat(240)}`;
+    await sendMessage(alice.page, first);
+    await sendMessage(alice.page, compact);
+    await sendMessage(alice.page, url);
+    await checkMessageHitTargets(alice.page, compact, url);
+
+    const scan = await e2eeSandboxControls.plaintextScan(baseURL, [
+      first,
+      compact,
+      url,
+    ]);
+    expect(scan.scannedBytes).toBeGreaterThan(0);
+    expect(scan.found).toEqual([]);
+    expect(scan.foundInReports).toEqual([]);
+    expect(alice.signatureCount()).toBe(1);
+    expect(bob.signatureCount()).toBe(1);
   });
 
   test("enroll once each, then send, receive, edit, delete, react, search and report", async ({

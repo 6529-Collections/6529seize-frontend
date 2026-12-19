@@ -545,7 +545,10 @@ function E2eeMessageItemComponent({
     <Container
       id={inViewportRow ? undefined : getMessageDomId(message.id)}
       tabIndex={inViewportRow ? undefined : -1}
-      className={getMessageRowClassName(compact, message.pending, appear)}
+      className={[
+        getMessageRowClassName(compact, message.pending, appear),
+        showActions ? "tw-min-h-9 touch-only:tw-min-h-11" : "",
+      ].join(" ")}
     >
       <div
         ref={rootRef}
@@ -564,7 +567,7 @@ function E2eeMessageItemComponent({
             )}
           </div>
           <div
-            className={`tw-min-w-0 tw-flex-1 ${showActions ? "touch-only:tw-pr-8" : ""}`}
+            className={`tw-min-w-0 tw-flex-1 ${showActions ? "tw-pr-8" : ""}`}
           >
             <MessageMeta
               message={message}
@@ -646,7 +649,7 @@ function E2eeMessageItemComponent({
         </div>
       </div>
       {showActions ? (
-        <div className="tw-absolute tw-right-3 tw-top-1">
+        <div className="tw-absolute tw-right-3 tw-top-1 touch-only:tw-top-2">
           <E2eeMessageActionsMenu
             canAct={canAct}
             message={message}
