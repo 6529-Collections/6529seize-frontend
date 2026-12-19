@@ -47,3 +47,29 @@ it("reads a single older auction block through the browser action", async () => 
     blockHash: receipt.blockHash, transactionHash: receipt.transactionHash, logIndex: 0,
   });
 });
+
+it("preserves viem's same-nonce candidate when its receipt lags behind its block", async () => {
+  const { stream } = getStreamInstance().addresses;
+  const hash = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+  const candidate = "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+  const original = { hash, from: stream, to: stream, chainId: "0xaa36a7", value: "0x0", input: "0x12", nonce: "0x5" };
+  const onReplaced = jest.fn();
+  mockRequest.mockImplementation(async ({ method }) => {
+    if (method === "eth_blockNumber") return "0x13";
+    if (method === "eth_getTransactionByHash") return original;
+    if (method === "eth_getTransactionReceipt") return null;
+    if (method === "eth_getBlockByNumber") return {
+      number: "0x13",
+      transactions: [{ ...original, hash: candidate, input: "0x" }],
+    };
+    throw new Error("Unexpected read");
+  });
+  await expect(getStreamClient().waitForTransactionReceipt({ hash, onReplaced, timeout: 3_000 })).rejects.toMatchObject({
+    original: { hash, from: stream, nonce: 5 },
+    candidate,
+  });
+  expect(onReplaced).not.toHaveBeenCalled();
+  expect(mockRequest.mock.calls.at(-1)?.[0]).toMatchObject({
+    method: "eth_getTransactionReceipt", params: [candidate],
+  });
+});

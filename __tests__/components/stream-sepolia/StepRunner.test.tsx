@@ -174,6 +174,18 @@ it.each([
   await act(async () => { fireEvent.click(button); });
   expect(mockInvalidate).toHaveBeenCalledTimes(checking ? 2 : 1);
   expect(finish).toHaveBeenCalledTimes(change === "none" ? 1 : 0);
+  if (change === "wallet") {
+    const resume = () => screen.getByRole("button", { name: "streamSepolia.steps.continue" });
+    await act(async () => { fireEvent.click(resume()); });
+    expect(finish).not.toHaveBeenCalled();
+    mockAccount.mockReturnValue(original);
+    await act(async () => { fireEvent.click(resume()); });
+    expect(finish).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(run).toHaveBeenCalledTimes(checking ? 2 : 1);
+    expect(mockWrite).not.toHaveBeenCalled();
+    expect(mockSigner).not.toHaveBeenCalled();
+  }
 });
 
 it.each(["account", "chain", "instance"])("pauses before recovery on a changed %s", async (field) => {

@@ -6,6 +6,7 @@ import { sepolia } from "viem/chains";
 
 import { sendCreation } from "@/components/stream-sepolia/sendCreation";
 import { StreamTxError, type TxRequest } from "@/components/stream-sepolia/sendStreamTx";
+import { ReplacementPending } from "@/lib/stream/replacementPending";
 import { replacementFor } from "@/lib/stream/creationStatus";
 import { requestDigest } from "@/lib/stream/streamTx";
 import { getStreamClient, STREAM_CHAIN } from "@/lib/stream/clientSource";
@@ -480,4 +481,26 @@ it("requires locking and persistent storage before any wallet dispatch", async (
   Reflect.deleteProperty(navigator, "locks");
   await expect(run()).rejects.toMatchObject({ errorName: "retryStorage" });
   expect(write).not.toHaveBeenCalled();
+});
+
+it.each(["cancelled", "failed"])("preserves a late %s replacement through a missing receipt and reorg", async (reason) => {
+  const { client, write, run } = setup();
+  const submitted = { ...transaction, from: account, to: target } as const;
+  const to = reason === "cancelled" ? account : target;
+  const candidate = { ...transaction, to, hash: other, input: "0x" };
+  client.waitForTransactionReceipt.mockRejectedValueOnce(new ReplacementPending(submitted, other));
+  client.getTransaction.mockResolvedValue(candidate);
+  client.getTransactionReceipt.mockRejectedValue(new Error("not indexed"));
+  await expect(run()).rejects.toMatchObject({ errorName: "creationUnknown", hash });
+  expect(write).toHaveBeenCalledTimes(1);
+
+  const next = setup();
+  const mined = { ...receipt, transactionHash: other, to, status: reason === "cancelled" ? "success" : "reverted" };
+  next.client.getTransaction.mockImplementation(async ({ hash: id }) => id === other ? candidate : transaction);
+  next.client.getTransactionReceipt.mockImplementation(async ({ hash: id }) => id === other ? mined : null);
+  next.client.getBlock.mockResolvedValueOnce({ number: 10n, hash: other });
+  await expect(next.run()).rejects.toMatchObject({ errorName: "creationUnknown", hash });
+  expect(next.write).not.toHaveBeenCalled();
+  await expect(next.run()).resolves.toMatchObject(receipt);
+  expect(next.write).toHaveBeenCalledTimes(1);
 });

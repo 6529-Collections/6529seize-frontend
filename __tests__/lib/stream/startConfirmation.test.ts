@@ -251,6 +251,14 @@ it("waits for a canonical block on the right network and can recover after an un
   await expect(confirmStart(a, token, first, 8n)).rejects.toThrow();
   mockClient.getTransaction.mockResolvedValueOnce({ ...tx, blockNumber: 20n });
   await expect(confirmStart(a, token, first, 8n)).rejects.toThrow();
+  mockClient.getBlock.mockResolvedValueOnce({ number: 19n, hash: zeroHash });
+  await expect(confirmStart(a, token, first, 8n)).rejects.toMatchObject({ errorName: "pendingStart" });
+  expect(mockClient.getBlock).toHaveBeenCalledWith({ blockNumber: 19n });
+  expect(mockClient.getLogs).not.toHaveBeenCalled();
+  mockClient.getBlock.mockRejectedValueOnce(new Error("outside relay window"));
+  mockClient.getBlockNumber.mockResolvedValueOnce(84n);
+  mockClient.getLogs.mockResolvedValueOnce(startReceipt(token, [8n, 12n]).logs);
+  await expect(confirmStart(a, token, first, 8n)).resolves.toBeUndefined();
   mockClient.getTransaction.mockRejectedValueOnce(new Error("RPC unavailable"));
   await expect(confirmStart(a, token, first, 8n)).rejects.toMatchObject({ errorName: "pendingStart" });
   await expect(confirmStart(a, token, first, 8n)).resolves.toBeUndefined();

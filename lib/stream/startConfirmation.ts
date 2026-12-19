@@ -7,6 +7,7 @@ import { CreateRunError } from "./createErrors";
 import { getStreamInstance } from "./instances";
 import type { CreateIo } from "./create";
 import { replacementFor, resolveAttempt, type Attempt } from "./creationStatus";
+import { hasCanonicalBlock } from "./receiptBlock";
 import { requestDigest, type StreamTxRequest } from "./streamTx";
 
 interface StartedWork {
@@ -178,6 +179,7 @@ export async function confirmStart(context: object, token: Address, itemHash: He
   if (
     network !== chainId || transaction.chainId !== chainId ||
     transaction.hash !== receipt.transactionHash || transaction.blockHash !== receipt.blockHash ||
-    transaction.blockNumber !== receipt.blockNumber
+    transaction.blockNumber !== receipt.blockNumber ||
+    !(await hasCanonicalBlock(client, receipt, () => historicalStart(client, receipt, auction)).catch(unconfirmed))
   ) unconfirmed();
 }

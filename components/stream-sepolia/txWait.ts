@@ -1,5 +1,7 @@
 import { WaitForTransactionReceiptTimeoutError, type Address, type Hex, type Transaction, type TransactionReceipt } from "viem";
 
+import { ReplacementPending } from "@/lib/stream/replacementPending";
+
 /** Where a sent transaction stands while its receipt is awaited. */
 export type WaitPhase = "pending" | "slow" | "underpriced";
 
@@ -117,7 +119,7 @@ interface Mined {
 type Look = Mined | "timeout" | "unreadable";
 
 /** One look at the chain: the receipt, or why there is none yet. */
-async function lookOnce(client: WaitClient, hash: Hex, timeout: number): Promise<Look> {
+async function lookOnce(client: WaitClient, hash: Hex, timeout: number, journal: boolean): Promise<Look> {
   const seen: { replacement?: Replacement } = {};
   let receipt: TransactionReceipt;
   try {
@@ -129,6 +131,14 @@ async function lookOnce(client: WaitClient, hash: Hex, timeout: number): Promise
       },
     });
   } catch (error) {
+    if (journal && error instanceof ReplacementPending && error.original.hash === hash) {
+      throw new TransactionGoneError(hash, false, {
+        reason: "replaced",
+        transaction: { hash: error.candidate },
+        replacedTransaction: error.original,
+      });
+    }
+    if (journal && seen.replacement) throw new TransactionGoneError(hash, false, seen.replacement);
     // A failed read (a rate limit, a dropped connection) says nothing about the transaction.
     return error instanceof WaitForTransactionReceiptTimeoutError ? "timeout" : "unreadable";
   }
@@ -220,7 +230,7 @@ export async function waitForOutcome(args: {
   const unseen: Unseen = { looks: 0, passed: 0 };
   for (;;) {
     if (args.stopAfterMs !== undefined && now() - started >= args.stopAfterMs) throw new TransactionGoneError(hash, false);
-    const look = await lookOnce(client, hash, args.windowMs ?? WAIT_WINDOW_MS);
+    const look = await lookOnce(client, hash, args.windowMs ?? WAIT_WINDOW_MS, args.stopAfterMs !== undefined);
     if (look === "unreadable") {
       await sleep(pauseMs);
       continue;

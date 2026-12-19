@@ -267,3 +267,16 @@ describe("runAfterReplacement", () => {
     expect(run).toHaveBeenCalledTimes(2);
   });
 });
+
+it("keeps an observed displacement uncertain when receipt polling rejects", async () => {
+  const reads = client();
+  const replacement = { reason: "cancelled", transaction: { hash: OTHER_HASH } } as const;
+  reads.waitForTransactionReceipt.mockImplementationOnce(async ({ onReplaced }) => {
+    onReplaced(replacement);
+    throw new Error("receipt not available");
+  });
+  await expect(waitForOutcome({
+    client: reads, hash: HASH, account: ACCOUNT, stopAfterMs: 1_000, onPhase: jest.fn(),
+  })).rejects.toMatchObject({ hash: HASH, certain: false, replacement });
+  expect(reads.waitForTransactionReceipt).toHaveBeenCalledTimes(1);
+});
