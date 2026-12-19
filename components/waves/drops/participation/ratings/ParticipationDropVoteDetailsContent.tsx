@@ -120,9 +120,8 @@ export function ParticipationDropVoteDetailsContent({
   const creditLabel = WAVE_VOTING_LABELS[drop.wave.voting_credit_type];
   const votersQuery = useDropVoters({
     dropId: drop.id,
-    // The desktop header displays the count on both tabs.
-    enabled:
-      isOpen && !votersUnavailable && (showHeader || activeTab === "voters"),
+    // Both layouts show the count above the tabs, even without a title.
+    enabled: isOpen && !votersUnavailable,
   });
   const count = votersQuery.count ?? drop.raters_count;
   const voterCountMessageKey =
