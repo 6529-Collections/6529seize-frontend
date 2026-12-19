@@ -652,9 +652,12 @@ media controls: over the artwork on individual Meme and Gradient pages, and
 in the strip below the artwork on NextGen pages. It covers canonical artwork
 links, copied captions, and feed, square, Story, and landscape PNG exports.
 The dialog shows the preview first, with an `Image format` menu and a primary
-image action. `Caption and link` starts collapsed with an adjacent `Copy`
+image action. `Caption and link` starts collapsed with an adjacent `Copy caption`
 control, while `Share a link` groups destination actions and the copyable URL.
-Copy failures reveal and select the exact text for manual recovery.
+The record covers the 12 browser locales, five explicit page overrides,
+unchanged artwork names, localized save results and separate caption and link
+confirmations. It describes manual copy recovery when focus moves and keyboard
+focus on `Image format` after `Try again`.
 It distinguishes link composers from file sharing, includes Instagram's
 save/share-and-paste flow, and explains preparation failures and device-dependent
 share destinations.

@@ -9,6 +9,22 @@ The search control opens one of two clearly scoped experiences:
 - `Search messages` when opened from an active Wave. This view names the Wave
   and includes `Search all 6529` for switching scope.
 
+## Language and screen readers
+
+Search uses the first supported language in your browser preferences.
+Controls and result summaries support US and UK English, Spanish, Brazilian
+Portuguese, Japanese, Simplified and Traditional Chinese, Korean, French,
+German, Turkish and Russian. Page names and advanced message search still
+use English. Search leaves names, artwork titles and your query unchanged.
+
+Search and [artwork sharing](../media/nft/feature-artwork-sharing.md) support
+the same languages. A supported `?locale=` value can change the language of
+artwork sharing. Search still uses your first supported browser language.
+
+Use the result type tabs to narrow a search. When results arrive, screen
+readers can announce the count and query together. Use the arrow keys to
+move between results while typing. Press Escape to close search.
+
 ## Advanced message search
 
 Message search is available to everyone and has removable `in:` and `from:`

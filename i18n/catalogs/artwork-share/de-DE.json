@@ -32,5 +32,10 @@
   "artworkShare.format.portrait": "Feed · 4:5",
   "artworkShare.format.square": "Quadrat · 1:1",
   "artworkShare.format.story": "Story · 9:16",
-  "artworkShare.format.landscape": "Querformat · 1,91:1"
+  "artworkShare.format.landscape": "Querformat · 1,91:1",
+  "artworkShare.ready": "Bild ist bereit zum Teilen.",
+  "saveToDevice.savedToGallery": "In deiner Galerie gespeichert.",
+  "saveToDevice.savedToDownloads": "In Downloads gespeichert.",
+  "saveToDevice.failed": "Speichern auf deinem Telefon fehlgeschlagen. Versuche es erneut oder nutze Teilen.",
+  "saveToDevice.denied": "Ohne Speicherzugriff kann nichts gespeichert werden. Erlaube ihn in den Einstellungen deines Telefons und versuche es erneut."
 }

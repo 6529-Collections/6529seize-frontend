@@ -1,3 +1,4 @@
+import searchMessages from "@/i18n/catalogs/header-search/es-ES.json";
 import safeCollectingMessages from "@/i18n/messages/safeCollecting.es-ES.json";
 import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.es-ES.json";
 import shareDropsImageMessages from "@/i18n/messages/shareDropsImage.es-ES.json";
@@ -8,7 +9,7 @@ import safeCollectingNetworkMessages from "@/i18n/messages/safeCollectingNetwork
 import { ES_ES_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { ES_SUBMISSION_DISCOVERY_MESSAGES } from "@/i18n/messages/submission-discovery";
 import { ES_ES_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
-import artworkShareMessages from "@/i18n/messages/artworkShare.es-ES.json";
+import artworkShareMessages from "@/i18n/catalogs/artwork-share/es-ES.json";
 import explainedKitMessages from "@/i18n/messages/explainedKit.es-ES.json";
 import explainedHubMessages from "@/i18n/messages/explainedHub.es-ES.json";
 import explainedTdhOverviewMessages from "@/i18n/messages/explainedTdhOverview.es-ES.json";
@@ -224,9 +225,7 @@ export const ES_ES_MESSAGES = {
   "navigation.primary.loading.network": "Cargando la red",
   "navigation.primary.loading.collections": "Cargando colecciones",
   "navigation.primary.loading.notifications": "Cargando notificaciones",
-  "headerSearch.wave.byAuthor": "por {author}",
-  "headerSearch.wave.serial": "Wave n.º {serial}",
-  "headerSearch.wave.label": "Wave",
+  ...searchMessages,
   "waves.subwaves.accessWarning.title":
     "Se aplican las restricciones de la wave principal",
   "waves.subwaves.accessWarning.message":
@@ -331,12 +330,6 @@ export const ES_ES_MESSAGES = {
   "saveToDevice.shareNamed": "Compartir {name}",
   "saveToDevice.shareMedia": "Compartir multimedia",
   "saveToDevice.downloadNamed": "Descargar {name}",
-  "saveToDevice.savedToGallery": "Guardado en tu galería.",
-  "saveToDevice.savedToDownloads": "Guardado en Descargas.",
-  "saveToDevice.failed":
-    "No se pudo guardar en tu teléfono. Inténtalo de nuevo o usa Compartir.",
-  "saveToDevice.denied":
-    "No se puede guardar sin acceso al almacenamiento. Permítelo en los ajustes del teléfono y vuelve a intentarlo.",
   "saveToDevice.sharePage": "Compartir la página",
   "saveToDevice.shareAllPages": "Compartir todas las páginas",
   "saveToDevice.shareResolution": "Compartir la imagen {resolution}",

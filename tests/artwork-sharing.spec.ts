@@ -1,6 +1,10 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
+import de from "../i18n/catalogs/artwork-share/de-DE.json";
+import en from "../i18n/catalogs/artwork-share/en-US.json";
+import fr from "../i18n/catalogs/artwork-share/fr-FR.json";
+import ja from "../i18n/catalogs/artwork-share/ja-JP.json";
 import { gotoDocumentWithTransientRetry } from "./support/routeReadiness";
 import {
   expect,
@@ -245,6 +249,243 @@ test.describe("Individual artwork sharing @readonly @surface", () => {
       await page.keyboard.press("Escape");
       await expect(dialog).toHaveCount(0);
       await expect(trigger).toBeFocused();
+    });
+  }
+});
+
+// The real PNG downloads are covered above. Isolate keyboard and language
+// transitions from the export service's latency and availability.
+const EXPORT_ROUTE = "**/api/og-metadata/nfts/**";
+const PREVIEW_RESPONSE = {
+  contentType: "image/png",
+  body: Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=",
+    "base64"
+  ),
+};
+
+async function openArtwork(
+  page: Page,
+  path = ARTWORKS[0].path + "?locale=en-US",
+  locale = "en-US",
+  labels = en
+): Promise<{ dialog: Locator; trigger: Locator }> {
+  await gotoDocumentWithTransientRetry(page, path);
+  const trigger = page.getByTestId("artwork-share-trigger");
+  await expect(trigger).toBeVisible({ timeout: 45000 });
+  await expect(trigger).toHaveAttribute("lang", locale);
+  await expect(trigger).toHaveAccessibleName(labels["artworkShare.title"]);
+  await expectAxeClean(page, {
+    include: ['[data-testid="artwork-share-trigger"]'],
+  });
+  await expect(trigger).toBeEnabled();
+  await trigger.focus();
+  await expect(trigger).toBeFocused();
+  await trigger.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAttribute("lang", locale);
+  await expect(dialog).toHaveAccessibleName(labels["artworkShare.title"]);
+  const close = dialog.getByRole("button", {
+    name: labels["artworkShare.close"],
+  });
+  await expect(close).toBeFocused();
+  return { dialog, trigger };
+}
+
+test.describe("Artwork sharing keyboard and languages @readonly @surface", () => {
+  test.describe.configure({ timeout: 120000 });
+  test("keyboard retry, focus continuity and late responses", async ({
+    page,
+  }) => {
+    await page.route(EXPORT_ROUTE, (route) =>
+      route.fulfill({ contentType: "text/plain", body: "invalid" })
+    );
+    const { dialog, trigger } = await openArtwork(page);
+    const status = dialog.getByRole("figure").getByRole("status");
+    const error = dialog.getByRole("alert");
+    const retry = dialog.getByRole("button", { name: "Try again" });
+    const format = dialog.getByRole("combobox", { name: "Image format" });
+    const captionAndLink = dialog.getByRole("button", {
+      name: "Caption and link",
+    });
+    const held: Route[] = [];
+    await expect(error).toBeVisible();
+    await expect(status).toHaveText("");
+    await page.route(EXPORT_ROUTE, (route) => {
+      held.push(route);
+    });
+    await page.keyboard.press("Tab");
+    await expect(retry).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(status).toHaveText("Preparing your image…");
+    const live = await status.evaluateHandle((node) => node);
+    await expect.poll(() => held.length).toBe(1);
+    await expect(format).toBeFocused();
+    await expect(format).toBeInViewport();
+    await held[0]!.fulfill({ contentType: "text/plain", body: "invalid" });
+    await expect(error).toBeVisible();
+    await expect(format).toBeFocused();
+    await expectDialogFits(page, dialog);
+    await expectAxeClean(page, { include: ["dialog[open]"] });
+    await page.keyboard.press("Shift+Tab");
+    await expect(retry).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(status).toHaveText("Preparing your image…");
+    await expect.poll(() => held.length).toBe(2);
+    await expect(format).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(captionAndLink).toBeFocused();
+    await held[1]!.fulfill(PREVIEW_RESPONSE);
+    await expect(status).toHaveText("Image ready to share.");
+    expect(
+      await live.evaluate((node) => node.isConnected && node.textContent)
+    ).toBe("Image ready to share.");
+    await expect(captionAndLink).toBeFocused();
+    await format.focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(status).toHaveText("Preparing your image…");
+    await expect.poll(() => held.length).toBe(3);
+    await page.keyboard.press("Escape");
+    await expect(dialog).not.toBeVisible();
+    await expect(trigger).toBeFocused();
+    await held[2]!.fulfill({ contentType: "text/plain", body: "invalid" });
+    await expect(trigger).toBeFocused();
+  });
+
+  test("repeated keyboard copy announces fresh results and prevents duplicate writes", async ({
+    page,
+  }) => {
+    await page.route(EXPORT_ROUTE, (route) => route.fulfill(PREVIEW_RESPONSE));
+    const { dialog, trigger } = await openArtwork(page);
+    const clipboard = await page.evaluateHandle(() => {
+      const fixture = {
+        writes: 0,
+        settle: undefined as ((allowed: boolean) => void) | undefined,
+        writeText() {
+          fixture.writes += 1;
+          return new Promise<void>((resolve, reject) => {
+            fixture.settle = (allowed) => {
+              if (allowed) resolve();
+              else reject(new DOMException("denied", "NotAllowedError"));
+            };
+          });
+        },
+      };
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: fixture,
+      });
+      return fixture;
+    });
+    const statuses = dialog.getByRole("status");
+    const success = en["artworkShare.copied"];
+    const failure = en["artworkShare.copyError"];
+    const link = dialog.getByRole("textbox", { name: "Artwork link" });
+    const caption = dialog.getByRole("textbox", { name: "Caption and link" });
+    const linkCopy = dialog.getByRole("button", { name: /copy link/i });
+    const captionCopy = dialog.getByRole("button", { name: /copy caption/i });
+    const pendingState = async (button: Locator) => {
+      await expect(button).toHaveAttribute("aria-disabled", "true");
+      await expect(button).toHaveAttribute("aria-busy", "true");
+      await expect(button).toBeFocused();
+      await expect(statuses.filter({ hasText: success })).toHaveCount(0);
+    };
+    let denials = 0;
+    const deniedState = async (field: Locator) => {
+      denials += 1;
+      await expect(statuses.filter({ hasText: failure })).toHaveCount(denials);
+      await expect(field).toBeFocused();
+      await expect
+        .poll(async () =>
+          field.evaluate((el) => {
+            const input = el as HTMLInputElement | HTMLTextAreaElement;
+            return (
+              input.selectionStart === 0 &&
+              input.selectionEnd === input.value.length &&
+              input.value.length > 0
+            );
+          })
+        )
+        .toBe(true);
+    };
+    let writes = 0;
+    for (const [button, field] of [
+      [linkCopy, link],
+      [captionCopy, caption],
+    ] as const) {
+      await button.focus();
+      for (const allowed of [true, true, false]) {
+        writes += 1;
+        await page.keyboard.press("Enter");
+        await pendingState(button);
+        await page.keyboard.press("Space");
+        expect(await clipboard.evaluate((state) => state.writes)).toBe(writes);
+        await clipboard.evaluate((state, ok) => state.settle!(ok), allowed);
+        if (allowed) {
+          await expect(statuses.filter({ hasText: success })).toHaveCount(1);
+        } else {
+          await deniedState(field);
+        }
+      }
+    }
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
+
+  // The explicit French query should win over a Japanese browser preference.
+  for (const { locale, path, labels } of [
+    { locale: "fr-FR", path: ARTWORKS[0].path + "?locale=fr-FR", labels: fr },
+    { locale: "de-DE", path: ARTWORKS[1].path, labels: de },
+    { locale: "ja-JP", path: ARTWORKS[2].path, labels: ja },
+  ]) {
+    test.describe(`${locale} artwork share`, () => {
+      test.use({
+        locale: locale === "fr-FR" ? "ja-JP" : locale,
+        viewport: { width: 320, height: 680 },
+      });
+      test("switches format with keyboard and exposes localized caption", async ({
+        page,
+      }, testInfo) => {
+        await page.route(EXPORT_ROUTE, (route) =>
+          route.fulfill(PREVIEW_RESPONSE)
+        );
+        const { dialog, trigger } = await openArtwork(
+          page,
+          path,
+          locale,
+          labels
+        );
+        const select = dialog.getByRole("combobox", {
+          name: labels["artworkShare.format"],
+        });
+        await expect(select).toBeVisible();
+        await expect(dialog.getByRole("img")).toBeVisible();
+        await page.keyboard.press("Tab");
+        await expect(select).toBeFocused();
+        await page.keyboard.press("ArrowDown");
+        await expect(select).toHaveValue("square");
+        await expect(select).toBeFocused();
+        await expect(select.getByRole("option", { selected: true })).toHaveText(
+          labels["artworkShare.format.square"]
+        );
+        const status = dialog.getByRole("figure").getByRole("status");
+        await expect(status).toHaveText(labels["artworkShare.ready"], {
+          timeout: ARTWORK_PREPARATION_TIMEOUT_MS,
+        });
+        const copy = dialog.getByRole("button", {
+          name: labels["artworkShare.copyCaption"],
+        });
+        await expect(copy).toBeVisible();
+        await expect(copy).toHaveText(labels["artworkShare.copyCaption"]);
+        await expectDialogFits(page, dialog);
+        await expectAxeClean(page, { include: ["dialog[open]"] });
+        await dialog.screenshot({ path: testInfo.outputPath(`${locale}.png`) });
+        await page.keyboard.press("Escape");
+        await expect(dialog).toBeHidden();
+        await expect(trigger).toBeFocused();
+      });
     });
   }
 });

@@ -97,6 +97,56 @@ describe("server locale dictionaries", () => {
 });
 
 describe("browser locale dictionaries", () => {
+  it.each([
+    "pt-BR",
+    "ja-JP",
+    "ko-KR",
+    "ru-RU",
+    "zh-Hans",
+    "zh-Hant",
+    "tr-TR",
+  ] as const)(
+    "loads %s search and artwork messages on demand without blocking route hydration",
+    async (locale) => {
+      globalThis.history.replaceState(null, "", `/the-memes?locale=${locale}`);
+      setBrowserLanguages([locale, "es-MX"]);
+      const { dictionaries, messages } = loadBrowserModules();
+
+      expect(dictionaries.getPendingRouteLocaleLoad()).toBeNull();
+      expect(messages.t(locale, "headerSearch.clear")).toBe("Clear search");
+
+      await waitFor(() => {
+        expect(messages.hasLocaleMessages("es-ES")).toBe(true);
+      });
+      expect(messages.hasLocaleMessages(locale)).toBe(false);
+
+      expect(messages.t(locale, "artworkShare.title")).toBe("Share artwork");
+      expect(messages.getMessageLocale(locale, "artworkShare.title")).toBe(
+        "en-US"
+      );
+      await messages.loadLocaleMessages(locale);
+      expect(messages.getMessageLocale(locale, "artworkShare.title")).toBe(
+        locale
+      );
+      const dictionary = serverDictionaries.getLocaleDictionary(locale);
+      expect(dictionaries.getLocaleDictionary(locale)).toEqual(dictionary);
+      expect(messages.t(locale, "artworkShare.title")).toBe(
+        dictionary?.["artworkShare.title"]
+      );
+      expect(messages.t(locale, "headerSearch.clear")).toBe(
+        dictionary?.["headerSearch.clear"]
+      );
+      expect(messages.t(locale, POSTING_KEY)).toBe("Posting");
+      expect(messages.t(locale, "headerSearch.clear")).not.toBe("Clear search");
+      expect(messages.t(locale, "artworkShare.ready")).toBe(
+        dictionary?.["artworkShare.ready"]
+      );
+      expect(messages.t(locale, "saveToDevice.denied")).toBe(
+        dictionary?.["saveToDevice.denied"]
+      );
+    }
+  );
+
   it("renders en-US copy until a non-default dictionary loads", async () => {
     const { messages } = loadBrowserModules();
 

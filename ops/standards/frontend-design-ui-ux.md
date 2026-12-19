@@ -88,16 +88,15 @@ cleanly, with the exception documented.
 
 Use the existing Tailwind visual language for new and substantially touched UI:
 
-- Use `iron-*` neutrals for dark surfaces, muted text, dividers, and skeletons.
-  For framed surfaces such as cards, modals, dropdowns, inputs, tables, and
-  media previews, match the nearest boundary treatment: white-with-opacity edges
-  such as `tw-border-white/5`, `tw-border-white/10`, and `tw-ring-white/10` on
-  translucent dark layers, or `tw-border-iron-*` and `tw-ring-iron-*` on solid
-  neutral panels.
+- Use `iron-*` neutrals for dark surfaces, muted text, dividers and skeletons.
+  Keep decorative separators subtle with `tw-border-white/5`,
+  `tw-border-white/10` or `tw-ring-white/10`. When the edge identifies a field
+  or state, follow the [contrast table for 6529 surfaces](frontend-accessibility-wcag-22-aa.md#contrast-on-6529-surfaces).
+  Check muted labels again when a row changes background on hover or selection.
 - Use `primary-*` for primary actions, active accents, carets, and focus states.
   Use semantic tokens such as `error` and `success` for user-facing status when
-  available. Reserve bright or heavy borders for active, selected, warning, or
-  error state.
+  available. Pair color with text or shape. Give controls over artwork a stable
+  backing so the icon and keyboard focus stay visible as the image changes.
 - Use `tw-rounded-xl` for cards, dialogs, and larger framed surfaces. Use
   `tw-rounded-lg` for buttons, inputs, panels, rows, and standard controls. Use
   `tw-rounded-md` only for compact elements where `tw-rounded-lg` would feel
@@ -131,8 +130,9 @@ Use the existing Tailwind visual language for new and substantially touched UI:
   active, selected, disabled, loading, empty, error, and recovery.
 - Verify both pointer and touch behavior. Hover-only affordances need a visible
   or reachable touch/keyboard alternative.
-- Keep focus visible and task-ordered. Use the WCAG standard for semantic roles,
-  names, keyboard operation, and contrast requirements.
+- Keep focus visible and task-ordered. Check [keyboard, focus and touch](frontend-accessibility-wcag-22-aa.md#keyboard-focus-and-touch)
+  in dense rows, sticky layouts, overlays and sheets. Keep compact icons inside
+  a usable hit area.
 - Keep loading states stable. Skeletons and spinners should reserve realistic
   space and should not be mistaken for the final rendered state during review.
 - Make empty and error states useful. They should explain what happened, whether
