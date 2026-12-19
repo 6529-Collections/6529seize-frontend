@@ -77,7 +77,9 @@ describe("MemeCalendarOverview upcoming mints card", () => {
       jest.useFakeTimers().setSystemTime(serverNow);
       const element = <MemeCalendarOverview displayTz="local" locale="de-DE" />;
       const html = renderToString(element);
-      expect(html).toContain("The Memes Minting Calendar");
+      const title = t("de-DE", "memeCalendar.title");
+      expect(title).not.toBe(t("en-US", "memeCalendar.title"));
+      expect(html).toContain(title);
       expect(html).not.toContain("<table");
       const container = document.createElement("div");
       document.body.appendChild(container);
