@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/date-controls";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -172,7 +173,7 @@ export default function DatePickerModal(props: Readonly<Props>) {
             </h2>
             <button
               type="button"
-              aria-label="Close date picker"
+              aria-label={t(locale, "dateControls.range.closeDatePicker")}
               onClick={() => props.onHide()}
               className="tw-inline-flex tw-size-[30px] tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-white tw-transition hover:tw-text-iron-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
             >
@@ -194,7 +195,10 @@ export default function DatePickerModal(props: Readonly<Props>) {
                     value={fromDate}
                     max={maxDate}
                     type="date"
-                    placeholder="Start Date"
+                    placeholder={t(
+                      locale,
+                      "dateControls.range.startDatePlaceholder"
+                    )}
                     className={datePickerInputClass}
                     aria-invalid={Boolean(error)}
                     aria-describedby={dateDescribedBy}
@@ -216,7 +220,10 @@ export default function DatePickerModal(props: Readonly<Props>) {
                     value={fromBlock}
                     className={datePickerInputClass}
                     type="number"
-                    placeholder="Start Block"
+                    placeholder={t(
+                      locale,
+                      "dateControls.range.startBlockPlaceholder"
+                    )}
                     aria-invalid={Boolean(error)}
                     aria-describedby={error ? errorId : undefined}
                     onChange={(e) => {
@@ -244,7 +251,10 @@ export default function DatePickerModal(props: Readonly<Props>) {
                     max={maxDate}
                     className={datePickerInputClass}
                     type="date"
-                    placeholder="End Date"
+                    placeholder={t(
+                      locale,
+                      "dateControls.range.endDatePlaceholder"
+                    )}
                     aria-invalid={Boolean(error)}
                     aria-describedby={dateDescribedBy}
                     onChange={(e) => {
@@ -265,7 +275,10 @@ export default function DatePickerModal(props: Readonly<Props>) {
                     value={toBlock}
                     className={datePickerInputClass}
                     type="number"
-                    placeholder="End Block"
+                    placeholder={t(
+                      locale,
+                      "dateControls.range.endBlockPlaceholder"
+                    )}
                     aria-invalid={Boolean(error)}
                     aria-describedby={error ? errorId : undefined}
                     onChange={(e) => {

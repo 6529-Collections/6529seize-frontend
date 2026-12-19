@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/date-controls";
 import { useId, type ChangeEvent } from "react";
 
 interface TimePickerProps {
@@ -30,6 +33,7 @@ export default function TimePicker({
   disabled = false,
   variant = "default",
 }: TimePickerProps) {
+  const locale = useBrowserLocale();
   const isFlat = variant === "flat";
   const baseId = useId();
   const hoursInputId = `${baseId}-hours`;
@@ -111,7 +115,7 @@ export default function TimePicker({
           <div className="tw-flex tw-flex-1 tw-items-center tw-space-x-2">
             <div className="tw-relative tw-w-20">
               <label className="tw-sr-only" htmlFor={hoursInputId}>
-                Hours
+                {t(locale, "dateControls.timePicker.hoursLabel")}
               </label>
               <input
                 type="number"
@@ -133,7 +137,7 @@ export default function TimePicker({
             <span className="tw-font-bold tw-text-iron-50">:</span>
             <div className="tw-relative tw-w-20">
               <label className="tw-sr-only" htmlFor={minutesInputId}>
-                Minutes
+                {t(locale, "dateControls.timePicker.minutesLabel")}
               </label>
               <input
                 type="number"

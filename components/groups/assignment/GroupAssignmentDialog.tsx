@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/group-criteria";
 import useDialogKeyboard, {
   DIALOG_KEYBOARD_VIEWPORT_STYLE,
 } from "@/hooks/useDialogKeyboard";
@@ -308,7 +309,7 @@ export default function GroupAssignmentDialog({
               <IconButton
                 onClick={onClose}
                 type="button"
-                aria-label="Close dialog"
+                aria-label={t(locale, "groupCriteria.dialog.closeName")}
                 size={36}
                 variant="ghost"
               >

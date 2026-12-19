@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/art-browse";
 import { getResolvedAnimationSrc } from "@/components/nft-image/utils/animation-source";
 import {
   AdditionalDetailsSection,
@@ -191,7 +193,10 @@ export function MemeLabAdditionalDetailsContent({
   return (
     <div className="tw-space-y-[34px] tw-pb-8 tw-pt-8 sm:tw-space-y-14 md:tw-space-y-8">
       {arweaveRows.length > 0 && (
-        <AdditionalDetailsSection title="Arweave links" icon={LinkIcon}>
+        <AdditionalDetailsSection
+          title={t(locale, "theMemes.detail.art.sections.arweaveLinks")}
+          icon={LinkIcon}
+        >
           <div>
             {arweaveRows.map((row) => (
               <ArweaveLinkRow row={row} key={`${row.label}-${row.url}`} />
@@ -200,7 +205,10 @@ export function MemeLabAdditionalDetailsContent({
         </AdditionalDetailsSection>
       )}
 
-      <AdditionalDetailsSection title="Card details" icon={ChartBarIcon}>
+      <AdditionalDetailsSection
+        title={t(locale, "artBrowse.details.cardDetailsTitle")}
+        icon={ChartBarIcon}
+      >
         <div className="tw-grid tw-grid-cols-2 tw-gap-x-4 tw-gap-y-6 sm:tw-grid-cols-3 sm:tw-gap-x-12 sm:tw-gap-y-8 xl:tw-grid-cols-5">
           {detailRows.map((row) => (
             <MetricBlock key={row.key} label={row.label} value={row.value} />
@@ -209,14 +217,16 @@ export function MemeLabAdditionalDetailsContent({
       </AdditionalDetailsSection>
 
       <AdditionalDetailsSection
-        title="Properties"
+        title={t(locale, "theMemes.detail.art.sections.properties")}
         icon={SwatchIcon}
         className="md:tw-border-x-0 md:tw-border-b-0 md:tw-border-t md:tw-border-solid md:tw-border-iron-800 md:tw-pt-8"
       >
         {attributes.length > 0 ? (
           <MemePropertiesGrid attributes={attributes} locale={locale} />
         ) : (
-          <EmptyDetailsState>No properties found.</EmptyDetailsState>
+          <EmptyDetailsState>
+            {t(locale, "theMemes.detail.art.empty.noProperties")}
+          </EmptyDetailsState>
         )}
       </AdditionalDetailsSection>
     </div>

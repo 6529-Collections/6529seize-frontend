@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/token-picker";
 import Image from "next/image";
 import clsx from "clsx";
 import DistributionPlanVerifiedIcon from "../../distribution-plan-tool/common/DistributionPlanVerifiedIcon";
@@ -24,6 +27,7 @@ export function NftSuggestItem({
   onSelect,
   disabled,
 }: NftSuggestItemProps) {
+  const locale = useBrowserLocale();
   return (
     <li
       id={`nft-suggestion-${index}`}
@@ -91,7 +95,9 @@ export function NftSuggestItem({
               {typeof suggestion.floorPriceEth === "number" &&
               !Number.isNaN(suggestion.floorPriceEth) ? (
                 <>
-                  <span className="tw-text-iron-400">Floor</span>
+                  <span className="tw-text-iron-400">
+                    {t(locale, "tokenPicker.collection.floorLabel")}
+                  </span>
                   <span className="tw-font-medium tw-text-white">
                     {formatFloor(suggestion.floorPriceEth)} ETH
                   </span>
@@ -104,7 +110,9 @@ export function NftSuggestItem({
             <div className="tw-flex tw-w-16 tw-flex-col tw-items-end">
               {suggestion.totalSupply ? (
                 <>
-                  <span className="tw-text-iron-400">Supply</span>
+                  <span className="tw-text-iron-400">
+                    {t(locale, "tokenPicker.collection.supplyLabel")}
+                  </span>
                   <span className="tw-font-medium tw-text-white">
                     {suggestion.totalSupply}
                   </span>

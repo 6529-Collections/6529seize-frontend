@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/art-browse";
 import NFTMarketplaceLinks from "@/components/nft-marketplace-links/NFTMarketplaceLinks";
 import CollectDetailActions from "@/components/collect/CollectDetailActions";
 import { getDistributionDetailHref } from "@/components/distribution/distributionRouteParams";
@@ -270,7 +271,7 @@ function MemeLabLiveDetails({
       )}
       {nftMeta && (
         <section
-          aria-label="Card details"
+          aria-label={t(locale, "artBrowse.details.cardDetailsTitle")}
           className="tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-py-6 md:tw-py-8"
         >
           <MemeLabCardDetailsStats nftMeta={nftMeta} locale={locale} />
@@ -314,7 +315,7 @@ function MemeLabCardDetailsStats({
     <div className={MEME_LAB_CARD_DETAILS_GRID_CLASS}>
       <MemeLabStatMetric
         className={MEME_LAB_CARD_DETAILS_ITEM_CLASS}
-        label="Edition Size"
+        label={t(locale, "memeLab.sort.editionSize")}
         value={numberWithCommas(nftMeta.edition_size)}
         rank={nftMeta.edition_size_rank}
         total={nftMeta.collection_size}
@@ -323,7 +324,7 @@ function MemeLabCardDetailsStats({
         <>
           <MemeLabStatMetric
             className={MEME_LAB_CARD_DETAILS_ITEM_CLASS}
-            label="Burnt"
+            label={t(locale, "artBrowse.edition.burntLabel")}
             value={numberWithCommas(nftMeta.burnt)}
             icon={
               <FontAwesomeIcon
@@ -334,7 +335,7 @@ function MemeLabCardDetailsStats({
           />
           <MemeLabStatMetric
             className={MEME_LAB_CARD_DETAILS_ITEM_CLASS}
-            label="Edition Size ex. Burnt"
+            label={t(locale, "artBrowse.edition.sizeExcludingBurntLabel")}
             value={numberWithCommas(nftMeta.edition_size_not_burnt)}
             rank={nftMeta.edition_size_not_burnt_rank}
             total={nftMeta.collection_size}
@@ -349,7 +350,9 @@ function MemeLabCardDetailsStats({
         total={nftMeta.collection_size}
       />
       <div className="tw-col-span-2 sm:tw-col-span-1">
-        <MemeLabInfoItem label="Collection">
+        <MemeLabInfoItem
+          label={t(locale, "theMemes.detail.art.fields.collection")}
+        >
           <Link
             href={getMemeLabCollectionHref({
               collectionName: nftMeta.metadata_collection,
@@ -363,7 +366,7 @@ function MemeLabCardDetailsStats({
       </div>
       {websiteUrls.length > 0 && (
         <div className="tw-col-span-2 tw-min-w-0 xl:tw-col-span-3">
-          <MemeLabInfoItem label="Website">
+          <MemeLabInfoItem label={t(locale, "artBrowse.details.websiteLabel")}>
             <span className="tw-flex tw-min-w-0 tw-flex-col tw-items-start tw-gap-2">
               {websiteUrls.map((website) => (
                 <Link
@@ -385,7 +388,13 @@ function MemeLabCardDetailsStats({
   );
 }
 
-export function MemeLabCardVolumes({ nft }: { readonly nft: LabNFT }) {
+export function MemeLabCardVolumes({
+  nft,
+  locale,
+}: {
+  readonly nft: LabNFT;
+  readonly locale: SupportedLocale;
+}) {
   return (
     <section aria-labelledby="meme-lab-card-volumes-heading">
       <div className="tw-flex tw-items-center tw-gap-3">
@@ -394,31 +403,31 @@ export function MemeLabCardVolumes({ nft }: { readonly nft: LabNFT }) {
           id="meme-lab-card-volumes-heading"
           className={MEME_LAB_SECTION_TITLE_CLASS}
         >
-          Card Volumes
+          {t(locale, "artBrowse.volume.cardVolumesHeading")}
         </h3>
         <div className="tw-h-px tw-min-w-10 tw-flex-grow tw-bg-gradient-to-r tw-from-iron-700 tw-to-transparent md:tw-hidden" />
       </div>
       <div className={clsx("tw-mt-6", MEME_LAB_STATS_ROW_CLASS)}>
         <MemeLabMarketMetric
-          label="24 Hours"
+          label={t(locale, "theMemes.volume.24Hours")}
           value={nft.total_volume_last_24_hours}
           decimals={100}
           unit="ETH"
         />
         <MemeLabMarketMetric
-          label="7 Days"
+          label={t(locale, "theMemes.volume.7Days")}
           value={nft.total_volume_last_7_days}
           decimals={100}
           unit="ETH"
         />
         <MemeLabMarketMetric
-          label="30 Days"
+          label={t(locale, "theMemes.volume.30Days")}
           value={nft.total_volume_last_1_month}
           decimals={100}
           unit="ETH"
         />
         <MemeLabMarketMetric
-          label="All Time"
+          label={t(locale, "theMemes.volume.allTime")}
           value={nft.total_volume}
           decimals={100}
           unit="ETH"

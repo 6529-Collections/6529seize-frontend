@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t as translateMessage } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-gallery";
 import type {
   NextGenCollection,
   NextGenToken,
@@ -54,6 +57,7 @@ function TraitAccordion(
       | undefined;
   }>
 ) {
+  const locale = useBrowserLocale();
   return (
     <details className="tw-group tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900/80">
       <summary className="tw-cursor-pointer tw-list-none tw-p-4 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-primary-400">
@@ -82,25 +86,37 @@ function TraitAccordion(
                   scope="col"
                   className="tw-w-5/12 tw-px-3 tw-py-2 tw-text-left tw-font-normal"
                 >
-                  Trait
+                  {translateMessage(
+                    locale,
+                    "nextgenGallery.rarityTable.traitColumn"
+                  )}
                 </th>
                 <th
                   scope="col"
                   className="tw-w-1/6 tw-px-3 tw-py-2 tw-text-center tw-font-normal"
                 >
-                  Quantity
+                  {translateMessage(
+                    locale,
+                    "nextgenGallery.rarityTable.quantityColumn"
+                  )}
                 </th>
                 <th
                   scope="col"
                   className="tw-w-1/6 tw-px-3 tw-py-2 tw-text-center tw-font-normal"
                 >
-                  Rank
+                  {translateMessage(
+                    locale,
+                    "nextgenGallery.rarityTable.rankColumn"
+                  )}
                 </th>
                 <th
                   scope="col"
                   className="tw-w-1/6 tw-px-3 tw-py-2 tw-text-center tw-font-normal"
                 >
-                  Score
+                  {translateMessage(
+                    locale,
+                    "nextgenGallery.rarityTable.scoreColumn"
+                  )}
                 </th>
               </tr>
             </thead>
@@ -147,6 +163,7 @@ function TraitAccordion(
 }
 
 export default function NextgenTokenRarity(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const [showNormalised, setShowNormalised] = useState(true);
   const [showTraitCount, setShowTraitCount] = useState(true);
 
@@ -280,7 +297,10 @@ export default function NextgenTokenRarity(props: Readonly<Props>) {
     <section>
       <div>
         <h2 className="tw-mb-3 tw-mt-0 tw-text-xl tw-font-semibold tw-tracking-tight tw-text-white sm:tw-text-2xl">
-          Rarity
+          {translateMessage(
+            locale,
+            "nextgenGallery.rarityTable.sectionHeading"
+          )}
         </h2>
         <p className="tw-text-base tw-text-white">
           Please be careful with rarity in generative collections.
@@ -318,7 +338,10 @@ export default function NextgenTokenRarity(props: Readonly<Props>) {
         </div>
         <div className="tw-grid tw-gap-3">
           <TraitAccordion
-            title={"Rarity"}
+            title={translateMessage(
+              locale,
+              "nextgenGallery.rarityTable.sectionHeading"
+            )}
             score={getRarityScore()}
             rank={getRarityRank()}
             collection={props.collection}
@@ -335,7 +358,10 @@ export default function NextgenTokenRarity(props: Readonly<Props>) {
               .sort((a, b) => b.score - a.score)}
           />
           <TraitAccordion
-            title={"Statistical Rarity"}
+            title={translateMessage(
+              locale,
+              "nextgenGallery.rarityDetails.statisticalTitle"
+            )}
             score={getStatisticalScore()}
             rank={getStatisticalRank()}
             collection={props.collection}
@@ -352,7 +378,10 @@ export default function NextgenTokenRarity(props: Readonly<Props>) {
               .sort((a, b) => b.score - a.score)}
           />
           <TraitAccordion
-            title={"Single Trait Rarity"}
+            title={translateMessage(
+              locale,
+              "nextgenGallery.rarityDetails.singleTraitTitle"
+            )}
             score={getSingleTraitRarityScore()}
             rank={getSingleTraitRarityRank()}
             collection={props.collection}
@@ -373,10 +402,11 @@ export default function NextgenTokenRarity(props: Readonly<Props>) {
 }
 
 export function NextgenTokenTraits(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   return (
     <section>
       <h3 className="tw-mb-3 tw-mt-0 tw-text-xl tw-font-semibold tw-tracking-tight tw-text-white">
-        Traits
+        {translateMessage(locale, "profileCms.nft.traits")}
       </h3>
       <dl className="tw-m-0 tw-divide-y tw-divide-white/10">
         {props.traits.map((t) => (

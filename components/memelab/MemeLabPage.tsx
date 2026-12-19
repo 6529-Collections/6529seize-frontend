@@ -485,7 +485,7 @@ export default function MemeLabPageComponent({
         aria-label={t(locale, "memeLab.detail.activity.region")}
         className="tw-space-y-8 tw-pb-5"
       >
-        {nft && <MemeLabCardVolumes nft={nft} />}
+        {nft && <MemeLabCardVolumes locale={locale} nft={nft} />}
         <section
           aria-labelledby="meme-lab-card-activity-heading"
           className="tw-scroll-mt-24"

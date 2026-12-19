@@ -1,0 +1,16 @@
+{
+  "dateControls.blockFinder.blockIncludesHeading": "Block includes",
+  "dateControls.blockFinder.blocksHeading": "Blocks",
+  "dateControls.blockFinder.chooseDate": "Select date",
+  "dateControls.blockFinder.chooseTime": "Select time",
+  "dateControls.blockFinder.countHeading": "Count",
+  "dateControls.calendar.nextMonth": "Next month",
+  "dateControls.calendar.previousMonth": "Previous month",
+  "dateControls.range.closeDatePicker": "Close date picker",
+  "dateControls.range.endBlockPlaceholder": "End Block",
+  "dateControls.range.endDatePlaceholder": "End Date",
+  "dateControls.range.startBlockPlaceholder": "Start Block",
+  "dateControls.range.startDatePlaceholder": "Start Date",
+  "dateControls.timePicker.hoursLabel": "Hours",
+  "dateControls.timePicker.minutesLabel": "Minutes"
+}

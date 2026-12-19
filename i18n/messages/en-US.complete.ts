@@ -25,6 +25,14 @@ import { NETWORK_TDH_MESSAGES } from "@/i18n/namespaces/network-tdh";
 import { NETWORK_TDH_CONSOLIDATION_MESSAGES } from "@/i18n/namespaces/network-tdh-consolidation";
 import { NFT_DELEGATION_MOVE_MESSAGES } from "@/i18n/namespaces/nft-delegation-move";
 import { SAFE_COLLECTING_NETWORK_MESSAGES } from "@/i18n/namespaces/safe-collecting-network";
+import { ART_BROWSE_MESSAGES } from "@/i18n/namespaces/art-browse";
+import { DATE_CONTROLS_MESSAGES } from "@/i18n/namespaces/date-controls";
+import { DROP_MEDIA_MESSAGES } from "@/i18n/namespaces/drop-media";
+import { GROUP_CRITERIA_MESSAGES } from "@/i18n/namespaces/group-criteria";
+import { NETWORK_BROWSE_MESSAGES } from "@/i18n/namespaces/network-browse";
+import { NEXTGEN_GALLERY_MESSAGES } from "@/i18n/namespaces/nextgen-gallery";
+import { PROFILE_DISPLAY_MESSAGES } from "@/i18n/namespaces/profile-display";
+import { TOKEN_PICKER_MESSAGES } from "@/i18n/namespaces/token-picker";
 import { PROFILE_PROXY_MESSAGES } from "@/i18n/namespaces/profile-proxy";
 import { PROFILE_SETUP_MESSAGES } from "@/i18n/namespaces/profile-setup";
 import { PROXY_TDH_MESSAGES } from "@/i18n/namespaces/proxy-tdh";
@@ -94,6 +102,14 @@ export const EN_US_MESSAGES = {
   ...NETWORK_TDH_CONSOLIDATION_MESSAGES,
   ...NFT_DELEGATION_MOVE_MESSAGES,
   ...SAFE_COLLECTING_NETWORK_MESSAGES,
+  ...ART_BROWSE_MESSAGES,
+  ...DATE_CONTROLS_MESSAGES,
+  ...DROP_MEDIA_MESSAGES,
+  ...GROUP_CRITERIA_MESSAGES,
+  ...NETWORK_BROWSE_MESSAGES,
+  ...NEXTGEN_GALLERY_MESSAGES,
+  ...PROFILE_DISPLAY_MESSAGES,
+  ...TOKEN_PICKER_MESSAGES,
   ...PROFILE_PROXY_MESSAGES,
   ...PROFILE_SETUP_MESSAGES,
   ...PROXY_TDH_MESSAGES,
