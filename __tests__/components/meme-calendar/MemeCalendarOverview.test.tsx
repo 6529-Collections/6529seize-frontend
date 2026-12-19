@@ -8,6 +8,9 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot } from "react-dom/client";
 
+const mockLoadImage = jest.fn();
+jest.mock("html-to-image", () => mockLoadImage());
+
 jest.mock("@/hooks/useCapacitor", () => ({
   __esModule: true,
   default: () => ({
@@ -105,6 +108,63 @@ describe("MemeCalendarOverview upcoming mints card", () => {
       }
     }
   );
+
+  it("loads screenshot code on demand and retries a failed import", async () => {
+    const toPng = jest.fn().mockResolvedValue("data:image/png;base64,abc");
+    mockLoadImage
+      .mockImplementationOnce(() => {
+        throw new Error("Chunk unavailable");
+      })
+      .mockReturnValue({ toPng });
+    let filename: string | undefined;
+    const download = jest
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        filename = this.download;
+      });
+    const log = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    try {
+      render(<MemeCalendarOverview displayTz="utc" />);
+      const button = screen.getByRole("button", { name: "Screenshot" });
+      expect(mockLoadImage).not.toHaveBeenCalled();
+      fireEvent.click(button);
+      expect(button).toBeDisabled();
+      expect(
+        await screen.findByText("Unable to create the screenshot. Try again.")
+      ).toBeInTheDocument();
+      expect(button).toBeEnabled();
+      expect(toPng).not.toHaveBeenCalled();
+      fireEvent.click(button);
+      expect(
+        await screen.findByText("Screenshot downloaded.")
+      ).toBeInTheDocument();
+      expect(button).toBeEnabled();
+      expect(download).toHaveBeenCalledTimes(1);
+      expect(filename).toMatch(/^meme-\d+-mint\.png$/);
+      expect(toPng).toHaveBeenCalledTimes(1);
+      expect(toPng.mock.calls[0][0].isConnected).toBe(false);
+
+      // A selection change during a later import must not mislabel the file.
+      fireEvent.click(button);
+      fireEvent.change(screen.getByLabelText("Meme #"), {
+        target: { value: "1" },
+      });
+      fireEvent.click(
+        screen.getByRole("button", { name: "Show mint schedule" })
+      );
+      expect(
+        await screen.findByText("Unable to create the screenshot. Try again.")
+      ).toBeInTheDocument();
+      expect(button).toBeEnabled();
+      expect(download).toHaveBeenCalledTimes(1);
+      expect(toPng).toHaveBeenCalledTimes(1);
+    } finally {
+      download.mockRestore();
+      log.mockRestore();
+    }
+  });
 
   it("shows next season when current season has no upcoming mints", () => {
     jest.useFakeTimers().setSystemTime(new Date(Date.UTC(2025, 11, 31)));
