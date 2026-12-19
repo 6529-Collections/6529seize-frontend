@@ -278,8 +278,10 @@ async function openArtwork(
   await expectAxeClean(page, {
     include: ['[data-testid="artwork-share-trigger"]'],
   });
+  await expect(trigger).toBeEnabled();
   await trigger.focus();
-  await page.keyboard.press("Enter");
+  await expect(trigger).toBeFocused();
+  await trigger.press("Enter");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(dialog).toHaveAttribute("lang", locale);

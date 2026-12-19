@@ -70,10 +70,12 @@ describe("useBrowserLocale with on-demand dictionaries", () => {
 
   it("loads a route override after navigation and resumes the browser locale when cleared", async () => {
     setBrowserLanguages(["en-US"]);
+    const initialProps: { override: "fr-FR" | undefined } = {
+      override: undefined,
+    };
     const { result, rerender } = renderHook(
-      ({ override }: { override: "fr-FR" | undefined }) =>
-        useBrowserLocale("artworkShare", override),
-      { initialProps: { override: undefined } }
+      ({ override }) => useBrowserLocale("artworkShare", override),
+      { initialProps }
     );
     expect(result.current).toBe("en-US");
     rerender({ override: "fr-FR" });

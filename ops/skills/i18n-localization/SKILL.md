@@ -11,14 +11,17 @@ Use this skill for progressive internationalization work in this repository.
 
 1. Read `ops/standards/frontend-i18n-localization.md`.
 2. Confirm the touched surface and whether an i18n path already exists nearby.
-3. Use `en-US` as the canonical source locale. Use `en-GB`, `fr-FR`, `es-ES`,
-   and `de-DE` as the initial supported locale set. For header search and
-   artwork sharing, verify all 12 locales with `useBrowserLocale("headerSearch")`
-   and `useBrowserLocale("artworkShare")` respectively. Check that a supported
-   page locale takes priority for artwork sharing. Use the project brief
-   from 6529 Translate for AI review. Speakers can improve the published text
-   through contributions. Check `lang` separately on the translated region,
-   any dialog rendered through a portal and the surrounding page.
+3. Use `en-US` as the canonical source locale. The five site-wide locales are
+   `en-US`, `en-GB`, `fr-FR`, `es-ES` and `de-DE`.
+
+   - Verify header search with `useBrowserLocale("headerSearch")` and artwork
+     sharing with `useBrowserLocale("artworkShare")` in all 12 locales. Check
+     that a supported page locale overrides the browser preference for sharing.
+   - Check `lang` separately on the translated region, any dialog rendered
+     through a portal and the surrounding page.
+   - Give AI reviewers the project brief from 6529 Translate. Speakers can
+     submit corrections there.
+
 4. Extract visible copy and accessible names together. Include button text,
    tabs, labels, placeholders, tooltips, empty states, validation messages,
    error text, and `aria-label` values.
