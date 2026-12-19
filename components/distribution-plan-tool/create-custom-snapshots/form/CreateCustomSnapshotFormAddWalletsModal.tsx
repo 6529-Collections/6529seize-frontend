@@ -1,3 +1,4 @@
+import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { CustomTokenPoolParamsToken } from "@/components/allowlist-tool/allowlist-tool.types";
@@ -32,36 +33,39 @@ export default function CreateCustomSnapshotFormAddWalletsModal({
   const totalWallets = tokens.length;
   const chunkCount =
     totalWallets > 0 && chunkSize > 0 ? Math.ceil(totalWallets / chunkSize) : 0;
-  const walletLabel = totalWallets === 1 ? "wallet" : "wallets";
-  const snapshotLabel =
-    chunkCount === 1 ? "custom snapshot" : "custom snapshots";
+  const batchLimit = formatInteger(locale, maxRows);
 
   return (
     <div className="tw-overflow-hidden tw-rounded-lg">
       <div className="tw-max-h-[calc(100vh_+_-100px)] tw-overflow-y-auto tw-overflow-x-hidden">
         <div className="tw-rounded-lg tw-p-6">
           <h2 className="tw-m-0 tw-max-w-sm tw-pr-12 tw-text-lg tw-font-medium tw-text-white">
-            Add wallets
+            {t(locale, "customSnapshot.addWallets.title")}
           </h2>
           <div className="tw-mt-2 tw-space-y-1">
             <p className="tw-text-xs tw-text-iron-300">
-              Each custom snapshot supports up to {chunkSize.toLocaleString()}{" "}
-              wallets. Larger lists are split automatically.
+              {t(locale, "customSnapshot.addWallets.capacity", {
+                limit: formatInteger(locale, chunkSize),
+              })}
             </p>
             <p className="tw-text-xs tw-text-iron-300">
-              You can add up to {maxRows.toLocaleString()} wallets in one batch.
+              {t(locale, "customSnapshot.addWallets.batchLimit", {
+                limit: batchLimit,
+              })}
             </p>
             {totalWallets > 0 && (
               <>
                 <p className="tw-text-xs tw-text-iron-100">
-                  Currently added {totalWallets.toLocaleString()} {walletLabel}.
-                  This will create {chunkCount.toLocaleString()} {snapshotLabel}
-                  .
+                  {t(locale, "customSnapshot.addWallets.summary", {
+                    wallets: formatInteger(locale, totalWallets),
+                    snapshots: formatInteger(locale, chunkCount),
+                  })}
                 </p>
                 {totalWallets > maxRows && (
-                  <p className="tw-text-xs tw-text-yellow-400">
-                    Warning: Exceeds batch limit of {maxRows.toLocaleString()}{" "}
-                    wallets.
+                  <p role="alert" className="tw-text-xs tw-text-yellow-400">
+                    {t(locale, "customSnapshot.addWallets.warning", {
+                      limit: batchLimit,
+                    })}
                   </p>
                 )}
               </>
@@ -75,7 +79,7 @@ export default function CreateCustomSnapshotFormAddWalletsModal({
                     htmlFor="custom-snapshot-wallet-address"
                     className="tw-block tw-text-sm tw-font-normal tw-leading-5 tw-text-iron-100"
                   >
-                    Wallet address.
+                    {t(locale, "auth.signModal.walletAddress")}
                   </label>
                 </div>
                 <div className="tw-mt-1.5">

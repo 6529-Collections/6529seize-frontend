@@ -30,6 +30,7 @@
   "waves.artSubmission.upload.changeFileLabel": "Change uploaded file",
   "waves.artSubmission.upload.dragDrop": "Drag and drop file here",
   "waves.artSubmission.upload.largeFilesMayTakeLonger": "Large files may take longer.",
+  "waves.artSubmission.upload.maxSize": "Max {limit}",
   "waves.artSubmission.upload.processing": "Processing file...",
   "waves.artSubmission.upload.selectArt": "Select Art",
   "waves.artSubmission.upload.willStillSucceed": "Your file will still be uploaded successfully."

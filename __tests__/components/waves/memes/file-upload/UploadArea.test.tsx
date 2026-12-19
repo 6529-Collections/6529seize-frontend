@@ -29,6 +29,24 @@ describe("UploadArea", () => {
     );
   });
 
+  it("shows the decimal upload limit in French megabytes", () => {
+    const languages = jest.spyOn(globalThis.navigator, "languages", "get");
+    try {
+      languages.mockReturnValue(["fr-FR"]);
+      render(
+        <UploadArea
+          visualState="idle"
+          error={null}
+          hasRecoveryOption={false}
+          onRetry={jest.fn()}
+        />
+      );
+      expect(screen.getByText("Max 250 Mo")).toBeInTheDocument();
+    } finally {
+      languages.mockRestore();
+    }
+  });
+
   it("shows processing overlay", () => {
     render(
       <UploadArea

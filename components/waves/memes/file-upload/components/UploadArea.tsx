@@ -1,3 +1,4 @@
+import { formatInteger } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-art-submission";
@@ -7,7 +8,7 @@ import type { UploadAreaProps } from "../reducers/types";
 import ErrorMessage from "./ErrorMessage";
 import FileTypeIndicator from "./FileTypeIndicator";
 import { SUBMISSION_UI_FORMAT_GROUPS } from "@/constants/submission-media.constants";
-import { FILE_SIZE_LIMIT_LABEL } from "../utils/constants";
+import { FILE_SIZE_LIMIT } from "../utils/constants";
 
 /**
  * Upload Area Component
@@ -28,12 +29,12 @@ const UploadArea: React.FC<UploadAreaProps> = ({
   return (
     <div className="tw-absolute tw-inset-0 tw-flex tw-flex-col tw-items-center tw-justify-center tw-p-6 tw-pb-24 sm:tw-pb-6">
       {/* Subtle animated dashed border around entire area */}
-      <div className="tw-absolute tw-inset-[10px] tw-border-2 tw-border-dashed tw-border-iron-700 group-hover:tw-border-primary-500/30 tw-rounded-lg tw-transition-all tw-duration-300" />
-      <div className="tw-absolute tw-inset-[10px] tw-border tw-border-dashed tw-border-iron-600/20 group-hover:tw-border-iron-500/30 tw-rounded-lg tw-animate-pulse tw-transition-all tw-duration-300" />
+      <div className="tw-absolute tw-inset-[10px] tw-rounded-lg tw-border-2 tw-border-dashed tw-border-iron-700 tw-transition-all tw-duration-300 group-hover:tw-border-primary-500/30" />
+      <div className="tw-absolute tw-inset-[10px] tw-animate-pulse tw-rounded-lg tw-border tw-border-dashed tw-border-iron-600/20 tw-transition-all tw-duration-300 group-hover:tw-border-iron-500/30" />
 
       {/* Pattern background suggesting droppable area */}
-      <div className="tw-absolute tw-inset-0 tw-pointer-events-none tw-opacity-5">
-        <div className="tw-grid tw-grid-cols-8 tw-h-full">
+      <div className="tw-pointer-events-none tw-absolute tw-inset-0 tw-opacity-5">
+        <div className="tw-grid tw-h-full tw-grid-cols-8">
           {Array(32)
             .fill(0)
             .map((_, i) => (
@@ -48,15 +49,15 @@ const UploadArea: React.FC<UploadAreaProps> = ({
       <div className="tw-relative tw-z-10 tw-flex tw-min-h-0 tw-flex-col tw-items-center tw-justify-center tw-py-3">
         {/* Abstract art-themed upload indicator */}
         <div className="tw-relative tw-mb-2">
-          <div className="tw-w-32 tw-h-32 tw-relative">
-            <div className="tw-absolute tw-inset-0 tw-bg-gradient-to-tr tw-from-primary-500/20 tw-to-transparent tw-rounded-full tw-animate-pulse" />
+          <div className="tw-relative tw-h-32 tw-w-32">
+            <div className="tw-absolute tw-inset-0 tw-animate-pulse tw-rounded-full tw-bg-gradient-to-tr tw-from-primary-500/20 tw-to-transparent" />
             <div
-              className="tw-absolute tw-inset-0 tw-border-2 tw-border-dashed tw-border-iron-700 tw-rounded-full tw-animate-spin"
+              className="tw-absolute tw-inset-0 tw-animate-spin tw-rounded-full tw-border-2 tw-border-dashed tw-border-iron-700"
               style={{ animationDuration: "10s" }}
             />
-            <div className="tw-absolute tw-inset-4 tw-border tw-border-iron-600 tw-rounded-full" />
+            <div className="tw-absolute tw-inset-4 tw-rounded-full tw-border tw-border-iron-600" />
             <div className="tw-absolute tw-inset-0 tw-flex tw-items-center tw-justify-center">
-              <span className="tw-text-iron-400 tw-text-sm tw-font-medium group-hover:tw-text-primary-300 tw-transition-colors tw-duration-300">
+              <span className="tw-text-sm tw-font-medium tw-text-iron-400 tw-transition-colors tw-duration-300 group-hover:tw-text-primary-300">
                 {t(locale, "waves.artSubmission.upload.selectArt")}
               </span>
             </div>
@@ -69,7 +70,7 @@ const UploadArea: React.FC<UploadAreaProps> = ({
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 24 24"
             fill="currentColor"
-            className="tw-w-4 tw-h-4 tw-mr-1.5 tw-text-iron-500 group-hover:tw-text-primary-400 tw-transition-colors tw-duration-300"
+            className="tw-mr-1.5 tw-h-4 tw-w-4 tw-text-iron-500 tw-transition-colors tw-duration-300 group-hover:tw-text-primary-400"
             aria-hidden="true"
           >
             <path
@@ -78,7 +79,7 @@ const UploadArea: React.FC<UploadAreaProps> = ({
               clipRule="evenodd"
             />
           </svg>
-          <span className="tw-text-iron-500 tw-text-xs group-hover:tw-text-iron-300 tw-transition-colors tw-duration-300">
+          <span className="tw-text-xs tw-text-iron-500 tw-transition-colors tw-duration-300 group-hover:tw-text-iron-300">
             {t(locale, "waves.artSubmission.upload.dragDrop")}
           </span>
         </div>
@@ -102,7 +103,12 @@ const UploadArea: React.FC<UploadAreaProps> = ({
             />
           ))}
           <span className="tw-whitespace-nowrap tw-text-xs tw-font-medium tw-text-iron-400">
-            Max {FILE_SIZE_LIMIT_LABEL}
+            {t(locale, "waves.artSubmission.upload.maxSize", {
+              limit: t(locale, "linkPreview.file.size.value", {
+                value: formatInteger(locale, FILE_SIZE_LIMIT / 1_000_000),
+                unit: t(locale, "linkPreview.file.size.unit.MB"),
+              }),
+            })}
           </span>
         </div>
       </div>
@@ -116,11 +122,11 @@ const UploadArea: React.FC<UploadAreaProps> = ({
           aria-live="polite"
         >
           <div className="tw-flex tw-flex-col tw-items-center tw-gap-3">
-            <div className="tw-h-12 tw-w-12 tw-border-t-2 tw-border-b-2 tw-border-primary-500 tw-rounded-full tw-animate-spin" />
-            <span className="tw-text-iron-300 tw-font-medium">
+            <div className="tw-h-12 tw-w-12 tw-animate-spin tw-rounded-full tw-border-b-2 tw-border-t-2 tw-border-primary-500" />
+            <span className="tw-font-medium tw-text-iron-300">
               {t(locale, "waves.artSubmission.upload.processing")}
             </span>
-            <span className="tw-text-iron-400 tw-text-xs">
+            <span className="tw-text-xs tw-text-iron-400">
               {t(locale, "waves.artSubmission.upload.largeFilesMayTakeLonger")}
             </span>
           </div>

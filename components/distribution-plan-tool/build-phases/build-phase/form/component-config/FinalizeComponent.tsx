@@ -9,8 +9,8 @@ import type {
   DistributionPlanSnapshot,
   PhaseGroupConfig,
   PhaseGroupSnapshotConfig,
-} from "../BuildPhaseFormConfigModal";
-import { RandomHoldersType } from "../BuildPhaseFormConfigModal";
+} from "../BuildPhaseFormConfigModal.types";
+import { RandomHoldersType } from "../BuildPhaseFormConfigModal.types";
 import BuildPhaseFormConfigModalTitle from "./BuildPhaseFormConfigModalTitle";
 import ComponentConfigMeta from "./ComponentConfigMeta";
 import FinalizeSnapshotsTable from "./snapshots-table/FinalizeSnapshotsTable";

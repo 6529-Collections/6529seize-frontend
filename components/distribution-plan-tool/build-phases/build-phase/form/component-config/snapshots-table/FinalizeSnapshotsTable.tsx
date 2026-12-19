@@ -7,8 +7,8 @@ import AllowlistToolAnimationWrapper from "@/components/allowlist-tool/common/an
 import type {
   DistributionPlanSnapshot,
   PhaseGroupSnapshotConfig,
-} from "@/components/distribution-plan-tool/build-phases/build-phase/form/BuildPhaseFormConfigModal";
-import { TopHolderType } from "@/components/distribution-plan-tool/build-phases/build-phase/form/BuildPhaseFormConfigModal";
+} from "@/components/distribution-plan-tool/build-phases/build-phase/form/BuildPhaseFormConfigModal.types";
+import { TopHolderType } from "@/components/distribution-plan-tool/build-phases/build-phase/form/BuildPhaseFormConfigModal.types";
 import type { BuildPhasesPhase } from "@/components/distribution-plan-tool/build-phases/BuildPhases";
 import { useEffect, useState } from "react";
 import FinalizeSnapshotsTableRow from "./FinalizeSnapshotsTableRow";
