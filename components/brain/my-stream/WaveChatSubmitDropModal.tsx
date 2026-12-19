@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import IconButton from "@/components/utils/button/IconButton";
 
 import { trapTabFocus } from "@/components/utils/modal/focusTrap";
@@ -80,6 +82,7 @@ export function WaveChatSubmitDropModal({
   onClose,
   initialCurationUrl = null,
 }: WaveChatSubmitDropModalProps) {
+  const locale = useBrowserLocale();
   const canUseDOM = typeof document !== "undefined";
   const keyboardViewportRef = useDialogKeyboard(isOpen);
   const titleId = useId();
@@ -206,7 +209,7 @@ export function WaveChatSubmitDropModal({
                 onClick={onClose}
                 size={36}
                 variant="outline"
-                aria-label="Close modal"
+                aria-label={t(locale, "common.closeModal")}
               >
                 <XMarkIcon className="tw-size-5 tw-flex-shrink-0" />
               </IconButton>

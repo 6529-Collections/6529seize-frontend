@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import Link from "next/link";
 import {
   ArrowTopRightOnSquareIcon,
@@ -145,6 +147,7 @@ export default function ChatItemHrefButtons({
   hideLink?: boolean | undefined;
   layout?: ChatItemHrefButtonsLayout | undefined;
 }) {
+  const locale = useBrowserLocale();
   const { previewToggle, onCardActionsActiveChange } = useLinkPreviewContext();
   const isTouchDevice = useIsTouchDevice();
   const isMobileDevice = useIsMobileDevice();
@@ -409,7 +412,7 @@ export default function ChatItemHrefButtons({
       ref={handleCopyButtonRef}
       type="button"
       className={isOverlay ? MENU_ITEM_CLASSES : RAIL_BUTTON_CLASSES}
-      aria-label="Copy link"
+      aria-label={t(locale, "common.copyLink")}
       onClick={copyToClipboard}
       onPointerDown={stopPropagation}
       onMouseDown={stopPropagation}
@@ -434,7 +437,7 @@ export default function ChatItemHrefButtons({
           />
         </svg>
       )}
-      {isOverlay && <span>Copy link</span>}
+      {isOverlay && <span>{t(locale, "common.copyLink")}</span>}
     </button>
   );
 
@@ -444,7 +447,7 @@ export default function ChatItemHrefButtons({
       href={internalHref ?? href}
       target={internalHref ? undefined : "_blank"}
       rel={internalHref ? undefined : "noopener noreferrer nofollow"}
-      aria-label="Open link"
+      aria-label={t(locale, "common.openLink")}
       className={isOverlay ? MENU_ITEM_CLASSES : RAIL_BUTTON_CLASSES}
       onClick={(event) => {
         stopPropagation(event);
@@ -459,7 +462,7 @@ export default function ChatItemHrefButtons({
       ) : (
         <ExternalLinkIcon />
       )}
-      {isOverlay && <span>Open link</span>}
+      {isOverlay && <span>{t(locale, "common.openLink")}</span>}
     </Link>
   );
 

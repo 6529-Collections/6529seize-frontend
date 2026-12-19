@@ -7,7 +7,7 @@ import GroupedLinkIndex, {
   type GroupedLinkIndexGroup,
 } from "@/components/common/GroupedLinkIndex";
 import { useSetTitle } from "@/contexts/TitleContext";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import {
   AboutCol as Col,
@@ -21,7 +21,7 @@ import {
 } from "./about.routes";
 
 export default function AboutIndex() {
-  const locale = DEFAULT_LOCALE;
+  const locale = useBrowserLocale();
   const { appWalletsSupported } = useAppWallets();
   const { hideNftPurchasing: hideSubscriptions } = useNftPurchasingVisibility();
   const { isCapacitor: inNativeApp } = useCapacitor();
@@ -32,17 +32,13 @@ export default function AboutIndex() {
   });
   const indexGroups: GroupedLinkIndexGroup[] = groups.map((group) => ({
     id: group.id,
-    title: t(locale, group.labelKey),
-    items: group.items.map((item) => {
-      const label = t(locale, item.labelKey);
-
-      return {
-        id: getAboutNavItemId(item),
-        label,
-        description: t(locale, item.descriptionKey),
-        href: getAboutNavItemHref(item),
-      };
-    }),
+    labelKey: group.labelKey,
+    items: group.items.map((item) => ({
+      id: getAboutNavItemId(item),
+      labelKey: item.labelKey,
+      descriptionKey: item.descriptionKey,
+      href: getAboutNavItemHref(item),
+    })),
   }));
 
   useSetTitle(t(locale, "about.index.metadata.title"));
@@ -52,12 +48,11 @@ export default function AboutIndex() {
       <Row>
         <Col>
           <GroupedLinkIndex
-            title={t(locale, "about.index.title")}
+            locale={locale}
+            titleKey="about.index.title"
             groups={indexGroups}
             headingIdPrefix="about-index"
-            getCardAriaLabel={(page) =>
-              t(locale, "about.index.cardAriaLabel", { page })
-            }
+            cardAriaLabelKey="about.index.cardAriaLabel"
             showArrows
             variant="editorial"
           />

@@ -11,6 +11,8 @@ import DropAuthor from "@/components/drops/create/utils/author/DropAuthor";
 import Link from "next/link";
 import type { ProfileMinWithoutSubs } from "@/helpers/ProfileTypes";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { getMessageLocale, t } from "@/i18n/messages";
 import { useRouter } from "next/navigation";
 import { getWavePathRoute, getWaveRoute } from "@/helpers/navigation.helpers";
 import DropPartContent from "./DropPartContent";
@@ -76,6 +78,7 @@ const DropPart = memo(
     onContentClick,
   }: DropPartProps) => {
     const router = useRouter();
+    const locale = useBrowserLocale();
     const isStorm = totalPartsCount && totalPartsCount > 1;
     const showPrevButton = currentPartCount && currentPartCount > 1;
     const showNextButton =
@@ -196,12 +199,15 @@ const DropPart = memo(
               <div className="tw-inline-flex tw-w-full tw-justify-between tw-space-x-2">
                 {onPrevPart && isStorm && (
                   <button
+                    type="button"
                     disabled={!showPrevButton}
+                    lang={getMessageLocale(locale, "drop.previousPart")}
+                    aria-label={t(locale, "drop.previousPart")}
                     className={`${
                       showPrevButton
                         ? "tw-text-iron-300 hover:tw-text-primary-400"
                         : "tw-cursor-default tw-text-iron-700"
-                    } tw-rounded-lg tw-border-0 tw-bg-transparent tw-transition tw-duration-300 tw-ease-out`}
+                    } tw-min-h-6 tw-min-w-6 tw-rounded-lg tw-border-0 tw-bg-transparent tw-transition tw-duration-300 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400`}
                     onClick={(e) => {
                       e.stopPropagation();
                       onPrevPart();
@@ -237,11 +243,14 @@ const DropPart = memo(
                 />
                 {onNextPart && isStorm && (
                   <button
+                    type="button"
+                    lang={getMessageLocale(locale, "drop.nextPart")}
+                    aria-label={t(locale, "drop.nextPart")}
                     className={`${
                       showNextButton
                         ? "tw-text-iron-300 hover:tw-text-primary-400"
                         : "tw-cursor-default tw-text-iron-700"
-                    } tw-rounded-lg tw-border-0 tw-bg-transparent tw-transition tw-duration-300 tw-ease-out`}
+                    } tw-min-h-6 tw-min-w-6 tw-rounded-lg tw-border-0 tw-bg-transparent tw-transition tw-duration-300 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400`}
                     disabled={!showNextButton}
                     onClick={(e) => {
                       e.stopPropagation();

@@ -98,7 +98,10 @@ export default function AboutMemes() {
       !hideNftPurchasing || resource.href !== `/about/${AboutSection.MINTING}`
   );
   return (
-    <article className="tw-overflow-hidden tw-bg-[#0D0D0F] tw-text-iron-100">
+    <article
+      lang={DEFAULT_LOCALE}
+      className="tw-overflow-hidden tw-bg-[#0D0D0F] tw-text-iron-100"
+    >
       <header
         className={`tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid ${ABOUT_SECTION_DIVIDER_CLASS_NAME}`}
       >

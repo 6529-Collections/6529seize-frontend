@@ -1,3 +1,5 @@
+import { loadLocaleMessages, t } from "@/i18n/messages";
+import { MESSAGE_LOCALES } from "@/i18n/locales";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import {
   StrictMode,
@@ -17,13 +19,13 @@ type MockImageProps = ComponentProps<"img"> & {
 const mockImageRender = jest.fn<void, [MockImageProps]>();
 jest.mock("next/image", () => ({
   __esModule: true,
-  default: forwardRef<HTMLImageElement, MockImageProps>(
-    // eslint-disable-next-line react/display-name
-    ({ fill: _fill, unoptimized: _unoptimized, ...props }, ref) => {
-      mockImageRender(props);
-      return createElement("img", { ...props, ref });
-    }
-  ),
+  default: forwardRef<HTMLImageElement, MockImageProps>(function MockImage(
+    { fill: _fill, unoptimized: _unoptimized, ...props },
+    ref
+  ) {
+    mockImageRender(props);
+    return createElement("img", { ...props, ref });
+  }),
 }));
 jest.mock("@/components/ipfs/IPFSContext", () => ({
   resolveIpfsUrlSync: (src: string) =>
@@ -290,3 +292,56 @@ it("keeps closing and retry clicks from reaching what opened the preview", () =>
   expect(onClose).toHaveBeenCalledTimes(1);
   expect(opened).not.toHaveBeenCalled();
 });
+
+it.each(MESSAGE_LOCALES)(
+  "localizes the preview controls in %s without replacing the image",
+  async (locale) => {
+    await loadLocaleMessages(locale);
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["en-US"]);
+    try {
+      render(
+        <ImageMediaModal
+          {...props}
+          gallery={{
+            currentIndex: 1,
+            total: 3,
+            canGoNext: true,
+            canGoPrevious: true,
+            onNext: jest.fn(),
+            onPrevious: jest.fn(),
+          }}
+        />
+      );
+      const preview = screen.getByAltText("Expanded image preview");
+      languages.mockReturnValue([locale]);
+      act(() => {
+        globalThis.dispatchEvent(new Event("languagechange"));
+      });
+      const label = t(locale, "drop.media.previewAlt");
+      for (const key of [
+        "drop.media.previousImage",
+        "drop.media.nextImage",
+      ] as const) {
+        const name = t(locale, key);
+        expect(screen.getByRole("button", { name })).toHaveAttribute(
+          "title",
+          name
+        );
+      }
+      expect(screen.getByRole("dialog", { name: label })).toBeInTheDocument();
+      expect(screen.getByAltText(label)).toBe(preview);
+      expect(
+        screen.getByRole("button", {
+          name: t(locale, "drop.media.viewOriginal"),
+        })
+      ).toBeInTheDocument();
+      expect(screen.getByTestId("modal-backdrop")).toHaveAccessibleName(
+        t(locale, "common.closeModal")
+      );
+    } finally {
+      languages.mockRestore();
+    }
+  }
+);

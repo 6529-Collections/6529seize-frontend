@@ -195,7 +195,7 @@ function RecipientSelectedDisplay({
               {w.display || w.wallet}
             </div>
             {hasDisplay && (
-              <div className="tw-text-[11px] tw-font-medium tw-text-iron-500">
+              <div className="tw-text-[11px] tw-font-medium tw-text-iron-400">
                 {w.wallet}
               </div>
             )}
@@ -355,7 +355,7 @@ function RecipientSearchDisplay({
               <div className="tw-truncate tw-text-sm tw-font-bold tw-text-white">
                 {r.handle || r.display}
               </div>
-              <div className="tw-truncate tw-text-[11px] tw-font-medium tw-text-iron-500">
+              <div className="tw-truncate tw-text-[11px] tw-font-medium tw-text-iron-400">
                 {translate(locale, "recipientSelector.profileStats", {
                   tdh: formatNumber(locale, r.tdh),
                   level: formatInteger(locale, r.level),

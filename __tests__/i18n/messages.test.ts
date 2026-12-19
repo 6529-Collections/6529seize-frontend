@@ -23,6 +23,12 @@ import { EN_US_MESSAGES } from "@/i18n/messages/en-US.complete";
 import { ES_ES_MESSAGES } from "@/i18n/messages/es-ES";
 import { FR_FR_MESSAGES } from "@/i18n/messages/fr-FR";
 
+// Exercise English fallback with the optional sitewide overlays absent.
+// sitewideMessages.test.ts checks the real overlays against the live registry.
+jest.mock("@/i18n/catalogs/sitewide/fr-FR.json", () => ({}));
+jest.mock("@/i18n/catalogs/sitewide/es-ES.json", () => ({}));
+jest.mock("@/i18n/catalogs/sitewide/de-DE.json", () => ({}));
+
 const PROFILE_WAVE_FEED_MESSAGE_KEYS = [
   "waves.profileFeed.title",
   "waves.profileFeed.description",

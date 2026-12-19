@@ -8,6 +8,13 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { withoutLocaleDictionary } from "@/__tests__/utils/withoutLocaleDictionary";
+import {
+  MESSAGE_LOCALES,
+  SUPPORTED_LOCALES,
+  type MessageLocale,
+} from "@/i18n/locales";
+import { loadLocaleMessages, t } from "@/i18n/messages";
 
 jest.mock("@/services/distribution-plan-api");
 jest.mock("@/helpers/AllowlistToolHelpers", () => {
@@ -458,24 +465,49 @@ describe("manual exact-address metadata", () => {
   });
 });
 
-it.each(["en-US", "en-GB", "fr-FR", "es-ES", "de-DE"])(
-  "keeps snapshot controls usable with the %s locale fallback",
+async function checkSnapshotControls(
+  locale: MessageLocale,
+  labels: { collections: string; contractAddress: string; name: string }
+) {
+  const languageSpy = jest
+    .spyOn(navigator, "languages", "get")
+    .mockReturnValue([locale]);
+  try {
+    renderForm();
+    expect(
+      screen.getByRole("region", { name: labels.collections })
+    ).toBeVisible();
+    expect(screen.getByLabelText(labels.contractAddress)).toBeVisible();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Meme Lab ERC1155" })
+    );
+    expect(screen.getByLabelText(labels.name)).toHaveValue("Meme Lab");
+  } finally {
+    languageSpy.mockRestore();
+  }
+}
+
+it.each(MESSAGE_LOCALES)(
+  "keeps snapshot controls usable in %s",
   async (locale) => {
-    const languageSpy = jest
-      .spyOn(navigator, "languages", "get")
-      .mockReturnValue([locale]);
-    try {
-      renderForm();
-      expect(
-        screen.getByRole("region", { name: "Use a 6529 collection" })
-      ).toBeVisible();
-      expect(screen.getByLabelText("Contract address")).toBeVisible();
-      await userEvent.click(
-        screen.getByRole("button", { name: "Meme Lab ERC1155" })
-      );
-      expect(screen.getByLabelText("Name")).toHaveValue("Meme Lab");
-    } finally {
-      languageSpy.mockRestore();
-    }
+    await loadLocaleMessages(locale);
+    await checkSnapshotControls(locale, {
+      collections: t(locale, "emma.snapshots.collections"),
+      contractAddress: t(locale, "emma.snapshots.contractAddress"),
+      name: t(locale, "emma.snapshots.name"),
+    });
+  }
+);
+
+it.each(SUPPORTED_LOCALES)(
+  "keeps English snapshot controls usable without the %s dictionary",
+  async (locale) => {
+    await withoutLocaleDictionary(() =>
+      checkSnapshotControls(locale, {
+        collections: "Use a 6529 collection",
+        contractAddress: "Contract address",
+        name: "Name",
+      })
+    );
   }
 );

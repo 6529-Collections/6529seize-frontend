@@ -72,6 +72,15 @@ describe("SingleWaveDropVoteSlider", () => {
     expectTooltipValue("50");
   });
 
+  it("announces the displayed amount on both keyboard targets", () => {
+    render(<SingleWaveDropVoteSlider {...defaultProps} />);
+    const ranges = screen.getAllByRole("slider", { name: "Your vote amount" });
+    expect(ranges).toHaveLength(2);
+    for (const range of ranges) {
+      expect(range).toHaveAttribute("aria-valuetext", "50 Rep");
+    }
+  });
+
   it("displays vote value in tooltip", () => {
     render(<SingleWaveDropVoteSlider {...defaultProps} voteValue={75} />);
 

@@ -60,7 +60,7 @@ const MemesLeaderboardDropVoteSummary: React.FC<
           />
           <span
             data-wave-vote-total
-            className="tw-whitespace-nowrap tw-text-label tw-font-semibold tw-uppercase tw-leading-5 tw-tracking-ordinal tw-text-iron-600"
+            className="tw-whitespace-nowrap tw-text-label tw-font-semibold tw-uppercase tw-leading-5 tw-tracking-ordinal tw-text-iron-400"
           >
             {t(locale, "waves.leaderboard.voteSummary.total", { creditType })}
           </span>

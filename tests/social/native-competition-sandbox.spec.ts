@@ -193,6 +193,22 @@ async function expectNumericVoteAppearance(input: Locator) {
   ).toBe(true);
 }
 
+async function expectArtworkTitleHitTarget(title: Locator, action: Locator) {
+  await title.scrollIntoViewIfNeeded();
+  await expect(action).toBeVisible();
+  await expect
+    .poll(() =>
+      title.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        return document
+          .elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+          ?.closest("button")
+          ?.getAttribute("aria-label");
+      })
+    )
+    .toBe(await action.getAttribute("aria-label"));
+}
+
 async function expectVoteSurface(dialog: Locator, opensAsSheet: boolean) {
   await expect(
     dialog.getByRole("heading", { name: "Vote for this artwork", exact: true })
@@ -11991,6 +12007,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         const artworkTitle = dialog.getByText("Inline voting artwork", {
           exact: true,
         });
+        const openArtwork = dialog.getByRole("button", {
+          name: "Open Inline voting artwork",
+          exact: true,
+        });
         await expect(mediaBadge).toBeVisible();
         await expect(rankBadge).toBeVisible();
         const originalViewport = page.viewportSize()!;
@@ -12024,12 +12044,15 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
               );
             })
             .toBe(true);
+          await expectArtworkTitleHitTarget(artworkTitle, openArtwork);
           await expectNoHorizontalOverflow(page);
           await page.screenshot({
             path: testInfo.outputPath(`artist-media-rank-row-${width}.png`),
           });
         }
-        await mediaBadge.focus();
+        await openArtwork.focus();
+        await page.keyboard.press("Tab");
+        await expect(mediaBadge).toBeFocused();
         const mediaTooltip = page
           .getByRole("tooltip", { includeHidden: true })
           .filter({ hasText: /^Image - PNG$/ })
@@ -12589,6 +12612,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           releaseMintedCards?.();
         }
         const winnerCard = dialog.getByTestId("trophy-item-winner");
+        const openWinner = winnerCard.getByRole("button", {
+          name: "Open Minted GIF artwork",
+          exact: true,
+        });
         const olderCard = dialog.getByTestId("trophy-item-prevote");
         await expect(
           winnerCard.getByLabel("Image - GIF", { exact: true })
@@ -12649,6 +12676,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
               )
               .toBe(true);
           }
+          await expectArtworkTitleHitTarget(
+            winnerCard.getByRole("heading", { name: "Minted GIF artwork" }),
+            openWinner
+          );
           await expectNoHorizontalOverflow(page);
         }
         await expect(olderCard.getByRole("link")).toHaveAttribute(
@@ -12671,6 +12702,14 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         await page.screenshot({
           path: testInfo.outputPath("artist-minted-media-indicators.png"),
         });
+        if (!app && testInfo.project.name === "web-desktop-chromium") {
+          await openWinner.focus();
+          await page.keyboard.press("Enter");
+          await expect(winnerCard).toBeHidden();
+          await expect
+            .poll(() => new URL(page.url()).searchParams.get("drop"))
+            .toBe(entryDropId("beta"));
+        }
         expect(sandbox.requests).toHaveLength(1);
       }
       if (app && testInfo.project.use.hasTouch) {

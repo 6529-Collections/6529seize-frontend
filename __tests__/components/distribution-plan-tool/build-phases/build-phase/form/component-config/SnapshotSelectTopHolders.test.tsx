@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import SnapshotSelectTopHolders from '@/components/distribution-plan-tool/build-phases/build-phase/form/component-config/SnapshotSelectTopHolders';
@@ -39,7 +40,7 @@ const Wrapper: React.FC<{children: React.ReactNode}> = ({ children }) => (
 );
 
 describe('SnapshotSelectTopHolders', () => {
-  it('shows tdh and unique token options when conditions met', () => {
+  it('shows tdh and unique token options when conditions met', async () => {
     render(
       <SnapshotSelectTopHolders
         onSelectTopHoldersSkip={jest.fn()}
@@ -50,7 +51,14 @@ describe('SnapshotSelectTopHolders', () => {
       />,
       { wrapper: Wrapper }
     );
-    expect(screen.getByText('TDH')).toBeInTheDocument();
+    const user = userEvent.setup();
+    const tdh = screen.getByRole('button', { name: 'TDH', pressed: false });
+    expect(screen.getByRole('spinbutton', { name: 'From (included)' })).toBeEnabled();
+    expect(screen.getByRole('spinbutton', { name: 'To (included)' })).toBeEnabled();
+    tdh.focus();
+    await user.keyboard('{Enter}');
+    expect(tdh).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Total tokens count' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByText('Unique tokens count')).toBeInTheDocument();
   });
 

@@ -28,7 +28,7 @@ export const SingleWaveDropVoteStats: FC<SingleWaveDropVoteStatsProps> = ({
   className = "",
 }) => {
   const maxLabel = getWaveVoteScopeMaxLabel(creditScope);
-  const labelClassName = subtle ? "tw-text-iron-600" : "tw-text-iron-500";
+  const labelClassName = subtle ? "tw-text-iron-400" : "tw-text-iron-350";
   const currentRatingClassName = subtle
     ? "tw-text-iron-400"
     : "tw-text-iron-300";

@@ -14,7 +14,7 @@ import {
   getLegacyGifPreviewUri,
   isUploadedDropGif,
 } from "@/helpers/gif-preview.helpers";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import Image, { type ImageProps } from "next/image";
 import {
@@ -174,6 +174,7 @@ const PreviewAttempt = forwardRef<
     },
     ref
   ) => {
+    const locale = useBrowserLocale();
     const [attempt, setAttempt] = useState(0);
     const failedAttempt = useRef<number | null>(null);
     const notifiedAnimationFallback = useRef(false);
@@ -230,7 +231,7 @@ const PreviewAttempt = forwardRef<
                 : "tw-absolute tw-inset-0 tw-flex tw-items-center tw-justify-center tw-rounded-xl tw-bg-iron-900 tw-p-4 tw-text-center tw-text-sm tw-text-iron-400"
             }
           >
-            {!source && t(DEFAULT_LOCALE, "drop.media.previewUnavailable")}
+            {!source && t(locale, "drop.media.previewUnavailable")}
           </span>
         )}
         {source ? (

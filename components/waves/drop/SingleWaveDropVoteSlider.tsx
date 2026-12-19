@@ -2,6 +2,9 @@
 
 import type { Dispatch, SetStateAction } from "react";
 import { useState } from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
+import { getMessageLocale, t } from "@/i18n/messages";
 import { domAnimation, LazyMotion, m } from "framer-motion";
 import { SingleWaveDropVoteSize } from "./SingleWaveDropVote.types";
 import {
@@ -493,6 +496,14 @@ export default function WaveDropVoteSlider({
   };
 
   const voteState = getSliderVoteState(voteValue);
+  const locale = useBrowserLocale();
+  const voteAmountName = t(locale, "waves.myVotes.sort.voteAmount");
+  const voteAmountLang = getMessageLocale(
+    locale,
+    "waves.myVotes.sort.voteAmount"
+  );
+  // Each hit area uses a logarithmic coordinate. Announce the displayed amount.
+  const voteAmountText = `${formatInteger(locale, voteState.numericVoteValue)} ${label}`;
   const visualState = getSliderVisualState({
     isMini,
     voteState,
@@ -515,6 +526,9 @@ export default function WaveDropVoteSlider({
           <div className={geometry.trackContainerClassName}>
             <input
               type="range"
+              lang={voteAmountLang}
+              aria-label={voteAmountName}
+              aria-valuetext={voteAmountText}
               min={minValue}
               max={maxValue}
               value={rangeState.logValue}
@@ -570,6 +584,9 @@ export default function WaveDropVoteSlider({
             >
               <input
                 type="range"
+                lang={voteAmountLang}
+                aria-label={voteAmountName}
+                aria-valuetext={voteAmountText}
                 min={minValue}
                 max={maxValue}
                 value={rangeState.logValue}

@@ -50,7 +50,9 @@ label in the same color fails.
 
 - Keep faint dividers. If an edge identifies the field, use a visible boundary
   such as `tw-border-iron-500` on these panels. Use opaque white for primary
-  button text.
+  button text. Shared success buttons pair white with `emerald-700` or
+  `emerald-800`. Shared destructive buttons pair `iron-950` with `red`.
+  Check the active and hover colors against their actual backgrounds.
 - Check every state. An unread marker, vote direction or selected tab needs a
   cue beyond color, such as a distinct shape, text or underline. Expose the
   state to assistive technology too.
@@ -66,6 +68,10 @@ label in the same color fails.
   Prefer native links for destinations, buttons for actions and labeled form
   controls. A custom control needs the correct role, name, state, keyboard
   behavior and focus order.
+- In `WebLayout`, keep `Skip to main content` before repeated navigation.
+  Press Tab to reveal it, then Enter. Check focus on `#main-content`, an
+  unchanged URL fragment and the next Tab stop in the content. Test standalone
+  pages and native layouts separately.
 - Walk the task with Tab and Shift+Tab. Check Enter, Space, arrows and Escape
   where the control uses them. Keep reading and focus order meaningful.
   Make the active search result visible and expose its identity as it changes.
@@ -137,6 +143,9 @@ label in the same color fails.
   other content, offer those controls or frequency control without a five-second
   grace period. **6529 also honors reduced motion** for nonessential transitions,
   animated previews and vote effects. Preserve confirmation when motion stops.
+  With reduced motion enabled, check that shared spin, pulse, ping and bounce
+  animations finish once. Keep the loading status available. Test custom
+  animation and media separately.
 
 ## Audit and retest
 

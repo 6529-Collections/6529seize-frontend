@@ -24,6 +24,8 @@ describe('RunOperations', () => {
       fetching: true,
     });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(document.querySelector('svg')).not.toBeInTheDocument();
     expect(useInterval).toHaveBeenCalledWith(expect.any(Function), 2000);
   });
 
@@ -33,7 +35,9 @@ describe('RunOperations', () => {
       pollRunStatus: jest.fn(),
       fetching: true,
     });
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+    expect(document.querySelector('svg')).toBeInTheDocument();
   });
 
   it('sets interval when loading', () => {
@@ -42,7 +46,9 @@ describe('RunOperations', () => {
       pollRunStatus: jest.fn(),
       fetching: false,
     });
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+    expect(document.querySelector('svg')).toBeInTheDocument();
     expect(useInterval).toHaveBeenCalledWith(expect.any(Function), 2000);
   });
 
@@ -52,6 +58,8 @@ describe('RunOperations', () => {
       pollRunStatus: jest.fn(),
       fetching: false,
     });
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(document.querySelector('svg')).not.toBeInTheDocument();
     expect(useInterval).toHaveBeenCalledWith(expect.any(Function), null);
   });
 

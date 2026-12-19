@@ -1,6 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { ApiWaveType } from "@/generated/models/ApiWaveType";
 import type { CREATE_WAVE_VALIDATION_ERROR } from "@/helpers/waves/create-wave.validation";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { CreateWaveOutcomeConfig } from "@/types/waves.types";
 import CreateWaveOutcomesRow from "./CreateWaveOutcomesRow";
@@ -16,6 +16,7 @@ export default function CreateWaveOutcomesRows({
   readonly outcomes: CreateWaveOutcomeConfig[];
   readonly setOutcomes: (outcomes: CreateWaveOutcomeConfig[]) => void;
 }) {
+  const locale = useBrowserLocale();
   const removeOutcome = (index: number) => {
     setOutcomes(outcomes.filter((_, i) => i !== index));
   };
@@ -36,10 +37,10 @@ export default function CreateWaveOutcomesRows({
           <p
             className={`tw-mb-0 tw-mt-0 tw-text-sm tw-font-semibold tw-text-iron-200 ${DECISION_EDITOR_MOBILE_STYLES.heading}`}
           >
-            {t(DEFAULT_LOCALE, "waves.create.outcomes.empty.title")}
+            {t(locale, "waves.create.outcomes.empty.title")}
           </p>
           <p className="tw-mb-0 tw-mt-1 tw-text-sm tw-text-iron-400">
-            {t(DEFAULT_LOCALE, "waves.create.outcomes.empty.description")}
+            {t(locale, "waves.create.outcomes.empty.description")}
           </p>
         </div>
       )}

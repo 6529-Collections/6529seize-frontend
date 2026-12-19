@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import {
   AllowlistRunStatus,
   type AllowlistDescription,
@@ -24,6 +26,7 @@ export default function RunOperations({
   isOpeningPlan: boolean;
   pollRunStatus: (planId: string) => Promise<void>;
 }>) {
+  const locale = useBrowserLocale();
   const analysisInProgress = isAnalysisRunning(
     distributionPlan?.activeRun?.status
   );
@@ -37,15 +40,16 @@ export default function RunOperations({
   );
   return (
     <>
+      <div className="tw-sr-only" role="status">
+        {showLoader ? t(locale, "common.loading") : null}
+      </div>
       {showLoader && (
-        <div className="tw-relative tw-z-10" role="dialog">
+        <div className="tw-relative tw-z-10" aria-hidden="true">
           <div className="tw-fixed tw-inset-0 tw-bg-gray-600 tw-bg-opacity-50">
             <div className="tw-fixed tw-inset-0 tw-z-10 tw-overflow-y-auto">
               <div className="tw-flex tw-min-h-full tw-items-center tw-justify-center tw-p-4 tw-text-center sm:tw-p-0">
                 <svg
-                  aria-hidden="true"
-                  role="status"
-                  className="tw-absolute tw-inline tw-h-5 tw-w-5 tw-animate-spin tw-text-primary-400"
+                  className="tw-absolute tw-inline tw-h-5 tw-w-5 tw-animate-spin tw-text-primary-300 motion-reduce:tw-animate-none"
                   viewBox="0 0 100 101"
                   fill="none"
                   xmlns="http://www.w3.org/2000/svg"

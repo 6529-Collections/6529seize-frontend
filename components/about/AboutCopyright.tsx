@@ -6,7 +6,7 @@ import {
 
 export default function AboutCopyright() {
   return (
-    <Container fluid horizontalPadding={false}>
+    <Container lang="en-US" fluid horizontalPadding={false}>
       <Row>
         <Col>
           <h1>Copyright</h1>

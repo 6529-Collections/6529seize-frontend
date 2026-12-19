@@ -1,4 +1,4 @@
-import React from "react";
+import { readFileSync } from "node:fs";
 import { render, screen } from "@testing-library/react";
 import AboutHTML from "@/components/about/AboutHTML";
 import { fetchAboutSectionFile } from "@/components/about/about.helpers";
@@ -126,6 +126,8 @@ describe("AboutHTML", () => {
       expect(ensLink).toHaveAttribute("rel", "noopener noreferrer");
 
       const image = container.querySelector("img");
+      expect(image).toHaveAttribute("alt", "");
+      expect(image?.closest("[lang]")).toHaveAttribute("lang", "en-US");
       expect(image).toHaveAttribute(
         "src",
         "https://6529bucket.s3.eu-west-1.amazonaws.com/seize_html/about/images/ens/register_1.png"
@@ -134,6 +136,61 @@ describe("AboutHTML", () => {
         "style",
         "max-width: 100%; max-height: 80vh"
       );
+    });
+
+    it("uses the static guide alternatives for all 15 hosted screenshots", async () => {
+      const source = readFileSync("public/ens.html", "utf8");
+      const guide = new DOMParser().parseFromString(source, "text/html");
+      expect(guide.documentElement.lang).toBe("en-US");
+      const expected = Array.from(guide.images, (image) => {
+        expect(image.hasAttribute("alt")).toBe(true);
+        const alt = image.alt;
+        image.removeAttribute("alt");
+        return [image.src, alt];
+      });
+      expect(expected).toHaveLength(15);
+      const container = await renderAbout("ens", guide.body.innerHTML);
+      await screen.findByText("How to create a subdomain");
+      const actual = Array.from(container.querySelectorAll("img"), (image) => [
+        image.src,
+        image.getAttribute("alt"),
+      ]);
+      expect(actual).toEqual(expected);
+      expect(
+        screen.getByRole("img", {
+          name: "Countdown to the second registration transaction.",
+        })
+      ).toBeInTheDocument();
+    });
+
+    it("preserves authored alternatives and ignores unrelated images", async () => {
+      const success =
+        "Once the 2nd transaction is executed successfully your name will be registered.";
+      const root =
+        "https://6529bucket.s3.eu-west-1.amazonaws.com/seize_html/about/images/ens/";
+      const container = await renderAbout(
+        "ens",
+        [
+          "<p>Finish</p>",
+          `<img src="${root}register_1.png" alt="Finish at app.safe.global" />`,
+          `<img src="${root}register_2.png" alt="" />`,
+          `<img src="${root}register_6.png?v=1" />`,
+          `<img src="${root}register_99.png" />`,
+          '<img src="/other/register_6.png" />',
+          `<img src="${root}register_9.png" alt="${success}" />`,
+        ].join("")
+      );
+      expect(await screen.findByText("Finish")).toHaveClass("tw-text-iron-100");
+      const images = container.querySelectorAll("img");
+      expect(images[0]).toHaveAttribute("alt", "Finish at app.safe.global");
+      expect(images[1]).toHaveAttribute("alt", "");
+      expect(images[2]).toHaveAttribute(
+        "alt",
+        "Countdown to the second registration transaction."
+      );
+      expect(images[3]).not.toHaveAttribute("alt");
+      expect(images[4]).not.toHaveAttribute("alt");
+      expect(images[5]).toHaveAttribute("alt", success);
     });
 
     it("keeps the presentation markup added for the ENS document", async () => {

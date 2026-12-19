@@ -111,6 +111,7 @@ const PHASES = [
 export default function AboutMinting() {
   return (
     <article
+      lang={locale}
       className={`tw-w-full tw-pb-12 ${ABOUT_MOBILE_COLUMN_GUTTER_BREAKOUT_CLASS}`}
     >
       <MintingHeader />

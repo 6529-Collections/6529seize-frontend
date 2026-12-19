@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import Link from "next/link";
 import {
   useCallback,
@@ -17,7 +18,6 @@ import type {
   SidebarNavItem,
   SidebarSection,
 } from "@/components/navigation/navTypes";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { isSidebarNavItemActive } from "./sidebarActive";
 
@@ -49,6 +49,7 @@ function WebSidebarSubmenu({
   anchorHeight,
   triggerElement,
 }: WebSidebarSubmenuProps) {
+  const locale = useBrowserLocale();
   const containerRef = useRef<HTMLDivElement>(null);
 
   const hasGlobalContext = typeof globalThis !== "undefined";
@@ -287,7 +288,7 @@ function WebSidebarSubmenu({
         top: topStyle,
       }}
       role="navigation"
-      aria-label={t(DEFAULT_LOCALE, "navigation.sidebar.submenuLabel", {
+      aria-label={t(locale, "navigation.sidebar.submenuLabel", {
         section: section.name,
       })}
       onPointerEnter={onPointerEnter}

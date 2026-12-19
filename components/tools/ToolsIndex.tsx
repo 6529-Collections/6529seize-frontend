@@ -6,19 +6,17 @@ import {
   AboutRow as Row,
 } from "@/components/about/AboutLayout";
 import { useAppWallets } from "@/components/app-wallets/AppWalletsContext";
-import GroupedLinkIndex, {
-  type GroupedLinkIndexGroup,
-} from "@/components/common/GroupedLinkIndex";
+import GroupedLinkIndex from "@/components/common/GroupedLinkIndex";
 import { useSetTitle } from "@/contexts/TitleContext";
 import useCapacitor from "@/hooks/useCapacitor";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 
 import { getVisibleToolsNavGroups } from "./tools.routes";
 
 export default function ToolsIndex() {
-  const locale = DEFAULT_LOCALE;
+  const locale = useBrowserLocale();
   const { appWalletsSupported } = useAppWallets();
   const { hideNftPurchasing: hideSubscriptions } = useNftPurchasingVisibility();
   const { isCapacitor: inNativeApp } = useCapacitor();
@@ -27,16 +25,6 @@ export default function ToolsIndex() {
     hideSubscriptions,
     inNativeApp,
   });
-  const indexGroups: GroupedLinkIndexGroup[] = groups.map((group) => ({
-    id: group.id,
-    title: t(locale, group.labelKey),
-    items: group.items.map((item) => ({
-      id: item.id,
-      label: t(locale, item.labelKey),
-      href: item.href,
-    })),
-  }));
-
   useSetTitle(t(locale, "tools.index.metadata.title"));
 
   return (
@@ -44,13 +32,12 @@ export default function ToolsIndex() {
       <Row>
         <Col>
           <GroupedLinkIndex
-            eyebrow={t(locale, "tools.index.eyebrow")}
-            title={t(locale, "tools.index.title")}
-            groups={indexGroups}
+            eyebrowKey="tools.index.eyebrow"
+            locale={locale}
+            titleKey="tools.index.title"
+            groups={groups}
             headingIdPrefix="tools-index"
-            getCardAriaLabel={(page) =>
-              t(locale, "tools.index.cardAriaLabel", { page })
-            }
+            cardAriaLabelKey="tools.index.cardAriaLabel"
             showArrows
           />
         </Col>

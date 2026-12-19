@@ -123,7 +123,6 @@ sections:
 
 ## Localization
 
-Hero, How to start, and mission copy use the message dictionary.
-The approved English copy currently falls back unchanged for en-GB, fr-FR,
-es-ES, and de-DE. The homepage localization follow-up owns translation review
-and layout verification for these headings, descriptions, and link labels.
+The hero, `How to start` section and mission statement, including link
+labels, use your browser preference where translations exist. Missing text
+falls back to US English.

@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import TimePicker from "@/components/common/TimePicker";
 import TooltipIconButton from "@/components/common/TooltipIconButton";
 import { CREATE_WAVE_FORM_STYLES } from "../utils/createWaveFormStyles";
@@ -17,6 +19,7 @@ export default function DecisionsFirst({
   setFirstDecisionTime,
   minTimestamp,
 }: DecisionsFirstProps) {
+  const locale = useBrowserLocale();
   // The min time-of-day is derived straight from minTimestamp (voting start);
   // no need to mirror it into state. The safe default for firstDecisionTime is
   // owned by the config/date layer (getDefaultFirstDecisionTime), so this step
@@ -86,7 +89,7 @@ export default function DecisionsFirst({
     <div className="tw-col-span-2">
       <div className="tw-mb-3 tw-flex tw-items-center tw-gap-x-2">
         <h3 className={CREATE_WAVE_FORM_STYLES.sectionTitle}>
-          First Winners Announcement
+          {t(locale, "waves.create.dates.rank.additional.firstTitle")}
         </h3>
         <TooltipIconButton
           icon={faInfoCircle}
@@ -119,7 +122,7 @@ export default function DecisionsFirst({
         {/* Time selection */}
         <div className="tw-w-full">
           <p className={`tw-mb-2 ${CREATE_WAVE_FORM_STYLES.fieldLabel}`}>
-            Select Time:
+            {t(locale, "waves.create.dates.rank.end.timeLabel")}
           </p>
 
           <TimePicker

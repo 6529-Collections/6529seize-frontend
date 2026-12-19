@@ -151,6 +151,15 @@ keyboard focus, and no
 repeated scroll on ordinary return or reload. Setup entered from Wave creation
 returns to that flow instead.
 
+The `navigation.language-preferences` record distinguishes the 12 browser
+locales from the five explicit page choices. It explains mixed-language pages,
+English fallback and unchanged user content. The `navigation.sidebar` record
+covers keyboard access to `Skip to main content` on the web. Storm and voting
+records describe keyboard controls for published parts and the vote amount
+and unit available to screen readers. The composer record covers focus after
+`Add title`. Block Finder and EMMA records explain keyboard selection,
+including how to inspect matching blocks and choose phase options.
+
 The search record covers punctuation-tolerant Wave names across site search,
 sidebar search, composer mentions and the message-search Wave picker. It explains
 all-term matching, partial names, relevance ordering, literal wildcard characters,

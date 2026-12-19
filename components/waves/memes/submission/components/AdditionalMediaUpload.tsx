@@ -438,7 +438,7 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
         <div className="tw-flex tw-flex-col tw-gap-y-6">
           <div className="tw-flex tw-flex-col tw-gap-y-1">
             <TraitWrapper
-              label="About the Artist"
+              label={t(locale, "drop.additionalInfo.aboutArtist")}
               id="about-artist"
               error={errors?.aboutArtist}
               isFieldFilled={!!aboutArtist.trim()}
@@ -461,7 +461,7 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
 
           <div className="tw-flex tw-flex-col tw-gap-y-1">
             <TraitWrapper
-              label="Artwork Commentary"
+              label={t(locale, "drop.additionalInfo.commentary")}
               id="artwork-commentary"
               error={errors?.artworkCommentary}
               isFieldFilled={!!artworkCommentary.trim()}

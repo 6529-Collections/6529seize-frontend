@@ -21,6 +21,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Tooltip } from "react-tooltip";
 import { ArtistPrevoteCollectedCard } from "./ArtistPrevoteCollectedCard";
+import { DropCardOpenButton } from "./DropCardOpenButton";
 
 interface ArtistWinningArtworksContentProps {
   readonly user: ApiProfileMin;
@@ -53,11 +54,13 @@ const WinnerTrophyCard: React.FC<{
       data-testid="trophy-item-winner"
       className="tw-flex tw-h-full tw-flex-col"
     >
-      <div
-        className="tw-group tw-relative tw-flex tw-flex-1 tw-cursor-pointer tw-flex-col tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-shadow-xl tw-transition-all tw-duration-300 tw-ease-out desktop-hover:hover:tw-border-white/20"
-        onClick={() => onDropClick(extendedDrop)}
-      >
-        <div className="tw-relative tw-aspect-square tw-overflow-hidden tw-bg-iron-950">
+      <div className="tw-group tw-relative tw-isolate tw-flex tw-flex-1 tw-flex-col tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-shadow-xl tw-transition-all tw-duration-300 tw-ease-out desktop-hover:hover:tw-border-white/20">
+        <DropCardOpenButton
+          title={drop.title}
+          serialNo={drop.serial_no}
+          onOpen={() => onDropClick(extendedDrop)}
+        />
+        <div className="tw-pointer-events-none tw-relative tw-z-0 tw-aspect-square tw-overflow-hidden tw-bg-iron-950">
           <div className="tw-flex tw-h-full tw-w-full tw-items-center tw-justify-center">
             {drop.parts[0]?.media && drop.parts[0].media.length > 0 ? (
               <MediaDisplay
@@ -83,7 +86,7 @@ const WinnerTrophyCard: React.FC<{
           </div>
         </div>
 
-        <div className="tw-flex tw-flex-1 tw-flex-col tw-gap-2 tw-bg-iron-950 tw-p-4">
+        <div className="tw-pointer-events-none tw-relative tw-z-0 tw-flex tw-flex-1 tw-flex-col tw-gap-2 tw-bg-iron-950 tw-p-4 [&_[data-tooltip-id]]:tw-pointer-events-auto [&_[tabindex]]:tw-pointer-events-auto [&_a]:tw-pointer-events-auto">
           <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-2 empty:tw-hidden">
             {firstMedia && (
               <MediaTypeBadge
@@ -113,13 +116,19 @@ const WinnerTrophyCard: React.FC<{
             </div>
           </div>
 
-          <div className="tw-flex tw-items-center tw-gap-2">
+          <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
             {topRaters.length > 0 && (
-              <div className="tw-flex tw-items-center -tw-space-x-2">
+              <div className="tw-flex tw-items-center tw-gap-1">
                 {topRaters.map((voter) => (
-                  <div key={voter.profile.handle}>
+                  <div
+                    key={voter.profile.handle ?? voter.profile.primary_address}
+                  >
                     <Link
                       href={`/${voter.profile.handle ?? voter.profile.primary_address}`}
+                      aria-label={
+                        voter.profile.handle ?? voter.profile.primary_address
+                      }
+                      className="tw-block tw-rounded-md focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300"
                     >
                       {voter.profile.pfp ? (
                         <Image

@@ -1,3 +1,5 @@
+import { withoutLocaleDictionary } from "@/__tests__/utils/withoutLocaleDictionary";
+import { t } from "@/i18n/messages";
 import { ComingUpNextDecision } from "@/components/home/next-mint-leading/ComingUpNextDecision";
 import { Profiler } from "react";
 import { act, cleanup, render, screen } from "@testing-library/react";
@@ -201,17 +203,31 @@ it.each([
   ["es-ES", "viernes"],
   ["de-DE", "Freitag"],
 ] as const)(
-  "formats weekdays with %s and the existing message fallback",
-  (locale, weekday) => {
-    render(
-      <ComingUpNextDecision
-        timestamp={Date.parse("2026-10-30T18:00:00Z")}
-        locale={locale}
-      />
-    );
+  "formats weekdays with %s in the translated label and the English fallback",
+  async (locale, weekday) => {
+    const decision = () =>
+      render(
+        <ComingUpNextDecision
+          timestamp={Date.parse("2026-10-30T18:00:00Z")}
+          locale={locale}
+        />
+      );
+    const { unmount } = decision();
     expect(
-      screen.getByText(`Next result ${weekday} at 18:00.`)
+      screen.getByText(
+        t(locale, "home.comingUp.nextDecisionOn", {
+          date: weekday,
+          time: "18:00",
+        })
+      )
     ).toBeInTheDocument();
+    unmount();
+    await withoutLocaleDictionary(() => {
+      decision();
+      expect(
+        screen.getByText(`Next result ${weekday} at 18:00.`)
+      ).toBeInTheDocument();
+    });
   }
 );
 

@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import { formatInteger } from "@/i18n/format";
 import type { PredictBlockNumbersResponseApiModel } from "@/app/tools/block-finder/page.client";
 import BlockPickerAdvancedItemBlock from "../advanced/BlockPickerAdvancedItemBlock";
 
@@ -6,17 +9,24 @@ export default function BlockPickerResultTableRowModal({
 }: {
   predictedBlock: PredictBlockNumbersResponseApiModel;
 }) {
+  const locale = useBrowserLocale();
   return (
-    <div className="tw-rounded-lg tw-overflow-hidden">
-      <div className="tw-p-6 tw-max-h-[calc(100vh_+_-100px)] tw-overflow-y-auto">
-        <div>
+    <div className="tw-overflow-hidden tw-rounded-lg">
+      <div className="tw-max-h-[calc(100dvh-6rem)] tw-overflow-y-auto tw-p-6">
+        <div className="tw-pr-11">
           <p className="tw-mb-0 tw-text-lg tw-font-semibold tw-text-iron-100">
-            {predictedBlock.count === 1 ? `Block` : `Blocks`} that{" "}
-            {predictedBlock.count === 1 ? `includes` : `include`}{" "}
-            {predictedBlock.blockNumberIncludes}
+            {t(
+              locale,
+              predictedBlock.count === 1
+                ? "tools.blockFinder.matchOne"
+                : "tools.blockFinder.matchMany",
+              { digits: String(predictedBlock.blockNumberIncludes) }
+            )}
           </p>
           <p className="tw-mb-0 tw-text-sm tw-font-normal tw-text-iron-400">
-            Total: {predictedBlock.count}
+            {t(locale, "tools.blockFinder.matchTotal", {
+              count: formatInteger(locale, predictedBlock.count),
+            })}
           </p>
         </div>
         <div className="tw-mt-4 tw-space-y-0.5">

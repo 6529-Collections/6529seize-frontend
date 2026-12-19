@@ -304,7 +304,7 @@ export default function SubsequentDecisions({
           <div className="tw-mt-4">
             <div className="tw-flex tw-items-center">
               <div className="tw-text-xs tw-text-iron-400">
-                <span className="tw-text-primary-400/80">
+                <span className="tw-text-primary-400">
                   {t(locale, "waves.create.dates.rank.additional.previewLabel")}
                 </span>{" "}
                 {tRich(locale, previewMessageKey, {

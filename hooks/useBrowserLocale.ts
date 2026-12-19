@@ -6,18 +6,19 @@ import {
   getBrowserLocale,
   type MessageLocale,
   type MessageLocaleScope,
+  type RouteLocale,
   type SupportedLocale,
 } from "@/i18n/locales";
 import { hasLocaleMessages, loadLocaleMessages } from "@/i18n/messages";
 
 export function useBrowserLocale(
   scope: MessageLocaleScope,
-  override?: SupportedLocale
+  override?: RouteLocale
 ): MessageLocale;
 export function useBrowserLocale(): SupportedLocale;
 export function useBrowserLocale(
   scope?: MessageLocaleScope,
-  override?: SupportedLocale
+  override?: RouteLocale
 ): MessageLocale {
   // SSR and hydration use the route language when available. Apply browser
   // preferences only after hydration.
