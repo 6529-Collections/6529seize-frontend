@@ -163,7 +163,10 @@ it.each([
   const finish = jest.fn();
   const run = jest.fn().mockResolvedValue(false);
   if (checking) run.mockRejectedValueOnce(new StreamTxError("creationUnknown", hash));
-  const view = render(<StepRunner protectCreation steps={[{ id: "read", label: "Read", run }]} context={{}} startLabel="Start" onFinished={finish} />);
+  const runner = (id: string) => (
+    <StepRunner protectCreation steps={[{ id: "read", label: "Read", run }]} context={{ id }} startLabel="Start" onFinished={finish} />
+  );
+  const view = render(runner("original"));
   const start = screen.getByRole("button", { name: "Start" });
   if (checking) fireEvent.click(start);
   const button = checking ? await screen.findByRole("button", { name: check }) : start;
@@ -174,6 +177,24 @@ it.each([
   await act(async () => { fireEvent.click(button); });
   expect(mockInvalidate).toHaveBeenCalledTimes(checking ? 2 : 1);
   expect(finish).toHaveBeenCalledTimes(change === "none" ? 1 : 0);
+  if (change === "wallet") {
+    const resume = () => screen.getByRole("button", { name: "streamSepolia.steps.continue" });
+    await act(async () => { fireEvent.click(resume()); });
+    expect(finish).not.toHaveBeenCalled();
+    mockAccount.mockReturnValue(original);
+    // The stale button is still bound to the other account.
+    await act(async () => { fireEvent.click(resume()); });
+    expect(finish).not.toHaveBeenCalled();
+    // A real useAccount subscription renders the returned wallet address.
+    view.rerender(runner("new props"));
+    await act(async () => { fireEvent.click(resume()); });
+    expect(finish).toHaveBeenCalledTimes(1);
+    expect(finish).toHaveBeenCalledWith({ id: "original" });
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(run).toHaveBeenCalledTimes(checking ? 2 : 1);
+    expect(mockWrite).not.toHaveBeenCalled();
+    expect(mockSigner).not.toHaveBeenCalled();
+  }
 });
 
 it.each(["account", "chain", "instance"])("pauses before recovery on a changed %s", async (field) => {

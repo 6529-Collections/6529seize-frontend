@@ -79,6 +79,7 @@ export function StepRunner<Context>({
   context,
   startLabel,
   onFinished,
+  onDeferred,
   disabled = false,
   protectCreation = false,
 }: {
@@ -87,6 +88,7 @@ export function StepRunner<Context>({
   readonly startLabel: string;
   readonly onFinished?: ((context: Context) => void) | undefined;
   readonly disabled?: boolean | undefined;
+  readonly onDeferred?: (context: Context, owner: { account: Address; instance: Address }) => void;
   readonly protectCreation?: boolean | undefined;
 }) {
   const locale = useBrowserLocale();
@@ -106,7 +108,8 @@ export function StepRunner<Context>({
   const [hashes, setHashes] = useState<Record<string, Hex[]>>({});
   const [current, setCurrent] = useState<{ id: string; tx: TxState; checking?: boolean } | null>(null);
   const [running, setRunning] = useState(false);
-  const finished = steps.every((step) => {
+  const [completion, setCompletion] = useState<{ context: Context } | null>(null);
+  const finished = completion === null && steps.every((step) => {
     const status = statuses[step.id];
     return status === "done" || status === "skipped";
   });
@@ -132,7 +135,13 @@ export function StepRunner<Context>({
       }
     };
     const finish = () => {
-      if (mounted.current && (!protectCreation || ownsRun())) onFinished?.(context);
+      if (protectCreation && !ownsRun()) {
+        // The run is complete. Only the original owner may resume navigation.
+        if (mounted.current) setCompletion({ context });
+        if (owner.current) onDeferred?.(context, owner.current);
+        return;
+      }
+      if (mounted.current) onFinished?.(context);
     };
     setRunning(true);
     const rememberHash = (id: string, hash: Hex) => {
@@ -195,6 +204,13 @@ export function StepRunner<Context>({
       if (steps.every(({ id }) => id === step.id || statuses[id] === "done" || statuses[id] === "skipped")) finish();
     };
     try {
+      if (completion) {
+        if (ownsRun()) {
+          setCompletion(null);
+          onFinished?.(completion.context);
+        }
+        return;
+      }
       if (checking) {
         await checkStep(current);
         return;
@@ -251,7 +267,7 @@ export function StepRunner<Context>({
       hashes={hashes}
       current={current}
       running={running}
-      disabled={disabled}
+      disabled={disabled && !completion}
       finished={finished}
       label={anyStarted ? resumeLabel : startLabel}
       onRun={runAll}
@@ -296,7 +312,7 @@ function StepRunnerView<Context>({
                 aria-hidden="true"
                 className={`tw-flex tw-h-7 tw-w-7 tw-items-center tw-justify-center tw-rounded-md tw-text-xs tw-font-semibold ${STATUS_TONE[status]}`}
               >
-                {status === "done" || status === "skipped" ? "✓" : index + 1}
+                {status === "done" || status === "skipped" ? "âœ“" : index + 1}
               </span>
               <div className="tw-min-w-0">
                 <p className="tw-m-0 tw-text-sm tw-font-semibold tw-text-iron-100">
