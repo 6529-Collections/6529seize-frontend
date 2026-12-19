@@ -27,7 +27,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 import { useCompetitionNavigation } from "@/contexts/CompetitionNavigationContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { t, type MessageKey } from "@/i18n/messages";
 import { isCompetitionSubmissionHistory } from "@/helpers/competition-lifecycle.helpers";
 import { ApiCompetitionType } from "@/generated/models/ApiCompetitionType";
 import { getApproveWaveTabLabelsFromMetadata } from "@/helpers/waves/wave-metadata.helpers";
@@ -130,24 +130,24 @@ const TRAILING_TABS = [
   MyStreamWaveTab.COMPETITIONS,
 ];
 
-const TAB_LABELS: Record<
+const TAB_LABEL_KEYS: Record<
   Exclude<
     MyStreamWaveTab,
     | MyStreamWaveTab.CONFIGURATION
     | MyStreamWaveTab.ABOUT
     | MyStreamWaveTab.COMPETITIONS
   >,
-  string
+  MessageKey
 > = {
-  [MyStreamWaveTab.CHAT]: "Chat",
-  [MyStreamWaveTab.LEADERBOARD]: "Leaderboard",
-  [MyStreamWaveTab.SUBMISSIONS]: "Submissions",
-  [MyStreamWaveTab.SALES]: "Sales",
-  [MyStreamWaveTab.WINNERS]: "Winners",
-  [MyStreamWaveTab.OUTCOME]: "Outcome",
-  [MyStreamWaveTab.MY_VOTES]: "Votes",
-  [MyStreamWaveTab.POLLS]: "Polls",
-  [MyStreamWaveTab.FAQ]: "FAQ",
+  [MyStreamWaveTab.CHAT]: "wave.navigation.chat",
+  [MyStreamWaveTab.LEADERBOARD]: "competitions.leaderboard",
+  [MyStreamWaveTab.SUBMISSIONS]: "competitions.submissions",
+  [MyStreamWaveTab.SALES]: "wave.navigation.sales",
+  [MyStreamWaveTab.WINNERS]: "competitions.decisions",
+  [MyStreamWaveTab.OUTCOME]: "wave.navigation.outcome",
+  [MyStreamWaveTab.MY_VOTES]: "competitions.votes",
+  [MyStreamWaveTab.POLLS]: "wave.navigation.polls",
+  [MyStreamWaveTab.FAQ]: "wave.navigation.faq",
 };
 
 const getTabLabel = ({
@@ -174,8 +174,7 @@ const getTabLabel = ({
     return approveLabels.approved;
   }
 
-  if (tab === MyStreamWaveTab.MY_VOTES) return t(locale, "competitions.votes");
-  return TAB_LABELS[tab];
+  return t(locale, TAB_LABEL_KEYS[tab]);
 };
 
 function ProfileCurationIcon({ tooltipId }: { readonly tooltipId: string }) {

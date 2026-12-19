@@ -426,7 +426,7 @@ function useArtworkSubmissionPost(
       setToast({
         type: "error",
         title: "Couldn't submit this artwork.",
-        description: "Please try again.",
+        description: t(locale, "common.pleaseTryAgain"),
         details: errorMsg,
       });
     },

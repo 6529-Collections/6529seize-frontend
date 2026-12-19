@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import IconButton from "@/components/utils/button/IconButton";
 
 import { useAuth } from "@/components/auth/Auth";
@@ -31,6 +33,8 @@ export default function WaveDropActionsMarkUnread({
   isDropdownItem = false,
   onMarkUnread,
 }: WaveDropActionsMarkUnreadProps) {
+  const locale = useBrowserLocale();
+  const markAsUnreadLabel = t(locale, "common.markAsUnread");
   const queryClient = useQueryClient();
   const auth = useAuth();
   const { setToast, connectedProfile, activeProfileProxy } = auth;
@@ -105,13 +109,14 @@ export default function WaveDropActionsMarkUnread({
       setToast({
         type: "error",
         title: "Couldn't mark this drop as unread.",
-        description: "Please try again.",
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error, "Could not mark as unread."),
       });
     } finally {
       setLoading(false);
     }
   }, [
+    locale,
     drop.id,
     drop.wave.id,
     loading,
@@ -144,7 +149,7 @@ export default function WaveDropActionsMarkUnread({
           <MailUnreadIcon className="tw-size-5 tw-flex-shrink-0 tw-text-iron-300" />
         )}
         <span className="tw-text-base tw-font-semibold tw-text-iron-300">
-          Mark as unread
+          {markAsUnreadLabel}
         </span>
       </button>
     );
@@ -165,14 +170,14 @@ export default function WaveDropActionsMarkUnread({
         ) : (
           <MailUnreadIcon className="tw-size-4 tw-flex-shrink-0" />
         )}
-        <span className="tw-text-sm tw-font-medium">Mark as unread</span>
+        <span className="tw-text-sm tw-font-medium">{markAsUnreadLabel}</span>
       </button>
     );
   }
 
   return (
     <DropActionTooltip
-      content={<span className="tw-text-xs">Mark as unread</span>}
+      content={<span className="tw-text-xs">{markAsUnreadLabel}</span>}
       disabled={loading}
       style={{ backgroundColor: "#1F2937", color: "white", padding: "4px 8px" }}
     >
@@ -184,7 +189,7 @@ export default function WaveDropActionsMarkUnread({
         disabled={loading}
         type="submit"
         layout="drop-inline"
-        aria-label="Mark as unread"
+        aria-label={markAsUnreadLabel}
       >
         {loading ? (
           <Spinner dimension={20} />

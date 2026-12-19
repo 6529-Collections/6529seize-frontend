@@ -440,6 +440,7 @@ function PaginatedTable({
   readonly sort: GlobalRepCategorySort;
   readonly onSortChange: (sort: GlobalRepCategorySort) => void;
 }) {
+  const locale = useBrowserLocale();
   const effectiveSort = tab === "recent" ? "recent" : sort;
   const pageQuery = useInfiniteQuery({
     queryKey: getGlobalRepCategoryPageQueryKey({
@@ -570,7 +571,9 @@ function PaginatedTable({
             onClick={loadNextPage}
             className="rep-category-load-more tw-self-center"
           >
-            {pageQuery.isFetchingNextPage ? "Loading..." : "Load more"}
+            {pageQuery.isFetchingNextPage
+              ? t(locale, "rep.categories.wave.loadingMore")
+              : t(locale, "common.loadMore")}
           </Button>
         </>
       )}

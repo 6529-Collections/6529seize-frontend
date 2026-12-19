@@ -105,7 +105,7 @@ const MyStreamWaveSubmissions: React.FC<MyStreamWaveSubmissionsProps> = ({
     content = (
       <div className="tw-mt-10">
         <p className="tw-text-center tw-text-sm tw-text-iron-500">
-          No submissions to show.
+          {t(locale, "competitions.noSubmissions")}
         </p>
       </div>
     );

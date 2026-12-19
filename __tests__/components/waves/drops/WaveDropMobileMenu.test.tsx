@@ -260,6 +260,31 @@ beforeEach(() => {
   });
 });
 
+test("shows the chat timestamp in the sheet without a horizontal swipe", () => {
+  const createdAt = Date.UTC(2026, 0, 1, 12, 30);
+  render(
+    <AuthContext.Provider value={authenticatedAuth}>
+      <WaveDropMobileMenu
+        drop={{
+          ...dropFixture,
+          drop_type: ApiDropType.Chat,
+          created_at: createdAt,
+        }}
+        isOpen
+        showReplyAndQuote
+        longPressTriggered
+        setOpen={jest.fn()}
+        onReply={jest.fn()}
+        onAddReaction={jest.fn()}
+      />
+    </AuthContext.Provider>
+  );
+  expect(screen.getByRole("time")).toHaveAttribute(
+    "datetime",
+    new Date(createdAt).toISOString()
+  );
+});
+
 test("releases the native modal before handing reply focus to the composer", async () => {
   mockedUseCapacitor.mockReturnValue({ isCapacitor: true } as ReturnType<
     typeof useCapacitor

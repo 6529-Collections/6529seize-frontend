@@ -151,7 +151,11 @@ export default function WaveItemWide({
   const authorAvatar = author?.pfp ? (
     <Image
       src={getScaledImageUri(author.pfp, ImageScale.W_200_H_200)}
-      alt={`${author.handle ?? author.primary_address} avatar`}
+      alt={
+        author.handle
+          ? ""
+          : t(locale, "common.avatar", { name: author.primary_address })
+      }
       width={24}
       height={24}
       className="tw-h-6 tw-w-6 tw-flex-shrink-0 tw-rounded-full tw-bg-iron-800 tw-object-cover tw-ring-1 tw-ring-white/10"

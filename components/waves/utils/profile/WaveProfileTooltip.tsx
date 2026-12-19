@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { useTimeAgoShort } from "@/hooks/useDisplayTimeZone";
 import { useMemo } from "react";
 import type { ApiWaveMin } from "@/generated/models/ApiWaveMin";
@@ -19,6 +21,7 @@ export default function WaveProfileTooltip({
   initialWave = null,
   fallbackName,
 }: WaveProfileTooltipProps) {
+  const locale = useBrowserLocale();
   const timeAgoShort = useTimeAgoShort();
   const { wave } = useWaveById(waveId);
 
@@ -47,7 +50,7 @@ export default function WaveProfileTooltip({
   const lastDropLabel =
     hasDrops && typeof latestDropTimestamp === "number"
       ? `Last drop ${timeAgoShort(latestDropTimestamp)}`
-      : "No drops yet";
+      : t(locale, "waves.explore.card.noDropsYet");
 
   return (
     <div className="tailwind-scope tw-min-w-[260px] tw-max-w-[320px] tw-bg-iron-950 tw-p-4">

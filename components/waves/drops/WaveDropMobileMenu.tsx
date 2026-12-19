@@ -50,6 +50,7 @@ import WaveDropDocumentationAction from "./WaveDropDocumentationAction";
 import DropSignatureDialog from "./signature/DropSignatureDialog";
 import DropSignatureMenuItem from "./signature/DropSignatureMenuItem";
 import DisplayTimeZoneMobileMenuItem from "@/components/display-time-zone/DisplayTimeZoneMobileMenuItem";
+import WaveDropTime from "./time/WaveDropTime";
 import WaveDropShareImageAction from "./share-image/WaveDropShareImageAction";
 
 export interface WaveDropMobileMenuProps {
@@ -562,6 +563,15 @@ const WaveDropMobileMenuContent: FC<WaveDropMobileMenuProps> = ({
         >
           {activeView === "actions" ? (
             <div className="tw-px-4 sm:tw-px-6">
+              {drop.drop_type === ApiDropType.Chat && !showOnlyQuickRemove && (
+                <div className="tw-px-3.5 tw-py-2">
+                  <WaveDropTime
+                    timestamp={drop.created_at}
+                    variant="compactReveal"
+                    color="iron-400"
+                  />
+                </div>
+              )}
               <div
                 className={`tw-grid tw-grid-cols-1 tw-gap-y-1 [&>button>span]:tw-text-base [&>button>span]:tw-font-medium [&>button]:tw-min-h-12 [&>button]:tw-gap-x-3 [&>button]:tw-rounded-lg [&>button]:tw-px-3.5 [&>button]:tw-py-2.5 ${
                   longPressTriggered && "tw-select-none"

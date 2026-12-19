@@ -120,9 +120,10 @@ export function RetryButton({
   readonly isLoading: boolean;
   readonly onClick: () => void;
 }) {
+  const locale = useBrowserLocale();
   return (
     <Button variant="tertiary" size="sm" onClick={onClick} loading={isLoading}>
-      Retry
+      {t(locale, "common.retry")}
     </Button>
   );
 }

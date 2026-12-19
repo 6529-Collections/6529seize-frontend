@@ -230,6 +230,42 @@ test.describe("Image viewer background layout @auth @medium @local-only", () => 
             )
             .toBe(true);
           expect(await readBackground(page)).toEqual(before);
+          if (cycle === 1) {
+            const viewer = page.getByRole("dialog", {
+              name: "Expanded image preview",
+            });
+            const readTransform = () =>
+              viewer
+                .getByRole("img", { name: "Expanded image preview" })
+                .evaluate((image) => {
+                  const layer = image.closest(".react-transform-component");
+                  if (!layer) throw new Error("Missing image transform layer");
+                  const matrix = new DOMMatrixReadOnly(
+                    getComputedStyle(layer).transform
+                  );
+                  return { scale: matrix.a, x: matrix.e, y: matrix.f };
+                });
+            const zoomIn = viewer.getByRole("button", { name: "Zoom in" });
+            await zoomIn.press("Enter");
+            const pan = viewer.getByRole("button", { name: "Pan right" });
+            await expect(pan).toBeVisible();
+            const enlarged = await readTransform();
+            expect(enlarged.scale).toBeGreaterThan(1);
+            if (testInfo.project.use.hasTouch) await pan.tap();
+            else await pan.click();
+            expect((await readTransform()).x).toBeLessThan(enlarged.x);
+            await viewer
+              .getByRole("button", { name: "Zoom out" })
+              .press("Enter");
+            await expect(pan).toHaveCount(0);
+            await expect.poll(readTransform).toEqual({ scale: 1, x: 0, y: 0 });
+            await zoomIn.click();
+            await pan.click();
+            await viewer.getByRole("button", { name: "Reset zoom" }).click();
+            await expect(pan).toHaveCount(0);
+            await expect.poll(readTransform).toEqual({ scale: 1, x: 0, y: 0 });
+            expect(await readBackground(page)).toEqual(before);
+          }
           if (entry === "gallery") {
             for (const label of ["Previous image", "Next image"]) {
               const control = page.getByRole("button", {

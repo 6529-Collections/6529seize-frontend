@@ -51,7 +51,6 @@ import WaveRepButton from "@/components/waves/header/rep/WaveRepButton";
 import WaveJoinCta from "@/components/waves/header/WaveJoinCta";
 import CompactWaveActions from "./CompactWaveActions";
 import WaveHeaderDisplayMenu from "./WaveHeaderDisplayMenu";
-import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
 import { BRAIN_RIGHT_SIDEBAR_ID } from "@/components/brain/right-sidebar/BrainRightSidebarTypes";
 import { PlaintextDmEncryptionNotice } from "@/components/e2ee/plaintext/PlaintextDmEncryptionNotice";
 
@@ -449,11 +448,11 @@ export default function MyStreamWaveTabsHeader({
 
   const searchMessagesLabel = "Search messages in this wave";
   const rightSidebarActionLabel = isRightSidebarOpen
-    ? waveRightPanelText("waves.sidebar.rightPanel.controls.hide")
-    : waveRightPanelText("waves.sidebar.rightPanel.controls.show");
+    ? t(locale, "waves.sidebar.rightPanel.controls.hide")
+    : t(locale, "waves.sidebar.rightPanel.controls.show");
   const rightSidebarCompactLabel = isRightSidebarOpen
-    ? waveRightPanelText("waves.sidebar.rightPanel.controls.hideDetails")
-    : waveRightPanelText("waves.sidebar.rightPanel.controls.openDetails");
+    ? t(locale, "waves.sidebar.rightPanel.controls.hideDetails")
+    : t(locale, "waves.sidebar.rightPanel.controls.openDetails");
   const renderWaveLinkActionIcon = () => {
     if (waveLinkActionFeedbackState !== "idle") {
       return <CheckIcon className="tw-h-4 tw-w-4 tw-flex-shrink-0" />;

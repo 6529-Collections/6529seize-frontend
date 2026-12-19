@@ -1,4 +1,3 @@
-import React from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { WaveLeaderboardRightSidebarActivityLog } from "@/components/waves/leaderboard/sidebar/WaveLeaderboardRightSidebarActivityLog";
@@ -262,7 +261,13 @@ describe("WaveLeaderboardRightSidebarActivityLog", () => {
         },
       });
       expect(screen.getByText("Anonyme")).toBeVisible();
-      expect(screen.getByTitle("Drop creator: Anonyme")).toBeVisible();
+      const title = originalTranslate(
+        "fr-FR",
+        "waves.sidebar.rightPanel.activity.dropCreatorTitle",
+        { profile: "Anonyme" }
+      );
+      expect(title).not.toBe("Drop creator: Anonyme");
+      expect(screen.getByTitle(title)).toBeVisible();
     } finally {
       translate.mockRestore();
     }

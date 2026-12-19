@@ -16,7 +16,18 @@ export type CmsThreeDClickable = {
   readonly object: Object3D;
 };
 
+export type LookAction = "lookLeft" | "lookRight" | "lookUp" | "lookDown";
+export type CameraAction =
+  | LookAction
+  | "panLeft"
+  | "panRight"
+  | "panUp"
+  | "panDown"
+  | "zoomIn"
+  | "zoomOut";
+
 export type CmsThreeDRuntime = {
+  readonly moveCamera: (action: CameraAction) => void;
   readonly THREE: ThreeModule;
   readonly camera: PerspectiveCamera;
   readonly cleanup: () => void;

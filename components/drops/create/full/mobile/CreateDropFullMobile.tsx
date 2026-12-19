@@ -259,7 +259,7 @@ const CreateDropFullMobile = forwardRef<
                         }
                       }}
                       type="button"
-                      aria-label="Remove file"
+                      aria-label={t(locale, "drop.upload.removeFile")}
                       disabled={loading}
                       className="-tw-mb-0.5 tw-flex tw-h-8 tw-w-8 tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-transparent hover:tw-bg-iron-800"
                     >

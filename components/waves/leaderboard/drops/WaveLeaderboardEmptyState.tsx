@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { AuthContext } from "@/components/auth/Auth";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useWave } from "@/hooks/useWave";
@@ -16,6 +18,7 @@ interface WaveLeaderboardEmptyStateProps {
 export const WaveLeaderboardEmptyState: React.FC<
   WaveLeaderboardEmptyStateProps
 > = ({ onCreateDrop, wave }) => {
+  const locale = useBrowserLocale();
   const { connectedProfile, activeProfileProxy } =
     React.useContext(AuthContext);
   const { isMemesWave, isCurationWave, isQuorumWave, participation } =
@@ -55,7 +58,10 @@ export const WaveLeaderboardEmptyState: React.FC<
       canCreateDrop={canCreateDrop}
       dropRestrictionMessage={restrictionMessage}
       createDropLabel={
-        customCreateDropLabel ?? (isQuorumWave ? "Create Proposal" : undefined)
+        customCreateDropLabel ??
+        (isQuorumWave
+          ? t(locale, "waves.submissionButtonLabel.defaultCreateProposal")
+          : undefined)
       }
       emptyTitle={isQuorumWave ? "No proposals to show" : undefined}
       emptyDescription={

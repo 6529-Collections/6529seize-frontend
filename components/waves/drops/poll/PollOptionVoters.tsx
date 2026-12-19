@@ -96,7 +96,7 @@ export function PollOptionVoters({
   if (option.votes === 0) {
     return (
       <div className="tw-text-xs tw-font-medium tw-text-iron-500">
-        No votes yet
+        {t(locale, "waves.sidebar.rightPanel.voters.emptyTitle")}
       </div>
     );
   }
@@ -136,7 +136,7 @@ export function PollOptionVoters({
             variant="tertiary"
             size="xs"
           >
-            {isFetchingNextPage ? "Loading..." : "Load more"}
+            {isFetchingNextPage ? "Loading..." : t(locale, "common.loadMore")}
           </Button>
         </div>
       )}

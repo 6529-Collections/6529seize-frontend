@@ -5,7 +5,6 @@ import {
   createRef,
   forwardRef,
   type ComponentProps,
-  type ReactNode,
 } from "react";
 import { ImageMediaModal } from "@/components/drops/view/item/content/media/ImageMediaModal";
 
@@ -20,10 +19,6 @@ jest.mock("next/image", () => ({
     ({ fill: _fill, unoptimized: _unoptimized, ...props }, ref) =>
       createElement("img", { ...props, ref })
   ),
-}));
-jest.mock("react-zoom-pan-pinch", () => ({
-  TransformWrapper: ({ children }: { children: () => ReactNode }) => children(),
-  TransformComponent: ({ children }: { children: ReactNode }) => children,
 }));
 jest.mock("@/hooks/useFullScreenSupported", () => ({
   useFullScreenSupported: () => true,
@@ -115,6 +110,45 @@ afterEach(() => {
 });
 
 describe("ImageMediaModal Giphy video", () => {
+  it.each(["button", "pinch"])(
+    "recenters panned media at minimum zoom via %s",
+    (method) => {
+      renderModal();
+      const layer = getVideo().closest<HTMLElement>(
+        ".react-transform-component"
+      )!;
+      for (const element of [layer, layer.parentElement!]) {
+        Object.defineProperties(element, {
+          offsetWidth: { value: 400 },
+          offsetHeight: { value: 300 },
+          clientWidth: { value: 400 },
+          clientHeight: { value: 300 },
+        });
+      }
+      const initial = layer.style.transform;
+      fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+      const enlarged = layer.style.transform;
+      expect(enlarged).not.toBe(initial);
+      fireEvent.click(screen.getByRole("button", { name: "Pan right" }));
+      expect(layer.style.transform).not.toBe(enlarged);
+      if (method === "pinch") {
+        const point = (x: number) => ({
+          clientX: x,
+          clientY: 100,
+          pageX: x,
+          pageY: 100,
+        });
+        fireEvent.touchStart(layer, { touches: [point(50), point(350)] });
+        fireEvent.touchMove(layer, { touches: [point(90), point(120)] });
+        fireEvent.touchEnd(layer, { touches: [] });
+      } else {
+        fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+      }
+      expect(layer.style.transform).toBe(initial);
+      expect(screen.queryByRole("button", { name: "Pan right" })).toBeNull();
+    }
+  );
+
   it("plays the MP4 rendition through the proxy with a playback toggle", () => {
     renderModal();
 
@@ -264,7 +298,7 @@ describe("ImageMediaModal Giphy video", () => {
     fireEvent.loadedMetadata(getVideo());
 
     const order: (string | null)[] = [];
-    for (let step = 0; step < 10; step++) {
+    for (let step = 0; step < 13; step++) {
       await user.tab();
       order.push(document.activeElement!.getAttribute("aria-label"));
     }
@@ -272,6 +306,9 @@ describe("ImageMediaModal Giphy video", () => {
     expect(order).toEqual([
       "Close modal",
       "Close modal",
+      "Zoom out",
+      "Reset zoom",
+      "Zoom in",
       "Previous image",
       "Next image",
       "Play animation",

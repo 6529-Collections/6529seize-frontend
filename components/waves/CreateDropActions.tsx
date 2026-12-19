@@ -442,7 +442,7 @@ const CreateDropActions: React.FC<CreateDropActionsProps> = memo(
                       {isDropMode && (
                         <>
                           <button
-                            aria-label="Add metadata"
+                            aria-label={t(locale, "waves.metadata.addMetadata")}
                             onClick={onAddMetadataClick}
                             className={`tw-flex-shrink-0 ${
                               isRequiredMetadataMissing

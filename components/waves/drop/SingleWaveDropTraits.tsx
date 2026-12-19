@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { ApiDropMetadata } from "@/generated/models/ApiDropMetadata";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
@@ -319,6 +321,7 @@ const SingleWaveDropTraitsContent: React.FC<
     readonly isCompactLayout: boolean;
   }
 > = ({ drop, isCompactLayout }) => {
+  const locale = useBrowserLocale();
   const [showAllTraits, setShowAllTraits] = useState(false);
   const [selectedTrait, setSelectedTrait] = useState<SelectedTrait | null>(
     null
@@ -543,7 +546,9 @@ const SingleWaveDropTraitsContent: React.FC<
             }`}
             aria-expanded={showAllTraits}
           >
-            {showAllTraits ? "Show less" : "Show all"}
+            {showAllTraits
+              ? t(locale, "waves.metadata.showLess")
+              : t(locale, "waves.metadata.showAll")}
           </Button>
         )}
       </div>

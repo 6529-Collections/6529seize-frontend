@@ -278,13 +278,14 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
       setToast({
         type: "error",
         title: "Couldn't submit this curation drop.",
-        description: "Please try again.",
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });
     } finally {
       setSubmitting(false);
     }
   }, [
+    locale,
     submitting,
     termsAccepted,
     termsKey,

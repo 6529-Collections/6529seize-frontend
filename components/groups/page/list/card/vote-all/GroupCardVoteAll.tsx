@@ -149,7 +149,7 @@ export default function GroupCardVoteAll({
       setToast({
         type: "error",
         title: "Couldn't update group ratings.",
-        description: "Please try again.",
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });
       throw error;
