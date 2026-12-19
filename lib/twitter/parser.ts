@@ -1,6 +1,10 @@
 import "next/dist/compiled/server-only";
 
-import * as cheerio from "cheerio";
+import {
+  defaultTreeAdapter,
+  parse,
+  type DefaultTreeAdapterTypes,
+} from "parse5";
 
 import { matchesDomainOrSubdomain } from "@/lib/url/domains";
 
@@ -50,26 +54,6 @@ const parseHandleFromUrl = (url: string | undefined): string | undefined => {
   }
 };
 
-const findMediaLink = (
-  $: ReturnType<typeof cheerio.load>
-): string | undefined => {
-  const anchors = $("blockquote p a").toArray();
-  const mediaAnchor = anchors.find((element) => {
-    const href = $(element).attr("href") ?? "";
-    const text = $(element).text();
-    return isPicTwitterUrl(href) || (isTcoUrl(href) && isPicTwitterUrl(text));
-  });
-
-  if (!mediaAnchor) {
-    return undefined;
-  }
-
-  const wrappedAnchor = $(mediaAnchor);
-  return (
-    readString(wrappedAnchor.attr("href")) ?? readString(wrappedAnchor.text())
-  );
-};
-
 const isPicTwitterUrl = (value: string): boolean => {
   try {
     const parsed = new URL(normalizeUrlCandidate(value));
@@ -88,20 +72,122 @@ const isTcoUrl = (value: string): boolean => {
   }
 };
 
+interface TweetLink {
+  readonly href: string;
+  readonly inParagraph: boolean;
+  text: string;
+}
+
+interface EmbedScope {
+  readonly inQuote: boolean;
+  readonly paragraph?: DefaultTreeAdapterTypes.Element | undefined;
+  readonly link?: TweetLink | undefined;
+}
+
+interface PendingNode {
+  readonly node: DefaultTreeAdapterTypes.ChildNode;
+  readonly scope: EmbedScope;
+}
+
+function enqueueChildren(
+  parent: DefaultTreeAdapterTypes.ParentNode,
+  scope: EmbedScope,
+  pending: PendingNode[]
+) {
+  const { childNodes } = "content" in parent ? parent.content : parent;
+  // A template owns a separate document fragment. Its elements cannot match
+  // a blockquote or paragraph outside it. Link text still includes descendants.
+  const childScope =
+    "content" in parent ? { inQuote: false, link: scope.link } : scope;
+  // Reverse the push order so the stack yields nodes in document order.
+  for (let index = childNodes.length - 1; index >= 0; index -= 1) {
+    const node = childNodes[index];
+    if (node) {
+      pending.push({ node, scope: childScope });
+    }
+  }
+}
+
+function enterElement(
+  element: DefaultTreeAdapterTypes.Element,
+  scope: EmbedScope,
+  links: TweetLink[]
+): EmbedScope {
+  const inQuote = scope.inQuote || element.tagName === "blockquote";
+  const paragraph =
+    inQuote && element.tagName === "p" ? element : scope.paragraph;
+  let link = scope.link;
+  if (inQuote && element.tagName === "a") {
+    link = {
+      href: element.attrs.find(({ name }) => name === "href")?.value ?? "",
+      inParagraph: !!paragraph,
+      text: "",
+    };
+    links.push(link);
+  }
+  return { inQuote, paragraph, link };
+}
+
+function readText(
+  node: DefaultTreeAdapterTypes.ChildNode,
+  inFirstParagraph: boolean
+) {
+  if (defaultTreeAdapter.isTextNode(node)) {
+    return node.value;
+  }
+  return inFirstParagraph && node.nodeName === "br" ? "\n" : "";
+}
+
+// Visit the oEmbed document once, without recursing into the remote markup.
+// Only direct text and breaks from the first quoted paragraph form the tweet.
+// A link's label also includes text in nested elements.
+function readTweetMarkup(html: string) {
+  const pending: PendingNode[] = [];
+  enqueueChildren(parse(html), { inQuote: false }, pending);
+  const links: TweetLink[] = [];
+  let firstParagraph: DefaultTreeAdapterTypes.Element | undefined;
+  let text = "";
+  for (let entry = pending.pop(); entry; entry = pending.pop()) {
+    const { node, scope } = entry;
+    if (defaultTreeAdapter.isElementNode(node) && node.tagName !== "br") {
+      const childScope = enterElement(node, scope, links);
+      firstParagraph ??= childScope.paragraph;
+      enqueueChildren(node, childScope, pending);
+      continue;
+    }
+
+    const value = readText(
+      node,
+      firstParagraph !== undefined && scope.paragraph === firstParagraph
+    );
+    if (firstParagraph && node.parentNode === firstParagraph) {
+      text += value;
+    }
+    if (scope.link) {
+      scope.link.text += value;
+    }
+  }
+
+  const media = links.find(
+    ({ href, inParagraph, text: label }) =>
+      inParagraph &&
+      (isPicTwitterUrl(href) || (isTcoUrl(href) && isPicTwitterUrl(label)))
+  );
+  return {
+    text: normalizeTweetText(text),
+    lastLink: links.at(-1),
+    mediaLink: readString(media?.href) ?? readString(media?.text),
+  };
+}
+
 export function parseTwitterOEmbed(
   oembed: TwitterOEmbedResponse,
   sourceUrl: string,
   tweetId: string
 ): TweetPreview {
-  const $ = cheerio.load(oembed.html ?? "");
-  const paragraph = $("blockquote p").first();
-  paragraph.find("br").replaceWith("\n");
-  const text = normalizeTweetText(
-    paragraph.clone().children().remove().end().text()
-  );
-  const tweetUrl =
-    readString($("blockquote a").last().attr("href")) ?? sourceUrl;
-  const createdAtText = readString($("blockquote a").last().text());
+  const { text, lastLink, mediaLink } = readTweetMarkup(oembed.html ?? "");
+  const tweetUrl = readString(lastLink?.href) ?? sourceUrl;
+  const createdAtText = readString(lastLink?.text);
   const authorUrl = readString(oembed.author_url);
   const parsedSource = parseTweetUrl(sourceUrl);
   const authorHandle =
@@ -109,7 +195,6 @@ export function parseTwitterOEmbed(
     parseHandleFromUrl(tweetUrl) ??
     parsedSource?.authorHandle;
   const authorName = readString(oembed.author_name);
-  const mediaLink = findMediaLink($);
 
   return {
     tweetId,

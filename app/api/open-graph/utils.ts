@@ -1,5 +1,9 @@
 import type { LinkPreviewResponse } from "@/services/api/link-preview-api";
-import { loadHtmlMetadata } from "@/lib/security/htmlMetadata";
+import {
+  type HtmlMetadata,
+  loadHtmlMetadata,
+} from "@/lib/security/htmlMetadata";
+import { matchingMetaContent, normalizeWhitespace } from "./metaContent";
 
 export { buildGoogleWorkspaceResponse } from "./googleWorkspace";
 
@@ -56,55 +60,26 @@ const JSON_LD_MAX_NODES = 64;
 const JSON_LD_MAX_DEPTH = 8;
 const JSON_LD_IMAGE_MAX_CANDIDATES = 16;
 
-type LoadedHtml = ReturnType<typeof loadHtmlMetadata>;
-type HtmlNode = Parameters<LoadedHtml>[0];
-
-function normalizeWhitespace(value: string | undefined): string | undefined {
-  const trimmed = value?.replace(/\s+/g, " ").trim();
-  return trimmed && trimmed.length > 0 ? trimmed : undefined;
-}
-
-function getMetaIdentifier(
-  $: LoadedHtml,
-  element: HtmlNode
-): string | undefined {
-  const tag = $(element);
-  return normalizeWhitespace(
-    tag.attr("property") ?? tag.attr("name") ?? tag.attr("itemprop")
-  )?.toLowerCase();
-}
-
 function collectMetaContent(
-  $: LoadedHtml,
+  tags: HtmlMetadata,
   keys: readonly string[]
 ): Map<string, string[]> {
-  const keySet = new Set(keys.map((key) => key.toLowerCase()));
   const results = new Map<string, string[]>();
 
-  $("meta").each((_index: number, element: HtmlNode) => {
-    const identifier = getMetaIdentifier($, element);
-    if (!identifier || !keySet.has(identifier)) {
-      return;
-    }
-
-    const content = normalizeWhitespace($(element).attr("content"));
-    if (!content) {
-      return;
-    }
-
+  for (const { identifier, content } of matchingMetaContent(tags, keys)) {
     const values = results.get(identifier) ?? [];
     values.push(content);
     results.set(identifier, values);
-  });
+  }
 
   return results;
 }
 
 export function extractFirstMetaContent(
-  $: LoadedHtml,
+  tags: HtmlMetadata,
   keys: readonly string[]
 ): string | undefined {
-  const metadata = collectMetaContent($, keys);
+  const metadata = collectMetaContent(tags, keys);
   for (const key of keys) {
     const [first] = metadata.get(key.toLowerCase()) ?? [];
     if (first) {
@@ -114,15 +89,25 @@ export function extractFirstMetaContent(
   return undefined;
 }
 
-export function extractTitleTag($: LoadedHtml): string | undefined {
-  return normalizeWhitespace($("title").first().text());
+export function extractTitleTag(tags: HtmlMetadata): string | undefined {
+  return normalizeWhitespace(
+    tags.find(({ tagName }) => tagName === "title")?.text
+  );
 }
 
-function extractCanonicalUrl($: LoadedHtml, baseUrl: URL): string | undefined {
-  const href = normalizeWhitespace(
-    $('link[rel~="canonical"]').first().attr("href")
+function extractCanonicalUrl(
+  tags: HtmlMetadata,
+  baseUrl: URL
+): string | undefined {
+  const canonical = tags.find(
+    ({ tagName, attributes }) =>
+      tagName === "link" &&
+      /(?:^|\s)canonical(?:\s|$)/i.test(attributes.get("rel") ?? "")
   );
-  return resolveUrl(baseUrl, href);
+  return resolveUrl(
+    baseUrl,
+    normalizeWhitespace(canonical?.attributes.get("href"))
+  );
 }
 
 function iconPreferenceScore(rel: string, href: string): number {
@@ -143,24 +128,24 @@ function iconPreferenceScore(rel: string, href: string): number {
   return 0;
 }
 
-function extractIconLinks($: LoadedHtml, baseUrl: URL): string[] {
+function extractIconLinks(tags: HtmlMetadata, baseUrl: URL): string[] {
   const byUrl = new Map<string, number>();
 
-  $("link").each((_index: number, element: HtmlNode) => {
-    const tag = $(element);
-    const rel = normalizeWhitespace(tag.attr("rel")) ?? "";
-    const href = normalizeWhitespace(tag.attr("href"));
+  for (const { tagName, attributes } of tags) {
+    if (tagName !== "link") {
+      continue;
+    }
+    const rel = normalizeWhitespace(attributes.get("rel")) ?? "";
+    const href = normalizeWhitespace(attributes.get("href"));
     if (!href || !iconRelPattern.test(rel)) {
-      return;
+      continue;
     }
 
     const resolved = resolveUrl(baseUrl, href);
-    if (!resolved) {
-      return;
+    if (resolved) {
+      byUrl.set(resolved, iconPreferenceScore(rel, href));
     }
-
-    byUrl.set(resolved, iconPreferenceScore(rel, href));
-  });
+  }
 
   return Array.from(byUrl.entries())
     .sort((a, b) => b[1] - a[1])
@@ -281,15 +266,17 @@ function pickJsonLdNode(nodes: readonly JsonLdNode[]): JsonLdNode | null {
   );
 }
 
-function extractJsonLdNodes($: LoadedHtml): JsonLdNode[] {
+function extractJsonLdNodes(tags: HtmlMetadata): JsonLdNode[] {
   const nodes: JsonLdNode[] = [];
 
-  $('script[type="application/ld+json"]').each(
-    (_index: number, element: HtmlNode) => {
-      const parsed = safeParseJsonLd($(element).contents().text());
-      nodes.push(...flattenJsonLdNodes(parsed));
+  for (const { tagName, attributes, text } of tags) {
+    if (
+      tagName === "script" &&
+      attributes.get("type")?.toLowerCase() === "application/ld+json"
+    ) {
+      nodes.push(...flattenJsonLdNodes(safeParseJsonLd(text)));
     }
-  );
+  }
 
   return nodes;
 }
@@ -359,11 +346,11 @@ function getImageSource(key: string): ImageCandidate["source"] {
 }
 
 function extractImageCandidates(
-  $: LoadedHtml,
+  tags: HtmlMetadata,
   baseUrl: URL,
   jsonLdImage: string | undefined
 ): ImageCandidate[] {
-  const imageMetadata = collectMetaContent($, IMAGE_KEYS);
+  const imageMetadata = collectMetaContent(tags, IMAGE_KEYS);
   const byUrl = new Map<string, ImageCandidate>();
 
   for (const key of IMAGE_KEYS) {
@@ -391,7 +378,7 @@ function extractImageCandidates(
 }
 
 function extractImageMetadataForSource(
-  $: LoadedHtml,
+  tags: HtmlMetadata,
   source: ImageCandidate["source"] | undefined
 ): {
   readonly alt?: string | undefined;
@@ -416,9 +403,9 @@ function extractImageMetadataForSource(
         };
 
   return {
-    alt: extractFirstMetaContent($, keys.alt),
-    width: parsePositiveInteger(extractFirstMetaContent($, keys.width)),
-    height: parsePositiveInteger(extractFirstMetaContent($, keys.height)),
+    alt: extractFirstMetaContent(tags, keys.alt),
+    width: parsePositiveInteger(extractFirstMetaContent(tags, keys.width)),
+    height: parsePositiveInteger(extractFirstMetaContent(tags, keys.height)),
   };
 }
 
@@ -428,37 +415,38 @@ export function buildResponse(
   contentType: string | null,
   _finalUrl?: string
 ): LinkPreviewResponse {
-  const $ = loadHtmlMetadata(html);
-  const jsonLdNode = pickJsonLdNode(extractJsonLdNodes($));
+  const tags = loadHtmlMetadata(html);
+  const jsonLdNode = pickJsonLdNode(extractJsonLdNodes(tags));
   const title =
-    extractFirstMetaContent($, TITLE_KEYS) ??
+    extractFirstMetaContent(tags, TITLE_KEYS) ??
     asString(jsonLdNode?.["headline"]) ??
     asString(jsonLdNode?.["name"]) ??
-    extractTitleTag($);
+    extractTitleTag(tags);
   const description =
-    extractFirstMetaContent($, DESCRIPTION_KEYS) ??
+    extractFirstMetaContent(tags, DESCRIPTION_KEYS) ??
     asString(jsonLdNode?.["description"]);
   const siteName =
-    extractFirstMetaContent($, SITE_NAME_KEYS) ??
+    extractFirstMetaContent(tags, SITE_NAME_KEYS) ??
     asString(asRecord(jsonLdNode?.["publisher"])?.["name"]);
   const jsonLdImage = extractJsonLdImage(jsonLdNode, url);
-  const imageCandidates = extractImageCandidates($, url, jsonLdImage);
+  const imageCandidates = extractImageCandidates(tags, url, jsonLdImage);
   const canonicalUrl =
-    extractFirstMetaContent($, URL_KEYS) ?? extractCanonicalUrl($, url);
-  const type = extractFirstMetaContent($, TYPE_KEYS);
-  const favicons = extractIconLinks($, url);
+    extractFirstMetaContent(tags, URL_KEYS) ?? extractCanonicalUrl(tags, url);
+  const type = extractFirstMetaContent(tags, TYPE_KEYS);
+  const favicons = extractIconLinks(tags, url);
   const author =
-    extractFirstMetaContent($, AUTHOR_KEYS) ?? extractJsonLdAuthor(jsonLdNode);
+    extractFirstMetaContent(tags, AUTHOR_KEYS) ??
+    extractJsonLdAuthor(jsonLdNode);
   const publishedTime =
-    extractFirstMetaContent($, PUBLISHED_TIME_KEYS) ??
+    extractFirstMetaContent(tags, PUBLISHED_TIME_KEYS) ??
     asString(jsonLdNode?.["datePublished"]);
   const modifiedTime =
-    extractFirstMetaContent($, MODIFIED_TIME_KEYS) ??
+    extractFirstMetaContent(tags, MODIFIED_TIME_KEYS) ??
     asString(jsonLdNode?.["dateModified"]);
-  const section = extractFirstMetaContent($, ARTICLE_SECTION_KEYS);
+  const section = extractFirstMetaContent(tags, ARTICLE_SECTION_KEYS);
   const primaryImage = imageCandidates[0];
   const primaryImageMetadata = extractImageMetadataForSource(
-    $,
+    tags,
     primaryImage?.source
   );
 

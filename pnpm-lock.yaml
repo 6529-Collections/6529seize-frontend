@@ -213,9 +213,6 @@ importers:
       chart.js:
         specifier: 4.5.1
         version: 4.5.1
-      cheerio:
-        specifier: 1.2.0
-        version: 1.2.0
       client-only:
         specifier: 0.0.1
         version: 0.0.1
@@ -291,6 +288,9 @@ importers:
       p-retry:
         specifier: 8.0.0
         version: 8.0.0
+      parse5:
+        specifier: 8.1.1
+        version: 8.1.1
       pdfjs-dist:
         specifier: 5.4.296
         version: 5.4.296
@@ -442,6 +442,9 @@ importers:
       baseline-browser-mapping:
         specifier: 2.11.5
         version: 2.11.5
+      cheerio:
+        specifier: 1.2.0
+        version: 1.2.0
       dotenv:
         specifier: 16.6.1
         version: 16.6.1
