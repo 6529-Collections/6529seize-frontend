@@ -4,7 +4,7 @@
 
 Voter rankings appear in two places:
 
-- `Votes` â†’ `All votes` for the selected decision
+- `Votes` → `All votes` for the selected decision
 - drop-level `Top voters` section in non-chat single-drop views
 
 Both lists use descending absolute vote totals and load `20` rows per page.
@@ -14,13 +14,13 @@ either list. Grid cards omit that highlight.
 ## Location in the Site
 
 - Rank-wave thread routes: `/waves/{waveId}` and `/messages/{waveId}`.
-- `Votes` â†’ `All votes` in the main decision view.
+- `Votes` → `All votes` in the main decision view.
 - Non-chat single-drop overlay details in `?drop={dropId}` context.
 - Collapsible `Top voters` block inside single-drop info details.
 
 ## Entry Points
 
-- Choose a decision and open `Votes` â†’ `All votes`.
+- Choose a decision and open `Votes` → `All votes`.
 - Open a non-chat single-drop view from the current thread route.
 - Select the single-drop info panel's `Top voters` header row, including its
   `View voters` indicator.
@@ -35,7 +35,7 @@ either list. Grid cards omit that highlight.
    - position
    - voter avatar and profile link
    - positive/negative vote markers with tooltip totals; single-drop rows use
-     an explicit green `+` and coral `âˆ’` instead of color-only markers
+     an explicit green `+` and coral `−` instead of color-only markers
    - absolute vote total plus the wave credit label (`TDH` or `Rep`; `XTDH`
      and `TDH + XTDH` waves show `TDH`)
 4. Reach the list end to request the next page.
@@ -50,9 +50,9 @@ either list. Grid cards omit that highlight.
 - On Memes list cards, the voters control and available `Vote` button stay
   together on one row. `Largest vote` appears on a separate line below them.
 - The amount is that voter's current allocation on this drop. `+` means a
-  positive vote and `âˆ’` means a negative vote. It is not their latest vote
+  positive vote and `−` means a negative vote. It is not their latest vote
   change or their vote total across the wave.
-- Largest means greatest size in either direction: a `âˆ’11M` allocation is
+- Largest means greatest size in either direction: a `−11M` allocation is
   larger than a `+7M` allocation for this highlight. It does not identify the
   strongest supporter unless the selected vote is positive.
 - Open the drop for separate positive and negative highlights and the
@@ -95,7 +95,7 @@ either list. Grid cards omit that highlight.
   collapsed by default, while any available current-vote summary stays visible.
 - Drop-level handle text is truncated for Ethereum-style and auto-generated
   handles.
-- Single-drop rows show `+` for positive votes, `âˆ’` for negative votes, or both
+- Single-drop rows show `+` for positive votes, `−` for negative votes, or both
   when both directions have amounts. A zero-only row shows neither marker.
   These markers identify direction; the adjacent number remains an absolute
   total, not a vote change. Wave-sidebar rows retain their colored markers.
@@ -114,7 +114,9 @@ either list. Grid cards omit that highlight.
 ## Failure and Recovery
 
 - Voter requests retry up to three times with incremental delay.
-- If a later page loses its connection, earlier rows can stay visible.
+- If a later page loses its connection, earlier rows can stay visible. If
+  the browser pauses requests while offline, the list hides those rows
+  until it can check access again.
 - If the block changes between pages or the next page uses finalized data
   instead, the list keeps the rows it already showed. Select `Try again` to
   reload from the first page.

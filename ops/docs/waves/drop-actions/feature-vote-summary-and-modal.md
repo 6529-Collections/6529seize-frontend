@@ -157,6 +157,8 @@ ranking, and voting rules retain their usual meaning.
   voting controls remain usable. Select `Retry` to request current data again.
 - A temporary connection failure can leave the last distribution visible in
   the same open panel. Changing accounts or losing access clears that view.
+  If the browser pauses requests while offline, the panel hides the last
+  distribution until it can check access again.
 
 ## Limitations / Notes
 

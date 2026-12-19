@@ -21,11 +21,11 @@ export function useVoteReadScope(dropId: string, enabled: boolean) {
   ) => {
     // Session-aware fetch can refresh credentials during a request.
     // A result may only populate the key for its original session.
-    if (!entry || signal.aborted || viewer !== getCurrentProfileQueryViewer())
-      throw new CancelledError({ revert: true });
+    const active = () =>
+      !signal.aborted && viewer === getCurrentProfileQueryViewer();
+    if (!entry || !active()) throw new CancelledError({ revert: true });
     const value = await request(entry);
-    if (signal.aborted || viewer !== getCurrentProfileQueryViewer())
-      throw new CancelledError({ revert: true });
+    if (!active()) throw new CancelledError({ revert: true });
     return value;
   };
   return { entry, viewer, read };
@@ -74,7 +74,7 @@ export function useVisibleVoteRead<T>(
     query.data !== undefined &&
     query.isFetchedAfterMount &&
     query.fetchStatus !== "paused" &&
-    (query.isError || error != null
+    (query.isError || (error !== null && error !== undefined)
       ? same && (error instanceof VotePageChanged || transportError(error))
       : true);
   if (!visible && shown) setShown(null);

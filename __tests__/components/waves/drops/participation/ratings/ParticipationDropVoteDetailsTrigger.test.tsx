@@ -173,6 +173,12 @@ describe("ParticipationDropVoteDetailsTrigger", () => {
     await user.click(screen.getByRole("button", { name: triggerButtonName }));
     expect(await screen.findByText("0 voters")).toBeInTheDocument();
     expect(screen.getByText("No voters yet.")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Vote log" }));
+    expect(mockUseDropVoters).toHaveBeenLastCalledWith({
+      dropId: "drop-1",
+      enabled: true,
+    });
+    expect(screen.getByText("0 voters")).toBeInTheDocument();
   });
 
   it("retains a genuine zero voter count when records are available", () => {
@@ -387,6 +393,25 @@ describe("ParticipationDropVoteDetailsTrigger", () => {
 
     expect(screen.getByTestId("mobile-sheet")).toBeInTheDocument();
     expect(resizeObserver.observe).not.toHaveBeenCalled();
+  });
+
+  it("does not fetch hidden voters on a closed trigger or a headerless log sheet", async () => {
+    const user = userEvent.setup();
+    mockUseIsMobileScreen.mockReturnValue(true);
+    render(<ParticipationDropVoteDetailsTrigger drop={drop} />);
+    expect(mockUseDropVoters).not.toHaveBeenCalled();
+    expect(mockUseDropVoteLogs).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: triggerButtonName }));
+    await user.click(screen.getByRole("tab", { name: "Vote log" }));
+    expect(mockUseDropVoters).toHaveBeenLastCalledWith({
+      dropId: "drop-1",
+      enabled: false,
+    });
+    expect(mockUseDropVoteLogs).toHaveBeenLastCalledWith({
+      dropId: "drop-1",
+      enabled: true,
+    });
   });
 
   it("loads vote logs only after selecting the log tab", async () => {

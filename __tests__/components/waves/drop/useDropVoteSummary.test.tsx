@@ -94,6 +94,34 @@ describe("useDropVoteSummary", () => {
     expect(result.current.status).toBe("unavailable");
   });
 
+  it("clears a paused read before a connection failure can restore it", () => {
+    const data = { vote_distribution: distribution };
+    const snapshot = {
+      data,
+      isFetchedAfterMount: true,
+      isFetching: false,
+      refetch,
+    };
+    useQueryMock.mockReturnValue(
+      snapshot as unknown as ReturnType<typeof useQuery>
+    );
+    const { result, rerender } = renderSummary();
+    expect(result.current.status).toBe("ready");
+    useQueryMock.mockReturnValue({
+      ...snapshot,
+      fetchStatus: "paused",
+    } as unknown as ReturnType<typeof useQuery>);
+    rerender();
+    expect(result.current.status).toBe("unavailable");
+    useQueryMock.mockReturnValue({
+      ...snapshot,
+      isError: true,
+      error: new Error("Network request failed"),
+    } as unknown as ReturnType<typeof useQuery>);
+    rerender();
+    expect(result.current.status).toBe("unavailable");
+  });
+
   it.each([401, 403, 404, 503])(
     "does not revive distribution after HTTP %i",
     (status) => {

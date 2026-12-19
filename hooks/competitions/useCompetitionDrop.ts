@@ -89,22 +89,31 @@ export function applyCompetitionDropSummary(
   return result;
 }
 
+function mayShowVote(
+  permissions: { readonly view: boolean } | null | undefined,
+  submitter: { readonly is_anonymous?: boolean } | null | undefined
+) {
+  return (
+    permissions?.view === true && !!submitter && submitter.is_anonymous !== true
+  );
+}
+
 function personalVote(context: ApiDropCompetitionContext) {
   const { competition, entry, vote_summary: summary } = context;
   const value = summary?.completed_user_vote;
   if (
-    competition?.permissions?.view !== true ||
+    !competition ||
+    !entry ||
+    !mayShowVote(competition.permissions, entry.submitter) ||
     competition.type !== ApiCompetitionType.Rank ||
     competition.lifecycle !== ApiCompetitionLifecycle.Published ||
     competition.legacy_origin === true ||
     competition.computed_phase !== ApiCompetitionComputedPhase.VotingOpen ||
     competition.stays_on_site !== false ||
     !competition.chain_id ||
-    entry?.status !== ApiCompetitionEntryStatus.Active ||
+    entry.status !== ApiCompetitionEntryStatus.Active ||
     entry.won_at !== null ||
     !entry.chain_id ||
-    !entry.submitter ||
-    entry.submitter.is_anonymous === true ||
     !Number.isSafeInteger(entry.config_version) ||
     entry.config_version !== competition.config_version ||
     !summary ||
@@ -206,18 +215,19 @@ export function useCompetitionDrop(
     data.entry.competition_id === data.competition.id
       ? personalVote(data)
       : undefined;
-  return data
-    ? {
-        ...resolvedDrop,
-        competition_context: {
-          viewer,
-          waveId: drop.wave.id,
-          dropId: drop.id,
-          data,
-          ...(comparison ? { personalVote: comparison } : {}),
-        },
-      }
-    : loadDetail && drop.competition_context
+  if (!data) {
+    return loadDetail && drop.competition_context
       ? { ...resolvedDrop, competition_context: undefined }
       : resolvedDrop;
+  }
+  return {
+    ...resolvedDrop,
+    competition_context: {
+      viewer,
+      waveId: drop.wave.id,
+      dropId: drop.id,
+      data,
+      ...(comparison ? { personalVote: comparison } : {}),
+    },
+  };
 }

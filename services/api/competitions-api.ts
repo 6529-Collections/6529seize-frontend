@@ -78,7 +78,7 @@ export async function fetchDropCompetitionContext(
   dropId: string,
   signal?: AbortSignal
 ) {
-  let completed = false;
+  const display = { completed: false };
   const context = await scheduleDropCompetitionContext(
     () =>
       commonApiFetch<ApiDropCompetitionContext>({
@@ -86,14 +86,17 @@ export async function fetchDropCompetitionContext(
         signal,
         errorMode: "structured",
         onDisplaySource: (source) => {
-          completed = source === "completed";
+          display.completed = source === "completed";
         },
       }),
     signal
   );
   const current = checkedDropCompetitionContext(context, waveId, dropId);
   // A missing header is not proof of completed-block provenance.
-  if (!completed && current.vote_summary?.completed_user_vote != null) {
+  if (
+    !display.completed &&
+    current.vote_summary?.completed_user_vote !== undefined
+  ) {
     return {
       ...current,
       vote_summary: { ...current.vote_summary, completed_user_vote: null },
