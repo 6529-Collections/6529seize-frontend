@@ -37,8 +37,10 @@ grants and ratings in your Proxy tab.
   decisions.
 - When it starts: a proxy that covers votes starts after the next daily TDH
   update. A proxy for ratings only starts at once.
-- When it ends: on its end date, a UTC day from 2 to 366 days ahead, or
-  sooner if either side ends it. When a proxy for votes you granted ends,
-  your votes count again after the next daily TDH update.
+- For a new proxy, choose a UTC end date 3 to 366 TDH days ahead. This
+  leaves time for the TDH day to change while you sign. Either side can
+  end the proxy sooner. If the proxy ends before it takes effect for votes,
+  you get your voting power back at once. For an active voting proxy, you
+  get it back after the next daily TDH update.
 - Where to see it: open an identity page and select the
   [Proxy tab](../profiles/tabs/feature-proxy-tdh-tab.md). Proxy TDH comes first.
