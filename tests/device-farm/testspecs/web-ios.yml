@@ -10,10 +10,17 @@ ios_test_host: macos_sequoia
 phases:
   install:
     commands:
-      # WebdriverIO 10.2 needs Appium 3 and Node 22.23.4 or later in the 22.x series.
       - devicefarm-cli use node 22
-      - node --version
       - devicefarm-cli use appium 3
+      - node --version
+      - |-
+        node -e '
+          const [major, minor, patch] = process.versions.node.split(".").map(Number);
+          if (major !== 22 || !(minor > 23 || (minor === 23 && patch >= 4))) {
+            console.error("WebdriverIO 10.2 needs Node 22.23.4 or later in the 22.x series. Found " + process.version);
+            process.exit(1);
+          }
+        ' || exit 1
       - appium --version
       - export APPIUM_BASE_PATH=
 

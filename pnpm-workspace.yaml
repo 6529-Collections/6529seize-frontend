@@ -76,9 +76,11 @@ overrides:
   uuid@<11.1.1: 11.1.1
   "@walletconnect/jsonrpc-ws-connection@1.0.16>ws": 7.5.16
   ws@>=8.0.0 <8.23.4: 8.23.4
+  # Recheck both selectors when either parent changes version.
   # Base Account accepts the 1.x CDP SDK. Version 1.65 uses Zod 4 for its wallet schemas.
   "@base-org/account@2.4.0>@coinbase/cdp-sdk": 1.65.0
   # React Hooks accepts both Zod majors. Leave plugins that require 3.x on their own version.
   "eslint-plugin-react-hooks@7.1.1>zod": 4.6.7
+  # Porto and Knip accept Zod 4.6.6+, which limits issue collection for large arrays.
   porto>zod: 4.6.7
   knip>zod: 4.6.7
