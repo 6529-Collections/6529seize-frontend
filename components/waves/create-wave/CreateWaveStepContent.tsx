@@ -6,6 +6,7 @@ import { CreateWaveStep } from "@/types/waves.types";
 import type { CreateWaveGroupConfigType } from "@/types/waves.types";
 import CreateWaveDates from "./dates/CreateWaveDates";
 import CreateWaveDrops from "./drops/CreateWaveDrops";
+import { NetworkWavePicker } from "./groups/networkWaveGroups";
 import CreateWaveGroups from "./groups/CreateWaveGroups";
 import type { useWaveConfig } from "./hooks/useWaveConfig";
 import CreateWaveOutcomes from "./outcomes/CreateWaveOutcomes";
@@ -97,6 +98,7 @@ export default function CreateWaveStepContent({
     onChatEnabledChange,
   } = controller;
 
+  const savedNetworkGroupsOnly = inlineGroupCreateOff !== null;
   switch (stepOverride ?? step) {
     case CreateWaveStep.OVERVIEW:
       return (
@@ -119,25 +121,28 @@ export default function CreateWaveStepContent({
       );
     case CreateWaveStep.GROUPS:
       return (
-        <CreateWaveGroups
-          waveName={config.overview.name}
-          waveType={config.overview.type}
-          groups={config.groups}
-          groupsCache={groupsCache}
-          invalidRoles={groupValidation.invalidRoles}
-          isValidating={groupValidation.isFetching}
-          validationUnavailable={groupValidation.unavailable}
-          chatEnabled={config.chat.enabled}
-          adminCanDeleteDrops={config.drops.adminCanDeleteDrops}
-          setChatEnabled={onChatEnabledChange}
-          onGroupSelect={onGroupSelect}
-          onGroupMatchView={onGroupMatchView}
-          onCriteriaReplacementChange={onCriteriaReplacementChange}
-          onGroupResolutionChange={onGroupResolutionChange}
-          onInlineGroupCreate={onInlineGroupCreate}
-          inlineCreateOff={inlineGroupCreateOff}
-          setDropsAdminCanDelete={setDropsAdminCanDelete}
-        />
+        <NetworkWavePicker.Provider value={savedNetworkGroupsOnly}>
+          <CreateWaveGroups
+            inheritAdmin={savedNetworkGroupsOnly && isSubwave}
+            waveName={config.overview.name}
+            waveType={config.overview.type}
+            groups={config.groups}
+            groupsCache={groupsCache}
+            invalidRoles={groupValidation.invalidRoles}
+            isValidating={groupValidation.isFetching}
+            validationUnavailable={groupValidation.unavailable}
+            chatEnabled={config.chat.enabled}
+            adminCanDeleteDrops={config.drops.adminCanDeleteDrops}
+            setChatEnabled={onChatEnabledChange}
+            onGroupSelect={onGroupSelect}
+            onGroupMatchView={onGroupMatchView}
+            onCriteriaReplacementChange={onCriteriaReplacementChange}
+            onGroupResolutionChange={onGroupResolutionChange}
+            onInlineGroupCreate={onInlineGroupCreate}
+            inlineCreateOff={inlineGroupCreateOff}
+            setDropsAdminCanDelete={setDropsAdminCanDelete}
+          />
+        </NetworkWavePicker.Provider>
       );
     case CreateWaveStep.DATES:
       return (

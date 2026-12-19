@@ -138,9 +138,46 @@ describe("writeChainWaveGroup", () => {
   });
 
   it("reads 6529.io's group by the chain id it derives", async () => {
+    jest
+      .mocked(resolveGroup)
+      .mockResolvedValue({ groupId: ADMIN_GROUP } as never);
     await write(["post"], ADMIN_6529IO);
     expect(resolveGroup).toHaveBeenCalledWith(ADMIN_GROUP, undefined);
+    expect(bodySent()).toMatchObject({
+      waveId: WAVE_ID,
+      expectedVersion: 1,
+      readGroup: NONE,
+      postGroup: ADMIN,
+      adminGroup: ADMIN,
+      metadataCid: CID,
+    });
   });
+
+  it.each([
+    { predicateMode: "all_clauses", clauses: [] },
+    { predicateMode: "unknown", clauses: [] },
+    { predicateMode: "list_only" },
+    null,
+  ])(
+    "refuses an open or unverified admin group even for the controller (%j)",
+    async (definition) => {
+      jest
+        .mocked(resolveWave)
+        .mockResolvedValue(chainWave({ controller: ME }) as never);
+      jest
+        .mocked(resolveGroup)
+        .mockResolvedValue({ groupId: ADMIN_GROUP } as never);
+      jest.mocked(chainGatewayGet).mockResolvedValue({
+        groupId: ADMIN_GROUP,
+        version: 1,
+        definition,
+      });
+      expect((await refusalOf(write(["post"], ADMIN_6529IO))).code).toBe(
+        "adminChatScope"
+      );
+      expect(sendWalletWrite).not.toHaveBeenCalled();
+    }
+  );
 
   it("opens a group to everyone with the zero group", async () => {
     jest

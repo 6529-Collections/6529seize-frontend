@@ -1,4 +1,11 @@
 import {
+  useNetworkWavePicker,
+  isNetworkWaveGroup,
+  holderIssue,
+  ownershipRules,
+  matchesNetworkGroup,
+} from "./networkWaveGroups";
+import {
   type Dispatch,
   useCallback,
   useId,
@@ -86,7 +93,8 @@ function useCreateWaveGroupSuggestions({
   readonly disabled: boolean;
   readonly isOpen: boolean;
 }) {
-  const { data, isFetching } = useQuery<ApiGroupFull[]>({
+  const savedOnly = useNetworkWavePicker();
+  const { data, isFetching, isError } = useQuery<ApiGroupFull[]>({
     queryKey: [QueryKey.GROUPS, { group_name: debouncedValue || null }],
     queryFn: async () => {
       const params: Mutable<NonNullableNotRequired<GroupsRequestParams>> = {};
@@ -103,13 +111,29 @@ function useCreateWaveGroupSuggestions({
       });
     },
     enabled: isOpen && !disabled,
-    placeholderData: keepPreviousData,
+    ...(savedOnly ? {} : { placeholderData: keepPreviousData }),
   });
 
+  const unavailable = savedOnly && isOpen && isError;
+  const groups = unavailable ? [] : (data ?? []);
+  const skipped =
+    savedOnly && isOpen && !isFetching && debouncedValue
+      ? groups.find(
+          (group) =>
+            matchesNetworkGroup(group) && Boolean(ownershipRules(group)?.length)
+        )
+      : undefined;
+  const holderReason = skipped ? holderIssue(skipped) : null;
   return {
     isFetching,
-    suggestions: (data ?? []).slice(0, MAX_RESULTS),
-  };
+    skippedReason: unavailable
+      ? "waves.create.groups.searchFailed"
+      : holderReason,
+    suggestions: (savedOnly ? groups.filter(isNetworkWaveGroup) : groups).slice(
+      0,
+      MAX_RESULTS
+    ),
+  } as const;
 }
 
 function useCreateWaveGroupKeyboardNavigation({
@@ -280,11 +304,12 @@ export function useCreateWaveGroupSearch({
     selectedGroupName,
   });
 
-  const { isFetching, suggestions } = useCreateWaveGroupSuggestions({
-    debouncedValue,
-    disabled,
-    isOpen,
-  });
+  const { isFetching, suggestions, skippedReason } =
+    useCreateWaveGroupSuggestions({
+      debouncedValue,
+      disabled,
+      isOpen,
+    });
 
   const closeSearch = useCallback(() => {
     setIsOpen(false);
@@ -394,6 +419,7 @@ export function useCreateWaveGroupSearch({
     handleKeyDown,
     hasValue,
     helperText,
+    skippedReason: skippedReason ? t(locale, skippedReason) : null,
     inputId,
     inputValue,
     isFetching,
