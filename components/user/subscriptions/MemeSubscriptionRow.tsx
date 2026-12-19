@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/subscription-rollover";
 import {
   getDropdownTriggerClasses,
   getEmbeddedDropdownClasses,
@@ -16,9 +17,12 @@ import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatUtcDate } from "@/i18n/format";
 import { t } from "@/i18n/messages";
-import { commonApiPost } from "@/services/api/common-api";
-import { faInfoCircle } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+  commonApiPost,
+  getStructuredApiErrorBody,
+  getStructuredApiErrorCode,
+  getStructuredApiErrorStatus,
+} from "@/services/api/common-api";
 import { ChevronDownIcon } from "@heroicons/react/20/solid";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -31,71 +35,26 @@ import {
 } from "react";
 import { Tooltip } from "react-tooltip";
 import Link from "next/link";
+import MintingTodayLabel from "./MintingTodayLabel";
 import SubscriptionHeaderLinks, {
   SubscriptionBalanceLabel,
 } from "./SubscriptionHeaderLinks";
 import UserPageSubscriptionsToggle from "./UserPageSubscriptionsToggle";
 import { useSubscriptionAllocationStatus } from "./useSubscriptionAllocationStatus";
 
-const SUBSCRIPTION_COUNT_SELECT_CLASS = `${getEmbeddedDropdownClasses({ height: 40, y: 0, left: 12, right: 20, text: "sm", leading: "none" })} tw-w-12 [color-scheme:dark] disabled:tw-text-iron-500`;
+const SUBSCRIPTION_COUNT_SELECT_CLASS = `${getEmbeddedDropdownClasses({ height: 40, y: 0, left: 12, right: 20, text: "sm", leading: "none" })} tw-w-12 [color-scheme:dark] disabled:tw-text-iron-500 aria-disabled:tw-cursor-not-allowed aria-disabled:tw-text-iron-500`;
 
-function MintingTodayLabel({
-  tokenId,
-  locale,
-  className = "",
-  showIndicator = false,
-}: {
-  readonly tokenId: number;
-  readonly locale: ReturnType<typeof useBrowserLocale>;
-  readonly className?: string | undefined;
-  readonly showIndicator?: boolean;
-}) {
-  const tooltipId = `minting-today-${tokenId}`;
+function isOverEligibility(error: unknown): boolean {
+  if (getStructuredApiErrorCode(error) === "OVER_ELIGIBILITY") return true;
+  if (getStructuredApiErrorStatus(error) !== 400) return false;
 
+  // Keep the message fallback while rollback can restore an API without the code.
+  const message = getStructuredApiErrorBody(error)?.["error"];
   return (
-    <>
-      <button
-        type="button"
-        className={`tw-inline-flex tw-min-h-6 tw-items-center tw-gap-1 tw-whitespace-nowrap tw-rounded-sm tw-border-0 tw-bg-transparent tw-p-0 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 ${className}`}
-        data-tooltip-id={tooltipId}
-        aria-describedby={tooltipId}
-      >
-        {showIndicator && (
-          <span
-            aria-hidden="true"
-            className="tw-relative tw-mr-1 tw-inline-flex tw-size-2 tw-shrink-0 tw-items-center tw-justify-center"
-          >
-            <span className="tw-absolute tw-size-3.5 tw-animate-ping tw-rounded-full tw-bg-primary-300 tw-opacity-30 motion-reduce:tw-animate-none" />
-            <span className="tw-relative tw-size-2 tw-rounded-full tw-bg-primary-300" />
-          </span>
-        )}
-        {t(locale, "profile.subscriptions.mintingToday.label")}
-        <FontAwesomeIcon
-          icon={faInfoCircle}
-          className={
-            showIndicator ? "tw-size-[13px] tw-opacity-75" : "tw-size-4"
-          }
-          aria-hidden="true"
-        />
-      </button>
-      <Tooltip
-        id={tooltipId}
-        openEvents={{ mouseover: true, focus: true, click: true }}
-        globalCloseEvents={{ escape: true, clickOutsideAnchor: true }}
-        place="top"
-        positionStrategy="fixed"
-        offset={8}
-        delayShow={250}
-        opacity={1}
-        style={TOOLTIP_STYLES}
-      >
-        <span
-          className={showIndicator ? "tw-text-meta tw-font-normal" : undefined}
-        >
-          {t(locale, "profile.subscriptions.mintingToday.tooltip")}
-        </span>
-      </Tooltip>
-    </>
+    typeof message === "string" &&
+    /^Eligibility count for Meme #\d+ is \d+\. You cannot increase the subscription count beyond this limit\.$/.test(
+      message
+    )
   );
 }
 
@@ -123,6 +82,7 @@ export default function MemeSubscriptionRow(
     title: string;
     subscription: NFTSubscription;
     eligibilityCount: number;
+    eligibilityBlocked?: boolean | undefined;
     controlsLoading?: boolean | undefined;
     controlsUnavailable?: boolean | undefined;
     readonly: boolean;
@@ -130,7 +90,7 @@ export default function MemeSubscriptionRow(
     first: boolean;
     date: SeasonMintRow | null;
     artwork?: ReactElement | undefined;
-    refresh: () => void;
+    refresh: (scope?: "eligibility") => void;
     variant?: "default" | "compact";
     balanceLabel?: string;
     subscribedView?: boolean;
@@ -141,9 +101,29 @@ export default function MemeSubscriptionRow(
   const id = `subscription-${props.subscription.token_id}`;
   const isCompact = props.variant === "compact";
   const locale = useBrowserLocale();
+  const forecastEligibility = props.subscription.eligibility_count;
+  const hasForecast = !isCompact && forecastEligibility !== undefined;
+  const hasUnconfirmedEligibility =
+    hasForecast &&
+    (forecastEligibility === null ||
+      props.subscription.eligibility_is_estimate === true);
+  const rowEligibility = hasForecast
+    ? (forecastEligibility ?? props.eligibilityCount)
+    : props.eligibilityCount;
+  const requestLimit = Math.max(props.eligibilityCount, rowEligibility);
+  const forecastMessage = props.subscription.eligibility_is_estimate
+    ? "subscriptions.upcoming.estimatedAirdrop"
+    : "subscriptions.settings.eligibilityBadge";
+  const forecastLabel =
+    typeof forecastEligibility === "number"
+      ? t(locale, forecastMessage, {
+          count: formatInteger(locale, forecastEligibility),
+        })
+      : "—";
   const allocationDetailsId = useId();
   const dateTooltipId = useId();
   const [showAllocationDetails, setShowAllocationDetails] = useState(false);
+  const [countFocused, setCountFocused] = useState(false);
 
   const queryClient = useQueryClient();
   const { requestAuth, setToast } = useContext(AuthContext);
@@ -156,16 +136,31 @@ export default function MemeSubscriptionRow(
     () => props.subscription.subscribed_count ?? 1,
     [props.subscription.subscribed_count]
   );
-
-  const [selectedCount, setSelectedCount] = useState<number>(subscribedCount);
+  const [savedEdit, setSavedEdit] = useState<{
+    previousCount: number;
+    count: number;
+  } | null>(null);
+  const [pendingCount, setPendingCount] = useState<number | null>(null);
+  if (savedEdit && savedEdit.previousCount !== subscribedCount) {
+    setSavedEdit(null);
+  }
+  const savedCount =
+    savedEdit?.previousCount === subscribedCount
+      ? savedEdit.count
+      : subscribedCount;
+  const selectedCount = pendingCount ?? savedCount;
+  const showEstimateExplanation =
+    hasForecast &&
+    props.subscription.eligibility_is_estimate === true &&
+    typeof forecastEligibility === "number" &&
+    savedCount > forecastEligibility &&
+    subscribed &&
+    !props.minting_today;
+  const estimateExplanationId = `${id}-estimate-explanation`;
   const countOptions = useMemo(
-    () => Array.from({ length: props.eligibilityCount }, (_, i) => i + 1),
-    [props.eligibilityCount]
+    () => Array.from({ length: requestLimit }, (_, i) => i + 1),
+    [requestLimit]
   );
-
-  useEffect(() => {
-    setSelectedCount(subscribedCount);
-  }, [subscribedCount]);
 
   const { final, hasNoAllocation } = useSubscriptionAllocationStatus({
     profileKey: props.profileKey,
@@ -179,12 +174,14 @@ export default function MemeSubscriptionRow(
     setSubscribed(!!props.subscription.subscribed);
   }, [props.subscription.subscribed]);
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isToggling, setIsToggling] = useState(false);
+  const isSubmitting = isToggling || pendingCount !== null;
+  const isEditingBlocked = isSubmitting || props.eligibilityBlocked === true;
   const isToggleDisabled =
     props.readonly ||
-    isSubmitting ||
+    isEditingBlocked ||
     props.minting_today ||
-    (!subscribed && props.eligibilityCount < 1);
+    (!subscribed && requestLimit < 1);
   const finalWithMetadata = useMemo(() => {
     if (
       !props.first ||
@@ -205,8 +202,30 @@ export default function MemeSubscriptionRow(
     };
   }, [final, props.first, subscribed]);
 
+  // Once a phase is assigned, today's allocation is independent of the next card's limit.
+  const confirmedCount =
+    props.minting_today && !isCompact
+      ? finalWithMetadata?.subscribedCount
+      : undefined;
+  const showFullRequest =
+    confirmedCount === undefined &&
+    (hasUnconfirmedEligibility ||
+      (!isCompact &&
+        !props.minting_today &&
+        (hasForecast || rowEligibility > 0)));
+  const showRequestedQuantity =
+    showFullRequest &&
+    (hasUnconfirmedEligibility || savedCount > rowEligibility);
+  const displayedCount =
+    confirmedCount ??
+    Math.max(
+      0,
+      showFullRequest ? selectedCount : Math.min(selectedCount, rowEligibility)
+    );
+  const showLimit = !hasForecast && confirmedCount === undefined;
+
   const submit = async (): Promise<void> => {
-    if (isSubmitting || props.minting_today) {
+    if (isToggleDisabled) {
       return;
     }
     interface SubscribeBody {
@@ -215,7 +234,7 @@ export default function MemeSubscriptionRow(
       subscribed: boolean;
     }
 
-    setIsSubmitting(true);
+    setIsToggling(true);
     try {
       const { success } = await requestAuth();
       if (!success) {
@@ -258,14 +277,14 @@ export default function MemeSubscriptionRow(
       });
       return;
     } finally {
-      setIsSubmitting(false);
+      setIsToggling(false);
     }
   };
 
   const handleUpdateSubscriptionCount = async (
     value: number
   ): Promise<void> => {
-    if (isSubmitting || props.minting_today) {
+    if (isEditingBlocked || props.minting_today) {
       return;
     }
     interface UpdateSubscriptionCountBody {
@@ -274,11 +293,10 @@ export default function MemeSubscriptionRow(
       count: number;
     }
 
-    setIsSubmitting(true);
+    setPendingCount(value);
     try {
       const { success } = await requestAuth();
       if (!success) {
-        setSelectedCount(subscribedCount);
         return;
       }
 
@@ -292,9 +310,10 @@ export default function MemeSubscriptionRow(
           token_id: props.subscription.token_id,
           count: value,
         },
+        errorMode: "structured",
       });
       const responseCount = response.count;
-      setSelectedCount(responseCount);
+      setSavedEdit({ previousCount: subscribedCount, count: responseCount });
       setToast({
         title: "Subscription count updated.",
         description: `${props.title} #${props.subscription.token_id}: ${responseCount}.`,
@@ -308,11 +327,14 @@ export default function MemeSubscriptionRow(
         ],
       });
     } catch (e: unknown) {
-      setSelectedCount(subscribedCount);
+      const eligibilityChanged = isOverEligibility(e);
+      if (eligibilityChanged) props.refresh("eligibility");
       setToast({
         type: "error",
         title: "Couldn't update subscription count.",
-        description: "Please try again.",
+        description: eligibilityChanged
+          ? t(locale, "subscriptions.upcoming.eligibilityChanged")
+          : "Please try again.",
         details: getToastErrorDetails(
           e,
           "Could not update subscription count."
@@ -320,13 +342,12 @@ export default function MemeSubscriptionRow(
       });
       return;
     } finally {
-      setIsSubmitting(false);
+      setPendingCount(null);
     }
   };
 
   const handleCountChange = async (value: string): Promise<void> => {
     const nextValue = Number.parseInt(value, 10);
-    setSelectedCount(nextValue);
     await handleUpdateSubscriptionCount(nextValue);
   };
 
@@ -349,71 +370,112 @@ export default function MemeSubscriptionRow(
           })}
           className="tw-inline-flex tw-shrink-0 tw-items-center tw-gap-1 tw-whitespace-nowrap tw-text-sm tw-font-normal tw-tabular-nums tw-leading-5 max-md:tw-text-xs max-md:tw-leading-[17px]"
         >
+          {showRequestedQuantity && (
+            <span className="tw-text-iron-400">
+              {t(locale, "subscriptions.upcoming.requestedQuantity")}{" "}
+            </span>
+          )}
           <span className="tw-font-normal tw-text-iron-100">
-            {formatInteger(
-              locale,
-              Math.max(0, Math.min(selectedCount, props.eligibilityCount))
-            )}
+            {formatInteger(locale, displayedCount)}
           </span>{" "}
-          <span className="tw-text-iron-500">
-            / {formatInteger(locale, props.eligibilityCount)}
-          </span>
+          {showLimit && (
+            <span className="tw-text-iron-500">
+              / {formatInteger(locale, props.eligibilityCount)}
+            </span>
+          )}
         </span>
       );
     }
 
+    const hasNoQuantityChoice =
+      requestLimit < 1 ||
+      (disableWhenSingleOption && requestLimit === 1 && displayedCount === 1);
     const isCountSelectDisabled =
-      props.eligibilityCount < 1 ||
-      (disableWhenSingleOption && props.eligibilityCount <= 1) ||
       props.readonly ||
-      isSubmitting ||
-      props.minting_today;
+      props.minting_today === true ||
+      (hasNoQuantityChoice && !countFocused);
+    // Keep an upcoming selector focusable while saving or refreshing eligibility.
+    const isCountSelectBlocked = isEditingBlocked || hasNoQuantityChoice;
+    const isCountUnavailable = isCountSelectDisabled || isCountSelectBlocked;
 
     return (
       <span
-        className={`${getDropdownTriggerClasses({ variant: "regular", metrics: { height: isCompact ? 44 : "subscription" } })} tw-inline-flex tw-flex-shrink-0 tw-items-center focus-within:tw-ring-2 focus-within:tw-ring-primary-400 ${isCountSelectDisabled ? "tw-cursor-not-allowed" : "tw-cursor-pointer desktop-hover:hover:tw-bg-iron-800"}`}
+        className={`${getDropdownTriggerClasses({ variant: "regular", metrics: { height: isCompact ? 44 : "subscription" } })} tw-inline-flex tw-flex-shrink-0 tw-items-center focus-within:tw-ring-2 focus-within:tw-ring-primary-400 ${isCountUnavailable ? "tw-cursor-not-allowed" : "tw-cursor-pointer desktop-hover:hover:tw-bg-iron-800"}`}
       >
+        {showRequestedQuantity && (
+          <span className="tw-pl-2 tw-text-meta tw-text-iron-400">
+            {t(locale, "subscriptions.upcoming.requestedQuantity")}
+          </span>
+        )}
         <span className="tw-relative tw-inline-flex tw-items-center">
           <select
             className={
               isCompact
                 ? SUBSCRIPTION_COUNT_SELECT_CLASS
-                : `${getEmbeddedDropdownClasses({ height: "subscription", y: 0, left: 10, right: 24, text: "meta" })} tw-w-12 tw-rounded-lg [color-scheme:dark] disabled:tw-opacity-40`
+                : `${getEmbeddedDropdownClasses({ height: "subscription", y: 0, left: 10, right: 24, text: "meta" })} tw-w-12 tw-rounded-lg [color-scheme:dark] aria-disabled:tw-cursor-not-allowed aria-disabled:tw-opacity-40 disabled:tw-opacity-40`
             }
-            value={Math.max(0, Math.min(selectedCount, props.eligibilityCount))}
+            value={displayedCount}
             disabled={isCountSelectDisabled}
+            aria-describedby={
+              showEstimateExplanation ? estimateExplanationId : undefined
+            }
+            aria-disabled={isCountSelectBlocked || undefined}
+            onFocus={() => setCountFocused(true)}
+            onBlur={() => setCountFocused(false)}
             onChange={(e) => {
+              if (isCountUnavailable) return;
               handleCountChange(e.target.value).catch(() => undefined);
             }}
-            aria-label={`Select subscription quantity for ${props.title}`}
+            aria-label={
+              showFullRequest
+                ? t(locale, "subscriptions.upcoming.requestedQuantityForCard", {
+                    title: props.title,
+                    token: formatInteger(locale, props.subscription.token_id),
+                  })
+                : t(locale, "subscriptions.upcoming.selectQuantity", {
+                    title: props.title,
+                  })
+            }
           >
-            {props.eligibilityCount < 1 && (
-              <option value={0} className="tw-bg-iron-900 tw-text-iron-100">
-                0
+            {(requestLimit < 1 || displayedCount === 0) && (
+              <option
+                value={0}
+                disabled={isCountSelectBlocked || requestLimit > 0}
+                className="tw-bg-iron-900 tw-text-iron-100"
+              >
+                {formatInteger(locale, 0)}
               </option>
             )}
             {countOptions.map((num) => (
               <option
                 key={num}
                 value={num}
+                disabled={isCountSelectBlocked}
                 className="tw-bg-iron-900 tw-text-iron-100"
               >
                 {formatInteger(locale, num)}
               </option>
             ))}
+            {displayedCount > requestLimit && (
+              <option value={displayedCount} disabled>
+                {formatInteger(locale, displayedCount)}
+              </option>
+            )}
           </select>
           <ChevronDownIcon
             className={`tw-pointer-events-none tw-absolute tw-right-0.5 tw-size-4 ${
-              isCountSelectDisabled ? "tw-text-iron-600" : "tw-text-iron-500"
+              isCountUnavailable ? "tw-text-iron-600" : "tw-text-iron-500"
             }`}
             aria-hidden="true"
           />
         </span>
-        <span
-          className={`tw-pl-1 tw-pr-3 tw-leading-none tw-text-iron-500 ${isCompact ? "tw-text-sm" : "tw-text-meta tw-font-medium"}`}
-        >
-          / {formatInteger(locale, props.eligibilityCount)}
-        </span>
+        {showLimit && (
+          <span
+            className={`tw-pl-1 tw-pr-3 tw-leading-none tw-text-iron-500 ${isCompact ? "tw-text-sm" : "tw-text-meta tw-font-medium"}`}
+          >
+            / {formatInteger(locale, props.eligibilityCount)}
+          </span>
+        )}
       </span>
     );
   };
@@ -537,6 +599,20 @@ export default function MemeSubscriptionRow(
       })
     : "";
 
+  const stackMobileOwnerControls = showEstimateExplanation && !props.readonly;
+  const defaultMobileTitlePlacement = props.readonly
+    ? ""
+    : "max-md:tw-col-span-full max-md:@[220px]/drop-row:tw-col-span-1";
+  const mobileTitlePlacement = stackMobileOwnerControls
+    ? "max-md:tw-col-span-full"
+    : defaultMobileTitlePlacement;
+  const mobileControlsLayout = props.readonly
+    ? "max-md:tw-flex-col-reverse max-md:tw-items-end max-md:tw-gap-0 max-md:tw-text-xs max-md:tw-leading-[17px]"
+    : "max-md:tw-col-start-1 max-md:tw-row-start-3 max-md:tw-justify-self-start max-md:@[220px]/drop-row:tw-col-start-2 max-md:@[220px]/drop-row:tw-row-start-1 max-md:@[220px]/drop-row:tw-justify-self-end";
+  const mobileControlsPlacement = stackMobileOwnerControls
+    ? "max-md:tw-col-start-1 max-md:tw-row-start-3 max-md:tw-justify-self-start"
+    : mobileControlsLayout;
+
   return (
     <div className="tw-px-4 tw-py-4 md:tw-px-5 md:tw-py-5">
       <div className="tw-flex tw-min-w-0 tw-flex-row tw-items-start tw-gap-3 md:tw-items-center md:tw-gap-5">
@@ -616,7 +692,7 @@ export default function MemeSubscriptionRow(
             </div>
           )}
           <span
-            className={`tw-col-start-1 tw-row-start-1 tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-1.5 tw-text-[15px] tw-font-medium tw-tabular-nums tw-leading-5 md:tw-row-start-2 md:tw-text-sm md:tw-font-normal md:tw-text-iron-400 ${subscribed ? "tw-text-iron-100" : "tw-text-iron-300"} ${props.readonly ? "" : "max-md:tw-col-span-full max-md:@[220px]/drop-row:tw-col-span-1"}`}
+            className={`tw-col-start-1 tw-row-start-1 tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-1.5 tw-text-[15px] tw-font-medium tw-tabular-nums tw-leading-5 md:tw-row-start-2 md:tw-text-sm md:tw-font-normal md:tw-text-iron-400 ${subscribed ? "tw-text-iron-100" : "tw-text-iron-300"} ${mobileTitlePlacement}`}
           >
             <Link
               href={`/the-memes/${props.subscription.token_id}`}
@@ -626,9 +702,23 @@ export default function MemeSubscriptionRow(
               {props.title} #
               {formatInteger(locale, props.subscription.token_id)}
             </Link>
+            {hasForecast && (
+              <span className="tw-text-meta tw-font-normal tw-text-iron-400">
+                {forecastEligibility === null ? (
+                  <>
+                    <span aria-hidden="true">{forecastLabel}</span>
+                    <span className="tw-sr-only">
+                      {t(locale, "subscriptions.upcoming.eligibilityPending")}
+                    </span>
+                  </>
+                ) : (
+                  forecastLabel
+                )}
+              </span>
+            )}
           </span>
           <div
-            className={`tw-col-start-2 tw-row-start-1 tw-flex tw-shrink-0 tw-items-center tw-justify-end tw-gap-2 tw-self-center tw-justify-self-end md:tw-row-span-2 md:tw-gap-3 ${props.readonly ? "max-md:tw-flex-col-reverse max-md:tw-items-end max-md:tw-gap-0 max-md:tw-text-xs max-md:tw-leading-[17px]" : "max-md:tw-col-start-1 max-md:tw-row-start-3 max-md:tw-justify-self-start max-md:@[220px]/drop-row:tw-col-start-2 max-md:@[220px]/drop-row:tw-row-start-1 max-md:@[220px]/drop-row:tw-justify-self-end"}`}
+            className={`tw-col-start-2 tw-row-start-1 tw-flex tw-shrink-0 tw-items-center tw-justify-end tw-gap-2 tw-self-center tw-justify-self-end md:tw-row-span-2 md:tw-gap-3 ${mobileControlsPlacement}`}
           >
             {!props.readonly &&
               !props.controlsLoading &&
@@ -640,6 +730,23 @@ export default function MemeSubscriptionRow(
               )}
             {controls}
           </div>
+          {showEstimateExplanation && (
+            <p
+              id={estimateExplanationId}
+              className="tw-col-span-full tw-mb-0 tw-mt-1 tw-text-meta tw-font-normal tw-leading-5 tw-text-iron-400"
+            >
+              {t(
+                locale,
+                props.readonly
+                  ? "subscriptions.upcoming.visitorRequestAboveEstimate"
+                  : "subscriptions.upcoming.savedRequestAboveEstimate",
+                {
+                  count: formatInteger(locale, forecastEligibility),
+                  requested: formatInteger(locale, savedCount),
+                }
+              )}
+            </p>
+          )}
           {allocationDetails && props.minting_today && (
             <button
               type="button"

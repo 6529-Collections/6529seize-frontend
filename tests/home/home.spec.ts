@@ -250,6 +250,7 @@ test("Subscription Minting stays readable with the reference layout @smoke @medi
           { subscribed: false, subscriptionsCount: 564, profileCoverageSummary: 'Not configured · 0 ETH' },
           { subscribed: true, subscribedCount: 12, subscriptionsCount: 123456789, profileCoverageSummary: 'Ready · 12 mints · 0.78348 ETH' },
           { subscribed: false, subscriptionsCountLoading: true },
+          { subscribed: true, subscribedCount: 7, requestLabel: 'Requested 7 · Eligible 5', subscriptionsCount: 5 },
           { subscribed: true, subscribedCount: 2, subscriptionsCount: 564, profileSubscriptionsActionLabel: 'Choose drops', profileCoverageSummary: 'Manual · 0.18 ETH · 4 drops funded' }
         ];
         createRoot(document.getElementById('subscription-fixture')).render(
@@ -274,7 +275,10 @@ test("Subscription Minting stays readable with the reference layout @smoke @medi
   }
   await expect(
     page.getByText("Subscription Minting", { exact: true })
-  ).toHaveCount(4);
+  ).toHaveCount(5);
+  await expect(
+    page.getByText("Requested 7 · Eligible 5", { exact: true })
+  ).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   for (const width of [320, 360, 375, 390, 430, 640, 1280]) {
     await page.setViewportSize({ width, height: 900 });

@@ -366,6 +366,15 @@ describe("Subscriptions report page", () => {
     );
     expect(within(upcomingDrops).queryByText("The Memes #700")).toBeNull();
     expect(
+      within(upcomingDrops).getByText(/Upcoming counts are estimates/)
+    ).toBeVisible();
+    expect(
+      within(activeDrop).queryByText(/Upcoming counts are estimates/)
+    ).toBeNull();
+    expect(
+      within(pastDrops).queryByText(/Upcoming counts are estimates/)
+    ).toBeNull();
+    expect(
       within(upcomingDrops).getByText("The Memes #701")
     ).toBeInTheDocument();
 

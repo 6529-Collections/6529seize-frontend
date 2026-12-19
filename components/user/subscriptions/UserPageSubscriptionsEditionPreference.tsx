@@ -4,11 +4,68 @@ import { AuthContext } from "@/components/auth/Auth";
 import type { SubscriptionDetails } from "@/generated/models/SubscriptionDetails";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { commonApiPost } from "@/services/api/common-api";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState, type ReactNode } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t, tRich } from "@/i18n/messages";
+import "@/i18n/namespaces/subscription-rollover";
 import { formatInteger } from "@/i18n/format";
 import SubscriptionSettingToggle from "./SubscriptionSettingToggle";
+
+function getEligibilityNote(
+  locale: SupportedLocale,
+  details: SubscriptionDetails,
+  estimate: number | null | undefined
+): ReactNode {
+  const rollover = details.eligibility_rollover;
+  const count = formatInteger(locale, details.subscription_eligibility_count);
+  if (!rollover) {
+    if (estimate === undefined)
+      return t(locale, "subscriptions.settings.eligibilityBadge", { count });
+    if (estimate === null)
+      return t(locale, "subscriptions.upcoming.eligibilityPending");
+    return t(locale, "subscriptions.upcoming.estimatedEligibility", {
+      count: formatInteger(locale, estimate),
+    });
+  }
+
+  const lastOpeningCard = rollover.next_card_position === 3;
+  const values = {
+    first: formatInteger(locale, rollover.next_card_position),
+    last: formatInteger(locale, 3),
+    from: formatInteger(locale, 4),
+    count,
+  };
+  if (rollover.current_season_eligibility === null) {
+    return tRich(
+      locale,
+      lastOpeningCard
+        ? "subscriptions.settings.eligibilityRolloverLastOpeningCardPending"
+        : "subscriptions.settings.eligibilityRolloverPending",
+      {
+        ...values,
+        pending: (
+          <span key="pending">
+            <span aria-hidden="true">—</span>
+            <span className="tw-sr-only">
+              {t(locale, "subscriptions.upcoming.eligibilityPending")}
+            </span>
+          </span>
+        ),
+      }
+    );
+  }
+  return t(
+    locale,
+    lastOpeningCard
+      ? "subscriptions.settings.eligibilityRolloverLastOpeningCard"
+      : "subscriptions.settings.eligibilityRollover",
+    {
+      ...values,
+      current: formatInteger(locale, rollover.current_season_eligibility),
+    }
+  );
+}
 
 export default function UserPageSubscriptionsEditionPreference(
   props: Readonly<{
@@ -18,6 +75,7 @@ export default function UserPageSubscriptionsEditionPreference(
     refresh: () => void;
     layout?: "row" | "inline";
     error?: boolean | undefined;
+    estimatedEligibility?: number | null | undefined;
   }>
 ) {
   const locale = useBrowserLocale();
@@ -27,9 +85,6 @@ export default function UserPageSubscriptionsEditionPreference(
   const [isUpdatingAllEditions, setIsUpdatingAllEditions] =
     useState<boolean>(false);
   const isDisabled = props.readonly || isUpdatingAllEditions || !props.details;
-
-  const subscriptionEligibilityCount =
-    props.details?.subscription_eligibility_count ?? 1;
 
   useEffect(() => {
     setIsAllEditions(props.details?.subscribe_all_editions ?? false);
@@ -92,9 +147,11 @@ export default function UserPageSubscriptionsEditionPreference(
       label={t(locale, "subscriptions.settings.editions")}
       labelNote={
         props.details
-          ? t(locale, "subscriptions.settings.eligibilityBadge", {
-              count: formatInteger(locale, subscriptionEligibilityCount),
-            })
+          ? getEligibilityNote(
+              locale,
+              props.details,
+              props.estimatedEligibility
+            )
           : undefined
       }
       checked={
