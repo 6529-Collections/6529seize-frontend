@@ -1,7 +1,7 @@
 "use client";
 
 import { usePrefersReducedMotion } from "./SeizeVideoPlayer.config";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import {
   PauseIcon as PauseOutlineIcon,
@@ -154,11 +154,12 @@ export function GiphyPlaybackToggle({
   readonly autoHide: boolean;
   readonly placement?: keyof typeof TOGGLE_PLACEMENT | undefined;
 }) {
+  const locale = useBrowserLocale();
   const { className, iconClassName, PlayGlyph, PauseGlyph } =
     TOGGLE_PLACEMENT[placement];
   const Glyph = playing ? PauseGlyph : PlayGlyph;
   const label = t(
-    DEFAULT_LOCALE,
+    locale,
     playing ? "drop.media.pauseAnimation" : "drop.media.playAnimation"
   );
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {

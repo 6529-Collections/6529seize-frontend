@@ -60,6 +60,15 @@ active-run blocking, and failed-run recovery.
 10. In every non-`Create Plan` step, `Download operations` exports
     `operations.json`.
 
+## Use a keyboard
+
+- Press `Tab` to reach a plan name, then `Enter` to open the plan.
+- In `Create Custom Snapshot`, use `Download example CSV file` to save a sample.
+- In `Build Phases`, press `Tab` to reach a group option, then `Enter` or
+  `Space` to select it. Use the arrow keys to change the weight for random
+  holders. To choose a snapshot, open `Snapshot`, move through the list with
+  the arrow keys and press `Enter` to confirm.
+
 ## Step Navigation Rules
 
 - Steps do not have separate URLs; they are in-page state under

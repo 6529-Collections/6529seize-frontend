@@ -52,7 +52,7 @@ describe("useBrowserLocale", () => {
   });
 
   it.each([
-    { languages: ["ja-JP", "de-DE"], expected: "de-DE" },
+    { languages: ["ja-JP", "de-DE"], expected: "ja-JP" },
     { languages: ["es-MX", "de-DE"], expected: "es-ES" },
     { languages: ["fr", "en-GB"], expected: "fr-FR" },
     { languages: ["bad_tag", "fr-Cyrl", "de-AT"], expected: "de-DE" },
@@ -70,7 +70,7 @@ describe("useBrowserLocale", () => {
     }
   );
 
-  it("selects the search catalog independently in production builds", () => {
+  it("selects the same browser and search language in production builds", () => {
     setNavigatorValue("languages", ["pt-BR", "fr-FR"]);
     const env = jest.replaceProperty(process, "env", {
       ...process.env,
@@ -81,7 +81,7 @@ describe("useBrowserLocale", () => {
         const { getBrowserLocale } =
           jest.requireActual<typeof import("@/i18n/locales")>("@/i18n/locales");
         expect(getBrowserLocale("headerSearch")).toBe("pt-BR");
-        expect(getBrowserLocale()).toBe("fr-FR");
+        expect(getBrowserLocale()).toBe("pt-BR");
       });
     } finally {
       env.restore();
@@ -96,13 +96,16 @@ describe("useBrowserLocale", () => {
     ["zh-Hant-CN", "zh-Hant"],
     ["zh", "zh-Hans"],
     ["ja", "ja-JP"],
+    ["pt-PT", "pt-BR"],
+    ["zh-Hans-TW", "zh-Hans"],
+    ["ja-Latn", "fr-FR"],
     ["ko", "ko-KR"],
     ["tr", "tr-TR"],
     ["ru", "ru-RU"],
     ["ru-Latn", "fr-FR"],
     ["zh-Latn", "fr-FR"],
   ])(
-    "matches %s in search and artwork sharing and preserves the document language",
+    "matches %s across the page, search and artwork sharing",
     (language, expected) => {
       setNavigatorValue("languages", [language, "fr-FR"]);
       const { result } = renderHook(() => ({
@@ -111,7 +114,7 @@ describe("useBrowserLocale", () => {
         artwork: useBrowserLocale("artworkShare"),
       }));
       expect(result.current).toEqual({
-        page: "fr-FR",
+        page: expected,
         search: expected,
         artwork: expected,
       });
@@ -127,7 +130,7 @@ describe("useBrowserLocale", () => {
       artwork: useBrowserLocale("artworkShare"),
     }));
     expect(result.current).toEqual({
-      page: "es-ES",
+      page: "pt-BR",
       search: "pt-BR",
       artwork: "pt-BR",
     });

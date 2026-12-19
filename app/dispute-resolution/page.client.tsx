@@ -34,7 +34,7 @@ export default function DisputeResolutionPage() {
               through JAMS, an arbitration organization, under the terms noted
               below, which shall be considered part of the Terms.
             </p>
-            <ol className="tw-mb-0 tw-space-y-5 tw-pl-6 marker:tw-text-iron-600">
+            <ol className="tw-mb-0 tw-space-y-5 tw-pl-6 marker:tw-text-iron-400">
               <li>
                 Any dispute, claim or controversy arising out of or relating to
                 this Agreement or the breach, termination, enforcement,

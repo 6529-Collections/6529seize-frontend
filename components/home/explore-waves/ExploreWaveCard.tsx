@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
 import { useTimeAgoShort } from "@/hooks/useDisplayTimeZone";
 import ContentDisplay from "@/components/waves/drops/ContentDisplay";
 import {
@@ -12,7 +14,6 @@ import { getWaveRoute } from "@/helpers/navigation.helpers";
 import { markdownToPlainText } from "@/helpers/waves/waveDescriptionPreview";
 import type { SidebarWave } from "@/types/waves.types";
 import { formatInteger, formatNumber } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import {
   ClockIcon,
@@ -44,12 +45,12 @@ interface ExploreWaveMetric {
   readonly value: string;
 }
 
-const EXPLORE_WAVE_CARD_LOCALE = DEFAULT_LOCALE;
 const METRIC_CHIP_CLASSES =
   "tw-inline-flex tw-cursor-help tw-items-center tw-whitespace-nowrap";
 const METRIC_ICON_CLASSES = "tw-size-3 tw-flex-shrink-0";
 
 const getDropsCountMessageKey = (
+  locale: SupportedLocale,
   count: number,
   includeAgo: boolean
 ):
@@ -57,9 +58,7 @@ const getDropsCountMessageKey = (
   | "waves.explore.card.dropsCount.other"
   | "waves.explore.card.dropsCountAgo.one"
   | "waves.explore.card.dropsCountAgo.other" => {
-  const pluralCategory = new Intl.PluralRules(EXPLORE_WAVE_CARD_LOCALE).select(
-    count
-  );
+  const pluralCategory = new Intl.PluralRules(locale).select(count);
 
   if (includeAgo) {
     return pluralCategory === "one"
@@ -72,51 +71,58 @@ const getDropsCountMessageKey = (
     : "waves.explore.card.dropsCount.other";
 };
 
-const formatCompactNumber = (value: number): string =>
-  formatNumber(EXPLORE_WAVE_CARD_LOCALE, value, {
+const formatCompactNumber = (locale: SupportedLocale, value: number): string =>
+  formatNumber(locale, value, {
     notation: "compact",
     maximumFractionDigits: 1,
   });
 
-const formatScore = (value: number | null | undefined): string | null => {
-  if (value === null || value === undefined || !Number.isFinite(value)) {
-    return null;
-  }
-
-  return formatInteger(EXPLORE_WAVE_CARD_LOCALE, Math.round(value));
-};
-
-const formatRep = (value: number | null | undefined): string | null => {
-  if (value === null || value === undefined || !Number.isFinite(value)) {
-    return null;
-  }
-
-  if (value > 0) {
-    return `+${formatCompactNumber(value)}`;
-  }
-
-  return formatCompactNumber(value);
-};
-
-const formatRepAccessibleValue = (
+const formatScore = (
+  locale: SupportedLocale,
   value: number | null | undefined
 ): string | null => {
   if (value === null || value === undefined || !Number.isFinite(value)) {
     return null;
   }
 
-  const formatted = formatInteger(EXPLORE_WAVE_CARD_LOCALE, Math.abs(value));
+  return formatInteger(locale, Math.round(value));
+};
+
+const formatRep = (
+  locale: SupportedLocale,
+  value: number | null | undefined
+): string | null => {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return null;
+  }
+
   if (value > 0) {
-    return t(EXPLORE_WAVE_CARD_LOCALE, "waves.score.details.repPositive", {
+    return `+${formatCompactNumber(locale, value)}`;
+  }
+
+  return formatCompactNumber(locale, value);
+};
+
+const formatRepAccessibleValue = (
+  locale: SupportedLocale,
+  value: number | null | undefined
+): string | null => {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return null;
+  }
+
+  const formatted = formatInteger(locale, Math.abs(value));
+  if (value > 0) {
+    return t(locale, "waves.score.details.repPositive", {
       value: formatted,
     });
   }
   if (value < 0) {
-    return t(EXPLORE_WAVE_CARD_LOCALE, "waves.score.details.repNegative", {
+    return t(locale, "waves.score.details.repNegative", {
       value: formatted,
     });
   }
-  return t(EXPLORE_WAVE_CARD_LOCALE, "waves.score.details.repNeutral", {
+  return t(locale, "waves.score.details.repNeutral", {
     value: formatted,
   });
 };
@@ -149,38 +155,46 @@ const getRepToneClasses = (value: number | null | undefined): string => {
   return value > 0 ? "tw-text-emerald-400" : "tw-text-rose-400";
 };
 
-const getRepAriaLabel = (wave: SidebarWave, repScore: string): string => {
-  const repAccessibleValue = formatRepAccessibleValue(wave.waveRep?.total_rep);
+const getRepAriaLabel = (
+  locale: SupportedLocale,
+  wave: SidebarWave,
+  repScore: string
+): string => {
+  const repAccessibleValue = formatRepAccessibleValue(
+    locale,
+    wave.waveRep?.total_rep
+  );
 
   if (repAccessibleValue !== null) {
-    return t(EXPLORE_WAVE_CARD_LOCALE, "waves.score.details.repAriaRaw", {
+    return t(locale, "waves.score.details.repAriaRaw", {
       value: repAccessibleValue,
     });
   }
 
-  return t(EXPLORE_WAVE_CARD_LOCALE, "waves.score.details.repAriaScore", {
+  return t(locale, "waves.score.details.repAriaScore", {
     repScore,
   });
 };
 
-const getExploreWaveMetrics = (wave: SidebarWave): ExploreWaveMetric[] => {
-  const visibilityScore = formatScore(wave.waveScore?.visibility_score);
-  const hotnessScore = formatScore(wave.waveScore?.hotness_score);
+const getExploreWaveMetrics = (
+  locale: SupportedLocale,
+  wave: SidebarWave
+): ExploreWaveMetric[] => {
+  const visibilityScore = formatScore(locale, wave.waveScore?.visibility_score);
+  const hotnessScore = formatScore(locale, wave.waveScore?.hotness_score);
   const repScore =
     wave.waveRep === null
-      ? formatScore(wave.waveScore?.rep_sort_score)
-      : formatRep(wave.waveRep.total_rep);
+      ? formatScore(locale, wave.waveScore?.rep_sort_score)
+      : formatRep(locale, wave.waveRep.total_rep);
   const metrics: ExploreWaveMetric[] = [];
 
   if (visibilityScore !== null) {
     metrics.push({
       kind: "score",
-      label: t(EXPLORE_WAVE_CARD_LOCALE, "waves.score.details.scoreLabel"),
-      ariaLabel: t(
-        EXPLORE_WAVE_CARD_LOCALE,
-        "waves.score.details.visibilityAria",
-        { visibilityScore }
-      ),
+      label: t(locale, "waves.score.details.scoreLabel"),
+      ariaLabel: t(locale, "waves.score.details.visibilityAria", {
+        visibilityScore,
+      }),
       icon: (
         <ShieldCheckIcon
           className={METRIC_ICON_CLASSES}
@@ -198,12 +212,8 @@ const getExploreWaveMetrics = (wave: SidebarWave): ExploreWaveMetric[] => {
   if (hotnessScore !== null) {
     metrics.push({
       kind: "hot",
-      label: t(EXPLORE_WAVE_CARD_LOCALE, "waves.score.details.hotLabel"),
-      ariaLabel: t(
-        EXPLORE_WAVE_CARD_LOCALE,
-        "waves.score.details.hotnessAria",
-        { hotnessScore }
-      ),
+      label: t(locale, "waves.score.details.hotLabel"),
+      ariaLabel: t(locale, "waves.score.details.hotnessAria", { hotnessScore }),
       icon: (
         <FireIcon
           className={METRIC_ICON_CLASSES}
@@ -219,8 +229,8 @@ const getExploreWaveMetrics = (wave: SidebarWave): ExploreWaveMetric[] => {
   if (repScore !== null) {
     metrics.push({
       kind: "rep",
-      label: t(EXPLORE_WAVE_CARD_LOCALE, "waves.score.details.repLabel"),
-      ariaLabel: getRepAriaLabel(wave, repScore),
+      label: t(locale, "waves.score.details.repLabel"),
+      ariaLabel: getRepAriaLabel(locale, wave, repScore),
       icon: (
         <ScaleIcon
           className={METRIC_ICON_CLASSES}
@@ -323,6 +333,7 @@ export function ExploreWaveCard({
   subtleHover = false,
   artworkOverlay = false,
 }: ExploreWaveCardProps) {
+  const locale = useBrowserLocale();
   const timeAgoShort = useTimeAgoShort();
   const showArtworkOverlay = artworkOverlay && !compact;
   const imageRef = useRef<HTMLImageElement>(null);
@@ -391,23 +402,20 @@ export function ExploreWaveCard({
 
   const lastMessageTime = wave.latestDropTimestamp;
   const hasDrops = lastMessageTime !== null;
-  const formattedDropsCount = formatInteger(
-    EXPLORE_WAVE_CARD_LOCALE,
-    wave.totalDropsCount
-  );
+  const formattedDropsCount = formatInteger(locale, wave.totalDropsCount);
   const timeAgoLabel = hasDrops ? timeAgoShort(lastMessageTime) : "";
   const shouldAppendAgo = /^\d+[hm]$/.test(timeAgoLabel);
   const dropsCountLabel = hasDrops
     ? t(
-        EXPLORE_WAVE_CARD_LOCALE,
-        getDropsCountMessageKey(wave.totalDropsCount, shouldAppendAgo),
+        locale,
+        getDropsCountMessageKey(locale, wave.totalDropsCount, shouldAppendAgo),
         {
           count: formattedDropsCount,
           timeAgo: timeAgoLabel,
         }
       )
     : null;
-  const metrics = getExploreWaveMetrics(wave);
+  const metrics = getExploreWaveMetrics(locale, wave);
   const activityClassName = showArtworkOverlay
     ? "tw-mt-1.5 tw-font-medium tw-text-iron-400"
     : "tw-mt-2.5 tw-text-iron-500";
@@ -423,25 +431,20 @@ export function ExploreWaveCard({
         />
       )}
       <span>
-        {dropsCountLabel ??
-          t(EXPLORE_WAVE_CARD_LOCALE, "waves.explore.card.noDropsYet")}
+        {dropsCountLabel ?? t(locale, "waves.explore.card.noDropsYet")}
       </span>
     </div>
   );
   const scoreSummaryLabel = getMetricsSummaryLabel(metrics);
   const cardAriaLabel =
     scoreSummaryLabel === null
-      ? t(EXPLORE_WAVE_CARD_LOCALE, "waves.explore.card.viewAriaLabel", {
+      ? t(locale, "waves.explore.card.viewAriaLabel", {
           waveName: wave.name,
         })
-      : t(
-          EXPLORE_WAVE_CARD_LOCALE,
-          "waves.explore.card.viewWithScoreAriaLabel",
-          {
-            waveName: wave.name,
-            scoreSummary: scoreSummaryLabel,
-          }
-        );
+      : t(locale, "waves.explore.card.viewWithScoreAriaLabel", {
+          waveName: wave.name,
+          scoreSummary: scoreSummaryLabel,
+        });
 
   return (
     <Link
@@ -459,7 +462,7 @@ export function ExploreWaveCard({
           {wave.picture && (
             <Image
               src={getScaledImageUri(wave.picture, ImageScale.W_200_H_200)}
-              alt={t(EXPLORE_WAVE_CARD_LOCALE, "waves.explore.card.coverAlt", {
+              alt={t(locale, "waves.explore.card.coverAlt", {
                 waveName: wave.name,
               })}
               fill
@@ -482,7 +485,7 @@ export function ExploreWaveCard({
             <Image
               ref={imageRef}
               src={getScaledImageUri(wave.picture, ImageScale.AUTOx450)}
-              alt={t(EXPLORE_WAVE_CARD_LOCALE, "waves.explore.card.coverAlt", {
+              alt={t(locale, "waves.explore.card.coverAlt", {
                 waveName: wave.name,
               })}
               fill

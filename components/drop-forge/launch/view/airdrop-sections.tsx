@@ -8,7 +8,7 @@ import {
   getLaunchResearchStatus,
   type getLaunchInlineStatuses,
 } from "@/components/drop-forge/launch/DropForgeInlineStatus";
-import type { ComponentProps } from "react";
+import { useId, type ComponentProps } from "react";
 import {
   BTN_METADATA_UPDATE_ACTION,
   BTN_SUBSCRIPTIONS_AIRDROP,
@@ -376,6 +376,7 @@ export function DropForgeResearchAirdropSection({
   ) => Promise<void>;
 }>) {
   const locale = useBrowserLocale();
+  const targetEditionId = useId();
   const isCompleted = researchAction?.completed ?? false;
   const isActionToggleDisabled =
     !isInitialized || claimWritePending || mintingClaimActionPending !== null;
@@ -407,8 +408,10 @@ export function DropForgeResearchAirdropSection({
         </DropForgeFieldBox>
         <DropForgeFieldBox
           label={t(locale, "dropForge.research.targetEditionSize")}
+          htmlFor={targetEditionId}
         >
           <input
+            id={targetEditionId}
             type="number"
             inputMode="numeric"
             min="0"

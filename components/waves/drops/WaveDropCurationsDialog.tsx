@@ -90,6 +90,7 @@ function MembershipActionButton({
   readonly loading: boolean;
   readonly onClick: () => void;
 }) {
+  const locale = useBrowserLocale();
   const isAdd = action === "add";
 
   return (
@@ -102,7 +103,9 @@ function MembershipActionButton({
       size="xs"
       className="tw-min-w-[5.5rem]"
     >
-      <span>{isAdd ? "Add" : "Remove"}</span>
+      <span>
+        {isAdd ? t(locale, "common.add") : t(locale, "common.remove")}
+      </span>
     </Button>
   );
 }
@@ -316,7 +319,7 @@ export default function WaveDropCurationsDialog({
                 </p>
                 <div className="tw-flex tw-justify-center">
                   <Button onClick={handleRetry} variant="tertiary" size="xs">
-                    Try again
+                    {t(locale, "common.tryAgain")}
                   </Button>
                 </div>
               </div>

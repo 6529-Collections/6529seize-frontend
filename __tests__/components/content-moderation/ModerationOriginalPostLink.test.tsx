@@ -1,5 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import ModerationOriginalPostLink from "@/components/content-moderation/ModerationOriginalPostLink";
+import { withoutLocaleDictionary } from "@/__tests__/utils/withoutLocaleDictionary";
+import { getLocaleDictionary } from "@/i18n/localeDictionaries";
 import { t } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
 
@@ -13,21 +15,30 @@ it.each([
   "fr-FR",
   "es-ES",
   "de-DE",
-] satisfies SupportedLocale[])("keeps new labels available in %s", (locale) => {
-  expect(t(locale, "contentModeration.originalPost.open")).toBe(
-    "Open original post"
-  );
-  expect(t(locale, "checks.action.RESOLVE_DELETED_REPORT")).toBe(
-    "Resolve reports — post deleted"
-  );
-  expect(t(locale, "contentModeration.originalPost.deletedHelp")).toBe(
-    "Original post deleted. Saved evidence retained."
-  );
-  expect(t(locale, "checks.backToNeedsReview")).toBe("Back to Needs review");
-  expect(t(locale, "checks.automatedOutcome", { outcome: "Allowed" })).toBe(
-    "Automated outcome: Allowed"
-  );
-});
+] satisfies SupportedLocale[])(
+  "keeps new labels available in %s",
+  async (locale) => {
+    const overlay =
+      locale === "en-US" ? undefined : getLocaleDictionary(locale);
+    const labels = {
+      "contentModeration.originalPost.open": "Open original post",
+      "checks.action.RESOLVE_DELETED_REPORT": "Resolve reports — post deleted",
+      "contentModeration.originalPost.deletedHelp":
+        "Original post deleted. Saved evidence retained.",
+      "checks.backToNeedsReview": "Back to Needs review",
+      "checks.automatedOutcome": "Automated outcome: {outcome}",
+    } as const;
+    const checkLabels = (dictionary?: typeof overlay) => {
+      for (const key of Object.keys(labels) as (keyof typeof labels)[]) {
+        expect(t(locale, key, { outcome: "Allowed" })).toBe(
+          (dictionary?.[key] ?? labels[key]).replace("{outcome}", "Allowed")
+        );
+      }
+    };
+    checkLabels(overlay);
+    await withoutLocaleDictionary(() => checkLabels());
+  }
+);
 
 it.each([
   "https://example.com/foreign",

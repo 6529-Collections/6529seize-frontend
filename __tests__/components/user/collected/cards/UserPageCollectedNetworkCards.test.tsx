@@ -4,6 +4,9 @@ import { t as translate } from "@/i18n/messages";
 import { render, screen, within } from "@testing-library/react";
 import React from "react";
 
+const actualText =
+  jest.requireActual<typeof import("@/i18n/messages")>("@/i18n/messages").t;
+
 jest.mock("@/i18n/messages", () => {
   const actual =
     jest.requireActual<typeof import("@/i18n/messages")>("@/i18n/messages");
@@ -96,14 +99,24 @@ describe("UserPageCollectedNetworkCards", () => {
       enabled: true,
     });
     const cardsList = screen.getByRole("list", {
-      name: "Collected network cards",
+      name: actualText("fr-FR", "user.collected.networkCards.listLabel"),
     });
     expect(within(cardsList).getAllByRole("listitem")).toHaveLength(2);
     expect(
-      screen.getByRole("img", { name: "Network token image for First Token" })
+      screen.getByRole("img", {
+        name: actualText("fr-FR", "user.collected.networkCards.imageAlt", {
+          name: "First Token",
+        }),
+      })
     ).toHaveAttribute("src", "https://example.com/first.png");
     expect(screen.getByText("Cool Collection")).toBeInTheDocument();
-    expect(screen.getByText("Token #202")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        actualText("fr-FR", "user.collected.networkCards.tokenLabel", {
+          tokenId: 202,
+        })
+      )
+    ).toBeInTheDocument();
     expect(screen.queryByText(/xTDH/)).not.toBeInTheDocument();
     expect(cardsList).not.toHaveTextContent(/42|1\.5/);
     expect(screen.getByTestId("pagination")).toHaveTextContent("Page 2 of 3");

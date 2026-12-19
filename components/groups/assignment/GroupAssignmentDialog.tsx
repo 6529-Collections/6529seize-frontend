@@ -312,7 +312,7 @@ export default function GroupAssignmentDialog({
                 size={36}
                 variant="ghost"
               >
-                <span className="tw-sr-only">Close</span>
+                <span className="tw-sr-only">{t(locale, "common.close")}</span>
                 <FontAwesomeIcon icon={faXmark} className="tw-size-4" />
               </IconButton>
             </div>

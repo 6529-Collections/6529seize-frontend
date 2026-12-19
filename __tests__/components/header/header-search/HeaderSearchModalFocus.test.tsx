@@ -189,11 +189,30 @@ const SITE_SEARCH_PLACEHOLDER = "Search 6529.io";
 
 describe("HeaderSearchModal focus management", () => {
   it.each([
-    { languages: ["fr-FR"], title: "Rechercher sur 6529" },
-    { languages: ["pt-BR", "es-MX"], title: "Buscar no 6529" },
+    {
+      languages: ["fr-FR"],
+      title: "Rechercher sur 6529",
+      placeholder: "Rechercher des messages",
+      idle: "Prêt à rechercher",
+      lang: "fr-FR",
+    },
+    {
+      languages: ["pt-BR", "es-MX"],
+      title: "Buscar no 6529",
+      placeholder: "Pesquisar mensagens",
+      idle: "Pronto para pesquisar",
+      lang: "pt-BR",
+    },
+    {
+      languages: ["en-GB"],
+      title: SITE_SEARCH_DIALOG_TITLE,
+      placeholder: "Search messages",
+      idle: "Ready to search",
+      lang: "en-US",
+    },
   ])(
-    "marks the English message-search fallback inside $title",
-    async ({ languages, title }) => {
+    "marks the rendered message-search language inside $title",
+    async ({ languages, title, placeholder, idle, lang }) => {
       const preferences = jest
         .spyOn(globalThis.navigator, "languages", "get")
         .mockReturnValue(languages);
@@ -205,11 +224,12 @@ describe("HeaderSearchModal focus management", () => {
         expect(
           await screen.findByRole("dialog", { name: title })
         ).toHaveAttribute("lang", languages[0]);
-        const input = screen.getByPlaceholderText("Search messages");
-        expect(input.closest("[lang]")).toHaveAttribute("lang", "en-US");
-        expect(
-          screen.getByText("Ready to search").closest("[lang]")
-        ).toHaveAttribute("lang", "en-US");
+        const input = screen.getByPlaceholderText(placeholder);
+        expect(input.closest("[lang]")).toHaveAttribute("lang", lang);
+        expect(screen.getByText(idle).closest("[lang]")).toHaveAttribute(
+          "lang",
+          lang
+        );
       } finally {
         preferences.mockRestore();
       }

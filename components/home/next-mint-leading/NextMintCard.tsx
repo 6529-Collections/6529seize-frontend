@@ -88,7 +88,7 @@ export const NextMintCard = ({ drop }: NextMintCardProps) => {
               />
             ) : (
               <div className="tw-flex tw-size-full tw-items-center tw-justify-center tw-bg-iron-950">
-                <span className="tw-text-sm tw-text-white/40">No image</span>
+                <span className="tw-text-sm tw-text-iron-400">No image</span>
               </div>
             )}
           </div>

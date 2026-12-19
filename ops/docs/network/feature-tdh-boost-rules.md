@@ -224,10 +224,9 @@ destinations are `/network/definitions`, `/network/health/network-tdh`, and
 
 ## Language Support
 
-The explainer, profile breakdown, and current-rules copy currently use the
-English fallback in all supported locales. Numbers and dates follow the
-browser locale. Page metadata uses English. Translation of these sections is
-the remaining localization work.
+The explainer, profile breakdown and current rules have translated messages.
+Missing text appears in US English. Dates and numbers follow the selected
+locale. Page metadata uses English.
 
 ## Related Pages
 

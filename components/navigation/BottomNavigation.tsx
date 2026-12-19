@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { usePathname, useSearchParams } from "next/navigation";
 import { usePhoneNavigationScreen } from "@/contexts/PhoneNavigationScreenContext";
 import React, {
@@ -23,7 +24,6 @@ import useCapacitor from "@/hooks/useCapacitor";
 import { useWave } from "@/hooks/useWave";
 import { useWaveData } from "@/hooks/useWaveData";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { useAuth } from "../auth/Auth";
 import { useSeizeConnectContext } from "../auth/SeizeConnectContext";
@@ -41,8 +41,6 @@ import DockedVersionUpdate from "@/components/version-update/DockedVersionUpdate
 import { getProfileHref, getResolvedNavItemState } from "./navItemState";
 import type { NavItem as NavItemData } from "./navTypes";
 import { getActiveViewFromUrl } from "./ViewContext";
-
-const BOTTOM_NAVIGATION_LOCALE = DEFAULT_LOCALE;
 
 const items: NavItemData[] = [
   {
@@ -470,6 +468,7 @@ const BottomNavigationResolvedContent: React.FC<
   pathname,
   routeStateKey,
 }) => {
+  const locale = useBrowserLocale();
   const { registerRef } = useLayout();
   const { isCapacitor: isApp, isAndroid } = useCapacitor();
   const isTabletViewport = useMediaQuery(TABLET_DOCK_QUERY);
@@ -551,7 +550,7 @@ const BottomNavigationResolvedContent: React.FC<
   return (
     <nav
       ref={setMobileNavRef}
-      aria-label={t(BOTTOM_NAVIGATION_LOCALE, "navigation.primary.ariaLabel")}
+      aria-label={t(locale, "navigation.primary.ariaLabel")}
       aria-hidden={hidden ? "true" : undefined}
       className={getNavClassName({ hidden, isAndroid })}
       inert={hidden}

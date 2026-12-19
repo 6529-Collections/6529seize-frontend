@@ -1,8 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import BoostIcon from "@/components/common/icons/BoostIcon";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { memo } from "react";
 import {
@@ -19,6 +19,7 @@ interface BoostedDropCompactChatItemProps {
 
 const BoostedDropCompactChatItem = memo(
   ({ drop, onClick }: BoostedDropCompactChatItemProps) => {
+    const locale = useBrowserLocale();
     const authorLabel = getBoostedDropCompactAuthorLabel(drop.author.handle);
     const boostLabel = getBoostedDropBoostLabel(drop.boosts);
     const previewText = getBoostedDropCompactPreviewText(drop);
@@ -49,7 +50,7 @@ const BoostedDropCompactChatItem = memo(
             }
           >
             <span className="tw-flex-shrink-0 tw-text-[11px] tw-font-semibold tw-uppercase tw-leading-4 tw-tracking-wide tw-text-iron-300">
-              {t(DEFAULT_LOCALE, "home.boostedDrop.badge")}
+              {t(locale, "home.boostedDrop.badge")}
             </span>
             <span className="tw-min-w-0 tw-truncate tw-text-xs tw-font-medium tw-leading-4 tw-text-iron-100">
               {authorLabel}

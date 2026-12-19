@@ -26,7 +26,7 @@ function EditDropLexicalPlaceholder({
       <CancelOnEscapeWhileLoading onEscape={onCancel} />
       <div
         role="status"
-        className="tw-min-h-[40px] tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800 tw-py-2.5 tw-pl-3 tw-pr-10 tw-text-sm tw-text-iron-500"
+        className="tw-min-h-[40px] tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800 tw-py-2.5 tw-pl-3 tw-pr-10 tw-text-sm tw-text-iron-400"
         style={{ lineHeight: "1.4" }}
       >
         {t(locale, "waves.drops.editorLoadingStatus")}

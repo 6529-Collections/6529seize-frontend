@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { CheckCircleIcon } from "@heroicons/react/24/solid";
 import type { ReactNode } from "react";
 import Button from "@/components/utils/button/Button";
@@ -58,6 +60,7 @@ export function MemesQuickVoteDialogDoneState({
   readonly onClose: () => void;
   readonly title: string;
 }) {
+  const locale = useBrowserLocale();
   return (
     <MemesQuickVoteDialogStatusState
       action={
@@ -68,7 +71,7 @@ export function MemesQuickVoteDialogDoneState({
           size="lg"
           className="tw-px-6"
         >
-          Close
+          {t(locale, "common.close")}
         </Button>
       }
       description={description}
@@ -116,6 +119,7 @@ export function MemesQuickVoteDialogErrorState({
 }: {
   readonly onRetry: () => void;
 }) {
+  const locale = useBrowserLocale();
   return (
     <div className="tw-flex tw-min-h-full tw-items-center tw-justify-center tw-py-8">
       <div className="tw-w-full tw-max-w-xl tw-rounded-[1.75rem] tw-border tw-border-solid tw-border-white/10 tw-bg-white/[0.03] tw-px-6 tw-py-10 tw-text-center tw-shadow-[0_24px_60px_rgba(0,0,0,0.35)] tw-backdrop-blur-sm">
@@ -126,7 +130,7 @@ export function MemesQuickVoteDialogErrorState({
           Quick vote couldn&apos;t load the next meme. Try again.
         </p>
         <Button onClick={onRetry} variant="tertiary" size="sm">
-          Try again
+          {t(locale, "common.tryAgain")}
         </Button>
       </div>
     </div>

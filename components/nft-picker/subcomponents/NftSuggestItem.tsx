@@ -56,13 +56,13 @@ export function NftSuggestItem({
                 className="tw-h-full tw-w-full tw-object-cover"
               />
             ) : (
-              <div className="tw-flex tw-h-full tw-w-full tw-items-center tw-justify-center tw-bg-iron-800 tw-text-[10px] tw-font-bold tw-text-iron-500">
+              <div className="tw-flex tw-h-full tw-w-full tw-items-center tw-justify-center tw-bg-iron-800 tw-text-[10px] tw-font-bold tw-text-iron-400">
                 NFT
               </div>
             )}
           </div>
           {suggestion.safelist === "verified" && (
-            <div className="tw-absolute -tw-right-1 -tw-top-1 tw-z-10 tw-translate-x-1/2 -tw-translate-y-1/2">
+            <div className="tw-absolute -tw-right-1 -tw-top-1 tw-z-10 -tw-translate-y-1/2 tw-translate-x-1/2">
               <DistributionPlanVerifiedIcon />
             </div>
           )}
@@ -74,7 +74,9 @@ export function NftSuggestItem({
               {suggestion.name ?? shortenAddress(suggestion.address)}
             </span>
             <div className="tw-flex tw-items-center tw-gap-2 tw-text-xs tw-text-iron-400">
-              <span className="tw-font-mono">{shortenAddress(suggestion.address)}</span>
+              <span className="tw-font-mono">
+                {shortenAddress(suggestion.address)}
+              </span>
               {suggestion.tokenType && (
                 <>
                   <span className="tw-h-1 tw-w-1 tw-rounded-full tw-bg-iron-700" />
@@ -86,7 +88,8 @@ export function NftSuggestItem({
 
           <div className="tw-flex tw-items-center tw-gap-4 tw-text-xs">
             <div className="tw-flex tw-w-20 tw-flex-col tw-items-end">
-              {typeof suggestion.floorPriceEth === "number" && !Number.isNaN(suggestion.floorPriceEth) ? (
+              {typeof suggestion.floorPriceEth === "number" &&
+              !Number.isNaN(suggestion.floorPriceEth) ? (
                 <>
                   <span className="tw-text-iron-400">Floor</span>
                   <span className="tw-font-medium tw-text-white">
@@ -102,7 +105,9 @@ export function NftSuggestItem({
               {suggestion.totalSupply ? (
                 <>
                   <span className="tw-text-iron-400">Supply</span>
-                  <span className="tw-font-medium tw-text-white">{suggestion.totalSupply}</span>
+                  <span className="tw-font-medium tw-text-white">
+                    {suggestion.totalSupply}
+                  </span>
                 </>
               ) : (
                 <span className="tw-text-iron-600">—</span>

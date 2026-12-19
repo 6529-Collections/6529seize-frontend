@@ -122,6 +122,7 @@ export default function AiPageFrame({
 }) {
   return (
     <main
+      lang={LOCALE}
       className={`tailwind-scope ${ABOUT_PAGE_SURFACE_CLASS_NAME} tw-text-iron-300`}
     >
       <div

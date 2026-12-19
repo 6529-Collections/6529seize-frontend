@@ -81,6 +81,7 @@ function viewText(): AiModelsText {
       inApp: t(LOCALE, "ai.models.table.inApp"),
       inAppShort: t(LOCALE, "ai.models.table.inAppShort"),
       yes: t(LOCALE, "ai.models.card.inApp"),
+      no: t(LOCALE, "ai.models.card.notYet"),
       open: t(LOCALE, "ai.models.table.open"),
     },
   };

@@ -4,6 +4,9 @@ import type { ConsolidatedTDH } from "@/entities/ITDH";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
+const actualText =
+  jest.requireActual<typeof import("@/i18n/messages")>("@/i18n/messages").t;
+
 jest.mock("@/i18n/messages", () => {
   const actual =
     jest.requireActual<typeof import("@/i18n/messages")>("@/i18n/messages");
@@ -200,7 +203,10 @@ describe("UserPageStatsBoostBreakdown", () => {
     render(<UserPageStatsBoostBreakdown tdh={tdh} locale="de-DE" />);
 
     const table = screen.getByRole("table", {
-      name: boostText("user.collected.stats.boostBreakdown.tableCaption"),
+      name: actualText(
+        "de-DE",
+        "user.collected.stats.boostBreakdown.tableCaption"
+      ),
     });
     expect(within(table).getAllByText("0,00").length).toBeGreaterThanOrEqual(3);
     expect(within(table).getAllByText("1,50").length).toBeGreaterThanOrEqual(2);

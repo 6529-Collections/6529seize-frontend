@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import IconButton from "@/components/utils/button/IconButton";
 
 import { faInfoCircle } from "@fortawesome/free-solid-svg-icons";
@@ -530,6 +532,7 @@ export default function WaveApprovalStatusBar({
   retryApprovalStatus = null,
   wave,
 }: WaveApprovalStatusBarProps) {
+  const locale = useBrowserLocale();
   const { hasTouchScreen, isMobileDevice } = useDeviceInfo();
   const isClientHydrated = useSyncExternalStore(
     subscribeToClientRender,
@@ -673,7 +676,7 @@ export default function WaveApprovalStatusBar({
                 size="xs"
                 className="tw-shrink-0"
               >
-                Try again
+                {t(locale, "common.tryAgain")}
               </Button>
             )}
           </div>

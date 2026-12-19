@@ -63,6 +63,44 @@ function select(
   });
   return outputs;
 }
+it.each([
+  { files: 99, required: true, shards: 1 },
+  { files: 100, required: true, shards: 4 },
+  { files: 100, required: false, shards: 1 },
+])(
+  "keeps quality and selects related Jest shards for $files files, required=$required",
+  ({ files, required, shards }) => {
+    const outputs = select(
+      Array.from(
+        { length: files },
+        (_, index) => `components/Card${index}.tsx`
+      ),
+      { jest_changed: { required } }
+    );
+    const { include } = JSON.parse(outputs["app_check_matrix"]!);
+    expect(include).toEqual([
+      expect.objectContaining({ lane: "quality", relatedShards: shards }),
+      ...Array.from({ length: shards === 1 ? 0 : shards }, (_, index) =>
+        expect.objectContaining({
+          lane: `jest-related-${index + 1}`,
+          shard: index + 1,
+          relatedShards: shards,
+        })
+      ),
+    ]);
+    const steps = workflow.jobs["app-checks"]!.steps;
+    const jestStep = steps.find(
+      (step) => step.name === "Run related Jest tests"
+    );
+    expect(jestStep?.if).toContain("startsWith(matrix.lane, 'jest-related-')");
+    expect(jestStep?.if).toContain("matrix.lane == 'quality'");
+    expect(jestStep?.env).toEqual({
+      JEST_SHARDS: "${{ matrix.relatedShards }}",
+      JEST_SHARD: "${{ matrix.shard || 0 }}",
+    });
+  }
+);
+
 const NATIVE_COMPETITION_SHARDS = [1, 2, 3, 4].map((shard) => ({
   lane: "playwright-native-competition",
   label: `Native competitions shard ${shard}/4`,

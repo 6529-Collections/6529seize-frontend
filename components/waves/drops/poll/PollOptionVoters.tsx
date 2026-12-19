@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import Button from "@/components/utils/button/Button";
 import UserProfileTooltipWrapper from "@/components/utils/tooltip/UserProfileTooltipWrapper";
@@ -77,6 +79,7 @@ export function PollOptionVoters({
   readonly option: ApiDropPollOption;
   readonly enabled: boolean;
 }) {
+  const locale = useBrowserLocale();
   const {
     voters,
     fetchNextPage,
@@ -101,7 +104,7 @@ export function PollOptionVoters({
   if (isLoading) {
     return (
       <div className="tw-text-xs tw-font-medium tw-text-iron-500">
-        Loading voters...
+        {t(locale, "waves.voteDetails.voters.loading")}
       </div>
     );
   }

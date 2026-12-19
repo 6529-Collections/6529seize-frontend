@@ -1,3 +1,4 @@
+import { loadLocaleMessages, t } from "@/i18n/messages";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { ExploreWaveCard } from "@/components/home/explore-waves/ExploreWaveCard";
 import { getTimeAgoShort } from "@/helpers/Helpers";
@@ -51,6 +52,35 @@ describe("ExploreWaveCard", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockContentDisplay.mockClear();
+  });
+
+  it("formats Drop counts while preserving the Wave name and destination", async () => {
+    const locale = "de-DE";
+    await loadLocaleMessages(locale);
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue([locale]);
+    try {
+      const wave = createWave({ name: "Summer 2026", totalDropsCount: 12345 });
+      render(<ExploreWaveCard wave={wave} />);
+      const name = t(locale, "waves.explore.card.viewAriaLabel", {
+        waveName: wave.name,
+      });
+      expect(screen.getByRole("link", { name })).toHaveAttribute(
+        "href",
+        "/waves/wave-1"
+      );
+      expect(
+        screen.getByText(
+          t(locale, "waves.explore.card.dropsCountAgo.other", {
+            timeAgo: "2m",
+            count: "12.345",
+          })
+        )
+      ).toBeInTheDocument();
+    } finally {
+      languages.mockRestore();
+    }
   });
 
   it("uses sidebar wave latest drop time, total drops, and description preview", () => {
@@ -451,8 +481,6 @@ describe("ExploreWaveCard", () => {
           waveRep: null,
           waveScore: {
             visibility_score: 72,
-            quality_score: null,
-            hotness_score: null,
             rep_sort_score: 76,
           } as SidebarWave["waveScore"],
         })}
@@ -497,8 +525,12 @@ function createWave(overrides: Partial<SidebarWave> = {}): SidebarWave {
     totalDropsCount: 3,
     isPrivate: false,
     latestDropTimestamp: 1_000,
+    latestFollowedSubwaveDropTimestamp: null,
     firstUnreadDropSerialNo: null,
+    firstUnreadFollowedSubwaveDropSerialNo: null,
     unreadDropsCount: 0,
+    followedSubwavesCount: 0,
+    unreadSubwaveDrops: 0,
     latestReadTimestamp: 0,
     pinned: false,
     muted: false,

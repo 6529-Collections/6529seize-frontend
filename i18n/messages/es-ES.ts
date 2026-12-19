@@ -1,3 +1,4 @@
+import sitewideMessages from "@/i18n/catalogs/sitewide/es-ES.json";
 import searchMessages from "@/i18n/catalogs/header-search/es-ES.json";
 import safeCollectingMessages from "@/i18n/messages/safeCollecting.es-ES.json";
 import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.es-ES.json";
@@ -41,6 +42,7 @@ import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import profileCmsStudioMessages from "@/i18n/messages/profileCmsStudio.es-ES.json";
 
 export const ES_ES_MESSAGES = {
+  ...sitewideMessages,
   "desktop.home.playArtwork": "Reproducir obra",
   "desktop.home.stopArtwork": "Detener obra",
   "rep.categories.validation.unavailable":

@@ -123,11 +123,11 @@ rolls back if the request fails.
 - If rating is visible but the viewer has no available credit, clap stays visible
   in a disabled state with a tooltip.
 
-### Localization fallback debt
+### Language support
 
-- Quick-reaction action text and the thumbs-up fallback name follow the browser
-  locale. Other emoji names come from the emoji data. Other drop action labels
-  retain the existing English copy; the frontend i18n backlog owns that debt.
+Reaction prompts, the default thumbs-up label and Drop controls such as
+`Copy link` and `Edit` follow your browser language. Other emoji names come
+from the emoji data. Missing translations appear in English.
 
 ## Related Pages
 

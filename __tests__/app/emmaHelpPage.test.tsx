@@ -1,9 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import EmmaHelpPage from "@/app/emma/help/page";
+import { getLocaleDictionary } from "@/i18n/localeDictionaries";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import messages from "@/i18n/messages/emma.en-US.json";
-import type { MessageKey } from "@/i18n/messages";
 
 jest.mock(
   "@/components/distribution-plan-tool/wrapper/DistributionPlanToolWrapper",
@@ -34,10 +34,12 @@ it("provides the full public introduction, Janus link and a way back without aut
 });
 
 it.each(SUPPORTED_LOCALES)(
-  "provides complete English fallback for %s",
+  "uses available translations and English fallback for %s",
   (locale) => {
-    for (const key of Object.keys(messages) as MessageKey[]) {
-      expect(t(locale, key)).toBe(t("en-US", key));
+    const overlay =
+      locale === "en-US" ? undefined : getLocaleDictionary(locale);
+    for (const key of Object.keys(messages) as (keyof typeof messages)[]) {
+      expect(t(locale, key)).toBe(overlay?.[key] ?? messages[key]);
     }
   }
 );

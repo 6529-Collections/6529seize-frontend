@@ -114,8 +114,8 @@ grant (the draft link, v1), so no server ever sees it. The page:
 Nothing is stored or sent. The page is public, so the password gate never
 locks it. The code is in `lib/validator-page/authorize/`.
 
-Localization state (en-US source only; every other locale falls back to the
-en-US text):
+The authorization page uses your browser language where translations exist,
+with US English for missing messages. The All files section uses English.
 
 - `/validator/authorize`: all of the page's copy and accessible names are in
   the `validator-authorize` message namespace

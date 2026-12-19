@@ -216,9 +216,25 @@ jobs:
           for (const [name, check] of Object.entries(plan.checks)) {
             write(`${name}_required`, String(Boolean(check.required)));
           }
+          // Large UI changes can reach thousands of related suites. Keep direct
+          // tests in quality and require every related shard in Installed app checks.
+          const splitRelated = plan.checks.jest_changed?.required &&
+            plan.changed_files.filter((file) => /\.[cm]?[jt]sx?$/.test(file)).length >= 100;
+          const relatedShards = splitRelated ? 4 : 1;
           const appCheckLanes = [
-            { lane: "quality", label: "Quality and contracts", runner: defaultRunner },
+            { lane: "quality", label: "Quality and contracts", runner: defaultRunner, relatedShards },
           ];
+          if (splitRelated) {
+            for (let shard = 1; shard <= relatedShards; shard++) {
+              appCheckLanes.push({
+                lane: `jest-related-${shard}`,
+                label: `Related Jest shard ${shard}/${relatedShards}`,
+                runner: defaultRunner,
+                shard,
+                relatedShards,
+              });
+            }
+          }
           const corePlaywrightLanes = [];
           const composerBrowserRequired = plan.changed_files.some((file) =>
             /^(?:components\/waves\/(?:CreateDrop\.tsx$|ChatItemHrefButtons\.tsx$|drops\/(?:WaveDrop(?:ReplyCollapseAction|ActionsMore|MobileMenu)\.tsx$|reply-threads\/|wave-drops-all\/))|components\/drops\/create\/lexical\/plugins\/mentions\/MentionsPlugin\.tsx$|components\/waves\/create-drop-content\/(?:AllMentionConfirmationDialog|CreateDropSubmissionDialogs|useAllMentionConfirmation|part-builders|useDropFilePreparation|useCreateDropSubmission)\.|components\/waves\/create-wave\/services\/multiPartUpload\.ts$|services\/uploads\/(?:multipartUploadCore|dropUploadValidation|ImageProcessingError)\.ts$|components\/drops\/create\/lexical\/nodes\/ImageComponent\.tsx$|tests\/social\/waves-composer-sandbox\.spec\.ts$|tests\/support\/composerSandboxServer\.cjs$)/.test(file)
@@ -743,7 +759,7 @@ jobs:
           persist-credentials: false
 
       - name: Fetch exact base commit
-        if: matrix.lane == 'quality' || startsWith(matrix.lane, 'playwright-museum-')
+        if: matrix.lane == 'quality' || startsWith(matrix.lane, 'jest-related-') || startsWith(matrix.lane, 'playwright-museum-')
         run: |
           set -euo pipefail
           [[ "$BASE_SHA" =~ ^[a-f0-9]{40}$ ]]
@@ -914,9 +930,14 @@ jobs:
         run: ./bin/6529 exec node scripts/file-contract-tests.cjs --changed-from "$BASE_SHA"
 
       - name: Run related Jest tests
-        if: matrix.lane == 'quality' && needs.plan.outputs.jest_changed_required == 'true'
+        if: (matrix.lane == 'quality' || startsWith(matrix.lane, 'jest-related-')) && needs.plan.outputs.jest_changed_required == 'true'
+        env:
+          JEST_SHARDS: ${{ matrix.relatedShards }}
+          JEST_SHARD: ${{ matrix.shard || 0 }}
         run: |
           set -euo pipefail
+          [[ "$JEST_SHARDS" =~ ^[1-9][0-9]*$ && "$JEST_SHARD" =~ ^[0-9]+$ ]]
+          (( JEST_SHARD <= JEST_SHARDS ))
 
           mapfile -d '' changed_files < <(
             git diff --name-only -z --diff-filter=ACMRD "${BASE_SHA}...HEAD" -- \
@@ -941,6 +962,10 @@ jobs:
             case "$file" in
               tests/*.spec.ts|tests/*.spec.tsx|tests/**/*.spec.ts|tests/**/*.spec.tsx)
                 echo "Skipping Playwright spec for related Jest coverage: $file"
+                ;;
+              __tests__/i18n/messages.test.ts)
+                # This test can also be selected via its message sources.
+                i18n_messages_test_required=true
                 ;;
               *.test.ts|*.test.tsx)
                 jest_test_files+=("$file")
@@ -1000,7 +1025,12 @@ jobs:
               return "$list_status"
             fi
 
-            mapfile -t related_jest_tests < "${related_tests_file}"
+            # Discovery order depends on each runner's timings. Use the same
+            # byte order on every shard before partitioning the selected paths.
+            if (( JEST_SHARDS > 1 )); then
+              LC_ALL=C sort -o "$related_tests_file" "$related_tests_file"
+            fi
+            mapfile -t related_jest_tests < "$related_tests_file"
             rm -f "${related_tests_file}"
 
             valid_related_tests=()
@@ -1038,6 +1068,15 @@ jobs:
               return 0
             fi
 
+            if (( JEST_SHARDS > 1 )); then
+              local shard_tests=()
+              for ((i = JEST_SHARD - 1; i < ${#related_jest_tests[@]}; i += JEST_SHARDS)); do
+                shard_tests+=("${related_jest_tests[i]}")
+              done
+              echo "Related Jest shard $JEST_SHARD/$JEST_SHARDS selected ${#shard_tests[@]} of ${#related_jest_tests[@]} suites."
+              related_jest_tests=("${shard_tests[@]}")
+            fi
+
             local chunk_size=40
             local chunk_number=1
             for ((offset = 0; offset < ${#related_jest_tests[@]}; offset += chunk_size)); do
@@ -1047,11 +1086,14 @@ jobs:
             done
           }
 
-          if [ "${#jest_test_files[@]}" -gt 0 ]; then
-            run_jest_with_timeout 180 "Direct Jest tests" "${jest_test_files[@]}"
+          if (( JEST_SHARD == 0 )); then
+            for ((offset = 0; offset < ${#jest_test_files[@]}; offset += 20)); do
+              run_jest_with_timeout 180 "Direct Jest tests chunk $((offset / 20 + 1))" \
+                --runTestsByPath "${jest_test_files[@]:offset:20}"
+            done
           fi
 
-          if [ "${#related_source_files[@]}" -gt 0 ]; then
+          if (( ${#related_source_files[@]} > 0 && (JEST_SHARDS == 1 || JEST_SHARD > 0) )); then
             run_related_jest_with_timeout 180 240 "${related_source_files[@]}"
           fi
 

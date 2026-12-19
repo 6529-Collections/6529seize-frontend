@@ -80,13 +80,13 @@ test("keeps server-rendered calculator controls inactive until JavaScript is rea
 for (const { clientTime, tableName, firstMintTime } of [
   {
     clientTime: "2026-09-16T00:01:30Z",
-    tableName: "Upcoming Mints for SZN 16",
+    tableName: "Bevorstehende Mints für SZN 16",
     firstMintTime: "2026-09-18T14:40:00Z",
   },
   {
     // September 30 is the last SZN 16 mint and belongs in the Next Mint card.
     clientTime: "2026-09-29T00:01:30Z",
-    tableName: "Upcoming SZN 17",
+    tableName: "Bevorstehende SZN 17",
     firstMintTime: "2026-10-02T14:40:00Z",
   },
 ]) {
