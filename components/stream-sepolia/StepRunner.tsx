@@ -312,7 +312,7 @@ function StepRunnerView<Context>({
                 aria-hidden="true"
                 className={`tw-flex tw-h-7 tw-w-7 tw-items-center tw-justify-center tw-rounded-md tw-text-xs tw-font-semibold ${STATUS_TONE[status]}`}
               >
-                {status === "done" || status === "skipped" ? "âœ“" : index + 1}
+                {status === "done" || status === "skipped" ? "✓" : index + 1}
               </span>
               <div className="tw-min-w-0">
                 <p className="tw-m-0 tw-text-sm tw-font-semibold tw-text-iron-100">

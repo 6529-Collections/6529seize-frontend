@@ -136,6 +136,7 @@ const groupsAre = (
       groupId: chainId,
       version: 1,
       definition: {
+        version: 1,
         predicateMode: "all_clauses",
         clauses: all ? [] : [{ kind: "tdh" }],
       },

@@ -76,8 +76,10 @@ are configured separately in [decision setup](../competitions/feature-manage-com
 - To create a subwave under a restricted Network parent, use the same
   access group as the parent. Both waves must follow its current rules.
   You cannot use a parent with a fixed group version or unconfirmed access.
-  The app checks before upload and again before asking you to sign.
-  If access changes, refresh the parent and review the group.
+- For every Network wave, the app checks each selected access, chat and
+  admin group before upload and again before asking you to sign. If a
+  group changes or can no longer be verified, refresh it and review its
+  rules before trying again.
 - The Network stores the parent link as metadata. If the site cannot attach
   the subwave to its parent, the subwave's own group controls access.
   Changes to the shared group's rules affect both waves. If the parent

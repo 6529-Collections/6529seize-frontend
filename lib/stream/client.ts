@@ -42,7 +42,8 @@ function waitClient(client: Client, hash: WaitArgs["hash"]) {
     ...client,
     getTransaction: async (args: Parameters<typeof getTransaction>[1]) => {
       const tx = await getTransaction(client, args);
-      if (tx.hash === hash) original = tx;
+      // Only keep the public transaction requested by this wait.
+      if (args.hash === hash && tx.hash === hash) original = tx;
       return tx;
     },
     getTransactionReceipt: async (args: Parameters<typeof getTransactionReceipt>[1]) => {

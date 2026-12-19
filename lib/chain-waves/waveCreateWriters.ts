@@ -268,7 +268,7 @@ interface ChainWaveCreateReceipt {
 interface CheckedGroup {
   readonly ref: ChainGroupRef;
   readonly open: boolean;
-  readonly currentVersion?: number | undefined;
+  readonly currentVersion: number;
 }
 
 /**
@@ -284,7 +284,7 @@ async function chainGroupFor(
   signal?: AbortSignal
 ): Promise<CheckedGroup> {
   if (groupId === null) {
-    return { ref: NO_GROUP, open: true };
+    return { ref: NO_GROUP, open: true, currentVersion: 0 };
   }
   const chainId = chainGroupIdOf(groupId);
   const group = await chainGatewayGet<{
@@ -326,11 +326,19 @@ async function chainGroupFor(
   if (role === "admin" && open) {
     refuse(adminEveryone(adminRequired));
   }
+  if (
+    chainId === NO_GROUP.groupId ||
+    !knownVersion(group.version) ||
+    group.definition?.version !== group.version
+  ) {
+    return refuse(
+      "The Network could not confirm the current group version. Refresh the group and review its rules."
+    );
+  }
   return {
     ref: { groupId: chainId, version: 0 },
     open,
-    currentVersion:
-      group.version === group.definition?.version ? group.version : undefined,
+    currentVersion: group.version,
   };
 }
 
@@ -359,8 +367,7 @@ function parentAccess(parent: ChainWave, read: CheckedGroup) {
     lower(group.groupId) !== read.ref.groupId ||
     read.ref.groupId === NO_GROUP.groupId ||
     !knownVersion(parent.version) ||
-    !knownVersion(parent.policyVersion) ||
-    !knownVersion(read.currentVersion)
+    !knownVersion(parent.policyVersion)
   ) {
     return refuse(
       "Use the same current access group as the parent wave. Refresh the parent and check its rules. You can't create a subwave if the parent uses a fixed group version."
@@ -369,7 +376,6 @@ function parentAccess(parent: ChainWave, read: CheckedGroup) {
   return {
     wave: parent.version,
     policy: parent.policyVersion,
-    version: read.currentVersion,
   };
 }
 
@@ -410,27 +416,61 @@ async function checkParent(
   return access;
 }
 
-async function prepareSubwave(
-  parentId: string,
-  principal: Hex,
-  read: CheckedGroup,
+async function recheckGroup(
+  role: WaveGroupRole,
+  approved: CheckedGroup,
+  adminRequired: boolean,
   signal?: AbortSignal
 ) {
-  const initial = await checkParent(parentId, principal, read, signal);
+  if (approved.ref === NO_GROUP) return;
+  const current = await chainGroupFor(
+    role,
+    approved.ref.groupId,
+    adminRequired,
+    signal
+  );
+  if (
+    current.currentVersion !== approved.currentVersion ||
+    current.open !== approved.open
+  ) {
+    refuse(
+      "Access changed while you were creating this wave. Review the selected groups before trying again."
+    );
+  }
+}
+
+async function prepareAccess(
+  parentId: string | null,
+  principal: Hex,
+  read: CheckedGroup,
+  chat: CheckedGroup | null,
+  admin: CheckedGroup,
+  signal?: AbortSignal
+) {
+  const subwave = parentId !== null;
+  if (
+    !subwave &&
+    read.ref === NO_GROUP &&
+    (chat === null || chat.ref === NO_GROUP) &&
+    admin.ref === NO_GROUP
+  ) {
+    return undefined;
+  }
+  const initial = subwave
+    ? await checkParent(parentId, principal, read, signal)
+    : null;
   return async () => {
     await assertGatewayReady(signal);
-    const current = await chainGroupFor(
-      "read",
-      read.ref.groupId === NO_GROUP.groupId ? null : read.ref.groupId,
-      true,
-      signal
-    );
-    const latest = await checkParent(parentId, principal, current, signal);
-    if (
-      initial?.wave !== latest?.wave ||
-      initial?.policy !== latest?.policy ||
-      initial?.version !== latest?.version
-    ) {
+    // Chat off uses the admin group for posting. Verify only the groups
+    // actually in the draft, even when the parent has no restrictions.
+    await Promise.all([
+      recheckGroup("read", read, subwave, signal),
+      chat && recheckGroup("post", chat, subwave, signal),
+      recheckGroup("admin", admin, subwave || chat === null, signal),
+    ]);
+    if (!subwave) return;
+    const latest = await checkParent(parentId, principal, read, signal);
+    if (initial?.wave !== latest?.wave || initial?.policy !== latest?.policy) {
       refuse(
         "Access changed while you were creating this subwave. Refresh the parent wave and check its group before trying again."
       );
@@ -491,15 +531,14 @@ async function createChainWaveOnce(
   const readGroup = read.ref;
   const adminGroup = admin.ref;
   const postGroup = chat?.ref ?? adminGroup;
-  const beforeSign =
-    input.parentWaveId === null
-      ? undefined
-      : await prepareSubwave(
-          input.parentWaveId,
-          creator.principalId,
-          read,
-          signal
-        );
+  const beforeSign = await prepareAccess(
+    input.parentWaveId,
+    creator.principalId,
+    read,
+    chat,
+    admin,
+    signal
+  );
   // Every check has passed: only now are the picture and media uploaded.
   const content = await input.content();
   assertPlainDescription(content.description);

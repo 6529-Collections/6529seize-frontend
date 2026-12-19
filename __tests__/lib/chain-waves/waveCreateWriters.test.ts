@@ -738,7 +738,7 @@ describe("createChainWave", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
-  describe("a subwave's access at signing", () => {
+  describe("group access at signing", () => {
     const id = chainGroupIdOf(VIEW_GROUP);
     const same = { groupId: id, version: 0 };
     const subwave = () =>
@@ -787,7 +787,7 @@ describe("createChainWave", () => {
         groupRead.mockResolvedValue(group);
         await expect(
           createChainWave(config, WALLET, subwave())
-        ).rejects.toThrow("Use the same current access group");
+        ).rejects.toThrow("could not confirm the current group version");
         expect(uploads).not.toHaveBeenCalled();
         expect(run).not.toHaveBeenCalled();
       }
@@ -869,6 +869,85 @@ describe("createChainWave", () => {
         expect(beforeSubmit).not.toHaveBeenCalled();
       }
     );
+
+    describe.each([null, PARENT_CHAIN])("with parent %s", (parentWaveId) => {
+      describe.each(["read", "post", "admin"] as const)(
+        "selected %s group",
+        (role) => {
+          it.each([
+            ["changes version", chainGroup(id, false, 4)],
+            ["opens without a version change", chainGroup(id, true)],
+          ] as const)(
+            "does not sign when the group %s",
+            async (_reason, current) => {
+              draft();
+              groupRead
+                .mockResolvedValueOnce(chainGroup(id))
+                .mockResolvedValue(current);
+              await expect(
+                createChainWave(
+                  config,
+                  WALLET,
+                  input({
+                    parentWaveId,
+                    groups: {
+                      read: null,
+                      post: null,
+                      admin: null,
+                      [role]: VIEW_GROUP,
+                    },
+                  })
+                )
+              ).rejects.toThrow(/Access changed|admin group lets everyone in/);
+              expect(groupRead).toHaveBeenCalledTimes(2);
+              expect(mockWalletSign).not.toHaveBeenCalled();
+            }
+          );
+        }
+      );
+
+      it("rechecks each selected group and signs once for an unchanged selection", async () => {
+        draft();
+        await createChainWave(
+          config,
+          WALLET,
+          input({
+            parentWaveId,
+            groups: { read: VIEW_GROUP, post: CHAT_GROUP, admin: ADMIN_GROUP },
+          })
+        );
+        expect(groupRead).toHaveBeenCalledTimes(6);
+        expect(mockWalletSign).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it("rechecks only the admin group when it also controls disabled chat", async () => {
+      draft();
+      await createChainWave(
+        config,
+        WALLET,
+        input({
+          chatEnabled: false,
+          groups: { read: null, post: CHAT_GROUP, admin: ADMIN_GROUP },
+        })
+      );
+      expect(groupRead).toHaveBeenCalledTimes(2);
+      const path = "/v1/groups/" + chainGroupIdOf(ADMIN_GROUP);
+      expect(groupRead).toHaveBeenNthCalledWith(1, path, expect.anything());
+      expect(groupRead).toHaveBeenNthCalledWith(2, path, expect.anything());
+      expect(mockWalletSign).toHaveBeenCalledTimes(1);
+    });
+
+    it("stops if a selected group no longer has a confirmed version", async () => {
+      draft();
+      groupRead
+        .mockResolvedValueOnce(chainGroup(id))
+        .mockResolvedValue({ ...chainGroup(id), version: undefined });
+      await expect(createChainWave(config, WALLET, subwave())).rejects.toThrow(
+        "could not confirm the current group version"
+      );
+      expect(mockWalletSign).not.toHaveBeenCalled();
+    });
 
     it("still allows a different group under a public parent", async () => {
       draft();
