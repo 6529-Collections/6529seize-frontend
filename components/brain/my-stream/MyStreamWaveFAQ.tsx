@@ -9,6 +9,7 @@ import {
 } from "@/helpers/waves/memes-checkpoint.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
+import { formatInteger, formatList } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, tRich } from "@/i18n/messages";
 import { MyStreamWaveTab } from "@/types/waves.types";
@@ -84,134 +85,162 @@ const FAQ_PANEL_ANIMATION_SECONDS = 0.32;
 
 const FAQ_SCROLL_ALIGNMENT_DELAY_MS = FAQ_PANEL_ANIMATION_SECONDS * 1000 + 40;
 
-const INTRO_QA: readonly QaItem[] = [
-  {
-    question: "What are we doing here?",
-    answer: "Voting for the next The Memes card to be minted",
-  },
-  { question: "Who is voting?", answer: "Everyone with TDH" },
-  { question: "What are we voting with?", answer: "TDH" },
-  { question: "How do I learn more?", answer: "Keep reading" },
-];
+function getIntroAnswers(locale: SupportedLocale): readonly QaItem[] {
+  return [
+    {
+      question: t(locale, "waves.resultsPanel.faq.purposeQuestion"),
+      answer: t(locale, "waves.resultsPanel.faq.purposeAnswer"),
+    },
+    {
+      question: t(locale, "waves.resultsPanel.faq.votersQuestion"),
+      answer: t(locale, "waves.resultsPanel.faq.votersAnswer"),
+    },
+    {
+      question: t(locale, "waves.resultsPanel.faq.votingPowerQuestion"),
+      answer: "TDH",
+    },
+    {
+      question: t(locale, "waves.resultsPanel.faq.moreQuestion"),
+      answer: t(locale, "waves.resultsPanel.faq.moreAnswer"),
+    },
+  ];
+}
 
-const EXCELLENCE_TYPES = [
-  "Artistic excellence",
-  "Memetic excellence",
-  "Story-value excellence",
-  "Several of the above",
-] as const;
+function getExcellenceTypes(locale: SupportedLocale) {
+  return [
+    t(locale, "waves.resultsPanel.faq.artistic"),
+    t(locale, "waves.resultsPanel.faq.memetic"),
+    t(locale, "waves.resultsPanel.faq.story"),
+    t(locale, "waves.resultsPanel.faq.several"),
+  ] as const;
+}
 
-const NOT_GOALS: readonly IconListItem[] = [
-  {
-    key: "vandalize",
-    type: "cross",
-    content: "We should not vandalize the collection for joke value.",
-  },
-  {
-    key: "sandbox",
-    type: "cross",
-    content:
-      "The Memes are not a sandbox for goofing around among friends – they are, arguably, the most important large NFT art collection of 2022-2025.",
-  },
-  {
-    key: "thirty-years",
-    type: "check",
-    content: (
-      <>
-        Our decisions should stand the test of time –{" "}
-        <span className="tw-italic">
-          &quot;can you imagine someone wanting to own the card 30 years from
-          now?&quot;
-        </span>{" "}
-        is a pretty good test.
-      </>
-    ),
-  },
-  {
-    key: "weird-excellent",
-    type: "check",
-    content:
-      "Should we do weird things in The Memes? Sure, so long as they are also excellent.",
-  },
-  {
-    key: "weird-casual",
-    type: "cross",
-    content: "Should we do weird casual things that are not excellent? No.",
-  },
-];
+function getNonGoals(locale: SupportedLocale): readonly IconListItem[] {
+  return [
+    {
+      key: "vandalize",
+      type: "cross",
+      content: t(locale, "waves.resultsPanel.faq.vandalize"),
+    },
+    {
+      key: "sandbox",
+      type: "cross",
+      content: t(locale, "waves.resultsPanel.faq.sandbox"),
+    },
+    {
+      key: "thirty-years",
+      type: "check",
+      content: tRich(locale, "waves.resultsPanel.faq.timeTest", {
+        question: (
+          <span key="question" className="tw-italic">
+            {t(locale, "waves.resultsPanel.faq.longTermQuestion")}
+          </span>
+        ),
+      }),
+    },
+    {
+      key: "weird-excellent",
+      type: "check",
+      content: t(locale, "waves.resultsPanel.faq.weirdExcellent"),
+    },
+    {
+      key: "weird-casual",
+      type: "cross",
+      content: t(locale, "waves.resultsPanel.faq.weirdCasual"),
+    },
+  ];
+}
 
-const VOTING_PHASES: readonly TimelinePhase[] = [
-  {
-    label: "Pre-voting",
-    time: ">24h before",
-    timeClassName: "tw-text-iron-500",
-    dotClassName: "tw-border-iron-500",
-    description:
-      "You can add and remove TDH (Current Vote) to one or more submissions but it does not impact the final result.",
-  },
-  {
-    label: "Voting",
-    time: "0-24h before",
-    timeClassName: "tw-text-primary-300",
-    dotClassName:
-      "tw-border-primary-400 tw-shadow-[0_0_10px_rgba(59,130,246,0.35)]",
-    description:
-      "You can add and remove TDH (Current Vote) to one more submissions, but it does impact the final result as it starts counting towards the final 24HV. If you vote 100 TDH for the whole 24-hour period, it contributes 100 to the final vote. If you vote 100 TDH for 12 hours of the last 24 hours, it contributes 50 to the final vote.",
-  },
-  {
-    label: "Selection",
-    time: "Checkpoint",
-    timeClassName: "tw-text-emerald-400",
-    dotClassName:
-      "tw-border-emerald-400 tw-shadow-[0_0_10px_rgba(16,185,129,0.35)]",
-    description: "The 24HV value at checkpoint time",
-  },
-];
+function getVotingPhases(locale: SupportedLocale): readonly TimelinePhase[] {
+  return [
+    {
+      label: t(locale, "waves.resultsPanel.faq.prePhase"),
+      time: t(locale, "waves.resultsPanel.faq.preTime"),
+      timeClassName: "tw-text-iron-500",
+      dotClassName: "tw-border-iron-500",
+      description: t(locale, "waves.resultsPanel.faq.preDescription"),
+    },
+    {
+      label: t(locale, "waves.resultsPanel.faq.votingPhase"),
+      time: t(locale, "waves.resultsPanel.faq.votingTime"),
+      timeClassName: "tw-text-primary-300",
+      dotClassName:
+        "tw-border-primary-400 tw-shadow-[0_0_10px_rgba(59,130,246,0.35)]",
+      description: t(locale, "waves.resultsPanel.faq.votingDescription"),
+    },
+    {
+      label: t(locale, "waves.resultsPanel.faq.selectionPhase"),
+      time: t(locale, "waves.resultsPanel.faq.selectionTime"),
+      timeClassName: "tw-text-emerald-400",
+      dotClassName:
+        "tw-border-emerald-400 tw-shadow-[0_0_10px_rgba(16,185,129,0.35)]",
+      description: t(locale, "waves.resultsPanel.faq.selectionDescription"),
+    },
+  ];
+}
 
-const VOTING_QA: readonly QaItem[] = [
-  { question: "Can you add and remove TDH at any time?", answer: "Yes" },
-  { question: "Can you give TDH to more than one card?", answer: "Yes" },
-  {
-    question: "How much of your TDH can you use?",
-    answer:
-      "All of it - the aggregate of your positive and negative votes can add up to your total TDH",
-  },
-  { question: "Does your TDH get destroyed by voting?", answer: "No" },
-  {
-    question: "What happens when a card I voted for gets selected?",
-    answer: "You get your TDH back",
-  },
-  {
-    question:
-      "What happens when I get TDH back from removing it from a card I voted for?",
-    answer:
-      "You get Current Vote TDH instantly but 24HV TDH decays and accrues over 24 hours",
-  },
-];
+function getVotingAnswers(locale: SupportedLocale): readonly QaItem[] {
+  return [
+    {
+      question: t(locale, "waves.resultsPanel.faq.changeVoteQuestion"),
+      answer: t(locale, "common.yes"),
+    },
+    {
+      question: t(locale, "waves.resultsPanel.faq.moreThanOneQuestion"),
+      answer: t(locale, "common.yes"),
+    },
+    {
+      question: t(locale, "waves.resultsPanel.faq.maximumQuestion"),
+      answer: t(locale, "waves.resultsPanel.faq.maximumAnswer"),
+    },
+    {
+      question: t(locale, "waves.resultsPanel.faq.spentQuestion"),
+      answer: t(locale, "common.no"),
+    },
+    {
+      question: t(locale, "waves.resultsPanel.faq.selectedQuestion"),
+      answer: t(locale, "waves.resultsPanel.faq.selectedAnswer"),
+    },
+    {
+      question: t(locale, "waves.resultsPanel.faq.removeQuestion"),
+      answer: t(locale, "waves.resultsPanel.faq.removeAnswer"),
+    },
+  ];
+}
 
-const ELIGIBILITY_RULES: readonly IconListItem[] = [
-  {
-    key: "meme-card-artist",
-    type: "check",
-    content: "You have previously dropped a Meme Card",
-  },
-  {
-    key: "memes-nominee-rep",
-    type: "check",
-    content:
-      'You have been nominated in a decentralized way by one or more people giving you at least 50,000 "MemesNominee" rep',
-  },
-];
+function getEligibilityRules(locale: SupportedLocale): readonly IconListItem[] {
+  return [
+    {
+      key: "meme-card-artist",
+      type: "check",
+      content: t(locale, "waves.resultsPanel.faq.previouslyDropped"),
+    },
+    {
+      key: "memes-nominee-rep",
+      type: "check",
+      content: t(locale, "waves.resultsPanel.faq.nominated", {
+        amount: formatInteger(locale, 50000),
+      }),
+    },
+  ];
+}
 
-const SUBMISSION_QUALITY_NOTES = [
-  "High quality submissions, in line with the collection mission, will do very well",
-  "Low effort submissions will not get selected",
-] as const;
+function getQualityNotes(locale: SupportedLocale) {
+  return [
+    t(locale, "waves.resultsPanel.faq.quality"),
+    t(locale, "waves.resultsPanel.faq.lowEffort"),
+  ] as const;
+}
 
-const MINT_STATS = [
-  { label: "Mint price", value: "0.06529 ETH" },
-  { label: "Edition sizes", value: "In the 300s right now" },
-] as const;
+function getMintStats(locale: SupportedLocale) {
+  return [
+    { label: t(locale, "waves.resultsPanel.faq.price"), value: "0.06529 ETH" },
+    {
+      label: t(locale, "waves.resultsPanel.faq.editions"),
+      value: t(locale, "waves.resultsPanel.faq.currentEditions"),
+    },
+  ] as const;
+}
 
 function cx(...classes: ReadonlyArray<string | false | null | undefined>) {
   return classes
@@ -228,12 +257,15 @@ function FaqLink({
   children: string;
   className?: string;
 }>) {
+  const locale = useBrowserLocale();
   return (
     <Link
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`${children} (opens in a new tab)`}
+      aria-label={t(locale, "waves.resultsPanel.faq.externalLink", {
+        label: children,
+      })}
       className={cx(
         "tw-inline-flex tw-items-center tw-gap-[5px] tw-rounded-md tw-text-sm tw-font-medium tw-text-primary-300 tw-no-underline tw-transition-colors tw-duration-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-text-primary-400",
         className
@@ -337,10 +369,11 @@ function IconList({ items }: Readonly<{ items: readonly IconListItem[] }>) {
 }
 
 function VotingTimeline() {
+  const locale = useBrowserLocale();
   return (
     <div className="tw-relative tw-my-[21px] tw-flex tw-flex-col tw-gap-[21px] tw-pl-[21px]">
       <div className="tw-absolute tw-bottom-1.5 tw-left-1 tw-top-1.5 tw-w-px tw-bg-gradient-to-b tw-from-iron-700 tw-via-primary-500/50 tw-to-emerald-500/70 tw-opacity-40" />
-      {VOTING_PHASES.map((phase) => (
+      {getVotingPhases(locale).map((phase) => (
         <div key={phase.label} className="tw-relative">
           <div
             className={cx(
@@ -348,13 +381,13 @@ function VotingTimeline() {
               phase.dotClassName
             )}
           />
-          <div className="tw-mb-[5px] tw-flex tw-items-end tw-justify-between tw-gap-[13px]">
+          <div className="tw-mb-[5px] tw-flex tw-flex-wrap tw-items-end tw-justify-between tw-gap-[13px]">
             <h4 className="tw-mb-0 tw-text-sm tw-font-medium tw-text-iron-50">
               {phase.label}
             </h4>
             <span
               className={cx(
-                "tw-flex-shrink-0 tw-text-[11px] tw-font-medium tw-uppercase tw-leading-4 tw-tracking-wider",
+                "tw-min-w-0 tw-break-words tw-text-[11px] tw-font-medium tw-uppercase tw-leading-4 tw-tracking-wider",
                 phase.timeClassName
               )}
             >
@@ -392,7 +425,8 @@ function StatsRow({
 }
 
 function IntroContent() {
-  return <QaList items={INTRO_QA} />;
+  const locale = useBrowserLocale();
+  return <QaList items={getIntroAnswers(locale)} />;
 }
 
 function GoalsContent() {
@@ -408,17 +442,13 @@ function GoalsContent() {
       <p className="tw-mb-2 tw-text-iron-200">
         {t(locale, "waves.resultsPanel.faq.excellenceFormatsIntro")}
       </p>
-      <NeatList items={EXCELLENCE_TYPES} />
+      <NeatList items={getExcellenceTypes(locale)} />
       <AttentionBox>
         <p className="tw-mb-[13px] tw-font-medium tw-text-iron-100">
           {t(locale, "waves.resultsPanel.faq.artistBriefReadingPrompt")}
         </p>
         <p className="tw-mb-[13px] tw-text-[13px] tw-leading-6 tw-text-iron-400">
-          It is a much more detailed FAQ than this one and if you want to be
-          seriously engaged with this effort, you must read it! Otherwise you
-          will bother everyone with basic questions that you could have answered
-          by reading the presentation and we will quietly think a little less of
-          you and nobody wants that.
+          {t(locale, "waves.resultsPanel.faq.briefExplanation")}
         </p>
         <FaqLink
           href={LINKS.artistBrief}
@@ -435,7 +465,8 @@ function GoalsContent() {
 }
 
 function NotGoalsContent() {
-  return <IconList items={NOT_GOALS} />;
+  const locale = useBrowserLocale();
+  return <IconList items={getNonGoals(locale)} />;
 }
 
 function VotingContent({ wave }: Readonly<{ wave: ApiWave }>) {
@@ -461,8 +492,7 @@ function VotingContent({ wave }: Readonly<{ wave: ApiWave }>) {
         {t(locale, "waves.resultsPanel.faq.continuousLeaderboardDescription")}
       </p>
       <p className="tw-mb-[13px]">
-        Three times a week, the top submission on the leaderboard is selected to
-        be the next card minted.
+        {t(locale, "waves.resultsPanel.faq.selectionFrequency")}
       </p>
       <p className="tw-mb-[13px]">
         {tRich(locale, "memesCheckpoint.faq.checkpointTimes", {
@@ -470,21 +500,19 @@ function VotingContent({ wave }: Readonly<{ wave: ApiWave }>) {
         })}
       </p>
       <p className="tw-mb-[13px]">
-        The metric that determines the winner is{" "}
-        <span className="tw-font-medium tw-text-iron-100">
-          24-Hour Vote (24HV)
-        </span>
-        .
+        {tRich(locale, "waves.resultsPanel.faq.winningMetric", {
+          metric: (
+            <span className="tw-font-medium tw-text-iron-100" key="metric">
+              {t(locale, "waves.resultsPanel.faq.voteName")}
+            </span>
+          ),
+        })}
       </p>
       <p className="tw-mb-[13px]">
-        24HV is a weighted average of how much TDH was voted at any point in
-        time (&quot;Current Vote&quot;) during the last 24 hours before the
-        checkpoint.
+        {t(locale, "waves.resultsPanel.faq.votingAverage")}
       </p>
       <p className="tw-mb-[21px] tw-text-iron-400">
-        The purpose of using 24HV is to avoid last second gaming of the vote.
-        You can sort by 24HV and Current Vote. 24HV converges to Current Vote
-        over a 24 hour period (noting that Current Vote is constantly changing).
+        {t(locale, "waves.resultsPanel.faq.votingPurpose")}
       </p>
 
       <h4 className="tw-mb-[8px] tw-text-sm tw-font-medium tw-text-iron-50">
@@ -493,7 +521,7 @@ function VotingContent({ wave }: Readonly<{ wave: ApiWave }>) {
       <VotingTimeline />
 
       <QaList
-        items={VOTING_QA}
+        items={getVotingAnswers(locale)}
         className="tw-mt-[34px] tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/[0.05] tw-pt-[21px]"
       />
     </>
@@ -508,14 +536,15 @@ function SubmissionContent() {
         {t(locale, "waves.resultsPanel.faq.submissionEligibilityIntro")}
       </p>
       <div className="tw-mb-[34px]">
-        <IconList items={ELIGIBILITY_RULES} />
+        <IconList items={getEligibilityRules(locale)} />
       </div>
 
       <div className="tw-flex tw-flex-col tw-gap-[21px]">
-        <QaPair question="What if I do not know how to get nominated?">
+        <QaPair
+          question={t(locale, "waves.resultsPanel.faq.nominationQuestion")}
+        >
           <p className="tw-mb-[13px]">
-            Go to the The Memes - Seeking Nomination wave and share your
-            existing work and story and someone may nominate you:
+            {t(locale, "waves.resultsPanel.faq.nominationHelp")}
           </p>
           <FaqLink href={LINKS.nominationWave}>
             {t(locale, "waves.resultsPanel.faq.nominationWaveLink")}
@@ -523,28 +552,26 @@ function SubmissionContent() {
         </QaPair>
 
         <p className="tw-mb-0">
-          Once you are eligible, you can submit up to 3 cards at a time. If you
-          remove a submission or one of your submissions is selected to be
-          minted, you can submit another card to fill that spot.
+          {t(locale, "waves.resultsPanel.faq.cardLimit")}
         </p>
       </div>
 
       <AttentionBox>
         <p className="tw-mb-[8px] tw-font-medium tw-text-iron-100">
-          It is very important to read the artist brief so that you don&apos;t
-          waste your time:
+          {t(locale, "waves.resultsPanel.faq.briefReminder")}
         </p>
-        <NeatList items={SUBMISSION_QUALITY_NOTES} />
+        <NeatList items={getQualityNotes(locale)} />
       </AttentionBox>
 
       <div className="tw-flex tw-flex-col tw-gap-[21px]">
-        <QaPair question="How do I get some artistic feedback as in the past?">
-          DM @6529er, @teexels and @darrensrs into a group chat
+        <QaPair question={t(locale, "waves.resultsPanel.faq.feedbackQuestion")}>
+          {t(locale, "waves.resultsPanel.faq.feedbackGroup", {
+            artists: formatList(locale, ["@6529er", "@teexels", "@darrensrs"]),
+          })}
         </QaPair>
-        <QaPair question="What if I have general questions?">
+        <QaPair question={t(locale, "waves.resultsPanel.faq.generalQuestion")}>
           <p className="tw-mb-[13px]">
-            Go to the The Memes - FAQ wave (after you have read the artist
-            brief)
+            {t(locale, "waves.resultsPanel.faq.generalHelp")}
           </p>
           <FaqLink href={LINKS.faqWave}>
             {t(locale, "waves.resultsPanel.faq.faqWaveLink")}
@@ -581,20 +608,16 @@ function MintingContent() {
   const locale = useBrowserLocale();
   return (
     <>
-      <p className="tw-mb-0">
-        Everything about minting a Meme Card stays unchanged.
-      </p>
-      <StatsRow items={MINT_STATS} />
+      <p className="tw-mb-0">{t(locale, "waves.resultsPanel.faq.mintSame")}</p>
+      <StatsRow items={getMintStats(locale)} />
       <p className="tw-mb-[13px]">
-        You can mint based on the Allowlist Phase you are in based on your TDH
-        (P0, P1, P2) or public (if it goes to public).
+        {t(locale, "waves.resultsPanel.faq.mintEligibility")}
       </p>
       <p className="tw-mb-[13px]">
-        You can get priority within your Phase by subscribing in advance from
-        your profile page. Details are here:
+        {t(locale, "waves.resultsPanel.faq.advancePriority")}
       </p>
       <FaqLink href={LINKS.subscriptions} className="tw-mb-[34px]">
-        Subscriptions
+        {t(locale, "waves.resultsPanel.faq.subscriptions")}
       </FaqLink>
       <p className="tw-mb-0 tw-font-medium tw-text-iron-100">
         {t(locale, "waves.resultsPanel.faq.welcomeAboardHeading")}

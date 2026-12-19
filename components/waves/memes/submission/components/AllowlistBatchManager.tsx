@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInteger } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-art-submission";
@@ -69,7 +70,10 @@ const AllowlistBatchManager: React.FC<AllowlistBatchManagerProps> = ({
             <div key={batch.id} className="tw-flex tw-items-start tw-gap-x-4">
               {/* Contract Address */}
               <TraitWrapper
-                label="Contract Address"
+                label={t(
+                  locale,
+                  "waves.artSubmission.allowlist.contractAddress"
+                )}
                 id={`batch-${index}-contract`}
                 error={errors?.[index]?.contract}
                 isFieldFilled={!!batch.contract && !errors?.[index]?.contract}
@@ -84,7 +88,7 @@ const AllowlistBatchManager: React.FC<AllowlistBatchManagerProps> = ({
                   onChange={(e) =>
                     handleBatchChange(index, "contract", e.target.value)
                   }
-                  className={`tw-form-input tw-w-full tw-truncate tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-py-3 tw-pl-4 tw-pr-11 tw-text-base tw-text-iron-100 tw-outline-none tw-ring-1 sm:tw-text-sm ${
+                  className={`tw-form-input tw-w-full tw-truncate tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-py-3 tw-pl-4 tw-pr-11 tw-text-base tw-text-iron-100 tw-outline-none tw-ring-1 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 sm:tw-text-sm ${
                     errors?.[index]?.contract
                       ? "tw-ring-red"
                       : "tw-ring-iron-700"
@@ -116,7 +120,7 @@ const AllowlistBatchManager: React.FC<AllowlistBatchManagerProps> = ({
                   onChange={(e) =>
                     handleBatchChange(index, "token_ids_raw", e.target.value)
                   }
-                  className={`tw-truncat tw-form-input tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-py-3 tw-pl-4 tw-pr-11 tw-text-base tw-text-iron-100 tw-outline-none tw-ring-1 sm:tw-text-sm ${
+                  className={`tw-form-input tw-w-full tw-truncate tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-py-3 tw-pl-4 tw-pr-11 tw-text-base tw-text-iron-100 tw-outline-none tw-ring-1 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 sm:tw-text-sm ${
                     errors?.[index]?.token_ids
                       ? "tw-ring-red"
                       : "tw-ring-iron-700"
@@ -128,8 +132,12 @@ const AllowlistBatchManager: React.FC<AllowlistBatchManagerProps> = ({
               <button
                 type="button"
                 onClick={() => handleRemoveBatch(index)}
-                className="-tw-ml-2 tw-flex tw-cursor-pointer tw-items-center tw-self-center tw-border-0 tw-bg-transparent tw-p-2 tw-text-iron-400 tw-transition-colors tw-duration-300 tw-ease-out desktop-hover:hover:tw-text-rose-400"
-                aria-label={`Remove Batch ${index + 1}`}
+                className="-tw-ml-2 tw-flex tw-cursor-pointer tw-items-center tw-self-center tw-border-0 tw-bg-transparent tw-p-2 tw-text-iron-400 tw-transition-colors tw-duration-300 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 desktop-hover:hover:tw-text-rose-400"
+                aria-label={t(
+                  locale,
+                  "waves.artSubmission.allowlist.removeBatch",
+                  { number: formatInteger(locale, index + 1) }
+                )}
               >
                 <TrashIcon className="tw-h-5 tw-w-5 tw-flex-shrink-0" />
               </button>

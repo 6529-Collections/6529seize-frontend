@@ -130,5 +130,16 @@
   "nextgenGallery.collection.showFilters": "Show filters",
   "nextgenGallery.collection.hideFilters": "Hide filters",
   "nextgenGallery.collection.sortOrder": "Sort: {sort}",
-  "nextgenGallery.collection.selectedFilterCount": "{action} ({count} selected)"
+  "nextgenGallery.collection.selectedFilterCount": "{action} ({count} selected)",
+  "nextgenGallery.collection.normalization": "Trait Normalization",
+  "nextgenGallery.collection.traitCount": "Trait Count",
+  "nextgenGallery.collection.selectedTraits": "({count} selected)",
+  "nextgenGallery.collection.listedPrice": "Listed Price",
+  "nextgenGallery.collection.lastSale": "Last Sale",
+  "nextgenGallery.collection.highestSale": "Highest Sale",
+  "nextgenGallery.collection.rarityScore": "Rarity Score",
+  "nextgenGallery.collection.statisticalScore": "Statistical Score",
+  "nextgenGallery.collection.allArt": "All",
+  "nextgenGallery.collection.listed": "Listed",
+  "nextgenGallery.collection.notListed": "Not Listed"
 }

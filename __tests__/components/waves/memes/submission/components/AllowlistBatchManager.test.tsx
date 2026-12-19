@@ -34,6 +34,15 @@ describe("AllowlistBatchManager", () => {
     expect(screen.getByDisplayValue("1-10")).toBeInTheDocument();
     expect(screen.getByDisplayValue("0x2")).toBeInTheDocument();
     expect(screen.getByDisplayValue("20,21")).toBeInTheDocument();
+    const contracts = screen.getAllByRole("textbox", {
+      name: /Contract Address/,
+    });
+    expect(contracts).toHaveLength(2);
+    expect(contracts[0]).toHaveAttribute("id", "batch-0-contract");
+    expect(contracts[1]).toHaveAttribute("id", "batch-1-contract");
+    expect(
+      screen.getByRole("button", { name: "Remove Batch 2" })
+    ).toBeInTheDocument();
   });
 
   it("calls onBatchesChange when a batch is updated", async () => {

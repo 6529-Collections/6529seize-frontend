@@ -12,7 +12,7 @@ import type {
 } from "@/entities/INextgen";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import Toggle from "react-toggle";
 import { formatNameForUrl } from "@/components/nextGen/nextgen_helpers";
 
@@ -35,11 +35,20 @@ export function displayScore(
     });
   }
 
-  if (0.001 > number) {
-    return number.toExponential(precision);
+  if (number < 0.001) {
+    if (locale === DEFAULT_LOCALE || locale === "en-GB") {
+      return number.toExponential(precision);
+    }
+    return formatNumber(locale, number, {
+      notation: "scientific",
+      minimumFractionDigits: precision,
+      maximumFractionDigits: precision,
+    });
   }
-
-  return number.toPrecision(precision);
+  return formatNumber(locale, number, {
+    minimumSignificantDigits: precision,
+    maximumSignificantDigits: precision,
+  });
 }
 
 function TraitAccordion(
@@ -334,14 +343,20 @@ export default function NextgenTokenRarity(props: Readonly<Props>) {
           <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-5 tw-gap-y-3">
             <span className="tw-flex tw-items-center tw-gap-2">
               <NextgenRarityToggle
-                title={"Trait Normalization"}
+                title={translateMessage(
+                  locale,
+                  "nextgenGallery.collection.normalization"
+                )}
                 show={showNormalised}
                 setShow={setShowNormalised}
               />
             </span>
             <span className="tw-flex tw-items-center tw-gap-2">
               <NextgenRarityToggle
-                title={"Trait Count"}
+                title={translateMessage(
+                  locale,
+                  "nextgenGallery.collection.traitCount"
+                )}
                 show={showTraitCount}
                 setShow={setShowTraitCount}
               />
@@ -462,7 +477,7 @@ export function NextgenRarityToggle(
     setShow?: ((show: boolean) => void) | undefined;
   }>
 ) {
-  const label = props.title.replaceAll(" ", "-").toLowerCase();
+  const label = useId();
   return (
     <>
       <Toggle

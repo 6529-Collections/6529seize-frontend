@@ -82,6 +82,7 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const sortMenuRef = useRef<HTMLDivElement>(null);
+  const sortButtonRef = useRef<HTMLButtonElement>(null);
   const initializedTraitFilterOpen = useRef(false);
 
   const locale = useBrowserLocale();
@@ -277,6 +278,11 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        if (
+          event.target instanceof Node &&
+          sortMenuRef.current?.contains(event.target)
+        )
+          sortButtonRef.current?.focus();
         setIsSortMenuOpen(false);
       }
     };
@@ -325,12 +331,50 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
     );
   }
 
+  const sortLabels = {
+    [NextGenListFilters.ID]: "ID",
+    [NextGenListFilters.LISTED_PRICE]: t(
+      locale,
+      "nextgenGallery.collection.listedPrice"
+    ),
+    [NextGenListFilters.LAST_SALE]: t(
+      locale,
+      "nextgenGallery.collection.lastSale"
+    ),
+    [NextGenListFilters.HIGHEST_SALE]: t(
+      locale,
+      "nextgenGallery.collection.highestSale"
+    ),
+    [NextGenListFilters.RARITY_SCORE]: t(
+      locale,
+      "nextgenGallery.collection.rarityScore"
+    ),
+    [NextGenListFilters.STATISTICAL_SCORE]: t(
+      locale,
+      "nextgenGallery.collection.statisticalScore"
+    ),
+    [NextGenListFilters.SINGLE_TRAIT_RARITY]: t(
+      locale,
+      "nextgenGallery.rarityDetails.singleTraitTitle"
+    ),
+  } satisfies Record<NextGenListFilters, string>;
+  const listingLabels = {
+    [NextGenTokenListedType.ALL]: t(locale, "nextgenGallery.collection.allArt"),
+    [NextGenTokenListedType.LISTED]: t(
+      locale,
+      "nextgenGallery.collection.listed"
+    ),
+    [NextGenTokenListedType.NOT_LISTED]: t(
+      locale,
+      "nextgenGallery.collection.notListed"
+    ),
+  } satisfies Record<NextGenTokenListedType, string>;
   const filterAction = showFilters
     ? t(locale, "nextgenGallery.collection.hideFilters")
     : t(locale, "nextgenGallery.collection.showFilters");
   const sortButtonClassName = `${getDropdownTriggerClasses({ variant: "form", metrics: { minHeight: 40, x: 12, y: 8, text: "sm" } })} tw-inline-flex tw-items-center tw-gap-2 `;
   const sortMenuItemClassName =
-    "tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-2 tw-rounded-lg tw-border-0 tw-px-3 tw-py-2 tw-text-left tw-text-sm tw-transition-colors tw-duration-150 focus:tw-outline-none focus-visible:tw-ring-1 focus-visible:tw-ring-primary-400 motion-reduce:tw-transition-none";
+    "tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-2 tw-rounded-lg tw-border-0 tw-px-3 tw-py-2 tw-text-left tw-text-sm tw-transition-colors tw-duration-150 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 motion-reduce:tw-transition-none";
   const sortMenuId = `nextgen-collection-art-sort-${props.collection.id}`;
 
   return (
@@ -387,6 +431,7 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
                 size={40}
                 onClick={() => setShowFilters(!showFilters)}
                 aria-label={filterAction}
+                aria-expanded={showFilters}
                 data-tooltip-id={`nextgen-collection-art-filters-${props.collection.id}`}
               >
                 <FontAwesomeIcon
@@ -427,7 +472,7 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
                         key={`listed-value-${lt}`}
                         className={`tw-col-start-1 tw-row-start-1 ${listedType === lt ? "" : "tw-invisible"}`}
                       >
-                        {lt}
+                        {listingLabels[lt]}
                       </span>
                     ))}
                     <FontAwesomeIcon
@@ -451,7 +496,7 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
                         value={lt}
                         className="tw-bg-black tw-text-white"
                       >
-                        {lt}
+                        {listingLabels[lt]}
                       </option>
                     ))}
                   </select>
@@ -462,14 +507,14 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
                   <button
                     type="button"
                     className={sortButtonClassName}
-                    aria-haspopup="true"
+                    ref={sortButtonRef}
                     aria-controls={isSortMenuOpen ? sortMenuId : undefined}
                     aria-expanded={isSortMenuOpen}
                     onClick={() => setIsSortMenuOpen((isOpen) => !isOpen)}
                   >
                     <span>
                       {t(locale, "nextgenGallery.collection.sortOrder", {
-                        sort,
+                        sort: sortLabels[sort],
                       })}
                     </span>
                     <FontAwesomeIcon
@@ -499,10 +544,12 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
                                 onClick={() => {
                                   setSort(lf);
                                   setIsSortMenuOpen(false);
+                                  sortButtonRef.current?.focus();
                                 }}
+                                aria-pressed={sort === lf}
                                 className={`${sortMenuItemClassName} ${getDropdownOptionStateClasses(sort === lf)}`}
                               >
-                                <span>{lf}</span>
+                                <span>{sortLabels[lf]}</span>
                                 {sort === lf && (
                                   <FontAwesomeIcon
                                     icon={faCheck}
@@ -522,14 +569,20 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
                         <span className="tw-flex tw-items-center tw-gap-2">
                           <NextgenRarityToggle
                             disabled={!isRaritySort(sort)}
-                            title={"Trait Normalization"}
+                            title={t(
+                              locale,
+                              "nextgenGallery.collection.normalization"
+                            )}
                             show={showNormalised}
                             setShow={setShowNormalised}
                           />
                         </span>
                         <span className="tw-flex tw-items-center tw-gap-2">
                           <NextgenRarityToggle
-                            title={"Trait Count"}
+                            title={t(
+                              locale,
+                              "nextgenGallery.collection.traitCount"
+                            )}
                             show={showTraitCount}
                             disabled={!isRaritySort(sort)}
                             setShow={setShowTraitCount}
@@ -590,7 +643,9 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
                 </span>
                 {selectedTraitValues.length > 0 && (
                   <span className="tw-text-xs tw-text-iron-400">
-                    ({selectedTraitValues.length} selected)
+                    {t(locale, "nextgenGallery.collection.selectedTraits", {
+                      count: formatInteger(locale, selectedTraitValues.length),
+                    })}
                   </span>
                 )}
               </span>

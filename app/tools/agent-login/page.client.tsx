@@ -1,7 +1,8 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/network-browse";
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { getAddress, isAddress } from "viem";
 import {
@@ -16,7 +17,9 @@ const STORAGE_KEYS = AUTH_STORAGE_KEYS;
 
 type Status = {
   readonly kind: "idle" | "success" | "error";
-  readonly message: string;
+  readonly message:
+    | string
+    | { readonly key: MessageKey; readonly address?: string };
 };
 
 type AgentLoginPayload = {
@@ -302,7 +305,7 @@ function getCurrentAuthStatus(): Status {
     ) {
       return {
         kind: "idle",
-        message: "No active agent auth.",
+        message: { key: "networkBrowse.tools.noActiveLogin" },
       };
     }
 
@@ -310,7 +313,7 @@ function getCurrentAuthStatus(): Status {
     if (!Array.isArray(parsedAccounts)) {
       return {
         kind: "error",
-        message: "Stored agent auth is unreadable.",
+        message: { key: "networkBrowse.tools.unreadableLogin" },
       };
     }
 
@@ -327,14 +330,17 @@ function getCurrentAuthStatus(): Status {
 
     return {
       kind: hasToken ? "success" : "error",
-      message: hasToken
-        ? `Current account: ${shortAddress(activeAddress)}.`
-        : `Current account: ${shortAddress(activeAddress)} is missing a token.`,
+      message: {
+        key: hasToken
+          ? "networkBrowse.tools.currentAccount"
+          : "networkBrowse.tools.missingToken",
+        address: shortAddress(activeAddress),
+      },
     };
   } catch {
     return {
       kind: "error",
-      message: "Stored agent auth is unreadable.",
+      message: { key: "networkBrowse.tools.unreadableLogin" },
     };
   }
 }
@@ -367,14 +373,19 @@ export default function AgentLoginClient() {
       setRawPayload("");
       setStatus({
         kind: "success",
-        message: `Logged in as ${shortAddress(payload.session.address)}. Redirecting...`,
+        message: {
+          key: "networkBrowse.tools.loginSuccess",
+          address: shortAddress(payload.session.address),
+        },
       });
       redirectHomeSoon();
     } catch (error) {
       setStatus({
         kind: "error",
         message:
-          error instanceof Error ? error.message : "Could not apply login.",
+          error instanceof Error
+            ? error.message
+            : { key: "networkBrowse.tools.loginFailed" },
       });
     }
   };
@@ -384,7 +395,7 @@ export default function AgentLoginClient() {
     setRawPayload("");
     setStatus({
       kind: "success",
-      message: "Logged out. Redirecting...",
+      message: { key: "networkBrowse.tools.logoutSuccess" },
     });
     redirectHomeSoon();
   };
@@ -393,15 +404,14 @@ export default function AgentLoginClient() {
     <main style={styles.main}>
       <section aria-labelledby="agent-login-title" style={styles.panel}>
         <h1 id="agent-login-title" style={styles.title}>
-          Agent Login
+          {t(locale, "networkBrowse.tools.agentLogin")}
         </h1>
         <p style={styles.copy}>
-          Paste a local agent login JSON payload. Tokens stay in this browser
-          origin and are not sent to another route.
+          {t(locale, "networkBrowse.tools.agentExplanation")}
         </p>
         <form onSubmit={onSubmit}>
           <label htmlFor="agent-login-payload" style={styles.label}>
-            Login payload
+            {t(locale, "networkBrowse.tools.loginPayload")}
           </label>
           {/* Test harnesses and browser extensions can add attributes (for
               example an inline caret-color) to this server-rendered textarea
@@ -448,7 +458,15 @@ export default function AgentLoginClient() {
             ...(status.kind === "error" ? styles.error : undefined),
           }}
         >
-          {status.message}
+          {typeof status.message === "string"
+            ? status.message
+            : t(
+                locale,
+                status.message.key,
+                status.message.address
+                  ? { address: status.message.address }
+                  : {}
+              )}
         </div>
       </section>
     </main>

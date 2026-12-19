@@ -25,5 +25,13 @@
   "profileDisplay.controls.selectMeme": "Select Meme",
   "profileDisplay.controls.directMessage": "Direct Message",
   "profileDisplay.curations.loadFailedMessage": "There was a temporary problem loading the curations in this wave.",
-  "profileDisplay.curations.dropsFailedMessage": "There was a temporary problem loading drops for this curation."
+  "profileDisplay.curations.dropsFailedMessage": "There was a temporary problem loading drops for this curation.",
+  "profileDisplay.activity.singleSummary": "{count} public post in the last 12 months",
+  "profileDisplay.activity.summary": "{count} public posts in the last 12 months",
+  "profileDisplay.activity.empty": "No activity in last 12 months.",
+  "profileDisplay.activity.loadError": "Unable to load activity.",
+  "profileDisplay.activity.heatmap": "Public activity heatmap for the last 12 months",
+  "profileDisplay.activity.noPosts": "No posts",
+  "profileDisplay.activity.singlePost": "{count} post",
+  "profileDisplay.activity.posts": "{count} posts"
 }

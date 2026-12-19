@@ -27,5 +27,15 @@
   "networkBrowse.metrics.networkActivityHeading": "Network Activity",
   "networkBrowse.tools.blockFinder": "Block Finder",
   "networkBrowse.metrics.loadFailure": "Failed to load metrics. Please try again later.",
-  "networkBrowse.metrics.networkTdhUtilizationLabel": "TDH used (%)"
+  "networkBrowse.metrics.networkTdhUtilizationLabel": "TDH used (%)",
+  "networkBrowse.tools.noActiveLogin": "No active agent auth.",
+  "networkBrowse.tools.unreadableLogin": "Stored agent auth is unreadable.",
+  "networkBrowse.tools.currentAccount": "Current account: {address}.",
+  "networkBrowse.tools.missingToken": "Current account: {address} is missing a token.",
+  "networkBrowse.tools.loginSuccess": "Logged in as {address}. Redirecting...",
+  "networkBrowse.tools.loginFailed": "Could not apply login.",
+  "networkBrowse.tools.logoutSuccess": "Logged out. Redirecting...",
+  "networkBrowse.tools.agentLogin": "Agent Login",
+  "networkBrowse.tools.loginPayload": "Login payload",
+  "networkBrowse.tools.agentExplanation": "Paste a local agent login JSON payload. Tokens stay in this browser origin and are not sent to another route."
 }
