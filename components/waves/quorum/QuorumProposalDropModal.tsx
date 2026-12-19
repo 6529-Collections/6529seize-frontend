@@ -412,7 +412,7 @@ export default function QuorumProposalDropModal({
     } catch (error) {
       setToast({
         type: "error",
-        title: "Couldn't submit this proposal.",
+        title: t(locale, "waves.quorumProposal.submitFailedTitle"),
         description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });

@@ -414,18 +414,18 @@ function useArtworkSubmissionPost(
         updatePhase("error", variables.callbacks, chainReason);
         setToast({
           type: "error",
-          title: "Couldn't submit this artwork.",
+          title: t(locale, "memes.submission.failedTitle"),
           description: chainIdentityPointer(locale, error) ?? chainReason,
         });
         return;
       }
       const errorMsg =
-        getToastErrorDetails(error) ?? "Submission failed. Please try again.";
+        getToastErrorDetails(error) ?? t(locale, "memes.submission.failed");
       updatePhase("error", variables.callbacks, errorMsg);
 
       setToast({
         type: "error",
-        title: "Couldn't submit this artwork.",
+        title: t(locale, "memes.submission.failedTitle"),
         description: t(locale, "common.pleaseTryAgain"),
         details: errorMsg,
       });

@@ -3418,6 +3418,14 @@ const TOKEN_NUMBER_MESSAGE = "Token #{tokenId}";
  */
 export const EN_US_ROOT_MESSAGES = {
   "navigation.skipToMain": "Skip to main content",
+  "groups.ratings.updateFailedTitle": "Couldn't update group ratings.",
+  "waves.curation.submitFailedTitle": "Couldn't submit this curation drop.",
+  "waves.drop.actions.markUnreadFailedTitle":
+    "Couldn't mark this drop as unread.",
+  "waves.drop.actions.markUnreadFailedDetails": "Could not mark as unread.",
+  "memes.submission.failedTitle": "Couldn't submit this artwork.",
+  "memes.submission.failed": "Submission failed. Please try again.",
+  "waves.quorumProposal.submitFailedTitle": "Couldn't submit this proposal.",
   "common.pleaseTryAgain": "Please try again.",
   "common.submit": "Submit",
   "common.avatar": "{name} avatar",

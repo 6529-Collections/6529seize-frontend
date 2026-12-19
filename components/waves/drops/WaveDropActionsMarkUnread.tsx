@@ -108,9 +108,11 @@ export default function WaveDropActionsMarkUnread({
     } catch (error) {
       setToast({
         type: "error",
-        title: "Couldn't mark this drop as unread.",
+        title: t(locale, "waves.drop.actions.markUnreadFailedTitle"),
         description: t(locale, "common.pleaseTryAgain"),
-        details: getToastErrorDetails(error, "Could not mark as unread."),
+        details:
+          getToastErrorDetails(error) ??
+          t(locale, "waves.drop.actions.markUnreadFailedDetails"),
       });
     } finally {
       setLoading(false);

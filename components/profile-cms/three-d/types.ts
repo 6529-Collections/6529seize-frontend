@@ -37,8 +37,3 @@ export type CmsThreeDRuntime = {
   readonly renderer: WebGLRenderer;
   readonly scene: Scene;
 };
-
-export type LegacyMediaQueryList = {
-  readonly addListener?: ((listener: () => void) => void) | undefined;
-  readonly removeListener?: ((listener: () => void) => void) | undefined;
-};
