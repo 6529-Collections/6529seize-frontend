@@ -161,7 +161,7 @@
   "proxyTdh.refused.PTDH_SCOPE_TARGET": "A wave or decision it names is closed or doesn't exist.",
   "proxyTdh.refused.PTDH_SCOPE_OVERLAP": "It names a wave and one of that wave's decisions. Name one or the other.",
   "proxyTdh.refused.PTDH_TOO_MANY": "You have granted proxy TDH as many times as the 6529 Network allows, or it names as many waves and decisions as it allows. End one first.",
-  "proxyTdh.refused.PTDH_END_DAY": "The end date is outside what the 6529 Network allows: at most a year ahead, and at least 2 days ahead for new proxy TDH or 1 day for a new end date.",
+  "proxyTdh.refused.PTDH_END_DAY": "Choose an end date at least 3 TDH days ahead for a new proxy or 2 for an edit. The form allows an extra day for signing. You can choose up to 366 TDH days ahead. Only the identity that granted the proxy can extend it.",
   "proxyTdh.refused.PTDH_SELF_GRANT": "You can't grant proxy TDH to your own identity or its wallets.",
   "proxyTdh.refused.PTDH_GRANTEE_KIND": "That identity can't take proxy TDH.",
   "proxyTdh.refused.PTDH_REDUCTION_UNDER_WAY": "Your proxy TDH is being cut after your TDH fell. Try again in a few minutes.",
