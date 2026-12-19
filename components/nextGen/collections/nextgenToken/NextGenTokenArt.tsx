@@ -471,7 +471,6 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
             Fullscreen
           </Tooltip>
           <ArtworkShareButton
-            locale={locale}
             artwork={{
               kind: "nextgen",
               tokenId: props.token.id,

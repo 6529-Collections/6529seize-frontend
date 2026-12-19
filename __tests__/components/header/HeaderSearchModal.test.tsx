@@ -15,7 +15,7 @@ import type { SidebarSection } from "@/components/navigation/navTypes";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { commonApiFetch } from "@/services/api/common-api";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import React from "react";
 import { DEFAULT_DROP_FORGE_PERMISSIONS } from "../../helpers/dropForgePermissions";
 
@@ -460,9 +460,8 @@ describe("HeaderSearchModal", () => {
       term: "abc",
       enabled: false,
     });
-    expect(
-      screen.getByRole("heading", { name: "Profiles" })
-    ).toBeInTheDocument();
+    const profiles = screen.getByRole("group", { name: "Profiles" });
+    expect(within(profiles).getByText("Profiles")).toBeVisible();
     expect(screen.getAllByTestId("item").length).toBeGreaterThan(0);
     expect(input).toHaveAttribute(
       "aria-controls",
@@ -599,7 +598,8 @@ describe("HeaderSearchModal", () => {
     const input = getSearchInput();
     fireEvent.change(input, { target: { value: "Delegation" } });
 
-    expect(screen.getByRole("heading", { name: "Pages" })).toBeInTheDocument();
+    const pages = screen.getByRole("group", { name: "Pages" });
+    expect(within(pages).getByText("Pages")).toBeVisible();
     const renderedItems = screen
       .getAllByTestId("item")
       .map((element) => element.textContent ?? "");
@@ -1161,13 +1161,32 @@ describe("HeaderSearchModal", () => {
     const input = getSearchInput();
     fireEvent.change(input, { target: { value: "faq" } });
 
-    const headings = await screen.findAllByRole("heading", { level: 3 });
-    expect(headings.map((heading) => heading.textContent)).toEqual([
-      "Pages",
-      "NFTs",
-      "Profiles",
-      "Waves",
-    ]);
+    const listbox = await screen.findByRole("listbox", { name: "all results" });
+    expect(listbox).not.toHaveAttribute("aria-owns");
+    const results = within(listbox);
+    const groups = results.getAllByRole("group");
+    const labels = ["Pages", "NFTs", "Profiles", "Waves"];
+    expect(groups).toHaveLength(labels.length);
+    groups.forEach((group, index) => {
+      const label = labels[index]!;
+      expect(group).toHaveAccessibleName(label);
+      expect(within(group).getByText(label)).toBeVisible();
+      expect(within(group).getAllByTestId("item").length).toBeGreaterThan(0);
+    });
+    expect(results.queryByRole("heading")).not.toBeInTheDocument();
+    expect(results.queryByRole("button")).not.toBeInTheDocument();
+    expect(results.getAllByTestId("item")).toEqual(
+      screen.getAllByTestId("item")
+    );
+
+    const actions = screen.getByRole("group", { name: "View all results" });
+    expect(listbox.previousElementSibling).toBe(actions);
+    const expand = within(actions).getByRole("button", {
+      name: "View all Waves",
+    });
+    expand.focus();
+    fireEvent.click(expand);
+    expect(input).toHaveFocus();
   });
 
   it("requests server-ranked profile results", async () => {

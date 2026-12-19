@@ -7,6 +7,7 @@ import {
 import type { ProfileCollectedFilters } from "@/components/user/collected/UserPageCollected";
 import { SortDirection } from "@/entities/ISort";
 import type { MemeSeason } from "@/entities/ISeason";
+import type { SupportedLocale } from "@/i18n/locales";
 import { t as translate } from "@/i18n/messages";
 import { render, screen } from "@testing-library/react";
 
@@ -35,10 +36,7 @@ const baseFilters: ProfileCollectedFilters = {
 };
 
 describe("UserPageCollectedCardsNoCards messages", () => {
-  function renderComponent(
-    filters: any,
-    locale: Parameters<typeof translate>[0] = "en-US"
-  ) {
+  function renderComponent(filters: any, locale: SupportedLocale = "en-US") {
     return render(
       <UserPageCollectedCardsNoCards filters={filters} locale={locale} />
     );

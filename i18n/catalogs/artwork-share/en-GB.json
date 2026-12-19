@@ -32,5 +32,10 @@
   "artworkShare.format.portrait": "Feed · 4:5",
   "artworkShare.format.square": "Square · 1:1",
   "artworkShare.format.story": "Story · 9:16",
-  "artworkShare.format.landscape": "Landscape · 1.91:1"
+  "artworkShare.format.landscape": "Landscape · 1.91:1",
+  "artworkShare.ready": "Image ready to share.",
+  "saveToDevice.savedToGallery": "Saved to your gallery.",
+  "saveToDevice.savedToDownloads": "Saved to Downloads.",
+  "saveToDevice.failed": "Couldn’t save to your phone. Try again, or use Share.",
+  "saveToDevice.denied": "Couldn’t save without storage access. Allow it in your phone’s settings, then try again."
 }

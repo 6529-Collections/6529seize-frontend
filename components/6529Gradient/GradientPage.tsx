@@ -596,11 +596,7 @@ export default function GradientPageComponent({
                     showBalance={false}
                     locale={locale}
                     actions={
-                      <NftArtworkShareButton
-                        nft={nft}
-                        kind="gradient"
-                        locale={locale}
-                      />
+                      <NftArtworkShareButton nft={nft} kind="gradient" />
                     }
                   />
                 </div>
