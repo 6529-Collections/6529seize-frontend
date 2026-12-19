@@ -8,9 +8,11 @@ import { ApiCompetitionLifecycle } from "@/generated/models/ApiCompetitionLifecy
 import { ApiCompetitionType } from "@/generated/models/ApiCompetitionType";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useWavePollSummary } from "@/hooks/useWaveHasPolls";
-import { useWaveTimers } from "@/hooks/useWaveTimers";
 import { MyStreamWaveTab } from "@/types/waves.types";
+import { useWaveNavigationPhases } from "@/hooks/useWaveTimers";
 import { act, renderHook } from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 
 const updateAvailableTabs = jest.fn();
 const setActiveTab = jest.fn();
@@ -81,10 +83,7 @@ jest.mock("@/hooks/useWaveHasPolls", () => ({
 }));
 
 jest.mock("@/hooks/useWaveTimers", () => ({
-  useWaveTimers: jest.fn(() => ({
-    voting: mockVoting,
-    decisions: { firstDecisionDone: mockFirstDecisionDone },
-  })),
+  useWaveNavigationPhases: jest.fn(),
 }));
 
 jest.mock("@/hooks/waves/useWaveMetadata", () => ({
@@ -107,6 +106,55 @@ describe("useWaveContentTabRegistration", () => {
     mockHasPolls = false;
     mockFlat = false;
     mockDefaultId = null;
+    jest.mocked(useWaveNavigationPhases).mockImplementation(() => ({
+      isReady: true,
+      voting: mockVoting,
+      decisions: { firstDecisionDone: mockFirstDecisionDone },
+    }));
+  });
+
+  it("waits for the client clock before registering hydrated winner tabs", async () => {
+    const timers = jest.requireActual<typeof import("@/hooks/useWaveTimers")>(
+      "@/hooks/useWaveTimers"
+    );
+    jest
+      .mocked(useWaveNavigationPhases)
+      .mockImplementation(timers.useWaveNavigationPhases);
+    mockWaveInfo.isRankWave = true;
+    mockSearch.set("tab", "winners");
+    const completedWave = {
+      ...wave,
+      voting: { ...wave.voting, period: { min: 1, max: 2000 } },
+      wave: {
+        ...wave.wave,
+        decisions_strategy: {
+          first_decision_time: 1000,
+          is_rolling: false,
+          subsequent_decisions: [],
+        },
+      },
+    };
+    function Registration() {
+      useWaveContentTabRegistration(completedWave, false);
+      return null;
+    }
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(<Registration />);
+    let root: ReturnType<typeof hydrateRoot>;
+    await act(async () => {
+      root = hydrateRoot(container, <Registration />);
+    });
+    try {
+      expect(updateAvailableTabs).toHaveBeenCalledTimes(1);
+      expect(updateAvailableTabs).toHaveBeenCalledWith(
+        expect.objectContaining({
+          votingState: WaveVotingState.ENDED,
+          hasFirstDecisionPassed: true,
+        })
+      );
+    } finally {
+      act(() => root.unmount());
+    }
   });
 
   it.each(["isRankWave", "isApproveWave"] as const)(
@@ -260,8 +308,8 @@ describe("useWaveContentTabRegistration", () => {
     };
     jest.useFakeTimers().setSystemTime(2000);
     try {
-      const timerHook = jest.mocked(useWaveTimers);
-      timerHook.withImplementation(timers.useWaveTimers, () => {
+      const timerHook = jest.mocked(useWaveNavigationPhases);
+      timerHook.withImplementation(timers.useWaveNavigationPhases, () => {
         const { unmount } = renderHook(() =>
           useWaveContentTabRegistration(rolling, false, contest)
         );
