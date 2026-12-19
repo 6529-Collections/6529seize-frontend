@@ -273,7 +273,7 @@ async function sample(
     readAt("head", signed, actor, expectedPost, signal),
     readAt("finalized", signed, actor, expectedPost, signal),
   ]);
-  if (signal.aborted || !head || !final) return null;
+  if (signal.aborted || head === null || final === null) return null;
   if (head === "unavailable" || final === "unavailable")
     return "unavailable" as const;
   if (head.change.proof !== final.change.proof) return null;
@@ -303,13 +303,13 @@ export async function readAdminChat(
   signal: AbortSignal
 ): Promise<ChatChange | "unavailable" | null> {
   const first = await sample(signed, actor, expectedPost, signal);
-  if (!first) return null;
+  if (first === null) return null;
   if (first === "unavailable") return first;
   if (first.coherent) return first.change;
   // Retry the entire pair once, never just the lagging record. Missing data,
   // revocation, changed terms and rollback must still stop the handoff.
   const next = await sample(signed, actor, expectedPost, signal);
-  if (signal.aborted || !next) return null;
+  if (signal.aborted || next === null) return null;
   if (next === "unavailable") return next;
   if (
     !sameChatReview(first.change, next.change) ||
