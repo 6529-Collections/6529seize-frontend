@@ -1,14 +1,13 @@
-# Device Farm Appium Suites
+# Device Farm Appium suites
 
-Appium smoke suites executed on AWS Device Farm **real devices** by
-`.github/workflows/device-farm-qa.yml`. Regime overview, provisioning, cost
-model, and triage: `ops/docs/developer/device-farm-qa.md`.
+The [Device Farm workflow](../../.github/workflows/device-farm-qa.yml) runs
+Appium smoke tests on real Android and iOS devices. The [Device Farm guide](../../ops/docs/developer/device-farm-qa.md)
+covers setup, costs and how to investigate failures.
 
-This directory is a self-contained npm package (plain npm, **not** part of the
-pnpm workspace) because Device Farm's `APPIUM_NODE`/`APPIUM_WEB_NODE` test
-types consume an npm-bundled tarball. The nested `package-lock.json` is
-intentional and allowed — the root `guard:no-package-lock` only forbids a root
-lockfile.
+Device Farm accepts an npm tarball with bundled dependencies for its
+`APPIUM_NODE` and `APPIUM_WEB_NODE` tests. This directory has its own npm
+package and lockfile outside the pnpm workspace. The root
+`guard:no-package-lock` check applies only at the repository root.
 
 ## Layout
 
@@ -31,17 +30,23 @@ testspecs/*.yml                Device Farm test spec files (run on the Device
                                Farm test host, not in GitHub Actions)
 ```
 
-Specs are mocha `.cjs` files on purpose: Playwright only collects
-`tests/**/*.spec.ts`, so these never leak into the Playwright packs, and knip
-ignores `tests/**`.
+Mocha runs these `.cjs` specs. Playwright collects only `tests/**/*.spec.ts`,
+and Knip ignores `tests/**`.
 
-## Read-only discipline
+## Read-only tests
 
-Both suites run against live environments (production by default). They must
-stay navigation + DOM-read only: no authentication, no posting, no mutations.
-Same rules as the `readonlyMutationGuard` Playwright packs.
+Both suites run against production by default. As in Playwright's
+`readonlyMutationGuard` packs, tests may navigate and read the DOM.
+They must never sign in, post content or change user data.
 
-## Packaging (what CI does)
+## Packaging
+
+The Android and iOS specs select Node 22 and Appium 3 from the
+[versions available on Device Farm](https://docs.aws.amazon.com/devicefarm/latest/developerguide/custom-test-environments-hosts-software.html).
+[WebdriverIO 10.2.0](https://registry.npmjs.org/webdriverio/10.2.0)
+requires at least Node 22.23.4 on the 22.x release line. After selecting both
+tools, each spec checks the installed Node version and stops before startup
+if the host cannot meet that requirement.
 
 npm skips overrides when it resolves bundled dependencies. Enable bundling
 after the locked install so Device Farm gets the same versions in the tarball.
@@ -62,17 +67,17 @@ The subshell restores the local manifest when it exits.
 )
 ```
 
-The workflow uploads the zip as the Device Farm test package; the test spec
-then runs `npm install *.tgz && cd node_modules/6529-device-farm-tests` and
-invokes `npm run test:web` or `npm run test:native` on the test host.
+The workflow uploads the zip as the Device Farm test package. The test host
+runs `npm install *.tgz && cd node_modules/6529-device-farm-tests`, then
+`npm run test:web` or `npm run test:native`.
 
 ## Local development
 
-There is nothing device-specific to run locally — sessions require the Appium
-server plus a device that Device Farm provides. For fast iteration:
+Run `node --check specs/web.smoke.spec.cjs` to check syntax without a device.
 
-- syntax-check: `node --check specs/web.smoke.spec.cjs`
-- dispatch a real run: `gh workflow run device-farm-qa.yml -f packs=web`
-- point at your own Appium + device/emulator by exporting
-  `DEVICEFARM_DEVICE_PLATFORM_NAME`, `DEVICEFARM_DEVICE_UDID`, `TARGET_URL`
-  and running `npm run test:web` — useful with a local Android emulator.
+To run the web suite locally, start Appium with a device or emulator.
+Set `DEVICEFARM_DEVICE_PLATFORM_NAME`, `DEVICEFARM_DEVICE_UDID` and `TARGET_URL`,
+then run `npm run test:web`.
+
+To start a run on Device Farm, use
+`gh workflow run device-farm-qa.yml -f packs=web`.
