@@ -14,7 +14,7 @@ page (see [Where the site links it](#where-the-site-links-it)).
 | `/ai/guide`                     | Installing on a Mac, Windows and Linux, and the first chat                                         |
 | `/ai/known-issues`              | Known bugs and limits, the latest fixes, and what hasn't been tested yet                           |
 | `/ai/releases`                  | Every release in the signed list, newest first, each under its version as anchor                   |
-| `/ai/download/<file>`           | For the newest release only, a 302 to a presigned S3 URL that works for 5 minutes                  |
+| `/ai/download/<file>`           | A file from the newest release, if the signed list names it                                        |
 | `/ai/download/<version>/<file>` | The same, with the newest release's version                                                        |
 | `/ai/releases.json`             | The signed release list, byte for byte                                                             |
 | `/ai/releases.json.sig`         | The list's signature, byte for byte                                                                |
@@ -530,6 +530,12 @@ The newest release is the one with the highest version; dates and the
 feed's order play no part. Only its files can be downloaded. An older
 release stays in the feed, but its files answer 404.
 
+If the newest release lists `NOTES.md` on `/ai/releases`, open it to read
+the full notes as plain text. The site checks the size and SHA-256 against
+the signed list before showing the notes. If it can't verify them, try
+again later. For other files, the site sends you to a temporary link
+that lasts five minutes.
+
 The buttons pick each package by its `system` and its name:
 
 | `system`            | Button                   | File         |
@@ -583,6 +589,7 @@ Localization debt, en-US only today:
 | Route              | Component and source                                           | What stays English                                                                     |
 | ------------------ | -------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | `/ai`              | `AiDownloads`, `AiDownloadPage`; `lib/ai-page/releaseFiles.ts` | Each file's kind and system needs ("Disk image", "macOS 13.3 or later, Apple silicon") |
+| `/ai/download/*`   | `app/ai/download/[...path]/route.ts`                           | Plain-text errors for a missing file or an unavailable list or notes                   |
 | `/ai/guide`        | `AiGuidePage`, `AiGuideSteps`; `lib/ai-page/content/guide.ts`  | Every step, result, need, code-block label and fold title                              |
 | `/ai/known-issues` | `AiKnownIssuesPage`; `lib/ai-page/content/knownIssues.ts`      | Every issue, workaround and code-block label                                           |
 | `/ai/use`          | `AiUsePage`, `AiUseBlocks`; `lib/ai-page/content/use/`         | The whole walk-through, its pictures' alt text and its code-block labels               |

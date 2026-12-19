@@ -403,16 +403,20 @@ export async function prepareGrant(
     );
   }
   const day = fresh.tdhDay;
-  const freshRange = day === null ? null : endRangeOf(day, "grant");
-  if (
-    day === null ||
-    freshRange === null ||
-    chosen.endDay < freshRange.least ||
-    chosen.endDay > freshRange.most
-  ) {
+  if (day === null) {
     throw new ChainOperationError(
       "rejected",
-      t(locale, "proxyTdh.refused.PTDH_END_DAY")
+      t(locale, "proxyTdh.grant.noDay")
+    );
+  }
+  const range = endRangeOf(day, "grant");
+  if (chosen.endDay < range.least || chosen.endDay > range.most) {
+    throw new ChainOperationError(
+      "rejected",
+      t(locale, "proxyTdh.grant.range", {
+        least: dayText(locale, range.least),
+        most: dayText(locale, range.most),
+      })
     );
   }
   const most =

@@ -198,6 +198,48 @@ it("publishes confirmed credits and the viewer's vote without guessing totals or
   expect(context.vote_summary.user_vote).toBe(10);
 });
 
+it.each([0, 12])(
+  "clears a previous completed vote of %i after saving a confirmed vote",
+  async (completed) => {
+    const previous = {
+      ...context,
+      vote_summary: { ...context.vote_summary, completed_user_vote: completed },
+    };
+    const detail = {
+      viewer: scope.viewer,
+      waveId: "wave",
+      dropId: "drop",
+      data: previous,
+      personalVote: { completed, finalized: 10 },
+    };
+    const dropKey = [...resourceKey, "drop", "entry", "drop"];
+    client.setQueryData(contextKey, previous);
+    client.setQueryData(dropKey, {
+      entry: context.entry,
+      drop: { id: "drop", competition_context: detail },
+    });
+
+    await updateCompetitionVoteInCache(client, result);
+
+    const expected = {
+      ...context,
+      vote_summary: {
+        ...context.vote_summary,
+        user_vote: -25,
+        completed_user_vote: null,
+      },
+    };
+    expect(client.getQueryData(contextKey)).toEqual(expected);
+    const cached = client.getQueryData(dropKey);
+    expect(cached).toMatchObject({
+      drop: { competition_context: { data: expected } },
+    });
+    expect(cached).not.toHaveProperty("drop.competition_context.personalVote");
+    expect(previous.vote_summary.completed_user_vote).toBe(completed);
+    expect(detail.personalVote.completed).toBe(completed);
+  }
+);
+
 it("leaves other viewers, competitions, waves and entry-specific budgets untouched", async () => {
   const unrelated = [
     { ...scope, viewer: "viewer:proxy", entry_id: "entry" },

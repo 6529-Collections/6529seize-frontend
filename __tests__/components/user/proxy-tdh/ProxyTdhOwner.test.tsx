@@ -175,7 +175,7 @@ async function confirmChanged(change: () => void) {
   expect(mockSign).not.toHaveBeenCalled();
   expect(submitAndAwait).not.toHaveBeenCalled();
 }
-test("grant rechecks the recipient after review", async () => {
+async function reviewGrant(endDay?: number) {
   owner();
   fireEvent.click(button("Grant proxy TDH"));
   expect(document.activeElement).toBe(
@@ -185,16 +185,33 @@ test("grant rechecks the recipient after review", async () => {
   fill("To", "alice");
   fireEvent.click(screen.getByLabelText("NIC"));
   fill("Amount", "10");
+  if (endDay !== undefined) {
+    fireEvent.click(screen.getByLabelText("A date"));
+    fill("End date", dateOfDay(endDay));
+  }
   await waitFor(() => expect(button("Grant proxy TDH")).toBeEnabled(), {
     timeout: 3000,
   });
   fireEvent.click(button("Grant proxy TDH"));
+}
+test("grant rechecks the recipient after review", async () => {
+  await reviewGrant();
   await confirmChanged(() =>
     (readRecipient as jest.Mock).mockResolvedValue({
       kind: "noHandle",
       handle: "alice",
     })
   );
+});
+test.each([
+  [20801, "It can end from Dec 17, 2026 to Dec 15, 2027."],
+  [null, "no end date can be checked"],
+] as const)("grant rechecks TDH day %s", async (tdhDay, message) => {
+  await reviewGrant(20803);
+  await confirmChanged(() =>
+    (readGrantFacts as jest.Mock).mockResolvedValue({ ...facts, tdhDay })
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent(message);
 });
 async function openRecipient() {
   mockOwner(grant);
@@ -347,7 +364,10 @@ test.each([
   }
 );
 
-test("change of end date rechecks the TDH day", async () => {
+test.each([
+  [20803, "Pick a day from Dec 18, 2026 to Jan 1, 2027."],
+  [20818, "It ends within 2 days, so it can't end any sooner."],
+] as const)("end date rechecks TDH day %i", async (tdhDay, message) => {
   owner();
   fireEvent.click(button(/Change when/));
   fill("Ends on", dateOfDay(20804));
@@ -356,9 +376,10 @@ test("change of end date rechecks the TDH day", async () => {
   await confirmChanged(() =>
     (readIdentityFacts as jest.Mock).mockResolvedValue({
       ...facts,
-      tdhDay: 20803,
+      tdhDay,
     })
   );
+  expect(screen.getByRole("alert")).toHaveTextContent(message);
 });
 test("revoke rechecks that the grant is still active", async () => {
   owner();
