@@ -2,7 +2,7 @@ import {
   DEFAULT_LOCALE,
   getBrowserLocale,
   normalizeLocale,
-  type SupportedLocale,
+  type MessageLocale,
 } from "@/i18n/locales";
 import type {
   LocaleDictionary,
@@ -28,14 +28,14 @@ const LOCALE_DICTIONARY_LOADERS: Record<
     import("@/i18n/messages/es-ES").then((module) => module.ES_ES_MESSAGES),
   "de-DE": () =>
     import("@/i18n/messages/de-DE").then((module) => module.DE_DE_MESSAGES),
+  "pt-BR": () =>
+    import("@/i18n/messages/pt-BR").then((module) => module.PT_BR_MESSAGES),
 };
 
 const loadedDictionaries = new Map<NonDefaultLocale, LocaleDictionary>();
 const pendingLoads = new Map<NonDefaultLocale, Promise<LocaleDictionary>>();
 
-function isNonDefaultLocale(
-  locale: SupportedLocale
-): locale is NonDefaultLocale {
+function isNonDefaultLocale(locale: MessageLocale): locale is NonDefaultLocale {
   return locale !== DEFAULT_LOCALE;
 }
 
@@ -67,7 +67,7 @@ export function loadLocaleDictionary(
   return load;
 }
 
-function startLoad(locale: SupportedLocale): Promise<unknown> | null {
+function startLoad(locale: MessageLocale): Promise<unknown> | null {
   return isNonDefaultLocale(locale)
     ? loadLocaleDictionary(locale).catch(() => undefined)
     : null;

@@ -59,6 +59,7 @@ export default function HeaderSearchButton({
   const pathname = usePathname();
   const waveChatScroll = useWaveChatScrollOptional();
   const locale = useBrowserLocale();
+  const searchLocale = useBrowserLocale("headerSearch");
   const hasHydrated = useHasHydrated();
   const { isApp } = useDeviceInfo();
   const isNativeWavesDirectory =
@@ -126,7 +127,7 @@ export default function HeaderSearchButton({
 
   const buttonLabel = wave
     ? t(locale, "waves.drops.searchModal.inputLabel", { waveName: wave.name })
-    : t(locale, "headerSearch.inputLabel");
+    : t(searchLocale, "headerSearch.inputLabel");
   const moreLabel = t(locale, "headerShare.social.more");
   const sheetItems: CompactMenuItem[] = (additionalMenuItems ?? []).map(
     (item) => {
@@ -157,6 +158,7 @@ export default function HeaderSearchButton({
           size={isNativeWavesDirectory ? 44 : 40}
           variant={isApp ? "contrast" : "secondary"}
           disabled={!hasHydrated}
+          lang={wave ? undefined : searchLocale}
           aria-label={buttonLabel}
           title={buttonLabel}
           onClick={openContextSearch}

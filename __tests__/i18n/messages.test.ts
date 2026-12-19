@@ -1,3 +1,4 @@
+import searchSource from "@/i18n/catalogs/header-search/en-US.json";
 import {
   compareLocalized,
   formatDate,
@@ -8,6 +9,7 @@ import {
   formatTime,
   selectPluralCategory,
 } from "@/i18n/format";
+import { getLocaleDictionary } from "@/i18n/localeDictionaries";
 import {
   DEFAULT_LOCALE,
   SUPPORTED_LOCALES,
@@ -127,6 +129,24 @@ describe("frontend i18n helpers", () => {
     expect(normalizeLocale("en-us")).toBe(DEFAULT_LOCALE);
     expect(normalizeLocale("DE-de")).toBe("de-DE");
     expect(normalizeLocale("en-UK")).toBe(DEFAULT_LOCALE);
+  });
+
+  it.each([
+    "pt-BR",
+    "es-MX",
+    "fr",
+    "en-GB-u-nu-latn",
+    "constructor",
+    "__proto__",
+  ])("keeps explicit route locale matching strict for %s", (tag) => {
+    expect(isSupportedLocale(tag)).toBe(false);
+    expect(normalizeLocale(tag)).toBe(DEFAULT_LOCALE);
+  });
+
+  it("uses Brazilian Portuguese number and plural rules in search", () => {
+    expect(formatInteger("pt-BR", 12345)).toBe("12.345");
+    expect(selectPluralCategory("pt-BR", 0)).toBe("one");
+    expect(selectPluralCategory("pt-BR", 2)).toBe("other");
   });
 
   it("translates known keys and falls back to en-US for missing locale keys", () => {
@@ -644,6 +664,23 @@ describe("frontend i18n helpers", () => {
       "Neueste Beiträge aus Profile Waves"
     );
   });
+
+  it.each(["de-DE", "es-ES", "fr-FR", "pt-BR", "en-GB"] as const)(
+    "preserves the shared search keys and parameters in %s",
+    (locale) => {
+      const messages = getLocaleDictionary(locale);
+      const keys = Object.keys(searchSource) as (keyof typeof searchSource)[];
+      const params = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
+
+      for (const key of keys) {
+        const template = t(locale, key);
+        expect(template.trim()).not.toBe("");
+        expect(params(template)).toEqual(params(searchSource[key]));
+        // British English deliberately inherits most of the source catalog.
+        if (locale !== "en-GB") expect(messages?.[key]).toBe(template);
+      }
+    }
+  );
 
   it("keeps shared search control copy namespaced", () => {
     expect(EN_US_MESSAGES["headerSearch.clear"]).toBe("Clear search");

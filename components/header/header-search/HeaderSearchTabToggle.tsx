@@ -1,4 +1,8 @@
 import React from "react";
+import { ExclamationCircleIcon } from "@heroicons/react/24/outline";
+import { formatInteger } from "@/i18n/format";
+import type { MessageLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 
 interface HeaderSearchTabOption {
   readonly key: string;
@@ -11,6 +15,7 @@ interface HeaderSearchTabOption {
 }
 
 interface HeaderSearchTabToggleProps {
+  readonly locale: MessageLocale;
   readonly options: readonly HeaderSearchTabOption[];
   readonly activeKey: string;
   readonly onSelect: (key: string) => void;
@@ -19,6 +24,7 @@ interface HeaderSearchTabToggleProps {
 }
 
 export const HeaderSearchTabToggle: React.FC<HeaderSearchTabToggleProps> = ({
+  locale,
   options,
   activeKey,
   onSelect,
@@ -26,6 +32,7 @@ export const HeaderSearchTabToggle: React.FC<HeaderSearchTabToggleProps> = ({
   orientation = "horizontal",
 }) => {
   const isVertical = orientation === "vertical";
+  const tabListId = React.useId();
   const activeTabRef = React.useRef<HTMLButtonElement>(null);
   React.useEffect(() => {
     const tab = activeTabRef.current;
@@ -84,21 +91,28 @@ export const HeaderSearchTabToggle: React.FC<HeaderSearchTabToggleProps> = ({
     <div
       className={containerClasses}
       role="tablist"
+      aria-label={t(locale, "headerSearch.scopeLabel")}
       aria-orientation={orientation}
     >
       {options.map((option, index) => {
+        const descriptionId = `${tabListId}-${option.key}-state`;
+        let description: string | undefined;
         let metadata: React.ReactNode = null;
         if (option.isLoading) {
+          description = t(locale, "headerSearch.category.loading", {
+            category: option.label,
+          });
           metadata = (
             <span
-              className="tw-size-3 tw-animate-spin tw-rounded-full tw-border tw-border-solid tw-border-iron-600 tw-border-t-primary-300"
+              className="tw-size-3 tw-shrink-0 tw-rounded-full tw-border tw-border-solid tw-border-iron-500 tw-border-t-primary-300 motion-safe:tw-animate-spin"
               aria-hidden="true"
             />
           );
         } else if (option.hasError) {
+          description = t(locale, "headerSearch.category.error");
           metadata = (
-            <span
-              className="tw-size-1.5 tw-rounded-full tw-bg-error"
+            <ExclamationCircleIcon
+              className="tw-size-4 tw-shrink-0 tw-text-error"
               aria-hidden="true"
             />
           );
@@ -107,11 +121,11 @@ export const HeaderSearchTabToggle: React.FC<HeaderSearchTabToggleProps> = ({
             <span
               className={`tw-min-w-5 tw-rounded-full tw-px-1.5 tw-py-0.5 tw-text-center tw-text-[10px] tw-leading-4 ${
                 activeKey === option.key
-                  ? "tw-text-primary-100 tw-bg-primary-400/20"
+                  ? "tw-bg-primary-400/20 tw-text-iron-50"
                   : "tw-bg-iron-800 tw-text-iron-400"
               }`}
             >
-              {option.count}
+              {formatInteger(locale, option.count)}
             </span>
           );
         }
@@ -126,20 +140,34 @@ export const HeaderSearchTabToggle: React.FC<HeaderSearchTabToggleProps> = ({
             role="tab"
             aria-selected={activeKey === option.key}
             aria-controls={option.panelId}
+            aria-describedby={description ? descriptionId : undefined}
             data-tab-key={option.key}
             tabIndex={activeKey === option.key ? 0 : -1}
-            className={`tw-relative tw-inline-flex tw-min-h-10 tw-items-center tw-gap-2 tw-whitespace-nowrap tw-rounded-lg tw-border tw-border-solid tw-text-sm tw-font-medium tw-transition-all tw-duration-150 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400/70 ${
+            className={`tw-relative tw-inline-flex tw-min-h-10 tw-items-center tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-text-sm tw-font-medium tw-transition-colors tw-duration-150 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-300 motion-reduce:tw-transition-none ${
               isVertical
-                ? "tw-w-full tw-justify-between tw-px-3 tw-py-2"
-                : "tw-flex-none tw-justify-center tw-px-3 tw-py-2"
+                ? "tw-w-full tw-justify-between tw-break-words tw-px-3 tw-py-2 tw-text-left"
+                : "tw-flex-none tw-justify-center tw-whitespace-nowrap tw-px-3 tw-py-2"
             } ${
               activeKey === option.key
-                ? "tw-text-primary-200 tw-border-primary-400/40 tw-bg-primary-500/15"
+                ? "tw-border-primary-400 tw-bg-primary-500/15 tw-text-iron-50"
                 : "tw-border-transparent tw-bg-transparent tw-text-iron-300 hover:tw-border-iron-700 hover:tw-bg-iron-900 hover:tw-text-white"
             }`}
           >
-            <span>{option.label}</span>
+            <span
+              className={
+                activeKey === option.key
+                  ? "tw-font-semibold tw-underline tw-underline-offset-4"
+                  : undefined
+              }
+            >
+              {option.label}
+            </span>
             {metadata}
+            {description && (
+              <span id={descriptionId} hidden>
+                {description}
+              </span>
+            )}
             {option.hasIndicator && (
               <span className="tw-absolute -tw-right-1 tw-top-1 tw-size-2 tw-rounded-full tw-bg-red" />
             )}

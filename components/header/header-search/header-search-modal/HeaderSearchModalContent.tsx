@@ -51,7 +51,7 @@ import {
   type SidebarPageEntry,
   useSidebarSections,
 } from "@/hooks/useSidebarSections";
-import type { SupportedLocale } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { commonApiFetch } from "@/services/api/common-api";
 
@@ -122,7 +122,7 @@ const readRecentSearches = (storageKey: string): string[] => {
 
 const getSearchStorageScope = (
   connectedProfile: ApiIdentity | null,
-  locale: SupportedLocale
+  locale: MessageLocale
 ): string => {
   const connectedProfileId = connectedProfile?.id?.trim();
   if (connectedProfileId) return connectedProfileId;
@@ -206,12 +206,12 @@ interface HeaderSearchModalProps {
 }
 
 interface ScopedHeaderSearchModalProps extends HeaderSearchModalProps {
-  readonly locale: SupportedLocale;
+  readonly locale: MessageLocale;
   readonly storageScope: string;
 }
 
 export default function HeaderSearchModal(props: HeaderSearchModalProps) {
-  const locale = useBrowserLocale();
+  const locale = useBrowserLocale("headerSearch");
   const { connectedProfile } = useAuth();
   const storageScope = useMemo(
     () => getSearchStorageScope(connectedProfile, locale),
@@ -266,6 +266,7 @@ function ScopedHeaderSearchModal({
     readSessionQuery(sessionQueryStorageKey)
   );
   const [debouncedValue, setDebouncedValue] = useState("");
+  const [selectedItemIndex, setSelectedItemIndex] = useState(0);
   const [recentSearches, setRecentSearches] = useState<string[]>(() =>
     readRecentSearches(recentQueriesStorageKey)
   );
@@ -282,7 +283,16 @@ function ScopedHeaderSearchModal({
     query: searchValue,
     enabled: isMessagesCategory,
   });
-  useDebounce(() => setDebouncedValue(searchValue), 350, [searchValue]);
+  // Reset the result cursor without remounting a focused category tab.
+  useDebounce(
+    () => {
+      setDebouncedValue(searchValue);
+      setSelectedItemIndex(0);
+      if (resultsPanelRef.current) resultsPanelRef.current.scrollTop = 0;
+    },
+    350,
+    [searchValue]
+  );
 
   const trimmedSearchValue = searchValue.trim();
   const trimmedDebouncedValue = debouncedValue.trim();
@@ -622,6 +632,7 @@ function ScopedHeaderSearchModal({
             <div
               ref={modalRef}
               role="dialog"
+              lang={locale}
               aria-modal="true"
               aria-labelledby={HEADER_SEARCH_DIALOG_TITLE_ID}
               className="tw-flex tw-h-[100dvh] tw-min-h-0 tw-w-full tw-max-w-[900px] tw-transform tw-flex-col tw-overflow-hidden tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-pt-[env(safe-area-inset-top)] tw-text-left tw-shadow-[0_24px_70px_rgba(0,0,0,0.6)] sm:tw-h-[min(720px,82vh)] sm:tw-rounded-2xl sm:tw-pt-0"
@@ -660,7 +671,10 @@ function ScopedHeaderSearchModal({
                 </IconButton>
               </div>
 
-              <div className="tw-flex-shrink-0 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-px-4 tw-py-3 sm:tw-px-5">
+              <div
+                lang={isMessagesCategory ? DEFAULT_LOCALE : locale}
+                className="tw-flex-shrink-0 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-px-4 tw-py-3 sm:tw-px-5"
+              >
                 {isMessagesCategory ? (
                   <AdvancedWaveSearchInput
                     query={searchValue}
@@ -675,6 +689,7 @@ function ScopedHeaderSearchModal({
                   />
                 ) : (
                   <HeaderSearchInput
+                    locale={locale}
                     inputRef={inputRef}
                     searchValue={searchValue}
                     derivedState={derivedState}
@@ -686,7 +701,10 @@ function ScopedHeaderSearchModal({
               </div>
 
               <HeaderSearchSiteResults
-                key={trimmedDebouncedValue}
+                locale={locale}
+                inputRef={inputRef}
+                selectedItemIndex={selectedItemIndex}
+                setSelectedItemIndex={setSelectedItemIndex}
                 selectedCategory={selectedSearchCategory}
                 setSelectedCategory={setSelectedCategory}
                 resultsByCategory={resultsByCategory}

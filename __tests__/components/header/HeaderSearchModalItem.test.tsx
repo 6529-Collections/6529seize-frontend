@@ -50,7 +50,6 @@ const getProfileTargetRouteMock = jest.fn(() => "/profile-route");
 jest.mock("@/helpers/Helpers", () => ({
   cicToType: (n: number) => `type${n}`,
   formatNumberWithCommas: (n: number) => `formatted-${n}`,
-  formatStatFloor: (n: number) => n,
   getProfileTargetRoute: () => getProfileTargetRouteMock(),
 }));
 
@@ -146,6 +145,31 @@ describe("HeaderSearchModalItem", () => {
     expect(screen.getByText(/TDH: 10 - Level: 1/i)).toBeInTheDocument();
     fireEvent.click(link);
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("localizes profile statistics and floors TDH before formatting", () => {
+    mockLocale.mockReturnValue("pt-BR");
+    renderComponent(
+      {
+        profile_id: null,
+        handle: "alice",
+        normalised_handle: "alice",
+        primary_wallet: null,
+        wallet: "0x1",
+        display: "Alice",
+        pfp: null,
+        level: 12,
+        cic_rating: 2,
+        tdh: 12345.9,
+      },
+      "ali",
+      false
+    );
+
+    expect(screen.getByText("TDH: 12.345 - Nível: 12")).toHaveAttribute(
+      "lang",
+      "pt-BR"
+    );
   });
 
   it("renders nft item with collection path", () => {

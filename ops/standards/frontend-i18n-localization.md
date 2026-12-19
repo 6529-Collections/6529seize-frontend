@@ -16,6 +16,30 @@ The initial locale set is:
 
 Use BCP 47 locale identifiers. Treat "EN-UK" as `en-GB`.
 
+Brazilian Portuguese (`pt-BR`) is available in header search. Use
+`useBrowserLocale("headerSearch")` there and set `lang` on the translated
+region. Keep the document and explicit route locales on the site-wide list
+above until the rest of the interface supports Portuguese.
+
+Browser preferences apply in order. For each preference, use an exact match
+or the single compatible language variant, such as `es-ES` for `es-MX`.
+English defaults to `en-US` outside the UK. Skip incompatible scripts.
+Query parameters still require a supported site-wide tag.
+
+### Shared search catalog
+
+The [6529 Translate search catalog](https://github.com/6529-Collections/6529-translate/tree/a8480d780f2b42f48849b031c710753b4b755fef/catalogs/header-search)
+owns the English search messages and locale overlays. The website bundles a
+snapshot under `i18n/catalogs/header-search/`. It needs no runtime connection
+to the translation repository. The first non-English additions are preview
+translations awaiting fluent review.
+
+To update, check the context and review status in the upstream manifest and
+run its catalog checks. Copy the six web locale files and NOTICE from one commit,
+update the pinned link above and check the messages in the dialog. Keep
+the UK overrides separate from US English. A new catalog locale needs
+explicit review before the website can use it.
+
 ## Applies To
 
 - Visible app copy, headings, buttons, tabs, labels, placeholders, tooltips,

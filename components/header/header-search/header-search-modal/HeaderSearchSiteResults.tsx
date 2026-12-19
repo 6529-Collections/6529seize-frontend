@@ -10,10 +10,11 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
+  type Dispatch,
   type KeyboardEvent as ReactKeyboardEvent,
   type RefObject,
   type ReactNode,
+  type SetStateAction,
 } from "react";
 
 import { USER_PAGE_TAB_IDS } from "@/components/user/layout/userTabs.config";
@@ -22,8 +23,8 @@ import { useMyStreamOptional } from "@/contexts/wave/MyStreamContext";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import { getProfileTargetRoute } from "@/helpers/Helpers";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
-import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatInteger } from "@/i18n/format";
+import { formatInteger, formatList, selectPluralCategory } from "@/i18n/format";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
 import HeaderSearchModalItem, {
@@ -89,7 +90,13 @@ const getHeaderSearchItemKey = (item: HeaderSearchModalItemType): string => {
 };
 
 const getResultOptionId = (index: number) => `header-search-result-${index}`;
+const getGroupId = (group: PreviewGroup) =>
+  `header-search-group-${group.category}`;
 interface HeaderSearchSiteResultsProps {
+  readonly locale: MessageLocale;
+  readonly inputRef: RefObject<HTMLInputElement | null>;
+  readonly selectedItemIndex: number;
+  readonly setSelectedItemIndex: Dispatch<SetStateAction<number>>;
   readonly messagesContent: ReactNode;
   readonly messageCount: number;
   readonly messagesLoading: boolean;
@@ -117,6 +124,10 @@ interface HeaderSearchSiteResultsProps {
 }
 
 export function HeaderSearchSiteResults({
+  locale,
+  inputRef,
+  selectedItemIndex,
+  setSelectedItemIndex,
   selectedCategory,
   setSelectedCategory,
   resultsByCategory,
@@ -141,10 +152,8 @@ export function HeaderSearchSiteResults({
 }: HeaderSearchSiteResultsProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const locale = useBrowserLocale();
   const myStream = useMyStreamOptional();
   const { isApp } = useDeviceInfo();
-  const [selectedItemIndex, setSelectedItemIndex] = useState(0);
   const activeElementRef = useRef<HTMLDivElement>(null);
   const shouldScrollActiveItemRef = useRef(false);
 
@@ -358,7 +367,13 @@ export function HeaderSearchSiteResults({
       event.preventDefault();
       openItem(item);
     },
-    [activeItemIndex, derivedState, flattenedItems, openItem]
+    [
+      activeItemIndex,
+      derivedState,
+      flattenedItems,
+      openItem,
+      setSelectedItemIndex,
+    ]
   );
 
   useEffect(() => {
@@ -369,15 +384,22 @@ export function HeaderSearchSiteResults({
   }, [handleInputKeyDown, inputKeyHandlerRef]);
 
   useEffect(() => {
+    if (selectedCategory === CATEGORY.MESSAGES) return;
     const id =
       derivedState === STATE.SUCCESS && flattenedItems[activeItemIndex]
         ? getResultOptionId(activeItemIndex)
         : undefined;
-    const input = document.getElementById("header-search-input");
+    const input = inputRef.current;
     if (id) input?.setAttribute("aria-activedescendant", id);
     else input?.removeAttribute("aria-activedescendant");
     return () => input?.removeAttribute("aria-activedescendant");
-  }, [activeItemIndex, derivedState, flattenedItems]);
+  }, [
+    activeItemIndex,
+    derivedState,
+    flattenedItems,
+    inputRef,
+    selectedCategory,
+  ]);
 
   useEffect(() => {
     if (!shouldScrollActiveItemRef.current) return;
@@ -411,35 +433,70 @@ export function HeaderSearchSiteResults({
     </div>
   );
 
+  const renderListbox = (options: ReactNode, ownedGroups?: string) => (
+    <div
+      id={HEADER_SEARCH_RESULTS_LISTBOX_ID}
+      role={
+        "listbox" /* NOSONAR: rich search results use the ARIA combobox listbox pattern */
+      }
+      aria-label={activeCategoryLabel}
+      aria-owns={ownedGroups}
+    >
+      {options}
+    </div>
+  );
+
   const renderSuccessContent = () => {
     if (selectedCategory === CATEGORY.ALL) {
-      return previewGroups.map((group) => (
-        <section key={group.category} className="tw-mb-5 last:tw-mb-0">
-          <div className="tw-mb-2 tw-flex tw-items-center tw-justify-between tw-gap-3">
-            <h3 className="tw-m-0 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-400">
-              {getCategoryLabel(group.category)}
-            </h3>
-            {group.total > group.items.length && (
-              <button
-                type="button"
-                onClick={() => handleCategorySelect(group.category)}
-                className="tw-inline-flex tw-min-h-8 tw-items-center tw-rounded-full tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-py-1 tw-text-xs tw-font-medium tw-text-iron-200 tw-transition hover:tw-border-iron-500 hover:tw-bg-iron-800 hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
-              >
-                {t(locale, "headerSearch.viewAllCategory", {
-                  category: getCategoryLabel(group.category),
-                })}
-              </button>
-            )}
-          </div>
-          <div className="tw-space-y-1">
+      // Keep headings and View all buttons outside the listbox. It contains
+      // the first group directly and owns later groups in visual order.
+      const additionalGroups = previewGroups.slice(1).map(getGroupId).join(" ");
+      return previewGroups.map((group, groupIndex) => {
+        const headingId = `${getGroupId(group)}-heading`;
+        const options = (
+          <div
+            id={getGroupId(group)}
+            role="group"
+            aria-labelledby={headingId}
+            className="tw-space-y-1"
+          >
             {group.items.map(({ item, index }) => renderItem(item, index))}
           </div>
-        </section>
-      ));
+        );
+        return (
+          <section key={group.category} className="tw-mb-5 last:tw-mb-0">
+            <div className="tw-mb-2 tw-flex tw-items-center tw-justify-between tw-gap-3">
+              <h3
+                id={headingId}
+                className="tw-m-0 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-400"
+              >
+                {getCategoryLabel(group.category)}
+              </h3>
+              {group.total > group.items.length && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleCategorySelect(group.category);
+                    inputRef.current?.focus();
+                  }}
+                  className="tw-inline-flex tw-min-h-8 tw-items-center tw-rounded-full tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-py-1 tw-text-xs tw-font-medium tw-text-iron-200 tw-transition hover:tw-border-iron-500 hover:tw-bg-iron-800 hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+                >
+                  {t(locale, "headerSearch.viewAllCategory", {
+                    category: getCategoryLabel(group.category),
+                  })}
+                </button>
+              )}
+            </div>
+            {groupIndex === 0
+              ? renderListbox(options, additionalGroups || undefined)
+              : options}
+          </section>
+        );
+      });
     }
 
     if (!isFilterableCategory(selectedCategory)) return null;
-    return (
+    return renderListbox(
       <div className="tw-space-y-1">
         {resultsByCategory[selectedCategory].map((item, index) =>
           renderItem(item, index)
@@ -466,7 +523,7 @@ export function HeaderSearchSiteResults({
   let idleMessage = t(locale, "headerSearch.idle");
   if (shouldShowCountdown) {
     const countdownKey =
-      charactersRemaining === 1
+      selectPluralCategory(locale, charactersRemaining) === "one"
         ? "headerSearch.idleWithCountdown.one"
         : "headerSearch.idleWithCountdown.other";
     idleMessage = t(locale, countdownKey, {
@@ -480,25 +537,16 @@ export function HeaderSearchSiteResults({
         <>
           <output
             aria-live="polite"
-            className="tw-mb-3 tw-flex tw-min-h-8 tw-items-center tw-justify-between tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/5 tw-pb-3"
+            aria-atomic="true"
+            className="tw-mb-3 tw-block tw-min-h-8 tw-break-words tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/5 tw-pb-3 tw-text-xs tw-font-medium tw-text-iron-300"
           >
-            <span className="tw-text-xs tw-font-medium tw-text-iron-300">
-              {t(
-                locale,
-                selectedResultCount === 1
-                  ? "headerSearch.results.count.one"
-                  : "headerSearch.results.count.other",
-                { count: formattedResultCount }
-              )}
-            </span>
-            <span className="tw-min-w-0 tw-truncate tw-text-xs">
-              <span className="tw-text-iron-600">
-                {t(locale, "headerSearch.results.queryPrefix")}
-              </span>{" "}
-              <span className="tw-font-medium tw-text-iron-200">
-                &quot;{searchValue}&quot;
-              </span>
-            </span>
+            {t(
+              locale,
+              selectPluralCategory(locale, selectedResultCount) === "one"
+                ? "headerSearch.results.status.one"
+                : "headerSearch.results.status.other",
+              { count: formattedResultCount, query: searchValue }
+            )}
           </output>
           {failedCategories.length > 0 && (
             <div className="tw-mb-3 tw-flex tw-items-center tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-error/30 tw-bg-error/10 tw-px-3 tw-py-2 tw-text-xs tw-text-iron-200">
@@ -512,9 +560,10 @@ export function HeaderSearchSiteResults({
                   failedCategories.length === 1
                     ? { category: getCategoryLabel(failedCategories[0]!) }
                     : {
-                        categories: failedCategories
-                          .map((category) => getCategoryLabel(category))
-                          .join(", "),
+                        categories: formatList(
+                          locale,
+                          failedCategories.map(getCategoryLabel)
+                        ),
                       }
                 )}
               </p>
@@ -527,15 +576,7 @@ export function HeaderSearchSiteResults({
               </Button>
             </div>
           )}
-          <div
-            id={HEADER_SEARCH_RESULTS_LISTBOX_ID}
-            role={
-              "listbox" /* NOSONAR: rich search results use the ARIA combobox listbox pattern */
-            }
-            aria-label={activeCategoryLabel}
-          >
-            {renderSuccessContent()}
-          </div>
+          {renderSuccessContent()}
         </>
       );
     }
@@ -545,7 +586,7 @@ export function HeaderSearchSiteResults({
         <div className="tw-pt-1">
           <output
             aria-live="polite"
-            className="tw-mb-3 tw-block tw-text-sm tw-font-medium tw-text-iron-300"
+            className="tw-mb-3 tw-block tw-break-words tw-text-sm tw-font-medium tw-text-iron-300"
           >
             {t(locale, "headerSearch.loadingFor", {
               query: liveSearchValue.trim(),
@@ -555,7 +596,7 @@ export function HeaderSearchSiteResults({
             {[0, 1, 2, 3].map((index) => (
               <div
                 key={index}
-                className="tw-flex tw-h-14 tw-animate-pulse tw-items-center tw-gap-3 tw-rounded-lg tw-bg-iron-900/70 tw-px-2.5"
+                className="tw-flex tw-h-14 tw-items-center tw-gap-3 tw-rounded-lg tw-bg-iron-900/70 tw-px-2.5 motion-safe:tw-animate-pulse"
               >
                 <span className="tw-size-10 tw-rounded-lg tw-bg-iron-800" />
                 <span className="tw-flex tw-flex-1 tw-flex-col tw-gap-2">
@@ -575,7 +616,7 @@ export function HeaderSearchSiteResults({
           <div className="tw-mb-4 tw-flex tw-size-11 tw-items-center tw-justify-center tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900">
             <MagnifyingGlassIcon className="tw-size-5 tw-text-iron-300" />
           </div>
-          <output className="tw-block tw-text-sm tw-font-semibold tw-text-iron-100">
+          <output className="tw-block tw-max-w-full tw-break-words tw-text-sm tw-font-semibold tw-text-iron-100">
             {t(locale, "headerSearch.noResultsFor", {
               category: activeCategoryLabel,
               query: liveSearchValue.trim(),
@@ -627,7 +668,7 @@ export function HeaderSearchSiteResults({
                   key={query}
                   type="button"
                   onClick={() => onRecentSearchSelect(query)}
-                  className="tw-min-h-10 tw-rounded-full tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-py-2 tw-text-sm tw-text-iron-200 hover:tw-border-iron-500 hover:tw-bg-iron-800 hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+                  className="tw-min-h-10 tw-max-w-full tw-break-words tw-rounded-full tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-py-2 tw-text-sm tw-text-iron-200 hover:tw-border-iron-500 hover:tw-bg-iron-800 hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
                 >
                   {query}
                 </button>
@@ -652,6 +693,7 @@ export function HeaderSearchSiteResults({
     <>
       <div className="tw-flex-shrink-0 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/5 tw-px-4 tw-py-2.5 md:tw-hidden">
         <HeaderSearchTabToggle
+          locale={locale}
           options={tabOptions}
           activeKey={selectedCategory}
           onSelect={(key) => handleCategorySelect(key as CATEGORY)}
@@ -665,6 +707,7 @@ export function HeaderSearchSiteResults({
           className="tw-hidden md:tw-flex md:tw-flex-col md:tw-pt-4"
         >
           <HeaderSearchTabToggle
+            locale={locale}
             options={tabOptions}
             activeKey={selectedCategory}
             onSelect={(key) => handleCategorySelect(key as CATEGORY)}
@@ -686,9 +729,11 @@ export function HeaderSearchSiteResults({
           }
           className="tw-min-h-0 tw-overflow-y-auto tw-px-4 tw-pb-5 tw-pt-4 tw-scrollbar-thin tw-scrollbar-track-transparent tw-scrollbar-thumb-white/20 desktop-hover:hover:tw-scrollbar-thumb-white/30 md:tw-px-0"
         >
-          {selectedCategory === CATEGORY.MESSAGES
-            ? messagesContent
-            : renderPanelContent()}
+          {selectedCategory === CATEGORY.MESSAGES ? (
+            <div lang={DEFAULT_LOCALE}>{messagesContent}</div>
+          ) : (
+            renderPanelContent()
+          )}
         </div>
       </div>
     </>

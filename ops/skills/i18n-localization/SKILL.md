@@ -12,7 +12,9 @@ Use this skill for progressive internationalization work in this repository.
 1. Read `ops/standards/frontend-i18n-localization.md`.
 2. Confirm the touched surface and whether an i18n path already exists nearby.
 3. Use `en-US` as the canonical source locale. Use `en-GB`, `fr-FR`, `es-ES`,
-   and `de-DE` as the initial supported locale set.
+   and `de-DE` as the initial supported locale set. For header search, also
+   verify `pt-BR` with `useBrowserLocale("headerSearch")`. Check the translated
+   region's `lang` and the surrounding page's language separately.
 4. Extract visible copy and accessible names together. Include button text,
    tabs, labels, placeholders, tooltips, empty states, validation messages,
    error text, and `aria-label` values.

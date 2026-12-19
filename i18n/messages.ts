@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import {
   getLocaleDictionary,
   loadLocaleDictionary,
@@ -22,20 +22,18 @@ type RichMessageParams<Value> = Record<string, string | number | Value>;
 // `@/i18n/localeDictionaries`, which browsers load on demand.
 
 /** Whether `t()` can already return `locale` copy instead of en-US fallback. */
-export function hasLocaleMessages(locale: SupportedLocale): boolean {
+export function hasLocaleMessages(locale: MessageLocale): boolean {
   return locale === DEFAULT_LOCALE || getLocaleDictionary(locale) !== undefined;
 }
 
 /** Resolves once `locale` copy is available to `t()`. */
-export async function loadLocaleMessages(
-  locale: SupportedLocale
-): Promise<void> {
+export async function loadLocaleMessages(locale: MessageLocale): Promise<void> {
   if (locale !== DEFAULT_LOCALE) {
     await loadLocaleDictionary(locale);
   }
 }
 
-function getMessageTemplate(locale: SupportedLocale, key: MessageKey): string {
+function getMessageTemplate(locale: MessageLocale, key: MessageKey): string {
   const sourceTemplate =
     getSourceMessage(key) ?? resolveMissingSourceMessage(key);
   if (locale === DEFAULT_LOCALE) {
@@ -54,7 +52,7 @@ function interpolateMessage(template: string, params: MessageParams): string {
 }
 
 export function t(
-  locale: SupportedLocale,
+  locale: MessageLocale,
   key: MessageKey,
   params: MessageParams = {}
 ): string {
@@ -62,7 +60,7 @@ export function t(
 }
 
 export function tRich<Value>(
-  locale: SupportedLocale,
+  locale: MessageLocale,
   key: MessageKey,
   params: RichMessageParams<Value>
 ): Array<string | Value> {

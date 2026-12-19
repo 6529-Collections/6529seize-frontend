@@ -1,9 +1,10 @@
-import type { DEFAULT_LOCALE, SupportedLocale } from "@/i18n/locales";
+import type { DEFAULT_LOCALE, MessageLocale } from "@/i18n/locales";
 import { DE_DE_MESSAGES } from "@/i18n/messages/de-DE";
 import { EN_GB_MESSAGES } from "@/i18n/messages/en-GB";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import { ES_ES_MESSAGES } from "@/i18n/messages/es-ES";
 import { FR_FR_MESSAGES } from "@/i18n/messages/fr-FR";
+import { PT_BR_MESSAGES } from "@/i18n/messages/pt-BR";
 
 // Dictionaries for every locale except the en-US default, which
 // `@/i18n/messages` always bundles. Server rendering, SSR of client
@@ -13,7 +14,7 @@ import { FR_FR_MESSAGES } from "@/i18n/messages/fr-FR";
 // config/nextConfig.ts) and load each dictionary only when it is needed.
 // Import this module only as `@/i18n/localeDictionaries` so the alias applies.
 
-export type NonDefaultLocale = Exclude<SupportedLocale, typeof DEFAULT_LOCALE>;
+export type NonDefaultLocale = Exclude<MessageLocale, typeof DEFAULT_LOCALE>;
 export type LocaleDictionary = Partial<Record<MessageKey, string>>;
 
 const LOCALE_DICTIONARIES: Record<NonDefaultLocale, LocaleDictionary> = {
@@ -21,6 +22,7 @@ const LOCALE_DICTIONARIES: Record<NonDefaultLocale, LocaleDictionary> = {
   "fr-FR": FR_FR_MESSAGES,
   "es-ES": ES_ES_MESSAGES,
   "de-DE": DE_DE_MESSAGES,
+  "pt-BR": PT_BR_MESSAGES,
 };
 
 /** Returns the dictionary if it can be used now, without waiting. */

@@ -51,6 +51,42 @@ describe("useBrowserLocale", () => {
     });
   });
 
+  it.each([
+    { languages: ["ja-JP", "de-DE"], expected: "de-DE" },
+    { languages: ["es-MX", "de-DE"], expected: "es-ES" },
+    { languages: ["fr", "en-GB"], expected: "fr-FR" },
+    { languages: ["bad_tag", "fr-Cyrl", "de-AT"], expected: "de-DE" },
+    { languages: ["en-GB-u-nu-latn"], expected: "en-GB" },
+    { languages: ["en-AU", "de-DE"], expected: "en-US" },
+  ])(
+    "matches browser preference order in $languages",
+    ({ languages, expected }) => {
+      setNavigatorValue("languages", languages);
+      setNavigatorValue("language", "fr-FR");
+
+      const { result } = renderHook(() => useBrowserLocale());
+
+      expect(result.current).toBe(expected);
+    }
+  );
+
+  it("uses Brazilian Portuguese only for search and updates both scopes on language change", () => {
+    setNavigatorValue("languages", ["pt-BR", "es-MX"]);
+    setNavigatorValue("language", "pt-BR");
+    const { result } = renderHook(() => ({
+      page: useBrowserLocale(),
+      search: useBrowserLocale("headerSearch"),
+    }));
+    expect(result.current).toEqual({ page: "es-ES", search: "pt-BR" });
+
+    setNavigatorValue("languages", ["en-GB", "pt-BR"]);
+    act(() => {
+      globalThis.dispatchEvent(new Event("languagechange"));
+    });
+
+    expect(result.current).toEqual({ page: "en-GB", search: "en-GB" });
+  });
+
   it("falls back to navigator.language when languages is unavailable", async () => {
     setNavigatorValue("languages", undefined);
     setNavigatorValue("language", "de-DE");

@@ -9,6 +9,19 @@ The search control opens one of two clearly scoped experiences:
 - `Search messages` when opened from an active Wave. This view names the Wave
   and includes `Search all 6529` for switching scope.
 
+## Language and screen readers
+
+Site search follows your browser's preferred languages. Its controls and
+result summaries support US and UK English, Brazilian Portuguese, Spanish,
+French and German. The browser tries your preferences in order. For example,
+Mexican Spanish uses the Spanish translation. Brazilian Portuguese currently
+applies to these search controls. Page names and advanced message search
+follow the site's usual language settings.
+
+Use the result type tabs to narrow a search. When results arrive, screen
+readers can announce the count and query together. Use the arrow keys to
+move between results while typing. Press Escape to close search.
+
 ## Advanced message search
 
 Message search is available to everyone and has removable `in:` and `from:`

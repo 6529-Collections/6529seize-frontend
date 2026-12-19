@@ -188,6 +188,64 @@ const SITE_SEARCH_DIALOG_TITLE = "Search 6529";
 const SITE_SEARCH_PLACEHOLDER = "Search 6529.io";
 
 describe("HeaderSearchModal focus management", () => {
+  it("names the search and announces pending queries in Brazilian Portuguese", async () => {
+    const preferences = jest
+      .spyOn(globalThis.navigator, "languages", "get")
+      .mockReturnValue(["pt-BR", "en-US"]);
+    try {
+      const user = userEvent.setup();
+      render(<HeaderSearchButton wave={null} />);
+      const trigger = await screen.findByRole("button", {
+        name: "Buscar no 6529",
+      });
+      expect(trigger).toHaveAttribute("lang", "pt-BR");
+      await user.click(trigger);
+      const dialog = await screen.findByRole("dialog", {
+        name: "Buscar no 6529",
+      });
+      expect(dialog).toHaveAttribute("lang", "pt-BR");
+      const input = screen.getByRole("combobox", { name: "Buscar no 6529" });
+      await waitFor(() => expect(input).toHaveFocus());
+      expect(input).toHaveAccessibleDescription(
+        "Digite pelo menos 3 caracteres para buscar no 6529.io."
+      );
+      // JSDOM mounts both orientations without applying responsive CSS.
+      const tabLists = screen.getAllByRole("tablist", {
+        name: "Tipo de resultado",
+      });
+      expect(tabLists).toHaveLength(2);
+      await user.type(input, "te");
+      expect(screen.getByRole("status")).toHaveTextContent("mais 1 caractere");
+      await user.type(input, "ste");
+      expect(screen.getByRole("status")).toHaveTextContent(
+        'Buscando por "teste"'
+      );
+      const tabs = screen.getAllByRole("tab", {
+        name: "Todos",
+        selected: true,
+      });
+      expect(tabs).toHaveLength(2);
+      for (const tab of tabs) {
+        expect(tab).toHaveAccessibleDescription(
+          "Carregando resultados de Todos"
+        );
+      }
+      expect(tabs[0]?.getAttribute("aria-describedby")).not.toBe(
+        tabs[1]?.getAttribute("aria-describedby")
+      );
+      await user.click(screen.getByRole("button", { name: "Limpar busca" }));
+      await waitFor(() => expect(input).toHaveFocus());
+      expect(input).toHaveValue("");
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Comece a digitar para buscar no 6529.io"
+      );
+      await user.click(screen.getByRole("button", { name: "Fechar busca" }));
+      await waitFor(() => expect(trigger).toHaveFocus());
+    } finally {
+      preferences.mockRestore();
+    }
+  });
+
   it("keeps focus trapped within the modal while it is open", async () => {
     const user = userEvent.setup();
     render(<HeaderSearchButton wave={null} />);
