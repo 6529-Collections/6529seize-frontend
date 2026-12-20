@@ -1,5 +1,9 @@
 import "@/i18n/namespaces/wave-link-previews";
-import { formatDate as formatLocalizedDate, formatNumber } from "@/i18n/format";
+import {
+  formatDate as formatLocalizedDate,
+  formatNumber,
+  selectPluralCategory,
+} from "@/i18n/format";
 import { withDisplayTimeZoneDate } from "@/lib/display-time-zone/displayTimeZone";
 import { getCurrentDisplayTimeZone } from "@/lib/display-time-zone/displayTimeZoneStore";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
@@ -80,7 +84,7 @@ const formatCount = (
   other: MessageKey
 ): string | null =>
   typeof value === "number"
-    ? t(locale, value === 1 ? one : other, {
+    ? t(locale, selectPluralCategory(locale, value) === "one" ? one : other, {
         count: formatNumber(locale, value),
       })
     : null;
@@ -404,11 +408,12 @@ const getDirectoryDetail = (
     repoLabel,
     preview.path,
     preview.ref,
-    preview.itemCount !== null
-      ? t(locale, "waves.linkPreview.gitHub.count.item.other", {
-          count: formatInteger(preview.itemCount, locale) ?? "",
-        })
-      : null,
+    formatCount(
+      locale,
+      preview.itemCount,
+      "waves.linkPreview.gitHub.count.item.one",
+      "waves.linkPreview.gitHub.count.item.other"
+    ),
   ]);
 
 const getFallbackDetail = (
@@ -490,11 +495,12 @@ export const getDetailText = (
           : null,
         preview.category,
         getStatusLabel(locale, preview.state),
-        preview.comments !== null
-          ? t(locale, "waves.linkPreview.gitHub.count.comment.other", {
-              count: formatInteger(preview.comments, locale) ?? "",
-            })
-          : null,
+        formatCount(
+          locale,
+          preview.comments,
+          "waves.linkPreview.gitHub.count.comment.one",
+          "waves.linkPreview.gitHub.count.comment.other"
+        ),
       ]);
     case undefined:
       return getFallbackDetail(link, repoLabel, locale);
