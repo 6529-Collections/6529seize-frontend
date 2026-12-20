@@ -81,10 +81,10 @@ export default function MediaTypeBadge({
         });
   const portalId = useId();
   const tooltipAnchorId = tooltipPortal ? portalId : dropId;
-  const tooltipId = tooltipAnchorId
-    ? `format-badge-${tooltipAnchorId}`
-    : undefined;
-  const shouldRenderTooltip = !showLabel && showTooltip && Boolean(tooltipId);
+  const tooltipId =
+    !showLabel && showTooltip && tooltipAnchorId
+      ? `format-badge-${tooltipAnchorId}`
+      : undefined;
   const { isOpen, setIsOpen, triggerProps } = useControlledTooltip();
   const iconClasses = [
     "tw-flex",
@@ -96,7 +96,7 @@ export default function MediaTypeBadge({
     SIZE_CLASSES[size],
   ];
 
-  if (shouldRenderTooltip) {
+  if (tooltipId) {
     iconClasses.push(
       "tw-cursor-pointer",
       "focus-visible:tw-outline",
@@ -123,7 +123,7 @@ export default function MediaTypeBadge({
       role={showLabel ? undefined : "img"}
       aria-label={showLabel ? undefined : label}
       aria-hidden={showLabel || undefined}
-      {...(shouldRenderTooltip
+      {...(tooltipId
         ? {
             "data-tooltip-id": tooltipId,
             "data-tooltip-content": label,
@@ -154,7 +154,7 @@ export default function MediaTypeBadge({
     >
       {icon}
       {showLabel && <span className={labelClassName.trim()}>{label}</span>}
-      {shouldRenderTooltip && tooltipId && (
+      {tooltipId && (
         <TooltipComponent
           id={tooltipId}
           place="top"
