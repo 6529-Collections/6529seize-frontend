@@ -41,6 +41,20 @@ export interface PeerAccount extends PeerSession {
   readonly until: number;
   readonly signal: AbortSignal;
   readonly close: () => void;
+  readonly background?:
+    | Readonly<{
+        watch(onLoss: () => void): () => void;
+        reopen(): PeerAccount | null;
+      }>
+    | undefined;
+}
+
+function pageVisibility() {
+  try {
+    return document.visibilityState;
+  } catch {
+    return null;
+  }
 }
 
 export function openPeerAccount(
@@ -56,12 +70,13 @@ export function openPeerAccount(
     !isSiteId(viewer.profileId) ||
     !isAuthJwtUsable(token) ||
     !isDirectPeerSession(viewer) ||
-    document.visibilityState !== "visible"
+    pageVisibility() !== "visible"
   )
     return null;
   const { exp } = jwtDecode<{ exp: number }>(token);
   const until = exp * 1000;
   if (!Number.isSafeInteger(until) || until <= Date.now()) return null;
+  let hidden = false;
   const stop = new AbortController();
   function close() {
     if (stop.signal.aborted) return;
@@ -69,23 +84,57 @@ export function openPeerAccount(
     window.removeEventListener("pagehide", close);
   }
 
-  function current() {
+  function sameLogin() {
     try {
       return (
-        !stop.signal.aborted &&
         getAuthJwt() === token &&
         Date.now() < until &&
         getApiBase() === api &&
         deviceAudience(route.network) === origin &&
-        document.visibilityState === "visible" &&
         isDirectPeerSession(viewer)
       );
     } catch {
       return false;
     }
   }
+  function current() {
+    return (
+      !stop.signal.aborted && pageVisibility() === "visible" && sameLogin()
+    );
+  }
+
+  // A hidden page loses its owner immediately. An explicit check can create
+  // a different owner only for this same login, with visibility restored.
+  const background = Object.freeze({
+    watch(onLoss: () => void) {
+      function discard() {
+        hidden = false;
+        onLoss();
+      }
+      const unsubscribe = subscribePeerAccount(() => {
+        if (!sameLogin() || !pageVisibility()) discard();
+      });
+      window.addEventListener("pagehide", discard, { once: true });
+      return () => {
+        unsubscribe();
+        window.removeEventListener("pagehide", discard);
+      };
+    },
+    reopen() {
+      if (!hidden || pageVisibility() !== "visible" || !sameLogin())
+        return null;
+      hidden = false;
+      try {
+        return openPeerAccount(route, viewer);
+      } catch {
+        return null;
+      }
+    },
+  });
   const detach = subscribePeerAccount(() => {
-    if (!current()) close();
+    if (current()) return;
+    hidden = pageVisibility() === "hidden" && sameLogin();
+    close();
   });
   if (stop.signal.aborted) {
     detach();
@@ -105,6 +154,9 @@ export function openPeerAccount(
     signal: stop.signal,
     current,
     close,
+    get background() {
+      return hidden ? background : undefined;
+    },
     async request(operation, body, signal) {
       if (!current() || signal.aborted) return null;
       const active = AbortSignal.any([

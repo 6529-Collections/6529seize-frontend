@@ -18,6 +18,7 @@ import { openPeerRelay, type PeerRelay } from "./public-relay";
 import { peerTimeline } from "./public-timeline";
 
 type Phase =
+  | "paused"
   | "pending"
   | "checking"
   | "join"
@@ -29,10 +30,10 @@ type Phase =
   | "offline";
 type Notice =
   | "sessionEnded"
+  | "membershipInactive"
   | "joinFailed"
   | "leaveFailed"
   | "notSent"
-  | "uncertain"
   | null;
 type Verifier = ReturnType<typeof createPeerVerifier>;
 type Notify = () => void;
@@ -40,6 +41,7 @@ type Notify = () => void;
 export interface PanelState {
   readonly phase: Phase;
   readonly notice: Notice;
+  readonly deliveryUncertain: boolean;
   readonly canLeave: boolean;
   readonly peers: number;
   readonly generation: number | null;
@@ -49,6 +51,7 @@ export interface PanelState {
 export const initialPanel: PanelState = Object.freeze({
   phase: "pending",
   notice: null,
+  deliveryUncertain: false,
   canLeave: false,
   peers: 0,
   generation: null,
@@ -57,6 +60,7 @@ export const initialPanel: PanelState = Object.freeze({
 
 const REFRESH = 20_000;
 const MAX_IN_FLIGHT = 160;
+const MAX_RECONNECTS = 3;
 
 type Work = Readonly<{ life: AbortController; authority: Verifier }>;
 
@@ -78,7 +82,7 @@ export class PublicPanel {
   private lostCount = 0;
 
   public constructor(
-    private readonly owner: PeerAccount,
+    private owner: PeerAccount,
     private readonly installation: PeerInstallation,
     private readonly sign: SignAppGrant,
     private readonly eligible: () => boolean
@@ -95,25 +99,62 @@ export class PublicPanel {
   public start() {
     if (this.active || this.owner.signal.aborted) return;
     this.active = true;
-    this.owner.signal.addEventListener("abort", this.close, { once: true });
+    this.owner.signal.addEventListener("abort", this.onOwnerLoss, {
+      once: true,
+    });
     this.detach = onPeerWithdrawal(() => {
       if (this.state.phase !== "leaving") this.hold(false);
     });
     this.open();
   }
 
-  public readonly close = () => {
+  private stop() {
     this.active = false;
     this.detach?.();
     this.detach = null;
-    this.owner.signal.removeEventListener("abort", this.close);
+    this.owner.signal.removeEventListener("abort", this.onOwnerLoss);
     this.endStep();
+    this.device = undefined;
+    this.joinedId = null;
+    this.owner.close();
+  }
+
+  public readonly close = () => {
+    this.stop();
     this.state = { ...initialPanel, phase: "offline", notice: "sessionEnded" };
     for (const update of this.observers) update();
-    this.owner.close();
   };
 
-  private update(phase: Phase, notice: Notice = this.state.notice) {
+  private readonly onOwnerLoss = () => {
+    const background = this.owner.background;
+    if (!background || this.state.notice === "sessionEnded") {
+      this.close();
+      return;
+    }
+    const uncertain =
+      this.state.phase === "sending" || this.state.deliveryUncertain;
+    this.stop();
+    this.state = {
+      ...initialPanel,
+      phase: "paused",
+      deliveryUncertain: uncertain,
+    };
+    try {
+      // Account invalidation discards the hidden draft. Visibility alone
+      // never starts a request or restores any prior authorization.
+      this.detach = background.watch(this.close);
+    } catch {
+      this.close();
+      return;
+    }
+    for (const update of this.observers) update();
+  };
+
+  private update(
+    phase: Phase,
+    notice: Notice = this.state.notice,
+    deliveryUncertain = this.state.deliveryUncertain
+  ) {
     if (!this.active) return;
     const ready = phase === "connected" || phase === "sending";
     const pausedPosts =
@@ -121,6 +162,7 @@ export class PublicPanel {
     this.state = Object.freeze({
       phase,
       notice,
+      deliveryUncertain,
       canLeave: !!this.joinedId && phase !== "leaving" && this.owner.current(),
       peers: ready ? (this.view?.size ?? 0) : 0,
       generation: this.view?.generation ?? null,
@@ -153,15 +195,21 @@ export class PublicPanel {
     );
   }
 
-  private hold(reconnect: boolean, notice: Notice = this.state.notice) {
-    const uncertain = this.state.phase === "sending";
+  private hold(
+    reconnect: boolean,
+    notice: Notice = this.state.notice === "membershipInactive"
+      ? null
+      : this.state.notice
+  ) {
+    const uncertain =
+      this.state.phase === "sending" || this.state.deliveryUncertain;
     this.endStep();
-    this.update("pending", uncertain ? "uncertain" : notice);
+    this.update("pending", notice, uncertain);
     if (
       reconnect &&
       this.active &&
       this.owner.current() &&
-      this.lostCount < 3
+      this.lostCount < MAX_RECONNECTS
     ) {
       this.lostCount++;
       this.refreshTimer = setTimeout(() => this.open(), 750 * this.lostCount);
@@ -180,7 +228,10 @@ export class PublicPanel {
   private open() {
     if (!this.active || !this.owner.current()) return;
     this.endStep();
-    this.update("pending");
+    this.update(
+      "pending",
+      this.state.notice === "membershipInactive" ? null : this.state.notice
+    );
     const step = {
       life: new AbortController(),
       authority: createPeerVerifier(this.owner, this.installation),
@@ -241,15 +292,22 @@ export class PublicPanel {
   };
 
   private async authorize(step: Work, view: PeerView, device: PeerDevice) {
-    if (!this.eligible() || view.size < 1) return false;
+    // Check an empty roster only on the final attempt, to distinguish an
+    // inactive enrollment from a temporary loss. Never authorize an empty view.
+    const explain = this.lostCount >= MAX_RECONNECTS && !this.state.notice;
+    if (!this.eligible() || (view.size < 1 && !explain)) return false;
     const signal = step.life.signal;
-    if (
-      !(await verifyMembership(
-        { owner: this.owner, view, signal, permitted: this.eligibleDevice },
-        device
-      ))
-    )
-      return false;
+    const member = await verifyMembership(
+      { owner: this.owner, view, signal, permitted: this.eligibleDevice },
+      device,
+      explain
+        ? () => {
+            if (this.live(step) && view.current() && this.eligibleDevice())
+              this.hold(false, "membershipInactive");
+          }
+        : undefined
+    );
+    if (!member || view.size < 1) return false;
     if (!this.live(step) || !view.current() || !this.eligible()) return false;
     const relay =
       this.relay ??
@@ -402,6 +460,19 @@ export class PublicPanel {
   }
 
   public readonly retry = () => {
+    if (this.state.phase === "paused") {
+      if (!this.eligible()) return;
+      const next = this.owner.background?.reopen();
+      if (!next) {
+        this.close();
+        return;
+      }
+      this.detach?.();
+      this.owner = next;
+      this.lostCount = 0;
+      this.start();
+      return;
+    }
     if (
       !this.active ||
       this.state.notice === "sessionEnded" ||
@@ -495,7 +566,7 @@ export class PublicPanel {
       !relay.ready()
     )
       return "held";
-    this.update("sending", null);
+    this.update("sending", null, false);
     let result: PostResult;
     try {
       const gated = {
@@ -523,7 +594,7 @@ export class PublicPanel {
       return "uncertain";
     }
     if (result === "accepted") this.update("connected");
-    else if (result === "uncertain") this.hold(false, "uncertain");
+    else if (result === "uncertain") this.hold(false);
     else {
       this.update("pending", "notSent");
       this.open();
