@@ -591,10 +591,11 @@ for numbers and dates.
   screenshots. Keep link destinations, file names, commands, example
   output and keys intact. Labels quoted from the app retain the wording
   people see on screen.
-- The models page translates section headings, summaries, filters and
-  table controls. Individual model cards still use US English, including
-  their descriptions, notes and license summaries. The pinned models
-  page translates its controls and keeps license conditions as supplied.
+- The models page translates section headings, summaries, filters,
+  table controls and model card labels. File sizes, scores and dates
+  follow the selected language. Descriptions, notes and license summaries
+  from the model registry stay in US English. The pinned models page
+  translates its controls and keeps license conditions as supplied.
 
 Plain-text errors from `/ai/download/*` still appear in English when a
 file is missing or the release list or notes are unavailable.

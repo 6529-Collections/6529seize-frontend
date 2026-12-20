@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-drop-controls";
 import { useAuth } from "@/components/auth/Auth";
 import { QueryKey as AppQueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { useMyStreamActions } from "@/contexts/wave/MyStreamContext";
@@ -589,7 +590,9 @@ export function useDropReaction(
 
         const errorMessage = getReactionErrorMessage(
           error,
-          isRemoving ? "Error removing reaction" : "Error adding reaction",
+          isRemoving
+            ? t(locale, "waveDropControls.reactions.removeFailed")
+            : t(locale, "waveDropControls.reactions.addFailed"),
           locale
         );
         // A reaction cancelled at the signing prompt was never sent: roll

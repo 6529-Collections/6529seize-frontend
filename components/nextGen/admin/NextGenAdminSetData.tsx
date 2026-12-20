@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
 import { useEffect, useState } from "react";
 import {
   useGlobalAdmin,
@@ -32,6 +35,7 @@ interface Props {
 }
 
 export default function NextGenAdminSetData(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const account = useSeizeConnectContext();
 
   const globalAdmin = useGlobalAdmin(account.address as string);
@@ -83,21 +87,19 @@ export default function NextGenAdminSetData(props: Readonly<Props>) {
     const errors = [];
 
     if (!collectionID) {
-      errors.push("Collection id is required");
+      errors.push(t(locale, "nextgenActions.admin.collectionRequired"));
     }
     if (!artistAddress) {
-      errors.push("Artist ETH Address is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.artistEth"));
     }
     if (!maxPurchases) {
-      errors.push("Max # of purchases during public mint is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.max"));
     }
     if (!totalSupply || parseInt(totalSupply) < 1) {
-      errors.push("Total Supply of collection must be greater than 0");
+      errors.push(t(locale, "nextgenActions.admin.form.required.supply"));
     }
     if (!finalSupplyTime) {
-      errors.push(
-        "The time to reduce the supply, after minting is completed, is required"
-      );
+      errors.push(t(locale, "nextgenActions.admin.form.required.reduce"));
     }
     if (errors.length > 0) {
       setErrors(errors);
@@ -132,7 +134,10 @@ export default function NextGenAdminSetData(props: Readonly<Props>) {
 
   return (
     <Container className="!tw-p-0">
-      <NextGenAdminHeadingRow title="Set Collection Data" close={props.close} />
+      <NextGenAdminHeadingRow
+        title={t(locale, "nextgenActions.admin.form.setData")}
+        close={props.close}
+      />
       <Row className="tw-pt-4">
         <Col>
           <Form>
@@ -144,22 +149,22 @@ export default function NextGenAdminSetData(props: Readonly<Props>) {
               }}
             />
             <NextGenAdminTextFormGroup
-              title="Artist Address"
+              title={t(locale, "nextgenActions.admin.form.artistAddress")}
               value={artistAddress}
               setValue={setArtistAddress}
             />
             <NextGenAdminTextFormGroup
-              title="Max # of purchases (public phase)"
+              title={t(locale, "nextgenActions.admin.form.max")}
               value={maxPurchases}
               setValue={setMaxPurchases}
             />
             <NextGenAdminTextFormGroup
-              title="Total Supply of Collection"
+              title={t(locale, "nextgenActions.admin.form.total")}
               value={totalSupply}
               setValue={setTotalSupply}
             />
             <NextGenAdminTextFormGroup
-              title="Time, after minting is completed, to reduce supply - unix epoch time eg. 86400 (seconds in a day)"
+              title={t(locale, "nextgenActions.admin.form.reduce")}
               value={finalSupplyTime}
               setValue={setFinalSupplyTime}
             />
@@ -172,7 +177,7 @@ export default function NextGenAdminSetData(props: Readonly<Props>) {
                 submit();
               }}
             >
-              Submit
+              {t(locale, "common.submit")}
             </Button>
           </Form>
           <NextGenContractWriteStatus

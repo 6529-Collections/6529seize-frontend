@@ -12,7 +12,9 @@ import {
   faFire,
   faGasPump,
 } from "@fortawesome/free-solid-svg-icons";
-import { render } from "@testing-library/react";
+import { loadLocaleMessages, t } from "@/i18n/messages";
+import "@/i18n/namespaces/network-browse";
+import { render, screen } from "@testing-library/react";
 
 jest.mock("next/image", () => ({
   __esModule: true,
@@ -123,6 +125,37 @@ describe("LatestActivityRow", () => {
     );
 
     expect(container).toHaveTextContent("Transferred from From to To");
+  });
+
+  it("keeps buyer, seller, token and price in a translated purchase", async () => {
+    await loadLocaleMessages("es-ES");
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["es-ES"]);
+    try {
+      const { container } = render(
+        <table>
+          <tbody>
+            <LatestActivityRow tr={{ ...baseTr, value: 1.25 }} />
+          </tbody>
+        </table>
+      );
+      expect(container).toHaveTextContent(
+        t("es-ES", "networkBrowse.activity.bought", {
+          from: "From",
+          to: "To",
+          item: "1x",
+          price: "1,25",
+        })
+      );
+      expect(
+        screen.getByRole("link", {
+          name: t("es-ES", "nftActivity.transactionLink"),
+        })
+      ).toHaveAttribute("href", "https://etherscan.io/tx/tx");
+    } finally {
+      languages.mockRestore();
+    }
   });
 
   it("uses burn icon when to address is null", () => {

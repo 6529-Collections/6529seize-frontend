@@ -32,6 +32,10 @@ import {
 import NextGenContractWriteStatus from "../NextGenContractWriteStatus";
 import { printAdminErrors } from "./NextGenAdmin";
 import {
+  getAdminSigningError,
+  getAdminResponseError,
+} from "./NextGenAdminErrors";
+import {
   Button,
   Col,
   Container,
@@ -103,7 +107,13 @@ export default function NextGenAdminInitializeBurn(props: Readonly<Props>) {
   useEffect(() => {
     if (signMessage.isError) {
       setLoading(false);
-      setUploadError(`Error: ${signMessage.error?.message.split(".")[0]}`);
+      setUploadError(
+        t(locale, "nextgenActions.admin.form.error", {
+          message:
+            getAdminSigningError(signMessage.error) ??
+            t(locale, "nextgenActions.admin.form.unknownError"),
+        })
+      );
     }
   }, [signMessage.isError]);
 
@@ -132,11 +142,11 @@ export default function NextGenAdminInitializeBurn(props: Readonly<Props>) {
           setSubmitting(true);
         } else {
           setUploadError(
-            `Error: ${
-              response.response.error
-                ? response.response.error
-                : "Unknown error"
-            }`
+            t(locale, "nextgenActions.admin.form.error", {
+              message:
+                getAdminResponseError(response.response) ??
+                t(locale, "nextgenActions.admin.form.unknownError"),
+            })
           );
           setLoading(false);
         }
@@ -153,10 +163,10 @@ export default function NextGenAdminInitializeBurn(props: Readonly<Props>) {
     const errors = [];
 
     if (!burnCollectionID) {
-      errors.push("Burn Collection id is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.burnLegacy"));
     }
     if (!mintCollectionID) {
-      errors.push("Mint Collection id is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.mintLegacy"));
     }
     if (status === undefined) {
       errors.push(t(locale, "nextgenActions.admin.burnStatusRequired"));
@@ -237,12 +247,17 @@ export default function NextGenAdminInitializeBurn(props: Readonly<Props>) {
 
   return (
     <Container className="!tw-p-0">
-      <NextGenAdminHeadingRow title="Initialize Burn" close={props.close} />
+      <NextGenAdminHeadingRow
+        title={t(locale, "nextgenActions.admin.form.initBurn")}
+        close={props.close}
+      />
       <Row className="tw-pt-4">
         <Col>
           <Form>
             <Form.Group className="tw-mb-4">
-              <Form.Label>Burn Collection ID</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.burnId")}
+              </Form.Label>
               <Form.Select
                 value={burnCollectionID}
                 onChange={(e) => {
@@ -261,7 +276,9 @@ export default function NextGenAdminInitializeBurn(props: Readonly<Props>) {
               </Form.Select>
             </Form.Group>
             <Form.Group className="tw-mb-4">
-              <Form.Label>Mint Collection ID</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.mintId")}
+              </Form.Label>
               <Form.Select
                 value={mintCollectionID}
                 onChange={(e) => {

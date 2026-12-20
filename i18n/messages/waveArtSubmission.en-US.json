@@ -72,5 +72,6 @@
   "waveArtSubmission.theMemesSubmissionConfirmInstructions": "Read the information below and confirm that you understand and agree. Ask a team member any questions before you submit.",
   "waveArtSubmission.theMemesSubmissionIntro": "Before you submit your work to The Memes, make sure you understand what submission means for you and your work.",
   "waveArtSubmission.validationWalletAddressRequired": "Enter at least one wallet address to receive airdrops.",
-  "waveArtSubmission.actionRemoveAddressAtPosition": "Remove address {position}"
+  "waveArtSubmission.actionRemoveAddressAtPosition": "Remove address {position}",
+  "waves.artSubmission.upload.videoFormat": "VIDEO"
 }

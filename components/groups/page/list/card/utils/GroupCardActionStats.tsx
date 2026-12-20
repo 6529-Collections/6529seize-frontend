@@ -4,7 +4,7 @@ import { useContext, useEffect, useState } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { tRich } from "@/i18n/messages";
 import { ApiRateMatter } from "@/generated/models/ApiRateMatter";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatInteger } from "@/i18n/format";
 import CircleLoader, {
   CircleLoaderSize,
 } from "@/components/distribution-plan-tool/common/CircleLoader";
@@ -120,7 +120,7 @@ export default function GroupCardActionStats({
 
   const count =
     typeof membersCount === "number"
-      ? formatNumberWithCommas(membersCount)
+      ? formatInteger(locale, membersCount)
       : null;
 
   return (
@@ -153,7 +153,7 @@ export default function GroupCardActionStats({
                 }
               >
                 {creditPerMember > 0 && "+-"}
-                {formatNumberWithCommas(+creditPerMember.toFixed(0))}
+                {formatInteger(locale, +creditPerMember.toFixed(0))}
               </span>
             ),
             matter: MATTER_LABEL[matter],

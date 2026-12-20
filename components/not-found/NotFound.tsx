@@ -1,23 +1,35 @@
 "use client";
 
 import { useTitle } from "@/contexts/TitleContext";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { markPageNotFound } from "@/services/analytics/telemetry/collector";
 import Image from "next/image";
 import { useEffect } from "react";
 
-export default function NotFound({
-  label,
-}: {
+interface NotFoundProps {
   readonly label?: string | undefined;
-}) {
-  let titleLabel;
-  if (label) {
-    titleLabel = label.toUpperCase();
-  } else {
-    titleLabel = "PAGE";
-  }
+  readonly variant?: "profile" | undefined;
+}
 
-  titleLabel = `404 | ${titleLabel} NOT FOUND`;
+export default function NotFound({ label, variant }: NotFoundProps) {
+  const locale = useBrowserLocale();
+  let titleLabel: string;
+  let description: string;
+  if (variant === "profile") {
+    titleLabel = t(locale, "interface.profileNotFoundTitle");
+    description = t(locale, "interface.profileNotFoundDescription");
+  } else if (label) {
+    titleLabel = t(locale, "interface.itemNotFoundTitle", {
+      label: label.toLocaleUpperCase(locale),
+    });
+    description = t(locale, "interface.itemNotFoundDescription", {
+      label: label.toLocaleLowerCase(locale),
+    });
+  } else {
+    titleLabel = t(locale, "interface.pageNotFoundTitle");
+    description = t(locale, "interface.pageNotFoundDescription");
+  }
 
   const { setTitle } = useTitle();
 
@@ -57,8 +69,7 @@ export default function NotFound({
           />
         </div>
         <p className="tw-text-center tw-font-medium tw-text-gray-200 md:tw-text-lg">
-          The {label ? `${label.toLowerCase()} or ` : ""}page you're looking for
-          doesn't exist or has been moved.
+          {description}
         </p>
       </div>
     </section>

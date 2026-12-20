@@ -1,3 +1,7 @@
+import "@/i18n/namespaces/wave-link-previews";
+import { formatDate, formatRelativeTime } from "@/i18n/format";
+import { t } from "@/i18n/messages";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import {
   LOCAL_DISPLAY_TIME_ZONE,
   withDisplayTimeZone,
@@ -574,25 +578,33 @@ const DATA_HEALTH_DATE_TIME: Intl.DateTimeFormatOptions = {
   second: "2-digit",
 };
 
-const toDataHealthDetails = ({
-  prefix,
-  timestampMs,
-  zone,
-}: {
-  readonly prefix: string;
-  readonly timestampMs: number;
-  readonly zone: DisplayTimeZone;
-}): string => {
-  const localDateTime = new Intl.DateTimeFormat(
-    undefined,
-    withDisplayTimeZone(zone, DATA_HEALTH_DATE_TIME)
-  ).format(timestampMs);
-  return `${prefix} ${getTimeAgo(timestampMs)} (${localDateTime})`;
+const formatUpdateAge = (
+  locale: SupportedLocale,
+  timestampMs: number
+): string => {
+  if (locale === DEFAULT_LOCALE || locale === "en-GB")
+    return getTimeAgo(timestampMs);
+  const minutes = Math.floor((Date.now() - timestampMs) / 60_000);
+  const units = [
+    [518400, "year"],
+    [43200, "month"],
+    [1440, "day"],
+    [60, "hour"],
+    [1, "minute"],
+  ] as const;
+  for (const [size, unit] of units) {
+    if (minutes >= size)
+      return formatRelativeTime(locale, -Math.floor(minutes / size), unit, {
+        numeric: "always",
+      });
+  }
+  return formatRelativeTime(locale, 0, "second");
 };
 
 export const deriveMarketplaceDataHealth = (
   data: MarketplacePreviewData | null | undefined,
-  zone: DisplayTimeZone = LOCAL_DISPLAY_TIME_ZONE
+  zone: DisplayTimeZone = LOCAL_DISPLAY_TIME_ZONE,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): MarketplaceDataHealth => {
   const lastErrorMessage = asNonEmptyString(data?.lastErrorMessage) ?? null;
   const hasFailedSince =
@@ -601,8 +613,10 @@ export const deriveMarketplaceDataHealth = (
     return {
       state: "error",
       details: lastErrorMessage
-        ? `NFT data update error: ${lastErrorMessage}`
-        : "NFT data update error",
+        ? t(locale, "waves.linkPreview.marketplace.updateErrorDetails", {
+            message: lastErrorMessage,
+          })
+        : t(locale, "waves.linkPreview.marketplace.updateError"),
     };
   }
 
@@ -610,29 +624,28 @@ export const deriveMarketplaceDataHealth = (
   if (updatedAt === null) {
     return {
       state: "unknown",
-      details: "NFT data update status unavailable",
+      details: t(locale, "waves.linkPreview.marketplace.updateUnavailable"),
     };
   }
 
   const isStale = Date.now() - updatedAt > MARKETPLACE_DATA_STALE_AFTER_MS;
-  if (isStale) {
-    return {
-      state: "stale",
-      details: toDataHealthDetails({
-        prefix: "NFT data stale: last successful update",
-        timestampMs: updatedAt,
-        zone,
-      }),
-    };
-  }
-
+  const details = {
+    age: formatUpdateAge(locale, updatedAt),
+    date: formatDate(
+      locale,
+      updatedAt,
+      withDisplayTimeZone(zone, DATA_HEALTH_DATE_TIME)
+    ),
+  };
   return {
-    state: "fresh",
-    details: toDataHealthDetails({
-      prefix: "NFT data fresh: last successful update",
-      timestampMs: updatedAt,
-      zone,
-    }),
+    state: isStale ? "stale" : "fresh",
+    details: t(
+      locale,
+      isStale
+        ? "waves.linkPreview.marketplace.stale"
+        : "waves.linkPreview.marketplace.fresh",
+      details
+    ),
   };
 };
 

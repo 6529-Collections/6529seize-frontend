@@ -1,3 +1,6 @@
+import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import { isDropForgeVideoUrl } from "@/components/drop-forge/drop-forge-media-type.helpers";
 import { resolveIpfsUrlSync } from "@/components/ipfs/IPFSContext";
 import { canonicalizeInteractiveMediaUrl } from "@/components/waves/memes/submission/constants/security";
@@ -124,10 +127,12 @@ export function getOpenableMediaUrl(
 }
 
 export function getImageSourceCardProps({
+  locale,
   pendingImageFile,
   claimImageUrl,
   imageUrl,
 }: Readonly<{
+  locale: SupportedLocale;
   pendingImageFile: File | null;
   claimImageUrl: string | null | undefined;
   imageUrl: string | null;
@@ -140,16 +145,16 @@ export function getImageSourceCardProps({
 
   if (hasPendingImageUpload) {
     return {
-      label: "Current image URL",
+      label: t(locale, "dropForge.feedback.currentImage"),
       url: claimImageUrl ?? null,
-      emptyText: "Pending local upload. URL available after save.",
+      emptyText: t(locale, "dropForge.feedback.pending"),
     };
   }
 
   return {
-    label: "Image URL",
+    label: t(locale, "dropForge.feedback.imageUrl"),
     url: imageUrl,
-    emptyText: "No image URL",
+    emptyText: t(locale, "dropForge.feedback.noImage"),
   };
 }
 
@@ -214,10 +219,12 @@ export function getAnimationPreviewMimeType({
 }
 
 export function getAnimationSourceCardProps({
+  locale,
   pendingAnimationFile,
   pendingAnimation,
   claimAnimationUrl,
 }: Readonly<{
+  locale: SupportedLocale;
   pendingAnimationFile: File | null;
   pendingAnimation: string | null | undefined;
   claimAnimationUrl: string | null | undefined;
@@ -230,24 +237,24 @@ export function getAnimationSourceCardProps({
 
   if (hasPendingAnimationUpload) {
     return {
-      label: "Current animation URL",
+      label: t(locale, "dropForge.feedback.currentAnimation"),
       url: claimAnimationUrl,
-      emptyText: "Pending local upload. URL available after save.",
+      emptyText: t(locale, "dropForge.feedback.pending"),
     };
   }
 
   if (pendingAnimation === null) {
     return {
-      label: "Animation URL",
+      label: t(locale, "dropForge.feedback.animationUrl"),
       url: null,
-      emptyText: "Animation will be removed after save.",
+      emptyText: t(locale, "dropForge.feedback.animationRemoved"),
     };
   }
 
   return {
-    label: "Animation URL",
+    label: t(locale, "dropForge.feedback.animationUrl"),
     url: pendingAnimation ?? claimAnimationUrl,
-    emptyText: "No animation URL",
+    emptyText: t(locale, "dropForge.feedback.noAnimation"),
   };
 }
 

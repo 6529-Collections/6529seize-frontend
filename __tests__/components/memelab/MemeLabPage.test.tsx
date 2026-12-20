@@ -855,6 +855,37 @@ describe("MemeLabPageComponent", () => {
     });
   });
 
+  it("localizes asset controls without changing their metadata targets", async () => {
+    mockSearchParamsWithFocus(MEME_FOCUS.THE_ART, "de-DE");
+    const image = "https://top-level.example/image.png";
+    setupMockApiCalls(1, {
+      media: { image, animation: "https://top-level.example/animation.mp4" },
+      metadata: {
+        attributes: [],
+        image_details: { format: "PNG" },
+        animation_details: { format: "MP4" },
+      },
+    });
+
+    await act(async () => {
+      renderWithQueryClient(<MemeLabPageComponent nftId="1" locale="de-DE" />);
+    });
+
+    const link = await screen.findByRole("link", {
+      name: t("de-DE", "theMemes.detail.art.links.openImage"),
+    });
+    expect(link).not.toHaveAccessibleName("Open image in new tab");
+    expect(link).toHaveTextContent(
+      t("de-DE", "theMemes.detail.art.links.open")
+    );
+    expect(link).toHaveAttribute("href", image);
+    expect(
+      screen.getByRole("link", {
+        name: t("de-DE", "collectionControls.assets.openJson"),
+      })
+    ).toHaveAttribute("href", "https://metadata.example/lab.json");
+  });
+
   it("prefers metadata animation_url over top-level animation for art links", async () => {
     mockSearchParamsWithFocus(MEME_FOCUS.THE_ART);
 
@@ -1220,14 +1251,17 @@ describe("MemeLabPageComponent", () => {
           name: t("de-DE", "memeLab.detail.backLink.ariaLabel"),
         })
       ).toHaveAttribute("href", "/meme-lab?locale=de-DE");
+      const mintDay = new Intl.DateTimeFormat(
+        "de-DE",
+        MEME_LAB_TEST_MINT_DATE_FORMAT
+      ).format(new Date("2023-01-01"));
       expect(
-        screen.getByText(
-          new Intl.DateTimeFormat(
-            "de-DE",
-            MEME_LAB_TEST_MINT_DATE_FORMAT
-          ).format(new Date("2023-01-01"))
+        within(screen.getByTestId("meme-lab-card-live-details")).getByText(
+          mintDay
         )
       ).toBeInTheDocument();
+      // The header and the artwork details both show the selected locale.
+      expect(screen.getAllByText(mintDay)).toHaveLength(2);
       expect(
         screen.getByRole("link", { name: "Test Collection" })
       ).toHaveAttribute(

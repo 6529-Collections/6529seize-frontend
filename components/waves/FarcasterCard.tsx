@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNumber, formatRelativeTime } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -40,32 +41,33 @@ type FarcasterCardState =
     }
   | { readonly status: "ready"; readonly data: SupportedPreview };
 
-const COMPACT_NUMBER_FORMATTER = new Intl.NumberFormat(undefined, {
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
 const FARCASTER_SINGLE_IMAGE_FRAME_CLASSES =
   "tw-relative tw-aspect-video tw-min-h-40 tw-overflow-hidden tw-rounded-lg tw-bg-iron-800/60";
 const FARCASTER_GRID_IMAGE_FRAME_CLASSES =
   "tw-relative tw-aspect-square tw-min-h-24 tw-overflow-hidden tw-rounded-lg tw-bg-iron-800/60";
 
-const RELATIVE_TIME_FORMATTER = new Intl.RelativeTimeFormat(undefined, {
-  numeric: "auto",
-});
-
-const formatCount = (value: number | undefined): string | null => {
+const formatCount = (
+  value: number | undefined,
+  locale: SupportedLocale
+): string | null => {
   if (typeof value !== "number" || !Number.isFinite(value)) {
     return null;
   }
 
   if (value < 1000) {
-    return `${value}`;
+    return formatNumber(locale, value, { useGrouping: false });
   }
 
-  return COMPACT_NUMBER_FORMATTER.format(value);
+  return formatNumber(locale, value, {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  });
 };
 
-const formatRelativeTime = (timestamp: string | undefined): string | null => {
+const formatCastTime = (
+  timestamp: string | undefined,
+  locale: SupportedLocale
+): string | null => {
   if (!timestamp) {
     return null;
   }
@@ -89,7 +91,7 @@ const formatRelativeTime = (timestamp: string | undefined): string | null => {
   for (const [unit, secondsInUnit] of units) {
     const value = Math.round(diffInSeconds / secondsInUnit);
     if (Math.abs(value) >= 1 || unit === "second") {
-      return RELATIVE_TIME_FORMATTER.format(value, unit);
+      return formatRelativeTime(locale, value, unit);
     }
   }
 
@@ -188,7 +190,7 @@ const CastHeader = ({
   readonly preview: FarcasterCastPreview["cast"];
   readonly locale: SupportedLocale;
 }) => {
-  const timestamp = formatRelativeTime(preview.timestamp);
+  const timestamp = formatCastTime(preview.timestamp, locale);
 
   return (
     <div className="tw-flex tw-items-start tw-gap-3">
@@ -245,16 +247,26 @@ const CastHeader = ({
 };
 
 const renderReactions = (
-  reactions: FarcasterCastPreview["cast"]["reactions"] | null | undefined
+  reactions: FarcasterCastPreview["cast"]["reactions"] | null | undefined,
+  locale: SupportedLocale
 ): ReactNode => {
   if (!reactions) {
     return null;
   }
 
   const stats: Array<{ label: string; value: string | null }> = [
-    { label: "Likes", value: formatCount(reactions.likes) },
-    { label: "Recasts", value: formatCount(reactions.recasts) },
-    { label: "Replies", value: formatCount(reactions.replies) },
+    {
+      label: t(locale, "waves.linkPreview.farcaster.likes"),
+      value: formatCount(reactions.likes, locale),
+    },
+    {
+      label: t(locale, "waves.linkPreview.farcaster.recasts"),
+      value: formatCount(reactions.recasts, locale),
+    },
+    {
+      label: t(locale, "waves.linkPreview.farcaster.replies"),
+      value: formatCount(reactions.replies, locale),
+    },
   ];
 
   const visible = stats.filter((stat) => stat.value !== null);
@@ -276,8 +288,13 @@ const renderReactions = (
   );
 };
 
-const CastBody = ({ preview }: { readonly preview: FarcasterCastPreview }) => {
-  const locale = useBrowserLocale();
+const CastBody = ({
+  preview,
+  locale,
+}: {
+  readonly preview: FarcasterCastPreview;
+  readonly locale: SupportedLocale;
+}) => {
   const authorName =
     preview.cast.author.displayName ??
     preview.cast.author.username ??
@@ -297,17 +314,18 @@ const CastBody = ({ preview }: { readonly preview: FarcasterCastPreview }) => {
           author: authorName,
         })
       )}
-      {renderReactions(preview.cast.reactions)}
+      {renderReactions(preview.cast.reactions, locale)}
     </div>
   );
 };
 
 const ProfileBody = ({
   preview,
+  locale,
 }: {
+  readonly locale: SupportedLocale;
   readonly preview: FarcasterProfilePreview;
 }) => {
-  const locale = useBrowserLocale();
   return (
     <div className="tw-flex tw-gap-3">
       {preview.profile.avatarUrl && (
@@ -347,10 +365,11 @@ const ProfileBody = ({
 
 const ChannelBody = ({
   preview,
+  locale,
 }: {
+  readonly locale: SupportedLocale;
   readonly preview: FarcasterChannelPreview;
 }) => {
-  const locale = useBrowserLocale();
   return (
     <div className="tw-space-y-3">
       <div className="tw-flex tw-items-center tw-gap-3">
@@ -409,10 +428,11 @@ const ChannelBody = ({
 
 const FrameBody = ({
   preview,
+  locale,
 }: {
+  readonly locale: SupportedLocale;
   readonly preview: FarcasterFramePreview;
 }) => {
-  const locale = useBrowserLocale();
   return (
     <div className="tw-space-y-4">
       {preview.frame.imageUrl && (
@@ -468,16 +488,19 @@ const FrameBody = ({
 
 const renderContent = (
   preview: SupportedPreview,
-  href: string
+  href: string,
+  locale: SupportedLocale
 ): ReactElement => {
   if (preview.type === "cast") {
     const primaryHref = getPrimaryHref(preview, href);
     return (
       <LinkPreviewCardLayout href={href}>
         <div className="tw-space-y-4 tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/40 tw-p-4">
-          <CastBody preview={preview} />
+          <CastBody preview={preview} locale={locale} />
           <div className="tw-flex tw-flex-wrap tw-gap-3">
-            <ExternalLink href={primaryHref}>Open on Warpcast</ExternalLink>
+            <ExternalLink href={primaryHref}>
+              {t(locale, "waves.linkPreview.farcaster.open")}
+            </ExternalLink>
           </div>
         </div>
       </LinkPreviewCardLayout>
@@ -489,9 +512,9 @@ const renderContent = (
     return (
       <LinkPreviewCardLayout href={href}>
         <div className="tw-space-y-4 tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/40 tw-p-4">
-          <ProfileBody preview={preview} />
+          <ProfileBody preview={preview} locale={locale} />
           <ExternalLink href={primaryHref}>
-            Open profile on Warpcast
+            {t(locale, "waves.linkPreview.farcaster.openProfile")}
           </ExternalLink>
         </div>
       </LinkPreviewCardLayout>
@@ -503,9 +526,9 @@ const renderContent = (
     return (
       <LinkPreviewCardLayout href={href}>
         <div className="tw-space-y-4 tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/40 tw-p-4">
-          <ChannelBody preview={preview} />
+          <ChannelBody preview={preview} locale={locale} />
           <ExternalLink href={primaryHref}>
-            Open channel on Warpcast
+            {t(locale, "waves.linkPreview.farcaster.openChannel")}
           </ExternalLink>
         </div>
       </LinkPreviewCardLayout>
@@ -515,7 +538,7 @@ const renderContent = (
   return (
     <LinkPreviewCardLayout href={href}>
       <div className="tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/40 tw-p-4">
-        <FrameBody preview={preview} />
+        <FrameBody preview={preview} locale={locale} />
       </div>
     </LinkPreviewCardLayout>
   );
@@ -523,7 +546,8 @@ const renderContent = (
 
 const renderUnavailable = (
   preview: FarcasterUnavailablePreview,
-  href: string
+  href: string,
+  locale: SupportedLocale
 ): ReactElement => {
   const primaryHref = getPrimaryHref(preview, href);
 
@@ -532,7 +556,7 @@ const renderUnavailable = (
       <div className="tw-flex tw-flex-col tw-items-start tw-gap-4 tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/40 tw-p-4">
         <div>
           <p className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-100">
-            Unavailable on Farcaster
+            {t(locale, "waves.linkPreview.farcaster.unavailable")}
           </p>
           {preview.reason && (
             <p className="tw-mt-1 tw-text-sm tw-text-iron-300">
@@ -540,13 +564,16 @@ const renderUnavailable = (
             </p>
           )}
         </div>
-        <ExternalLink href={primaryHref}>Open on Warpcast</ExternalLink>
+        <ExternalLink href={primaryHref}>
+          {t(locale, "waves.linkPreview.farcaster.open")}
+        </ExternalLink>
       </div>
     </LinkPreviewCardLayout>
   );
 };
 
 export default function FarcasterCard({ href }: FarcasterCardProps) {
+  const locale = useBrowserLocale();
   const [state, setState] = useState<FarcasterCardState>({ status: "loading" });
 
   useEffect(() => {
@@ -609,8 +636,8 @@ export default function FarcasterCard({ href }: FarcasterCardProps) {
   }
 
   if (state.status === "unavailable") {
-    return renderUnavailable(state.data, href);
+    return renderUnavailable(state.data, href, locale);
   }
 
-  return renderContent(state.data, href);
+  return renderContent(state.data, href, locale);
 }

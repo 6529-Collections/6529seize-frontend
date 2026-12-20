@@ -14,5 +14,22 @@
   "dropMedia.modelViewer.enableControlsTooltip": "Click to enable 3D controls",
   "dropMedia.multipart.removePart": "Remove part",
   "dropMedia.publicList.noDrops": "No Drops to show",
-  "dropMedia.attachmentDownloadFailed": "Unable to download attachment."
+  "dropMedia.attachmentDownloadFailed": "Unable to download attachment.",
+  "dropMedia.attachmentPreview.downloadFailed": "Unable to download attachment.",
+  "dropMedia.attachmentPreview.file": "File",
+  "dropMedia.csv.timeout": "CSV preview timed out. Please download the file.",
+  "dropMedia.csv.sizeExceeded": "CSV preview exceeds the browser size limit. Please download the file.",
+  "dropMedia.csv.loadFailed": "Unable to load CSV.",
+  "dropMedia.csv.previewFailed": "Unable to load CSV preview.",
+  "dropMedia.audio.unsupported": "Your browser does not support the audio element.",
+  "dropMedia.audio.previewUnsupported": "Your browser does not support the audio tag.",
+  "dropMedia.publicList.loading": "Loading drops...",
+  "dropMedia.publicList.loadingMore": "Loading more drops...",
+  "dropMedia.embeddedGif": "Embedded GIF",
+  "dropMedia.multipart.partNumber": "Part: {part},",
+  "dropMedia.multipart.length": "length: {length}",
+  "dropMedia.format.unknown": "Unknown",
+  "dropMedia.format.image": "Image - {format}",
+  "dropMedia.format.video": "Video - {format}",
+  "dropMedia.format.interactive": "Interactive - {format}"
 }

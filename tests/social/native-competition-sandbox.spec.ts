@@ -5831,7 +5831,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           ends: 12,
           visible: true,
           color: "rgb(180, 83, 9)",
-          description: /^Submissions closing soon! Ends on /,
+          description: /^Submissions close soon on /,
         },
         {
           name: "under 6 hours",
@@ -5839,7 +5839,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           visible: true,
           color: "rgb(180, 83, 9)",
           pulse: true,
-          description: /^Submissions closing in a few hours! Ends at /,
+          description: /^Submissions close in a few hours at /,
         },
         {
           name: "under 1 hour",
@@ -5848,7 +5848,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           color: "rgb(190, 18, 60)",
           pulse: true,
           description:
-            /^URGENT: Submissions closing in less than an hour! Ends at /,
+            /^Urgent\. Submissions close in less than an hour at /,
         },
         { name: "not eligible", ends: 36, eligible: false },
         { name: "closed", ends: -1 },

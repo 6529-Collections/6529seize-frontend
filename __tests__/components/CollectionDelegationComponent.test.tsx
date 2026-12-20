@@ -635,7 +635,7 @@ describe("CollectionDelegationComponent", () => {
     expect(screen.getByText("Locking Wallet Failed")).toBeInTheDocument();
     expect(screen.getByDisplayValue("receipt failed")).toBeInTheDocument();
     expect(
-      screen.queryByText(/Transaction Successful!/i)
+      screen.queryByText(/Transaction successful/i)
     ).not.toBeInTheDocument();
   });
 
@@ -703,7 +703,7 @@ describe("CollectionDelegationComponent", () => {
         />
       );
 
-      expect(screen.getByText(/Transaction Successful!/i)).toBeInTheDocument();
+      expect(screen.getByText(/Transaction successful/i)).toBeInTheDocument();
       expect(latestInterval(mockUseReadContracts)).toBe(
         POST_WRITE_POLL_INTERVAL_MS
       );

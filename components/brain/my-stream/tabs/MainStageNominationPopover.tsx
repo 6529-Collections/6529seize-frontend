@@ -12,7 +12,7 @@ import PermissionIcon from "@/components/utils/icons/PermissionIcon";
 import CircleLoader, {
   CircleLoaderSize,
 } from "@/components/distribution-plan-tool/common/CircleLoader";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatInteger } from "@/i18n/format";
 import { getWavePathRoute } from "@/helpers/navigation.helpers";
 import {
   MEMES_NOMINEE_REQUIRED_REP,
@@ -150,12 +150,14 @@ function RepProgressSection({
   const currentRep = Math.floor(progress.currentRep);
   const requiredRep = MEMES_NOMINEE_REQUIRED_REP;
   const cappedCurrentRep = Math.min(Math.max(currentRep, 0), requiredRep);
-  const formattedCurrentRep = formatNumberWithCommas(currentRep);
-  const formattedRequiredRep = formatNumberWithCommas(requiredRep);
+  const formattedCurrentRep = formatInteger(locale, currentRep);
+  const formattedRequiredRep = formatInteger(locale, requiredRep);
   const progressLabel =
     progress.remainingRep > 0
-      ? `${formatNumberWithCommas(Math.ceil(progress.remainingRep))} REP to go`
-      : "REP requirement met";
+      ? t(locale, "waveStreamControls.nomineeRemainingRep", {
+          remaining: formatInteger(locale, Math.ceil(progress.remainingRep)),
+        })
+      : t(locale, "waveStreamControls.nomineeRequirementMet");
 
   return (
     <div className="tw-relative tw-overflow-hidden tw-rounded-lg tw-bg-gradient-to-b tw-from-iron-800/65 tw-to-iron-900/80 tw-p-4 tw-shadow-[inset_0_0_0_1px_rgba(255,255,255,0.04),inset_0_1px_0_rgba(255,255,255,0.035),0_8px_18px_rgba(0,0,0,0.18)]">
@@ -177,7 +179,10 @@ function RepProgressSection({
         percent={progress.percent}
         valueMax={requiredRep}
         valueNow={cappedCurrentRep}
-        valueText={`${formattedCurrentRep} of ${formattedRequiredRep} MemesNominee REP`}
+        valueText={t(locale, "waveStreamControls.nomineeProgress", {
+          current: formattedCurrentRep,
+          required: formattedRequiredRep,
+        })}
       />
       <p className="tw-relative tw-z-10 tw-mb-0 tw-mt-2.5 tw-text-right tw-text-xs tw-font-medium tw-text-iron-500">
         {progressLabel}
@@ -206,8 +211,9 @@ export function MainStageNominationPopoverContent({
         </div>
         <div className="tw-min-w-0">
           <p className="tw-mb-0 tw-text-xs tw-font-medium tw-leading-relaxed tw-text-iron-400">
-            Reach {formatNumberWithCommas(MEMES_NOMINEE_REQUIRED_REP)}{" "}
-            MemesNominee REP to become eligible to submit work.
+            {t(locale, "waveStreamControls.nomineeEligibility", {
+              required: formatInteger(locale, MEMES_NOMINEE_REQUIRED_REP),
+            })}
           </p>
         </div>
       </div>

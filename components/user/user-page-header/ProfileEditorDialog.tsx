@@ -5,7 +5,8 @@ import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrappe
 import UserPageHeaderProfileEditor from "./UserPageHeaderProfileEditor";
 import { useProfileEditor, type ProfileEditorProps } from "./useProfileEditor";
 import { useState } from "react";
-import { getUserProfileHeaderMessage as message } from "./user-page-header.messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { PROFILE_EDITOR_TOUCH_TARGETS_CLASS } from "./user-page-header-surface";
 
 export default function ProfileEditorDialog({
@@ -14,6 +15,7 @@ export default function ProfileEditorDialog({
 }: ProfileEditorProps & {
   readonly onClose: () => void;
 }) {
+  const locale = useBrowserLocale();
   const editor = useProfileEditor(props);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const close = () => {
@@ -24,7 +26,7 @@ export default function ProfileEditorDialog({
   return (
     <>
       <MobileWrapperDialog
-        title={message("user.profileHeader.edit.title")}
+        title={t(locale, "user.profileHeader.edit.title")}
         isOpen
         onClose={close}
         tabletModal
@@ -57,10 +59,10 @@ export default function ProfileEditorDialog({
           setConfirmDiscard(false);
           onClose();
         }}
-        title={message("user.profileHeader.edit.discardTitle")}
-        message={message("user.profileHeader.edit.discardMessage")}
-        confirmText={message("user.profileHeader.edit.discard")}
-        cancelText={message("user.profileHeader.edit.keepEditing")}
+        title={t(locale, "user.profileHeader.edit.discardTitle")}
+        message={t(locale, "user.profileHeader.edit.discardMessage")}
+        confirmText={t(locale, "user.profileHeader.edit.discard")}
+        cancelText={t(locale, "user.profileHeader.edit.keepEditing")}
         confirmVariant="destructive"
         zIndexClassName="tw-z-[1020]"
         surfaceClassName={`tw-bg-iron-950 ${PROFILE_EDITOR_TOUCH_TARGETS_CLASS}`}

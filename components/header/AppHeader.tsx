@@ -39,6 +39,7 @@ import NetworkHealthCTA from "./NetworkHealthCTA";
 import { useWaveShareCopyAction } from "@/hooks/waves/useWaveShareCopyAction";
 import { useWaveInformation } from "@/contexts/WaveInformationContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { MessageLocale } from "@/i18n/locales";
 import { getMessageLocale, t } from "@/i18n/messages";
 import { getDirectMessageProfileHref } from "@/helpers/waves/direct-message-profile.helpers";
 import {
@@ -128,7 +129,10 @@ const getRememesTitle = (pathSegments: string[]): string | null => {
   return null;
 };
 
-const getDropForgeTitle = (pathSegments: string[]): string | null => {
+const getDropForgeTitle = (
+  pathSegments: string[],
+  locale: MessageLocale
+): string | null => {
   if (pathSegments[0] !== "drop-forge") {
     return null;
   }
@@ -137,17 +141,22 @@ const getDropForgeTitle = (pathSegments: string[]): string | null => {
   const claimId = pathSegments[2];
 
   if (section === "craft") {
-    return claimId ? `Drop Forge - Craft #${claimId}` : "Drop Forge - Craft";
+    return claimId
+      ? t(locale, "interface.headerCraftClaim", { claimId })
+      : t(locale, "interface.headerCraft");
   }
 
   if (section === "launch") {
-    return claimId ? `Drop Forge - Launch #${claimId}` : "Drop Forge - Launch";
+    return claimId
+      ? t(locale, "interface.headerLaunchClaim", { claimId })
+      : t(locale, "interface.headerLaunch");
   }
 
   return null;
 };
 
 const getHeaderTitle = ({
+  locale,
   pathname,
   waveId,
   wave,
@@ -158,6 +167,7 @@ const getHeaderTitle = ({
   pageTitle,
   pathSegments,
 }: {
+  readonly locale: MessageLocale;
   readonly pathname: string;
   readonly waveId: string | null;
   readonly wave: { readonly name?: string | null } | null | undefined;
@@ -168,9 +178,10 @@ const getHeaderTitle = ({
   readonly pageTitle: string;
   readonly pathSegments: string[];
 }): ReactNode => {
-  if (pathname === "/waves/create") return "Waves";
-  if (isWavesRoute && !waveId) return "Waves";
-  if (isMessagesRoute && !waveId) return "Messages";
+  if (pathname === "/waves/create" || (isWavesRoute && !waveId)) {
+    return t(locale, "navigation.primary.waves");
+  }
+  if (isMessagesRoute && !waveId) return t(locale, "quickDm.listTitle");
   if (waveId) {
     if (isWaveResolving) return <Spinner />;
     return wave?.name;
@@ -182,7 +193,7 @@ const getHeaderTitle = ({
   const rememesTitle = getRememesTitle(pathSegments);
   if (rememesTitle) return rememesTitle;
 
-  const dropForgeTitle = getDropForgeTitle(pathSegments);
+  const dropForgeTitle = getDropForgeTitle(pathSegments, locale);
   if (dropForgeTitle) return dropForgeTitle;
 
   return sliceString(capitalizeEveryWord(pageTitle), 20);
@@ -391,7 +402,8 @@ export default function AppHeader() {
     pathSegments
       .at(-1)
       ?.replaceAll(/[-_]/g, " ")
-      .replace(/^./, (c) => c.toUpperCase()) ?? "Home";
+      .replace(/^./, (c) => c.toUpperCase()) ??
+    t(locale, "navigation.primary.home");
 
   const { activeWave, headerWavePreview, isWaveResolving, waveId } =
     useHeaderActiveWave(myStream, retainedScreen ? null : undefined);
@@ -569,6 +581,7 @@ export default function AppHeader() {
   });
 
   const finalTitle = getHeaderTitle({
+    locale,
     pathname,
     waveId,
     wave: headerWavePreview,
@@ -580,6 +593,7 @@ export default function AppHeader() {
     pathSegments,
   });
   const appHeaderMoreMenuItems = getAppHeaderMoreMenuItems({
+    locale,
     handleWaveLinkActionClick,
     isWaveLinkSharing,
     showGalleryToggle,

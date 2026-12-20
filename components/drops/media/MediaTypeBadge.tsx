@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-media";
 import BodyPortalTooltip from "@/components/utils/tooltip/BodyPortalTooltip";
 import { useId } from "react";
 import { getMediaTypeInfo, type MediaCategory } from "@/helpers/file.helpers";
@@ -35,6 +38,12 @@ interface MediaTypeBadgeProps {
   readonly labelClassName?: string;
 }
 
+const FORMAT_LABELS: Record<MediaCategory, MessageKey> = {
+  image: "dropMedia.format.image",
+  video: "dropMedia.format.video",
+  interactive: "dropMedia.format.interactive",
+};
+
 const SIZE_CLASSES = {
   xs: "tw-size-5",
   sm: "tw-size-6",
@@ -62,7 +71,14 @@ export default function MediaTypeBadge({
   iconClassName = "",
   labelClassName = "",
 }: MediaTypeBadgeProps) {
+  const locale = useBrowserLocale();
   const mediaInfo = getMediaTypeInfo(mimeType);
+  const label =
+    mediaInfo.format === "UNKNOWN"
+      ? t(locale, "dropMedia.format.unknown")
+      : t(locale, FORMAT_LABELS[mediaInfo.category], {
+          format: mediaInfo.format,
+        });
   const portalId = useId();
   const tooltipAnchorId = tooltipPortal ? portalId : dropId;
   const tooltipId = tooltipAnchorId
@@ -101,11 +117,11 @@ export default function MediaTypeBadge({
       {...(shouldRenderTooltip
         ? {
             "data-tooltip-id": tooltipId!,
-            "data-tooltip-content": mediaInfo.label,
-            "aria-label": mediaInfo.label,
+            "data-tooltip-content": label,
+            "aria-label": label,
             ...triggerProps,
           }
-        : { "aria-label": mediaInfo.label })}
+        : { "aria-label": label })}
       className={`${iconClasses.join(" ")} ${iconClassName}`.trim()}
       style={{
         color: mediaInfo.styles.text,
@@ -128,9 +144,7 @@ export default function MediaTypeBadge({
       className={`tw-flex tw-flex-shrink-0 tw-items-center ${showLabel ? "tw-gap-2" : ""} ${className}`.trim()}
     >
       {icon}
-      {showLabel && (
-        <span className={labelClassName.trim()}>{mediaInfo.label}</span>
-      )}
+      {showLabel && <span className={labelClassName.trim()}>{label}</span>}
       {shouldRenderTooltip && tooltipId && (
         <TooltipComponent
           id={tooltipId}

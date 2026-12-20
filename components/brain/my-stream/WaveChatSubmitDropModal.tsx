@@ -2,6 +2,7 @@
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import IconButton from "@/components/utils/button/IconButton";
 
 import { trapTabFocus } from "@/components/utils/modal/focusTrap";
@@ -161,7 +162,10 @@ export function WaveChatSubmitDropModal({
     return null;
   }
 
-  const closeBackdropLabel = `Close ${title.toLowerCase()} modal`;
+  const closeBackdropLabel =
+    title === t(locale, "waves.submissionButtonLabel.defaultSubmitDrop")
+      ? t(locale, "waveStreamControls.closeSubmitDropModal")
+      : t(locale, "waveStreamControls.closeNamedModal", { title });
 
   return createPortal(
     <dialog

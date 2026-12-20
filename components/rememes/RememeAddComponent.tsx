@@ -1,7 +1,8 @@
 "use client";
 
 import "@/i18n/namespaces/art-browse";
-import { t } from "@/i18n/messages";
+import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/collection-controls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   getDropdownTriggerClasses,
@@ -131,7 +132,9 @@ export default function RememeAddComponent({
   const [references, setReferences] = useState<ApiMemesLite[]>([]);
   const [referenceSearch, setReferenceSearch] = useState("");
   const referenceSearchRef = useRef<HTMLInputElement>(null);
-  const [verificationErrors, setVerificationErrors] = useState<string[]>([]);
+  const [verificationErrors, setVerificationErrors] = useState<
+    (string | { readonly message: MessageKey })[]
+  >([]);
   const [verified, setVerified] = useState(false);
 
   const sortedMemes = useMemo(
@@ -202,7 +205,9 @@ export default function RememeAddComponent({
           setVerificationErrors([response.error]);
         }
         if (responseNfts.some(getRememeTokenError)) {
-          setVerificationErrors(["Some Token IDs are invalid"]);
+          setVerificationErrors([
+            { message: "collectionControls.rememes.someInvalid" },
+          ]);
         }
         const hasCompleteValidResponse = isCompleteValidResponse(response);
         setVerified(hasCompleteValidResponse);
@@ -217,7 +222,9 @@ export default function RememeAddComponent({
         setVerificationErrors([String(record?.message)]);
       }
     } else {
-      setVerificationErrors(["Invalid token ID(s)"]);
+      setVerificationErrors([
+        { message: "collectionControls.rememes.invalid" },
+      ]);
     }
     setVerifying(false);
   }
@@ -280,7 +287,8 @@ export default function RememeAddComponent({
           className="tw-block tw-text-sm tw-font-medium tw-text-iron-100"
           htmlFor="rememe-reference-search"
         >
-          Meme References{references.length > 0 && ` (${references.length})`}
+          {t(locale, "artBrowse.rememes.memeReferencesLabel")}
+          {references.length > 0 && ` (${references.length})`}
         </label>
         <Combobox<ApiMemesLite | null>
           value={null}
@@ -375,7 +383,7 @@ export default function RememeAddComponent({
                   )}
                   {contractResponse.contractDeployer && (
                     <p className="tw-mb-2 tw-text-sm tw-text-iron-300">
-                      Deployer:{" "}
+                      {t(locale, "collectionControls.rememes.deployer")}{" "}
                       {ensResolution.isSuccess &&
                         ensResolution.data &&
                         `${ensResolution.data} - `}
@@ -446,9 +454,11 @@ export default function RememeAddComponent({
               {t(locale, "artBrowse.verificationFailedFixErrorsAndRevalidate")}
             </p>
             <ul className="tw-mb-0 tw-mt-2 tw-space-y-1 tw-pl-5">
-              {verificationErrors.map((error) => (
-                <li key={error}>- {error}</li>
-              ))}
+              {verificationErrors.map((error) => {
+                const message =
+                  typeof error === "string" ? error : t(locale, error.message);
+                return <li key={message}>- {message}</li>;
+              })}
             </ul>
           </div>
         )}

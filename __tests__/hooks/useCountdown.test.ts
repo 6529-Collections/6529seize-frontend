@@ -53,6 +53,19 @@ describe("useCountdown", () => {
     expect(result.current).toBe("Now");
   });
 
+  it("updates the supplied short message across the hour boundary", () => {
+    const target = now + 60 * 60 * 1000;
+    const { result } = renderHook(() =>
+      useCountdown(target, (hours, minutes) => `${hours}:${minutes}`)
+    );
+    expect(result.current).toBe("1:0");
+    act(() => {
+      now += 5 * 60 * 1000;
+      jest.advanceTimersByTime(5 * 60 * 1000);
+    });
+    expect(result.current).toBe("0:55");
+  });
+
   it("dates a distant target in the display zone", () => {
     // 00:30 UTC on Sep 24 is Sep 24 in UTC but Sep 23 in Los Angeles.
     const target = Date.UTC(2020, 8, 24, 0, 30);

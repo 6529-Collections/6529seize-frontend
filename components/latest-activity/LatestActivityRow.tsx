@@ -1,3 +1,11 @@
+"use client";
+
+import { Fragment, type ReactNode } from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger, formatNumber } from "@/i18n/format";
+import { formatActivityTime } from "@/components/latest-activity/formatActivityTime";
+import { type MessageKey, t, tRich } from "@/i18n/messages";
+import "@/i18n/namespaces/network-browse";
 import { MANIFOLD } from "@/constants/constants";
 import type { NextGenCollection } from "@/entities/INextgen";
 import type { NFTLite } from "@/entities/INFT";
@@ -7,7 +15,6 @@ import {
   areEqualAddresses,
   areEqualURLS,
   displayDecimal,
-  getDateDisplay,
   getRoyaltyImage,
   isGradientsContract,
   isMemeLabContract,
@@ -40,6 +47,19 @@ import {
   NEXTGEN_CORE_ADDRESSES,
 } from "@/components/nextGen/nextgen_addresses";
 import { normalizeNextgenTokenID } from "../nextGen/nextgen_helpers";
+
+function transferMessageKey(
+  item: ReactNode,
+  withItem: MessageKey,
+  withoutItem: MessageKey
+): MessageKey {
+  return Boolean(item) ? withItem : withoutItem;
+}
+
+function ActivityTooltipText({ message }: { readonly message: MessageKey }) {
+  const locale = useBrowserLocale();
+  return <>{t(locale, message)}</>;
+}
 
 function calculateRoyaltiesPercentage(value: number, royalties: number) {
   return Math.round((royalties / value) * 10000) / 10000;
@@ -81,7 +101,9 @@ export function printRoyalties(
         className="tw-leading-tight"
       >
         <div className="tw-flex tw-gap-3">
-          <span>Royalties</span>
+          <span>
+            <ActivityTooltipText message="networkBrowse.labelRoyalties" />
+          </span>
           <span>
             {royalties > 0
               ? `${displayDecimal(royalties)} (${displayDecimal(
@@ -118,16 +140,29 @@ export function printGas(
         className="tw-leading-tight"
       >
         <div className="tw-flex tw-flex-col tw-gap-1">
-          {[
-            ["Gas", `${displayDecimal(gas)}`],
-            ["GWEI", numberWithCommas(gas_gwei)],
-            ["Gas Price", `${displayDecimal(gas_price_gwei)}`],
-          ].map(([label, value]) => (
+          {(
+            [
+              {
+                label: "user.collected.stats.walletActivity.gasLabel",
+                value: displayDecimal(gas),
+              },
+              {
+                label: "user.collected.stats.walletActivity.gasGweiLabel",
+                value: numberWithCommas(gas_gwei),
+              },
+              {
+                label: "user.collected.stats.walletActivity.gasPriceLabel",
+                value: displayDecimal(gas_price_gwei),
+              },
+            ] as const
+          ).map(({ label, value }) => (
             <div
               key={label}
               className="tw-flex tw-w-full tw-justify-between tw-gap-4"
             >
-              <span className="tw-w-1/2 tw-text-left">{label}</span>
+              <span className="tw-w-1/2 tw-text-left">
+                <ActivityTooltipText message={label} />
+              </span>
               <span className="tw-w-1/2 tw-text-right">{value}</span>
             </div>
           ))}
@@ -146,6 +181,7 @@ interface Props {
 }
 
 export default function LatestActivityRow(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const nftImageClassName = "tw-inline-block tw-rounded-sm";
   const activityIconClassName =
     "tw-h-5 tw-w-5 tw-cursor-pointer tw-text-iron-400 tw-transition-colors hover:tw-text-white";
@@ -282,7 +318,8 @@ export default function LatestActivityRow(props: Readonly<Props>) {
       <>
         {showQuantity && (
           <>
-            {props.tr.token_count}x{props.showNftIdentity && <>&nbsp;</>}
+            {formatInteger(locale, props.tr.token_count)}x
+            {props.showNftIdentity && <>&nbsp;</>}
           </>
         )}
         {props.showNftIdentity && printNftIdentity()}
@@ -290,71 +327,70 @@ export default function LatestActivityRow(props: Readonly<Props>) {
     );
   }
 
+  function describeTransfer(key: MessageKey, item: ReactNode) {
+    const price = formatNumber(
+      locale,
+      Math.round(props.tr.value * 100000) / 100000,
+      { maximumFractionDigits: 5 }
+    );
+    return tRich<ReactNode>(locale, key, {
+      from: (
+        <Address
+          key="from"
+          wallets={[props.tr.from_address]}
+          display={props.tr.from_display}
+        />
+      ),
+      to: (
+        <Address
+          key="to"
+          wallets={[props.tr.to_address]}
+          display={props.tr.to_display}
+        />
+      ),
+      item: <Fragment key="item">{item}</Fragment>,
+      price,
+    });
+  }
+
   function printDescription() {
-    const tokenDetails = printTokenDetails();
+    const item = printTokenDetails();
+    let key: MessageKey;
+    if (isMint() && props.tr.value > 0) {
+      key = transferMessageKey(
+        item,
+        "networkBrowse.activity.seized",
+        "networkBrowse.activity.seizedWithoutItem"
+      );
+    } else if (isMint()) {
+      key = transferMessageKey(
+        item,
+        "networkBrowse.activity.airdrop",
+        "networkBrowse.activity.airdropWithoutItem"
+      );
+    } else if (isBurn()) {
+      key = transferMessageKey(
+        item,
+        "networkBrowse.activity.burnt",
+        "networkBrowse.activity.burntWithoutItem"
+      );
+    } else if (props.tr.value > 0) {
+      key = transferMessageKey(
+        item,
+        "networkBrowse.activity.bought",
+        "networkBrowse.activity.boughtWithoutItem"
+      );
+    } else {
+      key = transferMessageKey(
+        item,
+        "networkBrowse.activity.received",
+        "networkBrowse.activity.receivedWithoutItem"
+      );
+    }
 
     return (
-      <span className="tw-flex tw-items-center tw-whitespace-nowrap">
-        {(areEqualAddresses(MANIFOLD, props.tr.from_address) ||
-          isNullAddress(props.tr.from_address)) && (
-          <>
-            {props.tr.value > 0 ? (
-              <>
-                <Address
-                  wallets={[props.tr.to_address]}
-                  display={props.tr.to_display}
-                />
-                seized
-              </>
-            ) : (
-              "Airdrop"
-            )}
-            {tokenDetails && <>&nbsp;{tokenDetails}</>}
-            {props.tr.value === 0 && (
-              <>
-                &nbsp;to&nbsp;
-                <Address
-                  wallets={[props.tr.to_address]}
-                  display={props.tr.to_display}
-                />
-              </>
-            )}
-            &nbsp;&nbsp;
-            {props.tr.value > 0 &&
-              `for ${Math.round(props.tr.value * 100000) / 100000} ETH`}
-          </>
-        )}
-        {isNullAddress(props.tr.to_address) && (
-          <>
-            <Address
-              wallets={[props.tr.from_address]}
-              display={props.tr.from_display}
-            />
-            {" burnt"}
-            {tokenDetails && <>&nbsp;{tokenDetails}</>}
-            &nbsp;
-          </>
-        )}
-        {!areEqualAddresses(MANIFOLD, props.tr.from_address) &&
-          !isNullAddress(props.tr.from_address) &&
-          !isNullAddress(props.tr.to_address) && (
-            <>
-              <Address
-                wallets={[props.tr.to_address]}
-                display={props.tr.to_display}
-              />
-              &nbsp;
-              {props.tr.value > 0 ? "bought" : "received"}
-              {tokenDetails && <>&nbsp;{tokenDetails}</>}
-              &nbsp;from&nbsp;
-              <Address
-                wallets={[props.tr.from_address]}
-                display={props.tr.from_display}
-              />
-              {props.tr.value > 0 &&
-                ` for ${Math.round(props.tr.value * 100000) / 100000} ETH`}
-            </>
-          )}
+      <span className="tw-flex tw-items-center tw-whitespace-pre">
+        {describeTransfer(key, item)}
       </span>
     );
   }
@@ -393,80 +429,73 @@ export default function LatestActivityRow(props: Readonly<Props>) {
       </a>
     );
 
+    const item = props.hideNextgenTokenId ? null : tokenInfo;
     if (isNullAddress(props.tr.from_address)) {
-      return (
-        <>
-          {!props.hideNextgenTokenId ? <>{tokenInfo} seized by</> : `Seized by`}
-          &nbsp;
-          <Address
-            wallets={[props.tr.to_address]}
-            display={props.tr.to_display}
-          />
-        </>
+      if (props.tr.value > 0) {
+        return describeTransfer(
+          transferMessageKey(
+            item,
+            "networkBrowse.activity.nextSeizedPaid",
+            "networkBrowse.activity.nextSeizedPaidWithoutItem"
+          ),
+          item
+        );
+      }
+      return describeTransfer(
+        transferMessageKey(
+          item,
+          "networkBrowse.activity.nextSeized",
+          "networkBrowse.activity.nextSeizedWithoutItem"
+        ),
+        item
       );
     }
 
-    if (isNullAddress(props.tr.to_address)) {
-      return (
-        <>
-          {!props.hideNextgenTokenId ? <>{tokenInfo} burnt by</> : `Burnt by`}
-          <Address
-            wallets={[props.tr.from_address]}
-            display={props.tr.from_display}
-          />
-        </>
+    if (isBurn()) {
+      if (props.tr.value > 0) {
+        return describeTransfer(
+          transferMessageKey(
+            item,
+            "networkBrowse.activity.nextBurntPaid",
+            "networkBrowse.activity.nextBurntPaidWithoutItem"
+          ),
+          item
+        );
+      }
+      return describeTransfer(
+        transferMessageKey(
+          item,
+          "networkBrowse.activity.nextBurnt",
+          "networkBrowse.activity.nextBurntWithoutItem"
+        ),
+        item
       );
     }
 
     if (props.tr.value === 0) {
-      return (
-        <>
-          {!props.hideNextgenTokenId ? (
-            <>{tokenInfo} transferred from</>
-          ) : (
-            "Transferred from"
-          )}
-          &nbsp;
-          <Address
-            wallets={[props.tr.from_address]}
-            display={props.tr.from_display}
-          />
-          &nbsp;to&nbsp;
-          <Address
-            wallets={[props.tr.to_address]}
-            display={props.tr.to_display}
-          />
-        </>
+      return describeTransfer(
+        transferMessageKey(
+          item,
+          "networkBrowse.activity.nextTransferred",
+          "networkBrowse.activity.nextTransferredWithoutItem"
+        ),
+        item
       );
     }
-
-    return (
-      <>
-        {!props.hideNextgenTokenId ? (
-          <>{tokenInfo} purchased by</>
-        ) : (
-          "Purchased by"
-        )}
-        &nbsp;
-        <Address
-          wallets={[props.tr.to_address]}
-          display={props.tr.to_display}
-        />
-        from&nbsp;
-        <Address
-          wallets={[props.tr.from_address]}
-          display={props.tr.from_display}
-        />
-      </>
+    return describeTransfer(
+      transferMessageKey(
+        item,
+        "networkBrowse.activity.nextPurchased",
+        "networkBrowse.activity.nextPurchasedWithoutItem"
+      ),
+      item
     );
   }
 
   function printDescriptionNextgen() {
     return (
-      <span className="tw-flex tw-items-center tw-whitespace-nowrap">
+      <span className="tw-flex tw-items-center tw-whitespace-pre">
         {getDescription()}
-        {props.tr.value > 0 &&
-          ` for ${Math.round(props.tr.value * 100000) / 100000} ETH`}
       </span>
     );
   }
@@ -488,6 +517,7 @@ export default function LatestActivityRow(props: Readonly<Props>) {
         )}
         <Link
           href={`https://etherscan.io/tx/${props.tr.transaction}`}
+          aria-label={t(locale, "nftActivity.transactionLink")}
           target="_blank"
           rel="noopener noreferrer"
           className="tw-flex"
@@ -560,7 +590,11 @@ export default function LatestActivityRow(props: Readonly<Props>) {
       <td
         className={`${props.showNftIdentity ? "" : "tw-w-px"} tw-whitespace-nowrap tw-border-0 ${tailwindCellBorderClassName} tw-border-solid tw-px-4 tw-py-3 tw-align-middle tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-400`}
       >
-        {getDateDisplay(new Date(props.tr.transaction_date))}
+        {formatActivityTime(
+          locale,
+          new Date(props.tr.transaction_date).getTime(),
+          "transaction"
+        )}
       </td>
       <td
         className={`tw-w-14 tw-whitespace-nowrap tw-border-0 ${tailwindCellBorderClassName} tw-border-solid tw-px-4 tw-py-3 tw-text-center tw-align-middle`}

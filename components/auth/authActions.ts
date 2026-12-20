@@ -11,6 +11,7 @@ import {
   MobileSigningError,
   SigningProviderError,
 } from "@/hooks/useSecureSign";
+import { getBrowserLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import {
   getAuthJwt,
@@ -22,7 +23,6 @@ import { validateJwt } from "@/services/auth/jwt-validation.utils";
 import { logErrorSecurely } from "@/utils/error-sanitizer";
 import { validateRoleForAuthentication } from "@/utils/role-validation";
 import {
-  AUTH_MODAL_LOCALE,
   clearSessionUpgradeReminder,
   getOrCreateSessionUpgradePromptStatus,
   getStoredLegacySessionUpgradeAddress,
@@ -117,23 +117,21 @@ export function createAuthRequestActions({
       if (result.error) {
         if (result.error instanceof ConnectionMismatchError) {
           showToast({
-            message:
-              "Wallet address mismatch. Disconnect and reconnect the correct wallet.",
+            message: t(getBrowserLocale(), "auth.signIn.addressMismatch"),
             type: "error",
           });
           failureToastShown = true;
         } else if (result.error instanceof SigningProviderError) {
           showToast({
-            message:
-              "Wallet provider error. Reconnect your wallet and try again.",
+            message: t(getBrowserLocale(), "auth.signIn.providerError"),
             type: "error",
           });
           failureToastShown = true;
         } else if (result.error instanceof MobileSigningError) {
           showToast({
             type: "error",
-            title: "Couldn't sign in with this wallet.",
-            description: "Check your wallet and try again.",
+            title: t(getBrowserLocale(), "auth.signIn.failed"),
+            description: t(getBrowserLocale(), "auth.signIn.checkWallet"),
             details: getToastErrorDetails(result.error),
           });
           failureToastShown = true;
@@ -150,8 +148,8 @@ export function createAuthRequestActions({
       logErrorSecurely("getSignature", error);
       showToast({
         type: "error",
-        title: "Couldn't sign in with this wallet.",
-        description: "Check your wallet and try again.",
+        title: t(getBrowserLocale(), "auth.signIn.failed"),
+        description: t(getBrowserLocale(), "auth.signIn.checkWallet"),
         details: getToastErrorDetails(error),
       });
       return {
@@ -197,7 +195,7 @@ export function createAuthRequestActions({
     }
 
     setToast({
-      message: t(AUTH_MODAL_LOCALE, "auth.signModal.connectWalletPrompt"),
+      message: t(getBrowserLocale(), "auth.signModal.connectWalletPrompt"),
       type: "error",
     });
     return null;
@@ -309,7 +307,7 @@ export function createAuthRequestActions({
           await invalidateAuthSessionForAddress(walletAddress);
         if (!didInvalidate) {
           setToast({
-            message: "Reconnect the wallet for this profile and try again.",
+            message: t(getBrowserLocale(), "auth.signIn.reconnectProfile"),
             type: "error",
           });
           return false;
@@ -367,7 +365,7 @@ export function createAuthRequestActions({
     }
     if (!canSignActiveWallet) {
       setToast({
-        message: "Reconnect the wallet for this profile and try again.",
+        message: t(getBrowserLocale(), "auth.signIn.reconnectProfile"),
         type: "error",
       });
       return false;
@@ -421,7 +419,7 @@ export function createAuthRequestActions({
     // A saved profile can need reconnection without an active signing chain.
     if (!canSignActiveWallet && !validationResult.requiresSessionUpgrade) {
       setToast({
-        message: "Reconnect the wallet for this profile and try again.",
+        message: t(getBrowserLocale(), "auth.signIn.reconnectProfile"),
         type: "error",
       });
       return false;
@@ -483,7 +481,7 @@ export function createAuthRequestActions({
     }
     if (validationResult.wasCancelled) {
       setToast({
-        message: "Couldn't verify your session. Please try again.",
+        message: t(getBrowserLocale(), "auth.session.verifyFailed"),
         type: "error",
       });
       return false;
@@ -560,8 +558,8 @@ export function createAuthRequestActions({
       logErrorSecurely("requestAuth", error);
       setToast({
         type: "error",
-        title: "Couldn't verify your session.",
-        description: "Please try again.",
+        title: t(getBrowserLocale(), "auth.session.verifyFailedTitle"),
+        description: t(getBrowserLocale(), "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });
       return { success: false };
@@ -576,7 +574,7 @@ export function createAuthRequestActions({
     const upgradeAddress = address ?? getStoredLegacySessionUpgradeAddress();
     if (!upgradeAddress) {
       setToast({
-        message: t(AUTH_MODAL_LOCALE, "auth.signModal.connectWalletPrompt"),
+        message: t(getBrowserLocale(), "auth.signModal.connectWalletPrompt"),
         type: "error",
       });
       return { success: false };
@@ -703,7 +701,7 @@ export function createAuthRequestActions({
 
     if (!address) {
       setToast({
-        message: t(AUTH_MODAL_LOCALE, "auth.proxySwitch.connectWallet"),
+        message: t(getBrowserLocale(), "auth.proxySwitch.connectWallet"),
         type: "error",
       });
       seizeConnect();
@@ -718,7 +716,7 @@ export function createAuthRequestActions({
 
     if (!canSignActiveWallet) {
       setToast({
-        message: t(AUTH_MODAL_LOCALE, "auth.proxySwitch.connectWallet"),
+        message: t(getBrowserLocale(), "auth.proxySwitch.connectWallet"),
         type: "info",
       });
       seizeConnect();
@@ -727,7 +725,7 @@ export function createAuthRequestActions({
 
     if (!isActiveChainSupported()) {
       setToast({
-        message: t(AUTH_MODAL_LOCALE, "auth.proxySwitch.unsupportedNetwork"),
+        message: t(getBrowserLocale(), "auth.proxySwitch.unsupportedNetwork"),
         type: "error",
       });
       seizeConnect();
@@ -755,7 +753,7 @@ export function createAuthRequestActions({
       }
       if (!signingAuthRequestGuard.isCurrent()) {
         setToast({
-          message: t(AUTH_MODAL_LOCALE, "auth.proxySwitch.contextChanged"),
+          message: t(getBrowserLocale(), "auth.proxySwitch.contextChanged"),
           type: "error",
         });
       }
@@ -764,7 +762,7 @@ export function createAuthRequestActions({
       if (error instanceof InvalidRoleStateError) {
         logErrorSecurely("onActiveProfileProxy_invalid_role_state", error);
         setToast({
-          message: "Select a valid profile and try again.",
+          message: t(getBrowserLocale(), "auth.proxySwitch.selectValidProfile"),
           type: "error",
         });
         return false;
@@ -773,8 +771,10 @@ export function createAuthRequestActions({
       if (error instanceof MissingActiveProfileError) {
         logErrorSecurely("onActiveProfileProxy_missing_profile", error);
         setToast({
-          message:
-            "Couldn't authenticate this profile. Select a profile and try again.",
+          message: t(
+            getBrowserLocale(),
+            "auth.proxySwitch.authenticationFailed"
+          ),
           type: "error",
         });
         return false;
