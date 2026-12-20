@@ -31,7 +31,7 @@ import type { PublicIdentity } from "@/lib/wave-peer/public-scope";
 
 const PublicWaveDialog = dynamic(() => import("./PublicWaveDialog"));
 
-function canPostToChat(wave: ApiWave) {
+function canPostToChat(wave: Partial<ApiWave>) {
   return (
     wave.chat?.authenticated_user_eligible === true &&
     (wave.chat.next_drop_allowed ?? null) === null
@@ -44,20 +44,20 @@ function useWavePermission(wave: ApiWave) {
   const activeWave = query?.data;
   const refetch = query?.refetch;
   const visible = usePageVisible();
-  const hash = hashKey(getWaveQueryKey(wave.id));
+  const queryHash = hashKey(getWaveQueryKey(wave.id));
   const subscribe = useCallback(
     (notify: () => void) => {
       if (!cache) return () => undefined;
       return cache.subscribe((event) => {
-        if (event.query.queryHash === hash) notify();
+        if (event.query.queryHash === queryHash) notify();
       });
     },
-    [cache, hash]
+    [cache, queryHash]
   );
   const cached = useSyncExternalStore(
     subscribe,
     () => {
-      const row = cache?.get<ApiWave>(hash)?.state.data;
+      const row = cache?.get<ApiWave>(queryHash)?.state.data;
       return row ? row.id === wave.id && canPostToChat(row) : undefined;
     },
     () => undefined
