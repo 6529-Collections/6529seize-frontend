@@ -26,18 +26,29 @@ function aboutLink(slug: AboutSection) {
 export default function AboutTermsOfService() {
   const view = useLegalView(legalKeys);
   const { locale } = view;
-  const section = (heading: MessageKey, ...clauses: MessageKey[]) => (
-    <li>
-      <b>{t(locale, heading)}</b>
-      {clauses.map((key) => (
-        <Fragment key={key}>
-          <br />
-          <br />
-          {t(locale, key)}
-        </Fragment>
-      ))}
-    </li>
-  );
+  const renderSections = (
+    groups: readonly (readonly [MessageKey, MessageKey, ...MessageKey[]])[]
+  ) =>
+    groups.map(([heading, ...clauses], index) => (
+      <Fragment key={heading}>
+        {index > 0 && (
+          <>
+            <br />
+            <br />
+          </>
+        )}
+        <li>
+          <b>{t(locale, heading)}</b>
+          {clauses.map((key) => (
+            <Fragment key={key}>
+              <br />
+              <br />
+              {t(locale, key)}
+            </Fragment>
+          ))}
+        </li>
+      </Fragment>
+    ));
   return (
     <Container lang={locale} fluid horizontalPadding={false}>
       <AboutLegalHeader
@@ -82,16 +93,16 @@ export default function AboutTermsOfService() {
               {t(locale, "legal.terms.principles.clause9")}
             </li>
             <br />
-            {section(
-              "legal.terms.participation.heading",
-              "legal.terms.participation.clause1"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.termination.heading",
-              "legal.terms.termination.clause1"
-            )}
+            {renderSections([
+              [
+                "legal.terms.participation.heading",
+                "legal.terms.participation.clause1",
+              ],
+              [
+                "legal.terms.termination.heading",
+                "legal.terms.termination.clause1",
+              ],
+            ])}
             <br />
             <br />
             <li>
@@ -120,25 +131,23 @@ export default function AboutTermsOfService() {
             </li>
             <br />
             <br />
-            {section(
-              "legal.terms.amendments.heading",
-              "legal.terms.amendments.clause1",
-              "legal.terms.amendments.clause2",
-              "legal.terms.amendments.clause3"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.platformChanges.heading",
-              "legal.terms.platformChanges.clause1"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.mission.heading",
-              "legal.terms.mission.clause1",
-              "legal.terms.mission.clause2"
-            )}
+            {renderSections([
+              [
+                "legal.terms.amendments.heading",
+                "legal.terms.amendments.clause1",
+                "legal.terms.amendments.clause2",
+                "legal.terms.amendments.clause3",
+              ],
+              [
+                "legal.terms.platformChanges.heading",
+                "legal.terms.platformChanges.clause1",
+              ],
+              [
+                "legal.terms.mission.heading",
+                "legal.terms.mission.clause1",
+                "legal.terms.mission.clause2",
+              ],
+            ])}
             <br />
             <br />
             <li>
@@ -208,64 +217,52 @@ export default function AboutTermsOfService() {
             </li>
             <br />
             <br />
-            {section(
-              "legal.terms.externalPlatforms.heading",
-              "legal.terms.externalPlatforms.clause1",
-              "legal.terms.externalPlatforms.clause2",
-              "legal.terms.externalPlatforms.clause3",
-              "legal.terms.externalPlatforms.clause4"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.risks.heading",
-              "legal.terms.risks.clause1",
-              "legal.terms.risks.clause2"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.futureValue.heading",
-              "legal.terms.futureValue.clause1",
-              "legal.terms.futureValue.clause2"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.royalties.heading",
-              "legal.terms.royalties.clause1",
-              "legal.terms.royalties.clause2"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.cc0.heading",
-              "legal.terms.cc0.clause1",
-              "legal.terms.cc0.clause2",
-              "legal.terms.cc0.clause3"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.utility.heading",
-              "legal.terms.utility.clause1",
-              "legal.terms.utility.clause2",
-              "legal.terms.utility.clause3"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.thirdParties.heading",
-              "legal.terms.thirdParties.clause1",
-              "legal.terms.thirdParties.clause2"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.delegation.heading",
-              "legal.terms.delegation.clause1",
-              "legal.terms.delegation.clause2"
-            )}
+            {renderSections([
+              [
+                "legal.terms.externalPlatforms.heading",
+                "legal.terms.externalPlatforms.clause1",
+                "legal.terms.externalPlatforms.clause2",
+                "legal.terms.externalPlatforms.clause3",
+                "legal.terms.externalPlatforms.clause4",
+              ],
+              [
+                "legal.terms.risks.heading",
+                "legal.terms.risks.clause1",
+                "legal.terms.risks.clause2",
+              ],
+              [
+                "legal.terms.futureValue.heading",
+                "legal.terms.futureValue.clause1",
+                "legal.terms.futureValue.clause2",
+              ],
+              [
+                "legal.terms.royalties.heading",
+                "legal.terms.royalties.clause1",
+                "legal.terms.royalties.clause2",
+              ],
+              [
+                "legal.terms.cc0.heading",
+                "legal.terms.cc0.clause1",
+                "legal.terms.cc0.clause2",
+                "legal.terms.cc0.clause3",
+              ],
+              [
+                "legal.terms.utility.heading",
+                "legal.terms.utility.clause1",
+                "legal.terms.utility.clause2",
+                "legal.terms.utility.clause3",
+              ],
+              [
+                "legal.terms.thirdParties.heading",
+                "legal.terms.thirdParties.clause1",
+                "legal.terms.thirdParties.clause2",
+              ],
+              [
+                "legal.terms.delegation.heading",
+                "legal.terms.delegation.clause1",
+                "legal.terms.delegation.clause2",
+              ],
+            ])}
             <br />
             <br />
             <li>
@@ -294,50 +291,42 @@ export default function AboutTermsOfService() {
             </li>
             <br />
             <br />
-            {section(
-              "legal.terms.ethResponsibility.heading",
-              "legal.terms.ethResponsibility.clause1",
-              "legal.terms.ethResponsibility.clause2",
-              "legal.terms.ethResponsibility.clause3"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.phishing.heading",
-              "legal.terms.phishing.clause1",
-              "legal.terms.phishing.clause2",
-              "legal.terms.phishing.clause3"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.ethereum.heading",
-              "legal.terms.ethereum.clause1",
-              "legal.terms.ethereum.clause2"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.security.heading",
-              "legal.terms.security.clause1",
-              "legal.terms.security.clause2",
-              "legal.terms.security.clause3"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.feedback.heading",
-              "legal.terms.feedback.clause1",
-              "legal.terms.feedback.clause2",
-              "legal.terms.feedback.clause3"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.externalContent.heading",
-              "legal.terms.externalContent.clause1",
-              "legal.terms.externalContent.clause2"
-            )}
+            {renderSections([
+              [
+                "legal.terms.ethResponsibility.heading",
+                "legal.terms.ethResponsibility.clause1",
+                "legal.terms.ethResponsibility.clause2",
+                "legal.terms.ethResponsibility.clause3",
+              ],
+              [
+                "legal.terms.phishing.heading",
+                "legal.terms.phishing.clause1",
+                "legal.terms.phishing.clause2",
+                "legal.terms.phishing.clause3",
+              ],
+              [
+                "legal.terms.ethereum.heading",
+                "legal.terms.ethereum.clause1",
+                "legal.terms.ethereum.clause2",
+              ],
+              [
+                "legal.terms.security.heading",
+                "legal.terms.security.clause1",
+                "legal.terms.security.clause2",
+                "legal.terms.security.clause3",
+              ],
+              [
+                "legal.terms.feedback.heading",
+                "legal.terms.feedback.clause1",
+                "legal.terms.feedback.clause2",
+                "legal.terms.feedback.clause3",
+              ],
+              [
+                "legal.terms.externalContent.heading",
+                "legal.terms.externalContent.clause1",
+                "legal.terms.externalContent.clause2",
+              ],
+            ])}
             <br />
             <br />
             <li>
@@ -399,67 +388,42 @@ export default function AboutTermsOfService() {
             </li>
             <br />
             <br />
-            {section(
-              "legal.terms.disclaimers.heading",
-              "legal.terms.disclaimers.clause1",
-              "legal.terms.disclaimers.clause2"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.damages.heading",
-              "legal.terms.damages.clause1"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.liability.heading",
-              "legal.terms.liability.clause1",
-              "legal.terms.liability.clause2"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.release.heading",
-              "legal.terms.release.clause1",
-              "legal.terms.release.clause2"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.governingLaw.heading",
-              "legal.terms.governingLaw.clause1"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.enforcement.heading",
-              "legal.terms.enforcement.clause1"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.headings.heading",
-              "legal.terms.headings.clause1"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.electronicCommunication.heading",
-              "legal.terms.electronicCommunication.clause1"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.severability.heading",
-              "legal.terms.severability.clause1"
-            )}
-            <br />
-            <br />
-            {section(
-              "legal.terms.transfer.heading",
-              "legal.terms.transfer.clause1"
-            )}
+            {renderSections([
+              [
+                "legal.terms.disclaimers.heading",
+                "legal.terms.disclaimers.clause1",
+                "legal.terms.disclaimers.clause2",
+              ],
+              ["legal.terms.damages.heading", "legal.terms.damages.clause1"],
+              [
+                "legal.terms.liability.heading",
+                "legal.terms.liability.clause1",
+                "legal.terms.liability.clause2",
+              ],
+              [
+                "legal.terms.release.heading",
+                "legal.terms.release.clause1",
+                "legal.terms.release.clause2",
+              ],
+              [
+                "legal.terms.governingLaw.heading",
+                "legal.terms.governingLaw.clause1",
+              ],
+              [
+                "legal.terms.enforcement.heading",
+                "legal.terms.enforcement.clause1",
+              ],
+              ["legal.terms.headings.heading", "legal.terms.headings.clause1"],
+              [
+                "legal.terms.electronicCommunication.heading",
+                "legal.terms.electronicCommunication.clause1",
+              ],
+              [
+                "legal.terms.severability.heading",
+                "legal.terms.severability.clause1",
+              ],
+              ["legal.terms.transfer.heading", "legal.terms.transfer.clause1"],
+            ])}
           </ol>
         </Col>
       </Row>
