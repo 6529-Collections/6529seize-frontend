@@ -154,6 +154,25 @@ and mobile web use the same device-local preference and mark the selected mode.
   A parent remains if you still belong to one of its subwaves. Failed requests
   keep the joined row; joining again restores a wave you left.
 
+### Public peer chat
+
+In the designated public Wave, sign in to your own profile on the website or
+in 6529 Desktop. Open **P2P** in the Wave header, select **Join on this
+device**, and approve the wallet request. This permission lasts up to 24
+hours and applies to this device. It does not change your Joined list.
+
+- Wait for **Connected** before sending. Each message is public, and your
+  device signs it. Other participants can see your wallet address.
+- Send text only, up to 2,048 UTF-8 bytes per message. Some characters use
+  more than one byte.
+- The relay holds recent messages temporarily. A connection or membership
+  change can clear history. If delivery is uncertain, check the chat before
+  sending again. The app does not resend messages automatically.
+- Closing the panel disconnects you. Select **Leave** to withdraw this
+  device from peer chat. You may need to join again after your session ends.
+  Leaving and moderating the main Wave chat cannot recall copies that peers
+  have already received.
+
 ## Permission Rules
 
 - Anyone viewing the header can open description and followers, and share a non-DM wave.

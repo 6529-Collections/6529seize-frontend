@@ -1,0 +1,92 @@
+"use client";
+
+import "@/i18n/namespaces/wave-stream-controls";
+import dynamic from "next/dynamic";
+import { useCallback, useLayoutEffect, useState } from "react";
+import type { ApiWave } from "@/generated/models/ApiWave";
+import { useAppGrantSigner } from "@/components/auth/useAppGrantSigner";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import { peerLogin } from "@/lib/wave-peer/public-identity";
+import {
+  deviceAudience,
+  openPeerAccount,
+} from "@/lib/wave-peer/public-account";
+import {
+  installedPeerWave,
+  type PeerInstallation,
+} from "@/lib/wave-peer/public-installation";
+import type { PublicIdentity } from "@/lib/wave-peer/public-scope";
+import { useDirectWaveViewer } from "./useDirectWaveViewer";
+
+const PublicWaveDialog = dynamic(() => import("./PublicWaveDialog"));
+
+function PublicWaveAction({
+  wave,
+  viewer,
+}: {
+  readonly wave: ApiWave;
+  readonly viewer: PublicIdentity;
+}) {
+  const locale = useBrowserLocale();
+  const sign = useAppGrantSigner();
+  const [selection, setSelection] = useState<PeerInstallation | null>(null);
+  const dismiss = useCallback(() => setSelection(null), []);
+  const canPost = wave.chat.authenticated_user_eligible === true;
+  const { address, profileId } = viewer;
+  useLayoutEffect(() => {
+    // Capture the first eligible binding, even if the dialog is opened later.
+    // This reads no network data and never registers the device.
+    const origin = deviceAudience("6529.io");
+    const site = origin && installedPeerWave(wave.id, origin);
+    if (!site) return;
+    const owner = openPeerAccount(
+      site.route,
+      Object.freeze({ address, profileId })
+    );
+    if (!owner) return;
+    try {
+      peerLogin(owner, site);
+    } finally {
+      owner.close();
+    }
+  }, [address, profileId, wave.id]);
+  function open() {
+    const origin = deviceAudience("6529.io");
+    if (origin) setSelection(installedPeerWave(wave.id, origin));
+  }
+  return (
+    <>
+      <button
+        aria-haspopup="dialog"
+        type="button"
+        onClick={open}
+        title={t(locale, "waves.streamControls.peer.title")}
+        className="tw-min-h-9 tw-shrink-0 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-text-sm tw-font-semibold tw-text-iron-100 tw-transition-colors hover:tw-bg-iron-800 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+      >
+        {t(locale, "waves.streamControls.peer.action")}
+      </button>
+      {selection && (
+        <PublicWaveDialog
+          viewer={viewer}
+          installation={selection}
+          onClose={dismiss}
+          canPost={canPost}
+          sign={sign}
+        />
+      )}
+    </>
+  );
+}
+
+export default function DirectAction({ wave }: { readonly wave: ApiWave }) {
+  const viewer = useDirectWaveViewer();
+  if (!viewer || !deviceAudience("6529.io")) return null;
+  return (
+    <PublicWaveAction
+      key={[viewer.address, viewer.profileId, wave.id].join(":")}
+      viewer={viewer}
+      wave={wave}
+    />
+  );
+}

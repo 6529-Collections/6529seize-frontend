@@ -1,0 +1,488 @@
+import type { SignAppGrant } from "@/components/auth/authAppSignedMessagesGrant";
+import { SIGNING_EXPIRY_MARGIN_MS } from "@/lib/device-signing/device-key-store";
+import type { PeerAccount } from "./public-account";
+import {
+  consentState,
+  linkedPeer,
+  onPeerWithdrawal,
+  peerPaused,
+  readPeerDevice,
+  type PeerDevice,
+} from "./public-device";
+import { joinPeer, leavePeer, verifyMembership } from "./public-enrollment";
+import { bindPeerView, createPeerVerifier, type PeerView } from "./public-head";
+import type { PeerInstallation } from "./public-installation";
+import type { PublicPacket, PublicPost } from "./public-packet";
+import { publishPeerPost, type PostResult } from "./public-publish";
+import { openPeerRelay, type PeerRelay } from "./public-relay";
+import { peerTimeline } from "./public-timeline";
+
+type Phase =
+  | "pending"
+  | "checking"
+  | "join"
+  | "joining"
+  | "connected"
+  | "sending"
+  | "leaving"
+  | "left"
+  | "offline";
+type Notice =
+  | "sessionEnded"
+  | "joinFailed"
+  | "leaveFailed"
+  | "notSent"
+  | "uncertain"
+  | null;
+type Verifier = ReturnType<typeof createPeerVerifier>;
+type Notify = () => void;
+
+export interface PanelState {
+  readonly phase: Phase;
+  readonly notice: Notice;
+  readonly canLeave: boolean;
+  readonly peers: number;
+  readonly generation: number | null;
+  readonly posts: readonly PublicPost[];
+}
+
+export const initialPanel: PanelState = Object.freeze({
+  phase: "pending",
+  notice: null,
+  canLeave: false,
+  peers: 0,
+  generation: null,
+  posts: Object.freeze([]),
+});
+
+const REFRESH = 20_000;
+const MAX_IN_FLIGHT = 160;
+
+type Work = Readonly<{ life: AbortController; authority: Verifier }>;
+
+export class PublicPanel {
+  private readonly observers = new Set<Notify>();
+  private readonly timeline = peerTimeline();
+  private state: PanelState = initialPanel;
+  private step: Work | null = null;
+  private view: PeerView | null = null;
+  private device: PeerDevice | undefined;
+  private relay: PeerRelay | null = null;
+  private refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  private expiryTimer: ReturnType<typeof setTimeout> | undefined;
+  private detach: Notify | null = null;
+  private active = false;
+  private refreshing = false;
+  private outstanding = 0;
+  private joinedId: string | null = null;
+  private lostCount = 0;
+
+  public constructor(
+    private readonly owner: PeerAccount,
+    private readonly installation: PeerInstallation,
+    private readonly sign: SignAppGrant,
+    private readonly eligible: () => boolean
+  ) {}
+
+  public readonly snapshot = () => this.state;
+  public readonly subscribe = (onUpdate: Notify) => {
+    this.observers.add(onUpdate);
+    return () => {
+      this.observers.delete(onUpdate);
+    };
+  };
+
+  public start() {
+    if (this.active || this.owner.signal.aborted) return;
+    this.active = true;
+    this.owner.signal.addEventListener("abort", this.close, { once: true });
+    this.detach = onPeerWithdrawal(() => {
+      if (this.state.phase !== "leaving") this.hold(false);
+    });
+    this.open();
+  }
+
+  public readonly close = () => {
+    this.active = false;
+    this.detach?.();
+    this.detach = null;
+    this.owner.signal.removeEventListener("abort", this.close);
+    this.endStep();
+    this.state = { ...initialPanel, phase: "offline", notice: "sessionEnded" };
+    for (const update of this.observers) update();
+    this.owner.close();
+  };
+
+  private update(phase: Phase, notice: Notice = this.state.notice) {
+    if (!this.active) return;
+    const ready = phase === "connected" || phase === "sending";
+    this.state = Object.freeze({
+      phase,
+      notice,
+      canLeave: !!this.joinedId && phase !== "leaving" && this.owner.current(),
+      peers: ready ? (this.view?.size ?? 0) : 0,
+      generation: this.view?.generation ?? null,
+      posts: ready ? this.timeline.list() : initialPanel.posts,
+    });
+    for (const notify of this.observers) notify();
+  }
+
+  private endStep() {
+    const step = this.step;
+    this.step = null;
+    this.view = null;
+    this.refreshing = false;
+    this.outstanding = 0;
+    globalThis.clearTimeout(this.refreshTimer);
+    globalThis.clearTimeout(this.expiryTimer);
+    this.relay?.close();
+    this.relay = null;
+    step?.life.abort();
+    step?.authority?.close();
+    this.timeline.clear();
+  }
+
+  private live(step: Work) {
+    return (
+      this.active &&
+      this.step === step &&
+      !step.life.signal.aborted &&
+      this.owner.current()
+    );
+  }
+
+  private hold(reconnect: boolean, notice: Notice = this.state.notice) {
+    const uncertain = this.state.phase === "sending";
+    this.endStep();
+    this.update("pending", uncertain ? "uncertain" : notice);
+    if (
+      reconnect &&
+      this.active &&
+      this.owner.current() &&
+      this.lostCount < 3
+    ) {
+      this.lostCount++;
+      this.refreshTimer = setTimeout(() => this.open(), 750 * this.lostCount);
+    } else this.update("offline");
+  }
+
+  private fail(step: Work) {
+    if (this.step !== step) return;
+    if (this.state.phase === "joining") {
+      this.hold(false, "joinFailed");
+      return;
+    }
+    this.hold(true);
+  }
+
+  private open() {
+    if (!this.active || !this.owner.current()) return;
+    this.endStep();
+    this.update("pending");
+    const step = {
+      life: new AbortController(),
+      authority: createPeerVerifier(this.owner, this.installation),
+    };
+    this.step = step;
+    step.authority?.watch(() => this.fail(step));
+    void this.load(step).catch(() => this.fail(step));
+  }
+
+  private async load(step: Work) {
+    const device = await readPeerDevice(this.owner.route, this.owner.viewer);
+    if (!this.live(step)) return;
+    this.device = device;
+    const state = consentState(device);
+    this.joinedId =
+      state && state !== "withdrawn" ? (device?.grant?.id ?? null) : null;
+    if (
+      this.joinedId &&
+      (state === "withdrawing" || peerPaused(this.joinedId))
+    ) {
+      this.hold(false, "leaveFailed");
+      return;
+    }
+    if (!step.authority || !this.eligible()) {
+      this.hold(false);
+      return;
+    }
+    await this.refresh(step);
+  }
+
+  private readonly eligibleDevice = () => {
+    const device = this.device;
+    const grant = device?.grant;
+    return (
+      !!grant &&
+      this.eligible() &&
+      linkedPeer(device, grant.id) &&
+      grant.expires_at > Date.now() + SIGNING_EXPIRY_MARGIN_MS
+    );
+  };
+
+  private async authorize(step: Work, view: PeerView, device: PeerDevice) {
+    if (!this.eligible() || view.size < 1) return false;
+    const signal = step.life.signal;
+    if (
+      !(await verifyMembership(
+        { owner: this.owner, view, signal, permitted: this.eligibleDevice },
+        device
+      ))
+    )
+      return false;
+    if (!this.live(step) || !view.current() || !this.eligible()) return false;
+    const relay =
+      this.relay ??
+      openPeerRelay(
+        this.owner,
+        signal,
+        (packet) => this.receive(step, packet),
+        () => this.fail(step),
+        this.eligibleDevice
+      );
+    this.relay = relay;
+    if (
+      !this.eligibleDevice() ||
+      !(await relay.authorize(view)) ||
+      !this.eligibleDevice()
+    )
+      return false;
+    return (
+      this.live(step) && view.current() && relay.ready() && this.eligible()
+    );
+  }
+
+  private async refresh(step: Work) {
+    if (!this.live(step) || this.refreshing) return;
+    if (this.state.phase === "sending" || this.state.phase === "joining") {
+      this.refreshTimer = setTimeout(() => this.renew(step), 1000);
+      return;
+    }
+    this.refreshing = true;
+    this.update(this.state.phase === "connected" ? "checking" : "pending");
+    const prior = this.view;
+    const observation = await step.authority?.observe(step.life.signal);
+    if (!this.live(step)) return;
+    const view = observation && bindPeerView(this.owner, observation);
+    if (!view) {
+      this.fail(step);
+      return;
+    }
+    if (prior && prior.generation !== view.generation) {
+      this.update("pending");
+      this.relay?.close();
+      this.relay = null;
+      this.timeline.clear();
+    }
+    this.view = view;
+    view.watch(() => {
+      if (this.live(step) && this.view === view && !this.refreshing)
+        this.fail(step);
+    });
+    const device = this.device;
+    if (!device?.grant || !linkedPeer(device, device.grant.id)) {
+      this.refreshing = false;
+      this.update("join");
+    } else {
+      if (
+        !(await this.authorize(step, view, device)) ||
+        !(await this.timeline.renew(view)) ||
+        !this.live(step) ||
+        !view.current() ||
+        !this.eligibleDevice()
+      ) {
+        this.fail(step);
+        return;
+      }
+      this.refreshing = false;
+      this.lostCount = 0;
+      this.update("connected");
+      this.checkExpiry(step);
+    }
+    if (this.live(step)) {
+      const next = Math.min(REFRESH, view.validUntilMs - Date.now() - 2000);
+      if (next <= 0) {
+        this.fail(step);
+        return;
+      }
+      this.refreshTimer = setTimeout(() => this.renew(step), next);
+    }
+  }
+
+  private renew(step: Work) {
+    void this.refresh(step).catch(() => this.fail(step));
+  }
+
+  private checkExpiry(step: Work) {
+    globalThis.clearTimeout(this.expiryTimer);
+    const own = this.device?.grant?.expires_at;
+    if (!own) return;
+    const delay =
+      Math.min(this.timeline.earliestExpiry(), own - SIGNING_EXPIRY_MARGIN_MS) -
+      Date.now();
+    if (delay <= 0) {
+      this.fail(step);
+      return;
+    }
+    this.expiryTimer = setTimeout(() => this.fail(step), delay);
+  }
+
+  private receive(step: Work, packet: PublicPacket) {
+    const view = this.view;
+    if (!view || !this.live(step) || !view.current()) return;
+    if (++this.outstanding > MAX_IN_FLIGHT) {
+      this.fail(step);
+      return;
+    }
+    void this.timeline
+      .receive(view, packet)
+      .then((valid) => {
+        if (
+          valid &&
+          this.live(step) &&
+          this.view === view &&
+          view.current() &&
+          !this.refreshing
+        ) {
+          if (!this.eligibleDevice()) {
+            this.fail(step);
+            return;
+          }
+          this.update(this.state.phase);
+          this.checkExpiry(step);
+        }
+      })
+      .catch(() => this.fail(step))
+      .finally(() => {
+        if (this.step === step) this.outstanding--;
+      });
+  }
+
+  public suspend() {
+    if (this.active && this.state.phase !== "leaving") this.hold(false);
+  }
+
+  public readonly retry = () => {
+    if (this.state.phase !== "offline" || !this.active) return;
+    this.lostCount = 0;
+    this.open();
+  };
+
+  public readonly join = async () => {
+    const { step, view, owner } = this;
+    if (
+      !step ||
+      !view ||
+      this.state.phase !== "join" ||
+      !this.live(step) ||
+      !view.current() ||
+      !this.eligible()
+    )
+      return false;
+    this.update("joining", null);
+    globalThis.clearTimeout(this.refreshTimer);
+    try {
+      const ownLinkPrincipal = this.installation.ownLinkPrincipal(
+        owner.viewer.address
+      );
+      const ok = await joinPeer(
+        {
+          owner,
+          view,
+          ownLinkPrincipal,
+          signal: step.life.signal,
+          permitted: this.eligible,
+        },
+        this.sign
+      );
+      if (!this.live(step)) return false;
+      if (!ok) this.update("pending", "joinFailed");
+      this.open();
+      return ok;
+    } catch {
+      if (this.live(step)) {
+        this.update("pending", "joinFailed");
+        this.open();
+      }
+      return false;
+    }
+  };
+
+  public readonly leave = async () => {
+    const id = this.joinedId;
+    if (
+      !id ||
+      !this.owner.current() ||
+      !this.active ||
+      this.state.phase === "leaving"
+    )
+      return false;
+    this.endStep();
+    const step = { life: new AbortController(), authority: null };
+    this.step = step;
+    this.update("leaving", null);
+    let ok = false;
+    try {
+      ok = await leavePeer(this.owner, id, step.life.signal);
+    } catch {
+      ok = false;
+    }
+    if (!this.live(step)) return false;
+    this.endStep();
+    if (ok) {
+      this.joinedId = null;
+      this.device = undefined;
+      this.update("left");
+    } else this.update("offline", "leaveFailed");
+    return ok;
+  };
+
+  public readonly send = async (text: string): Promise<PostResult> => {
+    const { step, view, device, relay, owner } = this;
+    if (
+      !step ||
+      !view ||
+      !device ||
+      !relay ||
+      this.state.phase !== "connected" ||
+      !this.live(step) ||
+      !this.eligible() ||
+      !view.current() ||
+      !relay.ready()
+    )
+      return "held";
+    this.update("sending", null);
+    let result: PostResult = "held";
+    try {
+      const gated = {
+        ready: () => this.eligibleDevice() && relay.ready(),
+        submit: relay.submit,
+      };
+      result = await publishPeerPost(
+        {
+          owner,
+          view,
+          signal: step.life.signal,
+          permitted: this.eligibleDevice,
+        },
+        gated,
+        device,
+        text
+      );
+    } catch {
+      result = "held";
+    }
+    if (!this.live(step) || !view.current()) return "uncertain";
+    if (!this.eligibleDevice()) {
+      this.fail(step);
+      return "uncertain";
+    }
+    if (result === "accepted") this.update("connected");
+    else if (result === "uncertain") this.hold(false, "uncertain");
+    else {
+      this.update("pending", "notSent");
+      this.open();
+    }
+    return result;
+  };
+}

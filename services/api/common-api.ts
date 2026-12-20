@@ -252,6 +252,7 @@ const handleApiError = async (
 };
 
 interface ExecuteApiRequestParams {
+  readonly pinnedSession?: boolean | undefined;
   readonly manageWalletAuth?: boolean | undefined;
   readonly onDisplaySource?: DisplayListener | undefined;
   readonly url: string;
@@ -383,6 +384,7 @@ const normalizeFetchError = (error: unknown, url: string): unknown => {
 
 const executeApiRequest = async <T>({
   manageWalletAuth = true,
+  pinnedSession = false,
   onDisplaySource,
   url,
   method,
@@ -399,7 +401,8 @@ const executeApiRequest = async <T>({
     url,
     method,
     headers,
-    usesStoredSession: manageWalletAuth && storedSessionHeaders.has(headers),
+    usesStoredSession:
+      (manageWalletAuth || pinnedSession) && storedSessionHeaders.has(headers),
   });
   assertWavesWriteAllowed({ url, method, body });
   const requestStartedAtMs = getRequestTimingNow();
@@ -413,6 +416,7 @@ const executeApiRequest = async <T>({
     cache,
   });
 
+  if (pinnedSession) requestInit.redirect = "error";
   try {
     const res = await sessionAwareFetch(url, requestInit, manageWalletAuth);
     status = res.status;
@@ -613,6 +617,54 @@ export const commonApiFetchWithRetry = async <
     }
   }
 };
+
+export type PeerRequest =
+  | "link"
+  | "lookup"
+  | "withdraw"
+  | "checkpoint"
+  | "device-grants";
+
+export async function postPeerRequest({
+  operation,
+  token,
+  api,
+  body,
+  signal,
+}: {
+  readonly operation: PeerRequest;
+  readonly token: string;
+  readonly api: string;
+  readonly body: unknown;
+  readonly signal: AbortSignal;
+}): Promise<unknown> {
+  const headers = getHeaders();
+  if (
+    !token ||
+    headers["Authorization"] !== `Bearer ${token}` ||
+    signal.aborted ||
+    api !== getApiBase()
+  )
+    return null;
+  const url = buildUrl(
+    operation === "device-grants"
+      ? operation
+      : `wave-peer/public-associations/${operation}`
+  );
+  if (new URL(url).origin !== api) return null;
+  return executeApiRequest<unknown>({
+    method: "POST",
+    url,
+    headers,
+    body: JSON.stringify(body),
+    signal,
+    manageWalletAuth: false,
+    pinnedSession: true,
+    cache: "no-store",
+    credentials: "omit",
+    errorMode: "structured",
+  });
+}
 
 export const commonApiPost = async <T, U, Z = Record<string, string>>(param: {
   endpoint: string;

@@ -1,0 +1,121 @@
+import { z } from "zod";
+import { requestPeerTicket } from "@/services/api/wave-peer";
+import type { PeerAccount } from "./public-account";
+import { peerLogin } from "./public-identity";
+import {
+  peerDigest,
+  peerTransport,
+  type PeerInstallation,
+} from "./public-installation";
+import type { PublicView } from "./public-scope";
+import {
+  createSiteVerifier,
+  type SiteObservation,
+  type SiteObserverHost,
+} from "./site-observer";
+
+const signed = z
+  .object({
+    payload: z.string().min(1).max(10240),
+    signature: z.string().regex(/^0x[0-9a-f]{128}$/),
+  })
+  .strict();
+
+async function requestReceipt(
+  account: PeerAccount,
+  challenge: string,
+  signal: AbortSignal
+) {
+  const ticket = await requestPeerTicket(account, "read", challenge, signal);
+  if (!account.current() || signal.aborted) return null;
+  const response = await fetch(peerTransport.view, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ ticket, challenge }),
+    signal,
+    cache: "no-store",
+    credentials: "omit",
+    redirect: "error",
+    referrerPolicy: "no-referrer",
+  });
+  if (
+    !response.ok ||
+    !account.current() ||
+    signal.aborted ||
+    Number(response.headers.get("content-length")) > 24576
+  )
+    return null;
+  const text = await response.text();
+  if (text.length > 24576 || !account.current() || signal.aborted) return null;
+  return Object.freeze(signed.parse(JSON.parse(text)));
+}
+
+export function createPeerVerifier(
+  account: PeerAccount,
+  installation: PeerInstallation
+) {
+  const login = peerLogin(account, installation);
+  if (!login) return null;
+  const { engine, port, start, session, until } = login;
+  const host: SiteObserverHost = Object.freeze({
+    engine,
+    sessionStart: start,
+    sessionUntilMs: until,
+    sha256: peerDigest,
+    direct: () => (account.current() ? session : null),
+    current: account.current,
+    watch(stop: () => void) {
+      if (account.signal.aborted) {
+        stop();
+        return () => {};
+      }
+      account.signal.addEventListener("abort", stop, { once: true });
+      const off = port.watch(stop);
+      return () => {
+        off();
+        account.signal.removeEventListener("abort", stop);
+      };
+    },
+    arm: port.arm,
+    clock: port.clock,
+    request: (challenge: string, signal: AbortSignal) =>
+      requestReceipt(account, challenge, signal),
+  });
+  return createSiteVerifier(installation.pins, host);
+}
+
+export interface PeerView extends PublicView {
+  readonly generation: number;
+  readonly revision: number;
+  readonly validUntilMs: number;
+  readonly size: number;
+  readonly watch: (onLoss: () => void) => () => void;
+}
+
+export function bindPeerView(
+  account: PeerAccount,
+  observation: SiteObservation
+): PeerView | null {
+  const { head, validUntilMs, watch } = observation;
+  const refs = Object.freeze([...head.refs]);
+  const projection = Object.freeze({ ...account.route, validUntilMs, refs });
+  const current = () => account.current() && observation.current();
+  const access = observation.bindSnapshot(projection, () =>
+    current() ? projection : null
+  );
+  if (!access || !current()) return null;
+  return Object.freeze({
+    ...account.route,
+    observedAtMs: head.issuedAtMs,
+    validUntilMs,
+    watch,
+    generation: head.generation,
+    revision: head.revision,
+    size: refs.length,
+    current,
+    resolvePrincipal: (wallet: string) =>
+      access.resolvePrincipal(projection, wallet),
+    includes: (reference: string) =>
+      access.hasSiteReference(projection, reference),
+  });
+}
