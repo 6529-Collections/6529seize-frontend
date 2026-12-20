@@ -78,7 +78,7 @@ it("localizes snapshot actions while preserving names and raw block numbers", ()
   ).toBeVisible();
   expect(
     screen.getByRole("button", {
-      name: t("fr-FR", "distributionPlanActions.showTokenIds", { name }),
+      name: t("fr-FR", "emma.showTokenIdsForName", { name }),
     })
   ).toBeEnabled();
   const label = t("fr-FR", "emma.blockNumberLabel");
