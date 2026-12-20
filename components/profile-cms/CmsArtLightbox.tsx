@@ -492,6 +492,7 @@ function ArtworkDialog({
               aria-hidden="true"
               className="tw-absolute tw-inset-0 tw-h-full tw-w-full tw-border-0 tw-bg-transparent tw-p-0"
               data-testid="cms-art-lightbox-backdrop"
+              onMouseDown={(event) => event.preventDefault()}
               onClick={close}
               tabIndex={-1}
               type="button"

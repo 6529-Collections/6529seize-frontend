@@ -212,7 +212,11 @@ describe("CmsSiteRenderer", () => {
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
-    await user.click(screen.getByTestId("cms-art-lightbox-backdrop"));
+    const backdrop = screen.getByTestId("cms-art-lightbox-backdrop");
+    await user.pointer({ target: backdrop, keys: "[MouseLeft>]" });
+    expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
+    await user.pointer({ target: backdrop, keys: "[/MouseLeft]" });
+    expect(firstWork).toHaveFocus();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 

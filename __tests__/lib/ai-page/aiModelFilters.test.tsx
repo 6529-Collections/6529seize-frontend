@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 
 import AiModelsPage from "@/components/ai-page/models/AiModelsPage";
@@ -64,7 +65,8 @@ describe("the /ai/models filter", () => {
     }
   });
 
-  it("keeps the keyboard in the phone's Filters sheet while it is open", () => {
+  it("keeps the keyboard in the phone's Filters sheet while it is open", async () => {
+    const user = userEvent.setup();
     render(<AiModelsPage version="0.1.0-rc.1" />);
     const open = screen.getByRole("button", { name: /^Filters/ });
     fireEvent.click(open);
@@ -88,6 +90,16 @@ describe("the /ai/models filter", () => {
     expect(document.activeElement).toBe(open);
     expect(open.closest("[inert]")).toBeNull();
     expect(sheet).not.toHaveAttribute("role");
+
+    await user.click(open);
+    const backdrop = document.querySelector<HTMLElement>(
+      "[data-filter-backdrop]"
+    )!;
+    await user.pointer({ target: backdrop, keys: "[MouseLeft>]" });
+    expect(sheet.contains(document.activeElement)).toBe(true);
+    await user.pointer({ target: backdrop, keys: "[/MouseLeft]" });
+    expect(open).toHaveAttribute("aria-expanded", "false");
+    expect(open).toHaveFocus();
   });
 
   it("releases the modal trap when the filters become inline", () => {

@@ -2,9 +2,7 @@
 
 import React from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import type { MessageLocale } from "@/i18n/locales";
-import { formatInteger } from "@/i18n/format";
-import { formatOrdinal } from "@/helpers/format.helpers";
+import { formatRank } from "@/helpers/formatRank";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import {
   withDisplayTimeZone,
@@ -13,12 +11,6 @@ import {
 import { faClock } from "@fortawesome/free-regular-svg-icons";
 import { faTrophy } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-
-function formatRank(locale: MessageLocale, rank: number): string {
-  return locale === "en-US" || locale === "en-GB"
-    ? formatOrdinal(rank)
-    : "#" + formatInteger(locale, rank);
-}
 
 interface WinnerDropBadgeProps {
   rank: number | null;

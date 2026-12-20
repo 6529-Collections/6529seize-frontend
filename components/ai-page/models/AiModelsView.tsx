@@ -375,6 +375,7 @@ function Bar({
         <button
           type="button"
           data-filter-backdrop
+          onMouseDown={(event) => event.preventDefault()}
           tabIndex={-1}
           aria-hidden="true"
           onClick={() => setSheet(false)}
