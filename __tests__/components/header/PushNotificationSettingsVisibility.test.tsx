@@ -118,7 +118,7 @@ it.each([true, false])(
   }
 );
 
-it.each([
+it.each<[string | null, string, string]>([
   ["USA", "available", "App Store storefront: USA"],
   ["CYP", "available", "App Store storefront: CYP"],
   [null, "loading", "Reading App Store storefront…"],
@@ -129,8 +129,9 @@ it.each([
   async (countryCode, status, label) => {
     mockStorefront.mockReturnValue({ countryCode, status });
     render(<PushNotificationSettings isOpen onClose={jest.fn()} />);
-    expect(screen.getByRole("status")).toHaveTextContent(label);
+    expect(screen.getByText(label)).toHaveRole("status");
     expect(await screen.findByText("New Follows")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(label);
   }
 );
 

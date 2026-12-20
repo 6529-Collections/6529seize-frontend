@@ -1251,14 +1251,17 @@ describe("MemeLabPageComponent", () => {
           name: t("de-DE", "memeLab.detail.backLink.ariaLabel"),
         })
       ).toHaveAttribute("href", "/meme-lab?locale=de-DE");
+      const mintDay = new Intl.DateTimeFormat(
+        "de-DE",
+        MEME_LAB_TEST_MINT_DATE_FORMAT
+      ).format(new Date("2023-01-01"));
       expect(
-        screen.getByText(
-          new Intl.DateTimeFormat(
-            "de-DE",
-            MEME_LAB_TEST_MINT_DATE_FORMAT
-          ).format(new Date("2023-01-01"))
+        within(screen.getByTestId("meme-lab-card-live-details")).getByText(
+          mintDay
         )
       ).toBeInTheDocument();
+      // The header and the artwork details both show the selected locale.
+      expect(screen.getAllByText(mintDay)).toHaveLength(2);
       expect(
         screen.getByRole("link", { name: "Test Collection" })
       ).toHaveAttribute(
