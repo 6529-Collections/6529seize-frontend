@@ -111,7 +111,6 @@
   "legal.privacy.euResidents.label17": "Right to object",
   "legal.privacy.euResidents.clause18": "You have the right to object to the processing of your personal data. However, since we lawfully process such data under Article 6(1)(c), we will still have the right to process the data.",
   "legal.privacy.euResidents.label19": "Automated individual decision-making, including profiling",
-  "legal.privacy.euResidents.clause20": "You have the right to be subject to a decision solely on automated processing, including profiling, which produces legal effects concerning you or similarly significantly affects you.",
   "legal.privacy.euResidents.label21": "Ethereum blockchain data",
   "legal.privacy.euResidents.clause22": "For avoidance of doubt, we consider that information about Ethereum addresses, ENS names, tokens and token transactions on the Ethereum blockchain and similar public blockchains, is public data and we may store, process or display it without limitation.",
   "legal.privacy.contact.clause1": "Email: {link1}",

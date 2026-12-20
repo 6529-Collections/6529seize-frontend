@@ -461,7 +461,11 @@ export default function AboutPrivacyPolicy() {
             <p>
               <b>{t(locale, "legal.privacy.euResidents.label19")}</b>
               <br />
-              {t(locale, "legal.privacy.euResidents.clause20")}
+              <span lang="en-US">
+                You have the right to be subject to a decision solely on
+                automated processing, including profiling, which produces legal
+                effects concerning you or similarly significantly affects you.
+              </span>
             </p>
             <br />
             <p>
