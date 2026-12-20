@@ -1,11 +1,9 @@
 import { BODY } from "@/components/validator-page/validatorStyles";
 import { formatDate } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { tRich, type MessageKey } from "@/i18n/messages";
 import { shortCommit } from "@/lib/validator-page/releaseFiles";
 
-// Rendered on the server, in the locale the server renders.
-const LOCALE = DEFAULT_LOCALE;
 // The list's day, as a calendar date: the same day in every time zone.
 const PUBLISHED_DATE: Intl.DateTimeFormatOptions = {
   year: "numeric",
@@ -18,12 +16,14 @@ const PUBLISHED_DATE: Intl.DateTimeFormatOptions = {
  * or the same without the commit when the list gives none.
  */
 export default function ReleaseBuildLine({
+  locale = DEFAULT_LOCALE,
   version,
   date,
   commit,
   withCommit,
   withoutCommit,
 }: {
+  readonly locale?: MessageLocale;
   readonly version: string;
   /** `YYYY-MM-DD`. */
   readonly date: string;
@@ -34,13 +34,13 @@ export default function ReleaseBuildLine({
   const short = shortCommit(commit);
   return (
     <p className={`tw-m-0 ${BODY}`}>
-      {tRich(LOCALE, short ? withCommit : withoutCommit, {
+      {tRich(locale, short ? withCommit : withoutCommit, {
         version: (
           <span key="version" className="tw-font-mono">
             {version}
           </span>
         ),
-        date: formatDate(LOCALE, date, PUBLISHED_DATE),
+        date: formatDate(locale, date, PUBLISHED_DATE),
         commit: (
           <span key="commit" className="tw-font-mono">
             {short}

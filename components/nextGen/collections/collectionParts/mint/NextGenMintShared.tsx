@@ -1,6 +1,8 @@
 import "@/i18n/namespaces/nextgen-gallery";
+import "@/i18n/namespaces/nextgen-actions";
 import { getDropdownTriggerClasses } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { useId } from "react";
 import { Tooltip } from "react-tooltip";
 import { useEnsName } from "wagmi";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
@@ -63,7 +65,8 @@ export function NextGenMintingFor(
   }>
 ) {
   const account = useSeizeConnectContext();
-  const fieldId = `mint-for-${props.title.toLowerCase().replaceAll(" ", "-")}`;
+  const locale = useBrowserLocale();
+  const fieldId = useId();
 
   return (
     <div className="tw-grid tw-gap-2">
@@ -76,8 +79,10 @@ export function NextGenMintingFor(
         </label>
         <MintInfoTooltip
           id="mint-for-address-info"
-          label={`${props.title} help`}
-          content="The address you are minting for"
+          label={t(locale, "nextgenActions.mintForHelp", {
+            title: props.title,
+          })}
+          content={t(locale, "nextgenActions.mintForHint")}
         />
       </div>
       <select
@@ -89,7 +94,7 @@ export function NextGenMintingFor(
         }}
       >
         <option value="" disabled>
-          Select Address to {props.title}
+          {t(locale, "nextgenActions.selectAddress", { title: props.title })}
         </option>
         {account.address && (
           <NextGenMintAddressOption address={account.address} />

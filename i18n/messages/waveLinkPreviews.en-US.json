@@ -56,5 +56,7 @@
   "waveLinkPreviews.forwardResolutionNotVerified": "Forward resolution not verified",
   "waveLinkPreviews.forwardResolutionVerified": "Forward resolution verified",
   "waveLinkPreviews.lastDropLabel": "Last drop:",
-  "waveLinkPreviews.marketplaceItemMedia": "Marketplace item media"
+  "waveLinkPreviews.marketplaceItemMedia": "Marketplace item media",
+  "waveLinkPreviews.liveViewTitle": "{title} live view",
+  "waveLinkPreviews.postAuthorByName": "by {name}"
 }

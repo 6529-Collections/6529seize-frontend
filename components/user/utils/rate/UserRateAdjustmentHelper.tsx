@@ -33,7 +33,9 @@ export default function UserRateAdjustmentHelper({
         layout={valueLayout}
         variant={variant === "summary" ? "current" : "default"}
         value={originalValue}
-        title={`Current ${adjustmentType}:`}
+        title={t(locale, "profileDisplay.currentValueLabel", {
+          value: `${adjustmentType}`,
+        })}
       />
       <UserRateAdjustmentHelperValue
         layout={valueLayout}

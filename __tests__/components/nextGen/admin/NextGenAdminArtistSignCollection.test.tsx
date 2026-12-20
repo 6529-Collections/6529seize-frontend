@@ -21,10 +21,9 @@ jest.mock("@/components/nextGen/admin/NextGenAdminShared", () => ({
   NextGenAdminHeadingRow: () => <div data-testid="heading" />,
 }));
 
-jest.mock(
-  "@/components/nextGen/NextGenContractWriteStatus",
-  () => () => <div data-testid="status" />,
-);
+jest.mock("@/components/nextGen/NextGenContractWriteStatus", () => () => (
+  <div data-testid="status" />
+));
 
 jest.mock("@/components/auth/SeizeConnectContext", () => ({
   useSeizeConnectContext: jest.fn(),
@@ -58,12 +57,16 @@ describe("NextGenAdminArtistSignCollection", () => {
   it("shows warning when not an artist", () => {
     setup(false);
     expect(
-      screen.getByText(/only collection artists can use this section/i),
+      screen.getByText(/only collection artists can use this section/i)
     ).toBeInTheDocument();
   });
 
   it("validates required fields on submit", () => {
     setup(true);
+    expect(screen.getByRole("textbox", { name: "Signature" })).toHaveAttribute(
+      "placeholder",
+      "signature..."
+    );
     fireEvent.click(screen.getByText("Submit"));
     expect(screen.getByText("Collection id is required")).toBeInTheDocument();
     expect(screen.getByText("Signature is required")).toBeInTheDocument();

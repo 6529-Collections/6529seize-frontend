@@ -1,5 +1,7 @@
 "use client";
 
+import { usePageLinkOptions } from "@/components/i18n/LocalizedRoute";
+import { getRouteHrefWithLocale } from "@/components/rememes/rememesRouteParams";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t as translateMessage, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/art-browse";
@@ -87,6 +89,7 @@ async function postRememeSubmission(body: {
 
 export default function RememeAddPage() {
   const locale = useBrowserLocale();
+  const linkOptions = usePageLinkOptions(locale);
   useSetTitle("Add ReMemes | Collections");
   const { connectedProfile } = useAuth();
   const connection = useSeizeConnectContext();
@@ -523,7 +526,10 @@ export default function RememeAddPage() {
                           &nbsp;&nbsp;
                           <a
                             className="tw-text-white"
-                            href={`${publicEnv.BASE_ENDPOINT}/rememes/${submissionResult.contract}/${t.id}`}
+                            href={getRouteHrefWithLocale({
+                              href: `${publicEnv.BASE_ENDPOINT}/rememes/${submissionResult.contract}/${t.id}`,
+                              ...linkOptions,
+                            })}
                             target="_blank"
                             rel="noopener noreferrer"
                           >

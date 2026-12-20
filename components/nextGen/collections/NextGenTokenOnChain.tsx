@@ -209,7 +209,9 @@ export default function NextGenTokenOnChain(props: Readonly<Props>) {
       </section>
 
       <section
-        aria-label={`${tokenName} artwork`}
+        aria-label={t(locale, "nextgenGallery.nextGenNameArtwork", {
+          name: `${tokenName}`,
+        })}
         className="tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900/80"
       >
         <div className="tw-flex tw-min-h-72 tw-items-center tw-justify-center tw-bg-black tw-p-4 sm:tw-p-6">
@@ -301,7 +303,11 @@ export default function NextGenTokenOnChain(props: Readonly<Props>) {
                   href={tokenMetadataUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`Open ${tokenName} metadata in a new tab`}
+                  aria-label={t(
+                    locale,
+                    "nextgenGallery.openNameMetadataNewTab",
+                    { name: `${tokenName}` }
+                  )}
                   className="tw-inline-flex tw-rounded-md tw-text-iron-300 hover:tw-text-white focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
                 >
                   <FontAwesomeIcon

@@ -132,6 +132,21 @@ it("keeps a new choice in this tab if an older choice cannot be overwritten", ()
   expect(localStorage.getItem(key)).toBe("en-GB");
 });
 
+it("retains the latest choice when only storage reads are blocked", () => {
+  const { result } = renderHook(useLanguages);
+  jest.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+    throw new DOMException("Read blocked", "SecurityError");
+  });
+  act(() => setLanguagePreference("tr-TR"));
+  expect(result.current.choice).toBe("tr-TR");
+  expect(result.current.page).toBe("tr-TR");
+  act(() => simulateStorageChange("ko-KR"));
+  expect(result.current.page).toBe("ko-KR");
+  act(() => setLanguagePreference(null));
+  expect(result.current.choice).toBeNull();
+  expect(result.current.page).toBe("fr-FR");
+});
+
 it("hydrates a saved choice from the server snapshot", async () => {
   localStorage.setItem(key, "pt-BR");
   function Probe() {

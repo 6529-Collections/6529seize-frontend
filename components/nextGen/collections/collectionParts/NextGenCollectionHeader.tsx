@@ -1,4 +1,6 @@
 "use client";
+import "@/i18n/namespaces/nextgen-gallery";
+import type { ReactNode as UiTextNode } from "react";
 
 import DateCountdown from "@/components/date-countdown/DateCountdown";
 import DotLoader from "@/components/dotLoader/DotLoader";
@@ -19,7 +21,7 @@ import { apiUrl } from "@/services/api/api-endpoints";
 import type { NextGenCollection } from "@/entities/INextgen";
 import { numberWithCommas } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { tRich, t } from "@/i18n/messages";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { fetchUrl } from "@/services/6529api";
 import { faArrowCircleLeft } from "@fortawesome/free-solid-svg-icons";
@@ -186,6 +188,8 @@ export function NextGenCountdown(props: Readonly<CountdownProps>) {
 }
 
 export function NextGenPhases(props: Readonly<PhaseProps>) {
+  const uiLocale = useBrowserLocale();
+
   const alStatus = getStatusFromDates(
     props.collection.allowlist_start,
     props.collection.allowlist_end
@@ -221,14 +225,18 @@ export function NextGenPhases(props: Readonly<PhaseProps>) {
         <span
           className={`${PHASE_TAG_BASE_CLASSES} ${getAllowlistClassName()}`}
         >
-          ALLOWLIST {alStatus}
+          {tRich<UiTextNode>(uiLocale, "nextgenGallery.allowlistPhaseValue", {
+            value: alStatus ?? null,
+          })}
         </span>
       )}
       {publicStatus !== Status.UNAVAILABLE && (
         <span
           className={`${PHASE_TAG_BASE_CLASSES} ${getPublicStatusClassName()}`}
         >
-          PUBLIC PHASE {publicStatus}
+          {tRich<UiTextNode>(uiLocale, "nextgenGallery.publicPhaseValue", {
+            value: publicStatus ?? null,
+          })}
         </span>
       )}
     </span>

@@ -375,6 +375,7 @@ export default function AppHeader() {
   const menuAvatarSrc = resolvedPfp ?? DEFAULT_CONNECTED_PROFILE_FALLBACK_PFP;
 
   const connectionIndicator = getConnectionProfileIndicator({
+    locale,
     isAuthenticated: hasValidWalletAuth,
     isConnected,
   });

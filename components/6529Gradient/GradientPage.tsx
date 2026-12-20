@@ -180,6 +180,8 @@ function GradientOwnerMetric({
   readonly ownerDisplay: string | null;
   readonly isOwner: boolean;
 }) {
+  const uiLocale3 = useBrowserLocale();
+
   const identity = getIdentityLookup(ownerDisplay, owner);
   const { profile } = useIdentity({
     handleOrWallet: identity,
@@ -195,7 +197,9 @@ function GradientOwnerMetric({
       <ProfileAvatar
         pfpUrl={profile?.pfp}
         size={ProfileBadgeSize.SMALL}
-        alt={`${avatarLabel} avatar`}
+        alt={t(uiLocale3, "artBrowse.communityAvatarLabel", {
+          label: `${avatarLabel}`,
+        })}
         fallbackContent={<IdentityAvatarFallback value={avatarLabel} />}
       />
       <span className="tw-min-w-0 tw-whitespace-nowrap [&_*]:tw-whitespace-nowrap">
@@ -216,6 +220,8 @@ function GradientArtistMetric({
   readonly locale: SupportedLocale;
   readonly nft: GradientNft;
 }) {
+  const uiLocale4 = useBrowserLocale();
+
   const artistIdentity = getFirstArtistIdentity(nft);
   const { profile } = useIdentity({
     handleOrWallet: artistIdentity,
@@ -228,7 +234,9 @@ function GradientArtistMetric({
       <ProfileAvatar
         pfpUrl={profile?.pfp}
         size={ProfileBadgeSize.SMALL}
-        alt={`${avatarLabel} avatar`}
+        alt={t(uiLocale4, "artBrowse.communityAvatarLabel", {
+          label: `${avatarLabel}`,
+        })}
         fallbackContent={<IdentityAvatarFallback value={avatarLabel} />}
       />
       <span className="[&_a:hover]:tw-text-iron-300 [&_a]:tw-text-white">

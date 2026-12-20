@@ -99,14 +99,14 @@ export default function ImageSection({
       const updated = await patchClaim(claimId, body);
       onUpdated(updated);
       clearPendingImageSelection();
-      setToast({ message: "Image updated.", type: "success" });
+      setToast({ title: t(locale, "dropForge.imageUpdated"), type: "success" });
     } catch (err) {
-      const msg = getErrorMessage(err, "Update failed");
+      const msg = getErrorMessage(err, t(locale, "dropForge.updateFailed"));
       setFormError(msg);
       setToast({
         type: "error",
-        title: "Couldn't update this image.",
-        description: "Please try again.",
+        title: t(locale, "dropForge.imageUpdateFailed"),
+        description: t(locale, "dropForge.tryAgainMessage"),
         details: msg,
       });
     } finally {

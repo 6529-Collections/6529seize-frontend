@@ -1,6 +1,9 @@
 "use client";
 
 import { useAuth } from "@/components/auth/Auth";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-drop-controls";
 import { useMyStreamActionsOptional } from "@/contexts/wave/MyStreamContext";
 import type { ApiDropContextProfileContext } from "@/generated/models/ApiDropContextProfileContext";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
@@ -28,6 +31,7 @@ interface UseDropBoostMutationReturn {
 }
 
 export const useDropBoostMutation = (): UseDropBoostMutationReturn => {
+  const locale = useBrowserLocale();
   const auth = useAuth();
   const { setToast, connectedProfile } = auth;
   const hasProfileSession = canReplyFromSession(auth);
@@ -125,9 +129,9 @@ export const useDropBoostMutation = (): UseDropBoostMutationReturn => {
         type: "error",
         title:
           action === "boost"
-            ? "Couldn't boost this drop."
-            : "Couldn't remove this boost.",
-        description: "Please try again.",
+            ? t(locale, "waveDropControls.dropBoostFailed")
+            : t(locale, "waveDropControls.boostRemoveFailed"),
+        description: t(locale, "waveDropControls.tryAgainMessage"),
         details: getToastErrorDetails(error),
       });
     },

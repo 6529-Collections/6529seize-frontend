@@ -606,7 +606,9 @@ function DistributionPhotoLightbox({
             href={photo.link}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`Open distribution photo ${photoFileName} in new tab`}
+            aria-label={t(uiLocale, "dropForge.openDistributionPhotoNewTab", {
+              name: `${photoFileName}`,
+            })}
             className="tw-pointer-events-auto tw-inline-flex tw-h-9 tw-w-9 tw-items-center tw-justify-center tw-rounded-md tw-bg-iron-900/90 tw-text-iron-100 tw-no-underline tw-transition-colors hover:tw-bg-iron-800 hover:tw-text-iron-50 focus-visible:tw-outline-none focus-visible:tw-ring-1 focus-visible:tw-ring-iron-500"
           >
             <ArrowTopRightOnSquareIcon className="tw-h-5 tw-w-5" />

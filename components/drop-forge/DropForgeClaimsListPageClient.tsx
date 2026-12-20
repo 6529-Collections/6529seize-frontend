@@ -66,8 +66,12 @@ function ClaimCardThumbnail({ claim }: Readonly<{ claim: MintingClaim }>) {
           src={claim.image_url}
           alt={
             claim.name?.trim()
-              ? `${claim.name} thumbnail`
-              : `Claim #${claim.claim_id} thumbnail`
+              ? t(uiLocale, "dropForge.dropForgeNameThumbnail", {
+                  name: `${claim.name}`,
+                })
+              : t(uiLocale, "dropForge.dropForgeClaimThumbnail", {
+                  value: `${claim.claim_id}`,
+                })
           }
           className="tw-h-full tw-w-full tw-object-cover"
         />

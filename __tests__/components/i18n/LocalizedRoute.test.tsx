@@ -1,3 +1,5 @@
+import { memo } from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { act, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import {
@@ -94,4 +96,31 @@ it("preserves explicit routes through preference changes and query updates", () 
   );
   expect(screen.getByRole("main")).toHaveAttribute("lang", "fr-FR");
   expect(screen.getByRole("link")).toHaveAttribute("href", "/the-memes/42");
+});
+
+const NestedLabel = memo(function NestedLabel() {
+  const locale = useBrowserLocale();
+  return <button type="button">{t(locale, "common.cancel")}</button>;
+});
+
+it("updates memoized descendants while respecting explicit route languages", () => {
+  setLanguagePreference("fr-FR");
+  const nested = <NestedLabel />;
+  const view = render(
+    <LocalizedRoute requestedLocale="de-DE">{nested}</LocalizedRoute>
+  );
+  const button = screen.getByRole("button");
+  expect(button).toHaveAccessibleName(t("de-DE", "common.cancel"));
+  act(() => setLanguagePreference("ja-JP"));
+  expect(button).toHaveAccessibleName(t("de-DE", "common.cancel"));
+
+  view.rerender(<LocalizedRoute>{nested}</LocalizedRoute>);
+  expect(button).toHaveAccessibleName(t("ja-JP", "common.cancel"));
+  act(() => setLanguagePreference("fr-FR"));
+  expect(button).toHaveAccessibleName(t("fr-FR", "common.cancel"));
+
+  view.rerender(
+    <LocalizedRoute requestedLocale="en-US">{nested}</LocalizedRoute>
+  );
+  expect(button).toHaveAccessibleName(t("en-US", "common.cancel"));
 });

@@ -24,5 +24,10 @@
   "ratingDisplay.category.repCategoryLoadError": "Category data unavailable",
   "ratingDisplay.repCategory": "REP Category",
   "ratingDisplay.repCategoryScope": "REP category scope",
-  "ratingDisplay.sortRepCategoryRows": "Sort category rows"
+  "ratingDisplay.sortRepCategoryRows": "Sort category rows",
+  "ratingDisplay.contributorsLoadFailed": "Failed to load contributors.",
+  "ratingDisplay.globalRepCategoryValueForCategory": "Global REP category {value} for {category}",
+  "ratingDisplay.repRatingLoadingValue": "Loading {value}",
+  "ratingDisplay.repRatingNameWaveLabel": "{name} wave",
+  "ratingDisplay.repValueProfile": "{value} profile"
 }

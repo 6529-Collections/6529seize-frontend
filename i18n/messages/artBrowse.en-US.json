@@ -71,5 +71,9 @@
   "artBrowse.transfer": "Transfer",
   "artBrowse.valueColumn": "Value",
   "artBrowse.verificationFailedFixErrorsAndRevalidate": "Verification Failed - Fix errors and revalidate",
-  "artBrowse.yourCardsHeading": "Your Cards"
+  "artBrowse.yourCardsHeading": "Your Cards",
+  "artBrowse.clearReferenceId": "Clear reference #{id}",
+  "artBrowse.communityAvatarLabel": "{label} avatar",
+  "artBrowse.rememesValueAvatar": "{value} avatar",
+  "artBrowse.statisticsCardNumber": "Card #{value}"
 }

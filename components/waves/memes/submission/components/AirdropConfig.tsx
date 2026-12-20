@@ -1,4 +1,5 @@
 "use client";
+import { formatInteger } from "@/i18n/format";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -226,7 +227,11 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
                   type="button"
                   onClick={() => handleRemoveEntry(index)}
                   className="-tw-ml-2 tw-flex tw-cursor-pointer tw-items-center tw-self-center tw-border-0 tw-bg-transparent tw-p-2 tw-text-iron-400 tw-transition-colors tw-duration-300 tw-ease-out desktop-hover:hover:tw-text-rose-400"
-                  aria-label={`Remove address ${index + 1}`}
+                  aria-label={t(
+                    locale,
+                    "waveArtSubmission.actionRemoveAddressAtPosition",
+                    { position: formatInteger(locale, index + 1) }
+                  )}
                 >
                   <TrashIcon className="tw-h-5 tw-w-5 tw-flex-shrink-0" />
                 </button>

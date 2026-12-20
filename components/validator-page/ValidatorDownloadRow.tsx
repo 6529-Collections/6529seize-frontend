@@ -1,11 +1,18 @@
+"use client";
+
 import { ArrowDownTrayIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { getMessageLocale, t } from "@/i18n/messages";
+import "@/i18n/namespaces/validator-files";
+import { fileText } from "./validatorFileText";
 import type { ValidatorInstallerKind } from "@/lib/validator-page/releaseFiles";
 import { SECONDARY_BUTTON } from "./validatorStyles";
 
 type DownloadRowItem = {
   readonly title: string;
+  readonly archive?: { readonly system: string; readonly cpu: string };
   /** One short line: the systems and CPUs it is for. */
   readonly summary: string;
   readonly size: string | null;
@@ -25,8 +32,15 @@ export default function ValidatorDownloadRow({
 }: {
   readonly option: DownloadRowItem;
 }) {
+  const locale = useBrowserLocale();
+  const title = option.archive
+    ? t(locale, "validator.guide.archive", { ...option.archive })
+    : option.title;
   return (
-    <div className="tw-flex tw-items-center tw-gap-3 tw-px-4 tw-py-3">
+    <div
+      lang={getMessageLocale(locale, "validator.files.download.text")}
+      className="tw-flex tw-items-center tw-gap-3 tw-px-4 tw-py-3"
+    >
       <span className="tw-flex tw-size-9 tw-flex-none tw-items-center tw-justify-center tw-rounded-lg tw-bg-white">
         <Image
           unoptimized
@@ -39,20 +53,22 @@ export default function ValidatorDownloadRow({
       </span>
       <div className="tw-min-w-0 tw-flex-1">
         <p className="tw-m-0 tw-text-base tw-font-semibold tw-leading-6 tw-text-iron-50">
-          {option.title}
+          {title}
         </p>
         <p className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-400">
-          {option.summary}
+          {fileText(locale, option.summary)}
           {option.size && ` · ${option.size}`}
         </p>
       </div>
       <a
         href={option.href}
         className={SECONDARY_BUTTON}
-        aria-label={`Download ${option.fileName}`}
+        aria-label={t(locale, "validator.files.download.label", {
+          file: option.fileName,
+        })}
       >
         <ArrowDownTrayIcon aria-hidden="true" className="tw-size-4" />
-        Download
+        {t(locale, "validator.files.download.text")}
       </a>
     </div>
   );

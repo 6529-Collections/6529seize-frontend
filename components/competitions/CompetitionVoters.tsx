@@ -4,10 +4,7 @@ import { useInView } from "@/hooks/useInView";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
-import {
-  WAVE_VOTING_LABELS,
-  WAVE_VOTE_STATS_LABELS,
-} from "@/helpers/waves/waves.constants";
+import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useCompetition } from "@/contexts/CompetitionContext";
 import { useCompetitionResource } from "@/hooks/competitions/useCompetitionQueries";
 import { getIdentityQueryOptions } from "@/services/api/identity-query";
@@ -102,7 +99,7 @@ function Voter({
             {formatNumberWithCommas(voter.credit_spent)}
           </span>
           <span className="tw-text-xs tw-leading-5 tw-text-iron-400">
-            {WAVE_VOTING_LABELS[creditType]} {WAVE_VOTE_STATS_LABELS.TOTAL}
+            {WAVE_VOTING_LABELS[creditType]} {t(locale, "waves.myVotes.total")}
           </span>
         </div>
       </div>

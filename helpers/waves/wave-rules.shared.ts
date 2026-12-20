@@ -1,3 +1,7 @@
+import "@/i18n/namespaces/wave-creation-settings";
+import "@/i18n/namespaces/wave-feedback";
+import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
+import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import type { ApiIntRange } from "@/generated/models/ApiIntRange";
 import { ApiWaveCreditScope } from "@/generated/models/ApiWaveCreditScope";
@@ -9,7 +13,8 @@ import type { ApiWaveScope } from "@/generated/models/ApiWaveScope";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
 import { Time } from "@/helpers/time";
 import { formatSlowModeInterval } from "@/helpers/waves/slow-mode.helpers";
-import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
+import { formatWaveIntervalUnit } from "@/helpers/waves/format-wave-interval";
+import { formatDate, formatList, formatNumber } from "@/i18n/format";
 import {
   getWaveChatRepliesValueLabel,
   type WaveChatRepliesSettings,
@@ -19,8 +24,8 @@ import {
   WAVE_IDENTITY_DUPLICATES_COPY,
   WAVE_IDENTITY_WHO_CAN_BE_SUBMITTED_COPY,
 } from "@/helpers/waves/wave-submission-strategy.helpers";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { t, type MessageKey } from "@/i18n/messages";
 import {
   LOCAL_DISPLAY_TIME_ZONE,
   type DisplayTimeZone,
@@ -53,45 +58,59 @@ export interface WaveRules {
   readonly custom: WaveCustomRules;
 }
 
-export const CREDIT_SCOPE_LABELS: Record<ApiWaveCreditScope, string> = {
-  [ApiWaveCreditScope.Wave]: "Whole wave",
-  [ApiWaveCreditScope.Drop]: "Each drop",
+export const getRuleCreditLabel = (
+  locale: SupportedLocale,
+  type: ApiWaveCreditType | null | undefined
+): string =>
+  type === ApiWaveCreditType.CardSetTdh
+    ? t(locale, "waveFeedback.voting.cardSetTdh")
+    : WAVE_VOTING_LABELS[type ?? ApiWaveCreditType.Tdh];
+
+export const CREDIT_SCOPE_KEYS: Record<ApiWaveCreditScope, MessageKey> = {
+  [ApiWaveCreditScope.Wave]: "waves.create.voting.scope.wave.label",
+  [ApiWaveCreditScope.Drop]: "waves.create.voting.scope.drop.label",
 };
 
-const METADATA_TYPE_LABELS: Record<ApiWaveMetadataType, string> = {
-  [ApiWaveMetadataType.String]: "Text",
-  [ApiWaveMetadataType.Number]: "Number",
+const METADATA_TYPE_KEYS: Record<ApiWaveMetadataType, MessageKey> = {
+  [ApiWaveMetadataType.String]: "waveFeedback.submission.metadataText",
+  [ApiWaveMetadataType.Number]: "waveFeedback.submission.metadataNumber",
 };
 
-const REQUIRED_MEDIA_LABELS: Record<ApiWaveParticipationRequirement, string> = {
-  [ApiWaveParticipationRequirement.Image]: "Image",
-  [ApiWaveParticipationRequirement.Audio]: "Audio",
-  [ApiWaveParticipationRequirement.Video]: "Video",
-};
+const REQUIRED_MEDIA_KEYS: Record<ApiWaveParticipationRequirement, MessageKey> =
+  {
+    [ApiWaveParticipationRequirement.Image]:
+      "waves.create.drops.requiredType.image",
+    [ApiWaveParticipationRequirement.Audio]:
+      "waves.create.drops.requiredType.audio",
+    [ApiWaveParticipationRequirement.Video]:
+      "waves.create.drops.requiredType.video",
+  };
 
 const MINUTE_IN_MS = 60 * 1000;
 const HOUR_IN_MS = 60 * MINUTE_IN_MS;
 const DAY_IN_MS = 24 * HOUR_IN_MS;
-const PUBLIC_LABEL = t(DEFAULT_LOCALE, "waves.chatSettings.access.public");
-const PRIVATE_GROUP_LABEL = t(
-  DEFAULT_LOCALE,
-  "waves.chatSettings.access.privateGroup"
-);
-const UNAVAILABLE_GROUP_LABEL = t(
-  DEFAULT_LOCALE,
-  "waves.chatSettings.access.unavailableGroup"
-);
+
+const formatRuleList = (
+  locale: SupportedLocale,
+  values: readonly string[]
+): string =>
+  locale === DEFAULT_LOCALE
+    ? values.join(", ")
+    : formatList(locale, values, { type: "unit", style: "short" });
 
 export const formatFiniteNumber = (
-  value: number | null | undefined
-): string | null =>
-  typeof value === "number" && Number.isFinite(value)
+  value: number | null | undefined,
+  locale: SupportedLocale = DEFAULT_LOCALE
+): string | null => {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  return locale === DEFAULT_LOCALE
     ? formatNumberWithCommas(value)
-    : null;
+    : formatNumber(locale, value, { maximumFractionDigits: 20 });
+};
 
 /** "2026-11-09 17:06" in `timeZone`, followed by its name: "... UTC". */
 const formatZonedDateTime = (value: number, timeZone: string): string => {
-  const parts = new Intl.DateTimeFormat("en-US", {
+  const parts = new Intl.DateTimeFormat(DEFAULT_LOCALE, {
     timeZone,
     year: "numeric",
     month: "2-digit",
@@ -107,15 +126,28 @@ const formatZonedDateTime = (value: number, timeZone: string): string => {
 };
 
 /**
- * A schedule instant as "YYYY-MM-DD HH:mm" in the display time zone. Outside
+ * A schedule instant in the display time zone. Preserve the original English layout. Outside
  * the device zone it names the zone, as every displayed clock time does.
  */
 const formatDateTime = (
   value: number | null | undefined,
-  zone: DisplayTimeZone
+  zone: DisplayTimeZone,
+  locale: SupportedLocale
 ): string | null => {
   if (typeof value !== "number" || !Number.isFinite(value)) {
     return null;
+  }
+  if (locale !== DEFAULT_LOCALE) {
+    return formatDate(locale, value, {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      ...(!zone.isLocal && zone.timeZone !== undefined
+        ? { timeZone: zone.timeZone, timeZoneName: "short" as const }
+        : {}),
+    });
   }
   return zone.isLocal || zone.timeZone === undefined
     ? Time.millis(value).toLocaleDateTimeString()
@@ -123,7 +155,8 @@ const formatDateTime = (
 };
 
 export const formatDuration = (
-  durationMs: number | null | undefined
+  durationMs: number | null | undefined,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): string | null => {
   if (
     typeof durationMs !== "number" ||
@@ -139,13 +172,13 @@ export const formatDuration = (
 
   const parts: string[] = [];
   if (days > 0) {
-    parts.push(`${days}d`);
+    parts.push(formatWaveIntervalUnit(locale, days, "day"));
   }
   if (hours > 0) {
-    parts.push(`${hours}h`);
+    parts.push(formatWaveIntervalUnit(locale, hours, "hour"));
   }
   if (minutes > 0 || parts.length === 0) {
-    parts.push(`${minutes}m`);
+    parts.push(formatWaveIntervalUnit(locale, minutes, "minute"));
   }
 
   return parts.join(" ");
@@ -159,75 +192,97 @@ export const formatPeriod = (
     readonly min: number | null | undefined;
     readonly max: number | null | undefined;
   },
-  zone: DisplayTimeZone = LOCAL_DISPLAY_TIME_ZONE
+  zone: DisplayTimeZone = LOCAL_DISPLAY_TIME_ZONE,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): string => {
-  const minLabel = formatDateTime(min, zone);
-  const maxLabel = formatDateTime(max, zone);
+  const minLabel = formatDateTime(min, zone, locale);
+  const maxLabel = formatDateTime(max, zone, locale);
 
   if (minLabel !== null && maxLabel !== null) {
-    return `${minLabel} to ${maxLabel}`;
+    return t(locale, "waveFeedback.schedule.range", {
+      start: minLabel,
+      end: maxLabel,
+    });
   }
 
   if (minLabel !== null) {
-    return `Opens ${minLabel}`;
+    return t(locale, "waveFeedback.schedule.opens", { start: minLabel });
   }
 
   if (maxLabel !== null) {
-    return `Until ${maxLabel}`;
+    return t(locale, "waveFeedback.schedule.until", { end: maxLabel });
   }
 
-  return "Open";
+  return t(locale, "waveFeedback.schedule.open");
 };
 
-const formatDurationList = (durations: readonly number[]): string =>
-  durations
-    .map((duration) => formatDuration(duration) ?? "Immediate")
-    .join(", ");
+const formatDurationList = (
+  durations: readonly number[],
+  locale: SupportedLocale
+): string =>
+  formatRuleList(
+    locale,
+    durations.map(
+      (duration) =>
+        formatDuration(duration, locale) ??
+        t(locale, "waveFeedback.schedule.immediate")
+    )
+  );
 
 export const getScopeRuleValue = ({
+  locale = DEFAULT_LOCALE,
   scope,
   fallback,
 }: {
+  readonly locale?: SupportedLocale | undefined;
   readonly scope: ApiWaveScope | null | undefined;
   readonly fallback: string;
 }): WaveRuleValue => {
   const group = scope?.group;
   if (!group) return { value: fallback };
   if (group.is_hidden || group.is_direct_message)
-    return { value: PRIVATE_GROUP_LABEL };
+    return { value: t(locale, "waves.chatSettings.access.privateGroup") };
 
   const groupId = group.id?.trim();
-  if (!groupId) return { value: UNAVAILABLE_GROUP_LABEL };
+  if (!groupId)
+    return { value: t(locale, "waves.chatSettings.access.unavailableGroup") };
 
   return { valueGroupId: groupId };
 };
 
 export const getChatStatusRow = ({
+  locale = DEFAULT_LOCALE,
   enabled,
 }: {
+  readonly locale?: SupportedLocale | undefined;
   readonly enabled: boolean;
 }): WaveRuleRow => ({
   id: "chat-status",
-  label: t(DEFAULT_LOCALE, "waves.chatSettings.status.label"),
+  label: t(locale, "waves.chatSettings.status.label"),
   value: t(
-    DEFAULT_LOCALE,
+    locale,
     enabled
       ? "waves.chatSettings.status.enabled"
       : "waves.chatSettings.status.disabled"
   ),
 });
 
-const getChatAccessRow = (value: WaveRuleValue): WaveRuleRow => ({
+const getChatAccessRow = (
+  locale: SupportedLocale,
+  value: WaveRuleValue
+): WaveRuleRow => ({
   id: "chat-access",
-  label: t(DEFAULT_LOCALE, "waves.chatSettings.access.label"),
+  label: t(locale, "waves.chatSettings.access.label"),
   ...value,
 });
 
 export const getCreateGroupLabel = ({
+  locale = DEFAULT_LOCALE,
   groupId,
   groupsCache,
   fallback,
 }: {
+  readonly locale?: SupportedLocale | undefined;
   readonly groupId: string | null | undefined;
   readonly groupsCache: Readonly<Record<string, ApiGroupDetails>> | undefined;
   readonly fallback: string;
@@ -236,44 +291,58 @@ export const getCreateGroupLabel = ({
     return fallback;
   }
 
-  return groupsCache?.[groupId]?.name ?? "Selected group";
+  return (
+    groupsCache?.[groupId]?.name ??
+    t(locale, "waves.create.groups.selectedGroup")
+  );
 };
 
 export const getCreateChatAccessRow = ({
+  locale = DEFAULT_LOCALE,
   groupId,
   groupsCache,
 }: {
+  readonly locale?: SupportedLocale | undefined;
   readonly groupId: string | null | undefined;
   readonly groupsCache: Readonly<Record<string, ApiGroupDetails>> | undefined;
 }): WaveRuleRow =>
-  getChatAccessRow({
+  getChatAccessRow(locale, {
     value: getCreateGroupLabel({
+      locale,
       groupId,
       groupsCache,
-      fallback: PUBLIC_LABEL,
+      fallback: t(locale, "waves.chatSettings.access.public"),
     }),
   });
 
 export const getWaveChatAccessRow = ({
+  locale = DEFAULT_LOCALE,
   scope,
 }: {
+  readonly locale?: SupportedLocale | undefined;
   readonly scope: ApiWaveScope | null | undefined;
 }): WaveRuleRow =>
   getChatAccessRow(
+    locale,
     getScopeRuleValue({
+      locale,
       scope,
-      fallback: PUBLIC_LABEL,
+      fallback: t(locale, "waves.chatSettings.access.public"),
     })
   );
 
 export const getRequiredMediaLabel = (
-  media: readonly ApiWaveParticipationRequirement[] | null | undefined
+  media: readonly ApiWaveParticipationRequirement[] | null | undefined,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): string => {
   if (media === null || media === undefined || media.length === 0) {
-    return "None";
+    return t(locale, "waves.create.drops.requiredType.none");
   }
 
-  return media.map((item) => REQUIRED_MEDIA_LABELS[item]).join(", ");
+  return formatRuleList(
+    locale,
+    media.map((item) => t(locale, REQUIRED_MEDIA_KEYS[item]))
+  );
 };
 
 export const getRequiredMetadataLabel = (
@@ -284,7 +353,8 @@ export const getRequiredMetadataLabel = (
         readonly type: ApiWaveMetadataType;
       }[]
     | null
-    | undefined
+    | undefined,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): string => {
   const rows =
     metadata
@@ -294,22 +364,25 @@ export const getRequiredMetadataLabel = (
           return null;
         }
 
-        return `${name} (${METADATA_TYPE_LABELS[item.type]})`;
+        return `${name} (${t(locale, METADATA_TYPE_KEYS[item.type])})`;
       })
       .filter((item): item is string => item !== null) ?? [];
 
-  return rows.length > 0 ? rows.join(", ") : "None";
+  return rows.length > 0
+    ? formatRuleList(locale, rows)
+    : t(locale, "waves.create.drops.requiredType.none");
 };
 
 export const getSubmissionStrategyRows = (
-  strategy: ApiWaveParticipationSubmissionStrategy | null | undefined
+  strategy: ApiWaveParticipationSubmissionStrategy | null | undefined,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): WaveRuleRow[] => {
   if (strategy?.type !== ApiWaveParticipationSubmissionStrategyType.Identity) {
     return [
       {
         id: "submission-type",
-        label: "Submission type",
-        value: "Standard drops",
+        label: t(locale, "waves.creationSettings.submission.typeHeading"),
+        value: t(locale, "waveFeedback.submission.standard"),
       },
     ];
   }
@@ -317,46 +390,60 @@ export const getSubmissionStrategyRows = (
   return [
     {
       id: "submission-type",
-      label: "Submission type",
-      value: "Identity nominations",
+      label: t(locale, "waves.creationSettings.submission.typeHeading"),
+      value: t(locale, "waveFeedback.submission.nominations"),
     },
     {
       id: "identity-who",
-      label: "Who can be nominated",
-      value:
+      label: t(locale, "waveFeedback.submission.who"),
+      value: t(
+        locale,
         WAVE_IDENTITY_WHO_CAN_BE_SUBMITTED_COPY[
           strategy.config.who_can_be_submitted
-        ].summary,
+        ].summary
+      ),
     },
     {
       id: "identity-duplicates",
-      label: "Duplicate nominations",
-      value: WAVE_IDENTITY_DUPLICATES_COPY[strategy.config.duplicates].summary,
+      label: t(locale, "waveFeedback.submission.duplicates"),
+      value: t(
+        locale,
+        WAVE_IDENTITY_DUPLICATES_COPY[strategy.config.duplicates].summary
+      ),
     },
   ];
 };
 
 export const getTermsLabel = ({
+  locale = DEFAULT_LOCALE,
   signatureRequired,
   terms,
 }: {
+  readonly locale?: SupportedLocale | undefined;
   readonly signatureRequired: boolean;
   readonly terms: string | null | undefined;
 }): string => {
   if (normalizeWaveCustomRules(terms).length > 0) {
-    return signatureRequired ? "Terms and wallet signature" : "Terms";
+    return signatureRequired
+      ? t(locale, "waveFeedback.submission.termsAndSignature")
+      : t(locale, "waveFeedback.submission.terms");
   }
 
-  return signatureRequired ? "Wallet signature" : "Not required";
+  return signatureRequired
+    ? t(locale, "waveFeedback.submission.signature")
+    : t(locale, "waveFeedback.submission.optional");
 };
 
 export const getCreditProfileLabel = ({
+  locale = DEFAULT_LOCALE,
   profileId,
   profileHandle,
 }: {
+  readonly locale?: SupportedLocale | undefined;
   readonly profileId: string | null | undefined;
   readonly profileHandle: string | null | undefined;
-}): string => profileHandle ?? profileId ?? "Not restricted";
+}): string =>
+  profileHandle ?? profileId ?? t(locale, "waveFeedback.voting.unrestricted");
 
 export const getCardSetLabel = (
   creditNfts:
@@ -364,23 +451,29 @@ export const getCardSetLabel = (
         readonly token_id: number;
       }[]
     | null
-    | undefined
+    | undefined,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): string => {
   if (
     creditNfts === null ||
     creditNfts === undefined ||
     creditNfts.length === 0
   ) {
-    return "No cards selected";
+    return t(locale, "waveFeedback.voting.noCards");
   }
 
-  const tokenLabels = creditNfts
-    .slice(0, 6)
-    .map((nft) => `#${nft.token_id}`)
-    .join(", ");
+  const tokenLabels = formatRuleList(
+    locale,
+    creditNfts.slice(0, 6).map((nft) => `#${nft.token_id}`)
+  );
   const remaining = creditNfts.length - 6;
 
-  return remaining > 0 ? `${tokenLabels}, +${remaining} more` : tokenLabels;
+  return remaining > 0
+    ? t(locale, "waveFeedback.voting.moreCards", {
+        cards: tokenLabels,
+        count: formatNumber(locale, remaining, { useGrouping: false }),
+      })
+    : tokenLabels;
 };
 
 export const getDecisionRows = (
@@ -392,13 +485,15 @@ export const getDecisionRows = (
       }
     | null
     | undefined,
-  zone: DisplayTimeZone = LOCAL_DISPLAY_TIME_ZONE
+  zone: DisplayTimeZone = LOCAL_DISPLAY_TIME_ZONE,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): WaveRuleRow[] => {
   if (decisionsStrategy === null || decisionsStrategy === undefined) {
     return [];
   }
 
   const cadenceLabel = getDecisionCadenceLabel({
+    locale,
     subsequentDecisions: decisionsStrategy.subsequent_decisions,
     isRolling: decisionsStrategy.is_rolling,
   });
@@ -406,101 +501,137 @@ export const getDecisionRows = (
   return [
     {
       id: "first-decision",
-      label: "First result",
+      label: t(locale, "waveFeedback.schedule.firstResult"),
       value:
-        formatDateTime(decisionsStrategy.first_decision_time, zone) ??
-        "Not set",
+        formatDateTime(decisionsStrategy.first_decision_time, zone, locale) ??
+        t(locale, "waveFeedback.schedule.unset"),
     },
     {
       id: "decision-cadence",
-      label: "Result cadence",
+      label: t(locale, "waveFeedback.schedule.cadence"),
       value: cadenceLabel,
     },
   ];
 };
 
 const getDecisionCadenceLabel = ({
+  locale = DEFAULT_LOCALE,
   subsequentDecisions,
   isRolling,
 }: {
+  readonly locale?: SupportedLocale | undefined;
   readonly subsequentDecisions: readonly number[];
   readonly isRolling: boolean;
 }): string => {
   if (subsequentDecisions.length === 0) {
-    return "Single result";
+    return t(locale, "waveFeedback.schedule.single");
   }
 
   if (isRolling) {
-    return `Rolling sequence: ${formatDurationList(subsequentDecisions)}`;
+    return t(locale, "waveFeedback.schedule.rolling", {
+      intervals: formatDurationList(subsequentDecisions, locale),
+    });
   }
 
-  return `${subsequentDecisions.length + 1} scheduled decisions`;
+  return t(locale, "waveFeedback.schedule.scheduled", {
+    count: formatNumber(locale, subsequentDecisions.length + 1, {
+      useGrouping: false,
+    }),
+  });
 };
 
 export const getApprovalThresholdLabel = ({
+  locale = DEFAULT_LOCALE,
   approvalThreshold,
   creditLabel,
 }: {
+  readonly locale?: SupportedLocale | undefined;
   readonly approvalThreshold: string | null;
   readonly creditLabel: string;
 }): string => {
   if (approvalThreshold === null) {
-    return "Not set";
+    return t(locale, "waveFeedback.schedule.unset");
   }
 
   return `${approvalThreshold} ${creditLabel}`;
 };
 
-export const getOutcomeCountLabel = (count: number): string => {
+export const getOutcomeCountLabel = (
+  count: number,
+  locale: SupportedLocale = DEFAULT_LOCALE
+): string => {
   if (count === 0) {
-    return "None yet";
+    return t(locale, "waveFeedback.outcomes.none");
   }
 
-  return count === 1 ? "1 outcome" : `${count} outcomes`;
+  return count === 1
+    ? t(locale, "waveFeedback.outcomes.one")
+    : t(locale, "waveFeedback.outcomes.many", {
+        count: formatNumber(locale, count, { useGrouping: false }),
+      });
 };
 
 export const getWavePeriod = (
   period: ApiIntRange | null | undefined,
-  zone: DisplayTimeZone = LOCAL_DISPLAY_TIME_ZONE
+  zone: DisplayTimeZone = LOCAL_DISPLAY_TIME_ZONE,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): string =>
   formatPeriod(
     {
       min: period?.min ?? null,
       max: period?.max ?? null,
     },
-    zone
+    zone,
+    locale
   );
 
 export const getChatWaveSection = ({
+  locale = DEFAULT_LOCALE,
   linksDisabled,
   slowModeCooldownMs,
   replies,
 }: {
+  readonly locale?: SupportedLocale | undefined;
   readonly linksDisabled: boolean;
   readonly slowModeCooldownMs: number | null | undefined;
   readonly replies?: WaveChatRepliesSettings | undefined;
 }): WaveRuleSection => ({
   id: "chat",
-  title: "Chat",
+  title: t(locale, "waves.sidebar.rightPanel.settings.chat"),
   rows: [
     {
       id: "chat-links",
-      label: "Links",
-      value: linksDisabled ? "Disabled" : "Allowed",
+      label: t(
+        locale,
+        "waves.sidebar.rightPanel.configuration.chat.links.label"
+      ),
+      value: linksDisabled
+        ? t(
+            locale,
+            "waves.sidebar.rightPanel.configuration.chat.links.disabled"
+          )
+        : t(
+            locale,
+            "waves.sidebar.rightPanel.configuration.chat.links.allowed"
+          ),
     },
     {
       id: "chat-slow-mode",
-      label: "Slow mode",
-      value: formatSlowModeInterval(slowModeCooldownMs),
+      label: t(
+        locale,
+        "waves.sidebar.rightPanel.configuration.chat.slowMode.label"
+      ),
+      value: formatSlowModeInterval(slowModeCooldownMs, locale),
     },
     ...(replies
       ? [
           {
             id: "chat-replies",
-            label: waveRightPanelText(
+            label: t(
+              locale,
               "waves.sidebar.rightPanel.configuration.chat.replies.label"
             ),
-            value: getWaveChatRepliesValueLabel(replies),
+            value: getWaveChatRepliesValueLabel(replies, locale),
           },
         ]
       : []),

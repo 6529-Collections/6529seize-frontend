@@ -1,4 +1,7 @@
 "use client";
+import "@/i18n/namespaces/drop-forge";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 
 import { getDropForgeStorageLocationInfo } from "@/components/drop-forge/drop-forge-storage-location.helpers";
 import DropForgeLinkCard from "@/components/drop-forge/DropForgeLinkCard";
@@ -19,9 +22,11 @@ export default function DropForgeStorageLinkCard({
   cardClassName?: string;
   labelClassName?: string;
 }>) {
+  const locale = useBrowserLocale();
+
   const locationInfo = getDropForgeStorageLocationInfo(value);
   const openProviderLabel = locationInfo?.provider
-    ? OPEN_PROVIDER_LABELS[locationInfo.provider] ?? "on storage"
+    ? (OPEN_PROVIDER_LABELS[locationInfo.provider] ?? "on storage")
     : "on storage";
 
   return (
@@ -40,8 +45,11 @@ export default function DropForgeStorageLinkCard({
       displayTitle={locationInfo?.displayTitle}
       copyValue={locationInfo?.copyValue}
       openUrl={locationInfo?.openUrl}
-      copyLabel={`Copy ${label} link`}
-      openLabel={`Open ${label} ${openProviderLabel}`}
+      copyLabel={t(locale, "dropForge.copyLabelLink", { label: `${label}` })}
+      openLabel={t(locale, "dropForge.openLabelItem", {
+        label: `${label}`,
+        label2: `${openProviderLabel}`,
+      })}
       cardClassName={cardClassName}
       labelClassName={labelClassName}
     />

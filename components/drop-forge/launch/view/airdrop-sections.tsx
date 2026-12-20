@@ -64,7 +64,9 @@ function DropForgeAirdropSummaryActionRow({
         status={<DropForgeInlineStatus status={inlineStatus} />}
         action={action}
         toggleDisabled={isActionToggleDisabled}
-        toggleAriaLabel={`${title} completed`}
+        toggleAriaLabel={t(locale, "dropForge.titleCompletedStatus", {
+          title: `${title}`,
+        })}
         onActionToggle={onActionToggle}
       />
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 lg:tw-grid-cols-[minmax(0,1fr)_auto] lg:tw-items-start lg:tw-gap-x-5">

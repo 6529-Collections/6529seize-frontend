@@ -39,7 +39,9 @@ export default function HeaderUserProxyDropdownItem({
               profileProxy.created_by.pfp,
               ImageScale.W_AUTO_H_50
             )}
-            alt={`${profileProxy.created_by.handle} avatar`}
+            alt={t(locale, "profileProxy.navigationHandleAvatar", {
+              handle: `${profileProxy.created_by.handle}`,
+            })}
             className="tw-h-6 tw-w-6 tw-flex-none tw-flex-shrink-0 tw-rounded-lg tw-bg-iron-800"
           />
         ) : (

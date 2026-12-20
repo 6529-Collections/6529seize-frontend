@@ -1,7 +1,8 @@
 "use client";
+import type { ReactNode as UiTextNode } from "react";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { tRich, t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-link-previews";
 import { FocusTrap } from "focus-trap-react";
 import {
@@ -263,7 +264,11 @@ export default function ArtBlocksTokenCard({
                 )}
               </div>
               <p className="tw-text-sm tw-font-medium tw-text-iron-400">
-                by {artistName}
+                {tRich<UiTextNode>(
+                  locale,
+                  "waveLinkPreviews.postAuthorByName",
+                  { name: artistName ?? null }
+                )}
               </p>
             </div>
           ) : (
@@ -373,7 +378,9 @@ export default function ArtBlocksTokenCard({
             className="tw-fixed tw-inset-0 tw-z-50 tw-flex tw-items-center tw-justify-center tw-bg-black/60 tw-p-4"
             role="dialog"
             aria-modal="true"
-            aria-label={`${headerTitle} live view`}
+            aria-label={t(locale, "waveLinkPreviews.liveViewTitle", {
+              title: `${headerTitle}`,
+            })}
             onClick={handleBackdropClick}
           >
             <div className="tw-relative tw-flex tw-w-full tw-max-w-5xl tw-flex-col tw-gap-y-3 tw-rounded-2xl tw-border tw-border-iron-700 tw-bg-iron-900 tw-p-4 tw-shadow-xl">

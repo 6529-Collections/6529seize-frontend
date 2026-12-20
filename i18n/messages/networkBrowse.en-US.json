@@ -63,5 +63,6 @@
   "networkBrowse.sales": "Sales",
   "networkBrowse.secondaryPurchases": "Secondary Purchases",
   "networkBrowse.total": "Total",
-  "networkBrowse.xtdhGrants": "xTDH grants"
+  "networkBrowse.xtdhGrants": "xTDH grants",
+  "networkBrowse.createdMembershipValue": "Created {value}"
 }

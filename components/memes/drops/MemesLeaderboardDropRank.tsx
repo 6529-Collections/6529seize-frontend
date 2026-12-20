@@ -1,3 +1,7 @@
+import "@/i18n/namespaces/wave-drop-controls";
+import type { ReactNode as UiTextNode } from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { tRich } from "@/i18n/messages";
 import { formatOrdinal } from "@/helpers/format.helpers";
 
 interface MemesLeaderboardDropRankProps {
@@ -20,6 +24,8 @@ const getRankColorClass = (rank: number): string => {
 export default function MemesLeaderboardDropRank({
   rank,
 }: MemesLeaderboardDropRankProps) {
+  const locale = useBrowserLocale();
+
   if (rank === null || !Number.isFinite(rank)) {
     return null;
   }
@@ -37,7 +43,11 @@ export default function MemesLeaderboardDropRank({
         normalizedRank
       )}`}
     >
-      <span className="tw-sr-only">Rank {rankText}</span>
+      <span className="tw-sr-only">
+        {tRich<UiTextNode>(locale, "waveDropControls.wavePostRankValue", {
+          value: rankText ?? null,
+        })}
+      </span>
       <span
         aria-hidden="true"
         className="tw-text-sm tw-font-semibold tw-leading-none"

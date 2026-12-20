@@ -1,3 +1,6 @@
+import "@/i18n/namespaces/wave-drop-controls";
+import type { ReactNode as UiTextNode } from "react";
+import { tRich } from "@/i18n/messages";
 import type { ReactNode, RefObject } from "react";
 import MobileExpandableDescription from "@/components/the-memes/MobileExpandableDescription";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -125,7 +128,11 @@ export function MemesDropSummarySection({
               icon={faStar}
               className="tw-h-4 tw-w-4 tw-text-white/40"
             />
-            <span className="tw-text-sm tw-text-white/60">{repTotal} Rep</span>
+            <span className="tw-text-sm tw-text-white/60">
+              {tRich<UiTextNode>(locale, "waveDropControls.repAmountValue", {
+                value: repTotal ?? null,
+              })}
+            </span>
           </>
         )}
       </WaveDropMetaRow>

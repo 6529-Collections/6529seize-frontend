@@ -68,7 +68,10 @@ export function GridRow({
 
               <div className="tw-flex tw-items-center tw-justify-between tw-gap-2">
                 <div className="tw-truncate tw-font-medium tw-text-white">
-                  {metadata?.name ?? `Token #${token.decimalId}`}
+                  {metadata?.name ??
+                    t(locale, "tokenPicker.tokenItemLabel", {
+                      id: `${token.decimalId}`,
+                    })}
                 </div>
                 <div className="tw-flex tw-shrink-0 tw-gap-1 tw-text-xs">
                   <span className="tw-text-iron-400">xTDH</span>

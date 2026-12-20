@@ -1,3 +1,7 @@
+import { formatWaveIntervalUnit } from "@/helpers/waves/format-wave-interval";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+
 export const SLOW_MODE_MIN_MS = 1000;
 
 export type SlowModeUnit = "seconds" | "minutes" | "hours";
@@ -54,21 +58,37 @@ export const getSlowModeInputParts = (
 };
 
 export const formatSlowModeInterval = (
-  cooldownMs: number | null | undefined
+  cooldownMs: number | null | undefined,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): string => {
   if (!isValidSlowModeCooldownMs(cooldownMs)) {
-    return "Off";
+    return t(
+      locale,
+      "waves.sidebar.rightPanel.configuration.chat.slowMode.off"
+    );
   }
 
   if (cooldownMs % SLOW_MODE_UNIT_MS.hours === 0) {
-    return `${cooldownMs / SLOW_MODE_UNIT_MS.hours}h`;
+    return formatWaveIntervalUnit(
+      locale,
+      cooldownMs / SLOW_MODE_UNIT_MS.hours,
+      "hour"
+    );
   }
 
   if (cooldownMs % SLOW_MODE_UNIT_MS.minutes === 0) {
-    return `${cooldownMs / SLOW_MODE_UNIT_MS.minutes}m`;
+    return formatWaveIntervalUnit(
+      locale,
+      cooldownMs / SLOW_MODE_UNIT_MS.minutes,
+      "minute"
+    );
   }
 
-  return `${Math.max(1, Math.round(cooldownMs / SLOW_MODE_UNIT_MS.seconds))}s`;
+  return formatWaveIntervalUnit(
+    locale,
+    Math.max(1, Math.round(cooldownMs / SLOW_MODE_UNIT_MS.seconds)),
+    "second"
+  );
 };
 
 export const formatSlowModeCountdown = (remainingMs: number): string => {

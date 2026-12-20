@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
+import { RouteLanguageContext } from "./RouteLanguageContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   DEFAULT_LOCALE,
@@ -9,14 +10,13 @@ import {
   type SupportedLocale,
 } from "@/i18n/locales";
 
-const DisplayLanguage = createContext<SupportedLocale | undefined>(undefined);
 const LinkLanguage = createContext<SupportedLocale | null | undefined>(
   undefined
 );
 
 /** Keep standalone panels in the locale their callers supply. */
 export function usePageLanguage(fallback: SupportedLocale) {
-  return useContext(DisplayLanguage) ?? fallback;
+  return useContext(RouteLanguageContext) ?? fallback;
 }
 
 /** Only an explicit route locale may travel in links and filters. */
@@ -71,11 +71,11 @@ export function LocalizedRouteProvider({
   const language = useBrowserLocale("page", override);
 
   const content = (
-    <DisplayLanguage.Provider value={language}>
+    <RouteLanguageContext.Provider value={language}>
       <LinkLanguage.Provider value={override ?? null}>
         {children}
       </LinkLanguage.Provider>
-    </DisplayLanguage.Provider>
+    </RouteLanguageContext.Provider>
   );
 
   return Element ? (

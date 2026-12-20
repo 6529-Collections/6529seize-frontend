@@ -91,7 +91,9 @@ const WaveHeaderPinButton: React.FC<WaveHeaderPinButtonProps> = ({
         if (!canPinWave(waveId)) {
           setToast({
             type: "error",
-            title: `Maximum ${MAX_PINNED_WAVES} pinned waves reached.`,
+            title: t(locale, "waveStreamControls.pinnedWavesMaximumReached", {
+              value: `${MAX_PINNED_WAVES}`,
+            }),
             description: t(locale, "waveStreamControls.unpinAnotherWaveFirst"),
           });
           return;

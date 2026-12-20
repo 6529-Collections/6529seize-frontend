@@ -30,6 +30,7 @@ function AppSidebarConnectedAccountAvatar({
     initialProfile: null,
   });
   const connectionIndicator = getConnectionProfileIndicator({
+    locale,
     isAuthenticated: true,
     isConnected,
   });

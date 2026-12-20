@@ -1,4 +1,6 @@
 "use client";
+import type { ReactNode as UiTextNode } from "react";
+
 import "@/i18n/namespaces/profile-display";
 
 import {
@@ -16,7 +18,7 @@ import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatUtcDate } from "@/i18n/format";
-import { t } from "@/i18n/messages";
+import { tRich, t } from "@/i18n/messages";
 import { commonApiPost } from "@/services/api/common-api";
 import { faInfoCircle } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -452,7 +454,14 @@ export default function MemeSubscriptionRow(
                 id={id}
                 checked={subscribed}
                 onChange={submit}
-                ariaLabel={`Toggle subscription for ${props.title} #${props.subscription.token_id}`}
+                ariaLabel={t(
+                  locale,
+                  "profileDisplay.toggleSubscriptionForTitleValue",
+                  {
+                    title: `${props.title}`,
+                    value: `${props.subscription.token_id}`,
+                  }
+                )}
               />
             </div>
           )}
@@ -487,9 +496,17 @@ export default function MemeSubscriptionRow(
         {finalWithMetadata.phase}
       </span>
       <span>
-        Subscription Position:{" "}
-        {formatInteger(locale, finalWithMetadata.phasePosition)} /{" "}
-        {formatInteger(locale, finalWithMetadata.phaseSubscriptions)}
+        {tRich<UiTextNode>(
+          locale,
+          "profileDisplay.subscriptionPositionValueOfValue",
+          {
+            value:
+              formatInteger(locale, finalWithMetadata.phasePosition) ?? null,
+            value2:
+              formatInteger(locale, finalWithMetadata.phaseSubscriptions) ??
+              null,
+          }
+        )}
       </span>
       <span>
         Airdrop Address: {formatAddress(finalWithMetadata.airdropAddress)}
@@ -525,7 +542,14 @@ export default function MemeSubscriptionRow(
             id={id}
             checked={subscribed}
             onChange={submit}
-            ariaLabel={`Toggle subscription for ${props.title} #${props.subscription.token_id}`}
+            ariaLabel={t(
+              locale,
+              "profileDisplay.toggleSubscriptionForTitleValue",
+              {
+                title: `${props.title}`,
+                value: `${props.subscription.token_id}`,
+              }
+            )}
           />
         )}
       </>

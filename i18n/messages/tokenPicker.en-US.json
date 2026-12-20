@@ -25,5 +25,6 @@
   "tokenPicker.collectionLabel": "Collection",
   "tokenPicker.editAsText": "Edit as text",
   "tokenPicker.errorTokenIdsExceedSafeInteger": "Some token IDs exceed Number.MAX_SAFE_INTEGER. Switch to bigint output or remove those IDs.",
-  "tokenPicker.noTokensSelected": "No tokens selected."
+  "tokenPicker.noTokensSelected": "No tokens selected.",
+  "tokenPicker.tokenItemLabel": "Token #{id}"
 }

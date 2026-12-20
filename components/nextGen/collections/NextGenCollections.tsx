@@ -3,6 +3,7 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/nextgen-gallery";
+import "@/i18n/namespaces/nextgen-actions";
 import Pagination from "@/components/pagination/Pagination";
 import CommonDropdown from "@/components/utils/select/dropdown/CommonDropdown";
 import { apiUrl } from "@/services/api/api-endpoints";
@@ -20,25 +21,28 @@ enum StatusFilter {
   COMPLETED = "COMPLETED",
 }
 
-const STATUS_FILTER_ITEMS = [
-  { key: "all", value: null, label: "All statuses" },
-  { key: StatusFilter.LIVE, value: StatusFilter.LIVE, label: "Live" },
-  {
-    key: StatusFilter.UPCOMING,
-    value: StatusFilter.UPCOMING,
-    label: "Upcoming",
-  },
-  {
-    key: StatusFilter.COMPLETED,
-    value: StatusFilter.COMPLETED,
-    label: "Completed",
-  },
-] as const;
-
 const COLLECTION_SKELETONS = Array.from({ length: 6 }, (_, index) => index);
 
 export default function NextGenCollections() {
   const locale = useBrowserLocale();
+  const statusFilterItems = [
+    { key: "all", value: null, label: t(locale, "nextgenActions.filter.all") },
+    {
+      key: StatusFilter.LIVE,
+      value: StatusFilter.LIVE,
+      label: t(locale, "nextgenActions.filter.live"),
+    },
+    {
+      key: StatusFilter.UPCOMING,
+      value: StatusFilter.UPCOMING,
+      label: t(locale, "nextgenActions.filter.upcoming"),
+    },
+    {
+      key: StatusFilter.COMPLETED,
+      value: StatusFilter.COMPLETED,
+      label: t(locale, "nextgenActions.filter.completed"),
+    },
+  ] as const;
   const [selectedStatus, setSelectedStatus] = useState<StatusFilter | null>(
     null
   );
@@ -96,7 +100,7 @@ export default function NextGenCollections() {
             locale,
             "nextgenGallery.filterCollectionsByStatus"
           )}
-          items={STATUS_FILTER_ITEMS}
+          items={statusFilterItems}
           activeItem={selectedStatus}
           markCurrentItem
           setSelected={(status) => {

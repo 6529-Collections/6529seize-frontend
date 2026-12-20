@@ -187,7 +187,10 @@ export default function RevokeDelegationWithSubComponent(
           </DelegationFormField>
         </DelegationFormRow>
         <DelegationSubmitGroups
-          title={`Revoking #${newDelegationUseCase} - ${newDelegationUseCaseDisplay} as Delegation Manager`}
+          title={t(locale, "profileDisplay.revokingDelegationManagerStatus", {
+            value: `${newDelegationUseCase}`,
+            value2: `${newDelegationUseCaseDisplay}`,
+          })}
           writeParams={contractWriteDelegationConfigParams}
           showCancel={true}
           gasError={gasError}

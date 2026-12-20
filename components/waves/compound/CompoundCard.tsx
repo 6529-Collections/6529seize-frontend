@@ -12,6 +12,15 @@ import {
   LocalizedWaveStreamControlsCompoundV3Positions,
   LocalizedWaveStreamControlsCompoundTransaction,
 } from "@/components/localized-static/sitewide-ui/wave-stream-controls";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import {
+  formatNumber as formatLocalizedNumber,
+  formatPercent as formatLocalizedPercent,
+} from "@/i18n/format";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/compound-actions";
+import "@/i18n/namespaces/wave-link-previews";
 import Link from "next/link";
 import type { ReactElement } from "react";
 
@@ -34,9 +43,9 @@ interface CompoundCardProps {
 }
 
 const cardContainerClass =
-  "tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/40 tw-p-4 tw-flex tw-flex-col tw-gap-y-4";
+  "tw-min-w-0 tw-[overflow-wrap:anywhere] tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/40 tw-p-4 tw-flex tw-flex-col tw-gap-y-4";
 
-function formatPercent(value?: string): string {
+function formatPercent(locale: SupportedLocale, value?: string): string {
   if (!value) {
     return "-";
   }
@@ -44,11 +53,10 @@ function formatPercent(value?: string): string {
   if (!Number.isFinite(numeric)) {
     return value;
   }
-  const percent = (numeric * 100).toFixed(2);
-  return `${Number.parseFloat(percent)}%`;
+  return formatLocalizedPercent(locale, numeric, 2);
 }
 
-function formatNumber(value?: string): string {
+function formatNumber(locale: SupportedLocale, value?: string): string {
   if (!value) {
     return "-";
   }
@@ -56,12 +64,12 @@ function formatNumber(value?: string): string {
   if (!Number.isFinite(numeric)) {
     return value;
   }
-  return numeric.toLocaleString(undefined, {
+  return formatLocalizedNumber(locale, numeric, {
     maximumFractionDigits: 6,
   });
 }
 
-function formatCurrency(value?: string): string {
+function formatCurrency(locale: SupportedLocale, value?: string): string {
   if (!value) {
     return "-";
   }
@@ -69,7 +77,7 @@ function formatCurrency(value?: string): string {
   if (!Number.isFinite(numeric)) {
     return `$${value}`;
   }
-  return numeric.toLocaleString(undefined, {
+  return formatLocalizedNumber(locale, numeric, {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: 2,
@@ -84,18 +92,72 @@ function MarketStatsRow({
   readonly value: string;
 }) {
   return (
-    <div className="tw-flex tw-flex-col tw-gap-1">
-      <span className="tw-text-xs tw-uppercase tw-tracking-wide tw-text-iron-400">
+    <dl className="tw-m-0 tw-flex tw-min-w-0 tw-flex-col tw-gap-1">
+      <dt className="tw-text-xs tw-uppercase tw-tracking-wide tw-text-iron-400">
         {label}
-      </span>
-      <span className="tw-text-base tw-font-semibold tw-text-iron-50">
+      </dt>
+      <dd className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-50">
         {value}
-      </span>
+      </dd>
+    </dl>
+  );
+}
+
+function CompoundLink({
+  href,
+  action,
+  locale,
+}: {
+  readonly href: string;
+  readonly action: string;
+  readonly locale: SupportedLocale;
+}) {
+  return (
+    <Link
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={t(locale, "waves.linkPreview.google.newTab", { action })}
+      className="tw-inline-flex tw-min-h-6 tw-items-center tw-text-sm tw-font-semibold tw-text-primary-300 hover:tw-text-primary-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300"
+    >
+      {action}
+    </Link>
+  );
+}
+
+function CompoundLinks({
+  locale,
+  marketUrl,
+  etherscan,
+}: {
+  readonly locale: SupportedLocale;
+  readonly marketUrl?: string | undefined;
+  readonly etherscan?: string | undefined;
+}) {
+  return (
+    <div className="tw-flex tw-flex-wrap tw-gap-4">
+      {marketUrl && (
+        <CompoundLink
+          href={marketUrl}
+          action={t(locale, "compoundActions.viewOnCompound")}
+          locale={locale}
+        />
+      )}
+      {etherscan && (
+        <CompoundLink
+          href={etherscan}
+          action={t(locale, "desktopWalletRequest.explorer")}
+          locale={locale}
+        />
+      )}
     </div>
   );
 }
 
-function renderMarketV2(response: CompoundMarketV2Response) {
+function renderMarketV2(
+  response: CompoundMarketV2Response,
+  locale: SupportedLocale
+) {
   const { metrics, market, links } = response;
   return (
     <div className={cardContainerClass}>
@@ -121,65 +183,53 @@ function renderMarketV2(response: CompoundMarketV2Response) {
       </div>
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-2">
         <MarketStatsRow
-          label="Supply APY"
-          value={formatPercent(metrics.supplyApy)}
+          label={t(locale, "compoundActions.supplyApy")}
+          value={formatPercent(locale, metrics.supplyApy)}
         />
         <MarketStatsRow
-          label="Borrow APY"
-          value={formatPercent(metrics.borrowApy)}
+          label={t(locale, "compoundActions.borrowApy")}
+          value={formatPercent(locale, metrics.borrowApy)}
         />
         <MarketStatsRow
-          label="Utilization"
-          value={formatPercent(metrics.utilization)}
+          label={t(locale, "compoundActions.utilization")}
+          value={formatPercent(locale, metrics.utilization)}
         />
         <MarketStatsRow
-          label="Exchange Rate"
-          value={formatNumber(metrics.exchangeRate)}
+          label={t(locale, "compoundActions.exchangeRate")}
+          value={formatNumber(locale, metrics.exchangeRate)}
         />
         <MarketStatsRow
-          label={`TVL (${market.underlying.symbol})`}
-          value={formatNumber(metrics.tvlUnderlying)}
+          label={t(locale, "compoundActions.tvl", {
+            symbol: market.underlying.symbol,
+          })}
+          value={formatNumber(locale, metrics.tvlUnderlying)}
         />
         <MarketStatsRow
-          label="TVL (USD)"
-          value={formatCurrency(metrics.tvlUsd)}
+          label={t(locale, "compoundActions.tvl", { symbol: "USD" })}
+          value={formatCurrency(locale, metrics.tvlUsd)}
         />
         <MarketStatsRow
-          label="Collateral Factor"
-          value={formatPercent(metrics.collateralFactor)}
+          label={t(locale, "compoundActions.collateralFactor")}
+          value={formatPercent(locale, metrics.collateralFactor)}
         />
         <MarketStatsRow
-          label="Reserve Factor"
-          value={formatPercent(metrics.reserveFactor)}
+          label={t(locale, "compoundActions.reserveFactor")}
+          value={formatPercent(locale, metrics.reserveFactor)}
         />
       </div>
-      <div className="tw-flex tw-flex-wrap tw-gap-4">
-        {links.marketUrl && (
-          <Link
-            href={links.marketUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="tw-text-sm tw-font-semibold tw-text-primary-300 hover:tw-text-primary-300"
-          >
-            View on Compound
-          </Link>
-        )}
-        {links.etherscan && (
-          <Link
-            href={links.etherscan}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="tw-text-sm tw-font-semibold tw-text-primary-300 hover:tw-text-primary-300"
-          >
-            View on Etherscan
-          </Link>
-        )}
-      </div>
+      <CompoundLinks
+        locale={locale}
+        marketUrl={links.marketUrl}
+        etherscan={links.etherscan}
+      />
     </div>
   );
 }
 
-function renderMarketV3(response: CompoundMarketV3Response) {
+function renderMarketV3(
+  response: CompoundMarketV3Response,
+  locale: SupportedLocale
+) {
   const { metrics, market, links } = response;
   return (
     <div className={cardContainerClass}>
@@ -205,28 +255,32 @@ function renderMarketV3(response: CompoundMarketV3Response) {
       </div>
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-2">
         <MarketStatsRow
-          label="Supply APY"
-          value={formatPercent(metrics.supplyApy)}
+          label={t(locale, "compoundActions.supplyApy")}
+          value={formatPercent(locale, metrics.supplyApy)}
         />
         <MarketStatsRow
-          label="Borrow APY"
-          value={formatPercent(metrics.borrowApy)}
+          label={t(locale, "compoundActions.borrowApy")}
+          value={formatPercent(locale, metrics.borrowApy)}
         />
         <MarketStatsRow
-          label="Utilization"
-          value={formatPercent(metrics.utilization)}
+          label={t(locale, "compoundActions.utilization")}
+          value={formatPercent(locale, metrics.utilization)}
         />
         <MarketStatsRow
-          label={`Total Supply (${market.base.symbol})`}
-          value={formatNumber(metrics.totalSupplyBase)}
+          label={t(locale, "compoundActions.totalSupply", {
+            symbol: market.base.symbol,
+          })}
+          value={formatNumber(locale, metrics.totalSupplyBase)}
         />
         <MarketStatsRow
-          label={`Total Borrow (${market.base.symbol})`}
-          value={formatNumber(metrics.totalBorrowBase)}
+          label={t(locale, "compoundActions.totalBorrow", {
+            symbol: market.base.symbol,
+          })}
+          value={formatNumber(locale, metrics.totalBorrowBase)}
         />
         <MarketStatsRow
-          label="TVL (USD)"
-          value={formatCurrency(metrics.tvlUsd)}
+          label={t(locale, "compoundActions.tvl", { symbol: "USD" })}
+          value={formatCurrency(locale, metrics.tvlUsd)}
         />
       </div>
       {market.collaterals.length > 0 && (
@@ -244,40 +298,28 @@ function renderMarketV3(response: CompoundMarketV3Response) {
                   {collateral.symbol}
                 </div>
                 <div className="tw-text-xs tw-text-iron-400">
-                  CF: {formatPercent(collateral.collateralFactor)}
+                  {t(locale, "compoundActions.collateralFactorValue", {
+                    percent: formatPercent(locale, collateral.collateralFactor),
+                  })}
                 </div>
               </div>
             ))}
           </div>
         </div>
       )}
-      <div className="tw-flex tw-flex-wrap tw-gap-4">
-        {links.marketUrl && (
-          <Link
-            href={links.marketUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="tw-text-sm tw-font-semibold tw-text-primary-300 hover:tw-text-primary-300"
-          >
-            View on Compound
-          </Link>
-        )}
-        {links.etherscan && (
-          <Link
-            href={links.etherscan}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="tw-text-sm tw-font-semibold tw-text-primary-300 hover:tw-text-primary-300"
-          >
-            View on Etherscan
-          </Link>
-        )}
-      </div>
+      <CompoundLinks
+        locale={locale}
+        marketUrl={links.marketUrl}
+        etherscan={links.etherscan}
+      />
     </div>
   );
 }
 
-function renderAccount(response: CompoundAccountResponse) {
+function renderAccount(
+  response: CompoundAccountResponse,
+  locale: SupportedLocale
+) {
   const { positions, risk, rewards, address, links } = response;
   const hasV2 = positions.v2.length > 0;
   const hasV3 = positions.v3.length > 0;
@@ -292,14 +334,17 @@ function renderAccount(response: CompoundAccountResponse) {
       {risk && (
         <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-3">
           <MarketStatsRow
-            label="Liquidity"
-            value={formatCurrency(risk.liquidityUsd)}
+            label={t(locale, "compoundActions.liquidity")}
+            value={formatCurrency(locale, risk.liquidityUsd)}
           />
           <MarketStatsRow
-            label="Shortfall"
-            value={formatCurrency(risk.shortfallUsd)}
+            label={t(locale, "compoundActions.shortfall")}
+            value={formatCurrency(locale, risk.shortfallUsd)}
           />
-          <MarketStatsRow label="Health" value={risk.healthLabel ?? "-"} />
+          <MarketStatsRow
+            label={t(locale, "compoundActions.health")}
+            value={risk.healthLabel ?? "-"}
+          />
         </div>
       )}
       {hasV2 && (
@@ -316,32 +361,31 @@ function renderAccount(response: CompoundAccountResponse) {
                 <div className="tw-flex tw-justify-between tw-text-sm tw-font-semibold tw-text-iron-100">
                   <span>{position.symbol}</span>
                   <span>
-                    Price:{" "}
-                    {position.usdPrice
-                      ? formatCurrency(position.usdPrice)
-                      : "-"}
+                    {t(locale, "compoundActions.price", {
+                      price: formatCurrency(locale, position.usdPrice),
+                    })}
                   </span>
                 </div>
                 <div className="tw-grid tw-grid-cols-1 tw-gap-3 md:tw-grid-cols-3">
                   <MarketStatsRow
-                    label="Supplied"
-                    value={`${formatNumber(position.supplyUnderlying)} ${position.symbol}`}
+                    label={t(locale, "compoundActions.supplied")}
+                    value={`${formatNumber(locale, position.supplyUnderlying)} ${position.symbol}`}
                   />
                   <MarketStatsRow
-                    label="Borrowed"
-                    value={`${formatNumber(position.borrowUnderlying)} ${position.symbol}`}
+                    label={t(locale, "compoundActions.borrowed")}
+                    value={`${formatNumber(locale, position.borrowUnderlying)} ${position.symbol}`}
                   />
                   <MarketStatsRow
-                    label="Collateral Factor"
-                    value={formatPercent(position.collateralFactor)}
+                    label={t(locale, "compoundActions.collateralFactor")}
+                    value={formatPercent(locale, position.collateralFactor)}
                   />
                   <MarketStatsRow
-                    label="Supply APY"
-                    value={formatPercent(position.supplyApy)}
+                    label={t(locale, "compoundActions.supplyApy")}
+                    value={formatPercent(locale, position.supplyApy)}
                   />
                   <MarketStatsRow
-                    label="Borrow APY"
-                    value={formatPercent(position.borrowApy)}
+                    label={t(locale, "compoundActions.borrowApy")}
+                    value={formatPercent(locale, position.borrowApy)}
                   />
                 </div>
               </div>
@@ -365,26 +409,26 @@ function renderAccount(response: CompoundAccountResponse) {
                 </div>
                 <div className="tw-grid tw-grid-cols-1 tw-gap-3 md:tw-grid-cols-3">
                   <MarketStatsRow
-                    label="Supplied"
-                    value={`${formatNumber(position.supplyBase)} ${position.baseSymbol}`}
+                    label={t(locale, "compoundActions.supplied")}
+                    value={`${formatNumber(locale, position.supplyBase)} ${position.baseSymbol}`}
                   />
                   <MarketStatsRow
-                    label="Borrowed"
-                    value={`${formatNumber(position.borrowBase)} ${position.baseSymbol}`}
+                    label={t(locale, "compoundActions.borrowed")}
+                    value={`${formatNumber(locale, position.borrowBase)} ${position.baseSymbol}`}
                   />
                   <MarketStatsRow
-                    label="Supply APY"
-                    value={formatPercent(position.supplyApy)}
+                    label={t(locale, "compoundActions.supplyApy")}
+                    value={formatPercent(locale, position.supplyApy)}
                   />
                   <MarketStatsRow
-                    label="Borrow APY"
-                    value={formatPercent(position.borrowApy)}
+                    label={t(locale, "compoundActions.borrowApy")}
+                    value={formatPercent(locale, position.borrowApy)}
                   />
                 </div>
                 {position.collateral.length > 0 && (
                   <div className="tw-flex tw-flex-col tw-gap-y-2">
                     <span className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400">
-                      Collateral
+                      {t(locale, "compoundActions.collateral")}
                     </span>
                     <div className="tw-flex tw-flex-wrap tw-gap-3">
                       {position.collateral.map((collateral) => (
@@ -396,10 +440,19 @@ function renderAccount(response: CompoundAccountResponse) {
                             {collateral.asset}
                           </div>
                           <div className="tw-text-xs tw-text-iron-400">
-                            {formatNumber(collateral.amount)}
+                            {formatNumber(locale, collateral.amount)}
                           </div>
                           <div className="tw-text-xs tw-text-iron-400">
-                            CF: {formatPercent(collateral.collateralFactor)}
+                            {t(
+                              locale,
+                              "compoundActions.collateralFactorValue",
+                              {
+                                percent: formatPercent(
+                                  locale,
+                                  collateral.collateralFactor
+                                ),
+                              }
+                            )}
                           </div>
                         </div>
                       ))}
@@ -415,33 +468,39 @@ function renderAccount(response: CompoundAccountResponse) {
         <div className="tw-flex tw-flex-wrap tw-gap-4">
           {rewards.v2CompAccrued && (
             <span className="tw-text-sm tw-text-iron-300">
-              COMP accrued: {formatNumber(rewards.v2CompAccrued)}
+              {t(locale, "compoundActions.accrued", {
+                amount: formatNumber(locale, rewards.v2CompAccrued),
+              })}
             </span>
           )}
           {rewards.v3Claimable && (
             <span className="tw-text-sm tw-text-iron-300">
-              v3 rewards: {formatNumber(rewards.v3Claimable)}
+              {t(locale, "compoundActions.rewards", {
+                amount: formatNumber(locale, rewards.v3Claimable),
+              })}
             </span>
           )}
         </div>
       )}
-      <div className="tw-flex tw-flex-wrap tw-gap-4">
-        {links?.etherscan && (
-          <Link
-            href={links.etherscan}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="tw-text-sm tw-font-semibold tw-text-primary-300 hover:tw-text-primary-300"
-          >
-            View on Etherscan
-          </Link>
-        )}
-      </div>
+      <CompoundLinks locale={locale} etherscan={links?.etherscan} />
     </div>
   );
 }
 
-function renderTx(response: CompoundTxResponse) {
+function transactionStatus(locale: SupportedLocale, status: string): string {
+  switch (status) {
+    case "success":
+      return t(locale, "compoundActions.success");
+    case "reverted":
+      return t(locale, "compoundActions.reverted");
+    case "pending":
+      return t(locale, "compoundActions.pending");
+    default:
+      return status;
+  }
+}
+
+function renderTx(response: CompoundTxResponse, locale: SupportedLocale) {
   const { summary, status, blockNumber, links, hash } = response;
   return (
     <div className={cardContainerClass}>
@@ -452,51 +511,59 @@ function renderTx(response: CompoundTxResponse) {
         <h3 className="tw-text-lg tw-font-semibold tw-text-white">{hash}</h3>
       </div>
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-2">
-        <MarketStatsRow label="Status" value={status} />
+        <MarketStatsRow
+          label={t(locale, "compoundActions.status")}
+          value={transactionStatus(locale, status)}
+        />
         {blockNumber !== undefined && (
-          <MarketStatsRow label="Block" value={blockNumber.toString()} />
+          <MarketStatsRow
+            label={t(locale, "profileCms.walletGallery.blockNumber")}
+            value={blockNumber.toString()}
+          />
         )}
         {summary?.action && (
-          <MarketStatsRow label="Action" value={summary.action} />
+          <MarketStatsRow
+            label={t(locale, "nftActivity.action")}
+            value={summary.action}
+          />
         )}
         {summary?.token && (
-          <MarketStatsRow label="Token" value={summary.token} />
+          <MarketStatsRow
+            label={t(locale, "compoundActions.token")}
+            value={summary.token}
+          />
         )}
         {summary?.amount && (
-          <MarketStatsRow label="Amount" value={formatNumber(summary.amount)} />
+          <MarketStatsRow
+            label={t(locale, "browserConnector.tx.value")}
+            value={formatNumber(locale, summary.amount)}
+          />
         )}
         {summary?.market?.symbol && (
-          <MarketStatsRow label="Market" value={summary.market.symbol} />
+          <MarketStatsRow
+            label={t(locale, "compoundActions.market")}
+            value={summary.market.symbol}
+          />
         )}
       </div>
-      <div className="tw-flex tw-flex-wrap tw-gap-4">
-        {links?.etherscan && (
-          <Link
-            href={links.etherscan}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="tw-text-sm tw-font-semibold tw-text-primary-300 hover:tw-text-primary-300"
-          >
-            View on Etherscan
-          </Link>
-        )}
-      </div>
+      <CompoundLinks locale={locale} etherscan={links?.etherscan} />
     </div>
   );
 }
 
 export default function CompoundCard({ href, response }: CompoundCardProps) {
+  const locale = useBrowserLocale();
   let content: ReactElement | null = null;
 
   if (isCompoundMarket(response)) {
     content =
       response.version === "v2"
-        ? renderMarketV2(response)
-        : renderMarketV3(response);
+        ? renderMarketV2(response, locale)
+        : renderMarketV3(response, locale);
   } else if (isCompoundAccount(response)) {
-    content = renderAccount(response);
+    content = renderAccount(response, locale);
   } else if (isCompoundTx(response)) {
-    content = renderTx(response);
+    content = renderTx(response, locale);
   }
 
   if (!content) {

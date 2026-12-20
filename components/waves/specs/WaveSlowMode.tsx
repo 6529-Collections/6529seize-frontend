@@ -32,16 +32,11 @@ export default function WaveSlowMode({
   const cooldownMs = wave.chat.slow_mode_cooldown_ms ?? null;
   const isSlowModeEnabled =
     typeof cooldownMs === "number" && cooldownMs >= SLOW_MODE_MIN_MS;
-  let slowModeLabel = isSlowModeEnabled
-    ? `On · ${formatSlowModeInterval(cooldownMs)}`
-    : "Off";
-  if (display === "configuration") {
-    slowModeLabel = isSlowModeEnabled
-      ? t(locale, "waves.sidebar.rightPanel.configuration.chat.slowMode.on", {
-          interval: formatSlowModeInterval(cooldownMs),
-        })
-      : t(locale, "waves.sidebar.rightPanel.configuration.chat.slowMode.off");
-  }
+  const slowModeLabel = isSlowModeEnabled
+    ? t(locale, "waves.sidebar.rightPanel.configuration.chat.slowMode.on", {
+        interval: formatSlowModeInterval(cooldownMs, locale),
+      })
+    : t(locale, "waves.sidebar.rightPanel.configuration.chat.slowMode.off");
   const initialParts = getSlowModeInputParts(cooldownMs);
   const [value, setValue] = useState(String(initialParts.value));
   const [unit, setUnit] = useState<SlowModeUnit>(initialParts.unit);

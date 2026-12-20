@@ -1,4 +1,5 @@
-import { t } from "@/i18n/messages";
+import type { ReactNode as UiTextNode } from "react";
+import { tRich, t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/wave-drop-controls";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
@@ -54,7 +55,9 @@ export default function MemeDropVoteStats({ drop }: MemeDropVoteStatsProps) {
             data-wave-vote-total
             className="tw-whitespace-nowrap tw-text-label tw-font-semibold tw-uppercase tw-leading-5 tw-tracking-ordinal tw-text-iron-500"
           >
-            {votingCreditType} total
+            {tRich<UiTextNode>(locale, "waveDropControls.wavePostTotalValue", {
+              value: votingCreditType ?? null,
+            })}
           </span>
         </div>
       </div>

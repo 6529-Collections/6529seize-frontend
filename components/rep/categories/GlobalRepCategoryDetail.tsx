@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode as UiTextNode } from "react";
 
 import "@/i18n/namespaces/rating-display";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -19,7 +20,7 @@ import type { ApiGlobalRepCategoryRecipient } from "@/generated/models/ApiGlobal
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
-import { t } from "@/i18n/messages";
+import { tRich, t } from "@/i18n/messages";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -105,6 +106,8 @@ function ProfileCell({
   readonly profile: ApiProfileMin;
   readonly compact?: boolean;
 }) {
+  const uiLocale = useBrowserLocale();
+
   const display = getProfileDisplay(profile);
 
   return (
@@ -121,7 +124,9 @@ function ProfileCell({
             <Image
               unoptimized
               src={getScaledImageUri(profile.pfp, ImageScale.W_AUTO_H_50)}
-              alt={`${display} profile`}
+              alt={t(uiLocale, "ratingDisplay.repValueProfile", {
+                value: `${display}`,
+              })}
               width={32}
               height={32}
               className="tw-h-full tw-w-full tw-object-cover"
@@ -500,7 +505,9 @@ function PaginatedTable({
       <div
         role="status"
         aria-live="polite"
-        aria-label={`Loading ${tab}`}
+        aria-label={t(locale, "ratingDisplay.repRatingLoadingValue", {
+          value: `${tab}`,
+        })}
         className="tw-flex tw-justify-center tw-py-12"
       >
         <CircleLoader size={CircleLoaderSize.XXLARGE} />
@@ -553,7 +560,11 @@ function PaginatedTable({
         <div className="rep-category-table-frame tw-overflow-x-auto tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.08]">
           <table className="rep-category-table tw-w-full tw-min-w-[44rem] tw-border-collapse tw-bg-white/[0.02] tw-text-left">
             <caption className="tw-sr-only">
-              Global REP category {tab} for {category}
+              {tRich<UiTextNode>(
+                locale,
+                "ratingDisplay.globalRepCategoryValueForCategory",
+                { value: tab ?? null, category: category ?? null }
+              )}
             </caption>
             <thead className="rep-category-table-head tw-bg-white/[0.04] tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500">
               <TableHeader tab={tab} />

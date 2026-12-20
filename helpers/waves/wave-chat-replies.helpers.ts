@@ -1,6 +1,7 @@
 import type { ApiCreateNewWaveChatRepliesConfig } from "@/generated/models/ApiCreateNewWaveChatRepliesConfig";
 import type { ApiWaveChatConfig } from "@/generated/models/ApiWaveChatConfig";
-import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 
 export interface WaveChatRepliesSettings {
   /** Everyone who can view the wave may reply, not only chat members. */
@@ -39,20 +40,20 @@ export const getWaveReplyEligibility = (
   chat.replies?.authenticated_user_eligible ?? chat.authenticated_user_eligible;
 
 export const getWaveChatRepliesValueLabel = (
-  settings: WaveChatRepliesSettings
+  settings: WaveChatRepliesSettings,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): string =>
-  waveRightPanelText(
-    "waves.sidebar.rightPanel.configuration.chat.replies.value",
-    {
-      audience: waveRightPanelText(
-        settings.open
-          ? "waves.sidebar.rightPanel.configuration.chat.replies.audience.everyone"
-          : "waves.sidebar.rightPanel.configuration.chat.replies.audience.chatMembers"
-      ),
-      layout: waveRightPanelText(
-        settings.collapsed
-          ? "waves.sidebar.rightPanel.configuration.chat.replies.layout.collapsed"
-          : "waves.sidebar.rightPanel.configuration.chat.replies.layout.inline"
-      ),
-    }
-  );
+  t(locale, "waves.sidebar.rightPanel.configuration.chat.replies.value", {
+    audience: t(
+      locale,
+      settings.open
+        ? "waves.sidebar.rightPanel.configuration.chat.replies.audience.everyone"
+        : "waves.sidebar.rightPanel.configuration.chat.replies.audience.chatMembers"
+    ),
+    layout: t(
+      locale,
+      settings.collapsed
+        ? "waves.sidebar.rightPanel.configuration.chat.replies.layout.collapsed"
+        : "waves.sidebar.rightPanel.configuration.chat.replies.layout.inline"
+    ),
+  });

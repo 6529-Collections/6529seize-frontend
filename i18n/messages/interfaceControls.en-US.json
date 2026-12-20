@@ -25,5 +25,8 @@
   "interface.voteAction": "Vote",
   "profileDisplay.networkLabel": "Network:",
   "profileDisplay.proxyProfile": "Proxy Profile",
-  "profileProxy.HeaderUserProxyDropdownItem.proxy": "Proxy"
+  "profileProxy.HeaderUserProxyDropdownItem.proxy": "Proxy",
+  "interface.environmentSettingValue": "Environment: {value} ({value2})",
+  "interface.nextDropValue": "Next drop {value}",
+  "profileProxy.navigationHandleAvatar": "{handle} avatar"
 }

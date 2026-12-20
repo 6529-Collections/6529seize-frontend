@@ -1,7 +1,9 @@
 "use client";
 import { t } from "@/i18n/messages";
+import { formatInteger } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/nextgen-gallery";
+import "@/i18n/namespaces/nextgen-actions";
 import {
   LocalizedNextgenGalleryNextGenStartDate,
   LocalizedNextgenGalleryNextGenEndDate,
@@ -183,7 +185,7 @@ export default function NextgenCollectionMintingPlan(props: Readonly<Props>) {
           )}
           {phasesSet &&
             printPhase(
-              "Public Phase",
+              t(locale, "nextgenActions.publicPhase"),
               props.collection.public_start,
               props.collection.public_end
             )}
@@ -194,7 +196,9 @@ export default function NextgenCollectionMintingPlan(props: Readonly<Props>) {
         <section className="tw-pt-8">
           <PdfViewer
             file={props.collection.distribution_plan}
-            name={`${props.collection.name} Distribution Plan`}
+            name={t(locale, "nextgenActions.planName", {
+              collection: props.collection.name,
+            })}
           />
         </section>
       )}
@@ -248,7 +252,9 @@ export default function NextgenCollectionMintingPlan(props: Readonly<Props>) {
             <thead>
               <tr className="tw-border-0 tw-border-b tw-border-solid tw-border-white/10 tw-text-left tw-text-xs tw-uppercase tw-tracking-wide tw-text-iron-400">
                 <th className="tw-px-4 tw-py-3 tw-font-semibold">
-                  Address ({totalResults.toLocaleString()})
+                  {t(locale, "nextgenActions.addressCount", {
+                    count: formatInteger(locale, totalResults),
+                  })}
                 </th>
                 <th className="tw-px-4 tw-py-3 tw-text-center tw-font-semibold">
                   {t(locale, "nextgenGallery.labelPhase")}

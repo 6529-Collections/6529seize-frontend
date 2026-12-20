@@ -57,6 +57,11 @@ import { STREAM_SEPOLIA_MONEY_MESSAGES } from "@/i18n/namespaces/stream-sepolia-
 import { STREAM_SEPOLIA_NETWORK_MESSAGES } from "@/i18n/namespaces/stream-sepolia-network";
 import { TRANSACTIONS_MESSAGES } from "@/i18n/namespaces/transactions";
 import { VALIDATOR_AUTHORIZE_MESSAGES } from "@/i18n/namespaces/validator-authorize";
+import { NEXTGEN_ACTIONS_MESSAGES } from "@/i18n/namespaces/nextgen-actions";
+import { COMPOUND_ACTIONS_MESSAGES } from "@/i18n/namespaces/compound-actions";
+import { WAVE_FEEDBACK_MESSAGES } from "@/i18n/namespaces/wave-feedback";
+import { ACCESS_ACTIONS_MESSAGES } from "@/i18n/namespaces/access-actions";
+import { VALIDATOR_GUIDE_MESSAGES } from "@/i18n/namespaces/validator-guide";
 import { VALIDATOR_FILES_MESSAGES } from "@/i18n/namespaces/validator-files";
 import { WAVE_ART_SUBMISSION_MESSAGES } from "@/i18n/namespaces/wave-art-submission";
 import { WAVE_COMPOSITION_MESSAGES } from "@/i18n/namespaces/wave-composition";
@@ -141,6 +146,11 @@ export const EN_US_MESSAGES = {
   ...STREAM_SEPOLIA_MONEY_MESSAGES,
   ...TRANSACTIONS_MESSAGES,
   ...VALIDATOR_AUTHORIZE_MESSAGES,
+  ...NEXTGEN_ACTIONS_MESSAGES,
+  ...COMPOUND_ACTIONS_MESSAGES,
+  ...WAVE_FEEDBACK_MESSAGES,
+  ...ACCESS_ACTIONS_MESSAGES,
+  ...VALIDATOR_GUIDE_MESSAGES,
   ...VALIDATOR_FILES_MESSAGES,
   ...WAVE_ART_SUBMISSION_MESSAGES,
   ...WAVE_COMPOSITION_MESSAGES,

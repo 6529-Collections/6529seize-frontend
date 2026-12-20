@@ -233,5 +233,16 @@
   "nextgenGallery.transitionToOnChainMetadata": "NextGen mints will start off working in this model, but the NextGen contract has the ability to switch metadata and rendering data to be 100% on-chain.",
   "nextgenGallery.unicNicosiaCertificatesExample": "The NextGen contract has been also deployed by the University of Nicosia to deploy student generative art certificates with on-chain student information (grade and name).",
   "nextgenGallery.viewContractTransaction": "view",
-  "nextgenGallery.zeBlocksTechnicalInnovationDescription": "ZeBlocks prides itself on technical innovation in its generative mints and on-chain work. Most ZeBlocks projects, including Pebbles, are 100% on-chain, and do not use any external libraries."
+  "nextgenGallery.zeBlocksTechnicalInnovationDescription": "ZeBlocks prides itself on technical innovation in its generative mints and on-chain work. Most ZeBlocks projects, including Pebbles, are 100% on-chain, and do not use any external libraries.",
+  "nextgenGallery.allowlistPhaseValue": "ALLOWLIST {value}",
+  "nextgenGallery.artistProfileLabel": "{artist} profile",
+  "nextgenGallery.nameSections": "{name} sections",
+  "nextgenGallery.nameSlideshow": "{name} slideshow",
+  "nextgenGallery.nextGenCollectionItem": "NextGen Collection #{id} - {name}",
+  "nextgenGallery.nextGenNameArtwork": "{name} artwork",
+  "nextgenGallery.openNameMetadataNewTab": "Open {name} metadata in a new tab",
+  "nextgenGallery.percentRoyalty": "{value}% royalty",
+  "nextgenGallery.publicPhaseValue": "PUBLIC PHASE {value}",
+  "nextgenGallery.royaltiesPercent": "Royalties: {value}%",
+  "nextgenGallery.setValue": "{value} Set"
 }

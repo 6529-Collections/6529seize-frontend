@@ -133,11 +133,14 @@ describe("AppSidebarConnectedAccounts", () => {
       .mockReturnValue(["es-ES"]);
     try {
       render(<AppSidebarConnectedAccounts />);
-      expect(
-        screen.getByRole("button", {
-          name: "Cambiar a second (0x2222...2222)",
-        })
-      ).toBeInTheDocument();
+      const account = screen.getByRole("button", {
+        name: "Cambiar a second (0x2222...2222)",
+      });
+      expect(account).toBeInTheDocument();
+      expect(account).toHaveAttribute(
+        "title",
+        "second • Cuenta autorizada y monedero conectado"
+      );
       expect(
         screen.getByRole("button", { name: "Añadir perfil" })
       ).toBeEnabled();

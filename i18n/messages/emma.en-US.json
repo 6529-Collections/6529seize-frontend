@@ -257,5 +257,6 @@
   "emma.subscribed": "Subscribed",
   "emma.subscriptions": "Subscriptions",
   "emma.subscriptionsResetStatus": "Subscriptions reset.",
-  "emma.walletsLabel": "Wallets"
+  "emma.walletsLabel": "Wallets",
+  "emma.showTokenIdsForName": "Show token IDs for {name}"
 }

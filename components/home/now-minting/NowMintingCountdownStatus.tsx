@@ -1,3 +1,6 @@
+import type { ReactNode as UiTextNode } from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { tRich } from "@/i18n/messages";
 import { getNextMintStart } from "@/components/meme-calendar/meme-calendar.helpers";
 import ClockIcon from "@/components/utils/icons/ClockIcon";
 import {
@@ -51,6 +54,8 @@ export default function NowMintingCountdownStatus({
   type,
   hideNextDrop,
 }: NowMintingCountdownStatusProps) {
+  const locale = useBrowserLocale();
+
   const config = STATUS_CONFIGS[type];
   const nextMintDate = getNextMintStart();
   const formattedDate = nextMintDate.toLocaleDateString("en-US", {
@@ -80,7 +85,9 @@ export default function NowMintingCountdownStatus({
       </div>
       {type !== "error" && !hideNextDrop && (
         <div className="tw-mt-3 tw-flex tw-h-10 tw-w-full tw-items-center tw-justify-center tw-gap-x-1.5 tw-whitespace-nowrap tw-rounded-lg tw-border-0 tw-bg-iron-200 tw-px-3 tw-py-2 tw-text-sm tw-font-semibold tw-text-iron-950">
-          Next drop {formattedDate}
+          {tRich<UiTextNode>(locale, "interface.nextDropValue", {
+            value: formattedDate ?? null,
+          })}
         </div>
       )}
     </div>

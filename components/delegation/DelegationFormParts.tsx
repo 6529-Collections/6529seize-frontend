@@ -661,11 +661,19 @@ export function DelegationTokenSelection(
 function DelegationCloseButton(
   props: Readonly<{ title: string; onHide: () => void }>
 ) {
+  const uiLocale5 = useBrowserLocale();
+
   return (
-    <CustomTooltip content={`Cancel ${props.title}`}>
+    <CustomTooltip
+      content={t(uiLocale5, "profileDisplay.cancelActionTitle", {
+        title: `${props.title}`,
+      })}
+    >
       <button
         type="button"
-        aria-label={`Cancel ${props.title}`}
+        aria-label={t(uiLocale5, "profileDisplay.cancelActionTitle", {
+          title: `${props.title}`,
+        })}
         className="tw-flex tw-size-10 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-border-0 tw-bg-transparent tw-text-iron-400 tw-transition-colors hover:tw-bg-white/[0.05] hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
         onClick={props.onHide}
       >

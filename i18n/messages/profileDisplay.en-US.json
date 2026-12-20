@@ -143,5 +143,12 @@
   "profileDisplay.subscriptionUpdateFailed": "Couldn't update this subscription.",
   "profileDisplay.uniqueMemes": "Unique Memes",
   "profileDisplay.valueAll": "All",
-  "profileDisplay.valueNever": "Never"
+  "profileDisplay.valueNever": "Never",
+  "profileDisplay.cancelActionTitle": "Cancel {title}",
+  "profileDisplay.currentValueLabel": "Current {value}:",
+  "profileDisplay.profilePostCountAndJoinedDate": "{value} posts • {value2} joined",
+  "profileDisplay.revokingDelegationManagerStatus": "Revoking #{value} - {value2} as Delegation Manager",
+  "profileDisplay.subscriptionPositionValueOfValue": "Subscription Position: {value} / {value2}",
+  "profileDisplay.toggleSubscriptionForTitleValue": "Toggle subscription for {title} #{value}",
+  "profileDisplay.tryAgainMessage": "Please try again."
 }

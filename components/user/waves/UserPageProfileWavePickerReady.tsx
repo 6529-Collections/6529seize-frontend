@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode as UiTextNode } from "react";
 
 import "@/i18n/namespaces/profile-display";
 import WavesIcon from "@/components/common/icons/WavesIcon";
@@ -7,7 +8,7 @@ import ButtonLink from "@/components/utils/button/ButtonLink";
 import { Spinner } from "@/components/dotLoader/DotLoader";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { tRich, t } from "@/i18n/messages";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import {
   ArrowTopRightOnSquareIcon,
@@ -37,6 +38,8 @@ function CompactCandidateWaveRow({
   readonly onSelect: (waveId: string) => void;
   readonly isMobileSheet: boolean;
 }) {
+  const uiLocale = useBrowserLocale();
+
   let trailingIndicator: ReactNode = null;
 
   if (isSubmitting) {
@@ -69,8 +72,14 @@ function CompactCandidateWaveRow({
           {wave.name}
         </h3>
         <p className="tw-mb-0 tw-truncate tw-text-meta tw-font-normal tw-tabular-nums tw-text-iron-500">
-          {wave.metrics.drops_count} posts • {wave.metrics.subscribers_count}{" "}
-          joined
+          {tRich<UiTextNode>(
+            uiLocale,
+            "profileDisplay.profilePostCountAndJoinedDate",
+            {
+              value: wave.metrics.drops_count ?? null,
+              value2: wave.metrics.subscribers_count ?? null,
+            }
+          )}
         </p>
       </div>
 
@@ -131,8 +140,14 @@ function PanelCandidateWaveRow({
             {wave.name}
           </h3>
           <p className="tw-mb-0 tw-mt-1 tw-truncate tw-text-meta tw-font-normal tw-tabular-nums tw-leading-5 tw-text-iron-500">
-            {wave.metrics.drops_count} posts • {wave.metrics.subscribers_count}{" "}
-            joined
+            {tRich<UiTextNode>(
+              locale,
+              "profileDisplay.profilePostCountAndJoinedDate",
+              {
+                value: wave.metrics.drops_count ?? null,
+                value2: wave.metrics.subscribers_count ?? null,
+              }
+            )}
           </p>
         </div>
       </div>

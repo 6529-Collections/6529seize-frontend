@@ -1,5 +1,6 @@
+import type { ReactNode as UiTextNode } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { tRich, t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-discovery-score";
 import type { FormEvent } from "react";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
@@ -326,7 +327,11 @@ export function CalculatorPanel({
                     {match.name}
                   </span>
                   <span className="tw-mt-1 tw-block tw-text-xs tw-text-iron-500">
-                    {formatInteger(match.totalDropsCount)} drops
+                    {tRich<UiTextNode>(
+                      locale,
+                      "waveDiscoveryScore.dropsCountValue",
+                      { value: formatInteger(match.totalDropsCount) ?? null }
+                    )}
                   </span>
                 </span>
                 <ArrowLongRightIcon

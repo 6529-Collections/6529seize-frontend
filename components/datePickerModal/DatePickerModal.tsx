@@ -1,9 +1,10 @@
 "use client";
+import type { ReactNode as UiTextNode } from "react";
 
 import "@/i18n/namespaces/date-controls";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { tRich, t } from "@/i18n/messages";
 import { faTimesCircle } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useId, useRef, useState } from "react";
@@ -187,7 +188,9 @@ export default function DatePickerModal(props: Readonly<Props>) {
                   className="tw-mb-2 tw-block tw-text-base tw-font-medium"
                   htmlFor={startInputId}
                 >
-                  Start {props.mode}
+                  {tRich<UiTextNode>(locale, "dateControls.rangeStartValue", {
+                    value: props.mode ?? null,
+                  })}
                 </label>
                 {props.mode === "date" ? (
                   <input
@@ -242,7 +245,9 @@ export default function DatePickerModal(props: Readonly<Props>) {
                   className="tw-mb-2 tw-block tw-text-base tw-font-medium"
                   htmlFor={endInputId}
                 >
-                  End {props.mode}
+                  {tRich<UiTextNode>(locale, "dateControls.rangeEndValue", {
+                    value: props.mode ?? null,
+                  })}
                 </label>
                 {props.mode === "date" ? (
                   <input

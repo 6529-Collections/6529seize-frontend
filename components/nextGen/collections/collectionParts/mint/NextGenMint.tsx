@@ -2,6 +2,7 @@
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/nextgen-gallery";
+import "@/i18n/namespaces/nextgen-actions";
 import { LocalizedNextgenGalleryAllowlistNotFound } from "@/components/localized-static/sitewide-ui/nextgen-gallery";
 
 import { DELEGATION_ABI } from "@/abis/abis";
@@ -280,15 +281,15 @@ export default function NextGenMint(props: Readonly<Props>) {
 
     switch (mintingDetails.sales_option) {
       case 1:
-        return "Fixed Price";
+        return t(uiLocale, "nextgenActions.sale.fixed");
       case 2:
         if (mintingDetails.rate === 0) {
-          return "Exponential Descending";
+          return t(uiLocale, "nextgenActions.sale.exponential");
         } else {
-          return "Linear Descending";
+          return t(uiLocale, "nextgenActions.sale.linear");
         }
       case 3:
-        return "Periodic Sale";
+        return t(uiLocale, "nextgenActions.sale.periodic");
       default:
         return `${mintingDetails.sales_option}`;
     }
@@ -395,10 +396,10 @@ export default function NextGenMint(props: Readonly<Props>) {
     }
     return (
       <output
-        aria-label="Loading mint options"
+        aria-label={t(uiLocale, "nextgenActions.loadingMintOptions")}
         className="tw-text-sm tw-text-iron-400"
       >
-        Loading mint options <DotLoader />
+        {t(uiLocale, "nextgenActions.loadingMintOptions")} <DotLoader />
       </output>
     );
   }
@@ -407,7 +408,9 @@ export default function NextGenMint(props: Readonly<Props>) {
     <section className="tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900/80 tw-p-4 sm:tw-p-5">
       <div className="tw-grid tw-gap-5 lg:tw-grid-cols-[minmax(0,0.95fr)_minmax(22rem,1.05fr)]">
         <div
-          aria-label={`${props.collection.name} artwork`}
+          aria-label={t(uiLocale, "nextgenActions.artwork", {
+            collection: props.collection.name,
+          })}
           className="tw-flex tw-min-h-[18rem] tw-items-center tw-justify-center"
         >
           <Image

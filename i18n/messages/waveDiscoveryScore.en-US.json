@@ -61,5 +61,6 @@
   "waveDiscoveryScore.recentTrustedActivity": "Recent trusted activity",
   "waveDiscoveryScore.safetyMultiplier": "Safety multiplier",
   "waveDiscoveryScore.thresholdColumn": "Threshold",
-  "waveDiscoveryScore.tierColumn": "Tier"
+  "waveDiscoveryScore.tierColumn": "Tier",
+  "waveDiscoveryScore.dropsCountValue": "{value} drops"
 }

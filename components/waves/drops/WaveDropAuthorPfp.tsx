@@ -73,7 +73,9 @@ const WaveDropAuthorPfp: React.FC<WaveDropAuthorPfpProps> = ({
         src={getScaledImageUri(resolvedPfp, ImageScale.W_AUTO_H_50)}
         alt={
           authorHandle
-            ? `${authorHandle}'s profile picture`
+            ? t(locale, "waveDropControls.profilePictureForName", {
+                value: `${authorHandle}`,
+              })
             : t(locale, "waveDropControls.profilePictureLabel")
         }
         fill

@@ -1,5 +1,7 @@
 "use client";
-import { t as translateUi } from "@/i18n/messages";
+import type { ReactNode as UiTextNode } from "react";
+
+import { tRich, t as translateUi } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/drop-forge";
 
@@ -31,7 +33,11 @@ export default function DropForgeNoPower() {
       <b className="tw-text-lg tw-text-iron-200">
         {translateUi(locale, "dropForge.noPowerHereStatus")}
       </b>
-      <p className="tw-text-base tw-text-iron-500">Redirecting in {seconds}</p>
+      <p className="tw-text-base tw-text-iron-500">
+        {tRich<UiTextNode>(locale, "dropForge.redirectingInValue", {
+          value: seconds ?? null,
+        })}
+      </p>
     </div>
   );
 }

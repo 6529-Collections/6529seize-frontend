@@ -77,5 +77,14 @@
   "waveDropControls.voters.one": "voter",
   "waveDropControls.voters.other": "voters",
   "waveDropControls.walletCheckTryAgain": "Check your wallet and try again.",
-  "waveDropControls.yourVoteLabel": "Your vote:"
+  "waveDropControls.yourVoteLabel": "Your vote:",
+  "waveDropControls.boostRemoveFailed": "Couldn't remove this boost.",
+  "waveDropControls.dropBoostFailed": "Couldn't boost this drop.",
+  "waveDropControls.profilePictureForName": "{value}'s profile picture",
+  "waveDropControls.ratingSubmitFailed": "Couldn't submit your rating.",
+  "waveDropControls.repAmountValue": "{value} Rep",
+  "waveDropControls.tryAgainMessage": "Please try again.",
+  "waveDropControls.wavePostNftName": "NFT {name}",
+  "waveDropControls.wavePostRankValue": "Rank {value}",
+  "waveDropControls.wavePostTotalValue": "{value} total"
 }

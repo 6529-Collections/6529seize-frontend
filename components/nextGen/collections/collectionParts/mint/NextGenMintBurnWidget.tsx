@@ -1,7 +1,9 @@
 "use client";
 import { t as translateUi } from "@/i18n/messages";
+import { formatInteger } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/nextgen-gallery";
+import "@/i18n/namespaces/nextgen-actions";
 
 import DesktopWalletTransactionGate from "@/components/desktop/DesktopWalletTransactionGate";
 import { isWalletConnectionResolving } from "@/components/auth/authResolution";
@@ -202,7 +204,7 @@ export default function NextGenMintBurnWidget(props: Readonly<Props>) {
   function validate() {
     let e: string[] = [];
     if (!burnProofResponse?.proof) {
-      e.push("Not in Allowlist");
+      e.push(translateUi(locale, "nextgenActions.notAllowlisted"));
     }
     return e;
   }
@@ -277,31 +279,27 @@ export default function NextGenMintBurnWidget(props: Readonly<Props>) {
 
   function getButtonText() {
     if (!account.isConnected) {
-      return "Connect Wallet";
+      return translateUi(locale, "appSidebar.connectWallet");
     }
     if (chainId !== NEXTGEN_CHAIN_ID) {
-      return `Switch to ${getNetworkName(NEXTGEN_CHAIN_ID)}`;
+      return translateUi(locale, "appSidebar.switchChain", {
+        chain: getNetworkName(NEXTGEN_CHAIN_ID),
+      });
     }
     if (isMinting) {
-      return "Processing...";
+      return translateUi(locale, "nextgenActions.processing");
     }
     if (!props.collection_merkle.status) {
-      return "Burn Not Active";
+      return translateUi(locale, "nextgenActions.burn.inactive");
     }
 
-    let text = "Burn to Mint";
     if (fetchingProofs) {
-      text += " - fetching proofs";
+      return translateUi(locale, "nextgenActions.burn.fetching");
     }
-    if (
-      !fetchingProofs &&
-      tokenId &&
-      burnProofResponse &&
-      burnProofResponse.proof.length === 0
-    ) {
-      text += " - no proofs found";
+    if (tokenId && burnProofResponse && burnProofResponse.proof.length === 0) {
+      return translateUi(locale, "nextgenActions.burn.missing");
     }
-    return text;
+    return translateUi(locale, "nextgenActions.burn.action");
   }
 
   if (isWalletConnectionResolving(account))
@@ -352,21 +350,21 @@ export default function NextGenMintBurnWidget(props: Readonly<Props>) {
           </dl>
         </section>
         <NextGenMintingFor
-          title="Burn and Mint For"
+          title={translateUi(locale, "nextgenActions.burn.for")}
           delegators={props.delegators}
           mintForAddress={mintForAddress}
           setMintForAddress={setMintForAddress}
         />
         <div className="tw-grid tw-gap-1">
           <div className="tw-flex tw-items-center tw-text-sm tw-font-medium tw-text-iron-300">
-            <span>Mint To</span>
+            <span>{translateUi(locale, "nextgenActions.mintTo")}</span>
             <MintInfoTooltip
               id={`mint-to-info-${props.collection.id}`}
               label={translateUi(
                 locale,
                 "nextgenGallery.helpBurnToMintRecipient"
               )}
-              content="In burns to mint, the token is minted to the address that burns the token."
+              content={translateUi(locale, "nextgenActions.burn.recipientHint")}
             />
           </div>
           <div className="tw-break-all tw-text-base tw-text-white">
@@ -391,10 +389,14 @@ export default function NextGenMintBurnWidget(props: Readonly<Props>) {
             onChange={(e) => setTokenId(e.currentTarget.value)}
           >
             <option value="" disabled>
-              Select Token to burn -{" "}
               {tokensOwnedForBurnAddressLoaded
-                ? `${tokensOwnedForBurnAddress.length} available`
-                : "fetching..."}
+                ? translateUi(locale, "nextgenActions.burn.available", {
+                    count: formatInteger(
+                      locale,
+                      tokensOwnedForBurnAddress.length
+                    ),
+                  })
+                : translateUi(locale, "nextgenActions.burn.loading")}
             </option>
             {tokensOwnedForBurnAddress.map((token) => (
               <option value={token.tokenId} key={`token-${token.tokenId}`}>

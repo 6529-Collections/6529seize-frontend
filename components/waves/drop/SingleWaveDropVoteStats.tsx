@@ -1,10 +1,9 @@
 import type { FC } from "react";
 import type { ApiWaveCreditScope } from "@/generated/models/ApiWaveCreditScope";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
-import {
-  getWaveVoteScopeMaxLabel,
-  WAVE_VOTE_STATS_LABELS,
-} from "@/helpers/waves/waves.constants";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatNumber } from "@/i18n/format";
+import { t } from "@/i18n/messages";
+import { getWaveVoteScopeMaxLabel } from "@/helpers/waves/waves.constants";
 
 interface SingleWaveDropVoteStatsProps {
   readonly currentRating: number;
@@ -29,7 +28,8 @@ export const SingleWaveDropVoteStats: FC<SingleWaveDropVoteStatsProps> = ({
   subtle = false,
   className = "",
 }) => {
-  const maxLabel = getWaveVoteScopeMaxLabel(creditScope);
+  const locale = useBrowserLocale();
+  const maxLabel = getWaveVoteScopeMaxLabel(creditScope, locale);
   const labelClassName = subtle ? SUBTLE_TEXT_CLASS : "tw-text-iron-350";
   const currentRatingClassName = subtle
     ? SUBTLE_TEXT_CLASS
@@ -46,9 +46,11 @@ export const SingleWaveDropVoteStats: FC<SingleWaveDropVoteStatsProps> = ({
     >
       {showCurrentRating && (
         <div className="tw-flex tw-items-center tw-gap-1 tw-whitespace-nowrap">
-          {WAVE_VOTE_STATS_LABELS.YOUR_VOTES}:{" "}
+          {t(locale, "waves.myVotes.yourVotes")}:{" "}
           <span className={currentRatingClassName}>
-            {formatNumberWithCommas(currentRating)}{" "}
+            {formatNumber(locale, currentRating, {
+              maximumFractionDigits: 20,
+            })}{" "}
           </span>
           <span className={currentRatingLabelClassName}>{label}</span>
         </div>
@@ -63,7 +65,8 @@ export const SingleWaveDropVoteStats: FC<SingleWaveDropVoteStatsProps> = ({
               &plusmn;
             </span>
             <span className={maxRatingClassName}>
-              {formatNumberWithCommas(maxRating)} {label}
+              {formatNumber(locale, maxRating, { maximumFractionDigits: 20 })}{" "}
+              {label}
             </span>
           </div>
         </div>
