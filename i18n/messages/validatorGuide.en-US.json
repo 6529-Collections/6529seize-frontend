@@ -579,6 +579,7 @@
   "validatorGuide.reading.prose.keepRunning.missesTimeVotesNetworkOneEvery": "Misses that time's votes on the network, one every 4 minutes",
   "validatorGuide.reading.prose.keepRunning.nothingCatchesUpItself": "Nothing. It catches up by itself",
   "validatorGuide.reading.prose.keepRunning.openValidatorSettingsFileDataFolder": "Open the validator's settings file, {code1}, in its data folder.",
+  "validatorGuide.reading.prose.shared.releaseLabelsNotice": "Not tested. The labels are as release 0.31.0's code has them.",
   "validatorGuide.reading.prose.keepRunning.powerGoesOff": "The power goes off",
   "validatorGuide.reading.prose.keepRunning.restartValidatorLinuxPiThenLists": "Restart the validator ({link1}). On Linux or a Pi, {code2} then lists no onion service. If the validator doesn't start, remove the line and restart it again.",
   "validatorGuide.reading.prose.keepRunning.screenLocks": "The screen locks",
