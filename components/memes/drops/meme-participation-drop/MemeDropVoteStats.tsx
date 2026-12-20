@@ -56,7 +56,7 @@ export default function MemeDropVoteStats({ drop }: MemeDropVoteStatsProps) {
             className="tw-whitespace-nowrap tw-text-label tw-font-semibold tw-uppercase tw-leading-5 tw-tracking-ordinal tw-text-iron-500"
           >
             {tRich<UiTextNode>(locale, "waveDropControls.wavePostTotalValue", {
-              value: votingCreditType ?? null,
+              value: votingCreditType,
             })}
           </span>
         </div>

@@ -296,7 +296,7 @@ export default function NextGenMintBurnWidget(props: Readonly<Props>) {
     if (fetchingProofs) {
       return translateUi(locale, "nextgenActions.burn.fetching");
     }
-    if (tokenId && burnProofResponse && burnProofResponse.proof.length === 0) {
+    if (tokenId && burnProofResponse?.proof.length === 0) {
       return translateUi(locale, "nextgenActions.burn.missing");
     }
     return translateUi(locale, "nextgenActions.burn.action");

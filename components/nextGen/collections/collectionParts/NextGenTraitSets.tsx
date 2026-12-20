@@ -1,5 +1,4 @@
 "use client";
-import type { ReactNode as UiTextNode } from "react";
 
 import "@/i18n/namespaces/nextgen-gallery";
 import {
@@ -10,7 +9,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
-import type { SetStateAction } from "react";
+import type { ReactNode as UiTextNode, SetStateAction } from "react";
 import { Tooltip } from "react-tooltip";
 import type { ApiNextgenTraitSetsPage } from "@/generated/models/ApiNextgenTraitSetsPage";
 import type {
@@ -364,7 +363,7 @@ export default function NextGenTraitSets(
         <div className="tw-mt-5 tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-p-4">
           <h3 className="tw-m-0 tw-text-lg tw-font-semibold tw-text-white">
             {tRich<UiTextNode>(locale, "nextgenGallery.setValue", {
-              value: ULTIMATE ?? null,
+              value: ULTIMATE,
             })}
           </h3>
           <p className="tw-mb-0 tw-mt-1 tw-text-sm tw-text-iron-300">{`All ${availableTraits.join(", All ")} Types`}</p>
