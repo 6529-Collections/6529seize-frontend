@@ -56,6 +56,8 @@ upload includes this archive. Android uses the managed runtime.
 
 For a manual iOS upload, run the workflow's "Add the verified Node runtime
 for older iOS hosts" step in the local `dist/` directory after packaging.
+On macOS, replace `sha256sum --check -` with `shasum -a 256 -c -` in the
+checksum command. Add the archive to the zip only if verification succeeds.
 Leave the archive as `.tar.gz` so `npm install *.tgz` selects only the test
 package. To update the runtime, change the release and digest together in
 the workflow and `testspecs/web-ios.yml`.
