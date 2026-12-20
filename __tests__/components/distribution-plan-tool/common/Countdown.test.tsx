@@ -22,7 +22,7 @@ describe("Countdown component", () => {
     act(() => {
       jest.advanceTimersByTime(1000);
     });
-    expect(screen.getByText("Countdown finished!")).toBeInTheDocument();
+    expect(screen.getByText("Countdown finished")).toBeInTheDocument();
     expect(jest.getTimerCount()).toBe(0);
   });
 });

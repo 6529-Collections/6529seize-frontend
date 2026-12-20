@@ -299,7 +299,7 @@ describe("MyStreamWaveTabsMemeSubmit", () => {
         endTime: now + 20 * 60 * 1000,
       },
     });
-    expect(screen.getByText("Closing in 20m!")).toBeInTheDocument();
+    expect(screen.getByText("Closing in 20m")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Submit Meme/ })).toHaveAttribute(
       "title",
       "You have 1 submission remaining"
@@ -374,7 +374,7 @@ describe("MyStreamWaveTabsMemeSubmit", () => {
         screen.getByRole("button", { name: /Submit Meme/ })
       ).toHaveAttribute(
         "title",
-        `Submissions closing soon! Ends on ${inZone(endTime, "UTC")}`
+        `Submissions close soon on ${inZone(endTime, "UTC")}`
       );
     });
   });

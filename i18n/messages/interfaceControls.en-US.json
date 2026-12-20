@@ -35,7 +35,7 @@
   "interface.profilePicture": "Profile picture",
   "interface.txConfirmWallet": "Confirm in your wallet",
   "interface.txSubmitted": "Transaction Submitted",
-  "interface.txSuccess": "Transaction Successful!",
+  "interface.txSuccess": "Transaction successful",
   "interface.txFailed": "Transaction failed",
   "interface.txErrorDetails": "Transaction error details",
   "interface.closeModalBackdrop": "Close modal backdrop",

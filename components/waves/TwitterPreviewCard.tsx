@@ -1,19 +1,12 @@
 "use client";
 
-import {
-  formatDate,
-  formatTime,
-  formatInteger,
-  formatNumber,
-} from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import {
+  formatTweetCount,
+  formatTweetTimestamp,
+} from "./twitter-preview/formatTweet";
 import "@/i18n/namespaces/wave-link-previews";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
-import {
-  withDisplayTimeZone,
-  withDisplayTimeZoneDate,
-  type DisplayTimeZone,
-} from "@/lib/display-time-zone/displayTimeZone";
 import { LinkIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
@@ -75,62 +68,6 @@ function getXPostPath(href: string): string {
   } catch {
     return href;
   }
-}
-
-function formatTweetTimestamp(
-  preview: TweetPreview,
-  zone: DisplayTimeZone,
-  locale: SupportedLocale
-): string | undefined {
-  if (preview.createdAtIso) {
-    const date = new Date(preview.createdAtIso);
-    if (!Number.isNaN(date.getTime())) {
-      const time = formatTime(
-        locale,
-        date,
-        withDisplayTimeZone(zone, { hour: "numeric", minute: "2-digit" })
-      );
-      const day = formatDate(
-        locale,
-        date,
-        withDisplayTimeZoneDate(zone, {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        })
-      );
-      return `${time}, ${day}`;
-    }
-  }
-
-  return preview.createdAtText;
-}
-
-function formatCount(value: number, locale: SupportedLocale): string {
-  if (value < 1000) {
-    return formatInteger(locale, value);
-  }
-  if (locale !== "en-US" && locale !== "en-GB") {
-    return formatNumber(locale, value, {
-      notation: "compact",
-      maximumFractionDigits: 1,
-    });
-  }
-
-  const units = [
-    { value: 1_000_000_000, suffix: "B" },
-    { value: 1_000_000, suffix: "M" },
-    { value: 1_000, suffix: "K" },
-  ];
-  const unit = units.find((candidate) => value >= candidate.value);
-  if (!unit) {
-    return formatInteger(locale, value);
-  }
-
-  const floored = Math.floor((value / unit.value) * 10) / 10;
-  return `${
-    Number.isInteger(floored) ? floored.toFixed(0) : floored.toFixed(1)
-  }${unit.suffix}`;
 }
 
 function TwitterHandleLink({ handle }: { readonly handle: string }) {
@@ -639,31 +576,31 @@ function getTweetFacts(
     preview.viewCount !== undefined && preview.viewCount > 0
       ? {
           label: t(locale, "waves.linkPreview.x.views"),
-          value: formatCount(preview.viewCount, locale),
+          value: formatTweetCount(preview.viewCount, locale),
         }
       : null,
     preview.favoriteCount !== undefined && preview.favoriteCount > 0
       ? {
           label: t(locale, "waves.linkPreview.farcaster.likes"),
-          value: formatCount(preview.favoriteCount, locale),
+          value: formatTweetCount(preview.favoriteCount, locale),
         }
       : null,
     preview.conversationCount !== undefined && preview.conversationCount > 0
       ? {
           label: t(locale, "waves.linkPreview.farcaster.replies"),
-          value: formatCount(preview.conversationCount, locale),
+          value: formatTweetCount(preview.conversationCount, locale),
         }
       : null,
     preview.retweetCount !== undefined && preview.retweetCount > 0
       ? {
           label: t(locale, "waves.linkPreview.x.reposts"),
-          value: formatCount(preview.retweetCount, locale),
+          value: formatTweetCount(preview.retweetCount, locale),
         }
       : null,
     preview.bookmarkCount !== undefined && preview.bookmarkCount > 0
       ? {
           label: t(locale, "waves.linkPreview.x.bookmarks"),
-          value: formatCount(preview.bookmarkCount, locale),
+          value: formatTweetCount(preview.bookmarkCount, locale),
         }
       : null,
   ]);

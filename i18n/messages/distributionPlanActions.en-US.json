@@ -58,7 +58,7 @@
   "distributionPlanActions.customSnapshot": "Custom snapshot",
   "distributionPlanActions.walletsCount": "Wallets count",
   "distributionPlanActions.tokensCount": "Tokens count",
-  "distributionPlanActions.countdownFinished": "Countdown finished!",
+  "distributionPlanActions.countdownFinished": "Countdown finished",
   "distributionPlanActions.deleteOperation": "Delete operation",
   "distributionPlanActions.splitOne": "We will split {wallets} into {count} custom snapshot (up to {limit} wallets each).",
   "distributionPlanActions.splitOther": "We will split {wallets} into {count} custom snapshots (up to {limit} wallets each).",

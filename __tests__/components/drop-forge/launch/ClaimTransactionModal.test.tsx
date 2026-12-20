@@ -156,7 +156,7 @@ describe("ClaimTransactionModal", () => {
         onClose={onClose}
       />
     );
-    expect(screen.getByText("Transaction Successful!")).toBeInTheDocument();
+    expect(screen.getByText("Transaction successful")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Close modal" })
     ).toBeInTheDocument();

@@ -14,7 +14,7 @@
   "dropForge.feedback.statusFinalized": "Finalised",
   "dropForge.feedback.statusPendingInitialization": "Pending Initialisation",
   "dropForge.feedback.statusPendingInitializationHint": "Ready to initialise onchain",
-  "dropForge.feedback.statusPendingInitializationMissingInfo": "Pending Initialisation (Missing Info)",
+  "dropForge.feedback.statusPendingInitializationMissingInfo": "Pending initialisation (missing info)",
   "dropForge.feedback.statusPublishedHint": "Published to Arweave and ready for onchain initialisation",
   "emma.distributionNormalizedStatus": "Distribution normalised.",
   "emma.finalizingSnapshotsStatus": "Finalising snapshots...",
