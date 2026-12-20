@@ -1,5 +1,8 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import {
+  useBrowserLocale,
+  useBrowserLocaleLoad,
+} from "@/hooks/useBrowserLocale";
 import { setLanguagePreference } from "@/hooks/useLanguagePreference";
 import { formatInteger } from "@/i18n/format";
 import { loadLocaleMessages, t } from "@/i18n/messages";
@@ -164,6 +167,11 @@ describe("useBrowserLocale with on-demand dictionaries", () => {
     setBrowserLanguages(["de-DE"]);
 
     const { result } = renderPostingLabel();
+    const feedback = renderHook(useBrowserLocaleLoad);
+    expect(feedback.result.current).toEqual({
+      status: "pending",
+      target: "de-DE",
+    });
     await act(async () => {
       await expect(loadLocaleMessages("de-DE")).rejects.toThrow(
         "chunk request failed"
@@ -171,5 +179,42 @@ describe("useBrowserLocale with on-demand dictionaries", () => {
     });
 
     expect(result.current).toEqual({ locale: "en-US", label: "Posting" });
+    expect(feedback.result.current).toEqual({
+      status: "failed",
+      target: "de-DE",
+    });
+
+    // Retry the same automatic preference after the chunk becomes available.
+    jest.dontMock("@/i18n/messages/de-DE");
+    await act(async () => {
+      setLanguagePreference(null);
+      await loadLocaleMessages("de-DE");
+    });
+    expect(result.current.locale).toBe("de-DE");
+    expect(feedback.result.current).toBeNull();
+  });
+
+  it("ignores a rejected request after a different choice is ready", async () => {
+    jest.doMock("@/i18n/messages/en-GB", () => {
+      throw new Error("obsolete language request");
+    });
+    setBrowserLanguages(["en-US"]);
+    const { result } = renderHook(() => ({
+      language: useBrowserLocale(),
+      feedback: useBrowserLocaleLoad(),
+    }));
+    try {
+      await act(async () => {
+        setLanguagePreference("en-GB");
+        setLanguagePreference("en-US");
+        await expect(loadLocaleMessages("en-GB")).rejects.toThrow(
+          "obsolete language request"
+        );
+      });
+      expect(result.current).toEqual({ language: "en-US", feedback: null });
+    } finally {
+      jest.dontMock("@/i18n/messages/en-GB");
+      act(() => setLanguagePreference(null));
+    }
   });
 });

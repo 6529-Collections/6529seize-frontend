@@ -1,7 +1,10 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import LanguageSelector from "@/components/i18n/LanguageSelector";
-import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import {
+  useBrowserLocale,
+  useBrowserLocaleLoad,
+} from "@/hooks/useBrowserLocale";
 import {
   setLanguagePreference,
   useLanguagePreference,
@@ -11,6 +14,7 @@ import { loadLocaleMessages, t } from "@/i18n/messages";
 
 jest.mock("@/hooks/useBrowserLocale", () => ({
   useBrowserLocale: jest.fn(),
+  useBrowserLocaleLoad: jest.fn(),
 }));
 jest.mock("@/hooks/useLanguagePreference", () => ({
   useLanguagePreference: jest.fn(),
@@ -21,6 +25,7 @@ const automatic = "Automatic (browser language)";
 
 beforeEach(() => {
   jest.mocked(useBrowserLocale).mockReturnValue("en-US");
+  jest.mocked(useBrowserLocaleLoad).mockReturnValue(null);
   jest.mocked(useLanguagePreference).mockReturnValue(null);
   jest.mocked(setLanguagePreference).mockClear();
 });
@@ -135,4 +140,68 @@ it("keeps an inactive startup control disabled", async () => {
   await user.click(button);
   expect(screen.queryByRole("listbox")).toBeNull();
   expect(setLanguagePreference).not.toHaveBeenCalled();
+});
+
+it("keeps the active language checked and announces a delayed choice and its retry", async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(<LanguageSelector />);
+  const button = screen.getByRole("button", { name: "Language English (US)" });
+  const status = screen.getByRole("status");
+  expect(status).toHaveAttribute("aria-live", "polite");
+
+  await user.click(button);
+  await user.click(await screen.findByRole("option", { name: "Français" }));
+  await waitFor(() => expect(button).toHaveFocus());
+  jest.mocked(useLanguagePreference).mockReturnValue("fr-FR");
+  jest.mocked(useBrowserLocaleLoad).mockReturnValue({
+    target: "fr-FR",
+    status: "pending",
+  });
+  rerender(<LanguageSelector />);
+  expect(button).toHaveAccessibleName("Language English (US)");
+  expect(status).toHaveTextContent("Français · Loading…");
+  expect(button).toHaveAccessibleDescription("Français · Loading…");
+  expect(within(status).getByText("Français")).toHaveAttribute("lang", "fr-FR");
+
+  jest.mocked(useBrowserLocaleLoad).mockReturnValue({
+    target: "fr-FR",
+    status: "failed",
+  });
+  rerender(<LanguageSelector />);
+  expect(status).toHaveTextContent("Français · Unavailable");
+  expect(button).toHaveAccessibleName("Language English (US)");
+  expect(button).toHaveFocus();
+  await user.click(button);
+  const list = within(await screen.findByRole("listbox"));
+  expect(list.getByRole("option", { selected: true })).toHaveAccessibleName(
+    "English (US)"
+  );
+  await user.click(list.getByRole("option", { name: /Français.*Retry/ }));
+  expect(setLanguagePreference).toHaveBeenCalledTimes(2);
+  expect(setLanguagePreference).toHaveBeenLastCalledWith("fr-FR");
+  await waitFor(() => expect(button).toHaveFocus());
+
+  jest.mocked(useBrowserLocaleLoad).mockReturnValue(null);
+  jest.mocked(useBrowserLocale).mockReturnValue("fr-FR");
+  rerender(<LanguageSelector />);
+  expect(button).toHaveAccessibleName(/Français/);
+  expect(status).toBeEmptyDOMElement();
+  expect(button).toHaveFocus();
+});
+
+it("retries Automatic in the compact menu without saving a fixed locale", async () => {
+  const user = userEvent.setup();
+  jest.mocked(useBrowserLocaleLoad).mockReturnValue({
+    status: "failed",
+    target: "de-DE",
+  });
+  render(<LanguageSelector compact />);
+  const button = screen.getByRole("button", { name: "Language English (US)" });
+  expect(button).toHaveAccessibleDescription("Deutsch · Unavailable");
+  await user.click(button);
+  const retry = await screen.findByRole("option", {
+    name: /Automatic.*Retry/,
+  });
+  await user.click(retry);
+  expect(setLanguagePreference).toHaveBeenCalledWith(null);
 });

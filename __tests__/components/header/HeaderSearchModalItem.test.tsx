@@ -324,6 +324,30 @@ describe("HeaderSearchModalItem", () => {
     );
   });
 
+  it("labels an English fallback inside a translated breadcrumb trail", () => {
+    useHoverDirty.mockReturnValue(false);
+    mockUsePathname.mockReturnValue("/");
+    renderComponent(
+      {
+        type: "PAGE",
+        title: "Craft Claims",
+        href: "/drop-forge/craft",
+        breadcrumbs: ["Acerca de", "Drop Forge"],
+        titleLocale: "en-US",
+        breadcrumbLocale: "es-ES",
+        subsectionLocale: "en-US",
+      },
+      "",
+      false,
+      { locale: "es-ES" }
+    );
+    expect(screen.getByRole("option")).toHaveAttribute("lang", "en-US");
+    const crumb = screen.getByText("Drop Forge");
+    expect(crumb).toHaveAttribute("lang", "en-US");
+    expect(crumb.parentElement).toHaveAttribute("lang", "es-ES");
+    expect(crumb.parentElement).toHaveTextContent("Acerca de • Drop Forge");
+  });
+
   it("renders the page option as its canonical link with breadcrumbs", () => {
     useHoverDirty.mockReturnValue(false);
     mockUsePathname.mockReturnValue("/safe-collecting/faq");

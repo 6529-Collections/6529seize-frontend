@@ -8,7 +8,10 @@ import {
   DROPDOWN_PANEL_SURFACE_CLASSES,
   getDropdownTriggerClasses,
 } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
-import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import {
+  useBrowserLocale,
+  useBrowserLocaleLoad,
+} from "@/hooks/useBrowserLocale";
 import {
   setLanguagePreference,
   useLanguagePreference,
@@ -22,8 +25,10 @@ import {
   ListboxOptions,
 } from "@headlessui/react";
 import {
+  ArrowPathIcon,
   CheckIcon,
   ChevronDownIcon,
+  ExclamationCircleIcon,
   GlobeAltIcon,
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
@@ -50,6 +55,8 @@ const autonyms = {
 } satisfies Record<MessageLocale, string>;
 
 function chooseLanguage(choice: LanguageChoice) {
+  // Selecting a failed choice again notifies the loader even for the same
+  // saved value. Retrying Automatic must not pin today's browser language.
   setLanguagePreference(choice === "auto" ? null : choice);
 }
 
@@ -66,7 +73,12 @@ export default function LanguageSelector({
 }: LanguageSelectorProps) {
   const locale = useBrowserLocale();
   const preference = useLanguagePreference();
-  const current = preference ?? locale;
+  const load = useBrowserLocaleLoad();
+  const requested = preference ?? "auto";
+  const selected = load || preference !== null ? locale : "auto";
+  const failed = load?.status === "failed";
+  const statusKey = failed ? "common.unavailable" : "common.loading";
+  const optionKey = failed ? "common.retry" : "common.loading";
   const label = t(locale, "languageSelector.label");
   const automatic = t(locale, "languageSelector.automatic");
   const labelLanguage = getMessageLocale(locale, "languageSelector.label");
@@ -75,6 +87,10 @@ export default function LanguageSelector({
     "languageSelector.automatic"
   );
   const id = useId();
+  const description = load ? `${id}-status` : `${id}-automatic`;
+  const title = load
+    ? `${autonyms[load.target]} · ${t(locale, statusKey)}`
+    : label;
 
   return (
     <div
@@ -84,18 +100,16 @@ export default function LanguageSelector({
         className
       )}
     >
-      <Listbox
-        value={preference ?? "auto"}
-        onChange={chooseLanguage}
-        disabled={disabled}
-      >
+      <Listbox value={selected} onChange={chooseLanguage} disabled={disabled}>
         <ListboxButton
           type="button"
           data-language-selector=""
           lang={labelLanguage}
           aria-labelledby={`${id}-label ${id}-language`}
-          aria-describedby={preference === null ? `${id}-automatic` : undefined}
-          title={compact ? label : undefined}
+          aria-describedby={
+            load || preference === null ? description : undefined
+          }
+          title={compact || load ? title : undefined}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
               event.preventDefault();
@@ -104,13 +118,25 @@ export default function LanguageSelector({
           }}
           className={clsx(
             getDropdownTriggerClasses({ metrics: {} }),
-            "tw-flex tw-w-full tw-min-w-0 tw-items-center tw-text-left",
+            "tw-relative tw-flex tw-w-full tw-min-w-0 tw-items-center tw-text-left",
             compact
               ? "tw-h-full tw-min-h-6 tw-justify-center tw-p-0"
               : "tw-min-h-11 tw-gap-2 tw-px-2 tw-py-1"
           )}
         >
-          <LanguageFlag locale={current} />
+          <LanguageFlag locale={locale} />
+          {compact && load && (
+            <span
+              className="tw-absolute tw-right-0 tw-top-0 tw-rounded-full tw-bg-iron-900"
+              aria-hidden="true"
+            >
+              {failed ? (
+                <ExclamationCircleIcon className="tw-size-4 tw-text-error" />
+              ) : (
+                <ArrowPathIcon className="tw-size-4 tw-text-primary-300 motion-safe:tw-animate-spin" />
+              )}
+            </span>
+          )}
           <span className={compact ? "tw-sr-only" : "tw-min-w-0 tw-flex-1"}>
             <span
               id={`${id}-label`}
@@ -120,10 +146,10 @@ export default function LanguageSelector({
             </span>{" "}
             <span
               id={`${id}-language`}
-              lang={current}
+              lang={locale}
               className="tw-block tw-truncate tw-text-sm tw-font-semibold tw-text-iron-50"
             >
-              {autonyms[current]}
+              {autonyms[locale]}
             </span>
           </span>
           {!compact && (
@@ -168,7 +194,15 @@ export default function LanguageSelector({
               <span className="tw-min-w-0 tw-flex-1 tw-break-words">
                 {choice === "auto" ? automatic : autonyms[choice]}
               </span>
-              {choice === (preference ?? "auto") && (
+              {load && choice === requested && (
+                <span
+                  lang={getMessageLocale(locale, optionKey)}
+                  className="tw-min-w-0 tw-break-words tw-font-semibold tw-text-primary-300"
+                >
+                  {t(locale, optionKey)}
+                </span>
+              )}
+              {choice === selected && (
                 <CheckIcon
                   aria-hidden="true"
                   className={clsx(
@@ -181,6 +215,28 @@ export default function LanguageSelector({
           ))}
         </ListboxOptions>
       </Listbox>
+      <div
+        id={`${id}-status`}
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className={clsx(
+          compact || !load
+            ? "tw-sr-only"
+            : "tw-mt-1 tw-break-words tw-px-2 tw-text-xs",
+          failed ? "tw-text-error" : "tw-text-iron-300"
+        )}
+      >
+        {load && (
+          <>
+            <span lang={load.target}>{autonyms[load.target]}</span>
+            {" · "}
+            <span lang={getMessageLocale(locale, statusKey)}>
+              {t(locale, statusKey)}
+            </span>
+          </>
+        )}
+      </div>
       {preference === null && (
         <span id={`${id}-automatic`} lang={automaticLanguage} hidden>
           {automatic}

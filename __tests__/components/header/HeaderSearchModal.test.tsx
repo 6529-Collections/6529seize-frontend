@@ -12,6 +12,7 @@ import type {
   HeaderSearchWave,
 } from "@/components/header/header-search/HeaderSearchModalItem";
 import type { SidebarSection } from "@/components/navigation/navTypes";
+import * as dictionaries from "@/i18n/localeDictionaries";
 import { loadLocaleMessages } from "@/i18n/messages";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiWave } from "@/generated/models/ApiWave";
@@ -724,6 +725,39 @@ describe("HeaderSearchModal", () => {
       }
     }
   );
+
+  it("tags missing Spanish page and group entries with the US fallback", async () => {
+    const getDictionary = dictionaries.getLocaleDictionary;
+    const partial = { ...getDictionary("es-ES") };
+    delete partial["about.contents.pages.networkHealth"];
+    delete partial["about.contents.groups.networkReputation"];
+    const lookup = jest
+      .spyOn(dictionaries, "getLocaleDictionary")
+      .mockImplementation((locale) =>
+        locale === "es-ES" ? partial : getDictionary(locale)
+      );
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["es-ES"]);
+    try {
+      setup({ selectedCategory: "PAGES", useActualSidebarSections: true });
+      fireEvent.change(screen.getByRole("combobox"), {
+        target: { value: "Network Health" },
+      });
+      const link = await screen.findByRole("link", { name: "Network Health" });
+      expect(link).toHaveAttribute("href", "/network/health");
+      const result = link.closest('[data-testid="item"]')?.textContent;
+      expect(result).toContain('"titleLocale":"en-US"');
+      expect(result).toContain('"breadcrumbLocale":"es-ES"');
+      expect(result).toContain('"subsectionLocale":"en-US"');
+      expect(result).toContain(
+        '"breadcrumbs":["Acerca de","Network & Reputation"]'
+      );
+    } finally {
+      languages.mockRestore();
+      lookup.mockRestore();
+    }
+  });
 
   it("keeps Validator out of newcomer search navigation", () => {
     autoFlushDebounce = false;

@@ -364,13 +364,14 @@ export default function TheMemesComponent({
     if (!filtersReady) return;
 
     const href = getTheMemesBrowseHref({
+      keepDefaultLocale,
       locale: linkLocale,
       seasonId: activeSeasonId,
       sort: getSortQueryParam(sort, volumeType),
       sortDir: sortDir.toLowerCase(),
       yearId: activeYearId,
     });
-    router.push(keepDefaultLocale ? `${href}&locale=${DEFAULT_LOCALE}` : href);
+    router.push(href);
   }, [
     activeSeasonId,
     activeYearId,

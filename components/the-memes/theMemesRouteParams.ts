@@ -52,12 +52,14 @@ export function getTheMemesRouteHrefWithLocale({
 }
 
 export function getTheMemesBrowseHref({
+  keepDefaultLocale = false,
   locale,
   seasonId,
   sort,
   sortDir,
   yearId,
 }: {
+  readonly keepDefaultLocale?: boolean;
   readonly locale: SupportedLocale;
   readonly seasonId?: number | null | undefined;
   readonly sort: string;
@@ -77,10 +79,11 @@ export function getTheMemesBrowseHref({
     query.set("szn", seasonId.toString());
   }
 
-  return getTheMemesRouteHrefWithLocale({
-    href: `/the-memes?${query.toString()}`,
-    locale,
-  });
+  if (keepDefaultLocale || locale !== DEFAULT_LOCALE) {
+    query.set("locale", locale);
+  }
+
+  return `/the-memes?${query.toString()}`;
 }
 
 export function getTheMemesDetailHref({

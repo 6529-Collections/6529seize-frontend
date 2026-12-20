@@ -1176,7 +1176,7 @@
         "flag"
       ],
       "facts": [
-        "Open Language, the first button in the left sidebar. The compact sidebar shows an icon. On mobile, open the menu from the header and select Language. Choose a language by its native name beside the flag.",
+        "Open Language, the first button in the left sidebar. The compact sidebar shows an icon. In a mobile browser, open the menu from the header and select Language. The native app drawer does not have this control. Choose a language by its native name beside the flag.",
         "Tab to Language and press Enter. Use the arrow keys to move through the list and Enter to select. Escape closes the list and returns focus to the button.",
         "This browser remembers your choice. Choose Automatic (browser language) to follow your browser preferences again. The site uses the first supported match, or US English if none match.",
         "The 12 choices are US and UK English, Spanish, German, French, Brazilian Portuguese, Japanese, Korean, Simplified and Traditional Chinese, Russian and Turkish.",
@@ -2204,7 +2204,7 @@
       ],
       "facts": [
         "Search 6529 finds Pages, NFTs, Profiles, Waves, and Messages, with an always-visible result-type selector and a result count tied to the visible query.",
-        "Header search uses your display language. A page locale override for artwork sharing leaves search unchanged. Page names and advanced message search use English. Use the arrow keys to move between results. Press Escape to close search.",
+        "Header search uses your display language. A page locale override for artwork sharing leaves search unchanged. Page names and navigation paths follow the display language. You can still search by English page name. Drop Forge titles and advanced message search use English. Use the arrow keys to move between results. Press Escape to close search.",
         "In Pages, 6529 Desktop and /desktop find the new Desktop test-release download page.",
         "Search 6529 ranks exact, prefix, and substring profile-handle matches before ENS-only matches, then orders each match group by level from highest to lowest.",
         "Wave results in Search 6529 exclude direct-message conversations.",

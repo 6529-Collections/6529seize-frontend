@@ -2,7 +2,6 @@
 
 import IconButton from "@/components/utils/button/IconButton";
 
-import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { ChevronLeftIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useQuery } from "@tanstack/react-query";
 import { FocusTrap } from "focus-trap-react";
@@ -10,8 +9,6 @@ import { usePathname, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
 import { useMessageSearch } from "@/hooks/useMessageSearch";
-import { useMembershipNavigation } from "@/hooks/useMembershipNavigation";
-import { AI_NAVIGATION } from "@/components/navigation/aiNavigation";
 import AdvancedWaveSearchInput from "@/components/waves/drops/search/AdvancedWaveSearchInput";
 import HeaderSearchInput from "./HeaderSearchInput";
 import {
@@ -25,18 +22,9 @@ import {
 import { createPortal } from "react-dom";
 import { useClickAway, useDebounce, useKeyPressEvent } from "react-use";
 
-import { useAppWallets } from "@/components/app-wallets/AppWalletsContext";
 import { useLayoutViewportLock } from "@/components/brain/my-stream/layout/LayoutContext";
 import { useAuth } from "@/components/auth/Auth";
 import { useMyStreamOptional } from "@/contexts/wave/MyStreamContext";
-import DropForgeCraftIcon from "@/components/common/icons/DropForgeCraftIcon";
-import DropForgeIcon from "@/components/common/icons/DropForgeIcon";
-import DropForgeLaunchIcon from "@/components/common/icons/DropForgeLaunchIcon";
-import {
-  DROP_FORGE_PATH,
-  DROP_FORGE_SECTIONS,
-  DROP_FORGE_TITLE,
-} from "@/components/drop-forge/drop-forge.constants";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
@@ -44,14 +32,8 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useBodyScrollLock from "@/hooks/useBodyScrollLock";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
-import { useDropForgePermissions } from "@/hooks/useDropForgePermissions";
 import useLocalPreference from "@/hooks/useLocalPreference";
-import {
-  mapSidebarSectionsToPages,
-  type SidebarPageEntry,
-  useSidebarSections,
-} from "@/hooks/useSidebarSections";
-import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
+import type { MessageLocale } from "@/i18n/locales";
 import { getMessageLocale, t } from "@/i18n/messages";
 import { commonApiFetch } from "@/services/api/common-api";
 
@@ -67,7 +49,6 @@ import {
   FILTERABLE_CATEGORIES,
   MIN_SEARCH_LENGTH,
   NFT_SEARCH_MIN_LENGTH,
-  getPageNavigation,
   STATE,
   isFilterableCategory,
   type FilterableCategory,
@@ -78,70 +59,10 @@ import {
   getCompositePageSearchValues,
   getPageMatchPriority,
   getPageSearchTokens,
-  PAGE_SEARCH_ALIASES_BY_HREF,
   pageMatchesQuery,
   type RankedPageMatch,
 } from "./pageSearch";
-
-function getBreadcrumbs(entry: SidebarPageEntry) {
-  return [entry.section, entry.subsection].filter((value): value is string =>
-    Boolean(value)
-  );
-}
-
-function getPageSearchTerms(locale: MessageLocale, source: SidebarPageEntry) {
-  const aliases = PAGE_SEARCH_ALIASES_BY_HREF[source.href] ?? [];
-  if (locale === DEFAULT_LOCALE) return aliases;
-  const english = getBreadcrumbs(source);
-  return [
-    ...new Set([
-      ...aliases,
-      source.name,
-      ...english,
-      ...getCompositePageSearchValues(source.name, english, aliases),
-    ]),
-  ];
-}
-
-// Use href for identity. Keep the same English titles, breadcrumbs and
-// compound queries searchable without adding a second result per page.
-function localizePageIndex(
-  locale: MessageLocale,
-  pages: SidebarPageEntry[],
-  sourcePages: SidebarPageEntry[]
-): PageSearchResult[] {
-  const sourceByHref = new Map<string, SidebarPageEntry>();
-  for (const source of sourcePages) {
-    if (!sourceByHref.has(source.href)) sourceByHref.set(source.href, source);
-  }
-  const results: PageSearchResult[] = [];
-  for (const entry of pages) {
-    const source = sourceByHref.get(entry.href);
-    if (!source) continue;
-    sourceByHref.delete(entry.href);
-    const breadcrumbs = getBreadcrumbs(entry);
-    const sourceTitle = locale === "en-GB" && entry.name === source.name;
-    const forge =
-      entry.href === DROP_FORGE_PATH ||
-      entry.href.startsWith(`${DROP_FORGE_PATH}/`);
-    results.push({
-      type: "PAGE",
-      title: entry.name,
-      href: entry.href,
-      searchTerms: getPageSearchTerms(locale, source),
-      breadcrumbs,
-      titleLocale: forge || sourceTitle ? DEFAULT_LOCALE : locale,
-      breadcrumbLocale:
-        locale === "en-GB" &&
-        entry.section === source.section &&
-        entry.subsection === source.subsection
-          ? DEFAULT_LOCALE
-          : locale,
-      ...(entry.icon ? { icon: entry.icon } : {}),
-    });
-  }
-  return results;
-}
+import { usePageCatalog } from "./usePageCatalog";
 
 const HEADER_SEARCH_DIALOG_TITLE_ID = "header-search-dialog-title";
 const MessageSearchResults = dynamic(
@@ -380,89 +301,7 @@ function ScopedHeaderSearchModal({
   const isQuerySettled = trimmedSearchValue === trimmedDebouncedValue;
   const isAwaitingDebouncedSearch =
     !isMessagesCategory && isLiveSearchEligible && !isQuerySettled;
-  const { appWalletsSupported } = useAppWallets();
-  const { hideNftPurchasing } = useNftPurchasingVisibility();
-  const sections = useSidebarSections(
-    appWalletsSupported,
-    hideNftPurchasing,
-    pageLocale
-  );
-  const sourceSections = useSidebarSections(
-    appWalletsSupported,
-    hideNftPurchasing,
-    DEFAULT_LOCALE
-  );
-  const { canAccessLanding, canAccessCraft, canAccessLaunch } =
-    useDropForgePermissions();
-  const membershipNavigation = useMembershipNavigation();
-  const pageCatalog = useMemo<PageSearchResult[]>(() => {
-    const pagesFor = (language: MessageLocale, groups: typeof sections) => {
-      const { labels, directPages, searchOnlyPages } =
-        getPageNavigation(language);
-      const pages: SidebarPageEntry[] = [...directPages];
-      if (!membershipNavigation.isPending) {
-        pages.push({
-          name: t(language, membershipNavigation.labelKey),
-          href: membershipNavigation.href,
-          icon: membershipNavigation.icon,
-          section: labels.main,
-        });
-      }
-      pages.push(
-        {
-          name: t(language, "navigation.primary.ai"),
-          href: AI_NAVIGATION.href,
-          icon: AI_NAVIGATION.icon,
-          section: labels.main,
-        },
-        ...searchOnlyPages,
-        ...mapSidebarSectionsToPages(groups)
-      );
-      if (canAccessLanding) {
-        pages.push({
-          name: DROP_FORGE_TITLE,
-          href: DROP_FORGE_PATH,
-          section: labels.about,
-          subsection: labels.developerOpenData,
-          icon: DropForgeIcon,
-        });
-        if (canAccessCraft) {
-          pages.push({
-            name: DROP_FORGE_SECTIONS.CRAFT.title,
-            href: DROP_FORGE_SECTIONS.CRAFT.path,
-            section: labels.about,
-            subsection: DROP_FORGE_TITLE,
-            icon: DropForgeCraftIcon,
-          });
-        }
-        if (canAccessLaunch) {
-          pages.push({
-            name: DROP_FORGE_SECTIONS.LAUNCH.title,
-            href: DROP_FORGE_SECTIONS.LAUNCH.path,
-            section: labels.about,
-            subsection: DROP_FORGE_TITLE,
-            icon: DropForgeLaunchIcon,
-          });
-        }
-      }
-      return pages;
-    };
-
-    const pages = pagesFor(pageLocale, sections);
-    const sourcePages =
-      pageLocale === DEFAULT_LOCALE
-        ? pages
-        : pagesFor(DEFAULT_LOCALE, sourceSections);
-    return localizePageIndex(pageLocale, pages, sourcePages);
-  }, [
-    canAccessCraft,
-    canAccessLanding,
-    canAccessLaunch,
-    membershipNavigation,
-    pageLocale,
-    sections,
-    sourceSections,
-  ]);
+  const pageCatalog = usePageCatalog(pageLocale);
 
   useEffect(() => {
     inputRef.current?.focus();

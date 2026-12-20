@@ -16,11 +16,19 @@ import { hasLocaleMessages, loadLocaleMessages } from "@/i18n/messages";
 // controls. Keep the previous copy and document language during a chunk load.
 const listeners = new Set<() => void>();
 let readyLocale: MessageLocale = DEFAULT_LOCALE;
+
+interface BrowserLocaleLoad {
+  readonly target: MessageLocale;
+  readonly status: "pending" | "failed";
+}
+
+let load: BrowserLocaleLoad | null = null;
 let unsubscribe: (() => void) | undefined;
 
-function publish(locale: MessageLocale) {
-  if (readyLocale === locale) return;
+function publish(locale: MessageLocale, next: BrowserLocaleLoad | null = null) {
+  if (readyLocale === locale && load === next) return;
   readyLocale = locale;
+  load = next;
   for (const listener of listeners) listener();
 }
 
@@ -30,11 +38,21 @@ function refresh() {
     publish(target);
     return;
   }
-  void loadLocaleMessages(target)
-    .then(() => {
-      if (listeners.size && getBrowserLocale() === target) publish(target);
-    })
-    .catch(() => undefined);
+  if (load?.status === "pending" && load.target === target) return;
+
+  // The request identity also protects against A → B → A and unmount races.
+  const request: BrowserLocaleLoad = { target, status: "pending" };
+  publish(readyLocale, request);
+  void loadLocaleMessages(target).then(
+    () => {
+      if (load === request && getBrowserLocale() === target) publish(target);
+    },
+    () => {
+      if (load === request && getBrowserLocale() === target) {
+        publish(readyLocale, { target, status: "failed" });
+      }
+    }
+  );
 }
 
 function subscribe(listener: () => void) {
@@ -49,8 +67,18 @@ function subscribe(listener: () => void) {
       unsubscribe?.();
       unsubscribe = undefined;
       readyLocale = DEFAULT_LOCALE;
+      load = null;
     }
   };
+}
+
+/** Selectors subscribe to load feedback without changing the page snapshot. */
+export function useBrowserLocaleLoad(): BrowserLocaleLoad | null {
+  return useSyncExternalStore(
+    subscribe,
+    () => load,
+    () => null
+  );
 }
 
 export function useBrowserLocale(
@@ -79,6 +107,9 @@ export function useBrowserLocale(
     },
     [override]
   );
+  // Explicit routes render with the route dictionary on the server. Hydration
+  // waits for that dictionary, so both snapshots must read the same override.
+  // Unscoped controls start in US English, then follow the ready browser locale.
   const routeLocale = () =>
     override && hasLocaleMessages(override) ? override : DEFAULT_LOCALE;
   return useSyncExternalStore(

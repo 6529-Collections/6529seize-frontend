@@ -49,6 +49,7 @@ export interface PageSearchResult {
   breadcrumbs: string[];
   titleLocale?: MessageLocale;
   breadcrumbLocale?: MessageLocale;
+  subsectionLocale?: MessageLocale;
   searchTerms?: string[];
   icon?: ComponentType<{ className?: string | undefined }>;
 }
@@ -159,6 +160,31 @@ const renderHighlightedText = (text: string, query: string): ReactNode => {
   if (cursor < text.length) parts.push(text.slice(cursor));
   return parts;
 };
+
+function renderSecondaryText(
+  content: HeaderSearchModalItemType,
+  text: string,
+  query: string
+): ReactNode {
+  if (
+    isPageResult(content) &&
+    content.subsectionLocale &&
+    content.subsectionLocale !== content.breadcrumbLocale &&
+    content.breadcrumbs.length === 2
+  ) {
+    const [section, subsection] = content.breadcrumbs;
+    return (
+      <>
+        {renderHighlightedText(section ?? "", query)}
+        {" • "}
+        <span lang={content.subsectionLocale}>
+          {renderHighlightedText(subsection ?? "", query)}
+        </span>
+      </>
+    );
+  }
+  return renderHighlightedText(text, query);
+}
 
 export default function HeaderSearchModalItem({
   content,
@@ -337,7 +363,7 @@ export default function HeaderSearchModalItem({
             className={`tw-min-w-0 tw-truncate tw-text-iron-400 ${secondaryClassName}`}
             title={secondaryText}
           >
-            {renderHighlightedText(secondaryText, searchValue)}
+            {renderSecondaryText(content, secondaryText, searchValue)}
           </span>
         </div>
         <ChevronRightIcon

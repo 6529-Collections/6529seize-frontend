@@ -10,7 +10,8 @@ context-aware `Back`).
 
 1. Open `Language`, the first button in the left sidebar. The expanded
    sidebar shows the current language beside the label. The compact sidebar
-   shows an icon. On mobile, open the menu from the header to find the button.
+   shows an icon. In a mobile browser, open the menu from the header to find
+   the button. The native app drawer does not have this control.
 2. Choose a language from the list. Each option shows a flag and the
    language’s native name.
 

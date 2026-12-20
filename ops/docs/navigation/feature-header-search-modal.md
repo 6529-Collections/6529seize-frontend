@@ -13,7 +13,9 @@ The search control opens one of two clearly scoped experiences:
 
 Search controls and result summaries use your
 [display language](flow-navigation-entry-and-switching.md#choose-a-display-language).
-Page names and advanced message search use English. Search leaves names,
+Page names and their navigation paths follow the display language. You can
+still search for a page by its English name. Drop Forge titles and advanced
+message search use English. Search leaves names,
 artwork titles and your query unchanged.
 
 A supported `?locale=` value can change the language of
