@@ -439,6 +439,23 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
       expect(await pageTop(below)).toBe(before.below);
     }
     await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.evaluate(async () => {
+      document.documentElement.style.fontSize = "200%";
+      await document.fonts.ready;
+    });
+    const previous = show.getByRole("button", {
+      name: "Previous work",
+      exact: true,
+    });
+    await previous.focus();
+    for (const name of ["Previous work", "Play the slideshow", "Next work"]) {
+      const button = show.getByRole("button", { name, exact: true });
+      await expect(button).toBeFocused();
+      await expect(button).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press("Tab");
+    }
   });
 
   test("does not play the home page's slideshow under reduced motion", async ({

@@ -378,7 +378,7 @@ export function HeroSlideshow({
                 );
               })}
             </div>
-            <div className="tw-mt-3 tw-flex tw-min-h-11 tw-items-center tw-justify-between tw-gap-3">
+            <div className="tw-mt-3 tw-flex tw-min-h-11 tw-flex-wrap tw-items-center tw-justify-between tw-gap-3">
               {shownImage === undefined ? (
                 <span />
               ) : (
@@ -402,7 +402,7 @@ export function HeroSlideshow({
                   caption leaves no gap above it. */}
               <AllWorksLink className="tw-mr-auto sm:tw-hidden" />
               {several ? (
-                <div className="tw-flex tw-items-center tw-gap-2">
+                <div className="tw-ml-auto tw-flex tw-max-w-full tw-items-center tw-gap-2">
                   <button
                     type="button"
                     onClick={() => dispatch({ type: "step", direction: -1 })}
