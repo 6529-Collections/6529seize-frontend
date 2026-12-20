@@ -21,7 +21,7 @@
   "museum.squiggle.kept.frame.loadingIpfs": "Loading #6529 from IPFS…",
   "museum.squiggle.kept.frame.slowArtBlocks": "#6529 has not loaded from Art Blocks within twenty seconds.",
   "museum.squiggle.kept.frame.slowIpfs": "#6529 has not loaded from IPFS within twenty seconds.",
-  "museum.squiggle.kept.instructions": "Click or tap a Squiggle to set its colours moving, and again to stop them.",
+  "museum.squiggle.kept.instructions": "Click a Squiggle to start or stop its animation. On some touchscreens, the colors stay still.",
   "museum.squiggle.kept.keys": "The up and down arrow keys change the speed; the space bar changes the background grey.",
   "museum.squiggle.kept.sizeNote": "The script draws at the size of its window. Drawn small, the grey ribs of a Ribbed line blur into the colour around them, so the line shows more colour than the same line drawn large.",
   "museum.squiggle.kept.check.reading": "Reading from Ethereum and IPFS",

@@ -61,10 +61,10 @@ function ByteStrip({
   label: string;
 }>) {
   return (
-    <figure className="tw-m-0">
+    <figure className="tw-m-0 tw-@container/bytes">
       <ol
         aria-label={label}
-        className="sm:tw-grid-cols-16 tw-m-0 tw-grid tw-list-none tw-grid-cols-8 tw-gap-1 tw-p-0"
+        className="tw-m-0 tw-grid tw-list-none tw-grid-cols-4 tw-gap-1 tw-p-0 @[17rem]/bytes:tw-grid-cols-8 @[34rem]/bytes:tw-grid-cols-[repeat(16,minmax(0,1fr))]"
       >
         {bytes.map((byte, position) => {
           const on = lit.includes(position);

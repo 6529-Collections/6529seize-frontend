@@ -239,6 +239,30 @@ test.describe("Museum series pages @surface @readonly", () => {
       });
     });
 
+    test("keeps three-digit values inside the byte grid in Types", async ({
+      page,
+    }) => {
+      await withDiagnostics(page, async () => {
+        await openAtDoubleText(page, `${seriesPath("chromie-squiggle")}/types`);
+        const values = page
+          .getByRole("list", { name: /The thirty-two bytes of #\d+'s hash/ })
+          .getByRole("listitem");
+        await expect(values.first()).toBeVisible();
+        const overrun = await values.evaluateAll((cells) =>
+          cells
+            .filter((cell) => {
+              const bounds = cell.getBoundingClientRect();
+              return Array.from(cell.children).some((child) => {
+                const { left, right } = child.getBoundingClientRect();
+                return left < bounds.left - 1 || right > bounds.right + 1;
+              });
+            })
+            .map((cell) => cell.getAttribute("aria-label"))
+        );
+        expect(overrun).toEqual([]);
+      });
+    });
+
     test("separates the mint chart years and retains the monthly table", async ({
       page,
     }) => {
@@ -247,6 +271,52 @@ test.describe("Museum series pages @surface @readonly", () => {
           page,
           `${seriesPath("chromie-squiggle")}/numbers`
         );
+        const types = page
+          .getByRole("region", { name: "Types", exact: true })
+          .getByRole("listitem");
+        await expect(types).toHaveCount(6);
+        const bars = await types.evaluateAll((rows) =>
+          rows.map((row) => {
+            const bar = row.querySelector("span[aria-hidden=true][style]");
+            return {
+              width: bar?.getBoundingClientRect().width ?? 0,
+              overflow: row.scrollWidth - row.clientWidth,
+            };
+          })
+        );
+        for (const [index, bar] of bars.entries()) {
+          expect(bar.overflow).toBeLessThanOrEqual(1);
+          expect(bar.width).toBeGreaterThan(0);
+          if (index > 0) expect(bar.width).toBeLessThan(bars[index - 1]!.width);
+        }
+        for (const name of [
+          "Public mint, by day (UTC)",
+          "Colour at the start of the line",
+        ]) {
+          const plot = page
+            .getByRole("region", { name, exact: true })
+            .getByRole("img");
+          await expect(plot).toBeVisible();
+          const collisions = await plot.evaluate((area) => {
+            const ticks = Array.from(area.querySelectorAll("span"))
+              .filter(
+                (tick) => tick.childElementCount === 0 && tick.offsetWidth
+              )
+              .map((tick) => tick.getBoundingClientRect());
+            return ticks.filter((tick, index) =>
+              ticks
+                .slice(index + 1)
+                .some(
+                  (other) =>
+                    tick.left < other.right &&
+                    tick.right > other.left &&
+                    tick.top < other.bottom &&
+                    tick.bottom > other.top
+                )
+            ).length;
+          });
+          expect(collisions).toBe(0);
+        }
         const chart = { name: "After the pause, by month (UTC)", exact: true };
         const section = page.getByRole("region", chart);
         const years = section

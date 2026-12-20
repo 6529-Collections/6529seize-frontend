@@ -161,30 +161,27 @@ export interface BarItem {
 }
 
 /**
- * Horizontal bars, each labelled with its name and its number. `stacked`
- * puts the name above the bar on a phone; `inline` keeps them on one row.
+ * Keep the scale common across rows. When there is no room beside the
+ * bar, its value goes below it and the bar uses the whole track.
  */
 export function BarList({
   items,
   layout,
-  valueRoom,
 }: Readonly<{
   items: readonly BarItem[];
   layout: "stacked" | "inline";
-  /** Room kept after the longest bar for its number, a CSS length. */
-  valueRoom: string;
 }>) {
   const row =
     layout === "stacked"
-      ? "tw-grid tw-min-w-0 tw-grid-cols-1 tw-gap-1.5 sm:tw-grid-cols-[8rem_minmax(0,1fr)] sm:tw-items-center sm:tw-gap-4"
-      : "tw-grid tw-min-w-0 tw-grid-cols-[5.5rem_minmax(0,1fr)] tw-items-center tw-gap-3";
+      ? "tw-grid tw-min-w-0 tw-grid-cols-1 tw-gap-1.5 @[28rem]/bars:tw-grid-cols-[8rem_minmax(0,1fr)] @[28rem]/bars:tw-items-center @[28rem]/bars:tw-gap-4"
+      : "tw-grid tw-min-w-0 tw-grid-cols-1 tw-gap-1.5 @[14rem]/bars:tw-grid-cols-[5.5rem_minmax(0,1fr)] @[14rem]/bars:tw-items-center @[14rem]/bars:tw-gap-3";
   return (
-    <ul className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-3 tw-p-0">
+    <ul className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-3 tw-p-0 tw-@container/bars">
       {items.map((item) => {
         const style: CSSProperties = {
           width:
             item.ratio > 0
-              ? `max(2px, calc((100% - ${valueRoom}) * ${Math.min(1, item.ratio)}))`
+              ? `max(2px, calc((100% - var(--bar-value-room, 0px)) * ${Math.min(1, item.ratio)}))`
               : "0px",
         };
         const bar = (
@@ -192,15 +189,17 @@ export function BarList({
             <span className="tw-break-words tw-text-sm tw-text-iron-100">
               {item.label}
             </span>
-            <span className="tw-flex tw-min-w-0 tw-items-center tw-gap-2">
+            <span className="tw-flex tw-min-w-0 tw-flex-col tw-items-start tw-gap-1 @[12rem]/bars:tw-flex-row @[12rem]/bars:tw-items-center @[12rem]/bars:tw-gap-2">
               <span
                 aria-hidden="true"
                 className={`tw-block tw-shrink-0 tw-rounded-r tw-bg-iron-200 ${
-                  layout === "stacked" ? "tw-h-3" : "tw-h-2.5"
+                  layout === "stacked"
+                    ? "tw-h-3 @[12rem]/bars:[--bar-value-room:7.5rem]"
+                    : "tw-h-2.5 @[12rem]/bars:[--bar-value-room:4rem]"
                 }`}
                 style={style}
               />
-              <span className="tw-whitespace-nowrap tw-text-sm tw-tabular-nums tw-text-iron-300">
+              <span className="tw-text-sm tw-tabular-nums tw-text-iron-300">
                 {item.value}
               </span>
             </span>
@@ -212,7 +211,7 @@ export function BarList({
             className={
               item.lead === undefined
                 ? "tw-min-w-0"
-                : "tw-grid tw-min-w-0 tw-grid-cols-[4.5rem_minmax(0,1fr)] tw-items-center tw-gap-x-4"
+                : "tw-grid tw-min-w-0 tw-grid-cols-1 tw-items-center tw-gap-x-4 tw-gap-y-2 @[18rem]/bars:tw-grid-cols-[4.5rem_minmax(0,1fr)]"
             }
           >
             {item.lead}
@@ -237,9 +236,8 @@ export interface AxisLabel {
   /** Where it sits, in columns from the left edge (0 to the count). */
   readonly at: number;
   readonly label: string;
-  /** Also shown on a phone; the others need the wider screen. */
-  readonly phone: boolean;
   readonly hideOnNarrowAxis?: boolean;
+  readonly compactLabel?: string;
 }
 
 export interface ChartMarker {
@@ -297,14 +295,16 @@ export function ColumnChart({
         className="tw-grid tw-grid-cols-[2.75rem_minmax(0,1fr)] tw-text-xs"
       >
         <div />
-        <div className="tw-relative tw-h-7">
+        <div className="tw-relative tw-flex tw-min-h-7 tw-flex-col tw-justify-end tw-pb-1.5 tw-@container/markers">
           {markers.map((marker) => {
             const fraction = marker.at / count;
             return (
               <span
                 key={marker.label}
-                className={`tw-absolute tw-bottom-1.5 tw-whitespace-nowrap tw-font-medium tw-text-iron-300 ${
-                  fraction > 0.5 ? "-tw-translate-x-full tw-pr-1.5" : ""
+                className={`tw-font-medium tw-text-iron-300 @[12rem]/markers:tw-absolute @[12rem]/markers:tw-bottom-1.5 @[12rem]/markers:tw-whitespace-nowrap ${
+                  fraction > 0.5
+                    ? "tw-self-end tw-text-right @[12rem]/markers:-tw-translate-x-full @[12rem]/markers:tw-pr-1.5"
+                    : "tw-self-start"
                 }`}
                 style={{ left: percent(fraction) }}
               >
@@ -416,10 +416,21 @@ export function ColumnChart({
                 key={`${tick.at}-${tick.label}`}
                 className={`tw-absolute tw-top-1.5 tw-whitespace-nowrap tw-tabular-nums tw-text-iron-400 ${anchorClass(
                   fraction
-                )} ${tick.phone ? "" : "tw-hidden sm:tw-inline"} ${tick.hideOnNarrowAxis ? "tw-hidden @[17rem]/axis:tw-inline" : ""}`}
+                )} ${tick.hideOnNarrowAxis ? "tw-hidden @[17rem]/axis:tw-inline" : ""}`}
                 style={{ left: percent(fraction) }}
               >
-                {tick.label}
+                {tick.compactLabel ? (
+                  <>
+                    <span className="@[9rem]/axis:tw-hidden">
+                      {tick.compactLabel}
+                    </span>
+                    <span className="tw-hidden @[9rem]/axis:tw-inline">
+                      {tick.label}
+                    </span>
+                  </>
+                ) : (
+                  tick.label
+                )}
               </span>
             );
           })}
