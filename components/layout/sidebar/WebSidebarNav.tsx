@@ -1,6 +1,6 @@
 "use client";
 
-import LanguageSelector from "@/components/i18n/LanguageSelector";
+import DeferredLanguageSelector from "@/components/i18n/DeferredLanguageSelector";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
@@ -453,7 +453,10 @@ const WebSidebarNav = React.forwardRef<
               : "tw-min-w-0 tw-max-w-[calc(100vw-1.5rem)] tw-py-1"
           }
         >
-          <LanguageSelector compact={isCollapsed} disabled={!hasHydrated} />
+          <DeferredLanguageSelector
+            compact={isCollapsed}
+            disabled={!hasHydrated}
+          />
         </li>
 
         {nftsSection && renderExpandableSection(nftsSection)}

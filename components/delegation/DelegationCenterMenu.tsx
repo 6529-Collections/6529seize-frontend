@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/safe-collecting-network";
 import { isWalletConnectionResolving } from "@/components/auth/authResolution";
 import AuthLoadingPlaceholder from "@/components/auth/AuthLoadingPlaceholder";
 import NftDelegationMoveNotice from "@/components/identity-move/NftDelegationMoveNotice";

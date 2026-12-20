@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/delegation-consolidation-builder";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
