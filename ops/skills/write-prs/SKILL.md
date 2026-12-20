@@ -105,11 +105,9 @@ description: Write, open, iterate, and prepare pull requests for merge or deploy
 7. Decide readiness:
    - Agent-happy means the diff is scoped, reviewed, validates the requested behavior, and has no known unaddressed high-risk issues.
    - Bot-happy means every available review bot has no remaining blocking concerns on the latest pushed commit, or the agent has documented why a remaining item is safe to defer.
-   - One verified maintainer can merge their own PR after the required checks
-     pass. Pending or failed E2E unrelated to the change
-     does not block release work. Report it separately and use the authorized
-     merge path if it is the only cause of a blocked aggregate check; do not
-     change repository protections or claim the E2E passed.
+   - One verified maintainer can merge their own PR once all required checks
+     pass. Report unrelated E2E separately. If a required check includes an
+     E2E failure, diagnose it and get the check passing before merging.
 
 ## Validation
 
@@ -127,8 +125,9 @@ description: Write, open, iterate, and prepare pull requests for merge or deploy
   latest commit. One maintainer can merge, including the author. A request
   to merge or release to production covers that permission.
 - Follow [Verify GitHub authority](../deploy-6529/SKILL.md#verify-github-authority).
-  Run `seize-merge NUMBER` and use `--merge REVIEWED_HEAD_SHA` for the
-  authorized merge. A blocked status alone does not require another reviewer.
+  Use the verified helper in [Merging into main](../../../AGENTS.md#merging-into-main).
+  Run `seize-merge NUMBER -R OWNER/REPO` and keep the same target when
+  adding `--merge REVIEWED_HEAD_SHA`. Check the cause of any blocked status.
 - For authorized staging deployment, merge the reviewed development branch into current `1a-staging` and push, then follow the automatic frontend deployment through artifact, version, and health checks; report separate automatic E2E without waiting for it. Complete required backend service deployments first for coupled changes.
 - Before production deployment, require successful staging deployment, artifact, version, and health checks for the same reviewed change set unless the user explicitly authorizes an override. Staging E2E does not gate production. Separate staging and main merges can produce different commit IDs; verify the reviewed changes and normal workflow/runtime results without a cross-branch baseline requirement. Merge to `main` and dispatch `Web Deploy - PROD` in `.github/workflows/build-upload-deploy-prod.yml`, which rejects non-`main` refs.
 - If deployment, artifact verification, version, or health checks fail, use `ops/skills/deploy-6529/SKILL.md` to diagnose, fix, redeploy, and recheck before proceeding. Automatic E2E reports independently; fix known attributable regressions without turning pending or unrelated E2E into a release gate.

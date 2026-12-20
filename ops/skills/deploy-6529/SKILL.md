@@ -42,7 +42,7 @@ production release covers the PR-only permission to update that branch.
 Use an installed helper from a trusted location outside the PR checkout.
 Verify its source before giving it access to GitHub. Run
 `seize-merge NUMBER -R OWNER/REPO`. After review and checks,
-run `seize-merge NUMBER --merge REVIEWED_HEAD_SHA` with the full reviewed
+add `--merge REVIEWED_HEAD_SHA` to that same command with the full reviewed
 commit ID. See [Merging into main](../../../AGENTS.md#merging-into-main)
 for the script location. Staging keeps its own branch and workflow.
 
@@ -105,11 +105,13 @@ fi
   do not ask the user to repeat authorization based on that uncertainty.
 - A maintainer's merge does not count as a review. If GitHub reports
   `BLOCKED`, check the reason. Stop for pending or failed required checks,
-  unresolved feedback, conflicts or a new review requirement. When the live
+  unresolved feedback, conflicts, a stale branch or a policy change. When the live
   rules require zero approvals, check `current_user_can_bypass` on the update
   rule (`pull_requests_only`). This permission applies only to updating the
   branch. It leaves the separate quality rules in force. A second reviewer
   is unnecessary once these checks pass.
+- Inspect the PR with `gh pr view NUMBER -R OWNER/REPO --json author,headRefOid,reviews,reviewDecision,mergeStateStatus`.
+  Verify the reviewed commit and the actual cause of a blocked status.
 - Record the account, rule, team and PR head. Refresh on a change of actor,
   repo, branch or rules. If the helper stops, identify the failed check or
   changed rule. Resolve it and check again. Preserve all required checks.
@@ -177,9 +179,9 @@ version, or health check blocks deployment completion; a green build alone is
 not sufficient. Automatic E2E is asynchronous and reports its own result.
 Do not hold up releases for pending E2E or unrelated failures such as Museum
 checks on a change outside Museum. Keep relevant build, unit/contract, and
-security checks. If an aggregate PR check is blocked solely by unrelated E2E,
-record the result and use the authorized merge path without changing repository
-protections or claiming those tests passed. Fix known attributable regressions
+security checks. If a required aggregate check fails, diagnose the failure
+and get that check passing before merging. Report separate E2E accurately.
+Fix known attributable regressions
 through the development branch and the authorized deployment sequence.
 
 Roll back through the ordinary deployment workflow using a reviewed
