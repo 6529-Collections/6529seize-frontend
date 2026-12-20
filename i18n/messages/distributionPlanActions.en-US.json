@@ -132,7 +132,7 @@
   "distributionPlanActions.downloadAirdropsError": "Couldn't download the airdrops CSV.",
   "distributionPlanActions.artistUploadError": "Couldn't upload artist airdrops.",
   "distributionPlanActions.teamUploadError": "Couldn't upload team airdrops.",
-  "distributionPlanActions.artistUploaded": "artist airdrops uploaded.",
-  "distributionPlanActions.teamUploaded": "team airdrops uploaded.",
+  "distributionPlanActions.artistUploaded": "Artist airdrops uploaded.",
+  "distributionPlanActions.teamUploaded": "Team airdrops uploaded.",
   "distributionPlanActions.checkCsv": "Please check the CSV and try again."
 }

@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { getMessageLocale, t } from "@/i18n/messages";
 import "@/i18n/namespaces/validator-files";
+import "@/i18n/namespaces/validator-guide";
 import { fileText } from "./validatorFileText";
 import type { ValidatorInstallerKind } from "@/lib/validator-page/releaseFiles";
 import { SECONDARY_BUTTON } from "./validatorStyles";

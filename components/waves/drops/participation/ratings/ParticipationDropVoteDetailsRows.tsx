@@ -16,7 +16,7 @@ import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import Image from "next/image";
 import Link from "next/link";
-import { Fragment } from "react";
+import { Children, Fragment } from "react";
 
 interface ParticipationDropVoteDetailsVoterRowProps {
   readonly voter: ApiDropVoter;
@@ -187,23 +187,26 @@ export function ParticipationDropVoteDetailsLogRow({
       <div className="tw-flex tw-items-start tw-gap-2.5">
         <VoterAvatar identity={log.voter} />
         <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-wrap tw-items-center tw-gap-x-1.5 tw-gap-y-1 tw-text-sm tw-text-iron-500">
-          {log.old_vote === 0
-            ? tRich(uiLocale, "waveDropControls.votedEventLabel", {
-                actor,
-                vote,
-              })
-            : tRich(uiLocale, "waveDropControls.changedEventLabel", {
-                actor,
-                change: (
-                  <Fragment key="change">
-                    <span className="tw-whitespace-nowrap tw-font-medium tw-tabular-nums tw-text-iron-400">
-                      {formatSignedVote(log.old_vote)}
-                    </span>
-                    <span className="tw-text-iron-400">-&gt;</span>
-                    {vote}
-                  </Fragment>
-                ),
-              })}
+          {Children.map(
+            log.old_vote === 0
+              ? tRich(uiLocale, "waveDropControls.votedEventLabel", {
+                  actor,
+                  vote,
+                })
+              : tRich(uiLocale, "waveDropControls.changedEventLabel", {
+                  actor,
+                  change: (
+                    <Fragment key="change">
+                      <span className="tw-whitespace-nowrap tw-font-medium tw-tabular-nums tw-text-iron-400">
+                        {formatSignedVote(log.old_vote)}
+                      </span>
+                      <span className="tw-text-iron-400">-&gt;</span>
+                      {vote}
+                    </Fragment>
+                  ),
+                }),
+            (part) => (typeof part === "string" ? <span>{part}</span> : part)
+          )}
         </div>
       </div>
     </div>
