@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/art-browse";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import type { ApiGroupOwnsNft } from "@/generated/models/ApiGroupOwnsNft";
@@ -19,7 +20,7 @@ export default function GroupCreateNftSearchItemsContent({
   if (loading) {
     return (
       <li className="tw-relative tw-flex tw-h-full tw-w-full tw-select-none tw-items-center tw-justify-between tw-rounded-lg tw-px-2 tw-py-2 tw-text-sm tw-font-medium tw-text-white">
-        Loading...
+        {t(locale, "artBrowse.loadingStatus")}
       </li>
     );
   }

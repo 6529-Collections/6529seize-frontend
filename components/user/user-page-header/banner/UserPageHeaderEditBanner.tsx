@@ -2,6 +2,7 @@
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-display";
 import { AuthContext } from "@/components/auth/Auth";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
@@ -118,7 +119,7 @@ export default function UserPageHeaderEditBanner({
     },
     onSuccess: (updatedProfile) => {
       setToast({
-        message: "Profile updated.",
+        title: t(locale, "user.profileHeader.edit.success"),
         type: "success",
       });
       onProfileEdit({ profile: updatedProfile, previousProfile: null });
@@ -126,8 +127,8 @@ export default function UserPageHeaderEditBanner({
     onError: (error: unknown) => {
       setToast({
         type: "error",
-        title: "Couldn't update this profile.",
-        description: "Please try again.",
+        title: t(locale, "profileDisplay.controls.updateFailed"),
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });
     },

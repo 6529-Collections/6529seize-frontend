@@ -2421,11 +2421,13 @@ test("desktop account updates do not move utilities, including in short expanded
 
     await page.setViewportSize({ width: 1440, height: 460 });
     const sidebarToggle = sidebar.getByRole("button", {
-      name: "Toggle right sidebar",
+      name: "Primary navigation",
+      exact: true,
     });
     const logo = sidebar.getByRole("img", { name: "6529Seize" });
     await search.blur();
     await page.mouse.move(1000, 400);
+    await expect(sidebarToggle).toHaveAttribute("aria-expanded", "false");
     await expect(sidebarToggle).toHaveCSS("opacity", "0");
     // Hovering a distant menu control reveals the header toggle too.
     await search.hover();
@@ -2614,7 +2616,7 @@ for (const { width, stored, expectedWidth } of [
       `${expectedWidth}px`
     );
     await expect(
-      sidebar.getByRole("button", { name: "Toggle right sidebar" })
+      sidebar.getByRole("button", { name: "Primary navigation", exact: true })
     ).toBeVisible();
     await expectNoHorizontalOverflow(page);
   });
@@ -2653,13 +2655,11 @@ test.describe("Sidebar language preference", () => {
       level: 1,
       name: "À propos de 6529",
     });
-    const openMenu = async (name: string) => {
-      if (mobile) {
-        await page.getByRole("button", { name, exact: true }).click();
-      }
-    };
-
-    await openMenu("Open menu");
+    if (mobile) {
+      await page
+        .getByRole("button", { name: "Open menu", exact: true })
+        .click();
+    }
     await expect(englishTrigger).toBeEnabled();
     await expect(englishTrigger).toBeInViewport({ ratio: 1 });
     await expect(
@@ -2684,7 +2684,13 @@ test.describe("Sidebar language preference", () => {
 
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(frenchHeading).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
-    await openMenu("Ouvrir le menu");
+    if (mobile) {
+      const opener = page.getByRole("button", {
+        name: "Ouvrir le menu",
+        exact: true,
+      });
+      await opener.press("Enter");
+    }
     await expect(frenchTrigger).toHaveAccessibleName(/Langue.*Français/);
     await frenchTrigger.focus();
     await page.keyboard.press("Enter");
@@ -2707,6 +2713,16 @@ test.describe("Sidebar language preference", () => {
     await page.keyboard.press("Escape");
     await expect(englishTrigger).toBeFocused();
     await expectNoHorizontalOverflow(page);
+    if (mobile) {
+      await page.keyboard.press("Escape");
+      await expect(english).toBeHidden();
+      const opener = page.getByRole("button", {
+        name: "Open menu",
+        exact: true,
+      });
+      await expect(opener).toBeFocused();
+      await expect(opener).toHaveAttribute("aria-expanded", "false");
+    }
   });
 });
 

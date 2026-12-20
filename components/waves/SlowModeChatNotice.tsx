@@ -86,7 +86,7 @@ function ActiveSlowModeChatNotice({
           countdown: formatSlowModeCountdown(remainingMs),
         })
       : t(locale, "waves.slowMode.notice.interval", {
-          interval: formatSlowModeInterval(cooldownMs),
+          interval: formatSlowModeInterval(cooldownMs, locale),
         });
 
   return (

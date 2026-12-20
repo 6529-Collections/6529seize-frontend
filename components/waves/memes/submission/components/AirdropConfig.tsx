@@ -1,4 +1,5 @@
 "use client";
+import { formatInteger } from "@/i18n/format";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -182,7 +183,7 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
           return (
             <div key={entry.id} className="tw-flex tw-items-start tw-gap-x-4">
               <TraitWrapper
-                label="Wallet Address"
+                label={t(locale, "waveArtSubmission.labelWalletAddress")}
                 id={`airdrop-${index}-address`}
                 error={error}
                 isFieldFilled={isValid}
@@ -226,7 +227,11 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
                   type="button"
                   onClick={() => handleRemoveEntry(index)}
                   className="-tw-ml-2 tw-flex tw-cursor-pointer tw-items-center tw-self-center tw-border-0 tw-bg-transparent tw-p-2 tw-text-iron-400 tw-transition-colors tw-duration-300 tw-ease-out desktop-hover:hover:tw-text-rose-400"
-                  aria-label={`Remove address ${index + 1}`}
+                  aria-label={t(
+                    locale,
+                    "waveArtSubmission.actionRemoveAddressAtPosition",
+                    { position: formatInteger(locale, index + 1) }
+                  )}
                 >
                   <TrashIcon className="tw-h-5 tw-w-5 tw-flex-shrink-0" />
                 </button>
@@ -242,12 +247,12 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
         className="-tw-ml-2 tw-mt-3 tw-flex tw-cursor-pointer tw-items-center tw-gap-x-1 tw-border-0 tw-bg-transparent tw-text-[13px] tw-font-semibold tw-text-primary-400 tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-text-primary-400"
       >
         <PlusIcon className="tw-size-4 tw-flex-shrink-0" />
-        <span>Add Address</span>
+        <span>{t(locale, "waveArtSubmission.actionAddAddress")}</span>
       </button>
 
       {entries.length === 1 && !firstEntry?.address && (
         <p className="tw-mt-3 tw-text-xs tw-text-iron-500">
-          Enter at least one wallet address to receive airdrops.
+          {t(locale, "waveArtSubmission.validationWalletAddressRequired")}
         </p>
       )}
     </FormSection>

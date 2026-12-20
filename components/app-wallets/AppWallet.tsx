@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/browser-wallet-network";
 
 import {
   faCircleArrowLeft,
@@ -286,7 +287,7 @@ export default function AppWalletComponent(
         <div
           className={`${DELEGATION_CARD_CLASS_NAME} tw-flex tw-min-h-32 tw-items-center tw-justify-center tw-gap-2 tw-p-5 tw-text-sm tw-text-iron-400`}
         >
-          <span>Fetching wallet</span>
+          <span>{t(locale, "browserWalletNetwork.fetchWalletStatus")}</span>
           <Spinner />
         </div>
       </div>
@@ -343,7 +344,7 @@ export default function AppWalletComponent(
         href="/tools/app-wallets"
       >
         <FontAwesomeIcon icon={faCircleArrowLeft} height={16} />
-        Back to App Wallets
+        {t(locale, "browserWalletNetwork.backToAppWallets")}
       </Link>
 
       <header className="tw-mt-5 tw-flex tw-flex-col tw-gap-4 sm:tw-flex-row sm:tw-items-center sm:tw-justify-between">
@@ -355,7 +356,7 @@ export default function AppWalletComponent(
             </h1>
             {appWallet.imported && (
               <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-500">
-                (imported)
+                {t(locale, "browserWalletNetwork.walletImportedTag")}
               </p>
             )}
           </div>
@@ -407,7 +408,10 @@ export default function AppWalletComponent(
             );
           })().catch(() => {
             setToast({
-              message: "Unable to export wallet recovery.",
+              message: t(
+                locale,
+                "browserWalletNetwork.walletRecoveryExportError"
+              ),
               type: "error",
             });
           });
@@ -419,7 +423,7 @@ export default function AppWalletComponent(
       >
         <div className="tw-min-w-0">
           <p className="tw-m-0 tw-text-xs tw-font-semibold tw-uppercase tw-leading-5 tw-tracking-widest tw-text-iron-500">
-            Wallet Address:
+            {t(locale, "browserWalletNetwork.walletAddressLabel")}
           </p>
           <p className="tw-m-0 tw-mt-1 tw-break-all tw-text-base tw-font-medium tw-leading-6 tw-text-iron-100">
             {appWallet.address.toLowerCase()}
@@ -428,7 +432,7 @@ export default function AppWalletComponent(
         <div className="tw-flex tw-items-center tw-gap-2">
           <TooltipIconButton
             icon={faExternalLink}
-            tooltipText="View on Etherscan"
+            tooltipText={t(locale, "browserWalletNetwork.viewOnEtherscan")}
             size={36}
             shape="rounded"
             variant="subtle"
@@ -443,7 +447,10 @@ export default function AppWalletComponent(
           />
           <TooltipIconButton
             icon={faFileDownload}
-            tooltipText="Download encrypted recovery file"
+            tooltipText={t(
+              locale,
+              "browserWalletNetwork.downloadEncryptedRecoveryFile"
+            )}
             size={36}
             shape="rounded"
             variant="subtle"
@@ -453,7 +460,9 @@ export default function AppWalletComponent(
           <TooltipIconButton
             icon={faCopy}
             tooltipText={
-              addressCopied ? "Copied!" : "Copy address to clipboard"
+              addressCopied
+                ? t(locale, "browserWalletNetwork.copiedConfirmation")
+                : t(locale, "browserWalletNetwork.copyAddressToClipboard")
             }
             size={36}
             shape="rounded"
@@ -468,7 +477,10 @@ export default function AppWalletComponent(
                 })
                 .catch(() => {
                   setToast({
-                    message: "Unable to copy wallet address.",
+                    message: t(
+                      locale,
+                      "browserWalletNetwork.walletAddressCopyError"
+                    ),
                     type: "error",
                   });
                 });
@@ -488,7 +500,11 @@ export default function AppWalletComponent(
             <div className="tw-flex tw-items-center tw-gap-2">
               <TooltipIconButton
                 icon={revealPhrase ? faEye : faEyeSlash}
-                tooltipText={revealPhrase ? "Hide" : "Reveal"}
+                tooltipText={
+                  revealPhrase
+                    ? t(locale, "browserWalletNetwork.actionHide")
+                    : t(locale, "browserWalletNetwork.actionReveal")
+                }
                 size={36}
                 shape="rounded"
                 variant="subtle"
@@ -531,7 +547,11 @@ export default function AppWalletComponent(
               {revealPhrase && (
                 <TooltipIconButton
                   icon={faCopy}
-                  tooltipText={mnemonicCopied ? "Copied!" : "Copy to clipboard"}
+                  tooltipText={
+                    mnemonicCopied
+                      ? t(locale, "browserWalletNetwork.copiedConfirmation")
+                      : t(locale, "browserWalletNetwork.actionCopyToClipboard")
+                  }
                   size={36}
                   shape="rounded"
                   variant="subtle"
@@ -578,7 +598,11 @@ export default function AppWalletComponent(
           <div className="tw-flex tw-items-center tw-gap-2">
             <TooltipIconButton
               icon={revealPrivateKey ? faEye : faEyeSlash}
-              tooltipText={revealPrivateKey ? "Hide" : "Reveal"}
+              tooltipText={
+                revealPrivateKey
+                  ? t(locale, "browserWalletNetwork.actionHide")
+                  : t(locale, "browserWalletNetwork.actionReveal")
+              }
               size={36}
               shape="rounded"
               variant="subtle"
@@ -621,7 +645,11 @@ export default function AppWalletComponent(
             {revealPrivateKey && (
               <TooltipIconButton
                 icon={faCopy}
-                tooltipText={privateKeyCopied ? "Copied!" : "Copy to clipboard"}
+                tooltipText={
+                  privateKeyCopied
+                    ? t(locale, "browserWalletNetwork.copiedConfirmation")
+                    : t(locale, "browserWalletNetwork.actionCopyToClipboard")
+                }
                 size={36}
                 shape="rounded"
                 variant="subtle"
@@ -653,7 +681,9 @@ export default function AppWalletComponent(
       <section
         className={`${DELEGATION_CARD_CLASS_NAME} tw-mt-4 tw-p-5 sm:tw-p-6`}
       >
-        <h2 className={DELEGATION_SECTION_TITLE_CLASS_NAME}>Wallet Actions</h2>
+        <h2 className={DELEGATION_SECTION_TITLE_CLASS_NAME}>
+          {t(locale, "browserWalletNetwork.walletActionsHeading")}
+        </h2>
         <div className="tw-mt-4 tw-flex tw-flex-wrap tw-items-center tw-gap-3">
           <Button
             type="button"
@@ -661,7 +691,7 @@ export default function AppWalletComponent(
             variant="destructive"
             size="md"
           >
-            Delete
+            {t(locale, "browserWalletNetwork.actionDelete")}
           </Button>
           <Button
             type="button"
@@ -669,7 +699,7 @@ export default function AppWalletComponent(
             size="md"
             onClick={() => setIsExportingPlaintext(true)}
           >
-            Export Plaintext Recovery
+            {t(locale, "browserWalletNetwork.exportPlaintextRecovery")}
           </Button>
         </div>
       </section>

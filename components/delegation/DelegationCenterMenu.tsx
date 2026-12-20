@@ -1,4 +1,6 @@
 "use client";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-display";
 
 import "@/i18n/namespaces/safe-collecting-network";
 import { isWalletConnectionResolving } from "@/components/auth/authResolution";
@@ -493,6 +495,8 @@ function GithubLink() {
 }
 
 function SafeCollectingBackLink() {
+  const locale = useBrowserLocale();
+
   return (
     <ButtonLink
       href="/safe-collecting"
@@ -505,7 +509,7 @@ function SafeCollectingBackLink() {
         className="tw-size-3"
         aria-hidden="true"
       />
-      Back to Safe Collecting
+      {t(locale, "profileDisplay.actionBackToSafeCollecting")}
     </ButtonLink>
   );
 }
@@ -517,6 +521,8 @@ function DelegationConnectWalletState(
     onConnect: () => void;
   }>
 ) {
+  const uiLocale = useBrowserLocale();
+
   return (
     <>
       <SafeCollectingBackLink />
@@ -541,7 +547,7 @@ function DelegationConnectWalletState(
             props.onConnect();
           }}
         >
-          Connect Wallet
+          {t(uiLocale, "profileDisplay.actionConnectWallet")}
         </Button>
       </section>
     </>

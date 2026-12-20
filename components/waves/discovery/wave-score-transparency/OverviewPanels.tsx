@@ -1,5 +1,6 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import { formatWaveCount } from "@/i18n/wave-counts";
 import "@/i18n/namespaces/wave-discovery-score";
 import type { FormEvent } from "react";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
@@ -14,7 +15,7 @@ import {
   ShieldCheckIcon,
 } from "@heroicons/react/24/outline";
 
-import { clamp, formatInteger, formulaSteps } from "./scoreUtils";
+import { clamp, formulaSteps } from "./scoreUtils";
 import type { CalculatorStatus } from "./types";
 
 export function ScoreMeter({
@@ -326,7 +327,11 @@ export function CalculatorPanel({
                     {match.name}
                   </span>
                   <span className="tw-mt-1 tw-block tw-text-xs tw-text-iron-500">
-                    {formatInteger(match.totalDropsCount)} drops
+                    {formatWaveCount(
+                      locale,
+                      "waveDiscoveryScore.drops",
+                      match.totalDropsCount
+                    )}
                   </span>
                 </span>
                 <ArrowLongRightIcon

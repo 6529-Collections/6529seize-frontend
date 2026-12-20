@@ -25,6 +25,7 @@ import { useChainSwitcher } from "@/components/header/useChainSwitcher";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/access-actions";
 import DevicesIcon from "@/components/common/icons/DevicesIcon";
 import HeaderUserConnectedAccounts from "./connected/HeaderUserConnectedAccounts";
 import HeaderUserProxyDropdownItem from "./HeaderUserProxyDropdownItem";
@@ -92,6 +93,13 @@ export default function HeaderUserMenuDropdown({
   const { chains, currentChainName, nextChainName, switchToNextChain } =
     useChainSwitcher();
   const upgradeAuthenticationLabel = t(locale, "auth.sessionUpgrade.action");
+  const walletLabel = t(
+    locale,
+    isConnected ? "appSidebar.disconnectWallet" : "appSidebar.connectWallet"
+  );
+  const switchChainLabel = t(locale, "appSidebar.switchChain", {
+    chain: nextChainName,
+  });
 
   const onActivateProfileProxy = async (
     profileProxy: ApiProfileProxy | null
@@ -177,7 +185,7 @@ export default function HeaderUserMenuDropdown({
     void runMenuAction({
       action: () => seizeSwitchConnectedAccount(nextAddress),
       pendingKey: `switch-connected-account-${nextAddress.toLowerCase()}`,
-      errorMessage: "Failed to switch connected account. Please try again.",
+      errorMessage: t(locale, "appSidebar.accountSwitchFailed"),
     });
   };
 
@@ -215,8 +223,10 @@ export default function HeaderUserMenuDropdown({
                         void runMenuAction({
                           action: seizeAddConnectedAccount,
                           pendingKey: "add-account",
-                          errorMessage:
-                            "Failed to add connected account. Please try again.",
+                          errorMessage: t(
+                            locale,
+                            "accessActions.accountAddFailed"
+                          ),
                         });
                       }}
                       onSignOutAll={() => {
@@ -240,7 +250,7 @@ export default function HeaderUserMenuDropdown({
                 {hasProxySection && (
                   <li className="tw-mx-0 tw-flex tw-flex-col tw-gap-y-2 tw-px-2">
                     <p className="tw-m-0 tw-px-3 tw-pt-2 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400">
-                      Proxy Profile
+                      {t(locale, "profileDisplay.proxyProfile")}
                     </p>
                     <div className="tw-h-full">
                       <button
@@ -337,13 +347,15 @@ export default function HeaderUserMenuDropdown({
                         void runMenuAction({
                           action: seizeDisconnect,
                           pendingKey: "disconnect",
-                          errorMessage:
-                            "Failed to disconnect wallet. Please try again.",
+                          errorMessage: t(
+                            locale,
+                            "accessActions.walletDisconnectFailed"
+                          ),
                         });
                       }}
                       disabled={pendingAction !== null}
                       type="button"
-                      aria-label="Disconnect"
+                      aria-label={walletLabel}
                       className="tw-relative tw-grid tw-h-full tw-w-full tw-cursor-pointer tw-select-none tw-grid-cols-[1.5rem_minmax(0,1fr)] tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-bg-transparent tw-px-3 tw-py-2.5 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-800 hover:tw-text-iron-50 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400"
                     >
                       <FontAwesomeSvgIcon
@@ -351,7 +363,7 @@ export default function HeaderUserMenuDropdown({
                         height={20}
                         width={20}
                       />
-                      <span>Disconnect Wallet</span>
+                      <span>{walletLabel}</span>
                     </button>
                   ) : (
                     <button
@@ -359,13 +371,15 @@ export default function HeaderUserMenuDropdown({
                         void runMenuAction({
                           action: seizeConnectFresh,
                           pendingKey: "connect",
-                          errorMessage:
-                            "Failed to open wallet connection. Please try again.",
+                          errorMessage: t(
+                            locale,
+                            "webSidebar.account.connectFailed"
+                          ),
                         });
                       }}
                       disabled={pendingAction !== null}
                       type="button"
-                      aria-label="Connect"
+                      aria-label={walletLabel}
                       className="tw-relative tw-grid tw-h-full tw-w-full tw-cursor-pointer tw-select-none tw-grid-cols-[1.5rem_minmax(0,1fr)] tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-bg-transparent tw-px-3 tw-py-2.5 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-800 hover:tw-text-iron-50 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400"
                     >
                       <FontAwesomeSvgIcon
@@ -373,7 +387,7 @@ export default function HeaderUserMenuDropdown({
                         height={20}
                         width={20}
                       />
-                      <span>Connect Wallet</span>
+                      <span>{walletLabel}</span>
                     </button>
                   )}
                   {hasConnectionActions && (
@@ -404,8 +418,10 @@ export default function HeaderUserMenuDropdown({
                                 await requestSessionUpgrade();
                               },
                               pendingKey: "upgrade-auth",
-                              errorMessage:
-                                "Failed to start authentication upgrade. Please try again.",
+                              errorMessage: t(
+                                locale,
+                                "accessActions.authenticationUpgradeFailed"
+                              ),
                             });
                           }}
                           disabled={pendingAction !== null}
@@ -427,12 +443,13 @@ export default function HeaderUserMenuDropdown({
                 {isConnected && chains.length > 1 && (
                   <li className="tw-h-full tw-px-2 tw-pt-2">
                     <span className="tw-relative tw-flex tw-h-full tw-w-full tw-select-none tw-px-3 tw-pt-2.5 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out">
-                      Network: {currentChainName}
+                      {t(locale, "profileDisplay.networkLabel")}{" "}
+                      {currentChainName}
                     </span>
                     <button
                       onClick={onSwitchChain}
                       type="button"
-                      aria-label="Switch Chain"
+                      aria-label={switchChainLabel}
                       className="tw-relative tw-grid tw-h-full tw-w-full tw-cursor-pointer tw-select-none tw-grid-cols-[1.5rem_minmax(0,1fr)] tw-items-center tw-gap-x-3 tw-rounded-lg tw-border-none tw-bg-transparent tw-px-3 tw-py-2.5 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-800 hover:tw-text-iron-50 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400"
                     >
                       <FontAwesomeSvgIcon
@@ -440,7 +457,7 @@ export default function HeaderUserMenuDropdown({
                         height={16}
                         width={16}
                       />
-                      <span>Switch to {nextChainName}</span>
+                      <span>{switchChainLabel}</span>
                     </button>
                   </li>
                 )}

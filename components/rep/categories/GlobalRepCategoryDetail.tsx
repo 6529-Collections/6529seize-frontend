@@ -19,7 +19,7 @@ import type { ApiGlobalRepCategoryRecipient } from "@/generated/models/ApiGlobal
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
-import { t } from "@/i18n/messages";
+import { tRich, t } from "@/i18n/messages";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -105,6 +105,8 @@ function ProfileCell({
   readonly profile: ApiProfileMin;
   readonly compact?: boolean;
 }) {
+  const uiLocale = useBrowserLocale();
+
   const display = getProfileDisplay(profile);
 
   return (
@@ -121,7 +123,9 @@ function ProfileCell({
             <Image
               unoptimized
               src={getScaledImageUri(profile.pfp, ImageScale.W_AUTO_H_50)}
-              alt={`${display} profile`}
+              alt={t(uiLocale, "ratingDisplay.repValueProfile", {
+                value: `${display}`,
+              })}
               width={32}
               height={32}
               className="tw-h-full tw-w-full tw-object-cover"
@@ -500,7 +504,9 @@ function PaginatedTable({
       <div
         role="status"
         aria-live="polite"
-        aria-label={`Loading ${tab}`}
+        aria-label={t(locale, "ratingDisplay.repRatingLoadingValue", {
+          value: `${tab}`,
+        })}
         className="tw-flex tw-justify-center tw-py-12"
       >
         <CircleLoader size={CircleLoaderSize.XXLARGE} />
@@ -533,7 +539,7 @@ function PaginatedTable({
             connectedSize="sm"
             items={SORTS}
             activeItem={effectiveSort}
-            filterLabel="Sort category rows"
+            filterLabel={t(locale, "ratingDisplay.sortRepCategoryRows")}
             setSelected={onSortChange}
             isItemDisabled={(option) =>
               tab === "recent" && option.value !== "recent"
@@ -553,7 +559,11 @@ function PaginatedTable({
         <div className="rep-category-table-frame tw-overflow-x-auto tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.08]">
           <table className="rep-category-table tw-w-full tw-min-w-[44rem] tw-border-collapse tw-bg-white/[0.02] tw-text-left">
             <caption className="tw-sr-only">
-              Global REP category {tab} for {category}
+              {tRich<ReactNode>(
+                locale,
+                "ratingDisplay.globalRepCategoryValueForCategory",
+                { value: tab, category: category }
+              )}
             </caption>
             <thead className="rep-category-table-head tw-bg-white/[0.04] tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500">
               <TableHeader tab={tab} />
@@ -659,7 +669,7 @@ export default function GlobalRepCategoryDetail({
               connectedSize="sm"
               items={SCOPES}
               activeItem={activeScope}
-              filterLabel="REP category scope"
+              filterLabel={t(locale, "ratingDisplay.repCategoryScope")}
               setSelected={setActiveScope}
               size="sm"
               fill={false}

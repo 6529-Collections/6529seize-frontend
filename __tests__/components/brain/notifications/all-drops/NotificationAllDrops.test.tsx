@@ -32,24 +32,10 @@ jest.mock("@/components/brain/notifications/NotificationsFollowBtn", () => ({
   default: () => <button data-testid="follow-btn">Follow</button>,
 }));
 
-jest.mock(
-  "@/components/brain/notifications/subcomponents/NotificationHeader",
-  () => ({
-    __esModule: true,
-    default: ({
-      author,
-      children,
-    }: {
-      author: { handle: string };
-      children: React.ReactNode;
-    }) => (
-      <div data-testid="notification-header">
-        <span>{author.handle}</span>
-        {children}
-      </div>
-    ),
-  })
-);
+jest.mock("@/components/utils/tooltip/UserProfileTooltipWrapper", () => ({
+  __esModule: true,
+  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
 
 const baseNotification: any = {
   related_identity: { handle: "alice", pfp: null },
@@ -78,7 +64,14 @@ describe("NotificationAllDrops", () => {
         onQuote={jest.fn()}
       />
     );
+    expect(screen.getByRole("link", { name: "alice" })).toHaveAttribute(
+      "href",
+      "/alice"
+    );
     expect(screen.getByText("+2")).toBeInTheDocument();
+    expect(screen.getByText("+2").parentElement).toHaveTextContent(
+      "alice rated +2"
+    );
   });
 
   it("renders posted text when all-drops notification has no vote", () => {

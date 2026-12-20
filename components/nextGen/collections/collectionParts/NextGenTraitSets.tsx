@@ -9,7 +9,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
-import type { SetStateAction } from "react";
+import type { ReactNode as UiTextNode, SetStateAction } from "react";
 import { Tooltip } from "react-tooltip";
 import type { ApiNextgenTraitSetsPage } from "@/generated/models/ApiNextgenTraitSetsPage";
 import type {
@@ -33,7 +33,7 @@ import {
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import CollectEntryLink from "@/components/collect/CollectEntryLink";
 import { formatInteger } from "@/i18n/format";
-import { t } from "@/i18n/messages";
+import { tRich, t } from "@/i18n/messages";
 import {
   getNextGenIconUrl,
   getNextGenImageUrl,
@@ -362,7 +362,9 @@ export default function NextGenTraitSets(
       {selectedTrait === ULTIMATE && hasAvailableTraits && (
         <div className="tw-mt-5 tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-p-4">
           <h3 className="tw-m-0 tw-text-lg tw-font-semibold tw-text-white">
-            {ULTIMATE} Set
+            {tRich<UiTextNode>(locale, "nextgenGallery.setValue", {
+              value: ULTIMATE,
+            })}
           </h3>
           <p className="tw-mb-0 tw-mt-1 tw-text-sm tw-text-iron-300">{`All ${availableTraits.join(", All ")} Types`}</p>
         </div>

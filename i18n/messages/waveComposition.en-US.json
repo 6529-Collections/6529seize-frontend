@@ -64,5 +64,9 @@
   "waves.composition.quorumProposal.whatImproves.placeholder": "Outcome or operational improvement.",
   "waves.composition.quorumProposal.whoBenefits.label": "Who benefits",
   "waves.composition.quorumProposal.whoBenefits.placeholder": "Primary beneficiaries.",
-  "waves.composition.quoteAction": "Quote"
+  "waves.composition.quoteAction": "Quote",
+  "waves.composition.dropComposer.submitted": "Drop submitted.",
+  "waveComposition.selectedIdentityForDrop": "Selected identity for this drop.",
+  "waveComposition.submissionIdentityUndetermined": "We couldn't determine your identity for this submission.",
+  "waveComposition.submissionPreviewLabel": "Will submit as:"
 }

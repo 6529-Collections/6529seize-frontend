@@ -173,6 +173,9 @@ jest.mock("@/components/cookies/CookieConsentContext", () => ({
             name: "Navegación principal",
           })
         ).toBeInTheDocument();
+        expect(
+          screen.getByRole("dialog", { name: "Barra lateral principal" })
+        ).toBeInTheDocument();
         expect(getMenuItem("Museo").path).toBe("/museum/network");
         expect(getMenuItem("MD").path).toBe("/messages");
         expect(getMenuItem("Unirse a 6529").path).toBe("/join-6529");

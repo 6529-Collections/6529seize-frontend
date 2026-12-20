@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/wave-link-previews";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -86,12 +87,12 @@ export default function WaveDisableLinks({
       editLabel={
         display === "configuration"
           ? t(locale, "waves.sidebar.rightPanel.configuration.chat.links.edit")
-          : "Edit disable links"
+          : t(locale, "waveLinkPreviews.editDisableLinks")
       }
       label={
         display === "configuration"
           ? t(locale, "waves.sidebar.rightPanel.configuration.chat.links.label")
-          : "Disable links"
+          : t(locale, "waveLinkPreviews.actionDisableLinks")
       }
       onOpen={resetEditor}
       renderEditor={renderEditor}

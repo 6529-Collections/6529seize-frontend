@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/emma";
 
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -383,14 +384,14 @@ export default function CreateCustomSnapshotForm() {
               className="tw-inline-flex tw-w-full tw-cursor-pointer tw-items-center tw-justify-center tw-gap-2 tw-whitespace-nowrap tw-rounded-lg tw-border-2 tw-border-solid tw-border-iron-700 tw-bg-transparent tw-px-4 tw-py-3 tw-text-sm tw-font-medium tw-text-white tw-transition tw-duration-300 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-bg-iron-800/80 sm:tw-w-auto md:tw-w-52"
             >
               <FontAwesomeIcon icon={faPlus} className="tw-size-5" />
-              <span>Add wallets</span>
+              <span>{t(locale, "emma.addWalletsAction")}</span>
             </button>
           </div>
           <div className="tw-w-full tw-min-w-0 sm:tw-col-span-2 sm:tw-w-60 md:tw-col-span-1 md:tw-w-52 md:tw-pt-7">
             <DistributionPlanAddOperationBtn loading={isLoading}>
               {chunkCount > 1
                 ? `Add ${chunkCount.toLocaleString()} custom snapshots`
-                : "Add custom snapshot"}
+                : t(locale, "emma.addCustomSnapshotAction")}
             </DistributionPlanAddOperationBtn>
             <div className="tw-mt-3 tw-space-y-2">
               <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-300">
@@ -424,7 +425,7 @@ export default function CreateCustomSnapshotForm() {
                           uploadState.processed + 1,
                           uploadState.total
                         )} of ${uploadState.total.toLocaleString()}...`
-                      : "Finalizing snapshots..."}
+                      : t(locale, "emma.finalizingSnapshotsStatus")}
                   </p>
                 </div>
               )}
@@ -436,7 +437,7 @@ export default function CreateCustomSnapshotForm() {
         <AllowlistToolCommonModalWrapper
           showModal={isAddWalletsOpen}
           onClose={() => setIsAddWalletsOpen(false)}
-          title={`Add wallets`}
+          title={t(locale, "emma.addWalletsAction")}
           modalSize={AllowlistToolModalSize.X_LARGE}
           showTitle={false}
           showCloseButton

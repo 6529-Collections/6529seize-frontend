@@ -1,3 +1,8 @@
+import { ABOUT_FAQ_MESSAGES } from "@/i18n/namespaces/about-faq";
+import { ABOUT_NAKAMOTO_THRESHOLD_MESSAGES } from "@/i18n/namespaces/about-nakamoto-threshold";
+import { ABOUT_APPLY_MESSAGES } from "@/i18n/namespaces/about-apply";
+import { ABOUT_DATA_DECENTRALIZATION_MESSAGES } from "@/i18n/namespaces/about-data-decentralization";
+import { ABOUT_CONTACT_MESSAGES } from "@/i18n/namespaces/about-contact";
 import { EN_US_ROOT_MESSAGES } from "@/i18n/messages/en-US";
 import { AI_DOWNLOAD_MESSAGES } from "@/i18n/namespaces/ai-download";
 import { ALLOWLIST_PICKER_MESSAGES } from "@/i18n/namespaces/allowlist-picker";
@@ -52,6 +57,11 @@ import { STREAM_SEPOLIA_MONEY_MESSAGES } from "@/i18n/namespaces/stream-sepolia-
 import { STREAM_SEPOLIA_NETWORK_MESSAGES } from "@/i18n/namespaces/stream-sepolia-network";
 import { TRANSACTIONS_MESSAGES } from "@/i18n/namespaces/transactions";
 import { VALIDATOR_AUTHORIZE_MESSAGES } from "@/i18n/namespaces/validator-authorize";
+import { NEXTGEN_ACTIONS_MESSAGES } from "@/i18n/namespaces/nextgen-actions";
+import { COMPOUND_ACTIONS_MESSAGES } from "@/i18n/namespaces/compound-actions";
+import { WAVE_FEEDBACK_MESSAGES } from "@/i18n/namespaces/wave-feedback";
+import { ACCESS_ACTIONS_MESSAGES } from "@/i18n/namespaces/access-actions";
+import { VALIDATOR_GUIDE_MESSAGES } from "@/i18n/namespaces/validator-guide";
 import { VALIDATOR_FILES_MESSAGES } from "@/i18n/namespaces/validator-files";
 import { WAVE_ART_SUBMISSION_MESSAGES } from "@/i18n/namespaces/wave-art-submission";
 import { WAVE_COMPOSITION_MESSAGES } from "@/i18n/namespaces/wave-composition";
@@ -78,6 +88,11 @@ import { XTDH_RECORD_MESSAGES } from "@/i18n/namespaces/xtdh-record";
  */
 export const EN_US_MESSAGES = {
   ...EN_US_ROOT_MESSAGES,
+  ...ABOUT_FAQ_MESSAGES,
+  ...ABOUT_NAKAMOTO_THRESHOLD_MESSAGES,
+  ...ABOUT_APPLY_MESSAGES,
+  ...ABOUT_DATA_DECENTRALIZATION_MESSAGES,
+  ...ABOUT_CONTACT_MESSAGES,
   ...AI_DOWNLOAD_MESSAGES,
   ...ALLOWLIST_PICKER_MESSAGES,
   ...APPROVALS_MESSAGES,
@@ -131,6 +146,11 @@ export const EN_US_MESSAGES = {
   ...STREAM_SEPOLIA_MONEY_MESSAGES,
   ...TRANSACTIONS_MESSAGES,
   ...VALIDATOR_AUTHORIZE_MESSAGES,
+  ...NEXTGEN_ACTIONS_MESSAGES,
+  ...COMPOUND_ACTIONS_MESSAGES,
+  ...WAVE_FEEDBACK_MESSAGES,
+  ...ACCESS_ACTIONS_MESSAGES,
+  ...VALIDATOR_GUIDE_MESSAGES,
   ...VALIDATOR_FILES_MESSAGES,
   ...WAVE_ART_SUBMISSION_MESSAGES,
   ...WAVE_COMPOSITION_MESSAGES,

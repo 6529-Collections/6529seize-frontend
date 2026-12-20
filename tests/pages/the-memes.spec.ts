@@ -378,7 +378,10 @@ test.describe("The Memes Page @smoke @medium @large", () => {
     const memesHeader = await measureHeader();
     const phoneViewport = page.viewportSize();
     if (!phoneViewport) throw new Error("Expected a configured phone viewport");
-    const lfg = page.getByRole("button", { name: "LFG: Start the Show!" });
+    const lfg = page.getByRole("button", {
+      name: "LFG: Start the Show",
+      exact: true,
+    });
     const measureLfgGap = () =>
       lfg.evaluate((element) => {
         const link = element

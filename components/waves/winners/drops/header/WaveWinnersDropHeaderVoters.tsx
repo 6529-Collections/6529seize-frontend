@@ -2,10 +2,9 @@ import type { ApiWaveDecisionWinner } from "@/generated/models/ApiWaveDecisionWi
 import ParticipationDropVoteDetailsTrigger from "@/components/waves/drops/participation/ratings/ParticipationDropVoteDetailsTrigger";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
 import WaveWinnersDropHeaderVoter from "./WaveWinnersDropHeaderVoter";
-import {
-  WAVE_VOTING_LABELS,
-  WAVE_VOTE_STATS_LABELS,
-} from "@/helpers/waves/waves.constants";
+import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 
 interface WaveWinnersDropHeaderVotersProps {
   readonly winner: ApiWaveDecisionWinner;
@@ -16,6 +15,7 @@ export default function WaveWinnersDropHeaderVoters({
   winner,
   tight = false,
 }: WaveWinnersDropHeaderVotersProps) {
+  const locale = useBrowserLocale();
   const userVote = winner.drop.context_profile_context?.rating ?? 0;
   const hasUserVoted = userVote !== 0;
   const isNegativeVote = userVote < 0;
@@ -47,7 +47,7 @@ export default function WaveWinnersDropHeaderVoters({
         <div className="tw-flex tw-items-center tw-gap-1.5 tw-text-sm tw-leading-5">
           <span className="tw-whitespace-nowrap">
             <span className="tw-font-normal tw-text-iron-400">
-              {WAVE_VOTE_STATS_LABELS.YOUR_VOTES}:{" "}
+              {t(locale, "waves.myVotes.yourVotes")}:{" "}
             </span>
             <span className={`tw-font-medium ${userVoteClass}`}>
               {formatNumberWithCommas(userVote)}{" "}

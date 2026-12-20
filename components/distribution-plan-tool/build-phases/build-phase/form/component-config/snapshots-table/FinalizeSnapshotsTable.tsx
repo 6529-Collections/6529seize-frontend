@@ -152,7 +152,7 @@ export default function FinalizeSnapshotsTable({
                 scope="col"
                 className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
               >
-                Wallets
+                {t(locale, "emma.walletsLabel")}
               </th>
               <th
                 scope="col"

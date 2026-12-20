@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/network-browse";
 
 import { useTitle } from "@/contexts/TitleContext";
 import type { Gas } from "@/entities/IGas";
@@ -131,7 +132,7 @@ export default function GasComponent() {
   return (
     <>
       <GasRoyaltiesHeader
-        title="Gas"
+        title={t(locale, "networkBrowse.gasLabel")}
         results_count={gas.length}
         focus={collectionFocus}
         setDateSelection={(date_selection) => {

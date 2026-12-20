@@ -17,6 +17,7 @@ import { ApiMediaUploadPurpose } from "@/generated/models/ApiMediaUploadPurpose"
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import {
   isUserRejectedSigningError,
   isWalletSigningError,
@@ -352,7 +353,13 @@ function useArtworkSubmissionPost(
               description: inBlockWords(locale).entryNote,
               type: "success",
             }
-          : { message: "Artwork submitted.", type: "success" }
+          : {
+              title: t(
+                locale,
+                "waves.streamControls.submissions.artworkSubmitted"
+              ),
+              type: "success",
+            }
       );
     },
     onError: (error, variables) => {

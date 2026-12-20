@@ -20,7 +20,7 @@ import WaveDropQuoteWithDropId from "./WaveDropQuoteWithDropId";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import type { ApiWaveMinWithChatLinkSettings } from "@/helpers/waves/wave.helpers";
 import {
-  CHAT_LINK_RESTRICTION_MESSAGE,
+  getChatLinkRestrictionMessage,
   areHandlesEqual,
   isChatLinkRestrictionApplicable,
 } from "@/helpers/waves/chat-link-restriction.helpers";
@@ -152,7 +152,9 @@ const WaveDropPartContentMarkdown: React.FC<
         waveId={wave.id}
         isSaving={isSaving}
         linkRestrictionMessage={
-          editLinkRestrictionApplies ? CHAT_LINK_RESTRICTION_MESSAGE : null
+          editLinkRestrictionApplies
+            ? getChatLinkRestrictionMessage(locale)
+            : null
         }
         onSave={(
           content: string,

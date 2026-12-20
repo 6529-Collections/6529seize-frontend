@@ -93,9 +93,7 @@ export default function UserCICTypeIconTooltip({
       {cicType === CICType.INACCURATE && (
         <div className="tw-mt-2">
           <p className="tw-mb-0 tw-mt-1 tw-text-sm tw-font-medium tw-text-iron-400">
-            This profile is at risk of losing its handle if its NIC does not
-            turn positive. The detailed process will go live after the
-            experimental period is complete.
+            {t(locale, "profileDisplay.handleRiskNotice")}
           </p>
         </div>
       )}

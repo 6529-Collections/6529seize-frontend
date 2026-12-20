@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/wave-stream-controls";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -31,16 +32,11 @@ export default function WaveSlowMode({
   const cooldownMs = wave.chat.slow_mode_cooldown_ms ?? null;
   const isSlowModeEnabled =
     typeof cooldownMs === "number" && cooldownMs >= SLOW_MODE_MIN_MS;
-  let slowModeLabel = isSlowModeEnabled
-    ? `On · ${formatSlowModeInterval(cooldownMs)}`
-    : "Off";
-  if (display === "configuration") {
-    slowModeLabel = isSlowModeEnabled
-      ? t(locale, "waves.sidebar.rightPanel.configuration.chat.slowMode.on", {
-          interval: formatSlowModeInterval(cooldownMs),
-        })
-      : t(locale, "waves.sidebar.rightPanel.configuration.chat.slowMode.off");
-  }
+  const slowModeLabel = isSlowModeEnabled
+    ? t(locale, "waves.sidebar.rightPanel.configuration.chat.slowMode.on", {
+        interval: formatSlowModeInterval(cooldownMs, locale),
+      })
+    : t(locale, "waves.sidebar.rightPanel.configuration.chat.slowMode.off");
   const initialParts = getSlowModeInputParts(cooldownMs);
   const [value, setValue] = useState(String(initialParts.value));
   const [unit, setUnit] = useState<SlowModeUnit>(initialParts.unit);
@@ -61,7 +57,7 @@ export default function WaveSlowMode({
     ) {
       setToast({
         type: "error",
-        message: "Slow mode must be at least 1 second.",
+        message: t(locale, "waveStreamControls.validationSlowModeMinimum"),
       });
       return;
     }
@@ -111,7 +107,7 @@ export default function WaveSlowMode({
               locale,
               "waves.sidebar.rightPanel.configuration.chat.slowMode.edit"
             )
-          : "Edit slow mode"
+          : t(locale, "waveStreamControls.editSlowMode")
       }
       label={
         display === "configuration"
@@ -119,7 +115,7 @@ export default function WaveSlowMode({
               locale,
               "waves.sidebar.rightPanel.configuration.chat.slowMode.label"
             )
-          : "Slow mode"
+          : t(locale, "waveStreamControls.labelSlowMode")
       }
       phoneLabelClassName={
         display === "configuration" ? "tw-text-iron-500" : undefined

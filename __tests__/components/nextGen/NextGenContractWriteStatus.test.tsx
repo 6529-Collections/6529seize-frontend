@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import NextGenContractWriteStatus from "@/components/nextGen/NextGenContractWriteStatus";
 import { useWaitForTransactionReceipt } from "wagmi";
 import * as Helpers from "@/helpers/Helpers";
+import { t } from "@/i18n/messages";
 
 jest.mock("wagmi");
 jest.mock("@/components/dotLoader/DotLoader", () => () => (
@@ -16,6 +17,7 @@ jest.spyOn(Helpers, "areEqualAddresses").mockImplementation((a, b) => a === b);
 
 describe("NextGenContractWriteStatus", () => {
   afterEach(() => {
+    waitVal.isLoading = false;
     waitVal.isSuccess = false;
     waitVal.data = undefined;
   });
@@ -28,6 +30,42 @@ describe("NextGenContractWriteStatus", () => {
     );
     expect(screen.getByText(/Confirm in your wallet/)).toBeInTheDocument();
     expect(screen.getByText("Transaction failed")).toHaveClass("tw-text-error");
+  });
+
+  it("translates receipt states without changing the transaction link", () => {
+    const languages = jest.spyOn(globalThis.navigator, "languages", "get");
+    try {
+      languages.mockReturnValue(["fr-FR"]);
+      waitVal.isLoading = true;
+      const status = () => (
+        <NextGenContractWriteStatus isLoading={false} hash="0x1" error={null} />
+      );
+      const { rerender } = render(status());
+      const submitted = t("fr-FR", "nextgenActions.transaction.submitted");
+      expect(submitted).not.toBe("Transaction Submitted");
+      expect(screen.getByText(submitted, { exact: false })).toBeInTheDocument();
+      expect(
+        screen.getByText(t("fr-FR", "nextgenActions.transaction.waiting"), {
+          exact: false,
+        })
+      ).toBeInTheDocument();
+      expect(screen.getByRole("link")).toHaveAttribute("href", "tx-link");
+
+      waitVal.isLoading = false;
+      waitVal.isSuccess = true;
+      rerender(status());
+      expect(
+        screen.getByText(t("fr-FR", "nextgenActions.transaction.successful"))
+      ).toBeInTheDocument();
+
+      waitVal.isSuccess = false;
+      rerender(status());
+      expect(
+        screen.getByText(t("fr-FR", "nextgenActions.transaction.failed"))
+      ).toBeInTheDocument();
+    } finally {
+      languages.mockRestore();
+    }
   });
 
   it("renders token list and link", async () => {

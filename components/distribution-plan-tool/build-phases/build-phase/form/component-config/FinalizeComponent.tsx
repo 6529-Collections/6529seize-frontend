@@ -90,14 +90,14 @@ export default function FinalizeComponent({
       <div className="tw-mt-2 tw-inline-flex tw-gap-x-6">
         {!!phaseGroupConfig.randomHoldersFilter?.value && (
           <span className="tw-block tw-text-sm tw-font-light tw-text-iron-400">
-            Random wallets:{" "}
+            {t(locale, "emma.randomWalletsLabel")}{" "}
             <span className="tw-font-medium tw-text-iron-100">
               {randomWalletsText}
             </span>
           </span>
         )}
         <span className="tw-block tw-text-xs tw-font-light tw-text-iron-400">
-          Max mints per wallet:{" "}
+          {t(locale, "emma.maxMintsPerWalletLabel")}{" "}
           <span className="tw-pl-1 tw-font-medium tw-text-iron-100">
             {" "}
             {phaseGroupConfig.maxMintCount}

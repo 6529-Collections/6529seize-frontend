@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-feedback";
 import "@/i18n/namespaces/wave-stream-controls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { AuthContext } from "@/components/auth/Auth";
@@ -11,11 +12,8 @@ import UserPageRateInput from "@/components/user/utils/rate/UserPageRateInput";
 import useKeyboardFocusScroll from "@/components/waves/create-wave/hooks/useKeyboardFocusScroll";
 import type { ApiChangeWaveRepRating } from "@/generated/models/ApiChangeWaveRepRating";
 import type { ApiWave } from "@/generated/models/ApiWave";
-import {
-  formatNumberWithCommas,
-  getStringAsNumberOrZero,
-} from "@/helpers/Helpers";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { getStringAsNumberOrZero } from "@/helpers/Helpers";
+import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import {
   chainWriteDetails,
@@ -40,11 +38,10 @@ import { useContext, useEffect, useId, useRef, useState } from "react";
 const WAVE_REP_CATEGORY_PATTERN = /^[\p{L}\p{N}?!,.'() ]{1,100}$/u;
 const CATEGORY_SETTLE_DELAY_MS = 350;
 
-const categoryErrorFor = (category: string): string =>
+const categoryErrorKey = (category: string) =>
   WAVE_REP_CATEGORY_PATTERN.test(category)
-    ? "Use only letters A-Z, numbers, spaces and , . ? ! ' ( ), and start with a letter or number."
-    : "Use 1-100 letters, numbers, spaces, apostrophes, or basic punctuation.";
-const WAVE_REP_MODAL_LOCALE = DEFAULT_LOCALE;
+    ? "waveFeedback.rep.categoryAlphabet"
+    : "waveFeedback.rep.categoryLength";
 
 function getInitialCategory(wave: ApiWave): string {
   return wave.wave_rep?.categories?.[0]?.category ?? "quality";
@@ -160,11 +157,14 @@ export default function WaveRepRatingModal({
       setToast(
         chainWriters
           ? {
-              title: "Wave REP updated.",
-              description: inBlockWords(WAVE_REP_MODAL_LOCALE).note,
+              title: t(locale, "waves.streamControls.rep.updated"),
+              description: inBlockWords(locale).note,
               type: "success",
             }
-          : { message: "Wave REP updated.", type: "success" }
+          : {
+              title: t(locale, "waves.streamControls.rep.updated"),
+              type: "success",
+            }
       );
       const refresh = () =>
         Promise.all(
@@ -195,13 +195,13 @@ export default function WaveRepRatingModal({
       }
       setToast({
         type: "error",
-        title: "Couldn't update Wave REP.",
+        title: t(locale, "waves.streamControls.rep.updateFailed"),
         description:
-          chainIdentityPointer(DEFAULT_LOCALE, error) ??
+          chainIdentityPointer(locale, error) ??
           chainWriteFailure(
-            DEFAULT_LOCALE,
+            locale,
             error,
-            "Please try again.",
+            t(locale, "waveStreamControls.tryAgainMessage"),
             "rating"
           ),
         details: chainWriteDetails(error),
@@ -212,14 +212,14 @@ export default function WaveRepRatingModal({
   const saveRating = async (nextAmount: number) => {
     if (wavesWritesPaused) {
       setToast({
-        message: t(WAVE_REP_MODAL_LOCALE, "wavesMove.paused"),
+        message: t(locale, "wavesMove.paused"),
         type: "error",
       });
       return;
     }
     if (isProxyMode) {
       setToast({
-        message: "Wave REP can't be changed while acting as proxy.",
+        message: t(locale, "waveFeedback.rep.proxyBlocked"),
         type: "error",
       });
       return;
@@ -244,7 +244,7 @@ export default function WaveRepRatingModal({
         : await requestAuth();
       if (!success) {
         setToast({
-          message: "Log in to continue.",
+          message: t(locale, "user.rate.loginRequired"),
           type: "error",
         });
         return;
@@ -259,11 +259,11 @@ export default function WaveRepRatingModal({
       if (!mutationStarted) {
         setToast({
           type: "error",
-          title: "Couldn't verify your session.",
+          title: t(locale, "waveFeedback.rep.sessionFailed"),
           description: chainWriteFailure(
-            DEFAULT_LOCALE,
+            locale,
             error,
-            "Please try again.",
+            t(locale, "waveStreamControls.tryAgainMessage"),
             "rating"
           ),
           details: chainWriteDetails(error),
@@ -291,10 +291,10 @@ export default function WaveRepRatingModal({
 
   return (
     <MobileWrapperDialog
-      title={t(WAVE_REP_MODAL_LOCALE, "waves.rep.modal.title")}
+      title={t(locale, "waves.rep.modal.title")}
       isOpen
       onClose={onClose}
-      closeLabel={t(WAVE_REP_MODAL_LOCALE, "waves.rep.modal.closeAriaLabel")}
+      closeLabel={t(locale, "waves.rep.modal.closeAriaLabel")}
       tabletModal
       showScrollbar
       enableDragToClose
@@ -309,16 +309,16 @@ export default function WaveRepRatingModal({
         <form onSubmit={onSubmit} className="tw-mt-5">
           <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-1.5 tw-text-xs tw-font-medium tw-text-iron-500">
             <span>
-              Available Wave REP:
+              <span>{t(locale, "waveFeedback.rep.available")}</span>
               <span className="tw-ml-1 tw-font-semibold tw-text-iron-300">
-                {formatNumberWithCommas(availableWaveRep)}
+                {formatInteger(locale, availableWaveRep)}
               </span>
             </span>
             <span className="tw-h-3 tw-w-px tw-bg-white/20" />
             <span>
-              Current category REP:
+              <span>{t(locale, "waveFeedback.rep.currentCategory")}</span>
               <span className="tw-ml-1 tw-font-semibold tw-text-iron-300">
-                {formatNumberWithCommas(currentRating)}
+                {formatInteger(locale, currentRating)}
               </span>
             </span>
           </div>
@@ -349,7 +349,9 @@ export default function WaveRepRatingModal({
                 categoryValid ? "tw-sr-only" : ""
               }`}
             >
-              {categoryValid ? "" : categoryErrorFor(trimmedCategory)}
+              {categoryValid
+                ? ""
+                : t(locale, categoryErrorKey(trimmedCategory))}
             </p>
           </div>
 
@@ -385,7 +387,7 @@ export default function WaveRepRatingModal({
                 role="status"
                 className="tw-mb-0 tw-mt-3 tw-rounded-lg tw-border tw-border-solid tw-border-amber-500/30 tw-bg-amber-500/10 tw-px-3 tw-py-2 tw-text-sm tw-font-medium tw-text-amber-200"
               >
-                {t(WAVE_REP_MODAL_LOCALE, "waves.rep.modal.noAvailableCredit")}
+                {t(locale, "waves.rep.modal.noAvailableCredit")}
               </p>
             )}
             {wavesWritesPaused && (
@@ -393,7 +395,7 @@ export default function WaveRepRatingModal({
                 role="status"
                 className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-iron-400"
               >
-                {t(WAVE_REP_MODAL_LOCALE, "wavesMove.paused")}
+                {t(locale, "wavesMove.paused")}
               </p>
             )}
           </div>
@@ -418,16 +420,13 @@ export default function WaveRepRatingModal({
             {canRemoveRating && (
               <Button
                 onClick={onRemove}
-                aria-label={t(
-                  WAVE_REP_MODAL_LOCALE,
-                  "waves.rep.modal.removeAriaLabel"
-                )}
+                aria-label={t(locale, "waves.rep.modal.removeAriaLabel")}
                 variant="destructive"
                 size="lg"
                 fullWidth
                 className="sm:tw-w-auto"
               >
-                {t(WAVE_REP_MODAL_LOCALE, "waves.rep.modal.remove")}
+                {t(locale, "waves.rep.modal.remove")}
               </Button>
             )}
             <Button

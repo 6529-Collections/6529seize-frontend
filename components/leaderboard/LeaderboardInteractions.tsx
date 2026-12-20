@@ -105,7 +105,7 @@ export default function LeaderboardInteractionsComponent(
                 )}
                 colSpan={2}
               >
-                Primary Purchases
+                {t(locale, "networkBrowse.primaryPurchases")}
               </th>
               <th
                 className={clsx(HEADER_CELL_CLASS_NAME, GAP_CELL_CLASS_NAME)}
@@ -117,7 +117,7 @@ export default function LeaderboardInteractionsComponent(
                 )}
                 colSpan={2}
               >
-                Secondary Purchases
+                {t(locale, "networkBrowse.secondaryPurchases")}
               </th>
               <th
                 className={clsx(HEADER_CELL_CLASS_NAME, GAP_CELL_CLASS_NAME)}
@@ -129,7 +129,7 @@ export default function LeaderboardInteractionsComponent(
                 )}
                 colSpan={2}
               >
-                Sales
+                {t(locale, "networkBrowse.sales")}
               </th>
               <th
                 className={clsx(HEADER_CELL_CLASS_NAME, GAP_CELL_CLASS_NAME)}

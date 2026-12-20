@@ -184,7 +184,7 @@ export default function DropAttachmentDisplay({
       console.error("Failed to download attachment", error);
 
       if (isCapacitor) {
-        setDownloadError("Unable to download attachment.");
+        setDownloadError(t(locale, "dropMedia.attachmentDownloadFailed"));
         return;
       }
 

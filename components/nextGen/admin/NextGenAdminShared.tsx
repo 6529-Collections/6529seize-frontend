@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
 import { getDropdownTriggerClasses } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 import { faTimesCircle } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -318,17 +321,20 @@ export function NextGenCollectionIdFormGroup(
     onChange: (id: string) => void;
   }>
 ) {
+  const locale = useBrowserLocale();
+  const label = t(locale, "nextgenActions.admin.collectionId");
   return (
     <Form.Group className="tw-mb-4">
-      <Form.Label>Collection ID</Form.Label>
+      <Form.Label>{label}</Form.Label>
       <Form.Select
+        aria-label={label}
         value={props.collection_id}
         onChange={(e) => {
           props.onChange(e.target.value);
         }}
       >
         <option value="" disabled>
-          Select Collection
+          {t(locale, "nextgenActions.admin.selectCollection")}
         </option>
         {props.collection_ids?.map((id) => (
           <option key={`collection-id-${id}`} value={id}>
@@ -395,6 +401,7 @@ export function NextGenAdminStatusFormGroup(
     setStatus: (status: boolean) => void;
   }>
 ) {
+  const locale = useBrowserLocale();
   return (
     <Form.Group className="tw-mb-4">
       <Form.Label>{props.title}</Form.Label>
@@ -402,7 +409,7 @@ export function NextGenAdminStatusFormGroup(
         <Form.Check
           checked={props.status}
           type="radio"
-          label="Active"
+          label={t(locale, "nextgenActions.admin.active")}
           name="statusRadio"
           onChange={() => {
             props.setStatus(true);
@@ -411,7 +418,7 @@ export function NextGenAdminStatusFormGroup(
         <Form.Check
           checked={props.status === false}
           type="radio"
-          label="Inactive"
+          label={t(locale, "nextgenActions.admin.inactive")}
           name="statusRadio"
           onChange={() => {
             props.setStatus(false);

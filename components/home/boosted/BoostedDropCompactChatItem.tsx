@@ -20,15 +20,18 @@ interface BoostedDropCompactChatItemProps {
 const BoostedDropCompactChatItem = memo(
   ({ drop, onClick }: BoostedDropCompactChatItemProps) => {
     const locale = useBrowserLocale();
-    const authorLabel = getBoostedDropCompactAuthorLabel(drop.author.handle);
-    const boostLabel = getBoostedDropBoostLabel(drop.boosts);
+    const authorLabel = getBoostedDropCompactAuthorLabel(
+      drop.author.handle,
+      locale
+    );
+    const boostLabel = getBoostedDropBoostLabel(drop.boosts, locale);
     const previewText = getBoostedDropCompactPreviewText(drop);
 
     return (
       <button
         type="button"
         onClick={onClick}
-        aria-label={getBoostedDropOpenLabel(drop.author.handle)}
+        aria-label={getBoostedDropOpenLabel(drop.author.handle, locale)}
         data-testid="boosted-drop-compact-chat-item"
         className="tw-group tw-flex tw-min-h-12 tw-w-full tw-min-w-0 tw-items-center tw-gap-2.5 tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-white/5 tw-bg-iron-950/75 tw-px-3 tw-py-2 tw-text-left tw-transition-colors tw-duration-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-border-white/10 desktop-hover:hover:tw-bg-iron-900/85"
       >

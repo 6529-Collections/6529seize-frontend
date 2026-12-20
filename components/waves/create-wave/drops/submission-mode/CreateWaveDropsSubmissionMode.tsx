@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/wave-feedback";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/wave-creation-settings";
 import CommonAnimationHeight from "@/components/utils/animation/CommonAnimationHeight";
@@ -10,7 +11,6 @@ import {
   WAVE_IDENTITY_DUPLICATES_COPY,
   WAVE_IDENTITY_WHO_CAN_BE_SUBMITTED_COPY,
 } from "@/helpers/waves/wave-submission-strategy.helpers";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { ReactNode } from "react";
 import {
@@ -294,11 +294,11 @@ export default function CreateWaveDropsSubmissionMode({
   }[] = [
     {
       type: CreateWaveSubmissionMode.STANDARD,
-      label: "Standard drops",
+      label: t(locale, "waveFeedback.submission.standard"),
     },
     {
       type: CreateWaveSubmissionMode.IDENTITY,
-      label: "Identity nominations",
+      label: t(locale, "waveFeedback.submission.nominations"),
     },
   ];
 
@@ -373,13 +373,15 @@ export default function CreateWaveDropsSubmissionMode({
                       key={option}
                       type={option}
                       selected={submissionStrategy.config.who_can_be_submitted}
-                      label={
+                      label={t(
+                        locale,
                         WAVE_IDENTITY_WHO_CAN_BE_SUBMITTED_COPY[option].label
-                      }
-                      description={
+                      )}
+                      description={t(
+                        locale,
                         WAVE_IDENTITY_WHO_CAN_BE_SUBMITTED_COPY[option]
                           .description
-                      }
+                      )}
                       titleId={titleId}
                       descriptionId={descriptionId}
                       groupName="who-can-be-submitted"
@@ -415,10 +417,14 @@ export default function CreateWaveDropsSubmissionMode({
                       key={option}
                       type={option}
                       selected={submissionStrategy.config.duplicates}
-                      label={WAVE_IDENTITY_DUPLICATES_COPY[option].label}
-                      description={
+                      label={t(
+                        locale,
+                        WAVE_IDENTITY_DUPLICATES_COPY[option].label
+                      )}
+                      description={t(
+                        locale,
                         WAVE_IDENTITY_DUPLICATES_COPY[option].description
-                      }
+                      )}
                       titleId={titleId}
                       descriptionId={descriptionId}
                       groupName="duplicate-submissions"
@@ -450,10 +456,7 @@ export default function CreateWaveDropsSubmissionMode({
       >
         {showDuplicatesRequireWinnersError && (
           <div className="tw-text-sm tw-font-medium tw-text-error">
-            {t(
-              DEFAULT_LOCALE,
-              "waves.create.drops.identityDuplicatesRequireWinners"
-            )}
+            {t(locale, "waves.create.drops.identityDuplicatesRequireWinners")}
           </div>
         )}
       </CommonAnimationHeight>

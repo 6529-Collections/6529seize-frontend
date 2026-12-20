@@ -161,9 +161,21 @@ export function useUnreadDividerVisibility({
   useEffect(() => {
     if (!isUnreadVisible) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      const active = document.activeElement;
-      if (active?.closest('[role="dialog"]')) return;
+      if (
+        e.key !== "Escape" ||
+        e.defaultPrevented ||
+        e.isComposing ||
+        e.repeat
+      ) {
+        return;
+      }
+      if (
+        document.activeElement?.closest(
+          'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-haspopup][aria-expanded="true"]'
+        )
+      ) {
+        return;
+      }
       dismissUnread();
     };
     document.addEventListener("keydown", handleKeyDown);

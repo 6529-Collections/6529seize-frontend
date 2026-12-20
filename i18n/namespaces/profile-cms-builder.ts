@@ -332,4 +332,80 @@ export const PROFILE_CMS_BUILDER_MESSAGES = registerSourceMessages({
     "The public website was updated. It may take a few seconds for visitors to see the change.",
   "profileCms.builder.publish.error.stale":
     "The draft or wallet changed. Start publishing again.",
+  "profileCms.builder.templateName.personal": "Personal",
+  "profileCms.builder.templateName.artist": "Artist",
+  "profileCms.builder.templateName.collector": "Collector",
+  "profileCms.builder.templateName.meme": "Meme",
+  "profileCms.builder.templateName.organization": "Organization",
+  "profileCms.builder.templateName.fund": "Fund / DAO",
+  "profileCms.builder.issue.navigationTarget":
+    "Navigation item '{value}' needs a page_id, url, or children.",
+  "profileCms.builder.issue.fixtureSignature":
+    "Fixture signatures are not valid for production publish.",
+  "profileCms.builder.issue.fixtureStorage":
+    "Fixture storage receipts are not valid for production publish.",
+  "profileCms.builder.issue.canonicalStorage":
+    "S3 may accelerate delivery, but it cannot be canonical storage.",
+  "profileCms.builder.issue.decentralizedStorage":
+    "Production publish requires IPFS or Arweave storage.",
+  "profileCms.builder.issue.payloadHash":
+    "Payload hash does not match the canonical payload.",
+  "profileCms.builder.issue.packageHash":
+    "Package hash does not match the canonical package hash input.",
+  "profileCms.builder.issue.routeCount":
+    "Build manifest route_count does not match the route manifest.",
+  "profileCms.builder.issue.assetCount":
+    "Build manifest asset_count does not match the asset manifest.",
+  "profileCms.builder.issue.unknownUrlField":
+    "URL-like block field '{value}' is not part of V1's safe URL contract.",
+  "profileCms.builder.issue.mediaFallback":
+    "Heavy media blocks need a poster_asset_id or fallback_asset_id.",
+  "profileCms.builder.issue.reservedRoute":
+    "Route root '/{value}' is reserved by the application.",
+  "profileCms.builder.issue.requiredSignature":
+    "At least one signature is required.",
+  "profileCms.builder.issue.unknownBlock":
+    "Unknown block type. V1 CMS packages fail closed.",
+  "profileCms.builder.issue.invalidHash": "Invalid",
+  "profileCms.builder.issue.itemsArray":
+    "Artwork items and record rows must be arrays.",
+  "profileCms.builder.issue.itemObject":
+    "An artwork item or record row must be an object.",
+  "profileCms.builder.issue.galleryPlacement":
+    "Each artwork item needs its own placement in the gallery's asset_ids.",
+  "profileCms.builder.issue.stringFields":
+    "Artwork labels, record text and contact fields must be strings.",
+  "profileCms.builder.issue.contactBoolean":
+    "The contact form setting must be a boolean.",
+  "profileCms.builder.issue.mockupStyle":
+    "The project mockup style must be planner or catalogue.",
+  "profileCms.builder.issue.sectionLink":
+    "The section link must identify a block on its destination page.",
+  "profileCms.builder.issue.duplicatePath":
+    "Route path '{value}' appears more than once.",
+  "profileCms.builder.issue.requiredPageId":
+    "Page routes must include page_id.",
+  "profileCms.builder.issue.missingRoutePage":
+    "Route references missing page '{value}'.",
+  "profileCms.builder.issue.unexpectedTarget":
+    "Page routes cannot include target.",
+  "profileCms.builder.issue.requiredTarget":
+    "{value} routes must include target.",
+  "profileCms.builder.issue.unexpectedPageId":
+    "{value} routes cannot include page_id.",
+  "profileCms.builder.issue.primaryRoute":
+    "Profile CMS package must include '{value}'.",
+  "profileCms.builder.issue.baseRoute":
+    "Site base path '{value}' has no route.",
+  "profileCms.builder.issue.searchAsset":
+    "Search manifest asset '{value}' does not exist.",
+  "profileCms.builder.issue.siteNavigation":
+    "Site navigation '{value}' does not exist.",
+  "profileCms.builder.issue.pageRoute": "Page path '{value}' has no route.",
+  "profileCms.builder.issue.pageSource":
+    "Page references missing source packet '{value}'.",
+  "profileCms.builder.issue.pageReference":
+    "The page reference must identify an existing page.",
+  "profileCms.builder.issue.assetReference":
+    "The asset reference must identify an existing asset.",
 });

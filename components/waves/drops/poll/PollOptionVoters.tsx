@@ -138,7 +138,9 @@ export function PollOptionVoters({
             variant="tertiary"
             size="xs"
           >
-            {isFetchingNextPage ? "Loading..." : t(locale, "common.loadMore")}
+            {isFetchingNextPage
+              ? t(locale, "waveStreamControls.loadingMessage")
+              : t(locale, "common.loadMore")}
           </Button>
         </div>
       )}

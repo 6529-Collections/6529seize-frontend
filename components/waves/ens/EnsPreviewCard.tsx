@@ -324,8 +324,8 @@ const AddressCard = ({ preview }: { readonly preview: EnsAddressPreview }) => {
           )}
           <span className="tw-text-xs tw-font-medium tw-text-iron-400">
             {forwardMatch
-              ? "Forward resolution verified"
-              : "Forward resolution not verified"}
+              ? t(locale, "waveLinkPreviews.forwardResolutionVerified")
+              : t(locale, "waveLinkPreviews.forwardResolutionNotVerified")}
           </span>
         </div>
       </div>

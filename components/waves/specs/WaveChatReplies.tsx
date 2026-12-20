@@ -98,7 +98,7 @@ export default function WaveChatReplies({ wave }: WaveChatRepliesProps) {
           onSave={() => handleSave(closeEditor)}
         />
       )}
-      valueLabel={getWaveChatRepliesValueLabel({ open, collapsed })}
+      valueLabel={getWaveChatRepliesValueLabel({ open, collapsed }, locale)}
     />
   );
 }

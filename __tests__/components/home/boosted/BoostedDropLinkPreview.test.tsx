@@ -1,4 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { t } from "@/i18n/messages";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import BoostedDropLinkPreview from "@/components/home/boosted/BoostedDropLinkPreview";
 
@@ -30,6 +32,18 @@ describe("BoostedDropLinkPreview", () => {
     expect(link).toHaveAttribute("href", "https://6529.io/network/wavescore");
     expect(screen.getByText("6529")).toBeInTheDocument();
     expect(screen.getByText("6529.io link")).toBeInTheDocument();
+    try {
+      act(() => setLanguagePreference("fr-FR"));
+      expect(link).toHaveTextContent(
+        t("fr-FR", "home.boostedDrop.internalLinks.networkWaveScoreTitle")
+      );
+      expect(link).toHaveTextContent(
+        t("fr-FR", "home.boostedDrop.internalLinkSource", { source: "6529.io" })
+      );
+      expect(link).toHaveAttribute("href", "https://6529.io/network/wavescore");
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
     expect(fetchLinkPreview).toHaveBeenCalledWith(
       "https://6529.io/network/wavescore"
     );

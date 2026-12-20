@@ -22,6 +22,7 @@ import { hasPendingInlineImageUploadDrop } from "@/helpers/waves/inline-image-up
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-creation-settings";
 import "@/i18n/namespaces/chain-identity";
 import type { CreateWaveDescriptionHandles } from "../description/CreateWaveDescription";
 import { getCreateWaveDropRequest } from "../services/createWaveDropRequest";
@@ -211,8 +212,8 @@ export function useCreateWaveSubmission({
       if (result.reason !== "auth") {
         setToast({
           type: "error",
-          title: "Couldn't create this group.",
-          description: "Please check the group setup and try again.",
+          title: t(locale, "network.groupFilter.createErrorTitle"),
+          description: t(locale, "network.groupFilter.createErrorDescription"),
           details: result.error,
         });
       }
@@ -220,7 +221,7 @@ export function useCreateWaveSubmission({
     }
 
     setToast({
-      message: "Group created and attached.",
+      title: t(locale, "waves.creationSettings.groups.attached"),
       type: "success",
     });
 

@@ -2,7 +2,7 @@
 
 import "@/i18n/namespaces/nextgen-gallery";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { getMessageLocale, t } from "@/i18n/messages";
 import LatestActivityRow, {
   printGas,
   printRoyalties,
@@ -254,6 +254,8 @@ export function NextGenCollectionProvenanceRow(
     odd?: boolean | undefined;
   }>
 ) {
+  const uiLocale = useBrowserLocale();
+
   const log = props.log;
   const transactionFields = "from_address" in log ? log : undefined;
   const escapedCollectionName = props.collection.name.replace(
@@ -269,13 +271,26 @@ export function NextGenCollectionProvenanceRow(
     typeof transactionMatch.index === "number"
   );
 
-  const printAddress = (address: string, display: string | null) => (
-    <Link
-      href={`/${address}`}
-      className="tw-font-semibold tw-text-white tw-underline tw-underline-offset-2 hover:tw-text-white hover:tw-opacity-80"
-    >
-      {display ?? formatAddress(address)}
-    </Link>
+  const printAddress = (
+    label:
+      | "delegation.collection.walletChecker.columns.from"
+      | "delegation.collection.walletChecker.columns.to",
+    address: string,
+    display: string | null
+  ) => (
+    <dl className="tw-m-0 tw-flex tw-items-center tw-gap-1">
+      <dt className="tw-font-medium" lang={getMessageLocale(uiLocale, label)}>
+        {t(uiLocale, label)}
+      </dt>
+      <dd className="tw-m-0">
+        <Link
+          href={`/${address}`}
+          className="tw-font-semibold tw-text-white tw-underline tw-underline-offset-2 hover:tw-text-white hover:tw-opacity-80"
+        >
+          {display?.trim() ? display.trim() : formatAddress(address)}
+        </Link>
+      </dd>
+    </dl>
   );
 
   const printParsedLog = () => {
@@ -309,7 +324,7 @@ export function NextGenCollectionProvenanceRow(
     );
 
     return (
-      <span className="tw-flex tw-items-center tw-gap-1 tw-whitespace-nowrap">
+      <div className="tw-flex tw-items-center tw-gap-1 tw-whitespace-nowrap">
         {beforeMatch && <span>{beforeMatch}</span>}
         {props.disable_link ? (
           tokenContent
@@ -325,26 +340,21 @@ export function NextGenCollectionProvenanceRow(
         {afterMatch && <span>{afterMatch}</span>}
         {transactionFields?.from_address &&
           (areEqualAddresses(transactionFields.from_address, NULL_ADDRESS) ? (
-            <span>Minted </span>
+            <span>{t(uiLocale, "nextgenGallery.minted")}</span>
           ) : (
-            <>
-              <span>from </span>
-              {printAddress(
-                transactionFields.from_address,
-                transactionFields.from_display
-              )}
-            </>
+            printAddress(
+              "delegation.collection.walletChecker.columns.from",
+              transactionFields.from_address,
+              transactionFields.from_display
+            )
           ))}
-        {transactionFields?.to_address && (
-          <>
-            <span>to </span>
-            {printAddress(
-              transactionFields.to_address,
-              transactionFields.to_display
-            )}
-          </>
-        )}
-      </span>
+        {transactionFields?.to_address &&
+          printAddress(
+            "delegation.collection.walletChecker.columns.to",
+            transactionFields.to_address,
+            transactionFields.to_display
+          )}
+      </div>
     );
   };
 
@@ -370,7 +380,10 @@ export function NextGenCollectionProvenanceRow(
         href={getTransactionLink(NEXTGEN_CHAIN_ID, log.transaction)}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="View transaction on Etherscan"
+        aria-label={t(
+          uiLocale,
+          "nextgenGallery.actionViewTransactionOnEtherscan"
+        )}
         className="tw-inline-flex tw-h-9 tw-w-9 tw-items-center tw-justify-center tw-rounded-md tw-text-iron-400 hover:tw-bg-white/5 hover:tw-text-white focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
         onClick={(event) => event.stopPropagation()}
       >
@@ -410,8 +423,7 @@ export function NextGenCollectionProvenanceRow(
         <div className="tw-ml-5 tw-mt-2 tw-rounded-lg tw-bg-black/20 tw-p-3 tw-text-sm tw-font-normal tw-leading-6 tw-text-iron-300">
           {isScriptUpdate && (
             <p className="tw-mb-2 tw-mt-0 tw-text-xs tw-leading-5 tw-text-iron-400">
-              The script is split into chunks because of Ethereum
-              transaction-size limits.
+              {t(uiLocale, "nextgenGallery.nextGenScriptChunkingNote")}
             </p>
           )}
           <p className="tw-m-0 tw-max-h-48 tw-overflow-auto tw-whitespace-pre-wrap tw-break-all tw-pr-2 tw-scrollbar-thin tw-scrollbar-track-transparent tw-scrollbar-thumb-iron-700">

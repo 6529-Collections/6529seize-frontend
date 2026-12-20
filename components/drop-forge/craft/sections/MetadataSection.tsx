@@ -119,14 +119,17 @@ export default function MetadataSection({
       setTraits(claimToTraitsData(nextClaim));
       setExternalUrl(nextClaim.external_url ?? "");
       onUpdated(nextClaim);
-      setToast({ message: "Metadata updated.", type: "success" });
+      setToast({
+        title: t(locale, "dropForge.metadataUpdated"),
+        type: "success",
+      });
     } catch (e) {
-      const msg = getErrorMessage(e, "Update failed");
+      const msg = getErrorMessage(e, t(locale, "dropForge.updateFailed"));
       setTraitsError(msg);
       setToast({
         type: "error",
-        title: "Couldn't save metadata.",
-        description: "Please try again.",
+        title: t(locale, "dropForge.metadataSaveFailed"),
+        description: t(locale, "dropForge.tryAgainMessage"),
         details: msg,
       });
     } finally {

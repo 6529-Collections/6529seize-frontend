@@ -187,7 +187,7 @@ export default function NextGenTokenOnChain(props: Readonly<Props>) {
         >
           <div className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-300">
             {tokenNotFound ? (
-              "Token not found"
+              t(locale, "nextgenGallery.tokenNotFoundMessage")
             ) : (
               <>
                 Fetching token <DotLoader />
@@ -209,7 +209,9 @@ export default function NextGenTokenOnChain(props: Readonly<Props>) {
       </section>
 
       <section
-        aria-label={`${tokenName} artwork`}
+        aria-label={t(locale, "nextgenGallery.nextGenNameArtwork", {
+          name: `${tokenName}`,
+        })}
         className="tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900/80"
       >
         <div className="tw-flex tw-min-h-72 tw-items-center tw-justify-center tw-bg-black tw-p-4 sm:tw-p-6">
@@ -293,13 +295,19 @@ export default function NextGenTokenOnChain(props: Readonly<Props>) {
               </dt>
               <dd className="tw-m-0 tw-mt-1 tw-flex tw-items-center tw-gap-2 tw-text-base tw-text-white">
                 <span>
-                  {props.collection.on_chain ? "On-chain" : "Off-chain"}
+                  {props.collection.on_chain
+                    ? t(locale, "nextgenGallery.onChainLabel")
+                    : t(locale, "nextgenGallery.offChainLabel")}
                 </span>
                 <Link
                   href={tokenMetadataUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`Open ${tokenName} metadata in a new tab`}
+                  aria-label={t(
+                    locale,
+                    "nextgenGallery.openNameMetadataNewTab",
+                    { name: `${tokenName}` }
+                  )}
                   className="tw-inline-flex tw-rounded-md tw-text-iron-300 hover:tw-text-white focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
                 >
                   <FontAwesomeIcon
@@ -345,8 +353,8 @@ export default function NextGenTokenOnChain(props: Readonly<Props>) {
           </dl>
           <div className="tw-mt-5 tw-border-0 tw-border-t tw-border-solid tw-border-white/10 tw-pt-5">
             <div className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-300">
-              Token indexing is still in progress. Check back later for the
-              complete token details. <DotLoader />
+              {t(locale, "nextgenGallery.tokenIndexingInProgress")}{" "}
+              <DotLoader />
             </div>
           </div>
         </div>

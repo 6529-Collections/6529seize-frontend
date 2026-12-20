@@ -1,3 +1,8 @@
+"use client";
+
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { getMessageLocale, t, tRich } from "@/i18n/messages";
+import "@/i18n/namespaces/about-data-decentralization";
 import {
   faCalculator,
   faCube,
@@ -8,7 +13,7 @@ import {
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import clsx from "clsx";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import OpenSeaIcon from "@/components/user/utils/icons/OpenseaIcon";
 
@@ -106,29 +111,32 @@ function DataSourceSection({
 }
 
 export default function AboutDataDecentral() {
+  const locale = useBrowserLocale();
+
   return (
     <article
-      lang="en-US"
+      lang={getMessageLocale(
+        locale,
+        "about.dataDecentralization.dataDecentralizationHeading"
+      )}
       className={`tw-w-full tw-pb-12 ${ABOUT_MOBILE_COLUMN_GUTTER_BREAKOUT_CLASS}`}
     >
       <header className="tw-max-w-4xl tw-px-1 tw-pb-10 tw-pt-4 sm:tw-px-2 sm:tw-pb-12 sm:tw-pt-8">
         <h1 className="tw-m-0 tw-text-[22px] tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50 sm:tw-text-[26px]">
-          Data Decentralization
+          {t(locale, "about.dataDecentralization.dataDecentralizationHeading")}
         </h1>
         <div className="tw-mt-6 tw-space-y-4 tw-text-base tw-font-normal tw-leading-7 tw-text-iron-300">
           <p className="tw-m-0 tw-text-pretty tw-text-lg tw-font-normal tw-leading-7 tw-text-iron-300 sm:tw-text-xl sm:tw-leading-8">
-            One of our goals is to demonstrate how applications can be built in
-            a decentralized manner.
+            {t(
+              locale,
+              "about.dataDecentralization.goalDecentralizedApplications"
+            )}
           </p>
           <p className="tw-m-0 tw-text-iron-400">
-            Effectively all information on 6529.io comes from on-chain or public
-            sources or is derived in transparent ways from on-chain or public
-            sources. This means anyone can replicate the data available on this
-            site for a website or application of their own, without seeking
-            permission from us and without any dependency on us.
+            {t(locale, "about.dataDecentralization.reproducibleData")}
           </p>
           <p className="tw-m-0 tw-text-iron-400">
-            This page shares the source of all data displayed on 6529.io.
+            {t(locale, "about.dataDecentralization.dataSources")}
           </p>
         </div>
       </header>
@@ -143,21 +151,30 @@ export default function AboutDataDecentral() {
             />
           }
           iconWrapperClassName="tw-border-[#00f0ff]/20 tw-bg-[#00f0ff]/10"
-          title="On-Chain (Ethereum)"
+          title={t(locale, "about.dataDecentralization.onChainEthereumHeading")}
         >
           <ul
             className={`${STANDARD_DATA_SOURCE_LIST_CLASS} marker:tw-text-[#00f0ff]`}
           >
-            <li>The token #</li>
+            <li>{t(locale, "about.dataDecentralization.tokenHashLabel")}</li>
             <li>
-              The location (URI/URL) of the JSON with the token&apos;s metadata
+              {t(locale, "about.dataDecentralization.tokenMetadataLocation")}
             </li>
-            <li>The collectors&apos; Ethereum addresses</li>
             <li>
-              The collectors&apos; NFTs currently owned, as well as bought, sold
-              or transfered
+              {t(
+                locale,
+                "about.dataDecentralization.collectorsEthereumAddresses"
+              )}
             </li>
-            <li>ENS addresses of collectors</li>
+            <li>
+              {t(
+                locale,
+                "about.dataDecentralization.collectorsNftsOwnedBoughtSoldTransferred"
+              )}
+            </li>
+            <li>
+              {t(locale, "about.dataDecentralization.collectorsEnsAddresses")}
+            </li>
           </ul>
         </DataSourceSection>
 
@@ -170,13 +187,21 @@ export default function AboutDataDecentral() {
             />
           }
           iconWrapperClassName="tw-border-emerald-500/20 tw-bg-emerald-500/10"
-          title="Arweave (Decentralized storage)"
+          title={t(
+            locale,
+            "about.dataDecentralization.arweaveDecentralizedStorageHeading"
+          )}
         >
           <ul
             className={`${STANDARD_DATA_SOURCE_LIST_CLASS} marker:tw-text-emerald-400`}
           >
-            <li>The image of the art associated with each NFT</li>
-            <li>The metadata for the NFT</li>
+            <li>
+              {t(
+                locale,
+                "about.dataDecentralization.artImageAssociatedWithNft"
+              )}
+            </li>
+            <li>{t(locale, "about.dataDecentralization.nftMetadata")}</li>
           </ul>
         </DataSourceSection>
 
@@ -188,12 +213,14 @@ export default function AboutDataDecentral() {
             </span>
           }
           iconWrapperClassName="tw-border-[#2081E2]/30 tw-bg-[#2081E2]/10"
-          title="OpenSea API"
+          title={t(locale, "about.dataDecentralization.openSeaApiHeading")}
         >
           <ul
             className={`${STANDARD_DATA_SOURCE_LIST_CLASS} marker:tw-text-[#2081E2]`}
           >
-            <li>NFT listing prices on OpenSea</li>
+            <li>
+              {t(locale, "about.dataDecentralization.openSeaNftListingPrices")}
+            </li>
           </ul>
         </DataSourceSection>
 
@@ -206,22 +233,29 @@ export default function AboutDataDecentral() {
             />
           }
           iconWrapperClassName="tw-border-orange-500/20 tw-bg-orange-500/10"
-          title="Internal Database"
+          title={t(
+            locale,
+            "about.dataDecentralization.internalDatabaseHeading"
+          )}
         >
           <ul
             className={`${STANDARD_DATA_SOURCE_LIST_CLASS} marker:tw-text-orange-400`}
           >
             <li>
-              6529 Team addresses. A record of these can be found on Arweave{" "}
-              <Link
-                className={DATA_SOURCE_LINK_CLASS}
-                href={`https://media.6529.io/arweave/fy83ffOGqR9cR2zooI7u9JxsG0oEWVJxH3B-bNxXKJg`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                here
-              </Link>
-              . We will move this list 100% on-chain in the coming weeks.
+              {tRich(locale, "about.dataDecentralization.teamAddressesRecord", {
+                link1: (
+                  <Fragment key="link1">
+                    <Link
+                      className={DATA_SOURCE_LINK_CLASS}
+                      href={`https://media.6529.io/arweave/fy83ffOGqR9cR2zooI7u9JxsG0oEWVJxH3B-bNxXKJg`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t(locale, "about.dataDecentralization.link.here")}
+                    </Link>
+                  </Fragment>
+                ),
+              })}
             </li>
           </ul>
         </DataSourceSection>
@@ -235,18 +269,16 @@ export default function AboutDataDecentral() {
             />
           }
           iconWrapperClassName="tw-border-white/10 tw-bg-white/[0.05]"
-          title="Internally Calculated / Computed"
+          title={t(locale, "about.dataDecentralization.internalCalculations")}
         >
           <ul
             className={`${STANDARD_DATA_SOURCE_LIST_CLASS} marker:tw-text-iron-400`}
           >
             <li>
-              Thumbnail images to match the site design (transformed from the
-              original image from Arweave)
+              {t(locale, "about.dataDecentralization.siteThumbnailImages")}
             </li>
             <li>
-              TDH values (calculated from on-chain data, using this formula. We
-              will release sample code for this calculation soon)
+              {t(locale, "about.dataDecentralization.tdhValuesCalculation")}
             </li>
           </ul>
         </DataSourceSection>
@@ -262,29 +294,29 @@ export default function AboutDataDecentral() {
             />
           }
           iconIsUnframed
-          title="Compiled 6529.io Data"
+          title={t(locale, "about.dataDecentralization.compiledData")}
         >
           <ul
             className={`${FEATURED_DATA_SOURCE_LIST_CLASS} marker:tw-text-[#00f0ff]`}
           >
             <li>
-              Even though everyone can compile and calculate the same data as
-              us, we also export daily all our compiled and calculated data for
-              the convenience of those without programming backgrounds
+              {t(locale, "about.dataDecentralization.dailyCompiledDataExport")}
             </li>
             <li>
-              Every day, we post our complete set of on-chain and calculated
-              values shown on the site to Arweave as a CSV. The specific links
-              can be found{" "}
-              <Link
-                className={FEATURED_DATA_SOURCE_LINK_CLASS}
-                href="/open-data"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                here
-              </Link>
-              .
+              {tRich(locale, "about.dataDecentralization.dailyCsvOnArweave", {
+                link1: (
+                  <Fragment key="link1">
+                    <Link
+                      className={FEATURED_DATA_SOURCE_LINK_CLASS}
+                      href="/open-data"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t(locale, "about.dataDecentralization.link.here")}
+                    </Link>
+                  </Fragment>
+                ),
+              })}
             </li>
           </ul>
         </DataSourceSection>

@@ -1,4 +1,6 @@
 "use client";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/art-browse";
 
 import NFTImage from "@/components/nft-image/NFTImage";
 import clsx from "clsx";
@@ -99,6 +101,8 @@ export function MemePageArtViewer({
   readonly actions?: ReactNode;
   readonly mobileControls?: boolean;
 }) {
+  const uiLocale = useBrowserLocale();
+
   const { connectedProfile } = useAuth();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [fullscreenOriginalTargetId, setFullscreenOriginalTargetId] = useState<
@@ -393,7 +397,7 @@ export function MemePageArtViewer({
             >
               <section
                 className={clsx(artworkLayout.carousel, "tw-w-full")}
-                aria-roledescription="carousel"
+                aria-roledescription={t(uiLocale, "artBrowse.carousel")}
                 onTouchStart={handleSlideTouchStart}
                 onTouchEnd={handleSlideTouchEnd}
               >

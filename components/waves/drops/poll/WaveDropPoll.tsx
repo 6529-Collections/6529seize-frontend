@@ -25,6 +25,7 @@ import { useChainWavesWriters } from "@/components/chain-waves/useChainWavesWrit
 import { refreshLinkedPoll } from "@/lib/chain-waves/optimistic";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import {
   fetchDropV2ById,
   voteDropPollV2,
@@ -289,7 +290,7 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
       }
       setToast({
         type: "error",
-        title: "Couldn't submit your poll vote.",
+        title: t(locale, "waves.streamControls.poll.voteFailed"),
         description:
           chainIdentityPointer(locale, error) ??
           chainWriteFailure(locale, error, "Please try again.", "ballot"),

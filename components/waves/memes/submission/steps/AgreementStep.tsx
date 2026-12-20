@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/wave-art-submission";
 import React, { useEffect, useRef } from "react";
 import PrimaryButton from "@/components/utils/button/PrimaryButton";
 import type { ApiWave } from "@/generated/models/ApiWave";
@@ -45,14 +46,13 @@ const AgreementStep: React.FC<AgreementStepProps> = ({
           )}
           <div className="tw-mt-6 tw-max-w-4xl tw-space-y-2 tw-text-base tw-text-iron-300">
             <p className="tw-mb-0">
-              Before you submit your work to The Memes, we would like to make
-              sure we are all on the same page about what this means for you and
-              your work!
+              {t(locale, "waveArtSubmission.theMemesSubmissionIntro")}
             </p>
             <p className="tw-mb-0">
-              Please read the important information below and confirm that you
-              understand and agree. If you have any questions, please reach out
-              to one of the team members before you submit!
+              {t(
+                locale,
+                "waveArtSubmission.theMemesSubmissionConfirmInstructions"
+              )}
             </p>
           </div>
           <div className="tw-mt-6 tw-flex tw-flex-col tw-rounded-xl tw-bg-iron-900 tw-p-4 tw-ring-1 tw-ring-iron-800 lg:tw-p-6">
@@ -108,7 +108,7 @@ const AgreementStep: React.FC<AgreementStepProps> = ({
               loading={false}
               disabled={!agreements}
             >
-              I Agree & Continue
+              {t(locale, "waveArtSubmission.actionAgreeAndContinue")}
             </PrimaryButton>
           </div>
         </div>
