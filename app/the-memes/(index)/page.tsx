@@ -1,3 +1,4 @@
+import { LocalizedRoute } from "@/components/i18n/LocalizedRoute";
 import styles from "@/styles/Home.module.css";
 
 import {
@@ -35,7 +36,10 @@ export default async function TheMemesPage({
   const initialData = await getTheMemesInitialData(resolvedSearchParams);
 
   return (
-    <main className={styles["main"]} lang={locale}>
+    <LocalizedRoute
+      requestedLocale={resolvedSearchParams.locale}
+      className={styles["main"]}
+    >
       <JsonLdScript
         data={buildCollectionPageJsonLd({
           path: "/the-memes",
@@ -49,7 +53,7 @@ export default async function TheMemesPage({
       <Suspense fallback={null}>
         <TheMemesComponent initialData={initialData} locale={locale} />
       </Suspense>
-    </main>
+    </LocalizedRoute>
   );
 }
 

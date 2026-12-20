@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
 import { formatInteger } from "@/i18n/format";
 import { loadLocaleMessages, t } from "@/i18n/messages";
 
@@ -108,6 +109,40 @@ describe("useBrowserLocale with on-demand dictionaries", () => {
     await waitFor(() => expect(result.current).toBe("fr-FR"));
     rerender({ override: undefined });
     expect(result.current).toBe("en-US");
+  });
+
+  it("keeps the latest choice when dictionaries race", async () => {
+    setBrowserLanguages(["en-US"]);
+    const { result } = renderHook(() => ({
+      page: useBrowserLocale(),
+      search: useBrowserLocale("headerSearch"),
+      share: useBrowserLocale("pageShare", "en-US"),
+    }));
+    try {
+      act(() => setLanguagePreference("tr-TR"));
+      expect(result.current.page).toBe("en-US");
+      await act(async () => {
+        setLanguagePreference("zh-Hant");
+        await Promise.all([
+          loadLocaleMessages("zh-Hant"),
+          loadLocaleMessages("tr-TR"),
+        ]);
+      });
+      expect(result.current).toEqual({
+        page: "zh-Hant",
+        search: "zh-Hant",
+        share: "en-US",
+      });
+      act(() => setLanguagePreference("ru-RU"));
+      expect(result.current.page).toBe("zh-Hant");
+      await act(async () => {
+        setLanguagePreference(null);
+        await loadLocaleMessages("ru-RU");
+      });
+      expect(result.current.page).toBe("en-US");
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
   });
 
   it("keeps en-US copy until the browser locale's dictionary loads", async () => {

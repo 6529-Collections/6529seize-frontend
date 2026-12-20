@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageLinkLocale } from "@/components/i18n/LocalizedRoute";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import ProfileAvatar, {
   ProfileBadgeSize,
@@ -491,7 +492,8 @@ function MemeDistributionPlanLink({
   readonly nft: NFT;
   readonly locale: SupportedLocale;
 }) {
-  const distributionPlanLink = getDistributionPlanLink(nft, locale);
+  const linkLocale = usePageLinkLocale(locale);
+  const distributionPlanLink = getDistributionPlanLink(nft, linkLocale);
 
   return (
     <ButtonLink

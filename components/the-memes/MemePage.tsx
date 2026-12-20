@@ -1,5 +1,6 @@
 "use client";
 
+import { LocalizedRoute } from "@/components/i18n/LocalizedRoute";
 import { AuthContext } from "@/components/auth/Auth";
 import MarketDepthPanel from "@/components/nft-market-depth/MarketDepthPanel";
 import CommonTabs from "@/components/utils/select/tabs/CommonTabs";
@@ -30,7 +31,12 @@ import {
 } from "@/helpers/profile-collected-navigation";
 import useCapacitor from "@/hooks/useCapacitor";
 import { formatInteger } from "@/i18n/format";
-import { normalizeLocale, type SupportedLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import {
+  normalizeLocale,
+  resolveExplicitLocale,
+  type SupportedLocale,
+} from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { fetchUrl } from "@/services/6529api";
 import { commonApiFetch } from "@/services/api/common-api";
@@ -181,7 +187,8 @@ export default function MemePage({
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const { isCapacitor } = useCapacitor();
-  const locale = normalizeLocale(searchParams.get("locale"));
+  const linkLocale = normalizeLocale(searchParams.get("locale"));
+  const locale = useBrowserLocale("page", resolveExplicitLocale(searchParams));
   const returnContext = getProfileCollectedReturnContext(
     searchParams.get(PROFILE_COLLECTED_RETURN_PARAM)
   );
@@ -623,8 +630,9 @@ export default function MemePage({
     nftNotFound && Number.isInteger(parsedNftId) && parsedNftId > 0;
 
   return (
-    <div
-      lang={locale}
+    <LocalizedRoute
+      as="div"
+      requestedLocale={searchParams.get("locale")}
       data-nft-card-page
       className="tailwind-scope tw-min-h-[calc(100vh-100px)] tw-border tw-border-y-0 tw-border-l-0 tw-border-solid tw-border-iron-800 tw-bg-[#0D0D0F] tw-pb-[calc(84px+env(safe-area-inset-bottom))] tw-text-white lg:tw-pb-5"
     >
@@ -646,7 +654,7 @@ export default function MemePage({
                 <Link
                   href={getTheMemesRouteHrefWithLocale({
                     href: "/the-memes",
-                    locale,
+                    locale: linkLocale,
                   })}
                   aria-label={t(locale, "theMemes.detail.backLink.ariaLabel")}
                   className="tw-group -tw-ml-2 tw-inline-flex tw-items-center tw-gap-2 tw-rounded-md tw-px-2 tw-py-2 tw-text-xs tw-font-semibold tw-leading-5 tw-text-iron-300 tw-no-underline tw-transition-colors hover:tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
@@ -779,6 +787,6 @@ export default function MemePage({
         )}
         {nftNotFound && <UpcomingMemePage id={nftId} locale={locale} />}
       </div>
-    </div>
+    </LocalizedRoute>
   );
 }

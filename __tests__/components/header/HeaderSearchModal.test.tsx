@@ -12,6 +12,7 @@ import type {
   HeaderSearchWave,
 } from "@/components/header/header-search/HeaderSearchModalItem";
 import type { SidebarSection } from "@/components/navigation/navTypes";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { commonApiFetch } from "@/services/api/common-api";
@@ -309,11 +310,8 @@ function setup(options: SetupOptions = {}) {
   capacitorMock.mockReturnValue({ isIos: false });
   if (useActualSidebarSections) {
     useSidebarSectionsMock.mockImplementation(
-      (appWalletsSupported: boolean, hideNftPurchasing: boolean) =>
-        actualSidebarHooks.useSidebarSections(
-          appWalletsSupported,
-          hideNftPurchasing
-        )
+      (...args: Parameters<typeof actualSidebarHooks.useSidebarSections>) =>
+        actualSidebarHooks.useSidebarSections(...args)
     );
   } else {
     useSidebarSectionsMock.mockReturnValue(sidebarSections);
@@ -679,6 +677,51 @@ describe("HeaderSearchModal", () => {
       expect(
         await screen.findByRole("link", { name: "6529 Desktop" })
       ).toHaveAttribute("href", "/desktop");
+    }
+  );
+
+  const networkPage = {
+    title: "Estado de la red",
+    href: "/network/health",
+    breadcrumbs: ["Acerca de", "Red y reputación"],
+  };
+  it.each([
+    { query: "Estado de la red", ...networkPage },
+    { query: "Network Health", ...networkPage },
+    { query: "Network & Reputation Network Health", ...networkPage },
+    {
+      query: "Notifications",
+      title: "Notificaciones",
+      href: "/notifications",
+      breadcrumbs: ["Cuenta"],
+    },
+    {
+      query: "Join 6529",
+      title: "Unirse a 6529",
+      href: "/join-6529",
+      breadcrumbs: ["Principal"],
+    },
+  ])(
+    "finds a unique localized page for $query",
+    async ({ query, title, href, breadcrumbs }) => {
+      await loadLocaleMessages("es-ES");
+      const languages = jest
+        .spyOn(navigator, "languages", "get")
+        .mockReturnValue(["es-ES"]);
+      try {
+        setup({ selectedCategory: "PAGES", useActualSidebarSections: true });
+        fireEvent.change(screen.getByRole("combobox"), {
+          target: { value: query },
+        });
+        const link = await screen.findByRole("link", { name: title });
+        expect(link).toHaveAttribute("href", href);
+        expect(link.closest('[data-testid="item"]')?.textContent).toContain(
+          `"breadcrumbs":${JSON.stringify(breadcrumbs)}`
+        );
+        expect(screen.queryByRole("link", { name: "Validador" })).toBeNull();
+      } finally {
+        languages.mockRestore();
+      }
     }
   );
 

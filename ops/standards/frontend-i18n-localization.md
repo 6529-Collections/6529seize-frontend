@@ -86,10 +86,12 @@ changes. For protected fragments, the upstream slot bindings must match the
 trusted US source in the frontend. Never edit a link, command or markup
 through a translation.
 
-The header search maintainers own the remaining English fallbacks.
-The page index builds English titles and breadcrumbs with `DEFAULT_LOCALE`.
-Localize that index and the advanced message search controls separately,
-then check their language tags with a screen reader in mixed-language results.
+Sidebar sections and page search results follow the selected interface
+language. Preserve section keys, group IDs and route paths across language
+changes. Use the same visibility checks for translated results and English
+search aliases. Keep English titles and breadcrumbs searchable by route.
+Check the title and breadcrumb language tags independently on mixed-language
+results, including the English Drop Forge titles.
 
 ## Applies To
 

@@ -299,6 +299,31 @@ describe("HeaderSearchModalItem", () => {
     expect(isHeaderSearchWaveDirectMessage({} as ApiWave)).toBe(false);
   });
 
+  it("announces the supplied page and breadcrumb languages independently", () => {
+    useHoverDirty.mockReturnValue(false);
+    mockUsePathname.mockReturnValue("/");
+    renderComponent(
+      {
+        type: "PAGE",
+        title: "Estado de la red",
+        href: "/network/health",
+        breadcrumbs: ["Acerca de", "Red y reputación"],
+        titleLocale: "es-ES",
+        breadcrumbLocale: "es-ES",
+      },
+      "",
+      false,
+      { locale: "es-ES" }
+    );
+    const link = screen.getByRole("option");
+    expect(link).toHaveAttribute("href", "/network/health");
+    expect(link).toHaveAttribute("lang", "es-ES");
+    expect(screen.getByText("Acerca de • Red y reputación")).toHaveAttribute(
+      "lang",
+      "es-ES"
+    );
+  });
+
   it("renders the page option as its canonical link with breadcrumbs", () => {
     useHoverDirty.mockReturnValue(false);
     mockUsePathname.mockReturnValue("/safe-collecting/faq");

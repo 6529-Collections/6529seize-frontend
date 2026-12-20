@@ -35,6 +35,7 @@ export interface SidebarSection {
   items: SidebarNavItem[];
   subsections?:
     | {
+        key?: string | undefined;
         name: string;
         items: SidebarNavItem[];
       }[]

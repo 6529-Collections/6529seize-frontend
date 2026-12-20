@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  useKeepDefaultLocale,
+  usePageLanguage,
+} from "@/components/i18n/LocalizedRoute";
 import { AuthContext } from "@/components/auth/Auth";
 import CollectionGridSkeleton from "@/components/collection-page/CollectionGridSkeleton";
 import { NftBalancesProvider } from "@/components/nft-image/NftBalancesContext";
@@ -56,13 +60,15 @@ export default function LabCollection({
   collectionName,
   initialSort = null,
   initialSortDirection = null,
-  locale = DEFAULT_LOCALE,
+  locale: linkLocale = DEFAULT_LOCALE,
 }: {
   readonly collectionName: string;
   readonly initialSort?: string | null | undefined;
   readonly initialSortDirection?: string | null | undefined;
   readonly locale?: SupportedLocale | undefined;
 }) {
+  const locale = usePageLanguage(linkLocale);
+  const keepDefaultLocale = useKeepDefaultLocale();
   const router = useRouter();
   const { connectedProfile } = useContext(AuthContext);
 
@@ -142,10 +148,11 @@ export default function LabCollection({
         undefined,
         undefined,
         undefined,
-        locale
+        linkLocale,
+        keepDefaultLocale
       );
     }
-  }, [sort, sortDir, nftsLoaded, volumeType, locale]);
+  }, [sort, sortDir, nftsLoaded, volumeType, linkLocale, keepDefaultLocale]);
 
   function printNft(nft: LabNFT) {
     return (

@@ -1,0 +1,95 @@
+import { act, render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import {
+  LocalizedRoute,
+  useKeepDefaultLocale,
+  usePageLanguage,
+  usePageLinkLocale,
+} from "@/components/i18n/LocalizedRoute";
+import { getRememesBrowseQuery } from "@/components/rememes/rememesRouteParams";
+import { getTheMemesDetailHref } from "@/components/the-memes/theMemesRouteParams";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+
+function DetailLink() {
+  const locale = usePageLanguage(DEFAULT_LOCALE);
+  const linkLocale = usePageLinkLocale(locale);
+  const keepDefault = useKeepDefaultLocale();
+  return (
+    <a
+      href={getTheMemesDetailHref({ id: 42, locale: linkLocale })}
+      data-explicit-default={keepDefault}
+    >
+      {t(locale, "common.cancel")}
+    </a>
+  );
+}
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  act(() => setLanguagePreference(null));
+});
+
+it("keeps SSR independent of local choices and reacts without pinning links", () => {
+  jest.spyOn(navigator, "languages", "get").mockReturnValue(["ja-JP"]);
+  setLanguagePreference("fr-FR");
+  const route = (
+    <LocalizedRoute>
+      <DetailLink />
+    </LocalizedRoute>
+  );
+  expect(renderToString(route)).toContain('lang="en-US"');
+  render(route);
+  expect(screen.getByRole("main")).toHaveAttribute("lang", "fr-FR");
+  expect(
+    screen.getByRole("link", { name: t("fr-FR", "common.cancel") })
+  ).toHaveAttribute("href", "/the-memes/42");
+
+  act(() => setLanguagePreference(null));
+  expect(screen.getByRole("main")).toHaveAttribute("lang", "ja-JP");
+  expect(
+    screen.getByRole("link", { name: t("ja-JP", "common.cancel") })
+  ).toHaveAttribute("href", "/the-memes/42");
+});
+
+it("preserves explicit routes through preference changes and query updates", () => {
+  setLanguagePreference("ko-KR");
+  const { rerender } = render(
+    <LocalizedRoute requestedLocale={["DE-de", "es-ES"]}>
+      <DetailLink />
+    </LocalizedRoute>
+  );
+  act(() => setLanguagePreference("fr-FR"));
+  expect(screen.getByRole("main")).toHaveAttribute("lang", "de-DE");
+  expect(screen.getByRole("link")).toHaveAttribute(
+    "href",
+    "/the-memes/42?locale=de-DE"
+  );
+
+  rerender(
+    <LocalizedRoute requestedLocale="en-US">
+      <DetailLink />
+    </LocalizedRoute>
+  );
+  expect(screen.getByRole("main")).toHaveAttribute("lang", "en-US");
+  expect(screen.getByRole("link")).toHaveAttribute(
+    "data-explicit-default",
+    "true"
+  );
+  expect(
+    getRememesBrowseQuery({
+      locale: "en-US",
+      searchParams: { locale: "EN-us" },
+      memeId: 42,
+    })
+  ).toBe("meme_id=42&locale=en-US");
+
+  rerender(
+    <LocalizedRoute requestedLocale="ja-JP">
+      <DetailLink />
+    </LocalizedRoute>
+  );
+  expect(screen.getByRole("main")).toHaveAttribute("lang", "fr-FR");
+  expect(screen.getByRole("link")).toHaveAttribute("href", "/the-memes/42");
+});

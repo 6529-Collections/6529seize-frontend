@@ -51,7 +51,7 @@ import {
   type SidebarPageEntry,
   useSidebarSections,
 } from "@/hooks/useSidebarSections";
-import type { MessageLocale } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { getMessageLocale, t } from "@/i18n/messages";
 import { commonApiFetch } from "@/services/api/common-api";
 
@@ -62,14 +62,12 @@ import type {
 } from "../HeaderSearchModalItem";
 import {
   CATEGORY,
-  DIRECT_NAVIGATION_PAGES,
   EMPTY_NFT_RESULTS,
   EMPTY_PROFILE_RESULTS,
   FILTERABLE_CATEGORIES,
-  HEADER_SEARCH_LABELS,
   MIN_SEARCH_LENGTH,
   NFT_SEARCH_MIN_LENGTH,
-  SEARCH_ONLY_PAGES,
+  getPageNavigation,
   STATE,
   isFilterableCategory,
   type FilterableCategory,
@@ -84,6 +82,66 @@ import {
   pageMatchesQuery,
   type RankedPageMatch,
 } from "./pageSearch";
+
+function getBreadcrumbs(entry: SidebarPageEntry) {
+  return [entry.section, entry.subsection].filter((value): value is string =>
+    Boolean(value)
+  );
+}
+
+function getPageSearchTerms(locale: MessageLocale, source: SidebarPageEntry) {
+  const aliases = PAGE_SEARCH_ALIASES_BY_HREF[source.href] ?? [];
+  if (locale === DEFAULT_LOCALE) return aliases;
+  const english = getBreadcrumbs(source);
+  return [
+    ...new Set([
+      ...aliases,
+      source.name,
+      ...english,
+      ...getCompositePageSearchValues(source.name, english, aliases),
+    ]),
+  ];
+}
+
+// Use href for identity. Keep the same English titles, breadcrumbs and
+// compound queries searchable without adding a second result per page.
+function localizePageIndex(
+  locale: MessageLocale,
+  pages: SidebarPageEntry[],
+  sourcePages: SidebarPageEntry[]
+): PageSearchResult[] {
+  const sourceByHref = new Map<string, SidebarPageEntry>();
+  for (const source of sourcePages) {
+    if (!sourceByHref.has(source.href)) sourceByHref.set(source.href, source);
+  }
+  const results: PageSearchResult[] = [];
+  for (const entry of pages) {
+    const source = sourceByHref.get(entry.href);
+    if (!source) continue;
+    sourceByHref.delete(entry.href);
+    const breadcrumbs = getBreadcrumbs(entry);
+    const sourceTitle = locale === "en-GB" && entry.name === source.name;
+    const forge =
+      entry.href === DROP_FORGE_PATH ||
+      entry.href.startsWith(`${DROP_FORGE_PATH}/`);
+    results.push({
+      type: "PAGE",
+      title: entry.name,
+      href: entry.href,
+      searchTerms: getPageSearchTerms(locale, source),
+      breadcrumbs,
+      titleLocale: forge || sourceTitle ? DEFAULT_LOCALE : locale,
+      breadcrumbLocale:
+        locale === "en-GB" &&
+        entry.section === source.section &&
+        entry.subsection === source.subsection
+          ? DEFAULT_LOCALE
+          : locale,
+      ...(entry.icon ? { icon: entry.icon } : {}),
+    });
+  }
+  return results;
+}
 
 const HEADER_SEARCH_DIALOG_TITLE_ID = "header-search-dialog-title";
 const MessageSearchResults = dynamic(
@@ -324,90 +382,87 @@ function ScopedHeaderSearchModal({
     !isMessagesCategory && isLiveSearchEligible && !isQuerySettled;
   const { appWalletsSupported } = useAppWallets();
   const { hideNftPurchasing } = useNftPurchasingVisibility();
-  const sections = useSidebarSections(appWalletsSupported, hideNftPurchasing);
-  const sidebarPages = useMemo(
-    () => mapSidebarSectionsToPages(sections),
-    [sections]
+  const sections = useSidebarSections(
+    appWalletsSupported,
+    hideNftPurchasing,
+    pageLocale
+  );
+  const sourceSections = useSidebarSections(
+    appWalletsSupported,
+    hideNftPurchasing,
+    DEFAULT_LOCALE
   );
   const { canAccessLanding, canAccessCraft, canAccessLaunch } =
     useDropForgePermissions();
-  const dropForgePages = useMemo<SidebarPageEntry[]>(() => {
-    if (!canAccessLanding) return [];
-    const pages: SidebarPageEntry[] = [
-      {
-        name: DROP_FORGE_TITLE,
-        href: DROP_FORGE_PATH,
-        section: HEADER_SEARCH_LABELS.about,
-        subsection: HEADER_SEARCH_LABELS.developerOpenData,
-        icon: DropForgeIcon,
-      },
-    ];
-    if (canAccessCraft) {
-      pages.push({
-        name: DROP_FORGE_SECTIONS.CRAFT.title,
-        href: DROP_FORGE_SECTIONS.CRAFT.path,
-        section: HEADER_SEARCH_LABELS.about,
-        subsection: DROP_FORGE_TITLE,
-        icon: DropForgeCraftIcon,
-      });
-    }
-    if (canAccessLaunch) {
-      pages.push({
-        name: DROP_FORGE_SECTIONS.LAUNCH.title,
-        href: DROP_FORGE_SECTIONS.LAUNCH.path,
-        section: HEADER_SEARCH_LABELS.about,
-        subsection: DROP_FORGE_TITLE,
-        icon: DropForgeLaunchIcon,
-      });
-    }
-    return pages;
-  }, [canAccessCraft, canAccessLanding, canAccessLaunch]);
-
   const membershipNavigation = useMembershipNavigation();
   const pageCatalog = useMemo<PageSearchResult[]>(() => {
-    const seen = new Set<string>();
-    const pages: SidebarPageEntry[] = [
-      ...DIRECT_NAVIGATION_PAGES,
-      ...(!membershipNavigation.isPending
-        ? [
-            {
-              name: membershipNavigation.label,
-              href: membershipNavigation.href,
-              icon: membershipNavigation.icon,
-              section: HEADER_SEARCH_LABELS.main,
-            },
-          ]
-        : []),
-      {
-        name: AI_NAVIGATION.label,
-        href: AI_NAVIGATION.href,
-        icon: AI_NAVIGATION.icon,
-        section: HEADER_SEARCH_LABELS.main,
-      },
-      ...SEARCH_ONLY_PAGES,
-      ...sidebarPages,
-      ...dropForgePages,
-    ];
-    return pages
-      .filter((entry) => {
-        if (seen.has(entry.href)) return false;
-        seen.add(entry.href);
-        return true;
-      })
-      .map((entry) => {
-        const iconProps = entry.icon ? { icon: entry.icon } : {};
-        return {
-          type: "PAGE",
-          title: entry.name,
-          href: entry.href,
-          searchTerms: PAGE_SEARCH_ALIASES_BY_HREF[entry.href] ?? [],
-          breadcrumbs: [entry.section, entry.subsection].filter(
-            (value): value is string => Boolean(value)
-          ),
-          ...iconProps,
-        };
-      });
-  }, [dropForgePages, membershipNavigation, sidebarPages]);
+    const pagesFor = (language: MessageLocale, groups: typeof sections) => {
+      const { labels, directPages, searchOnlyPages } =
+        getPageNavigation(language);
+      const pages: SidebarPageEntry[] = [...directPages];
+      if (!membershipNavigation.isPending) {
+        pages.push({
+          name: t(language, membershipNavigation.labelKey),
+          href: membershipNavigation.href,
+          icon: membershipNavigation.icon,
+          section: labels.main,
+        });
+      }
+      pages.push(
+        {
+          name: t(language, "navigation.primary.ai"),
+          href: AI_NAVIGATION.href,
+          icon: AI_NAVIGATION.icon,
+          section: labels.main,
+        },
+        ...searchOnlyPages,
+        ...mapSidebarSectionsToPages(groups)
+      );
+      if (canAccessLanding) {
+        pages.push({
+          name: DROP_FORGE_TITLE,
+          href: DROP_FORGE_PATH,
+          section: labels.about,
+          subsection: labels.developerOpenData,
+          icon: DropForgeIcon,
+        });
+        if (canAccessCraft) {
+          pages.push({
+            name: DROP_FORGE_SECTIONS.CRAFT.title,
+            href: DROP_FORGE_SECTIONS.CRAFT.path,
+            section: labels.about,
+            subsection: DROP_FORGE_TITLE,
+            icon: DropForgeCraftIcon,
+          });
+        }
+        if (canAccessLaunch) {
+          pages.push({
+            name: DROP_FORGE_SECTIONS.LAUNCH.title,
+            href: DROP_FORGE_SECTIONS.LAUNCH.path,
+            section: labels.about,
+            subsection: DROP_FORGE_TITLE,
+            icon: DropForgeLaunchIcon,
+          });
+        }
+      }
+      return pages;
+    };
+
+    const pages = pagesFor(pageLocale, sections);
+    const sourcePages =
+      pageLocale === DEFAULT_LOCALE
+        ? pages
+        : pagesFor(DEFAULT_LOCALE, sourceSections);
+    return localizePageIndex(pageLocale, pages, sourcePages);
+  }, [
+    canAccessCraft,
+    canAccessLanding,
+    canAccessLaunch,
+    membershipNavigation,
+    pageLocale,
+    sections,
+    sourceSections,
+  ]);
 
   useEffect(() => {
     inputRef.current?.focus();

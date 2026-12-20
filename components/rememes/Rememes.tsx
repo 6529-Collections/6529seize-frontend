@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageLanguage } from "@/components/i18n/LocalizedRoute";
 import CollectionsDropdown from "@/components/collections-dropdown/CollectionsDropdown";
 import CollectionGridSkeleton from "@/components/collection-page/CollectionGridSkeleton";
 import DotLoader from "@/components/dotLoader/DotLoader";
@@ -66,13 +67,14 @@ function getRememeTitle(rememe: Rememe) {
 
 export default function Rememes({
   initialMemeId = 0,
-  locale = DEFAULT_LOCALE,
+  locale: linkLocale = DEFAULT_LOCALE,
   searchParams,
 }: {
   readonly initialMemeId?: number | undefined;
   readonly locale?: SupportedLocale | undefined;
   readonly searchParams?: RememesSearchParams | undefined;
 }) {
+  const locale = usePageLanguage(linkLocale);
   useSetTitle(t(locale, "rememes.documentTitle"));
   const router = useRouter();
   const pathname = usePathname();
@@ -191,7 +193,7 @@ export default function Rememes({
   function updateSelectedMeme(nextMemeId: number) {
     setSelectedMeme(nextMemeId);
     const nextQuery = getRememesBrowseQuery({
-      locale,
+      locale: linkLocale,
       memeId: nextMemeId,
       searchParams,
     });
@@ -239,7 +241,7 @@ export default function Rememes({
           href={getRememeDetailHref({
             contract: rememe.contract,
             id: rememe.id,
-            locale,
+            locale: linkLocale,
           })}
           aria-label={t(locale, "rememes.card.linkAriaLabel", {
             name: title,
@@ -353,7 +355,7 @@ export default function Rememes({
               <div className="tw-flex tw-w-full tw-items-center sm:tw-w-auto sm:tw-justify-end">
                 <div className="tw-w-full sm:tw-w-auto [&>a]:tw-w-full sm:[&>a]:tw-w-auto">
                   <ButtonLink
-                    href={getRememesAddHref({ locale })}
+                    href={getRememesAddHref({ locale: linkLocale })}
                     aria-label={t(locale, "rememes.actions.add")}
                     variant="primary"
                     size="md"

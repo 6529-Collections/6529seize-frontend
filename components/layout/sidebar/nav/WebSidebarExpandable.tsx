@@ -40,10 +40,10 @@ function WebSidebarExpandable({
   "data-section": dataSection,
 }: WebSidebarExpandableProps) {
   const locale = useBrowserLocale();
-  const activeSubsection =
-    section.subsections?.find((sub) =>
-      sub.items.some((item) => isSidebarNavItemActive(item, pathname))
-    )?.name ?? null;
+  const activeGroup = section.subsections?.find((sub) =>
+    sub.items.some((item) => isSidebarNavItemActive(item, pathname))
+  );
+  const activeSubsection = activeGroup?.key ?? activeGroup?.name ?? null;
 
   const [subsectionSelection, setSubsectionSelection] = useState<{
     readonly pathname: string | null;
@@ -62,11 +62,11 @@ function WebSidebarExpandable({
       : activeSubsection;
 
   const handleSubsectionToggle = useCallback(
-    (subsectionName: string, isNowExpanded: boolean) => {
+    (subsectionKey: string, isNowExpanded: boolean) => {
       setSubsectionSelection({
         pathname,
         activeSubsection,
-        selectedSubsection: isNowExpanded ? subsectionName : null,
+        selectedSubsection: isNowExpanded ? subsectionKey : null,
       });
     },
     [activeSubsection, pathname]
@@ -176,20 +176,22 @@ function WebSidebarExpandable({
               </ul>
 
               {section.subsections?.map((subsection) => {
+                const groupKey = subsection.key ?? subsection.name;
                 const isSubExpanded =
                   expanded &&
-                  (expandedSubsection === subsection.name ||
-                    activeSubsection === subsection.name);
+                  (expandedSubsection === groupKey ||
+                    activeSubsection === groupKey);
 
                 return (
                   <WebSidebarExpandableGroup
-                    key={subsection.name}
+                    key={groupKey}
+                    groupKey={groupKey}
                     name={subsection.name}
                     items={subsection.items}
                     pathname={pathname}
                     expanded={isSubExpanded}
                     onToggle={(isNowExpanded) =>
-                      handleSubsectionToggle(subsection.name, isNowExpanded)
+                      handleSubsectionToggle(groupKey, isNowExpanded)
                     }
                   />
                 );

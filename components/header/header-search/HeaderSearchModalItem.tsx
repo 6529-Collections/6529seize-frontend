@@ -47,6 +47,8 @@ export interface PageSearchResult {
   title: string;
   href: string;
   breadcrumbs: string[];
+  titleLocale?: MessageLocale;
+  breadcrumbLocale?: MessageLocale;
   searchTerms?: string[];
   icon?: ComponentType<{ className?: string | undefined }>;
 }
@@ -288,6 +290,9 @@ export default function HeaderSearchModalItem({
 
   const primaryText = getPrimaryText();
   const secondaryText = getSecondaryText();
+  const secondaryLocale = isPageResult(content)
+    ? (content.breadcrumbLocale ?? DEFAULT_LOCALE)
+    : DEFAULT_LOCALE;
   const secondaryClassName = isWaveResult(content)
     ? "tw-text-xs"
     : "tw-text-sm";
@@ -303,8 +308,11 @@ export default function HeaderSearchModalItem({
     >
       <Link
         id={optionId}
-        // The sidebar and the search-only page index both use DEFAULT_LOCALE.
-        lang={isPageResult(content) ? DEFAULT_LOCALE : undefined}
+        lang={
+          isPageResult(content)
+            ? (content.titleLocale ?? DEFAULT_LOCALE)
+            : undefined
+        }
         role="option"
         aria-selected={isSelected}
         tabIndex={-1}
@@ -324,7 +332,7 @@ export default function HeaderSearchModalItem({
             lang={
               isWaveResult(content) || isProfileResult(content)
                 ? locale
-                : DEFAULT_LOCALE
+                : secondaryLocale
             }
             className={`tw-min-w-0 tw-truncate tw-text-iron-400 ${secondaryClassName}`}
             title={secondaryText}

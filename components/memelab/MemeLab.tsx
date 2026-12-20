@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  useKeepDefaultLocale,
+  usePageLanguage,
+} from "@/components/i18n/LocalizedRoute";
 import { AuthContext } from "@/components/auth/Auth";
 import CollectionGridSkeleton from "@/components/collection-page/CollectionGridSkeleton";
 import CollectionsDropdown from "@/components/collections-dropdown/CollectionsDropdown";
@@ -92,7 +96,8 @@ function getMemeLabSortOptions(isCollection?: boolean) {
 function getMemeLabSortQuery(
   sort: MemeLabSort,
   sortDir: SortDirection,
-  locale: SupportedLocale
+  locale: SupportedLocale,
+  keepDefaultLocale: boolean
 ) {
   const sortKey =
     Object.keys(MemeLabSort)
@@ -102,7 +107,7 @@ function getMemeLabSortQuery(
     sort: sortKey,
     sort_dir: sortDir.toLowerCase(),
   };
-  if (locale !== DEFAULT_LOCALE) {
+  if (locale !== DEFAULT_LOCALE || keepDefaultLocale) {
     newQuery["locale"] = locale;
   }
   return `?${new URLSearchParams(newQuery).toString()}`;
@@ -188,9 +193,10 @@ export function sortChanged(
   labCollections?: string[],
   setLabArtists?: (artists: string[]) => void,
   setLabCollections?: (collections: string[]) => void,
-  locale: SupportedLocale = DEFAULT_LOCALE
+  locale: SupportedLocale = DEFAULT_LOCALE,
+  keepDefaultLocale = false
 ) {
-  router.replace(getMemeLabSortQuery(sort, sortDir, locale));
+  router.replace(getMemeLabSortQuery(sort, sortDir, locale, keepDefaultLocale));
 
   if (sort !== MemeLabSort.ARTISTS && sort !== MemeLabSort.COLLECTIONS) {
     setNfts(getSortedMemeLabNfts(sort, sortDir, volumeType, nfts, nftMetas));
@@ -207,12 +213,14 @@ export function sortChanged(
 export default function MemeLabComponent({
   initialSort = null,
   initialSortDirection = null,
-  locale = DEFAULT_LOCALE,
+  locale: linkLocale = DEFAULT_LOCALE,
 }: {
   readonly initialSort?: string | null | undefined;
   readonly initialSortDirection?: string | null | undefined;
   readonly locale?: SupportedLocale | undefined;
 }) {
+  const locale = usePageLanguage(linkLocale);
+  const keepDefaultLocale = useKeepDefaultLocale();
   const router = useRouter();
   const { connectedProfile } = useContext(AuthContext);
   const isConnected = !!connectedProfile;
@@ -245,12 +253,16 @@ export default function MemeLabComponent({
 
   const selectSort = (nextSort: MemeLabSort) => {
     setSort(nextSort);
-    router.replace(getMemeLabSortQuery(nextSort, sortDir, locale));
+    router.replace(
+      getMemeLabSortQuery(nextSort, sortDir, linkLocale, keepDefaultLocale)
+    );
   };
 
   const selectSortDirection = (nextSortDir: SortDirection) => {
     setSortDir(nextSortDir);
-    router.replace(getMemeLabSortQuery(sort, nextSortDir, locale));
+    router.replace(
+      getMemeLabSortQuery(sort, nextSortDir, linkLocale, keepDefaultLocale)
+    );
   };
 
   const selectVolumeType = (nextVolumeType: VolumeType) => {
@@ -433,7 +445,7 @@ export default function MemeLabComponent({
               className="hover:tw-text-primary-200 tw-text-sm tw-font-medium tw-text-primary-300 tw-no-underline tw-transition"
               href={getMemeLabCollectionHref({
                 collectionName: collection,
-                locale,
+                locale: linkLocale,
               })}
               aria-label={t(locale, "memeLab.collection.viewAriaLabel", {
                 collectionName: collection,

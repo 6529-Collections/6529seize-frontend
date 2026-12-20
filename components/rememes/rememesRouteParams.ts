@@ -90,7 +90,11 @@ export function getRememesBrowseQuery({
     query.set("meme_id", memeId.toString());
   }
 
-  if (locale !== DEFAULT_LOCALE) {
+  const requested = getSearchParamValue(searchParams?.locale);
+  if (
+    locale !== DEFAULT_LOCALE ||
+    requested?.toLowerCase() === DEFAULT_LOCALE.toLowerCase()
+  ) {
     query.set("locale", locale);
   }
 

@@ -17,7 +17,7 @@ import { useDropForgePermissions } from "@/hooks/useDropForgePermissions";
 import { useContentModeratorAccess } from "@/hooks/content-moderation/useContentModeratorAccess";
 import { useSidebarSections } from "@/hooks/useSidebarSections";
 import type { SidebarSection } from "@/components/navigation/navTypes";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { useAppWallets } from "../app-wallets/AppWalletsContext";
 import ChatBubbleIcon from "../common/icons/ChatBubbleIcon";
@@ -51,6 +51,7 @@ function mapSectionToMenuItem(section: SidebarSection): SidebarMenu[number] {
     ...(section.subsections?.flatMap(
       (subsection): SidebarMenuChildren => [
         {
+          menuId: subsection.key,
           label: subsection.name,
           section: true,
           children: subsection.items.map((item) => ({
@@ -63,6 +64,7 @@ function mapSectionToMenuItem(section: SidebarSection): SidebarMenu[number] {
   ];
 
   return {
+    menuId: section.key,
     label: section.name,
     icon: section.icon,
     children,
@@ -76,6 +78,7 @@ export default function AppSidebar({
   readonly open: boolean;
   readonly onClose: () => void;
 }) {
+  const locale = useBrowserLocale();
   const membershipNavigation = useMembershipNavigation();
   const pathname = usePathname();
   const { appWalletsSupported } = useAppWallets();
@@ -122,13 +125,13 @@ export default function AppSidebar({
     return [
       sectionMap.get("nfts"),
       {
-        label: t(DEFAULT_LOCALE, "navigation.primary.museum"),
+        label: t(locale, "navigation.primary.museum"),
         path: "/museum/network",
         icon: BuildingLibraryIcon,
       },
       sectionMap.get("waves"),
       {
-        label: t(DEFAULT_LOCALE, "navigation.primary.dms"),
+        label: t(locale, "navigation.primary.dms"),
         path: "/messages",
         icon: ChatBubbleIcon,
       },
@@ -142,7 +145,7 @@ export default function AppSidebar({
           pathname.startsWith(`${membershipNavigation.href}/`),
       },
       {
-        label: AI_NAVIGATION.label,
+        label: t(locale, "navigation.primary.ai"),
         path: AI_NAVIGATION.href,
         icon: AI_NAVIGATION.icon,
         active: isAiNavigationActive(pathname),
@@ -150,7 +153,7 @@ export default function AppSidebar({
       ...(showTransactionsNavigation()
         ? [
             {
-              label: TRANSACTIONS_NAVIGATION.label,
+              label: t(locale, "navigation.primary.transactions"),
               path: TRANSACTIONS_NAVIGATION.href,
               icon: TRANSACTIONS_NAVIGATION.icon,
               active: isTransactionsNavigationActive(pathname),
@@ -162,12 +165,12 @@ export default function AppSidebar({
       ...(showModeration
         ? [
             {
-              label: t(DEFAULT_LOCALE, "contentModeration.moderator.menu"),
+              label: t(locale, "contentModeration.moderator.menu"),
               path: "/content-moderation",
               icon: WatchTowerIcon,
               hasIndicator: hasPendingModerationCases,
               indicatorLabel: t(
-                DEFAULT_LOCALE,
+                locale,
                 "contentModeration.moderator.openReportsIndicator"
               ),
             },
@@ -186,6 +189,7 @@ export default function AppSidebar({
     });
   }, [
     hasPendingModerationCases,
+    locale,
     membershipNavigation,
     pathname,
     sections,
@@ -259,7 +263,7 @@ export default function AppSidebar({
             <DialogPanel className="tw-pointer-events-auto tw-flex tw-size-full tw-max-w-[22.75rem] tw-flex-col tw-bg-iron-950 tw-pb-[env(safe-area-inset-bottom,0px)] tw-pt-[env(safe-area-inset-top,0px)] tw-shadow-xl">
               <AppSidebarHeader onClose={handleClose} />
               <nav
-                aria-label={t(DEFAULT_LOCALE, "navigation.primary.ariaLabel")}
+                aria-label={t(locale, "navigation.primary.ariaLabel")}
                 className="tw-flex-1 tw-overflow-y-auto tw-pb-6 tw-pt-2 tw-transition-colors tw-duration-500 tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 hover:tw-scrollbar-thumb-iron-300"
               >
                 <div className="tw-flex tw-h-full tw-flex-col">

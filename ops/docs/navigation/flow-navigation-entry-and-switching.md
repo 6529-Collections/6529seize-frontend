@@ -8,20 +8,32 @@ context-aware `Back`).
 
 ## Choose a display language
 
-Set your preferred languages in your browser. Controls that follow these
-preferences use the first supported match, or US English if none match.
-The site supports US and UK English, French, German, Spanish, Brazilian
-Portuguese, Japanese, Korean, Simplified and Traditional Chinese, Turkish
-and Russian.
+1. Open `Language`, the first button in the left sidebar. The expanded
+   sidebar shows the current language beside the label. The compact sidebar
+   shows an icon. On mobile, open the menu from the header to find the button.
+2. Choose a language from the list. Each option shows a flag and the
+   language’s native name.
+
+With a keyboard, tab to `Language` and press Enter. Use the arrow keys to
+move through the list and Enter to select. Escape closes the list and
+returns focus to the button.
+
+The site remembers your choice in this browser. Choose
+`Automatic (browser language)` to follow your browser preferences again.
+The site uses the first supported match, or US English if none match.
+
+You can choose US or UK English, Spanish, German, French, Brazilian
+Portuguese, Japanese, Korean, Simplified or Traditional Chinese, Russian
+or Turkish.
 
 On pages that support a language choice in the URL, `locale` accepts
-`en-US`, `en-GB`, `fr-FR`, `es-ES` and `de-DE`. The choice can apply
-to one part of a page. For example, if Japanese comes first in your browser
-preferences and the artwork page URL includes `?locale=fr-FR`, the
+`en-US`, `en-GB`, `fr-FR`, `es-ES` and `de-DE`. These values take priority
+for the controls they apply to. For example, if you choose Japanese and
+open an artwork page with `?locale=fr-FR`, the
 [artwork sharing dialog](../media/nft/feature-artwork-sharing.md) uses French
 and header search uses Japanese.
 
-The web sidebar and the About and Tools indexes use your browser language
+The web sidebar and the About and Tools indexes use your display language
 where translations exist. A link can open an article in English even when
 the link label appears in your preferred language.
 

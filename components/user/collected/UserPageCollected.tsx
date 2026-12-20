@@ -22,7 +22,8 @@ import { areEqualAddresses } from "@/helpers/Helpers";
 import { buildProfileCollectedReturnPath } from "@/helpers/profile-collected-navigation";
 import type { Page } from "@/helpers/Types";
 import useIsMobileScreen from "@/hooks/isMobileScreen";
-import { normalizeLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { resolveExplicitLocale } from "@/i18n/locales";
 import { fetchAllPages } from "@/services/6529api";
 import { commonApiFetch } from "@/services/api/common-api";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -83,7 +84,7 @@ export default function UserPageCollected({
   const router = useRouter();
   const user = params?.["user"]?.toString().toLowerCase() ?? "";
   const { rootRef, onClickCapture, trackAction } = useCollectedTracking(user);
-  const locale = normalizeLocale(searchParams.get("locale"));
+  const locale = useBrowserLocale("page", resolveExplicitLocale(searchParams));
   const collectedReturnTo = buildProfileCollectedReturnPath({
     pathname,
     searchParams: searchParams.toString(),
