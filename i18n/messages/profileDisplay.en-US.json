@@ -92,7 +92,7 @@
   "profileDisplay.labelCollection": "Collection",
   "profileDisplay.labelCollectionAddressForDelegation": "Collection address for delegation",
   "profileDisplay.labelCurrentDelegateAddress": "Current Delegate Address",
-  "profileDisplay.labelCurrentDelegateToAddress": "Current Delegate to Address",
+  "profileDisplay.labelCurrentDelegateToAddress": "The address you currently delegate to.",
   "profileDisplay.labelDelegationManager": "Delegation Manager",
   "profileDisplay.labelDelegationUseCase": "Delegation Use Case",
   "profileDisplay.labelDelegator": "Delegator",

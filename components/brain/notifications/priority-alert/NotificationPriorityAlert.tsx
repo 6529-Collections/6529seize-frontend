@@ -1,5 +1,5 @@
 "use client";
-import { t } from "@/i18n/messages";
+import { tRich } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/wave-stream-controls";
 
@@ -43,12 +43,16 @@ export default function NotificationPriorityAlert({
         />
       }
     >
-      <span className="tw-text-sm tw-font-normal tw-text-iron-50">
-        <span className="tw-text-iron-400">
-          {t(locale, "waveStreamControls.notificationPriorityAlertSent")}
-        </span>{" "}
-        <NotificationTimestamp createdAt={notification.created_at} />
-      </span>
+      {(actor) => (
+        <span className="tw-text-sm tw-font-normal tw-text-iron-50">
+          <span className="tw-text-iron-400">
+            {tRich(locale, "waveStreamControls.notificationPriorityAlertSent", {
+              actor,
+            })}
+          </span>{" "}
+          <NotificationTimestamp createdAt={notification.created_at} />
+        </span>
+      )}
     </NotificationHeader>
   );
 

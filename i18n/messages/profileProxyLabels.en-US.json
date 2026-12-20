@@ -3,7 +3,7 @@
   "profileProxy.congratulationsMessage": "Congratulations",
   "profileProxy.disconnect": "Disconnect",
   "profileProxy.dontShowAgain": "Don't show again",
-  "profileProxy.profileNameMenuHint": "next to your profile name in the menu",
+  "profileProxy.profileNameMenuHint": "To switch users, select the arrow next to your profile name in the menu.",
   "profileProxy.profilePicture": "Profile Picture",
   "profileProxy.proxy": "Proxy"
 }

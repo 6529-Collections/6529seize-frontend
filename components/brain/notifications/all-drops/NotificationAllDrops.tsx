@@ -1,5 +1,5 @@
 "use client";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/wave-stream-controls";
 
@@ -42,40 +42,31 @@ export default function NotificationAllDrops({
 
   const isDirectMessage = getIsDirectMessage(drop.wave);
 
-  const getContent = () => {
-    if (typeof notification.additional_context.vote === "number") {
-      const isReset = notification.additional_context.vote === 0;
-
-      if (isReset) {
-        return (
-          <span className="tw-text-iron-400">
-            {t(locale, "waveStreamControls.resetRatingToZero")}
-          </span>
-        );
-      }
-
+  const getContent = (actor: React.ReactElement) => {
+    const vote = notification.additional_context.vote;
+    if (typeof vote !== "number") {
+      return tRich(locale, "waveStreamControls.notificationPosted", { actor });
+    }
+    if (vote === 0) {
       return (
         <>
-          <span className="tw-text-iron-400">
-            {t(locale, "waveStreamControls.notificationRated")}
-          </span>
-          <span
-            className={`${getNotificationVoteColor(
-              notification.additional_context.vote
-            )} tw-pl-1 tw-font-medium`}
-          >
-            {notification.additional_context.vote > 0 && "+"}
-            {numberWithCommas(notification.additional_context.vote)}
-          </span>
+          {actor} {t(locale, "waveStreamControls.resetRatingToZero")}
         </>
       );
     }
 
-    return (
-      <span className="tw-text-iron-400">
-        {t(locale, "waveStreamControls.notificationPosted")}
-      </span>
-    );
+    return tRich(locale, "waveStreamControls.notificationRated", {
+      actor,
+      rating: (
+        <span
+          key="rating"
+          className={`${getNotificationVoteColor(vote)} tw-font-medium`}
+        >
+          {vote > 0 && "+"}
+          {numberWithCommas(vote)}
+        </span>
+      ),
+    });
   };
 
   return (
@@ -89,10 +80,12 @@ export default function NotificationAllDrops({
           />
         }
       >
-        <span className="tw-text-sm tw-font-normal tw-text-iron-50">
-          {getContent()}{" "}
-          <NotificationTimestamp createdAt={notification.created_at} />
-        </span>
+        {(actor) => (
+          <span className="tw-text-sm tw-font-normal tw-text-iron-400">
+            {getContent(actor)}{" "}
+            <NotificationTimestamp createdAt={notification.created_at} />
+          </span>
+        )}
       </NotificationHeader>
 
       <NotificationDrop

@@ -1,5 +1,5 @@
 "use client";
-import { t } from "@/i18n/messages";
+import { tRich } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/wave-stream-controls";
 
@@ -33,7 +33,9 @@ export default function NotificationDropQuoted({
   return (
     <NotificationWithDrop
       drop={drop}
-      actionText={t(locale, "waveStreamControls.notificationQuotedYou")}
+      renderAction={(actor) =>
+        tRich(locale, "waveStreamControls.notificationQuotedYou", { actor })
+      }
       createdAt={notification.created_at}
       activeDrop={activeDrop}
       onReply={onReply}

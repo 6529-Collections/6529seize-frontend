@@ -56,7 +56,7 @@
   "waves.dropControls.dropActions.markedUnread": "Marked as unread.",
   "waves.dropControls.dropActions.pinnedDropUpdated": "Pinned drop updated.",
   "waves.dropControls.dropActions.updated": "Drop updated.",
-  "waveDropControls.changedEventLabel": "changed",
+  "waveDropControls.changedEventLabel": "{actor} changed {change}",
   "waveDropControls.contractAddressLabel": "Contract Address",
   "waveDropControls.copyAddressAction": "Copy address",
   "waveDropControls.createDropProfileAction": "Create Drop Profile",
@@ -71,9 +71,11 @@
   "waveDropControls.showAllWaves": "Show all waves",
   "waveDropControls.signatureRequestCanceled": "Signature request was canceled in your wallet.",
   "waveDropControls.unknownFileLabel": "Unknown file",
-  "waveDropControls.votedEventLabel": "voted",
-  "waveDropControls.voterPlural": "voters",
-  "waveDropControls.voterSingular": "voter",
+  "waveDropControls.votedEventLabel": "{actor} voted {vote}",
+  "waveDropControls.voters.few": "voters",
+  "waveDropControls.voters.many": "voters",
+  "waveDropControls.voters.one": "voter",
+  "waveDropControls.voters.other": "voters",
   "waveDropControls.walletCheckTryAgain": "Check your wallet and try again.",
   "waveDropControls.yourVoteLabel": "Your vote:"
 }

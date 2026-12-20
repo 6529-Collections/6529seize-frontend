@@ -2,7 +2,7 @@
 
 import "@/i18n/namespaces/nextgen-gallery";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { getMessageLocale, t } from "@/i18n/messages";
 import LatestActivityRow, {
   printGas,
   printRoyalties,
@@ -271,13 +271,26 @@ export function NextGenCollectionProvenanceRow(
     typeof transactionMatch.index === "number"
   );
 
-  const printAddress = (address: string, display: string | null) => (
-    <Link
-      href={`/${address}`}
-      className="tw-font-semibold tw-text-white tw-underline tw-underline-offset-2 hover:tw-text-white hover:tw-opacity-80"
-    >
-      {display ?? formatAddress(address)}
-    </Link>
+  const printAddress = (
+    label:
+      | "delegation.collection.walletChecker.columns.from"
+      | "delegation.collection.walletChecker.columns.to",
+    address: string,
+    display: string | null
+  ) => (
+    <dl className="tw-m-0 tw-flex tw-items-center tw-gap-1">
+      <dt className="tw-font-medium" lang={getMessageLocale(uiLocale, label)}>
+        {t(uiLocale, label)}
+      </dt>
+      <dd className="tw-m-0">
+        <Link
+          href={`/${address}`}
+          className="tw-font-semibold tw-text-white tw-underline tw-underline-offset-2 hover:tw-text-white hover:tw-opacity-80"
+        >
+          {display?.trim() || formatAddress(address)}
+        </Link>
+      </dd>
+    </dl>
   );
 
   const printParsedLog = () => {
@@ -311,7 +324,7 @@ export function NextGenCollectionProvenanceRow(
     );
 
     return (
-      <span className="tw-flex tw-items-center tw-gap-1 tw-whitespace-nowrap">
+      <div className="tw-flex tw-items-center tw-gap-1 tw-whitespace-nowrap">
         {beforeMatch && <span>{beforeMatch}</span>}
         {props.disable_link ? (
           tokenContent
@@ -327,26 +340,21 @@ export function NextGenCollectionProvenanceRow(
         {afterMatch && <span>{afterMatch}</span>}
         {transactionFields?.from_address &&
           (areEqualAddresses(transactionFields.from_address, NULL_ADDRESS) ? (
-            <span>{t(uiLocale, "nextgenGallery.minted")} </span>
+            <span>{t(uiLocale, "nextgenGallery.minted")}</span>
           ) : (
-            <>
-              <span>{t(uiLocale, "nextgenGallery.rangeFrom")} </span>
-              {printAddress(
-                transactionFields.from_address,
-                transactionFields.from_display
-              )}
-            </>
+            printAddress(
+              "delegation.collection.walletChecker.columns.from",
+              transactionFields.from_address,
+              transactionFields.from_display
+            )
           ))}
-        {transactionFields?.to_address && (
-          <>
-            <span>{t(uiLocale, "nextgenGallery.rangeTo")} </span>
-            {printAddress(
-              transactionFields.to_address,
-              transactionFields.to_display
-            )}
-          </>
-        )}
-      </span>
+        {transactionFields?.to_address &&
+          printAddress(
+            "delegation.collection.walletChecker.columns.to",
+            transactionFields.to_address,
+            transactionFields.to_display
+          )}
+      </div>
     );
   };
 

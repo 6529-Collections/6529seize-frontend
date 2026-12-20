@@ -16,7 +16,7 @@ import {
 
 interface NotificationWithDropProps {
   readonly drop: ApiDrop;
-  readonly actionText: string;
+  readonly renderAction: (actor: React.ReactElement) => React.ReactNode;
   readonly createdAt: number;
   readonly activeDrop: ActiveDropState | null;
   readonly onReply: (param: DropInteractionParams) => void;
@@ -25,7 +25,7 @@ interface NotificationWithDropProps {
 
 export default function NotificationWithDrop({
   drop,
-  actionText,
+  renderAction,
   createdAt,
   activeDrop,
   onReply,
@@ -46,10 +46,14 @@ export default function NotificationWithDrop({
           />
         }
       >
-        <span className="tw-text-sm tw-font-normal tw-text-iron-400">
-          {actionText}
-        </span>
-        <NotificationTimestamp createdAt={createdAt} />
+        {(actor) => (
+          <>
+            <span className="tw-text-sm tw-font-normal tw-text-iron-400">
+              {renderAction(actor)}
+            </span>
+            <NotificationTimestamp createdAt={createdAt} />
+          </>
+        )}
       </NotificationHeader>
 
       <NotificationDrop

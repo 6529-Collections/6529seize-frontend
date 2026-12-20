@@ -55,7 +55,7 @@
   "networkBrowse.last7Days": "Last 7 Days",
   "networkBrowse.loadingStatus": "Loading...",
   "networkBrowse.loadingWavesStatus": "Loading waves",
-  "networkBrowse.noteDailyCsvGrantFile": "From 11 to 14 December 2026, a CSV file of every xTDH grant comes out each day after the xTDH update. The title link always leads to the newest file.",
+  "networkBrowse.noteDailyCsvGrantFile": "From {startDate} to {endDate}, a CSV file of every xTDH grant comes out each day after the xTDH update. The title link always leads to the newest file.",
   "networkBrowse.overview": "Overview",
   "networkBrowse.previousDayPeriod": "prev day",
   "networkBrowse.previousWeekPeriod": "prev week",

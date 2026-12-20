@@ -125,11 +125,7 @@ export default function HeaderProxyNewModal({
                     {t(locale, "profileProxy.congratulationsMessage")}
                   </p>
                   <p className="tw-mb-0 tw-mt-1 tw-text-base tw-text-iron-400">
-                    Click the arrow{" "}
-                    <span className="tw-font-medium tw-text-iron-50">
-                      {t(locale, "profileProxy.profileNameMenuHint")}
-                    </span>{" "}
-                    to switch users.
+                    {t(locale, "profileProxy.profileNameMenuHint")}
                   </p>
                 </div>
               </div>

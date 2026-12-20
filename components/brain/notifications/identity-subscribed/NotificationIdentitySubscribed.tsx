@@ -1,4 +1,4 @@
-import { t } from "@/i18n/messages";
+import { tRich } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/wave-stream-controls";
 import type { INotificationIdentitySubscribed } from "@/types/feed.types";
@@ -25,10 +25,20 @@ export default function NotificationIdentitySubscribed({
           />
         }
       >
-        <span className="tw-text-sm tw-font-normal tw-text-iron-400">
-          {t(locale, "waveStreamControls.notificationStartedFollowingYou")}
-        </span>
-        <NotificationTimestamp createdAt={notification.created_at} />
+        {(actor) => (
+          <>
+            <span className="tw-text-sm tw-font-normal tw-text-iron-400">
+              {tRich(
+                locale,
+                "waveStreamControls.notificationStartedFollowingYou",
+                {
+                  actor,
+                }
+              )}
+            </span>
+            <NotificationTimestamp createdAt={notification.created_at} />
+          </>
+        )}
       </NotificationHeader>
     </div>
   );

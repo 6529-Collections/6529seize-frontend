@@ -1,13 +1,19 @@
 "use client";
 
+import { formatUtcDate } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/date-controls";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { generateCalendar } from "@/helpers/calendar/calendar.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import CommonCalendarDay, {
   type CommonCalendarVariant,
 } from "./CommonCalendarDay";
+
+// January 1, 2024 was a Monday, matching generateCalendar's first column.
+const WEEKDAYS = Array.from({ length: 7 }, (_, index) =>
+  Date.UTC(2024, 0, 1 + index)
+);
 
 const MONTHS = [
   "January",
@@ -60,6 +66,14 @@ function CommonCalendarView({
   variant = "default",
 }: CommonCalendarProps) {
   const locale = useBrowserLocale();
+  const weekdays = useMemo(
+    () =>
+      WEEKDAYS.map((date) => ({
+        date,
+        label: formatUtcDate(locale, date, { weekday: "short" }),
+      })),
+    [locale]
+  );
   const [visibleDate, setVisibleDate] = useState(() =>
     getInitialVisibleDate({
       initialMonth,
@@ -162,13 +176,9 @@ function CommonCalendarView({
           {MONTHS[month]}
         </p>
         <div className="tw-mt-4 tw-grid tw-grid-cols-7 tw-px-3 tw-text-sm tw-font-medium tw-leading-6 tw-text-iron-400">
-          <div>{t(locale, "dateControls.mondayShort")}</div>
-          <div>{t(locale, "dateControls.tuesdayShort")}</div>
-          <div>{t(locale, "dateControls.wednesdayShort")}</div>
-          <div>{t(locale, "dateControls.thursdayShort")}</div>
-          <div>{t(locale, "dateControls.fridayShort")}</div>
-          <div>{t(locale, "dateControls.saturdayShort")}</div>
-          <div>{t(locale, "dateControls.sundayShort")}</div>
+          {weekdays.map(({ date, label }) => (
+            <div key={date}>{label}</div>
+          ))}
         </div>
         <div className="tw-isolate tw-mt-2 tw-grid tw-grid-cols-7 tw-gap-1.5 tw-px-4">
           {days.map((day) => (

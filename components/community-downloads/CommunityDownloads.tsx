@@ -1,6 +1,7 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatUtcDate } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/network-browse";
 import { useSetTitle } from "@/contexts/TitleContext";
@@ -74,7 +75,14 @@ function XtdhGrantsCard() {
         </a>
       </h2>
       <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-        {t(uiLocale, "networkBrowse.noteDailyCsvGrantFile")}
+        {t(uiLocale, "networkBrowse.noteDailyCsvGrantFile", {
+          startDate: formatUtcDate(uiLocale, XTDH_GRANTS_FILE_DAYS[0], {
+            dateStyle: "long",
+          }),
+          endDate: formatUtcDate(uiLocale, XTDH_GRANTS_FILE_DAYS.at(-1), {
+            dateStyle: "long",
+          }),
+        })}
       </p>
       <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-x-4 tw-gap-y-1 tw-p-0 tw-text-sm">
         {XTDH_GRANTS_FILE_DAYS.map((day) => (

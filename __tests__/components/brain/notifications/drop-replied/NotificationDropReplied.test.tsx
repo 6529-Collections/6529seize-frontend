@@ -15,24 +15,10 @@ jest.mock("@/hooks/useDeviceInfo", () => ({
   default: () => ({ isApp: false }),
 }));
 
-jest.mock(
-  "@/components/brain/notifications/subcomponents/NotificationHeader",
-  () => ({
-    __esModule: true,
-    default: ({
-      author,
-      children,
-    }: {
-      author: { handle: string };
-      children: React.ReactNode;
-    }) => (
-      <div data-testid="header">
-        <span>{author.handle}</span>
-        {children}
-      </div>
-    ),
-  })
-);
+jest.mock("@/components/utils/tooltip/UserProfileTooltipWrapper", () => ({
+  __esModule: true,
+  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
 
 jest.mock("@/components/brain/notifications/NotificationsFollowBtn", () => ({
   __esModule: true,

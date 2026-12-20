@@ -1,5 +1,7 @@
 import "@/i18n/namespaces/wave-stream-controls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
+import { waveCountLabel } from "@/components/waves/utils/waveCountLabel";
 import { t } from "@/i18n/messages";
 import { useTimeAgoShort } from "@/hooks/useDisplayTimeZone";
 import { useMemo } from "react";
@@ -81,12 +83,12 @@ export default function WaveProfileTooltip({
             <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-1 tw-text-xs tw-text-iron-400">
               <span className="tw-inline-flex tw-items-center tw-gap-1">
                 <span className="tw-font-medium tw-text-iron-100">
-                  {formatNumber(dropsCount)}
+                  {typeof dropsCount === "number"
+                    ? formatInteger(locale, dropsCount)
+                    : "--"}
                 </span>
                 <span className="tw-text-iron-500">
-                  {dropsCount === 1
-                    ? t(locale, "waveStreamControls.profileSingleDrop")
-                    : t(locale, "waveStreamControls.profileMultipleDrops")}
+                  {waveCountLabel(locale, "profileDrops", dropsCount)}
                 </span>
               </span>
               <span className="tw-inline-flex tw-items-center tw-gap-1">

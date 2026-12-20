@@ -1,4 +1,6 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
+import { waveCountLabel } from "@/components/waves/utils/waveCountLabel";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-drop-controls";
 import React from "react";
@@ -174,11 +176,9 @@ const WinnerTrophyCard: React.FC<{
               </div>
             )}
             <span className="tw-text-meta tw-font-normal tw-tabular-nums tw-leading-5 tw-text-iron-300">
-              {formatNumberWithCommas(drop.raters_count)}{" "}
+              {formatInteger(uiLocale, drop.raters_count)}{" "}
               <span className="tw-text-iron-400">
-                {drop.raters_count === 1
-                  ? t(uiLocale, "waveDropControls.voterSingular")
-                  : t(uiLocale, "waveDropControls.voterPlural")}
+                {waveCountLabel(uiLocale, "voters", drop.raters_count)}
               </span>
             </span>
           </div>

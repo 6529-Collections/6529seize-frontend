@@ -1,5 +1,5 @@
 import "@/i18n/namespaces/wave-drop-controls";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useTimeAgoShort } from "@/hooks/useDisplayTimeZone";
 import UserProfileTooltipWrapper from "@/components/utils/tooltip/UserProfileTooltipWrapper";
@@ -16,6 +16,7 @@ import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import Image from "next/image";
 import Link from "next/link";
+import { Fragment } from "react";
 
 interface ParticipationDropVoteDetailsVoterRowProps {
   readonly voter: ApiDropVoter;
@@ -161,40 +162,48 @@ export function ParticipationDropVoteDetailsLogRow({
   const timeAgoShort = useTimeAgoShort();
   const newVoteColorClass = getVoteColorClass(log.new_vote);
   const timeAgo = timeAgoShort(normalizeDropVoteLogTimestampMs(log.created_at));
+  const actor = (
+    <div
+      key="actor"
+      className="tw-flex tw-min-w-0 tw-basis-full tw-items-center tw-justify-between tw-gap-3"
+    >
+      <VoterIdentityLink identity={log.voter} />
+      <span className="tw-shrink-0 tw-whitespace-nowrap tw-text-xs tw-font-medium tw-text-iron-500">
+        {timeAgo}
+      </span>
+    </div>
+  );
+  const vote = (
+    <span
+      key="vote"
+      className={`tw-whitespace-nowrap tw-font-semibold tw-tabular-nums ${newVoteColorClass}`}
+    >
+      {formatSignedVote(log.new_vote)} {WAVE_VOTING_LABELS[creditType]}
+    </span>
+  );
 
   return (
     <div className="tw-px-4 tw-py-2 tw-transition-colors hover:tw-bg-white/[0.025]">
       <div className="tw-flex tw-items-start tw-gap-2.5">
         <VoterAvatar identity={log.voter} />
-        <div className="tw-min-w-0 tw-flex-1">
-          <div className="tw-flex tw-items-center tw-justify-between tw-gap-3">
-            <VoterIdentityLink identity={log.voter} />
-            <span className="tw-shrink-0 tw-whitespace-nowrap tw-text-xs tw-font-medium tw-text-iron-500">
-              {timeAgo}
-            </span>
-          </div>
-          <div className="tw-mt-1 tw-flex tw-flex-wrap tw-items-center tw-gap-x-1.5 tw-gap-y-1 tw-text-sm">
-            {log.old_vote === 0 ? (
-              <span className="tw-text-iron-500">
-                {t(uiLocale, "waveDropControls.votedEventLabel")}
-              </span>
-            ) : (
-              <>
-                <span className="tw-text-iron-500">
-                  {t(uiLocale, "waveDropControls.changedEventLabel")}
-                </span>
-                <span className="tw-whitespace-nowrap tw-font-medium tw-tabular-nums tw-text-iron-400">
-                  {formatSignedVote(log.old_vote)}
-                </span>
-                <span className="tw-text-iron-400">-&gt;</span>
-              </>
-            )}
-            <span
-              className={`tw-whitespace-nowrap tw-font-semibold tw-tabular-nums ${newVoteColorClass}`}
-            >
-              {formatSignedVote(log.new_vote)} {WAVE_VOTING_LABELS[creditType]}
-            </span>
-          </div>
+        <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-wrap tw-items-center tw-gap-x-1.5 tw-gap-y-1 tw-text-sm tw-text-iron-500">
+          {log.old_vote === 0
+            ? tRich(uiLocale, "waveDropControls.votedEventLabel", {
+                actor,
+                vote,
+              })
+            : tRich(uiLocale, "waveDropControls.changedEventLabel", {
+                actor,
+                change: (
+                  <Fragment key="change">
+                    <span className="tw-whitespace-nowrap tw-font-medium tw-tabular-nums tw-text-iron-400">
+                      {formatSignedVote(log.old_vote)}
+                    </span>
+                    <span className="tw-text-iron-400">-&gt;</span>
+                    {vote}
+                  </Fragment>
+                ),
+              })}
         </div>
       </div>
     </div>
