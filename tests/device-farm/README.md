@@ -66,8 +66,9 @@ npm skips overrides when it resolves bundled dependencies. Enable bundling
 after the locked install so Device Farm gets the same versions in the tarball.
 The workflow checks the client, HTML parser and test discovery before it
 uploads the zip. For a manual build, use a fresh directory for each archive
-so a previous tarball cannot enter the bundle. The subshell restores the
-local manifest when it exits.
+so a previous tarball cannot enter the bundle. When the subshell exits, it
+restores the local manifest, then removes the temporary archives and directory.
+If it cannot restore the manifest, it keeps the backup in the temporary directory.
 
 ```bash
 (
@@ -76,7 +77,11 @@ local manifest when it exits.
   npm ci
   stage=$(mktemp -d)
   cp -p package.json "$stage/package.json"
-  trap 'mv "$stage/package.json" package.json' EXIT
+  trap '
+    mv "$stage/package.json" package.json || exit 1
+    rm -f "$stage"/*.tgz "$stage/devicefarm-tests.zip"
+    rmdir "$stage"
+  ' EXIT
   npm pkg set bundleDependencies=true --json
   npm pack --pack-destination "$stage"
   mkdir -p dist
