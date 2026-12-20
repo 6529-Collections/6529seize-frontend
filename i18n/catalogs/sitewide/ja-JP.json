@@ -5000,7 +5000,7 @@
   "compoundActions.pending": "保留中",
   "compoundActions.price": "価格：{price}",
   "compoundActions.reserveFactor": "準備係数",
-  "compoundActions.reverted": "取り消し済み",
+  "compoundActions.reverted": "リバート済み",
   "compoundActions.rewards": "v3 報酬: {amount}",
   "compoundActions.shortfall": "不足額",
   "compoundActions.status": "ステータス",
