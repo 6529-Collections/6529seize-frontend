@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/delegation-forms";
 import "@/i18n/namespaces/profile-display";
 
 import DesktopWalletTransactionGate from "@/components/desktop/DesktopWalletTransactionGate";
@@ -634,7 +635,7 @@ export function DelegationExpiryCalendar(
       <DelegationFormInput
         aria-label={t(locale, "delegation.expiry.inputLabel")}
         aria-describedby={`${zoneId} ${previewId}`}
-        className="[color-scheme:dark] sm:tw-max-w-xs"
+        className="sm:tw-max-w-xs [color-scheme:dark]"
         min={minDate}
         type="date"
         value={value.date}

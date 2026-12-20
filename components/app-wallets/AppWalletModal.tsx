@@ -99,7 +99,7 @@ export function CreateAppWalletModal(
       const success = await createAppWallet(walletName, walletPass);
       if (!success) {
         setToast({
-          message: t(locale, "appWallet.modal.createFailed"),
+          title: t(locale, "appWallet.modal.createFailed"),
           type: "error",
         });
         return;
@@ -115,7 +115,7 @@ export function CreateAppWalletModal(
       handleHide(true);
     } catch {
       setToast({
-        message: t(locale, "appWallet.modal.createFailed"),
+        title: t(locale, "appWallet.modal.createFailed"),
         type: "error",
       });
     } finally {
@@ -146,7 +146,7 @@ export function CreateAppWalletModal(
       );
       if (!success) {
         setToast({
-          message: t(locale, "appWallet.modal.importFailed"),
+          title: t(locale, "appWallet.modal.importFailed"),
           type: "error",
         });
         return;
@@ -159,7 +159,7 @@ export function CreateAppWalletModal(
       handleHide(true);
     } catch {
       setToast({
-        message: t(locale, "appWallet.modal.importFailed"),
+        title: t(locale, "appWallet.modal.importFailed"),
         type: "error",
       });
     } finally {

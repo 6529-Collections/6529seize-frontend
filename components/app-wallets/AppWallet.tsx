@@ -253,7 +253,7 @@ export default function AppWalletComponent(
     async (name: string, address: string) => {
       if (areEqualAddresses(address, account.address)) {
         setToast({
-          message: t(locale, "browserWalletNetwork.disconnectBeforeDelete"),
+          title: t(locale, "browserWalletNetwork.disconnectBeforeDelete"),
           type: "error",
         });
         return;
@@ -267,7 +267,7 @@ export default function AppWalletComponent(
       const success = await deleteAppWallet(address);
       if (!success) {
         setToast({
-          message: t(locale, "browserWalletNetwork.deleteFailed"),
+          title: t(locale, "browserWalletNetwork.deleteFailed"),
           type: "error",
         });
       } else {
@@ -414,7 +414,7 @@ export default function AppWalletComponent(
             );
           })().catch(() => {
             setToast({
-              message: t(
+              title: t(
                 locale,
                 "browserWalletNetwork.walletRecoveryExportError"
               ),
@@ -483,7 +483,7 @@ export default function AppWalletComponent(
                 })
                 .catch(() => {
                   setToast({
-                    message: t(
+                    title: t(
                       locale,
                       "browserWalletNetwork.walletAddressCopyError"
                     ),
@@ -546,7 +546,7 @@ export default function AppWalletComponent(
                     })
                     .catch(() => {
                       setToast({
-                        message: t(
+                        title: t(
                           locale,
                           "browserWalletNetwork.revealPhraseError"
                         ),
@@ -573,7 +573,7 @@ export default function AppWalletComponent(
                       setMnemonicCopied
                     ).catch(() => {
                       setToast({
-                        message: t(
+                        title: t(
                           locale,
                           "browserWalletNetwork.copyPhraseError"
                         ),
@@ -651,7 +651,7 @@ export default function AppWalletComponent(
                   })
                   .catch(() => {
                     setToast({
-                      message: t(locale, "browserWalletNetwork.revealKeyError"),
+                      title: t(locale, "browserWalletNetwork.revealKeyError"),
                       type: "error",
                     });
                   });
@@ -675,7 +675,7 @@ export default function AppWalletComponent(
                     setPrivateKeyCopied
                   ).catch(() => {
                     setToast({
-                      message: t(locale, "browserWalletNetwork.copyKeyError"),
+                      title: t(locale, "browserWalletNetwork.copyKeyError"),
                       type: "error",
                     });
                   });

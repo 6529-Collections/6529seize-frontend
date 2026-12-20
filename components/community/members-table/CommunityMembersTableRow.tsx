@@ -13,6 +13,7 @@ import { formatLargeNumber } from "@/helpers/Helpers";
 import { ImageScale, getScaledImageUri } from "@/helpers/image.helpers";
 import { DATA_TABLE_INTERACTIVE_ROW_CLASS_NAME } from "@/components/utils/table/tableStyles";
 import Link from "next/link";
+import { useId } from "react";
 import { Tooltip } from "react-tooltip";
 
 const TABLE_CELL_CLASS_NAME =
@@ -42,6 +43,11 @@ export default function CommunityMembersTableRow({
 
   const textColorClass = isProfile ? "tw-text-iron-50" : "tw-text-iron-400";
   const path = `/${member.detail_view_key}`;
+  const tdhId = useId();
+  const tooltipId = `tdh-tooltip-${member.detail_view_key}`;
+  const tdhRate = t(locale, "networkBrowse.members.tdhRate", {
+    rate: `${member.tdh_rate > 0 ? "+" : ""}${metric(Math.round(member.tdh_rate))}`,
+  });
   return (
     <tr className={`tw-group ${DATA_TABLE_INTERACTIVE_ROW_CLASS_NAME}`}>
       <td
@@ -69,6 +75,8 @@ export default function CommunityMembersTableRow({
           >
             <Link
               href={path}
+              aria-describedby={tdhId}
+              data-tooltip-id={tooltipId}
               className={`tw-text-[13px] tw-font-medium tw-leading-5 tw-no-underline tw-transition tw-duration-300 tw-ease-out group-focus-within:tw-text-iron-400 group-focus-within:tw-no-underline group-hover:tw-text-iron-400 group-hover:tw-no-underline md:tw-text-sm ${textColorClass}`}
             >
               {member.display}
@@ -89,14 +97,14 @@ export default function CommunityMembersTableRow({
       <td
         className={`${TABLE_CELL_CLASS_NAME} tw-text-right tw-tabular-nums ${textColorClass}`}
       >
-        <span
-          data-tooltip-id={`tdh-tooltip-${member.detail_view_key}`}
-          className="tw-cursor-default"
-        >
+        <span data-tooltip-id={tooltipId} className="tw-cursor-default">
           {member.tdh === 0 ? "-" : formattedTdh}
         </span>
+        <span id={tdhId} hidden>
+          TDH: {metric(member.tdh)}. {tdhRate}
+        </span>
         <Tooltip
-          id={`tdh-tooltip-${member.detail_view_key}`}
+          id={tooltipId}
           place="top"
           style={{
             backgroundColor: "#1F2937",
@@ -106,11 +114,7 @@ export default function CommunityMembersTableRow({
         >
           <div className="tw-flex tw-flex-col tw-gap-y-1">
             <span>TDH: {metric(member.tdh)}</span>
-            <span>
-              {t(locale, "networkBrowse.members.tdhRate", {
-                rate: `${member.tdh_rate > 0 ? "+" : ""}${metric(Math.round(member.tdh_rate))}`,
-              })}
-            </span>
+            <span>{tdhRate}</span>
           </div>
         </Tooltip>
       </td>

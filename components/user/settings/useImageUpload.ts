@@ -25,7 +25,7 @@ export function useImageUpload(setFile: (file: File) => void) {
       if (!isValidImageType(file)) {
         setToast({
           type: "error",
-          message: t(locale, "profileDisplay.controls.unsupportedFileType"),
+          title: t(locale, "profileDisplay.controls.unsupportedFileType"),
         });
         return;
       }

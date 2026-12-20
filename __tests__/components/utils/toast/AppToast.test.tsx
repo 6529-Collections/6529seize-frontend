@@ -20,6 +20,15 @@ describe("AppToast", () => {
     (toast as unknown as jest.Mock).mockClear();
   });
 
+  it("does not classify or repeat a localized error title", () => {
+    const { container } = render(
+      <AppToastContent
+        toast={{ type: "error", title: "Speichern fehlgeschlagen." }}
+      />
+    );
+    expect(container.textContent).toBe("Speichern fehlgeschlagen.");
+  });
+
   it("renders structured content and actions", () => {
     render(
       <AppToastContent

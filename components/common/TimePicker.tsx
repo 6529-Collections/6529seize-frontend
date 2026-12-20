@@ -66,6 +66,8 @@ export default function TimePicker({
     .formatToParts(clockTime(hours))
     .find((part) => part.type === "dayPeriod")?.value;
 
+  const periodLabel = t(locale, "dateControls.timePicker.togglePeriod");
+  const periodId = `${baseId}-day-period`;
   const toggleAmPm = () => {
     if (disabled) return;
     const newHours = hours >= 12 ? hours - 12 : hours + 12;
@@ -134,7 +136,7 @@ export default function TimePicker({
                 disabled={disabled}
                 id={hoursInputId}
                 aria-describedby={minTimeDescriptionId}
-                className={`tw-h-10 tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-800 tw-p-2 tw-ring-1 tw-ring-iron-700/30 tw-transition-all tw-duration-300 [appearance:textfield] [&::-webkit-inner-spin-button]:tw-appearance-none [&::-webkit-outer-spin-button]:tw-appearance-none ${
+                className={`tw-h-10 tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-800 tw-p-2 tw-ring-1 tw-ring-iron-700/30 tw-transition-all tw-duration-300 [&::-webkit-inner-spin-button]:tw-appearance-none [&::-webkit-outer-spin-button]:tw-appearance-none [appearance:textfield] ${
                   disabled
                     ? "tw-cursor-not-allowed tw-text-iron-500"
                     : "tw-text-white focus:tw-outline-none focus:tw-ring-primary-400"
@@ -156,7 +158,7 @@ export default function TimePicker({
                 disabled={disabled}
                 id={minutesInputId}
                 aria-describedby={minTimeDescriptionId}
-                className={`tw-h-10 tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-800 tw-p-2 tw-ring-1 tw-ring-iron-700/30 tw-transition-all tw-duration-300 [appearance:textfield] [&::-webkit-inner-spin-button]:tw-appearance-none [&::-webkit-outer-spin-button]:tw-appearance-none ${
+                className={`tw-h-10 tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-800 tw-p-2 tw-ring-1 tw-ring-iron-700/30 tw-transition-all tw-duration-300 [&::-webkit-inner-spin-button]:tw-appearance-none [&::-webkit-outer-spin-button]:tw-appearance-none [appearance:textfield] ${
                   disabled
                     ? "tw-cursor-not-allowed tw-text-iron-500"
                     : "tw-text-white focus:tw-outline-none focus:tw-ring-primary-400"
@@ -165,16 +167,22 @@ export default function TimePicker({
               />
             </div>
             <button
+              type="button"
               onClick={toggleAmPm}
               disabled={disabled}
-              aria-label={t(locale, "dateControls.timePicker.togglePeriod")}
+              aria-label={
+                dayPeriod && !periodLabel.includes(dayPeriod)
+                  ? `${dayPeriod} · ${periodLabel}`
+                  : periodLabel
+              }
+              aria-describedby={periodId}
               className={`tw-h-10 tw-w-20 tw-rounded-lg tw-border-0 tw-px-3 tw-py-2 tw-transition-all tw-duration-200 ${
                 disabled
                   ? "tw-cursor-not-allowed tw-bg-iron-800 tw-text-iron-500"
                   : "tw-bg-iron-800 tw-text-white tw-shadow-md hover:tw-translate-y-[-1px] hover:tw-bg-iron-700 hover:tw-shadow-lg"
               }`}
             >
-              {dayPeriod}
+              <span id={periodId}>{dayPeriod}</span>
             </button>
           </div>
         </div>
@@ -207,6 +215,8 @@ export default function TimePicker({
             return (
               <button
                 key={option.hours}
+                type="button"
+                aria-pressed={isSelected}
                 onClick={() =>
                   !optionDisabled && onTimeChange(option.hours, option.minutes)
                 }

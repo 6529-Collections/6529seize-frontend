@@ -216,7 +216,7 @@ function AppWalletImportMnemonic() {
                   });
                 } else {
                   setToast({
-                    message: t(uiLocale, "browserWalletNetwork.lowercaseWords"),
+                    title: t(uiLocale, "browserWalletNetwork.lowercaseWords"),
                     type: "error",
                   });
                 }

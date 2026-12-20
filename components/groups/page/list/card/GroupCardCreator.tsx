@@ -13,10 +13,12 @@ import {
 } from "@/helpers/AllowlistToolHelpers";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import "@/i18n/namespaces/group-criteria";
+import { getTimeAgo } from "@/helpers/Helpers";
 import { formatRelativeTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 
 function createdAgo(locale: SupportedLocale, createdAt: number): string {
+  if (locale === "en-US" || locale === "en-GB") return getTimeAgo(createdAt);
   const minutes = Math.floor((Date.now() - createdAt) / 60_000);
   for (const [unit, scale] of [
     ["year", 518400],

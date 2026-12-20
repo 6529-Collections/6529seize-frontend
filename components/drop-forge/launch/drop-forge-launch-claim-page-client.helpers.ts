@@ -640,14 +640,6 @@ export function formatLocalDateTime(date: Date): string {
   return `${datePart} ${hours}:${minutes}`;
 }
 
-export function formatScheduledLabel(date: Date): string {
-  const weekday = date.toLocaleDateString(undefined, { weekday: "long" });
-  const day = String(date.getDate()).padStart(2, "0");
-  const month = date.toLocaleDateString(undefined, { month: "short" });
-  const year = date.getFullYear();
-  return `${weekday} ${day} ${month}, ${year}`;
-}
-
 export function formatDateTimeLocalInput(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");

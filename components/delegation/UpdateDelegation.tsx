@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/delegation-forms";
 import "@/i18n/namespaces/profile-display";
 
 import {
