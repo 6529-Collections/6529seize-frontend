@@ -2274,9 +2274,9 @@ test("collapsed sidebar fits full rows when a desktop update appears @smoke @med
       .getByLabel("Primary sidebar", { exact: true })
       .locator("[data-sidebar-account]");
     await expect(share).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
-    const language = navigation.getByRole("button", { name: /^Language\b/ });
+    const language = sidebar.getByRole("button", { name: /^Language\b/ });
     await expect(language).toBeInViewport({ ratio: 1 });
-    // Allow a full row for Language and the optional Transactions link.
+    // The footer picker still consumes one adaptive row above the profile.
     // Update should still reduce the row height from 46px.
     const transactionsRows = await navigation
       .getByRole("link", { name: "Transactions", exact: true })
