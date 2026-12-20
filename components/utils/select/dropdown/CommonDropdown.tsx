@@ -97,7 +97,15 @@ export default function CommonDropdown<T, U = unknown>(
   const sortDirection = getSortDirection();
 
   const [isMobile, setIsMobile] = useState<boolean>(false);
-  const menu = useDropdownMenuFocus({
+  const {
+    buttonRef,
+    triggerId,
+    menuId,
+    close: closeMenu,
+    onTriggerClick,
+    onTriggerKeyDown,
+    onItemKeyDown,
+  } = useDropdownMenuFocus({
     isOpen,
     isMobile,
     setOpen: setIsOpen,
@@ -106,7 +114,7 @@ export default function CommonDropdown<T, U = unknown>(
 
   const onSelect = (item: T) => {
     setSelected(item);
-    if (closeOnSelect) menu.close();
+    if (closeOnSelect) closeMenu();
   };
 
   const rootClassName =
@@ -138,8 +146,8 @@ export default function CommonDropdown<T, U = unknown>(
     <div className={rootClassName}>
       <div className={triggerWrapperClassName}>
         <button
-          id={menu.triggerId}
-          ref={menu.buttonRef}
+          id={triggerId}
+          ref={buttonRef}
           {...props.buttonDataAttributes}
           type="button"
           aria-haspopup="true"
@@ -147,9 +155,9 @@ export default function CommonDropdown<T, U = unknown>(
             props.triggerAriaLabel ?? `${filterLabel}: ${computedLabel}`
           }
           aria-expanded={isOpen}
-          aria-controls={isOpen && !isMobile ? menu.menuId : undefined}
-          onClick={menu.onTriggerClick}
-          onKeyDown={menu.onTriggerKeyDown}
+          aria-controls={isOpen && !isMobile ? menuId : undefined}
+          onClick={onTriggerClick}
+          onKeyDown={onTriggerKeyDown}
           disabled={disabled}
           className={buttonClasses}
         >
@@ -198,9 +206,9 @@ export default function CommonDropdown<T, U = unknown>(
       <CommonDropdownItemsWrapper
         isOpen={isOpen}
         setOpen={setIsOpen}
-        buttonRef={menu.buttonRef}
-        menuId={menu.menuId}
-        menuLabelledBy={menu.triggerId}
+        buttonRef={buttonRef}
+        menuId={menuId}
+        menuLabelledBy={triggerId}
         filterLabel={filterLabel}
         dynamicPosition={dynamicPosition}
         horizontalAlign={isEditorial ? "right" : "auto"}
@@ -223,7 +231,7 @@ export default function CommonDropdown<T, U = unknown>(
             sortDirection={sortDirection}
             isMobile={isMobile}
             setSelected={onSelect}
-            onKeyDown={isMobile ? undefined : menu.onItemKeyDown}
+            onKeyDown={isMobile ? undefined : onItemKeyDown}
           >
             {renderItemChildren?.(item)}
           </CommonDropdownItem>
