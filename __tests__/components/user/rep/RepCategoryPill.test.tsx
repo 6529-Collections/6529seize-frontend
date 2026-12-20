@@ -1,3 +1,4 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import RepCategoryPill from "@/components/user/rep/RepCategoryPill";
 import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 import type { ApiRepCategory } from "@/generated/models/ApiRepCategory";
@@ -35,7 +36,41 @@ const category: ApiRepCategory = {
   top_contributors: [],
 };
 
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: jest.fn(() => "en-US"),
+}));
+
 describe("RepCategoryPill", () => {
+  afterEach(() => {
+    jest.mocked(useBrowserLocale).mockReturnValue("en-US");
+  });
+
+  it("keeps the REP direction and number in the selected language", () => {
+    jest.mocked(useBrowserLocale).mockReturnValue("fr-FR");
+    const onOpenContributors = jest.fn();
+    const { rerender } = render(
+      <RepCategoryPill
+        category={category}
+        onOpenContributors={onOpenContributors}
+      />
+    );
+    expect(screen.getByText("2 évaluateurs")).toBeVisible();
+    rerender(
+      <RepCategoryPill
+        category={{ ...category, contributor_count: 1 }}
+        direction="given"
+        onOpenContributors={onOpenContributors}
+      />
+    );
+    expect(screen.getByText("1 destinataire")).toBeVisible();
+    fireEvent.click(screen.getByRole("button"));
+    expect(onOpenContributors).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: category.category,
+        contributor_count: 1,
+      })
+    );
+  });
   it("hides stale personal amounts unless the caller enables them for a signed-in viewer", () => {
     render(
       <RepCategoryPill category={category} onOpenContributors={jest.fn()} />

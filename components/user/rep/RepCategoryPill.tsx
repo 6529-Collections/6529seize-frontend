@@ -41,7 +41,11 @@ export default function RepCategoryPill({
   const avatars = buildRepAvatarItems(category.top_contributors, avatarCount, {
     omitHref: !linkAvatars || disabled,
   });
-  const label = `${formatInteger(locale, category.contributor_count)} ${getContributorLabel(direction, category.contributor_count)}`;
+  const label = getContributorLabel(
+    locale,
+    direction,
+    category.contributor_count
+  );
   const backgroundClass = compact ? "tw-bg-iron-950" : "tw-bg-white/5";
   const openBackgroundClass = compact ? "tw-bg-iron-900" : "tw-bg-[#17171B]";
   return (

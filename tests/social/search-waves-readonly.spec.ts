@@ -298,7 +298,14 @@ async function installAdvancedSearchFixture(page: Page) {
     `**/api/v2/waves/${LOCAL_ACTIVE_WAVE_ID}/search-authors**`,
     (route) =>
       fulfillLocalReadOnlyFixture(route, {
-        json: [{ id: "search-author", handle: "alice", pfp: null }],
+        json: [
+          { id: "search-author", handle: "alice", pfp: null },
+          ...Array.from({ length: 9 }, (_, index) => ({
+            id: `search-author-${index + 1}`,
+            handle: `ali${index + 1}`,
+            pfp: null,
+          })),
+        ],
       })
   );
   await page.route("**/api/waves?**", (route) => {
@@ -415,7 +422,15 @@ async function exerciseAdvancedSearch(
   await expect(waveChip).toBeVisible();
   await searchInput.fill("from: ali");
   await expect(page.getByRole("option", { name: "@ alice" })).toBeVisible();
+  await searchInput.press("ArrowUp");
+  const lastAuthor = page.getByRole("option", { name: "@ ali9", exact: true });
+  await expect(lastAuthor).toHaveAttribute("aria-selected", "true");
+  await expect(lastAuthor).toBeInViewport({ ratio: 0.9 });
+  await expect(searchInput).toBeFocused();
   await searchInput.press("ArrowDown");
+  await expect(
+    page.getByRole("option", { name: "@ alice", exact: true })
+  ).toBeInViewport({ ratio: 0.9 });
   const authorOnly = page.waitForRequest((request) => {
     const url = new URL(request.url());
     return (

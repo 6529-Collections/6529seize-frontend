@@ -148,10 +148,52 @@ describe("UserPageCollectedCard", () => {
       />
     );
 
-    const selectButton = screen.getByLabelText("Select");
+    const selectButton = screen.getByTitle("Select");
+    const control = screen.getByRole("button", {
+      name: "Select NFT for transfer",
+    });
+    expect(control).toContainElement(selectButton);
+    expect(control).toHaveAccessibleDescription("Card #1");
+    expect(screen.getAllByRole("button")).toHaveLength(1);
     await user.click(selectButton);
 
     expect(mockOnToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps keyboard focus on the same artwork when selection changes", async () => {
+    const user = userEvent.setup();
+    const props = {
+      card: memeCard,
+      contractType: ContractType.ERC1155,
+      showDataRow: true,
+      interactiveMode: "select" as const,
+      onToggle: jest.fn(),
+      onIncQty: jest.fn(),
+      onDecQty: jest.fn(),
+      copiesMax: 2,
+    };
+    const { rerender } = render(<UserPageCollectedCard {...props} />);
+    await user.tab();
+    expect(
+      screen.getByRole("button", {
+        name: "Select NFT for transfer",
+      })
+    ).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(props.onToggle).toHaveBeenCalledTimes(1);
+    rerender(<UserPageCollectedCard {...props} selected qtySelected={1} />);
+    const decrease = screen.getByRole("button", { name: "Decrease quantity" });
+    expect(decrease).toHaveFocus();
+    expect(decrease).toHaveAccessibleDescription("Card #1");
+    await user.keyboard(" ");
+    expect(props.onDecQty).toHaveBeenCalledTimes(1);
+    expect(props.onToggle).toHaveBeenCalledTimes(2);
+    rerender(<UserPageCollectedCard {...props} />);
+    expect(
+      screen.getByRole("button", {
+        name: "Select NFT for transfer",
+      })
+    ).toHaveFocus();
   });
 
   it("calls onToggle when card is clicked in select mode", async () => {
