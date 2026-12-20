@@ -3727,8 +3727,10 @@
         "relay"
       ],
       "facts": [
-        "Only the designated public Wave shows P2P on 6529.io and compatible Desktop builds. Other Waves keep their usual chat.",
-        "Sign in with your own profile. Select P2P, then Join on this device and approve the wallet request. Wait for Connected before sending.",
+        "Open 6529 Suggestion Box on 6529.io in a browser window at least 768 pixels wide or use a compatible 6529 Desktop build. The iOS and Android apps, narrower browser windows and other Waves hide peer chat.",
+        "The Wave header can appear before Sign in for P2P. Wait for the button and sign in with your own profile. If you use a proxy, switch back to your own profile.",
+        "Select P2P, then Join on this device and approve the wallet request. Wait for Connected before sending.",
+        "Verification pending means the app is checking access. If it shows Disconnected, select Check again when available. If the app asks you to sign in again, do that before reopening peer chat.",
         "The test has room for 128 devices. Each profile can join on one web device and one Desktop device. Permission lasts up to 24 hours and ends when the test closes.",
         "Messages are public. Your device signs each message. Peers can see your wallet address and keep copies. The relay holds recent messages temporarily.",
         "Choose Leave in P2P to stop this device. This keeps your Joined list unchanged. After a session or connection change, check whether you need to join again."
@@ -3738,7 +3740,12 @@
       "tags": ["waves", "chat"],
       "source_refs": [
         "ops/docs/waves/header/feature-wave-header-controls.md",
+        "components/brain/my-stream/tabs/MyStreamWaveTabsDefault.tsx",
+        "components/brain/my-stream/tabs/MyStreamWaveTabsHeader.tsx",
         "components/brain/my-stream/tabs/PublicWaveEntry.tsx",
+        "components/brain/my-stream/tabs/PublicWaveAction.tsx",
+        "components/brain/my-stream/tabs/useDirectWaveViewer.ts",
+        "lib/wave-peer/public-account.ts",
         "components/brain/my-stream/tabs/PublicWaveDialog.tsx",
         "lib/wave-peer/public-assignment.ts"
       ],
