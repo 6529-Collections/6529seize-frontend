@@ -212,6 +212,7 @@ function phaseLabel(locale: MessageLocale, phase: PanelState["phase"]) {
       return t(locale, "waves.streamControls.peer.leaving");
     case "left":
       return t(locale, "waves.streamControls.peer.left");
+    case "paused":
     case "offline":
       return t(locale, "waves.streamControls.peer.offline");
     case "join":
@@ -227,6 +228,8 @@ function noticeLabel(
   notice: NonNullable<PanelState["notice"]>
 ) {
   switch (notice) {
+    case "membershipInactive":
+      return t(locale, "waves.streamControls.peer.membershipInactive");
     case "sessionEnded":
       return t(locale, "waves.streamControls.peer.sessionEnded");
     case "joinFailed":
@@ -235,8 +238,6 @@ function noticeLabel(
       return t(locale, "waves.streamControls.peer.leaveFailed");
     case "notSent":
       return t(locale, "waves.streamControls.peer.notSent");
-    case "uncertain":
-      return t(locale, "waves.streamControls.peer.uncertain");
   }
 }
 
@@ -358,25 +359,40 @@ export default function PublicWaveDialog(props: PublicWaveDialogProps) {
               })}
             </span>
           )}
+          {phase === "paused" && canPost && (
+            <p className="tw-m-0 tw-basis-full tw-leading-6">
+              {t(locale, "waves.streamControls.peer.backgrounded")}
+            </p>
+          )}
         </div>
-        {notice && (
-          <p role="alert" className="tw-text-sm tw-text-amber-200">
-            {noticeLabel(locale, notice)}
-          </p>
+        {(state.deliveryUncertain || notice) && (
+          <div
+            role="alert"
+            className="tw-space-y-2 tw-text-sm tw-text-amber-200"
+          >
+            {state.deliveryUncertain && (
+              <p className="tw-m-0">
+                {t(locale, "waves.streamControls.peer.uncertain")}
+              </p>
+            )}
+            {notice && <p className="tw-m-0">{noticeLabel(locale, notice)}</p>}
+          </div>
         )}
         {logVisible && (
           <Log posts={state.posts} address={address} checking={checking} />
         )}
-        {canPost && state.canLeave && notice !== "sessionEnded" && (
-          <Composer
-            key={draftGeneration}
-            input={input}
-            visible={logVisible}
-            checking={checking}
-            busy={phase === "sending"}
-            send={(text) => controller.current?.send(text)}
-          />
-        )}
+        {canPost &&
+          (state.canLeave || phase === "paused" || phase === "pending") &&
+          notice !== "sessionEnded" && (
+            <Composer
+              key={draftGeneration}
+              input={input}
+              visible={logVisible}
+              checking={checking}
+              busy={phase === "sending"}
+              send={(text) => controller.current?.send(text)}
+            />
+          )}
         <div className="tw-flex tw-flex-wrap tw-justify-end tw-gap-2">
           {state.canLeave && (
             <button
@@ -390,7 +406,7 @@ export default function PublicWaveDialog(props: PublicWaveDialogProps) {
               {t(locale, "waves.streamControls.peer.leave")}
             </button>
           )}
-          {(phase === "offline" || phase === "left") &&
+          {(phase === "offline" || phase === "left" || phase === "paused") &&
             notice !== "sessionEnded" &&
             canPost && (
               <button
