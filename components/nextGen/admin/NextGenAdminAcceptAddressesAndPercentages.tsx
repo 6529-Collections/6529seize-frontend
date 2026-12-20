@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
 import { useReadContract } from "wagmi";
 import { useEffect, useState } from "react";
 import {
@@ -40,6 +43,7 @@ interface AddressPercentage {
 export default function NextGenAdminAcceptAddressesAndPercentages(
   props: Readonly<Props>
 ) {
+  const locale = useBrowserLocale();
   const account = useSeizeConnectContext();
 
   const globalAdmin = useGlobalAdmin(account.address as string);
@@ -148,13 +152,17 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
     contractWrite.reset();
     const errors = [];
     if (!collectionID) {
-      errors.push("Collection id is required");
+      errors.push(t(locale, "nextgenActions.admin.collectionRequired"));
     }
     if (primaryStatus === undefined) {
-      errors.push("Primary Addresses Status is required");
+      errors.push(
+        t(locale, "nextgenActions.admin.form.required.primaryStatus")
+      );
     }
     if (secondaryStatus === undefined) {
-      errors.push("Secondary Addresses Status is required");
+      errors.push(
+        t(locale, "nextgenActions.admin.form.required.secondaryStatus")
+      );
     }
     if (errors.length > 0) {
       setErrors(errors);
@@ -184,7 +192,7 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
   return (
     <Container className="!tw-p-0">
       <NextGenAdminHeadingRow
-        title="Accept Addresses and Percentages"
+        title={t(locale, "nextgenActions.admin.form.acceptAddresses")}
         close={props.close}
       />
       <Row className="tw-pt-4">
@@ -206,13 +214,23 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
               }}
             />
             <Form.Group className="tw-mb-4">
-              <Form.Label>Primary 1</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.primary", { index: "1" })}
+              </Form.Label>
               <Row>
                 <Col xs={9}>
                   <Form.Control
                     type="text"
                     disabled={true}
-                    placeholder="Select Collection"
+                    aria-label={t(
+                      locale,
+                      "nextgenActions.admin.form.primaryAddress",
+                      { index: "1" }
+                    )}
+                    placeholder={t(
+                      locale,
+                      "nextgenActions.admin.selectCollection"
+                    )}
                     {...(primary1?.address && { value: primary1.address })}
                   />
                 </Col>
@@ -220,7 +238,15 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
                   <Form.Control
                     type="text"
                     disabled={true}
-                    placeholder="Select Collection"
+                    aria-label={t(
+                      locale,
+                      "nextgenActions.admin.form.primaryPercent",
+                      { index: "1" }
+                    )}
+                    placeholder={t(
+                      locale,
+                      "nextgenActions.admin.selectCollection"
+                    )}
                     {...(primary1?.percentage && {
                       value: primary1.percentage,
                     })}
@@ -229,13 +255,23 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
               </Row>
             </Form.Group>
             <Form.Group className="tw-mb-4">
-              <Form.Label>Primary 2</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.primary", { index: "2" })}
+              </Form.Label>
               <Row>
                 <Col xs={9}>
                   <Form.Control
                     type="text"
                     disabled={true}
-                    placeholder="Select Collection"
+                    aria-label={t(
+                      locale,
+                      "nextgenActions.admin.form.primaryAddress",
+                      { index: "2" }
+                    )}
+                    placeholder={t(
+                      locale,
+                      "nextgenActions.admin.selectCollection"
+                    )}
                     {...(primary2?.address && { value: primary2.address })}
                   />
                 </Col>
@@ -243,7 +279,15 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
                   <Form.Control
                     type="text"
                     disabled={true}
-                    placeholder="Select Collection"
+                    aria-label={t(
+                      locale,
+                      "nextgenActions.admin.form.primaryPercent",
+                      { index: "2" }
+                    )}
+                    placeholder={t(
+                      locale,
+                      "nextgenActions.admin.selectCollection"
+                    )}
                     {...(primary2?.percentage && {
                       value: primary2.percentage,
                     })}
@@ -252,13 +296,23 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
               </Row>
             </Form.Group>
             <Form.Group className="tw-mb-4">
-              <Form.Label>Primary 3</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.primary", { index: "3" })}
+              </Form.Label>
               <Row>
                 <Col xs={9}>
                   <Form.Control
                     type="text"
                     disabled={true}
-                    placeholder="Select Collection"
+                    aria-label={t(
+                      locale,
+                      "nextgenActions.admin.form.primaryAddress",
+                      { index: "3" }
+                    )}
+                    placeholder={t(
+                      locale,
+                      "nextgenActions.admin.selectCollection"
+                    )}
                     {...(primary3?.address && { value: primary3.address })}
                   />
                 </Col>
@@ -266,7 +320,15 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
                   <Form.Control
                     type="text"
                     disabled={true}
-                    placeholder="Select Collection"
+                    aria-label={t(
+                      locale,
+                      "nextgenActions.admin.form.primaryPercent",
+                      { index: "3" }
+                    )}
+                    placeholder={t(
+                      locale,
+                      "nextgenActions.admin.selectCollection"
+                    )}
                     {...(primary3?.percentage && {
                       value: primary3.percentage,
                     })}
@@ -275,13 +337,25 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
               </Row>
             </Form.Group>
             <Form.Group className="tw-mb-4">
-              <Form.Label>Secondary 1</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.secondary", {
+                  index: "1",
+                })}
+              </Form.Label>
               <Row>
                 <Col xs={9}>
                   <Form.Control
                     type="text"
                     disabled={true}
-                    placeholder="Select Collection"
+                    aria-label={t(
+                      locale,
+                      "nextgenActions.admin.form.secondaryAddress",
+                      { index: "1" }
+                    )}
+                    placeholder={t(
+                      locale,
+                      "nextgenActions.admin.selectCollection"
+                    )}
                     {...(secondary1?.address && { value: secondary1.address })}
                   />
                 </Col>
@@ -289,7 +363,15 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
                   <Form.Control
                     type="text"
                     disabled={true}
-                    placeholder="Select Collection"
+                    aria-label={t(
+                      locale,
+                      "nextgenActions.admin.form.secondaryPercent",
+                      { index: "1" }
+                    )}
+                    placeholder={t(
+                      locale,
+                      "nextgenActions.admin.selectCollection"
+                    )}
                     {...(secondary1?.percentage && {
                       value: secondary1.percentage,
                     })}
@@ -298,13 +380,25 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
               </Row>
             </Form.Group>
             <Form.Group className="tw-mb-4">
-              <Form.Label>Secondary 2</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.secondary", {
+                  index: "2",
+                })}
+              </Form.Label>
               <Row>
                 <Col xs={9}>
                   <Form.Control
                     type="text"
                     disabled={true}
-                    placeholder="Select Collection"
+                    aria-label={t(
+                      locale,
+                      "nextgenActions.admin.form.secondaryAddress",
+                      { index: "2" }
+                    )}
+                    placeholder={t(
+                      locale,
+                      "nextgenActions.admin.selectCollection"
+                    )}
                     {...(secondary2?.address && { value: secondary2.address })}
                   />
                 </Col>
@@ -312,7 +406,15 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
                   <Form.Control
                     type="text"
                     disabled={true}
-                    placeholder="Select Collection"
+                    aria-label={t(
+                      locale,
+                      "nextgenActions.admin.form.secondaryPercent",
+                      { index: "2" }
+                    )}
+                    placeholder={t(
+                      locale,
+                      "nextgenActions.admin.selectCollection"
+                    )}
                     {...(secondary2?.percentage && {
                       value: secondary2.percentage,
                     })}
@@ -321,13 +423,25 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
               </Row>
             </Form.Group>
             <Form.Group className="tw-mb-4">
-              <Form.Label>Secondary 3</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.secondary", {
+                  index: "3",
+                })}
+              </Form.Label>
               <Row>
                 <Col xs={9}>
                   <Form.Control
                     type="text"
                     disabled={true}
-                    placeholder="Select Collection"
+                    aria-label={t(
+                      locale,
+                      "nextgenActions.admin.form.secondaryAddress",
+                      { index: "3" }
+                    )}
+                    placeholder={t(
+                      locale,
+                      "nextgenActions.admin.selectCollection"
+                    )}
                     {...(secondary3?.address && { value: secondary3.address })}
                   />
                 </Col>
@@ -335,7 +449,15 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
                   <Form.Control
                     type="text"
                     disabled={true}
-                    placeholder="Select Collection"
+                    aria-label={t(
+                      locale,
+                      "nextgenActions.admin.form.secondaryPercent",
+                      { index: "3" }
+                    )}
+                    placeholder={t(
+                      locale,
+                      "nextgenActions.admin.selectCollection"
+                    )}
                     {...(secondary3?.percentage && {
                       value: secondary3.percentage,
                     })}
@@ -344,12 +466,14 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
               </Row>
             </Form.Group>
             <Form.Group className="tw-mb-4">
-              <Form.Label>Primary Addresses Status</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.primaryStatus")}
+              </Form.Label>
               <span className="tw-flex tw-items-center tw-gap-4">
                 <Form.Check
                   checked={primaryStatus}
                   type="radio"
-                  label="Accept"
+                  label={t(locale, "nextgenActions.admin.form.accept")}
                   name="primaryRadio"
                   onChange={() => {
                     setPrimaryStatus(true);
@@ -358,7 +482,7 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
                 <Form.Check
                   checked={primaryStatus === false}
                   type="radio"
-                  label="Reject"
+                  label={t(locale, "nextgenActions.admin.form.reject")}
                   name="primaryRadio"
                   onChange={() => {
                     setPrimaryStatus(false);
@@ -367,12 +491,14 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
               </span>
             </Form.Group>
             <Form.Group className="tw-mb-4">
-              <Form.Label>Secondary Addresses Status</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.secondaryStatus")}
+              </Form.Label>
               <span className="tw-flex tw-items-center tw-gap-4">
                 <Form.Check
                   checked={secondaryStatus}
                   type="radio"
-                  label="Accept"
+                  label={t(locale, "nextgenActions.admin.form.accept")}
                   name="secondaryRadio"
                   onChange={() => {
                     setSecondaryStatus(true);
@@ -381,7 +507,7 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
                 <Form.Check
                   checked={secondaryStatus === false}
                   type="radio"
-                  label="Reject"
+                  label={t(locale, "nextgenActions.admin.form.reject")}
                   name="secondaryRadio"
                   onChange={() => {
                     setSecondaryStatus(false);
@@ -408,7 +534,7 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
               disabled={submitting || loading}
               onClick={() => submit()}
             >
-              Submit
+              {t(locale, "common.submit")}
             </Button>
           </Form>
           <NextGenContractWriteStatus

@@ -15,6 +15,28 @@ describe("ClaimTransactionModal", () => {
     useBrowserLocaleMock.mockReturnValue("en-US");
   });
 
+  it("localizes the payment dialog while keeping the manual action intact", () => {
+    useBrowserLocaleMock.mockReturnValue("de-DE");
+    const state = {
+      status: "confirm_wallet",
+      actionLabel: "Pay Artist",
+    } as const;
+    render(
+      <ClaimTransactionModal
+        state={state}
+        chain={sepolia}
+        onClose={jest.fn()}
+      />
+    );
+
+    expect(
+      screen.getByRole("dialog", {
+        name: t("de-DE", "dropForge.payArtistAction"),
+      })
+    ).toBeInTheDocument();
+    expect(state.actionLabel).toBe("Pay Artist");
+  });
+
   it.each([
     "Airdrop to Research",
     "Airdrop Artist",

@@ -1,3 +1,4 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import Image from "next/image";
 import Link from "next/link";
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
@@ -28,6 +29,7 @@ export default function Follower({
   readonly showFollowButton?: boolean | undefined;
   readonly mutedBackground?: boolean | undefined;
 }) {
+  const locale = useBrowserLocale();
   const observerRef = useRef<IntersectionObserver | null>(null);
   const [shouldLoadFollowButton, setShouldLoadFollowButton] = useState(false);
   const { connectedProfile } = useContext(AuthContext);
@@ -46,12 +48,20 @@ export default function Follower({
       normalizedFollowerHandle !== normalizedConnectedHandle)
   );
   const backgroundClass = mutedBackground ? "tw-bg-white/[0.01]" : "";
-  const profileLabel = getFollowersMessage("followers.profile.linkAriaLabel", {
-    handle: followerProfileName,
-  });
-  const profileImageAlt = getFollowersMessage("followers.profile.avatarAlt", {
-    handle: followerProfileName,
-  });
+  const profileLabel = getFollowersMessage(
+    locale,
+    "followers.profile.linkAriaLabel",
+    {
+      handle: followerProfileName,
+    }
+  );
+  const profileImageAlt = getFollowersMessage(
+    locale,
+    "followers.profile.avatarAlt",
+    {
+      handle: followerProfileName,
+    }
+  );
 
   const setRowRef = useCallback(
     (row: HTMLLIElement | null) => {

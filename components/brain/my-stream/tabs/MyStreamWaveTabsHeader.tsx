@@ -452,7 +452,7 @@ export default function MyStreamWaveTabsHeader({
     }
   };
 
-  const searchMessagesLabel = "Search messages in this wave";
+  const searchMessagesLabel = t(locale, "waveStreamControls.searchInWave");
   const rightSidebarActionLabel = isRightSidebarOpen
     ? t(locale, "waves.sidebar.rightPanel.controls.hide")
     : t(locale, "waves.sidebar.rightPanel.controls.show");

@@ -20,10 +20,12 @@ import type { ManifoldClaim } from "@/hooks/useManifoldClaim";
 import { ManifoldClaimStatus, ManifoldPhase } from "@/hooks/useManifoldClaim";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/collection-controls";
 import { getMemesMintingProofsByAddress } from "@/services/api/memes-minting-claims-api";
 import { useSeizeConnectContext } from "../auth/SeizeConnectContext";
 import DotLoader from "../dotLoader/DotLoader";
 import Button from "../utils/button/Button";
+import { getDropButtonLabel, mintErrorLabel } from "./ManifoldMintingDisplay";
 import ManifoldMintingConnect from "./ManifoldMintingConnect";
 import { MintSummaryRow } from "./ManifoldMintingRows";
 import type { MintReceipt } from "./ManifoldMintingSuccess";
@@ -506,17 +508,11 @@ export default function ManifoldMintingWidget(
       return <>SEIZE {safeMintCount ? `x${safeMintCount}` : "-"}</>;
     }
 
-    const startDate = Time.seconds(props.claim.startDate);
-    let dateDisplay = startDate.toIsoDateString();
-    if (props.local_timezone) {
-      dateDisplay = startDate.toLocaleDropDateString().toUpperCase();
-    } else if (startDate.toIsoDateString() === Time.now().toIsoDateString()) {
-      dateDisplay = "TODAY";
-    }
-    const timeDisplay = props.local_timezone
-      ? startDate.toLocaleHMString()
-      : startDate.toIsoTimeStringWithoutSeconds();
-    return `DROPS ${dateDisplay} ${timeDisplay ?? ""}`.trim();
+    return getDropButtonLabel(
+      locale,
+      Time.seconds(props.claim.startDate),
+      props.local_timezone
+    );
   }
 
   function printMintCountDropdown(available: number) {
@@ -529,7 +525,7 @@ export default function ManifoldMintingWidget(
         onChange={(e) => setMintCount(normalizeMintCount(e.target.value))}
       >
         <option value="" disabled>
-          Select
+          {t(locale, "common.select")}
         </option>
         {optionsArray.map((i) => {
           const count = i + 1;
@@ -569,7 +565,7 @@ export default function ManifoldMintingWidget(
             htmlFor={mintCountControlId}
             className="tw-text-base tw-font-medium tw-text-white"
           >
-            Mint count
+            {t(locale, "collectionControls.mint.count")}
           </label>
           <div className="tw-flex tw-items-center tw-gap-3">
             {available === undefined
@@ -599,7 +595,9 @@ export default function ManifoldMintingWidget(
           </Button>
         </DesktopWalletTransactionGate>
         {mintError && !hasOnchainTransactionError && (
-          <div className="tw-pt-3 tw-text-base tw-text-red">{mintError}</div>
+          <div className="tw-pt-3 tw-text-base tw-text-red">
+            {mintErrorLabel(locale, mintError)}
+          </div>
         )}
       </div>
     );
@@ -618,12 +616,15 @@ export default function ManifoldMintingWidget(
         <div>
           {merkleProofsMints.length == 0 ? (
             <>
-              Fetching Mints <DotLoader />
+              {t(locale, "collectionControls.mint.fetching")} <DotLoader />
             </>
           ) : (
             <div>
-              {printTable("Minted", minted)}
-              {printTable("Available Mints", unminted)}
+              {printTable(t(locale, "nftActivity.actions.mint"), minted)}
+              {printTable(
+                t(locale, "collectionControls.mint.available"),
+                unminted
+              )}
             </div>
           )}
         </div>
@@ -648,13 +649,13 @@ export default function ManifoldMintingWidget(
     }
 
     if (isError) {
-      return <>Error fetching allowlist data</>;
+      return <>{t(locale, "collectionControls.mint.allowlistError")}</>;
     }
 
     if (fetchingMerkle) {
       return (
         <>
-          Fetching allowlist data <DotLoader />
+          {t(locale, "collectionControls.mint.fetchingAllowlist")} <DotLoader />
         </>
       );
     }
@@ -667,9 +668,12 @@ export default function ManifoldMintingWidget(
           <>
             <div className="tw-mt-2">
               {merkleProofs.length > 0 ? (
-                printTable("Allowlist Spots", merkleProofs.length)
+                printTable(
+                  t(locale, "collectionControls.mint.spots"),
+                  merkleProofs.length
+                )
               ) : (
-                <>No spots in current phase for this address</>
+                <>{t(locale, "collectionControls.mint.none")}</>
               )}
             </div>
             {printProofs()}

@@ -1,5 +1,6 @@
 "use client";
 
+import type { SupportedLocale } from "@/i18n/locales";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-link-previews";
@@ -55,25 +56,19 @@ function extractUsername(url: string | null | undefined): string | null {
 
 function buildAltText(
   data: TikTokPreviewSuccess,
-  username: string | null
+  username: string | null,
+  locale: SupportedLocale
 ): string {
   if (data.kind === "profile") {
-    if (username) {
-      return `TikTok profile ${username}`;
-    }
-    if (data.authorName) {
-      return `TikTok profile ${data.authorName}`;
-    }
-    return "TikTok profile";
+    const name = username || data.authorName;
+    return name
+      ? t(locale, "waves.linkPreview.tiktok.profileNamed", { name })
+      : t(locale, "waves.linkPreview.tiktok.profile");
   }
-
-  if (data.authorName) {
-    return `TikTok video by ${data.authorName}`;
-  }
-  if (username) {
-    return `TikTok video by ${username}`;
-  }
-  return "TikTok video";
+  const author = data.authorName || username;
+  return author
+    ? t(locale, "waves.linkPreview.tiktok.videoBy", { author })
+    : t(locale, "waves.linkPreview.tiktok.videoAlt");
 }
 
 function buildAuthorLink(
@@ -159,15 +154,15 @@ export default function TikTokCard({ href }: TikTokCardProps) {
         >
           <div className="tw-flex tw-flex-col tw-gap-4 md:tw-flex-row">
             <div className="tw-w-full md:tw-w-44 md:tw-flex-shrink-0">
-              <div className="tw-aspect-[9/16] tw-w-full tw-rounded-lg tw-bg-iron-800/60 tw-animate-pulse" />
+              <div className="tw-aspect-[9/16] tw-w-full tw-animate-pulse tw-rounded-lg tw-bg-iron-800/60" />
             </div>
             <div className="tw-flex tw-flex-1 tw-flex-col tw-gap-y-3">
-              <div className="tw-h-3 tw-w-16 tw-rounded tw-bg-iron-800/50 tw-animate-pulse" />
-              <div className="tw-h-5 tw-w-40 tw-rounded tw-bg-iron-800/40 tw-animate-pulse" />
+              <div className="tw-h-3 tw-w-16 tw-animate-pulse tw-rounded tw-bg-iron-800/50" />
+              <div className="tw-h-5 tw-w-40 tw-animate-pulse tw-rounded tw-bg-iron-800/40" />
               <div className="tw-space-y-2">
-                <div className="tw-h-4 tw-w-full tw-rounded tw-bg-iron-800/30 tw-animate-pulse" />
-                <div className="tw-h-4 tw-w-3/4 tw-rounded tw-bg-iron-800/20 tw-animate-pulse" />
-                <div className="tw-h-4 tw-w-2/3 tw-rounded tw-bg-iron-800/10 tw-animate-pulse" />
+                <div className="tw-h-4 tw-w-full tw-animate-pulse tw-rounded tw-bg-iron-800/30" />
+                <div className="tw-h-4 tw-w-3/4 tw-animate-pulse tw-rounded tw-bg-iron-800/20" />
+                <div className="tw-h-4 tw-w-2/3 tw-animate-pulse tw-rounded tw-bg-iron-800/10" />
               </div>
             </div>
           </div>
@@ -238,7 +233,7 @@ export default function TikTokCard({ href }: TikTokCardProps) {
       ? `${data.thumbnailWidth} / ${data.thumbnailHeight}`
       : "9 / 16";
 
-  const thumbnailAlt = buildAltText(data, username);
+  const thumbnailAlt = buildAltText(data, username, locale);
   const openHref = canonicalUrl ?? href;
 
   return (
@@ -327,13 +322,13 @@ export default function TikTokCard({ href }: TikTokCardProps) {
             </div>
             {caption && (
               <div className="tw-space-y-2">
-                <p className="tw-m-0 tw-text-sm tw-text-iron-200 tw-whitespace-pre-wrap">
+                <p className="tw-m-0 tw-whitespace-pre-wrap tw-text-sm tw-text-iron-200">
                   {visibleCaption}
                 </p>
                 {isLongCaption && (
                   <button
                     type="button"
-                    className="tw-text-xs tw-font-semibold tw-text-primary-400 tw-bg-transparent tw-border-0 tw-p-0 tw-cursor-pointer hover:tw-text-primary-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+                    className="tw-cursor-pointer tw-border-0 tw-bg-transparent tw-p-0 tw-text-xs tw-font-semibold tw-text-primary-400 hover:tw-text-primary-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
                     onClick={() => setIsCaptionExpanded((prev) => !prev)}
                     aria-expanded={isCaptionExpanded}
                   >

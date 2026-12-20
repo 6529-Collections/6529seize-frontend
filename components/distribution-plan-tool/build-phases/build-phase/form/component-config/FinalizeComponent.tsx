@@ -1,5 +1,7 @@
 "use client";
 
+import { formatInteger, formatPercent } from "@/i18n/format";
+import "@/i18n/namespaces/distribution-plan-actions";
 import "@/i18n/namespaces/emma";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -56,28 +58,21 @@ export default function FinalizeComponent({
     }
   }, [groupSnapshots, onStartAgain]);
 
-  const [randomWalletsText, setRandomWalletsText] = useState<string>("");
-
-  useEffect(() => {
-    if (
-      phaseGroupConfig.randomHoldersFilter?.type ===
-      RandomHoldersType.BY_PERCENTAGE
-    ) {
-      setRandomWalletsText(`${phaseGroupConfig.randomHoldersFilter.value}%`);
-    } else {
-      setRandomWalletsText(
-        phaseGroupConfig.randomHoldersFilter?.value?.toString() ?? ""
-      );
-    }
-  }, [phaseGroupConfig.randomHoldersFilter]);
+  const filter = phaseGroupConfig.randomHoldersFilter;
+  const randomWalletsText =
+    filter?.type === RandomHoldersType.BY_PERCENTAGE
+      ? formatPercent(locale, filter.value / 100, 10)
+      : formatInteger(locale, filter?.value);
   return (
     <div className="tw-px-6 tw-pb-6 tw-pt-4">
       <BuildPhaseFormConfigModalTitle title={title} onClose={onClose} />
       <DistributionPlanSecondaryText>
-        Here you can see your group configurations.
+        {t(locale, "distributionPlanActions.groupSummary")}
         <br />
-        If you are happy with the group, click &ldquo;Save&rdquo;, otherwise
-        click &ldquo;Start again&rdquo;.
+        {t(locale, "distributionPlanActions.groupSummaryNext", {
+          save: t(locale, "common.save"),
+          restart: t(locale, "emma.plan.startAgain"),
+        })}
       </DistributionPlanSecondaryText>
       {!!phaseGroupConfig.snapshots.length && (
         <FinalizeSnapshotsTable
@@ -100,7 +95,9 @@ export default function FinalizeComponent({
           {t(locale, "emma.maxMintsPerWalletLabel")}{" "}
           <span className="tw-pl-1 tw-font-medium tw-text-iron-100">
             {" "}
-            {phaseGroupConfig.maxMintCount}
+            {phaseGroupConfig.maxMintCount == null
+              ? null
+              : formatInteger(locale, phaseGroupConfig.maxMintCount)}
           </span>
         </span>
       </div>

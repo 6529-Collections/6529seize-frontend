@@ -1,8 +1,9 @@
 "use client";
 
 import "@/i18n/namespaces/provenance-wizard";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { Address, Hex } from "viem";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { formatInteger } from "@/i18n/format";
 import { REGISTRY_RELEASE } from "@/lib/provenance-deploy/build";
 import type { CostEstimate } from "@/lib/provenance-deploy/checks";
@@ -13,7 +14,6 @@ import type { ChosenNetwork } from "./model";
 import {
   Message,
   StepCard,
-  tr,
   ValueRow,
   type Async,
   type StepState,
@@ -38,18 +38,20 @@ export type SendState =
 
 export const RECEIPT_TIMEOUT_MINUTES = 15;
 
-const locale = DEFAULT_LOCALE;
-
 function TxLink({
   network,
   hash,
 }: Readonly<{ network: ChosenNetwork; hash: Hex }>) {
+  const locale = useBrowserLocale();
   const href = explorerLink(network.chainId, "tx", hash);
   const explorer = presetFor(network.chainId)?.explorerName;
   return (
     <div className="tw-flex tw-flex-col tw-gap-2">
       <dl className="tw-m-0">
-        <ValueRow label={tr("provenance.wizard.deploy.txHash")} value={hash} />
+        <ValueRow
+          label={t(locale, "provenance.wizard.deploy.txHash")}
+          value={hash}
+        />
       </dl>
       {href === null || explorer === undefined ? null : (
         <p className="tw-m-0 tw-text-sm">
@@ -59,7 +61,7 @@ function TxLink({
             rel="noopener noreferrer"
             className={LINK}
           >
-            {tr("provenance.wizard.deploy.viewTx", { explorer })}
+            {t(locale, "provenance.wizard.deploy.viewTx", { explorer })}
           </a>
         </p>
       )}
@@ -71,26 +73,29 @@ function SendStatus({
   send,
   network,
 }: Readonly<{ send: SendState; network: ChosenNetwork }>) {
+  const locale = useBrowserLocale();
   switch (send.phase) {
     case "idle":
       return null;
     case "checking":
       return (
         <Message tone="notice">
-          {tr("provenance.wizard.deploy.rechecking")}
+          {t(locale, "provenance.wizard.deploy.rechecking")}
         </Message>
       );
     case "confirming":
       return (
         <Message tone="notice">
-          {tr("provenance.wizard.deploy.confirm")}
+          {t(locale, "provenance.wizard.deploy.confirm")}
         </Message>
       );
     case "sent":
       return (
         <>
           <Message tone="notice">
-            {tr("provenance.wizard.deploy.sent", { network: network.name })}
+            {t(locale, "provenance.wizard.deploy.sent", {
+              network: network.name,
+            })}
           </Message>
           <TxLink network={network} hash={send.hash} />
         </>
@@ -99,7 +104,7 @@ function SendStatus({
       return (
         <>
           <Message tone="success">
-            {tr("provenance.wizard.deploy.mined", {
+            {t(locale, "provenance.wizard.deploy.mined", {
               network: network.name,
               block: formatInteger(locale, Number(send.block)),
             })}
@@ -111,7 +116,7 @@ function SendStatus({
       return (
         <>
           <Message tone="stop">
-            {tr("provenance.wizard.deploy.reverted")}
+            {t(locale, "provenance.wizard.deploy.reverted")}
           </Message>
           <TxLink network={network} hash={send.hash} />
         </>
@@ -120,7 +125,7 @@ function SendStatus({
       return (
         <>
           <Message tone="caution">
-            {tr("provenance.wizard.deploy.timeout", {
+            {t(locale, "provenance.wizard.deploy.timeout", {
               minutes: RECEIPT_TIMEOUT_MINUTES,
             })}
           </Message>
@@ -131,7 +136,9 @@ function SendStatus({
       return (
         <>
           <Message tone="caution">
-            {tr("provenance.wizard.deploy.lost", { reason: send.reason })}
+            {t(locale, "provenance.wizard.deploy.lost", {
+              reason: send.reason,
+            })}
           </Message>
           <TxLink network={network} hash={send.hash} />
         </>
@@ -145,13 +152,14 @@ function CostSummary({
   cost,
   network,
 }: Readonly<{ cost: CostEstimate; network: ChosenNetwork }>) {
+  const locale = useBrowserLocale();
   const maxCost = formatCoin(locale, cost.maxCost, "up");
   const balance = formatCoin(locale, cost.balance, "down");
   const currency = network.currency;
   return (
     <>
       <Message tone="notice">
-        {tr("provenance.wizard.deploy.gas", {
+        {t(locale, "provenance.wizard.deploy.gas", {
           gas: formatInteger(locale, Number(cost.gas)),
           maxCost,
           currency,
@@ -159,11 +167,15 @@ function CostSummary({
       </Message>
       {cost.enough ? (
         <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-          {tr("provenance.wizard.deploy.balance", { balance, currency })}
+          {t(locale, "provenance.wizard.deploy.balance", { balance, currency })}
         </p>
       ) : (
         <Message tone="stop">
-          {tr("provenance.wizard.deploy.short", { balance, maxCost, currency })}
+          {t(locale, "provenance.wizard.deploy.short", {
+            balance,
+            maxCost,
+            currency,
+          })}
         </Message>
       )}
     </>
@@ -191,6 +203,7 @@ export default function DeployStep({
   onEstimate: () => void;
   onDeploy: () => void;
 }>) {
+  const locale = useBrowserLocale();
   const busy =
     send.phase === "checking" ||
     send.phase === "confirming" ||
@@ -204,12 +217,12 @@ export default function DeployStep({
     <StepCard
       id="deploy"
       number={6}
-      heading={tr("provenance.wizard.deploy.heading")}
+      heading={t(locale, "provenance.wizard.deploy.heading")}
       state={state}
     >
       {alreadyDeployed ? (
         <Message tone="success">
-          {tr("provenance.wizard.name.deployed")}
+          {t(locale, "provenance.wizard.name.deployed")}
         </Message>
       ) : null}
       {alreadyDeployed || network === null ? null : (
@@ -221,13 +234,13 @@ export default function DeployStep({
               disabled={cost.status === "busy" || busy || sentOnce}
               onClick={onEstimate}
             >
-              {tr("provenance.wizard.deploy.estimate")}
+              {t(locale, "provenance.wizard.deploy.estimate")}
             </button>
           </div>
           <div aria-live="polite" className="tw-flex tw-flex-col tw-gap-3">
             {cost.status === "busy" ? (
               <Message tone="notice">
-                {tr("provenance.wizard.checking")}
+                {t(locale, "provenance.wizard.checking")}
               </Message>
             ) : null}
             {cost.status === "error" ? (
@@ -243,7 +256,7 @@ export default function DeployStep({
           predicted !== null ? (
             <>
               <Message tone="caution">
-                {tr("provenance.wizard.deploy.summary", {
+                {t(locale, "provenance.wizard.deploy.summary", {
                   tag: REGISTRY_RELEASE.tag,
                   network: network.name,
                   address: predicted,
@@ -257,7 +270,7 @@ export default function DeployStep({
                   disabled={busy || sentOnce}
                   onClick={onDeploy}
                 >
-                  {tr("provenance.wizard.deploy.send", {
+                  {t(locale, "provenance.wizard.deploy.send", {
                     network: network.name,
                     maxCost: formatCoin(locale, cost.value.maxCost, "up"),
                     currency: network.currency,

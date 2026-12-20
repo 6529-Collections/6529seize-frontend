@@ -75,5 +75,16 @@
   "artBrowse.clearReferenceId": "Clear reference #{id}",
   "artBrowse.communityAvatarLabel": "{label} avatar",
   "artBrowse.rememesValueAvatar": "{value} avatar",
-  "artBrowse.statisticsCardNumber": "Card #{value}"
+  "artBrowse.statisticsCardNumber": "Card #{value}",
+  "artBrowse.transferError.client": "Client not ready",
+  "artBrowse.transferError.reconnectClient": "Client not ready. Please reconnect.",
+  "artBrowse.transferError.wallet": "Wallet not ready",
+  "artBrowse.transferError.reconnectWallet": "Wallet not ready. Please reconnect.",
+  "artBrowse.transferError.destination": "Invalid destination wallet",
+  "artBrowse.transferError.chooseWallet": "Invalid destination wallet. Please choose another wallet.",
+  "artBrowse.transferError.unsupported": "Wallet does not support {method}.",
+  "artBrowse.transferCopies.one": "Transfer {count} copy",
+  "artBrowse.transferCopies.few": "Transfer {count} copies",
+  "artBrowse.transferCopies.many": "Transfer {count} copies",
+  "artBrowse.transferCopies.other": "Transfer {count} copies"
 }

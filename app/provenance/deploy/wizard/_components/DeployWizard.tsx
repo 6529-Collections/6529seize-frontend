@@ -1,6 +1,8 @@
 "use client";
 
 import "@/i18n/namespaces/provenance-wizard";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { keccak256, type Address, type PublicClient } from "viem";
 import { useAccount } from "wagmi";
@@ -217,6 +219,7 @@ function recordFile(input: {
 }
 
 export default function DeployWizard() {
+  const locale = useBrowserLocale();
   const { address: connected, seizeConnect } = useSeizeConnectContext();
   const { connector } = useAccount();
   const wallet = connected === undefined ? undefined : (connected as Address);
@@ -516,11 +519,11 @@ export default function DeployWizard() {
 
   const nameError =
     ownSalt === null && nameText.trim() !== "" && derived.slug === ""
-      ? tr("provenance.wizard.name.empty")
+      ? t(locale, "provenance.wizard.name.empty")
       : null;
   const ownSaltError =
     ownSalt !== null && ownSalt.trim() !== "" && derived.salt === null
-      ? tr("provenance.wizard.name.ownSaltInvalid")
+      ? t(locale, "provenance.wizard.name.ownSaltInvalid")
       : null;
   const minedBlock = send.phase === "mined" ? send.block : undefined;
 
@@ -528,7 +531,7 @@ export default function DeployWizard() {
     <>
       <ol
         className="tw-m-0 tw-flex tw-flex-col tw-gap-5 tw-p-0"
-        aria-label={tr("provenance.wizard.stepsLabel")}
+        aria-label={t(locale, "provenance.wizard.stepsLabel")}
       >
         <NetworkStep
           state={states.network}

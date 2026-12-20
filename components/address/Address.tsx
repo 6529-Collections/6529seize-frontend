@@ -4,7 +4,8 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/profile-display";
 
 import type { IProfileConsolidation } from "@/entities/IProfile";
-import { numberWithCommas, parseEmojis } from "@/helpers/Helpers";
+import { parseEmojis } from "@/helpers/Helpers";
+import { formatInteger } from "@/i18n/format";
 import { faArrowsTurnRight } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Image from "next/image";
@@ -120,7 +121,7 @@ export default function Address(props: Readonly<Props>) {
           <button
             type="button"
             name="consolidation-toggle"
-            aria-label="consolidation-toggle"
+            aria-label={t(locale, "profileDisplay.address.walletsToggle")}
             aria-expanded={consolidationExpanded}
             onClick={() => {
               if (!props.isUserPage) {
@@ -175,8 +176,7 @@ export default function Address(props: Readonly<Props>) {
             >
               <FontAwesomeIcon
                 icon={faArrowsTurnRight}
-                name={`arrow-turn-right`}
-                aria-label={`arrow-turn-right`}
+                aria-hidden="true"
                 className="tw-ml-1.5 tw-mr-2.5 tw-w-[15px] tw-scale-y-[-1] tw-text-[15px]"
               />
               <WalletAddress
@@ -198,22 +198,27 @@ export default function Address(props: Readonly<Props>) {
                 props.tags.balance_rank > 0 &&
                 props.expandedTags && (
                   <span className={ADDRESS_TAG_CLASS_NAME}>
-                    All Cards Rank #{numberWithCommas(props.tags.balance_rank)}
+                    {t(locale, "profileDisplay.address.allCardsRank", {
+                      rank: formatInteger(locale, props.tags.balance_rank),
+                    })}
                   </span>
                 )}
               {props.tags.unique_rank &&
                 props.tags.unique_rank > 0 &&
                 props.expandedTags && (
                   <span className={ADDRESS_TAG_CLASS_NAME}>
-                    Unique Cards Rank #
-                    {numberWithCommas(props.tags.unique_rank)}
+                    {t(locale, "profileDisplay.address.uniqueCardsRank", {
+                      rank: formatInteger(locale, props.tags.unique_rank),
+                    })}
                   </span>
                 )}
               {props.tags.tdh_rank &&
                 props.tags.tdh_rank > 0 &&
                 props.expandedTags && (
                   <span className={ADDRESS_TAG_CLASS_NAME}>
-                    TDH Rank #{numberWithCommas(props.tags.tdh_rank)}
+                    {t(locale, "profileDisplay.address.tdhRank", {
+                      rank: formatInteger(locale, props.tags.tdh_rank),
+                    })}
                   </span>
                 )}
               <br />
@@ -223,8 +228,11 @@ export default function Address(props: Readonly<Props>) {
             <span
               className={`${ADDRESS_TAG_CLASS_NAME} tw-bg-[#da2089] tw-leading-6`}
             >
-              {(props.isUserPage || !MEMES_SETS_ICON) && `Memes Sets x`}
-              {props.tags.memesCardsSets}
+              {props.isUserPage || !MEMES_SETS_ICON
+                ? t(locale, "profileDisplay.address.memesSetsCount", {
+                    count: formatInteger(locale, props.tags.memesCardsSets),
+                  })
+                : formatInteger(locale, props.tags.memesCardsSets)}
               {MEMES_SETS_ICON && (
                 <img
                   src={MEMES_SETS_ICON}
@@ -237,8 +245,11 @@ export default function Address(props: Readonly<Props>) {
             <span
               className={`${ADDRESS_TAG_CLASS_NAME} tw-bg-[#c51d34] tw-leading-6`}
             >
-              {(props.isUserPage || !UNIQUE_MEMES_ICON) && `Memes x`}
-              {props.tags.memesBalance}
+              {props.isUserPage || !UNIQUE_MEMES_ICON
+                ? t(locale, "profileDisplay.address.memesCount", {
+                    count: formatInteger(locale, props.tags.memesBalance),
+                  })
+                : formatInteger(locale, props.tags.memesBalance)}
               {props.tags.genesis > 0 ? ` (+Genesis) ` : ""}
               {UNIQUE_MEMES_ICON && (
                 <img
@@ -255,8 +266,11 @@ export default function Address(props: Readonly<Props>) {
             <span
               className={`${ADDRESS_TAG_CLASS_NAME} tw-bg-[#444] tw-leading-6`}
             >
-              {(props.isUserPage || !GRADIENT_ICON) && `Gradients x`}
-              {props.tags.gradientsBalance}
+              {props.isUserPage || !GRADIENT_ICON
+                ? t(locale, "profileDisplay.address.gradientsCount", {
+                    count: formatInteger(locale, props.tags.gradientsBalance),
+                  })
+                : formatInteger(locale, props.tags.gradientsBalance)}
               {GRADIENT_ICON && (
                 <img
                   src={GRADIENT_ICON}
@@ -272,8 +286,15 @@ export default function Address(props: Readonly<Props>) {
                   <span
                     className={`${ADDRESS_TAG_CLASS_NAME} tw-bg-[#208359] tw-leading-6`}
                   >
-                    {(props.isUserPage || !SZN_1_ICON) && `SZN1 Sets x`}
-                    {props.tags.memesCardsSetS1}
+                    {props.isUserPage || !SZN_1_ICON
+                      ? t(locale, "profileDisplay.address.seasonSetsCount", {
+                          count: formatInteger(
+                            locale,
+                            props.tags.memesCardsSetS1
+                          ),
+                          season: 1,
+                        })
+                      : formatInteger(locale, props.tags.memesCardsSetS1)}
                     {SZN_1_ICON && (
                       <img
                         src={SZN_1_ICON}
@@ -288,8 +309,15 @@ export default function Address(props: Readonly<Props>) {
                   <span
                     className={`${ADDRESS_TAG_CLASS_NAME} tw-bg-[#267c93] tw-leading-6`}
                   >
-                    {(props.isUserPage || !SZN_2_ICON) && `SZN2 Sets x`}
-                    {props.tags.memesCardsSetS2}
+                    {props.isUserPage || !SZN_2_ICON
+                      ? t(locale, "profileDisplay.address.seasonSetsCount", {
+                          count: formatInteger(
+                            locale,
+                            props.tags.memesCardsSetS2
+                          ),
+                          season: 2,
+                        })
+                      : formatInteger(locale, props.tags.memesCardsSetS2)}
                     {SZN_2_ICON && (
                       <img
                         src={SZN_2_ICON}
@@ -304,8 +332,15 @@ export default function Address(props: Readonly<Props>) {
                   <span
                     className={`${ADDRESS_TAG_CLASS_NAME} tw-bg-[#d7710d] tw-leading-6`}
                   >
-                    {(props.isUserPage || !SZN_3_ICON) && `SZN3 Sets x`}
-                    {props.tags.memesCardsSetS3}
+                    {props.isUserPage || !SZN_3_ICON
+                      ? t(locale, "profileDisplay.address.seasonSetsCount", {
+                          count: formatInteger(
+                            locale,
+                            props.tags.memesCardsSetS3
+                          ),
+                          season: 3,
+                        })
+                      : formatInteger(locale, props.tags.memesCardsSetS3)}
                     {SZN_3_ICON && (
                       <img
                         src={SZN_3_ICON}
@@ -320,8 +355,15 @@ export default function Address(props: Readonly<Props>) {
                   <span
                     className={`${ADDRESS_TAG_CLASS_NAME} tw-bg-[#a8a800] tw-leading-6`}
                   >
-                    {(props.isUserPage || !SZN_4_ICON) && `SZN4 Sets x`}
-                    {props.tags.memesCardsSetS4}
+                    {props.isUserPage || !SZN_4_ICON
+                      ? t(locale, "profileDisplay.address.seasonSetsCount", {
+                          count: formatInteger(
+                            locale,
+                            props.tags.memesCardsSetS4
+                          ),
+                          season: 4,
+                        })
+                      : formatInteger(locale, props.tags.memesCardsSetS4)}
                     {SZN_4_ICON && (
                       <img
                         src={SZN_4_ICON}
@@ -336,8 +378,15 @@ export default function Address(props: Readonly<Props>) {
                   <span
                     className={`${ADDRESS_TAG_CLASS_NAME} tw-bg-[#8c00a8] tw-leading-6`}
                   >
-                    {(props.isUserPage || !SZN_5_ICON) && `SZN5 Sets x`}
-                    {props.tags.memesCardsSetS5}
+                    {props.isUserPage || !SZN_5_ICON
+                      ? t(locale, "profileDisplay.address.seasonSetsCount", {
+                          count: formatInteger(
+                            locale,
+                            props.tags.memesCardsSetS5
+                          ),
+                          season: 5,
+                        })
+                      : formatInteger(locale, props.tags.memesCardsSetS5)}
                     {SZN_5_ICON && (
                       <img
                         src={SZN_5_ICON}
@@ -352,8 +401,15 @@ export default function Address(props: Readonly<Props>) {
                   <span
                     className={`${ADDRESS_TAG_CLASS_NAME} tw-bg-[#110b54] tw-leading-6`}
                   >
-                    {(props.isUserPage || !SZN_6_ICON) && `SZN6 Sets x`}
-                    {props.tags.memesCardsSetS6}
+                    {props.isUserPage || !SZN_6_ICON
+                      ? t(locale, "profileDisplay.address.seasonSetsCount", {
+                          count: formatInteger(
+                            locale,
+                            props.tags.memesCardsSetS6
+                          ),
+                          season: 6,
+                        })
+                      : formatInteger(locale, props.tags.memesCardsSetS6)}
                     {SZN_6_ICON && (
                       <img
                         src={SZN_6_ICON}
@@ -367,8 +423,14 @@ export default function Address(props: Readonly<Props>) {
                 <span
                   className={`${ADDRESS_TAG_CLASS_NAME} tw-bg-[#444] tw-leading-6`}
                 >
-                  {(props.isUserPage || !GRADIENT_ICON) && `Gradients x`}
-                  {props.tags.gradientsBalance}
+                  {props.isUserPage || !GRADIENT_ICON
+                    ? t(locale, "profileDisplay.address.gradientsCount", {
+                        count: formatInteger(
+                          locale,
+                          props.tags.gradientsBalance
+                        ),
+                      })
+                    : formatInteger(locale, props.tags.gradientsBalance)}
                   {GRADIENT_ICON && (
                     <img
                       src={GRADIENT_ICON}

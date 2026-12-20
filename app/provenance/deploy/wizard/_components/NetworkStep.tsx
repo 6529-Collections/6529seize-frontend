@@ -1,6 +1,8 @@
 "use client";
 
 import "@/i18n/namespaces/provenance-wizard";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { useId } from "react";
 import type { NetworkCheck } from "@/lib/provenance-deploy/checks";
 import { CREATE2_DEPLOYER } from "@/lib/provenance-deploy/create2";
@@ -13,7 +15,7 @@ import {
   SMALL,
 } from "@/app/provenance/_components/ui";
 import type { ChosenNetwork, NetworkChoice, Resolved } from "./model";
-import { Message, StepCard, tr, type Async, type StepState } from "./parts";
+import { Message, StepCard, type Async, type StepState } from "./parts";
 
 const TEST = NETWORK_PRESETS.filter((preset) => preset.testnet);
 const REAL = NETWORK_PRESETS.filter((preset) => !preset.testnet);
@@ -59,18 +61,21 @@ function CheckResult({
   check,
   network,
 }: Readonly<{ check: Async<NetworkCheck>; network: ChosenNetwork | null }>) {
+  const locale = useBrowserLocale();
   if (check.status === "busy")
-    return <Message tone="notice">{tr("provenance.wizard.checking")}</Message>;
+    return (
+      <Message tone="notice">{t(locale, "provenance.wizard.checking")}</Message>
+    );
   if (check.status === "error")
     return <Message tone="stop">{check.message}</Message>;
   if (check.status !== "done" || network === null) return null;
   return check.value.deployerReady ? (
     <Message tone="success">
-      {tr("provenance.wizard.network.ok", { network: network.name })}
+      {t(locale, "provenance.wizard.network.ok", { network: network.name })}
     </Message>
   ) : (
     <Message tone="stop">
-      {tr("provenance.wizard.network.noDeployer", {
+      {t(locale, "provenance.wizard.network.noDeployer", {
         network: network.name,
         address: CREATE2_DEPLOYER,
       })}
@@ -109,6 +114,7 @@ export default function NetworkStep({
   onCheck: () => void;
   onPracticed: (value: boolean) => void;
 }>) {
+  const locale = useBrowserLocale();
   const id = useId();
   const network = resolved.ok ? resolved.network : null;
   const realMoney =
@@ -119,13 +125,13 @@ export default function NetworkStep({
     <StepCard
       id="network"
       number={1}
-      heading={tr("provenance.wizard.network.heading")}
+      heading={t(locale, "provenance.wizard.network.heading")}
       state={state}
     >
-      <p className={SMALL}>{tr("provenance.wizard.network.body")}</p>
+      <p className={SMALL}>{t(locale, "provenance.wizard.network.body")}</p>
       <fieldset className="tw-m-0 tw-flex tw-flex-col tw-gap-1 tw-border-0 tw-p-0">
         <legend className="tw-mb-1 tw-p-0 tw-text-sm tw-font-semibold tw-text-iron-100">
-          {tr("provenance.wizard.network.test")}
+          {t(locale, "provenance.wizard.network.test")}
         </legend>
         {TEST.map((preset) => (
           <Choice
@@ -134,7 +140,7 @@ export default function NetworkStep({
             value={String(preset.chainId)}
             checked={choice === preset.chainId}
             label={preset.name}
-            detail={tr("provenance.wizard.network.chainIdDetail", {
+            detail={t(locale, "provenance.wizard.network.chainIdDetail", {
               chainId: preset.chainId,
             })}
             onPick={() => onChoice(preset.chainId)}
@@ -143,9 +149,11 @@ export default function NetworkStep({
       </fieldset>
       <fieldset className="tw-m-0 tw-flex tw-flex-col tw-gap-1 tw-border-0 tw-p-0">
         <legend className="tw-mb-1 tw-p-0 tw-text-sm tw-font-semibold tw-text-iron-100">
-          {tr("provenance.wizard.network.real")}
+          {t(locale, "provenance.wizard.network.real")}
         </legend>
-        <p className={HINT}>{tr("provenance.wizard.network.realHint")}</p>
+        <p className={HINT}>
+          {t(locale, "provenance.wizard.network.realHint")}
+        </p>
         {REAL.map((preset) => (
           <Choice
             key={preset.chainId}
@@ -153,7 +161,7 @@ export default function NetworkStep({
             value={String(preset.chainId)}
             checked={choice === preset.chainId}
             label={preset.name}
-            detail={tr("provenance.wizard.network.chainIdDetail", {
+            detail={t(locale, "provenance.wizard.network.chainIdDetail", {
               chainId: preset.chainId,
             })}
             onPick={() => onChoice(preset.chainId)}
@@ -163,8 +171,8 @@ export default function NetworkStep({
           name={`${id}-network`}
           value="other"
           checked={choice === "other"}
-          label={tr("provenance.wizard.network.other")}
-          detail={tr("provenance.wizard.network.otherHint")}
+          label={t(locale, "provenance.wizard.network.other")}
+          detail={t(locale, "provenance.wizard.network.otherHint")}
           onPick={() => onChoice("other")}
         />
       </fieldset>
@@ -172,7 +180,7 @@ export default function NetworkStep({
         <div className="tw-grid tw-gap-3 sm:tw-grid-cols-2">
           <div className="tw-flex tw-flex-col tw-gap-1">
             <label htmlFor={`${id}-chain`} className={LABEL}>
-              {tr("provenance.wizard.network.chainId")}
+              {t(locale, "provenance.wizard.network.chainId")}
             </label>
             <input
               id={`${id}-chain`}
@@ -184,12 +192,12 @@ export default function NetworkStep({
               aria-describedby={`${id}-chain-hint`}
             />
             <p id={`${id}-chain-hint`} className={HINT}>
-              {tr("provenance.wizard.network.chainIdHint")}
+              {t(locale, "provenance.wizard.network.chainIdHint")}
             </p>
           </div>
           <div className="tw-flex tw-flex-col tw-gap-1">
             <label htmlFor={`${id}-coin`} className={LABEL}>
-              {tr("provenance.wizard.currency.custom")}
+              {t(locale, "provenance.wizard.currency.custom")}
             </label>
             <input
               id={`${id}-coin`}
@@ -201,14 +209,14 @@ export default function NetworkStep({
               aria-describedby={`${id}-coin-hint`}
             />
             <p id={`${id}-coin-hint`} className={HINT}>
-              {tr("provenance.wizard.currency.customHint")}
+              {t(locale, "provenance.wizard.currency.customHint")}
             </p>
           </div>
         </div>
       ) : null}
       <div className="tw-flex tw-flex-col tw-gap-1">
         <label htmlFor={`${id}-rpc`} className={LABEL}>
-          {tr("provenance.wizard.network.rpc")}
+          {t(locale, "provenance.wizard.network.rpc")}
         </label>
         <input
           id={`${id}-rpc`}
@@ -221,12 +229,12 @@ export default function NetworkStep({
           aria-describedby={`${id}-rpc-hint`}
         />
         <p id={`${id}-rpc-hint`} className={HINT}>
-          {tr("provenance.wizard.network.rpcHint")}
+          {t(locale, "provenance.wizard.network.rpcHint")}
         </p>
       </div>
       {resolved.ok ? null : (
         <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-          {tr(resolved.error)}
+          {t(locale, resolved.error)}
         </p>
       )}
       <div>
@@ -236,7 +244,7 @@ export default function NetworkStep({
           disabled={!resolved.ok || check.status === "busy"}
           onClick={onCheck}
         >
-          {tr("provenance.wizard.network.check")}
+          {t(locale, "provenance.wizard.network.check")}
         </button>
       </div>
       <div aria-live="polite" className="tw-flex tw-flex-col tw-gap-3">
@@ -244,7 +252,7 @@ export default function NetworkStep({
         {realMoney === null ? null : (
           <>
             <Message tone="caution">
-              {tr("provenance.wizard.network.realMoney", {
+              {t(locale, "provenance.wizard.network.realMoney", {
                 network: realMoney.name,
               })}
             </Message>
@@ -255,7 +263,7 @@ export default function NetworkStep({
                 checked={practiced}
                 onChange={(event) => onPracticed(event.target.checked)}
               />
-              {tr("provenance.wizard.network.practiced")}
+              {t(locale, "provenance.wizard.network.practiced")}
             </label>
           </>
         )}

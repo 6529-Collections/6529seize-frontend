@@ -1,5 +1,7 @@
 "use client";
 
+import { formatInteger, selectPluralCategory } from "@/i18n/format";
+import "@/i18n/namespaces/distribution-plan-actions";
 import "@/i18n/namespaces/emma";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -53,15 +55,15 @@ export default function FinalizeSnapshotsTable({
       }
 
       if (typeof param.from === "number" && typeof param.to === "number") {
-        return `${param.from} - ${param.to}`;
+        return `${formatInteger(locale, param.from)} - ${formatInteger(locale, param.to)}`;
       }
 
       if (typeof param.from === "number") {
-        return `${param.from}+`;
+        return `${formatInteger(locale, param.from)}+`;
       }
 
       if (typeof param.to === "number") {
-        return `1 - ${param.to}`;
+        return `${formatInteger(locale, 1)} - ${formatInteger(locale, param.to)}`;
       }
 
       return "";
@@ -86,13 +88,17 @@ export default function FinalizeSnapshotsTable({
       });
 
       if (param.type === TopHolderType.TOTAL_TOKENS_COUNT) {
-        return `Total Tokens Top ${subTitle}`;
+        return t(locale, "distributionPlanActions.totalTop", {
+          range: subTitle,
+        });
       }
       if (param.type === TopHolderType.UNIQUE_TOKENS_COUNT) {
-        return `Unique Tokens Top ${subTitle}`;
+        return t(locale, "distributionPlanActions.uniqueTop", {
+          range: subTitle,
+        });
       }
       if (param.type === TopHolderType.MEMES_TDH) {
-        return `Memes TDH Top ${subTitle}`;
+        return t(locale, "distributionPlanActions.tdhTop", { range: subTitle });
       }
       return "";
     };
@@ -102,6 +108,8 @@ export default function FinalizeSnapshotsTable({
         const snapshot = snapshots.find(
           (snapshot) => snapshot.id === groupSnapshot.snapshotId
         );
+        const snapshotsCount = groupSnapshot.excludeSnapshots.length;
+        const componentsCount = groupSnapshot.excludeComponentWinners.length;
         return {
           groupSnapshotId: groupSnapshot.groupSnapshotId ?? "",
           snapshot: snapshot ?? null,
@@ -109,19 +117,25 @@ export default function FinalizeSnapshotsTable({
             snapshotId: ss.snapshotId,
             snapshotType: ss.snapshotType,
           })),
-          excludeSnapshotsText:
-            groupSnapshot.excludeSnapshots.length > 1
-              ? `${groupSnapshot.excludeSnapshots.length} snapshots`
-              : groupSnapshot.excludeSnapshots.length === 1
-                ? `1 snapshot`
-                : "",
+          excludeSnapshotsText: snapshotsCount
+            ? t(
+                locale,
+                selectPluralCategory(locale, snapshotsCount) === "one"
+                  ? "distributionPlanActions.snapshotsOne"
+                  : "distributionPlanActions.snapshotsOther",
+                { count: formatInteger(locale, snapshotsCount) }
+              )
+            : "",
           excludeComponentWinners: groupSnapshot.excludeComponentWinners,
-          excludeComponentWinnersText:
-            groupSnapshot.excludeComponentWinners.length > 1
-              ? `${groupSnapshot.excludeComponentWinners.length} components`
-              : groupSnapshot.excludeComponentWinners.length === 1
-                ? `1 component`
-                : "",
+          excludeComponentWinnersText: componentsCount
+            ? t(
+                locale,
+                selectPluralCategory(locale, componentsCount) === "one"
+                  ? "distributionPlanActions.componentsOne"
+                  : "distributionPlanActions.componentsOther",
+                { count: formatInteger(locale, componentsCount) }
+              )
+            : "",
           requiredTokens: groupSnapshot.tokenIds ?? null,
           topHoldersFilter: getTopHoldersFilter({
             type: groupSnapshot.topHoldersFilter?.type ?? null,
@@ -135,7 +149,7 @@ export default function FinalizeSnapshotsTable({
         };
       })
     );
-  }, [groupSnapshots, snapshots]);
+  }, [locale, groupSnapshots, snapshots]);
   return (
     <div className="tw-mt-6 tw-flow-root">
       <div className="tw-overflow-x-auto tw-rounded-lg tw-ring-1 tw-ring-white/10">

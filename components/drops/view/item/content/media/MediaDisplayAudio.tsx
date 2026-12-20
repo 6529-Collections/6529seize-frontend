@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/drop-media";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import React from "react";
@@ -22,7 +23,7 @@ function MediaDisplayAudio({
       {showControls ? (
         <audio controls preload="metadata" className="tw-w-full">
           <source src={src} type="audio/mpeg" />
-          Your browser does not support the audio element.
+          {t(locale, "dropMedia.audio.unsupported")}
         </audio>
       ) : (
         <div className="tw-bg-iron-850 tw-flex tw-items-center tw-justify-center tw-rounded-lg tw-p-2">

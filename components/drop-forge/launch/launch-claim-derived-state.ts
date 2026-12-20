@@ -1,3 +1,6 @@
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import { parseEther } from "viem";
 import type { OnchainTransactionModalStatus } from "@/components/common/OnchainTransactionModal";
 import { getClaimPrimaryStatus } from "@/components/drop-forge/drop-forge-status.helpers";
@@ -49,11 +52,13 @@ interface SelectedPhaseComparableConfig {
 }
 
 export function getClaimPresentationState({
+  locale = DEFAULT_LOCALE,
   claim,
   manifoldClaim,
   onChainClaimFetching,
   activeMediaTab,
 }: Readonly<{
+  locale?: SupportedLocale;
   claim: MintingClaim | null;
   manifoldClaim: ManifoldClaim | null | undefined;
   onChainClaimFetching: boolean;
@@ -72,6 +77,7 @@ export function getClaimPresentationState({
     ),
     primaryStatus: claim
       ? getClaimPrimaryStatus({
+          locale,
           claim,
           manifoldClaim: manifoldClaim ?? null,
           isCraftContext: false,
@@ -89,13 +95,14 @@ export function getClaimPresentationState({
 }
 
 export function getSubscriptionAirdropSectionConfigs(
-  selectedPhase: "" | LaunchPhaseKey
+  selectedPhase: "" | LaunchPhaseKey,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): Array<{ phaseKey: LaunchPhaseKey; title: string }> {
   if (selectedPhase === "phase0") {
     return [
       {
         phaseKey: "phase0",
-        title: "Phase 0 Subscription Airdrops",
+        title: t(locale, "dropForge.feedback.phase0Subscriptions"),
       },
     ];
   }
@@ -104,7 +111,7 @@ export function getSubscriptionAirdropSectionConfigs(
     return [
       {
         phaseKey: "phase1",
-        title: "Phase 1 Subscription Airdrops",
+        title: t(locale, "dropForge.feedback.phase1Subscriptions"),
       },
     ];
   }
@@ -113,11 +120,11 @@ export function getSubscriptionAirdropSectionConfigs(
     return [
       {
         phaseKey: "phase2",
-        title: "Phase 2 Subscription Airdrops",
+        title: t(locale, "dropForge.feedback.phase2Subscriptions"),
       },
       {
         phaseKey: "publicphase",
-        title: "Public Phase Subscription Airdrops",
+        title: t(locale, "dropForge.feedback.publicSubscriptions"),
       },
     ];
   }
@@ -177,11 +184,12 @@ export function getLaunchActionCompletionState({
 
 export function getSelectedPhaseActionLabel(
   selectedPhase: "" | LaunchPhaseKey,
-  isInitialized: boolean
+  isInitialized: boolean,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): string {
   return selectedPhase === "phase0" && !isInitialized
-    ? "Initialize On-Chain"
-    : "Update On-Chain";
+    ? t(locale, "dropForge.feedback.initialAction")
+    : t(locale, "dropForge.updateOnChainAction");
 }
 
 export function getSelectedPhaseIsUpdateAction(
@@ -197,18 +205,20 @@ export function getSelectedPhaseIsUpdateAction(
 }
 
 export function getPayArtistAddressError({
+  locale = DEFAULT_LOCALE,
   payArtistAddressHasEnsError,
   payArtistAddressMissing,
   payArtistAddressLoading,
   payArtistAddressValid,
 }: Readonly<{
+  locale?: SupportedLocale;
   payArtistAddressHasEnsError: boolean;
   payArtistAddressMissing: boolean;
   payArtistAddressLoading: boolean;
   payArtistAddressValid: boolean;
 }>): string | null {
   if (payArtistAddressHasEnsError) {
-    return "Could not resolve ENS name";
+    return t(locale, "dropForge.feedback.resolveENS");
   }
 
   if (
@@ -216,7 +226,7 @@ export function getPayArtistAddressError({
     !payArtistAddressLoading &&
     !payArtistAddressValid
   ) {
-    return "Enter a valid address or ENS";
+    return t(locale, "dropForge.feedback.invalidENS");
   }
 
   return null;

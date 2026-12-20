@@ -4,7 +4,7 @@ import {
   ArrowTopRightOnSquareIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import { createPortal } from "react-dom";
 import DropForgeFieldBox from "@/components/drop-forge/DropForgeFieldBox";
 import {
@@ -59,6 +59,28 @@ export default function DistributionSection({
   const [expandedPhoto, setExpandedPhoto] = useState<DistributionPhoto | null>(
     null
   );
+  const loadError = useEffectEvent(
+    (error: unknown, source: "photos" | "airdrops" | "allowlists") => {
+      switch (source) {
+        case "photos":
+          return getErrorMessage(
+            error,
+            t(locale, "dropForge.feedback.loadPhotos")
+          );
+        case "airdrops":
+          return getErrorMessage(
+            error,
+            t(locale, "dropForge.feedback.loadAirdrops")
+          );
+        case "allowlists":
+          return getErrorMessage(
+            error,
+            t(locale, "dropForge.feedback.loadAllowlists")
+          );
+      }
+    }
+  );
+
   const closeExpandedPhoto = useCallback(() => {
     setExpandedPhoto(null);
   }, []);
@@ -82,7 +104,7 @@ export default function DistributionSection({
       } catch (e) {
         if (!isActive) return;
         setPhotos([]);
-        setError(getErrorMessage(e, "Failed to load distribution photos"));
+        setError(loadError(e, "photos"));
       } finally {
         if (isActive) {
           setLoading(false);
@@ -109,9 +131,7 @@ export default function DistributionSection({
       } catch (e) {
         if (!isActive) return;
         setAirdropSummaries([]);
-        setAirdropSummariesError(
-          getErrorMessage(e, "Failed to load airdrop summaries")
-        );
+        setAirdropSummariesError(loadError(e, "airdrops"));
       } finally {
         if (isActive) {
           setAirdropSummariesLoading(false);
@@ -139,9 +159,7 @@ export default function DistributionSection({
       } catch (e) {
         if (!isActive) return;
         setAllowlistSummaries([]);
-        setAllowlistSummariesError(
-          getErrorMessage(e, "Failed to load allowlist summaries")
-        );
+        setAllowlistSummariesError(loadError(e, "allowlists"));
       } finally {
         if (isActive) {
           setAllowlistSummariesLoading(false);
@@ -209,7 +227,7 @@ export default function DistributionSection({
     const total = Number(normalized?.total_airdrops ?? 0);
     return (
       <DropForgeFieldBox
-        label="Address Count / Total Airdrops"
+        label={t(locale, "dropForge.addressCountTotalAirdropsLabel")}
         contentClassName={`tw-text-base ${
           airdropSummariesLoading ? "tw-text-iron-400" : "tw-text-white"
         }`}
@@ -270,7 +288,7 @@ export default function DistributionSection({
 
     return (
       <DropForgeFieldBox
-        label="Address Count / Total Airdrops"
+        label={t(locale, "dropForge.addressCountTotalAirdropsLabel")}
         contentClassName={`tw-text-base ${
           airdropSummariesLoading ? "tw-text-iron-400" : "tw-text-white"
         }`}
@@ -289,7 +307,7 @@ export default function DistributionSection({
 
     return (
       <DropForgeFieldBox
-        label="Address Count / Total Spots"
+        label={t(locale, "dropForge.addressCountTotalSpotsLabel")}
         contentClassName={`tw-text-base ${
           allowlistSummariesLoading ? "tw-text-iron-400" : "tw-text-white"
         }`}
@@ -312,7 +330,7 @@ export default function DistributionSection({
 
     return (
       <DropForgeFieldBox
-        label="Address Count / Total Airdrops"
+        label={t(locale, "dropForge.addressCountTotalAirdropsLabel")}
         contentClassName={`tw-text-base ${
           airdropSummariesLoading ? "tw-text-iron-400" : "tw-text-white"
         }`}
@@ -338,7 +356,7 @@ export default function DistributionSection({
 
     return (
       <DropForgeFieldBox
-        label="Address Count / Total"
+        label={t(locale, "dropForge.feedback.addressTotal")}
         contentClassName={`tw-text-base ${
           airdropSummariesLoading || allowlistSummariesLoading
             ? "tw-text-iron-400"
@@ -402,7 +420,9 @@ export default function DistributionSection({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(event) => event.stopPropagation()}
-                aria-label={`Open distribution photo ${getPhotoFileName(photo.link)} in new tab`}
+                aria-label={t(locale, "dropForge.feedback.openPhoto", {
+                  name: getPhotoFileName(photo.link),
+                })}
                 title={photo.link}
                 className="tw-absolute tw-right-2 tw-top-2 tw-inline-flex tw-h-7 tw-w-7 tw-items-center tw-justify-center tw-rounded-md tw-bg-iron-900/90 tw-text-iron-100 tw-no-underline tw-transition-colors hover:tw-bg-iron-800 hover:tw-text-iron-50 focus-visible:tw-outline-none focus-visible:tw-ring-1 focus-visible:tw-ring-iron-500"
               >

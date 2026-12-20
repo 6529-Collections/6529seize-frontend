@@ -8,7 +8,6 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import { PencilIcon } from "@heroicons/react/24/outline";
-import { getUserProfileHeaderMessage as message } from "./user-page-header.messages";
 import {
   USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS,
   USER_PAGE_HEADER_SURFACE_CLASS,
@@ -61,8 +60,8 @@ export default function UserPageHeaderEditProfileDesktop({
         }}
         aria-busy={loading}
         aria-disabled={loading}
-        aria-label={message("user.profileHeader.edit.open")}
-        title={message("user.profileHeader.edit.open")}
+        aria-label={t(locale, "user.profileHeader.edit.open")}
+        title={t(locale, "user.profileHeader.edit.open")}
         className={`aria-busy:tw-cursor-progress ${USER_PAGE_HEADER_SURFACE_CLASS} ${USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS} ${USER_PAGE_HEADER_TOUCH_TARGET_CLASS}`}
       >
         {loading ? (
@@ -73,7 +72,7 @@ export default function UserPageHeaderEditProfileDesktop({
         ) : (
           <PencilIcon className="tw-size-4" aria-hidden="true" />
         )}
-        <span>{message("user.profileHeader.edit.label")}</span>
+        <span>{t(locale, "user.profileHeader.edit.label")}</span>
       </Button>
       <span
         role="status"

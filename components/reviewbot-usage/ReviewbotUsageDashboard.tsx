@@ -1,15 +1,18 @@
+"use client";
+
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { ReviewbotDashboardData } from "./reviewbotUsageData";
 import {
   formatDate as formatLocalizedDate,
-  formatInteger as formatLocalizedInteger,
+  formatInteger,
   formatNumber,
   formatPercent as formatLocalizedPercent,
 } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import type { MessageLocale } from "@/i18n/locales";
+import { getMessageLocale, t } from "@/i18n/messages";
 import type {
   ReviewbotUsageAnalysis,
   ReviewbotUsageGroup,
-  ReviewbotUsageResult,
 } from "@/services/reviewbot-usage-api";
 import {
   CalendarDaysIcon,
@@ -23,7 +26,7 @@ import {
 import type { ReactNode } from "react";
 
 interface ReviewbotUsageDashboardProps {
-  readonly result: ReviewbotUsageResult;
+  readonly result: ReviewbotDashboardData;
 }
 
 const USAGE_DATE_FORMAT = {
@@ -32,8 +35,6 @@ const USAGE_DATE_FORMAT = {
   timeZone: "UTC",
   year: "numeric",
 } satisfies Intl.DateTimeFormatOptions;
-
-const locale = DEFAULT_LOCALE;
 
 const LOADING_METRIC_KEYS = [
   "review-runs",
@@ -63,19 +64,22 @@ const TABLE_BODY_CELL_CLASS =
 export default function ReviewbotUsageDashboard({
   result,
 }: ReviewbotUsageDashboardProps) {
-  const summary = result.status === "ok" ? result.summary : null;
-  const unavailableMessage = result.status === "ok" ? "" : result.message;
+  const locale = useBrowserLocale();
+  const { summary, error } = result;
 
   return (
-    <div className="tailwind-scope tw-mx-auto tw-w-full tw-min-w-0 tw-px-3 tw-pb-12 tw-pt-8 sm:tw-px-6 lg:tw-px-8 lg:tw-pt-10">
+    <div
+      lang={locale}
+      className="tailwind-scope tw-mx-auto tw-w-full tw-min-w-0 tw-px-3 tw-pb-12 tw-pt-8 sm:tw-px-6 lg:tw-px-8 lg:tw-pt-10"
+    >
       <DashboardHeader />
 
       {summary ? (
         <>
           <span className="tw-sr-only" role="status">
             {t(locale, "reviewbotUsage.status.loaded", {
-              dailyRows: formatInteger(summary.byDay.length),
-              reviewRuns: formatInteger(summary.totals.reviewRuns),
+              dailyRows: formatInteger(locale, summary.byDay.length),
+              reviewRuns: formatInteger(locale, summary.totals.reviewRuns),
             })}
           </span>
           <div className="tw-mt-6 tw-grid tw-grid-cols-1 tw-gap-3 sm:tw-grid-cols-2 lg:tw-grid-cols-4">
@@ -83,7 +87,7 @@ export default function ReviewbotUsageDashboard({
               icon={<ChartBarIcon aria-hidden="true" className="tw-size-5" />}
               label={t(locale, "reviewbotUsage.metrics.reviewRuns")}
               tone="tw-text-primary-300"
-              value={formatInteger(summary.totals.reviewRuns)}
+              value={formatInteger(locale, summary.totals.reviewRuns)}
             />
             <MetricCard
               icon={
@@ -91,7 +95,7 @@ export default function ReviewbotUsageDashboard({
               }
               label={t(locale, "reviewbotUsage.metrics.uniquePrs")}
               tone="tw-text-primary-300"
-              value={formatInteger(summary.totals.uniquePrs)}
+              value={formatInteger(locale, summary.totals.uniquePrs)}
             />
             <MetricCard
               icon={
@@ -99,7 +103,7 @@ export default function ReviewbotUsageDashboard({
               }
               label={t(locale, "reviewbotUsage.metrics.estimatedSpend")}
               tone="tw-text-success"
-              value={formatCurrency(summary.totals.costUsd)}
+              value={formatCurrency(locale, summary.totals.costUsd)}
             />
             <MetricCard
               icon={
@@ -108,6 +112,7 @@ export default function ReviewbotUsageDashboard({
               label={t(locale, "reviewbotUsage.metrics.averageRun")}
               tone="tw-text-success"
               value={formatCurrency(
+                locale,
                 summary.totals.averageCostPerReviewRunUsd
               )}
             />
@@ -117,13 +122,13 @@ export default function ReviewbotUsageDashboard({
               }
               label={t(locale, "reviewbotUsage.metrics.averagePr")}
               tone="tw-text-success"
-              value={formatCurrency(summary.totals.averageCostPerPrUsd)}
+              value={formatCurrency(locale, summary.totals.averageCostPerPrUsd)}
             />
             <MetricCard
               icon={<CpuChipIcon aria-hidden="true" className="tw-size-5" />}
               label={t(locale, "reviewbotUsage.metrics.tokens")}
               tone="tw-text-iron-100"
-              value={formatInteger(summary.totals.totalTokens)}
+              value={formatInteger(locale, summary.totals.totalTokens)}
             />
             <MetricCard
               icon={
@@ -131,7 +136,7 @@ export default function ReviewbotUsageDashboard({
               }
               label={t(locale, "reviewbotUsage.metrics.budgetSkips")}
               tone="tw-text-amber-300"
-              value={formatInteger(summary.totals.budgetSkippedRuns)}
+              value={formatInteger(locale, summary.totals.budgetSkippedRuns)}
             />
           </div>
 
@@ -167,33 +172,37 @@ export default function ReviewbotUsageDashboard({
             />
             <p className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-400">
               {t(locale, "reviewbotUsage.window", {
-                from: formatDate(summary.range.from),
-                to: formatDate(summary.range.to),
+                from: formatDate(locale, summary.range.from),
+                to: formatDate(locale, summary.range.to),
               })}
             </p>
           </div>
         </>
       ) : (
-        <UnavailableState message={unavailableMessage} />
+        error && <UnavailableState error={error} />
       )}
     </div>
   );
 }
 
 export function ReviewbotUsageLoading() {
+  const locale = useBrowserLocale();
   return (
     <div
-      aria-busy="true"
+      lang={locale}
       className="tailwind-scope tw-mx-auto tw-w-full tw-min-w-0 tw-px-3 tw-pb-12 tw-pt-8 sm:tw-px-6 lg:tw-px-8 lg:tw-pt-10"
     >
       <span className="tw-sr-only" role="status">
         {t(locale, "reviewbotUsage.status.loading")}
       </span>
       <DashboardHeader />
-      <div className="tw-mt-6 tw-grid tw-grid-cols-1 tw-gap-3 sm:tw-grid-cols-2 lg:tw-grid-cols-4">
+      <div
+        aria-busy="true"
+        className="tw-mt-6 tw-grid tw-grid-cols-1 tw-gap-3 sm:tw-grid-cols-2 lg:tw-grid-cols-4"
+      >
         {LOADING_METRIC_KEYS.map((key) => (
           <div
-            className="tw-h-[8.75rem] tw-animate-pulse tw-rounded-xl tw-bg-iron-950 tw-p-4 tw-ring-1 tw-ring-inset tw-ring-iron-800 motion-reduce:tw-animate-none"
+            className="tw-h-[8.75rem] tw-rounded-xl tw-bg-iron-950 tw-p-4 tw-ring-1 tw-ring-inset tw-ring-iron-800 motion-safe:tw-animate-pulse motion-reduce:tw-animate-none"
             key={key}
           >
             <div className="tw-size-5 tw-rounded-md tw-bg-iron-800" />
@@ -202,7 +211,7 @@ export function ReviewbotUsageLoading() {
           </div>
         ))}
       </div>
-      <div className="tw-mt-6 tw-animate-pulse tw-rounded-xl tw-bg-iron-950 tw-p-5 tw-ring-1 tw-ring-inset tw-ring-iron-800 motion-reduce:tw-animate-none">
+      <div className="tw-mt-6 tw-rounded-xl tw-bg-iron-950 tw-p-5 tw-ring-1 tw-ring-inset tw-ring-iron-800 motion-safe:tw-animate-pulse motion-reduce:tw-animate-none">
         <div className="tw-h-6 tw-w-40 tw-rounded-lg tw-bg-iron-800" />
         <div className="tw-mt-6 tw-grid tw-grid-cols-1 tw-gap-5 sm:tw-grid-cols-2 xl:tw-grid-cols-3">
           {LOADING_ANALYSIS_KEYS.map((key) => (
@@ -213,12 +222,13 @@ export function ReviewbotUsageLoading() {
           ))}
         </div>
       </div>
-      <div className="tw-mt-8 tw-h-64 tw-animate-pulse tw-rounded-xl tw-bg-iron-950 tw-ring-1 tw-ring-inset tw-ring-iron-800 motion-reduce:tw-animate-none" />
+      <div className="tw-mt-8 tw-h-64 tw-rounded-xl tw-bg-iron-950 tw-ring-1 tw-ring-inset tw-ring-iron-800 motion-safe:tw-animate-pulse motion-reduce:tw-animate-none" />
     </div>
   );
 }
 
 function DashboardHeader() {
+  const locale = useBrowserLocale();
   return (
     <header className="tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-900 tw-pb-8">
       <div className="tw-max-w-3xl">
@@ -241,6 +251,7 @@ function AnalysisHighlights({
 }: {
   readonly analysis: ReviewbotUsageAnalysis;
 }) {
+  const locale = useBrowserLocale();
   return (
     <section className="tw-mt-6 tw-rounded-xl tw-bg-iron-950 tw-p-5 tw-ring-1 tw-ring-inset tw-ring-iron-800 sm:tw-p-6">
       <h2 className="tw-m-0 tw-text-lg tw-font-semibold tw-tracking-tight tw-text-iron-50 sm:tw-text-xl">
@@ -249,27 +260,27 @@ function AnalysisHighlights({
       <dl className="tw-mb-0 tw-mt-5 tw-grid tw-grid-cols-1 tw-gap-x-6 tw-gap-y-5 sm:tw-grid-cols-2 xl:tw-grid-cols-3">
         <MetricPair
           label={t(locale, "reviewbotUsage.analysis.budgetSkipRate")}
-          value={formatPercent(analysis.budgetSkipRate)}
+          value={formatPercent(locale, analysis.budgetSkipRate)}
         />
         <MetricPair
           label={t(locale, "reviewbotUsage.analysis.averageTokensRun")}
-          value={formatInteger(analysis.averageTokensPerReviewRun)}
+          value={formatInteger(locale, analysis.averageTokensPerReviewRun)}
         />
         <MetricPair
           label={t(locale, "reviewbotUsage.analysis.averageTokensPr")}
-          value={formatInteger(analysis.averageTokensPerPr)}
+          value={formatInteger(locale, analysis.averageTokensPerPr)}
         />
         <MetricPair
           label={t(locale, "reviewbotUsage.analysis.topRepo")}
-          value={formatTopCost(analysis.topCostRepo)}
+          value={formatTopCost(locale, analysis.topCostRepo)}
         />
         <MetricPair
           label={t(locale, "reviewbotUsage.analysis.topProvider")}
-          value={formatTopCost(analysis.topCostProviderModel)}
+          value={formatTopCost(locale, analysis.topCostProviderModel)}
         />
         <MetricPair
           label={t(locale, "reviewbotUsage.analysis.topReviewType")}
-          value={formatTopCost(analysis.topCostReviewKind)}
+          value={formatTopCost(locale, analysis.topCostReviewKind)}
         />
       </dl>
     </section>
@@ -289,14 +300,12 @@ function MetricCard({
 }) {
   return (
     <div className="tw-min-w-0 tw-rounded-xl tw-bg-iron-950 tw-p-4 tw-text-left tw-ring-1 tw-ring-inset tw-ring-iron-800 sm:tw-p-5">
-      <div className={`tw-inline-flex ${tone}`}>
-        {icon}
-      </div>
+      <div className={`tw-inline-flex ${tone}`}>{icon}</div>
       <dl className="tw-mb-0 tw-mt-3 tw-text-left">
-        <dt className="tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-4 tw-tracking-[0.1em] tw-text-iron-500">
+        <dt className="tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-4 tw-tracking-[0.1em] tw-text-iron-400">
           {label}
         </dt>
-        <dd className="tw-mb-0 tw-ml-0 tw-mt-2 tw-break-words tw-text-left tw-text-2xl tw-font-semibold tw-leading-none tw-tracking-tight tw-text-iron-50 tw-tabular-nums">
+        <dd className="tw-mb-0 tw-ml-0 tw-mt-2 tw-break-words tw-text-left tw-text-2xl tw-font-semibold tw-tabular-nums tw-leading-none tw-tracking-tight tw-text-iron-50">
           {value}
         </dd>
       </dl>
@@ -315,6 +324,7 @@ function UsageSection({
   readonly keyHeader: string;
   readonly title: string;
 }) {
+  const locale = useBrowserLocale();
   return (
     <section
       aria-labelledby={id}
@@ -329,7 +339,7 @@ function UsageSection({
         </h2>
         <span className="tw-whitespace-nowrap tw-rounded-full tw-bg-iron-900 tw-px-2.5 tw-py-1 tw-text-xs tw-font-medium tw-text-iron-400 tw-ring-1 tw-ring-inset tw-ring-iron-800">
           {t(locale, "reviewbotUsage.table.rows", {
-            count: groups.length,
+            count: formatInteger(locale, groups.length),
           })}
         </span>
       </div>
@@ -347,23 +357,23 @@ function UsageSection({
                 <dl className="tw-mb-0 tw-mt-4 tw-grid tw-grid-cols-2 tw-gap-x-3 tw-gap-y-4">
                   <MetricPair
                     label={t(locale, "reviewbotUsage.columns.runs")}
-                    value={formatInteger(group.reviewRuns)}
+                    value={formatInteger(locale, group.reviewRuns)}
                   />
                   <MetricPair
                     label={t(locale, "reviewbotUsage.columns.spend")}
-                    value={formatCurrency(group.costUsd)}
+                    value={formatCurrency(locale, group.costUsd)}
                   />
                   <MetricPair
                     label={t(locale, "reviewbotUsage.columns.average")}
-                    value={formatCurrency(group.averageCostUsd)}
+                    value={formatCurrency(locale, group.averageCostUsd)}
                   />
                   <MetricPair
                     label={t(locale, "reviewbotUsage.columns.tokens")}
-                    value={formatInteger(group.totalTokens)}
+                    value={formatInteger(locale, group.totalTokens)}
                   />
                   <MetricPair
                     label={t(locale, "reviewbotUsage.columns.skips")}
-                    value={formatInteger(group.budgetSkippedRuns)}
+                    value={formatInteger(locale, group.budgetSkippedRuns)}
                   />
                 </dl>
               </article>
@@ -373,15 +383,11 @@ function UsageSection({
             aria-label={t(locale, "reviewbotUsage.table.scrollableLabel", {
               title,
             })}
-            className="tw-hidden tw-overflow-x-auto focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-iron-400 sm:tw-block"
+            className="tw-hidden tw-overflow-x-auto focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-300 sm:tw-block"
             role="region"
             tabIndex={0}
           >
-            <UsageTable
-              groups={groups}
-              keyHeader={keyHeader}
-              title={title}
-            />
+            <UsageTable groups={groups} keyHeader={keyHeader} title={title} />
           </div>
         </>
       ) : (
@@ -404,10 +410,10 @@ function MetricPair({
 }) {
   return (
     <div className="tw-min-w-0">
-      <dt className="tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-4 tw-tracking-[0.1em] tw-text-iron-500">
+      <dt className="tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-4 tw-tracking-[0.1em] tw-text-iron-400">
         {label}
       </dt>
-      <dd className="tw-mb-0 tw-ml-0 tw-mt-1 tw-break-words tw-text-left tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-200 tw-tabular-nums">
+      <dd className="tw-mb-0 tw-ml-0 tw-mt-1 tw-break-words tw-text-left tw-text-sm tw-font-medium tw-tabular-nums tw-leading-5 tw-text-iron-200">
         {value}
       </dd>
     </div>
@@ -423,8 +429,9 @@ function UsageTable({
   readonly keyHeader: string;
   readonly title: string;
 }) {
+  const locale = useBrowserLocale();
   return (
-    <table className="tw-min-w-[44rem] tw-w-full tw-border-collapse">
+    <table className="tw-w-full tw-min-w-[44rem] tw-border-collapse">
       <caption className="tw-sr-only">{title}</caption>
       <thead>
         <tr className="tw-bg-iron-900/70">
@@ -472,35 +479,36 @@ function UsageTable({
             className="tw-transition-colors desktop-hover:hover:tw-bg-iron-900/50"
             key={group.key}
           >
-            <td
-              className={`${TABLE_BODY_CELL_CLASS} tw-break-words tw-px-5 tw-font-medium tw-leading-5 tw-text-iron-100`}
+            <th
+              scope="row"
+              className={`${TABLE_BODY_CELL_CLASS} tw-break-words tw-px-5 tw-text-left tw-font-medium tw-leading-5 tw-text-iron-100`}
             >
               {group.key}
+            </th>
+            <td
+              className={`${TABLE_BODY_CELL_CLASS} tw-px-4 tw-text-right tw-tabular-nums tw-text-iron-300`}
+            >
+              {formatInteger(locale, group.reviewRuns)}
             </td>
             <td
-              className={`${TABLE_BODY_CELL_CLASS} tw-px-4 tw-text-right tw-text-iron-300 tw-tabular-nums`}
+              className={`${TABLE_BODY_CELL_CLASS} tw-px-4 tw-text-right tw-tabular-nums tw-text-iron-300`}
             >
-              {formatInteger(group.reviewRuns)}
+              {formatCurrency(locale, group.costUsd)}
             </td>
             <td
-              className={`${TABLE_BODY_CELL_CLASS} tw-px-4 tw-text-right tw-text-iron-300 tw-tabular-nums`}
+              className={`${TABLE_BODY_CELL_CLASS} tw-px-4 tw-text-right tw-tabular-nums tw-text-iron-300`}
             >
-              {formatCurrency(group.costUsd)}
+              {formatCurrency(locale, group.averageCostUsd)}
             </td>
             <td
-              className={`${TABLE_BODY_CELL_CLASS} tw-px-4 tw-text-right tw-text-iron-300 tw-tabular-nums`}
+              className={`${TABLE_BODY_CELL_CLASS} tw-px-4 tw-text-right tw-tabular-nums tw-text-iron-300`}
             >
-              {formatCurrency(group.averageCostUsd)}
+              {formatInteger(locale, group.totalTokens)}
             </td>
             <td
-              className={`${TABLE_BODY_CELL_CLASS} tw-px-4 tw-text-right tw-text-iron-300 tw-tabular-nums`}
+              className={`${TABLE_BODY_CELL_CLASS} tw-px-5 tw-text-right tw-tabular-nums tw-text-iron-300`}
             >
-              {formatInteger(group.totalTokens)}
-            </td>
-            <td
-              className={`${TABLE_BODY_CELL_CLASS} tw-px-5 tw-text-right tw-text-iron-300 tw-tabular-nums`}
-            >
-              {formatInteger(group.budgetSkippedRuns)}
+              {formatInteger(locale, group.budgetSkippedRuns)}
             </td>
           </tr>
         ))}
@@ -509,7 +517,14 @@ function UsageTable({
   );
 }
 
-function UnavailableState({ message }: { readonly message: string }) {
+function UnavailableState({
+  error,
+}: {
+  readonly error: NonNullable<ReviewbotDashboardData["error"]>;
+}) {
+  const locale = useBrowserLocale();
+  const key = `reviewbotUsage.unavailable.${error.kind}` as const;
+  const params = error.kind === "http" ? { status: error.status } : undefined;
   return (
     <section
       aria-labelledby="reviewbot-usage-unavailable"
@@ -517,10 +532,7 @@ function UnavailableState({ message }: { readonly message: string }) {
       role="alert"
     >
       <span className="tw-flex tw-size-10 tw-flex-none tw-items-center tw-justify-center tw-rounded-lg tw-bg-iron-900 tw-text-iron-300">
-        <ExclamationTriangleIcon
-          aria-hidden="true"
-          className="tw-size-5"
-        />
+        <ExclamationTriangleIcon aria-hidden="true" className="tw-size-5" />
       </span>
       <div className="tw-min-w-0">
         <h2
@@ -530,14 +542,16 @@ function UnavailableState({ message }: { readonly message: string }) {
           {t(locale, "reviewbotUsage.unavailable.title")}
         </h2>
         <p className="tw-mb-0 tw-mt-2 tw-break-words tw-text-sm tw-leading-6 tw-text-iron-300">
-          {message}
+          <span lang={getMessageLocale(locale, key)}>
+            {t(locale, key, params)}
+          </span>
         </p>
       </div>
     </section>
   );
 }
 
-function formatCurrency(value: number): string {
+function formatCurrency(locale: MessageLocale, value: number): string {
   return formatNumber(locale, value, {
     currency: "USD",
     maximumFractionDigits: 2,
@@ -545,7 +559,7 @@ function formatCurrency(value: number): string {
   });
 }
 
-function formatDate(value: string | undefined): string {
+function formatDate(locale: MessageLocale, value: string | undefined): string {
   if (!value) {
     return t(locale, "reviewbotUsage.values.unknown");
   }
@@ -556,21 +570,20 @@ function formatDate(value: string | undefined): string {
   return formatLocalizedDate(locale, date, USAGE_DATE_FORMAT);
 }
 
-function formatInteger(value: number): string {
-  return formatLocalizedInteger(locale, value);
-}
-
-function formatPercent(value: number): string {
+function formatPercent(locale: MessageLocale, value: number): string {
   return formatLocalizedPercent(locale, value / 100);
 }
 
-function formatTopCost(group: ReviewbotUsageAnalysis["topCostRepo"]): string {
+function formatTopCost(
+  locale: MessageLocale,
+  group: ReviewbotUsageAnalysis["topCostRepo"]
+): string {
   if (!group) {
     return t(locale, "reviewbotUsage.values.none");
   }
   return t(locale, "reviewbotUsage.values.topCost", {
-    cost: formatCurrency(group.costUsd),
+    cost: formatCurrency(locale, group.costUsd),
     name: group.key,
-    percent: formatPercent(group.costSharePercent),
+    percent: formatPercent(locale, group.costSharePercent),
   });
 }

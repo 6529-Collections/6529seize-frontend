@@ -1,3 +1,6 @@
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import type { ClaimPrimaryStatus } from "@/components/drop-forge/drop-forge-status.helpers";
 import {
   getDropForgeAnimationMediaTypeLabel,
@@ -285,16 +288,17 @@ function trimCaseInsensitiveSuffix(value: string, suffix: string): string {
 }
 
 function getLaunchPhaseLabel(
+  locale: SupportedLocale,
   phase: Pick<NonNullable<ManifoldClaim["memePhase"]>, "id" | "name"> | null
 ): string {
-  if (phase?.id === "0") return "Phase 0";
-  if (phase?.id === "1") return "Phase 1";
-  if (phase?.id === "2") return "Phase 2";
-  if (phase?.id === "public") return "Public";
+  if (phase?.id === "0") return t(locale, "dropForge.settings.helpPhase0");
+  if (phase?.id === "1") return t(locale, "dropForge.settings.helpPhase1");
+  if (phase?.id === "2") return t(locale, "dropForge.settings.helpPhase2");
+  if (phase?.id === "public") return t(locale, "dropForge.settings.helpPublic");
 
   const phaseName = phase?.name?.trim();
   if (!phaseName) {
-    return "Current Phase";
+    return t(locale, "dropForge.feedback.currentPhase");
   }
 
   const withoutAllowlist = removeCaseInsensitiveSegment(
@@ -307,12 +311,14 @@ function getLaunchPhaseLabel(
 }
 
 export function getLaunchListStatus({
+  locale = DEFAULT_LOCALE,
   primaryStatus,
   manifoldClaim,
   researchAirdropCompleted,
   payArtistCompleted,
   actionsLoaded = true,
 }: Readonly<{
+  locale?: SupportedLocale;
   primaryStatus: ClaimPrimaryStatus;
   manifoldClaim: ManifoldClaim | null | undefined;
   researchAirdropCompleted: boolean;
@@ -326,28 +332,33 @@ export function getLaunchListStatus({
   if (researchAirdropCompleted && payArtistCompleted) {
     return {
       key: "live",
-      label: "Finalized",
+      label: t(locale, "dropForge.feedback.statusFinalized"),
       tone: "finalized",
-      reason: "All launch phases and post-launch actions are complete",
+      reason: t(locale, "dropForge.feedback.statusFinalizedHint"),
     };
   }
 
   if (researchAirdropCompleted) {
     return {
       key: "live",
-      label: "Pay Artist",
+      label: t(locale, "dropForge.payArtistAction"),
       tone: "post_mint",
-      reason: "Research airdrop is complete. Artist payment remains",
+      reason: t(locale, "dropForge.feedback.statusPayArtistHint"),
     };
   }
 
   if (manifoldClaim.status === ManifoldClaimStatus.ACTIVE) {
-    const phaseLabel = getLaunchPhaseLabel(manifoldClaim.memePhase ?? null);
+    const phaseLabel = getLaunchPhaseLabel(
+      locale,
+      manifoldClaim.memePhase ?? null
+    );
     return {
       key: "live",
-      label: `Live - ${phaseLabel}`,
+      label: t(locale, "dropForge.feedback.livePhase", { phase: phaseLabel }),
       tone: "success",
-      reason: `${phaseLabel} is currently active`,
+      reason: t(locale, "dropForge.feedback.livePhaseHint", {
+        phase: phaseLabel,
+      }),
     };
   }
 
@@ -361,17 +372,17 @@ export function getLaunchListStatus({
   if (!actionsLoaded) {
     return {
       key: "checking_onchain",
-      label: "Checking Onchain",
+      label: t(locale, "dropForge.feedback.statusCheckingOnchain"),
       tone: "pending",
-      reason: "Loading post-launch action state",
+      reason: t(locale, "dropForge.feedback.statusCheckingOnchainActionsHint"),
     };
   }
 
   return {
     key: "live",
-    label: "Airdrop Research",
+    label: t(locale, "dropForge.feedback.statusAirdropResearch"),
     tone: "post_mint",
-    reason: "Mint phases are complete. Research airdrop is next",
+    reason: t(locale, "dropForge.feedback.statusAirdropResearchHint"),
   };
 }
 

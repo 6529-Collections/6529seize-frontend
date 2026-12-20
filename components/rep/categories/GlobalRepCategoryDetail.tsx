@@ -1,5 +1,4 @@
 "use client";
-import type { ReactNode as UiTextNode } from "react";
 
 import "@/i18n/namespaces/rating-display";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -18,9 +17,10 @@ import type { ApiGlobalRepCategoryGiver } from "@/generated/models/ApiGlobalRepC
 import type { ApiGlobalRepCategoryRating } from "@/generated/models/ApiGlobalRepCategoryRating";
 import type { ApiGlobalRepCategoryRecipient } from "@/generated/models/ApiGlobalRepCategoryRecipient";
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatInteger } from "@/i18n/format";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
-import { tRich, t } from "@/i18n/messages";
+import { t, type MessageKey } from "@/i18n/messages";
+import type { SupportedLocale } from "@/i18n/locales";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -51,29 +51,56 @@ import {
 } from "./globalRepCategory.helpers";
 import { LoadMoreSentinel, MetricTile, StateBlock } from "./RepCategoryUi";
 
-const TABS: ReadonlyArray<{
-  readonly id: GlobalRepCategoryTab;
-  readonly label: string;
-}> = [
-  { id: "overview", label: "Overview" },
-  { id: "recipients", label: "Recipients" },
-  { id: "givers", label: "Givers" },
-  { id: "pairings", label: "Pairings" },
-  { id: "recent", label: "Recent" },
-];
+const TAB_LABELS = {
+  overview: "ratingDisplay.category.overviewTab",
+  recipients: "ratingDisplay.category.recipientsLabel",
+  givers: "ratingDisplay.category.giversLabel",
+  pairings: "ratingDisplay.category.pairingsLabel",
+  recent: "rep.categories.wave.sort.recent",
+} as const satisfies Record<GlobalRepCategoryTab, MessageKey>;
+
+const TABS = Object.keys(TAB_LABELS) as GlobalRepCategoryTab[];
 
 type RepCategoryScope = "profile" | "wave";
 
-const SCOPES: ReadonlyArray<CommonSelectItem<RepCategoryScope>> = [
-  { key: "profile", label: "Profile REP", value: "profile" },
-  { key: "wave", label: "Wave REP", value: "wave" },
-];
+function getScopes(
+  locale: SupportedLocale
+): CommonSelectItem<RepCategoryScope>[] {
+  return [
+    {
+      key: "profile",
+      label: t(locale, "ratingDisplay.category.profileScope"),
+      value: "profile",
+    },
+    {
+      key: "wave",
+      label: t(locale, "rep.categories.wave.metrics.rep"),
+      value: "wave",
+    },
+  ];
+}
 
-const SORTS: ReadonlyArray<CommonSelectItem<GlobalRepCategorySort>> = [
-  { key: "rep_desc", label: "REP impact high", value: "rep_desc" },
-  { key: "rep_asc", label: "REP impact low", value: "rep_asc" },
-  { key: "recent", label: "Recent", value: "recent" },
-];
+function getSorts(
+  locale: SupportedLocale
+): CommonSelectItem<GlobalRepCategorySort>[] {
+  return [
+    {
+      key: "rep_desc",
+      label: t(locale, "rep.categories.wave.sort.repDesc"),
+      value: "rep_desc",
+    },
+    {
+      key: "rep_asc",
+      label: t(locale, "rep.categories.wave.sort.repAsc"),
+      value: "rep_asc",
+    },
+    {
+      key: "recent",
+      label: t(locale, "rep.categories.wave.sort.recent"),
+      value: "recent",
+    },
+  ];
+}
 
 const PRESENTATION_CLASSNAME = `
   [&_.rep-category-eyebrow]:!tw-mb-1 [&_.rep-category-eyebrow]:!tw-mt-0 [&_.rep-category-eyebrow]:!tw-text-xs [&_.rep-category-eyebrow]:!tw-font-semibold [&_.rep-category-eyebrow]:!tw-uppercase [&_.rep-category-eyebrow]:!tw-tracking-wider [&_.rep-category-eyebrow]:!tw-text-iron-500
@@ -106,9 +133,8 @@ function ProfileCell({
   readonly profile: ApiProfileMin;
   readonly compact?: boolean;
 }) {
-  const uiLocale = useBrowserLocale();
-
-  const display = getProfileDisplay(profile);
+  const locale = useBrowserLocale();
+  const display = getProfileDisplay(profile, locale);
 
   return (
     <UserProfileTooltipWrapper user={getProfileTooltipUser(profile)}>
@@ -124,8 +150,8 @@ function ProfileCell({
             <Image
               unoptimized
               src={getScaledImageUri(profile.pfp, ImageScale.W_AUTO_H_50)}
-              alt={t(uiLocale, "ratingDisplay.repValueProfile", {
-                value: `${display}`,
+              alt={t(locale, "ratingDisplay.category.profileImage", {
+                name: display,
               })}
               width={32}
               height={32}
@@ -133,7 +159,7 @@ function ProfileCell({
             />
           ) : (
             <span className="tw-text-[0.6875rem] tw-font-semibold tw-text-iron-300">
-              {getProfileAvatarFallback(profile)}
+              {getProfileAvatarFallback(profile, locale)}
             </span>
           )}
         </span>
@@ -171,11 +197,12 @@ function RepTotalMiniRow({
   readonly profile: ApiProfileMin;
   readonly totalRep: number;
 }) {
+  const locale = useBrowserLocale();
   return (
     <div className="rep-category-preview-row tw-flex tw-items-center tw-justify-between tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-white/5 tw-bg-white/[0.02] tw-px-3 tw-py-2.5">
       <ProfileCell profile={profile} />
       <span className="rep-category-preview-value tw-flex-shrink-0 tw-text-sm tw-font-semibold tw-text-iron-200">
-        {formatNumberWithCommas(totalRep)}
+        {formatInteger(locale, totalRep)}
       </span>
     </div>
   );
@@ -205,7 +232,7 @@ function RatingMiniRow({
         </div>
         <span className="rep-category-preview-value tw-whitespace-nowrap tw-text-right tw-text-sm tw-font-semibold tw-text-iron-200">
           {t(locale, "rep.categories.activity.value", {
-            value: formatNumberWithCommas(item.rep),
+            value: formatInteger(locale, item.rep),
           })}
         </span>
       </div>
@@ -409,11 +436,12 @@ function TableRow({
     | ApiGlobalRepCategoryRating;
   readonly rank: number;
 }) {
+  const locale = useBrowserLocale();
   if ("recipient" in item) {
     return (
       <tr className="rep-category-table-row tw-border-b tw-border-l-0 tw-border-r-0 tw-border-t-0 tw-border-solid tw-border-white/5 last:tw-border-b-0">
         <td className="tw-px-4 tw-py-3 tw-text-right tw-text-sm tw-text-iron-500">
-          {rank}
+          {formatInteger(locale, rank)}
         </td>
         <td className="tw-px-4 tw-py-3">
           <ProfileCell profile={item.giver} />
@@ -422,10 +450,10 @@ function TableRow({
           <ProfileCell profile={item.recipient} />
         </td>
         <td className="tw-px-4 tw-py-3 tw-text-right tw-text-sm tw-font-semibold tw-text-iron-100">
-          {formatNumberWithCommas(item.rep)}
+          {formatInteger(locale, item.rep)}
         </td>
         <td className="tw-whitespace-nowrap tw-px-4 tw-py-3 tw-text-right tw-text-sm tw-text-iron-400">
-          {formatRepCategoryDate(item.last_modified)}
+          {formatRepCategoryDate(item.last_modified, locale)}
         </td>
       </tr>
     );
@@ -434,21 +462,21 @@ function TableRow({
   return (
     <tr className="rep-category-table-row tw-border-b tw-border-l-0 tw-border-r-0 tw-border-t-0 tw-border-solid tw-border-white/5 last:tw-border-b-0">
       <td className="tw-px-4 tw-py-3 tw-text-right tw-text-sm tw-text-iron-500">
-        {rank}
+        {formatInteger(locale, rank)}
       </td>
       <td className="tw-px-4 tw-py-3">
         <ProfileCell profile={item.profile} />
       </td>
       <td className="tw-px-4 tw-py-3 tw-text-right tw-text-sm tw-font-semibold tw-text-iron-100">
-        {formatNumberWithCommas(item.total_rep)}
+        {formatInteger(locale, item.total_rep)}
       </td>
       <td className="tw-px-4 tw-py-3 tw-text-right tw-text-sm tw-text-iron-300">
         {"rater_count" in item
-          ? formatNumberWithCommas(item.rater_count)
-          : formatNumberWithCommas(item.recipient_count)}
+          ? formatInteger(locale, item.rater_count)
+          : formatInteger(locale, item.recipient_count)}
       </td>
       <td className="tw-whitespace-nowrap tw-px-4 tw-py-3 tw-text-right tw-text-sm tw-text-iron-400">
-        {formatRepCategoryDate(item.last_modified)}
+        {formatRepCategoryDate(item.last_modified, locale)}
       </td>
     </tr>
   );
@@ -466,6 +494,8 @@ function PaginatedTable({
   readonly onSortChange: (sort: GlobalRepCategorySort) => void;
 }) {
   const locale = useBrowserLocale();
+  const tabLabel =
+    locale === "en-US" || locale === "en-GB" ? tab : t(locale, TAB_LABELS[tab]);
   const effectiveSort = tab === "recent" ? "recent" : sort;
   const pageQuery = useInfiniteQuery({
     queryKey: getGlobalRepCategoryPageQueryKey({
@@ -505,8 +535,8 @@ function PaginatedTable({
       <div
         role="status"
         aria-live="polite"
-        aria-label={t(locale, "ratingDisplay.repRatingLoadingValue", {
-          value: `${tab}`,
+        aria-label={t(locale, "ratingDisplay.category.loadingTab", {
+          tab: tabLabel,
         })}
         className="tw-flex tw-justify-center tw-py-12"
       >
@@ -538,7 +568,7 @@ function PaginatedTable({
           <CommonTabs<GlobalRepCategorySort>
             variant="connected"
             connectedSize="sm"
-            items={SORTS}
+            items={getSorts(locale)}
             activeItem={effectiveSort}
             filterLabel={t(locale, "ratingDisplay.sortRepCategoryRows")}
             setSelected={onSortChange}
@@ -560,11 +590,10 @@ function PaginatedTable({
         <div className="rep-category-table-frame tw-overflow-x-auto tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.08]">
           <table className="rep-category-table tw-w-full tw-min-w-[44rem] tw-border-collapse tw-bg-white/[0.02] tw-text-left">
             <caption className="tw-sr-only">
-              {tRich<UiTextNode>(
-                locale,
-                "ratingDisplay.globalRepCategoryValueForCategory",
-                { value: tab ?? null, category: category ?? null }
-              )}
+              {t(locale, "ratingDisplay.category.tableCaption", {
+                tab: tabLabel,
+                category,
+              })}
             </caption>
             <thead className="rep-category-table-head tw-bg-white/[0.04] tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500">
               <TableHeader tab={tab} />
@@ -668,7 +697,7 @@ export default function GlobalRepCategoryDetail({
             <CommonTabs<RepCategoryScope>
               variant="connected"
               connectedSize="sm"
-              items={SCOPES}
+              items={getScopes(locale)}
               activeItem={activeScope}
               filterLabel={t(locale, "ratingDisplay.repCategoryScope")}
               setSelected={setActiveScope}
@@ -700,16 +729,16 @@ export default function GlobalRepCategoryDetail({
             >
               {TABS.map((tab) => (
                 <button
-                  key={tab.id}
+                  key={tab}
                   type="button"
                   role="tab"
-                  aria-selected={activeTab === tab.id}
-                  aria-controls={`global-rep-category-${tab.id}`}
-                  id={`global-rep-category-tab-${tab.id}`}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`${getUnderlineTabClasses({ active: activeTab === tab.id, size: "sm" })} rep-category-section-tab tw-px-3 tw-py-3`}
+                  aria-selected={activeTab === tab}
+                  aria-controls={`global-rep-category-${tab}`}
+                  id={`global-rep-category-tab-${tab}`}
+                  onClick={() => setActiveTab(tab)}
+                  className={`${getUnderlineTabClasses({ active: activeTab === tab, size: "sm" })} rep-category-section-tab tw-px-3 tw-py-3`}
                 >
-                  {tab.label}
+                  {t(locale, TAB_LABELS[tab])}
                 </button>
               ))}
             </div>

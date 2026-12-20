@@ -1,6 +1,6 @@
 "use client";
 
-import { getUserProfileHeaderMessage as message } from "../user-page-header/user-page-header.messages";
+import { t } from "@/i18n/messages";
 
 import { FallbackImage } from "@/components/common/FallbackImage";
 import { getLegacyGifPreviewUri } from "@/helpers/gif-preview.helpers";
@@ -43,7 +43,7 @@ export default function UserSettingsBannerImageInput({
               <FallbackImage
                 primarySrc={imageToShow}
                 fallbackSrc={getLegacyGifPreviewUri(imageToShow)}
-                alt={message("user.profileHeader.edit.coverPreview")}
+                alt={t(locale, "user.profileHeader.edit.coverPreview")}
                 fill
                 sizes="10rem"
                 className="tw-rounded-sm tw-object-contain"
@@ -74,12 +74,12 @@ export default function UserSettingsBannerImageInput({
               <div className="tw-flex tw-flex-col tw-items-center tw-justify-center">
                 <p className="tw-mb-1 tw-text-sm tw-font-normal tw-text-iron-400">
                   <span className="tw-font-medium tw-text-white">
-                    {message("user.profileHeader.edit.upload")}
+                    {t(locale, "user.profileHeader.edit.upload")}
                   </span>{" "}
-                  {message("user.profileHeader.edit.dragDrop")}
+                  {t(locale, "user.profileHeader.edit.dragDrop")}
                 </p>
                 <p className="tw-text-xs tw-font-normal tw-text-iron-400">
-                  {message("user.profileHeader.edit.coverFormats")}
+                  {t(locale, "user.profileHeader.edit.coverFormats")}
                 </p>
               </div>
             </>
@@ -98,7 +98,7 @@ export default function UserSettingsBannerImageInput({
         <input
           id="banner-upload-input"
           type="file"
-          aria-label={message("user.profileHeader.edit.uploadCover")}
+          aria-label={t(locale, "user.profileHeader.edit.uploadCover")}
           className="tw-sr-only"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "banner-upload-error" : undefined}

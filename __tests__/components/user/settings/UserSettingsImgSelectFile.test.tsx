@@ -1,4 +1,6 @@
-import { render, fireEvent, screen } from "@testing-library/react";
+import { act, render, fireEvent, screen } from "@testing-library/react";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { loadLocaleMessages, t } from "@/i18n/messages";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import UserSettingsImgSelectFile from "@/components/user/settings/UserSettingsImgSelectFile";
@@ -54,6 +56,27 @@ describe("UserSettingsImgSelectFile", () => {
     expect(input).toBeInvalid();
     expect(input).toHaveAttribute("aria-describedby", "pfp-upload-error");
     expect(setFile).not.toHaveBeenCalled();
+  });
+
+  it("updates the file input and validation toast after switching language", async () => {
+    await loadLocaleMessages("es-ES");
+    render(<UserSettingsImgSelectFile imageToShow={null} setFile={setFile} />, {
+      wrapper: Wrapper,
+    });
+    const input = screen.getByLabelText("Upload profile picture");
+    try {
+      act(() => setLanguagePreference("es-ES"));
+      expect(screen.getByLabelText("Subir foto de perfil")).toBe(input);
+      expect(screen.getByText("Haz clic para subir")).toBeInTheDocument();
+      const file = new File(["text"], "example.txt", { type: "text/plain" });
+      fireEvent.change(input, { target: { files: [file] } });
+      const message = t("es-ES", "profileDisplay.controls.unsupportedFileType");
+      expect(message).not.toBe("This file type is not supported.");
+      expect(setToast).toHaveBeenCalledWith({ type: "error", message });
+      expect(setFile).not.toHaveBeenCalled();
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
   });
 
   it("rejects invalid file type", async () => {

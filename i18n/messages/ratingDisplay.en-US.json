@@ -29,5 +29,12 @@
   "ratingDisplay.globalRepCategoryValueForCategory": "Global REP category {value} for {category}",
   "ratingDisplay.repRatingLoadingValue": "Loading {value}",
   "ratingDisplay.repRatingNameWaveLabel": "{name} wave",
-  "ratingDisplay.repValueProfile": "{value} profile"
+  "ratingDisplay.repValueProfile": "{value} profile",
+  "ratingDisplay.category.overviewTab": "Overview",
+  "ratingDisplay.category.profileScope": "Profile REP",
+  "ratingDisplay.category.loadingTab": "Loading {tab}",
+  "ratingDisplay.category.tableCaption": "Global REP category {tab} for {category}",
+  "ratingDisplay.category.waveImage": "{name} wave",
+  "ratingDisplay.category.profileImage": "{name} profile",
+  "ratingDisplay.category.unknownProfile": "Unknown profile"
 }

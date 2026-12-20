@@ -1,12 +1,10 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/network-browse";
+import { formatActivityTime } from "@/components/latest-activity/formatActivityTime";
+import { formatInteger, formatNumber } from "@/i18n/format";
 import type { ApiCommunityMemberOverview } from "@/generated/models/ApiCommunityMemberOverview";
-import {
-  formatLargeNumber,
-  formatNumberWithCommasOrDash,
-  getTimeAgoShort,
-} from "@/helpers/Helpers";
+import { formatLargeNumber } from "@/helpers/Helpers";
 import UserLevel from "@/components/user/utils/level/UserLevel";
 import UserCICTypeIcon from "@/components/user/utils/user-cic-type/UserCICTypeIcon";
 import {
@@ -25,12 +23,21 @@ export default function CommunityMembersMobileCard({
   readonly rank: number;
 }) {
   const locale = useBrowserLocale();
+  const formattedTdh =
+    locale === "en-US" || locale === "en-GB"
+      ? formatLargeNumber(member.tdh)
+      : formatNumber(locale, member.tdh, {
+          notation: "compact",
+          maximumFractionDigits: 1,
+        });
+  const metric = (value: number) =>
+    value === 0
+      ? "-"
+      : formatNumber(locale, value, { maximumFractionDigits: 20 });
   const isNotProfile = isEthereumAddress(member.detail_view_key);
   const isProfile = !isNotProfile;
   const textColorClass = isProfile ? "tw-text-iron-50" : "tw-text-iron-400";
   const path = `/${member.detail_view_key}`;
-
-  const now = Date.now();
 
   return (
     <Link
@@ -40,7 +47,7 @@ export default function CommunityMembersMobileCard({
       <div className="tw-flex tw-w-full tw-justify-between">
         <div className="tw-flex tw-items-center tw-gap-x-2">
           <span className="tw-flex-shrink-0 tw-text-xs tw-text-iron-400">
-            #{rank}
+            #{formatInteger(locale, rank)}
           </span>
           <div className="tw-relative tw-flex tw-size-11 tw-flex-shrink-0 tw-items-center tw-justify-center tw-overflow-hidden tw-rounded-md tw-bg-iron-900 tw-ring-1 tw-ring-white/10">
             {member.pfp && (
@@ -75,7 +82,7 @@ export default function CommunityMembersMobileCard({
               {t(locale, "networkBrowse.members.lastSeen")}
             </span>
             <span className="tw-text-xs tw-text-iron-400">
-              {getTimeAgoShort(member.last_activity, now, true)} ago
+              {formatActivityTime(locale, member.last_activity, "member")}
             </span>
           </div>
         )}
@@ -83,13 +90,13 @@ export default function CommunityMembersMobileCard({
       <div className="tw-flex tw-items-center tw-justify-between tw-gap-x-3 tw-whitespace-nowrap">
         <div className="tw-flex tw-items-baseline tw-gap-x-1">
           <span className="tw-text-xs tw-font-semibold tw-text-iron-50">
-            {member.tdh === 0 ? "-" : formatLargeNumber(member.tdh)}
+            {member.tdh === 0 ? "-" : formattedTdh}
           </span>
           <span className="tw-text-xxs tw-text-iron-400">TDH</span>
         </div>
         <div className="tw-flex tw-items-baseline tw-gap-x-1">
           <span className="tw-text-xs tw-font-semibold tw-text-iron-50">
-            {formatNumberWithCommasOrDash(member.rep)}
+            {metric(member.rep)}
           </span>
           <span className="tw-text-xxs tw-text-iron-400">REP</span>
         </div>
@@ -98,7 +105,7 @@ export default function CommunityMembersMobileCard({
             <UserCICTypeIcon cic={member.cic} />
           </div>
           <span className="tw-text-xs tw-font-semibold tw-text-iron-50">
-            {formatNumberWithCommasOrDash(member.cic)}
+            {metric(member.cic)}
           </span>
           <span className="tw-text-xxs tw-text-iron-400">NIC</span>
         </div>

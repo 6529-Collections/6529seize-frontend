@@ -1,3 +1,5 @@
+import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/distribution-plan-actions";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/emma";
@@ -26,21 +28,28 @@ export default function FinalizeSnapshotsTableRow({
       <td className="tw-whitespace-nowrap tw-py-4 tw-pl-4 tw-pr-3 tw-text-xs tw-font-medium tw-text-white sm:tw-pl-6">
         {row.snapshot?.name}
         <>
-          <svg
-            className="tw-ml-2 tw-h-4 tw-w-4 tw-flex-shrink-0 tw-cursor-pointer tw-text-iron-500"
-            viewBox="0 0 24 24"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
+          <button
+            type="button"
+            aria-label={t(locale, "distributionPlanActions.showSnapshot")}
             data-tooltip-id={`snapshot-info-${row.groupSnapshotId}`}
+            className="tw-ml-2 tw-inline-flex tw-size-6 tw-items-center tw-justify-center tw-rounded tw-border-0 tw-bg-transparent tw-p-0 tw-align-middle tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
           >
-            <path
-              d="M12 16V12M12 8H12.01M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+            <svg
+              aria-hidden="true"
+              className="tw-size-4 tw-flex-shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M12 16V12M12 8H12.01M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
           <Tooltip
             id={`snapshot-info-${row.groupSnapshotId}`}
             place="top"
@@ -60,27 +69,39 @@ export default function FinalizeSnapshotsTableRow({
         </>
       </td>
       <td className="tw-whitespace-nowrap tw-px-3 tw-py-4 tw-text-xs tw-font-normal tw-text-iron-300">
-        {row.uniqueWalletsCount}
+        {row.uniqueWalletsCount == null
+          ? null
+          : formatInteger(locale, row.uniqueWalletsCount)}
       </td>
       <td className="tw-whitespace-nowrap tw-px-3 tw-py-4 tw-text-xs tw-font-normal tw-text-iron-300">
         {row.excludeSnapshotsText}
         {!!row.excludeSnapshots.length && (
           <>
-            <svg
-              className="tw-ml-2 tw-h-4 tw-w-4 tw-flex-shrink-0 tw-cursor-pointer tw-text-iron-500"
-              viewBox="0 0 24 24"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
+            <button
+              type="button"
+              aria-label={t(
+                locale,
+                "distributionPlanActions.showExcludedSnapshots"
+              )}
               data-tooltip-id={`excluded-snapshots-${row.groupSnapshotId}`}
+              className="tw-ml-2 tw-inline-flex tw-size-6 tw-items-center tw-justify-center tw-rounded tw-border-0 tw-bg-transparent tw-p-0 tw-align-middle tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
             >
-              <path
-                d="M12 16V12M12 8H12.01M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+              <svg
+                aria-hidden="true"
+                className="tw-size-4 tw-flex-shrink-0"
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M12 16V12M12 8H12.01M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
             <Tooltip
               id={`excluded-snapshots-${row.groupSnapshotId}`}
               place="top"
@@ -100,21 +121,31 @@ export default function FinalizeSnapshotsTableRow({
         {row.excludeComponentWinnersText}
         {!!row.excludeComponentWinners.length && (
           <>
-            <svg
-              className="tw-ml-2 tw-h-4 tw-w-4 tw-flex-shrink-0 tw-cursor-pointer tw-text-iron-500"
-              viewBox="0 0 24 24"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
+            <button
+              type="button"
+              aria-label={t(
+                locale,
+                "distributionPlanActions.showExcludedComponents"
+              )}
               data-tooltip-id={`excluded-components-${row.groupSnapshotId}`}
+              className="tw-ml-2 tw-inline-flex tw-size-6 tw-items-center tw-justify-center tw-rounded tw-border-0 tw-bg-transparent tw-p-0 tw-align-middle tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
             >
-              <path
-                d="M12 16V12M12 8H12.01M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+              <svg
+                aria-hidden="true"
+                className="tw-size-4 tw-flex-shrink-0"
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M12 16V12M12 8H12.01M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
             <Tooltip
               id={`excluded-components-${row.groupSnapshotId}`}
               place="top"

@@ -1,6 +1,8 @@
 "use client";
 
 import "@/i18n/namespaces/provenance-governance";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { useState } from "react";
 import type { PublicClient } from "viem";
 import type { RegistryPin } from "@/lib/provenance-core/config/registries";
@@ -11,7 +13,7 @@ import {
 import { simulatePlan } from "@/lib/provenance-core/simulate";
 import { errorText } from "@/lib/provenance-governance/checks";
 import SafeTxCard, { type SimResult } from "./SafeTxCard";
-import { BUTTON, ERROR_TEXT, HINT, tr } from "./ui";
+import { BUTTON, ERROR_TEXT, HINT } from "./ui";
 import type { ChainLoad } from "./useChainState";
 
 /** Gas limit each SafeTx is simulated with; governance calls use far less. */
@@ -28,6 +30,7 @@ export default function SafeTxList({
   client: PublicClient;
   load: ChainLoad;
 }) {
+  const locale = useBrowserLocale();
   const [sims, setSims] = useState<SimResult[]>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -81,7 +84,7 @@ export default function SafeTxList({
           id="safetx-heading"
           className="tw-m-0 tw-text-lg tw-font-semibold tw-text-iron-50"
         >
-          {tr("provenance.governance.build.button")}
+          {t(locale, "provenance.governance.build.button")}
         </h2>
         <button
           type="button"
@@ -89,7 +92,8 @@ export default function SafeTxList({
           onClick={simulate}
           disabled={busy || load.status !== "ready"}
         >
-          {tr(
+          {t(
+            locale,
             busy
               ? "provenance.governance.simulate.running"
               : "provenance.governance.simulate.button"
@@ -97,11 +101,11 @@ export default function SafeTxList({
         </button>
       </div>
       <p className={`${HINT} tw-m-0`}>
-        {tr("provenance.governance.simulate.note")}
+        {t(locale, "provenance.governance.simulate.note")}
       </p>
       {error === undefined ? null : (
         <p role="alert" className={ERROR_TEXT}>
-          {tr("provenance.governance.simulate.error", { reason: error })}
+          {t(locale, "provenance.governance.simulate.error", { reason: error })}
         </p>
       )}
       <ol className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-4 tw-p-0">

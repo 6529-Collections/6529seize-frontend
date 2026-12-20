@@ -1,3 +1,8 @@
+import "@/i18n/namespaces/wave-link-previews";
+import { formatNumber, formatInteger } from "@/i18n/format";
+import { t } from "@/i18n/messages";
+import type { SupportedLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   LocalizedWaveStreamControlsCollection,
   LocalizedWaveStreamControlsArtist,
@@ -124,26 +129,31 @@ const Stat = ({
     </div>
   ) : null;
 
-const formatters = {
+const formatPrice = (locale: SupportedLocale, value: number) =>
+  formatNumber(locale, Number(value.toFixed(4)), {
+    maximumFractionDigits: 4,
+    minimumFractionDigits: 4,
+    useGrouping: false,
+  });
+
+const getFormatters = (locale: SupportedLocale) => ({
   int: (value?: number | null) =>
-    typeof value === "number"
-      ? value.toLocaleString(undefined, { maximumFractionDigits: 0 })
-      : null,
+    typeof value === "number" ? formatInteger(locale, value) : null,
   sats: (value?: number | null) =>
     typeof value === "number"
-      ? `${Math.round(value).toLocaleString()} sats`
+      ? `${formatInteger(locale, Math.round(value))} sats`
       : null,
   xcp: (value?: number | null) =>
-    typeof value === "number" ? `${value.toFixed(4)} XCP` : null,
+    typeof value === "number" ? `${formatPrice(locale, value)} XCP` : null,
   ethFromSats: (value?: number | null, rate?: number | null) =>
     typeof value === "number" && typeof rate === "number" && rate > 0
-      ? `≈ ${((value / 1e8) * rate).toFixed(4)} ETH`
+      ? `≈ ${formatPrice(locale, (value / 1e8) * rate)} ETH`
       : null,
   ethFromXcp: (value?: number | null, rate?: number | null) =>
     typeof value === "number" && typeof rate === "number" && rate > 0
-      ? `≈ ${(value * rate).toFixed(4)} ETH`
+      ? `≈ ${formatPrice(locale, value * rate)} ETH`
       : null,
-};
+});
 
 function renderLoadingState(href: string) {
   return (
@@ -160,7 +170,7 @@ function renderLoadingState(href: string) {
   );
 }
 
-function renderFallback(href: string) {
+function renderFallback(href: string, locale: SupportedLocale) {
   return (
     <LinkHandlerFrame href={href}>
       <a
@@ -168,10 +178,10 @@ function renderFallback(href: string) {
         target="_blank"
         rel="nofollow noopener noreferrer"
         className="tw-flex tw-h-full tw-w-full tw-flex-col tw-justify-center tw-gap-y-1 tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-p-4 tw-text-left tw-no-underline tw-transition-colors tw-duration-200 hover:tw-border-iron-500 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
-        aria-label="Open pepe.wtf"
+        aria-label={t(locale, "waves.linkPreview.pepe.open")}
       >
         <span className="tw-text-sm tw-font-medium tw-text-iron-100">
-          Open on pepe.wtf
+          {t(locale, "waves.linkPreview.pepe.open")}
         </span>
         <span className="tw-text-xs tw-text-iron-400">{href}</span>
       </a>
@@ -196,7 +206,11 @@ function renderImage(image: string | null | undefined, alt: string) {
   );
 }
 
-function renderCollection(preview: PepeCollectionPreview) {
+function renderCollection(
+  preview: PepeCollectionPreview,
+  locale: SupportedLocale
+) {
+  const formatters = getFormatters(locale);
   const title = preview.name ?? preview.slug;
 
   return (
@@ -214,11 +228,11 @@ function renderCollection(preview: PepeCollectionPreview) {
           </div>
           <div className="tw-mt-2 tw-flex tw-flex-wrap tw-gap-x-4 tw-gap-y-1">
             <Stat
-              label="Items"
+              label={t(locale, "waves.linkPreview.pepe.items")}
               value={formatters.int(preview.stats?.items ?? null)}
             />
             <Stat
-              label="Floor"
+              label={t(locale, "waves.linkPreview.pepe.floor")}
               value={formatters.sats(preview.stats?.floorSats ?? null)}
             />
           </div>
@@ -229,7 +243,7 @@ function renderCollection(preview: PepeCollectionPreview) {
               target="_blank"
               rel="nofollow noopener noreferrer"
             >
-              Browse on pepe.wtf
+              {t(locale, "waves.linkPreview.pepe.browse")}
             </a>
           </div>
         </div>
@@ -238,7 +252,8 @@ function renderCollection(preview: PepeCollectionPreview) {
   );
 }
 
-function renderArtist(preview: PepeArtistPreview) {
+function renderArtist(preview: PepeArtistPreview, locale: SupportedLocale) {
+  const formatters = getFormatters(locale);
   const title = preview.name ?? preview.slug;
   const collections = preview.stats?.collections?.slice(0, 3)?.join(" · ");
 
@@ -257,10 +272,13 @@ function renderArtist(preview: PepeArtistPreview) {
           </div>
           <div className="tw-mt-2 tw-flex tw-flex-wrap tw-gap-x-4 tw-gap-y-1">
             <Stat
-              label="Unique cards"
+              label={t(locale, "waves.linkPreview.pepe.uniqueCards")}
               value={formatters.int(preview.stats?.uniqueCards ?? null)}
             />
-            <Stat label="Collections" value={collections ?? null} />
+            <Stat
+              label={t(locale, "waves.linkPreview.pepe.collections")}
+              value={collections ?? null}
+            />
           </div>
           <div className="tw-mt-2">
             <a
@@ -269,7 +287,7 @@ function renderArtist(preview: PepeArtistPreview) {
               target="_blank"
               rel="nofollow noopener noreferrer"
             >
-              Browse artist on pepe.wtf
+              {t(locale, "waves.linkPreview.pepe.browseArtist")}
             </a>
           </div>
         </div>
@@ -278,7 +296,8 @@ function renderArtist(preview: PepeArtistPreview) {
   );
 }
 
-function renderSet(preview: PepeSetPreview) {
+function renderSet(preview: PepeSetPreview, locale: SupportedLocale) {
+  const formatters = getFormatters(locale);
   const title = preview.name ?? preview.slug;
 
   return (
@@ -296,11 +315,11 @@ function renderSet(preview: PepeSetPreview) {
           </div>
           <div className="tw-mt-2 tw-flex tw-flex-wrap tw-gap-x-4 tw-gap-y-1">
             <Stat
-              label="Items"
+              label={t(locale, "waves.linkPreview.pepe.items")}
               value={formatters.int(preview.stats?.items ?? null)}
             />
             <Stat
-              label="Full set floor"
+              label={t(locale, "waves.linkPreview.pepe.setFloor")}
               value={formatters.sats(preview.stats?.fullSetFloorSats ?? null)}
             />
           </div>
@@ -311,7 +330,7 @@ function renderSet(preview: PepeSetPreview) {
               target="_blank"
               rel="nofollow noopener noreferrer"
             >
-              Open set on pepe.wtf
+              {t(locale, "waves.linkPreview.pepe.openSet")}
             </a>
             {preview.links?.wiki ? (
               <a
@@ -330,7 +349,12 @@ function renderSet(preview: PepeSetPreview) {
   );
 }
 
-function renderAsset(preview: PepeAssetPreview, originalHref: string) {
+function renderAsset(
+  preview: PepeAssetPreview,
+  originalHref: string,
+  locale: SupportedLocale
+) {
+  const formatters = getFormatters(locale);
   const name = preview.name ?? preview.asset ?? preview.slug;
   const chips = [preview.collection, preview.asset].filter(Boolean) as string[];
   const seriesCard =
@@ -403,19 +427,19 @@ function renderAsset(preview: PepeAssetPreview, originalHref: string) {
           </p>
           <div className="tw-mt-2 tw-flex tw-flex-wrap tw-gap-x-4 tw-gap-y-1">
             <Stat
-              label="Supply"
+              label={t(locale, "waves.linkPreview.pepe.supply")}
               value={formatters.int(preview.supply ?? null)}
             />
             <Stat
-              label="Holders"
+              label={t(locale, "waves.linkPreview.pepe.holders")}
               value={formatters.int(preview.holders ?? null)}
             />
             <Stat
-              label="List"
+              label={t(locale, "waves.linkPreview.pepe.list")}
               value={[bestAskPrimary, bestAskEth].filter(Boolean).join(" ")}
             />
             <Stat
-              label="Last sale"
+              label={t(locale, "waves.linkPreview.pepe.lastSale")}
               value={[lastSalePrimary, lastSaleEth].filter(Boolean).join(" ")}
             />
           </div>
@@ -426,7 +450,7 @@ function renderAsset(preview: PepeAssetPreview, originalHref: string) {
               target="_blank"
               rel="nofollow noopener noreferrer"
             >
-              Open on pepe.wtf
+              {t(locale, "waves.linkPreview.pepe.open")}
             </a>
             {preview.links?.horizon ? (
               <a
@@ -466,6 +490,7 @@ function renderAsset(preview: PepeAssetPreview, originalHref: string) {
 }
 
 const PepeCard = memo(function PepeCard({ kind, slug, href }: PepeCardProps) {
+  const locale = useBrowserLocale();
   const [preview, setPreview] = useState<PepePreview | null>(null);
   const [hasError, setHasError] = useState(false);
 
@@ -498,7 +523,7 @@ const PepeCard = memo(function PepeCard({ kind, slug, href }: PepeCardProps) {
   }, [kind, slug]);
 
   if (hasError) {
-    return renderFallback(href);
+    return renderFallback(href, locale);
   }
 
   if (!preview) {
@@ -506,18 +531,18 @@ const PepeCard = memo(function PepeCard({ kind, slug, href }: PepeCardProps) {
   }
 
   if (preview.kind === "asset") {
-    return renderAsset(preview, href);
+    return renderAsset(preview, href, locale);
   }
 
   if (preview.kind === "artist") {
-    return renderArtist(preview);
+    return renderArtist(preview, locale);
   }
 
   if (preview.kind === "set") {
-    return renderSet(preview);
+    return renderSet(preview, locale);
   }
 
-  return renderCollection(preview);
+  return renderCollection(preview, locale);
 });
 
 export default PepeCard;

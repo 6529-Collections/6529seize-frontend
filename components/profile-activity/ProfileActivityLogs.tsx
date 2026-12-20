@@ -37,27 +37,6 @@ export interface ActivityLogParams {
   readonly groupId: string | null;
 }
 
-const MATTER_TAB_ITEMS: CommonSelectItem<RateMatter | null>[] = [
-  { label: "All", value: null, key: "all" },
-  { label: "REP", value: RateMatter.REP, key: "rep" },
-  { label: "NIC", value: RateMatter.NIC, key: "nic" },
-];
-
-const DIRECTION_TAB_ITEMS: CommonSelectItem<ProfileActivityFilterTargetType>[] =
-  [
-    { label: "All", value: ProfileActivityFilterTargetType.ALL, key: "all" },
-    {
-      label: "Incoming",
-      value: ProfileActivityFilterTargetType.INCOMING,
-      key: "incoming",
-    },
-    {
-      label: "Outgoing",
-      value: ProfileActivityFilterTargetType.OUTGOING,
-      key: "outgoing",
-    },
-  ];
-
 export interface ActivityLogParamsConverted {
   readonly page: string;
   readonly page_size: string;
@@ -142,6 +121,29 @@ export default function ProfileActivityLogs({
   const isProfileNic = params.activity_scope === "NIC";
 
   const locale = useBrowserLocale();
+  const matterTabItems: CommonSelectItem<RateMatter | null>[] = [
+    { label: t(locale, "profileDisplay.valueAll"), value: null, key: "all" },
+    { label: "REP", value: RateMatter.REP, key: "rep" },
+    { label: "NIC", value: RateMatter.NIC, key: "nic" },
+  ];
+  const directionTabItems: CommonSelectItem<ProfileActivityFilterTargetType>[] =
+    [
+      {
+        label: t(locale, "profileDisplay.valueAll"),
+        value: ProfileActivityFilterTargetType.ALL,
+        key: "all",
+      },
+      {
+        label: t(locale, "profileDisplay.activity.incoming"),
+        value: ProfileActivityFilterTargetType.INCOMING,
+        key: "incoming",
+      },
+      {
+        label: t(locale, "profileDisplay.activity.outgoing"),
+        value: ProfileActivityFilterTargetType.OUTGOING,
+        key: "outgoing",
+      },
+    ];
   const results = useRef<HTMLElement>(null);
   const viewer = useProfileQueryViewer();
   const { data: logs, isPlaceholderData } = useQuery({
@@ -175,7 +177,7 @@ export default function ProfileActivityLogs({
                 }
               >
                 <CommonTabs
-                  items={DIRECTION_TAB_ITEMS}
+                  items={directionTabItems}
                   activeItem={targetType}
                   filterLabel={t(locale, "profileDisplay.filterDirection")}
                   setSelected={onTargetType}
@@ -208,7 +210,7 @@ export default function ProfileActivityLogs({
             <div className="tw-flex tw-min-w-0 tw-max-w-full tw-flex-wrap tw-items-center tw-gap-3">
               <div className="tw-min-w-0 tw-max-w-[12rem]">
                 <CommonTabs
-                  items={MATTER_TAB_ITEMS}
+                  items={matterTabItems}
                   activeItem={matter}
                   filterLabel={t(locale, "profileDisplay.filterMatter")}
                   setSelected={onMatterChange}
@@ -219,7 +221,7 @@ export default function ProfileActivityLogs({
               {initialParams.handleOrWallet && (
                 <div className="tw-min-w-0 tw-max-w-[16rem]">
                   <CommonTabs
-                    items={DIRECTION_TAB_ITEMS}
+                    items={directionTabItems}
                     activeItem={targetType}
                     filterLabel={t(locale, "profileDisplay.filterDirection")}
                     setSelected={onTargetType}

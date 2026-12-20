@@ -12,7 +12,7 @@ import type { ApiBlocksPage } from "@/generated/models/ApiBlocksPage";
 import { ApiConsolidatedTdhView } from "@/generated/models/ApiConsolidatedTdhView";
 import type { ApiGlobalTdhHistory } from "@/generated/models/ApiGlobalTdhHistory";
 import type { ApiGlobalTdhHistoryPage } from "@/generated/models/ApiGlobalTdhHistoryPage";
-import { numberWithCommas } from "@/helpers/Helpers";
+import { formatNumber } from "@/i18n/format";
 import { fetchUrl } from "@/services/6529api";
 import { commonApiFetch } from "@/services/api/common-api";
 import { LeaderboardFocus } from "@/types/enums";
@@ -50,19 +50,6 @@ export enum Collector {
   MEMELAB = "MemeLab",
   NEXTGEN = "NextGen",
 }
-
-const TDH_VIEW_ITEMS: CommonSelectItem<ApiConsolidatedTdhView>[] = [
-  {
-    label: "Boosted",
-    value: ApiConsolidatedTdhView.Boosted,
-    key: "tdh-view-boosted",
-  },
-  {
-    label: "Unboosted",
-    value: ApiConsolidatedTdhView.Unboosted,
-    key: "tdh-view-unboosted",
-  },
-];
 
 const NETWORK_META_LABEL_CLASS_NAME =
   "tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500";
@@ -106,6 +93,18 @@ export default function Leaderboard(
   }>
 ) {
   const locale = useBrowserLocale();
+  const tdhViewItems: CommonSelectItem<ApiConsolidatedTdhView>[] = [
+    {
+      label: t(locale, "networkBrowse.leaderboard.boosted"),
+      value: ApiConsolidatedTdhView.Boosted,
+      key: "tdh-view-boosted",
+    },
+    {
+      label: t(locale, "networkBrowse.leaderboard.unboosted"),
+      value: ApiConsolidatedTdhView.Unboosted,
+      key: "tdh-view-unboosted",
+    },
+  ];
   const [content, setContent] = useState<Content>(Content.ALL);
   const [collector, setCollector] = useState<Collector>(Collector.ALL);
   const [seasons, setSeasons] = useState<MemeSeason[]>([]);
@@ -142,10 +141,14 @@ export default function Leaderboard(
     selectedNetworkTdh === undefined || selectedNetworkTdhChange === undefined;
   const selectedGlobalTdhRateChangeLabel =
     selectedNetworkTdh === 0
-      ? "n/a"
+      ? t(locale, "networkBrowse.leaderboard.notApplicable")
       : selectedGlobalTdhRateChange === undefined
         ? undefined
-        : `${selectedGlobalTdhRateChange.toFixed(2)}%`;
+        : formatNumber(locale, selectedGlobalTdhRateChange / 100, {
+            style: "percent",
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          });
 
   useEffect(() => {
     if (
@@ -197,10 +200,23 @@ export default function Leaderboard(
       });
   }, []);
 
+  function getCollectorLabel(value: Collector) {
+    switch (value) {
+      case Collector.ALL:
+        return t(locale, "user.collected.filters.collection.all");
+      case Collector.MEMES_SETS:
+        return t(locale, "networkBrowse.leaderboard.memeSeasonSet");
+      case Collector.GENESIS:
+        return t(locale, "user.collected.stats.boostBreakdown.rows.genesisSet");
+      default:
+        return value;
+    }
+  }
+
   function printCollectorsDropdown() {
     const items: CommonSelectItem<Collector>[] = Object.values(Collector).map(
       (value) => ({
-        label: value,
+        label: getCollectorLabel(value),
         value,
         key: `collector-${value}`,
       })
@@ -208,7 +224,7 @@ export default function Leaderboard(
 
     return (
       <CommonDropdown
-        filterLabel="Collectors"
+        filterLabel={t(locale, "theMemes.detail.tabs.collectors")}
         items={items}
         activeItem={collector}
         setSelected={setCollector}
@@ -227,16 +243,16 @@ export default function Leaderboard(
           variant="connected"
           connectedSize="sm"
           connectedTypography="body"
-          items={TDH_VIEW_ITEMS}
+          items={tdhViewItems}
           activeItem={props.tdhView}
           setSelected={props.setTdhView}
-          filterLabel="TDH view"
+          filterLabel={t(locale, "networkBrowse.leaderboard.tdhViewLabel")}
           fill={false}
         />
         <span className="tw-sr-only" aria-live="polite">
           {props.tdhView === ApiConsolidatedTdhView.Unboosted
-            ? "Showing unboosted TDH values"
-            : "Showing boosted TDH values"}
+            ? t(locale, "networkBrowse.leaderboard.showingUnboosted")
+            : t(locale, "networkBrowse.leaderboard.showingBoosted")}
         </span>
       </div>
     );
@@ -258,7 +274,7 @@ export default function Leaderboard(
               : "tw-text-iron-500 hover:tw-text-iron-200"
           }`}
         >
-          {LeaderboardFocus.TDH}
+          {t(locale, "networkBrowse.leaderboard.cardsCollected")}
         </button>
         <span
           aria-hidden="true"
@@ -274,7 +290,7 @@ export default function Leaderboard(
               : "tw-text-iron-500 hover:tw-text-iron-200"
           }`}
         >
-          {LeaderboardFocus.INTERACTIONS}
+          {t(locale, "networkBrowse.leaderboard.interactions")}
         </button>
       </fieldset>
     );
@@ -283,7 +299,10 @@ export default function Leaderboard(
   function printCollectionsDropdown() {
     const items: CommonSelectItem<Content>[] = Object.values(Content).map(
       (value) => ({
-        label: value,
+        label:
+          value === Content.ALL
+            ? t(locale, "user.collected.filters.collection.all")
+            : value,
         value,
         key: `content-${value}`,
       })
@@ -291,7 +310,7 @@ export default function Leaderboard(
 
     return (
       <CommonDropdown
-        filterLabel="Collection"
+        filterLabel={t(locale, "nftActivity.filters.collection")}
         items={items}
         activeItem={content}
         setSelected={setContent}
@@ -305,7 +324,11 @@ export default function Leaderboard(
 
   function printSeasonsDropdown() {
     const items: CommonSelectItem<number>[] = [
-      { label: "All", value: 0, key: "season-all" },
+      {
+        label: t(locale, "user.collected.filters.collection.all"),
+        value: 0,
+        key: "season-all",
+      },
       ...seasons.map((season) => ({
         label: season.display,
         value: season.id,
@@ -383,7 +406,9 @@ export default function Leaderboard(
                 {selectedNetworkTdh === undefined ? (
                   <DotLoader />
                 ) : (
-                  numberWithCommas(selectedNetworkTdh)
+                  formatNumber(locale, selectedNetworkTdh, {
+                    maximumFractionDigits: 20,
+                  })
                 )}
               </span>
             </div>
@@ -401,7 +426,9 @@ export default function Leaderboard(
                   <DotLoader />
                 ) : (
                   <>
-                    {numberWithCommas(selectedNetworkTdhChange)}{" "}
+                    {formatNumber(locale, selectedNetworkTdhChange, {
+                      maximumFractionDigits: 20,
+                    })}{" "}
                     <span
                       className={clsx(
                         styles["networkStatChangeRate"],

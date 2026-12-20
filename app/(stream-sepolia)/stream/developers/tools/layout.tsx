@@ -3,22 +3,26 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { HistoryNotice } from "@/components/stream-sepolia/HistoryNotice";
-import { InstanceNotice, InstanceSwitch } from "@/components/stream-sepolia/InstanceSwitch";
+import {
+  InstanceNotice,
+  InstanceSwitch,
+} from "@/components/stream-sepolia/InstanceSwitch";
 import { RefundBanner } from "@/components/stream-sepolia/RefundBanner";
 import { TxResultBar } from "@/components/stream-sepolia/TxResultBar";
 import { StreamClients } from "@/components/stream-sepolia/StreamClients";
 import { StreamNav } from "@/components/stream-sepolia/StreamNav";
 import { publicEnv } from "@/config/env";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
-import "@/i18n/namespaces/stream";
-import "@/i18n/namespaces/stream-sepolia";
+import StreamToolsLabel from "./StreamToolsLabel";
 
 /**
  * The 6529 Stream Sepolia test pages. They exist only where STREAM_ENABLED is
  * on, which also adds Sepolia to the site's wallet stack.
  */
-export default function StreamSepoliaLayout({ children }: { readonly children: ReactNode }) {
+export default function StreamSepoliaLayout({
+  children,
+}: {
+  readonly children: ReactNode;
+}) {
   if (publicEnv.STREAM_ENABLED !== true) {
     notFound();
   }
@@ -29,7 +33,7 @@ export default function StreamSepoliaLayout({ children }: { readonly children: R
         role="note"
         className="tw-border-0 tw-border-b tw-border-solid tw-border-amber-400/20 tw-bg-amber-400/[0.06] tw-px-4 tw-py-2 tw-text-center tw-text-[13px] tw-text-amber-200"
       >
-        {t(DEFAULT_LOCALE, "streamSepolia.notice")}
+        <StreamToolsLabel label="notice" />
       </div>
       <div className="tw-mx-auto tw-max-w-7xl tw-px-4 sm:tw-px-6 lg:tw-px-8">
         {/* The nav has its own full-width row, so it never competes with the eyebrow for space. */}
@@ -39,10 +43,10 @@ export default function StreamSepoliaLayout({ children }: { readonly children: R
             className="tw-text-sm tw-font-medium tw-text-primary-300 tw-underline tw-decoration-primary-400/50 tw-underline-offset-4 hover:tw-text-primary-400"
           >
             <span aria-hidden="true">← </span>
-            {t(DEFAULT_LOCALE, "stream.dev.title")}
+            <StreamToolsLabel label="back" />
           </Link>
           <p className="tw-m-0 tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-400">
-            {t(DEFAULT_LOCALE, "streamSepolia.eyebrow")}
+            <StreamToolsLabel label="eyebrow" />
           </p>
           <StreamNav />
         </div>

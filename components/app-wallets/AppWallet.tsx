@@ -38,7 +38,8 @@ import AppWalletsUnsupported from "./AppWalletsUnsupported";
 import AppWalletSavedRecoveryFilesNotice from "./AppWalletSavedRecoveryFilesNotice";
 import { shareTextFileInNativeApp } from "@/helpers/capacitorBlobDownload.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { formatNumber } from "@/i18n/format";
+import { t, tRich } from "@/i18n/messages";
 import { useSeizeConnectContext } from "../auth/SeizeConnectContext";
 import TooltipIconButton from "@/components/common/TooltipIconButton";
 import {
@@ -155,7 +156,7 @@ export default function AppWalletComponent(
         dialogTitle: t(locale, "appWallets.recoveryExport.shareDialogTitle"),
       });
     } catch {
-      alert("Unable to write file");
+      alert(t(locale, "browserWalletNetwork.writeFileError"));
     }
   };
 
@@ -185,7 +186,7 @@ export default function AppWalletComponent(
     await writeRecoveryFile(
       fileName,
       JSON.stringify(recoveryPayload, null, 2),
-      "Encrypted Wallet Recovery File",
+      t(locale, "browserWalletNetwork.encryptedFileTitle"),
       `${wallet.name} - ${wallet.address}`
     );
   };
@@ -207,7 +208,7 @@ export default function AppWalletComponent(
     await writeRecoveryFile(
       fileName,
       content,
-      "Plaintext Wallet Recovery File",
+      t(locale, "browserWalletNetwork.plaintextFileTitle"),
       `${wallet.name} - ${wallet.address}`
     );
   };
@@ -252,13 +253,13 @@ export default function AppWalletComponent(
     async (name: string, address: string) => {
       if (areEqualAddresses(address, account.address)) {
         setToast({
-          message: "Disconnect this wallet before deleting it.",
+          message: t(locale, "browserWalletNetwork.disconnectBeforeDelete"),
           type: "error",
         });
         return;
       }
       const shouldDelete = window.confirm(
-        `Are you sure you want to delete wallet '${name}'?`
+        t(locale, "browserWalletNetwork.confirmDelete", { name })
       );
       if (!shouldDelete) {
         return;
@@ -266,19 +267,21 @@ export default function AppWalletComponent(
       const success = await deleteAppWallet(address);
       if (!success) {
         setToast({
-          message: `Couldn't delete this wallet. Please try again.`,
+          message: t(locale, "browserWalletNetwork.deleteFailed"),
           type: "error",
         });
       } else {
         router.push("/tools/app-wallets");
         setToast({
-          title: "Wallet deleted.",
-          description: `${name} was removed from this app.`,
+          title: t(locale, "browserWalletNetwork.walletDeleted"),
+          description: t(locale, "browserWalletNetwork.walletRemoved", {
+            name,
+          }),
           type: "success",
         });
       }
     },
-    [account.address, deleteAppWallet, router, setToast]
+    [account.address, deleteAppWallet, locale, router, setToast]
   );
 
   if (fetchingAppWallets) {
@@ -306,7 +309,9 @@ export default function AppWalletComponent(
     return (
       <div className={DELEGATION_PAGE_CONTAINER_CLASS_NAME}>
         <div className={`${DELEGATION_CARD_CLASS_NAME} tw-p-5 sm:tw-p-6`}>
-          Wallet with address <b>{props.address}</b> not found.
+          {tRich(locale, "browserWalletNetwork.walletNotFound", {
+            address: <b key="address">{props.address}</b>,
+          })}
         </div>
       </div>
     );
@@ -319,7 +324,7 @@ export default function AppWalletComponent(
     } else if (balance.data) {
       balanceContent = (
         <>
-          {fromGWEI(Number(balance.data.value)).toLocaleString()}{" "}
+          {formatNumber(locale, fromGWEI(Number(balance.data.value)))}{" "}
           {balance.data?.symbol}
           {chainId === sepolia.id && (
             <span className="tw-text-iron-400"> (sepolia)</span>
@@ -327,12 +332,14 @@ export default function AppWalletComponent(
         </>
       );
     } else {
-      balanceContent = <span>Error</span>;
+      balanceContent = <span>{t(locale, "interface.statusError")}</span>;
     }
 
     return (
       <span className="tw-text-sm tw-leading-6 tw-text-iron-400">
-        Balance: {balanceContent}
+        {tRich(locale, "browserWalletNetwork.balance", {
+          balance: <span key="balance">{balanceContent}</span>,
+        })}
       </span>
     );
   }
@@ -376,9 +383,8 @@ export default function AppWalletComponent(
         onHide={() => setIsExportingPlaintext(false)}
         onVerifiedUnlock={migrateAppWallet}
         sensitiveAction={{
-          label: "plaintext export",
-          warning:
-            "Plaintext recovery files expose the mnemonic and private key without encryption.",
+          label: t(locale, "browserWalletNetwork.plaintextExportAction"),
+          warning: t(locale, "browserWalletNetwork.plaintextExportWarning"),
           confirmationText: "EXPORT",
         }}
         onUnlock={(pass: string) => {
@@ -494,7 +500,7 @@ export default function AppWalletComponent(
       >
         <div className="tw-flex tw-items-center tw-justify-between tw-gap-4">
           <h2 className={DELEGATION_SECTION_TITLE_CLASS_NAME}>
-            Mnemonic Phrase
+            {t(locale, "browserWalletNetwork.mnemonicHeading")}
           </h2>
           {mnemonicAvailable && (
             <div className="tw-flex tw-items-center tw-gap-2">
@@ -525,9 +531,11 @@ export default function AppWalletComponent(
                 onHide={() => setIsRevealingPhrase(false)}
                 onVerifiedUnlock={migrateAppWallet}
                 sensitiveAction={{
-                  label: "secret reveal",
-                  warning:
-                    "The recovery phrase will be visible on this device for a short time.",
+                  label: t(locale, "browserWalletNetwork.secretRevealAction"),
+                  warning: t(
+                    locale,
+                    "browserWalletNetwork.recoveryPhraseWarning"
+                  ),
                   confirmationText: "REVEAL",
                 }}
                 onUnlock={(pass: string) => {
@@ -538,7 +546,10 @@ export default function AppWalletComponent(
                     })
                     .catch(() => {
                       setToast({
-                        message: "Unable to reveal recovery phrase.",
+                        message: t(
+                          locale,
+                          "browserWalletNetwork.revealPhraseError"
+                        ),
                         type: "error",
                       });
                     });
@@ -562,7 +573,10 @@ export default function AppWalletComponent(
                       setMnemonicCopied
                     ).catch(() => {
                       setToast({
-                        message: "Unable to copy recovery phrase.",
+                        message: t(
+                          locale,
+                          "browserWalletNetwork.copyPhraseError"
+                        ),
                         type: "error",
                       });
                     });
@@ -584,7 +598,7 @@ export default function AppWalletComponent(
             ))
           ) : (
             <p className="tw-col-span-full tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-400">
-              Mnemonic phrase not available for this wallet
+              {t(locale, "browserWalletNetwork.mnemonicUnavailable")}
             </p>
           )}
         </div>
@@ -594,7 +608,9 @@ export default function AppWalletComponent(
         className={`${DELEGATION_CARD_CLASS_NAME} tw-mt-4 tw-p-5 sm:tw-p-6`}
       >
         <div className="tw-flex tw-items-center tw-justify-between tw-gap-4">
-          <h2 className={DELEGATION_SECTION_TITLE_CLASS_NAME}>Private Key</h2>
+          <h2 className={DELEGATION_SECTION_TITLE_CLASS_NAME}>
+            {t(locale, "browserWalletNetwork.privateKeyLabel")}
+          </h2>
           <div className="tw-flex tw-items-center tw-gap-2">
             <TooltipIconButton
               icon={revealPrivateKey ? faEye : faEyeSlash}
@@ -623,9 +639,8 @@ export default function AppWalletComponent(
               onHide={() => setIsRevealingPrivateKey(false)}
               onVerifiedUnlock={migrateAppWallet}
               sensitiveAction={{
-                label: "secret reveal",
-                warning:
-                  "The private key will be visible on this device for a short time.",
+                label: t(locale, "browserWalletNetwork.secretRevealAction"),
+                warning: t(locale, "browserWalletNetwork.privateKeyWarning"),
                 confirmationText: "REVEAL",
               }}
               onUnlock={(pass: string) => {
@@ -636,7 +651,7 @@ export default function AppWalletComponent(
                   })
                   .catch(() => {
                     setToast({
-                      message: "Unable to reveal private key.",
+                      message: t(locale, "browserWalletNetwork.revealKeyError"),
                       type: "error",
                     });
                   });
@@ -660,7 +675,7 @@ export default function AppWalletComponent(
                     setPrivateKeyCopied
                   ).catch(() => {
                     setToast({
-                      message: "Unable to copy private key.",
+                      message: t(locale, "browserWalletNetwork.copyKeyError"),
                       type: "error",
                     });
                   });

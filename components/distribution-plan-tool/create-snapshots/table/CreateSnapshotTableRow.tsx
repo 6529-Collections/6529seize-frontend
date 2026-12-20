@@ -1,4 +1,7 @@
 "use client";
+import type { SupportedLocale } from "@/i18n/locales";
+import { formatDate, formatInteger, selectPluralCategory } from "@/i18n/format";
+import "@/i18n/namespaces/distribution-plan-actions";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/emma";
@@ -29,19 +32,20 @@ const truncateMessage = (message: string, max = 110): string =>
   message.length > max ? `${message.slice(0, max - 3)}...` : message;
 
 const getStatusLabel = (
+  locale: SupportedLocale,
   download: DistributionPlanTokenPoolDownload | null
 ): string => {
   if (!download) {
-    return "Starting";
+    return t(locale, "distributionPlanActions.starting");
   }
   if (download.status === DistributionPlanTokenPoolDownloadStatus.COMPLETED) {
-    return "Completed";
+    return t(locale, "distributionPlanActions.completed");
   }
   if (download.stale) {
-    return "Stalled";
+    return t(locale, "distributionPlanActions.stalled");
   }
   if (download.rawStatus === DistributionPlanTokenPoolDownloadStatus.FAILED) {
-    return "Failed";
+    return t(locale, "distributionPlanActions.failed");
   }
   if (
     download.failureCount > 0 &&
@@ -50,12 +54,12 @@ const getStatusLabel = (
       DistributionPlanTokenPoolDownloadStatus.CLAIMED,
     ].includes(download.rawStatus)
   ) {
-    return "Retrying";
+    return t(locale, "distributionPlanActions.retrying");
   }
   if (download.rawStatus === DistributionPlanTokenPoolDownloadStatus.CLAIMED) {
-    return "Processing";
+    return t(locale, "common.processing");
   }
-  return "Queued";
+  return t(locale, "distributionPlanActions.queued");
 };
 
 const getStatusClasses = (
@@ -80,44 +84,45 @@ const getStatusClasses = (
 };
 
 const getStageLabel = (
+  locale: SupportedLocale,
   download: DistributionPlanTokenPoolDownload | null
 ): string => {
   if (!download) {
-    return "Waiting for first status update";
+    return t(locale, "distributionPlanActions.waitingStatus");
   }
   switch (download.stage) {
     case undefined:
       if (
         download.rawStatus === DistributionPlanTokenPoolDownloadStatus.CLAIMED
       ) {
-        return "Worker is processing the snapshot";
+        return t(locale, "distributionPlanActions.processingJob");
       }
       if (
         download.rawStatus === DistributionPlanTokenPoolDownloadStatus.PENDING
       ) {
-        return "Queued for processing";
+        return t(locale, "distributionPlanActions.queuedJob");
       }
-      return "No stage available yet";
+      return t(locale, "distributionPlanActions.noStage");
     case DistributionPlanTokenPoolDownloadStage.PREPARING:
-      return "Preparing snapshot job";
+      return t(locale, "distributionPlanActions.preparingJob");
     case DistributionPlanTokenPoolDownloadStage.REQUEUED:
-      return "Re-queued for another pass";
+      return t(locale, "distributionPlanActions.requeuedJob");
     case DistributionPlanTokenPoolDownloadStage.CLAIMED:
-      return "Worker claimed snapshot job";
+      return t(locale, "distributionPlanActions.claimedJob");
     case DistributionPlanTokenPoolDownloadStage.CHECKING_ALCHEMY:
-      return "Checking archive-node availability";
+      return t(locale, "distributionPlanActions.checkingArchive");
     case DistributionPlanTokenPoolDownloadStage.INDEXING_SINGLE:
-      return "Indexing single transfers";
+      return t(locale, "distributionPlanActions.indexingSingle");
     case DistributionPlanTokenPoolDownloadStage.INDEXING_BATCH:
-      return "Indexing batch transfers";
+      return t(locale, "distributionPlanActions.indexingBatch");
     case DistributionPlanTokenPoolDownloadStage.BUILDING_TOKEN_OWNERS:
-      return "Building holder state";
+      return t(locale, "distributionPlanActions.buildingState");
     case DistributionPlanTokenPoolDownloadStage.PERSISTING_RESULTS:
-      return "Saving snapshot results";
+      return t(locale, "distributionPlanActions.savingResults");
     case DistributionPlanTokenPoolDownloadStage.COMPLETED:
-      return "Snapshot ready";
+      return t(locale, "distributionPlanActions.snapshotReady");
     case DistributionPlanTokenPoolDownloadStage.FAILED:
-      return "Snapshot failed";
+      return t(locale, "distributionPlanActions.snapshotFailed");
   }
 };
 
@@ -146,13 +151,14 @@ const getExecutionPath = (
 };
 
 const getExecutionPathLabel = (
+  locale: SupportedLocale,
   executionPath: ExecutionPath | null
 ): string | null => {
   if (executionPath === "FAST") {
-    return "Fast path";
+    return t(locale, "distributionPlanActions.fastPath");
   }
   if (executionPath === "SLOW") {
-    return "Slow path";
+    return t(locale, "distributionPlanActions.slowPath");
   }
   return null;
 };
@@ -170,48 +176,71 @@ const getExecutionPathClasses = (
 };
 
 const getProgressSummary = (
+  locale: SupportedLocale,
   download: DistributionPlanTokenPoolDownload | null
 ): string => {
   if (!download) {
-    return "Waiting for the snapshot job to be created";
+    return t(locale, "distributionPlanActions.waitingJob");
   }
   const currentBlockNo = getProgressNumber(download, "currentBlockNo");
   const targetBlockNo = getProgressNumber(download, "targetBlockNo");
   if (currentBlockNo !== null && targetBlockNo !== null) {
-    return `Current block ${currentBlockNo.toLocaleString()} / ${targetBlockNo.toLocaleString()}`;
+    return t(locale, "distributionPlanActions.blockProgress", {
+      current: formatInteger(locale, currentBlockNo),
+      target: formatInteger(locale, targetBlockNo),
+    });
   }
   if (currentBlockNo !== null) {
-    return `Current block ${currentBlockNo.toLocaleString()}`;
+    return t(locale, "distributionPlanActions.currentBlock", {
+      current: formatInteger(locale, currentBlockNo),
+    });
   }
   const latestFetchedBlockNo = getProgressNumber(
     download,
     "latestFetchedBlockNo"
   );
   if (latestFetchedBlockNo !== null && targetBlockNo !== null) {
-    return `Indexed block ${latestFetchedBlockNo.toLocaleString()} / ${targetBlockNo.toLocaleString()}`;
+    return t(locale, "distributionPlanActions.indexedProgress", {
+      current: formatInteger(locale, latestFetchedBlockNo),
+      target: formatInteger(locale, targetBlockNo),
+    });
   }
   const tokenOwnershipsCount = getProgressNumber(
     download,
     "tokenOwnershipsCount"
   );
   if (tokenOwnershipsCount !== null) {
-    return `Prepared ${tokenOwnershipsCount.toLocaleString()} token ownerships`;
+    return t(
+      locale,
+      selectPluralCategory(locale, tokenOwnershipsCount) === "one"
+        ? "distributionPlanActions.preparedTokensOne"
+        : "distributionPlanActions.preparedTokensOther",
+      { count: formatInteger(locale, tokenOwnershipsCount) }
+    );
   }
   const transfersPersisted = getProgressNumber(download, "transfersPersisted");
   if (transfersPersisted !== null) {
-    return `Saved ${transfersPersisted.toLocaleString()} transfers in the latest batch`;
+    return t(
+      locale,
+      selectPluralCategory(locale, transfersPersisted) === "one"
+        ? "distributionPlanActions.savedTransfersOne"
+        : "distributionPlanActions.savedTransfersOther",
+      { count: formatInteger(locale, transfersPersisted) }
+    );
   }
   const blockNo = getProgressNumber(download, "blockNo");
   if (blockNo !== null) {
-    return `Target block ${blockNo.toLocaleString()}`;
+    return t(locale, "distributionPlanActions.targetBlock", {
+      target: formatInteger(locale, blockNo),
+    });
   }
   if (download.status === DistributionPlanTokenPoolDownloadStatus.COMPLETED) {
-    return "Snapshot holders are ready to use";
+    return t(locale, "distributionPlanActions.holdersReady");
   }
   if (download.retryable) {
-    return "Needs retry or removal before the plan can continue";
+    return t(locale, "distributionPlanActions.retryOrRemove");
   }
-  return "Progress data will appear here as the job advances";
+  return t(locale, "distributionPlanActions.progressSoon");
 };
 
 const getReferenceTime = (
@@ -224,6 +253,7 @@ const getReferenceTime = (
   null;
 
 const getActivitySummary = (
+  locale: SupportedLocale,
   download: DistributionPlanTokenPoolDownload | null
 ): string | null => {
   if (!download) {
@@ -232,13 +262,25 @@ const getActivitySummary = (
   const pieces: string[] = [];
   const referenceTime = getReferenceTime(download);
   if (referenceTime !== null) {
-    pieces.push(`Updated ${formatActivityTime(referenceTime)}`);
+    pieces.push(
+      t(locale, "distributionPlanActions.updated", {
+        time: formatActivityTime(locale, referenceTime),
+      })
+    );
   }
   if (download.attemptCount > 0) {
-    pieces.push(`Attempt ${download.attemptCount}`);
+    pieces.push(
+      t(locale, "distributionPlanActions.attempt", {
+        count: formatInteger(locale, download.attemptCount),
+      })
+    );
   }
   if (download.failureCount > 0) {
-    pieces.push(`Failed ${download.failureCount}x`);
+    pieces.push(
+      t(locale, "distributionPlanActions.failureCount", {
+        count: formatInteger(locale, download.failureCount),
+      })
+    );
   }
   return pieces.length ? pieces.join(" • ") : null;
 };
@@ -259,6 +301,7 @@ const getCurrentIssue = (
 };
 
 const getPreviousFailure = (
+  locale: SupportedLocale,
   download: DistributionPlanTokenPoolDownload | null
 ): string | null => {
   if (
@@ -269,22 +312,25 @@ const getPreviousFailure = (
   ) {
     return null;
   }
-  const failureTime =
-    download.lastFailureAt === undefined
-      ? ""
-      : ` at ${formatActivityTime(download.lastFailureAt)}`;
-  return `Previous failure${failureTime}: ${truncateMessage(
-    download.lastFailureReason
-  )}`;
+  const reason = truncateMessage(download.lastFailureReason);
+  return download.lastFailureAt === undefined
+    ? t(locale, "distributionPlanActions.previousFailure", { reason })
+    : t(locale, "distributionPlanActions.previousFailureAt", {
+        time: formatActivityTime(locale, download.lastFailureAt),
+        reason,
+      });
 };
 
-const formatActivityTime = (timestamp: number): string =>
-  new Intl.DateTimeFormat(undefined, {
+const formatActivityTime = (
+  locale: SupportedLocale,
+  timestamp: number
+): string =>
+  formatDate(locale, timestamp, {
     month: "short",
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-  }).format(new Date(timestamp));
+  });
 
 function CopyableValue({
   displayValue,
@@ -297,10 +343,17 @@ function CopyableValue({
   copied: boolean;
   onCopy: () => void;
 }>) {
+  const locale = useBrowserLocale();
   return (
     <button
       type="button"
-      aria-label={copied ? `${label} copied` : `Copy ${label}`}
+      aria-label={t(
+        locale,
+        copied
+          ? "distributionPlanActions.fieldCopied"
+          : "distributionPlanActions.copyField",
+        { label }
+      )}
       onClick={onCopy}
       className="tw-group tw-inline-flex tw-min-h-8 tw-items-center tw-rounded-md tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm tw-font-normal tw-text-iron-300 tw-transition-colors tw-duration-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-text-white"
     >
@@ -341,18 +394,22 @@ export default function CreateSnapshotTableRow({
 
   let contractText = "";
   if (copiedField === "contract") {
-    contractText = "Copied";
+    contractText = t(locale, "common.copied");
   } else if (snapshot.contract !== null) {
     contractText = truncateTextMiddle(snapshot.contract, 11);
   }
   const blockNo = snapshot.blockNo?.toString() ?? "";
-  const blockNoText = copiedField === "blockNo" ? "Copied" : blockNo;
+  const blockNoText =
+    copiedField === "blockNo" ? t(locale, "common.copied") : blockNo;
   const consolidatedBlockNo = snapshot.consolidateBlockNo?.toString() ?? "";
   const haveConsolidatedBlockNo = consolidatedBlockNo.length > 0;
   const consolidatedBlockNoText =
-    copiedField === "consolidatedBlockNo" ? "Copied" : consolidatedBlockNo;
-  const tokenIdsTooltip = snapshot.tokenIds ?? "All";
-  let tokenIdsTruncated = "All";
+    copiedField === "consolidatedBlockNo"
+      ? t(locale, "common.copied")
+      : consolidatedBlockNo;
+  const tokenIdsTooltip =
+    snapshot.tokenIds ?? t(locale, "distributionPlanActions.allTokens");
+  let tokenIdsTruncated = tokenIdsTooltip;
   if (snapshot.tokenIds !== null) {
     tokenIdsTruncated =
       snapshot.tokenIds.length > 20
@@ -403,10 +460,10 @@ export default function CreateSnapshotTableRow({
         DistributionPlanTokenPoolDownloadStatus.CLAIMED,
       ].includes(download.rawStatus));
   const currentIssue = getCurrentIssue(download);
-  const previousFailure = getPreviousFailure(download);
-  const activitySummary = getActivitySummary(download);
+  const previousFailure = getPreviousFailure(locale, download);
+  const activitySummary = getActivitySummary(locale, download);
   const executionPath = getExecutionPath(download);
-  const executionPathLabel = getExecutionPathLabel(executionPath);
+  const executionPathLabel = getExecutionPathLabel(locale, executionPath);
 
   return (
     <DistributionPlanTableRowWrapper>
@@ -424,7 +481,7 @@ export default function CreateSnapshotTableRow({
                 download
               )}`}
             >
-              {getStatusLabel(download)}
+              {getStatusLabel(locale, download)}
             </span>
             {executionPathLabel && (
               <span
@@ -437,10 +494,10 @@ export default function CreateSnapshotTableRow({
             )}
           </div>
           <p className="tw-m-0 tw-text-xs tw-text-iron-200">
-            {getStageLabel(download)}
+            {getStageLabel(locale, download)}
           </p>
           <p className="tw-m-0 tw-text-xs tw-text-iron-400">
-            {getProgressSummary(download)}
+            {getProgressSummary(locale, download)}
           </p>
           {activitySummary && (
             <p className="tw-m-0 tw-text-xs tw-text-iron-500">
@@ -522,10 +579,14 @@ export default function CreateSnapshotTableRow({
         )}
       </td>
       <td className="tw-whitespace-nowrap tw-px-3 tw-py-4 tw-text-sm tw-font-normal tw-text-iron-300">
-        {snapshot.walletsCount ?? "N/A"}
+        {snapshot.walletsCount == null
+          ? t(locale, "distributionPlanActions.notAvailable")
+          : formatInteger(locale, snapshot.walletsCount)}
       </td>
       <td className="tw-whitespace-nowrap tw-px-3 tw-py-4 tw-text-sm tw-font-normal tw-text-iron-300">
-        {snapshot.tokensCount ?? "N/A"}
+        {snapshot.tokensCount == null
+          ? t(locale, "distributionPlanActions.notAvailable")
+          : formatInteger(locale, snapshot.tokensCount)}
       </td>
       <td className="tw-whitespace-nowrap tw-px-3 tw-py-4 tw-text-sm tw-font-normal tw-text-iron-300">
         <div className="tw-flex tw-items-center tw-justify-end tw-gap-x-3">

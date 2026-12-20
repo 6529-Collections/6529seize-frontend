@@ -1,7 +1,7 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import Button from "@/components/utils/button/Button";
 import { useTitle } from "@/contexts/TitleContext";
 import {
@@ -35,8 +35,8 @@ export default function ErrorComponent({
   const [, copyToClipboard] = useCopyToClipboard();
 
   useEffect(() => {
-    setTitle("6529 Error");
-  }, [setTitle]);
+    setTitle(t(locale, "interface.errorPageTitle"));
+  }, [locale, setTitle]);
 
   const stackTraceFromQuery = useMemo(() => {
     return searchParams?.get("stack") ?? "";
@@ -86,14 +86,17 @@ export default function ErrorComponent({
           />
         </div>
         <p className="tw-text-center tw-font-medium tw-text-gray-200 md:tw-text-lg">
-          Looks like something went wrong. Try again or reach out to us at{" "}
-          <a
-            className="tw-text-white tw-underline"
-            href="mailto:support@6529.io"
-          >
-            support@6529.io
-          </a>
-          .
+          {tRich(locale, "interface.errorPageHelp", {
+            support: (
+              <a
+                key="support"
+                className="tw-text-white tw-underline"
+                href="mailto:support@6529.io"
+              >
+                support@6529.io
+              </a>
+            ),
+          })}
         </p>
 
         {onReset && (

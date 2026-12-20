@@ -32,7 +32,6 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import type { FormEvent } from "react";
 import { useContext, useState } from "react";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
-import { getUserProfileHeaderMessage } from "../user-page-header.messages";
 export default function UserPageHeaderEditPfp({
   profile,
   embedded = false,
@@ -165,7 +164,7 @@ export default function UserPageHeaderEditPfp({
     const { success } = await requestAuth();
     if (!success) {
       setToast({
-        message: "Log in to save settings.",
+        message: t(locale, "profileDisplay.controls.logInToSaveSettings"),
         type: "error",
       });
       return;
@@ -174,7 +173,7 @@ export default function UserPageHeaderEditPfp({
     if (!file && !selectedMeme) {
       setHasSizeError(false);
       setToast({
-        message: "Select an image.",
+        message: t(locale, "profileDisplay.controls.selectImage"),
         type: "error",
       });
       return;
@@ -206,9 +205,7 @@ export default function UserPageHeaderEditPfp({
       <div className="tw-my-4 tw-flex tw-w-full tw-items-center tw-gap-3">
         <span className="tw-h-px tw-flex-1 tw-bg-white/5" />
         <span className="tw-text-xs tw-font-normal tw-text-iron-400">
-          {getUserProfileHeaderMessage(
-            "user.profileHeader.edit.pictureSourceAlternative"
-          )}
+          {t(locale, "user.profileHeader.edit.pictureSourceAlternative")}
         </span>
         <span className="tw-h-px tw-flex-1 tw-bg-white/5" />
       </div>
@@ -259,7 +256,7 @@ export default function UserPageHeaderEditPfp({
 
   return (
     <MobileWrapperDialog
-      title={getUserProfileHeaderMessage("user.profileHeader.edit.pfp")}
+      title={t(locale, "user.profileHeader.edit.pfp")}
       isOpen={isOpen}
       onClose={onClose}
       onBack={onBack}

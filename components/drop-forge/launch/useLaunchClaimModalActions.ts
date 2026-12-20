@@ -1,3 +1,7 @@
+import { getLaunchActionLabel } from "@/components/drop-forge/launch/launch-action-label";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import { useCallback, useEffect } from "react";
 import type { useAuth } from "@/components/auth/Auth";
 import type { RunConnectedAction } from "@/components/auth/useConnectedAction";
@@ -96,6 +100,7 @@ export function useLaunchClaimModalActions({
     onChainClaimFetchStartedAtRef,
     onChainClaimSpinnerHideTimeoutRef,
   } = state;
+  const locale = useBrowserLocale();
   const runManual = useCallback(
     async (write: () => void, actionLabel: string) => {
       try {
@@ -104,29 +109,35 @@ export function useLaunchClaimModalActions({
         pendingMintingClaimActionRef.current = null;
         setClaimTxModal({
           status: "error",
-          message: getErrorMessage(error, "Failed to submit transaction"),
+          message: getErrorMessage(
+            error,
+            t(locale, "dropForge.feedback.submissionFailed")
+          ),
           actionLabel,
         });
       }
     },
-    [executeManual, pendingMintingClaimActionRef, setClaimTxModal]
+    [locale, executeManual, pendingMintingClaimActionRef, setClaimTxModal]
   );
 
   const runMetadataLocationOnlyUpdate = useCallback(() => {
     if (!claim) {
-      setToast({ message: "Claim details are not loaded yet.", type: "error" });
+      setToast({
+        message: t(locale, "dropForge.feedback.notLoaded"),
+        type: "error",
+      });
       return;
     }
     if (!claim.metadata_location) {
       setToast({
-        message: "Add the updated metadata location before continuing.",
+        message: t(locale, "dropForge.feedback.updatedMetadata"),
         type: "error",
       });
       return;
     }
     if (!isInitialized || !manifoldClaim) {
       setToast({
-        message: "Initialize the on-chain claim before continuing.",
+        message: t(locale, "dropForge.feedback.initializeChain"),
         type: "error",
       });
       return;
@@ -144,7 +155,7 @@ export function useLaunchClaimModalActions({
       manifoldClaim.endDate == null
     ) {
       setToast({
-        message: "On-chain claim parameters are not available yet.",
+        message: t(locale, "dropForge.feedback.missingParameters"),
         type: "error",
       });
       return;
@@ -183,6 +194,7 @@ export function useLaunchClaimModalActions({
       );
     });
   }, [
+    locale,
     claim,
     isInitialized,
     manifoldClaim,
@@ -203,15 +215,18 @@ export function useLaunchClaimModalActions({
       setClaim(refreshedClaim);
       setError(null);
     } catch (e) {
-      const msg = getErrorMessage(e, "Failed to refresh claim");
+      const msg = getErrorMessage(
+        e,
+        t(locale, "dropForge.feedback.refreshClaim")
+      );
       if (isNotFoundError(msg)) {
-        setError("Claim not found");
+        setError(t(locale, "dropForge.feedback.notFound"));
       } else {
         setError(msg);
         showErrorToast(msg);
       }
     }
-  }, [hasWallet, canAccessLaunchPage, claimId, showErrorToast]);
+  }, [locale, hasWallet, canAccessLaunchPage, claimId, showErrorToast]);
 
   const updateMintingClaimAction = useCallback(
     async ({ action, completed }: { action: string; completed: boolean }) => {
@@ -270,7 +285,12 @@ export function useLaunchClaimModalActions({
         if (isStaleClaimActionRequest()) {
           return;
         }
-        const msg = getErrorMessage(e, `Failed to update ${action}`);
+        const msg = getErrorMessage(
+          e,
+          t(locale, "dropForge.feedback.updateAction", {
+            action: getLaunchActionLabel(locale, action),
+          })
+        );
         showErrorToast(msg);
       } finally {
         if (!isStaleClaimActionRequest()) {
@@ -281,6 +301,7 @@ export function useLaunchClaimModalActions({
       }
     },
     [
+      locale,
       claimId,
       forgeMintingContract,
       isClaimsAdmin,

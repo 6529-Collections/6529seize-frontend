@@ -2,13 +2,14 @@ import UserCICAndLevel, {
   UserCICAndLevelSize,
 } from "@/components/user/utils/UserCICAndLevel";
 import UserCICTypeIcon from "@/components/user/utils/user-cic-type/UserCICTypeIcon";
+import { formatActivityTime } from "@/components/latest-activity/formatActivityTime";
+import { formatInteger, formatNumber } from "@/i18n/format";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/network-browse";
 import type { ApiCommunityMemberOverview } from "@/generated/models/ApiCommunityMemberOverview";
 import { isEthereumAddress } from "@/helpers/AllowlistToolHelpers";
-import {
-  formatLargeNumber,
-  formatNumberWithCommasOrDash,
-  getTimeAgoShort,
-} from "@/helpers/Helpers";
+import { formatLargeNumber } from "@/helpers/Helpers";
 import { ImageScale, getScaledImageUri } from "@/helpers/image.helpers";
 import { DATA_TABLE_INTERACTIVE_ROW_CLASS_NAME } from "@/components/utils/table/tableStyles";
 import Link from "next/link";
@@ -24,6 +25,18 @@ export default function CommunityMembersTableRow({
   readonly member: ApiCommunityMemberOverview;
   readonly rank: number;
 }) {
+  const locale = useBrowserLocale();
+  const formattedTdh =
+    locale === "en-US" || locale === "en-GB"
+      ? formatLargeNumber(member.tdh)
+      : formatNumber(locale, member.tdh, {
+          notation: "compact",
+          maximumFractionDigits: 1,
+        });
+  const metric = (value: number) =>
+    value === 0
+      ? "-"
+      : formatNumber(locale, value, { maximumFractionDigits: 20 });
   const isNotProfile = isEthereumAddress(member.detail_view_key);
   const isProfile = !isNotProfile;
 
@@ -34,7 +47,7 @@ export default function CommunityMembersTableRow({
       <td
         className={`${TABLE_CELL_CLASS_NAME} tw-text-center tw-font-semibold tw-text-iron-100`}
       >
-        {rank}
+        {formatInteger(locale, rank)}
       </td>
       <td className={`${TABLE_CELL_CLASS_NAME} tw-text-left ${textColorClass}`}>
         <div className="tw-flex tw-items-center tw-gap-2 md:tw-gap-3">
@@ -80,7 +93,7 @@ export default function CommunityMembersTableRow({
           data-tooltip-id={`tdh-tooltip-${member.detail_view_key}`}
           className="tw-cursor-default"
         >
-          {member.tdh === 0 ? "-" : formatLargeNumber(member.tdh)}
+          {member.tdh === 0 ? "-" : formattedTdh}
         </span>
         <Tooltip
           id={`tdh-tooltip-${member.detail_view_key}`}
@@ -92,10 +105,11 @@ export default function CommunityMembersTableRow({
           }}
         >
           <div className="tw-flex tw-flex-col tw-gap-y-1">
-            <span>TDH: {formatNumberWithCommasOrDash(member.tdh)}</span>
+            <span>TDH: {metric(member.tdh)}</span>
             <span>
-              TDH Rate: {member.tdh_rate > 0 ? "+" : ""}
-              {formatNumberWithCommasOrDash(Math.round(member.tdh_rate))}
+              {t(locale, "networkBrowse.members.tdhRate", {
+                rate: `${member.tdh_rate > 0 ? "+" : ""}${metric(Math.round(member.tdh_rate))}`,
+              })}
             </span>
           </div>
         </Tooltip>
@@ -103,13 +117,13 @@ export default function CommunityMembersTableRow({
       <td
         className={`${TABLE_CELL_CLASS_NAME} tw-text-right tw-tabular-nums ${textColorClass}`}
       >
-        {formatNumberWithCommasOrDash(member.rep)}
+        {metric(member.rep)}
       </td>
       <td
         className={`${TABLE_CELL_CLASS_NAME} tw-text-right tw-tabular-nums ${textColorClass}`}
       >
         <div className="tw-flex tw-items-center tw-justify-end tw-gap-x-2">
-          {formatNumberWithCommasOrDash(member.cic)}
+          {metric(member.cic)}
           <div className="tw-h-5 tw-w-5">
             <UserCICTypeIcon cic={member.cic} />
           </div>
@@ -118,7 +132,7 @@ export default function CommunityMembersTableRow({
       <td className={`${TABLE_CELL_CLASS_NAME} tw-text-left ${textColorClass}`}>
         {member.last_activity && (
           <span>
-            {getTimeAgoShort(member.last_activity, Date.now(), true)} ago
+            {formatActivityTime(locale, member.last_activity, "member")}
           </span>
         )}
       </td>

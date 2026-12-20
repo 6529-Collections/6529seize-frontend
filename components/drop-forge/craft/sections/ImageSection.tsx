@@ -44,6 +44,7 @@ export default function ImageSection({
   const imageInputRef = useRef<HTMLInputElement>(null);
   const imageUrl = pendingImagePreviewUrl ?? claim.image_url ?? null;
   const imageSourceCardProps = getImageSourceCardProps({
+    locale,
     pendingImageFile,
     claimImageUrl: claim.image_url,
     imageUrl,

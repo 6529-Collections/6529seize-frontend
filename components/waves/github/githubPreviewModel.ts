@@ -1,7 +1,9 @@
+import "@/i18n/namespaces/wave-link-previews";
+import { formatDate as formatLocalizedDate, formatNumber } from "@/i18n/format";
 import { withDisplayTimeZoneDate } from "@/lib/display-time-zone/displayTimeZone";
 import { getCurrentDisplayTimeZone } from "@/lib/display-time-zone/displayTimeZoneStore";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { t, type MessageKey } from "@/i18n/messages";
 import {
   formatFileSizeLabel,
   getLocalizedFileKindLabel,
@@ -22,8 +24,6 @@ import {
   type ParsedGithubLink,
 } from "./githubPreviewParser";
 
-const GITHUB_PREVIEW_LOCALE = DEFAULT_LOCALE;
-
 export const shouldFetchGithubPreview = (link: ParsedGithubLink): boolean =>
   link.kind !== "github";
 
@@ -33,21 +33,26 @@ export const isStatusPreview = (
   preview?.type === "github.issue" || preview?.type === "github.pull_request";
 
 const formatCompactNumber = (
-  value: number | null | undefined
+  value: number | null | undefined,
+  locale: SupportedLocale
 ): string | null =>
   typeof value === "number"
-    ? new Intl.NumberFormat(GITHUB_PREVIEW_LOCALE, {
+    ? formatNumber(locale, value, {
         notation: "compact",
         maximumFractionDigits: 1,
-      }).format(value)
+      })
     : null;
 
-const formatInteger = (value: number | null | undefined): string | null =>
-  typeof value === "number"
-    ? new Intl.NumberFormat(GITHUB_PREVIEW_LOCALE).format(value)
-    : null;
+const formatInteger = (
+  value: number | null | undefined,
+  locale: SupportedLocale
+): string | null =>
+  typeof value === "number" ? formatNumber(locale, value) : null;
 
-const formatDate = (value: string | null | undefined): string | null => {
+const formatDate = (
+  value: string | null | undefined,
+  locale: SupportedLocale
+): string | null => {
   if (!value) {
     return null;
   }
@@ -57,51 +62,81 @@ const formatDate = (value: string | null | undefined): string | null => {
     return null;
   }
 
-  return new Intl.DateTimeFormat(
-    GITHUB_PREVIEW_LOCALE,
+  return formatLocalizedDate(
+    locale,
+    date,
     withDisplayTimeZoneDate(getCurrentDisplayTimeZone(), {
       year: "numeric",
       month: "short",
       day: "numeric",
     })
-  ).format(date);
+  );
 };
 
 const formatCount = (
+  locale: SupportedLocale,
   value: number | null | undefined,
-  singular: string,
-  plural = `${singular}s`
-): string | null => {
-  if (typeof value !== "number") {
-    return null;
-  }
-
-  const noun = value === 1 ? singular : plural;
-  return `${formatInteger(value)} ${noun}`;
-};
+  one: MessageKey,
+  other: MessageKey
+): string | null =>
+  typeof value === "number"
+    ? t(locale, value === 1 ? one : other, {
+        count: formatNumber(locale, value),
+      })
+    : null;
 
 const formatDiff = (
   additions: number | null | undefined,
-  deletions: number | null | undefined
+  deletions: number | null | undefined,
+  locale: SupportedLocale
 ): string | null => {
   if (typeof additions !== "number" && typeof deletions !== "number") {
     return null;
   }
 
-  return `+${formatInteger(additions ?? 0)} / -${formatInteger(deletions ?? 0)}`;
+  return `+${formatInteger(additions ?? 0, locale)} / -${formatInteger(deletions ?? 0, locale)}`;
 };
 
-const normalizeStatusText = (
-  value: string | null | undefined
-): string | null => (value ? value.replaceAll("_", " ") : null);
+const STATUS_KEYS = new Map<string, MessageKey>([
+  ["open", "waves.linkPreview.gitHub.open"],
+  ["closed", "waves.linkPreview.gitHub.closed"],
+  ["answered", "waves.linkPreview.gitHub.status.answered"],
+  ["draft", "waves.linkPreview.gitHub.draft"],
+  ["prerelease", "waves.linkPreview.gitHub.status.prerelease"],
+  ["published", "waves.linkPreview.gitHub.fact.published"],
+  ["completed", "waves.linkPreview.gitHub.completed"],
+  ["in_progress", "waves.linkPreview.gitHub.status.inProgress"],
+  ["queued", "waves.linkPreview.gitHub.status.queued"],
+  ["requested", "waves.linkPreview.gitHub.status.requested"],
+  ["waiting", "waves.linkPreview.gitHub.status.waiting"],
+  ["success", "waves.linkPreview.gitHub.status.success"],
+  ["failure", "waves.linkPreview.gitHub.status.failure"],
+  ["pending", "waves.linkPreview.gitHub.status.pending"],
+  ["neutral", "waves.linkPreview.gitHub.status.neutral"],
+  ["skipped", "waves.linkPreview.gitHub.status.skipped"],
+  ["cancelled", "waves.linkPreview.gitHub.status.cancelled"],
+  ["timed_out", "waves.linkPreview.gitHub.status.timedOut"],
+  ["action_required", "waves.linkPreview.gitHub.status.actionRequired"],
+  ["stale", "waves.linkPreview.gitHub.status.stale"],
+  ["unknown", "waves.linkPreview.gitHub.status.unknown"],
+  ["public", "waves.linkPreview.gitHub.status.public"],
+  ["private", "waves.linkPreview.gitHub.status.private"],
+  ["internal", "waves.linkPreview.gitHub.status.internal"],
+]);
 
-const titleCase = (value: string | null | undefined): string | null => {
-  const normalized = normalizeStatusText(value);
-  if (!normalized) {
-    return null;
-  }
-
-  return normalized.replace(/\b\w/g, (letter) => letter.toUpperCase());
+const getStatusLabel = (
+  locale: SupportedLocale,
+  value: string | null | undefined,
+  titleCase = false
+): string | null => {
+  if (!value) return null;
+  const key = STATUS_KEYS.get(value);
+  if (key && locale !== DEFAULT_LOCALE && locale !== "en-GB")
+    return t(locale, key);
+  const normalized = value.replaceAll("_", " ");
+  return titleCase
+    ? normalized.replace(/\b\w/g, (letter) => letter.toUpperCase())
+    : normalized;
 };
 
 const joinDetailParts = (
@@ -112,25 +147,32 @@ const joinMetaParts = (parts: readonly (string | null | undefined)[]): string =>
   parts.filter((part): part is string => Boolean(part)).join(" / ");
 
 const getChecksLabel = (
-  checks: GithubPreviewChecks | null | undefined
+  checks: GithubPreviewChecks | null | undefined,
+  locale: SupportedLocale
 ): string | null => {
   if (!checks) {
     return null;
   }
 
   if (checks.state === "success" && typeof checks.total === "number") {
-    return `${formatInteger(checks.total)} passing`;
+    return t(locale, "waves.linkPreview.gitHub.checks.passing", {
+      count: formatNumber(locale, checks.total),
+    });
   }
 
   if (checks.state === "failure" && typeof checks.failed === "number") {
-    return `${formatInteger(checks.failed)} failing`;
+    return t(locale, "waves.linkPreview.gitHub.checks.failing", {
+      count: formatNumber(locale, checks.failed),
+    });
   }
 
   if (checks.state === "pending" && typeof checks.pending === "number") {
-    return `${formatInteger(checks.pending)} pending`;
+    return t(locale, "waves.linkPreview.gitHub.checks.pending", {
+      count: formatNumber(locale, checks.pending),
+    });
   }
 
-  return titleCase(checks.state);
+  return getStatusLabel(locale, checks.state, true);
 };
 
 const getChecksTone = (
@@ -157,7 +199,8 @@ const compactFacts = (
 
 export const getKindLabel = (
   link: ParsedGithubLink,
-  preview: GithubPreviewResponse | null
+  preview: GithubPreviewResponse | null,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): string => {
   let effectiveKind = link.kind;
   if (preview?.type === "github.pull_request") {
@@ -168,57 +211,55 @@ export const getKindLabel = (
 
   switch (effectiveKind) {
     case "pull":
-      return "Pull request";
+      return t(locale, "waves.linkPreview.gitHub.kind.pullRequest");
     case "issue":
-      return "Issue";
+      return t(locale, "waves.linkPreview.gitHub.kind.issue");
     case "file":
-      return "File";
+      return t(locale, "waves.linkPreview.gitHub.kind.file");
     case "directory":
-      return "Directory";
+      return t(locale, "waves.linkPreview.gitHub.kind.directory");
     case "commit":
-      return "Commit";
+      return t(locale, "waves.linkPreview.gitHub.kind.commit");
     case "release":
-      return "Release";
+      return t(locale, "waves.linkPreview.gitHub.kind.release");
     case "actions":
-      return "Actions";
+      return t(locale, "waves.linkPreview.gitHub.kind.actions");
     case "discussion":
-      return "Discussion";
+      return t(locale, "waves.linkPreview.gitHub.kind.discussion");
     case "repository":
-      return "Repository";
+      return t(locale, "waves.linkPreview.gitHub.kind.repository");
     case "github":
       return "GitHub";
   }
 };
 
 export const getKindLabelFromPreview = (
-  preview: GithubPreviewResponse | null
+  preview: GithubPreviewResponse | null,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): string | null => {
   switch (preview?.type) {
     case "github.issue":
-      return "Issue";
+      return t(locale, "waves.linkPreview.gitHub.kind.issue");
     case "github.pull_request":
-      return "Pull request";
+      return t(locale, "waves.linkPreview.gitHub.kind.pullRequest");
     case "github.repository":
-      return "Repository";
+      return t(locale, "waves.linkPreview.gitHub.kind.repository");
     case "github.file": {
       if (!preview.fileKind) {
-        return "File";
+        return t(locale, "waves.linkPreview.gitHub.kind.file");
       }
-      return getLocalizedGithubFileKindLabel(
-        GITHUB_PREVIEW_LOCALE,
-        preview.fileKind
-      );
+      return getLocalizedGithubFileKindLabel(locale, preview.fileKind);
     }
     case "github.directory":
-      return "Directory";
+      return t(locale, "waves.linkPreview.gitHub.kind.directory");
     case "github.commit":
-      return "Commit";
+      return t(locale, "waves.linkPreview.gitHub.kind.commit");
     case "github.release":
-      return "Release";
+      return t(locale, "waves.linkPreview.gitHub.kind.release");
     case "github.actions":
-      return "Actions";
+      return t(locale, "waves.linkPreview.gitHub.kind.actions");
     case "github.discussion":
-      return "Discussion";
+      return t(locale, "waves.linkPreview.gitHub.kind.discussion");
     case undefined:
       return null;
   }
@@ -260,26 +301,43 @@ export const getAccent = (
   return { kind, ...GITHUB_ACCENTS[kind] };
 };
 
-const getFallbackTitle = (link: ParsedGithubLink): string => {
+const getFallbackTitle = (
+  link: ParsedGithubLink,
+  locale: SupportedLocale
+): string => {
   switch (link.kind) {
     case "pull":
-      return `Pull request #${link.number}`;
+      return t(locale, "waves.linkPreview.gitHub.title.pull", {
+        number: link.number ?? "",
+      });
     case "issue":
-      return `Issue #${link.number}`;
+      return t(locale, "waves.linkPreview.gitHub.title.issue", {
+        number: link.number ?? "",
+      });
     case "repository":
       return `${link.owner}/${link.repo}`;
     case "file":
-      return link.pathLabel ?? "File";
+      return link.pathLabel ?? t(locale, "waves.linkPreview.gitHub.kind.file");
     case "directory":
-      return link.pathLabel ?? "Directory";
+      return (
+        link.pathLabel ?? t(locale, "waves.linkPreview.gitHub.kind.directory")
+      );
     case "commit":
-      return `Commit ${link.pathLabel ?? ""}`.trim();
+      return t(locale, "waves.linkPreview.gitHub.title.commit", {
+        ref: link.pathLabel ?? "",
+      }).trim();
     case "release":
-      return link.pathLabel ?? "Release";
+      return (
+        link.pathLabel ?? t(locale, "waves.linkPreview.gitHub.kind.release")
+      );
     case "actions":
-      return link.pathLabel ?? "Actions";
+      return (
+        link.pathLabel ?? t(locale, "waves.linkPreview.gitHub.kind.actions")
+      );
     case "discussion":
-      return `Discussion ${link.pathLabel ?? ""}`.trim();
+      return t(locale, "waves.linkPreview.gitHub.title.discussion", {
+        ref: link.pathLabel ?? "",
+      }).trim();
     case "github":
       // Unknown GitHub subroutes intentionally skip metadata fetching.
       return link.pathLabel ?? `${link.owner}/${link.repo}`;
@@ -288,10 +346,11 @@ const getFallbackTitle = (link: ParsedGithubLink): string => {
 
 export const getCardTitle = (
   link: ParsedGithubLink,
-  preview: GithubPreviewResponse | null
+  preview: GithubPreviewResponse | null,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): string => {
   const title = preview?.title?.trim();
-  return title && title.length > 0 ? title : getFallbackTitle(link);
+  return title && title.length > 0 ? title : getFallbackTitle(link, locale);
 };
 
 type GithubPreviewOf<TType extends GithubPreviewResponse["type"]> = Extract<
@@ -301,122 +360,161 @@ type GithubPreviewOf<TType extends GithubPreviewResponse["type"]> = Extract<
 
 const getRepositoryDetail = (
   repoLabel: string,
-  preview: GithubPreviewOf<"github.repository">
+  preview: GithubPreviewOf<"github.repository">,
+  locale: SupportedLocale
 ): string =>
   joinDetailParts([
     repoLabel,
     preview.description,
     preview.language,
-    preview.archived ? "archived" : null,
+    preview.archived ? t(locale, "waves.linkPreview.gitHub.archived") : null,
     preview.stars !== null
-      ? `${formatCompactNumber(preview.stars)} stars`
+      ? t(locale, "waves.linkPreview.gitHub.detail.stars", {
+          count: formatCompactNumber(preview.stars, locale) ?? "",
+        })
       : null,
     preview.forks !== null
-      ? `${formatCompactNumber(preview.forks)} forks`
+      ? t(locale, "waves.linkPreview.gitHub.detail.forks", {
+          count: formatCompactNumber(preview.forks, locale) ?? "",
+        })
       : null,
   ]);
 
 const getFileDetail = (
   repoLabel: string,
-  preview: GithubContentPreviewResponse
+  preview: GithubContentPreviewResponse,
+  locale: SupportedLocale
 ): string =>
   joinDetailParts([
     repoLabel,
     preview.path,
     preview.fileKind
-      ? getLocalizedFileKindLabel(GITHUB_PREVIEW_LOCALE, preview.fileKind)
+      ? getLocalizedFileKindLabel(locale, preview.fileKind)
       : null,
     preview.ref,
-    formatFileSizeLabel(preview.size, GITHUB_PREVIEW_LOCALE),
+    formatFileSizeLabel(preview.size, locale),
   ]);
 
 const getDirectoryDetail = (
   repoLabel: string,
-  preview: GithubContentPreviewResponse
+  preview: GithubContentPreviewResponse,
+  locale: SupportedLocale
 ): string =>
   joinDetailParts([
     repoLabel,
     preview.path,
     preview.ref,
     preview.itemCount !== null
-      ? `${formatInteger(preview.itemCount)} items`
+      ? t(locale, "waves.linkPreview.gitHub.count.item.other", {
+          count: formatInteger(preview.itemCount, locale) ?? "",
+        })
       : null,
   ]);
 
 const getFallbackDetail = (
   link: ParsedGithubLink,
-  repoLabel: string
+  repoLabel: string,
+  locale: SupportedLocale
 ): string => {
   if (link.kind === "pull" && link.number) {
-    return `${repoLabel} - PR #${link.number}`;
+    return t(locale, "waves.linkPreview.gitHub.detail.request", {
+      repo: repoLabel,
+      number: link.number,
+    });
   }
   if (link.kind === "issue" && link.number) {
-    return `${repoLabel} - issue #${link.number}`;
+    return t(locale, "waves.linkPreview.gitHub.detail.issue", {
+      repo: repoLabel,
+      number: link.number,
+    });
   }
   return link.pathLabel ? `${repoLabel} - ${link.pathLabel}` : repoLabel;
 };
 
 export const getDetailText = (
   link: ParsedGithubLink,
-  preview: GithubPreviewResponse | null
+  preview: GithubPreviewResponse | null,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): string => {
   const repoLabel = `${link.owner}/${link.repo}`;
 
   switch (preview?.type) {
     case "github.pull_request":
-      return `${repoLabel} - PR #${preview.number}`;
+      return t(locale, "waves.linkPreview.gitHub.detail.request", {
+        repo: repoLabel,
+        number: preview.number,
+      });
     case "github.issue":
-      return `${repoLabel} - issue #${preview.number}`;
+      return t(locale, "waves.linkPreview.gitHub.detail.issue", {
+        repo: repoLabel,
+        number: preview.number,
+      });
     case "github.repository":
-      return getRepositoryDetail(repoLabel, preview);
+      return getRepositoryDetail(repoLabel, preview, locale);
     case "github.file":
-      return getFileDetail(repoLabel, preview);
+      return getFileDetail(repoLabel, preview, locale);
     case "github.directory":
-      return getDirectoryDetail(repoLabel, preview);
+      return getDirectoryDetail(repoLabel, preview, locale);
     case "github.commit":
       return joinDetailParts([
         repoLabel,
         preview.shortSha,
         preview.author ? `@${preview.author}` : null,
-        formatDate(preview.committedAt),
+        formatDate(preview.committedAt, locale),
       ]);
     case "github.release":
       return joinDetailParts([
         repoLabel,
         preview.tagName,
-        preview.state,
-        formatDate(preview.publishedAt),
+        getStatusLabel(locale, preview.state),
+        formatDate(preview.publishedAt, locale),
       ]);
     case "github.actions":
       return joinDetailParts([
         repoLabel,
-        preview.runNumber ? `run #${formatInteger(preview.runNumber)}` : null,
-        normalizeStatusText(preview.conclusion ?? preview.status),
+        preview.runNumber
+          ? t(locale, "waves.linkPreview.gitHub.detail.run", {
+              number: formatNumber(locale, preview.runNumber),
+            })
+          : null,
+        getStatusLabel(locale, preview.conclusion ?? preview.status),
         preview.event,
       ]);
     case "github.discussion":
       return joinDetailParts([
         repoLabel,
-        preview.number ? `discussion #${preview.number}` : null,
+        preview.number
+          ? t(locale, "waves.linkPreview.gitHub.detail.discussion", {
+              number: preview.number,
+            })
+          : null,
         preview.category,
-        normalizeStatusText(preview.state),
+        getStatusLabel(locale, preview.state),
         preview.comments !== null
-          ? `${formatInteger(preview.comments)} comments`
+          ? t(locale, "waves.linkPreview.gitHub.count.comment.other", {
+              count: formatInteger(preview.comments, locale) ?? "",
+            })
           : null,
       ]);
     case undefined:
-      return getFallbackDetail(link, repoLabel);
+      return getFallbackDetail(link, repoLabel, locale);
   }
 };
 
 const formatGithubAuthor = (
-  author: string | null | undefined
-): string | null => (author ? `by @${author}` : null);
+  author: string | null | undefined,
+  locale: SupportedLocale
+): string | null =>
+  author ? t(locale, "waves.linkPreview.gitHub.meta.author", { author }) : null;
 
 const formatGithubDate = (
-  prefix: string,
+  locale: SupportedLocale,
+  key: MessageKey,
   value: string | null | undefined
-): string | null => (value ? `${prefix} ${formatDate(value)}` : null);
+): string | null => {
+  const date = formatDate(value, locale);
+  return date ? t(locale, key, { date }) : null;
+};
 
 const formatGithubBranches = (
   headRef: string | null | undefined,
@@ -424,36 +522,58 @@ const formatGithubBranches = (
 ): string | null => (headRef && baseRef ? `${headRef} -> ${baseRef}` : null);
 
 const formatGithubPrefix = (
-  prefix: string,
+  locale: SupportedLocale,
+  key: MessageKey,
   value: string | null | undefined
-): string | null => (value ? `${prefix} ${value}` : null);
+): string | null => (value ? t(locale, key, { value }) : null);
 
 export const getMetaText = (
-  preview: GithubPreviewResponse | null
+  preview: GithubPreviewResponse | null,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): string | null => {
   switch (preview?.type) {
     case "github.pull_request":
       return joinMetaParts([
-        formatGithubAuthor(preview.author),
-        formatGithubDate("updated", preview.updatedAt),
+        formatGithubAuthor(preview.author, locale),
+        formatGithubDate(
+          locale,
+          "waves.linkPreview.gitHub.meta.updated",
+          preview.updatedAt
+        ),
         formatGithubBranches(preview.headRef, preview.baseRef),
       ]);
     case "github.issue":
       return joinMetaParts([
-        formatGithubAuthor(preview.author),
-        formatGithubDate("updated", preview.updatedAt),
+        formatGithubAuthor(preview.author, locale),
+        formatGithubDate(
+          locale,
+          "waves.linkPreview.gitHub.meta.updated",
+          preview.updatedAt
+        ),
       ]);
     case "github.repository":
       return joinMetaParts([
-        preview.visibility,
-        formatGithubPrefix("default", preview.defaultBranch),
-        formatGithubDate("pushed", preview.pushedAt),
+        getStatusLabel(locale, preview.visibility),
+        formatGithubPrefix(
+          locale,
+          "waves.linkPreview.gitHub.meta.default",
+          preview.defaultBranch
+        ),
+        formatGithubDate(
+          locale,
+          "waves.linkPreview.gitHub.meta.pushed",
+          preview.pushedAt
+        ),
       ]);
     case "github.file":
     case "github.directory":
       return joinMetaParts([
         preview.path,
-        formatGithubPrefix("ref", preview.ref),
+        formatGithubPrefix(
+          locale,
+          "waves.linkPreview.gitHub.meta.ref",
+          preview.ref
+        ),
       ]);
     default:
       return null;
@@ -461,7 +581,8 @@ export const getMetaText = (
 };
 
 const getAssigneeLabel = (
-  assignees: readonly string[] | null | undefined
+  assignees: readonly string[] | null | undefined,
+  locale: SupportedLocale
 ): string | null => {
   if (!assignees || assignees.length === 0) {
     return null;
@@ -473,7 +594,7 @@ const getAssigneeLabel = (
   }
 
   return rest.length > 0
-    ? `@${firstAssignee} +${rest.length}`
+    ? `@${firstAssignee} +${formatNumber(locale, rest.length, { useGrouping: false })}`
     : `@${firstAssignee}`;
 };
 
@@ -506,57 +627,124 @@ const createFact = (
 ): GithubFact | null => (value ? { label, value, tone } : null);
 
 const getReviewFact = (
-  reviewState: GithubPreviewOf<"github.pull_request">["reviewState"]
+  reviewState: GithubPreviewOf<"github.pull_request">["reviewState"],
+  locale: SupportedLocale
 ): GithubFact | null => {
   if (reviewState === "none") {
     return null;
   }
   const changesRequested = reviewState === "changes_requested";
   return {
-    label: "Review",
-    value: changesRequested ? "Changes requested" : "Approved",
+    label: t(locale, "waves.linkPreview.gitHub.fact.review"),
+    value: changesRequested
+      ? t(locale, "waves.linkPreview.gitHub.changesRequested")
+      : t(locale, "waves.linkPreview.gitHub.approved"),
     tone: changesRequested ? "danger" : "success",
   };
 };
 
 const getPullRequestFacts = (
-  preview: GithubPreviewOf<"github.pull_request">
+  preview: GithubPreviewOf<"github.pull_request">,
+  locale: SupportedLocale
 ): readonly GithubFact[] => {
-  const checksLabel = getChecksLabel(preview.checks);
+  const checksLabel = getChecksLabel(preview.checks, locale);
   return compactFacts([
     checksLabel
       ? {
-          label: "Checks",
+          label: t(locale, "waves.linkPreview.gitHub.fact.checks"),
           value: checksLabel,
           tone: getChecksTone(preview.checks),
         }
       : null,
-    getReviewFact(preview.reviewState),
-    createFact("Diff", formatDiff(preview.additions, preview.deletions)),
-    createFact("Files", formatCount(preview.changedFiles, "file")),
-    createFact("Commits", formatCount(preview.commits, "commit")),
-    createFact("Comments", formatCount(preview.comments, "comment")),
+    getReviewFact(preview.reviewState, locale),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.diff"),
+      formatDiff(preview.additions, preview.deletions, locale)
+    ),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.files"),
+      formatCount(
+        locale,
+        preview.changedFiles,
+        "waves.linkPreview.gitHub.count.file.one",
+        "waves.linkPreview.gitHub.count.file.other"
+      )
+    ),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.commits"),
+      formatCount(
+        locale,
+        preview.commits,
+        "waves.linkPreview.gitHub.count.commit.one",
+        "waves.linkPreview.gitHub.count.commit.other"
+      )
+    ),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.comments"),
+      formatCount(
+        locale,
+        preview.comments,
+        "waves.linkPreview.gitHub.count.comment.one",
+        "waves.linkPreview.gitHub.count.comment.other"
+      )
+    ),
   ]);
 };
 
 const getIssueFacts = (
-  preview: GithubPreviewOf<"github.issue">
+  preview: GithubPreviewOf<"github.issue">,
+  locale: SupportedLocale
 ): readonly GithubFact[] =>
   compactFacts([
-    createFact("Assignees", getAssigneeLabel(preview.assignees)),
-    createFact("Comments", formatCount(preview.comments, "comment")),
-    createFact("Closed", formatDate(preview.closedAt)),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.assignees"),
+      getAssigneeLabel(preview.assignees, locale)
+    ),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.comments"),
+      formatCount(
+        locale,
+        preview.comments,
+        "waves.linkPreview.gitHub.count.comment.one",
+        "waves.linkPreview.gitHub.count.comment.other"
+      )
+    ),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.closed"),
+      formatDate(preview.closedAt, locale)
+    ),
   ]);
 
 const getRepositoryFacts = (
-  preview: GithubPreviewOf<"github.repository">
+  preview: GithubPreviewOf<"github.repository">,
+  locale: SupportedLocale
 ): readonly GithubFact[] =>
   compactFacts([
-    createFact("Language", preview.language),
-    createFact("Stars", formatCompactNumber(preview.stars)),
-    createFact("Forks", formatCompactNumber(preview.forks)),
-    createFact("Open", formatCount(preview.openIssues, "issue")),
-    createFact("License", preview.license),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.language"),
+      preview.language
+    ),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.stars"),
+      formatCompactNumber(preview.stars, locale)
+    ),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.forks"),
+      formatCompactNumber(preview.forks, locale)
+    ),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.open"),
+      formatCount(
+        locale,
+        preview.openIssues,
+        "waves.linkPreview.gitHub.count.issue.one",
+        "waves.linkPreview.gitHub.count.issue.other"
+      )
+    ),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.license"),
+      preview.license
+    ),
   ]);
 
 const getLineAnchor = (
@@ -572,7 +760,8 @@ const getLineAnchor = (
 };
 
 const getFileFacts = (
-  preview: GithubContentPreviewResponse
+  preview: GithubContentPreviewResponse,
+  locale: SupportedLocale
 ): readonly GithubFact[] => {
   const showMimeType =
     preview.mimeType &&
@@ -581,58 +770,119 @@ const getFileFacts = (
   return compactFacts([
     preview.fileKind
       ? {
-          label: t(GITHUB_PREVIEW_LOCALE, "linkPreview.github.fact.type"),
-          value: getLocalizedFileKindLabel(
-            GITHUB_PREVIEW_LOCALE,
-            preview.fileKind
-          ),
+          label: t(locale, "linkPreview.github.fact.type"),
+          value: getLocalizedFileKindLabel(locale, preview.fileKind),
         }
       : null,
-    createFact("Language", preview.language),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.language"),
+      preview.language
+    ),
     showMimeType
       ? {
-          label: t(GITHUB_PREVIEW_LOCALE, "linkPreview.github.fact.mime"),
+          label: t(locale, "linkPreview.github.fact.mime"),
           value: preview.mimeType,
         }
       : null,
-    createFact("Ref", preview.ref),
+    createFact(t(locale, "waves.linkPreview.gitHub.fact.ref"), preview.ref),
     createFact(
-      t(GITHUB_PREVIEW_LOCALE, "linkPreview.file.fact.size"),
-      formatFileSizeLabel(preview.size, GITHUB_PREVIEW_LOCALE)
+      t(locale, "linkPreview.file.fact.size"),
+      formatFileSizeLabel(preview.size, locale)
     ),
-    createFact("Lines", formatCount(preview.lineCount, "line")),
-    createFact("Anchor", getLineAnchor(preview)),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.lines"),
+      formatCount(
+        locale,
+        preview.lineCount,
+        "waves.linkPreview.gitHub.count.line.one",
+        "waves.linkPreview.gitHub.count.line.other"
+      )
+    ),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.anchor"),
+      getLineAnchor(preview)
+    ),
   ]);
 };
 
 const getDirectoryFacts = (
-  preview: GithubContentPreviewResponse
+  preview: GithubContentPreviewResponse,
+  locale: SupportedLocale
 ): readonly GithubFact[] =>
   compactFacts([
-    createFact("Ref", preview.ref),
-    createFact("Items", formatCount(preview.itemCount, "item")),
-    createFact("Files", formatCount(preview.fileCount, "file")),
-    createFact("Folders", formatCount(preview.directoryCount, "folder")),
+    createFact(t(locale, "waves.linkPreview.gitHub.fact.ref"), preview.ref),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.items"),
+      formatCount(
+        locale,
+        preview.itemCount,
+        "waves.linkPreview.gitHub.count.item.one",
+        "waves.linkPreview.gitHub.count.item.other"
+      )
+    ),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.files"),
+      formatCount(
+        locale,
+        preview.fileCount,
+        "waves.linkPreview.gitHub.count.file.one",
+        "waves.linkPreview.gitHub.count.file.other"
+      )
+    ),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.folders"),
+      formatCount(
+        locale,
+        preview.directoryCount,
+        "waves.linkPreview.gitHub.count.folder.one",
+        "waves.linkPreview.gitHub.count.folder.other"
+      )
+    ),
   ]);
 
 const getCommitFacts = (
-  preview: GithubPreviewOf<"github.commit">
+  preview: GithubPreviewOf<"github.commit">,
+  locale: SupportedLocale
 ): readonly GithubFact[] =>
   compactFacts([
     { label: "SHA", value: preview.shortSha },
-    createFact("Author", preview.author ? `@${preview.author}` : null),
-    createFact("Date", formatDate(preview.committedAt)),
-    createFact("Diff", formatDiff(preview.additions, preview.deletions)),
-    createFact("Files", formatCount(preview.changedFiles, "file")),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.author"),
+      preview.author ? `@${preview.author}` : null
+    ),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.date"),
+      formatDate(preview.committedAt, locale)
+    ),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.diff"),
+      formatDiff(preview.additions, preview.deletions, locale)
+    ),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.files"),
+      formatCount(
+        locale,
+        preview.changedFiles,
+        "waves.linkPreview.gitHub.count.file.one",
+        "waves.linkPreview.gitHub.count.file.other"
+      )
+    ),
   ]);
 
 const getReleaseFacts = (
-  preview: GithubPreviewOf<"github.release">
+  preview: GithubPreviewOf<"github.release">,
+  locale: SupportedLocale
 ): readonly GithubFact[] =>
   compactFacts([
-    createFact("Tag", preview.tagName),
-    { label: "State", value: titleCase(preview.state) ?? preview.state },
-    createFact("Published", formatDate(preview.publishedAt)),
+    createFact(t(locale, "waves.linkPreview.gitHub.fact.tag"), preview.tagName),
+    {
+      label: t(locale, "waves.linkPreview.gitHub.fact.state"),
+      value: getStatusLabel(locale, preview.state, true) ?? preview.state,
+    },
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.published"),
+      formatDate(preview.publishedAt, locale)
+    ),
   ]);
 
 const getActionsTone = (
@@ -645,37 +895,61 @@ const getActionsTone = (
 };
 
 const getActionsFacts = (
-  preview: GithubPreviewOf<"github.actions">
+  preview: GithubPreviewOf<"github.actions">,
+  locale: SupportedLocale
 ): readonly GithubFact[] => {
-  const status = titleCase(preview.conclusion ?? preview.status);
+  const status = getStatusLabel(
+    locale,
+    preview.conclusion ?? preview.status,
+    true
+  );
   return compactFacts([
     createFact(
-      "Run",
-      preview.runNumber ? `#${formatInteger(preview.runNumber)}` : null
+      t(locale, "waves.linkPreview.gitHub.fact.run"),
+      preview.runNumber ? `#${formatInteger(preview.runNumber, locale)}` : null
     ),
     status
       ? {
-          label: "Status",
+          label: t(locale, "waves.linkPreview.gitHub.fact.status"),
           value: status,
           tone: getActionsTone(preview.conclusion),
         }
       : null,
-    createFact("Event", preview.event),
+    createFact(t(locale, "waves.linkPreview.gitHub.fact.event"), preview.event),
   ]);
 };
 
 const getDiscussionFacts = (
-  preview: GithubPreviewOf<"github.discussion">
+  preview: GithubPreviewOf<"github.discussion">,
+  locale: SupportedLocale
 ): readonly GithubFact[] =>
   compactFacts([
-    createFact("Discussion", preview.number ? `#${preview.number}` : null),
-    createFact("Category", preview.category),
-    createFact("State", titleCase(preview.state)),
-    createFact("Comments", formatCount(preview.comments, "comment")),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.kind.discussion"),
+      preview.number ? `#${preview.number}` : null
+    ),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.category"),
+      preview.category
+    ),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.state"),
+      getStatusLabel(locale, preview.state, true)
+    ),
+    createFact(
+      t(locale, "waves.linkPreview.gitHub.fact.comments"),
+      formatCount(
+        locale,
+        preview.comments,
+        "waves.linkPreview.gitHub.count.comment.one",
+        "waves.linkPreview.gitHub.count.comment.other"
+      )
+    ),
   ]);
 
 export const getPreviewFacts = (
-  preview: GithubPreviewResponse | null
+  preview: GithubPreviewResponse | null,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): readonly GithubFact[] => {
   if (!preview) {
     return [];
@@ -683,33 +957,38 @@ export const getPreviewFacts = (
 
   switch (preview.type) {
     case "github.pull_request":
-      return getPullRequestFacts(preview);
+      return getPullRequestFacts(preview, locale);
     case "github.issue":
-      return getIssueFacts(preview);
+      return getIssueFacts(preview, locale);
     case "github.repository":
-      return getRepositoryFacts(preview);
+      return getRepositoryFacts(preview, locale);
     case "github.file":
-      return getFileFacts(preview);
+      return getFileFacts(preview, locale);
     case "github.directory":
-      return getDirectoryFacts(preview);
+      return getDirectoryFacts(preview, locale);
     case "github.commit":
-      return getCommitFacts(preview);
+      return getCommitFacts(preview, locale);
     case "github.release":
-      return getReleaseFacts(preview);
+      return getReleaseFacts(preview, locale);
     case "github.actions":
-      return getActionsFacts(preview);
+      return getActionsFacts(preview, locale);
     case "github.discussion":
-      return getDiscussionFacts(preview);
+      return getDiscussionFacts(preview, locale);
   }
 };
 
 export const getAriaLabel = (
   link: ParsedGithubLink,
-  preview: GithubPreviewResponse | null
+  preview: GithubPreviewResponse | null,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): string => {
   const kindLabel = (
-    getKindLabelFromPreview(preview) ?? getKindLabel(link, preview)
-  ).toLowerCase();
-  const title = getCardTitle(link, preview);
-  return `Open GitHub ${kindLabel}: ${title} (opens in a new tab)`;
+    getKindLabelFromPreview(preview, locale) ??
+    getKindLabel(link, preview, locale)
+  ).toLocaleLowerCase(locale);
+  const title = getCardTitle(link, preview, locale);
+  return t(locale, "waves.linkPreview.gitHub.openCard", {
+    kind: kindLabel,
+    title,
+  });
 };

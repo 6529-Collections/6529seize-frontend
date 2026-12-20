@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/delegation-forms";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/profile-display";
@@ -91,10 +92,10 @@ export default function NewSubDelegationComponent(props: Readonly<Props>) {
   function validate() {
     const newErrors: string[] = [];
     if (!newDelegationCollection || newDelegationCollection === "0") {
-      newErrors.push("Missing or invalid Collection");
+      newErrors.push(t(locale, "delegation.register.error.collection"));
     }
     if (!newDelegationToAddress || !isValidEthAddress(newDelegationToAddress)) {
-      newErrors.push("Missing or invalid Address");
+      newErrors.push(t(locale, "delegation.register.error.address"));
     } else if (
       (props.subdelegation &&
         newDelegationToAddress.toUpperCase() ===
@@ -102,7 +103,7 @@ export default function NewSubDelegationComponent(props: Readonly<Props>) {
       (!props.subdelegation &&
         newDelegationToAddress.toUpperCase() === props.address.toUpperCase())
     ) {
-      newErrors.push("Invalid Address - cannot delegate to your own wallet");
+      newErrors.push(t(locale, "delegation.register.error.ownWallet"));
     }
 
     return newErrors;
@@ -131,9 +132,12 @@ export default function NewSubDelegationComponent(props: Readonly<Props>) {
                 ? t(locale, "profileDisplay.labelManagerWallet")
                 : t(locale, "profileDisplay.labelManagedWallet")
             }
-            tooltip={`Address ${
-              props.subdelegation ? `executing` : `registering`
-            } the sub-delegation`}
+            tooltip={t(
+              locale,
+              props.subdelegation
+                ? "delegationForms.manager.execute"
+                : "delegationForms.manager.register"
+            )}
           />
           <DelegationFormField>
             <DelegationAddressDisabledInput

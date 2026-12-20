@@ -3,7 +3,8 @@
 import { usePageLinkOptions } from "@/components/i18n/LocalizedRoute";
 import { getRouteHrefWithLocale } from "@/components/rememes/rememesRouteParams";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t as translateMessage, tRich } from "@/i18n/messages";
+import { t as translateMessage, tRich, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/collection-controls";
 import "@/i18n/namespaces/art-browse";
 import { isWalletConnectionResolving } from "@/components/auth/authResolution";
 import { AuthLoadingBoundary } from "@/components/auth/AuthLoadingPlaceholder";
@@ -45,7 +46,8 @@ import styles from "./Rememes.module.css";
 
 interface CheckList {
   status: boolean;
-  note: string;
+  note: MessageKey;
+  params?: Record<string, string>;
 }
 
 function getSubmissionErrorMessage(error: unknown): string {
@@ -90,7 +92,7 @@ async function postRememeSubmission(body: {
 export default function RememeAddPage() {
   const locale = useBrowserLocale();
   const linkOptions = usePageLinkOptions(locale);
-  useSetTitle("Add ReMemes | Collections");
+  useSetTitle(translateMessage(locale, "collectionControls.rememes.title"));
   const { connectedProfile } = useAuth();
   const connection = useSeizeConnectContext();
   const { address, isConnected, seizeConnect, seizeConnectOpen } = connection;
@@ -131,7 +133,7 @@ export default function RememeAddPage() {
       if (!seizeSettings?.rememes_submission_tdh_threshold) {
         mychecklist.push({
           status: false,
-          note: "Something went wrong fetching global settings",
+          note: "collectionControls.rememes.settings",
         });
       } else {
         const isDeployer = areEqualAddresses(
@@ -142,27 +144,28 @@ export default function RememeAddPage() {
         if (isDeployer) {
           mychecklist.push({
             status: true,
-            note: "Rememe can be added (Rememe Contract Deployer)",
+            note: "collectionControls.rememes.eligible",
           });
         } else if (!userTDH) {
           mychecklist.push({
             status: false,
-            note: "You need to have some TDH before you can add Rememes",
+            note: "collectionControls.rememes.needsTdh",
           });
         } else {
           mychecklist.push({
             status:
               userTDH.boosted_tdh >=
               seizeSettings.rememes_submission_tdh_threshold,
-            note: `You need ${numberWithCommas(
-              seizeSettings.rememes_submission_tdh_threshold
-            )} TDH to add ${
-              addRememe.nfts.length > 1 ? `these Rememes` : `this Rememe`
-            }${
-              userTDH
-                ? ` (you have ${numberWithCommas(userTDH.boosted_tdh)} TDH)`
-                : ``
-            }`,
+            note:
+              addRememe.nfts.length > 1
+                ? "collectionControls.rememes.requiredMany"
+                : "collectionControls.rememes.requiredOne",
+            params: {
+              threshold: numberWithCommas(
+                seizeSettings.rememes_submission_tdh_threshold
+              ),
+              balance: numberWithCommas(userTDH.boosted_tdh),
+            },
           });
         }
       }
@@ -430,7 +433,7 @@ export default function RememeAddPage() {
                             className={styles["unverifiedIcon"]}
                           />
                         )}
-                        {note.note}
+                        {translateMessage(locale, note.note, note.params)}
                       </li>
                     ))}
                   </ul>
@@ -457,7 +460,11 @@ export default function RememeAddPage() {
               <div className="tw-pt-3">
                 <div className="tw-w-full">
                   <span className="tw-inline-flex tw-items-center tw-gap-2">
-                    {signMessage.isPending && "Signing Message"}
+                    {signMessage.isPending &&
+                      translateMessage(
+                        locale,
+                        "collectionControls.rememes.signing"
+                      )}
                     {submitting &&
                       translateMessage(
                         locale,
@@ -575,9 +582,11 @@ export default function RememeAddPage() {
                 </h2>
                 <ol className="tw-mb-0 tw-mt-4 tw-space-y-3 tw-pl-5 tw-text-sm tw-leading-6 tw-text-iron-300">
                   <li>
-                    This form will allow you to submit ReMemes if you are the
-                    contract deployer or if you are not the contract deployer,
-                    but have a TDH &gt; 6,942
+                    {translateMessage(
+                      locale,
+                      "collectionControls.rememes.requirements",
+                      { threshold: "6,942" }
+                    )}
                   </li>
                   <li>
                     {translateMessage(

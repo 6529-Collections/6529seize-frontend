@@ -10,7 +10,9 @@ import { faCheck, faCopy } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 import type { ParseError, TokenRange } from "../types";
-import { formatBigIntWithSeparators, formatCanonical } from "../utils";
+import { formatCanonical } from "../utils";
+import { formatDecimalString } from "@/i18n/format";
+import { tokenCountForm, tokenInputError } from "../utils/tokenMessages";
 import Button from "@/components/utils/button/Button";
 
 const BIGINT_ZERO = BigInt(0);
@@ -23,22 +25,10 @@ interface CopyFeedbackState {
   readonly status: CopyStatus;
 }
 
-const COPY_FEEDBACK: Record<
-  CopyStatus,
-  { message: string; className: string }
-> = {
-  idle: {
-    message: "Copy feedback",
-    className: "tw-text-transparent",
-  },
-  copied: {
-    message: "Copied selection to clipboard.",
-    className: "tw-text-emerald-300",
-  },
-  error: {
-    message: "Unable to copy selection.",
-    className: "tw-text-red-300",
-  },
+const COPY_CLASSES: Record<CopyStatus, string> = {
+  idle: "tw-text-transparent",
+  copied: "tw-text-emerald-300",
+  error: "tw-text-red-300",
 };
 
 interface NftEditRangesProps {
@@ -80,14 +70,18 @@ export function NftEditRanges({
     [ranges]
   );
   const hasTokens = total > BIGINT_ZERO;
-  const countLabel = formatBigIntWithSeparators(total);
-  const tokenLabel = total === BIGINT_ONE ? "token" : "tokens";
   const selectionLabel = hasTokens
-    ? `${countLabel} ${tokenLabel} selected`
-    : "No tokens selected";
+    ? t(
+        locale,
+        `tokenPicker.ranges.selected.${tokenCountForm(locale, total)}`,
+        {
+          count: formatDecimalString(locale, total.toString()),
+        }
+      )
+    : t(locale, "tokenPicker.emptySelection.noTokensSelected");
   const emptySummaryText = allowAll
-    ? "Add tokens using the input above or choose Select All to include every token."
-    : "Add tokens using the input above.";
+    ? t(locale, "tokenPicker.emptySelection.addOrSelectAll")
+    : t(locale, "tokenPicker.emptySelection.addUsingInput");
   const summaryText = hasTokens ? canonical : emptySummaryText;
   const [copyFeedback, setCopyFeedback] = useState<CopyFeedbackState>({
     canonical: "",
@@ -131,8 +125,7 @@ export function NftEditRanges({
     }
   };
 
-  const { message: copyMessage, className: copyClassName } =
-    COPY_FEEDBACK[copyStatus];
+  const copyClassName = COPY_CLASSES[copyStatus];
 
   const showCopyButton = hasTokens && Boolean(canonical);
   const showToggleButton = hasTokens || isEditing;
@@ -197,7 +190,9 @@ export function NftEditRanges({
               aria-live="polite"
               className={`tw-min-h-[1.25rem] tw-text-xs tw-font-medium ${copyClassName}`}
             >
-              {copyMessage}
+              {copyStatus === "copied"
+                ? t(locale, "tokenPicker.ranges.copied")
+                : t(locale, "tokenPicker.ranges.copyFailed")}
             </output>
           )}
         </div>
@@ -241,7 +236,7 @@ export function NftEditRanges({
             <ul className="tw-text-red-300 tw-list-disc tw-pl-5 tw-text-xs">
               {parseErrors.map((error) => (
                 <li key={`${error.input}-${error.index}`}>
-                  {error.message} ({error.input})
+                  {tokenInputError(locale, error.message)} ({error.input})
                 </li>
               ))}
             </ul>

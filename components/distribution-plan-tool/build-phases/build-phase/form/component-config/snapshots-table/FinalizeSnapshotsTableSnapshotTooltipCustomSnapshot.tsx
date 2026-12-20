@@ -1,5 +1,10 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/distribution-plan-actions";
+import "@/i18n/namespaces/emma";
 import { useContext } from "react";
 import FinalizeSnapshotsTableSnapshotTooltipTableRow from "./FinalizeSnapshotsTableSnapshotTooltipTableRow";
 import { DistributionPlanToolContext } from "@/components/distribution-plan-tool/DistributionPlanToolContext";
@@ -15,6 +20,7 @@ export default function FinalizeSnapshotsTableSnapshotTooltipCustomSnapshot({
 }: {
   snapshotId: string;
 }) {
+  const locale = useBrowserLocale();
   const { operations } = useContext(DistributionPlanToolContext);
   const customPool = operations.find(
     (o) =>
@@ -24,24 +30,30 @@ export default function FinalizeSnapshotsTableSnapshotTooltipCustomSnapshot({
 
   const rows: Row[] = [
     {
-      name: "Name",
+      name: t(locale, "emma.nameLabel"),
       value: customPool?.params?.["name"] ?? "",
     },
     {
-      name: "Type",
-      value: "Custom snapshot",
+      name: t(locale, "emma.plan.typeHeading"),
+      value: t(locale, "distributionPlanActions.customSnapshot"),
     },
 
     {
-      name: "Wallets count",
-      value:
+      name: t(locale, "distributionPlanActions.walletsCount"),
+      value: formatInteger(
+        locale,
         new Set(
-          customPool?.params["tokens"].map((t: { owner: string }) => t.owner)
-        ).size ?? "",
+          customPool?.params["tokens"].map(
+            (token: { owner: string }) => token.owner
+          )
+        ).size
+      ),
     },
     {
-      name: "Tokens count",
-      value: customPool?.params["tokens"].length ?? "",
+      name: t(locale, "distributionPlanActions.tokensCount"),
+      value: customPool
+        ? formatInteger(locale, customPool.params["tokens"].length)
+        : "",
     },
   ];
 

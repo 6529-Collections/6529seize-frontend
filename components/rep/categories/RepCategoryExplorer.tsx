@@ -6,7 +6,7 @@ import CircleLoader, {
 } from "@/components/distribution-plan-tool/common/CircleLoader";
 import { NETWORK_PAGE_TITLE_CLASSES } from "@/components/network/networkPageLayoutClasses";
 import type { ApiGlobalRepCategorySuggestedCategory } from "@/generated/models/ApiGlobalRepCategorySuggestedCategory";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -112,7 +112,7 @@ function SuggestedCategoryButton({
           {t(locale, "rep.categories.suggested.rep")}
         </span>
         <span className="tw-text-sm tw-leading-none tw-text-primary-300">
-          {formatNumberWithCommas(item.total_rep)}
+          {formatInteger(locale, item.total_rep)}
         </span>
       </span>
       <span className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1">
@@ -120,7 +120,7 @@ function SuggestedCategoryButton({
           {t(locale, "rep.categories.suggested.ratings")}
         </span>
         <span className="tw-text-sm tw-leading-none tw-text-iron-400">
-          {formatNumberWithCommas(item.rating_count)}
+          {formatInteger(locale, item.rating_count)}
         </span>
       </span>
     </button>

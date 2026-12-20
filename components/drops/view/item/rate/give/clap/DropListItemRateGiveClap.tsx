@@ -6,11 +6,11 @@ import "@/i18n/namespaces/drop-media";
 import { useEffect, useId, useState } from "react";
 import styles from "./Clap.module.css";
 import mojs from "@mojs/core";
-import { formatLargeNumber, formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatNumber } from "@/i18n/format";
 import { getRandomObjectId } from "@/helpers/AllowlistToolHelpers";
 import DropActionTooltip from "@/components/waves/drops/DropActionTooltip";
 import type { DropVoteState } from "@/hooks/drops/types";
-import { VOTE_STATE_ERRORS } from "../DropListItemRateGiveSubmit";
+import { getVoteStateError } from "../DropListItemRateGiveSubmit";
 
 enum RateStatus {
   POSITIVE = "POSITIVE",
@@ -136,10 +136,11 @@ export default function DropListItemRateGiveClap({
     onSubmit();
   };
 
-  const getCountShort = () =>
-    `${rate > 0 ? "+" : ""}${formatLargeNumber(rate)}`;
-
-  const [countShort, setCountShort] = useState(getCountShort());
+  const countShort = formatNumber(locale, rate, {
+    notation: "compact",
+    maximumFractionDigits: 1,
+    signDisplay: "exceptZero",
+  });
 
   const CLAP_CLASSES: Record<RateStatus, string> = {
     [RateStatus.POSITIVE]: `${styles["clapPositive"]}`,
@@ -209,7 +210,6 @@ export default function DropListItemRateGiveClap({
   );
 
   useEffect(() => {
-    setCountShort(getCountShort());
     setClapClasses(getClapClasses());
     setTextClasses(getTextClasses());
     setClapCountClasses(getClapCountClasses());
@@ -227,8 +227,11 @@ export default function DropListItemRateGiveClap({
   }, [rate]);
 
   const svgSize = isMobile ? "tw-size-7" : "tw-h-[18px] tw-w-[18px]";
-  const voteError = VOTE_STATE_ERRORS[voteState];
-  const signedRate = `${rate > 0 ? "+" : ""}${formatNumberWithCommas(rate)}`;
+  const voteError = getVoteStateError(locale, voteState);
+  const signedRate = formatNumber(locale, rate, {
+    maximumFractionDigits: 20,
+    signDisplay: "exceptZero",
+  });
   const description = canVote ? signedRate : voteError;
 
   return (

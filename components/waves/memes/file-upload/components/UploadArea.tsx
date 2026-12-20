@@ -99,7 +99,11 @@ const UploadArea: React.FC<UploadAreaProps> = ({
             <FileTypeIndicator
               key={formatGroup.kind}
               kind={formatGroup.kind}
-              label={formatGroup.label}
+              label={
+                formatGroup.kind === "video"
+                  ? t(locale, "waves.artSubmission.upload.videoFormat")
+                  : formatGroup.label
+              }
             />
           ))}
           <span className="tw-whitespace-nowrap tw-text-xs tw-font-medium tw-text-iron-400">

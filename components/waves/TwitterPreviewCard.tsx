@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  formatDate,
+  formatTime,
+  formatInteger,
+  formatNumber,
+} from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/wave-link-previews";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
@@ -15,7 +21,7 @@ import Button from "@/components/utils/button/Button";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 import XIcon from "@/components/user/utils/icons/XIcon";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import type { TweetPreview, TweetPreviewMedia } from "@/lib/twitter";
 import { parseTweetUrl } from "@/lib/twitter/url";
 import { useTwitterPreview } from "@/hooks/useTwitterPreview";
@@ -73,23 +79,26 @@ function getXPostPath(href: string): string {
 
 function formatTweetTimestamp(
   preview: TweetPreview,
-  zone: DisplayTimeZone
+  zone: DisplayTimeZone,
+  locale: SupportedLocale
 ): string | undefined {
   if (preview.createdAtIso) {
     const date = new Date(preview.createdAtIso);
     if (!Number.isNaN(date.getTime())) {
-      const time = new Intl.DateTimeFormat(
-        "en-US",
+      const time = formatTime(
+        locale,
+        date,
         withDisplayTimeZone(zone, { hour: "numeric", minute: "2-digit" })
-      ).format(date);
-      const day = new Intl.DateTimeFormat(
-        "en-US",
+      );
+      const day = formatDate(
+        locale,
+        date,
         withDisplayTimeZoneDate(zone, {
           month: "short",
           day: "numeric",
           year: "numeric",
         })
-      ).format(date);
+      );
       return `${time}, ${day}`;
     }
   }
@@ -97,15 +106,15 @@ function formatTweetTimestamp(
   return preview.createdAtText;
 }
 
-function formatInteger(value: number): string {
-  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(
-    value
-  );
-}
-
-function formatCount(value: number): string {
+function formatCount(value: number, locale: SupportedLocale): string {
   if (value < 1000) {
-    return formatInteger(value);
+    return formatInteger(locale, value);
+  }
+  if (locale !== "en-US" && locale !== "en-GB") {
+    return formatNumber(locale, value, {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    });
   }
 
   const units = [
@@ -115,7 +124,7 @@ function formatCount(value: number): string {
   ];
   const unit = units.find((candidate) => value >= candidate.value);
   if (!unit) {
-    return formatInteger(value);
+    return formatInteger(locale, value);
   }
 
   const floored = Math.floor((value / unit.value) * 10) / 10;
@@ -431,7 +440,9 @@ function TweetBodyText({
       <div className="tw-flex tw-flex-col tw-gap-y-1">
         {replyToHandle && (
           <p className="tw-m-0 tw-text-sm tw-font-semibold tw-leading-5 tw-text-iron-400">
-            Replying to <TwitterHandleLink handle={replyToHandle} />
+            {tRich(locale, "waves.linkPreview.x.replyingTo", {
+              handle: <TwitterHandleLink key="reply" handle={replyToHandle} />,
+            })}
           </p>
         )}
         <p className="tw-m-0 tw-line-clamp-6 tw-whitespace-pre-line tw-break-words tw-text-sm tw-font-normal tw-leading-6 tw-text-iron-100 sm:tw-text-base">
@@ -620,28 +631,52 @@ function compactFacts(
   );
 }
 
-function getTweetFacts(preview: TweetPreview): readonly TweetFact[] {
+function getTweetFacts(
+  preview: TweetPreview,
+  locale: SupportedLocale
+): readonly TweetFact[] {
   return compactFacts([
     preview.viewCount !== undefined && preview.viewCount > 0
-      ? { label: "Views", value: formatCount(preview.viewCount) }
+      ? {
+          label: t(locale, "waves.linkPreview.x.views"),
+          value: formatCount(preview.viewCount, locale),
+        }
       : null,
     preview.favoriteCount !== undefined && preview.favoriteCount > 0
-      ? { label: "Likes", value: formatCount(preview.favoriteCount) }
+      ? {
+          label: t(locale, "waves.linkPreview.farcaster.likes"),
+          value: formatCount(preview.favoriteCount, locale),
+        }
       : null,
     preview.conversationCount !== undefined && preview.conversationCount > 0
-      ? { label: "Replies", value: formatCount(preview.conversationCount) }
+      ? {
+          label: t(locale, "waves.linkPreview.farcaster.replies"),
+          value: formatCount(preview.conversationCount, locale),
+        }
       : null,
     preview.retweetCount !== undefined && preview.retweetCount > 0
-      ? { label: "Reposts", value: formatCount(preview.retweetCount) }
+      ? {
+          label: t(locale, "waves.linkPreview.x.reposts"),
+          value: formatCount(preview.retweetCount, locale),
+        }
       : null,
     preview.bookmarkCount !== undefined && preview.bookmarkCount > 0
-      ? { label: "Bookmarks", value: formatCount(preview.bookmarkCount) }
+      ? {
+          label: t(locale, "waves.linkPreview.x.bookmarks"),
+          value: formatCount(preview.bookmarkCount, locale),
+        }
       : null,
   ]);
 }
 
-function TweetFacts({ preview }: { readonly preview: TweetPreview }) {
-  const facts = getTweetFacts(preview);
+function TweetFacts({
+  preview,
+  locale,
+}: {
+  readonly preview: TweetPreview;
+  readonly locale: SupportedLocale;
+}) {
+  const facts = getTweetFacts(preview, locale);
   if (facts.length === 0) {
     return null;
   }
@@ -702,15 +737,15 @@ export default function TwitterPreviewCard({
   const authorName =
     preview.authorName ??
     preview.authorHandle ??
-    (state.type === "ready" ? "Twitter post" : " ");
+    (state.type === "ready" ? t(locale, "waves.linkPreview.x.post") : " ");
   const authorHref =
     preview.authorUrl ??
     (preview.authorHandle ? `https://x.com/${preview.authorHandle}` : href);
   const xPostPath = useMemo(() => getXPostPath(href), [href]);
   const zone = useDisplayTimeZone();
   const timestamp = useMemo(
-    () => formatTweetTimestamp(preview, zone),
-    [preview, zone]
+    () => formatTweetTimestamp(preview, zone, locale),
+    [preview, zone, locale]
   );
 
   if (state.type === "loading") {
@@ -778,7 +813,7 @@ export default function TwitterPreviewCard({
 
         <TweetMedia authorName={authorName} href={href} preview={preview} />
 
-        <TweetFacts preview={preview} />
+        <TweetFacts preview={preview} locale={locale} />
       </div>
     </article>
   );

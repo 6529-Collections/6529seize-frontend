@@ -4,15 +4,22 @@ import {
   type DisplayTimeZone,
 } from "@/lib/display-time-zone/displayTimeZone";
 
+export type ShortCountdownFormatter = (
+  hours: number,
+  minutes: number
+) => string;
+
 /**
  * Format timestamp into readable countdown or date
  * @param timestamp Future timestamp in milliseconds or null
  * @param zone Display time zone for the date shown a week or more ahead
+ * @param formatShort Optional full message for countdowns shorter than a day
  * @returns Formatted string for display
  */
 export function formatCountdown(
   timestamp: number | null,
-  zone: DisplayTimeZone = LOCAL_DISPLAY_TIME_ZONE
+  zone: DisplayTimeZone = LOCAL_DISPLAY_TIME_ZONE,
+  formatShort?: ShortCountdownFormatter
 ): string {
   if (timestamp === null) return "";
 
@@ -29,6 +36,7 @@ export function formatCountdown(
       (timeRemaining % (60 * 60 * 1000)) / (60 * 1000)
     );
 
+    if (formatShort) return formatShort(hours, minutes);
     if (hours === 0) return `in ${minutes}m`;
     return `in ${hours}h ${minutes}m`;
   }

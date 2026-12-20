@@ -8,6 +8,7 @@ import CustomTooltip from "@/components/utils/tooltip/CustomTooltip";
 import { getRandomObjectId } from "@/helpers/AllowlistToolHelpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useEnsResolution } from "@/hooks/useEnsResolution";
+import { delegationCollectionLabel } from "./delegation-labels";
 import { t } from "@/i18n/messages";
 import { faInfoCircle, faTimesCircle } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -37,7 +38,13 @@ import type {
   DelegationWriteParams,
   DelegationWriteSettledHandler,
 } from "./delegation-shared";
-import { useOrignalDelegatorEnsResolution } from "./delegation-shared";
+import {
+  DELEGATION_LOCKED_ERROR,
+  DELEGATION_NETWORK_ERROR,
+  useOrignalDelegatorEnsResolution,
+} from "./delegation-shared";
+import { DELEGATION_CONTRACT } from "@/constants/constants";
+import type { SupportedLocale } from "@/i18n/locales";
 import type { DelegationToastState } from "./DelegationToast";
 import {
   DELEGATION_CARD_CLASS_NAME,
@@ -189,6 +196,7 @@ function getTransactionErrorToastMessage(
 function DelegationAddressInput(
   props: Readonly<{ label: string; setAddress: (address: string) => void }>
 ) {
+  const locale = useBrowserLocale();
   const { setAddress } = props;
   // A pasted "name - 0x..." label is not trusted: an ENS name is resolved
   // forward, and any other label leaves the address empty.
@@ -204,7 +212,7 @@ function DelegationAddressInput(
   return (
     <DelegationFormInput
       aria-label={props.label}
-      placeholder={"0x... or ENS"}
+      placeholder={t(locale, "delegationForms.address.placeholder")}
       type="text"
       value={inputValue}
       onChange={(e) => {
@@ -249,7 +257,7 @@ export function DelegationFormOriginalDelegatorFormGroup(
     <DelegationFormRow>
       <DelegationFormLabel
         title={t(uiLocale, "profileDisplay.labelOriginalDelegator")}
-        tooltip="Original Delegator of Sub Delegation - The address the delegation will be registed for"
+        tooltip={t(uiLocale, "delegationForms.original.tooltip")}
       />
       <DelegationFormField>
         <DelegationFormInput
@@ -274,15 +282,16 @@ export function DelegationAddressDisabledInput(
     label?: string | undefined;
   }>
 ) {
+  const locale = useBrowserLocale();
   const displayValue = props.address
     ? props.ens
       ? `${props.ens} - ${props.address}`
       : props.address
-    : "Connect wallet to continue";
+    : t(locale, "delegationForms.connect.continue");
 
   return (
     <DelegationFormInput
-      aria-label={props.label ?? "Address"}
+      aria-label={props.label ?? t(locale, "profileDisplay.accountAddress")}
       type="text"
       value={displayValue}
       disabled
@@ -299,6 +308,7 @@ export function DelegationFormOptionsFormGroup(
     setSelected: (s: string) => void;
   }>
 ) {
+  const locale = useBrowserLocale();
   return (
     <DelegationFormRow>
       <DelegationFormLabel title={props.title} tooltip={props.tooltip} />
@@ -309,7 +319,7 @@ export function DelegationFormOptionsFormGroup(
           onChange={(e) => props.setSelected(e.target.value)}
         >
           <option value="" disabled>
-            Select
+            {t(locale, "common.select")}
           </option>
           {props.options.map((o) => (
             <option key={o} value={o}>
@@ -343,25 +353,28 @@ export function DelegationFormCollectionFormGroup(
     <DelegationFormRow>
       <DelegationFormLabel
         title={t(uiLocale2, "profileDisplay.labelCollection")}
-        tooltip={`Collection address for ${
-          props.consolidation ? "consolidation" : "delegation"
-        }`}
+        tooltip={t(
+          uiLocale2,
+          props.consolidation
+            ? "delegationForms.collection.consolidation"
+            : "profileDisplay.labelCollectionAddressForDelegation"
+        )}
       />
       <DelegationFormField>
         <DelegationFormSelect
-          aria-label="Collection"
+          aria-label={t(uiLocale2, "profileDisplay.labelCollection")}
           value={props.collection}
           onChange={(e) => props.setCollection(e.target.value)}
         >
           <option value="0" disabled>
-            Select Collection
+            {t(uiLocale2, "delegationForms.collection.placeholder")}
           </option>
           {collections.map((sc) => (
             <option
               key={`add-delegation-select-collection-${sc.contract}`}
               value={sc.contract}
             >
-              {`${sc.display}`}
+              {delegationCollectionLabel(uiLocale2, sc.display)}
             </option>
           ))}
         </DelegationFormSelect>
@@ -388,6 +401,23 @@ export function DelegationFormDelegateAddressFormGroup(
       </DelegationFormField>
     </DelegationFormRow>
   );
+}
+
+function gasErrorMessage(locale: SupportedLocale, error: string) {
+  if (error === DELEGATION_LOCKED_ERROR) {
+    return t(locale, "delegationForms.error.locked");
+  }
+  if (error === DELEGATION_NETWORK_ERROR) {
+    return t(locale, "delegation.collection.network.switch", {
+      network: t(
+        locale,
+        DELEGATION_CONTRACT.chain_id === 1
+          ? "delegation.collection.network.ethereumMainnet"
+          : "delegation.collection.network.sepolia"
+      ),
+    });
+  }
+  return error;
 }
 
 export function DelegationSubmitGroups(
@@ -456,14 +486,18 @@ export function DelegationSubmitGroups(
     }
   }
 
+  // A language change alone must not replay a receipt or its success callback.
+  const getToastCopy = useEffectEvent(() => ({ title, locale: uiLocale3 }));
+
   useEffect(() => {
+    const copy = getToastCopy();
     if (writeDelegation.error) {
       emitToast({
         status: "error",
-        title,
+        title: copy.title,
         message: getTransactionErrorToastMessage(
           writeDelegation.error,
-          "Failed to start transaction."
+          t(copy.locale, "delegationForms.transaction.startFailed")
         ),
       });
     }
@@ -480,22 +514,24 @@ export function DelegationSubmitGroups(
       if (waitWriteDelegation.isLoading) {
         emitToast({
           status: "submitted",
-          title,
+          title: copy.title,
           transactionHash: writeDelegation.data,
         });
       } else if (waitWriteDelegation.isSuccess) {
         emitToast({
           status: "success",
-          title,
+          title: copy.title,
           transactionHash: writeDelegation.data,
         });
       } else if (waitWriteDelegation.isError) {
         emitToast({
           status: "error",
-          title: `${title} Failed`,
+          title: t(copy.locale, "delegationForms.transaction.failed", {
+            title: copy.title,
+          }),
           message: getTransactionErrorToastMessage(
             waitWriteDelegation.error,
-            "Transaction failed while waiting for confirmation."
+            t(copy.locale, "delegationForms.transaction.receiptFailed")
           ),
           transactionHash: writeDelegation.data,
         });
@@ -508,7 +544,6 @@ export function DelegationSubmitGroups(
     waitWriteDelegation.isError,
     waitWriteDelegation.isLoading,
     waitWriteDelegation.isSuccess,
-    title,
   ]);
 
   function isLoading() {
@@ -560,7 +595,7 @@ export function DelegationSubmitGroups(
               {errors.map((e) => (
                 <li key={getRandomObjectId()}>{e}</li>
               ))}
-              {gasError && <li>{gasError}</li>}
+              {gasError && <li>{gasErrorMessage(uiLocale3, gasError)}</li>}
             </ul>
           </div>
         </div>
@@ -661,19 +696,15 @@ export function DelegationTokenSelection(
 function DelegationCloseButton(
   props: Readonly<{ title: string; onHide: () => void }>
 ) {
-  const uiLocale5 = useBrowserLocale();
-
+  const locale = useBrowserLocale();
+  const cancelLabel = t(locale, "delegationForms.cancel", {
+    title: props.title,
+  });
   return (
-    <CustomTooltip
-      content={t(uiLocale5, "profileDisplay.cancelActionTitle", {
-        title: `${props.title}`,
-      })}
-    >
+    <CustomTooltip content={cancelLabel}>
       <button
         type="button"
-        aria-label={t(uiLocale5, "profileDisplay.cancelActionTitle", {
-          title: `${props.title}`,
-        })}
+        aria-label={cancelLabel}
         className="tw-flex tw-size-10 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-border-0 tw-bg-transparent tw-text-iron-400 tw-transition-colors hover:tw-bg-white/[0.05] hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
         onClick={props.onHide}
       >

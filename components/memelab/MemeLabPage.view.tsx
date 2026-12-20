@@ -107,18 +107,21 @@ export function MemeLabCollectors({
       {nftMeta && (
         <div className={MEME_LAB_STATS_ROW_CLASS}>
           <MemeLabStatMetric
+            locale={locale}
             label={t(locale, "memeLab.detail.collectors.collectors")}
             value={formatInteger(locale, nftMeta.hodlers)}
             rank={nftMeta.hodlers_rank}
             total={nftMeta.collection_size}
           />
           <MemeLabStatMetric
+            locale={locale}
             label={t(locale, "memeLab.detail.collectors.museum")}
             value={formatInteger(locale, nftMeta.museum_holdings)}
             rank={nftMeta.museum_holdings_rank}
             total={nftMeta.collection_size}
           />
           <MemeLabStatMetric
+            locale={locale}
             label={t(locale, "memeLab.detail.collectors.unique")}
             value={formatPercent(locale, nftMeta.percent_unique)}
             rank={nftMeta.percent_unique_rank}
@@ -126,6 +129,7 @@ export function MemeLabCollectors({
           />
           {nftMeta.burnt > 0 && (
             <MemeLabStatMetric
+              locale={locale}
               label={t(locale, "memeLab.detail.collectors.uniqueExBurnt")}
               value={formatPercent(locale, nftMeta.percent_unique_not_burnt)}
               rank={nftMeta.percent_unique_not_burnt_rank}
@@ -133,6 +137,7 @@ export function MemeLabCollectors({
             />
           )}
           <MemeLabStatMetric
+            locale={locale}
             label={t(
               locale,
               nftMeta.burnt > 0

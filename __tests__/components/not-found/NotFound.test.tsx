@@ -1,3 +1,4 @@
+import UserNotFoundPage from "@/app/[user]/not-found";
 import NotFound from "@/components/not-found/NotFound";
 import { render, screen } from "@testing-library/react";
 
@@ -52,6 +53,18 @@ describe("NotFound", () => {
     // Images render
     expect(screen.getByAltText("SummerGlasses")).toBeInTheDocument();
     expect(screen.getByAltText("sgt_flushed")).toBeInTheDocument();
+  });
+
+  it("describes the missing profile or page only once", () => {
+    render(<UserNotFoundPage />);
+    const title = "404 | USER OR PAGE NOT FOUND";
+    expect(setTitleMock).toHaveBeenCalledWith(title);
+    expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The user or page you're looking for doesn't exist or has been moved."
+      )
+    ).toBeInTheDocument();
   });
 
   it("uppercases the provided label in title and heading", () => {

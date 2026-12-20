@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { useQuery } from "@tanstack/react-query";
 
@@ -41,6 +42,7 @@ export const useMarketplacePreviewState = ({
 }: UseMarketplacePreviewStateParams): MarketplacePreviewState => {
   const normalizedHref = href.trim();
   const hasHref = normalizedHref.length > 0;
+  const locale = useBrowserLocale();
   const zone = useDisplayTimeZone();
 
   const marketplacePreviewQuery = useQuery({
@@ -114,7 +116,8 @@ export const useMarketplacePreviewState = ({
       resolvedTitle: toNonEmptyString(marketplacePreviewQuery.data?.title),
       resolvedDataHealth: deriveMarketplaceDataHealth(
         marketplacePreviewQuery.data,
-        zone
+        zone,
+        locale
       ),
     };
   }

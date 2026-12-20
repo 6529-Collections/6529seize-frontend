@@ -17,6 +17,7 @@ import {
 } from "@/constants/constants";
 import { areEqualAddresses } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { delegationCollectionLabel } from "./delegation-labels";
 import { t } from "@/i18n/messages";
 import { DelegationCenterSection } from "@/types/enums";
 import {
@@ -131,7 +132,7 @@ export default function DelegationCenterComponent(props: Readonly<Props>) {
                 />
               </span>
               <span className="tw-min-w-0 tw-text-center tw-text-sm tw-font-semibold tw-leading-5 tw-text-iron-100 sm:tw-text-left">
-                {c.title}
+                {delegationCollectionLabel(locale, c.title)}
               </span>
             </button>
           ))}

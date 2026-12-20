@@ -9,6 +9,8 @@ import {
   commonApiFetch,
   commonApiPost,
 } from "@/services/api/common-api";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import Cookies from "js-cookie";
 import type { ReactNode } from "react";
 import React, {
@@ -116,6 +118,7 @@ export const CookieConsentProvider: React.FC<CookieConsentProviderProps> = ({
   children,
   disabled = false,
 }) => {
+  const locale = useBrowserLocale();
   const { setToast } = useAuth();
   const [showCookieConsent, setShowCookieConsent] = useState(false);
   const [country, setCountry] = useState("");
@@ -215,11 +218,11 @@ export const CookieConsentProvider: React.FC<CookieConsentProviderProps> = ({
       console.error("Failed to post cookie consent", error);
       setToast({
         type: "error",
-        title: "Couldn't save cookie preferences.",
-        description: "Please try again.",
+        title: t(locale, "interface.cookiePreferencesFailed"),
+        description: t(locale, "common.pleaseTryAgain"),
       });
     }
-  }, [getCookieConsent, setToast]);
+  }, [getCookieConsent, locale, setToast]);
 
   const reject = useCallback(async () => {
     try {
@@ -228,18 +231,18 @@ export const CookieConsentProvider: React.FC<CookieConsentProviderProps> = ({
       Cookies.set(CONSENT_PERFORMANCE_COOKIE, "false", { expires: 365 });
       setToast({
         type: "success",
-        message: "Cookie preferences saved.",
+        message: t(locale, "interface.cookiePreferencesSaved"),
       });
       getCookieConsent();
     } catch (error) {
       console.error("Failed to delete cookie consent", error);
       setToast({
         type: "error",
-        title: "Couldn't save cookie preferences.",
-        description: "Please try again.",
+        title: t(locale, "interface.cookiePreferencesFailed"),
+        description: t(locale, "common.pleaseTryAgain"),
       });
     }
-  }, [getCookieConsent, setToast]);
+  }, [getCookieConsent, locale, setToast]);
 
   const noopConsent = useCallback(async () => {}, []);
   const noopReject = useCallback(async () => {}, []);

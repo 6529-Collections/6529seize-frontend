@@ -21,6 +21,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { formatInteger } from "@/i18n/format";
+import type { MessageLocale } from "@/i18n/locales";
 import type { AiMedium, AiModelFacets } from "@/lib/ai-page/models";
 import { SHEET_ID, useSheetFocus } from "./useSheetFocus";
 
@@ -211,8 +213,10 @@ function matches(
   return true;
 }
 
-function compare(sort: Sort, runs: boolean) {
-  const byName = (a: AiModelRow, b: AiModelRow) => a.name.localeCompare(b.name);
+function compare(sort: Sort, runs: boolean, locale: MessageLocale) {
+  const collator = new Intl.Collator(locale);
+  const byName = (a: AiModelRow, b: AiModelRow) =>
+    collator.compare(a.name, b.name);
   if (sort === "name") {
     return byName;
   }
@@ -290,7 +294,12 @@ function Bar({
   readonly setSort: (sort: Sort) => void;
   readonly view: View;
   readonly setView: (view: View) => void;
-  readonly sections: readonly { id: string; title: string; shown: number }[];
+  readonly sections: readonly {
+    id: string;
+    title: string;
+    shown: number;
+    shownLabel: string;
+  }[];
   /** Whether a phone shows the filters, in a sheet over the page. */
   readonly sheet: boolean;
   readonly setSheet: (open: boolean) => void;
@@ -357,7 +366,7 @@ function Bar({
               value={section.id}
               disabled={section.shown === 0}
             >
-              {section.title} ({section.shown})
+              {section.title} ({section.shownLabel})
             </option>
           ))}
         </select>
@@ -587,10 +596,12 @@ function Table({
  * memory it needs, and an order. A row of the table opens its card.
  */
 export default function AiModelsView({
+  locale,
   sections,
   cards,
   text,
 }: {
+  readonly locale: MessageLocale;
   readonly sections: readonly AiModelsSection[];
   readonly cards: Readonly<Record<string, ReactNode>>;
   readonly text: AiModelsText;
@@ -615,14 +626,14 @@ export default function AiModelsView({
 
   const shown = useMemo(() => {
     const words = searchWords(filter.query);
-    const order = compare(sort, filter.runs);
+    const order = compare(sort, filter.runs, locale);
     return sections.map((section) => ({
       section,
       rows: section.rows
         .filter((row) => matches(row.facets, filter, words))
         .sort(order),
     }));
-  }, [sections, filter, sort]);
+  }, [sections, filter, sort, locale]);
 
   const total = sections.reduce((sum, section) => sum + section.rows.length, 0);
   const count = shown.reduce((sum, { rows }) => sum + rows.length, 0);
@@ -636,6 +647,7 @@ export default function AiModelsView({
     id: section.id,
     title: section.title,
     shown: rows.length,
+    shownLabel: formatInteger(locale, rows.length),
   }));
   const toggle = (id: string) => {
     const next = new Set(open);
@@ -660,7 +672,7 @@ export default function AiModelsView({
         sections={jump}
         sheet={sheet}
         setSheet={setSheet}
-        count={text.showCount.replace("{shown}", String(count))}
+        count={text.showCount.replace("{shown}", formatInteger(locale, count))}
       />
       <div className="tw-mt-3 tw-flex tw-min-h-9 tw-flex-wrap tw-items-center tw-gap-x-3 tw-px-1">
         <button
@@ -672,15 +684,18 @@ export default function AiModelsView({
           className="tw-inline-flex tw-min-h-11 tw-items-center tw-gap-1.5 tw-rounded-lg tw-border tw-border-solid tw-border-white/15 tw-bg-iron-900 tw-px-3 tw-text-sm tw-font-semibold tw-text-iron-100 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 sm:tw-hidden"
         >
           <AdjustmentsHorizontalIcon aria-hidden="true" className="tw-size-4" />
-          {text.filtersCount.replace("{count}", String(filterCount(filter)))}
+          {text.filtersCount.replace(
+            "{count}",
+            formatInteger(locale, filterCount(filter))
+          )}
         </button>
         <p
           aria-live="polite"
           className="tw-m-0 tw-text-sm tw-tabular-nums tw-text-iron-400"
         >
           {text.count
-            .replace("{shown}", String(count))
-            .replace("{total}", String(total))}
+            .replace("{shown}", formatInteger(locale, count))
+            .replace("{total}", formatInteger(locale, total))}
         </p>
         {filtered && (
           <button
@@ -718,7 +733,7 @@ export default function AiModelsView({
                 >
                   {section.title}
                   <span className="tw-tabular-nums tw-text-iron-500">
-                    {section.shown}
+                    {section.shownLabel}
                   </span>
                 </a>
               </li>

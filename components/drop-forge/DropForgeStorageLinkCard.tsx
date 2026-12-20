@@ -6,11 +6,6 @@ import { t } from "@/i18n/messages";
 import { getDropForgeStorageLocationInfo } from "@/components/drop-forge/drop-forge-storage-location.helpers";
 import DropForgeLinkCard from "@/components/drop-forge/DropForgeLinkCard";
 
-const OPEN_PROVIDER_LABELS = {
-  ipfs: "on IPFS",
-  arweave: "on Arweave",
-} as const;
-
 export default function DropForgeStorageLinkCard({
   label,
   value,
@@ -25,9 +20,12 @@ export default function DropForgeStorageLinkCard({
   const locale = useBrowserLocale();
 
   const locationInfo = getDropForgeStorageLocationInfo(value);
-  const openProviderLabel = locationInfo?.provider
-    ? (OPEN_PROVIDER_LABELS[locationInfo.provider] ?? "on storage")
-    : "on storage";
+  const openLabel = locationInfo?.provider
+    ? t(locale, "dropForge.feedback.openProvider", {
+        label,
+        provider: locationInfo.provider === "ipfs" ? "IPFS" : "Arweave",
+      })
+    : t(locale, "dropForge.feedback.openStorage", { label });
 
   return (
     <DropForgeLinkCard
@@ -45,11 +43,8 @@ export default function DropForgeStorageLinkCard({
       displayTitle={locationInfo?.displayTitle}
       copyValue={locationInfo?.copyValue}
       openUrl={locationInfo?.openUrl}
-      copyLabel={t(locale, "dropForge.copyLabelLink", { label: `${label}` })}
-      openLabel={t(locale, "dropForge.openLabelItem", {
-        label: `${label}`,
-        label2: `${openProviderLabel}`,
-      })}
+      copyLabel={t(locale, "dropForge.feedback.copyLink", { label })}
+      openLabel={openLabel}
       cardClassName={cardClassName}
       labelClassName={labelClassName}
     />

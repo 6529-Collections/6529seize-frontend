@@ -1,6 +1,8 @@
 "use client";
 
 import "@/i18n/namespaces/provenance-wizard";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { Address } from "viem";
 import {
   BUTTON,
@@ -10,7 +12,7 @@ import {
   SMALL,
 } from "@/app/provenance/_components/ui";
 import type { ChosenNetwork } from "./model";
-import { Message, StepCard, tr, type Async, type StepState } from "./parts";
+import { Message, StepCard, type Async, type StepState } from "./parts";
 
 export default function WalletStep({
   state,
@@ -29,6 +31,7 @@ export default function WalletStep({
   onSwitch: () => void;
   onCheck: () => void;
 }>) {
+  const locale = useBrowserLocale();
   const name = network?.name ?? "";
   const onChain =
     walletChain.status === "done" && walletChain.value === network?.chainId;
@@ -36,20 +39,20 @@ export default function WalletStep({
     <StepCard
       id="wallet"
       number={2}
-      heading={tr("provenance.wizard.wallet.heading")}
+      heading={t(locale, "provenance.wizard.wallet.heading")}
       state={state}
     >
-      <p className={SMALL}>{tr("provenance.wizard.wallet.body")}</p>
+      <p className={SMALL}>{t(locale, "provenance.wizard.wallet.body")}</p>
       {address === undefined ? (
         <div>
           <button type="button" className={PRIMARY} onClick={onConnect}>
-            {tr("provenance.wizard.wallet.connect")}
+            {t(locale, "provenance.wizard.wallet.connect")}
           </button>
         </div>
       ) : (
         <div className="tw-flex tw-flex-col tw-gap-1">
           <span className={LABEL}>
-            {tr("provenance.wizard.wallet.connected")}
+            {t(locale, "provenance.wizard.wallet.connected")}
           </span>
           <span className={MONO}>{address}</span>
         </div>
@@ -57,19 +60,21 @@ export default function WalletStep({
       {address === undefined || network === null ? null : (
         <div aria-live="polite" className="tw-flex tw-flex-col tw-gap-3">
           {walletChain.status === "busy" ? (
-            <Message tone="notice">{tr("provenance.wizard.checking")}</Message>
+            <Message tone="notice">
+              {t(locale, "provenance.wizard.checking")}
+            </Message>
           ) : null}
           {walletChain.status === "error" ? (
             <Message tone="stop">{walletChain.message}</Message>
           ) : null}
           {walletChain.status === "done" && onChain ? (
             <Message tone="success">
-              {tr("provenance.wizard.wallet.onChain", { network: name })}
+              {t(locale, "provenance.wizard.wallet.onChain", { network: name })}
             </Message>
           ) : null}
           {walletChain.status === "done" && !onChain ? (
             <Message tone="caution">
-              {tr("provenance.wizard.wallet.offChain", {
+              {t(locale, "provenance.wizard.wallet.offChain", {
                 actual: walletChain.value,
                 network: name,
               })}
@@ -83,7 +88,9 @@ export default function WalletStep({
                 disabled={walletChain.status === "busy"}
                 onClick={onSwitch}
               >
-                {tr("provenance.wizard.wallet.switch", { network: name })}
+                {t(locale, "provenance.wizard.wallet.switch", {
+                  network: name,
+                })}
               </button>
               <button
                 type="button"
@@ -91,7 +98,7 @@ export default function WalletStep({
                 disabled={walletChain.status === "busy"}
                 onClick={onCheck}
               >
-                {tr("provenance.wizard.retry")}
+                {t(locale, "provenance.wizard.retry")}
               </button>
             </div>
           )}

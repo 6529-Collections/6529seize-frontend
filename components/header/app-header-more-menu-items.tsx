@@ -8,6 +8,8 @@ import type { ReactNode } from "react";
 import type { CompactMenuItem } from "@/components/compact-menu";
 import ShareArrowIcon from "@/components/common/icons/ShareArrowIcon";
 import type { useWaveShareCopyAction } from "@/hooks/waves/useWaveShareCopyAction";
+import type { MessageLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 
 export type HeaderMoreMenuItem = CompactMenuItem & {
   readonly renderAsDirectButton?: boolean | undefined;
@@ -51,6 +53,7 @@ const getWaveLinkActionIcon = ({
 };
 
 export const getAppHeaderMoreMenuItems = ({
+  locale,
   handleWaveLinkActionClick,
   isWaveLinkSharing,
   showGalleryToggle,
@@ -61,6 +64,7 @@ export const getAppHeaderMoreMenuItems = ({
   waveLinkActionLabel,
   waveLinkActionMode,
 }: {
+  readonly locale: MessageLocale;
   readonly handleWaveLinkActionClick: () => void;
   readonly isWaveLinkSharing: boolean;
   readonly showGalleryToggle: boolean;
@@ -76,7 +80,9 @@ export const getAppHeaderMoreMenuItems = ({
   >["mode"];
 }): HeaderMoreMenuItem[] => {
   const galleryToggleLabel =
-    viewMode === "chat" ? "Switch to gallery view" : "Switch to chat view";
+    viewMode === "chat"
+      ? t(locale, "interface.galleryViewAction")
+      : t(locale, "interface.chatViewAction");
   const appHeaderMoreMenuItems: HeaderMoreMenuItem[] = [];
 
   if (showGalleryToggle) {

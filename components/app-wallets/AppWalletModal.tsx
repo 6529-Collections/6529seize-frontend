@@ -15,7 +15,7 @@ import {
 import { areEqualAddresses } from "@/helpers/Helpers";
 import { useAuth } from "../auth/Auth";
 import { useAppWallets } from "./AppWalletsContext";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { DELEGATION_FIELD_CLASS_NAME } from "@/components/delegation/delegation-ui";
 import { AppWalletModalShell } from "./AppWalletModalShell";
@@ -52,6 +52,7 @@ export function CreateAppWalletModal(
     onHide: (isSuccess?: boolean) => void;
   }>
 ) {
+  const locale = useBrowserLocale();
   const { show, import: importData, onHide } = props;
   const { createAppWallet, importAppWallet } = useAppWallets();
   const { setToast } = useAuth();
@@ -84,7 +85,7 @@ export function CreateAppWalletModal(
   );
 
   const handleCreate = useCallback(async () => {
-    const passphraseError = getAppWalletPassphraseError(walletPass);
+    const passphraseError = getAppWalletPassphraseError(walletPass, locale);
     if (passphraseError) {
       setErrorField("password");
       showAppWalletError(timeoutRef, setError, passphraseError);
@@ -98,36 +99,34 @@ export function CreateAppWalletModal(
       const success = await createAppWallet(walletName, walletPass);
       if (!success) {
         setToast({
-          message: t(DEFAULT_LOCALE, "appWallet.modal.createFailed"),
+          message: t(locale, "appWallet.modal.createFailed"),
           type: "error",
         });
         return;
       }
 
       setToast({
-        title: t(DEFAULT_LOCALE, "appWallet.modal.createSuccess"),
-        description: t(
-          DEFAULT_LOCALE,
-          "appWallet.modal.recoveryDownloadPrompt",
-          { walletName }
-        ),
+        title: t(locale, "appWallet.modal.createSuccess"),
+        description: t(locale, "appWallet.modal.recoveryDownloadPrompt", {
+          walletName,
+        }),
         type: "success",
       });
       handleHide(true);
     } catch {
       setToast({
-        message: t(DEFAULT_LOCALE, "appWallet.modal.createFailed"),
+        message: t(locale, "appWallet.modal.createFailed"),
         type: "error",
       });
     } finally {
       setIsAdding(false);
     }
-  }, [createAppWallet, handleHide, setToast, walletName, walletPass]);
+  }, [createAppWallet, handleHide, locale, setToast, walletName, walletPass]);
 
   const handleImport = useCallback(async () => {
     if (!importData) return;
 
-    const passphraseError = getAppWalletPassphraseError(walletPass);
+    const passphraseError = getAppWalletPassphraseError(walletPass, locale);
     if (passphraseError) {
       setErrorField("password");
       showAppWalletError(timeoutRef, setError, passphraseError);
@@ -147,20 +146,20 @@ export function CreateAppWalletModal(
       );
       if (!success) {
         setToast({
-          message: t(DEFAULT_LOCALE, "appWallet.modal.importFailed"),
+          message: t(locale, "appWallet.modal.importFailed"),
           type: "error",
         });
         return;
       }
 
       setToast({
-        message: t(DEFAULT_LOCALE, "appWallet.modal.importSuccess"),
+        message: t(locale, "appWallet.modal.importSuccess"),
         type: "success",
       });
       handleHide(true);
     } catch {
       setToast({
-        message: t(DEFAULT_LOCALE, "appWallet.modal.importFailed"),
+        message: t(locale, "appWallet.modal.importFailed"),
         type: "error",
       });
     } finally {
@@ -170,6 +169,7 @@ export function CreateAppWalletModal(
     handleHide,
     importAppWallet,
     importData,
+    locale,
     setToast,
     walletName,
     walletPass,
@@ -177,11 +177,12 @@ export function CreateAppWalletModal(
 
   return (
     <AppWalletModalShell
+      locale={locale}
       show={show}
       onHide={() => handleHide()}
       dismissDisabled={isAdding}
       title={t(
-        DEFAULT_LOCALE,
+        locale,
         importData
           ? "appWallet.modal.importTitle"
           : "appWallet.modal.createTitle"
@@ -195,7 +196,7 @@ export function CreateAppWalletModal(
             variant="secondary"
             size="md"
           >
-            {t(DEFAULT_LOCALE, "appWallet.modal.cancel")}
+            {t(locale, "appWallet.modal.cancel")}
           </Button>
           {importData ? (
             <Button
@@ -207,7 +208,7 @@ export function CreateAppWalletModal(
               size="md"
             >
               {t(
-                DEFAULT_LOCALE,
+                locale,
                 isAdding
                   ? "appWallet.modal.importing"
                   : "appWallet.modal.import"
@@ -223,7 +224,7 @@ export function CreateAppWalletModal(
               size="md"
             >
               {t(
-                DEFAULT_LOCALE,
+                locale,
                 isAdding ? "appWallet.modal.creating" : "appWallet.modal.create"
               )}
             </Button>
@@ -237,16 +238,13 @@ export function CreateAppWalletModal(
             className="tw-mb-2 tw-block tw-text-sm tw-font-medium tw-text-iron-200"
             htmlFor={walletNameId}
           >
-            {t(DEFAULT_LOCALE, "appWallet.modal.walletName")}
+            {t(locale, "appWallet.modal.walletName")}
           </label>
           <input
             id={walletNameId}
             autoComplete="off"
             type="text"
-            placeholder={t(
-              DEFAULT_LOCALE,
-              "appWallet.modal.walletNamePlaceholder"
-            )}
+            placeholder={t(locale, "appWallet.modal.walletNamePlaceholder")}
             value={walletName}
             aria-invalid={Boolean(error && errorField === "name") || undefined}
             aria-describedby={feedbackId}
@@ -260,7 +258,7 @@ export function CreateAppWalletModal(
                 showAppWalletError(
                   timeoutRef,
                   setError,
-                  getAppWalletNameError()
+                  getAppWalletNameError(locale)
                 );
               }
             }}
@@ -271,17 +269,14 @@ export function CreateAppWalletModal(
             className="tw-mb-2 tw-block tw-text-sm tw-font-medium tw-text-iron-200"
             htmlFor={walletPasswordId}
           >
-            {t(DEFAULT_LOCALE, "appWallet.modal.walletPassword")}
+            {t(locale, "appWallet.modal.walletPassword")}
           </label>
           <div className="tw-relative">
             <input
               id={walletPasswordId}
               type={passHidden ? "password" : "text"}
               autoComplete="new-password"
-              placeholder={t(
-                DEFAULT_LOCALE,
-                "appWallet.modal.passwordPlaceholder"
-              )}
+              placeholder={t(locale, "appWallet.modal.passwordPlaceholder")}
               value={walletPass}
               aria-invalid={
                 Boolean(error && errorField === "password") || undefined
@@ -297,7 +292,7 @@ export function CreateAppWalletModal(
                   showAppWalletError(
                     timeoutRef,
                     setError,
-                    getAppWalletPassphraseWhitespaceError()
+                    getAppWalletPassphraseWhitespaceError(locale)
                   );
                 }
               }}
@@ -306,7 +301,7 @@ export function CreateAppWalletModal(
               type="button"
               onClick={() => setPassHidden((current) => !current)}
               aria-label={t(
-                DEFAULT_LOCALE,
+                locale,
                 passHidden
                   ? "appWallet.modal.showPassword"
                   : "appWallet.modal.hidePassword"
@@ -330,7 +325,7 @@ export function CreateAppWalletModal(
             error ? "tw-text-error" : "tw-text-iron-400"
           }`}
         >
-          {error || t(DEFAULT_LOCALE, "appWallet.modal.createHelp")}
+          {error || t(locale, "appWallet.modal.createHelp")}
         </p>
       </div>
     </AppWalletModalShell>
@@ -354,6 +349,7 @@ export function UnlockAppWalletModal(
     };
   }>
 ) {
+  const locale = useBrowserLocale();
   const [walletPass, setWalletPass] = useState("");
   const [passHidden, setPassHidden] = useState(true);
   const [unlocking, setUnlocking] = useState(false);
@@ -398,11 +394,11 @@ export function UnlockAppWalletModal(
     showAppWalletError(
       timeoutRef,
       setError,
-      t(DEFAULT_LOCALE, "appWallet.modal.unlockFailed")
+      t(locale, "appWallet.modal.unlockFailed")
     );
     inputRef.current?.focus();
     inputRef.current?.select();
-  }, []);
+  }, [locale]);
 
   const handleUnlock = useCallback(async () => {
     if (sensitiveAction && confirmation !== sensitiveAction.confirmationText) {
@@ -451,11 +447,12 @@ export function UnlockAppWalletModal(
 
   return (
     <AppWalletModalShell
+      locale={locale}
       layered
       show={show}
       onHide={() => handleHide()}
       dismissDisabled={unlocking}
-      title={t(DEFAULT_LOCALE, "appWallet.modal.unlockTitle")}
+      title={t(locale, "appWallet.modal.unlockTitle")}
       footer={
         <>
           <Button
@@ -465,7 +462,7 @@ export function UnlockAppWalletModal(
             variant="secondary"
             size="md"
           >
-            {t(DEFAULT_LOCALE, "appWallet.modal.cancel")}
+            {t(locale, "appWallet.modal.cancel")}
           </Button>
           <Button
             type="submit"
@@ -476,7 +473,7 @@ export function UnlockAppWalletModal(
             size="md"
           >
             {t(
-              DEFAULT_LOCALE,
+              locale,
               unlocking ? "appWallet.modal.unlocking" : "appWallet.modal.unlock"
             )}
           </Button>
@@ -496,7 +493,7 @@ export function UnlockAppWalletModal(
             className="tw-mb-2 tw-block tw-text-sm tw-font-medium tw-text-iron-200"
             htmlFor={walletPasswordId}
           >
-            {t(DEFAULT_LOCALE, "appWallet.modal.walletPassword")}
+            {t(locale, "appWallet.modal.walletPassword")}
           </label>
           <div className="tw-relative">
             <input
@@ -504,10 +501,7 @@ export function UnlockAppWalletModal(
               id={walletPasswordId}
               autoComplete="current-password"
               type={passHidden ? "password" : "text"}
-              placeholder={t(
-                DEFAULT_LOCALE,
-                "appWallet.modal.passwordPlaceholder"
-              )}
+              placeholder={t(locale, "appWallet.modal.passwordPlaceholder")}
               value={walletPass}
               aria-invalid={Boolean(error) || undefined}
               aria-describedby={feedbackId}
@@ -520,7 +514,7 @@ export function UnlockAppWalletModal(
                   showAppWalletError(
                     timeoutRef,
                     setError,
-                    getAppWalletPassphraseWhitespaceError()
+                    getAppWalletPassphraseWhitespaceError(locale)
                   );
                 }
               }}
@@ -529,7 +523,7 @@ export function UnlockAppWalletModal(
               type="button"
               onClick={() => setPassHidden((current) => !current)}
               aria-label={t(
-                DEFAULT_LOCALE,
+                locale,
                 passHidden
                   ? "appWallet.modal.showPassword"
                   : "appWallet.modal.hidePassword"
@@ -555,7 +549,7 @@ export function UnlockAppWalletModal(
               className="tw-mb-2 tw-block tw-text-sm tw-font-medium tw-text-iron-200"
               htmlFor="sensitiveActionConfirmation"
             >
-              {t(DEFAULT_LOCALE, "appWallet.modal.sensitiveConfirmation", {
+              {t(locale, "appWallet.modal.sensitiveConfirmation", {
                 confirmation: sensitiveAction.confirmationText,
                 action: sensitiveAction.label,
               })}
@@ -576,7 +570,7 @@ export function UnlockAppWalletModal(
             error ? "tw-text-error" : "tw-text-iron-400"
           }`}
         >
-          {error || t(DEFAULT_LOCALE, "appWallet.modal.unlockHelp")}
+          {error || t(locale, "appWallet.modal.unlockHelp")}
         </p>
       </form>
     </AppWalletModalShell>

@@ -8,6 +8,7 @@ import {
   type AdditionalDetailsMediaRow,
 } from "@/components/the-memes/MemePageAdditionalDetails";
 import MemePropertiesGrid from "@/components/the-memes/MemePropertiesGrid";
+import { getArtworkDownloadLabels } from "@/components/the-memes/artworkDownloadLabels";
 import { getResolvedAnimationSrc } from "@/components/nft-image/utils/animation-source";
 import type { IAttribute, NFT } from "@/entities/INFT";
 import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedData";
@@ -85,23 +86,7 @@ export function MemePageArt(props: {
     unrankedValue,
     unranked: nftMeta.recorded_in_tdh === false,
   });
-  const downloadLabels = {
-    cancelDownload: t(locale, "theMemes.detail.art.download.cancelDownload"),
-    complete: t(locale, "theMemes.detail.art.download.complete"),
-    dismissComplete: t(locale, "theMemes.detail.art.download.dismissComplete"),
-    download: t(locale, "theMemes.detail.art.download.download"),
-    downloadComplete: t(
-      locale,
-      "theMemes.detail.art.download.downloadComplete"
-    ),
-    downloadFile: t(locale, "theMemes.detail.art.download.downloadFile"),
-    downloading: t(locale, "theMemes.detail.art.download.downloading"),
-    downloadingFile: t(locale, "theMemes.detail.art.download.downloadingFile"),
-    downloadingProgress: (percentage: number) =>
-      t(locale, "theMemes.detail.art.download.downloadingProgress", {
-        percentage: formatInteger(locale, percentage),
-      }),
-  };
+  const downloadLabels = getArtworkDownloadLabels(locale);
   const animationHref = getResolvedAnimationSrc(nft);
   const hasAnimation = Boolean(animationHref);
   const rawMetadata: unknown = nft.metadata;

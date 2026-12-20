@@ -1,7 +1,7 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/date-controls";
-import { useId, type ChangeEvent } from "react";
+import { useId, useMemo, type ChangeEvent } from "react";
 
 interface TimePickerProps {
   readonly hours: number;
@@ -12,18 +12,21 @@ interface TimePickerProps {
   readonly variant?: "default" | "flat";
 }
 
-interface TimeOption {
-  label: string;
-  hours: number;
-  minutes: number;
-}
+const TIME_OPTIONS = [
+  { hours: 0, minutes: 0 },
+  { hours: 6, minutes: 0 },
+  { hours: 9, minutes: 0 },
+  { hours: 12, minutes: 0 },
+  { hours: 15, minutes: 0 },
+  { hours: 18, minutes: 0 },
+  { hours: 21, minutes: 0 },
+  { hours: 23, minutes: 59 },
+] as const;
 
-const formatTime = (timeHours: number, timeMinutes: number) => {
-  const period = timeHours >= 12 ? "PM" : "AM";
-  const hour12 = timeHours % 12 === 0 ? 12 : timeHours % 12;
-  const minuteLabel = timeMinutes.toString().padStart(2, "0");
-  return `${hour12}:${minuteLabel} ${period}`;
-};
+// These values are wall-clock times. Use a fixed zone to keep the hour intact.
+function clockTime(hours: number, minutes = 0) {
+  return Date.UTC(2000, 0, 1, hours, minutes);
+}
 
 export default function TimePicker({
   hours,
@@ -39,24 +42,29 @@ export default function TimePicker({
   const hoursInputId = `${baseId}-hours`;
   const minutesInputId = `${baseId}-minutes`;
   const minTimeDescriptionId = minTime ? `${baseId}-min-time` : undefined;
+  const { hourFormat, timeFormat } = useMemo(() => {
+    const options = {
+      timeZone: "UTC",
+      hourCycle: "h12",
+      hour: "numeric",
+    } as const;
+    return {
+      hourFormat: new Intl.DateTimeFormat(locale, options),
+      timeFormat: new Intl.DateTimeFormat(locale, {
+        ...options,
+        minute: "2-digit",
+      }),
+    };
+  }, [locale]);
   const minTimeDescription =
     minTime === null
       ? undefined
-      : `Earliest selectable time is ${formatTime(
-          minTime.hours,
-          minTime.minutes
-        )}.`;
-
-  const timeOptions: TimeOption[] = [
-    { label: "12 AM", hours: 0, minutes: 0 },
-    { label: "6 AM", hours: 6, minutes: 0 },
-    { label: "9 AM", hours: 9, minutes: 0 },
-    { label: "12 PM", hours: 12, minutes: 0 },
-    { label: "3 PM", hours: 15, minutes: 0 },
-    { label: "6 PM", hours: 18, minutes: 0 },
-    { label: "9 PM", hours: 21, minutes: 0 },
-    { label: "11:59 PM", hours: 23, minutes: 59 },
-  ];
+      : t(locale, "interface.timePickerEarliest", {
+          time: timeFormat.format(clockTime(minTime.hours, minTime.minutes)),
+        });
+  const dayPeriod = hourFormat
+    .formatToParts(clockTime(hours))
+    .find((part) => part.type === "dayPeriod")?.value;
 
   const toggleAmPm = () => {
     if (disabled) return;
@@ -166,7 +174,7 @@ export default function TimePicker({
                   : "tw-bg-iron-800 tw-text-white tw-shadow-md hover:tw-translate-y-[-1px] hover:tw-bg-iron-700 hover:tw-shadow-lg"
               }`}
             >
-              {isPm ? "PM" : "AM"}
+              {dayPeriod}
             </button>
           </div>
         </div>
@@ -178,7 +186,8 @@ export default function TimePicker({
         ) : null}
 
         <div className="tw-grid tw-grid-cols-3 tw-gap-1.5">
-          {timeOptions.map((option) => {
+          {TIME_OPTIONS.map((option) => {
+            const formatter = option.minutes === 0 ? hourFormat : timeFormat;
             const optionDisabled =
               disabled || isTimeDisabled(option.hours, option.minutes);
             const isSelected =
@@ -197,14 +206,14 @@ export default function TimePicker({
 
             return (
               <button
-                key={option.label}
+                key={option.hours}
                 onClick={() =>
                   !optionDisabled && onTimeChange(option.hours, option.minutes)
                 }
                 disabled={optionDisabled}
                 className={`tw-rounded-lg tw-border-0 tw-p-1.5 tw-text-xs tw-transition-all tw-duration-200 sm:tw-text-sm ${optionStateClassName}`}
               >
-                {option.label}
+                {formatter.format(clockTime(option.hours, option.minutes))}
               </button>
             );
           })}

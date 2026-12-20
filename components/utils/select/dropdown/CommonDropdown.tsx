@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import CommonTableSortIcon from "@/components/user/utils/icons/CommonTableSortIcon";
 import type { SortDirection } from "@/entities/ISort";
 import { useMemo, useState } from "react";
@@ -67,6 +69,7 @@ export default function CommonDropdown<T, U = unknown>(
     showFilterLabel = false,
     menuMinWidth,
   } = props;
+  const locale = useBrowserLocale();
   const [isOpen, setIsOpen] = useState(false);
   const toolbarMetrics = useDropdownToolbarMetrics();
   const isEditorial = presentation === "editorial";
@@ -84,9 +87,9 @@ export default function CommonDropdown<T, U = unknown>(
       activeItemMatch?.mobileLabel ??
       activeItemMatch?.label ??
       noneLabel ??
-      "None Selected"
+      t(locale, "common.noneSelected")
     );
-  }, [activeItemMatch, noneLabel]);
+  }, [activeItemMatch, locale, noneLabel]);
 
   const getSortDirection = (): SortDirection | undefined =>
     "sortDirection" in props ? props.sortDirection : undefined;

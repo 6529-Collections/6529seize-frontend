@@ -243,6 +243,7 @@ function WebSidebarUser({
     locale,
     isAuthenticated,
     isConnected,
+    locale,
   });
   const hasUnreadOnOtherConnectedProfiles = connectedAccounts.some(
     (account) =>

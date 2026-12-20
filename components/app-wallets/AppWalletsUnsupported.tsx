@@ -21,7 +21,7 @@ export default function AppWalletsUnsupported() {
         href="/"
         className="desktop-hover:hover:tw-text-primary-200 tw-mt-4 tw-inline-flex tw-text-sm tw-font-semibold tw-text-primary-300 tw-no-underline tw-transition-colors"
       >
-        TAKE ME HOME
+        {t(locale, "acceptConnection.home").toLocaleUpperCase(locale)}
       </Link>
     </section>
   );

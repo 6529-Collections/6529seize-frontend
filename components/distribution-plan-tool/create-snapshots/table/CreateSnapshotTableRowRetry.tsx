@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/distribution-plan-actions";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/emma";
@@ -32,7 +33,7 @@ export default function CreateSnapshotTableRowRetry({
     });
     if (success) {
       setToasts({
-        messages: ["Snapshot retry started"],
+        messages: [t(locale, "distributionPlanActions.retryStarted")],
         type: "success",
       });
       await refreshDownloads();

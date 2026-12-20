@@ -11,10 +11,16 @@ import { useAppStorefront } from "@/hooks/useAppStorefront";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
-import { t } from "@/i18n/messages";
+import { t, type MessageKey } from "@/i18n/messages";
 import { commonApiFetch, commonApiPut } from "@/services/api/common-api";
 import { useMutation } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import Toggle from "react-toggle";
 
 interface PushNotificationSettingsProps {
@@ -22,18 +28,18 @@ interface PushNotificationSettingsProps {
   readonly onClose: () => void;
 }
 
-const SETTINGS_LABELS: Record<keyof ApiPushNotificationSettings, string> = {
-  identity_rep: "Identity - REP",
-  identity_nic: "Identity - NIC",
-  identity_subscribed: "New Follows",
-  identity_mentioned: "Mentions",
-  drop_quoted: "Drops - Quoted",
-  drop_replied: "Drops - Replied",
-  drop_voted: "Drops - Voted",
-  drop_reacted: "Drops - Reacted",
-  drop_boosted: "Drops - Boosted",
-  wave_created: "Wave Invites",
-  subscription_coverage: "Subscription Coverage",
+const SETTINGS_LABELS: Record<keyof ApiPushNotificationSettings, MessageKey> = {
+  identity_rep: "interface.pushIdentityRep",
+  identity_nic: "interface.pushIdentityNic",
+  identity_subscribed: "interface.pushNewFollows",
+  identity_mentioned: "notifications.filter.option.mentions",
+  drop_quoted: "interface.pushQuoted",
+  drop_replied: "interface.pushReplied",
+  drop_voted: "interface.pushVoted",
+  drop_reacted: "interface.pushReacted",
+  drop_boosted: "interface.pushBoosted",
+  wave_created: "interface.pushWaveInvites",
+  subscription_coverage: "interface.pushSubscriptionCoverage",
 };
 
 const DEFAULT_SETTINGS: ApiPushNotificationSettings = {
@@ -110,6 +116,13 @@ export default function PushNotificationSettings({
     };
   }, [currentSettings]);
 
+  const showLoadFailure = useEffectEvent(() => {
+    setToast({
+      message: t(locale, "interface.pushLoadFailed"),
+      type: "error",
+    });
+  });
+
   // Get device ID and fetch settings when opened
   useEffect(() => {
     if (!isOpen) return;
@@ -135,10 +148,7 @@ export default function PushNotificationSettings({
             setCurrentSettings(DEFAULT_SETTINGS);
           } else {
             console.error("Error fetching push notification settings:", error);
-            setToast({
-              message: "Couldn't load notification settings. Please try again.",
-              type: "error",
-            });
+            showLoadFailure();
           }
         }
       } catch (error) {
@@ -182,7 +192,7 @@ export default function PushNotificationSettings({
     onSuccess: () => {
       setOriginalSettings(currentSettings);
       setToast({
-        message: "Notification settings saved.",
+        message: t(locale, "interface.pushSaved"),
         type: "success",
       });
       onClose();
@@ -190,7 +200,7 @@ export default function PushNotificationSettings({
     onError: (error: unknown) => {
       console.error("Error saving push notification settings:", error);
       setToast({
-        message: "Couldn't save notification settings. Please try again.",
+        message: t(locale, "interface.pushSaveFailed"),
         type: "error",
       });
     },
@@ -203,11 +213,11 @@ export default function PushNotificationSettings({
   const settingKeys = Object.keys(SETTINGS_LABELS) as Array<
     keyof ApiPushNotificationSettings
   >;
-  let saveButtonLabel = "No Changes";
+  let saveButtonLabel = t(locale, "interface.pushNoChanges");
   if (isSaving) {
-    saveButtonLabel = "Saving...";
+    saveButtonLabel = t(locale, "common.saving");
   } else if (hasChanges) {
-    saveButtonLabel = "Save Changes";
+    saveButtonLabel = t(locale, "interface.pushSaveChanges");
   }
 
   return (
@@ -266,7 +276,7 @@ export default function PushNotificationSettings({
                           htmlFor={`toggle-${key}`}
                           className="tw-text-sm tw-text-iron-300"
                         >
-                          {SETTINGS_LABELS[key]}
+                          {t(locale, SETTINGS_LABELS[key])}
                         </label>
                         <Toggle
                           id={`toggle-${key}`}

@@ -71,7 +71,7 @@ export default function ProfileProxyEndTimeEdit({
         profileProxyId: profileProxy.id,
       });
       setToast({
-        message: "Action end time updated.",
+        message: t(locale, "profileProxy.endTimeUpdated"),
         type: "success",
       });
       setViewMode();
@@ -79,8 +79,8 @@ export default function ProfileProxyEndTimeEdit({
     onError: (error) => {
       setToast({
         type: "error",
-        title: "Couldn't update the action end time.",
-        description: "Please try again.",
+        title: t(locale, "profileProxy.updateEndTimeFailed"),
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });
     },

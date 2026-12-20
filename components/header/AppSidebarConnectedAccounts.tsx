@@ -33,6 +33,7 @@ function AppSidebarConnectedAccountAvatar({
     locale,
     isAuthenticated: true,
     isConnected,
+    locale,
   });
   const resolvedPfp = profile?.pfp
     ? getScaledImageUri(profile.pfp, ImageScale.W_AUTO_H_50)

@@ -17,7 +17,7 @@ import type { ApiGlobalRepCategoryWaveContributor } from "@/generated/models/Api
 import type { ApiGlobalRepCategoryWaveOverview } from "@/generated/models/ApiGlobalRepCategoryWaveOverview";
 import type { ApiGlobalRepCategoryWaveRef } from "@/generated/models/ApiGlobalRepCategoryWaveRef";
 import { ApiProfileProxyActionType } from "@/generated/models/ApiProfileProxyActionType";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatInteger } from "@/i18n/format";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
 import { t, type MessageKey } from "@/i18n/messages";
@@ -95,16 +95,15 @@ const WAVE_REP_SORTS: ReadonlyArray<{
 ];
 
 function WaveAvatar({ wave }: { readonly wave: ApiGlobalRepCategoryWaveRef }) {
-  const uiLocale = useBrowserLocale();
-
+  const locale = useBrowserLocale();
   return (
     <span className="tw-flex tw-h-8 tw-w-8 tw-flex-shrink-0 tw-items-center tw-justify-center tw-overflow-hidden tw-rounded-lg tw-bg-iron-900 tw-ring-1 tw-ring-white/10">
       {wave.pfp ? (
         <Image
           unoptimized
           src={getScaledImageUri(wave.pfp, ImageScale.W_AUTO_H_50)}
-          alt={t(uiLocale, "ratingDisplay.repRatingNameWaveLabel", {
-            name: `${wave.name}`,
+          alt={t(locale, "ratingDisplay.category.waveImage", {
+            name: wave.name,
           })}
           width={32}
           height={32}
@@ -124,9 +123,8 @@ function ContributorAvatar({
 }: {
   readonly contributor: ApiGlobalRepCategoryWaveContributor;
 }) {
-  const uiLocale2 = useBrowserLocale();
-
-  const display = getProfileDisplay(contributor.profile);
+  const locale = useBrowserLocale();
+  const display = getProfileDisplay(contributor.profile, locale);
 
   return (
     <span className="tw-flex tw-h-7 tw-w-7 tw-flex-shrink-0 tw-items-center tw-justify-center tw-overflow-hidden tw-rounded-full tw-bg-iron-900 tw-ring-1 tw-ring-white/10">
@@ -137,8 +135,8 @@ function ContributorAvatar({
             contributor.profile.pfp,
             ImageScale.W_AUTO_H_50
           )}
-          alt={t(uiLocale2, "ratingDisplay.repValueProfile", {
-            value: `${display}`,
+          alt={t(locale, "ratingDisplay.category.profileImage", {
+            name: display,
           })}
           width={28}
           height={28}
@@ -146,7 +144,7 @@ function ContributorAvatar({
         />
       ) : (
         <span className="tw-text-[0.625rem] tw-font-semibold tw-text-iron-300">
-          {getProfileAvatarFallback(contributor.profile)}
+          {getProfileAvatarFallback(contributor.profile, locale)}
         </span>
       )}
     </span>
@@ -174,6 +172,7 @@ function ContributorLink({
 }: {
   readonly contributor: ApiGlobalRepCategoryWaveContributor;
 }) {
+  const locale = useBrowserLocale();
   return (
     <UserProfileTooltipWrapper
       user={getProfileTooltipUser(contributor.profile)}
@@ -185,7 +184,7 @@ function ContributorLink({
       >
         <ContributorAvatar contributor={contributor} />
         <span className="tw-min-w-0 tw-break-words">
-          {getProfileDisplay(contributor.profile)}
+          {getProfileDisplay(contributor.profile, locale)}
         </span>
       </Link>
     </UserProfileTooltipWrapper>
@@ -227,25 +226,26 @@ function WaveRow({
   readonly item: ApiGlobalRepCategoryWave;
   readonly rank: number;
 }) {
+  const locale = useBrowserLocale();
   return (
     <tr className="rep-category-table-row tw-border-b tw-border-l-0 tw-border-r-0 tw-border-t-0 tw-border-solid tw-border-white/5 last:tw-border-b-0">
       <td className="tw-px-4 tw-py-3 tw-text-right tw-text-sm tw-text-iron-500">
-        {rank}
+        {formatInteger(locale, rank)}
       </td>
       <td className="tw-px-4 tw-py-3">
         <WaveLink wave={item.wave} />
       </td>
       <td className="tw-px-4 tw-py-3 tw-text-right tw-text-sm tw-font-semibold tw-text-iron-100">
-        {formatNumberWithCommas(item.total_rep)}
+        {formatInteger(locale, item.total_rep)}
       </td>
       <td className="tw-px-4 tw-py-3 tw-text-right tw-text-sm tw-text-iron-300">
-        {formatNumberWithCommas(item.contributor_count)}
+        {formatInteger(locale, item.contributor_count)}
       </td>
       <td className="tw-px-4 tw-py-3">
         <TopContributors contributors={item.top_contributors} />
       </td>
       <td className="tw-whitespace-nowrap tw-px-4 tw-py-3 tw-text-right tw-text-sm tw-text-iron-400">
-        {formatRepCategoryDate(item.last_modified)}
+        {formatRepCategoryDate(item.last_modified, locale)}
       </td>
     </tr>
   );
@@ -258,10 +258,11 @@ function ContributorRow({
   readonly item: ApiGlobalRepCategoryWaveContributor;
   readonly rank: number;
 }) {
+  const locale = useBrowserLocale();
   return (
     <tr className="rep-category-table-row tw-border-b tw-border-l-0 tw-border-r-0 tw-border-t-0 tw-border-solid tw-border-white/5 last:tw-border-b-0">
       <td className="tw-px-4 tw-py-3 tw-text-right tw-text-sm tw-text-iron-500">
-        {rank}
+        {formatInteger(locale, rank)}
       </td>
       <td className="tw-px-4 tw-py-3">
         <ContributorLink contributor={item} />
@@ -270,10 +271,10 @@ function ContributorRow({
         <WaveLink wave={item.wave} />
       </td>
       <td className="tw-px-4 tw-py-3 tw-text-right tw-text-sm tw-font-semibold tw-text-iron-100">
-        {formatNumberWithCommas(item.contribution)}
+        {formatInteger(locale, item.contribution)}
       </td>
       <td className="tw-whitespace-nowrap tw-px-4 tw-py-3 tw-text-right tw-text-sm tw-text-iron-400">
-        {formatRepCategoryDate(item.last_modified)}
+        {formatRepCategoryDate(item.last_modified, locale)}
       </td>
     </tr>
   );
@@ -528,7 +529,7 @@ function WaveRepLoadedContent({
                 <div className="tw-flex tw-items-center tw-justify-between tw-gap-3">
                   <WaveLink wave={wave.wave} />
                   <span className="rep-category-preview-value tw-flex-shrink-0 tw-text-sm tw-font-semibold tw-text-iron-200">
-                    {formatNumberWithCommas(wave.total_rep)}
+                    {formatInteger(locale, wave.total_rep)}
                   </span>
                 </div>
               </div>
@@ -549,7 +550,7 @@ function WaveRepLoadedContent({
                   <ContributorLink contributor={contributor} />
                   <WaveLink wave={contributor.wave} />
                   <span className="rep-category-preview-value tw-text-sm tw-font-semibold tw-text-iron-200">
-                    {formatNumberWithCommas(contributor.contribution)}
+                    {formatInteger(locale, contributor.contribution)}
                   </span>
                 </div>
               </div>

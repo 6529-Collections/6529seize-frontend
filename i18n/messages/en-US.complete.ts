@@ -1,3 +1,6 @@
+import { COLLECTION_CONTROLS_MESSAGES } from "@/i18n/namespaces/collection-controls";
+import { DISTRIBUTION_PLAN_ACTIONS_MESSAGES } from "@/i18n/namespaces/distribution-plan-actions";
+import { DELEGATION_FORMS_MESSAGES } from "@/i18n/namespaces/delegation-forms";
 import { LEGAL_TERMS_MESSAGES } from "@/i18n/namespaces/legal-terms";
 import { LEGAL_PRIVACY_MESSAGES } from "@/i18n/namespaces/legal-privacy";
 import { LEGAL_COOKIES_MESSAGES } from "@/i18n/namespaces/legal-cookies";
@@ -96,6 +99,9 @@ import { XTDH_RECORD_MESSAGES } from "@/i18n/namespaces/xtdh-record";
  */
 export const EN_US_MESSAGES = {
   ...EN_US_ROOT_MESSAGES,
+  ...COLLECTION_CONTROLS_MESSAGES,
+  ...DISTRIBUTION_PLAN_ACTIONS_MESSAGES,
+  ...DELEGATION_FORMS_MESSAGES,
   ...LEGAL_TERMS_MESSAGES,
   ...LEGAL_PRIVACY_MESSAGES,
   ...LEGAL_COOKIES_MESSAGES,

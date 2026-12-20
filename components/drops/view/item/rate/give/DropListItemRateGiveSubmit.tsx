@@ -1,9 +1,8 @@
 "use client";
 
-import { AuthContext } from "@/components/auth/Auth";
-import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/wave-drop-controls";
+import { AuthContext } from "@/components/auth/Auth";
 import { useMyStreamActions } from "@/contexts/wave/MyStreamContext";
 import type { DropRateChangeRequest } from "@/entities/IDrop";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
@@ -14,7 +13,8 @@ import {
   chainWriteFailure,
 } from "@/components/chain-waves/chainWavesErrorMessage";
 import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPointer";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t, type MessageKey } from "@/i18n/messages";
 import { DropVoteState } from "@/hooks/drops/types";
 import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import { useProfileActionSession } from "@/hooks/useProfileActionSession";
@@ -27,18 +27,26 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 
-export const VOTE_STATE_ERRORS: Record<DropVoteState, string | null> = {
-  [DropVoteState.NOT_LOGGED_IN]: "Connect your wallet to rate",
-  [DropVoteState.NO_PROFILE]: "Create a profile to rate",
-  [DropVoteState.PROXY]: "Proxy can't rate",
-  [DropVoteState.CANT_VOTE]: "You are not eligible to rate",
-  [DropVoteState.NO_CREDIT]: "You don't have enough credit to rate",
+const VOTE_STATE_ERROR_KEYS: Record<DropVoteState, MessageKey | null> = {
+  [DropVoteState.NOT_LOGGED_IN]: "waveDropControls.vote.notLoggedIn",
+  [DropVoteState.NO_PROFILE]: "waveDropControls.vote.noProfile",
+  [DropVoteState.PROXY]: "waveDropControls.vote.proxy",
+  [DropVoteState.CANT_VOTE]: "waveDropControls.vote.cantVote",
+  [DropVoteState.NO_CREDIT]: "waveDropControls.vote.noCredit",
   [DropVoteState.CAN_VOTE]: null,
   [DropVoteState.IS_WINNER]: null,
-  [DropVoteState.VOTING_NOT_STARTED]: "Voting has not started yet",
-  [DropVoteState.VOTING_ENDED]: "Voting has ended",
-  [DropVoteState.PAUSED]: "Paused for the move to the 6529 Network.",
+  [DropVoteState.VOTING_NOT_STARTED]: "waveDropControls.vote.votingNotStarted",
+  [DropVoteState.VOTING_ENDED]: "waveDropControls.vote.votingEnded",
+  [DropVoteState.PAUSED]: "wavesMove.paused",
 };
+
+export function getVoteStateError(
+  locale: SupportedLocale,
+  state: DropVoteState
+): string | null {
+  const key = VOTE_STATE_ERROR_KEYS[state];
+  return key ? t(locale, key) : null;
+}
 
 const DropListItemRateGiveClap = dynamic(
   () => import("./clap/DropListItemRateGiveClap"),
@@ -118,10 +126,10 @@ export default function DropListItemRateGiveSubmit({
       }
       setToast({
         type: "error",
-        title: t(locale, "waveDropControls.ratingSubmitFailed"),
+        title: t(locale, "waveDropControls.vote.submitFailed"),
         description:
-          chainIdentityPointer(DEFAULT_LOCALE, error) ??
-          chainWriteFailure(DEFAULT_LOCALE, error, "Please try again."),
+          chainIdentityPointer(locale, error) ??
+          chainWriteFailure(locale, error, t(locale, "common.pleaseTryAgain")),
         details: chainWriteDetails(error),
       });
     },
@@ -138,7 +146,7 @@ export default function DropListItemRateGiveSubmit({
     }
     if (!canVote) {
       setToast({
-        message: VOTE_STATE_ERRORS[voteState],
+        message: getVoteStateError(locale, voteState),
         type: "warning",
       });
       return;
@@ -231,6 +239,7 @@ export default function DropListItemRateGiveSubmit({
     clickCount,
     rateChangeMutation,
     voteState,
+    locale,
     setToast,
     applyOptimisticDropUpdate,
     chainWriters,

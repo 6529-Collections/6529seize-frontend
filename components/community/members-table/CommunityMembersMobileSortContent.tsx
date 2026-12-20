@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { SortDirection } from "@/entities/ISort";
 import { ApiCommunityMembersSortOption } from "@/generated/models/ApiCommunityMembersSortOption";
 import CommonTableSortIcon from "@/components/user/utils/icons/CommonTableSortIcon";
@@ -5,14 +7,6 @@ import {
   DROPDOWN_CHECKMARK_CLASSES,
   getDropdownOptionStateClasses,
 } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
-
-const SORT_OPTIONS: { value: ApiCommunityMembersSortOption; label: string }[] =
-  [
-    { value: ApiCommunityMembersSortOption.Level, label: "Level" },
-    { value: ApiCommunityMembersSortOption.Tdh, label: "TDH" },
-    { value: ApiCommunityMembersSortOption.Rep, label: "REP" },
-    { value: ApiCommunityMembersSortOption.Cic, label: "NIC" },
-  ];
 
 export default function CommunityMembersMobileSortContent({
   activeSort,
@@ -23,10 +17,21 @@ export default function CommunityMembersMobileSortContent({
   readonly sortDirection: SortDirection;
   readonly onSort: (sort: ApiCommunityMembersSortOption) => void;
 }) {
+  const locale = useBrowserLocale();
+  const sortOptions: { value: ApiCommunityMembersSortOption; label: string }[] =
+    [
+      {
+        value: ApiCommunityMembersSortOption.Level,
+        label: t(locale, "network.groupFilter.level"),
+      },
+      { value: ApiCommunityMembersSortOption.Tdh, label: "TDH" },
+      { value: ApiCommunityMembersSortOption.Rep, label: "REP" },
+      { value: ApiCommunityMembersSortOption.Cic, label: "NIC" },
+    ];
   return (
     <div className="tw-px-4 tw-py-4">
       <div className="tw-flex tw-flex-col tw-gap-2">
-        {SORT_OPTIONS.map((option) => {
+        {sortOptions.map((option) => {
           const isActive = activeSort === option.value;
           const arrowDirection = isActive ? sortDirection : SortDirection.DESC;
           return (

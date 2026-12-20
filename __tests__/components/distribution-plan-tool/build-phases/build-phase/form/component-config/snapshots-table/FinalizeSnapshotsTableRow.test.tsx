@@ -89,6 +89,17 @@ test("shows tooltips when exclude lists present", () => {
   const tooltips = screen.getAllByTestId("react-tooltip");
   expect(tooltips).toHaveLength(3);
 
+  for (const [name, id] of [
+    ["Show snapshot details", "snapshot-info-g1"],
+    ["Show excluded snapshots", "excluded-snapshots-g1"],
+    ["Show excluded components", "excluded-components-g1"],
+  ] as const) {
+    expect(screen.getByRole("button", { name })).toHaveAttribute(
+      "data-tooltip-id",
+      id
+    );
+  }
+
   // Check tooltip IDs
   expect(tooltips[0]).toHaveAttribute("data-tooltip-id", "snapshot-info-g1");
   expect(tooltips[0]).toHaveAttribute("data-position-strategy", "fixed");
