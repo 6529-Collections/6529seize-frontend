@@ -42121,13 +42121,18 @@ components:
         balance:
           type: integer
           format: int64
+          nullable: true
           description: >-
             The tokens held in the `content` collection, or in all four
-            collections without `content`.
+            collections without `content`. Null with `content=Memes` and
+            `season` when the collector has no record for that season.
         unique_memes:
           type: integer
           format: int64
-          description: The number of different Meme Cards held.
+          nullable: true
+          description: >-
+            The number of different Meme Cards held. Null with `content=Memes`
+            and `season` when the collector has no record for that season.
         unique_memes_total:
           type: integer
           format: int64
@@ -42137,7 +42142,11 @@ components:
         memes_cards_sets:
           type: integer
           format: int64
-          description: The number of full sets of every Meme Card held.
+          nullable: true
+          description: >-
+            The number of full sets of every Meme Card held. Null with
+            `content=Memes` and `season` when the collector has no record for
+            that season.
         level:
           type: integer
           format: int64
