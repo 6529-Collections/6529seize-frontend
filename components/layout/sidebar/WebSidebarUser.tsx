@@ -33,7 +33,7 @@ import DeviceSecurityStatus, {
 import WebSidebarAccountAvatar from "./WebSidebarAccountAvatar";
 import { useSidebarIdentity } from "./useSidebarIdentity";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { PROFILE_DOUBLE_ACTIVATE_DELAY_MS } from "@/components/header/profile-activation.constants";
 
@@ -46,6 +46,7 @@ function WebSidebarUser({
   isCollapsed,
   profile: parentProfile,
 }: WebSidebarUserProps) {
+  const locale = useBrowserLocale();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showConnectModal, setShowConnectModal] = useState(false);
   const [hasRequestedConnectModal, setHasRequestedConnectModal] =
@@ -132,7 +133,7 @@ function WebSidebarUser({
       <output
         className={containerClasses}
         data-sidebar-account="loading"
-        aria-label={t(DEFAULT_LOCALE, "webSidebar.account.loading")}
+        aria-label={t(locale, "webSidebar.account.loading")}
       >
         <span className={rowClasses}>
           <span
@@ -153,7 +154,7 @@ function WebSidebarUser({
   }
 
   if (address && !profile && !isError) {
-    const label = t(DEFAULT_LOCALE, "profileSetup.createAction");
+    const label = t(locale, "profileSetup.createAction");
     return (
       <div className={containerClasses} data-sidebar-account="empty">
         <Link
@@ -179,7 +180,7 @@ function WebSidebarUser({
 
   if (!address || !profile) {
     const label = t(
-      DEFAULT_LOCALE,
+      locale,
       address ? "webSidebar.account.retry" : "webSidebar.account.connect"
     );
     // The first click can still be loading the wallet connection services.
@@ -205,10 +206,7 @@ function WebSidebarUser({
             } else {
               void seizeConnectFresh().catch(() =>
                 setToast({
-                  message: t(
-                    DEFAULT_LOCALE,
-                    "webSidebar.account.connectFailed"
-                  ),
+                  message: t(locale, "webSidebar.account.connectFailed"),
                   type: "error",
                 })
               );
@@ -332,7 +330,7 @@ function WebSidebarUser({
           isCollapsed ? "" : "desktop-hover:hover:tw-bg-iron-900"
         }`}
         aria-label={t(
-          DEFAULT_LOCALE,
+          locale,
           hasMultipleConnectedAccounts
             ? "webSidebar.accountMenu.openWithSwitchAriaLabel"
             : "webSidebar.accountMenu.openAriaLabel"

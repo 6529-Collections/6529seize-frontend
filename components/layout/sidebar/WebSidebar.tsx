@@ -4,7 +4,13 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+} from "react";
 import { useSiteSearchRequest } from "@/hooks/useSiteSearchRequest";
 import { Tooltip as ReactTooltip } from "react-tooltip";
 import { useKey } from "react-use";
@@ -116,7 +122,7 @@ function WebSidebar({
     }
 
     const handleEscapeKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !e.defaultPrevented) {
         onCloseOffcanvas();
       }
     };
@@ -128,6 +134,43 @@ function WebSidebar({
   // Sidebar is expanded when offcanvas is open (mobile or narrow desktop)
   const shouldShowCollapsed = isMobile && isOffcanvasOpen ? false : isCollapsed;
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const menuOpener = useRef<{
+    readonly button: HTMLButtonElement;
+    readonly pathname: string | null;
+  } | null>(null);
+
+  useLayoutEffect(() => {
+    if (isMobile && isOffcanvasOpen) {
+      const panel = scrollContainerRef.current;
+      const button = document.activeElement;
+      if (
+        panel &&
+        button instanceof HTMLButtonElement &&
+        !panel.contains(button)
+      ) {
+        menuOpener.current = { button, pathname };
+        panel.querySelector<HTMLElement>("a[href], button:enabled")?.focus({
+          preventScroll: true,
+        });
+      }
+      return;
+    }
+
+    // The mobile drawer unmounts on close. Do not steal focus from a new
+    // route or from a dialog that the visitor opened through the menu.
+    const opener = menuOpener.current;
+    menuOpener.current = null;
+    if (
+      isMobile &&
+      opener !== null &&
+      opener.pathname === pathname &&
+      opener.button.isConnected &&
+      document.activeElement === document.body
+    ) {
+      opener.button.focus({ preventScroll: true });
+    }
+  }, [isMobile, isOffcanvasOpen, pathname]);
+
   const hasAdaptiveRows = !isMobile && shouldShowCollapsed;
   const sectionsRef = useAdaptiveSidebarRows(hasAdaptiveRows);
   const desktopGridRows = hasAdaptiveRows
@@ -172,7 +215,10 @@ function WebSidebar({
       >
         <div
           className="tw-group/sidebar tw-group tw-relative tw-z-50 tw-h-full tw-border-0 tw-border-y-0 tw-border-l-0 tw-border-r tw-border-solid tw-border-iron-800 tw-bg-black tw-transition-[width] tw-duration-300 tw-ease-in-out focus:tw-outline-none"
-          style={{ width: sidebarWidth }}
+          style={{
+            width: sidebarWidth,
+            maxWidth: isMobile ? "calc(100vw - 1.5rem)" : undefined,
+          }}
           role="group"
           aria-label={t(locale, "navigation.sidebar.primary")}
           data-primary-sidebar="true"

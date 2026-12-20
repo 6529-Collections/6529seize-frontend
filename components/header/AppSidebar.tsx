@@ -234,6 +234,7 @@ export default function AppSidebar({
     >
       <Dialog
         ref={dialogRef}
+        aria-label={t(locale, "navigation.sidebar.primary")}
         as="div"
         className="tailwind-scope tw-fixed tw-inset-0 tw-z-[1010] tw-overflow-hidden"
         onClose={handleClose}

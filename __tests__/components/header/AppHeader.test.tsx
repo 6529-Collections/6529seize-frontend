@@ -7,6 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import React from "react";
+import { loadLocaleMessages } from "@/i18n/messages";
 import AppHeader from "@/components/header/AppHeader";
 import { PROFILE_DOUBLE_ACTIVATE_DELAY_MS } from "@/components/header/profile-activation.constants";
 import { ImageScale } from "@/helpers/image.helpers";
@@ -308,6 +309,21 @@ describe("AppHeader", () => {
     ).toBeInTheDocument();
   });
 
+  it("names the app menu in the selected language", async () => {
+    await loadLocaleMessages("es-ES");
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["es-ES"]);
+    try {
+      setup({ address: null, asPath: "/notifications", canGoBack: true });
+      expect(
+        screen.getByRole("button", { name: "Abrir menú" })
+      ).toHaveAttribute("lang", "es-ES");
+    } finally {
+      languages.mockRestore();
+    }
+  });
+
   it("keeps network health in the native header action row at tablet widths", () => {
     setup({ address: null, asPath: "/" });
 
@@ -342,7 +358,11 @@ describe("AppHeader", () => {
       seizeSwitchConnectedAccount,
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    const trigger = screen.getByRole("button", { name: "Open menu" });
+    expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
 
     expect(screen.getByTestId("sidebar")).toHaveAttribute("open");
     expect(seizeSwitchConnectedAccount).not.toHaveBeenCalled();
@@ -363,7 +383,7 @@ describe("AppHeader", () => {
     });
 
     const profileButton = screen.getByRole("button", {
-      name: "Open menu (double-click to switch accounts)",
+      name: "Open account and profiles menu (double-click to switch profiles)",
     });
     jest.spyOn(profileButton, "getBoundingClientRect").mockReturnValue({
       bottom: 50,
@@ -407,7 +427,7 @@ describe("AppHeader", () => {
     });
 
     const profileButton = screen.getByRole("button", {
-      name: "Open menu (double-click to switch accounts)",
+      name: "Open account and profiles menu (double-click to switch profiles)",
     });
     fireEvent.click(profileButton, { detail: 0 });
     fireEvent.click(profileButton, { detail: 0 });
@@ -431,7 +451,7 @@ describe("AppHeader", () => {
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Open menu (double-click to switch accounts)",
+        name: "Open account and profiles menu (double-click to switch profiles)",
       })
     );
 
