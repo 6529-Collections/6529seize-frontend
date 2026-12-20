@@ -93,7 +93,7 @@ function getMemeLabSortOptions(isCollection?: boolean) {
   return enumValues;
 }
 
-function getMemeLabSortQuery(
+export function getMemeLabSortQuery(
   sort: MemeLabSort,
   sortDir: SortDirection,
   locale: SupportedLocale,
@@ -120,7 +120,7 @@ function compareMetric(first: number, second: number, sortDir: SortDirection) {
   return sortDir === SortDirection.ASC ? comparison : -comparison;
 }
 
-function getSortedMemeLabNfts(
+export function getSortedMemeLabNfts(
   sort: MemeLabSort,
   sortDir: SortDirection,
   volumeType: VolumeType,
@@ -179,35 +179,6 @@ function getSortedLabels(
       ? compareLocalized(locale, a, b)
       : compareLocalized(locale, b, a)
   );
-}
-
-export function sortChanged(
-  router: ReturnType<typeof useRouter>,
-  sort: MemeLabSort,
-  sortDir: SortDirection,
-  volumeType: VolumeType,
-  nfts: LabNFT[],
-  nftMetas: LabExtendedData[],
-  setNfts: (nfts: LabNFT[]) => void,
-  labArtists?: string[],
-  labCollections?: string[],
-  setLabArtists?: (artists: string[]) => void,
-  setLabCollections?: (collections: string[]) => void,
-  locale: SupportedLocale = DEFAULT_LOCALE,
-  keepDefaultLocale = false
-) {
-  router.replace(getMemeLabSortQuery(sort, sortDir, locale, keepDefaultLocale));
-
-  if (sort !== MemeLabSort.ARTISTS && sort !== MemeLabSort.COLLECTIONS) {
-    setNfts(getSortedMemeLabNfts(sort, sortDir, volumeType, nfts, nftMetas));
-  }
-
-  if (sort === MemeLabSort.ARTISTS && labArtists && setLabArtists) {
-    setLabArtists(getSortedLabels(labArtists, sortDir, locale));
-  }
-  if (sort === MemeLabSort.COLLECTIONS && labCollections && setLabCollections) {
-    setLabCollections(getSortedLabels(labCollections, sortDir, locale));
-  }
 }
 
 export default function MemeLabComponent({

@@ -249,6 +249,9 @@ describe("MemeLabCollection", () => {
         }),
       })
     ).toHaveAttribute("href", "/meme-lab/1?locale=de-DE");
+    expect(routerReplace).toHaveBeenLastCalledWith(
+      "?sort=age&sort_dir=asc&locale=de-DE"
+    );
   });
 
   it("preserves locale on card links and falls back to source list labels", async () => {
@@ -266,6 +269,29 @@ describe("MemeLabCollection", () => {
       ).toHaveAttribute("href", "/meme-lab/1?locale=de-DE");
     });
   });
+
+  it.each([
+    ["age", "asc", "?sort=age&sort_dir=asc"],
+    ["edition_size", "asc", "?sort=edition_size&sort_dir=asc"],
+    ["volume", "desc", "?sort=volume&sort_dir=desc"],
+    [
+      "unique_percent_ex_museum",
+      "desc",
+      "?sort=unique_percent_ex_museum&sort_dir=desc",
+    ],
+  ])(
+    "puts the loaded collection's %s %s sort in the URL",
+    async (initialSort, initialSortDirection, query) => {
+      (fetchAllPages as jest.Mock).mockResolvedValueOnce([
+        memeLabCard({ name: "NFT", stats: memeLabStats() }),
+      ]);
+      renderComponent({ initialSort, initialSortDirection });
+      await screen.findByTestId("nft-1");
+      await waitFor(() =>
+        expect(routerReplace).toHaveBeenLastCalledWith(query)
+      );
+    }
+  );
 
   it("re-sorts by volume when the volume window changes", async () => {
     (fetchAllPages as jest.Mock).mockResolvedValueOnce([
