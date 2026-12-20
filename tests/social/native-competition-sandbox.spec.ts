@@ -7498,12 +7498,24 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     const panel = page.getByRole("tabpanel", { name: "All votes", exact: true });
     const link = (name: string) => panel.getByRole("link", { name, exact: true });
     await expect(link("old-list")).toBeVisible();
-    await panel.getByRole("button", { name: "Load more", exact: true }).click();
+    await expect(
+      panel.getByText("Votes from a completed block can still change.")
+    ).toBeVisible();
+    const more = panel.getByRole("button", { name: "Load more", exact: true });
+    await more.focus();
+    await expect(more).toBeFocused();
+    await more.press("Enter");
     const retry = panel.getByRole("button", { name: "Try again", exact: true });
     await expect(retry).toBeVisible();
     await expect(link("old-list")).toBeVisible();
     await expect(link("other-page")).toHaveCount(0);
-    await retry.click();
+    await expect(panel.getByRole("alert")).toBeVisible();
+    await expect(
+      panel.getByText("Showing the previous list. Try again to refresh it from the start.")
+    ).toBeVisible();
+    await retry.focus();
+    await expect(retry).toBeFocused();
+    await retry.press("Enter");
     await expect(link("new-list")).toBeVisible();
     await expect(link("old-list")).toHaveCount(0);
     await expect(retry).toHaveCount(0);

@@ -1,4 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { PropsWithChildren } from "react";
 import {
@@ -160,6 +164,36 @@ it("fences activity offsets and clears denied rows across later failures", async
     await client.invalidateQueries();
   });
   expect(result.current.data).toBeUndefined();
+});
+
+it("keeps the last coherent rows on a transport failure but clears them on pause", async () => {
+  reply(page("old", 3, 3, true));
+  const { result } = renderHook(() => useDecisionVoters(identity), { wrapper });
+  await waitFor(() => expect(result.current.hasNextPage).toBe(true));
+  api.mockRejectedValueOnce(new Error("Failed to fetch"));
+  await act(async () => {
+    await client.invalidateQueries();
+  });
+  await waitFor(() =>
+    expect(result.current.freshness).toBe("competitions.voteListPrevious")
+  );
+  expect(result.current.data?.pages[0]?.data[0]?.profile_id).toBe("old");
+
+  try {
+    act(() => {
+      onlineManager.setOnline(false);
+      void client.invalidateQueries();
+    });
+    await waitFor(() => expect(result.current.data).toBeUndefined());
+    expect(result.current.freshness).toBeNull();
+    expect(api).toHaveBeenCalledTimes(2);
+  } finally {
+    reply(page("current", 6, 6));
+    act(() => onlineManager.setOnline(true));
+  }
+  await waitFor(() =>
+    expect(result.current.data?.pages[0]?.data[0]?.profile_id).toBe("current")
+  );
 });
 
 it("drops the previous account, proxy and decision immediately", async () => {

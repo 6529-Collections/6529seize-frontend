@@ -34,7 +34,7 @@ export default function CompetitionVoteActivity() {
   return (
     <div className="tw-w-full tw-max-w-6xl [&_span.tw-font-medium.tw-normal-nums]:!tw-font-normal [&_span.tw-font-semibold.tw-tabular-nums]:!tw-font-semibold">
       {query.freshness && (
-        <p className="tw-mb-3 tw-text-sm tw-text-iron-300">
+        <p aria-live="polite" className="tw-mb-3 tw-text-sm tw-text-iron-300">
           {t(locale, query.freshness)}
         </p>
       )}
@@ -53,7 +53,7 @@ export default function CompetitionVoteActivity() {
           <button
             type="button"
             className={`${COMPETITION_BUTTON} tw-mt-4`}
-            disabled={query.isFetchingNextPage}
+            disabled={query.isFetchingNextPage || query.isRefetching}
             onClick={() => {
               void query.fetchNextPage();
             }}

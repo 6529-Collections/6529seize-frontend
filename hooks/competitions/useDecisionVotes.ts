@@ -83,7 +83,10 @@ function useDecisionVotePages<T>(
     freshness: freshness(),
     isError: query.isError || query.fetchStatus === "paused",
     hasNextPage: query.hasNextPage,
-    isFetchingNextPage: query.isFetching,
+    isFetchingNextPage: query.isFetchingNextPage,
+    // A page request during a refresh would reuse the pending request
+    // without loading any more rows, or cancel the refresh.
+    isRefetching: query.isRefetching,
     fetchNextPage: () => query.fetchNextPage({ cancelRefetch: false }),
     restart: () => void client.resetQueries({ queryKey, exact: true }),
   };

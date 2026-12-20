@@ -128,7 +128,7 @@ export default function CompetitionVoters() {
   return (
     <div className="tw-w-full tw-max-w-6xl [&_span.tw-font-semibold.tw-tabular-nums]:!tw-font-semibold">
       {query.freshness && (
-        <p className="tw-mb-3 tw-text-sm tw-text-iron-300">
+        <p aria-live="polite" className="tw-mb-3 tw-text-sm tw-text-iron-300">
           {t(locale, query.freshness)}
         </p>
       )}
@@ -156,7 +156,7 @@ export default function CompetitionVoters() {
         {query.isError ? (
           <CompetitionState error retry={query.restart} />
         ) : (
-          <CompetitionLoadMore query={query} />
+          <CompetitionLoadMore query={query} refreshing={query.isRefetching} />
         )}
       </div>
     </div>

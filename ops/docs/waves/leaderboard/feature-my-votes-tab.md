@@ -62,7 +62,10 @@ list shows finalized votes, a recent vote can appear later. **Activity** shows
 recorded changes. Several edits in the same block can appear as one change.
 
 If the list changes while you load more rows, **Try again** starts at the
-first page. An earlier list can stay visible while the connection recovers.
+first page. A timeout can leave the previous list on screen with a warning.
+If updates pause while you are offline, the list disappears until the site
+can check your access again. **Load more** waits for any refresh to finish.
+
 These totals do not change your available voting credit.
 
 While loading, both lists show placeholders that match their rows. All votes
