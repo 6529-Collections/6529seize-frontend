@@ -3352,12 +3352,11 @@ paths:
           in: query
           required: false
           schema:
-            type: string
-            pattern: ^(?:[Tt][Rr][Uu][Ee]|[Ff][Aa][Ll][Ss][Ee])$
-            default: "false"
+            type: boolean
+            default: false
           description: >-
-            If true, the nonce will be shorter and easier to sign. `true` or
-            `false` in any letter case, such as `True` or `FALSE`.
+            If true, the nonce will be shorter and easier to sign. Takes `true`
+            or `false` in any letter case.
       responses:
         "200":
           description: successful operation
