@@ -41,7 +41,7 @@ function labelHeader(
   header: ShadowRoot,
   locale: MessageLocale
 ) {
-  const title = header.querySelector("wui-text")?.textContent?.trim();
+  const title = header.querySelector("wui-text")?.textContent.trim() ?? "";
   const fallback = "webSidebar.account.connect";
   card.setAttribute("aria-label", title || t(locale, fallback));
   card.lang = title ? DEFAULT_LOCALE : getMessageLocale(locale, fallback);

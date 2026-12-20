@@ -18,7 +18,6 @@ import {
   GAS_ROYALTIES_TABLE_ROW_CLASS_NAME,
   GasRoyaltiesHeader,
   GasRoyaltiesTokenImage,
-  useSharedState,
 } from "./GasRoyalties";
 
 export default function GasComponent() {
@@ -39,16 +38,13 @@ export default function GasComponent() {
     setIsCustomBlocks,
     selectedArtist,
     collectionFocus,
-    setCollectionFocus,
     fetching,
     setFetching,
     getUrl,
     getSharedProps,
     fromBlock,
     toBlock,
-  } = useSharedState();
-
-  useCollectionReportFocus(locale, "memeData.heading.gas", setCollectionFocus);
+  } = useCollectionReportFocus(locale, "memeData.heading.gas");
 
   function getUrlWithParams() {
     return getUrl("gas");

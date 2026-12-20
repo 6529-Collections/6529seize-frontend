@@ -491,7 +491,7 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
       focused.dataset["waveTabValue"] === key.toLowerCase() &&
       root.current?.contains(focused)
     ) {
-      pendingFocus.current = { waveId: wave.id, key };
+      pendingFocus.remember({ waveId: wave.id, key });
     }
     onSelectCuration(null);
 
@@ -533,9 +533,8 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
 
   useEffect(() => {
     const frameId = globalThis.window.requestAnimationFrame(() => {
-      const intent = pendingFocus?.current;
+      const intent = pendingFocus?.read();
       if (
-        pendingFocus &&
         intent?.waveId === wave.id &&
         intent.key === activeKey &&
         document.activeElement === document.body
