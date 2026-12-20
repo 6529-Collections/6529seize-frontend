@@ -1079,6 +1079,12 @@ export * from '../models/ApiWaveParticipationRequirement';
 export * from '../models/ApiWaveParticipationSubmissionStrategy';
 export * from '../models/ApiWaveParticipationSubmissionStrategyIdentityConf';
 export * from '../models/ApiWaveParticipationSubmissionStrategyType';
+export * from '../models/ApiWavePeerAssociation';
+export * from '../models/ApiWavePeerAssociationStatus';
+export * from '../models/ApiWavePeerCheckpoint';
+export * from '../models/ApiWavePeerCheckpointQuery';
+export * from '../models/ApiWavePeerConsent';
+export * from '../models/ApiWavePeerConsentReceipt';
 export * from '../models/ApiWavePendingEntries';
 export * from '../models/ApiWavePendingEntry';
 export * from '../models/ApiWavePoll';
@@ -2267,6 +2273,12 @@ import { ApiWaveParticipationRequirement } from '../models/ApiWaveParticipationR
 import { ApiWaveParticipationSubmissionStrategy   } from '../models/ApiWaveParticipationSubmissionStrategy';
 import { ApiWaveParticipationSubmissionStrategyIdentityConf   } from '../models/ApiWaveParticipationSubmissionStrategyIdentityConf';
 import { ApiWaveParticipationSubmissionStrategyType } from '../models/ApiWaveParticipationSubmissionStrategyType';
+import { ApiWavePeerAssociation } from '../models/ApiWavePeerAssociation';
+import { ApiWavePeerAssociationStatus } from '../models/ApiWavePeerAssociationStatus';
+import { ApiWavePeerCheckpoint } from '../models/ApiWavePeerCheckpoint';
+import { ApiWavePeerCheckpointQuery , ApiWavePeerCheckpointQueryPurposeEnum     } from '../models/ApiWavePeerCheckpointQuery';
+import { ApiWavePeerConsent       , ApiWavePeerConsentDisclosureVersionEnum    } from '../models/ApiWavePeerConsent';
+import { ApiWavePeerConsentReceipt       , ApiWavePeerConsentReceiptDisclosureVersionEnum      } from '../models/ApiWavePeerConsentReceipt';
 import { ApiWavePendingEntries } from '../models/ApiWavePendingEntries';
 import { ApiWavePendingEntry } from '../models/ApiWavePendingEntry';
 import { ApiWavePoll } from '../models/ApiWavePoll';
@@ -2735,6 +2747,9 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted",
     "ApiWaveParticipationRequirement",
     "ApiWaveParticipationSubmissionStrategyType",
+    "ApiWavePeerCheckpointQueryPurposeEnum",
+    "ApiWavePeerConsentDisclosureVersionEnum",
+    "ApiWavePeerConsentReceiptDisclosureVersionEnum",
     "ApiWaveScoreSort",
     "ApiWaveSubscriptionTargetAction",
     "ApiWaveType",
@@ -3754,6 +3769,12 @@ let typeMap: {[index: string]: any} = {
     "ApiWaveParticipationConfig": ApiWaveParticipationConfig,
     "ApiWaveParticipationSubmissionStrategy": ApiWaveParticipationSubmissionStrategy,
     "ApiWaveParticipationSubmissionStrategyIdentityConf": ApiWaveParticipationSubmissionStrategyIdentityConf,
+    "ApiWavePeerAssociation": ApiWavePeerAssociation,
+    "ApiWavePeerAssociationStatus": ApiWavePeerAssociationStatus,
+    "ApiWavePeerCheckpoint": ApiWavePeerCheckpoint,
+    "ApiWavePeerCheckpointQuery": ApiWavePeerCheckpointQuery,
+    "ApiWavePeerConsent": ApiWavePeerConsent,
+    "ApiWavePeerConsentReceipt": ApiWavePeerConsentReceipt,
     "ApiWavePendingEntries": ApiWavePendingEntries,
     "ApiWavePendingEntry": ApiWavePendingEntry,
     "ApiWavePoll": ApiWavePoll,
