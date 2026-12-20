@@ -1,7 +1,7 @@
 import type { ApiCompetitionVoter } from "@/generated/models/ApiCompetitionVoter";
 import type { ApiCompetitionVoterPage } from "@/generated/models/ApiCompetitionVoterPage";
 import type { ApiWaveLog } from "@/generated/models/ApiWaveLog";
-import { commonApiFetch } from "./common-api";
+import { commonApiFetch } from "@/services/api/common-api";
 import {
   competitionEndpoint,
   type CompetitionIdentity,
