@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/profile-cms-builder";
 import { useState } from "react";
 
 import { getString } from "@/components/profile-cms/site-renderer/data";

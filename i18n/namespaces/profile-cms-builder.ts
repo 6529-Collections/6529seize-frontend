@@ -1,6 +1,14 @@
 import { registerSourceMessages } from "@/i18n/messageRegistry";
+import profileCmsAgentMessages from "@/i18n/messages/profileCmsAgent.en-US.json";
+import studioTemplateDescriptions from "@/i18n/messages/studioTemplateDescriptions.en-US.json";
+import profileCmsStudioUploadMessages from "@/i18n/messages/profileCmsStudioUpload.en-US.json";
+import studioWalletImportMessages from "@/i18n/messages/studioWalletImport.en-US.json";
 
 export const PROFILE_CMS_BUILDER_MESSAGES = registerSourceMessages({
+  ...profileCmsAgentMessages,
+  ...studioTemplateDescriptions,
+  ...profileCmsStudioUploadMessages,
+  ...studioWalletImportMessages,
   "profileCms.builder.pageTitle": "Profile CMS builder",
   "profileCms.builder.pageDescription":
     "Build and preview a profile-native CMS site package.",

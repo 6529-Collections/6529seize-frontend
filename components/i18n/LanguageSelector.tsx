@@ -2,21 +2,12 @@
 
 import {
   DROPDOWN_CHECKMARK_CLASSES,
-  DROPDOWN_CHEVRON_CLASSES,
   DROPDOWN_LISTBOX_FOCUS_CLASSES,
   DROPDOWN_OPTION_SURFACE_CLASSES,
   DROPDOWN_PANEL_SURFACE_CLASSES,
-  getDropdownTriggerClasses,
 } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
-import {
-  useBrowserLocale,
-  useBrowserLocaleLoad,
-} from "@/hooks/useBrowserLocale";
-import {
-  setLanguagePreference,
-  useLanguagePreference,
-} from "@/hooks/useLanguagePreference";
-import { MESSAGE_LOCALES, type MessageLocale } from "@/i18n/locales";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { MESSAGE_LOCALES } from "@/i18n/locales";
 import { getMessageLocale, t } from "@/i18n/messages";
 import {
   Listbox,
@@ -24,35 +15,18 @@ import {
   ListboxOption,
   ListboxOptions,
 } from "@headlessui/react";
-import {
-  ArrowPathIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  ExclamationCircleIcon,
-  GlobeAltIcon,
-} from "@heroicons/react/24/outline";
+import { CheckIcon, GlobeAltIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
-import { useId } from "react";
+import { useEffect, useRef } from "react";
 import LanguageFlag from "./LanguageFlag";
+import {
+  autonyms,
+  useLanguageControl,
+  type LanguageSelectorProps,
+} from "./useLanguageControl";
 
 const choices = ["auto", ...MESSAGE_LOCALES] as const;
 type LanguageChoice = (typeof choices)[number];
-
-// Keep every language recognizable even if the current UI is unfamiliar.
-const autonyms = {
-  "en-US": "English (US)",
-  "en-GB": "English (UK)",
-  "pt-BR": "Português (Brasil)",
-  "es-ES": "Español",
-  "de-DE": "Deutsch",
-  "fr-FR": "Français",
-  "ja-JP": "日本語",
-  "ko-KR": "한국어",
-  "zh-Hans": "简体中文",
-  "zh-Hant": "繁體中文",
-  "tr-TR": "Türkçe",
-  "ru-RU": "Русский",
-} satisfies Record<MessageLocale, string>;
 
 function chooseLanguage(choice: LanguageChoice) {
   // Selecting a failed choice again notifies the loader even for the same
@@ -60,106 +34,58 @@ function chooseLanguage(choice: LanguageChoice) {
   setLanguagePreference(choice === "auto" ? null : choice);
 }
 
-interface LanguageSelectorProps {
-  readonly compact?: boolean;
-  readonly disabled?: boolean;
-  readonly className?: string;
-}
-
 export default function LanguageSelector({
-  compact = false,
-  disabled = false,
-  className,
-}: LanguageSelectorProps) {
-  const locale = useBrowserLocale();
-  const preference = useLanguagePreference();
-  const load = useBrowserLocaleLoad();
+  openOnMount = false,
+  ...props
+}: LanguageSelectorProps & { readonly openOnMount?: boolean }) {
+  const {
+    locale,
+    preference,
+    load,
+    automatic,
+    automaticLanguage,
+    triggerProps,
+    content,
+    status,
+    containerClass,
+  } = useLanguageControl(props);
+  const button = useRef<HTMLButtonElement>(null);
+  const opened = useRef(false);
+
+  useEffect(() => {
+    if (!openOnMount || opened.current || !button.current || props.disabled)
+      return;
+    opened.current = true;
+    button.current.focus({ preventScroll: true });
+    button.current.click();
+  }, [openOnMount, props.disabled]);
+
   const requested = preference ?? "auto";
   // Automatic stays selected even when its browser language fails to load.
   // Only show a fixed language as active once its translations are ready.
   const selected = requested === "auto" ? "auto" : locale;
-  const failed = load?.status === "failed";
-  const statusKey = failed ? "common.unavailable" : "common.loading";
-  const optionKey = failed ? "common.retry" : "common.loading";
-  const label = t(locale, "languageSelector.label");
-  const automatic = t(locale, "languageSelector.automatic");
-  const labelLanguage = getMessageLocale(locale, "languageSelector.label");
-  const automaticLanguage = getMessageLocale(
-    locale,
-    "languageSelector.automatic"
-  );
-  const id = useId();
-  const description = load ? `${id}-status` : `${id}-automatic`;
-  const title = load
-    ? `${autonyms[load.target]} · ${t(locale, statusKey)}`
-    : label;
+  const optionKey =
+    load?.status === "failed" ? "common.retry" : "common.loading";
 
   return (
-    <div
-      className={clsx(
-        "tw-min-w-0",
-        compact ? "tw-h-full tw-max-h-11 tw-w-11 tw-max-w-full" : "tw-w-full",
-        className
-      )}
-    >
-      <Listbox value={selected} onChange={chooseLanguage} disabled={disabled}>
+    <div className={containerClass}>
+      <Listbox
+        value={selected}
+        onChange={chooseLanguage}
+        disabled={props.disabled ?? false}
+      >
         <ListboxButton
+          {...triggerProps}
+          ref={button}
           type="button"
-          data-language-selector=""
-          lang={labelLanguage}
-          aria-labelledby={`${id}-label ${id}-language`}
-          aria-describedby={
-            load || preference === null ? description : undefined
-          }
-          title={compact || load ? title : undefined}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
               event.preventDefault();
               event.currentTarget.click();
             }
           }}
-          className={clsx(
-            getDropdownTriggerClasses({ metrics: {} }),
-            "tw-relative tw-flex tw-w-full tw-min-w-0 tw-items-center tw-text-left",
-            compact
-              ? "tw-h-full tw-min-h-6 tw-justify-center tw-p-0"
-              : "tw-min-h-11 tw-gap-2 tw-px-2 tw-py-1"
-          )}
         >
-          <LanguageFlag locale={locale} />
-          {compact && load && (
-            <span
-              className="tw-absolute tw-right-0 tw-top-0 tw-rounded-full tw-bg-iron-900"
-              aria-hidden="true"
-            >
-              {failed ? (
-                <ExclamationCircleIcon className="tw-size-4 tw-text-error" />
-              ) : (
-                <ArrowPathIcon className="tw-size-4 tw-text-primary-300 motion-safe:tw-animate-spin" />
-              )}
-            </span>
-          )}
-          <span className={compact ? "tw-sr-only" : "tw-min-w-0 tw-flex-1"}>
-            <span
-              id={`${id}-label`}
-              className="tw-block tw-truncate tw-text-xs tw-text-iron-300"
-            >
-              {label}
-            </span>{" "}
-            <span
-              id={`${id}-language`}
-              lang={locale}
-              className="tw-block tw-truncate tw-text-sm tw-font-semibold tw-text-iron-50"
-            >
-              {autonyms[locale]}
-            </span>
-          </span>
-          {!compact && (
-            <ChevronDownIcon
-              aria-hidden="true"
-              className={DROPDOWN_CHEVRON_CLASSES}
-            />
-          )}
+          {content}
         </ListboxButton>
         <ListboxOptions
           anchor="bottom start"
@@ -217,33 +143,7 @@ export default function LanguageSelector({
           ))}
         </ListboxOptions>
       </Listbox>
-      <div
-        id={`${id}-status`}
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        className={clsx(
-          compact || !load
-            ? "tw-sr-only"
-            : "tw-mt-1 tw-break-words tw-px-2 tw-text-xs",
-          failed ? "tw-text-error" : "tw-text-iron-300"
-        )}
-      >
-        {load && (
-          <>
-            <span lang={load.target}>{autonyms[load.target]}</span>
-            {" · "}
-            <span lang={getMessageLocale(locale, statusKey)}>
-              {t(locale, statusKey)}
-            </span>
-          </>
-        )}
-      </div>
-      {preference === null && (
-        <span id={`${id}-automatic`} lang={automaticLanguage} hidden>
-          {automatic}
-        </span>
-      )}
+      {status}
     </div>
   );
 }
