@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/profile-cms-builder";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import {

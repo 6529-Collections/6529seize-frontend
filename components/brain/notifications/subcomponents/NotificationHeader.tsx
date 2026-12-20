@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/wave-stream-controls";
 import Link from "next/link";
 import Image from "next/image";
 import { getScaledResolvedImageUri, ImageScale } from "@/helpers/image.helpers";
@@ -65,7 +66,10 @@ export default function NotificationHeader({
           <Image
             key={`${activeSrc}-${unoptimized ? "unoptimized" : "optimized"}`}
             src={getScaledResolvedImageUri(activeSrc, ImageScale.W_AUTO_H_50)}
-            alt={author.handle ?? "User profile"}
+            alt={
+              author.handle ??
+              t(locale, "waves.streamControls.notifications.userProfileAltText")
+            }
             fill
             sizes="28px"
             unoptimized={unoptimized}

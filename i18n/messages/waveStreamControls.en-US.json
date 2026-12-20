@@ -38,5 +38,16 @@
   "waves.streamControls.waveDescription.showLabel": "Show wave description",
   "waves.streamControls.waveHeader.categoryLabel": "Category",
   "waves.streamControls.waveHeader.nameLabel": "Wave name",
-  "waves.streamControls.waveHeader.selectNamePlaceholder": "Please select a name"
+  "waves.streamControls.waveHeader.selectNamePlaceholder": "Please select a name",
+  "waves.streamControls.notifications.olderNotificationsLoadingStatus": "Loading older notifications...",
+  "waves.streamControls.notifications.userProfileAltText": "User profile",
+  "waves.streamControls.discussion.editedPostIndicator": "(edited)",
+  "waves.streamControls.notifications.ratingUpdated": "updated your {rating}",
+  "waves.streamControls.notifications.nicRating": "{metric} rating",
+  "waves.streamControls.notifications.ratingCategory": "{metric} for {category}",
+  "waves.streamControls.notifications.categoryTotal": "Total for {category}:",
+  "waves.streamControls.notifications.metricTotal": "Total {metric}:",
+  "waves.streamControls.notifications.ratingChange": "Change:",
+  "waves.streamControls.notifications.newRating": "New rating:",
+  "waves.streamControls.discussion.votersLoadError": "Unable to load voters."
 }

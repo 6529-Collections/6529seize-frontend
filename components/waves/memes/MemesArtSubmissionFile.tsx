@@ -420,7 +420,7 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
                   displayExternalError ? "tw-text-red" : "tw-text-iron-200"
                 }`}
               >
-                Content Hash or Path
+                {t(locale, "waves.artSubmission.hash.contentHashOrPathLabel")}
               </label>
               <input
                 id="memes-interactive-media-hash"
@@ -482,7 +482,7 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
                   variant="tertiary"
                   size="xs"
                 >
-                  Clear Hash
+                  {t(locale, "waves.artSubmission.hash.actionClearHash")}
                 </Button>
               </div>
 

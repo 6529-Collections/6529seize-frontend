@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-gallery";
 import { getUnderlineTabClasses } from "@/components/common/underlineTabStyles";
 
 import {
@@ -71,6 +74,7 @@ export default function NextGenCollectionComponent({
   readonly collection: NextGenCollection;
   readonly initialView: NextgenCollectionView;
 }) {
+  const locale = useBrowserLocale();
   useShallowRedirect(collection.name);
   const { setTitle } = useTitle();
 
@@ -153,7 +157,7 @@ export default function NextGenCollectionComponent({
 
         <section className="tw-pt-10 sm:tw-pt-12">
           <h2 className="tw-mb-5 tw-text-xl tw-font-semibold tw-tracking-tight tw-text-iron-100 sm:tw-text-2xl">
-            About the Artist
+            {t(locale, "nextgenGallery.collection.aboutTheArtistHeading")}
           </h2>
           <NextGenCollectionArtist collection={collection} headingLevel={3} />
         </section>

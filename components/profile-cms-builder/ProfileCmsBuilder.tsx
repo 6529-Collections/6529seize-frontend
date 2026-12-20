@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/profile-cms-builder";
 import AuthLoadingPlaceholder from "@/components/auth/AuthLoadingPlaceholder";
 import { isAuthResolving } from "@/components/auth/authResolution";
 import { useMemo, useRef, useState, type ComponentProps } from "react";

@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/emma";
 import AllowlistToolLoader from "@/components/allowlist-tool/common/AllowlistToolLoader";
 import { distributionPlanApiPost } from "@/services/distribution-plan-api";
 import { useContext, useState } from "react";
@@ -16,6 +19,7 @@ export default function CreateSnapshotTableRowRetry({
   tokenPoolId,
   refreshDownloads,
 }: CreateSnapshotTableRowRetryProps) {
+  const locale = useBrowserLocale();
   const { setToasts } = useContext(DistributionPlanToolContext);
   const [loading, setLoading] = useState(false);
 
@@ -43,10 +47,14 @@ export default function CreateSnapshotTableRowRetry({
         void onRetry();
       }}
       disabled={loading}
-      aria-label={loading ? "Retrying snapshot" : "Retry snapshot"}
+      aria-label={
+        loading
+          ? t(locale, "emma.plan.retryingSnapshot")
+          : t(locale, "emma.plan.retrySnapshot")
+      }
       aria-busy={loading}
       type="button"
-      title="Retry"
+      title={t(locale, "common.retry")}
       className="tw-group tw-rounded-full tw-border-none tw-bg-primary-400/10 tw-p-2 tw-text-xs tw-font-medium tw-text-primary-300 tw-ring-1 tw-ring-inset tw-ring-primary-400/20"
     >
       {loading ? (

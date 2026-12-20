@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/emma";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { AllowlistDescription } from "@/components/allowlist-tool/allowlist-tool.types";
@@ -34,7 +35,7 @@ export default function DistributionPlanToolPlansTable({
                       scope="col"
                       className="tw-w-1/4 tw-px-2 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400 sm:tw-px-3 sm:tw-pl-6"
                     >
-                      Name
+                      {t(locale, "emma.plan.nameHeading")}
                     </th>
                     <th
                       role="columnheader"
@@ -48,7 +49,7 @@ export default function DistributionPlanToolPlansTable({
                       scope="col"
                       className="tw-w-20 tw-whitespace-nowrap tw-px-2 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400 sm:tw-w-24 sm:tw-px-3"
                     >
-                      Date
+                      {t(locale, "emma.plan.dateHeading")}
                     </th>
                     <th
                       role="columnheader"

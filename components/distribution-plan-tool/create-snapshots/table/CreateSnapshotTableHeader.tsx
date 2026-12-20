@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/emma";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import DistributionPlanTableHeaderWrapper from "@/components/distribution-plan-tool/common/DistributionPlanTableHeaderWrapper";
@@ -17,7 +18,7 @@ export default function CreateSnapshotTableHeader() {
         scope="col"
         className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
       >
-        Status
+        {t(locale, "emma.plan.statusHeading")}
       </th>
 
       <th
@@ -31,19 +32,19 @@ export default function CreateSnapshotTableHeader() {
         scope="col"
         className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
       >
-        Block number
+        {t(locale, "emma.snapshots.blockNumber")}
       </th>
       <th
         scope="col"
         className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
       >
-        Token ID(s)
+        {t(locale, "emma.snapshots.tokenIds")}
       </th>
       <th
         scope="col"
         className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
       >
-        Consolidation
+        {t(locale, "emma.plan.consolidationHeading")}
       </th>
       <th
         scope="col"
@@ -55,7 +56,7 @@ export default function CreateSnapshotTableHeader() {
         scope="col"
         className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
       >
-        Tokens
+        {t(locale, "emma.plan.tokensHeading")}
       </th>
       <th
         scope="col"

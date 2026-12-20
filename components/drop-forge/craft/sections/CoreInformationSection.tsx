@@ -140,7 +140,7 @@ export default function CoreInformationSection({
               htmlFor="metadata-season"
               className="group-focus-visible-within:tw-text-primary-400 tw-pointer-events-none tw-absolute -tw-top-2 tw-left-3 tw-z-10 tw-bg-iron-900 tw-px-1 tw-text-xs tw-font-medium tw-text-iron-300 tw-transition-all"
             >
-              Season
+              {t(locale, "dropForge.craft.seasonLabel")}
             </label>
             <div className="tw-relative tw-rounded-xl tw-bg-iron-950 tw-transition-all tw-duration-200">
               <input
@@ -150,7 +150,7 @@ export default function CoreInformationSection({
                 step={1}
                 value={season}
                 onChange={(e) => setSeason(e.target.value)}
-                placeholder="Season"
+                placeholder={t(locale, "dropForge.craft.seasonLabel")}
                 className="tw-form-input tw-w-full tw-cursor-text tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-px-4 tw-py-3.5 tw-text-sm tw-font-normal tw-text-iron-100 tw-outline-none tw-ring-1 tw-ring-iron-700 tw-transition-all tw-duration-500 tw-ease-in-out placeholder:tw-text-iron-500 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:hover:tw-ring-primary-400 desktop-hover:hover:tw-ring-iron-650 [&::-webkit-inner-spin-button]:tw-appearance-none [&::-webkit-outer-spin-button]:tw-appearance-none"
                 style={{
                   MozAppearance: "textfield",
@@ -167,7 +167,7 @@ export default function CoreInformationSection({
               htmlFor="metadata-edition-size"
               className="group-focus-visible-within:tw-text-primary-400 tw-pointer-events-none tw-absolute -tw-top-2 tw-left-3 tw-z-10 tw-bg-iron-900 tw-px-1 tw-text-xs tw-font-medium tw-text-iron-300 tw-transition-all"
             >
-              Edition size
+              {t(locale, "dropForge.craft.editionSizeLabel")}
             </label>
             <div className="tw-relative tw-rounded-xl tw-bg-iron-950 tw-transition-all tw-duration-200">
               <input
@@ -218,7 +218,7 @@ export default function CoreInformationSection({
           }}
           className={`${BTN_DANGER} tw-w-full disabled:tw-opacity-50`}
         >
-          Revert
+          {t(locale, "dropForge.craft.revertAction")}
         </button>
       </div>
     </form>

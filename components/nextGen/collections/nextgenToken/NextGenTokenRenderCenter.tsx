@@ -178,8 +178,14 @@ function CustomRender(props: Readonly<{ token: NextGenToken }>) {
           <input
             type="number"
             min={1}
-            placeholder="enter height"
-            aria-label="Custom render height in pixels"
+            placeholder={t(
+              locale,
+              "nextgenGallery.collection.inputHintEnterHeight"
+            )}
+            aria-label={t(
+              locale,
+              "nextgenGallery.collection.renderHeightPixelsLabel"
+            )}
             className="tw-[color-scheme:dark] tw-min-h-11 tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-black/20 tw-px-3 tw-py-2 tw-text-base tw-text-white placeholder:tw-text-iron-500 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
             value={height ?? ""}
             onChange={(e) => {

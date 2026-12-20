@@ -153,7 +153,7 @@ export default function NextGenTokenPage(props: Readonly<Props>) {
             <section>
               <div className="tw-mb-5 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3">
                 <h2 className="tw-m-0 tw-text-xl tw-font-semibold tw-tracking-tight tw-text-white sm:tw-text-2xl">
-                  About
+                  {t(locale, "nextgenGallery.token.aboutHeading")}
                 </h2>
                 {transferSingle}
               </div>
