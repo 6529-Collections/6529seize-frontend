@@ -12,6 +12,7 @@
   "waves.linkPreview.farcaster.avatar": "Farcaster avatar",
   "waves.linkPreview.farcaster.channelIconNamed": "{name} channel icon",
   "waves.linkPreview.farcaster.icon": "{name} icon",
+  "waves.linkPreview.farcaster.channel": "channel",
   "waves.linkPreview.farcaster.channelIcon": "Channel icon",
   "waves.linkPreview.farcaster.user": "Farcaster user",
   "waves.linkPreview.farcaster.framePreviewAlt": "Frame preview",

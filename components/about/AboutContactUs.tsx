@@ -138,6 +138,7 @@ export default function AboutContactUs() {
             {t(locale, "about.contact.sendLetterOrPostcardHere")}
           </p>
           <address
+            lang="en-US"
             className={`tw-mt-6 tw-not-italic ${ABOUT_BODY_TEXT_CLASS_NAME}`}
           >
             6529 Collection LLC

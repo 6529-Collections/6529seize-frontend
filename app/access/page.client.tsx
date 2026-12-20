@@ -35,9 +35,9 @@ function probeApiAccess(code: string | null, signal: AbortSignal) {
 }
 
 export default function AccessPage() {
-  useSetTitle("Access Page");
   useNativeKeyboard();
   const locale = useBrowserLocale();
+  useSetTitle(t(locale, "access.pageTitle"));
   const [image, setImage] = useState<string>();
   const [errorKey, setErrorKey] = useState<
     "access.denied" | "access.verifyFailed" | null

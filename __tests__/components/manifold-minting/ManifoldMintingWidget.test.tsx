@@ -137,7 +137,7 @@ describe("ManifoldMintingWidget", () => {
   });
 
   it.each([
-    { failure: false, feedback: "Kopiert!" },
+    { failure: false, feedback: "Kopiert" },
     { failure: true, feedback: "Kopierfehler" },
   ])(
     "translates mint diagnostics feedback ($feedback) and keeps raw values",

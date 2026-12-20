@@ -107,7 +107,7 @@
   "waves.artSubmission.upload.artworkProgress": "Uploading artwork...",
   "waves.artSubmission.upload.signing": "Signing submission...",
   "waves.artSubmission.upload.submitting": "Processing submission...",
-  "waves.artSubmission.upload.complete": "Submission complete!",
+  "waves.artSubmission.upload.complete": "Submission complete",
   "waves.artSubmission.upload.submissionFailed": "Submission failed",
   "waves.artSubmission.upload.failedWithReason": "Error uploading file: {reason}",
   "waves.artSubmission.upload.unknownError": "Unknown error",

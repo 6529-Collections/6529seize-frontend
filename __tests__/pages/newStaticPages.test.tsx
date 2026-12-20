@@ -56,6 +56,11 @@ describe("Static Pages Rendering", () => {
 
     // Be flexible with title - Cloudflare page might have different title format
     expect(document.title).toContain("Email Protection");
+    const title = screen.getByRole("heading", {
+      level: 1,
+      name: "Email Protection",
+    });
+    expect(title.closest("[lang]")).toHaveAttribute("lang", "en-US");
 
     const content = screen.getAllByText(/Email Protection/i);
     expect(content.length).toBeGreaterThan(0);

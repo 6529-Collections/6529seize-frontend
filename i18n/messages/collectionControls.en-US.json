@@ -32,7 +32,7 @@
   "collectionControls.mint.search": "Search by handle, ens or wallet",
   "collectionControls.mint.destination": "Choose destination wallet",
   "collectionControls.mint.diagnostics": "Mint diagnostics",
-  "collectionControls.mint.diagnosticsCopied": "Copied!",
+  "collectionControls.mint.diagnosticsCopied": "Copied",
   "collectionControls.mint.diagnosticsCopyFailed": "Copy Failed",
   "collectionControls.report.season": "Redeemed meme subscription counts season",
   "collectionControls.report.all": "All seasons",

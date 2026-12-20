@@ -109,7 +109,10 @@ export default function UserPageIdentityStatementsStatement({
   const isTouchScreen = useIsTouchDevice();
   const statementContent = (
     <>
-      <div className="tw-flex tw-h-5 tw-w-5 tw-flex-shrink-0 tw-items-center tw-justify-center">
+      <div
+        aria-hidden="true"
+        className="tw-flex tw-h-5 tw-w-5 tw-flex-shrink-0 tw-items-center tw-justify-center"
+      >
         <SocialStatementIcon statementType={statement.statement_type} />
       </div>
       <div className="tw-min-w-0 tw-flex-1">

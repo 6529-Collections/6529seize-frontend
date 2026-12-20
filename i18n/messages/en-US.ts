@@ -5566,6 +5566,7 @@ export const EN_US_ROOT_MESSAGES = {
   "navigation.nfts.activity": "NFT Activity",
   "navigation.nfts.memesCalendar": "Memes Calendar",
   ...EULA_MESSAGES,
+  "access.pageTitle": "Access Page",
   "access.codeInput.label": "Team Login",
   "access.codeInput.placeholder": "Enter password",
   "access.denied": "Access Denied!",

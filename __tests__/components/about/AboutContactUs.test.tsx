@@ -26,7 +26,9 @@ describe("AboutContactUs", () => {
 
   it("displays postal address", () => {
     render(<AboutContactUs />);
-    expect(screen.getByText(/6529 Collection LLC/)).toBeInTheDocument();
+    const address = screen.getByText(/6529 Collection LLC/);
+    expect(address).toBeInTheDocument();
+    expect(address).toHaveAttribute("lang", "en-US");
     expect(screen.getByText(/Wilmington, DE/)).toBeInTheDocument();
   });
 });

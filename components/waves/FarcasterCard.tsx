@@ -393,7 +393,8 @@ const ChannelBody = ({
         )}
         <div className="tw-min-w-0">
           <p className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-100">
-            {preview.channel.name ?? `/${preview.channel.id ?? "channel"}`}
+            {preview.channel.name ??
+              `/${preview.channel.id ?? t(locale, "waves.linkPreview.farcaster.channel")}`}
           </p>
           {preview.channel.id && (
             <p className="tw-m-0 tw-text-xs tw-uppercase tw-tracking-wide tw-text-iron-400">
