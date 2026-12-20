@@ -29534,7 +29534,12 @@ paths:
       tags:
         - Waves
       summary: Create S3 URL for wave PFP
-      description: Requires the user to be authenticated
+      description: >-
+        Deprecated: use the multipart upload (`POST
+        /wave-media/multipart-upload`), which replaces this route. It takes
+        only image types and refuses every image, so a signed-in caller with a
+        profile always gets 400.
+      deprecated: true
       operationId: createWaveMediaUrl
       x-6529-router:
         enabled: true
@@ -29550,13 +29555,15 @@ paths:
               $ref: "#/components/schemas/ApiCreateWaveMediaUploadUrlRequest"
       responses:
         "200":
-          description: successful operation
+          description: Not sent; see the route's description.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiCreateMediaUrlResponse"
         "400":
-          description: Invalid request
+          description: >-
+            Always, for a signed-in caller with a profile: images must use the
+            multipart upload, and other types are refused.
         "401":
           description: Authentication required
         "403":
