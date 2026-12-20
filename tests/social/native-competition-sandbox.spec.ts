@@ -7458,6 +7458,72 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     });
   }
 
+  test("keeps one vote snapshot while loading more and retries from the first page", async ({
+    page,
+  }) => {
+    const sandbox = await installCompetitionApi(page, false, false);
+    let replaced = false;
+    const cursors: (string | null)[] = [];
+    await page.route(
+      "**/v3/waves/*/competitions/alpha/voters?**",
+      async (route) => {
+        const cursor = new URL(route.request().url()).searchParams.get("cursor");
+        cursors.push(cursor);
+        if (cursor) replaced = true;
+        const firstHandle = replaced ? "new-list" : "old-list";
+        const handle = cursor ? "other-page" : firstHandle;
+        const amount = replaced ? 18 : 12;
+        await route.fulfill({
+          headers: {
+            "access-control-expose-headers": "X-6529-Display, X-6529-Vote-Stamp",
+            "x-6529-display": "completed",
+            "x-6529-vote-stamp": `0x${"a".repeat(64)}:25:0x${"b".repeat(64)}:${(replaced ? "d" : "c").repeat(64)}`,
+          },
+          json: {
+            data: [
+              {
+                profile_id: handle,
+                voter: { id: handle, handle, pfp: null, primary_address: null },
+                votes: amount,
+                credit_spent: amount,
+              },
+            ],
+            next_cursor: replaced ? null : "next",
+            has_more: !replaced,
+          },
+        });
+      }
+    );
+    await page.goto(`${ROOT}/alpha?tab=votes&voteTab=all`);
+    const panel = page.getByRole("tabpanel", { name: "All votes", exact: true });
+    const link = (name: string) => panel.getByRole("link", { name, exact: true });
+    await expect(link("old-list")).toBeVisible();
+    await expect(
+      panel.getByText("Votes from a completed block can still change.")
+    ).toBeVisible();
+    const more = panel.getByRole("button", { name: "Load more", exact: true });
+    await more.focus();
+    await expect(more).toBeFocused();
+    await more.press("Enter");
+    const retry = panel.getByRole("button", { name: "Try again", exact: true });
+    await expect(retry).toBeVisible();
+    await expect(link("old-list")).toBeVisible();
+    await expect(link("other-page")).toHaveCount(0);
+    await expect(panel.getByRole("alert")).toBeVisible();
+    await expect(
+      panel.getByText("Showing the previous list. Try again to refresh it from the start.")
+    ).toBeVisible();
+    await retry.focus();
+    await expect(retry).toBeFocused();
+    await retry.press("Enter");
+    await expect(link("new-list")).toBeVisible();
+    await expect(link("old-list")).toHaveCount(0);
+    await expect(retry).toHaveCount(0);
+    expect(cursors).toContain("next");
+    expect(cursors.at(-1)).toBeNull();
+    expect(sandbox.requests).toHaveLength(0);
+  });
+
   test("loads voter profiles near the viewport and retries a failed profile in its row", async ({
     page,
   }, testInfo) => {

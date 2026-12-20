@@ -39,7 +39,6 @@
   "waveFeedback.schedule.opens": "Opens {start}",
   "waveFeedback.schedule.until": "Until {end}",
   "waveFeedback.schedule.rolling": "Rolling sequence: {intervals}",
-  "waveFeedback.schedule.scheduled": "{count} scheduled decisions",
   "waveFeedback.voting.unrestricted": "Not restricted",
   "waveFeedback.voting.noCards": "No cards selected",
   "waveFeedback.voting.unlimited": "Unlimited",
@@ -58,8 +57,6 @@
   "waveFeedback.voting.moreCards": "{cards}, +{count} more",
   "waveFeedback.outcomes.none": "None yet",
   "waveFeedback.outcomes.summary": "Configured outcomes",
-  "waveFeedback.outcomes.one": "1 outcome",
-  "waveFeedback.outcomes.many": "{count} outcomes",
   "waveFeedback.approval.max": "Max approved drops",
   "waveFeedback.identity.onlyMyself.label": "Own identity only",
   "waveFeedback.identity.onlyMyself.summary": "Own only",
@@ -83,5 +80,13 @@
   "waveFeedback.rep.categoryAlphabet": "Use only letters A-Z, numbers, spaces and , . ? ! ' ( ), and start with a letter or number.",
   "waveFeedback.rep.categoryLength": "Use 1-100 letters, numbers, spaces, apostrophes, or basic punctuation.",
   "waveFeedback.rep.proxyBlocked": "Wave REP can't be changed while acting as proxy.",
-  "waveFeedback.rep.sessionFailed": "Couldn't verify your session."
+  "waveFeedback.rep.sessionFailed": "Couldn't verify your session.",
+  "waveFeedback.schedule.decisions.one": "{count} scheduled decision",
+  "waveFeedback.schedule.decisions.few": "{count} scheduled decisions",
+  "waveFeedback.schedule.decisions.many": "{count} scheduled decisions",
+  "waveFeedback.schedule.decisions.other": "{count} scheduled decisions",
+  "waveFeedback.outcomeCount.one": "{count} outcome",
+  "waveFeedback.outcomeCount.few": "{count} outcomes",
+  "waveFeedback.outcomeCount.many": "{count} outcomes",
+  "waveFeedback.outcomeCount.other": "{count} outcomes"
 }

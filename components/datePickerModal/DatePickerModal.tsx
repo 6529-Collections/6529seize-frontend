@@ -1,10 +1,9 @@
 "use client";
-import type { ReactNode as UiTextNode } from "react";
 
 import "@/i18n/namespaces/date-controls";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { tRich, t } from "@/i18n/messages";
+import { t } from "@/i18n/messages";
 import { faTimesCircle } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useId, useRef, useState } from "react";
@@ -160,23 +159,28 @@ export default function DatePickerModal(props: Readonly<Props>) {
   return createPortal(
     <div className="tailwind-scope tw-fixed tw-inset-0 tw-z-[1055] tw-cursor-default">
       <div className="tw-absolute tw-inset-0 tw-bg-black/50" />
-      <div className="tw-relative tw-flex tw-min-h-full tw-items-start tw-justify-center tw-overflow-y-auto tw-p-4 sm:tw-pt-12">
+      <div className="tw-relative tw-flex tw-h-full tw-items-start tw-justify-center tw-overflow-y-auto tw-p-4 sm:tw-pt-12">
         <dialog
           ref={modalRef}
           open
           aria-modal="true"
           aria-labelledby={titleId}
-          className="tw-m-0 tw-w-full tw-max-w-lg tw-rounded-none tw-border tw-border-solid tw-border-iron-650 tw-bg-[rgb(40,40,40)] tw-text-left tw-text-white tw-shadow-2xl"
+          className="tw-m-0 tw-w-full tw-min-w-0 tw-max-w-lg tw-rounded-none tw-border tw-border-solid tw-border-iron-650 tw-bg-[rgb(40,40,40)] tw-text-left tw-text-white tw-shadow-2xl"
         >
           <div className="tw-flex tw-items-center tw-justify-between tw-border-0 tw-border-b tw-border-solid tw-border-iron-650 tw-p-4">
             <h2 id={titleId} className="tw-m-0 tw-text-xl tw-font-medium">
-              Select {props.mode}s
+              {t(
+                locale,
+                props.mode === "date"
+                  ? "dateControls.range.selectDates"
+                  : "dateControls.range.selectBlocks"
+              )}
             </h2>
             <button
               type="button"
               aria-label={t(locale, "dateControls.range.closeDatePicker")}
               onClick={() => props.onHide()}
-              className="tw-inline-flex tw-size-[30px] tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-white tw-transition hover:tw-text-iron-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+              className="tw-inline-flex tw-size-[30px] tw-shrink-0 tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-white tw-transition hover:tw-text-iron-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
             >
               <FontAwesomeIcon icon={faTimesCircle} />
             </button>
@@ -188,9 +192,12 @@ export default function DatePickerModal(props: Readonly<Props>) {
                   className="tw-mb-2 tw-block tw-text-base tw-font-medium"
                   htmlFor={startInputId}
                 >
-                  {tRich<UiTextNode>(locale, "dateControls.rangeStartValue", {
-                    value: props.mode ?? null,
-                  })}
+                  {t(
+                    locale,
+                    props.mode === "date"
+                      ? "dateControls.range.startDate"
+                      : "dateControls.range.startBlock"
+                  )}
                 </label>
                 {props.mode === "date" ? (
                   <input
@@ -245,9 +252,12 @@ export default function DatePickerModal(props: Readonly<Props>) {
                   className="tw-mb-2 tw-block tw-text-base tw-font-medium"
                   htmlFor={endInputId}
                 >
-                  {tRich<UiTextNode>(locale, "dateControls.rangeEndValue", {
-                    value: props.mode ?? null,
-                  })}
+                  {t(
+                    locale,
+                    props.mode === "date"
+                      ? "dateControls.range.endDate"
+                      : "dateControls.range.endBlock"
+                  )}
                 </label>
                 {props.mode === "date" ? (
                   <input

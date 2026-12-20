@@ -2671,6 +2671,9 @@ test.describe("Sidebar language preference", () => {
     await page.keyboard.press("Escape");
     await expect(choices).toBeHidden();
     await expect(englishTrigger).toBeFocused();
+    await expect(englishTrigger).toHaveAccessibleDescription(
+      "Automatic (browser language)"
+    );
 
     await englishTrigger.click();
     await choices

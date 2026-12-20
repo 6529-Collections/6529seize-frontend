@@ -17,7 +17,7 @@ import {
 } from "@headlessui/react";
 import { CheckIcon, GlobeAltIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
-import { useEffect, useRef } from "react";
+import { Fragment, useLayoutEffect, useRef } from "react";
 import LanguageFlag from "./LanguageFlag";
 import {
   autonyms,
@@ -52,10 +52,15 @@ export default function LanguageSelector({
   const button = useRef<HTMLButtonElement>(null);
   const opened = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!openOnMount || opened.current || !button.current || props.disabled)
       return;
     opened.current = true;
+    // Replacing the initial button resets focus to the document body.
+    // Leave an intervening focus change alone, even if loading just finished.
+    const doc = button.current.ownerDocument;
+    if (doc.activeElement !== doc.body && doc.activeElement !== button.current)
+      return;
     button.current.focus({ preventScroll: true });
     button.current.click();
   }, [openOnMount, props.disabled]);
@@ -74,18 +79,22 @@ export default function LanguageSelector({
         onChange={chooseLanguage}
         disabled={props.disabled ?? false}
       >
-        <ListboxButton
-          {...triggerProps}
-          ref={button}
-          type="button"
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              event.currentTarget.click();
-            }
-          }}
-        >
-          {content}
+        {/* Headless UI sets its own description on ListboxButton. Keep the
+            selector's live status and Automatic hint on the native button. */}
+        <ListboxButton as={Fragment}>
+          <button
+            {...triggerProps}
+            ref={button}
+            type="button"
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                event.currentTarget.click();
+              }
+            }}
+          >
+            {content}
+          </button>
         </ListboxButton>
         <ListboxOptions
           anchor="bottom start"

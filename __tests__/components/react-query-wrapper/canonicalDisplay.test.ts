@@ -54,6 +54,8 @@ it("updates the open recipient and visitor views without an outgoing write, then
     [QueryKey.PROXY_TDH, "lists", null, "0xabc"],
     [QueryKey.WAVE_POLLS, "abc"],
     [QueryKey.DROP, "chain-poll", "drop-1"],
+    [QueryKey.COMPETITION_RESOURCE, "d", "voters", "display"],
+    [QueryKey.COMPETITION_RESOURCE, "d", "activity", "display"],
   ];
   const observe = (queryKey: readonly unknown[]) =>
     new QueryObserver(client, {
@@ -71,6 +73,8 @@ it("updates the open recipient and visitor views without an outgoing write, then
     (part) => [QueryKey.PROXY_TDH, part, "alice"]
   );
   excluded.push(
+    [QueryKey.COMPETITION_RESOURCE, "d", "votes/me"],
+    [QueryKey.COMPETITION_RESOURCE, "d", "voters"],
     [QueryKey.CHAIN_IDENTITY, "identity-page", "control", "alice"],
     [QueryKey.CHAIN_IDENTITY, "transactions", "quote", "alice"],
     [QueryKey.CHAIN_IDENTITY, "session", "alice"]

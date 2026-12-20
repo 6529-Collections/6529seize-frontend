@@ -237,3 +237,14 @@ it("retries Automatic in the compact menu without saving a fixed locale", async 
   expect(setLanguagePreference).toHaveBeenCalledWith(null);
   await waitFor(() => expect(button).toHaveFocus());
 });
+
+it("leaves focus on a different control when the picker mounts", () => {
+  render(<button type="button">Next</button>);
+  const next = screen.getByRole("button", { name: "Next" });
+  next.focus();
+
+  render(<LanguageSelector openOnMount />);
+
+  expect(next).toHaveFocus();
+  expect(screen.queryByRole("listbox")).toBeNull();
+});
