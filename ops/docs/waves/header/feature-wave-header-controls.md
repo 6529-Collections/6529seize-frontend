@@ -162,6 +162,31 @@ and mobile web use the same device-local preference and mark the selected mode.
   A parent remains if you still belong to one of its subwaves. Failed requests
   keep the joined row; joining again restores a wave you left.
 
+### Public peer chat
+
+Open [6529 Suggestion Box](https://6529.io/waves/1853ebd4-d620-42b8-b091-854afd37ed8d).
+Select **Sign in for P2P** to sign in to your own profile. You can also use
+a compatible 6529 Desktop build that shows **P2P** in the Wave header.
+
+Open **P2P**, select **Join on this device**, and approve the wallet request.
+Each profile can join on one web device and one compatible Desktop device.
+A device grant lasts up to 24 hours. It does not change your Joined list.
+The public test has room for 128 devices. Its closing time applies even if
+your device grant lasts longer.
+
+- Wait for **Connected** before sending. Each message is public, and your
+  device signs it. Other participants can see your wallet address.
+- Send text only, up to 2,048 UTF-8 bytes per message. Some characters use
+  more than one byte.
+- The relay holds recent messages temporarily. A connection or membership
+  change can clear history. If delivery is uncertain, check the chat before
+  sending again. The app does not resend messages automatically.
+- Closing the panel disconnects you. Select **Leave** to withdraw this
+  device from peer chat. If your session ends, check whether you need to join
+  again.
+  Leaving and moderating the main Wave chat cannot recall copies that peers
+  have already received.
+
 ## Permission Rules
 
 - Anyone viewing the header can open description and followers, and share a non-DM wave.
