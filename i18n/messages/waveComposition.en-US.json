@@ -12,6 +12,7 @@
   "waves.composition.dropComposer.changeIdentity": "Change identity",
   "waves.composition.dropComposer.closeIdentityPicker": "Close identity picker",
   "waves.composition.dropComposer.closeIdentitySelection": "Close identity selection",
+  "waves.composition.dropComposer.dropUnavailable": "You are not eligible to drop in this wave",
   "waves.composition.dropComposer.identitySelectionDisabled": "Identity selection is disabled while the drop is submitting.",
   "waves.composition.dropComposer.identityUnavailable": "Identity unavailable",
   "waves.composition.dropComposer.searchIdentity": "Search identity",

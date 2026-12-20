@@ -22,7 +22,6 @@ import {
   GAS_ROYALTIES_TABLE_ROW_CLASS_NAME,
   GasRoyaltiesHeader,
   GasRoyaltiesTokenImage,
-  useSharedState,
 } from "./GasRoyalties";
 
 const MEMES_SOLD_MANUALLY = [1, 2, 3, 4];
@@ -100,20 +99,13 @@ export default function RoyaltiesComponent() {
     setIsCustomBlocks,
     selectedArtist,
     collectionFocus,
-    setCollectionFocus,
     fetching,
     setFetching,
     getUrl,
     getSharedProps,
     fromBlock,
     toBlock,
-  } = useSharedState();
-
-  useCollectionReportFocus(
-    locale,
-    "memeData.heading.accounting",
-    setCollectionFocus
-  );
+  } = useCollectionReportFocus(locale, "memeData.heading.accounting");
 
   function getUrlWithParams() {
     return getUrl("royalties");

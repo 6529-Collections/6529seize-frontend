@@ -66,12 +66,11 @@ test.describe("WCAG and i18n public route evidence @wcag @i18n @medium @large", 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(ABOUT_MINTING_ROUTE, { waitUntil: "domcontentloaded" });
     await waitForRouteReady(page);
-    const skip = page.getByRole("link", { name: "Skip to main content" });
-    await expect(skip.locator("..")).toHaveAttribute(
-      "data-sidebar-ready",
-      "true",
-      { timeout: 15_000 }
-    );
+    const skipOptions = { name: "Skip to main content" };
+    const skip = page.getByRole("link", skipOptions);
+    await expect(
+      page.getByRole("link", skipOptions).locator("..")
+    ).toHaveAttribute("data-sidebar-ready", "true", { timeout: 15_000 });
     const bottom = () =>
       skip.evaluate((link) => link.getBoundingClientRect().bottom);
     expect(await bottom()).toBeLessThanOrEqual(0);

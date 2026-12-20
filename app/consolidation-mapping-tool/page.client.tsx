@@ -7,6 +7,7 @@ import ConsolidationMappingTool from "@/components/mapping-tools/ConsolidationMa
 import { useSetTitle } from "@/contexts/TitleContext";
 import MappingToolInstructions from "@/components/mapping-tools/MappingToolInstructions";
 import styles from "@/styles/Home.module.css";
+import clsx from "clsx";
 
 export default function ConsolidationMappingToolPage() {
   const locale = useBrowserLocale();
@@ -14,7 +15,7 @@ export default function ConsolidationMappingToolPage() {
   useSetTitle("Consolidation Mapping Tool | Tools");
 
   return (
-    <div className={`${styles["main"]} tailwind-scope`}>
+    <div className={clsx(styles["main"], "tailwind-scope")}>
       <div className="tw-w-full tw-px-3">
         <div className="tw-mx-auto tw-w-full tw-px-3 sm:tw-max-w-[540px] md:tw-max-w-[720px] lg:tw-max-w-[960px] min-[1200px]:tw-max-w-[1050px] min-[1300px]:tw-max-w-[1150px] min-[1400px]:tw-max-w-[1250px] min-[1500px]:tw-max-w-[1280px]">
           <div className="-tw-mx-3 tw-flex tw-flex-wrap tw-pt-4">

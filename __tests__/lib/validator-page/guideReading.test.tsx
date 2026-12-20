@@ -17,6 +17,10 @@ jest.mock("@/hooks/useBrowserLocale", () => ({
 
 jest.mock("@/i18n/localeDictionaries", () => ({
   getLocaleDictionary: () => ({
+    "validatorGuide.reading.prose.keepRunning.openValidatorSettingsFileDataFolder":
+      "Dans le dossier de données du validateur, ouvrez son fichier de configuration, {code1}.",
+    "validatorGuide.reading.prose.shared.releaseLabelsNotice":
+      "Non testé. Les libellés sont ceux du code de la version 0.31.0.",
     "validatorGuide.reading.pages.change": "Changer d’ordinateur",
     "validatorGuide.reading.heading.purchase": "Que faut-il acheter ?",
     "validatorGuide.reading.heading.choosePath": "Choisissez un parcours",
@@ -115,6 +119,31 @@ describe("validator guide Markdown", () => {
       /<a [^>]*href="\/validator\/guide\/new-computer"[^>]*><span lang="fr-FR">Changer d’ordinateur<\/span><\/a>/
     );
   });
+
+  it("translates a tight list introduction without changing code or nested instructions", () => {
+    const html = renderPage("keep-running");
+    expect(html).toContain("Dans le dossier de données du validateur");
+    expect(html).toContain("config.toml</code>");
+    expect(html).toContain("Run as administrator</strong>");
+    expect(html).toContain("File name</strong>");
+    expect(html).toContain("accept_tor = false</code>");
+  });
+
+  it("keeps an edited list introduction in English with its nested steps", () => {
+    const html = render("1. New step.\n   - **Open** the file.");
+    expect(html).toContain("New step.");
+    expect(html).toContain("Open</strong>");
+    expect(html).not.toContain("Dans le dossier de données du validateur");
+  });
+
+  it.each(["new-computer", "several-computers", "ethereum-node"])(
+    "keeps the untested-release caveat on %s",
+    (slug) => {
+      expect(renderPage(slug)).toContain(
+        "Non testé. Les libellés sont ceux du code de la version 0.31.0."
+      );
+    }
+  );
 
   it("keeps English when a translation loses a slot", () => {
     const html = render("Type `example`.");

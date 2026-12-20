@@ -140,10 +140,17 @@ to withdraw this device from peer chat. Your **Joined** list stays the same.
 
 ### If verification or delivery stops
 
+- P2P disconnects when the chat goes into the background. When you return,
+  select **Check again** to verify access. Wait for **Connected** before
+  sending.
 - If the panel shows **Disconnected**, select **Check again** when
   available. If the app asks you to sign in again, do that before reopening
   **P2P**. If you see **Join on this device**, review the terms before
   joining again.
+- If the panel says this device’s previous P2P connection is no longer
+  active, you can clear the old permission with **Leave**. Wait for
+  confirmation, then select **Check again**. Select **Join on this device**
+  if it appears and you want to rejoin.
 - If the app cannot verify access with your sign-in, close the panel.
   On the web, follow the steps below to sign in again with your own profile.
 - If the verification time doesn’t match your device’s clock, check your

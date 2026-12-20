@@ -7,22 +7,24 @@ import "@/i18n/namespaces/network-browse";
 import { GasRoyaltiesCollectionFocus } from "@/types/enums";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
+import { useSharedState } from "./GasRoyalties";
 
 export function useCollectionReportFocus(
   locale: MessageLocale,
-  report: "memeData.heading.gas" | "memeData.heading.accounting",
-  setCollectionFocus: (focus: GasRoyaltiesCollectionFocus) => void
+  report: "memeData.heading.gas" | "memeData.heading.accounting"
 ) {
+  const state = useSharedState();
+  const { setCollectionFocus } = state;
   const router = useRouter();
   const pathname = usePathname();
-  const requested = useSearchParams()?.get("focus");
+  const requested = useSearchParams().get("focus");
   const { setTitle } = useTitle();
   const focus = Object.values(GasRoyaltiesCollectionFocus).find(
     (value) => value === requested
   );
 
   useEffect(() => {
-    if (focus) {
+    if (focus !== undefined) {
       setCollectionFocus(focus);
     } else {
       router.push(`${pathname}?focus=${GasRoyaltiesCollectionFocus.MEMES}`);
@@ -30,7 +32,7 @@ export function useCollectionReportFocus(
   }, [focus, pathname, router, setCollectionFocus]);
 
   useEffect(() => {
-    if (!focus) return;
+    if (focus === undefined) return;
     const collection =
       focus === GasRoyaltiesCollectionFocus.MEMELAB
         ? "memeData.collection.memeLab"
@@ -42,4 +44,6 @@ export function useCollectionReportFocus(
       })
     );
   }, [focus, locale, report, setTitle]);
+
+  return state;
 }

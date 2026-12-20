@@ -28,8 +28,9 @@ export const ArtistPreviewModalHeader: React.FC<
 }) => {
   const locale = useBrowserLocale();
   const winners = currentContentType === "winners";
+  const handle = user.handle ?? "";
   const artist =
-    user.handle || t(locale, "waves.dropControls.artistProfile.unknownArtist");
+    handle || t(locale, "waves.dropControls.artistProfile.unknownArtist");
   const title = t(
     locale,
     winners

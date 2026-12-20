@@ -359,6 +359,10 @@ function applyEffectiveAppPrCiPlan(plan) {
       [
         "components/brain/my-stream/MyStreamWaveDesktopTabs.tsx",
         "components/brain/my-stream/MyStreamWaveTabOption.tsx",
+        "components/brain/my-stream/tabs/PublicWaveDialog.tsx",
+        "lib/wave-peer/public-account.ts",
+        "lib/wave-peer/public-panel.ts",
+        "lib/wave-peer/public-enrollment.ts",
         "components/common/TabToggle.tsx",
         "components/providers/MixpanelSetup.tsx",
         "components/brain/left-sidebar/web/WebProfileFeedShortcut.tsx",

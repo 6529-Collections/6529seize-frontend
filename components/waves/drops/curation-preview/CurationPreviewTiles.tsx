@@ -14,6 +14,7 @@ const PreviewMediaTile: React.FC<{
 }> = ({ item }) => {
   const locale = useBrowserLocale();
   const hasText = item.text !== null;
+  const caption = item.text?.trim() ?? "";
   const imageUrl =
     item.media.imageUrl === null
       ? null
@@ -24,7 +25,7 @@ const PreviewMediaTile: React.FC<{
     <figure
       className="tw-[contain:content] tw-[content-visibility:auto] tw-group tw-mx-0 tw-mb-3 tw-mt-0 tw-inline-block tw-w-full tw-break-inside-avoid tw-align-top"
       aria-label={
-        item.text?.trim() ||
+        caption ||
         t(
           locale,
           isVideo

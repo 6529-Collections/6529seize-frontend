@@ -13,6 +13,8 @@ import { Tooltip } from "react-tooltip";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 import { HOME_ACTION_ARROW_CLASSES } from "../homeInteractionStyles";
 
+const PHASE_TIMER_HINT = "latestDrop.dropPhaseTimerHint";
+
 interface NowMintingCountdownActiveProps {
   readonly countdown: CountdownData;
   readonly variant?: "default" | "home";
@@ -55,13 +57,10 @@ export default function NowMintingCountdownActive({
               {countdown.showAllowlistInfo && (
                 <InformationCircleIcon
                   data-tooltip-id="allowlist-info"
-                  data-tooltip-content={t(
-                    locale,
-                    "latestDrop.dropPhaseTimerHint"
-                  )}
+                  data-tooltip-content={t(locale, PHASE_TIMER_HINT)}
                   role="img"
                   aria-hidden={false}
-                  aria-label={t(locale, "latestDrop.dropPhaseTimerHint")}
+                  aria-label={t(locale, PHASE_TIMER_HINT)}
                   tabIndex={0}
                   className="tw-size-5 tw-cursor-help tw-text-iron-400 tw-transition-colors tw-duration-200 tw-ease-out focus-visible:tw-rounded-full focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 desktop-hover:hover:tw-text-iron-300 motion-reduce:tw-transition-none"
                 />
@@ -166,13 +165,10 @@ function HomeCountdown({
             {countdown.showAllowlistInfo && (
               <InformationCircleIcon
                 data-tooltip-id="allowlist-info"
-                data-tooltip-content={t(
-                  uiLocale,
-                  "latestDrop.dropPhaseTimerHint"
-                )}
+                data-tooltip-content={t(uiLocale, PHASE_TIMER_HINT)}
                 role="img"
                 aria-hidden={false}
-                aria-label={t(uiLocale, "latestDrop.dropPhaseTimerHint")}
+                aria-label={t(uiLocale, PHASE_TIMER_HINT)}
                 tabIndex={0}
                 className="tw-size-4 tw-shrink-0 tw-cursor-help tw-text-iron-600 tw-transition-colors focus-visible:tw-rounded-full focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 desktop-hover:hover:tw-text-iron-300 motion-reduce:tw-transition-none"
               />

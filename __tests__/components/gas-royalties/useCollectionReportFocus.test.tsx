@@ -3,6 +3,11 @@ import { useCollectionReportFocus } from "@/components/gas-royalties/useCollecti
 import { GasRoyaltiesCollectionFocus } from "@/types/enums";
 import type { MessageLocale } from "@/i18n/locales";
 
+const mockSelect = jest.fn();
+jest.mock("@/components/gas-royalties/GasRoyalties", () => ({
+  useSharedState: () => ({ setCollectionFocus: mockSelect }),
+}));
+
 const mockPush = jest.fn();
 const mockRouter = { push: mockPush };
 const mockSetTitle = jest.fn();
@@ -38,28 +43,25 @@ describe("useCollectionReportFocus", () => {
     "updates only the title when the locale changes for $heading",
     ({ heading, us, fr }) => {
       mockFocus = GasRoyaltiesCollectionFocus.MEMES;
-      const select = jest.fn();
       const { rerender } = renderHook(
-        (locale: MessageLocale) =>
-          useCollectionReportFocus(locale, heading, select),
+        (locale: MessageLocale) => useCollectionReportFocus(locale, heading),
         { initialProps: "en-US" as MessageLocale }
       );
       expect(mockSetTitle).toHaveBeenLastCalledWith(us);
-      expect(select).toHaveBeenCalledWith("the-memes");
+      expect(mockSelect).toHaveBeenCalledWith("the-memes");
       rerender("fr-FR");
       expect(mockSetTitle).toHaveBeenLastCalledWith(fr);
-      expect(select).toHaveBeenCalledTimes(1);
+      expect(mockSelect).toHaveBeenCalledTimes(1);
       expect(mockPush).not.toHaveBeenCalled();
     }
   );
   it("keeps the Meme Lab brand on the report and redirects an invalid collection", () => {
     mockFocus = GasRoyaltiesCollectionFocus.MEMELAB;
-    const select = jest.fn();
     const { rerender } = renderHook(() =>
-      useCollectionReportFocus("fr-FR", "memeData.heading.gas", select)
+      useCollectionReportFocus("fr-FR", "memeData.heading.gas")
     );
     expect(mockSetTitle).toHaveBeenLastCalledWith("Gas des Memes – Meme Lab");
-    expect(select).toHaveBeenCalledWith("meme-lab");
+    expect(mockSelect).toHaveBeenCalledWith("meme-lab");
     mockFocus = "unknown";
     rerender();
     expect(mockPush).toHaveBeenCalledWith("/meme-gas?focus=the-memes");

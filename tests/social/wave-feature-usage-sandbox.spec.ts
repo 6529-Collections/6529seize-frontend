@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type {} from "../support/waveFeatureFixtureApi";
+import type {} from "../support/waveFeaturePeerFixture";
 
 interface CapturedEvent {
   event: string;
@@ -202,6 +203,105 @@ test("recovered identity batches are dropped if consent disappears before startu
 
 test.afterEach(async ({ page }) => {
   expect(browserErrors.get(page)).toEqual([]);
+});
+
+// Mount only the dialog in the local fixture. Public entry eligibility and
+// signed-out behavior are exercised separately in waves-profile-readonly.
+test("P2P recovery waits for Check again and restores the verified draft without sending", async ({
+  page,
+}) => {
+  await page.goto("/waves/peer-recovery");
+  const dialog = page.getByRole("dialog", { name: "Peer-to-peer chat" });
+  const status = dialog.getByRole("status");
+  const input = dialog.getByRole("textbox", { name: "Message", exact: true });
+  const check = dialog.getByRole("button", {
+    name: "Check again",
+    exact: true,
+  });
+  await expect(status).toContainText("Connected");
+  await input.fill("Unsent fixture draft");
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "hidden",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(input).toHaveCount(0);
+  await expect(dialog.getByRole("log")).toHaveCount(0);
+  await page.evaluate(() => {
+    Reflect.deleteProperty(document, "visibilityState");
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(status).toContainText(
+    "P2P disconnected when this page went into the background. Select Check again to verify access."
+  );
+  await expect(check).toBeVisible();
+  await expect(status).toBeVisible();
+  expect(await page.evaluate(() => window.peerFixture.actions)).toEqual([
+    "check",
+    "connect",
+    "disconnect",
+  ]);
+  await expect(
+    dialog.getByRole("button", { name: "Send", exact: true })
+  ).toHaveCount(0);
+  await expect(
+    dialog.getByRole("button", { name: "Join on this device" })
+  ).toHaveCount(0);
+  await check.press("Enter");
+  await expect(status).toHaveText("Verification pending");
+  await expect(status).toBeFocused();
+  await expect(input).toHaveCount(0);
+  await page.evaluate(() => window.peerFixture.finishCheck());
+  await expect(status).toContainText("Connected");
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue("Unsent fixture draft");
+  expect(await page.evaluate(() => window.peerFixture.actions)).toEqual([
+    "check",
+    "connect",
+    "disconnect",
+    "check",
+    "connect",
+  ]);
+});
+
+test("P2P recovery shows inactive membership and requires Leave before a fresh opt-in", async ({
+  page,
+}) => {
+  await page.goto("/waves/peer-recovery?inactive=1");
+  const dialog = page.getByRole("dialog", { name: "Peer-to-peer chat" });
+  const join = dialog.getByRole("button", {
+    name: "Join on this device",
+    exact: true,
+  });
+  const leave = dialog.getByRole("button", { name: "Leave", exact: true });
+  // The controller requires all four observations before it explains a lost grant.
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "This device’s previous P2P connection is no longer active. To join again, select Leave, then Check again. Select Join on this device if it appears.",
+    { timeout: 10000 }
+  );
+  await expect(join).toHaveCount(0);
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(dialog.getByRole("textbox")).toHaveCount(0);
+  await expect(leave).toBeEnabled();
+  await leave.click();
+  await expect(dialog.getByRole("status")).toHaveText(
+    "You left this chat on this device."
+  );
+  await expect(join).toHaveCount(0);
+  await dialog
+    .getByRole("button", { name: "Check again", exact: true })
+    .click();
+  await expect(join).toBeEnabled();
+  expect(await page.evaluate(() => window.peerFixture.actions)).toEqual([
+    "check",
+    "check",
+    "check",
+    "check",
+    "leave",
+    "check",
+  ]);
 });
 
 test("foreground visibility signals and an occluding overlay interrupt exposure dwell", async ({

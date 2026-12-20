@@ -36,11 +36,22 @@ function slotKind(child: ReactNode) {
   }
 }
 
+function isNestedList(child: ReactNode) {
+  if (!isValidElement<MarkdownChild>(child)) return false;
+  const tag = child.props.node?.tagName;
+  return tag === "ul" || tag === "ol";
+}
+
 export function renderGuideProse(children: ReactNode) {
+  // A tight Markdown list can put the introduction and a sublist in one
+  // item. Translate the introduction alone. Keep the original list nodes.
+  const parts = Children.toArray(children);
+  const listAt = parts.findIndex(isNestedList);
+  const inline = listAt < 0 ? parts : parts.slice(0, listAt);
   let text = "";
   let position = 0;
   const slots: Record<string, ReactNode> = {};
-  for (const child of Children.toArray(children)) {
+  for (const child of inline) {
     if (typeof child === "string") {
       text += child;
       continue;
@@ -56,6 +67,17 @@ export function renderGuideProse(children: ReactNode) {
       </span>
     );
   }
-  if (!prose.has(text)) return children;
-  return <GuideText text={text} slots={slots} />;
+  // Only separate Markdown's newline before a sublist. Other changes to
+  // the source still require an exact match or keep the original children.
+  const lead = listAt < 0 ? text : text.replace(/\n+$/u, "");
+  if (!prose.has(lead)) return children;
+  const translated = <GuideText text={lead} slots={slots} />;
+  if (listAt < 0) return translated;
+  return (
+    <>
+      {translated}
+      {text.slice(lead.length)}
+      {parts.slice(listAt)}
+    </>
+  );
 }
