@@ -5,7 +5,7 @@
 import { CURRENT_EULA_VERSION } from "@/constants/constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import { getMessageLocale, t } from "@/i18n/messages";
 import FontAwesomeSvgIcon from "@/components/common/icons/FontAwesomeSvgIcon";
 import { useEULAConsent } from "./useEULAConsent";
 import { useEffect, useId, useRef, useSyncExternalStore } from "react";
@@ -110,6 +110,7 @@ export default function EULAModal() {
       >
         <div className="tailwind-scope tw-fixed tw-inset-0 tw-z-[10000] tw-bg-iron-950 tw-text-iron-50">
           <dialog
+            lang={getMessageLocale(locale, "eula.modal.title")}
             ref={dialogRef}
             open
             aria-modal="true"
@@ -142,7 +143,10 @@ export default function EULAModal() {
                   >
                     {t(locale, "eula.modal.introduction")}
                   </p>
-                  <ol className="tw-m-0 tw-list-decimal tw-space-y-3 tw-pl-6 tw-text-base tw-leading-7 tw-text-iron-100 sm:tw-pl-7">
+                  <ol
+                    lang={DEFAULT_LOCALE}
+                    className="tw-m-0 tw-list-decimal tw-space-y-3 tw-pl-6 tw-text-base tw-leading-7 tw-text-iron-100 sm:tw-pl-7"
+                  >
                     <EULAIntroSections />
                     <EULACommunicationsSection />
                     <li>
@@ -269,7 +273,13 @@ export default function EULAModal() {
                       </p>
                       <p>{t(DEFAULT_LOCALE, "eula.modal.mintingReference")}</p>
                       <details>
-                        <summary className="tw-cursor-pointer tw-underline">
+                        <summary
+                          lang={getMessageLocale(
+                            locale,
+                            "eula.modal.readMintingTerms"
+                          )}
+                          className="tw-cursor-pointer tw-underline"
+                        >
                           {t(locale, "eula.modal.readMintingTerms")}
                         </summary>
                         <div lang={DEFAULT_LOCALE}>

@@ -1,184 +1,174 @@
+"use client";
+
+import { LegalReader, useLegalView } from "@/components/legal/LegalReader";
+import { formatDate } from "@/i18n/format";
+import { t, tRich } from "@/i18n/messages";
+import "@/i18n/namespaces/legal-copyright";
+import { Fragment } from "react";
 import {
   AboutCol as Col,
   AboutContainer as Container,
   AboutRow as Row,
 } from "./AboutLayout";
 
+const legalKeys = [
+  "legal.copyright.lastUpdated",
+  "legal.copyright.introduction.heading",
+  "legal.copyright.introduction.clause1",
+  "legal.copyright.infringement.heading",
+  "legal.copyright.infringement.clause1",
+  "legal.copyright.infringement.clause2",
+  "legal.copyright.infringement.clause3",
+  "legal.copyright.infringement.clause4",
+  "legal.copyright.infringement.clause5",
+  "legal.copyright.infringement.clause6",
+  "legal.copyright.infringement.clause7",
+  "legal.copyright.infringement.clause8",
+  "legal.copyright.infringement.clause9",
+  "legal.copyright.contact.phone",
+  "legal.copyright.counterNotification.heading",
+  "legal.copyright.counterNotification.clause1",
+  "legal.copyright.counterNotification.clause2",
+  "legal.copyright.counterNotification.clause3",
+  "legal.copyright.counterNotification.clause4",
+  "legal.copyright.counterNotification.clause5",
+  "legal.copyright.counterNotification.clause9",
+  "legal.copyright.repeatInfringement.heading",
+  "legal.copyright.repeatInfringement.clause1",
+  "legal.copyright.changes.heading",
+  "legal.copyright.changes.clause1",
+  "legal.copyright.contact.heading",
+  "legal.copyright.contact.clause1",
+  "about.contents.pages.copyright",
+] as const;
+
 export default function AboutCopyright() {
+  const view = useLegalView(legalKeys);
+  const { locale } = view;
   return (
-    <Container lang="en-US" fluid horizontalPadding={false}>
+    <Container lang={locale} fluid horizontalPadding={false}>
       <Row>
         <Col>
-          <h1>Copyright</h1>
+          <h1>{t(locale, "about.contents.pages.copyright")}</h1>
+          <LegalReader view={view} />
         </Col>
       </Row>
       <Row>
         <Col className="tw-pb-3 tw-pt-2 tw-text-left tw-text-sm tw-leading-6 tw-text-iron-500">
-          Last Updated: April 23, 2024
+          {t(locale, "legal.copyright.lastUpdated", {
+            date: formatDate(locale, "2024-04-23", {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            }),
+          })}
         </Col>
       </Row>
       <Row className="tw-pb-3 tw-pt-3">
         <Col>
-          <h2>Introduction</h2>
-          <p>
-            6529.io, a platform of 6529 Collection LLC, respects the
-            intellectual property rights of others and expects its users to do
-            the same. It is 6529.io&apos;s policy to respond to clear notices of
-            alleged copyright infringement that comply with the Digital
-            Millennium Copyright Act (DMCA).
-          </p>
+          <h2>{t(locale, "legal.copyright.introduction.heading")}</h2>
+          <p>{t(locale, "legal.copyright.introduction.clause1")}</p>
         </Col>
       </Row>
       <Row className="tw-pb-3 tw-pt-3">
         <Col>
-          <h2>Copyright Infringement Notification</h2>
-          <p>
-            If you believe that your copyrighted work has been copied in a way
-            that constitutes copyright infringement and is accessible through
-            the 6529.io service, you may notify 6529 Collection LLC&apos;s
-            copyright agent, providing the following information:
-          </p>
+          <h2>{t(locale, "legal.copyright.infringement.heading")}</h2>
+          <p>{t(locale, "legal.copyright.infringement.clause1")}</p>
           <ol>
-            <li>
-              A physical or electronic signature of a person authorized to act
-              on behalf of the owner of an exclusive right that is allegedly
-              infringed.
-            </li>
-            <li>
-              Identification of the copyrighted work claimed to have been
-              infringed, or, if multiple copyrighted works at a single online
-              site are covered by a single notification, a representative list
-              of such works at that site.
-            </li>
-            <li>
-              Identification of the material that is claimed to be infringing or
-              to be the subject of infringing activity and that is to be removed
-              or access to which is to be disabled, and information reasonably
-              sufficient to permit the service provider to locate the material.
-            </li>
-            <li>
-              Information reasonably sufficient to permit the service provider
-              to contact the complaining party, such as an address, telephone
-              number, and, if available, an electronic mail address at which the
-              complaining party may be contacted.
-            </li>
-            <li>
-              A statement that the complaining party has a good faith belief
-              that use of the material in the manner complained of is not
-              authorized by the copyright owner, its agent, or the law.
-            </li>
-            <li>
-              A statement that the information in the notification is accurate,
-              and under penalty of perjury, that the complaining party is
-              authorized to act on behalf of the owner of an exclusive right
-              that is allegedly infringed.
-            </li>
+            <li>{t(locale, "legal.copyright.infringement.clause2")}</li>
+            <li>{t(locale, "legal.copyright.infringement.clause3")}</li>
+            <li>{t(locale, "legal.copyright.infringement.clause4")}</li>
+            <li>{t(locale, "legal.copyright.infringement.clause5")}</li>
+            <li>{t(locale, "legal.copyright.infringement.clause6")}</li>
+            <li>{t(locale, "legal.copyright.infringement.clause7")}</li>
           </ol>
-          <p>All DMCA notices should be sent to:</p>
+          <p>{t(locale, "legal.copyright.infringement.clause8")}</p>
           <p>
-            DMCA Compliance, 6529 Collection LLC, 2810 N Church Street, PMB
-            76435, Wilmington, DE 19802-4447
+            <span lang="en-US">
+              DMCA Compliance, 6529 Collection LLC, 2810 N Church Street, PMB
+              76435, Wilmington, DE 19802-4447
+            </span>
             <br />
-            Email: <a href="mailto:6529Ops@6529.io">6529Ops@6529.io</a>
+            {tRich(locale, "legal.copyright.infringement.clause9", {
+              link1: (
+                <Fragment key="link1">
+                  <a href="mailto:6529Ops@6529.io">6529Ops@6529.io</a>
+                </Fragment>
+              ),
+            })}
             <br />
-            Phone: 302.219.0696
+            {t(locale, "legal.copyright.contact.phone", {
+              phone: "302.219.0696",
+            })}
           </p>
         </Col>
       </Row>
       <Row className="tw-pb-3 tw-pt-3">
         <Col>
-          <h2>Counter-Notification</h2>
-          <p>
-            If you believe that your content that was removed (or to which
-            access was disabled) is not infringing, or that you have the
-            authorization from the copyright owner, the copyright owner&apos;s
-            agent, or pursuant to the law, to post and use the content in your
-            submission, you may send a counter-notice containing the following
-            information to 6529 Collection&apos;s copyright agent:
-          </p>
+          <h2>{t(locale, "legal.copyright.counterNotification.heading")}</h2>
+          <p>{t(locale, "legal.copyright.counterNotification.clause1")}</p>
           <ol>
-            <li>Your physical or electronic signature.</li>
-            <li>
-              Identification of the content that has been removed or to which
-              access has been disabled and the location at which the content
-              appeared before it was removed or access to it was disabled.
-            </li>
-            <li>
-              A statement that you have a good faith belief that the content was
-              removed or disabled as a result of mistake or a misidentification
-              of the content.
-            </li>
-            <li>
-              Your name, address, telephone number, and email address, a
-              statement that you consent to the jurisdiction of the federal
-              court in [Jurisdiction], and a statement that you will accept
-              service of process from the person who provided notification of
-              the alleged infringement.
-            </li>
+            <li>{t(locale, "legal.copyright.counterNotification.clause2")}</li>
+            <li>{t(locale, "legal.copyright.counterNotification.clause3")}</li>
+            <li>{t(locale, "legal.copyright.counterNotification.clause4")}</li>
+            <li>{t(locale, "legal.copyright.counterNotification.clause5")}</li>
           </ol>
-          <p>All DMCA notices should be sent to:</p>
+          <p>{t(locale, "legal.copyright.infringement.clause8")}</p>
           <p>
-            DMCA Compliance, 6529 Collection LLC, 2810 N Church Street, PMB
-            76435, Wilmington, DE 19802-4447
+            <span lang="en-US">
+              DMCA Compliance, 6529 Collection LLC, 2810 N Church Street, PMB
+              76435, Wilmington, DE 19802-4447
+            </span>
             <br />
-            Email: <a href="mailto:6529Ops@6529.io">6529Ops@6529.io</a>
+            {tRich(locale, "legal.copyright.infringement.clause9", {
+              link1: (
+                <Fragment key="link1">
+                  <a href="mailto:6529Ops@6529.io">6529Ops@6529.io</a>
+                </Fragment>
+              ),
+            })}
             <br />
-            Phone: 302.219.0696
+            {t(locale, "legal.copyright.contact.phone", {
+              phone: "302.219.0696",
+            })}
           </p>
-          <p>
-            If a counter-notice is received by our Copyright Agent, 6529
-            Collection LLC may send a copy of the counter-notice to the original
-            complaining party informing that person that it may replace the
-            removed content or cease disabling it in 10 business days. Unless
-            the copyright owner files an action seeking a court order against
-            the content provider, member, or user, the removed content may be
-            replaced, or access to it restored, in 10 to 14 business days or
-            more after receipt of the counter-notice, at 6529 Collection
-            LLC&apos;s discretion.
-          </p>
+          <p>{t(locale, "legal.copyright.counterNotification.clause9")}</p>
         </Col>
       </Row>
       <Row className="tw-pb-3 tw-pt-3">
         <Col>
-          <h2>Repeat Infringer Policy</h2>
-          <p>
-            In accordance with the DMCA and other applicable law, 6529
-            Collection LLC has adopted a policy of terminating, in appropriate
-            circumstances and at 6529 Collection LLC&apos;s sole discretion,
-            users who are deemed to be repeat infringers. 6529 Collection LLC
-            may also at its sole discretion limit access to the 6529.io and/or
-            terminate the accounts of any users who infringe any intellectual
-            property rights of others, whether or not there is any repeat
-            infringement.
-          </p>
+          <h2>{t(locale, "legal.copyright.repeatInfringement.heading")}</h2>
+          <p>{t(locale, "legal.copyright.repeatInfringement.clause1")}</p>
         </Col>
       </Row>
       <Row className="tw-pb-3 tw-pt-3">
         <Col>
-          <h2>Modifications to the Policy</h2>
-          <p>
-            6529 Collection LLC reserves the right to modify the terms of this
-            DMCA Policy at any time and for any reason. By continuing to access
-            or use the 6529.io after those revisions become effective, you agree
-            to be bound by the revised policy.
-          </p>
+          <h2>{t(locale, "legal.copyright.changes.heading")}</h2>
+          <p>{t(locale, "legal.copyright.changes.clause1")}</p>
         </Col>
       </Row>
       <Row className="tw-pb-3 tw-pt-3">
         <Col>
-          <h2>Contact Information</h2>
+          <h2>{t(locale, "legal.copyright.contact.heading")}</h2>
+          <p>{t(locale, "legal.copyright.contact.clause1")}</p>
+          <p>{t(locale, "legal.copyright.infringement.clause8")}</p>
           <p>
-            For any questions regarding this DMCA Policy, please contact our
-            Copyright Agent&apos;s as follows:
-          </p>
-          <p>All DMCA notices should be sent to:</p>
-          <p>
-            DMCA Compliance, 6529 Collection LLC, 2810 N Church Street, PMB
-            76435, Wilmington, DE 19802-4447
+            <span lang="en-US">
+              DMCA Compliance, 6529 Collection LLC, 2810 N Church Street, PMB
+              76435, Wilmington, DE 19802-4447
+            </span>
             <br />
-            Email: <a href="mailto:6529Ops@6529.io">6529Ops@6529.io</a>
+            {tRich(locale, "legal.copyright.infringement.clause9", {
+              link1: (
+                <Fragment key="link1">
+                  <a href="mailto:6529Ops@6529.io">6529Ops@6529.io</a>
+                </Fragment>
+              ),
+            })}
             <br />
-            Phone: 302.219.0696
+            {t(locale, "legal.copyright.contact.phone", {
+              phone: "302.219.0696",
+            })}
           </p>
         </Col>
       </Row>

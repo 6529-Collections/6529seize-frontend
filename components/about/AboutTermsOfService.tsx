@@ -1,3 +1,11 @@
+"use client";
+
+import { LegalReader, useLegalView } from "@/components/legal/LegalReader";
+import { formatDate } from "@/i18n/format";
+import { t, tRich } from "@/i18n/messages";
+import "@/i18n/namespaces/legal-terms";
+import { Fragment } from "react";
+import { legalKeys } from "@/components/legal/legalTermsKeys";
 import { AboutSection } from "@/types/enums";
 import Link from "next/link";
 import {
@@ -8,163 +16,143 @@ import {
 import AboutTermsDefinitions from "./AboutTermsDefinitions";
 
 export default function AboutTermsOfService() {
+  const view = useLegalView(legalKeys);
+  const { locale } = view;
   return (
-    <Container lang="en-US" fluid horizontalPadding={false}>
+    <Container lang={locale} fluid horizontalPadding={false}>
       <Row>
         <Col>
-          <h1>Terms Of Service</h1>
+          <h1>{t(locale, "legal.terms.title")}</h1>
+          <LegalReader view={view} />
         </Col>
       </Row>
       <Row>
         <Col className="tw-pb-3 tw-pt-2 tw-text-left tw-text-sm tw-leading-6 tw-text-iron-500">
-          Last Updated: November 6, 2026
+          {t(locale, "legal.terms.lastUpdated", {
+            date: formatDate(locale, "2026-11-06", {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            }),
+          })}
         </Col>
       </Row>
       <Row className="tw-pb-3 tw-pt-3">
         <Col>
           <ol>
-            <AboutTermsDefinitions />
+            <AboutTermsDefinitions locale={locale} />
             <br />
             <br />
             <li>
-              <b>The Underlying Principles Of These Terms</b>
+              <b>{t(locale, "legal.terms.principles.heading")}</b>
               <br />
               <br />
-              There are two underlying principles of these terms:
+              {t(locale, "legal.terms.principles.clause1")}
               <br />
               <br />
               <ol>
                 <li>
-                  Our main ongoing activity is primary minting CC0 NFTs (The
-                  Memes, Meme Lab, GenMemes are CC0) with a mission-based focus
-                  at fairly affordable prices.
+                  {t(locale, "legal.terms.principles.clause2")}
                   <br />
                   <br />
-                  Once the NFTs have been primary minted:
+                  {t(locale, "legal.terms.principles.clause3")}
                   <br />
-                  a&#41; you and Third Parties can do whatever you want with the
-                  NFT
+                  {t(locale, "legal.terms.principles.clause4")}
                   <br />
-                  and
+                  {t(locale, "legal.terms.principles.clause5")}
                   <br />
-                  b&#41; we do not have any further obligations toward you
+                  {t(locale, "legal.terms.principles.clause6")}
                   <br />
                   <br />
-                  Most of the Clauses in the Terms relate to making (b)
-                  absolutely clear
+                  {t(locale, "legal.terms.principles.clause7")}
                 </li>
                 <br />
-                <li>
-                  We do not have control of what someone does with The Memes,
-                  Meme Lab and GenMemes NFTs after minting, either at the level
-                  of the token or the art.
-                </li>
+                <li>{t(locale, "legal.terms.principles.clause8")}</li>
               </ol>
               <br />
-              &quot;Our Platforms&quot; provide a (hopefully) convenient way to
-              see information about 6529 NFTs and their collectors and to
-              primary mint NFTs, but they are not the token nor the art. We do
-              not make any claims on the token post-minting or on the art for
-              the CC0 6529 NFTs, nor do we take any responsibility for either.
+              {t(locale, "legal.terms.principles.clause9")}
             </li>
             <br />
             <li>
-              <b>Our Platform, Our House Rules I</b>
+              <b>{t(locale, "legal.terms.participation.heading")}</b>
               <br />
               <br />
-              Agreeing to these terms is the only way you are allowed to use Our
-              Platform. If you do not agree with our Terms, that is fine, but
-              you cannot use Our Platform.
+              {t(locale, "legal.terms.participation.clause1")}
             </li>
             <br />
             <br />
             <li>
-              <b>Our Platform, Our House Rules II</b>
+              <b>{t(locale, "legal.terms.termination.heading")}</b>
               <br />
               <br />
-              We can terminate or pause your access to Our Platform at any time,
-              for any reason.
+              {t(locale, "legal.terms.termination.clause1")}
             </li>
             <br />
             <br />
             <li>
-              <b>Our Platform, Our House Rules III</b>
+              <b>{t(locale, "legal.terms.communications.heading")}</b>
               <br />
               <br />
-              &#64;
-              <Link
-                href="https://x.com/punk6529"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                punk6529
-              </Link>{" "}
-              tweets a lot and has a lot of ideas that may change from time to
-              time.
+              {tRich(locale, "legal.terms.communications.clause1", {
+                link1: (
+                  <Fragment key="link1">
+                    <Link
+                      href="https://x.com/punk6529"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      punk6529
+                    </Link>
+                  </Fragment>
+                ),
+              })}
               <br />
               <br />
-              You should have no expectation whatsoever that what he (or other
-              team members) are going to tweet or otherwise communicate is going
-              to match your current or future understanding of the 6529 NFTs.
+              {t(locale, "legal.terms.communications.clause2")}
               <br />
               <br />
-              His, or any other person or team member&apos;s, retweets, likes,
-              twitter or discord communications, podcasts, essays or other
-              communications are not endorsements nor do they reflect changes in
-              Terms.
+              {t(locale, "legal.terms.communications.clause3")}
             </li>
             <br />
             <br />
             <li>
-              <b>The Only Constant In This World Is Change I</b>
+              <b>{t(locale, "legal.terms.amendments.heading")}</b>
               <br />
               <br />
-              The Terms and any pages or policies incorporated in the Terms by
-              reference may change at any time. The changes are effective
-              immediately.
+              {t(locale, "legal.terms.amendments.clause1")}
               <br />
               <br />
-              Any material change will be communicated by changing the
-              &quot;Last Updated&quot; date on this webpage or any other method
-              we choose.
+              {t(locale, "legal.terms.amendments.clause2")}
               <br />
               <br />
-              If you disagree with the changes, that is fine, but you cannot use
-              Our Platform from that point onward.
+              {t(locale, "legal.terms.amendments.clause3")}
             </li>
             <br />
             <br />
             <li>
-              <b>The Only Constant In This World Is Change II</b>
+              <b>{t(locale, "legal.terms.platformChanges.heading")}</b>
               <br />
               <br />
-              We have the right to change or terminate any or all of our
-              activities at any time for any reason.
+              {t(locale, "legal.terms.platformChanges.clause1")}
             </li>
             <br />
             <br />
             <li>
-              <b>We Are On A Mission</b>
+              <b>{t(locale, "legal.terms.mission.heading")}</b>
               <br />
               <br />
-              The mission of 6529 NFTs is to effectively make people aware of
-              the importance of decentralization.
+              {t(locale, "legal.terms.mission.clause1")}
               <br />
               <br />
-              If at any point in time, at our sole discretion, we think a change
-              will improve the success of the mission, even if it may be
-              disadvantageous to any other perceived goal of the 6529 NFTs, we
-              will make that change and not think twice.
+              {t(locale, "legal.terms.mission.clause2")}
             </li>
             <br />
             <br />
             <li>
-              <b>Read First, Participate Later</b>
+              <b>{t(locale, "legal.terms.participationGuidance.heading")}</b>
               <br />
               <br />
-              You acknowledge that you have read and accept the information on
-              the webpages and that is incorporated by reference into these
-              Terms.
+              {t(locale, "legal.terms.participationGuidance.clause1")}
               <br />
               <br />
               <Link
@@ -202,15 +190,13 @@ export default function AboutTermsOfService() {
             <br />
             <br />
             <li>
-              <b>License &#47; IP</b>
+              <b>{t(locale, "legal.terms.intellectualProperty.heading")}</b>
               <br />
               <br />
-              Our NFTs do not transfer any IP rights to you.
+              {t(locale, "legal.terms.intellectualProperty.clause1")}
               <br />
               <br />
-              You acknowledge that you have read and accept the information on
-              this webpage that explains this topic in more detail and that is
-              incorporated by reference into these Terms.
+              {t(locale, "legal.terms.intellectualProperty.clause2")}
               <br />
               <br />
               <Link
@@ -224,16 +210,13 @@ export default function AboutTermsOfService() {
             <br />
             <br />
             <li>
-              <b>Minting NFTs</b>
+              <b>{t(locale, "legal.terms.minting.heading")}</b>
               <br />
               <br />
-              You have no right to receive (airdrop) or mint (allowlist) a
-              future 6529 NFT based on owning one or more current 6529 NFTs.
+              {t(locale, "legal.terms.minting.clause1")}
               <br />
               <br />
-              You acknowledge that you have read and accept the information on
-              this webpage that explains this topic in more detail and that is
-              incorporated by reference into these Terms.
+              {t(locale, "legal.terms.intellectualProperty.clause2")}
               <br />
               <br />
               <Link
@@ -247,11 +230,10 @@ export default function AboutTermsOfService() {
             <br />
             <br />
             <li>
-              <b>Privacy</b>
+              <b>{t(locale, "legal.terms.privacy.heading")}</b>
               <br />
               <br />
-              Our privacy policy can be found here. We may transfer or process
-              data in the United States or other countries.
+              {t(locale, "legal.terms.privacy.clause1")}
               <br />
               <br />
               <Link
@@ -265,10 +247,10 @@ export default function AboutTermsOfService() {
             <br />
             <br />
             <li>
-              <b>Copyright</b>
+              <b>{t(locale, "about.contents.pages.copyright")}</b>
               <br />
               <br />
-              Our Copyright policy can be found here
+              {t(locale, "legal.terms.copyright.clause1")}
               <br />
               <br />
               <Link
@@ -282,326 +264,226 @@ export default function AboutTermsOfService() {
             <br />
             <br />
             <li>
-              <b>Not Our Platform</b>
+              <b>{t(locale, "legal.terms.externalPlatforms.heading")}</b>
               <br />
               <br />
-              Due to the architecture of NFT contracts, 6529 NFTs can be
-              transferred without our permission or consent. We cannot
-              &quot;freeze&quot; someone&apos;s 6529 NFTs or transfer them to a
-              party of our choosing. After the primary sale from us to you, you
-              are in full control of your token.
+              {t(locale, "legal.terms.externalPlatforms.clause1")}
               <br />
               <br />
-              This means that you can transact 6529 NFTs in their Ethereum
-              wallets, in marketplaces, in galleries, in metaverse platforms, in
-              games and in a wide range of services that may emerge. All of
-              these transactions are occurring on Not Our Platform. We have no
-              ability to enforce or control transactions happening on Not Our
-              Platform.
+              {t(locale, "legal.terms.externalPlatforms.clause2")}
               <br />
               <br />
-              We take absolutely no responsibility whatsoever for what you and
-              Third Parties do on Not Our Platform, including but not limited
-              to, suffering economic losses, security risks, theft, hacking,
-              unpleasant consumer experiences, what commitments or
-              representations are made as a part of those transactions, and if
-              those transactions are legal in your jurisdiction.
+              {t(locale, "legal.terms.externalPlatforms.clause3")}
               <br />
               <br />
-              We are not a party to those transactions. We have a relationship
-              with you when you use Our Platform only.
+              {t(locale, "legal.terms.externalPlatforms.clause4")}
             </li>
             <br />
             <br />
             <li>
-              <b>Many Things Can Go Wrong</b>
+              <b>{t(locale, "legal.terms.risks.heading")}</b>
               <br />
               <br />
-              NFTs are the most volatile and experimental sector of the crypto
-              field which itself is still a new, volatile and experimental field
+              {t(locale, "legal.terms.risks.clause1")}
               <br />
               <br />
-              Many things can potentially go wrong with NFTs in general or
-              6529-related NFTs in particular, including but not limited to: (a)
-              technical flaws/bugs/hacks/vulnerabilities at the protocol level,
-              (b) changes at the protocol level, (c) changes in which protocols
-              are popular, (d) technical flaws/bugs/hacks/vulnerabilities at the
-              wallet level, (e) changes in the popularity of NFTs in general or
-              any NFTs specifically, (f) technical
-              flaws/bugs/hacks/vulnerabilities of project or marketplace
-              websites, (g) technical flaws/bugs/hacks/vulnerabilities of
-              general or project-related communication channels such as discord
-              or twitter, (h) legal or regulatory changes or actions that impact
-              specific NFTs (including ours) or all NFTs.
+              {t(locale, "legal.terms.risks.clause2")}
             </li>
             <br />
             <br />
             <li>
-              <b>Future Value of 6529 NFTs</b>
+              <b>{t(locale, "legal.terms.futureValue.heading")}</b>
               <br />
               <br />
-              The future value of art and collectibles is based on demand and
-              social factors, is impossible to forecast, and, in any case, is
-              out of our control.
+              {t(locale, "legal.terms.futureValue.clause1")}
               <br />
               <br />
-              We have no idea what the future value (if any) will be of 6529
-              NFTs.
+              {t(locale, "legal.terms.futureValue.clause2")}
             </li>
             <br />
             <br />
             <li>
-              <b>Royalties</b>
+              <b>{t(locale, "legal.terms.royalties.heading")}</b>
               <br />
               <br />
-              Most 6529 NFTs have secondary sale royalties associated with them
-              that are paid to us, the collaborating artist or both.
+              {t(locale, "legal.terms.royalties.clause1")}
               <br />
               <br />
-              While we have not done so, we reserve the right with no further
-              notice to treat NFTs that have paid royalties differently than
-              those that have not, in ways to be determined in the future.
+              {t(locale, "legal.terms.royalties.clause2")}
             </li>
             <br />
             <br />
             <li>
-              <b>CC0</b>
+              <b>{t(locale, "legal.terms.cc0.heading")}</b>
               <br />
               <br />
-              Most 6529 NFTs are CC0 (Creative Commons 0) licensed which means
-              they are in the public domain.
+              {t(locale, "legal.terms.cc0.clause1")}
               <br />
               <br />
-              This means anyone in the world can use the image associated with
-              your NFT for any purpose they like. Some uses may be perceived by
-              you as desirable and some uses may be perceived as undesirable or
-              even shocking.
+              {t(locale, "legal.terms.cc0.clause2")}
               <br />
               <br />
-              This is the nature of CC0 art. There is nothing we or anyone else
-              can do about it. If this bothers you, you should probably not buy
-              a CC0 NFT.
+              {t(locale, "legal.terms.cc0.clause3")}
             </li>
             <br />
             <br />
             <li>
-              <b>Utility</b>
+              <b>{t(locale, "legal.terms.utility.heading")}</b>
               <br />
               <br />
-              6529 NFTs do not have any &quot;utility&quot; beyond being works
-              of art.
+              {t(locale, "legal.terms.utility.clause1")}
               <br />
               <br />
-              We may, from time to time, test or operate services that
-              interoperate with 6529 NFTs.
+              {t(locale, "legal.terms.utility.clause2")}
               <br />
               <br />
-              These should be considered experimental, subject to change,
-              subject to being terminated and, in any case, not changing the
-              general principle that we make no commitments to offering
-              &quot;utility&quot; to owners of 6529 NFTs.
+              {t(locale, "legal.terms.utility.clause3")}
             </li>
             <br />
             <br />
             <li>
-              <b>Third Party Perspectives</b>
+              <b>{t(locale, "legal.terms.thirdParties.heading")}</b>
               <br />
               <br />
-              Many Third Parties have perspectives about 6529 NFTs that they
-              share on social media and otherwise.
+              {t(locale, "legal.terms.thirdParties.clause1")}
               <br />
               <br />
-              We take no responsibility for these communications, whether we
-              agree with them or not, as we have no way to monitor or exercise
-              control over them.
+              {t(locale, "legal.terms.thirdParties.clause2")}
             </li>
             <br />
             <br />
             <li>
-              <b>Delegation and Consolidation</b>
+              <b>{t(locale, "legal.terms.delegation.heading")}</b>
               <br />
               <br />
-              We may provide from time to time the ability to delegate minting
-              from one wallet to another, or to consolidate wallet contents for
-              minting purposes. We take no responsibilities for errors, losses
-              or missed opportunities relating to air drops or allowlist based
-              on delegation or consolidation (or for any other reason).
+              {t(locale, "legal.terms.delegation.clause1")}
               <br />
               <br />
-              What formula or platform we use for delegation or consolidation
-              (or whether we offer this functionality at all) is in our sole
-              discretion.
+              {t(locale, "legal.terms.delegation.clause2")}
             </li>
             <br />
             <br />
             <li>
-              <b>Sanctions</b>
+              <b>{t(locale, "legal.terms.sanctions.heading")}</b>
               <br />
               <br />
-              The United States makes it illegal to engage in economic
-              transactions with certain people or entities (&quot;Sanctioned
-              Parties&quot;)
+              {t(locale, "legal.terms.sanctions.clause1")}
               <br />
               <br />
-              As we prefer not to go to jail, if you are a Sanctioned Party, we
-              cannot engage in any economic activities with you.
+              {t(locale, "legal.terms.sanctions.clause2")}
               <br />
               <br />
-              The United States also prohibits doing business with anyone in
-              certain countries and regions under comprehensive US sanctions
-              (&quot;Embargoed Regions&quot;), currently Cuba, Iran, North
-              Korea, and the Crimea, Donetsk and Luhansk regions of Ukraine. As
-              we prefer not to go to jail, Our Platform is not available in
-              Embargoed Regions.
+              {t(locale, "legal.terms.sanctions.clause3")}
               <br />
               <br />
-              We also check wallet addresses against public sanctions lists
-              published by the United States and other governments. If a wallet
-              linked to your profile appears on one of these lists, your profile
-              cannot sign in or take actions on Our Platform. If you think we
-              made a mistake, contact us at{" "}
-              <a href="mailto:support@6529.io">support&#64;6529.io</a> and we
-              will review it.
+              {tRich(locale, "legal.terms.sanctions.clause4", {
+                link1: (
+                  <Fragment key="link1">
+                    <a href="mailto:support@6529.io">support&#64;6529.io</a>
+                  </Fragment>
+                ),
+              })}
               <br />
               <br />
-              If you are a Sanctioned Party, please do not: a&#41; mint a 6529
-              NFT, b&#41; apply to be a Meme Card artist, or c&#41; send us any
-              ETH, for royalties or otherwise.
+              {t(locale, "legal.terms.sanctions.clause5")}
             </li>
             <br />
             <br />
             <li>
-              <b>We Are Not Your Personal Ethereum Concierge</b>
+              <b>{t(locale, "legal.terms.ethResponsibility.heading")}</b>
               <br />
               <br />
-              NFTs are held in self-managed Ethereum wallets where the users are
-              responsible for authorizing transactions.
+              {t(locale, "legal.terms.ethResponsibility.clause1")}
               <br />
               <br />
-              Mistakes in how an Ethereum wallet is used can lead to loss of
-              your 6529 NFTs (or other tokens), failed transactions or high gas
-              costs. Such events are your responsibility and out of our control
-              and we cannot offer you compensation or any other recourse for
-              such events.
+              {t(locale, "legal.terms.ethResponsibility.clause2")}
               <br />
               <br />
-              There is a vast array of educational resources available to learn
-              about how to use Ethereum well. We encourage you to study and
-              practice with small amounts before buying economically meaningful
-              NFTs and to follow good safety practices such as using
-              multi-signature or hardware wallets.
+              {t(locale, "legal.terms.ethResponsibility.clause3")}
             </li>
             <br />
             <br />
             <li>
-              <b>Phishing</b>
+              <b>{t(locale, "legal.terms.phishing.heading")}</b>
               <br />
               <br />
-              It is common for Third Parties to create fake 6529 websites in
-              order to convince people to sign malicious transactions or
-              transfer their private keys.
+              {t(locale, "legal.terms.phishing.clause1")}
               <br />
               <br />
-              We take no responsibility for phishing sites, even if we are made
-              aware of them, and cannot provide any compensation or assistance
-              for phishing, thefts or other related matters.
+              {t(locale, "legal.terms.phishing.clause2")}
               <br />
               <br />
-              It is your responsibility to understand which transactions you are
-              signing in your Ethereum wallet.
+              {t(locale, "legal.terms.phishing.clause3")}
             </li>
             <br />
             <br />
             <li>
-              <b>Ethereum NFTs</b>
+              <b>{t(locale, "legal.terms.ethereum.heading")}</b>
               <br />
               <br />
-              The 6529 NFTs are currently only available on the Ethereum
-              blockchain.
+              {t(locale, "legal.terms.ethereum.clause1")}
               <br />
               <br />
-              Moving them to another blockchain including an &quot;L2&quot;
-              Ethereum blockchain will lead to their loss.
+              {t(locale, "legal.terms.ethereum.clause2")}
             </li>
             <br />
             <br />
             <li>
-              <b>We Might Get Hacked</b>
+              <b>{t(locale, "legal.terms.security.heading")}</b>
               <br />
               <br />
-              It is possible that Our Platform may be hacked or otherwise
-              maliciously attacked and we disclaim any liability in this case.
+              {t(locale, "legal.terms.security.clause1")}
               <br />
               <br />
-              You remain solely responsible for any actions you take relating to
-              Our Platform, including signing transactions from your Ethereum
-              wallet.
+              {t(locale, "legal.terms.security.clause2")}
               <br />
               <br />
-              Always keep your guard up for suspicious behavior even on trusted
-              sites.
+              {t(locale, "legal.terms.security.clause3")}
             </li>
             <br />
             <br />
             <li>
-              <b>Your Feedback and Ideas</b>
+              <b>{t(locale, "legal.terms.feedback.heading")}</b>
               <br />
               <br />
-              You can feel free to share ideas with us, but we may use them or
-              may already be working on similar ideas.
+              {t(locale, "legal.terms.feedback.clause1")}
               <br />
               <br />
-              Given this, we will not pay you and you cannot claim compensation
-              for &quot;sharing ideas&quot;. If this is not acceptable to you,
-              do not share your ideas with us.
+              {t(locale, "legal.terms.feedback.clause2")}
               <br />
               <br />
-              We will not sign NDAs or non-competes to hear your ideas.
+              {t(locale, "legal.terms.feedback.clause3")}
             </li>
             <br />
             <br />
             <li>
-              <b>Third Party Content or Services</b>
+              <b>{t(locale, "legal.terms.externalContent.heading")}</b>
               <br />
               <br />
-              We may link to or incorporate Third Party Content or Services.
-              Your relationship with those Third Parties is directly with them.
+              {t(locale, "legal.terms.externalContent.clause1")}
               <br />
               <br />
-              We do not provide any warranties, endorsements or representations
-              relating to Third Party Content or Services and you interact with
-              them at your sole risk.
+              {t(locale, "legal.terms.externalContent.clause2")}
             </li>
             <br />
             <br />
             <li>
-              <b>
-                You Can&apos;t Sue Us, Either Individually Or In Large Groups
-              </b>
+              <b>{t(locale, "legal.terms.arbitration.heading")}</b>
               <br />
               <br />
-              You waive your right to sue us or to participate in a class action
-              suit and agree to mandatory arbitration in the event of a dispute.
+              {t(locale, "legal.terms.arbitration.clause1")}
               <br />
               <br />
-              Specifically, you agree to the following as it relates to disputes
-              between you and us:
+              {t(locale, "legal.terms.arbitration.clause2")}
               <br />
               <br />
-              a&#41; That any dispute we might have, it is individual between
-              you and us and you will not bring a class action, class
-              arbitration or any other collective proceeding.
+              {t(locale, "legal.terms.arbitration.clause3")}
               <br />
               <br />
-              b&#41; If you or we have a dispute, we will aim to resolve it
-              amicably first and, if that is not possible, either party will
-              have the right to initiate a JAMS arbitration under standard JAMS
-              terms of reference.
+              {t(locale, "legal.terms.arbitration.clause4")}
               <br />
               <br />
-              You acknowledge that you have read and accept the information on
-              this webpage that includes the applicable JAMS terms and that is
-              incorporated by reference into these Terms.
+              {t(locale, "legal.terms.arbitration.clause5")}
               <br />
               <br />
               <Link
@@ -615,181 +497,121 @@ export default function AboutTermsOfService() {
             <br />
             <br />
             <li>
-              <b>Indemnification</b>
+              <b>{t(locale, "legal.terms.indemnity.heading")}</b>
               <br />
               <br />
-              You agree to indemnify us and our subsidiaries, affiliates,
-              managers, members, officers, partners, service providers and
-              employees (together &quot;6529 Parties&quot;) from losses,
-              liabilities, claims, demands, damages, expenses or costs
-              (&quot;Claims&quot;) arising out of or related to:
+              {t(locale, "legal.terms.indemnity.clause1")}
               <br />
-              a. Your access to or use of Our Platform
+              {t(locale, "legal.terms.indemnity.clause2")}
               <br />
-              b. Your access to or use of Not Our Platform
+              {t(locale, "legal.terms.indemnity.clause3")}
               <br />
-              c. Your use of 6529 NFTs
+              {t(locale, "legal.terms.indemnity.clause4")}
               <br />
-              d. Your Violation of Terms
+              {t(locale, "legal.terms.indemnity.clause5")}
               <br />
-              e. Your Infringement of intellectual property, privacy, property
-              rights of others
+              {t(locale, "legal.terms.indemnity.clause6")}
               <br />
-              f. Your Conduct
+              {t(locale, "legal.terms.indemnity.clause7")}
               <br />
-              g. Your Violation of Laws/Regulations
+              {t(locale, "legal.terms.indemnity.clause8")}
               <br />
-              h. Your Feedback And Ideas
+              {t(locale, "legal.terms.indemnity.clause9")}
               <br />
               <br />
-              For clarity, this indemnity applies to third-party claims against
-              the 6529 Parties arising out of or relating to your own acts or
-              omissions. It does not make you responsible for another person’s
-              acts or omissions merely because you use Our Platform, participate
-              in a Wave or community, or own 6529 NFTs.
+              {t(locale, "legal.terms.indemnity.clause10")}
               <br />
               <br />
-              You will cooperate with the 6529 Parties in defending any such
-              third-party Claims and pay all fees, costs and expenses associated
-              with defending such Claims (including, but not limited to,
-              attorneys&apos; fees). 6529 Parties will have control of the
-              defense or settlement, at 6529 Parties&apos; sole option, of any
-              third-party Claims.
+              {t(locale, "legal.terms.indemnity.clause11")}
             </li>
             <br />
             <br />
             <li>
-              <b>Disclaimers</b>
+              <b>{t(locale, "legal.terms.disclaimers.heading")}</b>
               <br />
               <br />
-              Our Platform, the 6529 NFTs and any services relating to them are
-              provided &quot;As Is&quot; and &quot;As Available&quot; without
-              warranties of any kind, either express or implied, including
-              warranties of merchantability, fitness for a particular purpose,
-              title and non-infringement. We do not warrant that Our Platform,
-              NFTs or communication and content relating to them is accurate,
-              complete or error-free.
+              {t(locale, "legal.terms.disclaimers.clause1")}
               <br />
               <br />
-              We further reiterate the disclaimers, without limitation, in
-              Clauses #10, #11, #13 to #25 and #27
+              {t(locale, "legal.terms.disclaimers.clause2")}
             </li>
             <br />
             <br />
             <li>
-              <b>Disclaimer of Damages</b>
+              <b>{t(locale, "legal.terms.damages.heading")}</b>
               <br />
               <br />
-              To the fullest extent permitted by applicable law, we will not be
-              liable to you under any theory of liability - whether based in
-              contract, tort, negligence, strict liability, warranty or
-              otherwise - for any indirect, consequential, exemplary,
-              incidental, punitive or special damages or lost profits, even if
-              we have been advised of the possibility of such damages.
+              {t(locale, "legal.terms.damages.clause1")}
             </li>
             <br />
             <br />
             <li>
-              <b>Limitation of Liability</b>
+              <b>{t(locale, "legal.terms.liability.heading")}</b>
               <br />
               <br />
-              Our total liability for any claim arising from use of our Platform
-              or 6529 NFTs or these Terms is limited to the greater of $100 or
-              the amount paid by you to us.
+              {t(locale, "legal.terms.liability.clause1")}
               <br />
               <br />
-              The limitations in #31 and #32 will not limit or exclude liability
-              for our gross negligence, fraud, or intentional misconduct or for
-              any other matters which cannot be excluded or limited under
-              applicable law. Some jurisdictions do not allow the exclusion or
-              limitation of incidental or consequential damages, so the above
-              limitations or exclusions may not apply to you.
+              {t(locale, "legal.terms.liability.clause2")}
             </li>
             <br />
             <br />
             <li>
-              <b>Release</b>
+              <b>{t(locale, "legal.terms.release.heading")}</b>
               <br />
               <br />
-              To the fullest extent permitted by applicable law, you release the
-              6529 Parties from responsibility, liability, claims, demands
-              and/or damages (actual and consequential) of every kind and
-              nature, known and unknown (including, but not limited to, claims
-              of negligence), arising out of or related to disputes between
-              users, acts or omissions of Third Parties or anything for which
-              you have agreed that we will have no responsibility or liability
-              pursuant to these terms.
+              {t(locale, "legal.terms.release.clause1")}
               <br />
               <br />
-              If you are a consumer who resides in California, you hereby waive
-              your rights under California Civil Code § 1542, which provides:
-              &quot;A general release does not extend to claims that the
-              creditor or releasing party does not know or suspect to exist in
-              his or her favor at the time of executing the release and that, if
-              known by him or her, would have materially affected his or her
-              settlement with the debtor or released party.&quot;
+              {t(locale, "legal.terms.release.clause2")}
             </li>
             <br />
             <br />
             <li>
-              <b>Governing Law and Venue</b>
+              <b>{t(locale, "legal.terms.governingLaw.heading")}</b>
               <br />
               <br />
-              Any dispute arising from these Terms and your use of our Services
-              will be governed by and construed and enforced in accordance with
-              the laws of New York without regard to conflict of law rules or
-              principles. Any dispute that is not subject to Arbitration will be
-              resolved in the federal or state courts located in Wilmington,
-              Delaware.
+              {t(locale, "legal.terms.governingLaw.clause1")}
             </li>
             <br />
             <br />
             <li>
-              <b>Failure To Enforce</b>
+              <b>{t(locale, "legal.terms.enforcement.heading")}</b>
               <br />
               <br />
-              If we fail to enforce some of our rights under these Terms in the
-              present or against certain parties, that does not mean they
-              terminate or are waived. We reserve the right to enforce them in
-              the future against any or all parties.
+              {t(locale, "legal.terms.enforcement.clause1")}
             </li>
             <br />
             <br />
             <li>
-              <b>Section Titles</b>
+              <b>{t(locale, "legal.terms.headings.heading")}</b>
               <br />
               <br />
-              Our section titles are for readability and have no legal or
-              contractual effect.
+              {t(locale, "legal.terms.headings.clause1")}
             </li>
             <br />
             <br />
             <li>
-              <b>Electronic Communication</b>
+              <b>{t(locale, "legal.terms.electronicCommunication.heading")}</b>
               <br />
               <br />
-              You consent to electronic communication and transactions.
+              {t(locale, "legal.terms.electronicCommunication.clause1")}
             </li>
             <br />
             <br />
             <li>
-              <b>Severability</b>
+              <b>{t(locale, "legal.terms.severability.heading")}</b>
               <br />
               <br />
-              This means that if a certain section of these Terms is determined
-              in some or all jurisdictions to be void, illegal or unenforceable,
-              it will be severed from the rest of these Terms and the remainder
-              of the contract will continue to be valid and binding.
+              {t(locale, "legal.terms.severability.clause1")}
             </li>
             <br />
             <br />
             <li>
-              <b>Transferability</b>
+              <b>{t(locale, "legal.terms.transfer.heading")}</b>
               <br />
               <br />
-              We can transfer, delegate or assign our rights under this Terms
-              without your consent. You must obtain our written consent to
-              transfer, assign or delegate your rights under these Terms.
+              {t(locale, "legal.terms.transfer.clause1")}
             </li>
           </ol>
         </Col>

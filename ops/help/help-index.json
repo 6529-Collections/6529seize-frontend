@@ -1177,6 +1177,7 @@
       ],
       "facts": [
         "Open Language, the first button in the left sidebar. The compact sidebar shows an icon. In a mobile browser, open the menu from the header and select Language. The native app drawer does not have this control. Choose a language by its native name beside the flag.",
+        "On the Terms of Service, privacy, cookie, copyright, license and dispute resolution pages, the original opens in English. Choose Read translation when available. Choose View English original to switch back without changing the site language.",
         "Tab to Language and press Enter. Use the arrow keys to move through the list and Enter to select. Escape closes the list and returns focus to the button.",
         "Your choice normally carries over to your next visit in this browser. If the browser can’t save your choice, it applies only in this tab. The selector shows no warning. After a reload, the site uses the last saved choice it can read or returns to automatic matching.",
         "Choose Automatic (browser language) to follow your browser preferences. The site uses the first supported match, or US English if none match.",
@@ -1770,6 +1771,7 @@
       ],
       "facts": [
         "The Terms of Service page lives at /about/terms-of-service.",
+        "Choose Read translation below the heading for a reference copy in your selected language when available. Choose View English original to switch back.",
         "The page defines the terms for using the 6529 platform and was last updated November 6, 2026.",
         "The terms cover platform access, 6529 NFTs, incorporated about pages, privacy, copyright, delegation and consolidation, sanctions, wallet responsibility, phishing, CC0, disclaimers, liability limits, arbitration, and related legal topics.",
         "Use this page when users ask where the 6529 Terms of Service live or ask about the public legal terms for using 6529.io."
@@ -1815,6 +1817,7 @@
       ],
       "facts": [
         "The Cookie Policy page lives at /about/cookie-policy. The cookie banner Learn more link opens it.",
+        "The cookie policy opens in English. Choose Read translation for a reference copy when available. Reading a translation leaves your consent choices unchanged.",
         "Strictly Necessary Cookies lists AWSALBTGCORS and AWSALBTG (Amazon Web Services, 7 days), wallet-auth (JWT authentication, 7 days), essential-cookies-consent (1 year) and eula-consent (1 year). These cannot be switched off.",
         "Performance Cookies lists performance-cookies-consent (1 year), the Google Analytics cookies _ga, _ga_<id> and _gid, and the Amazon CloudWatch RUM cookies cwr_u and cwr_s.",
         "Amazon CloudWatch RUM (Amazon Web Services) measures page load speed, browser errors and failed requests on a sample of visits. cwr_u is a random visitor ID kept for 30 days; cwr_s is the visit session ID, kept for 30 minutes after the last activity. These two cookies are set only after performance cookies are accepted; rejecting performance cookies stops RUM and deletes them.",
@@ -1988,6 +1991,7 @@
       ],
       "facts": [
         "The License page lives at /about/license.",
+        "The license page opens in English. Choose Read translation for a reference copy when available. Choose View English original to switch back.",
         "The Memes and Meme Lab NFTs are released by the artists under a Creative Commons 0 public-domain license to the maximum extent allowed by law.",
         "The page says people can use The Memes and Meme Lab art for commercial or non-commercial purposes without seeking permission from the artists, subject to rights the artists do not control.",
         "Gradient NFTs are treated differently: they have not been released under CC0, and the page warns against uses that could confuse people into thinking a product or service is offered by 6529."

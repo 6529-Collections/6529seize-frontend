@@ -1,3 +1,11 @@
+import { LEGAL_TERMS_MESSAGES } from "@/i18n/namespaces/legal-terms";
+import { LEGAL_PRIVACY_MESSAGES } from "@/i18n/namespaces/legal-privacy";
+import { LEGAL_COOKIES_MESSAGES } from "@/i18n/namespaces/legal-cookies";
+import { LEGAL_COPYRIGHT_MESSAGES } from "@/i18n/namespaces/legal-copyright";
+import { LEGAL_DISPUTE_MESSAGES } from "@/i18n/namespaces/legal-dispute";
+import { LEGAL_LICENSE_MESSAGES } from "@/i18n/namespaces/legal-license";
+import { LEGAL_SUBMISSION_MESSAGES } from "@/i18n/namespaces/legal-submission";
+import { LEGAL_READER_MESSAGES } from "@/i18n/namespaces/legal-reader";
 import { ABOUT_FAQ_MESSAGES } from "@/i18n/namespaces/about-faq";
 import { ABOUT_NAKAMOTO_THRESHOLD_MESSAGES } from "@/i18n/namespaces/about-nakamoto-threshold";
 import { ABOUT_APPLY_MESSAGES } from "@/i18n/namespaces/about-apply";
@@ -88,6 +96,14 @@ import { XTDH_RECORD_MESSAGES } from "@/i18n/namespaces/xtdh-record";
  */
 export const EN_US_MESSAGES = {
   ...EN_US_ROOT_MESSAGES,
+  ...LEGAL_TERMS_MESSAGES,
+  ...LEGAL_PRIVACY_MESSAGES,
+  ...LEGAL_COOKIES_MESSAGES,
+  ...LEGAL_COPYRIGHT_MESSAGES,
+  ...LEGAL_DISPUTE_MESSAGES,
+  ...LEGAL_LICENSE_MESSAGES,
+  ...LEGAL_SUBMISSION_MESSAGES,
+  ...LEGAL_READER_MESSAGES,
   ...ABOUT_FAQ_MESSAGES,
   ...ABOUT_NAKAMOTO_THRESHOLD_MESSAGES,
   ...ABOUT_APPLY_MESSAGES,

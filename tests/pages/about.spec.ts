@@ -295,6 +295,39 @@ test.describe("About Pages @smoke @medium @large", () => {
 
   test.describe("Japanese browser language", () => {
     test.use({ locale: "ja-JP" });
+    test("keeps the English legal original available after switching with the keyboard", async ({
+      page,
+    }) => {
+      await page.goto("/about/privacy-policy", {
+        waitUntil: "domcontentloaded",
+      });
+      await waitForRouteReady(page);
+      const heading = page.getByRole("main").getByRole("heading", { level: 1 });
+      await expect(heading).toHaveText("Privacy Policy");
+      const language = () =>
+        heading.evaluate((element) =>
+          element.closest("[lang]")?.getAttribute("lang")
+        );
+      await expect.poll(language).toBe("en-US");
+      const panel = page.getByTestId("legal-reader");
+      await expect(panel).toHaveAttribute("lang", "ja-JP");
+      const button = panel.getByRole("button");
+      await expect(button).toHaveAccessibleName(/\S+/);
+      const initial = await button.innerText();
+      await expectKeyboardFocusOutline(page, button);
+      await page.keyboard.press("Enter");
+      await expect(button).toBeFocused();
+      await expect(button).not.toHaveText(initial);
+      await expect(panel.getByRole("status")).toHaveText(/\S+/);
+      await expect.poll(language).toBe("ja-JP");
+      await expect(heading).not.toHaveText("Privacy Policy");
+      await expectNoHorizontalOverflow(page);
+      await page.keyboard.press("Space");
+      await expect(button).toBeFocused();
+      await expect(button).toHaveText(initial);
+      await expect(heading).toHaveText("Privacy Policy");
+      await expect.poll(language).toBe("en-US");
+    });
 
     test("localizes the About index and keyboard skip link after hydration", async ({
       page,

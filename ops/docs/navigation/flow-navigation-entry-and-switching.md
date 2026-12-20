@@ -31,6 +31,12 @@ You can choose US or UK English, Spanish, German, French, Brazilian
 Portuguese, Japanese, Korean, Simplified or Traditional Chinese, Russian
 or Turkish.
 
+On the Terms of Service, privacy, cookie, copyright, license and dispute
+resolution pages, the original text opens in English. If you use another
+language and a translation is available, choose `Read translation` below
+the heading. Choose `View English original` to switch back. This changes
+only the document you are reading. It leaves your site language in place.
+
 On pages that support a language choice in the URL, `locale` accepts
 `en-US`, `en-GB`, `fr-FR`, `es-ES` and `de-DE`. These values take priority
 for the controls they apply to. For example, if you choose Japanese and

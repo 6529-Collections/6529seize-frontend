@@ -1,4 +1,7 @@
 "use client";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/legal-submission";
 
 import type { FC } from "react";
 import { useEffect, useId, useState } from "react";
@@ -24,6 +27,7 @@ const OpenTermsOfServiceModal: FC<OpenTermsOfServiceModalProps> = ({
   termsContent,
   isLoading = false,
 }) => {
+  const locale = useBrowserLocale();
   const titleId = useId();
   const [hasAcknowledged, setHasAcknowledged] = useState(false);
   const toggleAcknowledgement = () => {
@@ -48,20 +52,28 @@ const OpenTermsOfServiceModal: FC<OpenTermsOfServiceModalProps> = ({
     <FocusTrap active>
       <div
         className="tailwind-scope tw-fixed tw-inset-0 tw-z-[1100] tw-flex tw-items-center tw-justify-center tw-overflow-y-auto tw-bg-black/60 tw-px-2 tw-py-4 tw-backdrop-blur sm:tw-px-4"
+        lang={locale}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
       >
         <div className="tw-max-h-[calc(100dvh-2rem)] tw-w-full tw-max-w-4xl tw-overflow-y-auto tw-px-0 sm:tw-px-2">
           <ModalLayout
-            title="Terms of Service"
+            title={t(locale, "about.contents.pages.termsOfService")}
             onCancel={onClose}
             titleId={titleId}
           >
             <div className="tw-p-4">
-              <div className="tw-mb-4 tw-max-h-[45dvh] tw-overflow-y-auto tw-overflow-x-hidden tw-break-words tw-rounded-lg tw-border tw-border-iron-800/50 tw-bg-iron-900 tw-p-3 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-blue-500 lg:tw-p-5">
+              <div
+                role="region"
+                aria-labelledby={titleId}
+                tabIndex={0}
+                className="tw-mb-4 tw-max-h-[45dvh] tw-overflow-y-auto tw-overflow-x-hidden tw-break-words tw-rounded-lg tw-border tw-border-iron-800/50 tw-bg-iron-900 tw-p-3 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-blue-500 lg:tw-p-5"
+              >
                 {termsContent ? (
                   <div
+                    lang=""
+                    dir="auto"
                     className="tw-whitespace-pre-wrap"
                     style={{ overflowWrap: "anywhere" }}
                   >
@@ -69,7 +81,7 @@ const OpenTermsOfServiceModal: FC<OpenTermsOfServiceModalProps> = ({
                   </div>
                 ) : (
                   <div className="tw-py-8 tw-text-center tw-text-iron-300">
-                    No terms of service found.
+                    {t(locale, "legal.submission.missing")}
                   </div>
                 )}
               </div>
@@ -77,8 +89,7 @@ const OpenTermsOfServiceModal: FC<OpenTermsOfServiceModalProps> = ({
               <button
                 type="button"
                 onClick={toggleAcknowledgement}
-                className="tw-mb-4 tw-flex tw-items-start tw-gap-3 tw-border-0 tw-bg-transparent tw-p-0 tw-pt-4 tw-text-left tw-transition-opacity hover:tw-opacity-80"
-                aria-label="Agree to terms of service checkbox"
+                className="tw-mb-4 tw-flex tw-items-start tw-gap-3 tw-border-0 tw-bg-transparent tw-p-0 tw-pt-4 tw-text-left tw-transition-opacity hover:tw-opacity-80 focus-visible:tw-rounded-sm focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300"
                 aria-checked={hasAcknowledged}
                 role="checkbox"
                 disabled={isLoading}
@@ -93,7 +104,7 @@ const OpenTermsOfServiceModal: FC<OpenTermsOfServiceModalProps> = ({
                   className={`tw-h-5 tw-w-5 tw-flex-shrink-0 tw-rounded tw-border tw-border-solid ${
                     hasAcknowledged
                       ? "tw-border-primary-600 tw-bg-primary-500"
-                      : "tw-border-iron-650 tw-bg-iron-700"
+                      : "tw-border-iron-400 tw-bg-iron-700"
                   } tw-flex tw-items-center tw-justify-center tw-transition-colors`}
                 >
                   {hasAcknowledged && (
@@ -113,7 +124,7 @@ const OpenTermsOfServiceModal: FC<OpenTermsOfServiceModalProps> = ({
                   )}
                 </div>
                 <span className="tw-text-sm tw-font-bold tw-text-iron-300">
-                  I have read and agree to the terms of service
+                  {t(locale, "legal.submission.acknowledge")}
                 </span>
               </button>
             </div>
@@ -124,7 +135,7 @@ const OpenTermsOfServiceModal: FC<OpenTermsOfServiceModalProps> = ({
                 disabled={!hasAcknowledged}
                 loading={isLoading}
               >
-                Agree & Continue
+                {t(locale, "legal.submission.continue")}
               </PrimaryButton>
             </div>
           </ModalLayout>

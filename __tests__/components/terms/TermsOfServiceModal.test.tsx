@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { t } from "@/i18n/messages";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import TermsOfServiceModal from "@/components/terms/TermsOfServiceModal";
 
@@ -26,6 +27,52 @@ jest.mock("@/components/utils/button/PrimaryButton", () => ({
 }));
 
 describe("TermsOfServiceModal", () => {
+  it("localizes the controls while preserving the exact text being acknowledged", async () => {
+    const locale = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["en-US"]);
+    const text = "A\n<terms> & clauses 1–3";
+    const accepted = jest.fn();
+    try {
+      render(
+        <TermsOfServiceModal
+          isOpen
+          onClose={jest.fn()}
+          onAccept={accepted}
+          termsContent={text}
+        />
+      );
+      const checkbox = screen.getByRole("checkbox", {
+        name: "I have read and agree to the terms of service",
+      });
+      const body = screen.getByRole("region");
+      expect(body).toHaveAttribute("tabindex", "0");
+      expect(body.textContent).toBe(text);
+      await userEvent.click(checkbox);
+      locale.mockReturnValue(["de-DE"]);
+      act(() => {
+        globalThis.dispatchEvent(new Event("languagechange"));
+      });
+      expect(screen.getByRole("dialog")).toHaveAttribute("lang", "de-DE");
+      expect(checkbox).toHaveAccessibleName(
+        t("de-DE", "legal.submission.acknowledge")
+      );
+      expect(checkbox).toHaveTextContent(
+        t("de-DE", "legal.submission.acknowledge")
+      );
+      expect(checkbox).toBeChecked();
+      expect(body.textContent).toBe(text);
+      await userEvent.click(
+        screen.getByRole("button", {
+          name: t("de-DE", "legal.submission.continue"),
+        })
+      );
+      expect(accepted).toHaveBeenCalledTimes(1);
+    } finally {
+      locale.mockRestore();
+    }
+  });
+
   it("returns null when closed", () => {
     const { container } = render(
       <TermsOfServiceModal
