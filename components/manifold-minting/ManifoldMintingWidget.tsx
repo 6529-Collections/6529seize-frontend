@@ -1,10 +1,9 @@
 "use client";
-import "@/i18n/namespaces/art-browse";
 
 import DesktopWalletTransactionGate from "@/components/desktop/DesktopWalletTransactionGate";
 import { getDropdownTriggerClasses } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 import { useSearchParams } from "next/navigation";
-import { type ReactNode, useEffect, useId, useReducer, useState } from "react";
+import { useEffect, useId, useReducer, useState } from "react";
 import {
   useReadContract,
   useReadContracts,
@@ -26,6 +25,7 @@ import { useSeizeConnectContext } from "../auth/SeizeConnectContext";
 import DotLoader from "../dotLoader/DotLoader";
 import Button from "../utils/button/Button";
 import ManifoldMintingConnect from "./ManifoldMintingConnect";
+import { MintSummaryRow } from "./ManifoldMintingRows";
 import type { MintReceipt } from "./ManifoldMintingSuccess";
 import ManifoldMintingTransactionModal from "./ManifoldMintingTransactionModal";
 import {
@@ -123,37 +123,6 @@ function reduceMintTransactionAttempt(
   action: MintTransactionAttemptAction
 ): MintTransactionAttempt | null {
   return action.type === "start" ? action.attempt : null;
-}
-
-function MintSummaryRow({
-  title,
-  value,
-}: {
-  readonly title: string;
-  readonly value: ReactNode;
-}) {
-  const uiLocale = useBrowserLocale();
-
-  return (
-    <table className="tw-w-full tw-border-separate tw-border-spacing-0">
-      <thead className="tw-sr-only">
-        <tr>
-          <th scope="col">{t(uiLocale, "artBrowse.labelColumn")}</th>
-          <th scope="col">{t(uiLocale, "artBrowse.valueColumn")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr className="tw-border-b tw-border-white/5 last:tw-border-b-0">
-          <td className="tw-h-[46px] tw-w-[45%] tw-py-2 tw-pr-4 tw-align-middle">
-            {title}
-          </td>
-          <td className="tw-h-[46px] tw-w-[55%] tw-py-2 tw-align-middle">
-            <b>{value}</b>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  );
 }
 
 export default function ManifoldMintingWidget(

@@ -50,6 +50,7 @@ import {
 } from "@/hooks/useManifoldClaim";
 import { useIdentity } from "@/hooks/useIdentity";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
+import { MetadataRow } from "./ManifoldMintingRows";
 import ManifoldMintingSubscriptionNote from "./ManifoldMintingSubscriptionNote";
 import ManifoldMintingWidget from "./ManifoldMintingWidget";
 import type {
@@ -101,25 +102,6 @@ function getFeeLabelForPhase(phase: ManifoldPhase) {
   }
 
   return "Manifold Fee (Allowlist)";
-}
-
-function MetadataRow({
-  label,
-  value,
-}: {
-  readonly label: ReactNode;
-  readonly value: ReactNode;
-}) {
-  return (
-    <tr className="tw-border-b tw-border-white/5 last:tw-border-b-0">
-      <td className="tw-h-[46px] tw-w-[45%] tw-py-2 tw-pr-4 tw-align-middle">
-        {label}
-      </td>
-      <td className="tw-h-[46px] tw-w-[55%] tw-py-2 tw-align-middle">
-        {value}
-      </td>
-    </tr>
-  );
 }
 
 function StandaloneMintPageTopBar() {

@@ -178,18 +178,17 @@ test.describe("Live wave unread state @auth @local-only", () => {
     await page.goto(`/waves/${perfWaveId(PERF_OPEN_WAVE_INDEX)}?divider=1`, {
       waitUntil: "domcontentloaded",
     });
-    const jump = page.getByRole("button", {
-      name: "Scroll to first unread message",
-    });
+    const jumpOptions = { name: "Scroll to first unread message" };
+    const jump = page.getByRole("button", jumpOptions);
     await expect(jump).toBeVisible({
       timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
     });
     const newest = page.getByText(perfMessageText(40), { exact: true }).last();
     await expect(newest).toBeInViewport();
-    const dismiss = jump.locator("..").getByRole("button", {
-      name: "Dismiss",
-      exact: true,
-    });
+    const dismiss = page
+      .getByRole("button", jumpOptions)
+      .locator("..")
+      .getByRole("button", { name: "Dismiss", exact: true });
     await expect(dismiss).toBeInViewport({ ratio: 1 });
     const dismissBox = await dismiss.boundingBox();
     const jumpBox = await jump.boundingBox();
