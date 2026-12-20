@@ -37,13 +37,13 @@ export default function CopyChecksumButton({
     }
   };
 
+  const action = copied ? (text?.copied ?? "Copied") : (text?.copy ?? "Copy");
+
   return (
     <button
       type="button"
       onClick={copy}
-      aria-label={
-        text ? undefined : copied ? `Copied ${label}` : `Copy ${label}`
-      }
+      aria-label={text ? undefined : `${action} ${label}`}
       className="tw-inline-flex tw-min-h-8 tw-flex-none tw-items-center tw-gap-1.5 tw-rounded-md tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-px-2.5 tw-text-xs tw-font-medium tw-text-iron-300 tw-transition hover:tw-border-white/20 hover:tw-text-iron-50 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
     >
       {copied ? (
@@ -51,9 +51,7 @@ export default function CopyChecksumButton({
       ) : (
         <ClipboardDocumentIcon aria-hidden="true" className="tw-size-4" />
       )}
-      <span aria-live="polite">
-        {copied ? (text?.copied ?? "Copied") : (text?.copy ?? "Copy")}
-      </span>
+      <span aria-live="polite">{action}</span>
       {text && <span className="tw-sr-only"> {text.subject}</span>}
     </button>
   );

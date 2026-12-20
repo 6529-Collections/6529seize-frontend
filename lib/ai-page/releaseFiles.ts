@@ -111,13 +111,14 @@ function describeOther(
   file: AiReleaseFile,
   locale: MessageLocale
 ): AiFileEntry {
+  const linuxDetail = t(locale, "ai.files.description.linux");
   const ARCHIVE_DETAILS: Readonly<Record<AiSystem, string>> = {
     "macos-arm64": "Apple silicon",
     "windows-x64": t(locale, "ai.files.description.windowsDetail"),
-    "linux-x86_64-cpu": t(locale, "ai.files.description.linux"),
-    "linux-x86_64-cuda": t(locale, "ai.files.description.linux"),
-    "linux-arm64-cpu": t(locale, "ai.files.description.linux"),
-    "linux-arm64-cuda": t(locale, "ai.files.description.linux"),
+    "linux-x86_64-cpu": linuxDetail,
+    "linux-x86_64-cuda": linuxDetail,
+    "linux-arm64-cpu": linuxDetail,
+    "linux-arm64-cuda": linuxDetail,
   };
 
   const FAMILY_OF_SYSTEM: Readonly<Record<AiSystem, AiFileFamily>> = {

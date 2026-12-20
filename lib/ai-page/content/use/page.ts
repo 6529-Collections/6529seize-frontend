@@ -8,6 +8,14 @@ import type { AiUseSection } from "./types";
 
 export function getAiUsePage(locale: MessageLocale): readonly AiUseSection[] {
   return [
+    ...setupSections(locale),
+    ...chatAndMediaSections(locale),
+    ...managementSections(locale),
+  ];
+}
+
+function setupSections(locale: MessageLocale): readonly AiUseSection[] {
+  return [
     {
       id: "sign-in-to-the-page",
       title: t(locale, "ai.use.signInToThePage.title1"),
@@ -93,6 +101,11 @@ Open it in the browser you use, on this computer.`),
         ),
       ],
     },
+  ];
+}
+
+function chatAndMediaSections(locale: MessageLocale): readonly AiUseSection[] {
+  return [
     {
       id: "chat",
       title: t(locale, "ai.use.chat.title1"),
@@ -185,6 +198,11 @@ Open it in the browser you use, on this computer.`),
         ),
       ],
     },
+  ];
+}
+
+function managementSections(locale: MessageLocale): readonly AiUseSection[] {
+  return [
     {
       id: "see-what-runs-the-provider-screen",
       title: t(locale, "ai.use.seeWhatRunsTheProviderScreen.title1"),

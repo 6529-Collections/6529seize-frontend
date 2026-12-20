@@ -59,6 +59,8 @@ function listedFileName(
   );
 }
 
+const APP_NAME = "**6529 AI**";
+
 /** A file's name in the release, or the name it has in every release. */
 function fileName(
   release: AiRelease | undefined,
@@ -75,18 +77,15 @@ function windowsOpenStep(
   setup: string
 ): AiGuideStep {
   const signer = release?.files.find((file) => file.name === setup)?.signed;
+  const text = t(locale, "ai.guide.windowsOpenStep.text1", {
+    file1: `\`${setup}\``,
+  });
   if (!release) {
-    return {
-      text: t(locale, "ai.guide.windowsOpenStep.text1", {
-        file1: `\`${setup}\``,
-      }),
-    };
+    return { text };
   }
   if (signer) {
     return {
-      text: t(locale, "ai.guide.windowsOpenStep.text1", {
-        file1: `\`${setup}\``,
-      }),
+      text,
       result: t(locale, "ai.guide.windowsOpenStep.result1", {
         publisher1: `**${signer}**`,
         screen2: "**Yes**",
@@ -94,9 +93,7 @@ function windowsOpenStep(
     };
   }
   return {
-    text: t(locale, "ai.guide.windowsOpenStep.text1", {
-      file1: `\`${setup}\``,
-    }),
+    text,
     result: t(locale, "ai.guide.windowsOpenStep.result2", {
       screen1: "**More info**",
       screen2: "**Run anyway**",
@@ -137,18 +134,18 @@ function macGuide(locale: MessageLocale, dmg: string): AiGuideSystem {
           file1: `\`${dmg}\``,
         }),
         result: t(locale, "ai.guide.macGuide.result1", {
-          screen1: "**6529 AI**",
+          screen1: APP_NAME,
           screen2: "**Applications**",
         }),
       },
       {
         text: t(locale, "ai.guide.macGuide.text2", {
-          screen1: "**6529 AI**",
+          screen1: APP_NAME,
           screen2: "**Applications**",
         }),
       },
       {
-        text: t(locale, "ai.guide.macGuide.text3", { screen1: "**6529 AI**" }),
+        text: t(locale, "ai.guide.macGuide.text3", { screen1: APP_NAME }),
         result: t(locale, "ai.guide.macGuide.result2", { screen1: "**Open**" }),
       },
       {
@@ -161,7 +158,7 @@ function macGuide(locale: MessageLocale, dmg: string): AiGuideSystem {
       },
     ],
     openAgain: {
-      text: t(locale, "ai.guide.macGuide.text5", { screen1: "**6529 AI**" }),
+      text: t(locale, "ai.guide.macGuide.text5", { screen1: APP_NAME }),
     },
     log: {
       label: t(locale, "ai.guide.macGuide.label2"),
@@ -223,7 +220,7 @@ function windowsGuide(
     ],
     openAgain: {
       text: t(locale, "ai.guide.windowsGuide.text5", {
-        screen1: "**6529 AI**",
+        screen1: APP_NAME,
       }),
     },
     log: {
@@ -234,7 +231,7 @@ function windowsGuide(
       text: t(locale, "ai.guide.windowsGuide.text6", {
         screen1: "**Settings**",
         screen2: "**Apps**",
-        screen3: "**6529 AI**",
+        screen3: APP_NAME,
         screen4: "**Uninstall**",
       }),
     },

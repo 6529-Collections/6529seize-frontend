@@ -361,6 +361,15 @@ function Detail({
   );
 }
 
+function localizedDetail(
+  original: string | null,
+  translated: string | null
+): string | null {
+  if (!original) return null;
+  if (!translated) return original;
+  return translated;
+}
+
 /**
  * The registry's entries in one table, with a search over names,
  * publishers and CIDs and filters for what 6529 AI serves, the license
@@ -389,10 +398,8 @@ export default function AiPinnedView({
         return {
           ...row,
           ...copy,
-          territories: row.territories
-            ? copy.territories || row.territories
-            : null,
-          notServed: row.notServed ? copy.notServed || row.notServed : null,
+          territories: localizedDetail(row.territories, copy.territories),
+          notServed: localizedDetail(row.notServed, copy.notServed),
         };
       }),
     [baseRows, display, locale]
