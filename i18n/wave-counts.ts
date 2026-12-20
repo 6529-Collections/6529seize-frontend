@@ -5,6 +5,9 @@ import {
 } from "@/i18n/format";
 import type { MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-display";
+import "@/i18n/namespaces/wave-discovery-score";
+import "@/i18n/namespaces/wave-feedback";
 
 type WaveCount =
   | "profileDisplay.wavePosts"

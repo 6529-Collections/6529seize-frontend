@@ -79,22 +79,13 @@ function NotOutYetText({
   if (newest?.unsafeReason) {
     return (
       <>
-        <ValidatorLabel
-          id="validator.guide.unsafe"
-          params={{ version: newest.version }}
-        />{" "}
+        <ValidatorLabel id="unsafe" params={{ version: newest.version }} />{" "}
         <span lang="en-US">{newest.unsafeReason}</span>
       </>
     );
   }
   return (
-    <ValidatorLabel
-      id={
-        snapshot.state === "error"
-          ? "validator.guide.error"
-          : "validator.guide.unavailable"
-      }
-    />
+    <ValidatorLabel id={snapshot.state === "error" ? "error" : "unavailable"} />
   );
 }
 
@@ -148,10 +139,7 @@ function UrgentNotice({
           id="urgent-title"
           className="tw-m-0 tw-text-lg tw-font-semibold tw-leading-7 tw-text-iron-50"
         >
-          <ValidatorLabel
-            id="validator.guide.urgent"
-            params={{ version: release.version }}
-          />
+          <ValidatorLabel id="urgent" params={{ version: release.version }} />
         </h2>
         {release.reason && (
           <p className={`tw-mb-0 tw-mt-2 ${BODY}`} lang="en-US">
@@ -163,7 +151,7 @@ function UrgentNotice({
             {support.deadline && support.minSupported && (
               <strong className="tw-font-semibold tw-text-iron-50">
                 <ValidatorLabel
-                  id="validator.guide.deadline"
+                  id="deadline"
                   params={{
                     version: support.minSupported,
                     deadline: formatUtc(support.deadline),
@@ -226,17 +214,17 @@ export default function ValidatorDownloadPage({
         eyebrow={
           release ? (
             <ValidatorLabel
-              id="validator.guide.release"
+              id="release"
               params={{ version: release.version }}
             />
           ) : (
-            <ValidatorLabel id="validator.access.eyebrow" />
+            <ValidatorLabel id="eyebrow" />
           )
         }
         title="6529 Validator"
       >
         <p className="tw-mb-0 tw-mt-3 tw-max-w-2xl tw-text-lg tw-leading-8 tw-text-iron-300">
-          <ValidatorLabel id="validator.guide.intro" />
+          <ValidatorLabel id="intro" />
         </p>
       </ValidatorPageHeader>
 
@@ -257,7 +245,7 @@ export default function ValidatorDownloadPage({
 
       <section aria-labelledby="steps">
         <h2 id="steps" className="tw-sr-only">
-          <ValidatorLabel id="validator.guide.steps" />
+          <ValidatorLabel id="steps" />
         </h2>
         <ValidatorSteps initial={platform} debs={getDebNames(release)} />
         <SetupGuideLink />

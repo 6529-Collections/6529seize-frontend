@@ -65,7 +65,7 @@
   "waveDropControls.hideWaves": "Hide waves",
   "waveDropControls.metadataRequiredMessage": "Metadata is required",
   "waveDropControls.noContentMessage": "No content",
-  "waveDropControls.openAnywayUnsafeAction": "Open anyway — may be unsafe",
+  "waveDropControls.openAnywayUnsafeAction": "Open anyway (possibly unsafe)",
   "waveDropControls.profilePictureLabel": "Profile picture",
   "waveDropControls.recentVoterLabel": "Recent voter",
   "waveDropControls.showAllWaves": "Show all waves",

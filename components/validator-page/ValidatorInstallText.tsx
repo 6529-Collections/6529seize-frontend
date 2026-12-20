@@ -9,16 +9,30 @@ import "@/i18n/namespaces/validator-files";
 import ValidatorFold from "./ValidatorFold";
 import { BODY, CODE, LINK } from "./validatorStyles";
 
+const downloadLabels = {
+  eyebrow: "validator.access.eyebrow",
+  deadline: "validator.guide.deadline",
+  error: "validator.guide.error",
+  intro: "validator.guide.intro",
+  release: "validator.guide.release",
+  steps: "validator.guide.steps",
+  unavailable: "validator.guide.unavailable",
+  unsafe: "validator.guide.unsafe",
+  urgent: "validator.guide.urgent",
+} as const satisfies Record<string, MessageKey>;
+
 export function ValidatorLabel({
   id,
   params,
 }: {
-  readonly id: MessageKey;
+  readonly id: keyof typeof downloadLabels;
   readonly params?: Record<string, string>;
 }) {
   const locale = useBrowserLocale();
   return (
-    <span lang={getMessageLocale(locale, id)}>{t(locale, id, params)}</span>
+    <span lang={getMessageLocale(locale, downloadLabels[id])}>
+      {t(locale, downloadLabels[id], params)}
+    </span>
   );
 }
 

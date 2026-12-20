@@ -1,5 +1,6 @@
 "use client";
 
+import { Children } from "react";
 import { UserFollowBtnSize } from "@/components/user/utils/UserFollowBtn";
 import type { DropInteractionParams } from "@/components/waves/drops/Drop";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
@@ -49,7 +50,9 @@ export default function NotificationWithDrop({
         {(actor) => (
           <>
             <span className="tw-text-sm tw-font-normal tw-text-iron-400">
-              {renderAction(actor)}
+              {Children.map(renderAction(actor), (part) =>
+                typeof part === "string" ? <span>{part}</span> : part
+              )}
             </span>
             <NotificationTimestamp createdAt={createdAt} />
           </>

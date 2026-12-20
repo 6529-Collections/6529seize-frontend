@@ -1,7 +1,7 @@
 {
   "compoundActions.supplyApy": "Supply APY",
   "compoundActions.borrowApy": "Borrow APY",
-  "compoundActions.utilization": "Utilization",
+  "compoundActions.utilization": "Pool usage",
   "compoundActions.exchangeRate": "Exchange Rate",
   "compoundActions.tvl": "TVL ({symbol})",
   "compoundActions.collateralFactor": "Collateral Factor",
