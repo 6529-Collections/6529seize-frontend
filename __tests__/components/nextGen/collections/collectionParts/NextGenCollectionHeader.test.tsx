@@ -100,26 +100,22 @@ describe("NextGenCollectionHeader", () => {
     expect(container).not.toHaveTextContent("0 / 10 minted");
   });
   afterEach(() =>
-    jest
-      .mocked(useNftPurchasingVisibility)
-      .mockReturnValue({
-        hideNftPurchasing: false,
-        shouldRedirect: false,
-        reservesNftPurchasingSpace: false,
-      })
+    jest.mocked(useNftPurchasingVisibility).mockReturnValue({
+      hideNftPurchasing: false,
+      shouldRedirect: false,
+      reservesNftPurchasingSpace: false,
+    })
   );
   it("retains countdown information without a mint CTA on restricted iOS", () => {
-    jest
-      .mocked(useNftPurchasingVisibility)
-      .mockReturnValue({
-        hideNftPurchasing: true,
-        shouldRedirect: true,
-        reservesNftPurchasingSpace: false,
-      });
+    jest.mocked(useNftPurchasingVisibility).mockReturnValue({
+      hideNftPurchasing: true,
+      shouldRedirect: true,
+      reservesNftPurchasingSpace: false,
+    });
     const { container } = render(
       <NextGenCollectionHeader collection={collection} show_links={false} />
     );
-    expect(screen.getByText(/Allowlist Starting/)).toBeInTheDocument();
+    expect(screen.getByText("Allowlist Starting")).toBeInTheDocument();
     expect(container.querySelector('a[href$="/mint"]')).toBeNull();
   });
   it("renders back link text depending on path", () => {
@@ -149,7 +145,7 @@ describe("NextGenCollectionHeader", () => {
     );
     expect(screen.getByText(collection.name)).toBeInTheDocument();
     // countdown from allowlist_start should render
-    expect(screen.getByText(/Allowlist Starting/)).toBeInTheDocument();
+    expect(screen.getByText("Allowlist Starting")).toBeInTheDocument();
   });
 
   it("names the mint link while its details are loading", () => {

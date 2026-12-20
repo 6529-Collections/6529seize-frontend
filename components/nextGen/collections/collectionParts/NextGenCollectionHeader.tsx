@@ -151,7 +151,7 @@ export function NextGenCountdown(props: Readonly<CountdownProps>) {
 
     return (
       <div className="tw-flex tw-w-full tw-flex-col tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950/90 tw-px-5 tw-py-4 tw-text-white tw-shadow-lg">
-        title={title}
+        <DateCountdown title={title} date={new Date(date * 1000)} />
         {!hideMintBtn && !hideNftPurchasing && (
           <ButtonLink
             href={`/nextgen/collection/${formatNameForUrl(
