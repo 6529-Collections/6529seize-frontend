@@ -135,6 +135,26 @@ it.each([
   }
 );
 
+it("rejects a repeated legacy activity row and restarts at zero", async () => {
+  reply(Array.from({ length: 50 }, (_, i) => ({ id: String(i) })), {});
+  reply([{ id: "49" }], {});
+  const { result } = renderHook(() => useDecisionActivity(identity), {
+    wrapper,
+  });
+  await waitFor(() => expect(result.current.hasNextPage).toBe(true));
+  await act(async () => {
+    await result.current.fetchNextPage();
+  });
+  await waitFor(() => expect(result.current.isError).toBe(true));
+  expect(result.current.data).toBeUndefined();
+  reply([{ id: "new" }], {});
+  act(() => result.current.restart());
+  await waitFor(() =>
+    expect(result.current.data?.pages[0]?.data[0]?.id).toBe("new")
+  );
+  expect(api.mock.calls[2]?.[0].params).toEqual({ offset: "0", limit: "50" });
+});
+
 it("fences activity offsets and clears denied rows across later failures", async () => {
   const rows = Array.from({ length: 50 }, (_, i) => ({ id: String(i) }));
   reply(rows);
