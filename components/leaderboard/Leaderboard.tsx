@@ -245,7 +245,9 @@ export default function Leaderboard(
   function printCardsInteractionsToggle() {
     return (
       <fieldset className="tw-m-0 tw-inline-flex tw-min-w-0 tw-items-center tw-gap-3 tw-border-0 tw-p-0 sm:tw-gap-4">
-        <legend className="tw-sr-only">Leaderboard view</legend>
+        <legend className="tw-sr-only">
+          {t(locale, "networkBrowse.ranking.rankingsLeaderboardView")}
+        </legend>
         <button
           type="button"
           aria-pressed={props.focus === LeaderboardFocus.TDH}
@@ -338,7 +340,9 @@ export default function Leaderboard(
             Network Nerd{" "}
             {showViewAll && (
               <Link href="/network/nerd">
-                <span className={styles["viewAllLink"]}>View All</span>
+                <span className={styles["viewAllLink"]}>
+                  {t(locale, "networkBrowse.ranking.rankingsViewAll")}
+                </span>
               </Link>
             )}
           </h1>

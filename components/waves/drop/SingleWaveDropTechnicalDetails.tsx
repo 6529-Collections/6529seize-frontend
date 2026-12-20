@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import { useAuth } from "@/components/auth/Auth";
 import CopyIcon from "@/components/utils/icons/CopyIcon";
 import EnsAddressDisplay from "@/components/utils/input/ens-address/EnsAddressDisplay";
@@ -153,6 +156,7 @@ export const SingleWaveDropTechnicalDetails = ({
   drop,
   emphasizeControls = false,
 }: SingleWaveDropTechnicalDetailsProps) => {
+  const locale = useBrowserLocale();
   const [isOpen, setIsOpen] = useState(false);
   const shouldReduceMotion = useReducedMotion() ?? false;
   const { setToast } = useAuth();
@@ -238,7 +242,7 @@ export const SingleWaveDropTechnicalDetails = ({
                 : "tw-text-iron-400"
             }`}
           >
-            Technical details
+            {t(locale, "waves.dropControls.technical.detailsLabel")}
           </span>
           <m.div
             animate={{ rotate: isOpen ? 180 : 0 }}
@@ -301,7 +305,7 @@ export const SingleWaveDropTechnicalDetails = ({
                 {airdropEntries.length > 0 && (
                   <div className="tw-rounded-lg tw-border tw-border-solid tw-border-iron-900 tw-bg-iron-900/40 tw-p-4">
                     <div className="tw-mb-3 tw-text-[10px] tw-uppercase tw-tracking-wide tw-text-iron-500">
-                      Airdrop
+                      {t(locale, "waves.dropControls.technical.airdropLabel")}
                     </div>
                     <div className="tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-iron-800 tw-rounded-lg tw-border tw-border-solid tw-border-iron-900 tw-bg-iron-900">
                       {airdropEntries.map((entry) => (
@@ -338,7 +342,7 @@ export const SingleWaveDropTechnicalDetails = ({
                 {allowlistBatches.length > 0 && (
                   <div className="tw-border tw-border-solid tw-border-iron-900 tw-bg-iron-900/40 tw-p-4">
                     <div className="tw-mb-3 tw-text-[10px] tw-uppercase tw-tracking-wide tw-text-iron-500">
-                      Allowlist
+                      {t(locale, "waves.dropControls.technical.allowlistLabel")}
                     </div>
                     <div className="tw-space-y-3">
                       {allowlistBatches.map((batch) => (
@@ -371,7 +375,10 @@ export const SingleWaveDropTechnicalDetails = ({
                           {batch.tokenIds && (
                             <div className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-2">
                               <div className="tw-mb-2 tw-text-[10px] tw-text-iron-500">
-                                Token IDs
+                                {t(
+                                  locale,
+                                  "waves.dropControls.technical.tokenIdsLabel"
+                                )}
                               </div>
                               <div className="tw-font-mono tw-text-xs tw-font-medium tw-text-iron-200">
                                 {batch.tokenIds}

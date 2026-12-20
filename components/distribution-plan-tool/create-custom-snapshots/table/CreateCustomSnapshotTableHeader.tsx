@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/emma";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import DistributionPlanTableHeaderWrapper from "@/components/distribution-plan-tool/common/DistributionPlanTableHeaderWrapper";
@@ -23,7 +24,7 @@ export default function CreateCustomSnapshotTableHeader() {
         scope="col"
         className="tw-whitespace-nowrap tw-py-3 tw-pl-3 tw-pr-4 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
       >
-        Tokens
+        {t(locale, "emma.plan.tokensHeading")}
       </th>
     </DistributionPlanTableHeaderWrapper>
   );

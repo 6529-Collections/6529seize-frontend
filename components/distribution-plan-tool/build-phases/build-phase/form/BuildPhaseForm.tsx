@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/emma";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import AllowlistToolCommonModalWrapper, {
@@ -60,10 +61,15 @@ export default function BuildPhaseForm({
       >
         <div className="tw-min-w-0">
           <div className="tw-flex tw-min-h-8 tw-items-center tw-gap-1 tw-text-sm tw-font-normal tw-leading-5 tw-text-iron-100">
-            <label htmlFor="build-phase-group-name">Group Name</label>
+            <label htmlFor="build-phase-group-name">
+              {t(locale, "emma.plan.groupNameHeading")}
+            </label>
             <button
               type="button"
-              aria-label="Show a group name example"
+              aria-label={t(
+                locale,
+                "emma.plan.showGroupNameExampleAccessibleName"
+              )}
               data-tooltip-id="build-phase-form-group-name-tooltip"
               className="tw-flex tw-h-8 tw-w-8 tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-500 hover:tw-text-iron-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
             >
@@ -104,7 +110,10 @@ export default function BuildPhaseForm({
             </label>
             <button
               type="button"
-              aria-label="Show a group description example"
+              aria-label={t(
+                locale,
+                "emma.plan.showGroupDescriptionExampleAccessibleName"
+              )}
               data-tooltip-id="build-phase-form-description-tooltip"
               className="tw-flex tw-h-8 tw-w-8 tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-500 hover:tw-text-iron-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
             >
@@ -140,7 +149,7 @@ export default function BuildPhaseForm({
         </div>
         <div className="tw-w-full md:tw-w-auto">
           <DistributionPlanAddOperationBtn loading={false}>
-            Configure group
+            {t(locale, "emma.plan.configureGroupAction")}
           </DistributionPlanAddOperationBtn>
         </div>
       </form>

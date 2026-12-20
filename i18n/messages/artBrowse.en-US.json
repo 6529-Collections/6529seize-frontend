@@ -8,5 +8,21 @@
   "artBrowse.edition.burntLabel": "Burnt",
   "artBrowse.edition.sizeExcludingBurntLabel": "Edition Size ex. Burnt",
   "artBrowse.sorting.gradientLabel": "Gradient sorting",
-  "artBrowse.volume.cardVolumesHeading": "Card Volumes"
+  "artBrowse.volume.cardVolumesHeading": "Card Volumes",
+  "artBrowse.yourCards.memesRankLabel": "Rank",
+  "artBrowse.yourCards.noTdhAccruedStatus": "No TDH accrued",
+  "artBrowse.rememes.tokenIdsLabel": "Token IDs",
+  "artBrowse.rememes.memeReferencesLabel": "Meme References",
+  "artBrowse.rememes.tokensLabel": "Tokens",
+  "artBrowse.rememes.validateAction": "Validate",
+  "artBrowse.rememes.addRememeAction": "Add Rememe",
+  "artBrowse.rememes.viewRequirementsAction": "view requirements",
+  "artBrowse.rememes.statusSuccess": "Status: Success",
+  "artBrowse.rememes.statusFail": "Status: Fail",
+  "artBrowse.rememes.addedCountLabel": "Rememes Added:",
+  "artBrowse.rememes.viewAction": "view",
+  "artBrowse.rememes.addAnotherAction": "Add Another",
+  "artBrowse.rememes.submissionRequirementsHeading": "Submission Requirements:",
+  "artBrowse.rememes.addInstructions": "Please use this page to only add ReMemes {requirements}",
+  "artBrowse.rememes.addingRememe": "Adding Rememe"
 }

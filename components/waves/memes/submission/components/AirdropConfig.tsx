@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-art-submission";
 import React, { useCallback, useMemo, useState } from "react";
 import FormSection from "../ui/FormSection";
 import MetadataLengthHint from "../ui/MetadataLengthHint";
@@ -21,6 +24,7 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
   onEntriesChange,
   airdropLengthStatus,
 }) => {
+  const locale = useBrowserLocale();
   const [loadingStates, setLoadingStates] = useState<Record<string, boolean>>(
     {}
   );
@@ -136,7 +140,9 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
   };
 
   return (
-    <FormSection title="Airdrop Distribution">
+    <FormSection
+      title={t(locale, "waves.artSubmission.airdrop.distributionTitle")}
+    >
       <div
         className={`tw-mb-6 tw-flex tw-items-center tw-justify-between tw-gap-x-4 tw-rounded-lg tw-border-solid tw-px-4 tw-py-3 ${getSummaryBarClasses()}`}
       >
@@ -161,7 +167,7 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
         )}
         {isExactlyAllocated && (
           <span className="tw-text-[13px] tw-font-semibold tw-text-emerald-500">
-            Complete
+            {t(locale, "waves.artSubmission.airdrop.distributionComplete")}
           </span>
         )}
       </div>
@@ -199,7 +205,7 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
               </TraitWrapper>
 
               <TraitWrapper
-                label="Count"
+                label={t(locale, "waves.artSubmission.airdrop.countLabel")}
                 id={`airdrop-${index}-count`}
                 isFieldFilled={!!entry.count}
                 labelTone="muted"

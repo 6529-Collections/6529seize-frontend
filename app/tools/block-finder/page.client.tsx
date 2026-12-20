@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/network-browse";
 import { CONTENT_PAGE_CONTAINER_CLASS } from "@/components/about/AboutLayout";
 import { useAuth } from "@/components/auth/Auth";
 import BlockPickerBlockNumberIncludes from "@/components/block-picker/BlockPickerBlockNumberIncludes";
@@ -225,7 +226,9 @@ export default function BlockFinderClient() {
       <div
         className={`tailwind-scope tw-relative tw-min-h-screen tw-overflow-y-auto ${CONTENT_PAGE_CONTAINER_CLASS}`}
       >
-        <h1 className="tw-pb-6 tw-text-iron-50">Block Finder</h1>
+        <h1 className="tw-pb-6 tw-text-iron-50">
+          {t(locale, "networkBrowse.tools.blockFinder")}
+        </h1>
         <div className="tw-mb-5 tw-mt-3 tw-flex tw-w-full tw-flex-col tw-gap-5 lg:tw-flex-row lg:tw-items-end lg:tw-gap-4">
           <div className="tw-w-full tw-min-w-0 lg:tw-flex-1">
             <BlockPickerDateSelect

@@ -1,3 +1,25 @@
 {
-  "identityPage.ratings.finalized": "Some ratings only include changes through the last final block."
+  "identityPage.ratings.finalized": "Some ratings only include changes through the last final block.",
+  "ratingDisplay.category.totalRepLabel": "Total REP",
+  "ratingDisplay.category.giversLabel": "Givers",
+  "ratingDisplay.category.recipientsLabel": "Recipients",
+  "ratingDisplay.category.pairingsLabel": "Pairings",
+  "ratingDisplay.category.recipientsPreviewLabel": "Recipients preview",
+  "ratingDisplay.category.noRecipientsFound": "No recipients found.",
+  "ratingDisplay.category.giversPreviewLabel": "Givers preview",
+  "ratingDisplay.category.noGiversFound": "No givers found.",
+  "ratingDisplay.category.recentActivityLabel": "Recent activity",
+  "ratingDisplay.category.noRecentActivityFound": "No recent activity found.",
+  "ratingDisplay.category.repRecipientLabel": "Recipient",
+  "ratingDisplay.category.repRatersLabel": "Raters",
+  "ratingDisplay.category.repGiverLabel": "Giver",
+  "ratingDisplay.category.repNoRowsFound": "No rows found",
+  "ratingDisplay.category.repCategoryLabel": "REP Category",
+  "ratingDisplay.category.repBackToCategorySearch": "Back to category search",
+  "ratingDisplay.category.repOpenFullPage": "Open full page",
+  "ratingDisplay.category.overviewErrorMessage": "The category overview failed to load.",
+  "ratingDisplay.category.dataErrorMessage": "The category data failed to load.",
+  "ratingDisplay.category.noRowsMessage": "No global REP rows were found for this category.",
+  "ratingDisplay.category.overviewLoadError": "Category overview unavailable",
+  "ratingDisplay.category.repCategoryLoadError": "Category data unavailable"
 }

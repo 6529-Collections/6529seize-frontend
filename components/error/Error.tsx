@@ -77,7 +77,7 @@ export default function ErrorComponent({
         />
         <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-center tw-gap-2">
           <h3 className="tw-text-2xl tw-font-semibold">
-            Welcome to the 6529 Page of Doom
+            {t(locale, "globalError.title")}
           </h3>
           <img
             src="/emojis/sgt_grimacing.webp"
@@ -98,7 +98,7 @@ export default function ErrorComponent({
 
         {onReset && (
           <Button type="button" onClick={onReset} variant="primary" size="md">
-            Try Again
+            {t(locale, "globalError.actionTryAgain")}
           </Button>
         )}
 

@@ -1,7 +1,10 @@
 "use client";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-art-submission";
 
 import VerifiedEnsAddressInput from "@/components/utils/input/ens-address/VerifiedEnsAddressInput";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useId, useState } from "react";
 import { TraitWrapper } from "../../traits/TraitWrapper";
 import type { PaymentInfo } from "../types/OperationalData";
 import FormSection from "../ui/FormSection";
@@ -20,15 +23,17 @@ const PaymentConfig: React.FC<PaymentConfigProps> = ({
   onPaymentInfoChange,
   paymentInfoLengthStatus,
 }) => {
+  const locale = useBrowserLocale();
+  const payeeHint = useId();
   const [isLoading, setIsLoading] = useState(false);
   const [hasEnsError, setHasEnsError] = useState(false);
 
   const getAddressError = (address: string): string | null => {
-    if (hasEnsError) return "Could not resolve ENS name";
+    if (hasEnsError) return t(locale, "waves.artSubmission.payment.ensError");
     if (!address) return null;
     return validateStrictAddress(address)
       ? null
-      : "Invalid address (0x... 42 chars)";
+      : t(locale, "waves.artSubmission.payment.invalidAddress");
   };
 
   const handleAddressChange = useCallback(
@@ -68,13 +73,16 @@ const PaymentConfig: React.FC<PaymentConfigProps> = ({
 
   const designatedPayeeNameError =
     hasDesignatedPayee && !designatedPayeeName.trim()
-      ? "Designated payee name is required"
+      ? t(locale, "waves.artSubmission.payment.nameRequired")
       : null;
 
   return (
-    <FormSection title="Payment" contentClassName="-tw-mt-3">
+    <FormSection
+      title={t(locale, "waves.artSubmission.payment.heading")}
+      contentClassName="-tw-mt-3"
+    >
       <p className="tw-mb-5 tw-text-[13px] tw-text-iron-400">
-        Address to receive split of minting proceeds.
+        {t(locale, "waves.artSubmission.payment.proceedsHint")}
       </p>
       <MetadataLengthHint
         status={paymentInfoLengthStatus}
@@ -82,20 +90,24 @@ const PaymentConfig: React.FC<PaymentConfigProps> = ({
       />
 
       <div className="tw-mb-5">
-        <label className="tw-group tw-flex tw-w-max tw-cursor-pointer tw-items-start tw-gap-3">
+        <label className="tw-group tw-flex tw-w-fit tw-max-w-full tw-cursor-pointer tw-items-start tw-gap-3">
           <input
             type="checkbox"
             checked={hasDesignatedPayee}
             onChange={handleDesignatedPayeeToggle}
-            aria-label="Designated Payee"
-            className="tw-form-checkbox tw-mt-0.5 tw-h-4 tw-w-4 tw-flex-shrink-0 tw-cursor-pointer tw-rounded tw-border tw-border-solid tw-border-iron-600 tw-bg-iron-800 tw-text-primary-400 focus:tw-ring-primary-400 focus:tw-ring-offset-0"
+            aria-describedby={payeeHint}
+            className="tw-form-checkbox tw-mt-0.5 tw-h-4 tw-w-4 tw-flex-shrink-0 tw-cursor-pointer tw-rounded tw-border tw-border-solid tw-border-iron-600 tw-bg-iron-800 tw-text-primary-400 focus:tw-ring-primary-400 focus:tw-ring-offset-0 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300"
           />
           <span className="tw-text-[13px] tw-text-iron-400">
             <span className="tw-font-medium tw-text-iron-200 tw-transition-colors desktop-hover:group-hover:tw-text-white">
-              Designated Payee
+              {t(locale, "waves.artSubmission.payment.payee")}
             </span>
-            <span className="tw-ml-1 tw-text-iron-400">
-              — proceeds will be paid to a third party
+            <span
+              id={payeeHint}
+              aria-hidden="true"
+              className="tw-ml-1 tw-text-iron-400"
+            >
+              — {t(locale, "waves.artSubmission.payment.thirdPartyNotice")}
             </span>
           </span>
         </label>
@@ -103,7 +115,7 @@ const PaymentConfig: React.FC<PaymentConfigProps> = ({
 
       {hasDesignatedPayee && (
         <TraitWrapper
-          label="Designated Payee Name"
+          label={t(locale, "waves.artSubmission.payment.payeeName")}
           id="designated-payee-name"
           error={designatedPayeeNameError}
           isFieldFilled={!!designatedPayeeName.trim()}
@@ -114,7 +126,10 @@ const PaymentConfig: React.FC<PaymentConfigProps> = ({
             type="text"
             value={designatedPayeeName}
             onChange={handleDesignatedPayeeNameChange}
-            placeholder="Enter designated payee name"
+            placeholder={t(
+              locale,
+              "waves.artSubmission.payment.enterPayeeName"
+            )}
             autoFocus
             className={`tw-form-input tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-px-4 tw-py-3 tw-text-base tw-text-iron-100 tw-outline-none tw-ring-1 focus:tw-bg-iron-900 focus:tw-text-iron-100 sm:tw-text-sm ${
               designatedPayeeNameError ? "tw-ring-red" : "tw-ring-iron-700"
@@ -125,7 +140,9 @@ const PaymentConfig: React.FC<PaymentConfigProps> = ({
 
       <TraitWrapper
         label={
-          hasDesignatedPayee ? "Designated Payee Address" : "Payment Address"
+          hasDesignatedPayee
+            ? t(locale, "waves.artSubmission.payment.thirdPartyAddress")
+            : t(locale, "waves.artSubmission.payment.paymentAddress")
         }
         id="payment-address"
         error={addressError}
@@ -137,7 +154,7 @@ const PaymentConfig: React.FC<PaymentConfigProps> = ({
         <VerifiedEnsAddressInput
           variant="dark"
           value={address}
-          placeholder="0x... or ENS"
+          placeholder={t(locale, "waves.artSubmission.payment.addressHint")}
           onAddressChange={handleAddressChange}
           onLoadingChange={setIsLoading}
           onError={setHasEnsError}

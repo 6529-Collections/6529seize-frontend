@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/profile-display";
 import WavesIcon from "@/components/common/icons/WavesIcon";
 import Button from "@/components/utils/button/Button";
 import ButtonLink from "@/components/utils/button/ButtonLink";
@@ -149,7 +150,7 @@ function PanelCandidateWaveRow({
         {isSelected ? (
           <span className="tw-inline-flex tw-items-center tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-emerald-500/25 tw-bg-emerald-500/10 tw-px-4 tw-py-2 tw-text-sm tw-font-semibold tw-text-emerald-300">
             <CheckCircleIcon className="-tw-ml-1.5 tw-h-4 tw-w-4 tw-flex-shrink-0" />
-            Active
+            {t(locale, "profileDisplay.controls.statusActive")}
           </span>
         ) : (
           <Button
@@ -237,7 +238,7 @@ export default function UserPageProfileWavePickerReady({
       <section className="tw-w-full tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-py-2 tw-shadow-2xl">
         <div className="tw-no-scrollbar tw-flex tw-max-h-96 tw-flex-col tw-gap-1 tw-overflow-y-auto tw-overflow-x-hidden tw-px-1.5">
           <p className="tw-mb-0 tw-px-3 tw-pb-1 tw-pt-2 tw-text-label tw-font-medium tw-uppercase tw-text-iron-500">
-            Profile wave
+            {t(locale, "profileDisplay.controls.profileWaveLabel")}
           </p>
           <div className="tw-flex tw-flex-col tw-gap-1">
             {state.waves.map(renderCandidateWaveRow)}

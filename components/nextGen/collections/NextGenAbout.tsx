@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/nextgen-gallery";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import Link from "next/link";
@@ -87,11 +88,7 @@ export default function NextGenAbout() {
             </li>
             <li>Randomized traits at mint</li>
           </ul>
-          <p>
-            Given the above structure is generally well-understood, we would
-            like to focus on a few areas where we have adjusted the standard
-            approach to support our specific goals and needs.
-          </p>
+          <p>{t(locale, "nextgenGallery.about.structureIntro")}</p>
         </AboutSection>
 
         <AboutSection
@@ -143,7 +140,7 @@ export default function NextGenAbout() {
             that could benefit from the output being influenced by information
             about the collecting or minting address.
           </p>
-          <p>This is most easily explained with two examples:</p>
+          <p>{t(locale, "nextgenGallery.about.examplesIntro")}</p>
           <ul className={LIST_CLASSES}>
             <li>
               Pebbles, for example, will pass some collector information for
@@ -156,10 +153,7 @@ export default function NextGenAbout() {
               on-chain student information (grade and name).
             </li>
           </ul>
-          <p>
-            We believe this area is largely unexplored and potentially very
-            fruitful.
-          </p>
+          <p>{t(locale, "nextgenGallery.about.unexploredBelief")}</p>
         </AboutSection>
 
         <AboutSection title={t(locale, "nextgen.about.sections.extraOnChain")}>
@@ -202,10 +196,7 @@ export default function NextGenAbout() {
         </AboutSection>
 
         <AboutSection title={t(locale, "nextgen.about.sections.randomization")}>
-          <p>
-            NextGen supports three different randomization methods with the
-            capacity to integrate more approaches in the future.
-          </p>
+          <p>{t(locale, "nextgenGallery.about.randomizationMethods")}</p>
           <p>
             Strictly speaking, all commonly used randomization methods are,
             scientifically speaking, pseudorandom methods but the differences
@@ -228,7 +219,7 @@ export default function NextGenAbout() {
             sales models
           </p>
           <ul className={LIST_CLASSES}>
-            <li>Airdrops</li>
+            <li>{t(locale, "nextgenGallery.about.airdropsLabel")}</li>
             <li>Fixed price mints</li>
             <li>Phase priced mints</li>
             <li>Linear descending auction</li>
@@ -270,11 +261,8 @@ export default function NextGenAbout() {
         <AboutSection
           title={t(locale, "nextgen.about.sections.collectionsModel")}
         >
-          <p>
-            We do not have a fixed plan in place post the genesis Pebbles
-            collection and will develop and refine our approach over time.
-          </p>
-          <p>This is what we currently believe will be our direction:</p>
+          <p>{t(locale, "nextgenGallery.about.postGenesisPlan")}</p>
+          <p>{t(locale, "nextgenGallery.about.directionIntro")}</p>
           <ul className={LIST_CLASSES}>
             <li>
               We do not anticipate a large number of NextGen collections in the
@@ -294,22 +282,19 @@ export default function NextGenAbout() {
               We are broadly interested in 3 categories of collections:
               <ul className="tw-mt-2 tw-list-disc tw-space-y-2 tw-pl-6">
                 <li>
-                  Collections that support our decentralization objectives
+                  {t(
+                    locale,
+                    "nextgenGallery.about.decentralizationCollections"
+                  )}
                 </li>
                 <li>
                   Collections that explore interoperability or composability
                   on-chain
                 </li>
-                <li>
-                  Collections that are unusual or interesting aesthetically or
-                  technically
-                </li>
+                <li>{t(locale, "nextgenGallery.about.unusualCollections")}</li>
               </ul>
             </li>
-            <li>
-              We have a strong bias towards all NextGen collections being
-              released under a CC0 license.
-            </li>
+            <li>{t(locale, "nextgenGallery.about.cc0LicencePreference")}</li>
             <li>
               The NextGen contracts are available under an Apache 2 open-source
               license
@@ -326,11 +311,7 @@ export default function NextGenAbout() {
               </ul>
             </li>
           </ul>
-          <p>
-            If you have an interesting idea along the lines above, please get in
-            touch with us. We would love to brainstorm about it and see if it is
-            a fit.
-          </p>
+          <p>{t(locale, "nextgenGallery.about.contactInvitation")}</p>
         </AboutSection>
       </div>
     </article>

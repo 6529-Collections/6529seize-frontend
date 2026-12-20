@@ -166,7 +166,7 @@ export default function MetadataSection({
             htmlFor="metadata-external-url"
             className="group-focus-visible-within:tw-text-primary-400 tw-pointer-events-none tw-absolute -tw-top-2 tw-left-3 tw-z-10 tw-bg-iron-900 tw-px-1 tw-text-xs tw-font-medium tw-text-iron-300 tw-transition-all"
           >
-            External URL
+            {t(locale, "dropForge.craft.externalUrlLabel")}
           </label>
           <div className="tw-relative tw-rounded-xl tw-bg-iron-950 tw-transition-all tw-duration-200">
             <input
@@ -183,7 +183,7 @@ export default function MetadataSection({
 
       <div className="tw-mt-6 tw-space-y-4">
         <h3 className="tw-mb-4 tw-text-lg tw-font-semibold tw-text-iron-100 sm:tw-mb-6 sm:tw-text-xl">
-          Artwork Traits
+          {t(locale, "dropForge.craft.artworkTraitsLabel")}
         </h3>
         <ClaimTraitsEditor
           key={`metadata-traits-${traitsFormKey}`}
@@ -227,7 +227,7 @@ export default function MetadataSection({
           }}
           className={`${BTN_DANGER} tw-w-full disabled:tw-opacity-50`}
         >
-          Revert
+          {t(locale, "dropForge.craft.revertAction")}
         </button>
       </div>
     </form>

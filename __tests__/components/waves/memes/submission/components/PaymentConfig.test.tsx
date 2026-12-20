@@ -81,6 +81,12 @@ describe("PaymentConfig", () => {
     );
     expect(screen.getByText("Designated Payee Name")).toBeInTheDocument();
     expect(
+      screen.getByRole("textbox", { name: /Designated Payee Name/ })
+    ).toBeRequired();
+    expect(
+      screen.getByRole("checkbox", { name: "Designated Payee" })
+    ).toHaveAccessibleDescription(/proceeds will be paid to a third party/);
+    expect(
       screen.getByPlaceholderText(/enter designated payee name/i)
     ).toBeInTheDocument();
   });

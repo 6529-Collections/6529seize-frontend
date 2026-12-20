@@ -93,10 +93,10 @@ const FilePreview: React.FC<FilePreviewProps> = ({
   const renderHtmlPreview = () => (
     <div className="tw-flex tw-h-full tw-w-full tw-flex-col tw-items-center tw-justify-center tw-p-6 tw-text-center">
       <span className="tw-mb-2 tw-text-sm tw-font-semibold tw-text-iron-200">
-        Interactive artwork ready
+        {t(locale, "waves.artSubmission.interactive.artworkReadyStatus")}
       </span>
       <span className="tw-max-w-sm tw-text-xs tw-font-medium tw-text-iron-500">
-        The existing interactive media will be reused unless you change it.
+        {t(locale, "waves.artSubmission.interactive.mediaReuseNotice")}
       </span>
     </div>
   );

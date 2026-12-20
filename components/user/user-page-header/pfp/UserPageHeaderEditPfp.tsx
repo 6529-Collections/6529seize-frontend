@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/profile-display";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { AuthContext } from "@/components/auth/Auth";
@@ -236,7 +237,7 @@ export default function UserPageHeaderEditPfp({
           fullWidth
           className="md:tw-w-auto"
         >
-          Save PFP
+          {t(locale, "profileDisplay.controls.savePfp")}
         </Button>
         <Button
           variant="ghost"

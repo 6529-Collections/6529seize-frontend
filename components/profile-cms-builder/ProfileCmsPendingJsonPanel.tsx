@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/profile-cms-builder";
 import { t } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
 import { BuilderActionButton } from "./ProfileCmsBuilderControls";
