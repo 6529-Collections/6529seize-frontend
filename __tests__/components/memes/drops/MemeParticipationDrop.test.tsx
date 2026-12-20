@@ -156,7 +156,7 @@ describe("MemeParticipationDrop", () => {
     const props = {
       activeDrop: null,
       showReplyAndQuote: true,
-      location: DropLocation.FEED,
+      location: DropLocation.MY_STREAM,
       onReply: jest.fn(),
       onDropContentClick: jest.fn(),
     };
