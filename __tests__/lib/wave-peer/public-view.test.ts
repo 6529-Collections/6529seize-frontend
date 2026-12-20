@@ -53,7 +53,8 @@ afterEach(() => {
 });
 
 async function setup(
-  rewrite: (head: SiteReceiptHead) => SiteReceiptHead = (head) => head
+  rewrite: (head: SiteReceiptHead) => SiteReceiptHead = (head) => head,
+  profileId = postingProfile
 ) {
   const keys = await crypto.subtle.generateKey(
     { name: "ECDSA", namedCurve: "P-256" },
@@ -74,7 +75,7 @@ async function setup(
   });
   const session = Object.freeze({
     address,
-    profileId: postingProfile,
+    profileId,
     networkId: epochId,
     delegated: false as const,
   });
@@ -241,6 +242,41 @@ it("retires the old observation on renewal and refuses a repeated revision", asy
   expect(await verifier.observe(signal())).toBeNull();
   expect(second?.current()).toBe(false);
   verifier.close();
+});
+
+// The RFC 4122 DNS namespace id is version 1, as the oldest profile ids are.
+const versionOneId = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
+
+it.each([
+  ["version 1", versionOneId],
+  ["version 7", "017f22e2-79b0-7cc3-98c4-dc0c0c07398f"],
+])(
+  "verifies a signed view for a %s profile id",
+  async (_version, profileId) => {
+    const { account, verifier } = await setup(undefined, profileId);
+    const observation = await verifier.observe(signal());
+    if (!observation) throw new Error("Missing signed view");
+    expect(bindPeerView(account, observation)?.size).toBe(1);
+    verifier.close();
+  }
+);
+
+it.each([
+  versionOneId.toUpperCase(),
+  "00000000-0000-0000-0000-000000000000",
+  versionOneId.replaceAll("-", ""),
+  versionOneId.slice(0, -1),
+  versionOneId + " ",
+  "",
+])("denies the malformed profile id %p", async (profileId) => {
+  await expect(setup(undefined, profileId)).rejects.toThrow("No public viewer");
+});
+
+it("still requires a version-4 Wave id", () => {
+  const viewer = { address, profileId: postingProfile };
+  expect(() => siteViewerPayload(epochId, versionOneId, viewer)).toThrow(
+    "Public Wave observation unavailable"
+  );
 });
 
 it("denies an unrelated origin even with the same pinned viewer", async () => {
