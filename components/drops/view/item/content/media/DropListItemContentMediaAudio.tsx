@@ -39,7 +39,12 @@ function audioSource(stored: string): string | null {
     ) {
       return null;
     }
-    return serializeAudioUrl(url, value);
+    // Encode the entire media reference, including query and fragment. Preserve
+    // IPv6 brackets and existing percent escapes in signed playback URLs.
+    return encodeURI(serializeAudioUrl(url, value))
+      .replaceAll("%5B", "[")
+      .replaceAll("%5D", "]")
+      .replaceAll(/%25([\da-f]{2})/giu, "%$1");
   } catch {
     return null;
   }
