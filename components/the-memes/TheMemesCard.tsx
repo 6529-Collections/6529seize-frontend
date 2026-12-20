@@ -1,6 +1,6 @@
 "use client";
 
-import { usePageLinkLocale } from "@/components/i18n/LocalizedRoute";
+import { usePageLinkOptions } from "@/components/i18n/LocalizedRoute";
 import CollectionCardMetadataRow from "@/components/collection-page/CollectionCardMetadataRow";
 import CollectionCardMetricLine from "@/components/collection-page/CollectionCardMetricLine";
 import NFTImage from "@/components/nft-image/NFTImage";
@@ -135,7 +135,7 @@ export default function TheMemesCard({
   readonly locale?: SupportedLocale;
 }) {
   const resolvedLocale = locale ?? DEFAULT_LOCALE;
-  const linkLocale = usePageLinkLocale(resolvedLocale);
+  const linkOptions = usePageLinkOptions(resolvedLocale);
   const mediaNft = toMemeArtwork(nft);
   const mediaMimeType = getNftMimeType(mediaNft);
   const metricText = getNftMetricText(nft, sort, volumeType, resolvedLocale);
@@ -143,7 +143,7 @@ export default function TheMemesCard({
 
   return (
     <Link
-      href={getTheMemesDetailHref({ id: nft.id, locale: linkLocale })}
+      href={getTheMemesDetailHref({ id: nft.id, ...linkOptions })}
       aria-label={t(resolvedLocale, "theMemes.card.linkAriaLabel", {
         name: nft.name,
         tokenId,

@@ -1,4 +1,7 @@
-import { usePageLinkLocale } from "@/components/i18n/LocalizedRoute";
+import {
+  type PageLinkOptions,
+  usePageLinkOptions,
+} from "@/components/i18n/LocalizedRoute";
 import DotLoader from "@/components/dotLoader/DotLoader";
 import NFTImage from "@/components/nft-image/NFTImage";
 import NothingHereYetSummer from "@/components/nothingHereYet/NothingHereYetSummer";
@@ -14,7 +17,7 @@ export function printMemeReferences(
   memesLoaded: boolean = true,
   hideTitle: boolean = false,
   locale: SupportedLocale = DEFAULT_LOCALE,
-  linkLocale: SupportedLocale = locale
+  linkOptions: PageLinkOptions = { locale, keepDefaultLocale: false }
 ) {
   return (
     <div className="tw-pt-2">
@@ -36,7 +39,7 @@ export function printMemeReferences(
                     <a
                       href={getRouteHrefWithLocale({
                         href: `/${routerPath}/${nft.id}`,
-                        locale: linkLocale,
+                        ...linkOptions,
                       })}
                       aria-label={t(locale, "rememes.detail.references.card", {
                         tokenId: nft.id,
@@ -92,7 +95,7 @@ export function RememeReferencesGrid({
   readonly loading?: boolean | undefined;
   readonly locale?: SupportedLocale | undefined;
 }) {
-  const linkLocale = usePageLinkLocale(locale);
+  const linkOptions = usePageLinkOptions(locale);
   return (
     <section aria-busy={loading} className="tw-space-y-5 tw-pb-5">
       <h2 className="tw-mb-0 tw-text-lg tw-font-semibold tw-text-iron-200 md:tw-text-base md:tw-leading-6 md:tw-text-iron-100">
@@ -113,7 +116,7 @@ export function RememeReferencesGrid({
                 <a
                   href={getRouteHrefWithLocale({
                     href: `/the-memes/${nft.id}`,
-                    locale: linkLocale,
+                    ...linkOptions,
                   })}
                   aria-label={t(locale, "rememes.detail.references.card", {
                     tokenId: nft.id,

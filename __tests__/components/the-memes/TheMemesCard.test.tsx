@@ -54,6 +54,7 @@ jest.mock("@/components/drops/media/MediaTypeBadge", () => ({
   ),
 }));
 
+import { LocalizedRoute } from "@/components/i18n/LocalizedRoute";
 import NFTImage from "@/components/nft-image/NFTImage";
 import NFTImageBalance from "@/components/nft-image/NFTImageBalance";
 import TheMemesCard from "@/components/the-memes/TheMemesCard";
@@ -134,6 +135,23 @@ describe("TheMemesCard", () => {
   beforeEach(() => {
     mockNFTImage.mockClear();
     mockNFTImageBalance.mockClear();
+  });
+
+  it("carries an explicit English route to the detail page", () => {
+    render(
+      <LocalizedRoute requestedLocale="en-US">
+        <TheMemesCard
+          nft={nft}
+          sort={MemesSort.EDITION_SIZE}
+          volumeType={VolumeType.ALL_TIME}
+          hasConnectedProfile={false}
+        />
+      </LocalizedRoute>
+    );
+    expect(screen.getByRole("link")).toHaveAttribute(
+      "href",
+      "/the-memes/6529?locale=en-US"
+    );
   });
 
   it("keeps the card link, artwork, media badge, title, and sort metric", () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { usePageLinkLocale } from "@/components/i18n/LocalizedRoute";
+import { usePageLinkOptions } from "@/components/i18n/LocalizedRoute";
 import CollectionCardMetadataRow from "@/components/collection-page/CollectionCardMetadataRow";
 import CollectionCardMetricLine from "@/components/collection-page/CollectionCardMetricLine";
 import NFTImage from "@/components/nft-image/NFTImage";
@@ -32,14 +32,14 @@ export default function MemeLabNftCard({
   readonly locale?: SupportedLocale | undefined;
   readonly showArtistMetric?: boolean | undefined;
 }) {
-  const linkLocale = usePageLinkLocale(locale);
+  const linkOptions = usePageLinkOptions(locale);
   const mediaMimeType = getNftMimeType(nft);
   const tokenId = formatInteger(locale, nft.id);
 
   return (
     <Link
       key={`${nft.contract}-${nft.id}`}
-      href={getMemeLabDetailHref({ id: nft.id, locale: linkLocale })}
+      href={getMemeLabDetailHref({ id: nft.id, ...linkOptions })}
       aria-label={t(locale, "memeLab.card.linkAriaLabel", {
         name: nft.name,
         tokenId,

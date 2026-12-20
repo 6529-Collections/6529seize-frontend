@@ -7,6 +7,7 @@ import {
 import { ApiMemeLabTokenTypeEnum } from "@/generated/models/ApiMemeLab";
 import type { ApiMemeLabStats } from "@/generated/models/ApiMemeLabStats";
 import { SeizeConnectProvider } from "@/components/auth/SeizeConnectContext";
+import { LocalizedRoute } from "@/components/i18n/LocalizedRoute";
 import MemeLabPageComponent from "@/components/memelab/MemeLabPage";
 import { MEME_FOCUS } from "@/components/the-memes/MemeShared";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -409,6 +410,30 @@ function setupMockApiCalls(
 }
 
 describe("MemeLabPageComponent", () => {
+  it("keeps explicit English in Meme Lab navigation", async () => {
+    setupMockApiCalls(1, {
+      market_data: memeLabMarketData({ has_distribution: true }),
+    });
+    renderWithQueryClient(
+      <LocalizedRoute requestedLocale="en-US">
+        <MemeLabPageComponent nftId="1" />
+      </LocalizedRoute>
+    );
+
+    expect(
+      await screen.findByRole("link", { name: "Test Collection" })
+    ).toHaveAttribute(
+      "href",
+      "/meme-lab/collection/Test-Collection?locale=en-US"
+    );
+    expect(
+      screen.getByRole("link", { name: "Back to Meme Lab" })
+    ).toHaveAttribute("href", "/meme-lab?locale=en-US");
+    expect(
+      screen.getByRole("link", { name: "Distribution Plan" })
+    ).toHaveAttribute("href", "/meme-lab/1/distribution?locale=en-US");
+  });
+
   it("renders without crashing", async () => {
     setupMockApiCalls();
 
@@ -1249,7 +1274,8 @@ describe("MemeLabPageComponent", () => {
         "the-memes",
         true,
         true,
-        "de-DE"
+        "de-DE",
+        { locale: "de-DE", keepDefaultLocale: false }
       );
     });
   });

@@ -2,9 +2,8 @@ import { act, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import {
   LocalizedRoute,
-  useKeepDefaultLocale,
   usePageLanguage,
-  usePageLinkLocale,
+  usePageLinkOptions,
 } from "@/components/i18n/LocalizedRoute";
 import { getRememesBrowseQuery } from "@/components/rememes/rememesRouteParams";
 import { getTheMemesDetailHref } from "@/components/the-memes/theMemesRouteParams";
@@ -14,12 +13,11 @@ import { t } from "@/i18n/messages";
 
 function DetailLink() {
   const locale = usePageLanguage(DEFAULT_LOCALE);
-  const linkLocale = usePageLinkLocale(locale);
-  const keepDefault = useKeepDefaultLocale();
+  const linkOptions = usePageLinkOptions(locale);
   return (
     <a
-      href={getTheMemesDetailHref({ id: 42, locale: linkLocale })}
-      data-explicit-default={keepDefault}
+      href={getTheMemesDetailHref({ id: 42, ...linkOptions })}
+      data-explicit-default={linkOptions.keepDefaultLocale}
     >
       {t(locale, "common.cancel")}
     </a>
@@ -76,6 +74,10 @@ it("preserves explicit routes through preference changes and query updates", () 
   expect(screen.getByRole("link")).toHaveAttribute(
     "data-explicit-default",
     "true"
+  );
+  expect(screen.getByRole("link")).toHaveAttribute(
+    "href",
+    "/the-memes/42?locale=en-US"
   );
   expect(
     getRememesBrowseQuery({

@@ -416,6 +416,7 @@ export default function MemeLabComponent({
               className="hover:tw-text-primary-200 tw-text-sm tw-font-medium tw-text-primary-300 tw-no-underline tw-transition"
               href={getMemeLabCollectionHref({
                 collectionName: collection,
+                keepDefaultLocale,
                 locale: linkLocale,
               })}
               aria-label={t(locale, "memeLab.collection.viewAriaLabel", {

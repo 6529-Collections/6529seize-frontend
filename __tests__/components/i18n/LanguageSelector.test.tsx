@@ -189,6 +189,22 @@ it("keeps the active language checked and announces a delayed choice and its ret
   expect(button).toHaveFocus();
 });
 
+it("keeps Automatic selected while the browser language loads", async () => {
+  const user = userEvent.setup();
+  jest.mocked(useBrowserLocaleLoad).mockReturnValue({
+    status: "pending",
+    target: "fr-FR",
+  });
+  render(<LanguageSelector />);
+  const button = screen.getByRole("button", { name: "Language English (US)" });
+  expect(button).toHaveAccessibleDescription("Français · Loading…");
+  await user.click(button);
+  expect(
+    await screen.findByRole("option", { selected: true })
+  ).toHaveAccessibleName(/Automatic.*Loading/);
+  expect(setLanguagePreference).not.toHaveBeenCalled();
+});
+
 it("retries Automatic in the compact menu without saving a fixed locale", async () => {
   const user = userEvent.setup();
   jest.mocked(useBrowserLocaleLoad).mockReturnValue({
@@ -202,6 +218,9 @@ it("retries Automatic in the compact menu without saving a fixed locale", async 
   const retry = await screen.findByRole("option", {
     name: /Automatic.*Retry/,
   });
+  expect(screen.getByRole("option", { selected: true })).toBe(retry);
   await user.click(retry);
+  expect(setLanguagePreference).toHaveBeenCalledTimes(1);
   expect(setLanguagePreference).toHaveBeenCalledWith(null);
+  await waitFor(() => expect(button).toHaveFocus());
 });

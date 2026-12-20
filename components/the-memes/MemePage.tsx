@@ -33,7 +33,7 @@ import useCapacitor from "@/hooks/useCapacitor";
 import { formatInteger } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
-  normalizeLocale,
+  DEFAULT_LOCALE,
   resolveExplicitLocale,
   type SupportedLocale,
 } from "@/i18n/locales";
@@ -187,8 +187,8 @@ export default function MemePage({
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const { isCapacitor } = useCapacitor();
-  const linkLocale = normalizeLocale(searchParams.get("locale"));
-  const locale = useBrowserLocale("page", resolveExplicitLocale(searchParams));
+  const explicitLocale = resolveExplicitLocale(searchParams);
+  const locale = useBrowserLocale("page", explicitLocale);
   const returnContext = getProfileCollectedReturnContext(
     searchParams.get(PROFILE_COLLECTED_RETURN_PARAM)
   );
@@ -654,7 +654,8 @@ export default function MemePage({
                 <Link
                   href={getTheMemesRouteHrefWithLocale({
                     href: "/the-memes",
-                    locale: linkLocale,
+                    keepDefaultLocale: explicitLocale === DEFAULT_LOCALE,
+                    locale: explicitLocale ?? DEFAULT_LOCALE,
                   })}
                   aria-label={t(locale, "theMemes.detail.backLink.ariaLabel")}
                   className="tw-group -tw-ml-2 tw-inline-flex tw-items-center tw-gap-2 tw-rounded-md tw-px-2 tw-py-2 tw-text-xs tw-font-semibold tw-leading-5 tw-text-iron-300 tw-no-underline tw-transition-colors hover:tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"

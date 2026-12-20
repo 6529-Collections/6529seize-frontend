@@ -31,18 +31,36 @@ export function useKeepDefaultLocale() {
   return useContext(LinkLanguage) === DEFAULT_LOCALE;
 }
 
-export function LocalizedRoute({
-  as: Element = "main",
-  requestedLocale,
-  children,
-  ...attributes
-}: {
+export interface PageLinkOptions {
+  readonly locale: SupportedLocale;
+  readonly keepDefaultLocale: boolean;
+}
+
+export function usePageLinkOptions(fallback: SupportedLocale): PageLinkOptions {
+  const locale = usePageLinkLocale(fallback);
+  const keepDefaultLocale = useKeepDefaultLocale();
+  return { locale, keepDefaultLocale };
+}
+
+interface LocalizedRouteProps {
   readonly as?: "main" | "div";
   readonly requestedLocale?: string | readonly string[] | null | undefined;
   readonly children: ReactNode;
   readonly className?: string | undefined;
   readonly "data-nft-card-page"?: boolean;
-}) {
+}
+
+export function LocalizedRoute({ as = "main", ...props }: LocalizedRouteProps) {
+  return <LocalizedRouteProvider as={as} {...props} />;
+}
+
+/** Omit the element when the caller needs to own its existing route root. */
+export function LocalizedRouteProvider({
+  as: Element,
+  requestedLocale,
+  children,
+  ...attributes
+}: LocalizedRouteProps) {
   const first =
     typeof requestedLocale === "string"
       ? requestedLocale
@@ -52,13 +70,19 @@ export function LocalizedRoute({
     : undefined;
   const language = useBrowserLocale("page", override);
 
-  return (
+  const content = (
+    <DisplayLanguage.Provider value={language}>
+      <LinkLanguage.Provider value={override ?? null}>
+        {children}
+      </LinkLanguage.Provider>
+    </DisplayLanguage.Provider>
+  );
+
+  return Element ? (
     <Element {...attributes} lang={language}>
-      <DisplayLanguage.Provider value={language}>
-        <LinkLanguage.Provider value={override ?? null}>
-          {children}
-        </LinkLanguage.Provider>
-      </DisplayLanguage.Provider>
+      {content}
     </Element>
+  ) : (
+    content
   );
 }

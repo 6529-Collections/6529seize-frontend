@@ -34,6 +34,19 @@ describe("RememePage helpers", () => {
     expect(container.querySelectorAll("a").length).toBe(1);
   });
 
+  it("preserves an explicitly requested default on shared references", () => {
+    render(
+      printMemeReferences([meme], "the-memes", true, false, "en-US", {
+        locale: "en-US",
+        keepDefaultLocale: true,
+      })
+    );
+    expect(screen.getByRole("link")).toHaveAttribute(
+      "href",
+      "/the-memes/1?locale=en-US"
+    );
+  });
+
   it("shows loading text when memes not loaded", () => {
     render(printMemeReferences([], "path", false));
     expect(screen.getByText("Fetching references")).toBeInTheDocument();

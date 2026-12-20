@@ -75,7 +75,9 @@ export default function LanguageSelector({
   const preference = useLanguagePreference();
   const load = useBrowserLocaleLoad();
   const requested = preference ?? "auto";
-  const selected = load || preference !== null ? locale : "auto";
+  // Automatic stays selected even when its browser language fails to load.
+  // Only show a fixed language as active once its translations are ready.
+  const selected = requested === "auto" ? "auto" : locale;
   const failed = load?.status === "failed";
   const statusKey = failed ? "common.unavailable" : "common.loading";
   const optionKey = failed ? "common.retry" : "common.loading";
