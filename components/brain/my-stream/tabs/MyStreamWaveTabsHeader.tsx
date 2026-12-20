@@ -49,6 +49,7 @@ import MyStreamActionTooltip from "../MyStreamActionTooltip";
 import { useSidebarState } from "../../../../hooks/useSidebarState";
 import WaveParentNavigation from "@/components/waves/header/WaveParentNavigation";
 import WaveRepButton from "@/components/waves/header/rep/WaveRepButton";
+import PublicWaveEntry from "./PublicWaveEntry";
 import WaveJoinCta from "@/components/waves/header/WaveJoinCta";
 import CompactWaveActions from "./CompactWaveActions";
 import WaveHeaderDisplayMenu from "./WaveHeaderDisplayMenu";
@@ -650,6 +651,7 @@ export default function MyStreamWaveTabsHeader({
               : actionsClassName
           }
         >
+          {!isDirectMessage && !isPhoneWave && <PublicWaveEntry wave={wave} />}
           <WaveJoinCta
             wave={wave}
             tooltipId={headerActionsTooltipId}
