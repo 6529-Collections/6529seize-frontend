@@ -17,9 +17,9 @@ The shared body renderer handles markdown, mentions, emoji shortcodes, and links
 Multipart drops ("storms") stay in one card while users switch parts.
 
 In Waves and direct messages, `Copy link`, `Edit` and `More actions` can follow
-your browser language. This also applies to image viewer controls and PDF
-navigation. Artwork, Drop text and filenames stay as supplied. Some errors
-appear in English.
+your [display language](../../navigation/flow-navigation-entry-and-switching.md#choose-a-display-language).
+This also applies to image viewer controls and PDF navigation. Artwork,
+Drop text and filenames stay as supplied. Some errors appear in English.
 
 ## Location in the Site
 

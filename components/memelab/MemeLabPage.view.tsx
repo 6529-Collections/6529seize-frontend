@@ -1,3 +1,4 @@
+import { usePageLinkOptions } from "@/components/i18n/LocalizedRoute";
 import MemeLabLeaderboard from "@/components/leaderboard/MemeLabLeaderboard";
 import { MemeLabOverviewDetails } from "@/components/memelab/MemeLabAdditionalDetails";
 import {
@@ -29,6 +30,7 @@ export function MemeLabReferences({
   readonly originalMemesLoaded: boolean;
   readonly locale: SupportedLocale;
 }) {
+  const linkOptions = usePageLinkOptions(locale);
   return (
     <section aria-labelledby="meme-lab-references-heading" className="tw-pb-3">
       <h2
@@ -42,7 +44,8 @@ export function MemeLabReferences({
         "the-memes",
         originalMemesLoaded,
         true,
-        locale
+        locale,
+        linkOptions
       )}
     </section>
   );

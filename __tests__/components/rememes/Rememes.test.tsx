@@ -1,3 +1,4 @@
+import { LocalizedRoute } from "@/components/i18n/LocalizedRoute";
 import { t } from "@/i18n/messages";
 import Rememes from "@/components/rememes/Rememes";
 import { RememeSort } from "@/components/rememes/rememesTypes";
@@ -90,6 +91,24 @@ describe("Rememes component", () => {
     jest.clearAllMocks();
     mockRememesApi();
     global.fetch = jest.fn(() => Promise.resolve({ json: () => ({}) } as any));
+  });
+
+  it("keeps explicit en-US on detail and add links", async () => {
+    render(
+      <TitleProvider>
+        <LocalizedRoute requestedLocale="EN-us">
+          <Rememes />
+        </LocalizedRoute>
+      </TitleProvider>
+    );
+    expect(
+      await screen.findByRole("link", {
+        name: "View Example ReMeme, ReMeme #1",
+      })
+    ).toHaveAttribute("href", "/rememes/0x/1?locale=en-US");
+    expect(
+      screen.getByRole("link", { name: t("en-US", "rememes.actions.add") })
+    ).toHaveAttribute("href", "/rememes/add?locale=en-US");
   });
 
   it("fetches rememes and changes sorting", async () => {

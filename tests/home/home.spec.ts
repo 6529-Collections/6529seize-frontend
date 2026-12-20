@@ -2274,13 +2274,14 @@ test("collapsed sidebar fits full rows when a desktop update appears @smoke @med
       .getByLabel("Primary sidebar", { exact: true })
       .locator("[data-sidebar-account]");
     await expect(share).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
-    // Builds with the Transactions page have one more row in the sidebar.
-    // Give that row its full height, so the other rows keep the geometry
-    // this test was written for: 46px before Update, less after it.
+    const language = navigation.getByRole("button", { name: /^Language\b/ });
+    await expect(language).toBeInViewport({ ratio: 1 });
+    // Allow a full row for Language and the optional Transactions link.
+    // Update should still reduce the row height from 46px.
     const transactionsRows = await navigation
       .getByRole("link", { name: "Transactions", exact: true })
       .count();
-    const fullRowsHeight = 600 + 46 * transactionsRows;
+    const fullRowsHeight = 600 + 46 * (1 + transactionsRows);
     const shortHeight = 460 + 42 * transactionsRows;
     await page.setViewportSize({ width: 1440, height: fullRowsHeight });
     await expect(account).toHaveAttribute("data-sidebar-account", "signed-out");
@@ -2316,6 +2317,7 @@ test("collapsed sidebar fits full rows when a desktop update appears @smoke @med
 
     await page.setViewportSize({ width: 1440, height: shortHeight });
     await expect(about).toHaveCSS("height", "42px");
+    await expect(language).toBeInViewport({ ratio: 1 });
     await expect(update).toBeInViewport({ ratio: 1 });
     await expect(
       account.getByRole("button", { name: "Connect Wallet", exact: true })
@@ -2617,6 +2619,96 @@ for (const { width, stored, expectedWidth } of [
     await expectNoHorizontalOverflow(page);
   });
 }
+
+test.describe("Sidebar language preference", () => {
+  test.use({ locale: "en-US" });
+
+  test("persists a language across reloads and restores browser language @smoke @medium", async ({
+    page,
+  }, testInfo) => {
+    const mobile = isMobileWebProject(testInfo.project.name);
+    test.skip(
+      !mobile && !isDesktopWebProject(testInfo.project.name),
+      "Small-screen and desktop web navigation"
+    );
+    await page.setViewportSize(
+      mobile ? { width: 320, height: 640 } : { width: 1440, height: 900 }
+    );
+    await page.goto("/about", { waitUntil: "domcontentloaded" });
+
+    const english = page.getByRole("group", { name: "Primary sidebar" });
+    const french = page.getByRole("group", {
+      name: "Barre latérale principale",
+    });
+    const englishTrigger = english.getByRole("button", {
+      name: /^Language\b/,
+    });
+    const frenchTrigger = french.getByRole("button", { name: /^Langue\b/ });
+    const choices = page.getByRole("listbox");
+    const automatic = choices.getByRole("option", {
+      name: "Automatic (browser language)",
+      selected: true,
+    });
+    const frenchHeading = page.getByRole("heading", {
+      level: 1,
+      name: "À propos de 6529",
+    });
+    const openMenu = async (name: string) => {
+      if (mobile) {
+        await page.getByRole("button", { name, exact: true }).click();
+      }
+    };
+
+    await openMenu("Open menu");
+    await expect(englishTrigger).toBeEnabled();
+    await expect(englishTrigger).toBeInViewport({ ratio: 1 });
+    await expect(
+      english.getByRole("button", { name: "Connect Wallet", exact: true })
+    ).toBeInViewport({ ratio: 1 });
+    await englishTrigger.focus();
+    await page.keyboard.press("Enter");
+    await expect(automatic).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(choices).toBeHidden();
+    await expect(englishTrigger).toBeFocused();
+    await expect(englishTrigger).toHaveAccessibleDescription(
+      "Automatic (browser language)"
+    );
+
+    await englishTrigger.click();
+    await choices
+      .getByRole("option", { name: "Français", exact: true })
+      .click();
+    await expect(frenchTrigger).toHaveAccessibleName(/Langue.*Français/);
+    await expect(frenchHeading).toBeVisible();
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(frenchHeading).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await openMenu("Ouvrir le menu");
+    await expect(frenchTrigger).toHaveAccessibleName(/Langue.*Français/);
+    await frenchTrigger.focus();
+    await page.keyboard.press("Enter");
+    await expect(
+      choices.getByRole("option", { name: "Français", selected: true })
+    ).toBeVisible();
+    await expect(
+      choices.getByRole("option", {
+        name: "Automatique (langue du navigateur)",
+      })
+    ).toBeVisible();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("Enter");
+    await expect(englishTrigger).toBeFocused();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "About 6529" })
+    ).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(automatic).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(englishTrigger).toBeFocused();
+    await expectNoHorizontalOverflow(page);
+  });
+});
 
 test.describe("header share accessibility (ja-JP)", () => {
   test.use({ locale: "ja-JP" });

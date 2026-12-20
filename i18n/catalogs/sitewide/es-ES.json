@@ -7121,6 +7121,8 @@
   "join6529.visual.memeCardFallbackAria": "{label} Meme Card",
   "join6529.visual.memeFallback": "Meme",
   "join6529.visual.wave": "Wave",
+  "languageSelector.automatic": "Automático (idioma del navegador)",
+  "languageSelector.label": "Idioma",
   "legacyBrowser.ios.body": "Actualiza en Ajustes > General > Actualización de software y, después, vuelve a abrir {appName}.",
   "legacyBrowser.ios.title": "{appName} requiere iOS 16.4 o posterior",
   "legacyBrowser.other.body": "Actualiza tu navegador a su última versión y vuelve a abrir 6529.",

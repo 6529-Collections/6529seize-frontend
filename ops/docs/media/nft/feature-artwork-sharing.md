@@ -23,13 +23,11 @@ To share the page from the sidebar or header, use
 
 ## Language and screen readers
 
-Artwork sharing uses the first supported browser language, defaulting to US
-English. Supported languages are US and UK English, Spanish, Brazilian
-Portuguese, Japanese, Simplified and Traditional Chinese, Korean, French,
-German, Turkish and Russian. Only five `locale` values in the page URL
-override your browser preference. They are `en-US`, `en-GB`, `fr-FR`, `es-ES`
-and `de-DE`. Other page controls can use a different language. Titles, artist
-names and collection names stay unchanged.
+Artwork sharing uses your
+[display language](../../navigation/flow-navigation-entry-and-switching.md#choose-a-display-language).
+A `locale` value in the page URL takes priority if it is `en-US`, `en-GB`,
+`fr-FR`, `es-ES` or `de-DE`. Other page controls can use a different
+language. Titles, artist names and collection names stay unchanged.
 
 `Copy caption` and `Copy link` each show their own confirmation. Screen readers
 can announce the copy result, image preparation and preview readiness.

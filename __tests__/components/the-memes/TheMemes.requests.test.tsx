@@ -1,3 +1,4 @@
+import { LocalizedRoute } from "@/components/i18n/LocalizedRoute";
 import TheMemesComponent from "@/components/the-memes/TheMemes";
 import type { MemeSeason } from "@/entities/ISeason";
 import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedData";
@@ -126,6 +127,29 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.useRealTimers();
+});
+
+it("retains explicit en-US on mount and when reversing the sort", async () => {
+  mockSearchParams = new URLSearchParams("locale=en-US");
+  const initial = queueRequest();
+  const sorted = queueRequest();
+  await act(async () => {
+    render(
+      <LocalizedRoute requestedLocale={mockSearchParams.get("locale")}>
+        <TheMemesComponent />
+      </LocalizedRoute>
+    );
+  });
+  expect(mockRouter.push).toHaveBeenLastCalledWith(
+    "/the-memes?sort=age&sort_dir=asc&locale=en-US"
+  );
+  await act(async () => initial.resolve({ data: ascending }));
+
+  fireEvent.click(screen.getByRole("button", { name: "Sort descending" }));
+  expect(mockRouter.push).toHaveBeenLastCalledWith(
+    "/the-memes?sort=age&sort_dir=desc&locale=en-US"
+  );
+  await act(async () => sorted.resolve({ data: descending }));
 });
 
 it.each(["stale-first", "latest-first"])(

@@ -87,7 +87,7 @@ function startLoad(locale: MessageLocale): Promise<unknown> | null {
 
 // Start both requests while the page's scripts evaluate, before hydration.
 // `?locale=` pages were server-rendered in that locale and hydrate once it
-// arrives; the browser locale is applied after hydration by useBrowserLocale.
+// arrives. The saved choice or browser locale applies after hydration.
 // Some browser contexts (workers, prerender) have no location.
 const pageLocation = (globalThis as { location?: Location }).location;
 const routeLocale = normalizeLocale(

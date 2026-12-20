@@ -12,6 +12,7 @@ import type { ElementType } from "react";
 import { useSeizeConnectContext } from "../auth/SeizeConnectContext";
 
 type MenuItem = {
+  readonly menuId?: string | undefined;
   readonly label: string;
   readonly pending?: boolean;
   readonly active?: boolean;
@@ -25,7 +26,7 @@ type MenuItem = {
 };
 
 function getItemKey(item: MenuItem): string {
-  return item.path ?? item.label;
+  return item.path ?? item.menuId ?? item.label;
 }
 
 function hasMenuChildren(
@@ -323,7 +324,7 @@ export default function AppSidebarMenuItems({
       <ul className="tw-list-none tw-space-y-2 tw-pl-0">
         {visibleMenu.map((item) => (
           <li
-            key={item.label}
+            key={getItemKey(item)}
             className={item.pending ? "tw-invisible" : undefined}
           >
             <TopLevelMenuItem

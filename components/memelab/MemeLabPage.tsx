@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  usePageLanguage,
+  usePageLinkOptions,
+} from "@/components/i18n/LocalizedRoute";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { useAuth } from "@/components/auth/Auth";
 import { getActivityTypeItems } from "@/components/latest-activity/ActivityFilters";
@@ -70,11 +74,13 @@ import {
 
 export default function MemeLabPageComponent({
   nftId,
-  locale = DEFAULT_LOCALE,
+  locale: linkLocale = DEFAULT_LOCALE,
 }: {
   readonly nftId: string;
   readonly locale?: SupportedLocale | undefined;
 }) {
+  const locale = usePageLanguage(linkLocale);
+  const linkOptions = usePageLinkOptions(linkLocale);
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnContext = getProfileCollectedReturnContext(
@@ -552,7 +558,7 @@ export default function MemeLabPageComponent({
                 <Link
                   href={getMemeLabRouteHrefWithLocale({
                     href: "/meme-lab",
-                    locale,
+                    ...linkOptions,
                   })}
                   aria-label={t(locale, "memeLab.detail.backLink.ariaLabel")}
                   className="tw-group -tw-ml-2 tw-inline-flex tw-items-center tw-gap-2 tw-rounded-md tw-px-2 tw-py-2 tw-text-xs tw-font-semibold tw-leading-5 tw-text-iron-300 tw-no-underline tw-transition-colors hover:tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"

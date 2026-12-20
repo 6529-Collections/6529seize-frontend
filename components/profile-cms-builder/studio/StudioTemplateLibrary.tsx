@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/profile-cms-builder";
 import { useMemo, useState } from "react";
 
 import CmsSiteRenderer from "@/components/profile-cms/CmsSiteRenderer";

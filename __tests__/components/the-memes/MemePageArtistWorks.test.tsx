@@ -1,5 +1,6 @@
 import { withoutLocaleDictionary } from "@/__tests__/utils/withoutLocaleDictionary";
 import { t } from "@/i18n/messages";
+import { LocalizedRouteProvider } from "@/components/i18n/LocalizedRoute";
 import MemePageArtistWorks from "@/components/the-memes/MemePageArtistWorks";
 import { MEMES_CONTRACT } from "@/constants/constants";
 import type { ApiArtistNameItem } from "@/generated/models/ApiArtistNameItem";
@@ -218,6 +219,25 @@ it("retries both failed profile and winner requests with one action", async () =
   expect(
     screen.queryByRole("button", { name: "Try again" })
   ).not.toBeInTheDocument();
+});
+
+it.each([
+  { route: undefined, href: "/the-memes/6" },
+  { route: "en-US", href: "/the-memes/6?locale=en-US" },
+])("uses only the route locale ($route)", async ({ route, href }) => {
+  const client = new QueryClient();
+  render(
+    <QueryClientProvider client={client}>
+      <LocalizedRouteProvider requestedLocale={route}>
+        <MemePageArtistWorks
+          nft={{ id: 1, artist_seize_handle: "" }}
+          locale={route ? "en-US" : "fr-FR"}
+        />
+      </LocalizedRouteProvider>
+    </QueryClientProvider>
+  );
+  const link = await screen.findByRole("link", { name: /Artwork 6/ });
+  expect(link).toHaveAttribute("href", href);
 });
 
 it.each<SupportedLocale>(["en-US", "en-GB", "fr-FR", "es-ES", "de-DE"])(

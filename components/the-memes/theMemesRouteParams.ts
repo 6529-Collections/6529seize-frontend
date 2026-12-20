@@ -33,15 +33,17 @@ export function getTheMemesRouteLocale({
 
 export function getTheMemesRouteHrefWithLocale({
   href,
+  keepDefaultLocale = false,
   locale,
 }: {
   readonly href: string;
+  readonly keepDefaultLocale?: boolean;
   readonly locale: SupportedLocale;
 }): string {
   const [pathname = "", currentQuery = ""] = href.split("?");
   const query = new URLSearchParams(currentQuery);
 
-  if (locale === DEFAULT_LOCALE) {
+  if (locale === DEFAULT_LOCALE && !keepDefaultLocale) {
     query.delete("locale");
   } else {
     query.set("locale", locale);
@@ -52,12 +54,14 @@ export function getTheMemesRouteHrefWithLocale({
 }
 
 export function getTheMemesBrowseHref({
+  keepDefaultLocale = false,
   locale,
   seasonId,
   sort,
   sortDir,
   yearId,
 }: {
+  readonly keepDefaultLocale?: boolean;
   readonly locale: SupportedLocale;
   readonly seasonId?: number | null | undefined;
   readonly sort: string;
@@ -77,21 +81,25 @@ export function getTheMemesBrowseHref({
     query.set("szn", seasonId.toString());
   }
 
-  return getTheMemesRouteHrefWithLocale({
-    href: `/the-memes?${query.toString()}`,
-    locale,
-  });
+  if (keepDefaultLocale || locale !== DEFAULT_LOCALE) {
+    query.set("locale", locale);
+  }
+
+  return `/the-memes?${query.toString()}`;
 }
 
 export function getTheMemesDetailHref({
   id,
+  keepDefaultLocale = false,
   locale,
 }: {
   readonly id: string | number;
+  readonly keepDefaultLocale?: boolean;
   readonly locale: SupportedLocale;
 }): string {
   return getTheMemesRouteHrefWithLocale({
     href: `/the-memes/${encodeURIComponent(String(id))}`,
+    keepDefaultLocale,
     locale,
   });
 }

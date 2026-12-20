@@ -7373,6 +7373,8 @@
   "join6529.visual.memeCardFallbackAria": "{label} Meme Kartı",
   "join6529.visual.memeFallback": "Meme",
   "join6529.visual.wave": "Wave",
+  "languageSelector.automatic": "Otomatik (tarayıcı dili)",
+  "languageSelector.label": "Dil",
   "leaderboard.downloadAllPages": "Tüm Sayfaları İndir",
   "leaderboard.downloadPage": "Sayfayı İndir",
   "leaderboard.saveOrShareAllPages": "Tüm sayfaları kaydet veya paylaş",
