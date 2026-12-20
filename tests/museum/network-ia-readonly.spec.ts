@@ -545,6 +545,17 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
         .map((item) => item.textContent)
     );
     expect(clippedResults).toEqual([]);
+
+    const figures = page.getByRole("region", { name: "Figures", exact: true });
+    await expect(
+      figures.getByText("Acquisitions", { exact: true })
+    ).toBeVisible();
+    const clippedFigures = await figures.evaluate((section) =>
+      Array.from(section.querySelectorAll("dt, dd"))
+        .filter((cell) => cell.scrollWidth > cell.clientWidth + 1)
+        .map((cell) => cell.textContent)
+    );
+    expect(clippedFigures).toEqual([]);
   });
 
   test("does not play the home page's slideshow under reduced motion", async ({

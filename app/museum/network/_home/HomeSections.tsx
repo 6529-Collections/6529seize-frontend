@@ -339,14 +339,20 @@ export function HomeFigures({
   const figures = homeCounts(catalogue);
   if (figures.length === 0) return null;
   return (
-    <section aria-labelledby="museum-home-figures">
+    <section
+      aria-labelledby="museum-home-figures"
+      className="tw-@container/figures"
+    >
       <SectionHeader
         id="museum-home-figures"
         title={t(locale, "museum.catalogue.home.figuresHeading")}
       />
-      <dl className="tw-m-0 tw-grid tw-grid-cols-2 tw-gap-x-6 tw-gap-y-8 sm:tw-grid-cols-3 lg:tw-grid-cols-6">
+      <dl className="tw-m-0 tw-grid tw-grid-cols-1 tw-gap-x-6 tw-gap-y-8 @[20rem]/figures:tw-grid-cols-2 @[32rem]/figures:tw-grid-cols-3 @[60rem]/figures:tw-grid-cols-6">
         {figures.map((figure) => (
-          <div key={figure.key} className="tw-flex tw-flex-col-reverse">
+          <div
+            key={figure.key}
+            className="tw-flex tw-min-w-0 tw-flex-col-reverse [overflow-wrap:anywhere]"
+          >
             <dt className="tw-mt-1 tw-text-sm tw-leading-5 tw-text-iron-400">
               {t(locale, COUNT_KEYS[figure.key])}
             </dt>
