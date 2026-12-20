@@ -265,10 +265,13 @@ test.describe("About Pages @smoke @medium @large", () => {
     const skipLink = page.getByRole("link", { name: "Skip to main content" });
     await expectKeyboardFocusOutline(page, skipLink);
     await expect(skipLink).toBeInViewport();
+    const beforeSkip = page.url();
     await page.keyboard.press("Enter");
-    const main = page.getByRole("main").first();
+    const main = page.getByRole("main");
+    await expect(main).toHaveCount(1);
     await expect(main).toHaveAttribute("id", "main-content");
     await expect(main).toBeFocused();
+    expect(page.url()).toBe(beforeSkip);
     await page.keyboard.press("Tab");
     await expect(page.getByRole("main").locator(":focus")).toHaveCount(1);
     await expect(
@@ -354,10 +357,13 @@ test.describe("About Pages @smoke @medium @large", () => {
       await expect(skipLink).toHaveAttribute("lang", "ja-JP");
       await expectKeyboardFocusOutline(page, skipLink);
       await expect(skipLink).toBeInViewport();
+      const beforeSkip = page.url();
       await page.keyboard.press("Enter");
-      const main = page.getByRole("main").first();
+      const main = page.getByRole("main");
+      await expect(main).toHaveCount(1);
       await expect(main).toHaveAttribute("id", "main-content");
       await expect(main).toBeFocused();
+      expect(page.url()).toBe(beforeSkip);
       await expectNoHorizontalOverflow(page);
     });
   });
@@ -502,6 +508,7 @@ test.describe("About Pages @smoke @medium @large", () => {
       name: "Mint the latest Meme Card",
     });
     await expect(mintLink).toBeVisible();
+    await expect(page.getByRole("main")).toHaveCount(1);
 
     // The global link reset used to cancel every focus-visible:tw-outline-*
     // utility, so a Tab stop on a ButtonLink painted no indicator at all.

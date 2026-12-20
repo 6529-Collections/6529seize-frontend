@@ -110,7 +110,7 @@ export function TxFrame({
   readonly children?: ReactNode;
 }) {
   return (
-    <main className={NETWORK_REFERENCE_PAGE_CLASSES}>
+    <div className={NETWORK_REFERENCE_PAGE_CLASSES}>
       <div className="tw-mx-auto tw-max-w-3xl">
         <header className="tw-pb-6">
           {back && (
@@ -129,7 +129,7 @@ export function TxFrame({
         </header>
         {children}
       </div>
-    </main>
+    </div>
   );
 }
 

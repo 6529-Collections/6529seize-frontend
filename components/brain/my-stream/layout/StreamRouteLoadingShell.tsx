@@ -98,7 +98,7 @@ export default function StreamRouteLoadingShell({
           </aside>
         )}
 
-        <main className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col tw-bg-iron-950">
+        <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col tw-bg-iron-950">
           {variant === "wave" ? (
             <WaveChatLoading status={ariaLabel} />
           ) : (
@@ -148,7 +148,7 @@ export default function StreamRouteLoadingShell({
               </div>
             </>
           )}
-        </main>
+        </div>
       </div>
     </div>
   );

@@ -14,7 +14,7 @@ export default function ConsolidationMappingToolPage() {
   useSetTitle("Consolidation Mapping Tool | Tools");
 
   return (
-    <main className={`${styles["main"]} tailwind-scope`}>
+    <div className={`${styles["main"]} tailwind-scope`}>
       <div className="tw-w-full tw-px-3">
         <div className="tw-mx-auto tw-w-full tw-px-3 sm:tw-max-w-[540px] md:tw-max-w-[720px] lg:tw-max-w-[960px] min-[1200px]:tw-max-w-[1050px] min-[1300px]:tw-max-w-[1150px] min-[1400px]:tw-max-w-[1250px] min-[1500px]:tw-max-w-[1280px]">
           <div className="-tw-mx-3 tw-flex tw-flex-wrap tw-pt-4">
@@ -47,6 +47,6 @@ export default function ConsolidationMappingToolPage() {
         </div>
       </div>
       <MappingToolInstructions url="https://6529bucket.s3.eu-west-1.amazonaws.com/seize_html/consolidation-mapping-tool/how-to-use.html" />
-    </main>
+    </div>
   );
 }

@@ -194,7 +194,7 @@ export default function MigratedWordPressArticlePage({
   readonly content: MigratedWordPressArticleContent;
 }) {
   return (
-    <main
+    <div
       lang={DEFAULT_LOCALE}
       className="tailwind-scope tw-min-h-screen tw-overflow-x-hidden tw-bg-black tw-text-white"
       data-content-source={content.source}
@@ -237,6 +237,6 @@ export default function MigratedWordPressArticlePage({
           ))}
         </div>
       </article>
-    </main>
+    </div>
   );
 }

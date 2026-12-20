@@ -22,7 +22,7 @@ export default function ValidatorPageFrame({
   readonly children: ReactNode;
 }) {
   return (
-    <main
+    <div
       lang={lang ?? (current ? "en-US" : undefined)}
       className={`tailwind-scope ${ABOUT_PAGE_SURFACE_CLASS_NAME} tw-text-iron-300`}
     >
@@ -35,7 +35,7 @@ export default function ValidatorPageFrame({
         )}
         {children}
       </div>
-    </main>
+    </div>
   );
 }
 

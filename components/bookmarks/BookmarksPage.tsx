@@ -119,7 +119,7 @@ export default function BookmarksPage() {
     );
   }
   return (
-    <main
+    <div
       data-sentry-mask
       className="ph-no-capture tw-mx-auto tw-w-full tw-max-w-3xl tw-px-4 tw-py-6 sm:tw-px-6"
     >
@@ -144,6 +144,6 @@ export default function BookmarksPage() {
       >
         {content}
       </div>
-    </main>
+    </div>
   );
 }

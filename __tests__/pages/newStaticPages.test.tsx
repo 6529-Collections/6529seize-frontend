@@ -172,7 +172,7 @@ describe("Static Pages Rendering", () => {
     it("should maintain consistent document structure across renders", () => {
       const { rerender } = render(<EmailSignatures />);
 
-      const initialMain = document.querySelector("main");
+      const initialMain = document.querySelector("[data-content-source]");
       expect(initialMain).toHaveAttribute(
         "data-content-source",
         "migrated-wordpress"
@@ -180,7 +180,7 @@ describe("Static Pages Rendering", () => {
 
       rerender(<EmailSignatures />);
 
-      expect(document.querySelector("main")).toHaveAttribute(
+      expect(document.querySelector("[data-content-source]")).toHaveAttribute(
         "data-content-source",
         "migrated-wordpress"
       );

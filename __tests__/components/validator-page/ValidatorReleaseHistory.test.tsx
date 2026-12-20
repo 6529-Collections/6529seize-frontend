@@ -46,7 +46,7 @@ describe("Validator release languages", () => {
   });
 
   it("switches navigation and history without changing release data or targets", () => {
-    render(
+    const { container } = render(
       <ValidatorReleaseHistory
         releases={[
           release,
@@ -61,7 +61,7 @@ describe("Validator release languages", () => {
       "aria-current",
       "page"
     );
-    expect(screen.getByRole("main")).toHaveAttribute("lang", "fr-FR");
+    expect(container.firstElementChild).toHaveAttribute("lang", "fr-FR");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Toutes les versions et sommes de contrôle"
     );
@@ -126,8 +126,10 @@ describe("Validator release languages", () => {
   });
 
   it("keeps the guide in English and marks the navigation language", () => {
-    render(<ValidatorPageFrame current="guide">Guide body</ValidatorPageFrame>);
-    expect(screen.getByRole("main")).toHaveAttribute("lang", "en-US");
+    const { container } = render(
+      <ValidatorPageFrame current="guide">Guide body</ValidatorPageFrame>
+    );
+    expect(container.firstElementChild).toHaveAttribute("lang", "en-US");
     expect(screen.getByRole("navigation")).toHaveAttribute("lang", "fr-FR");
   });
 

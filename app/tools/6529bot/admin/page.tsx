@@ -13,9 +13,9 @@ export default async function ReviewbotAdminPage() {
   const result = await getReviewbotAdminDashboard();
 
   return (
-    <main className={styles["main"]}>
+    <div className={styles["main"]}>
       <ReviewbotAdminDashboard result={result} />
-    </main>
+    </div>
   );
 }
 

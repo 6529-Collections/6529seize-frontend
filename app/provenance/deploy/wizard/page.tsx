@@ -18,10 +18,10 @@ export const metadata: Metadata = getAppMetadata({
 
 export default function ProvenanceDeployWizardPage() {
   return (
-    <main className={PAGE}>
+    <div className={PAGE}>
       <ProvenanceNav current="deploy" />
       <WizardHeading releaseTag={REGISTRY_RELEASE.tag} />
       <DeployWizard />
-    </main>
+    </div>
   );
 }

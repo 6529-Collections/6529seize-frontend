@@ -16,19 +16,19 @@ export default async function DropForgeCraftClaimPage({
   const claimId = Number.parseInt(id, 10);
   if (!Number.isFinite(claimId) || claimId < 0) {
     return (
-      <main className={`${styles["main"]} tailwind-scope`}>
+      <div className={`${styles["main"]} tailwind-scope`}>
         <div className="tw-px-2 tw-pb-16 tw-pt-2 lg:tw-px-6 lg:tw-pt-8 xl:tw-px-8">
           <p className="tw-text-red-400">
             <LocalizedDropForgeInvalidClaimIdError />
           </p>
         </div>
-      </main>
+      </div>
     );
   }
   return (
-    <main className={`${styles["main"]} tailwind-scope`}>
+    <div className={`${styles["main"]} tailwind-scope`}>
       <DropForgeCraftClaimPageClient claimId={claimId} />
-    </main>
+    </div>
   );
 }
 

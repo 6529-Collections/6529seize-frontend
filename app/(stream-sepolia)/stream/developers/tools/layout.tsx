@@ -27,7 +27,7 @@ export default function StreamSepoliaLayout({
     notFound();
   }
   return (
-    <main className="tailwind-scope tw-min-h-screen tw-bg-[#0D0D0F] tw-pb-16 tw-text-iron-100">
+    <div className="tailwind-scope tw-min-h-screen tw-bg-[#0D0D0F] tw-pb-16 tw-text-iron-100">
       <StreamClients />
       <div
         role="note"
@@ -61,6 +61,6 @@ export default function StreamSepoliaLayout({
           <InstanceSwitch />
         </footer>
       </div>
-    </main>
+    </div>
   );
 }

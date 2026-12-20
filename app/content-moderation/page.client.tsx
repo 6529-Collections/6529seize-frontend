@@ -429,7 +429,7 @@ export default function ContentModerationPageClient() {
     moderatorContentReady
   );
   return (
-    <main
+    <div
       className="tailwind-scope sentry-block tw-min-h-dvh tw-w-full tw-min-w-0 tw-border-y-0 tw-border-l-0 tw-border-r tw-border-solid tw-border-iron-800 tw-bg-black tw-px-4 tw-py-8 sm:tw-px-6 sm:tw-py-12 lg:tw-px-8"
       data-dd-privacy="hidden"
     >
@@ -597,6 +597,6 @@ export default function ContentModerationPageClient() {
             </div>
           )}
       </div>
-    </main>
+    </div>
   );
 }

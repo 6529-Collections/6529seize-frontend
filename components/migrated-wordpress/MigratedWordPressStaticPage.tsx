@@ -339,7 +339,7 @@ function StaticPageShell({
   readonly showDescription: boolean;
 }) {
   return (
-    <main
+    <div
       lang="en-US"
       className="tailwind-scope tw-min-h-screen tw-overflow-x-hidden tw-bg-black tw-text-white"
       data-content-source={content.source}
@@ -369,7 +369,7 @@ function StaticPageShell({
 
         {children}
       </article>
-    </main>
+    </div>
   );
 }
 

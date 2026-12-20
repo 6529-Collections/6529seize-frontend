@@ -248,8 +248,9 @@ describe("MigratedWordPressArticlePage", () => {
       <MigratedWordPressArticlePage content={content} />
     );
 
-    expect(screen.getByRole("main")).toHaveAttribute("lang", "en-US");
-    expect(screen.getByRole("main")).toHaveAttribute(
+    expect(screen.queryByRole("main")).not.toBeInTheDocument();
+    expect(container.firstElementChild).toHaveAttribute("lang", "en-US");
+    expect(container.firstElementChild).toHaveAttribute(
       "data-content-source",
       "migrated-wordpress"
     );
@@ -299,8 +300,9 @@ describe("MigratedWordPressArticlePage", () => {
       <MigratedWordPressStaticPage content={staticContent} />
     );
 
-    expect(screen.getByRole("main")).toHaveAttribute("lang", "en-US");
-    expect(screen.getByRole("main")).toHaveAttribute(
+    expect(screen.queryByRole("main")).not.toBeInTheDocument();
+    expect(container.firstElementChild).toHaveAttribute("lang", "en-US");
+    expect(container.firstElementChild).toHaveAttribute(
       "data-content-source",
       "migrated-wordpress"
     );

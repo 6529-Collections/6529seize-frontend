@@ -61,12 +61,10 @@ test("keeps the profile shell and scroll while the last tab click wins", async (
       .getByRole("navigation", { name: "Identity sections" })
       .locator('span[aria-hidden="true"]')
   ).toHaveCSS("opacity", "1");
-  const main = await page.getByRole("main").last().elementHandle();
+  const profileShell = page.getByRole("main").locator("[data-profile-shell]");
+  const originalShell = await profileShell.elementHandle();
   const navElement = await navigation.elementHandle();
-  const content = page
-    .getByRole("main")
-    .last()
-    .locator("[data-profile-tab-content]");
+  const content = profileShell.locator("[data-profile-tab-content]");
   if (isMobile) {
     // The tab links are interactive before the mobile REP panel finishes
     // rendering its overview, category pills, and activity rows.
@@ -163,11 +161,7 @@ test("keeps the profile shell and scroll while the last tab click wins", async (
     expect(await page.evaluate(() => globalThis.scrollY)).toBe(originalScroll);
     // A slow navigation reveals the placeholder while the response is held.
     await expect(
-      page
-        .getByRole("main")
-        .last()
-        .locator("[data-profile-tab-content] > div")
-        .last()
+      profileShell.locator("[data-profile-tab-content] > div").last()
     ).toHaveCSS("opacity", "1");
 
     const history = navigation.getByRole("link", {
@@ -181,19 +175,17 @@ test("keeps the profile shell and scroll while the last tab click wins", async (
       (url) => url.pathname === `/${PROFILE_HANDLE}/history`
     );
     await expect(content).toHaveAttribute("aria-busy", "false");
-    const destination = page
-      .getByRole("main")
-      .last()
+    const destination = profileShell
       .locator("[data-profile-tab-content] > div")
       .first();
     await expect(destination).toHaveCSS("opacity", "1");
     await expect(destination).not.toHaveAttribute("inert");
     expect(visited).not.toContain(`/${PROFILE_HANDLE}/collected`);
     expect(
-      await page
-        .getByRole("main")
-        .last()
-        .evaluate((current, previous) => current === previous, main)
+      await profileShell.evaluate(
+        (current, previous) => current === previous,
+        originalShell
+      )
     ).toBe(true);
     expect(
       await navigation.evaluate(

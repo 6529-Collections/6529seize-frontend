@@ -11,9 +11,9 @@ export default async function ReviewbotUsagePage() {
   const result = await getReviewbotPublicUsageSummary();
 
   return (
-    <main className={styles["main"]}>
+    <div className={styles["main"]}>
       <ReviewbotUsageDashboard result={getReviewbotDashboardData(result)} />
-    </main>
+    </div>
   );
 }
 

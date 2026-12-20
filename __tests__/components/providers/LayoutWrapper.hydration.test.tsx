@@ -93,6 +93,9 @@ beforeEach(() => {
 });
 
 it.each([
+  ["web", "/access"],
+  ["web", "/restricted"],
+  ["web", "/browser-connector"],
   ["ios", "/access"],
   ["ios", "/restricted"],
   ["android", "/access"],
@@ -102,11 +105,13 @@ it.each([
   async (platform, pathname) => {
     mockPlatform = platform;
     mockPathname = pathname;
-    document.documentElement.setAttribute("data-native-runtime", platform);
+    if (platform !== "web") {
+      document.documentElement.setAttribute("data-native-runtime", platform);
+    }
     const commits: { isApp: boolean; layout: string | null }[] = [];
     function StandaloneContent() {
       const { isApp } = useDeviceInfo();
-      const ref = useRef<HTMLElement>(null);
+      const ref = useRef<HTMLDivElement>(null);
       useLayoutEffect(() => {
         commits.push({
           isApp,
@@ -116,7 +121,7 @@ it.each([
               ?.getAttribute("data-layout") ?? null,
         });
       });
-      return <main ref={ref}>Standalone access content</main>;
+      return <div ref={ref}>Standalone access content</div>;
     }
     const reader = (
       <LayoutWrapper>
@@ -127,6 +132,8 @@ it.each([
     container.innerHTML = renderToString(reader);
     document.body.appendChild(container);
     const serverContent = container.querySelector("main");
+    const readerContent = serverContent?.firstElementChild;
+    expect(readerContent).toHaveTextContent("Standalone access content");
     expect(serverContent?.parentElement).toBe(container);
     expect(container.querySelector("[data-layout]")).toBeNull();
     expect(container.querySelector("[data-native-startup]")).toBeNull();
@@ -139,11 +146,18 @@ it.each([
       });
       expect(onRecoverableError).not.toHaveBeenCalled();
       expect(commits[0]).toEqual({ isApp: false, layout: null });
-      expect(commits.at(-1)).toEqual({ isApp: true, layout: null });
+      expect(commits.at(-1)).toEqual({
+        isApp: platform !== "web",
+        layout: null,
+      });
       expect(commits.every(({ layout }) => layout === null)).toBe(true);
+      expect(container.querySelectorAll("main")).toHaveLength(1);
       expect(container.querySelector("main")).toBe(serverContent);
+      expect(serverContent?.firstElementChild).toBe(readerContent);
       expect(serverContent?.parentElement).toBe(container);
       expect(container.querySelector("[data-native-startup]")).toBeNull();
+
+      if (platform === "web") return;
 
       // Leaving a standalone page enters the native shell directly; no web
       // layout is mounted during this already-hydrated client navigation.

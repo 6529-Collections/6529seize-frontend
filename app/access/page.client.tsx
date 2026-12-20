@@ -127,7 +127,7 @@ export default function AccessPage() {
   }
 
   return (
-    <main className={accessStyles["page"]}>
+    <div className={accessStyles["page"]}>
       {image ? (
         <div className={accessStyles["artwork"]}>
           <LoginImage image={image} alt="" />
@@ -188,7 +188,7 @@ export default function AccessPage() {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 
