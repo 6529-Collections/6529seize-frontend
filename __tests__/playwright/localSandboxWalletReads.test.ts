@@ -44,7 +44,9 @@ async function fixture() {
         headerValue: async (key: string) => headers[key] ?? null,
       }),
       fulfill: jest.fn(),
-      fallback: jest.fn(() => fallbackToGuard(route as unknown as Route)),
+      fallback: jest.fn(
+        (): Promise<void> => fallbackToGuard(route as unknown as Route)
+      ),
       abort: jest.fn(),
       continue: jest.fn(),
     };
@@ -66,7 +68,9 @@ describe("offline Network Back wallet isolation", () => {
   it("matches only the intended network on the exact secure RPC endpoint", async () => {
     const { matches } = await fixture();
     expect(matches(new URL(rpc))).toBe(true);
-    expect(matches(new URL(rpc.replace("%3A", ":")))).toBe(true);
+    expect(
+      matches(new URL("https://rpc.walletconnect.org/v1/?chainId=eip155:1"))
+    ).toBe(true);
     for (const other of [
       rpc.replace("https:", "http:"),
       rpc.replace(".org/", ".org.invalid/"),

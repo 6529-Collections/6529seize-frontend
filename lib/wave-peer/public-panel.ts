@@ -36,7 +36,6 @@ type Notice =
   | "joinFailed"
   | "leaveFailed"
   | "notSent"
-  | "uncertain"
   | null;
 type Verifier = ReturnType<typeof createPeerVerifier>;
 type Notify = () => void;
@@ -44,6 +43,7 @@ type Notify = () => void;
 export interface PanelState {
   readonly phase: Phase;
   readonly notice: Notice;
+  readonly deliveryUncertain: boolean;
   readonly canLeave: boolean;
   readonly peers: number;
   readonly generation: number | null;
@@ -53,6 +53,7 @@ export interface PanelState {
 export const initialPanel: PanelState = Object.freeze({
   phase: "pending",
   notice: null,
+  deliveryUncertain: false,
   canLeave: false,
   peers: 0,
   generation: null,
@@ -133,12 +134,12 @@ export class PublicPanel {
       return;
     }
     const uncertain =
-      this.state.phase === "sending" || this.state.notice === "uncertain";
+      this.state.phase === "sending" || this.state.deliveryUncertain;
     this.stop();
     this.state = {
       ...initialPanel,
       phase: "paused",
-      notice: uncertain ? "uncertain" : null,
+      deliveryUncertain: uncertain,
     };
     try {
       // Account invalidation discards the hidden draft. Visibility alone
@@ -151,7 +152,11 @@ export class PublicPanel {
     for (const update of this.observers) update();
   };
 
-  private update(phase: Phase, notice: Notice = this.state.notice) {
+  private update(
+    phase: Phase,
+    notice: Notice = this.state.notice,
+    deliveryUncertain = this.state.deliveryUncertain
+  ) {
     if (!this.active) return;
     const ready = phase === "connected" || phase === "sending";
     const pausedPosts =
@@ -159,6 +164,7 @@ export class PublicPanel {
     this.state = Object.freeze({
       phase,
       notice,
+      deliveryUncertain,
       canLeave: !!this.joinedId && phase !== "leaving" && this.owner.current(),
       peers: ready ? (this.view?.size ?? 0) : 0,
       generation: this.view?.generation ?? null,
@@ -198,9 +204,10 @@ export class PublicPanel {
       : this.state.notice
   ) {
     const failure = reconnect ? this.step?.authority?.failure : null;
-    const uncertain = this.state.phase === "sending";
+    const uncertain =
+      this.state.phase === "sending" || this.state.deliveryUncertain;
     this.endStep();
-    this.update("pending", uncertain ? "uncertain" : notice);
+    this.update("pending", notice, uncertain);
     if (
       reconnect &&
       this.active &&
@@ -568,7 +575,7 @@ export class PublicPanel {
       !relay.ready()
     )
       return "held";
-    this.update("sending", null);
+    this.update("sending", null, false);
     let result: PostResult;
     try {
       const gated = {
@@ -596,7 +603,7 @@ export class PublicPanel {
       return "uncertain";
     }
     if (result === "accepted") this.update("connected");
-    else if (result === "uncertain") this.hold(false, "uncertain");
+    else if (result === "uncertain") this.hold(false);
     else {
       this.update("pending", "notSent");
       this.open();
