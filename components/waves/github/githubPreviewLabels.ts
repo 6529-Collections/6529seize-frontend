@@ -13,6 +13,9 @@ import {
   type ParsedGithubLink,
 } from "./githubPreviewParser";
 
+const PULL_REQUEST_TYPE = "github.pull_request";
+const ISSUE_TYPE = "github.issue";
+
 const STATUS_KEYS = new Map<string, MessageKey>([
   ["open", "waves.linkPreview.gitHub.open"],
   ["closed", "waves.linkPreview.gitHub.closed"],
@@ -61,9 +64,9 @@ export const getKindLabel = (
   locale: SupportedLocale = DEFAULT_LOCALE
 ): string => {
   let effectiveKind = link.kind;
-  if (preview?.type === "github.pull_request") {
+  if (preview?.type === PULL_REQUEST_TYPE) {
     effectiveKind = "pull";
-  } else if (preview?.type === "github.issue") {
+  } else if (preview?.type === ISSUE_TYPE) {
     effectiveKind = "issue";
   }
 
@@ -96,9 +99,9 @@ export const getKindLabelFromPreview = (
   locale: SupportedLocale = DEFAULT_LOCALE
 ): string | null => {
   switch (preview?.type) {
-    case "github.issue":
+    case ISSUE_TYPE:
       return t(locale, "waves.linkPreview.gitHub.kind.issue");
-    case "github.pull_request":
+    case PULL_REQUEST_TYPE:
       return t(locale, "waves.linkPreview.gitHub.kind.pullRequest");
     case "github.repository":
       return t(locale, "waves.linkPreview.gitHub.kind.repository");
@@ -128,9 +131,9 @@ const getAccentKind = (
   preview: GithubPreviewResponse | null
 ): GithubLinkKind => {
   switch (preview?.type) {
-    case "github.issue":
+    case ISSUE_TYPE:
       return "issue";
-    case "github.pull_request":
+    case PULL_REQUEST_TYPE:
       return "pull";
     case "github.repository":
       return "repository";
@@ -214,10 +217,7 @@ export const getCardTitle = (
 export const getPreviewLabels = (
   preview: GithubPreviewResponse | null
 ): readonly GithubPreviewLabel[] => {
-  if (
-    preview?.type === "github.issue" ||
-    preview?.type === "github.pull_request"
-  ) {
+  if (preview?.type === ISSUE_TYPE || preview?.type === PULL_REQUEST_TYPE) {
     return preview.labels ?? [];
   }
 

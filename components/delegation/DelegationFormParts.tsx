@@ -16,6 +16,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   useEffect,
   useEffectEvent,
+  useRef,
   useId,
   useState,
   type ComponentPropsWithoutRef,
@@ -484,10 +485,17 @@ export function DelegationSubmitGroups(
     }
   }
 
+  // The transaction can outlive the render that started it. Use the current
+  // toast listener without replaying a receipt when that listener changes.
+  const toastListener = useRef<typeof onSetToast | null>(null);
+  useEffect(() => {
+    toastListener.current = onSetToast;
+  }, [onSetToast]);
+
   // A language change alone must not replay a receipt or its success callback.
   const handleWriteChange = useEffectEvent(() => {
     if (writeDelegation.error) {
-      onSetToast({
+      toastListener.current?.({
         status: "error",
         title,
         message: getTransactionErrorToastMessage(
@@ -507,19 +515,19 @@ export function DelegationSubmitGroups(
         notePostWriteSettled(writeDelegation.data, false);
       }
       if (waitWriteDelegation.isLoading) {
-        onSetToast({
+        toastListener.current?.({
           status: "submitted",
           title,
           transactionHash: writeDelegation.data,
         });
       } else if (waitWriteDelegation.isSuccess) {
-        onSetToast({
+        toastListener.current?.({
           status: "success",
           title,
           transactionHash: writeDelegation.data,
         });
       } else if (waitWriteDelegation.isError) {
-        onSetToast({
+        toastListener.current?.({
           status: "error",
           title: t(uiLocale3, "delegationForms.transaction.failed", {
             title,
