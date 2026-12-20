@@ -72,6 +72,7 @@ beforeEach(() => {
     generation: 3,
     canLeave: true,
     notice: null,
+    deliveryUncertain: false,
     peers: 2,
     posts: [],
   };
@@ -123,7 +124,7 @@ it.each(["held", "uncertain"])(
       phase: "offline",
       generation: null,
       peers: 0,
-      notice: "uncertain",
+      deliveryUncertain: true,
     });
     expect(screen.queryByRole("textbox")).toBeNull();
     transition({ phase: "connected", generation: 3, peers: 2 });
@@ -233,6 +234,35 @@ it("explains inactive membership without choosing Leave or Join for the user", (
   fireEvent.click(screen.getByRole("button", { name: "Check again" }));
   expect(mockRetry).toHaveBeenCalledTimes(1);
   expect(mockJoin).not.toHaveBeenCalled();
+});
+
+it("shows delivery uncertainty alongside verified inactivity without taking action", () => {
+  renderDialog();
+  transition({
+    phase: "offline",
+    notice: "membershipInactive",
+    deliveryUncertain: true,
+  });
+  const warning =
+    "Delivery is unconfirmed. Check the chat before sending again.";
+  const alert = screen.getByRole("alert");
+  expect(alert).toHaveTextContent(warning);
+  expect(alert).toHaveTextContent(
+    "To join again, select Leave, then Check again."
+  );
+  expect(screen.getByRole("button", { name: "Leave" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Check again" })).toBeEnabled();
+  expect(
+    screen.queryByRole("button", { name: "Join on this device" })
+  ).toBeNull();
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(mockRetry).not.toHaveBeenCalled();
+  expect(mockLeave).not.toHaveBeenCalled();
+  expect(mockJoin).not.toHaveBeenCalled();
+  expect(mockSend).not.toHaveBeenCalled();
+  transition({ phase: "pending", notice: null });
+  expect(screen.getByRole("alert")).toHaveTextContent(warning);
+  expect(screen.queryByText(/select Leave/)).toBeNull();
 });
 
 it("checks status after Leave without signing or rejoining the device", () => {
