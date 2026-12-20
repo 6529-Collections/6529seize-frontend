@@ -18199,7 +18199,7 @@
   "tools.botGrant.signed.signOut": "完成後，你可以登出 6529.io：僅是為了連接此處才需要以 {bot} 身份登入。",
   "tools.botGrant.signingWith": "使用此錢包簽署：{wallet}",
   "tools.botGrant.title": "核準機器人的發文金鑰",
-  "tools.botGrant.walletDevice": "你錢包的文字顯示「此裝置」和「你的貼文」。在此指的是 6529 持有的機器人發文金鑰，以及 {bot} 的貼文，並非你的電腦或你自己的貼文。",
+  "tools.botGrant.walletDevice": "錢包中的「this device」和「your posts」在這裡分別指由 6529 保管的機器人發文金鑰和 {bot} 的貼文，並非你的電腦或你自己的貼文。",
   "tools.botGrant.walletShows": "你的錢包將顯示名為「6529 Device Grant」的簽章請求。",
   "tools.contents.groups.builderTools": "建置者工具",
   "tools.contents.groups.nftDelegation": "安全收藏",
