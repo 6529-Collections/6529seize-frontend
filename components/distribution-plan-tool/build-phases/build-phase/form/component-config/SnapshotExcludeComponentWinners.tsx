@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/emma";
 import { useContext, useEffect, useMemo, useState } from "react";
 import type { AllowlistToolSelectMenuMultipleOption } from "@/components/allowlist-tool/common/select-menu-multiple/AllowlistToolSelectMenuMultiple";
 import AllowlistToolSelectMenuMultiple from "@/components/allowlist-tool/common/select-menu-multiple/AllowlistToolSelectMenuMultiple";
@@ -39,6 +42,7 @@ export default function SnapshotExcludeComponentWinners({
   title,
   onClose,
 }: SnapshotExcludeComponentWinnersProps) {
+  const locale = useBrowserLocale();
   const pickerLabels = useExclusionPickerLabels("groups");
   const { setToasts } = useContext(DistributionPlanToolContext);
   const options = useMemo<AllowlistToolSelectMenuMultipleOption[]>(
@@ -144,7 +148,7 @@ export default function SnapshotExcludeComponentWinners({
     <div className="tw-relative tw-px-6 tw-pb-6 tw-pt-4">
       <BuildPhaseFormConfigModalTitle title={title} onClose={onClose} />
       <DistributionPlanSecondaryText>
-        Exclude Allowlist Members From Prior Groups.
+        {t(locale, "emma.plan.excludeAllowlistMembersFromPriorGroups")}
       </DistributionPlanSecondaryText>
 
       <div className="tw-mt-6">

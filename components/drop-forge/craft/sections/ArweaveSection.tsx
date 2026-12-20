@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import CircleLoader, {
@@ -42,6 +45,7 @@ export default function ArweaveSection({
   onStatusRefresh: () => Promise<void>;
   hasPendingChanges: boolean;
 }>) {
+  const locale = useBrowserLocale();
   const { setToast } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -93,26 +97,35 @@ export default function ArweaveSection({
           claim.animation_location ||
           claim.metadata_location) && (
           <div className={`tw-my-4 ${ARWEAVE_LINK_GRID}`}>
-            <ArweaveLinkRow label="Image" cid={claim.image_location} />
-            <ArweaveLinkRow label="Animation" cid={claim.animation_location} />
-            <ArweaveLinkRow label="Metadata" cid={claim.metadata_location} />
+            <ArweaveLinkRow
+              label={t(locale, "dropForge.craft.imageLabel")}
+              cid={claim.image_location}
+            />
+            <ArweaveLinkRow
+              label={t(locale, "dropForge.craft.animationLabel")}
+              cid={claim.animation_location}
+            />
+            <ArweaveLinkRow
+              label={t(locale, "dropForge.craft.metadataLabel")}
+              cid={claim.metadata_location}
+            />
           </div>
         )}
       {(isDraft || isPublishing) && (
         <div className="tw-mt-2 tw-flex tw-flex-col tw-gap-4">
           {isPublishing && (
             <p className="tw-mb-0 tw-text-sm tw-text-iron-300">
-              Publishing to Arweave…
+              {t(locale, "dropForge.publishingToArweaveStatus")}
             </p>
           )}
           {isDraft && (
             <p className="tw-mb-0 tw-text-sm tw-text-iron-400">
-              Publish this claim&apos;s media and metadata to Arweave.
+              {t(locale, "dropForge.publishClaimMediaMetadataHint")}
             </p>
           )}
           {hasPendingChanges && (
             <p className="tw-mb-0 tw-text-sm tw-text-yellow-400">
-              Save or revert pending changes before publishing to Arweave.
+              {t(locale, "dropForge.saveOrRevertBeforePublishingHint")}
             </p>
           )}
           {error && (
@@ -130,10 +143,10 @@ export default function ArweaveSection({
               {loading ? (
                 <span className="tw-inline-flex tw-items-center tw-gap-2">
                   <CircleLoader size={CircleLoaderSize.SMALL} />
-                  <span>Publishing…</span>
+                  <span>{t(locale, "dropForge.publishingStatus")}</span>
                 </span>
               ) : (
-                "Publish to Arweave"
+                t(locale, "dropForge.publishToArweaveAction")
               )}
             </button>
           )}

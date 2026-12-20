@@ -50,6 +50,7 @@ Prerequisites:
 
 - Git
 - Node.js 22.13 or newer with Corepack available (CI uses 22.24.0)
+- Java on `PATH` for model generation and builds
 - Bash-compatible shell for the repo wrapper scripts
 
 From a fresh clone:
@@ -165,8 +166,24 @@ live under `generated/` and are produced by:
 6529 run generate
 ```
 
-Avoid editing generated files directly unless you are intentionally
-regenerating them from the OpenAPI source.
+Edit the OpenAPI source and regenerate the models. The command runs OpenAPI
+Generator 7.10.0 with Java. It downloads the JAR from Maven Central on first
+use and verifies its size and SHA-256 digest before every run. For offline
+builds, put a verified copy at `node_modules/.openapi-generator/7.10.0.jar`
+after installing dependencies. If you change the version in
+[`openapitools.json`](openapitools.json), update the size and digest in
+[`scripts/openapi-jar.cjs`](scripts/openapi-jar.cjs) in the same change.
+
+Use a trusted build environment. Set `JAVA_OPTS` to pass JVM flags such as
+`-Xmx1g`, `-Dlabel="two words"` or `--add-opens` with its module argument.
+The launcher preserves quoted values and runs Java without a shell. It rejects
+shell operators, argument files, alternate launch targets, agent flags,
+boot class path overrides and module patches in `JAVA_OPTS`. Java can also
+read options from its own environment variables.
+
+Before replacing `generated/`, the generator checks that it produced a nonempty
+`ApiDrop.ts`. If you rename that schema, update the check in
+[`scripts/generate-openapi.cjs`](scripts/generate-openapi.cjs) and its test.
 
 The API docs site in [standalone/api-docs](standalone/api-docs/README.md) is
 built from the same file. After changing `openapi.yaml`, run

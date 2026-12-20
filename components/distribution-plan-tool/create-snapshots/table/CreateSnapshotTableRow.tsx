@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/emma";
 
 import type { DistributionPlanTokenPoolDownload } from "@/components/allowlist-tool/allowlist-tool.types";
 import {
@@ -330,6 +333,8 @@ export default function CreateSnapshotTableRow({
   snapshot: CreateSnapshotSnapshot;
   refreshDownloads: () => Promise<void>;
 }) {
+  const locale = useBrowserLocale();
+
   const [_, copyToClipboard] = useCopyToClipboard();
   const download = snapshot.download;
   const [copiedField, setCopiedField] = useState<CopyableField>(null);
@@ -457,7 +462,7 @@ export default function CreateSnapshotTableRow({
       <td className="tw-whitespace-nowrap tw-px-3 tw-py-4">
         <CopyableValue
           displayValue={contractText}
-          label="contract number"
+          label={t(locale, "emma.contractNumberFieldLabel")}
           copied={copiedField === "contract"}
           onCopy={copyContract}
         />
@@ -465,7 +470,7 @@ export default function CreateSnapshotTableRow({
       <td className="tw-whitespace-nowrap tw-px-3 tw-py-4">
         <CopyableValue
           displayValue={blockNoText}
-          label="block number"
+          label={t(locale, "emma.blockNumberLabel")}
           copied={copiedField === "blockNo"}
           onCopy={copyBlockNumber}
         />
@@ -475,7 +480,9 @@ export default function CreateSnapshotTableRow({
           <span>{tokenIdsTruncated}</span>
           <button
             type="button"
-            aria-label={`Show token IDs for ${snapshot.name}`}
+            aria-label={t(locale, "emma.showTokenIdsForName", {
+              name: `${snapshot.name}`,
+            })}
             data-tooltip-id={`token-ids-tooltip-${snapshot.id}`}
             className="tw-ml-1 tw-inline-flex tw-size-8 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-500 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-text-iron-300"
           >
@@ -508,7 +515,7 @@ export default function CreateSnapshotTableRow({
         {haveConsolidatedBlockNo && (
           <CopyableValue
             displayValue={consolidatedBlockNoText}
-            label="consolidation block number"
+            label={t(locale, "emma.consolidationBlockNumberLabel")}
             copied={copiedField === "consolidatedBlockNo"}
             onCopy={copyConsolidatedBlockNumber}
           />

@@ -308,7 +308,7 @@ function WebSidebarSubmenu({
         {section.subsections?.map((subsection) => {
           return (
             <div
-              key={subsection.name}
+              key={subsection.key ?? subsection.name}
               className={
                 section.items.length > 0 ? "tw-mt-3" : "tw-mt-3 first:tw-mt-0"
               }

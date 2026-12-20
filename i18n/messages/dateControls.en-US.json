@@ -16,5 +16,11 @@
   "dateControls.range.startDatePlaceholder": "Start Date",
   "dateControls.timePicker.hoursLabel": "Hours",
   "dateControls.timePicker.minutesLabel": "Minutes",
-  "dateControls.timePicker.togglePeriod": "Toggle AM/PM"
+  "dateControls.timePicker.togglePeriod": "Toggle AM/PM",
+  "dateControls.range.selectDates": "Select dates",
+  "dateControls.range.startDate": "Start date",
+  "dateControls.range.endDate": "End date",
+  "dateControls.range.selectBlocks": "Select blocks",
+  "dateControls.range.startBlock": "Start block",
+  "dateControls.range.endBlock": "End block"
 }

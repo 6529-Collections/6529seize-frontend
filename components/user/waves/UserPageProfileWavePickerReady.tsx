@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/profile-display";
 import WavesIcon from "@/components/common/icons/WavesIcon";
 import Button from "@/components/utils/button/Button";
 import ButtonLink from "@/components/utils/button/ButtonLink";
@@ -7,6 +8,9 @@ import { Spinner } from "@/components/dotLoader/DotLoader";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import { formatInteger } from "@/i18n/format";
+import type { MessageLocale } from "@/i18n/locales";
+import { formatWaveCount } from "@/i18n/wave-counts";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import {
   ArrowTopRightOnSquareIcon,
@@ -23,6 +27,19 @@ type WavePickerVariant = "panel" | "dropdown" | "mobile-sheet";
 type WavePickerState = ReturnType<typeof resolveWavePickerViewState>;
 type ReadyWavePickerState = Extract<WavePickerState, { kind: "ready" }>;
 
+function formatWaveSummary(locale: MessageLocale, metrics: ApiWave["metrics"]) {
+  return t(locale, "profileDisplay.waveCounts", {
+    posts: formatWaveCount(
+      locale,
+      "profileDisplay.wavePosts",
+      metrics.drops_count
+    ),
+    joined: t(locale, "profileDisplay.waveParticipants", {
+      count: formatInteger(locale, metrics.subscribers_count),
+    }),
+  });
+}
+
 function CompactCandidateWaveRow({
   wave,
   isSelected,
@@ -36,6 +53,8 @@ function CompactCandidateWaveRow({
   readonly onSelect: (waveId: string) => void;
   readonly isMobileSheet: boolean;
 }) {
+  const uiLocale = useBrowserLocale();
+
   let trailingIndicator: ReactNode = null;
 
   if (isSubmitting) {
@@ -67,9 +86,8 @@ function CompactCandidateWaveRow({
         <h3 className="tw-m-0 tw-truncate tw-text-sm tw-font-medium">
           {wave.name}
         </h3>
-        <p className="tw-mb-0 tw-truncate tw-text-meta tw-font-normal tw-tabular-nums tw-text-iron-500">
-          {wave.metrics.drops_count} posts • {wave.metrics.subscribers_count}{" "}
-          joined
+        <p className="tw-mb-0 tw-break-words tw-text-meta tw-font-normal tw-tabular-nums tw-text-iron-400">
+          {formatWaveSummary(uiLocale, wave.metrics)}
         </p>
       </div>
 
@@ -129,9 +147,8 @@ function PanelCandidateWaveRow({
           <h3 className="tw-m-0 tw-truncate tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-100">
             {wave.name}
           </h3>
-          <p className="tw-mb-0 tw-mt-1 tw-truncate tw-text-meta tw-font-normal tw-tabular-nums tw-leading-5 tw-text-iron-500">
-            {wave.metrics.drops_count} posts • {wave.metrics.subscribers_count}{" "}
-            joined
+          <p className="tw-mb-0 tw-mt-1 tw-break-words tw-text-meta tw-font-normal tw-tabular-nums tw-leading-5 tw-text-iron-400">
+            {formatWaveSummary(locale, wave.metrics)}
           </p>
         </div>
       </div>
@@ -149,7 +166,7 @@ function PanelCandidateWaveRow({
         {isSelected ? (
           <span className="tw-inline-flex tw-items-center tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-emerald-500/25 tw-bg-emerald-500/10 tw-px-4 tw-py-2 tw-text-sm tw-font-semibold tw-text-emerald-300">
             <CheckCircleIcon className="-tw-ml-1.5 tw-h-4 tw-w-4 tw-flex-shrink-0" />
-            Active
+            {t(locale, "profileDisplay.controls.statusActive")}
           </span>
         ) : (
           <Button
@@ -158,7 +175,11 @@ function PanelCandidateWaveRow({
             onClick={() => onSelect(wave.id)}
             loading={isSubmitting}
           >
-            <span>{isSubmitting ? "Setting active" : "Set active"}</span>
+            <span>
+              {isSubmitting
+                ? t(locale, "profileDisplay.settingActiveStatus")
+                : t(locale, "profileDisplay.setActiveAction")}
+            </span>
           </Button>
         )}
       </div>
@@ -237,7 +258,7 @@ export default function UserPageProfileWavePickerReady({
       <section className="tw-w-full tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-py-2 tw-shadow-2xl">
         <div className="tw-no-scrollbar tw-flex tw-max-h-96 tw-flex-col tw-gap-1 tw-overflow-y-auto tw-overflow-x-hidden tw-px-1.5">
           <p className="tw-mb-0 tw-px-3 tw-pb-1 tw-pt-2 tw-text-label tw-font-medium tw-uppercase tw-text-iron-500">
-            Profile wave
+            {t(locale, "profileDisplay.controls.profileWaveLabel")}
           </p>
           <div className="tw-flex tw-flex-col tw-gap-1">
             {state.waves.map(renderCandidateWaveRow)}

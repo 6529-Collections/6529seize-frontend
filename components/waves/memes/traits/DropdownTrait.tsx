@@ -1,4 +1,7 @@
 "use client";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-art-submission";
 
 import { getDropdownTriggerClasses } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
@@ -48,6 +51,7 @@ export const DropdownTrait: React.FC<DropdownTraitProps> = React.memo(
     showRequiredMarker = false,
     size = "default",
   }) => {
+    const locale = useBrowserLocale();
     const selectRef = useRef<HTMLSelectElement>(null);
     const successIconRef = useRef<HTMLSpanElement>(null);
     const currentValue = (traits[field] as string) || "";
@@ -145,7 +149,7 @@ export const DropdownTrait: React.FC<DropdownTraitProps> = React.memo(
             className="tw-bg-iron-950"
             style={{ color: SELECT_PLACEHOLDER_COLOR }}
           >
-            Select {label}
+            {t(locale, "waves.artSubmission.traits.select", { label })}
           </option>
           {options.map((option) => (
             <option

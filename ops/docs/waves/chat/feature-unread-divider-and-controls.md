@@ -39,8 +39,8 @@
 - Sending a new message clears the current unread boundary.
 - `Mark as unread` can replace the boundary with the server-reported unread serial.
 - If the divider target is not loaded yet, unread control can still appear while history loads.
-- Manual dismiss is available from desktop close button and swipe-right gesture.
-- Escape dismiss works unless focus is inside an element using `role="dialog"`.
+- Tap or click the X (`Dismiss`) beside the unread arrow to clear it without moving in the chat. You can also swipe the arrow to the right.
+- Press Escape to dismiss the arrow. If a menu, list or dialog has focus, close it first.
 - The unread position survives reloading the same wave visit. A dismissal lasts for that visit, including through a reload. Use `Mark as unread` to set a new position.
 - Standalone unread and pending labels cap at `99+`.
 - In stacked mode, controls switch to compact icon-first buttons.

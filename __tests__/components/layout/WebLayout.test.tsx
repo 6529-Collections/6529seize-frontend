@@ -246,6 +246,23 @@ it("clears a stale mobile startup marker when React mounts on desktop", () => {
   expect(document.documentElement).not.toHaveAttribute("data-small-web-banner");
 });
 
+it("moves focus into the mobile drawer and restores the opener on Escape", () => {
+  render(
+    <WebLayout isSmall>
+      <p>Page content</p>
+    </WebLayout>
+  );
+  const opener = screen.getByRole("button", { name: "Open menu" });
+  opener.focus();
+  fireEvent.click(opener);
+  const toggle = screen.getByRole("button", { name: "Toggle sidebar" });
+  expect(toggle).toHaveFocus();
+  fireEvent.keyDown(toggle, { key: "Escape" });
+  expect(screen.queryByLabelText("Primary sidebar")).not.toBeInTheDocument();
+  expect(opener).toHaveFocus();
+  expect(opener).toHaveAttribute("aria-expanded", "false");
+});
+
 it("adapts chrome and clears its overlay without remounting the editor or SidebarProvider", async () => {
   document.documentElement.setAttribute("data-small-web-startup", "true");
   const transfer = new AbortController();

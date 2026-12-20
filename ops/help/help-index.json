@@ -404,7 +404,7 @@
       ],
       "facts": [
         "Individual Meme, 6529 Gradient, and NextGen pages have a share icon labeled Share artwork in their existing media controls. It appears with the controls over the artwork on Meme and Gradient pages, and in the control strip below the artwork on NextGen pages. It opens an artwork-sharing dialog on desktop, mobile web, and the native app, separate from navigation page sharing.",
-        "Artwork sharing uses the first supported browser language, defaulting to US English. Supported languages are US and UK English, Spanish, Brazilian Portuguese, Japanese, Simplified and Traditional Chinese, Korean, French, German, Turkish and Russian. Only five locale values in the page URL override your browser preference. They are en-US, en-GB, fr-FR, es-ES and de-DE. Other page controls may use a different language. Titles, artist names and collection names stay unchanged.",
+        "Artwork sharing uses your display language. The page URL can override it with en-US, en-GB, fr-FR, es-ES or de-DE. Other page controls can use a different language. Titles, artist names and collection names stay unchanged.",
         "The dialog shows a large preview beside the controls on desktop and above them on mobile. The Image format menu defaults to Feed · 4:5 at 1080x1350. Other formats are Square · 1:1 at 1080x1080, Story · 9:16 at 1080x1920, and Landscape · 1.91:1 at 1200x630. Exports are PNG still images that preserve the artwork proportions and include artwork information and available artist credit.",
         "Wait for the selected format's preview. On the web, the primary action is Share image when file sharing is supported, with a supporting Download image link; otherwise the primary action is Download image. The native app offers Save or share image through its system share sheet. On supported iOS builds, the share sheet includes Save to Photos for the formatted preview. iOS asks for Photos access on the first attempt. Android app versions that can save to the phone offer Share image and a Download image button that saves the image to the phone's gallery. Check the result below the buttons in the dialog's language. If storage access was denied, allow it in the phone's settings and try again.",
         "Caption and link starts collapsed. Its adjacent Copy caption button copies the artwork title, available artist credit, collection, and URL without expanding it. Select Caption and link to inspect or manually copy the full text. Copy caption and Copy link each show their own confirmation. A screen reader can announce the result.",
@@ -1162,21 +1162,29 @@
         "browser language",
         "site language",
         "translate 6529",
-        "why is part of the page in English"
+        "why is part of the page in English",
+        "language menu",
+        "automatic language"
       ],
       "keywords": [
         "language",
         "translation",
         "locale",
         "browser preferences",
-        "English"
+        "English",
+        "sidebar",
+        "flag"
       ],
       "facts": [
-        "Set your preferred languages in your browser. Controls that follow these preferences use the first supported match, or US English if none match. The site supports US and UK English, French, German, Spanish, Brazilian Portuguese, Japanese, Korean, Simplified and Traditional Chinese, Turkish and Russian.",
-        "Pages that support a language choice in the URL accept only en-US, en-GB, fr-FR, es-ES or de-DE as explicit overrides. A translated dialog can differ from the surrounding page. Choose the other languages in the browser.",
+        "Open Language, the first button in the left sidebar. The compact sidebar shows an icon. In a mobile browser, open the menu from the header and select Language. The native app drawer does not have this control. Choose a language by its native name beside the flag.",
+        "Tab to Language and press Enter. Use the arrow keys to move through the list and Enter to select. Escape closes the list and returns focus to the button.",
+        "Your choice normally carries over to your next visit in this browser. If the browser can’t save your choice, it applies only in this tab. The selector shows no warning. After a reload, the site uses the last saved choice it can read or returns to automatic matching.",
+        "Choose Automatic (browser language) to follow your browser preferences. The site uses the first supported match, or US English if none match.",
+        "The 12 choices are US and UK English, Spanish, German, French, Brazilian Portuguese, Japanese, Korean, Simplified and Traditional Chinese, Russian and Turkish.",
+        "Where supported, a locale value in the page URL takes priority for specific controls. Only en-US, en-GB, fr-FR, es-ES and de-DE work as page overrides. A translated dialog can differ from the surrounding page.",
         "Some pages and messages are in English while loading or when no translation exists. A failed download can leave the previous language in place. Changing the display language leaves posts, names, filenames and artwork unchanged.",
-        "The web sidebar and the About and Tools indexes use the browser language when a label or description is available. Titles, labels and descriptions can appear in different languages. A linked article can remain in English.",
-        "Drop actions such as Copy link and Edit, image viewer controls and PDF navigation can follow your browser language. Original Drop text and filenames stay unchanged."
+        "The web sidebar and the About and Tools indexes use your display language when a label or description is available. Titles, labels and descriptions can appear in different languages. A linked article can remain in English.",
+        "Drop actions such as Copy link and Edit, image viewer controls and PDF navigation can follow your display language. Original Drop text and filenames stay unchanged."
       ],
       "canonical_path": "/",
       "suppress_source_links": true,
@@ -2206,7 +2214,7 @@
       ],
       "facts": [
         "Search 6529 finds Pages, NFTs, Profiles, Waves, and Messages, with an always-visible result-type selector and a result count tied to the visible query.",
-        "Header search uses your browser preferences for US and UK English, Spanish, Brazilian Portuguese, Japanese, Simplified and Traditional Chinese, Korean, French, German, Turkish and Russian. A page locale override for artwork sharing leaves search unchanged. Page names and advanced message search still use English. Use the arrow keys to move between results. Press Escape to close search.",
+        "Header search uses your display language. A page locale override for artwork sharing leaves search unchanged. Page names and navigation paths follow the display language. You can still search by English page name. Drop Forge titles and advanced message search use English. Use the arrow keys to move between results. Press Escape to close search.",
         "In Pages, 6529 Desktop and /desktop find the new Desktop test-release download page.",
         "Search 6529 ranks exact, prefix, and substring profile-handle matches before ENS-only matches, then orders each match group by level from highest to lowest.",
         "Wave results in Search 6529 exclude direct-message conversations.",
@@ -2329,7 +2337,7 @@
         "Generating a secure QR does not create an active device. The receiving app registers it when setup completes. Working receiver keys and history are preserved; source history is not copied. Restore encrypted backup for earlier history on a new device.",
         "Connection links expire shortly, work once and should be used only on a device you own. Proxy sessions cannot authorize secure setup. The receiving app clears one-time credentials from the address bar, so reload alone cannot reopen them; open the original link again.",
         "Every connection link names the account it connects. The receiving app shows that full wallet address, refuses a link without a valid address (Missing required parameters), and accepts only a sign-in for that same address. A secure setup link is not shown as text; its field reads Connection ready, and the Mobile QR code or Desktop launch control and the copy icon still carry it.",
-        "Connect Device follows the first supported browser language across 12 locales unless the page specifies en-US, en-GB, fr-FR, es-ES or de-DE. If copying a connection link fails, the dialog shows an error that screen readers can announce.",
+        "Connect Device uses your display language unless the page specifies en-US, en-GB, fr-FR, es-ES or de-DE. If copying a connection link fails, the dialog shows an error that screen readers can announce.",
         "Use Download apps beside the title to open the Apps page. Page sharing is a separate navigation action and never appears in the connection dialog."
       ],
       "canonical_path": "/",
@@ -3695,6 +3703,44 @@
       ]
     },
     {
+      "id": "waves.public-peer-chat",
+      "kind": "workflow",
+      "title": "Public Wave peer chat",
+      "aliases": [
+        "P2P",
+        "peer-to-peer chat",
+        "Join on this device",
+        "leave P2P"
+      ],
+      "keywords": [
+        "waves",
+        "P2P",
+        "peer",
+        "chat",
+        "join",
+        "device",
+        "leave",
+        "relay"
+      ],
+      "facts": [
+        "Only the designated public Wave shows P2P on 6529.io and compatible Desktop builds. Other Waves keep their usual chat.",
+        "Sign in with your own profile. Select P2P, then Join on this device and approve the wallet request. Wait for Connected before sending.",
+        "The test has room for 128 devices. Each profile can join on one web device and one Desktop device. Permission lasts up to 24 hours and ends when the test closes.",
+        "Messages are public. Your device signs each message. Peers can see your wallet address and keep copies. The relay holds recent messages temporarily.",
+        "Choose Leave in P2P to stop this device. This keeps your Joined list unchanged. After a session or connection change, check whether you need to join again."
+      ],
+      "canonical_path": "/waves/1853ebd4-d620-42b8-b091-854afd37ed8d",
+      "link_label": "6529 Suggestion Box",
+      "tags": ["waves", "chat"],
+      "source_refs": [
+        "ops/docs/waves/header/feature-wave-header-controls.md",
+        "components/brain/my-stream/tabs/PublicWaveEntry.tsx",
+        "components/brain/my-stream/tabs/PublicWaveDialog.tsx",
+        "lib/wave-peer/public-assignment.ts"
+      ],
+      "environments": ["production"]
+    },
+    {
       "id": "waves.overview",
       "kind": "route",
       "title": "Waves",
@@ -4115,6 +4161,7 @@
         "In desktop About, eligible authors and administrators can select the wave name or its hover pencil to open Rename wave. Other viewers see a plain wave name.",
         "On desktop and tablet web, Add REP or Edit REP appears to the left of the conversation header icon buttons. It is also available in the right sidebar's About section, which is the REP entry point on compact web. The action appears for connected non-author, non-proxy profiles and is absent for DMs. A small shield and number beside the desktop wave name opens Wave Score details and Learn more.",
         "Wave Configuration contains wave access, chat availability, links, slow mode, curations, chat history deletion and personal display preferences. Selected decision access, rules, appearance and pauses belong to Settings in the main row.",
+        "All votes and Activity refresh as blocks change. Recent votes can appear later. Votes from a completed block can still change. Activity can combine several edits in one block. If the list changes while loading another page, select Try again to restart at the first page.",
         "Voter lists and vote activity are available in Votes, under All votes and Activity. Both follow the chosen decision; they are absent from the information panel.",
         "On mobile, selecting the wave name opens a dismissible information panel containing About, REP and Configuration. About includes the pinned drop.",
         "On phones the information panel fills the screen and slides in from the right. Use the Back chevron, swipe right, press Escape, or use device Back to return to the original decision, tab, curation and scroll position. The underlying view stays mounted. Vertical gestures scroll the information content; short or cancelled horizontal swipes keep it open. There is no Close icon, drag handle or outside backdrop.",
@@ -6802,7 +6849,7 @@
         "The desktop-web Share dialog places the Browser or App QR target and QR code on the left of wider layouts, with equal-width labeled actions on the right; narrow layouts stack these sections.",
         "Mobile web and the native app open the platform system share sheet directly from the header Share button; they do not open the 6529 Share dialog.",
         "Desktop web uses the Web Share API for the dialog's More action when the secure context, payload support, and document permissions policy allow it; mobile web invokes the Web Share API directly, and the native app invokes Capacitor sharing directly.",
-        "The Share and Connect Device dialogs support the same twelve browser locales as artwork sharing. A page locale of en-US, en-GB, fr-FR, es-ES or de-DE takes priority. The system controls the language of the share sheet.",
+        "The Share and Connect Device dialogs use your display language. A page locale of en-US, en-GB, fr-FR, es-ES or de-DE takes priority. The system controls the language of the share sheet.",
         "Copy changes to a green Copied state for about 1.5 seconds. If copying fails, the dialog stays open and shows an error that screen readers can announce. Select Copy Link to try again or choose another sharing action.",
         "System sharing uses the browser URL at invocation time, including search parameters and the hash; on NextGen token routes it removes the transient profile Collected return context before sharing. Cancellation is silent; desktop runtime unavailability hides More and provides accessible feedback, while direct mobile or native failure shows an error without falling back to Copy.",
         "Desktop web supports page sharing on home, while mobile web and the native app hide it there; all three surfaces hide page sharing on Messages, Notifications, and the Messages query view, while Waves and the Waves query view remain shareable.",
@@ -7870,7 +7917,7 @@
       "keywords": ["waves", "scroll", "unread", "jump", "serial", "divider"],
       "facts": [
         "Wave chat docs cover scroll behavior, unread dividers, unread controls, and serial jump navigation.",
-        "Unread controls help users return to new content in long wave threads. The unread position stays available when you reload the same visit. Dismissing the arrow clears it for that visit. Use Mark as unread to set a new position.",
+        "Unread controls help users return to new content in long wave threads. The unread position stays available when you reload the same visit. Tap or click the X (Dismiss) beside the unread arrow, or swipe the arrow right, to clear it for that visit without moving in the chat. Use Mark as unread to set a new position.",
         "On iPhone and iPad, incoming drops can wait while you read older messages. Your own outgoing drops remain in the chat during sending and after saving, with or without images. Sending does not reveal incoming drops that are still waiting; use the bottom control to reveal them.",
         "Image drops keep their place in the conversation as processing finishes; completing an image does not move its message into older history.",
         "Serial jump navigation is separate from page-level browser navigation. Shared serial links load and highlight the selected accessible post. The one-time serialNo and divider parameters clear without reopening chat or jumping to newest messages. Scroll or use the bottom arrow to leave that position.",

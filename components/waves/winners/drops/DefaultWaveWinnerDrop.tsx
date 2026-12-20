@@ -4,10 +4,9 @@ import type { ApiWaveDecisionWinner } from "@/generated/models/ApiWaveDecisionWi
 import { formatNumberWithCommas } from "@/helpers/Helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { convertApiDropToExtendedDrop } from "@/helpers/waves/drop.helpers";
-import {
-  WAVE_VOTE_STATS_LABELS,
-  WAVE_VOTING_LABELS,
-} from "@/helpers/waves/waves.constants";
+import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import React from "react";
 import { useWaveWinnerMenu } from "./useWaveWinnerMenu";
 import { WaveWinnersDropHeader } from "./header/WaveWinnersDropHeader";
@@ -35,6 +34,7 @@ export const DefaultWaveWinnersDrop: React.FC<DefaultWaveWinnersDropProps> = ({
   contentPresentation = "default",
   outcomesVisible = true,
 }) => {
+  const locale = useBrowserLocale();
   const extendedDrop = convertApiDropToExtendedDrop(winner.drop);
   const {
     hasTouchScreen,
@@ -144,7 +144,7 @@ export const DefaultWaveWinnersDrop: React.FC<DefaultWaveWinnersDropProps> = ({
               <div className="tw-flex tw-items-center tw-gap-x-1.5">
                 <div className="tw-flex tw-items-baseline tw-gap-x-1">
                   <span className="tw-text-sm tw-font-normal tw-text-iron-400">
-                    {WAVE_VOTE_STATS_LABELS.YOUR_VOTES}:
+                    {t(locale, "waves.myVotes.yourVotes")}:
                   </span>
                   <span
                     className={`tw-text-sm tw-font-semibold ${

@@ -70,7 +70,7 @@ export const WaveOutcomeAccordion: FC<WaveOutcomeAccordionProps> = ({
   const resolvedErrorMessage =
     typeof errorMessage === "string" && errorMessage.length > 0
       ? errorMessage
-      : "Failed to load winners";
+      : t(locale, "waveResultsPanel.winnersLoadFailed");
   const viewMoreLabel = getViewMoreLabel({
     isFetching: isFetchingNextPage,
     remainingCount,
@@ -126,7 +126,7 @@ export const WaveOutcomeAccordion: FC<WaveOutcomeAccordionProps> = ({
                   {formatNumberWithCommas(pool.amount)}
                 </div>
                 <div className={`tw-mt-[3px] ${OUTCOME_EYEBROW_CLASSES}`}>
-                  total pool
+                  {t(locale, "waves.resultsPanel.score.contestTotalPoolLabel")}
                 </div>
               </div>
             )}

@@ -1,7 +1,12 @@
+"use client";
+
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { getMessageLocale, t, tRich } from "@/i18n/messages";
+import "@/i18n/namespaces/about-nakamoto-threshold";
 import { CheckCircleIcon } from "@heroicons/react/24/solid";
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import {
   ABOUT_BODY_TEXT_CLASS_NAME,
   ABOUT_CARD_CLASS_NAME,
@@ -44,41 +49,55 @@ function NakamotoCheckListItem({ children }: { readonly children: ReactNode }) {
 }
 
 export default function AboutNakamotoThreshold() {
+  const locale = useBrowserLocale();
+
   return (
     <article
-      lang="en-US"
+      lang={getMessageLocale(
+        locale,
+        "about.nakamotoThreshold.nakamotoThreshold"
+      )}
       className={`tw-w-full tw-pb-12 tw-text-iron-100 ${ABOUT_MOBILE_COLUMN_GUTTER_BREAKOUT_CLASS}`}
     >
       <header className="tw-px-1 tw-pb-8 tw-pt-4 sm:tw-px-2 sm:tw-pb-12 sm:tw-pt-8">
         <div className="tw-max-w-4xl">
-          <h1 className={ABOUT_PAGE_TITLE_CLASS_NAME}>Nakamoto Threshold</h1>
+          <h1 className={ABOUT_PAGE_TITLE_CLASS_NAME}>
+            {t(locale, "about.nakamotoThreshold.nakamotoThreshold")}
+          </h1>
           <h2 className={`tw-mt-6 ${ABOUT_SECTION_HEADING_CLASS_NAME}`}>
-            What is the Nakamoto Threshold?
+            {t(locale, "about.nakamotoThreshold.whatIsNakamotoThreshold")}
           </h2>
           <div className="tw-mt-4 tw-min-w-0">
             <p className={`tw-m-0 ${ABOUT_BODY_TEXT_CLASS_NAME}`}>
-              This is a bit of Memes inside-baseball but I am{" "}
-              <Link
-                className="tw-rounded-sm tw-font-medium tw-text-primary-300 tw-underline tw-decoration-primary-400/50 tw-underline-offset-4 hover:tw-text-primary-400 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
-                href="https://x.com/punk6529/status/1779105411443949809"
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                tweeting
-              </Link>{" "}
-              it out so we have it available for reference.
+              {tRich(
+                locale,
+                "about.nakamotoThreshold.memesInsideBaseballReference",
+                {
+                  link1: (
+                    <Fragment key="link1">
+                      <Link
+                        className="tw-rounded-sm tw-font-medium tw-text-primary-300 tw-underline tw-decoration-primary-400/50 tw-underline-offset-4 hover:tw-text-primary-400 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+                        href="https://x.com/punk6529/status/1779105411443949809"
+                        rel="noopener noreferrer"
+                        target="_blank"
+                      >
+                        {t(locale, "about.nakamotoThreshold.link.tweeting")}
+                      </Link>
+                    </Fragment>
+                  ),
+                }
+              )}
             </p>
             <p className={`tw-m-0 tw-mt-4 ${ABOUT_BODY_TEXT_CLASS_NAME}`}>
-              Meme Card #4 is an homage to the first Rare Pepe which had an
-              edition count of 300.
+              {t(locale, "about.nakamotoThreshold.memeCardFourRarePepeHomage")}
             </p>
             <p className={`tw-m-0 tw-mt-4 ${ABOUT_BODY_TEXT_CLASS_NAME}`}>
-              So Meme Card #4 had an edition count of 300.
+              {t(locale, "about.nakamotoThreshold.memeCardFourEditionCount")}
             </p>
             <div className="tw-mt-6 tw-grid tw-max-w-3xl tw-grid-cols-1 tw-items-start tw-gap-4 sm:tw-grid-cols-2 sm:tw-gap-6">
               <figure className={NAKAMOTO_IMAGE_FRAME_CLASS}>
                 <Image
-                  alt="Meme Card #4"
+                  alt={t(locale, "about.nakamotoThreshold.memeCardFour")}
                   className="tw-h-auto tw-w-full tw-rounded-lg"
                   height={1464}
                   loading="eager"
@@ -89,7 +108,7 @@ export default function AboutNakamotoThreshold() {
               </figure>
               <figure className={NAKAMOTO_IMAGE_FRAME_CLASS}>
                 <Image
-                  alt="the first Rare Pepe"
+                  alt={t(locale, "about.nakamotoThreshold.firstRarePepe")}
                   className="tw-h-auto tw-w-full tw-rounded-lg"
                   height={560}
                   loading="eager"
@@ -104,172 +123,116 @@ export default function AboutNakamotoThreshold() {
       </header>
       <NakamotoEditorialSection
         id="edition-sizes-matter"
-        title="Edition Sizes Matter"
+        title={t(locale, "about.nakamotoThreshold.editionSizesMatter")}
       >
         <p>
-          The Memes were deliberately designed to be relatively low unit price
-          and relatively high edition count.
+          {t(locale, "about.nakamotoThreshold.memesLowPriceHighEditionDesign")}
         </p>
         <p>
-          This is important for the overall mission in a large numbers of ways.
-          There is no way the mission works with a small number of rich
-          collectors.
+          {t(
+            locale,
+            "about.nakamotoThreshold.missionNotSmallWealthyCollectors"
+          )}
         </p>
         <p>
-          Interestingly, because people like eye-catching sales, this is one of
-          the things that leads people to still underestimate The Memes a bit.
+          {t(
+            locale,
+            "about.nakamotoThreshold.eyecatchingSalesUnderestimateMemes"
+          )}
         </p>
         <p>
-          The Naka has the highest unit price because it is an awesome card
-          (trades around 6ETH now, ATH &gt; 20ETH) but...
+          {t(locale, "about.nakamotoThreshold.nakaUnitPrice", {
+            price: "6ETH",
+            high: "> 20ETH",
+          })}
         </p>
         <p>
-          ...if the mission was &quot;maximize unit price&quot;, we could have
-          easily dropped some ed: 50 and ed: 10 and ed: 5 and 3 and 2 and 1 and
-          some of those would have traded at higher unit prices.
+          {t(locale, "about.nakamotoThreshold.maximizeUnitPriceHypothetical")}
+        </p>
+        <p>{t(locale, "about.nakamotoThreshold.smallEditionsHurtMission")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.remindMeOfTheMission")}</p>
+        <p>
+          {t(locale, "about.nakamotoThreshold.threadAboutNakamotoThreshold")}
+        </p>
+        <p>{t(locale, "about.nakamotoThreshold.cardFourLowestEdition")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.homageToOgNaka")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.cardFourDecisionNotHard")}</p>
+        <p>
+          {t(locale, "about.nakamotoThreshold.loseMarketingValueSmallEditions")}
         </p>
         <p>
-          But not only that does not help what we are trying to do here, it
-          hurts it.
+          {t(
+            locale,
+            "about.nakamotoThreshold.editionSizesFiveHundredToTwoThousand"
+          )}
         </p>
-        <p>OK, remind me of the mission?</p>
-        <p>
-          Not today. But soon. This is a thread about the Nakamoto Threshold.
-        </p>
-        <p>So early on, I said Card #4 would be the lowest edition card.</p>
-        <p>
-          Seemed like a nice homage to the OG Naka, an appropriate level of
-          respect where respect was due.
-        </p>
-        <p>
-          To be honest, back then it did not even seem like a hard decision.
-        </p>
-        <p>
-          I knew we would lose some marketing value by not having high unit
-          price sales from small editions, but ok, whatever.
-        </p>
-        <p>Edition sizes were 500, 1,000, 2,000.</p>
-        <p>Seemed like a safe hurdle.</p>
-        <p>The Nakamoto Threshold: all others will exceed 300 </p>
+        <p>{t(locale, "about.nakamotoThreshold.safeHurdle")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.nakamotoThresholdTitle")} </p>
       </NakamotoEditorialSection>
       <NakamotoEditorialSection
         id="testing-the-threshold"
-        title="Testing the Threshold"
+        title={t(locale, "about.nakamotoThreshold.testingThresholdHeading")}
       >
-        <p>Bear market came.</p>
-        <p>
-          Instead of people yelling me for being &quot;elitist&quot; for only
-          have edition sizes of 1K to 2K and not expanding (seriously, this was
-          a thing for like 3 months), people started disappearing.
-        </p>
-        <p>We roughly try to match edition sizes to demand.</p>
-        <p>
-          It is art, not science. Demand is not so predictable and, of course,
-          the actual art and actual artist makes a big difference.
-        </p>
-        <p>Some artists would sell out any edition size instantly.</p>
-        <p>
-          So we try to find a happy medium between the well-known artists and
-          the less well-known artists and that means the edition sizes started
-          grinding down.
-        </p>
-        <p>
-          For a few months, they have been averaging in the low three hundreds.
-        </p>
-        <p>
-          Now, low three hundreds for art editions, three times a week, across
-          many artists, in an NFT bear markets isn&apos;t &quot;good&quot;, it
-          is &quot;awesome&quot;
-        </p>
-        <p>
-          More individual pieces of art are minted on The Memes each week than
-          almost anywhere else in the NFT space.
-        </p>
-        <p>
-          Let&apos;s say, depending on the artist and how the crypto world feels
-          that day, a meme card would mint out between 275 to 350 on average
-          right now (exceptions exist on both sides).
-        </p>
-        <p>
-          Is this a problem? It is not a problem at all. It is great, awesome!
-        </p>
-        <p>And, in USD terms, we are not at the bottom.</p>
-        <p>ETH is expensive again now, so, in USD terms, the mints are fine.</p>
+        <p>{t(locale, "about.nakamotoThreshold.bearMarketCame")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.editionSizeCriticism")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.editionSizesMatchDemand")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.artNotScience")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.artistsSellOutEditions")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.editionSizesGrindingDown")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.editionAverages")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.editionAveragesPraise")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.memesMintVolume")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.memeCardMintRange")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.editionSizesNotProblem")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.usdNotAtBottom")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.ethExpensiveMintsFine")}</p>
       </NakamotoEditorialSection>
       <NakamotoEditorialSection
         id="consider-the-options"
-        title="Consider the Options"
+        title={t(locale, "about.nakamotoThreshold.considerOptionsHeading")}
       >
-        <p>
-          If 2 years ago I had not said &quot;Card 4 will be the lowest edition
-          count&quot;, we would not even be thinking about this at all.
-        </p>
-        <p>
-          But I did say that, I said that Card 4 would be the lowest edition
-          count so, a few months ago, we hit Decision Time™
-        </p>
-        <p>It was clear some cards would not hit 300 mints.</p>
-        <p>What should we do?</p>
+        <p>{t(locale, "about.nakamotoThreshold.lowestEditionPromise")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.decisionTime")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.cardsBelowThreshold")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.whatShouldWeDo")}</p>
         <div className={NAKAMOTO_CALLOUT_CLASS}>
-          <p>
-            There was *a lot* of discussion in Discord and basically it boiled
-            down to 5 ideas:
-          </p>
+          <p>{t(locale, "about.nakamotoThreshold.discordDiscussionIdeas")}</p>
           <ul className={`${NAKAMOTO_LIST_CLASS} tw-mt-6 tw-list-disc`}>
-            <li>Change the threshold</li>
-            <li>Mint fewer times per week</li>
-            <li>Airdrop to collectors</li>
-            <li>I mint them</li>
-            <li>Airdrop somewhere else</li>
+            <li>
+              {t(locale, "about.nakamotoThreshold.changeThresholdOption")}
+            </li>
+            <li>{t(locale, "about.nakamotoThreshold.mintFewerTimesOption")}</li>
+            <li>
+              {t(locale, "about.nakamotoThreshold.airdropCollectorsOption")}
+            </li>
+            <li>{t(locale, "about.nakamotoThreshold.founderMintsOption")}</li>
+            <li>{t(locale, "about.nakamotoThreshold.airdropElsewhere")}</li>
           </ul>
         </div>
-        <p>The first one was the easiest.</p>
+        <p>{t(locale, "about.nakamotoThreshold.firstOneEasiest")}</p>
         <blockquote className="tw-mx-0 tw-my-6 tw-border-y-0 tw-border-l-2 tw-border-r-0 tw-border-solid tw-border-iron-700 tw-pl-5 tw-italic tw-text-iron-300 sm:tw-pl-6">
-          <p>
-            &quot;Sure, I said that, but circumstances change, we have to change
-            with circumstances. Empires rise and fall, major companies go
-            bankrupt, the only sure thing is the heat death of the universe. It
-            can&apos;t be that this is the one immutable&quot;
-          </p>
+          <p>{t(locale, "about.nakamotoThreshold.circumstancesChangeQuote")}</p>
         </blockquote>
         <p>
-          I gave this option serious consideration because I do think, in many
-          things, people should be flexible and adapt to circumstances.
+          {t(locale, "about.nakamotoThreshold.consideredOptionFlexibility")}
         </p>
-        <p>Ultimately, I decided against it for two reasons</p>
-        <p>
-          First of all, I like to do what I say I am going to do if there is any
-          way possible to do it
-        </p>
-        <p>
-          And I could see a way to do it. It would be costly to me, but I made
-          up the rule in the first place, it is OK if I had to pay a price for
-          it.
-        </p>
-        <p>The second is more subtle.</p>
-        <p>
-          Even in crypto many things change. The BTC of today is not the BTC of
-          Satoshi. Same with Ethereum.
-        </p>
-        <p>But it is important that something stays fixed</p>
-        <p>In BTC it is easy, it is 21M BTC.</p>
-        <p>
-          BTC will live or die based on the 21M issuance schedule never
-          changing.
-        </p>
-        <p>It is the bright line that distinguishes BTC from not-BTC.</p>
-        <p>Ethereum faced an important decision of this nature in 2016.</p>
-        <p>
-          There is a fork (less important now) from the early days (Ethereum vs
-          Ethereum Classic) about whether Ethereum should have reorged out The
-          DAO attacker.
-        </p>
-        <p>History lesson below.</p>
+        <p>{t(locale, "about.nakamotoThreshold.decidedAgainstTwoReasons")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.doWhatISay")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.costlyButRule")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.secondMoreSubtle")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.cryptoThingsChange")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.somethingStaysFixed")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.btcTwentyOneMillion")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.btcIssuanceSchedule")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.brightLineBtc")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.ethereumDecision2016")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.ethereumDaoFork")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.historyLessonBelow")}</p>
         <figure
           className={`${NAKAMOTO_IMAGE_FRAME_CLASS} tw-mt-6 tw-w-full tw-max-w-lg`}
         >
           <Image
-            alt="Ethereum faced an important decision of this nature in 2016."
+            alt={t(locale, "about.nakamotoThreshold.ethereumDecision2016Alt")}
             className="tw-h-auto tw-w-full tw-rounded-lg"
             height={1024}
             sizes="(max-width: 767px) calc(100vw - 2rem), 32rem"
@@ -278,325 +241,356 @@ export default function AboutNakamotoThreshold() {
           />
         </figure>
         <p>
-          So back to The Memes. I asked myself if I had made any absolute
-          statements about The Memes.
+          {t(locale, "about.nakamotoThreshold.backToMemesAbsoluteStatements")}
         </p>
-        <p>I concluded that I had made two:</p>
+        <p>{t(locale, "about.nakamotoThreshold.concludedTwoStatements")}</p>
         <ul className={`${NAKAMOTO_LIST_CLASS} tw-mt-4`}>
-          <li>that they would be CC0</li>
-          <li>that card #4 would be the lowest edition count</li>
+          <li>{t(locale, "about.nakamotoThreshold.theyWouldBeCc0")}</li>
+          <li>
+            {t(locale, "about.nakamotoThreshold.cardFourLowestEditionCount")}
+          </li>
         </ul>
-        <p>So what should we do?</p>
+        <p>{t(locale, "about.nakamotoThreshold.whatShouldWeDoNext")}</p>
       </NakamotoEditorialSection>
       <NakamotoEditorialSection
         id="maintaining-the-commitment"
-        title="Maintaining the Commitment"
+        title={t(locale, "about.nakamotoThreshold.maintainingCommitment")}
       >
+        <p>{t(locale, "about.nakamotoThreshold.twoAbsolutesNeverChange")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.everythingElseMightChange")}</p>
         <p>
-          I decided that the correct answer is that those two absolutes never
-          change.
+          {t(locale, "about.nakamotoThreshold.personalCredibilityNaiveView")}
+        </p>
+        <p>{t(locale, "about.nakamotoThreshold.moreSubtleThanCredibility")}</p>
+        <p>
+          {t(
+            locale,
+            "about.nakamotoThreshold.sharedDecisionHierarchyAgreement"
+          )}
+        </p>
+        <p>{t(locale, "about.nakamotoThreshold.decisionHasCosts")}</p>
+        <p>
+          {t(locale, "about.nakamotoThreshold.societiesCoalesceByConsensus")}
         </p>
         <p>
-          That literally everything else might change, but that those two do not
-          change.
+          {t(locale, "about.nakamotoThreshold.absurdArbitraryNumberRhetoric")}
         </p>
-        <p>The naive view is this is about my personal credibility.</p>
-        <p>I think it is actually much subtler than that.</p>
-        <p>
-          It is about a group of people (not just me but the artists and
-          collectors) agreeing about a hierarchy of decision-making.
-        </p>
-        <p>No decision is free. Every choice has costs.</p>
-        <p>
-          Societies coalesce by consensus on which ideals and absolutes they
-          will sacrifice for.
-        </p>
-        <p>
-          Isn&apos;t this a totally absurd arbitrary number? Of course it is!
-        </p>
-        <p>
-          So is 21 million BTC. 21M BTC does not mean anything. It is an idea,
-          it is a myth, it is a meme. It could be 10M or 100M.
-        </p>
-        <p>
-          What matters is ONLY if team BTC sticks to it, that is the magic about
-          it.
-        </p>
+        <p>{t(locale, "about.nakamotoThreshold.btcSupplyMythIdea")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.btcStickToIdealMagic")}</p>
       </NakamotoEditorialSection>
       <NakamotoEditorialSection
         id="managing-tradeoffs"
-        title="Managing Tradeoffs"
+        title={t(locale, "about.nakamotoThreshold.managingTradeoffsHeading")}
       >
         <p>
-          BTC sacrifices many many other things to 21M and its other ideal
-          (small blocks for decentralization).
+          {t(
+            locale,
+            "about.nakamotoThreshold.btcSacrificesForSupplyAndDecentralization"
+          )}
         </p>
+        <p>{t(locale, "about.nakamotoThreshold.tradeoffsNecessaryForBtc")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.otherChainsOtherTradeoffs")}</p>
         <p>
-          There are tradeoffs. This is the necessary element for BTC being BTC.
+          {t(locale, "about.nakamotoThreshold.btcAndMemesTradeoffParallel")}
         </p>
+        <p>{t(locale, "about.nakamotoThreshold.memesAreNotBtcDisclaimer")}</p>
         <p>
-          Other chains make other tradeoffs which is also correct - we should
-          try many things.
-        </p>
-        <p>
-          So BTC has 21M and small blocks. The Memes have the Nakamoto Threshold
-          and CC0.
-        </p>
-        <p>Before people get upset, obviously The Memes are not BTC.</p>
-        <p>
-          But the social construction process is the same. You have to decide
-          what you will sacrifice for.
+          {t(locale, "about.nakamotoThreshold.sameSocialConstructionProcess")}
         </p>
       </NakamotoEditorialSection>
       <NakamotoEditorialSection
         id="implementation-pathways"
-        title="Implementation Pathways"
+        title={t(
+          locale,
+          "about.nakamotoThreshold.implementationPathwaysHeading"
+        )}
       >
         <p>
-          Once this decision was made, we go to step 2: &quot;how do we
-          implement staying above 300 edition size&quot;.
+          {t(locale, "about.nakamotoThreshold.editionSizeImplementationStep")}
+        </p>
+        <p>{t(locale, "about.nakamotoThreshold.mintFewerTimesNotSolution")}</p>
+        <p>
+          {t(locale, "about.nakamotoThreshold.weeklyMintStillFailsThreshold")}
         </p>
         <p>
-          The first idea &quot;mint fewer times a week&quot; is not a solution
-          at all because it just skips the problem altogether.
-        </p>
-        <p>What if you mint 1x a week and still a card fails to hit 300?</p>
-        <p>
-          The second idea: &quot;airdrop to collectors&quot; is superficially a
-          nice idea but, one thing I have learned, is that small partial
-          airdrops are a net negative for collector happiness.
+          {t(
+            locale,
+            "about.nakamotoThreshold.smallAirdropsNetNegativeHappiness"
+          )}
         </p>
         <p>
-          What do I mean? if @6529er airdrops a card to 2K top collectors =
-          ok-ish.
+          {t(locale, "about.nakamotoThreshold.topCollectorsAirdropExample", {
+            artist: "@6529er",
+          })}
         </p>
         <p>
-          But here the airdrops would be small - maybe 10 one week, maybe 50
-          another week, so any airdrop would leave out 99% of The Memes
-          collectors.
+          {t(
+            locale,
+            "about.nakamotoThreshold.smallAirdropsExcludeMostCollectors"
+          )}
         </p>
         <p>
-          Even if we used the &apos;fairest&apos; possible formula in the world
-          for allocating the airdrops (there is no perfectly fair formula).
+          {t(locale, "about.nakamotoThreshold.fairestFormulaNoPerfectFairness")}
         </p>
-        <p>I am 100% sure that:</p>
+        <p>{t(locale, "about.nakamotoThreshold.sureOfFollowingComparison")}</p>
         <ul className={NAKAMOTO_CHECK_LIST_CLASS}>
           <NakamotoCheckListItem>
-            the happiness of 10-20-30 collectors getting a 0.06529 ETH free
-            airdrop of a card they might have not even wanted
+            {t(
+              locale,
+              "about.nakamotoThreshold.fewCollectorsFreeAirdropHappiness"
+            )}
           </NakamotoCheckListItem>
-          <li className="tw-pl-8">...would be much less than...</li>
+          <li className="tw-pl-8">
+            {t(locale, "about.nakamotoThreshold.wouldBeMuchLessThanFragment")}
+          </li>
           <NakamotoCheckListItem>
-            the annoyance of the other 9,500 who did not get it.
+            {t(
+              locale,
+              "about.nakamotoThreshold.nakamotoThresholdUnclaimedAnnoyance"
+            )}
           </NakamotoCheckListItem>
         </ul>
         <p>
-          And, in practice, what it would mean that several times a week we
-          would be having endless cringe discussions of &quot;if the airdrop
-          formula was &apos;fair&apos;&quot;.
+          {t(
+            locale,
+            "about.nakamotoThreshold.nakamotoThresholdAirdropFairnessDiscussions"
+          )}
         </p>
         <p>
-          Life is short and I do not intend to spend my life arguing about the
-          formula for 0.5 ETH or 1ETH or 2ETH of airdrops.
-        </p>
-      </NakamotoEditorialSection>
-      <NakamotoEditorialSection id="decision-time" title="Decision Time">
-        <p>
-          So time was running out, I was watching a card that would not mint
-          out.
-        </p>
-        <p>
-          I decided to do the only thing 100% under my control and also that did
-          not break the absolute rules.
-        </p>
-        <p>I minted it myself over the 300 Nakamoto Threshold.</p>
-        <p>And then it happened again, so I minted again.</p>
-        <p>
-          And this went on for a while and tied up quite a bit of ETH that I had
-          other plans for.
-        </p>
-        <p>
-          But my arbitrary rule, when there is no other solution, no better
-          solution, I need to pay the price.
-        </p>
-      </NakamotoEditorialSection>
-      <NakamotoEditorialSection id="count-the-costs" title="Count the Costs">
-        <p>
-          Now what are the costs (beyond ETH)? Some say it is cringe to mint
-          your own drops.
-        </p>
-        <p>
-          OK, they are free to have their opinion. I do not think it is cringe.
-          I am doing it openly. I like Meme Cards.
-        </p>
-        <p>
-          But even if some people don&apos;t like it, it goes in the
-          &apos;sacrifice&apos; bucket.
-        </p>
-        <p>
-          Another cost is concentration of ownership of a specific Meme Card.
-        </p>
-        <p>
-          This is true but the Meme Cards are the Lebron James of distributed
-          ownership. It is only bad relative to other Meme Cards.
-        </p>
-        <p>Vs everyone else, we are uber-chads here.</p>
-        <p>
-          Many meme cards have unique ownership in the 80s-90%. The ones that I
-          had to mint are generally 60-80%.
-        </p>
-        <p>
-          These are all laughably high numbers. Rare Pepes are worse, as punks,
-          ABC, even XCOPY 1/1s. We have tons of room here to spare.
-        </p>
-        <p>
-          The reasons we are so good on distributed ownership is that we are
-          obsessed with anti-sybil measures for reasons we will discuss later.
-        </p>
-        <p>
-          So this sacrifice was an easy one to take. Some Meme Cards are A+ on
-          unique ownership. Some are B. It is totally fine.
-        </p>
-      </NakamotoEditorialSection>
-      <NakamotoEditorialSection id="bigger-plans" title="Bigger Plans">
-        <p>
-          Now, along the way, I was still thinking about what the long-term
-          solution could be.
-        </p>
-        <p>
-          If you really believe in a long-term view for The Memes, me minting
-          them out is a stopgap.
-        </p>
-        <p>
-          What if I run out of ETH? What if I am lost on a Nepalese hiking
-          expedition?
-        </p>
-        <div className={NAKAMOTO_CALLOUT_CLASS}>
-          <p>
-            What we decided is that in SZN7, at the end of the public phase, any
-            cards needed to push edition size to 310 are airdropped to:
-            <strong className="tw-mt-1 tw-block tw-font-semibold tw-text-iron-100">
-              research.6529.eth
-            </strong>
-          </p>
-          <p>
-            This is an account that will work in the context of the tools we are
-            building to support expertise on topics we need to study.
-          </p>
-        </div>
-        <p>
-          Specifically this account will accrue some weight within the ecosystem
-          but will use that weight only by proxy to bring in experts on various
-          topics we are trying to solve—technical topics, legal topics, etc.
-        </p>
-        <p>In other words, exactly what the name says &quot;research&quot;.</p>
-      </NakamotoEditorialSection>
-      <NakamotoEditorialSection id="research-what" title="Research What?">
-        <p>
-          &quot;Wait, what research does an art edition collection need?&quot;
-          Imagine thinking that is the goal.
-        </p>
-        <p>Where we are going, we will need our own NSF, NIH, ERC, Horizon.</p>
-        <p>
-          We don&apos;t need them now, but we will. So we can start planting the
-          seeds now, let them grow.
+          {t(
+            locale,
+            "about.nakamotoThreshold.nakamotoThresholdAirdropFormulaArgument"
+          )}
         </p>
       </NakamotoEditorialSection>
       <NakamotoEditorialSection
-        id="evaluating-the-outcome"
-        title="Evaluating the Outcome"
+        id="decision-time"
+        title={t(locale, "about.nakamotoThreshold.decisionTimeHeading")}
       >
-        <p>I am very happy with this solution.</p>
+        <p>
+          {t(
+            locale,
+            "about.nakamotoThreshold.nakamotoThresholdCardNotMintingOut"
+          )}
+        </p>
+        <p>
+          {t(
+            locale,
+            "about.nakamotoThreshold.nakamotoThresholdOnlyControlledAction"
+          )}
+        </p>
+        <p>
+          {t(
+            locale,
+            "about.nakamotoThreshold.nakamotoThresholdSelfMintOverLimit"
+          )}
+        </p>
+        <p>
+          {t(
+            locale,
+            "about.nakamotoThreshold.nakamotoThresholdRepeatedSelfMint"
+          )}
+        </p>
+        <p>{t(locale, "about.nakamotoThreshold.nakamotoThresholdEthTiedUp")}</p>
+        <p>
+          {t(
+            locale,
+            "about.nakamotoThreshold.nakamotoThresholdPayingThePriceRule"
+          )}
+        </p>
+      </NakamotoEditorialSection>
+      <NakamotoEditorialSection
+        id="count-the-costs"
+        title={t(locale, "about.nakamotoThreshold.countTheCostsHeading")}
+      >
+        <p>
+          {t(
+            locale,
+            "about.nakamotoThreshold.nakamotoThresholdSelfMintCringeClaim"
+          )}
+        </p>
+        <p>
+          {t(
+            locale,
+            "about.nakamotoThreshold.nakamotoThresholdOpenSelfMinting"
+          )}
+        </p>
+        <p>
+          {t(
+            locale,
+            "about.nakamotoThreshold.nakamotoThresholdSacrificeBucket"
+          )}
+        </p>
+        <p>
+          {t(
+            locale,
+            "about.nakamotoThreshold.nakamotoThresholdMemeCardConcentration"
+          )}
+        </p>
+        <p>
+          {t(
+            locale,
+            "about.nakamotoThreshold.nakamotoThresholdMemeCardsDistributedOwnership"
+          )}
+        </p>
+        <p>{t(locale, "about.nakamotoThreshold.nakamotoThresholdUberChads")}</p>
+        <p>
+          {t(
+            locale,
+            "about.nakamotoThreshold.nakamotoThresholdUniqueOwnershipRates"
+          )}
+        </p>
+        <p>{t(locale, "about.nakamotoThreshold.highNumbers")}</p>
+        <p>
+          {t(
+            locale,
+            "about.nakamotoThreshold.nakamotoThresholdAntiSybilObsession"
+          )}
+        </p>
+        <p>
+          {t(locale, "about.nakamotoThreshold.nakamotoThresholdEasySacrifice")}
+        </p>
+      </NakamotoEditorialSection>
+      <NakamotoEditorialSection
+        id="bigger-plans"
+        title={t(locale, "about.nakamotoThreshold.biggerPlansHeading")}
+      >
+        <p>
+          {t(
+            locale,
+            "about.nakamotoThreshold.nakamotoThresholdLongTermSolution"
+          )}
+        </p>
+        <p>
+          {t(locale, "about.nakamotoThreshold.nakamotoThresholdStopgapMinting")}
+        </p>
+        <p>
+          {t(
+            locale,
+            "about.nakamotoThreshold.nakamotoThresholdEthOrHikingLoss"
+          )}
+        </p>
+        <div className={NAKAMOTO_CALLOUT_CLASS}>
+          <p>
+            {tRich(
+              locale,
+              "about.nakamotoThreshold.nakamotoThresholdSzn7Airdrop",
+              {
+                part1: (
+                  <Fragment key="part1">
+                    <strong className="tw-mt-1 tw-block tw-font-semibold tw-text-iron-100">
+                      research.6529.eth
+                    </strong>
+                  </Fragment>
+                ),
+              }
+            )}
+          </p>
+          <p>{t(locale, "about.nakamotoThreshold.expertiseAccount")}</p>
+        </div>
+        <p>{t(locale, "about.nakamotoThreshold.expertDelegation")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.researchNameMeaning")}</p>
+      </NakamotoEditorialSection>
+      <NakamotoEditorialSection
+        id="research-what"
+        title={t(locale, "about.nakamotoThreshold.researchWhatHeading")}
+      >
+        <p>
+          {t(locale, "about.nakamotoThreshold.artCollectionResearchQuestion")}
+        </p>
+        <p>{t(locale, "about.nakamotoThreshold.futureResearchInstitutions")}</p>
+        <p>{t(locale, "about.nakamotoThreshold.plantingResearchSeeds")}</p>
+      </NakamotoEditorialSection>
+      <NakamotoEditorialSection
+        id="evaluating-the-outcome"
+        title={t(locale, "about.nakamotoThreshold.evaluatingOutcomeHeading")}
+      >
+        <p>{t(locale, "about.nakamotoThreshold.happyWithSolution")}</p>
         <ul className={NAKAMOTO_CHECK_LIST_CLASS}>
           <NakamotoCheckListItem>
-            It correctly establishes a hierarchy of priorities, of absolutes.
+            {t(locale, "about.nakamotoThreshold.priorityHierarchy")}
           </NakamotoCheckListItem>
           <NakamotoCheckListItem>
-            It removes dependency on me.
+            {t(locale, "about.nakamotoThreshold.removesDependencyOnAuthor")}
           </NakamotoCheckListItem>
           <NakamotoCheckListItem>
-            It plants a seed for the future.
+            {t(locale, "about.nakamotoThreshold.futureSeed")}
           </NakamotoCheckListItem>
-          <NakamotoCheckListItem>No real negatives.</NakamotoCheckListItem>
           <NakamotoCheckListItem>
-            It is aesthetically extremely pleasing.
+            {t(locale, "about.nakamotoThreshold.noRealNegatives")}
+          </NakamotoCheckListItem>
+          <NakamotoCheckListItem>
+            {t(locale, "about.nakamotoThreshold.aestheticallyPleasing")}
           </NakamotoCheckListItem>
         </ul>
-        <p>I am also very happy with the process.</p>
+        <p>{t(locale, "about.nakamotoThreshold.happyWithProcess")}</p>
         <ul className={NAKAMOTO_CHECK_LIST_CLASS}>
           <NakamotoCheckListItem>
-            it took several months to get here, to figure this out.
+            {t(locale, "about.nakamotoThreshold.monthsToFigureOut")}
           </NakamotoCheckListItem>
           <NakamotoCheckListItem>
-            In the interim, I had to decide what to do and I took the decision
-            to mint out until we find a good permanent solution.
+            {t(locale, "about.nakamotoThreshold.interimMintDecision")}
           </NakamotoCheckListItem>
           <NakamotoCheckListItem>
-            Group discussion was very good faith and civilized.
+            {t(locale, "about.nakamotoThreshold.civilizedGroupDiscussion")}
           </NakamotoCheckListItem>
         </ul>
       </NakamotoEditorialSection>
       <NakamotoEditorialSection
         id="good-decision-making-is-hard"
-        title="Good Decision Making is Hard"
+        title={t(
+          locale,
+          "about.nakamotoThreshold.goodDecisionMakingHardHeading"
+        )}
       >
         <p>
-          Someone in Discord told me I &quot;overthink&quot; things and I
-          laughed. This is literally my defining characteristic.
+          {t(
+            locale,
+            "about.nakamotoThreshold.overthinkingDefiningCharacteristic"
+          )}
         </p>
         <p>
-          Excellent decisions are hard, they need, in fact, a lot of thinking,
-          ideally with good group discussion, sometimes for months and years.
+          {t(
+            locale,
+            "about.nakamotoThreshold.excellentDecisionsRequireThinking"
+          )}
         </p>
+        <p>{t(locale, "about.nakamotoThreshold.groupCultureLongRun")}</p>
         <p>
-          Building a group culture that can make good decisions is the only
-          thing that matters in the long-run. We will have endless opportunities
-          and challenges.
-        </p>
-        <p>
-          There is no more higher leverage capability than being able to make
-          good collective decisions. It is &quot;all the alpha&quot;.
+          {t(locale, "about.nakamotoThreshold.collectiveDecisionsAllAlpha")}
         </p>
       </NakamotoEditorialSection>
-      <NakamotoEditorialSection id="stacking-goods" title="Stacking Goods">
+      <NakamotoEditorialSection
+        id="stacking-goods"
+        title={t(locale, "about.nakamotoThreshold.stackingGoodsHeading")}
+      >
+        <p>{t(locale, "about.nakamotoThreshold.stackingPublicGoodsMemes")}</p>
         <p>
-          Coming back to the aesthetically pleasing part, what is currently
-          happening in The Memes is pure utter magic of stacking public goods on
-          top of public goods on top of public goods.
+          {t(locale, "about.nakamotoThreshold.voluntaryCulturalCycleIntro")}
         </p>
-        <p>
-          All completely voluntary, all culturally driven, not contractually
-          driven. It goes like this.
-        </p>
-        <p>This is the cycle:</p>
+        <p>{t(locale, "about.nakamotoThreshold.cycleIntro")}</p>
         <ul className={NAKAMOTO_CHECK_LIST_CLASS}>
           <NakamotoCheckListItem>
-            Collectors mint incredible art from great artists, beautifully
-            curated.
+            {t(locale, "about.nakamotoThreshold.collectorsMintCuratedArt")}
           </NakamotoCheckListItem>
           <NakamotoCheckListItem>
-            Art enters the public domain.
+            {t(locale, "about.nakamotoThreshold.artEntersPublicDomain")}
           </NakamotoCheckListItem>
           <NakamotoCheckListItem>
-            We (voluntarily) build software also in the public domain.
+            {t(locale, "about.nakamotoThreshold.buildSoftwareInPublicDomain")}
           </NakamotoCheckListItem>
           <NakamotoCheckListItem>
-            Sometimes, the art will support science.
+            {t(locale, "about.nakamotoThreshold.artWillSupportScience")}
           </NakamotoCheckListItem>
           <NakamotoCheckListItem>
-            [Redacted] A 4th public good we will show soon.
+            {t(locale, "about.nakamotoThreshold.fourthPublicGood")}
           </NakamotoCheckListItem>
         </ul>
-        <p>Was lowering the mint cost an option at all?</p>
+        <p>{t(locale, "about.nakamotoThreshold.loweringMintCostOption")}</p>
         <p>
-          This is an independent question. You could pick a lower price and
-          still not mint out so you still have to resolve the absolute question
-          head-on.
+          {t(locale, "about.nakamotoThreshold.mintPriceIndependentQuestion")}
         </p>
-        <p>
-          Mint price is not a system absolute like Nakamoto Threshold. In
-          principle, it can change in the future.
-        </p>
+        <p>{t(locale, "about.nakamotoThreshold.mintPriceNotSystemAbsolute")}</p>
       </NakamotoEditorialSection>
     </article>
   );

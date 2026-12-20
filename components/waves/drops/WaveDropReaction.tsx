@@ -69,7 +69,7 @@ import {
   isExpectedWaveReactionDisabledError,
   isReactionRequestOutcomeUncertain,
 } from "@/utils/monitoring/dropReactionErrorClassification";
-import styles from "./WaveDropReactions.module.css";
+import { getReactionClassNames } from "./WaveDropReactionStyles";
 
 type OptimisticRollback = (() => void) | null;
 type OwnedOptimisticRollback = {
@@ -123,37 +123,6 @@ const runRollbackForMutation = (
   rollbackRef.current.rollback();
   rollbackRef.current = null;
   return true;
-};
-
-const getReactionClassNames = ({
-  animate,
-  canReact,
-  selected,
-}: {
-  readonly animate: boolean;
-  readonly canReact: boolean;
-  readonly selected: boolean;
-}) => {
-  let hoverStyle = "";
-  if (canReact) {
-    hoverStyle = selected
-      ? "hover:tw-border-primary-500 hover:tw-bg-primary-500/10"
-      : "hover:tw-border-iron-500 hover:tw-bg-iron-900/40";
-  }
-
-  let animationStyle = "";
-  if (animate) {
-    animationStyle = selected
-      ? styles["reactionSlideUp"]!
-      : styles["reactionSlideDown"]!;
-  }
-
-  return {
-    borderStyle: selected ? "tw-border-primary-500" : "tw-border-iron-700",
-    bgStyle: selected ? "tw-bg-primary-500/10" : "tw-bg-iron-900/40",
-    hoverStyle,
-    animationStyle,
-  };
 };
 
 function ReactionTooltipContent({
@@ -745,10 +714,11 @@ function WaveDropReaction({
         onClick={handleClick}
         disabled={!canReact}
         aria-disabled={!canReact}
+        aria-pressed={selected}
         {...(!isTouchDevice && { "data-tooltip-id": tooltipId })}
         data-text-selection-exclude="true"
         className={clsx(
-          "tw-mt-1 tw-inline-flex tw-items-center tw-gap-x-2 tw-rounded-lg tw-border tw-border-solid tw-px-2 tw-py-1 tw-shadow-sm",
+          "tw-mt-1 tw-inline-flex tw-items-center tw-gap-x-2 tw-rounded-lg tw-border tw-border-solid tw-px-2 tw-py-1 tw-shadow-sm focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300",
           canReact ? "hover:tw-text-iron-100" : "tw-cursor-default",
           borderStyle,
           bgStyle,
@@ -763,6 +733,7 @@ function WaveDropReaction({
           <span
             className={clsx(
               "tw-min-w-[2ch] tw-text-xs tw-font-normal tw-leading-none",
+              selected && "tw-underline tw-underline-offset-2",
               animationStyle
             )}
           >

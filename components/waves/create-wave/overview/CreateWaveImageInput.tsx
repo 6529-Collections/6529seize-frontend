@@ -156,12 +156,19 @@ export default function CreateWaveImageInput({
             <div className="tw-mt-2 tw-flex tw-flex-col tw-items-center tw-gap-y-1">
               <p className="tw-m-0 tw-text-xs tw-font-normal tw-text-iron-400 sm:tw-text-sm">
                 <span className="tw-font-medium tw-text-white">
-                  <span className="touch-only:tw-hidden">Click to upload</span>
+                  <span className="touch-only:tw-hidden">
+                    {t(
+                      locale,
+                      "waves.creationSettings.image.uploadControlPrompt"
+                    )}
+                  </span>
                   <span className="tw-hidden touch-only:tw-inline">
                     {t(locale, "waves.information.choosePicture")}
                   </span>
                 </span>{" "}
-                <span className="touch-only:tw-hidden">or drag and drop</span>
+                <span className="touch-only:tw-hidden">
+                  {t(locale, "waveCreationSettings.dropOrDragUpload")}
+                </span>
               </p>
               <p className="tw-m-0 tw-text-xs tw-font-normal tw-text-iron-400">
                 JPEG, JPG, PNG, GIF, WEBP

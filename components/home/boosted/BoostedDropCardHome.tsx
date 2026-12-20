@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInteger } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useTimeAgoShort } from "@/hooks/useDisplayTimeZone";
 import { AuthContext } from "@/components/auth/Auth";
@@ -113,10 +114,10 @@ const BoostedDropCardChatBoostButton = memo(
         aria-label={
           isBoosted
             ? t(locale, "home.boostedDrop.removeBoostFromDrop", {
-                author: getBoostedDropAuthorLabel(drop.author.handle),
+                author: getBoostedDropAuthorLabel(drop.author.handle, locale),
               })
             : t(locale, "home.boostedDrop.boostDrop", {
-                author: getBoostedDropAuthorLabel(drop.author.handle),
+                author: getBoostedDropAuthorLabel(drop.author.handle, locale),
               })
         }
       >
@@ -167,7 +168,7 @@ const BoostedDropCardHeader = memo(
             </span>
           </div>
           <span className="tw-flex tw-flex-shrink-0 tw-items-center tw-rounded-full tw-border tw-border-solid tw-border-iron-800 tw-bg-black/30 tw-px-2 tw-py-1 tw-text-[11px] tw-font-medium tw-leading-4 tw-text-iron-400">
-            {getBoostedDropBoostLabel(totalBoosts)}
+            {getBoostedDropBoostLabel(totalBoosts, locale)}
           </span>
         </div>
       );
@@ -184,7 +185,7 @@ const BoostedDropCardHeader = memo(
         </div>
         <div
           className={`${PILL_CLASSES} tw-gap-0.5 sm:tw-ml-auto`}
-          aria-label={getBoostedDropBoostLabel(totalBoosts)}
+          aria-label={getBoostedDropBoostLabel(totalBoosts, locale)}
         >
           {Array.from({ length: fireIconsToShow }).map((_, index) => (
             <BoostIcon
@@ -197,7 +198,7 @@ const BoostedDropCardHeader = memo(
           ))}
           {remainingBoosts > 0 && (
             <span className="tw-ml-1 tw-text-[10px] tw-font-bold tw-tabular-nums tw-leading-4 tw-text-iron-50">
-              +{remainingBoosts}
+              +{formatInteger(locale, remainingBoosts)}
             </span>
           )}
         </div>
@@ -233,7 +234,7 @@ const BoostedDropCardFooter = memo(
           onClick={(event) => event.stopPropagation()}
           className={PROFILE_LINK_CLASSES}
           aria-label={t(locale, "home.boostedDrop.viewAuthor", {
-            author: getBoostedDropAuthorLabel(author.handle),
+            author: getBoostedDropAuthorLabel(author.handle, locale),
           })}
         >
           <ProfileAvatar
@@ -242,7 +243,7 @@ const BoostedDropCardFooter = memo(
             size={ProfileBadgeSize.SMALL}
           />
           <span className="tw-break-words tw-text-sm tw-font-medium tw-text-iron-50">
-            {getBoostedDropAuthorLabel(author.handle)}
+            {getBoostedDropAuthorLabel(author.handle, locale)}
           </span>
         </Link>
 
@@ -305,12 +306,13 @@ BoostedDropCardOpenButton.displayName = "BoostedDropCardOpenButton";
 
 const BoostedDropCardHome = memo(
   ({ drop, onClick, variant = "home" }: BoostedDropCardHomeProps) => {
+    const locale = useBrowserLocale();
     const part = drop.parts[0];
     const { author, wave, boosts } = drop;
     const fireIconsToShow = Math.min(boosts, MAX_FIRE_ICONS);
     const remainingBoosts = Math.max(boosts - MAX_FIRE_ICONS, 0);
     const isChatVariant = variant === "chat";
-    const openDropLabel = getBoostedDropOpenLabel(author.handle);
+    const openDropLabel = getBoostedDropOpenLabel(author.handle, locale);
     const waveHref = getWaveRoute({
       waveId: wave.id,
       isDirectMessage: false,

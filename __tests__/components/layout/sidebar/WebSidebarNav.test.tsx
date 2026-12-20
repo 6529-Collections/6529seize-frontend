@@ -103,6 +103,32 @@ describe("WebSidebarNav", () => {
     };
   });
 
+  it.each([false, true])(
+    "keeps language first before and after sign-in (collapsed=%s)",
+    (collapsed) => {
+      const { rerender } = render(<WebSidebarNav isCollapsed={collapsed} />);
+      const language = screen.getByRole("button", { name: /^Language\b/ });
+      expect(language).toBeEnabled();
+      expect(language).toHaveAttribute("aria-haspopup", "listbox");
+      expect(language.closest("li")?.previousElementSibling).toBeNull();
+      expectDocumentOrder([
+        language,
+        screen.getByRole("button", { name: "NFTs" }),
+      ]);
+
+      mockMembershipAuth.isAuthenticated = true;
+      mockConnectionState = "connected";
+      rerender(<WebSidebarNav isCollapsed={collapsed} />);
+      expect(
+        screen.getByRole("link", { name: "Validator" })
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^Language\b/ })).toBe(
+        language
+      );
+      expect(language).toBeEnabled();
+    }
+  );
+
   it("shows compact submenu indicators only on expandable items", () => {
     const { rerender } = render(<WebSidebarNav isCollapsed />);
     for (const name of ["NFTs", "About"]) {

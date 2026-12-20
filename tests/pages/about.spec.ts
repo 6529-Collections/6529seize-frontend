@@ -441,7 +441,9 @@ test.describe("About Pages @smoke @medium @large", () => {
     await expect(layoutRoot).toHaveAttribute("data-narrow", "true");
     await expect(layoutRoot).toHaveAttribute("data-right-open", "false");
 
-    await page.getByRole("button", { name: "Toggle right sidebar" }).click();
+    await page
+      .getByRole("button", { name: "Primary navigation", exact: true })
+      .click();
     await expect(layoutRoot).toHaveAttribute("data-offcanvas", "true");
 
     const gdrcArticle = layoutRoot.getByRole("article");

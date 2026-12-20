@@ -60,6 +60,8 @@ function BrowserArtwork({
   readonly hasMounted: boolean;
   readonly isHtml: boolean;
 }) {
+  const uiLocale = useBrowserLocale();
+
   const [interactiveEnabled, setInteractiveEnabled] = useState(false);
 
   let shouldAnimate = true;
@@ -72,7 +74,7 @@ function BrowserArtwork({
       {shouldGate && !interactiveEnabled ? (
         <InteractiveMediaLoadGate
           onLoad={() => setInteractiveEnabled(true)}
-          ariaLabel="Load interactive artwork"
+          ariaLabel={t(uiLocale, "latestDrop.loadInteractiveArtwork")}
           className="tw-w-full"
         >
           <NFTImage

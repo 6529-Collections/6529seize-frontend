@@ -1,5 +1,7 @@
 "use client";
 
+import { formatInteger, formatNumber } from "@/i18n/format";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t as translateMessage } from "@/i18n/messages";
 import "@/i18n/namespaces/nextgen-gallery";
@@ -10,7 +12,7 @@ import type {
 } from "@/entities/INextgen";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import Toggle from "react-toggle";
 import { formatNameForUrl } from "@/components/nextGen/nextgen_helpers";
 
@@ -21,20 +23,32 @@ interface Props {
   tokenCount: number;
 }
 
-export function displayScore(number: number) {
+export function displayScore(
+  number: number,
+  locale: SupportedLocale = DEFAULT_LOCALE
+) {
   const precision = 3;
   if (number >= 0.01) {
-    return number.toLocaleString(undefined, {
+    return formatNumber(locale, number, {
       minimumFractionDigits: precision,
       maximumFractionDigits: precision,
     });
   }
 
-  if (0.001 > number) {
-    return number.toExponential(precision);
+  if (number < 0.001) {
+    if (locale === DEFAULT_LOCALE || locale === "en-GB") {
+      return number.toExponential(precision);
+    }
+    return formatNumber(locale, number, {
+      notation: "scientific",
+      minimumFractionDigits: precision,
+      maximumFractionDigits: precision,
+    });
   }
-
-  return number.toPrecision(precision);
+  return formatNumber(locale, number, {
+    minimumSignificantDigits: precision,
+    maximumSignificantDigits: precision,
+  });
 }
 
 function TraitAccordion(
@@ -67,12 +81,18 @@ function TraitAccordion(
           </span>
           <span className="tw-grid tw-grid-cols-2 tw-gap-4 tw-text-sm sm:tw-gap-8">
             <span>
-              <span className="tw-text-iron-400">Rank:</span>{" "}
-              {props.rank === null ? "—" : `#${props.rank.toLocaleString()}`}
+              <span className="tw-text-iron-400">
+                {translateMessage(locale, "nextgenGallery.traits.rankLabel")}
+              </span>{" "}
+              {props.rank === null
+                ? "—"
+                : `#${formatInteger(locale, props.rank)}`}
             </span>
             <span>
-              <span className="tw-text-iron-400">Score:</span>{" "}
-              {props.score === null ? "—" : displayScore(props.score)}
+              <span className="tw-text-iron-400">
+                {translateMessage(locale, "nextgenGallery.traits.scoreLabel")}
+              </span>{" "}
+              {props.score === null ? "—" : displayScore(props.score, locale)}
             </span>
           </span>
         </div>
@@ -142,15 +162,20 @@ function TraitAccordion(
                       </Link>
                     </td>
                     <td className="tw-w-1/6 tw-px-3 tw-py-2 tw-text-center">
-                      {t.value_count.toLocaleString()} (
-                      {((t.value_count / props.token_count) * 100).toFixed(1)}
-                      %)
+                      {formatInteger(locale, t.value_count)} (
+                      {formatNumber(locale, t.value_count / props.token_count, {
+                        style: "percent",
+                        minimumFractionDigits: 1,
+                        maximumFractionDigits: 1,
+                      })}
+                      )
                     </td>
                     <td className="tw-w-1/6 tw-px-3 tw-py-2 tw-text-center">
-                      {t.rank}/{t.trait_count}
+                      {formatInteger(locale, t.rank)}/
+                      {formatInteger(locale, t.trait_count)}
                     </td>
                     <td className="tw-w-1/6 tw-px-3 tw-py-2 tw-text-center">
-                      {displayScore(t.score)}
+                      {displayScore(t.score, locale)}
                     </td>
                   </tr>
                 ))}
@@ -303,11 +328,10 @@ export default function NextgenTokenRarity(props: Readonly<Props>) {
           )}
         </h2>
         <p className="tw-text-base tw-text-white">
-          Please be careful with rarity in generative collections.
+          {translateMessage(locale, "nextgenGallery.traits.rarityCaution")}
         </p>
         <p className="tw-mb-0 tw-text-base tw-leading-7 tw-text-iron-300">
-          While it can be interesting to know, rarity does not necessarily
-          correlate with aesthetic quality or the value of generative art.
+          {translateMessage(locale, "nextgenGallery.traits.rarityQualityNote")}
         </p>
       </div>
 
@@ -319,20 +343,28 @@ export default function NextgenTokenRarity(props: Readonly<Props>) {
           <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-5 tw-gap-y-3">
             <span className="tw-flex tw-items-center tw-gap-2">
               <NextgenRarityToggle
-                title={"Trait Normalization"}
+                title={translateMessage(
+                  locale,
+                  "nextgenGallery.collection.normalization"
+                )}
                 show={showNormalised}
                 setShow={setShowNormalised}
               />
             </span>
             <span className="tw-flex tw-items-center tw-gap-2">
               <NextgenRarityToggle
-                title={"Trait Count"}
+                title={translateMessage(
+                  locale,
+                  "nextgenGallery.collection.traitCount"
+                )}
                 show={showTraitCount}
                 setShow={setShowTraitCount}
               />
             </span>
             <span className="tw-text-sm tw-text-iron-400">
-              Token count: {props.tokenCount.toLocaleString()}
+              {translateMessage(locale, "nextgenGallery.traits.tokenCount", {
+                count: formatInteger(locale, props.tokenCount),
+              })}
             </span>
           </div>
         </div>
@@ -426,8 +458,8 @@ export function NextgenTokenTraits(props: Readonly<Props>) {
                 {t.value}
               </Link>
               <span className="tw-text-sm tw-text-iron-400">
-                {t.value_count.toLocaleString()}/
-                {t.token_count.toLocaleString()}
+                {formatInteger(locale, t.value_count)}/
+                {formatInteger(locale, t.token_count)}
               </span>
             </dd>
           </div>
@@ -445,7 +477,7 @@ export function NextgenRarityToggle(
     setShow?: ((show: boolean) => void) | undefined;
   }>
 ) {
-  const label = props.title.replaceAll(" ", "-").toLowerCase();
+  const label = useId();
   return (
     <>
       <Toggle

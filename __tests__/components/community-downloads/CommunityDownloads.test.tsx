@@ -1,7 +1,12 @@
 import React from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { render, screen, within } from "@testing-library/react";
 import CommunityDownloads from "@/components/community-downloads/CommunityDownloads";
 import { TitleProvider } from "@/contexts/TitleContext";
+
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: jest.fn(),
+}));
 
 // Mock the SCSS module
 jest.mock(
@@ -30,6 +35,7 @@ const renderComponent = () => {
 describe("CommunityDownloads", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(useBrowserLocale).mockReturnValue("en-US");
   });
 
   it("shows 'Meme Subscriptions' if not iOS", () => {
@@ -53,6 +59,15 @@ describe("CommunityDownloads", () => {
     ["Network Metrics", "Rememes", "Team", "Royalties"].forEach((text) => {
       expect(screen.getByText(text)).toBeInTheDocument();
     });
+  });
+
+  it("formats both grant file dates in the browser locale", () => {
+    (useCapacitor as jest.Mock).mockReturnValue({ isIos: false });
+    jest.mocked(useBrowserLocale).mockReturnValue("ja-JP");
+
+    renderComponent();
+    const note = screen.getByText(/2026年12月11日.*2026年12月14日/);
+    expect(note).toBeInTheDocument();
   });
 
   it("shows the xTDH grants card first, with the fixed link before the days", () => {

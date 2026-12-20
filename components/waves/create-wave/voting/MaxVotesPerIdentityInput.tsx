@@ -38,14 +38,14 @@ export default function MaxVotesPerIdentityInput({
   return (
     <VotingSettingBox
       errorId={errorId}
-      errorMessage="Enter a whole number greater than 0."
+      errorMessage={t(
+        locale,
+        "waves.creationSettings.votes.wholeNumberGreaterThanZeroError"
+      )}
       hasError={hasError}
       helpId={helpId}
       helpText={
-        <>
-          Optional. Leave blank to use each identity&apos;s full voting power.
-          Set 1 for one identity = one vote.
-        </>
+        <>{t(locale, "waveCreationSettings.votingPowerMultiplierHelp")}</>
       }
       inputId={inputId}
       label={t(locale, "waves.creationSettings.vote.capPerIdentityLabel")}

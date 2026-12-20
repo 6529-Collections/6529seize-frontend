@@ -126,7 +126,7 @@ const DirectMessagesList: React.FC<DirectMessagesListProps> = ({
           priority
           loading="eager"
           src="https://d3lqz0a4bldqgf.cloudfront.net/images/scaled_x450/0x33FD426905F149f8376e227d0C9D3340AaD17aF1/279.WEBP"
-          alt="Brain"
+          alt={t(locale, "waveStreamControls.brainLabel")}
           width={304}
           height={450}
           className="tw-h-auto tw-max-w-[30vw] tw-rounded-md tw-shadow-lg md:tw-max-w-[200px]"

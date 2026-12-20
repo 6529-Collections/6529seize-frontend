@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-stream-controls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
@@ -113,7 +114,7 @@ export function PollOptionVoters({
   if (isError) {
     return (
       <div className="tw-text-xs tw-font-medium tw-text-rose-300">
-        Voters could not be loaded.
+        {t(locale, "waves.streamControls.discussion.votersLoadError")}
       </div>
     );
   }
@@ -137,7 +138,9 @@ export function PollOptionVoters({
             variant="tertiary"
             size="xs"
           >
-            {isFetchingNextPage ? "Loading..." : t(locale, "common.loadMore")}
+            {isFetchingNextPage
+              ? t(locale, "waveStreamControls.loadingMessage")
+              : t(locale, "common.loadMore")}
           </Button>
         </div>
       )}

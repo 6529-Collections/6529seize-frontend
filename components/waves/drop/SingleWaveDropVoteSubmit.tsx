@@ -28,6 +28,8 @@ import {
   getVoteActionLabel,
 } from "@/components/voting/VoteActionButton";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import { useWavesPausedReason } from "@/hooks/useWavesMovePhase";
 import { useChainWavesWriters } from "@/components/chain-waves/useChainWavesWriters";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
@@ -150,7 +152,7 @@ const SingleWaveDropVoteSubmit = forwardRef<
         }
         setToast({
           type: "error",
-          title: "Couldn't submit your vote.",
+          title: t(locale, "waves.dropControls.dropVoting.submitFailed"),
           description:
             chainIdentityPointer(locale, error) ??
             chainWriteFailure(locale, error, "Please try again."),

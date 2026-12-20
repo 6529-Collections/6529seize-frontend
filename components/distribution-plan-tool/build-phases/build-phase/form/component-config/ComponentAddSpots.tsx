@@ -54,7 +54,7 @@ export default function ComponentAddSpots({
     <div className="tw-px-6 tw-pb-6 tw-pt-4">
       <BuildPhaseFormConfigModalTitle title={title} onClose={onClose} />
       <DistributionPlanSecondaryText>
-        What is the maximum number of mints allowed per address?
+        {t(locale, "emma.maxMintsPerAddressQuestion")}
       </DistributionPlanSecondaryText>
       <div className="tw-mt-6">
         <label

@@ -1,4 +1,6 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
+import { waveCountLabel } from "@/components/waves/utils/waveCountLabel";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-drop-controls";
 import React from "react";
@@ -44,6 +46,8 @@ const WinnerTrophyCard: React.FC<{
   readonly drop: ApiDrop;
   readonly onDropClick: (drop: ExtendedDrop) => void;
 }> = ({ drop, onDropClick }) => {
+  const uiLocale = useBrowserLocale();
+
   const zone = useDisplayTimeZone();
   const extendedDrop = convertApiDropToExtendedDrop(drop);
   const media = drop.parts[0]?.media;
@@ -74,7 +78,8 @@ const WinnerTrophyCard: React.FC<{
             ) : (
               <div className="tw-flex tw-h-full tw-w-full tw-items-center tw-justify-center tw-rounded-lg tw-bg-iron-950 tw-p-4">
                 <p className="tw-line-clamp-6 tw-text-center tw-text-sm tw-text-iron-300">
-                  {drop.parts[0]?.content ?? "No content"}
+                  {drop.parts[0]?.content ??
+                    t(uiLocale, "waveDropControls.noContentMessage")}
                 </p>
               </div>
             )}
@@ -171,9 +176,9 @@ const WinnerTrophyCard: React.FC<{
               </div>
             )}
             <span className="tw-text-meta tw-font-normal tw-tabular-nums tw-leading-5 tw-text-iron-300">
-              {formatNumberWithCommas(drop.raters_count)}{" "}
+              {formatInteger(uiLocale, drop.raters_count)}{" "}
               <span className="tw-text-iron-400">
-                {drop.raters_count === 1 ? "voter" : "voters"}
+                {waveCountLabel(uiLocale, "voters", drop.raters_count)}
               </span>
             </span>
           </div>

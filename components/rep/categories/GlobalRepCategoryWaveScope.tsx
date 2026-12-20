@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/rating-display";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { getUnderlineTabClasses } from "@/components/common/underlineTabStyles";
@@ -94,13 +95,17 @@ const WAVE_REP_SORTS: ReadonlyArray<{
 ];
 
 function WaveAvatar({ wave }: { readonly wave: ApiGlobalRepCategoryWaveRef }) {
+  const uiLocale = useBrowserLocale();
+
   return (
     <span className="tw-flex tw-h-8 tw-w-8 tw-flex-shrink-0 tw-items-center tw-justify-center tw-overflow-hidden tw-rounded-lg tw-bg-iron-900 tw-ring-1 tw-ring-white/10">
       {wave.pfp ? (
         <Image
           unoptimized
           src={getScaledImageUri(wave.pfp, ImageScale.W_AUTO_H_50)}
-          alt={`${wave.name} wave`}
+          alt={t(uiLocale, "ratingDisplay.repRatingNameWaveLabel", {
+            name: `${wave.name}`,
+          })}
           width={32}
           height={32}
           className="tw-h-full tw-w-full tw-object-cover"
@@ -119,6 +124,8 @@ function ContributorAvatar({
 }: {
   readonly contributor: ApiGlobalRepCategoryWaveContributor;
 }) {
+  const uiLocale2 = useBrowserLocale();
+
   const display = getProfileDisplay(contributor.profile);
 
   return (
@@ -130,7 +137,9 @@ function ContributorAvatar({
             contributor.profile.pfp,
             ImageScale.W_AUTO_H_50
           )}
-          alt={`${display} profile`}
+          alt={t(uiLocale2, "ratingDisplay.repValueProfile", {
+            value: `${display}`,
+          })}
           width={28}
           height={28}
           className="tw-h-full tw-w-full tw-object-cover"

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/emma";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { Pool } from "@/components/allowlist-tool/allowlist-tool.types";
@@ -151,31 +152,31 @@ export default function FinalizeSnapshotsTable({
                 scope="col"
                 className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
               >
-                Wallets
+                {t(locale, "emma.walletsLabel")}
               </th>
               <th
                 scope="col"
                 className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
               >
-                Exclude snapshots
+                {t(locale, "emma.plan.excludeSnapshotsHeading")}
               </th>
               <th
                 scope="col"
                 className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
               >
-                Exclude components
+                {t(locale, "emma.plan.excludeComponentsHeading")}
               </th>
               <th
                 scope="col"
                 className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
               >
-                Required Tokens
+                {t(locale, "emma.plan.requiredTokensHeading")}
               </th>
               <th
                 scope="col"
                 className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
               >
-                Top holders
+                {t(locale, "emma.plan.topHoldersHeading")}
               </th>
 
               <th

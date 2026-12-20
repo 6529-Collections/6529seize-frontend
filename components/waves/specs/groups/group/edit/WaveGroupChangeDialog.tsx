@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { useContext, useMemo, useState, type ReactNode } from "react";
 import {
   ArrowPathIcon,
@@ -13,8 +14,8 @@ import Button from "@/components/utils/button/Button";
 import { buildInlineGroupName } from "@/components/waves/create-wave/groups/createWaveInlineGroupBuilder";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import {
-  CREATE_WAVE_NONE_GROUP_LABELS,
-  CREATE_WAVE_SELECT_GROUP_LABELS,
+  getCreateWaveDefaultGroupLabel,
+  getCreateWaveGroupLabel,
 } from "@/helpers/waves/waves.constants";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
 import type { ApiGroup } from "@/generated/models/ApiGroup";
@@ -187,12 +188,20 @@ export default function WaveGroupChangeDialog({
     canMatchVisibility ? visibilityGroupId : null
   );
   const groupConfigType = WAVE_GROUP_TO_CREATE_GROUP_TYPE[type];
-  const groupLabel =
-    CREATE_WAVE_SELECT_GROUP_LABELS[wave.wave.type][groupConfigType];
-  const defaultLabel = CREATE_WAVE_NONE_GROUP_LABELS[groupConfigType];
+  const groupLabel = getCreateWaveGroupLabel(
+    locale,
+    wave.wave.type,
+    groupConfigType
+  );
+  const defaultLabel = getCreateWaveDefaultGroupLabel(locale, groupConfigType);
   const suggestedName = buildInlineGroupName({
     waveName: wave.name,
-    groupLabel,
+    // Saved names include this suffix as data. Do not change it with the viewer's language.
+    groupLabel: getCreateWaveGroupLabel(
+      DEFAULT_LOCALE,
+      wave.wave.type,
+      groupConfigType
+    ),
     fallbackName: t(locale, "waves.create.groups.defaultGroupName"),
   });
   const criteriaMatch = useMemo(() => {

@@ -13,8 +13,6 @@ pmOnFail: error
 # Keep pnpm warnings out of JSON from Playwright and other tools.
 useStderr: true
 allowBuilds:
-  "@nestjs/core": true
-  "@openapitools/openapi-generator-cli": true
   "@parcel/watcher": true
   "@reown/appkit": true
   "@sentry/cli": true
@@ -49,7 +47,6 @@ overrides:
   fast-uri@>=3.0.0 <3.1.9: 3.1.9
   follow-redirects@>=1.16.0 <1.16.2: 1.16.2
   form-data@>=4.0.0 <4.0.7: 4.0.7
-  get-uri>basic-ftp: 6.2.6
   glob@>=10.0.0 <14.0.9: 14.0.9
   handlebars@<4.7.10: 4.7.10
   hono@<4.13.27: 4.13.27

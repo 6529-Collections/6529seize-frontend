@@ -1,5 +1,9 @@
 "use client";
+import { formatInteger } from "@/i18n/format";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-art-submission";
 import React, { useCallback, useMemo, useState } from "react";
 import FormSection from "../ui/FormSection";
 import MetadataLengthHint from "../ui/MetadataLengthHint";
@@ -21,6 +25,7 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
   onEntriesChange,
   airdropLengthStatus,
 }) => {
+  const locale = useBrowserLocale();
   const [loadingStates, setLoadingStates] = useState<Record<string, boolean>>(
     {}
   );
@@ -136,7 +141,9 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
   };
 
   return (
-    <FormSection title="Airdrop Distribution">
+    <FormSection
+      title={t(locale, "waves.artSubmission.airdrop.distributionTitle")}
+    >
       <div
         className={`tw-mb-6 tw-flex tw-items-center tw-justify-between tw-gap-x-4 tw-rounded-lg tw-border-solid tw-px-4 tw-py-3 ${getSummaryBarClasses()}`}
       >
@@ -161,7 +168,7 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
         )}
         {isExactlyAllocated && (
           <span className="tw-text-[13px] tw-font-semibold tw-text-emerald-500">
-            Complete
+            {t(locale, "waves.artSubmission.airdrop.distributionComplete")}
           </span>
         )}
       </div>
@@ -176,7 +183,7 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
           return (
             <div key={entry.id} className="tw-flex tw-items-start tw-gap-x-4">
               <TraitWrapper
-                label="Wallet Address"
+                label={t(locale, "waveArtSubmission.labelWalletAddress")}
                 id={`airdrop-${index}-address`}
                 error={error}
                 isFieldFilled={isValid}
@@ -199,7 +206,7 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
               </TraitWrapper>
 
               <TraitWrapper
-                label="Count"
+                label={t(locale, "waves.artSubmission.airdrop.countLabel")}
                 id={`airdrop-${index}-count`}
                 isFieldFilled={!!entry.count}
                 labelTone="muted"
@@ -220,7 +227,11 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
                   type="button"
                   onClick={() => handleRemoveEntry(index)}
                   className="-tw-ml-2 tw-flex tw-cursor-pointer tw-items-center tw-self-center tw-border-0 tw-bg-transparent tw-p-2 tw-text-iron-400 tw-transition-colors tw-duration-300 tw-ease-out desktop-hover:hover:tw-text-rose-400"
-                  aria-label={`Remove address ${index + 1}`}
+                  aria-label={t(
+                    locale,
+                    "waveArtSubmission.actionRemoveAddressAtPosition",
+                    { position: formatInteger(locale, index + 1) }
+                  )}
                 >
                   <TrashIcon className="tw-h-5 tw-w-5 tw-flex-shrink-0" />
                 </button>
@@ -236,12 +247,12 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
         className="-tw-ml-2 tw-mt-3 tw-flex tw-cursor-pointer tw-items-center tw-gap-x-1 tw-border-0 tw-bg-transparent tw-text-[13px] tw-font-semibold tw-text-primary-400 tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-text-primary-400"
       >
         <PlusIcon className="tw-size-4 tw-flex-shrink-0" />
-        <span>Add Address</span>
+        <span>{t(locale, "waveArtSubmission.actionAddAddress")}</span>
       </button>
 
       {entries.length === 1 && !firstEntry?.address && (
         <p className="tw-mt-3 tw-text-xs tw-text-iron-500">
-          Enter at least one wallet address to receive airdrops.
+          {t(locale, "waveArtSubmission.validationWalletAddressRequired")}
         </p>
       )}
     </FormSection>

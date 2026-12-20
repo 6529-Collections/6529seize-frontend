@@ -89,6 +89,8 @@ function DropForgePayArtistDesignatedPayeeNote({
 }: Readonly<{
   paymentDetails: ApiMemesMintStat["payment_details"] | null;
 }>) {
+  const uiLocale = useBrowserLocale();
+
   if (
     !paymentDetails?.has_designated_payee ||
     !paymentDetails.designated_payee_name
@@ -97,7 +99,7 @@ function DropForgePayArtistDesignatedPayeeNote({
   }
   return (
     <p className="tw-mb-0 tw-text-sm tw-text-iron-400">
-      Designated payee:{" "}
+      {t(uiLocale, "dropForge.designatedPayeeLabel")}{" "}
       <span className="tw-text-iron-200">
         {paymentDetails.designated_payee_name}
       </span>
@@ -143,7 +145,7 @@ function DropForgePayArtistSalesRow({
   return (
     <div className="tw-grid tw-grid-cols-1 tw-gap-4 lg:tw-grid-cols-3 lg:tw-gap-x-5">
       <DropForgePayArtistSalesField
-        label="Total Sales (Subscriptions / Mints)"
+        label={t(locale, "dropForge.totalSalesLabel")}
         isMintStatPending={isMintStatPending}
         loadingLabel={loadingLabel}
         mintStatLoadingClassName={mintStatLoadingClassName}
@@ -151,7 +153,7 @@ function DropForgePayArtistSalesRow({
         {getPayArtistSalesLabel(locale, mintStat)}
       </DropForgePayArtistSalesField>
       <DropForgePayArtistSalesField
-        label="Proceeds (ETH)"
+        label={t(locale, "dropForge.proceedsEthLabel")}
         isMintStatPending={isMintStatPending}
         loadingLabel={loadingLabel}
         mintStatLoadingClassName={mintStatLoadingClassName}
@@ -159,7 +161,7 @@ function DropForgePayArtistSalesRow({
         {formatMintStatEth(locale, mintStat?.proceeds_eth)}
       </DropForgePayArtistSalesField>
       <DropForgePayArtistSalesField
-        label="Artist Split (ETH)"
+        label={t(locale, "dropForge.artistSplitEthLabel")}
         isMintStatPending={isMintStatPending}
         loadingLabel={loadingLabel}
         mintStatLoadingClassName={mintStatLoadingClassName}
@@ -293,6 +295,8 @@ function DropForgePayArtistActionButton({
   pending: boolean;
   onClick: () => void;
 }>) {
+  const uiLocale2 = useBrowserLocale();
+
   return (
     <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-4 lg:tw-self-start">
       <button
@@ -301,7 +305,9 @@ function DropForgePayArtistActionButton({
         onClick={onClick}
         className={BTN_SUBSCRIPTIONS_AIRDROP}
       >
-        {pending ? "Processing..." : "Pay Artist"}
+        {pending
+          ? t(uiLocale2, "dropForge.processingStatus")
+          : t(uiLocale2, "dropForge.payArtistAction")}
       </button>
     </div>
   );
@@ -372,10 +378,10 @@ export function DropForgePayArtistSection({
   return (
     <div className="tw-space-y-5 tw-pt-4">
       <DropForgeSectionTitleWithToggle
-        title="Pay Artist"
+        title={t(locale, "dropForge.payArtistAction")}
         action={payArtistAction}
         toggleDisabled={isActionToggleDisabled}
-        toggleAriaLabel="Pay artist completed"
+        toggleAriaLabel={t(locale, "dropForge.payArtistCompletedStatus")}
         onActionToggle={onMintingClaimActionToggle}
       />
 

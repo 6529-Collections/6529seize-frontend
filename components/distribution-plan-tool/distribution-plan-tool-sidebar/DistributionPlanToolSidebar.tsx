@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/emma";
 import { useContext } from "react";
 import {
   DistributionPlanToolContext,
@@ -63,6 +66,7 @@ const DISTRIBUTION_PLAN_STEPS: Record<
 };
 
 export default function DistributionPlanToolSidebar() {
+  const locale = useBrowserLocale();
   const { step } = useContext(DistributionPlanToolContext);
   const steps = Object.values(DISTRIBUTION_PLAN_STEPS).sort(
     (firstStep, secondStep) => firstStep.order - secondStep.order
@@ -72,7 +76,7 @@ export default function DistributionPlanToolSidebar() {
   return (
     <>
       <nav
-        aria-label="Progress"
+        aria-label={t(locale, "emma.plan.progressAccessibleName")}
         className="tw-w-full tw-border-0 tw-border-b tw-border-solid tw-border-iron-700 tw-px-4 tw-py-4 sm:tw-px-6 xl:tw-hidden"
       >
         <details className="tw-group">
@@ -114,7 +118,7 @@ export default function DistributionPlanToolSidebar() {
       </nav>
 
       <nav
-        aria-label="Progress"
+        aria-label={t(locale, "emma.plan.progressAccessibleName")}
         className="tw-hidden tw-min-h-screen tw-w-80 tw-shrink-0 tw-border-0 tw-border-l tw-border-solid tw-border-iron-600 tw-px-8 tw-pt-12 xl:tw-block 2xl:tw-w-96"
       >
         <ol className="tw-mb-0 tw-list-none tw-overflow-hidden tw-p-0">

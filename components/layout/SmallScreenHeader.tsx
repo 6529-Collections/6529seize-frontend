@@ -89,7 +89,8 @@ export default function SmallScreenHeader({
             </output>
           )}
           <IconButton
-            type="submit"
+            type="button"
+            aria-expanded={isMenuOpen}
             size={40}
             variant="secondary"
             disabled={!interactive}

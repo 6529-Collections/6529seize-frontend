@@ -2,7 +2,6 @@
 
 import IconButton from "@/components/utils/button/IconButton";
 
-import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { ChevronLeftIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useQuery } from "@tanstack/react-query";
 import { FocusTrap } from "focus-trap-react";
@@ -10,8 +9,6 @@ import { usePathname, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
 import { useMessageSearch } from "@/hooks/useMessageSearch";
-import { useMembershipNavigation } from "@/hooks/useMembershipNavigation";
-import { AI_NAVIGATION } from "@/components/navigation/aiNavigation";
 import AdvancedWaveSearchInput from "@/components/waves/drops/search/AdvancedWaveSearchInput";
 import HeaderSearchInput from "./HeaderSearchInput";
 import {
@@ -25,18 +22,9 @@ import {
 import { createPortal } from "react-dom";
 import { useClickAway, useDebounce, useKeyPressEvent } from "react-use";
 
-import { useAppWallets } from "@/components/app-wallets/AppWalletsContext";
 import { useLayoutViewportLock } from "@/components/brain/my-stream/layout/LayoutContext";
 import { useAuth } from "@/components/auth/Auth";
 import { useMyStreamOptional } from "@/contexts/wave/MyStreamContext";
-import DropForgeCraftIcon from "@/components/common/icons/DropForgeCraftIcon";
-import DropForgeIcon from "@/components/common/icons/DropForgeIcon";
-import DropForgeLaunchIcon from "@/components/common/icons/DropForgeLaunchIcon";
-import {
-  DROP_FORGE_PATH,
-  DROP_FORGE_SECTIONS,
-  DROP_FORGE_TITLE,
-} from "@/components/drop-forge/drop-forge.constants";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
@@ -44,13 +32,7 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useBodyScrollLock from "@/hooks/useBodyScrollLock";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
-import { useDropForgePermissions } from "@/hooks/useDropForgePermissions";
 import useLocalPreference from "@/hooks/useLocalPreference";
-import {
-  mapSidebarSectionsToPages,
-  type SidebarPageEntry,
-  useSidebarSections,
-} from "@/hooks/useSidebarSections";
 import type { MessageLocale } from "@/i18n/locales";
 import { getMessageLocale, t } from "@/i18n/messages";
 import { commonApiFetch } from "@/services/api/common-api";
@@ -62,14 +44,11 @@ import type {
 } from "../HeaderSearchModalItem";
 import {
   CATEGORY,
-  DIRECT_NAVIGATION_PAGES,
   EMPTY_NFT_RESULTS,
   EMPTY_PROFILE_RESULTS,
   FILTERABLE_CATEGORIES,
-  HEADER_SEARCH_LABELS,
   MIN_SEARCH_LENGTH,
   NFT_SEARCH_MIN_LENGTH,
-  SEARCH_ONLY_PAGES,
   STATE,
   isFilterableCategory,
   type FilterableCategory,
@@ -80,10 +59,10 @@ import {
   getCompositePageSearchValues,
   getPageMatchPriority,
   getPageSearchTokens,
-  PAGE_SEARCH_ALIASES_BY_HREF,
   pageMatchesQuery,
   type RankedPageMatch,
 } from "./pageSearch";
+import { usePageCatalog } from "./usePageCatalog";
 
 const HEADER_SEARCH_DIALOG_TITLE_ID = "header-search-dialog-title";
 const MessageSearchResults = dynamic(
@@ -322,92 +301,7 @@ function ScopedHeaderSearchModal({
   const isQuerySettled = trimmedSearchValue === trimmedDebouncedValue;
   const isAwaitingDebouncedSearch =
     !isMessagesCategory && isLiveSearchEligible && !isQuerySettled;
-  const { appWalletsSupported } = useAppWallets();
-  const { hideNftPurchasing } = useNftPurchasingVisibility();
-  const sections = useSidebarSections(appWalletsSupported, hideNftPurchasing);
-  const sidebarPages = useMemo(
-    () => mapSidebarSectionsToPages(sections),
-    [sections]
-  );
-  const { canAccessLanding, canAccessCraft, canAccessLaunch } =
-    useDropForgePermissions();
-  const dropForgePages = useMemo<SidebarPageEntry[]>(() => {
-    if (!canAccessLanding) return [];
-    const pages: SidebarPageEntry[] = [
-      {
-        name: DROP_FORGE_TITLE,
-        href: DROP_FORGE_PATH,
-        section: HEADER_SEARCH_LABELS.about,
-        subsection: HEADER_SEARCH_LABELS.developerOpenData,
-        icon: DropForgeIcon,
-      },
-    ];
-    if (canAccessCraft) {
-      pages.push({
-        name: DROP_FORGE_SECTIONS.CRAFT.title,
-        href: DROP_FORGE_SECTIONS.CRAFT.path,
-        section: HEADER_SEARCH_LABELS.about,
-        subsection: DROP_FORGE_TITLE,
-        icon: DropForgeCraftIcon,
-      });
-    }
-    if (canAccessLaunch) {
-      pages.push({
-        name: DROP_FORGE_SECTIONS.LAUNCH.title,
-        href: DROP_FORGE_SECTIONS.LAUNCH.path,
-        section: HEADER_SEARCH_LABELS.about,
-        subsection: DROP_FORGE_TITLE,
-        icon: DropForgeLaunchIcon,
-      });
-    }
-    return pages;
-  }, [canAccessCraft, canAccessLanding, canAccessLaunch]);
-
-  const membershipNavigation = useMembershipNavigation();
-  const pageCatalog = useMemo<PageSearchResult[]>(() => {
-    const seen = new Set<string>();
-    const pages: SidebarPageEntry[] = [
-      ...DIRECT_NAVIGATION_PAGES,
-      ...(!membershipNavigation.isPending
-        ? [
-            {
-              name: membershipNavigation.label,
-              href: membershipNavigation.href,
-              icon: membershipNavigation.icon,
-              section: HEADER_SEARCH_LABELS.main,
-            },
-          ]
-        : []),
-      {
-        name: AI_NAVIGATION.label,
-        href: AI_NAVIGATION.href,
-        icon: AI_NAVIGATION.icon,
-        section: HEADER_SEARCH_LABELS.main,
-      },
-      ...SEARCH_ONLY_PAGES,
-      ...sidebarPages,
-      ...dropForgePages,
-    ];
-    return pages
-      .filter((entry) => {
-        if (seen.has(entry.href)) return false;
-        seen.add(entry.href);
-        return true;
-      })
-      .map((entry) => {
-        const iconProps = entry.icon ? { icon: entry.icon } : {};
-        return {
-          type: "PAGE",
-          title: entry.name,
-          href: entry.href,
-          searchTerms: PAGE_SEARCH_ALIASES_BY_HREF[entry.href] ?? [],
-          breadcrumbs: [entry.section, entry.subsection].filter(
-            (value): value is string => Boolean(value)
-          ),
-          ...iconProps,
-        };
-      });
-  }, [dropForgePages, membershipNavigation, sidebarPages]);
+  const pageCatalog = usePageCatalog(pageLocale);
 
   useEffect(() => {
     inputRef.current?.focus();

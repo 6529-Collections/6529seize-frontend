@@ -238,7 +238,7 @@ export default function SnapshotSelectTopHolders({
         <div className="tw-w-full tw-min-w-0 tw-px-6 tw-pb-6 tw-pt-4">
           <BuildPhaseFormConfigModalTitle title={title} onClose={onClose} />
           <DistributionPlanSecondaryText>
-            Do you want to include only some members of this group?
+            {t(locale, "emma.plan.includeOnlySomeGroupMembersQuestion")}
           </DistributionPlanSecondaryText>
 
           <div className="tw-mt-6 tw-flex tw-flex-col tw-gap-y-4">

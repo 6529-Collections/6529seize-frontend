@@ -11,15 +11,16 @@ The search control opens one of two clearly scoped experiences:
 
 ## Language and screen readers
 
-Search uses the first supported language in your browser preferences.
-Controls and result summaries support US and UK English, Spanish, Brazilian
-Portuguese, Japanese, Simplified and Traditional Chinese, Korean, French,
-German, Turkish and Russian. Page names and advanced message search still
-use English. Search leaves names, artwork titles and your query unchanged.
+Search controls and result summaries use your
+[display language](flow-navigation-entry-and-switching.md#choose-a-display-language).
+Page names and their navigation paths follow the display language. You can
+still search for a page by its English name. Drop Forge titles and advanced
+message search use English. Search leaves names,
+artwork titles and your query unchanged.
 
-Search and [artwork sharing](../media/nft/feature-artwork-sharing.md) support
-the same languages. A supported `?locale=` value can change the language of
-artwork sharing. Search still uses your first supported browser language.
+A supported `?locale=` value can change the language of
+[artwork sharing](../media/nft/feature-artwork-sharing.md) without changing
+the language of search.
 
 Use the result type tabs to narrow a search. When results arrive, screen
 readers can announce the count and query together. Use the arrow keys to

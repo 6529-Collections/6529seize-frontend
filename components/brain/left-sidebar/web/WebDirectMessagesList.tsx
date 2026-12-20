@@ -132,7 +132,7 @@ const WebDirectMessagesList: React.FC<WebDirectMessagesListProps> = ({
               {t(locale, "waves.streamControls.directMessages.welcomeToSeize")}
             </span>
             <span className="tw-text-sm tw-text-iron-400">
-              Connect your wallet to access direct messages
+              {t(locale, "waveStreamControls.connectWalletForDirectMessages")}
             </span>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/profile-display";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { PROFILE_ACTIVITY_BODY } from "@/components/profile-activity/profileActivityTypography";
@@ -19,7 +20,7 @@ export default function ProfileActivityLogPfp({
       <span
         className={`tw-whitespace-nowrap tw-text-sm tw-font-medium tw-text-iron-300 lg:tw-text-base ${PROFILE_ACTIVITY_BODY}`}
       >
-        profile picture
+        {t(locale, "profileDisplay.profilePicture")}
       </span>
 
       {!isAdded && (

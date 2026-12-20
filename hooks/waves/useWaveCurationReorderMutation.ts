@@ -3,6 +3,9 @@
 import { useCallback, useMemo } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/Auth";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import type { ApiWaveCuration } from "@/generated/models/ApiWaveCuration";
 import type { ApiWaveCurationRequest } from "@/generated/models/ApiWaveCurationRequest";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
@@ -96,6 +99,7 @@ export function useWaveCurationReorderMutation({
 }) {
   const queryClient = useQueryClient();
   const { requestAuth, setToast } = useAuth();
+  const locale = useBrowserLocale();
   const queryKey = useMemo(() => getWaveCurationsQueryKey(waveId), [waveId]);
 
   const mutation = useMutation<
@@ -155,7 +159,7 @@ export function useWaveCurationReorderMutation({
 
       setToast({
         type: "success",
-        message: "Curation order updated.",
+        title: t(locale, "waves.streamControls.reorder.saved"),
       });
     },
     onError: (error, _variables, context) => {
@@ -165,8 +169,8 @@ export function useWaveCurationReorderMutation({
 
       setToast({
         type: "error",
-        title: "Couldn't update the curation order.",
-        description: "Please try again.",
+        title: t(locale, "waves.streamControls.reorder.saveFailed"),
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error, getErrorMessage(error)),
       });
     },

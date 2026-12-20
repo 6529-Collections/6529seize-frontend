@@ -64,13 +64,17 @@ function DropForgeAirdropSummaryActionRow({
         status={<DropForgeInlineStatus status={inlineStatus} />}
         action={action}
         toggleDisabled={isActionToggleDisabled}
-        toggleAriaLabel={`${title} completed`}
+        toggleAriaLabel={t(locale, "dropForge.titleCompletedStatus", {
+          title: `${title}`,
+        })}
         onActionToggle={onActionToggle}
       />
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 lg:tw-grid-cols-[minmax(0,1fr)_auto] lg:tw-items-start lg:tw-gap-x-5">
-        <DropForgeFieldBox label="Address Count / Total Airdrops">
+        <DropForgeFieldBox
+          label={t(locale, "dropForge.addressCountTotalAirdropsLabel")}
+        >
           {loading
-            ? "loading / loading"
+            ? t(locale, "dropForge.loadingPlaceholder")
             : `${formatInteger(locale, summary.addresses)} / ${formatInteger(locale, summary.totalAirdrops)}`}
         </DropForgeFieldBox>
         <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-4 lg:tw-self-end">
@@ -152,7 +156,7 @@ export function DropForgePhase0AirdropsSection({
       )}
 
       <DropForgeAirdropSummaryActionRow
-        title="Artist Airdrops"
+        title={t(locale, "dropForge.craft.artistAirdropsTitle")}
         inlineStatus={inlineStatuses?.artist}
         loading={phase0AirdropsLoading}
         summary={artistAirdropSummary}
@@ -178,7 +182,7 @@ export function DropForgePhase0AirdropsSection({
       />
 
       <DropForgeAirdropSummaryActionRow
-        title="Team Airdrops"
+        title={t(locale, "dropForge.craft.teamAirdropsTitle")}
         inlineStatus={inlineStatuses?.team}
         loading={phase0AirdropsLoading}
         summary={teamAirdropSummary}
@@ -302,14 +306,16 @@ export function DropForgeMetadataUpdateSection({
   isInitialized: boolean;
   onUpdate: () => void;
 }>) {
+  const uiLocale = useBrowserLocale();
+
   return (
     <div className="tw-space-y-4">
       <div className="tw-text-base tw-font-semibold tw-text-white">
-        Metadata Changed
+        {t(uiLocale, "dropForge.metadataChangedStatus")}
       </div>
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 lg:tw-grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:tw-items-start lg:tw-gap-x-5">
         <DropForgeFieldBox
-          label="On-Chain Metadata"
+          label={t(uiLocale, "dropForge.onChainMetadataLabel")}
           contentClassName="tw-text-sm"
         >
           <span className="tw-block tw-max-w-full tw-truncate">
@@ -320,7 +326,7 @@ export function DropForgeMetadataUpdateSection({
           </span>
         </DropForgeFieldBox>
         <DropForgeFieldBox
-          label="Updated Metadata"
+          label={t(uiLocale, "dropForge.updatedMetadataStatus")}
           contentClassName="tw-text-sm"
         >
           <span className="tw-block tw-max-w-full tw-truncate">
@@ -338,7 +344,9 @@ export function DropForgeMetadataUpdateSection({
           onClick={onUpdate}
           className={`${BTN_METADATA_UPDATE_ACTION} lg:tw-self-end`}
         >
-          {claimWritePending ? "Processing..." : "Update On-Chain"}
+          {claimWritePending
+            ? t(uiLocale, "dropForge.processingStatus")
+            : t(uiLocale, "dropForge.updateOnChainAction")}
         </button>
       </div>
     </div>

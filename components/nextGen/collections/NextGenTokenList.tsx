@@ -208,7 +208,7 @@ export default function NextGenTokenList(props: Readonly<Props>) {
             } else {
               return (
                 <p className="tw-col-span-full tw-m-0 tw-py-4 tw-text-sm tw-text-iron-300">
-                  No results found
+                  {t(locale, "nextgenGallery.collection.noResultsFound")}
                 </p>
               );
             }

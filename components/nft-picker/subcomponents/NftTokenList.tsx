@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/token-picker";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -62,7 +63,9 @@ export function NftTokenList({
       rowClassName={isFlat ? "tw-px-4" : undefined}
       footerContent={isFlat ? undefined : formatCanonical(ranges)}
       emptyState={
-        <div className="tw-text-sm tw-text-iron-300">No tokens selected.</div>
+        <div className="tw-text-sm tw-text-iron-300">
+          {t(locale, "tokenPicker.noTokensSelected")}
+        </div>
       }
     />
   );

@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-stream-controls";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { numberWithCommas } from "@/helpers/Helpers";
 
@@ -8,6 +11,8 @@ export default function WaveHeaderFollowers({
   readonly wave: ApiWave;
   readonly onFollowersClick: () => void;
 }) {
+  const locale = useBrowserLocale();
+
   return (
     <button
       onClick={onFollowersClick}
@@ -18,7 +23,7 @@ export default function WaveHeaderFollowers({
           {numberWithCommas(wave.metrics.subscribers_count)}
         </span>{" "}
         <span className="tw-text-sm tw-font-normal tw-leading-5 tw-text-iron-500">
-          Joined
+          {t(locale, "waveStreamControls.joinedStatus")}
         </span>
       </span>
     </button>

@@ -568,8 +568,7 @@ export function NftPicker(props: Readonly<NftPickerProps>) {
 
           {unsafeCount > 0 && outputMode === "number" && (
             <div className="tw-text-xs tw-text-amber-300">
-              Some token IDs exceed Number.MAX_SAFE_INTEGER. Switch to bigint
-              output or remove those IDs.
+              {t(locale, "tokenPicker.errorTokenIdsExceedSafeInteger")}
             </div>
           )}
         </div>

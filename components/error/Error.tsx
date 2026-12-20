@@ -77,7 +77,7 @@ export default function ErrorComponent({
         />
         <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-center tw-gap-2">
           <h3 className="tw-text-2xl tw-font-semibold">
-            Welcome to the 6529 Page of Doom
+            {t(locale, "globalError.title")}
           </h3>
           <img
             src="/emojis/sgt_grimacing.webp"
@@ -98,7 +98,7 @@ export default function ErrorComponent({
 
         {onReset && (
           <Button type="button" onClick={onReset} variant="primary" size="md">
-            Try Again
+            {t(locale, "globalError.actionTryAgain")}
           </Button>
         )}
 
@@ -119,7 +119,9 @@ export default function ErrorComponent({
                 aria-controls={stacktraceContentId}
               >
                 <span>
-                  {isStacktraceExpanded ? "Hide Stacktrace" : "Show Stacktrace"}
+                  {isStacktraceExpanded
+                    ? t(locale, "interface.hideStacktraceAction")
+                    : t(locale, "interface.showStacktraceAction")}
                 </span>
                 {isStacktraceExpanded ? (
                   <FontAwesomeSvgIcon icon={faChevronUp} />
@@ -148,7 +150,11 @@ export default function ErrorComponent({
                 className="tw-w-full tw-overflow-hidden motion-safe:tw-animate-fadeIn"
               >
                 <div className="tw-max-h-[16rem] tw-w-full tw-max-w-full tw-overflow-auto tw-whitespace-pre-wrap tw-break-all tw-rounded-lg tw-bg-black tw-p-4 tw-font-mono tw-text-xs tw-leading-5 tw-text-gray-200">
-                  {digest && <div className="tw-mb-2">Digest: {digest}</div>}
+                  {digest && (
+                    <div className="tw-mb-2">
+                      {t(locale, "interface.digestLabel")} {digest}
+                    </div>
+                  )}
                   {resolvedStackTrace}
                 </div>
               </div>

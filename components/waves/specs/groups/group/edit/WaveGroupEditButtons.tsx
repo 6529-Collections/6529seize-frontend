@@ -429,8 +429,11 @@ export default function WaveGroupEditButtons({
         if (result.reason !== "auth") {
           setToast({
             type: "error",
-            title: "Couldn't create this group.",
-            description: "Please check the group setup and try again.",
+            title: t(locale, "network.groupFilter.createErrorTitle"),
+            description: t(
+              locale,
+              "network.groupFilter.createErrorDescription"
+            ),
             details: result.error,
           });
         }
@@ -446,6 +449,7 @@ export default function WaveGroupEditButtons({
       chain.onChain,
       connectedProfile?.handle,
       createOnChain,
+      locale,
       setToast,
       submitInlineGroup,
     ]

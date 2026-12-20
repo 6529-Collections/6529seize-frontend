@@ -44,5 +44,19 @@
   "waves.linkPreview.xVideo.closeVideoQualityLabel": "Close video quality",
   "waves.linkPreview.xVideo.closeVideoQualityMenuLabel": "Close video quality menu",
   "waves.linkPreview.xVideo.tweetVideo": "Tweet video",
-  "waves.linkPreview.xVideo.videoQualityLabel": "Video quality"
+  "waves.linkPreview.xVideo.videoQualityLabel": "Video quality",
+  "waves.linkPreview.media.wavePreviewLoadError": "Unable to load preview",
+  "waves.linkPreview.media.wavePreviewOpenOnWikimedia": "Try opening the link directly on Wikimedia.",
+  "waves.linkPreview.media.wavePreviewUnavailable": "Preview unavailable",
+  "waves.linkPreview.ens.nameLabel": "ENS Name",
+  "waves.linkPreview.ens.reverseRecordLabel": "ENS Reverse Record",
+  "waves.linkPreview.ens.contenthashLabel": "ENS Contenthash",
+  "waveLinkPreviews.actionDisableLinks": "Disable links",
+  "waveLinkPreviews.editDisableLinks": "Edit disable links",
+  "waveLinkPreviews.forwardResolutionNotVerified": "Forward resolution not verified",
+  "waveLinkPreviews.forwardResolutionVerified": "Forward resolution verified",
+  "waveLinkPreviews.lastDropLabel": "Last drop:",
+  "waveLinkPreviews.marketplaceItemMedia": "Marketplace item media",
+  "waveLinkPreviews.liveViewTitle": "{title} live view",
+  "waveLinkPreviews.postAuthorByName": "by {name}"
 }

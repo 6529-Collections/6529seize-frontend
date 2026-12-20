@@ -174,6 +174,35 @@ describe("browser source messages", () => {
     });
   });
 
+  it("loads delegation and CMS copy only with their features", () => {
+    jest.isolateModules(() => {
+      jest.requireActual(BROWSER_MODULE);
+      const registry = jest.requireActual<RegistryModule>(
+        "@/i18n/messageRegistry"
+      );
+      const keys = [
+        "safeCollecting.pageTitle",
+        "delegation.tapGuide.navLabel",
+        "profileCms.agent.title",
+        "profileCms.studio.templateDescription.personal-v2",
+        "profileCmsStudioUpload.title",
+        "profileCms.studio.wallet.title",
+        "delegation.consolidationBuilder.policy.loading",
+      ] as const;
+      for (const key of keys) {
+        expect(registry.getSourceMessage(key)).toBeUndefined();
+      }
+
+      jest.requireActual("@/i18n/namespaces/safe-collecting-network");
+      jest.requireActual("@/i18n/namespaces/profile-cms-builder");
+      jest.requireActual("@/i18n/namespaces/delegation-consolidation-builder");
+
+      for (const key of keys) {
+        expect(registry.getSourceMessage(key)).toBe(EN_US_MESSAGES[key]);
+      }
+    });
+  });
+
   it("renders root copy and locale fallbacks from the root dictionary", () => {
     const { messages } = loadBrowserModules();
 

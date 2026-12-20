@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/nextgen-gallery";
 
 import NextGenMint from "./NextGenMint";
 import NftPurchasingGate from "@/components/common/NftPurchasingGate";
@@ -49,6 +52,8 @@ export default function NextGenCollectionMint(props: Readonly<Props>) {
 }
 
 function NextGenCollectionMintContent(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
+
   const burnAmountRead = useReadContract({
     address: NEXTGEN_CORE[NEXTGEN_CHAIN_ID] as `0x${string}`,
     abi: NEXTGEN_CORE.abi,
@@ -90,7 +95,7 @@ function NextGenCollectionMintContent(props: Readonly<Props>) {
 
       <section>
         <h2 className="tw-mb-5 tw-mt-0 tw-text-2xl tw-font-semibold tw-tracking-tight tw-text-white sm:tw-text-3xl">
-          Mint
+          {t(locale, "nextgenGallery.actionMint")}
         </h2>
         {isLoading && (
           <output
@@ -102,7 +107,7 @@ function NextGenCollectionMintContent(props: Readonly<Props>) {
         )}
         {hasError && (
           <div role="alert" className="tw-py-8 tw-text-sm tw-text-error">
-            Mint details could not be loaded. Please try again.
+            {t(locale, "nextgenGallery.errorMintDetailsLoadFailed")}
           </div>
         )}
         {!isLoading &&

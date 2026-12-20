@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t, tRich } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
 import { getApiBase } from "@/services/api/api-endpoints";
 import { useEffect, useRef, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
@@ -40,6 +43,7 @@ enum Type {
 }
 
 export default function NextGenAdminUploadAL(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const account = useSeizeConnectContext();
   const signMessage = useSignMessage();
   const uuid = useRef(uuidv4()).current;
@@ -104,7 +108,7 @@ export default function NextGenAdminUploadAL(props: Readonly<Props>) {
     const signerAddress = account.address;
     if (!signerAddress) {
       setUploading(false);
-      setUploadError("Error: Connect a wallet before signing");
+      setUploadError(t(locale, "nextgenActions.admin.connectToSign"));
       return;
     }
     const payload = buildNextgenAllowlistPayload();
@@ -135,7 +139,7 @@ export default function NextGenAdminUploadAL(props: Readonly<Props>) {
       const signerAddress = signerAddressRef.current;
       if (!signerAddress) {
         setUploading(false);
-        setUploadError("Error: Connect a wallet before signing");
+        setUploadError(t(locale, "nextgenActions.admin.connectToSign"));
         return;
       }
       const formData = new FormData();
@@ -286,16 +290,19 @@ export default function NextGenAdminUploadAL(props: Readonly<Props>) {
                 }
                 onClick={() => uploadFile()}
               >
-                Upload
+                {t(locale, "nextgenActions.admin.upload")}
               </Button>
               {uploading && (
                 <span>
-                  Uploading... Sign Message <code>{uuid}</code> in your
-                  wallet...
+                  {tRich(locale, "nextgenActions.admin.uploadSigning", {
+                    message: <code key="message">{uuid}</code>,
+                  })}
                 </span>
               )}
               {uploadSuccess && (
-                <span className="tw-text-success">Uploaded</span>
+                <span className="tw-text-success">
+                  {t(locale, "nextgenActions.admin.uploaded")}
+                </span>
               )}
               {!uploading && uploadError && (
                 <span className="tw-text-error">{uploadError}</span>

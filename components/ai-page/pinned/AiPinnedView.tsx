@@ -7,7 +7,8 @@ import {
 import { Fragment, useCallback, useMemo, useState } from "react";
 
 import { formatNumber } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { viewText, pinnedDisplayCopy, type PinnedDisplay } from "./pinnedCopy";
 import type { AiPinnedFile } from "@/lib/ai-page/pinned";
 import AiPinnedCid, { type AiPinnedCopyText } from "./AiPinnedCid";
 import { Badge, Badges, Fact, formatBytes, LINK } from "./AiPinnedParts";
@@ -206,7 +207,7 @@ function FileList({
                 {text.roles[role] ?? role}
               </td>
               <td className="tw-whitespace-nowrap tw-px-2.5 tw-py-1 tw-text-right tw-tabular-nums tw-text-iron-300">
-                {formatBytes(bytes, text.sizes)}
+                {formatBytes(bytes, text.sizes, text.locale)}
               </td>
               <td className="tw-px-2.5 tw-py-0.5">
                 <AiPinnedCid
@@ -360,6 +361,15 @@ function Detail({
   );
 }
 
+function localizedDetail(
+  original: string | null,
+  translated: string | null
+): string | null {
+  if (!original) return null;
+  if (!translated) return original;
+  return translated;
+}
+
 /**
  * The registry's entries in one table, with a search over names,
  * publishers and CIDs and filters for what 6529 AI serves, the license
@@ -367,14 +377,33 @@ function Detail({
  * when it first opens.
  */
 export default function AiPinnedView({
-  rows,
+  rows: baseRows,
   engines,
-  text,
+  text: override,
+  display,
 }: {
   readonly rows: readonly AiPinnedRow[];
   readonly engines: readonly string[];
-  readonly text: AiPinnedText;
+  readonly text?: AiPinnedText;
+  readonly display?: Readonly<Partial<Record<string, PinnedDisplay>>>;
 }) {
+  const locale = useBrowserLocale();
+  const text = override ?? viewText(locale);
+  const rows = useMemo(
+    () =>
+      baseRows.map((row) => {
+        const info = display?.[row.name];
+        if (!info) return row;
+        const copy = pinnedDisplayCopy(locale, info);
+        return {
+          ...row,
+          ...copy,
+          territories: localizedDetail(row.territories, copy.territories),
+          notServed: localizedDetail(row.notServed, copy.notServed),
+        };
+      }),
+    [baseRows, display, locale]
+  );
   const [query, setQuery] = useState("");
   const [serve, setServe] = useState<Serve>("any");
   const [license, setLicense] = useState<License>("any");
@@ -551,8 +580,8 @@ export default function AiPinnedView({
             className="tw-m-0 tw-whitespace-nowrap tw-text-[13px] tw-tabular-nums tw-text-iron-400"
           >
             {fill(text.count, {
-              shown: formatNumber(DEFAULT_LOCALE, shown.length),
-              total: formatNumber(DEFAULT_LOCALE, rows.length),
+              shown: formatNumber(locale, shown.length),
+              total: formatNumber(locale, rows.length),
             })}
           </p>
           {filtered && (

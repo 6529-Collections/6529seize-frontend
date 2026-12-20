@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import YAML from "yaml";
 
 type Options = {
   version: string;
@@ -11,13 +12,14 @@ type Options = {
   useDocker?: boolean;
 };
 
-const { preparePinnedOpenApiJar } = require("../../scripts/openapi-jar.cjs") as {
-  preparePinnedOpenApiJar: (
-    cliDir: string,
-    settings: Options,
-    pin: { bytes: number; digest: string }
-  ) => Promise<void>;
-};
+const { preparePinnedOpenApiJar } =
+  require("../../scripts/openapi-jar.cjs") as {
+    preparePinnedOpenApiJar: (
+      nodeModulesDir: string,
+      settings: Options,
+      pin: { bytes: number; digest: string }
+    ) => Promise<string>;
+  };
 
 const sample = Buffer.from("fixture");
 const pin = {
@@ -46,7 +48,11 @@ function unexpectedFetch(): never {
 
 function setup(respond: typeof fetch) {
   const request = jest.spyOn(globalThis, "fetch").mockImplementation(respond);
-  const jar = path.join(dir, "versions", "7.10.0.jar");
+  const jar = path.join(
+    fs.realpathSync(dir),
+    ".openapi-generator",
+    "7.10.0.jar"
+  );
   const prepare = (settings: Options = config) =>
     preparePinnedOpenApiJar(dir, settings, pin);
   return { jar, prepare, request };
@@ -61,10 +67,10 @@ test("verifies a cold download and rechecks the cached bytes offline", async () 
     expect(options?.signal).toBeInstanceOf(AbortSignal);
     return new Response("fixture");
   });
-  await prepare();
+  await expect(prepare()).resolves.toBe(jar);
   expect(fs.readFileSync(jar)).toEqual(sample);
   process.env["npm_config_offline"] = "true";
-  await prepare();
+  await expect(prepare()).resolves.toBe(jar);
   fs.writeFileSync(jar, "changed");
   await expect(prepare()).rejects.toThrow(/SHA-256/);
   expect(request).toHaveBeenCalledTimes(1);
@@ -115,7 +121,10 @@ for (const status of [404, 429]) {
 
 test("allows the workflow to retry after the requested short wait", async () => {
   const { prepare } = setup(async () => {
-    return new Response(null, { status: 429, headers: { "Retry-After": "30" } });
+    return new Response(null, {
+      status: 429,
+      headers: { "Retry-After": "30" },
+    });
   });
   await expect(prepare()).rejects.toMatchObject({
     name: "Error",
@@ -179,12 +188,22 @@ test("rejects mismatched Content-Length before writing", async () => {
   expect(fs.existsSync(jar)).toBe(false);
 });
 
-test("rejects a file in place of the versions directory", async () => {
+test("rejects a file in place of the cache directory", async () => {
   const { jar, prepare, request } = setup(unexpectedFetch);
   fs.writeFileSync(path.dirname(jar), "unrelated");
   await expect(prepare()).rejects.toBeDefined();
   expect(fs.readFileSync(path.dirname(jar), "utf8")).toBe("unrelated");
   expect(request).toHaveBeenCalledTimes(0);
+});
+
+test("rejects a linked cache directory before downloading", async () => {
+  const { jar, prepare, request } = setup(unexpectedFetch);
+  const other = path.join(dir, "other");
+  fs.mkdirSync(other);
+  fs.symlinkSync(other, path.dirname(jar), "junction");
+  await expect(prepare()).rejects.toThrow(/storage/);
+  expect(fs.readdirSync(other)).toEqual([]);
+  expect(request).not.toHaveBeenCalled();
 });
 
 test("rejects a partial local JAR without downloading or overwriting", async () => {
@@ -194,4 +213,30 @@ test("rejects a partial local JAR without downloading or overwriting", async () 
   await expect(prepare()).rejects.toThrow(/Invalid OpenAPI/);
   expect(request).toHaveBeenCalledTimes(0);
   expect(fs.readFileSync(jar, "utf8")).toBe("short");
+});
+
+test.each([
+  ["app-pr-ci.yml", "app-checks"],
+  ["production-build-artifact.yml", "build-production-artifact"],
+] as const)("verifies the same cache before building in %s", (file, job) => {
+  const workflow = fs.readFileSync(
+    path.join(__dirname, "../../.github/workflows", file),
+    "utf8"
+  );
+  const steps: { name?: string; run?: string }[] =
+    YAML.parse(workflow).jobs[job].steps;
+  const verifyIndex = steps.findIndex(
+    (step) => step.name === "Fetch the OpenAPI generator jar"
+  );
+  const buildIndex = steps.findIndex((step) =>
+    step.run?.includes("./bin/6529 run build:ci")
+  );
+  expect(verifyIndex).toBeGreaterThanOrEqual(0);
+  expect(buildIndex).toBeGreaterThan(verifyIndex);
+  expect(workflow).toContain("node_modules/.openapi-generator/$version.jar");
+  expect(workflow).not.toContain("node_modules/@openapitools/");
+  expect(steps[verifyIndex]?.run).toContain(
+    "timeout 90 ./bin/6529 exec node scripts/openapi-jar.cjs"
+  );
+  expect(steps[verifyIndex]?.run).toContain('[ "$?" -eq 78 ]');
 });

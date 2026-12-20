@@ -321,7 +321,7 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
       setResetCount((count) => count + 1);
       setToast({
         type: "success",
-        message: "Subscriptions reset.",
+        message: t(locale, "emma.subscriptionsResetStatus"),
       });
       await Promise.all([
         preparation.refresh(),
@@ -330,8 +330,8 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
     } catch (error: unknown) {
       setToast({
         type: "error",
-        title: "Couldn't reset subscriptions.",
-        description: "Please try again.",
+        title: t(locale, "emma.resetSubscriptionsError"),
+        description: t(locale, "emma.pleaseTryAgainReset"),
         details: getToastErrorDetails(error),
       });
     } finally {
@@ -357,7 +357,7 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
       if (response.success) {
         setToast({
           type: "success",
-          title: "Distribution normalized.",
+          title: t(locale, "emma.distributionNormalizedStatus"),
           description: response.message,
         });
         await Promise.all([
@@ -367,8 +367,8 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
       } else {
         setToast({
           type: "error",
-          title: "Couldn't normalize this distribution.",
-          description: "Please try again.",
+          title: t(locale, "emma.normalizeDistributionError"),
+          description: t(locale, "emma.pleaseTryAgainReset"),
           details: response.error,
         });
       }
@@ -376,8 +376,8 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
       void preparation.refresh();
       setToast({
         type: "error",
-        title: "Couldn't normalize this distribution.",
-        description: "Please try again.",
+        title: t(locale, "emma.normalizeDistributionError"),
+        description: t(locale, "emma.pleaseTryAgainReset"),
         details: getToastErrorDetails(error),
       });
     } finally {

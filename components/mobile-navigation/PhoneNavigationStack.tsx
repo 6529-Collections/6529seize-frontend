@@ -5,6 +5,7 @@ import { ReadonlyURLSearchParams, useSearchParams } from "next/navigation";
 import {
   Suspense,
   useCallback,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -12,6 +13,7 @@ import {
   type ReactNode,
 } from "react";
 import { useLayout } from "@/components/brain/my-stream/layout/LayoutContext";
+import SkipToMain from "@/components/layout/SkipToMain";
 import PhoneListLayoutProvider from "./PhoneListLayoutProvider";
 import BottomNavigation from "@/components/navigation/BottomNavigation";
 import HeaderPlaceholder from "@/components/header/HeaderPlaceholder";
@@ -73,6 +75,7 @@ function ListPage({
   readonly active: boolean;
 }) {
   const { registerRef } = useLayout();
+  const mainId = useId();
   const header = useRef<HTMLDivElement | null>(null);
   const content = useRef<HTMLDivElement | null>(null);
   const currentSearchParams = useSearchParams();
@@ -98,6 +101,7 @@ function ListPage({
   );
   return (
     <PhoneNavigationScreenContext.Provider value={route}>
+      {active && <SkipToMain targetId={mainId} />}
       {active && <PullToRefresh contentRef={content} triggerZoneRef={header} />}
       <div
         ref={content}
@@ -110,7 +114,7 @@ function ListPage({
         >
           <AppHeader />
         </div>
-        <main>
+        <main id={mainId} tabIndex={-1}>
           {/* The list layouts load lazily with no loading state of their own.
               Hold only this screen while one loads, so a slow chunk never
               suspends the app layout and remounts the page on top of it. */}

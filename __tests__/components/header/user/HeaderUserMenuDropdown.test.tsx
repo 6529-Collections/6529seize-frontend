@@ -21,6 +21,8 @@ import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
 import type { ApiProfileProxyAction } from "@/generated/models/ApiProfileProxyAction";
 import { ApiProfileProxyActionType } from "@/generated/models/ApiProfileProxyActionType";
 import * as identityMovePhase from "@/hooks/useIdentityMovePhase";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { mainnet } from "viem/chains";
 import { ImageScale } from "@/helpers/image.helpers";
 import {
@@ -568,7 +570,7 @@ describe("HeaderUserMenuDropdown", () => {
     });
 
     const connectWalletButton = screen.getByRole("button", {
-      name: "Connect",
+      name: "Connect Wallet",
     });
     const connectDeviceButton = screen.getByRole("button", {
       name: "Connect Device",
@@ -724,6 +726,39 @@ describe("HeaderUserMenuDropdown", () => {
     expect(seizeSwitchConnectedAccount).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [false, "Conectar monedero"],
+    [true, "Desconectar monedero"],
+  ] as const)(
+    "matches the wallet action name to its translated label (connected: %s)",
+    async (isConnected, label) => {
+      await loadLocaleMessages("es-ES");
+      try {
+        act(() => setLanguagePreference("es-ES"));
+        renderDropdown({
+          address: "0xabc",
+          isConnected,
+          chains: [
+            { id: 1, name: "Ethereum" },
+            { id: 137, name: "Polygon" },
+          ],
+          nextChainName: "Polygon",
+        });
+        const wallet = screen.getByRole("button", { name: label });
+        expect(wallet).toHaveTextContent(label);
+        expect(wallet).toHaveAttribute("aria-label", label);
+        if (isConnected) {
+          const name = "Cambiar a Polygon";
+          const changeChain = screen.getByRole("button", { name });
+          expect(changeChain).toHaveTextContent(name);
+          expect(changeChain).toHaveAttribute("aria-label", name);
+        }
+      } finally {
+        act(() => setLanguagePreference(null));
+      }
+    }
+  );
+
   it("connects wallet when not connected", async () => {
     const seizeConnectFresh = jest.fn().mockResolvedValue(undefined);
     const { onClose } = renderDropdown({
@@ -732,7 +767,7 @@ describe("HeaderUserMenuDropdown", () => {
       isConnected: false,
       seizeConnectFresh,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect Wallet" }));
     await waitFor(() => {
       expect(seizeConnectFresh).toHaveBeenCalled();
       expect(onClose).toHaveBeenCalled();
@@ -747,7 +782,7 @@ describe("HeaderUserMenuDropdown", () => {
       isConnected: true,
       seizeDisconnect,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect Wallet" }));
     await waitFor(() => {
       expect(seizeDisconnect).toHaveBeenCalled();
       expect(onClose).toHaveBeenCalled();
@@ -784,7 +819,9 @@ describe("HeaderUserMenuDropdown", () => {
       sessionUpgradeRequired: true,
     });
 
-    expect(screen.getByRole("button", { name: "Connect" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Connect Wallet" })
+    ).toBeInTheDocument();
     expect(screen.getByText("Connect Wallet")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Upgrade Authentication" })
@@ -807,7 +844,7 @@ describe("HeaderUserMenuDropdown", () => {
     });
 
     expect(screen.getByText("Network: Ethereum")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Switch Chain" }));
+    fireEvent.click(screen.getByRole("button", { name: "Switch to Polygon" }));
 
     expect(switchToNextChain).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
@@ -883,6 +920,54 @@ describe("HeaderUserMenuDropdown", () => {
     });
   });
 
+  it.each([
+    [
+      "Add profile",
+      "seizeAddConnectedAccount",
+      "No se pudo añadir la cuenta conectada. Inténtalo de nuevo.",
+    ],
+    [
+      "Desconectar monedero",
+      "seizeDisconnect",
+      "No se pudo desconectar el monedero. Inténtalo de nuevo.",
+    ],
+    [
+      "Actualizar autenticación",
+      "requestSessionUpgrade",
+      "No se pudo iniciar la actualización de la autenticación. Inténtalo de nuevo.",
+    ],
+  ] as const)(
+    "keeps the menu open and translates the %s error",
+    async (label, action, message) => {
+      await loadLocaleMessages("es-ES");
+      const failure = jest.fn(() => {
+        throw new Error("Account action failed");
+      });
+      const log = jest.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        act(() => setLanguagePreference("es-ES"));
+        const { setToast, onClose } = renderDropdown({
+          address: "0xabc",
+          isConnected: true,
+          connectedAccounts: [connectedAccount("0xabc", true)],
+          canAddConnectedAccount: true,
+          sessionUpgradeRequired: true,
+          [action]: failure,
+        });
+        fireEvent.click(screen.getByRole("button", { name: label }));
+        await waitFor(() => {
+          expect(setToast).toHaveBeenCalledWith({ type: "error", message });
+        });
+        expect(failure).toHaveBeenCalledTimes(1);
+        expect(log).toHaveBeenCalledWith(message, expect.any(Error));
+        expect(onClose).not.toHaveBeenCalled();
+      } finally {
+        log.mockRestore();
+        act(() => setLanguagePreference(null));
+      }
+    }
+  );
+
   it("shows an error toast when switching account fails", async () => {
     const seizeSwitchConnectedAccount = jest.fn().mockImplementation(() => {
       throw new Error("Switch failed");
@@ -904,7 +989,10 @@ describe("HeaderUserMenuDropdown", () => {
     await waitFor(() => {
       expect(seizeSwitchConnectedAccount).toHaveBeenCalledWith("0xdef");
       expect(setToast).toHaveBeenCalledWith(
-        expect.objectContaining({ type: "error" })
+        expect.objectContaining({
+          type: "error",
+          message: "Failed to switch connected account. Please try again.",
+        })
       );
       expect(onClose).not.toHaveBeenCalled();
     });

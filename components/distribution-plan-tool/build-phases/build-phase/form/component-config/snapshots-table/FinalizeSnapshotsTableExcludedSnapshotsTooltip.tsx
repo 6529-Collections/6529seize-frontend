@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/emma";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { AllowlistOperation } from "@/components/allowlist-tool/allowlist-tool.types";
@@ -14,6 +15,7 @@ import DistributionPlanTableWrapper from "@/components/distribution-plan-tool/co
 import { DistributionPlanToolContext } from "@/components/distribution-plan-tool/DistributionPlanToolContext";
 import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
 import { useContext } from "react";
+const translateUi = t;
 
 interface ExcludedSnapshot {
   readonly id: string;
@@ -100,19 +102,19 @@ export default function FinalizeSnapshotsTableExcludedSnapshotsTooltip({
           scope="col"
           className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
         >
-          Type
+          {t(locale, "emma.plan.typeHeading")}
         </th>
         <th
           scope="col"
           className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
         >
-          Wallets
+          {translateUi(locale, "emma.walletsLabel")}
         </th>
         <th
           scope="col"
           className="tw-whitespace-nowrap tw-py-3 tw-pl-3 tw-pr-4 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
         >
-          Tokens
+          {t(locale, "emma.plan.tokensHeading")}
         </th>
       </DistributionPlanTableHeaderWrapper>
       <DistributionPlanTableBodyWrapper>

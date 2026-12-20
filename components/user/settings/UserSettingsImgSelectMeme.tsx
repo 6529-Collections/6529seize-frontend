@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/profile-display";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import type { ApiMemesLite } from "@/generated/models/ApiMemesLite";
@@ -45,7 +46,7 @@ export default function UserSettingsImgSelectMeme({
         htmlFor="search-meme"
         className={`tw-block tw-font-medium tw-leading-5 ${compact ? "tw-text-xs tw-text-iron-400" : "tw-text-sm tw-text-iron-200"}`}
       >
-        Select Meme
+        {t(locale, "profileDisplay.controls.selectMeme")}
       </label>
       <div className="tw-group tw-relative tw-mt-2">
         <input

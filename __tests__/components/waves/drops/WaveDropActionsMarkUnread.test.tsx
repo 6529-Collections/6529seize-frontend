@@ -162,10 +162,33 @@ describe("WaveDropActionsMarkUnread", () => {
 
     await waitFor(() => {
       expect(mockAuthContext.setToast).toHaveBeenCalledWith({
-        message: "Marked as unread.",
+        title: "Marked as unread.",
         type: "success",
       });
     });
+  });
+
+  it("preserves localized success punctuation", async () => {
+    const locale = "ja-JP";
+    jest.mocked(useBrowserLocale).mockReturnValue(locale);
+    jest.mocked(post).mockResolvedValueOnce({
+      your_unread_drops_count: 5,
+      first_unread_drop_serial_no: 42,
+    });
+
+    renderComponent();
+    await userEvent.click(
+      screen.getByRole("button", { name: t(locale, "common.markAsUnread") })
+    );
+    await waitFor(() =>
+      expect(mockAuthContext.setToast).toHaveBeenCalledTimes(1)
+    );
+
+    const title = t(locale, "waves.dropControls.dropActions.markedUnread");
+    const { container } = render(
+      <AppToastContent toast={mockAuthContext.setToast.mock.calls[0][0]} />
+    );
+    expect(container.textContent).toBe(title);
   });
 
   it("shows error toast on failure", async () => {

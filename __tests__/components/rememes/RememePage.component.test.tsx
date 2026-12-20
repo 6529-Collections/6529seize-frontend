@@ -1,8 +1,10 @@
+import { LocalizedRoute } from "@/components/i18n/LocalizedRoute";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
 import { t } from "@/i18n/messages";
 import { CookieConsentProvider } from "@/components/cookies/CookieConsentContext";
 import RememePage from "@/components/rememes/RememePage";
-import { TitleProvider } from "@/contexts/TitleContext";
-import { render, screen, waitFor } from "@testing-library/react";
+import { TitleProvider, useTitleText } from "@/contexts/TitleContext";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 
@@ -141,6 +143,75 @@ it("loads data and switches tabs", async () => {
       }),
     })
   ).toHaveAttribute("href", "/the-memes/1?locale=de-DE");
+});
+
+function TitleProbe() {
+  const { title } = useTitleText();
+  return <span data-testid="page-title" data-title={title} />;
+}
+
+function detailRoute(requestedLocale?: string) {
+  return (
+    <CookieConsentProvider>
+      <TitleProvider>
+        <TitleProbe />
+        <LocalizedRoute requestedLocale={requestedLocale}>
+          <RememePage contract="0xabc" id="1" />
+        </LocalizedRoute>
+      </TitleProvider>
+    </CookieConsentProvider>
+  );
+}
+
+it("retains loaded references as the display language changes", async () => {
+  fetchUrl.mockResolvedValue({ data: [rememe] });
+  fetchAllPages.mockResolvedValue([referenceMeme]);
+  setLanguagePreference("fr-FR");
+  try {
+    const view = render(detailRoute("en-US"));
+    await screen.findByText("Meme Name");
+    expect(
+      screen.getByRole("link", {
+        name: t("en-US", "rememes.detail.backLink.ariaLabel"),
+      })
+    ).toHaveAttribute("href", "/rememes?locale=en-US");
+    expect(
+      screen.getByRole("link", {
+        name: t("en-US", "rememes.detail.replicas.link", { tokenId: 2 }),
+      })
+    ).toHaveAttribute("href", "/rememes/0xabc/2?locale=en-US");
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: t("en-US", "rememes.detail.tabs.references"),
+      })
+    );
+    const link = await screen.findByRole("link", {
+      name: t("en-US", "rememes.detail.references.card", {
+        tokenId: 1,
+        name: "Reference Meme",
+      }),
+    });
+    expect(link).toHaveAttribute("href", "/the-memes/1?locale=en-US");
+
+    view.rerender(detailRoute());
+    expect(link).toHaveAttribute("href", "/the-memes/1");
+    act(() => setLanguagePreference("de-DE"));
+    expect(link).toBeInTheDocument();
+    expect(link).toHaveAccessibleName(
+      t("de-DE", "rememes.detail.references.card", {
+        tokenId: 1,
+        name: "Reference Meme",
+      })
+    );
+    expect(screen.getByTestId("page-title")).toHaveAttribute(
+      "data-title",
+      t("de-DE", "rememes.detail.browserTitle", { name: "Meme Name" })
+    );
+    expect(fetchUrl).toHaveBeenCalledTimes(1);
+    expect(fetchAllPages).toHaveBeenCalledTimes(1);
+  } finally {
+    act(() => setLanguagePreference(null));
+  }
 });
 
 it("encodes reserved route params before fetching the rememe", async () => {

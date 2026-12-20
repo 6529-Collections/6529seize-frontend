@@ -1,4 +1,6 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 
 import Image from "next/image";
 import React, { type ReactNode } from "react";
@@ -15,6 +17,8 @@ const ConnectWallet: React.FC<ConnectWalletProps> = ({
   description = "Connect your wallet to continue.",
   action,
 }) => {
+  const locale = useBrowserLocale();
+
   return (
     <div className="tw-flex tw-flex-col tw-items-center tw-justify-center tw-gap-8 tw-px-6 tw-py-16 md:tw-h-[100dvh] md:tw-flex-row">
       <Image
@@ -22,7 +26,7 @@ const ConnectWallet: React.FC<ConnectWalletProps> = ({
         priority
         loading="eager"
         src="https://d3lqz0a4bldqgf.cloudfront.net/images/scaled_x450/0x33FD426905F149f8376e227d0C9D3340AaD17aF1/279.WEBP"
-        alt="Brain"
+        alt={t(locale, "interface.brainSettingsLabel")}
         width={304}
         height={450}
         className="tw-h-auto tw-max-w-[30vw] tw-rounded-md tw-shadow-lg md:tw-max-w-[200px]"

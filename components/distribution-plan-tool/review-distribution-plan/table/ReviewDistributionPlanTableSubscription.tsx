@@ -180,6 +180,8 @@ function ManualSubscriptionLinks({
     tokenId: string;
     onDownload: () => Promise<void>;
   }>) {
+  const uiLocale = useBrowserLocale();
+
   const { setToast } = useContext(AuthContext);
   const [downloading, setDownloading] = useState(false);
   const isPublic = phase.phaseId === PUBLIC_SUBSCRIPTIONS_PHASE_ID;
@@ -199,11 +201,11 @@ function ManualSubscriptionLinks({
       setToast({
         type: downloadResponse.success ? "success" : "error",
         title: downloadResponse.success
-          ? "Download ready."
-          : "Couldn't download subscriptions.",
+          ? t(uiLocale, "dropForge.downloadReadyStatus")
+          : t(uiLocale, "dropForge.downloadSubscriptionsError"),
         description: downloadResponse.success
           ? downloadResponse.message
-          : "Please try again.",
+          : t(uiLocale, "dropForge.pleaseTryAgainDownload"),
         details: downloadResponse.success
           ? undefined
           : downloadResponse.message,
@@ -212,8 +214,8 @@ function ManualSubscriptionLinks({
       console.error("Download failed", error);
       setToast({
         type: "error",
-        title: "Couldn't download subscriptions.",
-        description: "Please try again.",
+        title: t(uiLocale, "dropForge.downloadSubscriptionsError"),
+        description: t(uiLocale, "dropForge.pleaseTryAgainDownload"),
         details: getToastErrorDetails(error),
       });
     } finally {

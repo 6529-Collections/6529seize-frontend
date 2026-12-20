@@ -126,8 +126,8 @@ export default function CreateCustomSnapshots() {
             <CreateCustomSnapshotTable customSnapshots={customSnapshots} />
           ) : (
             <DistributionPlanEmptyTablePlaceholder
-              title="No Custom Snapshots Added"
-              description="To proceed, please add your custom snapshots. This space will showcase your snapshots once they're added. If you prefer not to add snapshots at this time, simply select 'Skip'."
+              title={t(locale, "emma.plan.noCustomSnapshotsAdded")}
+              description={t(locale, "emma.plan.addCustomSnapshotsOrSkip")}
             />
           )}
         </div>

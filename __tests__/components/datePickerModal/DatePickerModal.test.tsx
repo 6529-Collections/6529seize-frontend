@@ -1,3 +1,5 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import { loadLocaleMessages } from "@/i18n/messages";
 import type { MouseEventHandler } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import DatePickerModal from "@/components/datePickerModal/DatePickerModal";
@@ -11,6 +13,24 @@ jest.mock("@fortawesome/react-fontawesome", () => ({
 }));
 
 describe("DatePickerModal", () => {
+  it.each([
+    ["date", "Daten auswählen", "Startdatum", "Enddatum"],
+    ["block", "Blöcke auswählen", "Startblock", "Endblock"],
+  ] as const)(
+    "exposes a translated title and range labels for %s",
+    async (mode, title, start, end) => {
+      await loadLocaleMessages("de-DE");
+      render(
+        <RouteLanguageContext.Provider value="de-DE">
+          <DatePickerModal mode={mode} show onHide={jest.fn()} />
+        </RouteLanguageContext.Provider>
+      );
+      expect(screen.getByRole("dialog", { name: title })).toBeVisible();
+      expect(screen.getByLabelText(start)).toHaveAccessibleName(start);
+      expect(screen.getByLabelText(end)).toHaveAccessibleName(end);
+    }
+  );
+
   it("prefills date inputs with initial values", () => {
     const from = new Date("2022-01-01");
     const to = new Date("2022-01-02");
@@ -240,9 +260,9 @@ describe("DatePickerModal", () => {
       );
       for (const placeholder of ["Start Date", "End Date"]) {
         expect(
-          screen.getByPlaceholderText(placeholder).getAttribute(
-            "aria-describedby"
-          )
+          screen
+            .getByPlaceholderText(placeholder)
+            .getAttribute("aria-describedby")
         ).toContain(note.id);
       }
     });

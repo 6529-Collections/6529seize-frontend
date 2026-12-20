@@ -1,3 +1,4 @@
+import { LocalizedRoute } from "@/components/i18n/LocalizedRoute";
 import MemeLabComponent from "@/components/memelab/MemeLab";
 import {
   getMemeLabRouteLocale,
@@ -26,7 +27,10 @@ export default async function MemeLab({ searchParams }: MemeLabPageProps = {}) {
   const locale = getMemeLabRouteLocale(resolvedSearchParams);
 
   return (
-    <main className={styles["main"]} lang={locale}>
+    <LocalizedRoute
+      requestedLocale={resolvedSearchParams.locale}
+      className={styles["main"]}
+    >
       <JsonLdScript
         data={buildCollectionPageJsonLd({
           path: "/meme-lab",
@@ -44,7 +48,7 @@ export default async function MemeLab({ searchParams }: MemeLabPageProps = {}) {
         )}
         locale={locale}
       />
-    </main>
+    </LocalizedRoute>
   );
 }
 

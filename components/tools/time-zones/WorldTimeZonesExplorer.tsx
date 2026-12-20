@@ -1,5 +1,6 @@
 "use client";
 
+import clsx from "clsx";
 import {
   useCallback,
   useEffect,
@@ -8,6 +9,10 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import {
+  ABOUT_LEAD_TEXT_CLASS_NAME,
+  ABOUT_PAGE_TITLE_CLASS_NAME,
+} from "@/components/about/AboutLayout";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -48,6 +53,7 @@ import WorldTimeZoneMap, {
   type MapZoneView,
 } from "./WorldTimeZoneMap";
 import WorldTimeZoneTable from "./WorldTimeZoneTable";
+import WorldTimeZonesAttribution from "./WorldTimeZonesAttribution";
 import { useZoneSelectionAnnouncement } from "./useZoneSelectionAnnouncement";
 
 type MapDataState =
@@ -300,6 +306,22 @@ export default function WorldTimeZonesExplorer() {
 
   return (
     <>
+      <header>
+        <p className="tw-m-0 tw-mb-2 tw-text-label tw-font-semibold tw-uppercase tw-text-iron-400">
+          {t(locale, "tools.timeZones.eyebrow")}
+        </p>
+        <h1 className={ABOUT_PAGE_TITLE_CLASS_NAME}>
+          {t(locale, "tools.timeZones.title")}
+        </h1>
+        <p
+          className={clsx(
+            ABOUT_LEAD_TEXT_CLASS_NAME,
+            "tw-m-0 tw-mt-3 tw-max-w-3xl"
+          )}
+        >
+          {t(locale, "tools.timeZones.lead")}
+        </p>
+      </header>
       <WorldTimeZoneClocks
         locale={locale}
         now={now}
@@ -370,6 +392,7 @@ export default function WorldTimeZonesExplorer() {
         unsupportedCount={rowsState?.unsupportedCount ?? 0}
         viewerTimeZone={viewerTimeZone}
       />
+      <WorldTimeZonesAttribution locale={locale} />
     </>
   );
 }

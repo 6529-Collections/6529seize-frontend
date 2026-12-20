@@ -5,12 +5,12 @@ const path = require("node:path");
 const version = "7.10.0";
 const generatorPin = {
   bytes: 30147456,
-  digest:
-    "615e014705af34861e789e0b2a11075d3c80db134f881e937265479a4a83996e",
+  digest: "615e014705af34861e789e0b2a11075d3c80db134f881e937265479a4a83996e",
 };
 const url = `https://repo.maven.apache.org/maven2/org/openapitools/openapi-generator-cli/${version}/openapi-generator-cli-${version}.jar`;
 
-const cachePath = `node_modules/@openapitools/openapi-generator-cli/versions/${version}.jar`;
+const cacheDir = ".openapi-generator";
+const cachePath = `node_modules/${cacheDir}/${version}.jar`;
 const replaceHint = `Replace ${cachePath} with a verified copy.`;
 
 // Exit 78 stops both workflow loops on integrity failures or Retry-After
@@ -69,13 +69,9 @@ async function download(pin) {
   return data;
 }
 
-// Keep the CLI's own versions directory so verified local installs work offline.
-// Do not invoke even "version" before verifying the executable.
+// Return the exact file that passed verification, including on cache hits.
 async function preparePinnedOpenApiJar(
-  cliDir = path.resolve(
-    __dirname,
-    "../node_modules/@openapitools/openapi-generator-cli"
-  ),
+  nodeModulesDir = path.resolve(__dirname, "../node_modules"),
   config = require("../openapitools.json")["generator-cli"],
   pin = generatorPin
 ) {
@@ -88,17 +84,18 @@ async function preparePinnedOpenApiJar(
       "Update the pinned OpenAPI Generator and its checksum together"
     );
   }
-  const dir = path.join(fs.realpathSync(cliDir), "versions");
+  const dir = path.join(fs.realpathSync(nodeModulesDir), cacheDir);
   fs.mkdirSync(dir, { recursive: true });
   if (!fs.lstatSync(dir).isDirectory()) {
     throw new Error("Unexpected OpenAPI Generator storage");
   }
   const jar = path.join(dir, `${version}.jar`);
-  if (verifyCachedJar(jar, pin)) return;
+  if (verifyCachedJar(jar, pin)) return jar;
   await install(dir, jar, pin);
   if (!verifyCachedJar(jar, pin)) {
     throw new Error(`Missing OpenAPI Generator file. ${replaceHint}`);
   }
+  return jar;
 }
 
 function openJar(jar) {
@@ -133,7 +130,7 @@ function verifyCachedJar(jar, pin) {
 
 function verifyInstalledPath(jar, verified) {
   // Windows may report device 0 for lstat and the volume ID for fstat.
-  // Compare like descriptors and independently reject links at the CLI path.
+  // Compare like descriptors and independently reject links at the JAR path.
   const current = openJar(jar);
   try {
     const reopened = fs.fstatSync(current, { bigint: true });
@@ -167,7 +164,7 @@ async function install(dir, jar, pin) {
     try {
       fs.linkSync(temp, jar);
     } catch (error) {
-      // A concurrent winner is verified by the caller before the CLI runs.
+      // A concurrent winner is verified by the caller before Java runs.
       if (error.code !== "EEXIST") throw error;
     }
   } finally {
