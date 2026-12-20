@@ -43,13 +43,13 @@ export default function ProfileProxyEndTimeEdit({
   const locale = useBrowserLocale();
   const { onProfileProxyModify } = useContext(ReactQueryWrapperContext);
   const [isEndTimeDisabled, setIsEndTimeDisabled] = useState<boolean>(
-    !profileProxyAction.end_time
+    profileProxyAction.end_time === null
   );
   const { input, reset } = useTimeSelection(profileProxyAction.end_time);
-  const endTime = input.expiryMillis;
-  const isChangedAndValid =
-    profileProxyAction.end_time !== (isEndTimeDisabled ? null : endTime) &&
-    (isEndTimeDisabled || endTime >= Time.currentMillis());
+  const endTime = isEndTimeDisabled ? null : input.expiryMillis;
+  const canUpdate = () =>
+    profileProxyAction.end_time !== endTime &&
+    (endTime === null || endTime > Time.currentMillis());
 
   const [submitting, setSubmitting] = useState(false);
   const sheetView = useProxyTimeModeSheet(sheet?.isOpen === true);
@@ -84,15 +84,15 @@ export default function ProfileProxyEndTimeEdit({
   });
 
   const onSubmit = async () => {
-    if (!endTime && !isEndTimeDisabled) {
+    if (!canUpdate()) {
       return;
     }
     setSubmitting(true);
     try {
       const { success } = await requestAuth();
-      if (!success) return;
+      if (!success || !canUpdate()) return;
       await profileProxyActionCreditMutation.mutateAsync({
-        end_time: isEndTimeDisabled ? null : endTime,
+        end_time: endTime,
       });
     } finally {
       setSubmitting(false);
@@ -147,7 +147,7 @@ export default function ProfileProxyEndTimeEdit({
         variant="primary"
         size={sheet ? "md" : "sm"}
         onClick={onSubmit}
-        disabled={!isChangedAndValid || submitting}
+        disabled={!canUpdate() || submitting}
         loading={submitting}
         className={buttonClassName}
       >
