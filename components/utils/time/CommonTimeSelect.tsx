@@ -3,8 +3,8 @@
 import { formatDate } from "@/i18n/format";
 import {
   useEffect,
-  useEffectEvent,
   useMemo,
+  useRef,
   useState,
   type MouseEventHandler,
 } from "react";
@@ -71,11 +71,15 @@ export default function CommonTimeSelect({
     minute: "numeric",
     second: "numeric",
   });
-  // Changing the callback or the display language must not advance the deadline.
-  const publishExpiry = useEffectEvent(() => onMillis(expiryMillis));
+  // The parent also controls the unit from the mobile sheet. Publish the same
+  // instant we display on mount and on edits, even if the callback changes.
+  const expiryListener = useRef<typeof onMillis | null>(null);
   useEffect(() => {
-    publishExpiry();
-  }, [value, timeMode]);
+    expiryListener.current = onMillis;
+  }, [onMillis]);
+  useEffect(() => {
+    expiryListener.current?.(expiryMillis);
+  }, [expiryMillis]);
 
   const timeModeTrigger = onTimeModeClick ? (
     <button
