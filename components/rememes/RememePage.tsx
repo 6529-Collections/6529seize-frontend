@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  usePageLanguage,
+  usePageLinkOptions,
+} from "@/components/i18n/LocalizedRoute";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import RememeImage from "@/components/nft-image/RememeImage";
 import NFTMarketplaceLinks from "@/components/nft-marketplace-links/NFTMarketplaceLinks";
@@ -13,7 +17,7 @@ import {
   MEMES_CONTRACT,
   OPENSEA_STORE_FRONT_CONTRACT,
 } from "@/constants/constants";
-import { useTitle } from "@/contexts/TitleContext";
+import { useSetTitle } from "@/contexts/TitleContext";
 import type { IAttribute, NFT } from "@/entities/INFT";
 import {
   areEqualAddresses,
@@ -64,9 +68,25 @@ interface Props {
   locale?: SupportedLocale | undefined;
 }
 
+function RememeBrowserTitle({
+  locale,
+  rememe,
+}: {
+  readonly locale: SupportedLocale;
+  readonly rememe: Rememe;
+}) {
+  useSetTitle(
+    t(locale, "rememes.detail.browserTitle", {
+      name: getRememeTitle(rememe),
+    })
+  );
+  return null;
+}
+
 export default function RememePage(props: Readonly<Props>) {
-  const locale = props.locale ?? DEFAULT_LOCALE;
-  const { setTitle } = useTitle();
+  const linkLocale = props.locale ?? DEFAULT_LOCALE;
+  const locale = usePageLanguage(linkLocale);
+  const linkOptions = usePageLinkOptions(linkLocale);
   const { hideNftPurchasing } = useNftPurchasingVisibility();
   const [rememe, setRememe] = useState<Rememe>();
 
@@ -110,11 +130,6 @@ export default function RememePage(props: Readonly<Props>) {
         }
 
         setRememe(fetchedRememe);
-        setTitle(
-          t(locale, "rememes.detail.browserTitle", {
-            name: getRememeTitle(fetchedRememe),
-          })
-        );
       } catch (error: unknown) {
         if (
           cancelled ||
@@ -132,7 +147,7 @@ export default function RememePage(props: Readonly<Props>) {
       cancelled = true;
       abortController.abort();
     };
-  }, [locale, props.contract, props.id, setTitle]);
+  }, [props.contract, props.id]);
 
   useEffect(() => {
     if (activeTab !== Tabs.REFERENCES || !rememe || referencesLoaded) {
@@ -409,7 +424,7 @@ export default function RememePage(props: Readonly<Props>) {
                 href={getRememeDetailHref({
                   contract: rememe.contract,
                   id: rep,
-                  locale,
+                  ...linkOptions,
                 })}
                 aria-label={t(locale, "rememes.detail.replicas.link", {
                   tokenId: rep,
@@ -621,7 +636,10 @@ export default function RememePage(props: Readonly<Props>) {
           <div className="tw-flex tw-flex-col tw-gap-4">
             <div className="tw-mb-0 tw-flex tw-items-center">
               <Link
-                href={getRouteHrefWithLocale({ href: "/rememes", locale })}
+                href={getRouteHrefWithLocale({
+                  href: "/rememes",
+                  ...linkOptions,
+                })}
                 aria-label={t(locale, "rememes.detail.backLink.ariaLabel")}
                 className="tw-group -tw-ml-2 tw-inline-flex tw-items-center tw-gap-2 tw-rounded-md tw-px-2 tw-py-2 tw-text-xs tw-font-semibold tw-leading-5 tw-text-iron-300 tw-no-underline tw-transition-colors hover:tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
               >
@@ -673,6 +691,7 @@ export default function RememePage(props: Readonly<Props>) {
         </header>
         {rememe && (
           <>
+            <RememeBrowserTitle locale={locale} rememe={rememe} />
             {printStaticCardHeader()}
             {printTabs()}
             {printContent()}

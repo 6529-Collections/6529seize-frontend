@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/profile-cms-builder";
 import { useImperativeHandle, useRef, useState, type Ref } from "react";
 
 import CmsSiteRenderer from "@/components/profile-cms/CmsSiteRenderer";

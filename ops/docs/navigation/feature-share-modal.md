@@ -21,11 +21,8 @@ image exports and captions. See
 
 ## Language preferences
 
-The `Share` and `Connect Device` dialogs and page sharing controls use the
-first supported language in your browser preferences. If none is supported,
-they use US English. The supported languages are US English, UK English,
-Spanish, Brazilian Portuguese, Japanese, Simplified Chinese, Traditional
-Chinese, Korean, French, German, Turkish and Russian.
+The `Share` and `Connect Device` dialogs and page sharing controls use your
+[display language](flow-navigation-entry-and-switching.md#choose-a-display-language).
 
 A `locale` value in the page URL takes priority if it is `en-US`, `en-GB`,
 `fr-FR`, `es-ES` or `de-DE`. Other page controls can use a different language.

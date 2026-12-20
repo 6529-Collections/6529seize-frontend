@@ -5,5 +5,7 @@
   "navigation.controls.notificationSettingsLoadError": "Unable to load notification settings.",
   "navigation.controls.notificationSettingsInstructions": "Choose which notifications you want to receive on this device.",
   "navigation.controls.tapToSaveChangesPrompt": "Tap below to save your changes",
-  "common.controls.profileLabel": "Profile"
+  "common.controls.profileLabel": "Profile",
+  "languageSelector.label": "Language",
+  "languageSelector.automatic": "Automatic (browser language)"
 }

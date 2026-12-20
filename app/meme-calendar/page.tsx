@@ -1,3 +1,4 @@
+import { LocalizedRoute } from "@/components/i18n/LocalizedRoute";
 import MemesMintingCalendar from "@/components/meme-calendar/MemesMintingCalendar";
 import { getAppMetadata } from "@/components/providers/metadata";
 import { normalizeLocale } from "@/i18n/locales";
@@ -28,13 +29,14 @@ export default async function MemesMintingCalendarPage({
   const resolvedLocale = normalizeLocale(getFirstSearchParamValue(locale));
 
   return (
-    <div
-      lang={resolvedLocale}
+    <LocalizedRoute
+      as="div"
+      requestedLocale={locale}
       className="tailwind-scope tw-min-h-screen tw-overflow-x-hidden tw-border-y-0 tw-border-l-0 tw-border-r tw-border-solid tw-border-iron-700"
     >
       <div className={`${PAGE_CONTAINER_CLASS_NAME} tw-pb-8 tw-pt-6`}>
         <MemesMintingCalendar locale={resolvedLocale} />
       </div>
-    </div>
+    </LocalizedRoute>
   );
 }

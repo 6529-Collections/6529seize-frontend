@@ -1,6 +1,8 @@
 "use client";
 
+import DeferredLanguageSelector from "@/components/i18n/DeferredLanguageSelector";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import {
   SIDEBAR_HOVER_CLOSE_DELAY_MS,
@@ -63,6 +65,7 @@ const WebSidebarNav = React.forwardRef<
   WebSidebarNavProps
 >(({ isCollapsed = false }, ref) => {
   const locale = useBrowserLocale();
+  const hasHydrated = useHasHydrated();
   const membershipNavigation = useMembershipNavigation();
   const pathname = usePathname();
   const safePathname = getSafePathname(pathname);
@@ -443,6 +446,19 @@ const WebSidebarNav = React.forwardRef<
       aria-label={t(locale, "navigation.sidebar.desktop")}
     >
       <ul className="tw-m-0 tw-list-none tw-p-0">
+        <li
+          className={
+            isCollapsed
+              ? "tw-flex tw-h-[var(--sidebar-row-height,2.875rem)] tw-items-center tw-justify-center"
+              : "tw-min-w-0 tw-max-w-[calc(100vw-1.5rem)] tw-py-1"
+          }
+        >
+          <DeferredLanguageSelector
+            compact={isCollapsed}
+            disabled={!hasHydrated}
+          />
+        </li>
+
         {nftsSection && renderExpandableSection(nftsSection)}
 
         {museumSection && renderDirectSectionLink(museumSection)}
@@ -484,7 +500,7 @@ const WebSidebarNav = React.forwardRef<
             icon={AI_NAVIGATION.icon}
             active={isAiNavigationActive(safePathname)}
             collapsed={isCollapsed}
-            label={AI_NAVIGATION.label}
+            label={t(locale, "navigation.primary.ai")}
           />
         </li>
         {showTransactionsNavigation() && (
@@ -494,7 +510,7 @@ const WebSidebarNav = React.forwardRef<
               icon={TRANSACTIONS_NAVIGATION.icon}
               active={isTransactionsNavigationActive(safePathname)}
               collapsed={isCollapsed}
-              label={TRANSACTIONS_NAVIGATION.label}
+              label={t(locale, "navigation.primary.transactions")}
             />
           </li>
         )}

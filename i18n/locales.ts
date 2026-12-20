@@ -1,3 +1,5 @@
+import { readLanguagePreference } from "@/i18n/languagePreference";
+
 export const DEFAULT_LOCALE = "en-US" as const;
 
 // Explicit route tags stay strict, independently of browser preferences.
@@ -11,7 +13,11 @@ export const SUPPORTED_LOCALES = [
 
 export type RouteLocale = (typeof SUPPORTED_LOCALES)[number];
 
-export type MessageLocaleScope = "headerSearch" | "artworkShare" | "pageShare";
+export type MessageLocaleScope =
+  | "headerSearch"
+  | "artworkShare"
+  | "pageShare"
+  | "page";
 
 // Browser-selected UI and scoped controls share the same dictionaries.
 export const MESSAGE_LOCALES = [
@@ -92,8 +98,16 @@ function matchPreference(
   }
 }
 
-/** Prefer the user's language order, then fall back to the source language. */
+/** A missing or unrecognized setting follows the browser. */
+export function getLanguagePreference(): MessageLocale | null {
+  return findExactLocale(readLanguagePreference(), MESSAGE_LOCALES) ?? null;
+}
+
+/** Resolve the saved choice before consulting the browser's language order. */
 export function getBrowserLocale(_scope?: MessageLocaleScope): MessageLocale {
+  const selected = getLanguagePreference();
+  if (selected) return selected;
+
   const browser = (globalThis as { navigator?: Navigator }).navigator;
   const languages: unknown = browser?.languages;
   if (Array.isArray(languages)) {

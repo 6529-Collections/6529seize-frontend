@@ -1,6 +1,6 @@
 import {
   getInitialRouterValues,
-  sortChanged,
+  getSortedMemeLabNfts,
 } from "@/components/memelab/MemeLab";
 import { printNftContent } from "@/components/memelab/memeLabCardContent";
 import type { LabExtendedData, LabNFT } from "@/entities/INFT";
@@ -112,8 +112,7 @@ describe("MemeLab utilities", () => {
     );
   });
 
-  it("sortChanged sorts and updates router", () => {
-    const router = { replace: jest.fn() } as any;
+  it("orders newer NFTs first for ascending age", () => {
     const nfts: LabNFT[] = [
       { id: 1, supply: 5 } as any,
       { id: 2, supply: 3 } as any,
@@ -122,18 +121,14 @@ describe("MemeLab utilities", () => {
       { id: 1, hodlers: 1, percent_unique: 0.1, percent_unique_cleaned: 0.1 },
       { id: 2, hodlers: 2, percent_unique: 0.2, percent_unique_cleaned: 0.2 },
     ] as any;
-    const setNfts = jest.fn();
-    sortChanged(
-      router,
+    const ordered = getSortedMemeLabNfts(
       MemeLabSort.AGE,
       SortDirection.ASC,
       VolumeType.ALL_TIME,
       nfts,
-      metas,
-      setNfts
+      metas
     );
-    expect(router.replace).toHaveBeenCalledWith("?sort=age&sort_dir=asc");
-    expect(setNfts).toHaveBeenCalledWith([
+    expect(ordered).toEqual([
       { id: 2, supply: 3 },
       { id: 1, supply: 5 },
     ]);

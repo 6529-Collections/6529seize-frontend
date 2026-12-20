@@ -163,9 +163,10 @@ keyboard focus, and no
 repeated scroll on ordinary return or reload. Setup entered from Wave creation
 returns to that flow instead.
 
-The `navigation.language-preferences` record distinguishes the 12 browser
-locales from the five explicit page choices. It explains mixed-language pages,
-English fallback and unchanged user content. The `navigation.sidebar` record
+The `navigation.language-preferences` record covers the sidebar and mobile
+language menu, keyboard controls, the saved choice and automatic browser
+matching. It distinguishes the 12 menu choices from the five page overrides
+and explains why some text stays in English. The `navigation.sidebar` record
 covers keyboard access to `Skip to main content` on the web. Storm and voting
 records describe keyboard controls for published parts and the vote amount
 and unit available to screen readers. The composer record covers focus after
@@ -671,7 +672,7 @@ links, copied captions, and feed, square, Story, and landscape PNG exports.
 The dialog shows the preview first, with an `Image format` menu and a primary
 image action. `Caption and link` starts collapsed with an adjacent `Copy caption`
 control, while `Share a link` groups destination actions and the copyable URL.
-The record covers the 12 browser locales, five explicit page overrides,
+The record covers the 12 display languages, five explicit page overrides,
 unchanged artwork names, localized save results and separate caption and link
 confirmations. It describes manual copy recovery when focus moves and keyboard
 focus on `Image format` after `Try again`.

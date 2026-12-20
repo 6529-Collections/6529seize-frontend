@@ -239,6 +239,25 @@ describe("browser locale dictionaries", () => {
     }
   );
 
+  it("preloads both saved and explicit languages", async () => {
+    globalThis.history.replaceState(null, "", "/the-memes?locale=de-DE");
+    setBrowserLanguages(["es-ES"]);
+    localStorage.setItem("6529-language-preference", "pt-BR");
+    try {
+      const { dictionaries, messages } = loadBrowserModules();
+      const pending = dictionaries.getPendingRouteLocaleLoad();
+      expect(pending).not.toBeNull();
+      await pending;
+      expect(messages.hasLocaleMessages("de-DE")).toBe(true);
+      await waitFor(() =>
+        expect(messages.hasLocaleMessages("pt-BR")).toBe(true)
+      );
+      expect(messages.hasLocaleMessages("es-ES")).toBe(false);
+    } finally {
+      localStorage.removeItem("6529-language-preference");
+    }
+  });
+
   it("preloads the browser's preferred locale at page load", async () => {
     setBrowserLanguages(["es-ES", "en-US"]);
     const { dictionaries } = loadBrowserModules();

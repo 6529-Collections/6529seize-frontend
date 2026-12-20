@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import "@/i18n/namespaces/delegation-consolidation-builder";
 import Button from "@/components/utils/button/Button";
 import EnsAddressInput from "@/components/utils/input/ens-address/EnsAddressInput";
 import { formatInteger } from "@/i18n/format";

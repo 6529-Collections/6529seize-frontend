@@ -1,4 +1,5 @@
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { useSidebarSections } from "@/hooks/useSidebarSections";
 
 let mockIsCapacitor = false;
@@ -11,6 +12,59 @@ jest.mock("@/hooks/useCapacitor", () => ({
 describe("useSidebarSections", () => {
   beforeEach(() => {
     mockIsCapacitor = false;
+  });
+
+  it("relabels an open menu without changing navigation or restricted routes", async () => {
+    await loadLocaleMessages("fr-FR");
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["en-US"]);
+    try {
+      const { result } = renderHook(() => useSidebarSections(false, true));
+      const routes = () =>
+        result.current.map(({ key, items, subsections }) => ({
+          key,
+          links: [
+            ...items,
+            ...(subsections ?? []).flatMap((sub) => sub.items),
+          ].map(({ href, activePathPrefixes }) => ({
+            href,
+            activePathPrefixes,
+          })),
+          groups: subsections?.map((sub) => sub.key),
+        }));
+      const initial = routes();
+      languages.mockReturnValue(["fr-FR"]);
+      act(() => {
+        globalThis.dispatchEvent(new Event("languagechange"));
+      });
+      expect(routes()).toEqual(initial);
+      const sections = new Map(
+        result.current.map((section) => [section.key, section])
+      );
+      expect(sections.get("museum")?.name).toBe("Musée");
+      expect(sections.get("waves")?.items[1]?.name).toBe("Découvrir les Waves");
+      expect(sections.get("nfts")?.items).toContainEqual({
+        name: "Activité NFT",
+        href: "/nft-activity",
+      });
+      expect(
+        sections.get("nfts")?.items.some((item) => item.href === "/collect")
+      ).toBe(false);
+      const about = sections.get("about");
+      expect(about?.name).toBe("À propos");
+      expect(about?.items[0]?.name).toBe("Vue d’ensemble");
+      const network = about?.subsections?.find(
+        (sub) => sub.key === "networkReputation"
+      );
+      expect(network?.name).toBe("Network et réputation");
+      expect(network?.items).toContainEqual({
+        name: "Santé du Network",
+        href: "/network/health",
+      });
+    } finally {
+      languages.mockRestore();
+    }
   });
 
   it("returns the menu IA groups with the Museum reading room link", () => {

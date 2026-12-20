@@ -1,6 +1,7 @@
 import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import AppSidebar from "@/components/header/AppSidebar";
+import { loadLocaleMessages } from "@/i18n/messages";
 import type AppSidebarMenuItems from "@/components/header/AppSidebarMenuItems";
 import { DEFAULT_DROP_FORGE_PERMISSIONS } from "../../helpers/dropForgePermissions";
 
@@ -157,6 +158,35 @@ jest.mock("@/components/cookies/CookieConsentContext", () => ({
       mockIsIos = false;
       mockTransactionsOn = false;
       setCookieCountry("US");
+    });
+
+    it("uses the selected language for drawer links and the navigation landmark", async () => {
+      await loadLocaleMessages("es-ES");
+      const languages = jest
+        .spyOn(navigator, "languages", "get")
+        .mockReturnValue(["es-ES"]);
+      try {
+        mockTransactionsOn = true;
+        render(<AppSidebar open onClose={jest.fn()} />);
+        expect(
+          await screen.findByRole("navigation", {
+            name: "Navegación principal",
+          })
+        ).toBeInTheDocument();
+        expect(getMenuItem("Museo").path).toBe("/museum/network");
+        expect(getMenuItem("MD").path).toBe("/messages");
+        expect(getMenuItem("Unirse a 6529").path).toBe("/join-6529");
+        expect(getMenuItem("Transacciones").path).toBe("/transactions");
+        expect(getMenuItem("Acerca de").menuId).toBe("about");
+        expect(getMenuChildren("Acerca de")).toContainEqual(
+          expect.objectContaining({
+            label: "Red y reputación",
+            menuId: "networkReputation",
+          })
+        );
+      } finally {
+        languages.mockRestore();
+      }
     });
 
     it("puts Transactions after 6529 AI only where the build has the page", () => {

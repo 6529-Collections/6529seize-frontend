@@ -10434,6 +10434,8 @@
   "join6529.visual.memeCardFallbackAria": "{label} Meme Card",
   "join6529.visual.memeFallback": "Meme",
   "join6529.visual.wave": "Wave",
+  "languageSelector.automatic": "自動（瀏覽器語言）",
+  "languageSelector.label": "語言",
   "leaderboard.downloadAllPages": "下載所有頁面",
   "leaderboard.downloadPage": "下載頁面",
   "leaderboard.saveOrShareAllPages": "儲存或分享所有頁面",
