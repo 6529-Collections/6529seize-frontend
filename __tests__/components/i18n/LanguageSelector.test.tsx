@@ -59,7 +59,7 @@ it("offers automatic and every supported language with its own name and script",
   for (const locale of MESSAGE_LOCALES) {
     const option = list
       .getAllByRole("option")
-      .find((item) => item.dataset.languageOption === locale);
+      .find((item) => item.getAttribute("data-language-option") === locale);
     expect(option).toHaveAttribute("lang", locale);
     expect(option).toHaveAccessibleName();
   }
