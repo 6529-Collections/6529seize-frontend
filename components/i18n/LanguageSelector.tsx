@@ -17,7 +17,7 @@ import {
 } from "@headlessui/react";
 import { CheckIcon, GlobeAltIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import LanguageFlag from "./LanguageFlag";
 import {
   autonyms,
@@ -74,18 +74,22 @@ export default function LanguageSelector({
         onChange={chooseLanguage}
         disabled={props.disabled ?? false}
       >
-        <ListboxButton
-          {...triggerProps}
-          ref={button}
-          type="button"
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              event.currentTarget.click();
-            }
-          }}
-        >
-          {content}
+        {/* Headless UI sets its own description on ListboxButton. Keep the
+            selector's live status and Automatic hint on the native button. */}
+        <ListboxButton as={Fragment}>
+          <button
+            {...triggerProps}
+            ref={button}
+            type="button"
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                event.currentTarget.click();
+              }
+            }}
+          >
+            {content}
+          </button>
         </ListboxButton>
         <ListboxOptions
           anchor="bottom start"

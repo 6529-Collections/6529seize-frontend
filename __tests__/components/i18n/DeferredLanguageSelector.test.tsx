@@ -7,20 +7,21 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import DeferredLanguageSelector from "@/components/i18n/DeferredLanguageSelector";
+import * as menu from "@/components/i18n/loadLanguageSelector";
 import { setLanguagePreference } from "@/hooks/useLanguagePreference";
 import { t } from "@/i18n/messages";
 
 afterEach(() => {
-  jest.dontMock("@/components/i18n/LanguageSelector");
+  jest.restoreAllMocks();
   act(() => setLanguagePreference(null));
 });
 
 it("keeps the first trigger available and retries a failed menu import", async () => {
   const user = userEvent.setup();
-  const load = jest.fn(() => {
-    throw new Error("Menu unavailable");
-  });
-  jest.doMock("@/components/i18n/LanguageSelector", load);
+  // Reject only the first request. The retry must load the real listbox.
+  const load = jest
+    .spyOn(menu, "loadLanguageSelector")
+    .mockRejectedValueOnce(new Error("Menu unavailable"));
   render(<DeferredLanguageSelector compact />);
   const button = screen.getByRole("button", { name: "Language English (US)" });
   expect(button).toBeEnabled();
@@ -32,11 +33,14 @@ it("keeps the first trigger available and retries a failed menu import", async (
   );
   expect(button).toHaveFocus();
   expect(load).toHaveBeenCalledTimes(1);
-  jest.dontMock("@/components/i18n/LanguageSelector");
   await user.click(button);
   expect(await screen.findByRole("listbox")).toBeVisible();
+  expect(load).toHaveBeenCalledTimes(2);
   await user.keyboard("{Escape}");
   await waitFor(() => expect(screen.getByRole("button")).toHaveFocus());
+  expect(screen.getByRole("button")).toHaveAccessibleDescription(
+    t("en-US", "languageSelector.automatic")
+  );
 });
 
 it("opens on the first keyboard activation and keeps focus after selection", async () => {

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import type LanguageSelector from "./LanguageSelector";
+import { loadLanguageSelector } from "./loadLanguageSelector";
 import {
   useLanguageControl,
   type LanguageSelectorProps,
@@ -49,7 +50,7 @@ function InitialControl({
     const current = Symbol();
     pending.current = current;
     setOpening("pending");
-    void import("./LanguageSelector").then(
+    void loadLanguageSelector().then(
       ({ default: Component }) => {
         if (
           pending.current === current &&
