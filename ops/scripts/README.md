@@ -10,6 +10,14 @@ wrapper expects that location.
 
 ## Current Scripts
 
+- `maintainer-merge/merge_6529.py` checks a 6529 pull request against the
+  live rules on `main`. Use a trusted copy with Python 3.10 or later, Git and
+  an authenticated GitHub CLI. Run `python merge_6529.py NUMBER -R OWNER/REPO`
+  for a read-only check. To merge, add `--merge REVIEWED_HEAD_SHA`. GitHub
+  compares the full head SHA and enforces the separate quality rules.
+  Check review feedback and any additional repo checks before merging.
+  Test the helper from its folder with `python -m unittest`.
+
 - `docs-area-remediator-local/`: local validators and remediation helpers for
   `ops/docs`.
 - `deploy-staging-artifact.sh`: validates and activates the exact staging

@@ -7,6 +7,10 @@ created: 2026-06-19
 
 # 6529 Help Bot Knowledge Index
 
+The `waves.public-peer-chat` record covers the 6529 Suggestion Box, the
+minimum browser width, compatible Desktop builds, signing in with your own
+profile and what to do when verification stops.
+
 The `waves.drop.image-viewer` and `profiles.cms-pages` records explain image
 zoom and panning, 3D camera controls and keyboard navigation in rooms.
 The `waves.drop.touch-menu` record covers keyboard access to the action sheet
@@ -159,8 +163,8 @@ keyboard focus, and no
 repeated scroll on ordinary return or reload. Setup entered from Wave creation
 returns to that flow instead.
 
-The `navigation.language-preferences` record covers the sidebar and mobile
-language menu, keyboard controls, the saved choice and automatic browser
+The `navigation.language-preferences` record covers the Beta flag above the
+profile or Connect Wallet, the mobile menu, keyboard controls, the saved choice and automatic browser
 matching. It distinguishes the 12 menu choices from the five page overrides
 and explains why some text stays in English. The `navigation.sidebar` record
 covers keyboard access to `Skip to main content` on the web. Storm and voting
