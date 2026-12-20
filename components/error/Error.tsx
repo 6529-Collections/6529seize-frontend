@@ -73,7 +73,7 @@ export default function ErrorComponent({
           height="0"
           style={{ height: "auto", width: "100px" }}
           src="/SummerGlasses.svg"
-          alt="SummerGlasses"
+          alt=""
         />
         <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-center tw-gap-2">
           <h3 className="tw-text-2xl tw-font-semibold">
@@ -81,7 +81,7 @@ export default function ErrorComponent({
           </h3>
           <img
             src="/emojis/sgt_grimacing.webp"
-            alt="sgt_grimacing"
+            alt=""
             className="tw-h-8 tw-w-8"
           />
         </div>
@@ -119,7 +119,9 @@ export default function ErrorComponent({
                 onClick={() => setIsStacktraceExpanded((prev) => !prev)}
                 className="tw-flex tw-items-center tw-justify-between tw-gap-2 tw-border-none tw-bg-transparent tw-text-left tw-font-semibold"
                 aria-expanded={isStacktraceExpanded}
-                aria-controls={stacktraceContentId}
+                aria-controls={
+                  isStacktraceExpanded ? stacktraceContentId : undefined
+                }
               >
                 <span>
                   {isStacktraceExpanded
@@ -148,18 +150,20 @@ export default function ErrorComponent({
               )}
             </div>
             {isStacktraceExpanded && (
-              <div
-                id={stacktraceContentId}
-                className="tw-w-full tw-overflow-hidden motion-safe:tw-animate-fadeIn"
-              >
-                <div className="tw-max-h-[16rem] tw-w-full tw-max-w-full tw-overflow-auto tw-whitespace-pre-wrap tw-break-all tw-rounded-lg tw-bg-black tw-p-4 tw-font-mono tw-text-xs tw-leading-5 tw-text-gray-200">
+              <div className="tw-w-full tw-overflow-hidden motion-safe:tw-animate-fadeIn">
+                <section
+                  id={stacktraceContentId}
+                  aria-label={t(locale, "globalError.detailsSummary")}
+                  tabIndex={0}
+                  className="tw-max-h-[16rem] tw-w-full tw-max-w-full tw-overflow-auto tw-whitespace-pre-wrap tw-break-all tw-rounded-lg tw-bg-black tw-p-4 tw-font-mono tw-text-xs tw-leading-5 tw-text-gray-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-300"
+                >
                   {digest && (
                     <div className="tw-mb-2">
                       {t(locale, "interface.digestLabel")} {digest}
                     </div>
                   )}
                   {resolvedStackTrace}
-                </div>
+                </section>
               </div>
             )}
           </div>

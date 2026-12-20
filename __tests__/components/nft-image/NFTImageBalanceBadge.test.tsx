@@ -1,5 +1,7 @@
 import NFTImageBalanceBadge from "@/components/nft-image/NFTImageBalanceBadge";
-import { render, screen } from "@testing-library/react";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
+import { act, render, screen } from "@testing-library/react";
 
 jest.mock("@/components/nft-image/NFTImage.module.css", () => ({
   balance: "balance",
@@ -8,6 +10,33 @@ jest.mock("@/components/nft-image/NFTImage.module.css", () => ({
 }));
 
 describe("NFTImageBalanceBadge", () => {
+  it("keeps compact ownership, count and fallback in the selected language", async () => {
+    await loadLocaleMessages("fr-FR");
+    const { rerender } = render(
+      <NFTImageBalanceBadge
+        state="seized"
+        balance={3}
+        height={300}
+        variant="compact"
+      />
+    );
+    try {
+      act(() => saveLanguagePreference("fr-FR"));
+      const badge = screen.getByRole("group", {
+        name: "Dans la collection ×3",
+      });
+      expect(badge).toHaveTextContent("Dans la collection ×3");
+      expect(screen.getByText("×3")).toHaveClass("tw-text-primary-300/90");
+
+      rerender(<NFTImageBalanceBadge state="unseized" height={300} />);
+      expect(screen.getByText("Manquants")).toBeInTheDocument();
+      rerender(<NFTImageBalanceBadge state="error" height={300} inline />);
+      expect(screen.getByText("indisponible")).toBeInTheDocument();
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
+  });
+
   it("uses consistent labels for ownership states", () => {
     const { rerender } = render(
       <NFTImageBalanceBadge state="seized" balance={3} height={300} />

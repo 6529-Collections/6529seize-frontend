@@ -159,8 +159,8 @@ export default function TheMemesCard({
           showBalance={false}
         />
       </div>
-      <div className="tw-flex tw-min-w-0 tw-flex-col tw-items-center tw-px-2 tw-pb-4 tw-pt-4 tw-text-center max-sm:tw-flex-1 max-sm:tw-items-stretch max-sm:tw-p-2.5 max-sm:tw-text-left md:tw-px-4">
-        <div className="tw-w-full tw-max-w-full tw-text-center tw-text-sm tw-font-semibold tw-leading-snug tw-text-iron-50 max-sm:tw-line-clamp-2 max-sm:tw-text-left max-sm:tw-text-[13.5px] max-sm:tw-leading-[18px] md:tw-text-md">
+      <div className="tw-flex tw-min-w-0 tw-flex-col tw-items-center tw-px-2 tw-pb-4 tw-pt-4 tw-text-center max-sm:tw-flex-1 max-sm:tw-items-stretch max-sm:tw-px-[10px] max-sm:tw-py-2.5 max-sm:tw-text-left md:tw-px-4">
+        <div className="tw-w-full tw-max-w-full tw-break-words tw-text-center tw-text-sm tw-font-semibold tw-leading-snug tw-text-iron-50 max-sm:tw-line-clamp-2 max-sm:tw-text-left max-sm:tw-text-[13.5px] max-sm:tw-leading-[18px] md:tw-text-md">
           {nft.name}
         </div>
         <CollectionCardMetadataRow
@@ -168,7 +168,7 @@ export default function TheMemesCard({
           mediaMimeType={mediaMimeType}
           mediaBadgeId={`${nft.contract}-${nft.id}`}
           align="center"
-          className="max-sm:tw-order-last max-sm:tw-mt-auto max-sm:tw-flex-nowrap max-sm:tw-justify-between max-sm:tw-gap-1.5 max-sm:tw-pt-2.5 max-sm:[&>div:first-child>span]:tw-h-5 max-sm:[&>div:first-child>span]:tw-px-1.5 max-sm:[&>div:first-child>span]:tw-text-[9px] max-sm:[&>div:last-child>div]:tw-text-iron-400 max-sm:[&>div:last-child]:-tw-order-1 max-sm:[&>div:last-child]:tw-tabular-nums"
+          className="max-sm:tw-order-last max-sm:tw-mt-auto max-sm:tw-justify-between max-sm:tw-gap-1.5 max-sm:tw-pt-2.5 max-sm:[&>div:first-child>span]:tw-h-5 max-sm:[&>div:first-child>span]:tw-px-[6px] max-sm:[&>div:first-child>span]:tw-text-[0.5625rem] max-sm:[&>div:last-child>div]:tw-text-iron-400 max-sm:[&>div:last-child]:-tw-order-1 max-sm:[&>div:last-child]:tw-tabular-nums"
           ownership={{
             contract: nft.contract,
             tokenId: nft.id,

@@ -96,8 +96,9 @@ describe("additional static pages", () => {
     expect(screen.getByText(/404 \| PAGE NOT FOUND/i)).toBeInTheDocument();
 
     // Check for visual elements
-    expect(screen.getByAltText("SummerGlasses")).toBeInTheDocument();
-    expect(screen.getByAltText("sgt_flushed")).toBeInTheDocument();
+    expect(
+      screen.getAllByAltText("").map((img) => img.getAttribute("src"))
+    ).toEqual(["/SummerGlasses.svg", "/emojis/sgt_flushed.webp"]);
   });
 
   it("renders dispute resolution page with legal content", () => {

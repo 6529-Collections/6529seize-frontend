@@ -31,7 +31,7 @@ export default function BuidlPage() {
                 src="/SummerGlasses.svg"
                 width={100}
                 height={100}
-                alt="SummerGlasses"
+                alt=""
               />
               <div className="tw-mt-6">
                 <h1 className={ABOUT_DOCUMENTATION_PAGE_TITLE_CLASS_NAME}>

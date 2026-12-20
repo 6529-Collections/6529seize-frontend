@@ -47,13 +47,13 @@ export default function NotFound({ label, variant }: NotFoundProps) {
           height="0"
           style={{ height: "auto", width: "100px" }}
           src="/SummerGlasses.svg"
-          alt="SummerGlasses"
+          alt=""
         />
         <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-center tw-gap-2">
           <h3 className="tw-text-2xl tw-font-semibold">{titleLabel}</h3>
           <img
             src="/emojis/sgt_flushed.webp"
-            alt="sgt_flushed"
+            alt=""
             className="tw-h-8 tw-w-8"
           />
         </div>
