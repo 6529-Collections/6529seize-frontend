@@ -3,6 +3,7 @@ import {
   installSurfaceSimulation,
   isCapacitorSimulationProject,
 } from "../support/surfaceSimulation";
+import { isolateSandboxWalletReads } from "../support/localSandbox";
 import { RESPONSE_TIMEOUT_MS } from "../support/routeReadiness";
 import { expectUrlState } from "../support/urlState";
 import {
@@ -244,6 +245,10 @@ test("Network profile Back restores page, sorting and reading position without h
   );
   if (!isCapacitorSimulationProject(testInfo.project.name)) {
     await installSurfaceSimulation(context, "capacitor-ios-sim", baseURL);
+  }
+  if (sandboxProfilePath) {
+    // Network Back needs real navigation, but no external wallet balances.
+    await isolateSandboxWalletReads(page, baseURL);
   }
   const source = "/network?page=2&sort-by=rep&sort-direction=asc";
   await gotoReady(page, source);
