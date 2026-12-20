@@ -262,7 +262,11 @@ export async function joinPeer(action: PeerAction, sign: SignAppGrant) {
   });
 }
 
-export async function verifyMembership(action: PeerAction, device: PeerDevice) {
+export async function verifyMembership(
+  action: PeerAction,
+  device: PeerDevice,
+  onInactive?: () => void
+) {
   const { owner, view, signal } = action;
   const { grant, consent } = device;
   const saved = consent?.accepted;
@@ -298,9 +302,25 @@ export async function verifyMembership(action: PeerAction, device: PeerDevice) {
     return false;
   }
   if (
-    !remote.active ||
     !matchesDevice(device, remote.grant) ||
-    !matchesGrant(remote.grant, local.fields, local.id) ||
+    !matchesGrant(remote.grant, local.fields, local.id)
+  )
+    return false;
+  if (!remote.active) {
+    // A signed roster alone cannot explain why a device is missing. The
+    // authenticated lookup must also confirm this exact grant is inactive.
+    if (
+      onInactive &&
+      saved.createdAtMs === grant.created_at &&
+      saved.notBeforeMs >= saved.createdAtMs &&
+      saved.notBeforeMs <= view.observedAtMs &&
+      !view.includes(saved.ref) &&
+      isCurrentAction(action)
+    )
+      onInactive();
+    return false;
+  }
+  if (
     remote.ref !== saved.ref ||
     remote.createdAtMs !== saved.createdAtMs ||
     remote.notBeforeMs !== saved.notBeforeMs ||
