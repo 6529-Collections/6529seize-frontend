@@ -4590,6 +4590,10 @@ paths:
           description: Profile or catalog unavailable
         "503":
           description: Required snapshot or provider unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /collect/catalog:
     get:
       tags:
@@ -4619,6 +4623,10 @@ paths:
           description: Profile or catalog unavailable
         "503":
           description: Required snapshot or provider unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /collect/assets:
     get:
       tags:
@@ -4674,6 +4682,10 @@ paths:
           description: Profile or catalog unavailable
         "503":
           description: Required snapshot or provider unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /collect/analyses:
     post:
       tags:
@@ -4709,6 +4721,10 @@ paths:
           description: Profile or catalog unavailable
         "503":
           description: Required snapshot or provider unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /collect/offer-analyses:
     post:
       tags:
@@ -4748,6 +4764,10 @@ paths:
           description: Direct profile and paying-wallet authorization required
         "503":
           description: Required catalog, holdings or funding snapshot unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /collect/plans:
     post:
       tags:
@@ -4787,6 +4807,10 @@ paths:
           description: Profile or catalog changed
         "503":
           description: Source data unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /collect/plans/{id}:
     get:
       tags:
@@ -4829,6 +4853,10 @@ paths:
           description: Profile or catalog changed
         "503":
           description: Source data unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /collect/plans/{id}/advance:
     post:
       tags:
@@ -4869,6 +4897,10 @@ paths:
           description: Profile or catalog changed
         "503":
           description: Source data unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /collect/tdh-scenarios:
     post:
       tags:
@@ -4908,6 +4940,10 @@ paths:
           description: Profile or catalog changed
         "503":
           description: Source data unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /market/listings:
     get:
       tags:
@@ -4964,6 +5000,10 @@ paths:
                 type: integer
         "503":
           description: Source unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /collect/tdh-listings:
     get:
       tags:
@@ -5015,6 +5055,10 @@ paths:
           description: Listings changed; restart pagination
         "503":
           description: Indexed source unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /collect/tdh-ranking:
     post:
       tags:
@@ -5050,6 +5094,10 @@ paths:
           description: Profile not authorized
         "503":
           description: Source unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /collect/tdh-target-plans:
     post:
       tags:
@@ -5091,6 +5139,10 @@ paths:
           description: Profile not authorized
         "503":
           description: Official source unavailable or analysis work window exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /collect/tdh-daily-plans:
     post:
       tags:
@@ -5135,6 +5187,10 @@ paths:
           description: Profile not authorized
         "503":
           description: Official source unavailable or analysis work window exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /collect/rules:
     post:
       tags:
@@ -5181,6 +5237,10 @@ paths:
           description: Rule changed, has an unresolved operation, or exceeds review limits
         "503":
           description: A source cannot be verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
     get:
       tags:
         - Collect
@@ -5216,6 +5276,10 @@ paths:
           description: Rule changed, has an unresolved operation, or exceeds review limits
         "503":
           description: A source cannot be verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /collect/rules/{id}:
     get:
       tags:
@@ -5258,6 +5322,10 @@ paths:
           description: Rule changed, has an unresolved operation, or exceeds review limits
         "503":
           description: A source cannot be verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /collect/rules/{id}/pause:
     post:
       tags:
@@ -5304,6 +5372,10 @@ paths:
           description: Rule changed, has an unresolved operation, or exceeds review limits
         "503":
           description: A source cannot be verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /collect/rules/{id}/prepare:
     post:
       tags:
@@ -5356,6 +5428,10 @@ paths:
           description: Rule changed, has an unresolved operation, or exceeds review limits
         "503":
           description: A source cannot be verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /collect/rules/{id}/reconcile:
     post:
       tags:
@@ -5396,6 +5472,10 @@ paths:
           description: Rule changed, has an unresolved operation, or exceeds review limits
         "503":
           description: A source cannot be verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /collected-stats/{identityKey}:
     get:
       tags:
@@ -8961,6 +9041,8 @@ paths:
                 $ref: "#/components/schemas/ApiDropHiddenState"
         "409":
           description: The drop was made on the 6529 Network, and hiding or reporting such drops isn't open yet (code CHAIN_DROP_MODERATION_NOT_OPEN).
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
     delete:
       tags:
         - Content Moderation
@@ -9027,6 +9109,8 @@ paths:
                 $ref: "#/components/schemas/ApiContentModerationReportResponse"
         "409":
           description: The drop was made on the 6529 Network, and hiding or reporting such drops isn't open yet (code CHAIN_DROP_MODERATION_NOT_OPEN).
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /content-moderation/moderator-access:
     get:
       tags:
@@ -11136,6 +11220,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /drops:
     get:
       tags:
@@ -11167,13 +11253,13 @@ paths:
         - name: limit
           in: query
           description: >-
-            How many drops to return (10 by default). Values above 20 return
-            the default 10.
+            How many drops to return (10 by default). Values above 20 return the
+            default 10. 0 returns an empty list.
           required: false
           schema:
             type: integer
             format: int64
-            minimum: 1
+            minimum: 0
         - name: author
           in: query
           description: >-
@@ -11442,6 +11528,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /drops/{dropId}/boosts:
     post:
       tags:
@@ -11711,6 +11799,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /drops/{dropId}:
     get:
       tags:
@@ -16165,6 +16255,8 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiFeedItem"
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /gas/collection/{collection_type}:
     get:
       tags:
@@ -17700,6 +17792,10 @@ paths:
                 type: integer
         "503":
           description: Trading unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /market/orders/{order_hash}:
     get:
       tags:
@@ -17772,6 +17868,10 @@ paths:
                 type: integer
         "503":
           description: Provider or chain status could not be verified in time
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /market/operations:
     post:
       tags:
@@ -17818,6 +17918,10 @@ paths:
           description: Trade state or idempotency conflict
         "503":
           description: Trading unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /market/me/operations:
     get:
       tags:
@@ -17853,6 +17957,10 @@ paths:
           description: Trade state or idempotency conflict
         "503":
           description: Trading unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
       parameters:
         - name: cursor
           in: query
@@ -17918,6 +18026,10 @@ paths:
           description: Trade state or idempotency conflict
         "503":
           description: Trading unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /market/operations/{id}/continue:
     post:
       tags:
@@ -17958,6 +18070,10 @@ paths:
           description: Trade state or idempotency conflict
         "503":
           description: Trading unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /market/operations/{id}/preflight:
     post:
       tags:
@@ -18012,6 +18128,10 @@ paths:
           description: Another check is running or checks were requested too quickly
         "503":
           description: Preflight or its rate limiter is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /market/operations/{id}/send-attempts:
     post:
       tags:
@@ -18058,6 +18178,10 @@ paths:
           description: Review changed or an unresolved attempt already exists
         "503":
           description: Attempt could not be verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /market/operations/{id}/send-attempts/rejection:
     post:
       tags:
@@ -18100,6 +18224,12 @@ paths:
           description: Original signing wallet required
         "409":
           description: Attempt changed or already has a transaction hash
+        "503":
+          description: Attempt could not be verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /market/operations/{id}/signature:
     post:
       tags:
@@ -18146,6 +18276,10 @@ paths:
           description: Trade state or idempotency conflict
         "503":
           description: Trading unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /market/operations/{id}/submissions:
     post:
       tags:
@@ -18192,6 +18326,10 @@ paths:
           description: Trade state or idempotency conflict
         "503":
           description: Trading unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /market/batch-capabilities:
     get:
       tags:
@@ -18218,6 +18356,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiMarketBatchCapabilities"
+        "503":
+          description: >-
+            The request could not be verified (code MARKET_UNAVAILABLE); try
+            again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /media/resolve:
     post:
       tags:
@@ -29064,6 +29210,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /waves-overview/favourites-of-identity/{identityKey}:
     get:
       tags:
@@ -29133,6 +29281,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /waves-overview/hot:
     get:
       tags:
@@ -29179,6 +29329,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          $ref: "#/components/responses/ApiMembershipEligibilityUnavailable"
   /waves:
     get:
       tags:
@@ -29213,13 +29365,13 @@ paths:
             type: string
         - name: limit
           in: query
-          description: How many waves to return (10 by default)
+          description: How many waves to return (20 by default)
           required: false
           schema:
             type: integer
             format: int64
             minimum: 1
-            maximum: 20
+            maximum: 50
         - name: serial_no_less_than
           in: query
           description: Used to find older drops
@@ -29654,12 +29806,15 @@ paths:
         - name: limit
           in: query
           required: false
+          description: >-
+            How many drops to return (50 by default). A limit of 200 or more, or
+            below 1, is served as 50.
           schema:
             type: integer
             format: int64
             minimum: 1
             maximum: 200
-            default: 20
+            default: 50
         - name: serial_no_limit
           in: query
           required: false
@@ -31192,8 +31347,14 @@ paths:
           description: Snapshot expired or unavailable; restart without a cursor
         "503":
           description: >-
-            Snapshot storage unavailable; retry without losing loaded waves.
-            Also sent when membership eligibility is temporarily unavailable.
+            Snapshot storage unavailable (code
+            JOINED_WAVE_SNAPSHOT_UNAVAILABLE); retry without losing loaded
+            waves. Also sent, without a code, when membership eligibility is
+            temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /v2/waves/all:
     get:
       tags:
@@ -31244,8 +31405,13 @@ paths:
           description: Snapshot expired or unavailable; restart without a cursor
         "503":
           description: >-
-            Snapshot storage unavailable; retry without losing loaded waves.
-            Also sent when membership eligibility is temporarily unavailable.
+            Snapshot storage unavailable (code ALL_WAVE_SNAPSHOT_UNAVAILABLE);
+            retry without losing loaded waves. Also sent, without a code, when
+            membership eligibility is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /v2/waves/active-votes:
     get:
       tags:
@@ -47257,6 +47423,9 @@ components:
       properties:
         error:
           type: string
+        code:
+          type: string
+          description: Machine-readable error code, sent when the error has one.
     ApiEthereumAddress:
       type: string
       pattern: ^0x[a-fA-F0-9]{40}$
