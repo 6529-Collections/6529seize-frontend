@@ -27,7 +27,7 @@ describe("UnsupportedMediaLink", () => {
 
     fireEvent.click(screen.getByRole("button"));
     expect(openSpy).not.toHaveBeenCalled();
-    expect(screen.getByText("Open anyway — may be unsafe")).toBeInTheDocument();
+    expect(screen.getByText("Open anyway (possibly unsafe)")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button"));
     expect(openSpy).toHaveBeenCalledWith(
