@@ -124,6 +124,10 @@ const Stat = ({
     </div>
   ) : null;
 
+function marketAmount(value?: number | null) {
+  return value == null || value === 0 || Number.isNaN(value) ? null : value;
+}
+
 const formatters = {
   int: (value?: number | null) =>
     typeof value === "number"
@@ -343,42 +347,21 @@ function renderAsset(preview: PepeAssetPreview, originalHref: string) {
           .join(" · ")
       : null;
 
+  const bestAskSats = marketAmount(preview.market?.bestAskSats);
+  const bestAskXcp = marketAmount(preview.market?.bestAskXcp);
   const bestAskPrimary =
-    (preview.market?.bestAskSats &&
-      formatters.sats(preview.market.bestAskSats)) ||
-    (preview.market?.bestAskXcp && formatters.xcp(preview.market.bestAskXcp)) ||
-    null;
+    formatters.sats(bestAskSats) ?? formatters.xcp(bestAskXcp);
   const bestAskEth =
-    (preview.market?.bestAskSats &&
-      formatters.ethFromSats(
-        preview.market.bestAskSats,
-        preview.market.approxEthPerBtc
-      )) ||
-    (preview.market?.bestAskXcp &&
-      formatters.ethFromXcp(
-        preview.market.bestAskXcp,
-        preview.market.approxEthPerXcp
-      )) ||
-    null;
+    formatters.ethFromSats(bestAskSats, preview.market?.approxEthPerBtc) ??
+    formatters.ethFromXcp(bestAskXcp, preview.market?.approxEthPerXcp);
 
+  const lastSaleSats = marketAmount(preview.market?.lastSaleSats);
+  const lastSaleXcp = marketAmount(preview.market?.lastSaleXcp);
   const lastSalePrimary =
-    (preview.market?.lastSaleSats &&
-      formatters.sats(preview.market.lastSaleSats)) ||
-    (preview.market?.lastSaleXcp &&
-      formatters.xcp(preview.market.lastSaleXcp)) ||
-    null;
+    formatters.sats(lastSaleSats) ?? formatters.xcp(lastSaleXcp);
   const lastSaleEth =
-    (preview.market?.lastSaleSats &&
-      formatters.ethFromSats(
-        preview.market.lastSaleSats,
-        preview.market.approxEthPerBtc
-      )) ||
-    (preview.market?.lastSaleXcp &&
-      formatters.ethFromXcp(
-        preview.market.lastSaleXcp,
-        preview.market.approxEthPerXcp
-      )) ||
-    null;
+    formatters.ethFromSats(lastSaleSats, preview.market?.approxEthPerBtc) ??
+    formatters.ethFromXcp(lastSaleXcp, preview.market?.approxEthPerXcp);
 
   return (
     <LinkHandlerFrame href={originalHref}>

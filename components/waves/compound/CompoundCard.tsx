@@ -42,6 +42,8 @@ interface CompoundCardProps {
   readonly response: CompoundResponse;
 }
 
+const supplyApyKey = "compoundActions.supplyApy";
+const borrowApyKey = "compoundActions.borrowApy";
 const cardContainerClass =
   "tw-min-w-0 tw-[overflow-wrap:anywhere] tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/40 tw-p-4 tw-flex tw-flex-col tw-gap-y-4";
 
@@ -183,11 +185,11 @@ function renderMarketV2(
       </div>
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-2">
         <MarketStatsRow
-          label={t(locale, "compoundActions.supplyApy")}
+          label={t(locale, supplyApyKey)}
           value={formatPercent(locale, metrics.supplyApy)}
         />
         <MarketStatsRow
-          label={t(locale, "compoundActions.borrowApy")}
+          label={t(locale, borrowApyKey)}
           value={formatPercent(locale, metrics.borrowApy)}
         />
         <MarketStatsRow
@@ -255,11 +257,11 @@ function renderMarketV3(
       </div>
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-2">
         <MarketStatsRow
-          label={t(locale, "compoundActions.supplyApy")}
+          label={t(locale, supplyApyKey)}
           value={formatPercent(locale, metrics.supplyApy)}
         />
         <MarketStatsRow
-          label={t(locale, "compoundActions.borrowApy")}
+          label={t(locale, borrowApyKey)}
           value={formatPercent(locale, metrics.borrowApy)}
         />
         <MarketStatsRow
@@ -380,11 +382,11 @@ function renderAccount(
                     value={formatPercent(locale, position.collateralFactor)}
                   />
                   <MarketStatsRow
-                    label={t(locale, "compoundActions.supplyApy")}
+                    label={t(locale, supplyApyKey)}
                     value={formatPercent(locale, position.supplyApy)}
                   />
                   <MarketStatsRow
-                    label={t(locale, "compoundActions.borrowApy")}
+                    label={t(locale, borrowApyKey)}
                     value={formatPercent(locale, position.borrowApy)}
                   />
                 </div>
@@ -417,11 +419,11 @@ function renderAccount(
                     value={`${formatNumber(locale, position.borrowBase)} ${position.baseSymbol}`}
                   />
                   <MarketStatsRow
-                    label={t(locale, "compoundActions.supplyApy")}
+                    label={t(locale, supplyApyKey)}
                     value={formatPercent(locale, position.supplyApy)}
                   />
                   <MarketStatsRow
-                    label={t(locale, "compoundActions.borrowApy")}
+                    label={t(locale, borrowApyKey)}
                     value={formatPercent(locale, position.borrowApy)}
                   />
                 </div>

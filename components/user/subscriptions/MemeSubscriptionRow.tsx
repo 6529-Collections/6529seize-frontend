@@ -1,5 +1,4 @@
 "use client";
-import type { ReactNode as UiTextNode } from "react";
 
 import "@/i18n/namespaces/profile-display";
 
@@ -31,6 +30,7 @@ import {
   useMemo,
   useState,
   type ReactElement,
+  type ReactNode,
 } from "react";
 import { Tooltip } from "react-tooltip";
 import Link from "next/link";
@@ -496,7 +496,7 @@ export default function MemeSubscriptionRow(
         {finalWithMetadata.phase}
       </span>
       <span>
-        {tRich<UiTextNode>(
+        {tRich<ReactNode>(
           locale,
           "profileDisplay.subscriptionPositionValueOfValue",
           {
