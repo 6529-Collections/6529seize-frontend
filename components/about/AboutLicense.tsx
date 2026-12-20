@@ -1,7 +1,7 @@
 "use client";
 
-import { LegalReader, useLegalView } from "@/components/legal/LegalReader";
-import { formatDate } from "@/i18n/format";
+import { useLegalView } from "@/components/legal/LegalReader";
+import AboutLegalHeader from "./AboutLegalHeader";
 import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/legal-license";
 import { Fragment } from "react";
@@ -33,23 +33,12 @@ export default function AboutLicense() {
   const { locale } = view;
   return (
     <Container lang={locale} fluid horizontalPadding={false}>
-      <Row>
-        <Col>
-          <h1>{t(locale, "about.contents.pages.license")}</h1>
-          <LegalReader view={view} />
-        </Col>
-      </Row>
-      <Row>
-        <Col className="tw-pb-3 tw-pt-2 tw-text-left tw-text-sm tw-leading-6 tw-text-iron-500">
-          {t(locale, "legal.license.lastUpdated", {
-            date: formatDate(locale, "2023-02-23", {
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            }),
-          })}
-        </Col>
-      </Row>
+      <AboutLegalHeader
+        view={view}
+        title={t(locale, "about.contents.pages.license")}
+        updated="legal.license.lastUpdated"
+        date="2023-02-23"
+      />
       <Row className="tw-pb-3 tw-pt-3">
         <Col>
           <h2>{t(locale, "legal.license.memes.heading")}</h2>

@@ -579,12 +579,12 @@ export default function CreateSnapshotTableRow({
         )}
       </td>
       <td className="tw-whitespace-nowrap tw-px-3 tw-py-4 tw-text-sm tw-font-normal tw-text-iron-300">
-        {snapshot.walletsCount == null
+        {snapshot.walletsCount === null || snapshot.walletsCount === undefined
           ? t(locale, "distributionPlanActions.notAvailable")
           : formatInteger(locale, snapshot.walletsCount)}
       </td>
       <td className="tw-whitespace-nowrap tw-px-3 tw-py-4 tw-text-sm tw-font-normal tw-text-iron-300">
-        {snapshot.tokensCount == null
+        {snapshot.tokensCount === null || snapshot.tokensCount === undefined
           ? t(locale, "distributionPlanActions.notAvailable")
           : formatInteger(locale, snapshot.tokensCount)}
       </td>

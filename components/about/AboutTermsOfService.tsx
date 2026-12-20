@@ -1,8 +1,8 @@
 "use client";
 
-import { LegalReader, useLegalView } from "@/components/legal/LegalReader";
-import { formatDate } from "@/i18n/format";
-import { t, tRich } from "@/i18n/messages";
+import { useLegalView } from "@/components/legal/LegalReader";
+import AboutLegalHeader from "./AboutLegalHeader";
+import { t, tRich, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/legal-terms";
 import { Fragment } from "react";
 import { legalKeys } from "@/components/legal/legalTermsKeys";
@@ -18,25 +18,26 @@ import AboutTermsDefinitions from "./AboutTermsDefinitions";
 export default function AboutTermsOfService() {
   const view = useLegalView(legalKeys);
   const { locale } = view;
+  const section = (heading: MessageKey, ...clauses: MessageKey[]) => (
+    <li>
+      <b>{t(locale, heading)}</b>
+      {clauses.map((key) => (
+        <Fragment key={key}>
+          <br />
+          <br />
+          {t(locale, key)}
+        </Fragment>
+      ))}
+    </li>
+  );
   return (
     <Container lang={locale} fluid horizontalPadding={false}>
-      <Row>
-        <Col>
-          <h1>{t(locale, "legal.terms.title")}</h1>
-          <LegalReader view={view} />
-        </Col>
-      </Row>
-      <Row>
-        <Col className="tw-pb-3 tw-pt-2 tw-text-left tw-text-sm tw-leading-6 tw-text-iron-500">
-          {t(locale, "legal.terms.lastUpdated", {
-            date: formatDate(locale, "2026-11-06", {
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            }),
-          })}
-        </Col>
-      </Row>
+      <AboutLegalHeader
+        view={view}
+        title={t(locale, "legal.terms.title")}
+        updated="legal.terms.lastUpdated"
+        date="2026-11-06"
+      />
       <Row className="tw-pb-3 tw-pt-3">
         <Col>
           <ol>
@@ -73,20 +74,16 @@ export default function AboutTermsOfService() {
               {t(locale, "legal.terms.principles.clause9")}
             </li>
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.participation.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.participation.clause1")}
-            </li>
+            {section(
+              "legal.terms.participation.heading",
+              "legal.terms.participation.clause1"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.termination.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.termination.clause1")}
-            </li>
+            {section(
+              "legal.terms.termination.heading",
+              "legal.terms.termination.clause1"
+            )}
             <br />
             <br />
             <li>
@@ -115,37 +112,25 @@ export default function AboutTermsOfService() {
             </li>
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.amendments.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.amendments.clause1")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.amendments.clause2")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.amendments.clause3")}
-            </li>
+            {section(
+              "legal.terms.amendments.heading",
+              "legal.terms.amendments.clause1",
+              "legal.terms.amendments.clause2",
+              "legal.terms.amendments.clause3"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.platformChanges.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.platformChanges.clause1")}
-            </li>
+            {section(
+              "legal.terms.platformChanges.heading",
+              "legal.terms.platformChanges.clause1"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.mission.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.mission.clause1")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.mission.clause2")}
-            </li>
+            {section(
+              "legal.terms.mission.heading",
+              "legal.terms.mission.clause1",
+              "legal.terms.mission.clause2"
+            )}
             <br />
             <br />
             <li>
@@ -263,104 +248,64 @@ export default function AboutTermsOfService() {
             </li>
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.externalPlatforms.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.externalPlatforms.clause1")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.externalPlatforms.clause2")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.externalPlatforms.clause3")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.externalPlatforms.clause4")}
-            </li>
+            {section(
+              "legal.terms.externalPlatforms.heading",
+              "legal.terms.externalPlatforms.clause1",
+              "legal.terms.externalPlatforms.clause2",
+              "legal.terms.externalPlatforms.clause3",
+              "legal.terms.externalPlatforms.clause4"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.risks.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.risks.clause1")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.risks.clause2")}
-            </li>
+            {section(
+              "legal.terms.risks.heading",
+              "legal.terms.risks.clause1",
+              "legal.terms.risks.clause2"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.futureValue.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.futureValue.clause1")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.futureValue.clause2")}
-            </li>
+            {section(
+              "legal.terms.futureValue.heading",
+              "legal.terms.futureValue.clause1",
+              "legal.terms.futureValue.clause2"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.royalties.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.royalties.clause1")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.royalties.clause2")}
-            </li>
+            {section(
+              "legal.terms.royalties.heading",
+              "legal.terms.royalties.clause1",
+              "legal.terms.royalties.clause2"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.cc0.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.cc0.clause1")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.cc0.clause2")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.cc0.clause3")}
-            </li>
+            {section(
+              "legal.terms.cc0.heading",
+              "legal.terms.cc0.clause1",
+              "legal.terms.cc0.clause2",
+              "legal.terms.cc0.clause3"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.utility.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.utility.clause1")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.utility.clause2")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.utility.clause3")}
-            </li>
+            {section(
+              "legal.terms.utility.heading",
+              "legal.terms.utility.clause1",
+              "legal.terms.utility.clause2",
+              "legal.terms.utility.clause3"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.thirdParties.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.thirdParties.clause1")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.thirdParties.clause2")}
-            </li>
+            {section(
+              "legal.terms.thirdParties.heading",
+              "legal.terms.thirdParties.clause1",
+              "legal.terms.thirdParties.clause2"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.delegation.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.delegation.clause1")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.delegation.clause2")}
-            </li>
+            {section(
+              "legal.terms.delegation.heading",
+              "legal.terms.delegation.clause1",
+              "legal.terms.delegation.clause2"
+            )}
             <br />
             <br />
             <li>
@@ -389,82 +334,50 @@ export default function AboutTermsOfService() {
             </li>
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.ethResponsibility.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.ethResponsibility.clause1")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.ethResponsibility.clause2")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.ethResponsibility.clause3")}
-            </li>
+            {section(
+              "legal.terms.ethResponsibility.heading",
+              "legal.terms.ethResponsibility.clause1",
+              "legal.terms.ethResponsibility.clause2",
+              "legal.terms.ethResponsibility.clause3"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.phishing.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.phishing.clause1")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.phishing.clause2")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.phishing.clause3")}
-            </li>
+            {section(
+              "legal.terms.phishing.heading",
+              "legal.terms.phishing.clause1",
+              "legal.terms.phishing.clause2",
+              "legal.terms.phishing.clause3"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.ethereum.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.ethereum.clause1")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.ethereum.clause2")}
-            </li>
+            {section(
+              "legal.terms.ethereum.heading",
+              "legal.terms.ethereum.clause1",
+              "legal.terms.ethereum.clause2"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.security.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.security.clause1")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.security.clause2")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.security.clause3")}
-            </li>
+            {section(
+              "legal.terms.security.heading",
+              "legal.terms.security.clause1",
+              "legal.terms.security.clause2",
+              "legal.terms.security.clause3"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.feedback.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.feedback.clause1")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.feedback.clause2")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.feedback.clause3")}
-            </li>
+            {section(
+              "legal.terms.feedback.heading",
+              "legal.terms.feedback.clause1",
+              "legal.terms.feedback.clause2",
+              "legal.terms.feedback.clause3"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.externalContent.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.externalContent.clause1")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.externalContent.clause2")}
-            </li>
+            {section(
+              "legal.terms.externalContent.heading",
+              "legal.terms.externalContent.clause1",
+              "legal.terms.externalContent.clause2"
+            )}
             <br />
             <br />
             <li>
@@ -526,93 +439,67 @@ export default function AboutTermsOfService() {
             </li>
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.disclaimers.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.disclaimers.clause1")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.disclaimers.clause2")}
-            </li>
+            {section(
+              "legal.terms.disclaimers.heading",
+              "legal.terms.disclaimers.clause1",
+              "legal.terms.disclaimers.clause2"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.damages.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.damages.clause1")}
-            </li>
+            {section(
+              "legal.terms.damages.heading",
+              "legal.terms.damages.clause1"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.liability.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.liability.clause1")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.liability.clause2")}
-            </li>
+            {section(
+              "legal.terms.liability.heading",
+              "legal.terms.liability.clause1",
+              "legal.terms.liability.clause2"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.release.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.release.clause1")}
-              <br />
-              <br />
-              {t(locale, "legal.terms.release.clause2")}
-            </li>
+            {section(
+              "legal.terms.release.heading",
+              "legal.terms.release.clause1",
+              "legal.terms.release.clause2"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.governingLaw.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.governingLaw.clause1")}
-            </li>
+            {section(
+              "legal.terms.governingLaw.heading",
+              "legal.terms.governingLaw.clause1"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.enforcement.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.enforcement.clause1")}
-            </li>
+            {section(
+              "legal.terms.enforcement.heading",
+              "legal.terms.enforcement.clause1"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.headings.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.headings.clause1")}
-            </li>
+            {section(
+              "legal.terms.headings.heading",
+              "legal.terms.headings.clause1"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.electronicCommunication.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.electronicCommunication.clause1")}
-            </li>
+            {section(
+              "legal.terms.electronicCommunication.heading",
+              "legal.terms.electronicCommunication.clause1"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.severability.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.severability.clause1")}
-            </li>
+            {section(
+              "legal.terms.severability.heading",
+              "legal.terms.severability.clause1"
+            )}
             <br />
             <br />
-            <li>
-              <b>{t(locale, "legal.terms.transfer.heading")}</b>
-              <br />
-              <br />
-              {t(locale, "legal.terms.transfer.clause1")}
-            </li>
+            {section(
+              "legal.terms.transfer.heading",
+              "legal.terms.transfer.clause1"
+            )}
           </ol>
         </Col>
       </Row>

@@ -37,7 +37,6 @@ export default function AppSidebarUserInfo({
     locale,
     isAuthenticated,
     isConnected,
-    locale,
   });
 
   const handleOrWallet = (() => {

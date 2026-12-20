@@ -1,7 +1,7 @@
 "use client";
 
-import { LegalReader, useLegalView } from "@/components/legal/LegalReader";
-import { formatDate } from "@/i18n/format";
+import { useLegalView } from "@/components/legal/LegalReader";
+import AboutLegalHeader from "./AboutLegalHeader";
 import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/legal-copyright";
 import { Fragment } from "react";
@@ -47,23 +47,12 @@ export default function AboutCopyright() {
   const { locale } = view;
   return (
     <Container lang={locale} fluid horizontalPadding={false}>
-      <Row>
-        <Col>
-          <h1>{t(locale, "about.contents.pages.copyright")}</h1>
-          <LegalReader view={view} />
-        </Col>
-      </Row>
-      <Row>
-        <Col className="tw-pb-3 tw-pt-2 tw-text-left tw-text-sm tw-leading-6 tw-text-iron-500">
-          {t(locale, "legal.copyright.lastUpdated", {
-            date: formatDate(locale, "2024-04-23", {
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            }),
-          })}
-        </Col>
-      </Row>
+      <AboutLegalHeader
+        view={view}
+        title={t(locale, "about.contents.pages.copyright")}
+        updated="legal.copyright.lastUpdated"
+        date="2024-04-23"
+      />
       <Row className="tw-pb-3 tw-pt-3">
         <Col>
           <h2>{t(locale, "legal.copyright.introduction.heading")}</h2>
@@ -75,12 +64,18 @@ export default function AboutCopyright() {
           <h2>{t(locale, "legal.copyright.infringement.heading")}</h2>
           <p>{t(locale, "legal.copyright.infringement.clause1")}</p>
           <ol>
-            <li>{t(locale, "legal.copyright.infringement.clause2")}</li>
-            <li>{t(locale, "legal.copyright.infringement.clause3")}</li>
-            <li>{t(locale, "legal.copyright.infringement.clause4")}</li>
-            <li>{t(locale, "legal.copyright.infringement.clause5")}</li>
-            <li>{t(locale, "legal.copyright.infringement.clause6")}</li>
-            <li>{t(locale, "legal.copyright.infringement.clause7")}</li>
+            {(
+              [
+                "legal.copyright.infringement.clause2",
+                "legal.copyright.infringement.clause3",
+                "legal.copyright.infringement.clause4",
+                "legal.copyright.infringement.clause5",
+                "legal.copyright.infringement.clause6",
+                "legal.copyright.infringement.clause7",
+              ] as const
+            ).map((key) => (
+              <li key={key}>{t(locale, key)}</li>
+            ))}
           </ol>
           <p>{t(locale, "legal.copyright.infringement.clause8")}</p>
           <p>
@@ -108,10 +103,16 @@ export default function AboutCopyright() {
           <h2>{t(locale, "legal.copyright.counterNotification.heading")}</h2>
           <p>{t(locale, "legal.copyright.counterNotification.clause1")}</p>
           <ol>
-            <li>{t(locale, "legal.copyright.counterNotification.clause2")}</li>
-            <li>{t(locale, "legal.copyright.counterNotification.clause3")}</li>
-            <li>{t(locale, "legal.copyright.counterNotification.clause4")}</li>
-            <li>{t(locale, "legal.copyright.counterNotification.clause5")}</li>
+            {(
+              [
+                "legal.copyright.counterNotification.clause2",
+                "legal.copyright.counterNotification.clause3",
+                "legal.copyright.counterNotification.clause4",
+                "legal.copyright.counterNotification.clause5",
+              ] as const
+            ).map((key) => (
+              <li key={key}>{t(locale, key)}</li>
+            ))}
           </ol>
           <p>{t(locale, "legal.copyright.infringement.clause8")}</p>
           <p>
