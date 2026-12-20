@@ -13,6 +13,9 @@ import {
   showSignedInWallet,
 } from "@/services/auth/displayed-wallet-guard";
 
+// Exercise the real request boundary even when Jest discovers the root API mock.
+jest.unmock("@/services/api/common-api");
+
 jest.mock("@/services/auth/auth.utils", () => ({
   AUTH_STORAGE_KEYS: { activeAddress: "6529-wallet-active-address" },
   getStagingAuth: jest.fn(() => null),
