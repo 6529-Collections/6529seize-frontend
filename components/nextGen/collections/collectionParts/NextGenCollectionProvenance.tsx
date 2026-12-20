@@ -287,7 +287,7 @@ export function NextGenCollectionProvenanceRow(
           href={`/${address}`}
           className="tw-font-semibold tw-text-white tw-underline tw-underline-offset-2 hover:tw-text-white hover:tw-opacity-80"
         >
-          {display?.trim() || formatAddress(address)}
+          {display?.trim() ? display.trim() : formatAddress(address)}
         </Link>
       </dd>
     </dl>

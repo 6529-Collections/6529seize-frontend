@@ -35,7 +35,7 @@ export default function DropForgeNoPower() {
       </b>
       <p className="tw-text-base tw-text-iron-500">
         {tRich<UiTextNode>(locale, "dropForge.redirectingInValue", {
-          value: seconds ?? null,
+          value: seconds,
         })}
       </p>
     </div>

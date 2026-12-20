@@ -1,4 +1,3 @@
-import type { ReactNode as UiTextNode } from "react";
 import { tRich, t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/art-browse";
@@ -42,10 +41,10 @@ function MintBarChart({ data }: { readonly data: ApiMintMetrics[] }) {
               content={
                 <div className="tw-text-xs">
                   <div className="tw-mb-1 tw-font-semibold">
-                    {tRich<UiTextNode>(
+                    {tRich<ReactNode>(
                       locale,
                       "artBrowse.statisticsCardNumber",
-                      { value: item.card ?? null }
+                      { value: item.card }
                     )}
                   </div>
                   <div className="tw-flex tw-items-center tw-gap-1.5">
@@ -151,8 +150,8 @@ export default function MintMetricsCard({ data, icon }: MintMetricsCardProps) {
           {latestMint && (
             <>
               <p className="tw-mb-3 tw-text-sm tw-text-iron-400">
-                {tRich<UiTextNode>(uiLocale, "artBrowse.statisticsCardNumber", {
-                  value: latestMint.card ?? null,
+                {tRich<ReactNode>(uiLocale, "artBrowse.statisticsCardNumber", {
+                  value: latestMint.card,
                 })}
               </p>
               <div className="tw-flex tw-gap-6">

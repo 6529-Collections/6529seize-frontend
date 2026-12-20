@@ -527,7 +527,7 @@ export default function RememeAddPage() {
                           <a
                             className="tw-text-white"
                             href={getRouteHrefWithLocale({
-                              href: `${publicEnv.BASE_ENDPOINT}/rememes/${submissionResult.contract}/${t.id}`,
+                              href: `${publicEnv.BASE_ENDPOINT}/rememes/${submissionResult.contract ?? addRememe.contract.address}/${t.id}`,
                               ...linkOptions,
                             })}
                             target="_blank"

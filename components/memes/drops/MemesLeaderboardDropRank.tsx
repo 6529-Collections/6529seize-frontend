@@ -45,7 +45,7 @@ export default function MemesLeaderboardDropRank({
     >
       <span className="tw-sr-only">
         {tRich<UiTextNode>(locale, "waveDropControls.wavePostRankValue", {
-          value: rankText ?? null,
+          value: rankText,
         })}
       </span>
       <span

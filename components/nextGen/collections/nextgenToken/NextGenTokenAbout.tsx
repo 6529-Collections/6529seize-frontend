@@ -1,5 +1,4 @@
 "use client";
-import type { ReactNode as UiTextNode } from "react";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { tRich, t } from "@/i18n/messages";
@@ -244,10 +243,10 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                   : "Not Listed"}
                 {listedOnOpenSea && openSeaRoyalty !== null && (
                   <div>
-                    {tRich<UiTextNode>(
+                    {tRich<ReactNode>(
                       locale,
                       "nextgenGallery.royaltiesPercent",
-                      { value: openSeaRoyalty ?? null }
+                      { value: openSeaRoyalty }
                     )}
                   </div>
                 )}
@@ -341,10 +340,10 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                   : "Not Listed"}
                 {listedOnMagicEden && magicEdenRoyalty !== null && (
                   <div>
-                    {tRich<UiTextNode>(
+                    {tRich<ReactNode>(
                       locale,
                       "nextgenGallery.royaltiesPercent",
-                      { value: magicEdenRoyalty ?? null }
+                      { value: magicEdenRoyalty }
                     )}
                   </div>
                 )}

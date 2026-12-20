@@ -381,7 +381,7 @@ export default function MemeSubscriptionRow(
             className={
               isCompact
                 ? SUBSCRIPTION_COUNT_SELECT_CLASS
-                : `${getEmbeddedDropdownClasses({ height: "subscription", y: 0, left: 10, right: 24, text: "meta" })} tw-w-12 tw-rounded-lg [color-scheme:dark] disabled:tw-opacity-40`
+                : `${getEmbeddedDropdownClasses({ height: "subscription", y: 0, left: 10, right: 24, text: "meta" })} tw-w-12 tw-rounded-lg disabled:tw-opacity-40 [color-scheme:dark]`
             }
             value={Math.max(0, Math.min(selectedCount, props.eligibilityCount))}
             disabled={isCountSelectDisabled}
@@ -500,11 +500,8 @@ export default function MemeSubscriptionRow(
           locale,
           "profileDisplay.subscriptionPositionValueOfValue",
           {
-            value:
-              formatInteger(locale, finalWithMetadata.phasePosition) ?? null,
-            value2:
-              formatInteger(locale, finalWithMetadata.phaseSubscriptions) ??
-              null,
+            value: formatInteger(locale, finalWithMetadata.phasePosition),
+            value2: formatInteger(locale, finalWithMetadata.phaseSubscriptions),
           }
         )}
       </span>

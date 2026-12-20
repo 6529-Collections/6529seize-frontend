@@ -1,5 +1,4 @@
 "use client";
-import type { ReactNode as UiTextNode } from "react";
 
 import "@/i18n/namespaces/rating-display";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -560,10 +559,10 @@ function PaginatedTable({
         <div className="rep-category-table-frame tw-overflow-x-auto tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.08]">
           <table className="rep-category-table tw-w-full tw-min-w-[44rem] tw-border-collapse tw-bg-white/[0.02] tw-text-left">
             <caption className="tw-sr-only">
-              {tRich<UiTextNode>(
+              {tRich<ReactNode>(
                 locale,
                 "ratingDisplay.globalRepCategoryValueForCategory",
-                { value: tab ?? null, category: category ?? null }
+                { value: tab, category: category }
               )}
             </caption>
             <thead className="rep-category-table-head tw-bg-white/[0.04] tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500">

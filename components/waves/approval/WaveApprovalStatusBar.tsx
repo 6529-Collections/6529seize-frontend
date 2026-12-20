@@ -255,7 +255,7 @@ const ApprovalRulesHelp: FC<ApprovalRulesHelpProps> = ({
             {tRich<UiTextNode>(
               locale,
               "waveResultsPanel.dropApprovalThresholdDescription",
-              { value: creditNoun ?? null }
+              { value: creditNoun }
             )}
           </dd>
         </div>
@@ -679,7 +679,7 @@ export default function WaveApprovalStatusBar({
             {tRich<UiTextNode>(
               locale,
               "waveResultsPanel.timeWeightedScoringEnabledNotice",
-              { label: timeWeightedDurationLabel ?? null }
+              { label: timeWeightedDurationLabel }
             )}
           </p>
         )}
