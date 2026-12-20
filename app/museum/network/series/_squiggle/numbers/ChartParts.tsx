@@ -236,11 +236,18 @@ export interface Column {
   readonly fill?: string;
 }
 
+// Leave room for a year and the adjacent date, including extra letter spacing.
+const TICK_WIDTH = {
+  middle: "tw-hidden @[7rem]/axis:tw-inline",
+  secondary: "tw-hidden @[17rem]/axis:tw-inline",
+  fortnight: "tw-hidden @[24rem]/axis:tw-inline",
+};
+
 export interface AxisLabel {
   /** Where it sits, in columns from the left edge (0 to the count). */
   readonly at: number;
   readonly label: string;
-  readonly hideOnNarrowAxis?: boolean;
+  readonly showFrom?: keyof typeof TICK_WIDTH;
   readonly compactLabel?: string;
 }
 
@@ -299,18 +306,23 @@ export function ColumnChart({
         className="tw-grid tw-grid-cols-[2.75rem_minmax(0,1fr)] tw-text-xs"
       >
         <div />
-        <div className="tw-relative tw-flex tw-min-h-7 tw-flex-col tw-justify-end tw-pb-1.5 tw-@container/markers">
+        <div className="tw-flex tw-min-h-7 tw-flex-wrap tw-items-end tw-gap-x-2 tw-pb-1.5 tw-@container/markers">
           {markers.map((marker) => {
             const fraction = marker.at / count;
+            const alignEnd = fraction > 0.5;
             return (
               <span
                 key={marker.label}
-                className={`tw-font-medium tw-text-iron-300 @[12rem]/markers:tw-absolute @[12rem]/markers:tw-bottom-1.5 @[12rem]/markers:tw-whitespace-nowrap ${
-                  fraction > 0.5
-                    ? "tw-self-end tw-text-right @[12rem]/markers:-tw-translate-x-full @[12rem]/markers:tw-pr-1.5"
-                    : "tw-self-start"
+                className={`tw-min-w-0 tw-font-medium tw-text-iron-300 ${
+                  alignEnd
+                    ? "tw-ml-auto tw-text-right @[12rem]/markers:tw-pr-1.5"
+                    : ""
                 }`}
-                style={{ left: percent(fraction) }}
+                style={
+                  alignEnd
+                    ? { marginRight: percent(1 - fraction) }
+                    : { marginLeft: percent(fraction) }
+                }
               >
                 {marker.label}
               </span>
@@ -412,15 +424,15 @@ export function ColumnChart({
           </svg>
         </div>
         <div />
-        <div className="tw-relative tw-h-7 tw-@container/axis">
+        <div className="tw-relative tw-h-8 tw-@container/axis">
           {axis.map((tick) => {
             const fraction = tick.at / count;
             return (
               <span
                 key={`${tick.at}-${tick.label}`}
-                className={`tw-absolute tw-top-1.5 tw-whitespace-nowrap tw-tabular-nums tw-text-iron-400 ${anchorClass(
+                className={`tw-absolute tw-top-3 tw-whitespace-nowrap tw-tabular-nums tw-text-iron-400 ${anchorClass(
                   fraction
-                )} ${tick.hideOnNarrowAxis ? "tw-hidden @[17rem]/axis:tw-inline" : ""}`}
+                )} ${tick.showFrom ? TICK_WIDTH[tick.showFrom] : ""}`}
                 style={{ left: percent(fraction) }}
               >
                 {tick.compactLabel ? (

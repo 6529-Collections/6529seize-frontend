@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "../testHelpers";
 import {
@@ -45,6 +45,26 @@ const SERIES = [
 ] as const;
 
 const seriesPath = (slug: string) => `/museum/network/series/${slug}`;
+
+async function expectChartLabelsToFit(plot: Locator) {
+  const collisions = await plot.evaluate((area) => {
+    const ticks = Array.from(area.querySelectorAll("span"))
+      .filter((tick) => tick.childElementCount === 0 && tick.offsetWidth)
+      .map((tick) => tick.getBoundingClientRect());
+    return ticks.filter((tick, index) =>
+      ticks
+        .slice(index + 1)
+        .some(
+          (other) =>
+            tick.left < other.right &&
+            tick.right > other.left &&
+            tick.top < other.bottom &&
+            tick.bottom > other.top
+        )
+    ).length;
+  });
+  expect(collisions).toBe(0);
+}
 
 async function withDiagnostics(page: Page, run: () => Promise<void>) {
   const diagnostics = attachPageDiagnostics(page);
@@ -111,27 +131,37 @@ test.describe("Museum series pages @surface @readonly", () => {
         await document.fonts.ready;
       });
 
-      const layout = await bytes.evaluateAll((cells) => {
-        const firstTop = cells[0]!.getBoundingClientRect().top;
-        const columns = cells.filter(
-          (cell) => cell.getBoundingClientRect().top === firstTop
-        ).length;
-        const overflowing = cells.filter((cell) => {
-          const box = cell.getBoundingClientRect();
-          return Array.from(cell.children).some((child) => {
-            const text = child.getBoundingClientRect();
-            return text.left < box.left || text.right > box.right;
+      const initialWidth = page.viewportSize()!.width;
+      for (const width of new Set([initialWidth, 320, 640, 820])) {
+        await page.setViewportSize({ width, height: 844 });
+        const layout = await bytes.evaluateAll((cells) => {
+          const firstTop = cells[0]!.getBoundingClientRect().top;
+          const columns = cells.filter(
+            (cell) => cell.getBoundingClientRect().top === firstTop
+          ).length;
+          const overflowing = cells.filter((cell) => {
+            const box = cell.getBoundingClientRect();
+            return Array.from(cell.children).some((child) => {
+              const text = child.getBoundingClientRect();
+              return text.left < box.left || text.right > box.right;
+            });
           });
+          return { columns, overflowing: overflowing.length };
         });
-        return { columns, overflowing: overflowing.length };
-      });
-      expect(layout.overflowing).toBe(0);
-      await bytes.first().press("ArrowDown");
-      await expect(bytes.nth(layout.columns)).toBeFocused();
-      await expect(bytes.nth(layout.columns)).toBeChecked();
-      await page.keyboard.press("ArrowUp");
-      await expect(bytes.first()).toBeFocused();
-      await expect(bytes.first()).toBeChecked();
+        expect(layout.overflowing).toBe(0);
+        await bytes.first().press("ArrowDown");
+        await expect(bytes.nth(layout.columns)).toBeFocused();
+        await expect(bytes.nth(layout.columns)).toBeChecked();
+        await page.keyboard.press("ArrowUp");
+        await expect(bytes.first()).toBeFocused();
+        await expect(bytes.first()).toBeChecked();
+        await page.keyboard.press("ArrowRight");
+        await page.keyboard.press("ArrowDown");
+        await expect(bytes.nth(layout.columns + 1)).toBeChecked();
+        await expect(bytes.nth(layout.columns + 1)).toBeFocused();
+        await page.keyboard.press("Home");
+        await expect(bytes.first()).toBeChecked();
+      }
     });
   });
 
@@ -294,6 +324,33 @@ test.describe("Museum series pages @surface @readonly", () => {
       });
     });
 
+    test("separates public mint dates near the phone axis breakpoint", async ({
+      page,
+    }) => {
+      await withDiagnostics(page, async () => {
+        await openMuseumAcceptanceRoute(
+          page,
+          `${seriesPath("chromie-squiggle")}/numbers`
+        );
+        const plot = page
+          .getByRole("region", {
+            name: "Public mint, by day (UTC)",
+            exact: true,
+          })
+          .getByRole("img");
+        await expect(plot).toBeVisible();
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+        });
+        for (const width of [348, 375, 460]) {
+          await page.setViewportSize({ width, height: 844 });
+          await expect(plot.getByText("1 Dec", { exact: true })).toBeVisible();
+          await expectChartLabelsToFit(plot);
+        }
+        await expect(plot.getByText("15 Jan", { exact: true })).toBeVisible();
+      });
+    });
+
     test("separates the mint chart years and retains the monthly table", async ({
       page,
     }) => {
@@ -328,25 +385,7 @@ test.describe("Museum series pages @surface @readonly", () => {
             .getByRole("region", { name, exact: true })
             .getByRole("img");
           await expect(plot).toBeVisible();
-          const collisions = await plot.evaluate((area) => {
-            const ticks = Array.from(area.querySelectorAll("span"))
-              .filter(
-                (tick) => tick.childElementCount === 0 && tick.offsetWidth
-              )
-              .map((tick) => tick.getBoundingClientRect());
-            return ticks.filter((tick, index) =>
-              ticks
-                .slice(index + 1)
-                .some(
-                  (other) =>
-                    tick.left < other.right &&
-                    tick.right > other.left &&
-                    tick.top < other.bottom &&
-                    tick.bottom > other.top
-                )
-            ).length;
-          });
-          expect(collisions).toBe(0);
+          await expectChartLabelsToFit(plot);
         }
         const chart = { name: "After the pause, by month (UTC)", exact: true };
         const section = page.getByRole("region", chart);

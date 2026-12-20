@@ -128,7 +128,7 @@ function PublicMintChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
         at: index + 0.5,
         label: shortDay(day.start, showYear),
         ...(showYear ? { compactLabel: shortDay(day.start) } : {}),
-        hideOnNarrowAxis: dayOfMonth !== 1,
+        ...(dayOfMonth === 15 ? { showFrom: "fortnight" as const } : {}),
       },
     ];
   });
@@ -249,7 +249,9 @@ function ReservedChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
         columns={columns}
         axis={axis.map((tick, index) => ({
           ...tick,
-          hideOnNarrowAxis: index > 0 && index < axis.length - 1,
+          ...(index > 0 && index < axis.length - 1
+            ? { showFrom: "secondary" as const }
+            : {}),
         }))}
       />
       <ChartTable
@@ -503,7 +505,8 @@ function HueSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
   const axis: AxisLabel[] = [0, 64, 128, 192].map((hue) => ({
     at: hue / HUE_BAND_WIDTH,
     label: String(hue),
-    hideOnNarrowAxis: hue === 64 || hue === 192,
+    ...(hue === 128 ? { showFrom: "middle" as const } : {}),
+    ...(hue === 64 || hue === 192 ? { showFrom: "secondary" as const } : {}),
   }));
   axis.push({ at: HUE_BANDS, label: "255" });
   return (
