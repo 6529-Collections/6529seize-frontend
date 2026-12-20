@@ -24,7 +24,7 @@ type MarkdownChild = { readonly node?: { readonly tagName?: string } };
 // and link destinations stay in the authored Markdown, never in translations.
 function slotKind(child: ReactNode) {
   if (!isValidElement<MarkdownChild>(child)) return undefined;
-  switch (child.props.node?.tagName) {
+  switch (child.props.node?.tagName ?? "") {
     case "a":
       return "link";
     case "strong":

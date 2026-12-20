@@ -59,7 +59,7 @@ export const ExpandedTimelineContent: React.FC<
     count: number | null,
     direction: "earlier" | "later"
   ) => {
-    if (count == null || count <= 0) {
+    if (count === null || count <= 0) {
       return direction === "earlier"
         ? t(locale, "waves.resultsPanel.leaderboard.showEarlier")
         : t(locale, "waves.resultsPanel.leaderboard.showLater");

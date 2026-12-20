@@ -285,6 +285,19 @@ export default function NextGenCollectionHeader(props: Readonly<Props>) {
       ? Math.max(0, props.collection.total_supply - mintCount)
       : 0;
 
+  const { artist, artist_address: artistAddress } = props.collection;
+  const artistCredit = artistAddress ? (
+    <Link
+      key="artist"
+      href={`/${artistAddress}`}
+      className={props.compact ? "tw-font-semibold tw-text-white" : undefined}
+    >
+      {artist}
+    </Link>
+  ) : (
+    artist
+  );
+
   function showMint() {
     if (props.collection.mint_count == props.collection.total_supply) {
       return false;
@@ -410,15 +423,7 @@ export default function NextGenCollectionHeader(props: Readonly<Props>) {
                   locale,
                   "nextgenGallery.collection.byArtist",
                   {
-                    artist: (
-                      <Link
-                        key="artist"
-                        href={`/${props.collection.artist_address}`}
-                        className="tw-font-semibold tw-text-white"
-                      >
-                        {props.collection.artist}
-                      </Link>
-                    ),
+                    artist: artistCredit,
                   }
                 )}
               </span>
@@ -436,13 +441,7 @@ export default function NextGenCollectionHeader(props: Readonly<Props>) {
             </span>
             <span className="tw-text-lg">
               {tRich<UiTextNode>(locale, "nextgenGallery.collection.byArtist", {
-                artist: (
-                  <b key="artist">
-                    <Link href={`/${props.collection.artist_address}`}>
-                      {props.collection.artist}
-                    </Link>
-                  </b>
-                ),
+                artist: <b key="artist">{artistCredit}</b>,
               })}
             </span>
             <span className="tw-inline-flex tw-items-center tw-pt-2 tw-text-lg">
