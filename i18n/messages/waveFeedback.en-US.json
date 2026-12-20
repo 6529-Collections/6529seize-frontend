@@ -109,8 +109,8 @@
   "waveFeedback.approvalStatus.rulesTitle": "Approval rules",
   "waveFeedback.approvalStatus.statusError": "Unable to check approval status. Voting and create controls are paused until the check succeeds.",
   "waveFeedback.approvalStatus.threshold": "{threshold} {credit}",
-  "waveFeedback.approvalStatus.underMinute": "sub-minute",
+  "waveFeedback.approvalStatus.underMinute": "less than one minute",
   "waveFeedback.approvalStatus.weightedHoldRule": "This wave uses {creditNoun}. A drop is approved when its time-weighted score reaches {threshold} {creditNoun} and keeps at least that much credit for {duration}.",
   "waveFeedback.approvalStatus.weightedRule": "This wave uses {creditNoun}. A drop is approved when its time-weighted score reaches {threshold} {creditNoun}.",
-  "waveFeedback.approvalStatus.weightedScoring": "Approval uses a {duration} average. New votes gain influence gradually, so votes given now can be higher than the approval score."
+  "waveFeedback.approvalStatus.weightedScoring": "Approval uses the average over {duration}. New votes gain influence gradually, so votes given now can be higher than the approval score."
 }

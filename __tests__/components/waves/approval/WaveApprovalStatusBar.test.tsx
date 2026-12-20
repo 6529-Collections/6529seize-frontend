@@ -213,7 +213,7 @@ describe("WaveApprovalStatusBar", () => {
     ["null", null, "Immediate"],
     ["zero", 0, "Immediate"],
     ["invalid", Number.NaN, "Immediate"],
-    ["under one minute", 30_000, "sub-minute"],
+    ["under one minute", 30_000, "less than one minute"],
     ["two minutes", 120_000, "2m"],
     ["two hours", 7_200_000, "2h"],
     ["one hour and thirty minutes", 5_400_000, "1h 30m"],
@@ -269,7 +269,7 @@ describe("WaveApprovalStatusBar", () => {
 
     expect(
       screen.getByText(
-        "Time-weighted scoring is on: approval uses a 24h average, not the raw votes-given-now total."
+        "Time-weighted scoring is on: approval uses the average over 24h, not the raw votes-given-now total."
       )
     ).toBeInTheDocument();
   });
@@ -287,7 +287,7 @@ describe("WaveApprovalStatusBar", () => {
 
     expect(
       screen.getByText(
-        "Time-weighted scoring is on: approval uses a sub-minute average, not the raw votes-given-now total."
+        "Time-weighted scoring is on: approval uses the average over less than one minute, not the raw votes-given-now total."
       )
     ).toBeInTheDocument();
   });
@@ -433,7 +433,7 @@ describe("WaveApprovalStatusBar", () => {
     ).toBeInTheDocument();
     expect(
       within(dialog).getByText(
-        "Approval uses a 24h average. New votes gain influence gradually, so votes given now can be higher than the approval score."
+        "Approval uses the average over 24h. New votes gain influence gradually, so votes given now can be higher than the approval score."
       )
     ).toBeInTheDocument();
   });

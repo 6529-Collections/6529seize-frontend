@@ -127,7 +127,7 @@
   "waveResultsPanel.votesGivenNow": "Votes given now",
   "waveResultsPanel.weightLabel": "weight",
   "waveResultsPanel.dropApprovalThresholdDescription": "How much {value} a drop must reach before it can be approved.",
-  "waveResultsPanel.timeWeightedScoringEnabledNotice": "Time-weighted scoring is on: approval uses a {label} average, not the raw votes-given-now total.",
+  "waveResultsPanel.timeWeightedScoringEnabledNotice": "Time-weighted scoring is on: approval uses the average over {label}, not the raw votes-given-now total.",
   "waveResultsPanel.winnersLoadFailed": "Failed to load winners",
   "waves.resultsPanel.leaderboard.closestToApproval": "Closest to approval",
   "waves.resultsPanel.leaderboard.contentOnly": "Content only",

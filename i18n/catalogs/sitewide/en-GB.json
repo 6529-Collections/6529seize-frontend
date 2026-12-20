@@ -43,6 +43,8 @@
   "profileCms.builder.templateName.organization": "Organisation",
   "profileDisplay.activity.classification.organization": "Organisation",
   "validator.guide.notarized": "notarised by Apple",
+  "validatorGuide.reading.prose.yourComputer.firstFewHoursValidatorCatchesUp": "For the first few hours the validator catches up with the network. The app's {label1} page says {label2} or {label3}, then {label4} with the day of its first signature. Until it signs, the logo is grey. That is normal and needs nothing from you.",
+  "validatorGuide.reading.prose.yourComputer.ifStillGrayRosePinkRed": "If it is still grey, or rose (pink-red), open the app. Today says what is happening ({link1}).",
   "waveDropControls.signatureRequestCanceled": "Signature request was cancelled in your wallet.",
   "waves.linkPreview.gitHub.fact.license": "Licence",
   "waves.linkPreview.wikimedia.license": "Licence:",
