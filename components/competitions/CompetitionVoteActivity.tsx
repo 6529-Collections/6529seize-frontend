@@ -53,9 +53,11 @@ export default function CompetitionVoteActivity() {
           <button
             type="button"
             className={`${COMPETITION_BUTTON} tw-mt-4`}
-            disabled={query.isFetchingNextPage || query.isRefetching}
+            disabled={query.isFetchingNextPage}
+            aria-disabled={query.isRefetching || undefined}
+            aria-busy={query.isRefetching || undefined}
             onClick={() => {
-              void query.fetchNextPage();
+              if (!query.isRefetching) void query.fetchNextPage();
             }}
           >
             {t(locale, "competitions.more")}

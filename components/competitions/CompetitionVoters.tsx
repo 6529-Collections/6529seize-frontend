@@ -124,6 +124,8 @@ export default function CompetitionVoters() {
       <CompetitionVotesSkeleton variant="voters" />
     );
   const voters = query.data.pages.flatMap((page) => page.data);
+  if (!voters.length && query.isError)
+    return <CompetitionState error retry={query.restart} />;
   const creditType = competition.voting.credit_type as ApiWaveCreditType;
   return (
     <div className="tw-w-full tw-max-w-6xl [&_span.tw-font-semibold.tw-tabular-nums]:!tw-font-semibold">

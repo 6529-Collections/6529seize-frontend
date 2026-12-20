@@ -20,8 +20,12 @@ export function CompetitionLoadMore({
     <button
       type="button"
       className={COMPETITION_BUTTON}
-      disabled={query.isFetchingNextPage || refreshing}
-      onClick={() => void query.fetchNextPage()}
+      disabled={query.isFetchingNextPage}
+      aria-disabled={refreshing || undefined}
+      aria-busy={refreshing || undefined}
+      onClick={() => {
+        if (!refreshing) void query.fetchNextPage();
+      }}
     >
       {label ?? t(locale, "competitions.more")}
     </button>
