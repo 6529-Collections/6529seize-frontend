@@ -3695,6 +3695,44 @@
       ]
     },
     {
+      "id": "waves.public-peer-chat",
+      "kind": "workflow",
+      "title": "Public Wave peer chat",
+      "aliases": [
+        "P2P",
+        "peer-to-peer chat",
+        "Join on this device",
+        "leave P2P"
+      ],
+      "keywords": [
+        "waves",
+        "P2P",
+        "peer",
+        "chat",
+        "join",
+        "device",
+        "leave",
+        "relay"
+      ],
+      "facts": [
+        "Only the designated public Wave shows P2P on 6529.io and compatible Desktop builds. Other Waves keep their usual chat.",
+        "Sign in with your own profile. Select P2P, then Join on this device and approve the wallet request. Wait for Connected before sending.",
+        "The test has room for 128 devices. Each profile can join on one web device and one Desktop device. Permission lasts up to 24 hours and ends when the test closes.",
+        "Messages are public. Your device signs each message. Peers can see your wallet address and keep copies. The relay holds recent messages temporarily.",
+        "Choose Leave in P2P to stop this device. This keeps your Joined list unchanged. After a session or connection change, check whether you need to join again."
+      ],
+      "canonical_path": "/waves/1853ebd4-d620-42b8-b091-854afd37ed8d",
+      "link_label": "6529 Suggestion Box",
+      "tags": ["waves", "chat"],
+      "source_refs": [
+        "ops/docs/waves/header/feature-wave-header-controls.md",
+        "components/brain/my-stream/tabs/PublicWaveEntry.tsx",
+        "components/brain/my-stream/tabs/PublicWaveDialog.tsx",
+        "lib/wave-peer/public-assignment.ts"
+      ],
+      "environments": ["production"]
+    },
+    {
       "id": "waves.overview",
       "kind": "route",
       "title": "Waves",

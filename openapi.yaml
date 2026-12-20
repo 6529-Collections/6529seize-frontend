@@ -3511,6 +3511,193 @@ paths:
                 $ref: "#/components/schemas/ApiSignedRecordsAnchor"
         "503":
           description: The chain gateway is unavailable
+  /wave-peer/public-associations/link:
+    post:
+      tags:
+        - Authentication
+      security:
+        - bearerAuth: []
+      operationId: linkWavePeerDevice
+      summary: Link one public posting device to a Wave
+      x-6529-router:
+        enabled: true
+        auth: required
+        headers:
+          beforeAuth:
+            Cache-Control: private, no-store
+        middleware:
+          beforeAuth:
+            - import: "@/api/wave-peer/public-association"
+              name: varyPeerAuthorization
+        handler:
+          import: "@/api/wave-peer/public-association"
+          name: linkWavePeerDevice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiWavePeerConsent"
+      responses:
+        "200":
+          description: Exact link receipt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiWavePeerConsentReceipt"
+        "400":
+          description: Association unavailable
+        "401":
+          description: Association unavailable
+        "403":
+          description: Association unavailable
+        "404":
+          description: Association unavailable
+        "409":
+          description: Association unavailable
+        "503":
+          description: Association unavailable
+  /wave-peer/public-associations/lookup:
+    post:
+      tags:
+        - Authentication
+      security:
+        - bearerAuth: []
+      operationId: lookupWavePeerDevice
+      summary: Check the current public Wave device link
+      x-6529-router:
+        enabled: true
+        auth: required
+        headers:
+          beforeAuth:
+            Cache-Control: private, no-store
+        middleware:
+          beforeAuth:
+            - import: "@/api/wave-peer/public-association"
+              name: varyPeerAuthorization
+        handler:
+          import: "@/api/wave-peer/public-association"
+          name: lookupWavePeerDevice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiWavePeerAssociation"
+      responses:
+        "200":
+          description: Current device association
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiWavePeerAssociationStatus"
+        "400":
+          description: Association unavailable
+        "401":
+          description: Association unavailable
+        "403":
+          description: Association unavailable
+        "404":
+          description: Association unavailable
+        "409":
+          description: Association unavailable
+        "503":
+          description: Association unavailable
+  /wave-peer/public-associations/withdraw:
+    post:
+      tags:
+        - Authentication
+      security:
+        - bearerAuth: []
+      operationId: withdrawWavePeerDevice
+      summary: Permanently withdraw one device from the public pilot
+      x-6529-router:
+        enabled: true
+        auth: required
+        headers:
+          beforeAuth:
+            Cache-Control: private, no-store
+        middleware:
+          beforeAuth:
+            - import: "@/api/wave-peer/public-association"
+              name: varyPeerAuthorization
+        handler:
+          import: "@/api/wave-peer/public-association"
+          name: withdrawWavePeerDevice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiWavePeerAssociation"
+      responses:
+        "200":
+          description: Withdrawn association
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiWavePeerAssociation"
+        "400":
+          description: Association unavailable
+        "401":
+          description: Association unavailable
+        "403":
+          description: Association unavailable
+        "404":
+          description: Association unavailable
+        "409":
+          description: Association unavailable
+        "503":
+          description: Association unavailable
+  /wave-peer/public-associations/checkpoint:
+    post:
+      tags:
+        - Authentication
+      security:
+        - bearerAuth: []
+        - {}
+      operationId: readWavePeerCheckpoint
+      summary: Issue a staging viewer ticket or redeem it with a signed service request
+      x-6529-router:
+        enabled: true
+        auth: optional
+        headers:
+          beforeAuth:
+            Cache-Control: private, no-store
+        middleware:
+          beforeAuth:
+            - import: "@/api/wave-peer/public-association"
+              name: varyPeerAuthorization
+        handler:
+          import: "@/api/wave-peer/public-association"
+          name: readWavePeerCheckpoint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiWavePeerCheckpointQuery"
+      responses:
+        "200":
+          description: >-
+            One single-use ticket or the corresponding authenticated site
+            observation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiWavePeerCheckpoint"
+        "400":
+          description: Association unavailable
+        "401":
+          description: Association unavailable
+        "403":
+          description: Association unavailable
+        "404":
+          description: Association unavailable
+        "409":
+          description: Association unavailable
+        "503":
+          description: Association unavailable
   /device-grants:
     get:
       tags:
@@ -61410,6 +61597,244 @@ components:
           type: string
           format: uri
           description: Verified ready Wave image on the platform media origin.
+    ApiWavePeerAssociation:
+      type: object
+      additionalProperties: false
+      required:
+        - network_id
+        - legacy_id
+        - wave_id
+        - policy_hash
+        - profile_id
+        - wallet
+        - grant_id
+      properties:
+        network_id:
+          type: string
+          maxLength: 66
+        legacy_id:
+          type: string
+          maxLength: 66
+        wave_id:
+          type: string
+          maxLength: 66
+        policy_hash:
+          type: string
+          maxLength: 66
+        profile_id:
+          type: string
+          maxLength: 66
+        wallet:
+          type: string
+          maxLength: 66
+        grant_id:
+          type: string
+          maxLength: 66
+    ApiWavePeerAssociationStatus:
+      type: object
+      additionalProperties: false
+      required:
+        - network_id
+        - legacy_id
+        - wave_id
+        - policy_hash
+        - profile_id
+        - wallet
+        - grant_id
+        - disclosure_version
+        - created_at_ms
+        - not_before_ms
+        - ref
+        - active
+        - grant
+      properties:
+        network_id:
+          type: string
+          maxLength: 66
+        legacy_id:
+          type: string
+          maxLength: 66
+        wave_id:
+          type: string
+          maxLength: 66
+        policy_hash:
+          type: string
+          maxLength: 66
+        profile_id:
+          type: string
+          maxLength: 66
+        wallet:
+          type: string
+          maxLength: 66
+        grant_id:
+          type: string
+          maxLength: 66
+        disclosure_version:
+          type: string
+          pattern: ^scoped_post_v1$
+          nullable: true
+        created_at_ms:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+        not_before_ms:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+        ref:
+          type: string
+          maxLength: 66
+          nullable: true
+        active:
+          type: boolean
+        grant:
+          $ref: "#/components/schemas/ApiDeviceGrant"
+    ApiWavePeerCheckpoint:
+      type: object
+      description: >-
+        The viewer receives only ticket. Only the designated relay can redeem a
+        ticket for head.
+      additionalProperties: false
+      minProperties: 1
+      maxProperties: 3
+      properties:
+        publisher:
+          type: string
+          pattern: ^0x[0-9a-f]{64}$
+        generation:
+          type: integer
+          format: int64
+          minimum: 1
+        own_ref:
+          type: string
+          nullable: true
+          pattern: ^0x[0-9a-f]{64}$
+        ticket:
+          type: string
+          pattern: ^0x[0-9a-f]{64}$
+        head:
+          type: string
+          maxLength: 12288
+    ApiWavePeerCheckpointQuery:
+      type: object
+      description: >-
+        Supply challenge and purpose with a direct staging session, or payload
+        and signature with the designated staging relay key. Other combinations
+        are rejected.
+      additionalProperties: false
+      minProperties: 2
+      maxProperties: 2
+      properties:
+        challenge:
+          type: string
+          pattern: ^0x[0-9a-f]{64}$
+        purpose:
+          type: string
+          enum:
+            - read
+            - publish
+        payload:
+          type: string
+          maxLength: 512
+        signature:
+          type: string
+          pattern: ^0x[0-9a-f]{128}$
+    ApiWavePeerConsent:
+      type: object
+      additionalProperties: false
+      required:
+        - network_id
+        - legacy_id
+        - wave_id
+        - policy_hash
+        - profile_id
+        - wallet
+        - grant_id
+        - disclosure_version
+        - opening
+      properties:
+        network_id:
+          type: string
+          maxLength: 66
+        legacy_id:
+          type: string
+          maxLength: 66
+        wave_id:
+          type: string
+          maxLength: 66
+        policy_hash:
+          type: string
+          maxLength: 66
+        profile_id:
+          type: string
+          maxLength: 66
+        wallet:
+          type: string
+          maxLength: 66
+        grant_id:
+          type: string
+          maxLength: 66
+        disclosure_version:
+          type: string
+          enum:
+            - scoped_post_v1
+        opening:
+          type: string
+          maxLength: 66
+    ApiWavePeerConsentReceipt:
+      type: object
+      additionalProperties: false
+      required:
+        - network_id
+        - legacy_id
+        - wave_id
+        - policy_hash
+        - profile_id
+        - wallet
+        - grant_id
+        - disclosure_version
+        - created_at_ms
+        - not_before_ms
+        - ref
+      properties:
+        network_id:
+          type: string
+          maxLength: 66
+        legacy_id:
+          type: string
+          maxLength: 66
+        wave_id:
+          type: string
+          maxLength: 66
+        policy_hash:
+          type: string
+          maxLength: 66
+        profile_id:
+          type: string
+          maxLength: 66
+        wallet:
+          type: string
+          maxLength: 66
+        grant_id:
+          type: string
+          maxLength: 66
+        disclosure_version:
+          type: string
+          enum:
+            - scoped_post_v1
+        created_at_ms:
+          type: integer
+          format: int64
+          minimum: 1
+        not_before_ms:
+          type: integer
+          format: int64
+          minimum: 1
+        ref:
+          type: string
+          maxLength: 66
     ApiWavePendingEntries:
       type: object
       required:
