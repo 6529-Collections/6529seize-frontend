@@ -20,7 +20,7 @@ export function usePageLanguage(fallback: SupportedLocale) {
 }
 
 /** Only an explicit route locale may travel in links and filters. */
-export function usePageLinkLocale(fallback: SupportedLocale) {
+function usePageLinkLocale(fallback: SupportedLocale) {
   const selected = useContext(LinkLanguage);
   return selected === undefined ? fallback : (selected ?? DEFAULT_LOCALE);
 }
