@@ -6,6 +6,8 @@ import {
   type MouseEvent,
 } from "react";
 
+import { getTabStops } from "@/components/utils/getTabStops";
+
 type Edge = "first" | "last";
 
 function getItems(menuId: string) {
@@ -36,6 +38,25 @@ function nextItem(key: string, current: number, length: number) {
     default:
       return undefined;
   }
+}
+
+// A portal sits outside the trigger's DOM position. Ignore the closing
+// menu and continue in either direction from the trigger's tab stop.
+function exitMenu(
+  event: KeyboardEvent<HTMLButtonElement>,
+  trigger: HTMLButtonElement | null,
+  menuId: string
+) {
+  if (!trigger) return;
+  const doc = trigger.ownerDocument;
+  const menu = doc.getElementById(menuId);
+  const stops = getTabStops(doc.body).filter((node) => !menu?.contains(node));
+  const index = stops.indexOf(trigger);
+  if (index < 0) return;
+  const next = stops[index + (event.shiftKey ? -1 : 1)];
+  if (!next) return;
+  next.focus();
+  if (doc.activeElement === next) event.preventDefault();
 }
 
 export function useDropdownMenuFocus({
@@ -97,9 +118,10 @@ export function useDropdownMenuFocus({
     }
     if (event.target !== event.currentTarget) return;
     if (event.key === "Tab") {
-      // Leave nested controls reachable. Otherwise resume native tab order
-      // from the trigger, since the menu is portaled to the end of body.
-      if (!hasItemChildren) close();
+      if (!hasItemChildren) {
+        close();
+        exitMenu(event, buttonRef.current, menuId);
+      }
       return;
     }
     if (event.altKey || event.ctrlKey || event.metaKey) return;
