@@ -17953,6 +17953,8 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiIdentityContentBlock"
+        "401":
+          description: Authentication required
         "403":
           description: Developer access required; proxies are not allowed.
         "503":
@@ -44150,6 +44152,11 @@ components:
           maxLength: 8000
     ApiCreateWaveOutcome:
       type: object
+      description: >-
+        A wave or competition outcome. subtype is required for AUTOMATIC
+        outcomes, credit and amount for CREDIT_DISTRIBUTION, and rep_category
+        for REP credit. A field that does not apply may be left out or null,
+        and a stored configuration can return it as null.
       required:
         - type
         - description
@@ -44157,16 +44164,22 @@ components:
         type:
           $ref: "#/components/schemas/ApiWaveOutcomeType"
         subtype:
-          $ref: "#/components/schemas/ApiWaveOutcomeSubType"
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ApiWaveOutcomeSubType"
         description:
           type: string
         credit:
-          $ref: "#/components/schemas/ApiWaveOutcomeCredit"
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ApiWaveOutcomeCredit"
         rep_category:
           type: string
+          nullable: true
         amount:
           type: number
           format: int64
+          nullable: true
         distribution:
           type: array
           items:
@@ -63456,7 +63469,10 @@ components:
           format: int64
         average_vote:
           type: number
-          format: int64
+          format: double
+          description: >-
+            The mean of the voter's non-zero votes in scope, which need not be
+            a whole number.
     ApiWaveVotersPage:
       type: object
       required:
