@@ -11,6 +11,8 @@ import {
 import type { SignAppGrant } from "@/components/auth/authAppSignedMessagesGrant";
 import { E2eeDialog } from "@/components/e2ee/ui/E2eeDialog";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
+import { formatZonedClockTime } from "@/lib/display-time-zone/waveDropTimeFormat";
 import { t } from "@/i18n/messages";
 import { openPeerAccount } from "@/lib/wave-peer/public-account";
 import type { PeerInstallation } from "@/lib/wave-peer/public-installation";
@@ -47,6 +49,7 @@ function Log({
   readonly address: string;
 }) {
   const locale = useBrowserLocale();
+  const zone = useDisplayTimeZone();
   const tail = useRef<HTMLDivElement>(null);
   const last = posts.at(-1)?.id;
   useLayoutEffect(() => {
@@ -83,9 +86,9 @@ function Log({
                 : post.author.slice(0, 6) + "…" + post.author.slice(-4)}
             </span>
             <time dateTime={new Date(post.claimedAt).toISOString()}>
-              {new Date(post.claimedAt).toLocaleTimeString(locale, {
-                hour: "2-digit",
-                minute: "2-digit",
+              {formatZonedClockTime(new Date(post.claimedAt), {
+                zone,
+                formatLocale: locale,
               })}
             </time>
           </div>

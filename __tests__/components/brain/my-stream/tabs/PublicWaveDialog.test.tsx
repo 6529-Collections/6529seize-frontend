@@ -1,0 +1,122 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import PublicWaveDialog from "@/components/brain/my-stream/tabs/PublicWaveDialog";
+import type { PeerInstallation } from "@/lib/wave-peer/public-installation";
+import type { PanelState } from "@/lib/wave-peer/public-panel";
+
+const mockSend = jest.fn();
+const mockLeave = jest.fn();
+const mockJoin = jest.fn();
+const mockClose = jest.fn();
+const mockStop = jest.fn();
+let mockNotify: () => void;
+let mockState: PanelState;
+
+jest.mock("@/components/e2ee/ui/E2eeDialog", () => ({
+  E2eeDialog: ({ children }: { children: ReactNode }) => (
+    <div role="dialog">{children}</div>
+  ),
+}));
+jest.mock("@/lib/wave-peer/public-account", () => ({
+  openPeerAccount: () => ({}),
+}));
+jest.mock("@/lib/wave-peer/public-packet", () => ({
+  isValidPublicText: (text: string) => text.trim().length > 0,
+}));
+jest.mock("@/lib/wave-peer/public-panel", () => ({
+  get initialPanel() {
+    return mockState;
+  },
+  PublicPanel: jest.fn().mockImplementation(() => ({
+    subscribe: (notify: () => void) => {
+      mockNotify = notify;
+      return mockStop;
+    },
+    snapshot: () => mockState,
+    start: jest.fn(),
+    send: mockSend,
+    leave: mockLeave,
+    join: mockJoin,
+    close: mockClose,
+    suspend: jest.fn(),
+  })),
+}));
+
+function renderDialog() {
+  return render(
+    <PublicWaveDialog
+      installation={{ route: {} } as PeerInstallation}
+      viewer={{ address: "owner", profileId: "direct" }}
+      sign={jest.fn()}
+      canPost
+      onClose={jest.fn()}
+    />
+  );
+}
+
+function transition(update: Partial<PanelState>) {
+  act(() => {
+    mockState = { ...mockState, ...update };
+    mockNotify();
+  });
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockState = {
+    phase: "connected",
+    generation: 3,
+    canLeave: true,
+    notice: null,
+    peers: 2,
+    posts: [],
+  };
+});
+
+it("offers Leave and pauses sending during renewal, then waits for a new click", () => {
+  const { unmount } = renderDialog();
+  const draft = screen.getByRole("textbox", { name: "Message" });
+  const send = screen.getByRole("button", { name: "Send" });
+  fireEvent.change(draft, { target: { value: "Local draft" } });
+  expect(send).toBeEnabled();
+  transition({ phase: "checking" });
+  expect(screen.getByRole("status")).toHaveTextContent("Verification pending");
+  expect(screen.getByRole("button", { name: "Leave" })).toBeEnabled();
+  expect(send).toBeDisabled();
+  fireEvent.click(send);
+  transition({ phase: "connected" });
+  expect(mockSend).not.toHaveBeenCalled();
+  expect(draft).toHaveValue("Local draft");
+  fireEvent.click(send);
+  expect(mockSend).toHaveBeenCalledTimes(1);
+  expect(mockSend).toHaveBeenCalledWith("Local draft");
+  expect(draft).toHaveValue("");
+  unmount();
+  expect(mockStop).toHaveBeenCalledTimes(1);
+  expect(mockClose).toHaveBeenCalledTimes(1);
+});
+
+it("clears a draft on a changed roster and keeps withdrawal available after proof loss", () => {
+  renderDialog();
+  fireEvent.change(screen.getByRole("textbox"), {
+    target: { value: "Do not send" },
+  });
+  transition({ phase: "checking" });
+  transition({ phase: "connected", generation: 4 });
+  expect(screen.getByRole("textbox")).toHaveValue("");
+  transition({ phase: "offline", peers: 0, generation: null });
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.queryByRole("log")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+  expect(mockLeave).toHaveBeenCalledTimes(1);
+  expect(mockSend).not.toHaveBeenCalled();
+});
+
+it("offers a distinct device opt-in after checking the signed-in profile", () => {
+  mockState = { ...mockState, phase: "join", peers: 0, canLeave: false };
+  renderDialog();
+  expect(mockJoin).not.toHaveBeenCalled();
+  expect(screen.queryByRole("textbox")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Join on this device" }));
+  expect(mockJoin).toHaveBeenCalledTimes(1);
+});

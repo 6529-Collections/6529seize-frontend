@@ -26,8 +26,9 @@ async function requestReceipt(
   challenge: string,
   signal: AbortSignal
 ) {
+  const live = () => account.current() && !signal.aborted;
   const ticket = await requestPeerTicket(account, "read", challenge, signal);
-  if (!account.current() || signal.aborted) return null;
+  if (!live()) return null;
   const response = await fetch(peerTransport.view, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -40,13 +41,12 @@ async function requestReceipt(
   });
   if (
     !response.ok ||
-    !account.current() ||
-    signal.aborted ||
+    !live() ||
     Number(response.headers.get("content-length")) > 24576
   )
     return null;
   const text = await response.text();
-  if (text.length > 24576 || !account.current() || signal.aborted) return null;
+  if (text.length > 24576 || !live()) return null;
   return Object.freeze(signed.parse(JSON.parse(text)));
 }
 

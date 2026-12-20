@@ -19,7 +19,7 @@ import {
 } from "./site-verifier";
 
 type Stop = () => void;
-export type SiteClock = Readonly<{
+type SiteClock = Readonly<{
   origin: object;
   wallMs: number;
   tickMs: number;
@@ -45,7 +45,7 @@ export type SiteObserverHost = Readonly<{
   ): Promise<SignedSiteHead | null>;
 }>;
 
-export type SiteProjection = Readonly<{
+type SiteProjection = Readonly<{
   network: string;
   networkId: string;
   waveId: string;
@@ -73,7 +73,7 @@ export type SiteObservation = Readonly<{
   close(): void;
 }>;
 
-export type SiteVerifier = Readonly<{
+type SiteVerifier = Readonly<{
   observe(signal: AbortSignal): Promise<SiteObservation | null>;
   current(): SiteObservation | null;
   watch(onLoss: Stop): Stop;
@@ -141,7 +141,8 @@ function limit(at: SiteClock, wall: number) {
     !Number.isSafeInteger(wall) ||
     wall <= at.wallMs ||
     tick > Number.MAX_SAFE_INTEGER ||
-    !(tick > at.tickMs)
+    !Number.isFinite(tick) ||
+    tick <= at.tickMs
   )
     throw new Error("Outside the original observation window");
   return tick;
@@ -173,17 +174,22 @@ function matchesRefs(candidate: unknown, refs: readonly string[]): boolean {
   });
 }
 
+interface SnapshotAuthority {
+  readonly pins: SitePins;
+  readonly head: SiteReceiptHead;
+  readonly until: number;
+  readonly current: () => boolean;
+  readonly at: () => SiteClock | null;
+  readonly start: SiteClock;
+  readonly sha256: (text: string) => string;
+}
+
 function snapshotResolvers<T extends SiteProjection>(
-  pins: SitePins,
-  head: SiteReceiptHead,
-  until: number,
-  current: () => boolean,
-  at: () => SiteClock | null,
-  start: SiteClock,
+  authority: SnapshotAuthority,
   view: T,
-  readCurrent: () => T | null,
-  sha256: (text: string) => string
+  readCurrent: () => T | null
 ): Resolvers<T> | null {
+  const { pins, head, until, current, at, start, sha256 } = authority;
   if (
     !fixedRecord(view) ||
     view.network !== "6529.io" ||
@@ -199,6 +205,8 @@ function snapshotResolvers<T extends SiteProjection>(
     return null;
   const untilTick = limit(start, view.validUntilMs);
   let retired = false;
+  // Calling the host can synchronously retire this same projection.
+  const stillBound = () => !retired;
   let checking = false;
   const live = () => {
     if (retired || checking) {
@@ -207,14 +215,14 @@ function snapshotResolvers<T extends SiteProjection>(
     }
     checking = true;
     try {
-      if (current() && readCurrent() === view && !retired) {
+      if (current() && readCurrent() === view && stillBound()) {
         const t = at();
         if (
           t &&
           t.wallMs < view.validUntilMs &&
           t.tickMs < untilTick &&
           current() &&
-          !retired
+          stillBound()
         )
           return true;
       }
@@ -305,6 +313,260 @@ function episodeFor(host: SiteObserverHost, selection: SiteSelection) {
   return episode;
 }
 
+type Lifetime = ReturnType<typeof lifetime>;
+interface Reading {
+  readonly selection: SiteSelection;
+  readonly owner: Lifetime;
+  readonly episode: Episode;
+  readonly host: SiteObserverHost;
+  readonly end: number;
+}
+interface Observer extends Reading {
+  readonly digest: (text: string) => string;
+  readonly sample: () => SiteClock | null;
+  readonly slot: { current: SiteObservation | null };
+}
+
+function pairedClock({ selection, owner, episode, host, end }: Reading) {
+  const { pins, session } = selection;
+  const origin =
+    pins.origin === "6529 Desktop"
+      ? "http://localhost:6529"
+      : "https://6529.io";
+  let checking = false;
+  function sample(): SiteClock | null {
+    if (!owner.active()) return null;
+    if (checking) {
+      owner.close();
+      return null;
+    }
+    checking = true;
+    try {
+      if (
+        globalThis.location.origin !== origin ||
+        !episode.active ||
+        host.engine !== episode.engine ||
+        host.current() !== true ||
+        host.direct() !== session ||
+        !owner.active()
+      )
+        throw new Error("Lost direct account");
+      const at = host.clock();
+      if (
+        !sane(at, episode.last) ||
+        at.wallMs < pins.notBeforeMs ||
+        at.wallMs >= end ||
+        at.tickMs >= episode.cutoff ||
+        !owner.active()
+      )
+        throw new Error("Lost original clock");
+      episode.last = at;
+      episode.cutoff = Math.min(episode.cutoff, limit(at, end));
+      return at;
+    } catch {
+      owner.close();
+      return null;
+    } finally {
+      checking = false;
+    }
+  }
+
+  return sample;
+}
+
+function currentRow({ slot }: Observer) {
+  const row = slot.current;
+  return row && row.current() && slot.current === row ? row : null;
+}
+
+function openAttempt(
+  observer: Observer,
+  signal: AbortSignal,
+  attempt: Lifetime
+) {
+  const { owner, episode, host, sample, end, slot } = observer;
+  const before = slot.current;
+  if (before && currentRow(observer) !== before) return null;
+  const start = sample();
+  if (!start || !episode.active) return null;
+  const stop = new AbortController();
+  const cancelled = new Promise<null>((resolve) => {
+    attempt.own(() => {
+      stop.abort();
+      resolve(null);
+    });
+  });
+  attempt.own(owner.watch(attempt.close));
+  signal.addEventListener("abort", attempt.close, { once: true });
+  attempt.own(() => signal.removeEventListener("abort", attempt.close));
+  const deadline = Math.min(end, start.wallMs + 10_000);
+  const ticks = Math.min(episode.cutoff, limit(start, deadline));
+  attempt.own(host.arm(deadline, ticks, attempt.close));
+  const within = () => {
+    const t = sample();
+    return (
+      !!t &&
+      t.wallMs < deadline &&
+      t.tickMs < ticks &&
+      owner.active() &&
+      !signal.aborted
+    );
+  };
+  const check = () =>
+    attempt.active() &&
+    !signal.aborted &&
+    slot.current === before &&
+    (!before || currentRow(observer) === before) &&
+    within() &&
+    attempt.active();
+
+  return { before, start, stop, cancelled, check, within, attempt };
+}
+
+type Attempt = NonNullable<ReturnType<typeof openAttempt>>;
+
+function installRow(
+  observer: Observer,
+  request: Attempt,
+  head: SiteReceiptHead,
+  finish: SiteClock
+): SiteObservation | null {
+  const {
+    owner,
+    episode,
+    host,
+    sample,
+    end,
+    slot,
+    digest,
+    selection: { pins },
+  } = observer;
+  const { before, start, attempt, check, within } = request;
+  const until = Math.min(end, head.expiresAtMs, start.wallMs + SITE_MAX_AGE_MS);
+  const cutoff = Math.min(
+    episode.cutoff,
+    limit(start, until),
+    limit(finish, until)
+  );
+  const rowLife = lifetime();
+  let claimed = false;
+  try {
+    const valid = (): boolean => {
+      if (!rowLife.active() || slot.current !== row || !owner.active())
+        return false;
+      const now = sample();
+      if (
+        now &&
+        now.wallMs < until &&
+        now.tickMs < cutoff &&
+        slot.current === row &&
+        rowLife.active()
+      )
+        return true;
+      if (slot.current === row) owner.close();
+      return false;
+    };
+    const row: SiteObservation = Object.freeze({
+      head,
+      requested: start,
+      validUntilMs: until,
+      current: valid,
+      watch: rowLife.watch,
+      bindSnapshot<T extends SiteProjection>(
+        view: T,
+        readCurrent: () => T | null
+      ) {
+        try {
+          return snapshotResolvers(
+            {
+              pins,
+              head,
+              until,
+              current: valid,
+              at: sample,
+              start,
+              sha256: digest,
+            },
+            view,
+            readCurrent
+          );
+        } catch {
+          return null;
+        }
+      },
+      close() {
+        if (slot.current === row) owner.close();
+        rowLife.close();
+      },
+    });
+    rowLife.own(host.arm(until, cutoff, row.close));
+    if (!check() || !rowLife.active()) return null;
+    // Never expose new membership until every old watcher has retired.
+    slot.current = null;
+    before?.close();
+    if (!attempt.active() || !rowLife.active() || !within()) return null;
+    // Both old-view watchers and abort listeners can take time or
+    // cancel ownership. Finish them before making the new row visible.
+    attempt.close();
+    if (!within() || !rowLife.active()) return null;
+    episode.head = head;
+    slot.current = row;
+    claimed = true;
+    return row;
+  } finally {
+    if (!claimed) rowLife.close();
+  }
+}
+
+function reader(observer: Observer) {
+  const { owner, selection, episode, host, sample, digest } = observer;
+  let busy = false;
+  return async function observe(
+    signal: AbortSignal
+  ): Promise<SiteObservation | null> {
+    if (busy || !owner.active() || signal.aborted) return null;
+    busy = true;
+    const attempt = lifetime();
+    let delivered = false;
+    try {
+      const request = openAttempt(observer, signal, attempt);
+      if (!request) return null;
+      const { start, stop, cancelled, check, within } = request;
+      if (!check()) return null;
+      const challenge = freshSiteChallenge();
+      if (!check()) return null;
+      const answer = await Promise.race([
+        host.request(challenge, stop.signal),
+        cancelled,
+      ]);
+      if (!check() || !answer) return null;
+      const head = await Promise.race([
+        verifySiteHead(selection, challenge, answer, check, digest),
+        cancelled,
+      ]);
+      if (!head || !check() || !newer(head, episode.head)) return null;
+      const finish = sample();
+      if (
+        !finish ||
+        head.issuedAtMs < start.wallMs ||
+        head.issuedAtMs > finish.wallMs
+      )
+        return null;
+
+      const next = installRow(observer, request, head, finish);
+      if (!next?.current() || !within()) return null;
+      delivered = true;
+      return next;
+    } catch {
+      return null;
+    } finally {
+      attempt.close();
+      if (!delivered) owner.close();
+      busy = false;
+    }
+  };
+}
+
 export function createSiteVerifier(
   pins: SitePins,
   host: SiteObserverHost
@@ -316,10 +578,7 @@ export function createSiteVerifier(
       return null;
     spent.add(host);
     owner.own(host.watch(owner.close));
-    const origin =
-      pins.origin === "6529 Desktop"
-        ? "http://localhost:6529"
-        : "https://6529.io";
+
     if (typeof host.sha256 !== "function") return null;
     const digest = (text: string) => host.sha256(text);
     const session = host.direct();
@@ -332,216 +591,31 @@ export function createSiteVerifier(
       episode.active = false;
     });
     const end = Math.min(episode.until, pins.expiresAtMs);
-    let active: SiteObservation | null = null;
-    let busy = false;
-    let checking = false;
-    function sample(): SiteClock | null {
-      if (!owner.active()) return null;
-      if (checking) {
-        owner.close();
-        return null;
-      }
-      checking = true;
-      try {
-        if (
-          globalThis.location?.origin !== origin ||
-          !episode?.active ||
-          host.engine !== episode.engine ||
-          host.current() !== true ||
-          host.direct() !== session ||
-          !owner.active()
-        )
-          throw new Error("Lost direct account");
-        const at = host.clock();
-        if (
-          !sane(at, episode.last) ||
-          at.wallMs < pins.notBeforeMs ||
-          at.wallMs >= end ||
-          at.tickMs >= episode.cutoff ||
-          !owner.active()
-        )
-          throw new Error("Lost original clock");
-        episode.last = at;
-        episode.cutoff = Math.min(episode.cutoff, limit(at, end));
-        return at;
-      } catch {
-        owner.close();
-        return null;
-      } finally {
-        checking = false;
-      }
-    }
+
+    const reading = { selection, owner, episode, host, end };
+    const sample = pairedClock(reading);
+    const observer: Observer = {
+      ...reading,
+      sample,
+      digest,
+      slot: { current: null },
+    };
     if (!sample()) return null;
     owner.own(host.arm(end, episode.cutoff, owner.close));
     owner.own(() => {
-      const old = active;
-      active = null;
+      const old = observer.slot.current;
+      observer.slot.current = null;
       old?.close();
     });
     if (!sample()) return null;
-    function current() {
-      const row = active;
-      return row && row.current() && active === row ? row : null;
-    }
-    async function observe(
-      signal: AbortSignal
-    ): Promise<SiteObservation | null> {
-      if (busy || !owner.active() || signal.aborted) return null;
-      busy = true;
-      const attempt = lifetime();
-      let next: SiteObservation | null = null;
-      let delivered = false;
-      try {
-        const before = active;
-        if (before && current() !== before) return null;
-        const start = sample();
-        if (!start || !episode?.active) return null;
-        const requested = start;
-        const stop = new AbortController();
-        const cancelled = new Promise<null>((resolve) => {
-          attempt.own(() => {
-            stop.abort();
-            resolve(null);
-          });
-        });
-        attempt.own(owner.watch(attempt.close));
-        signal.addEventListener("abort", attempt.close, { once: true });
-        attempt.own(() => signal.removeEventListener("abort", attempt.close));
-        const deadline = Math.min(end, start.wallMs + 10_000);
-        const ticks = Math.min(episode.cutoff, limit(start, deadline));
-        attempt.own(host.arm(deadline, ticks, attempt.close));
-        const within = () => {
-          const t = sample();
-          return (
-            !!t &&
-            t.wallMs < deadline &&
-            t.tickMs < ticks &&
-            owner.active() &&
-            !signal.aborted
-          );
-        };
-        const check = () =>
-          attempt.active() &&
-          !signal.aborted &&
-          active === before &&
-          (!before || current() === before) &&
-          within() &&
-          attempt.active();
-        if (!check()) return null;
-        const challenge = freshSiteChallenge();
-        if (!check()) return null;
-        const answer = await Promise.race([
-          host.request(challenge, stop.signal),
-          cancelled,
-        ]);
-        if (!check() || !answer) return null;
-        const head = await Promise.race([
-          verifySiteHead(selection, challenge, answer, check, digest),
-          cancelled,
-        ]);
-        if (!head || !check() || !newer(head, episode.head)) return null;
-        const finish = sample();
-        if (
-          !finish ||
-          head.issuedAtMs < start.wallMs ||
-          head.issuedAtMs > finish.wallMs
-        )
-          return null;
-        const until = Math.min(
-          end,
-          head.expiresAtMs,
-          start.wallMs + SITE_MAX_AGE_MS
-        );
-        const cutoff = Math.min(
-          episode.cutoff,
-          limit(start, until),
-          limit(finish, until)
-        );
-        const rowLife = lifetime();
-        let claimed = false;
-        try {
-          let row: SiteObservation;
-          const valid = () => {
-            if (!rowLife.active() || active !== row || !owner.active())
-              return false;
-            const now = sample();
-            if (
-              now &&
-              now.wallMs < until &&
-              now.tickMs < cutoff &&
-              active === row &&
-              rowLife.active()
-            )
-              return true;
-            if (active === row) owner.close();
-            return false;
-          };
-          row = Object.freeze({
-            head,
-            requested: start,
-            validUntilMs: until,
-            current: valid,
-            watch: rowLife.watch,
-            bindSnapshot<T extends SiteProjection>(
-              view: T,
-              readCurrent: () => T | null
-            ) {
-              try {
-                return snapshotResolvers(
-                  pins,
-                  head,
-                  until,
-                  valid,
-                  sample,
-                  requested,
-                  view,
-                  readCurrent,
-                  digest
-                );
-              } catch {
-                return null;
-              }
-            },
-            close() {
-              if (active === row) owner.close();
-              rowLife.close();
-            },
-          });
-          rowLife.own(host.arm(until, cutoff, row.close));
-          if (!check() || !rowLife.active()) return null;
-          // Never expose new membership until every old watcher has retired.
-          active = null;
-          before?.close();
-          if (!attempt.active() || !rowLife.active() || !within()) return null;
-          // Both old-view watchers and abort listeners can take time or
-          // cancel ownership. Finish them before making the new row visible.
-          attempt.close();
-          if (!within() || !rowLife.active()) return null;
-          episode.head = head;
-          next = row;
-          active = row;
-          claimed = true;
-        } finally {
-          if (!claimed) rowLife.close();
-        }
-        if (!next.current() || !within()) return null;
-        delivered = true;
-        return next;
-      } catch {
-        return null;
-      } finally {
-        attempt.close();
-        if (!delivered) owner.close();
-        busy = false;
-      }
-    }
-    retained = true;
-    return Object.freeze({
-      observe,
-      current,
+    const verifier = Object.freeze({
+      observe: reader(observer),
+      current: () => currentRow(observer),
       watch: owner.watch,
       close: owner.close,
     });
+    retained = true;
+    return verifier;
   } catch {
     return null;
   } finally {

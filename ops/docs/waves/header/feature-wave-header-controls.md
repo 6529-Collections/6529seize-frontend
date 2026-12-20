@@ -156,10 +156,15 @@ and mobile web use the same device-local preference and mark the selected mode.
 
 ### Public peer chat
 
-In the designated public Wave, sign in to your own profile on the website or
-in 6529 Desktop. Open **P2P** in the Wave header, select **Join on this
-device**, and approve the wallet request. This permission lasts up to 24
-hours and applies to this device. It does not change your Joined list.
+In the designated public Wave on 6529.io, select **Sign in for P2P** to sign
+in to your own profile. You can also use a compatible 6529 Desktop build
+that shows **P2P** in the Wave header.
+
+Open **P2P**, select **Join on this device**, and approve the wallet request.
+Each profile can join on one web device and one compatible Desktop device.
+A device grant lasts up to 24 hours. It does not change your Joined list.
+The public test has room for 128 devices. Its closing time applies even if
+your device grant lasts longer.
 
 - Wait for **Connected** before sending. Each message is public, and your
   device signs it. Other participants can see your wallet address.
@@ -169,7 +174,8 @@ hours and applies to this device. It does not change your Joined list.
   change can clear history. If delivery is uncertain, check the chat before
   sending again. The app does not resend messages automatically.
 - Closing the panel disconnects you. Select **Leave** to withdraw this
-  device from peer chat. You may need to join again after your session ends.
+  device from peer chat. If your session ends, check whether you need to join
+  again.
   Leaving and moderating the main Wave chat cannot recall copies that peers
   have already received.
 

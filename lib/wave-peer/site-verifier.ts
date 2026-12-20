@@ -12,7 +12,7 @@ import {
   type SignedSiteHead,
 } from "./site-receipt";
 
-export type SiteSurface = "https://6529.io" | "6529 Desktop";
+type SiteSurface = "https://6529.io" | "6529 Desktop";
 
 export type SitePins = Readonly<{
   origin: SiteSurface;
@@ -44,7 +44,7 @@ export function fixedRecord(
 ): value is object {
   if (typeof value !== "object" || !value || !Object.isFrozen(value))
     return false;
-  const proto = Object.getPrototypeOf(value);
+  const proto: unknown = Object.getPrototypeOf(value);
   if (proto !== null && proto !== Object.prototype) return false;
   const names = Reflect.ownKeys(value);
   return (
@@ -65,6 +65,21 @@ function time(t: number) {
   return Number.isSafeInteger(t) && t > 0;
 }
 
+export function validSiteWindow(
+  pins: Pick<SitePins, "expiresAtMs" | "notBeforeMs">
+) {
+  return (
+    time(pins.notBeforeMs) &&
+    time(pins.expiresAtMs) &&
+    pins.notBeforeMs < pins.expiresAtMs &&
+    pins.expiresAtMs - pins.notBeforeMs <= 30 * 86_400_000
+  );
+}
+
+function allowedOrigin(origin: unknown) {
+  return origin === "https://6529.io" || origin === "6529 Desktop";
+}
+
 export function validSiteSelection(s: SiteSelection): boolean {
   if (!fixedRecord(s, ["pins", "session"])) return false;
   const { session, pins } = s;
@@ -83,22 +98,19 @@ export function validSiteSelection(s: SiteSelection): boolean {
     !fixedRecord(session, ["address", "profileId", "networkId", "delegated"])
   )
     return false;
-  if (pins.origin !== "https://6529.io" && pins.origin !== "6529 Desktop")
-    return false;
+  if (!allowedOrigin(pins.origin)) return false;
   if (
     !isSiteWord(pins.epochId) ||
     pins.epochId !== pins.networkId ||
     !isSiteWord(pins.waveId) ||
     !isSiteWord(pins.policyHash) ||
-    !time(pins.notBeforeMs) ||
-    !time(pins.expiresAtMs) ||
-    pins.notBeforeMs >= pins.expiresAtMs ||
+    !validSiteWindow(pins) ||
     typeof pins.signingSpki !== "string" ||
     !/^0x3059301306072a8648ce3d020106082a8648ce3d03010703420004[0-9a-f]{128}$/.test(
       pins.signingSpki
     ) ||
     session.networkId !== pins.networkId ||
-    session.delegated !== false
+    !Object.is(session.delegated, false)
   )
     return false;
   try {
@@ -136,11 +148,11 @@ async function commitment(text: string) {
   return encode(new Uint8Array(hash));
 }
 
-function packet(input: SignedSiteHead) {
+function packet(input: unknown) {
   // A transport may supply an ordinary JSON object. Never use getters or
   // retain a mutable network response across signature verification.
   if (
-    !input ||
+    input === null ||
     typeof input !== "object" ||
     Array.isArray(input) ||
     Reflect.ownKeys(input).length !== 2

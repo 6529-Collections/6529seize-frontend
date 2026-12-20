@@ -239,3 +239,18 @@ it("rejects READY after loss of the local device grant", async () => {
   expect(lost).toHaveBeenCalledTimes(1);
   expect(relay.ready()).toBe(false);
 });
+
+it("cannot confirm a subscription while the read ticket is still pending", async () => {
+  const { relay, account, view, channel, lost, sent } = setup();
+  const response = Promise.withResolvers<{ ticket: string }>();
+  jest.mocked(account.request).mockImplementationOnce(() => response.promise);
+  const opening = relay.authorize(view);
+  await Promise.resolve();
+  expect(account.request).toHaveBeenCalledTimes(1);
+  channel.deliver({ t: "READY", generation: 1, revision: 4 });
+  response.resolve({ ticket });
+  expect(await opening).toBe(false);
+  expect(lost).toHaveBeenCalledTimes(1);
+  expect(sent).toHaveLength(0);
+  expect(relay.ready()).toBe(false);
+});

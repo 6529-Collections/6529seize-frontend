@@ -1,6 +1,6 @@
 import { designatedWave } from "./public-assignment";
 import { sha256, stringToBytes } from "viem";
-import type { SitePins } from "./site-verifier";
+import { validSiteWindow, type SitePins } from "./site-verifier";
 import { sitePublisherPayload, siteWavePayload } from "./site-receipt";
 import type { PublicRoute } from "./public-scope";
 
@@ -26,14 +26,14 @@ export function installedPeerWave(
   if (
     !selected ||
     selected.waveUuid !== waveId ||
+    !validSiteWindow(selected) ||
     (origin !== "6529 Desktop" && origin !== "6529.io") ||
     Date.now() < selected.notBeforeMs ||
     Date.now() >= selected.expiresAtMs
   )
     return null;
   if (
-    activeSite &&
-    activeSite.pins.waveUuid === waveId &&
+    activeSite?.pins.waveUuid === waveId &&
     activeSite.pins.origin ===
       (origin === "6529 Desktop" ? origin : "https://6529.io")
   )

@@ -63,11 +63,9 @@ export function openPeerAccount(
   const until = exp * 1000;
   if (!Number.isSafeInteger(until) || until <= Date.now()) return null;
   const stop = new AbortController();
-  let detach: (() => void) | undefined;
   function close() {
     if (stop.signal.aborted) return;
     stop.abort();
-    detach?.();
     window.removeEventListener("pagehide", close);
   }
 
@@ -86,9 +84,14 @@ export function openPeerAccount(
       return false;
     }
   }
-  detach = subscribePeerAccount(() => {
+  const detach = subscribePeerAccount(() => {
     if (!current()) close();
   });
+  if (stop.signal.aborted) {
+    detach();
+    return null;
+  }
+  stop.signal.addEventListener("abort", detach, { once: true });
   window.addEventListener("pagehide", close);
   if (!current()) {
     close();

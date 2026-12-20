@@ -18,13 +18,20 @@ export interface PublicView extends PublicRoute {
   readonly includes: (reference: string) => boolean;
 }
 
+export type PeerEndpoint =
+  | "link"
+  | "lookup"
+  | "withdraw"
+  | "checkpoint"
+  | "device-grants";
+
 export interface PeerSession {
   readonly route: PublicRoute;
   readonly viewer: PublicIdentity;
   readonly origin: string;
   readonly current: () => boolean;
   readonly request: (
-    endpoint: "link" | "lookup" | "withdraw" | "checkpoint" | "device-grants",
+    endpoint: PeerEndpoint,
     body: unknown,
     signal: AbortSignal
   ) => Promise<unknown>;

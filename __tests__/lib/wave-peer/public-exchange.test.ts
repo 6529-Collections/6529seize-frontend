@@ -91,7 +91,11 @@ function mockRegistration(
   };
 }
 
-function makeClient(profileId: string, origin: string) {
+function makeClient(
+  profileId: string,
+  origin: string,
+  occupy?: (profileId: string, origin: string) => void
+) {
   const account = privateKeyToAccount(generatePrivateKey());
   const address = account.address.toLowerCase();
   const viewer = { address, profileId };
@@ -113,6 +117,7 @@ function makeClient(profileId: string, origin: string) {
   };
   async function link(input: Record<string, string>) {
     if (!grant) throw new Error("No registered device");
+    occupy?.(profileId, origin);
     const { opening, ...key } = input;
     if (!opening) throw new Error("No commitment opening");
     ref = await publicReference(
@@ -208,6 +213,11 @@ function makeClient(profileId: string, origin: string) {
     address,
     ingress,
     attempts: () => attempts,
+    revoke() {
+      if (!grant) throw new Error("Missing grant");
+      grant = { ...grant, revoked_at: clock };
+      linked = false;
+    },
     seat: () => ({ address, ref }),
     join: (view: PeerView) =>
       joinPeer({ ...action(view), ownLinkPrincipal: principal(address) }, sign),
@@ -296,6 +306,47 @@ it("verifies three alternating device-signed messages and stops on withdrawal", 
   expect(await desktop.state()).toBe("withdrawn");
   expect(await desktop.send(remaining, "no delivery")).toBe("held");
   expect(desktop.attempts()).toBe(1);
+});
+
+it("keeps a Web device and a Desktop device on the same profile and fails closed on a duplicate slot response", async () => {
+  const slots = new Set<string>();
+  const occupy = (id: string, surface: string) => {
+    const key = id + "/" + surface;
+    if (slots.has(key)) throw new Error("Slot already used");
+    slots.add(key);
+  };
+  const web = makeClient(postingProfile, "6529.io", occupy);
+  const desktop = makeClient(postingProfile, "6529 Desktop", occupy);
+  const blank = snapshot([], 1);
+  expect(await web.join(blank)).toBe(true);
+  expect(await desktop.join(blank)).toBe(true);
+  const current = snapshot([web.seat(), desktop.seat()], 2);
+  for (const surface of ["6529.io", "6529 Desktop"]) {
+    const other = makeClient(postingProfile, surface, occupy);
+    await expect(other.join(current)).rejects.toThrow("Slot already used");
+    expect(await other.verify(current)).toBe(false);
+    expect(await other.send(current, "refused")).toBe("held");
+    expect(other.attempts()).toBe(0);
+  }
+  expect(await desktop.verify(current)).toBe(true);
+  expect(await web.verify(current)).toBe(true);
+  expect(await web.leave()).toBe(true);
+  expect(await desktop.leave()).toBe(true);
+});
+
+it("remembers an authenticated revocation without granting access to a replacement", async () => {
+  const { web, desktop, current } = await establish();
+  web.revoke();
+  expect(await web.verify(current)).toBe(false);
+  expect(await web.send(current, "stopped")).toBe("held");
+  expect(web.attempts()).toBe(0);
+  expect(await web.join(current)).toBe(true);
+  expect(await web.verify(current)).toBe(false);
+  expect(await web.verify(snapshot([web.seat(), desktop.seat()], 3))).toBe(
+    true
+  );
+  expect(await desktop.leave()).toBe(true);
+  expect(await web.leave()).toBe(true);
 });
 
 it("requires a fresh authenticated association in addition to a local saved device", async () => {

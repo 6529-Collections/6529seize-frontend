@@ -1,12 +1,12 @@
 // Site authority for a single designated production public Wave.
 // This module does not read browser state, sign messages or authorize delivery.
-export const SITE_HEAD_DOMAIN = "site.public-wave.head.1" as const;
-export const SITE_HEAD_AUDIENCE = "api.6529.io" as const;
+const SITE_HEAD_DOMAIN = "site.public-wave.head.1" as const;
+const SITE_HEAD_AUDIENCE = "api.6529.io" as const;
 export const SITE_MAX_AGE_MS = 60_000;
-export const SITE_MAX_REFS = 128;
-export const SITE_MAX_HEAD_BYTES = 10_240;
+const SITE_MAX_REFS = 128;
+const SITE_MAX_HEAD_BYTES = 10_240;
 
-export type SitePublicViewer = Readonly<{
+type SitePublicViewer = Readonly<{
   profileId: string;
   address: string;
 }>;
@@ -29,7 +29,7 @@ export type SignedSiteHead = Readonly<{
   signature: string;
 }>;
 
-function check(value: unknown): asserts value {
+function check(value: boolean): asserts value {
   if (!value) throw new Error("Public Wave observation unavailable");
 }
 

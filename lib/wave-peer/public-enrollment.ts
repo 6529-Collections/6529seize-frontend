@@ -21,6 +21,7 @@ import {
   peerPaused,
   readPeerDevice,
   rememberChoice,
+  retirePeerDevice,
   savePeerDevice,
   type PeerDevice,
 } from "./public-device";
@@ -98,7 +99,11 @@ async function prepareDevice(action: PeerAction, sign: SignAppGrant) {
   if (!isCurrentAction(action)) return null;
   const consent = consentState(saved);
   if (consent === "withdrawing") return null;
-  if (saved && consent !== "withdrawn" && !saved.grant?.revoked_at) {
+  if (
+    saved &&
+    consent !== "withdrawn" &&
+    (!saved.grant || saved.grant.revoked_at === null)
+  ) {
     const parsed = parsePostingGrant(saved.message);
     if (!parsed) return null;
     if (parsed.fields.expiresAtSeconds * 1000 > Date.now()) return saved;
@@ -200,13 +205,12 @@ async function referenceFor(
     { ...grant, wallet_signature: device.signature },
     { opening, createdAtMs, notBeforeMs }
   );
-  return isCurrentAction(action) &&
-    !peerPaused(grant.id) &&
-    (device.consent?.state === "linking"
-      ? action.ownLinkPrincipal === principal
-      : view.resolvePrincipal(owner.viewer.address) === principal)
-    ? ref
-    : null;
+  if (!isCurrentAction(action) || peerPaused(grant.id)) return null;
+  const currentPrincipal =
+    device.consent.state === "linking"
+      ? action.ownLinkPrincipal
+      : view.resolvePrincipal(owner.viewer.address);
+  return currentPrincipal === principal ? ref : null;
 }
 
 async function linkDevice(action: PeerAction, grant: ApiDeviceGrant) {
@@ -275,8 +279,24 @@ export async function verifyMembership(action: PeerAction, device: PeerDevice) {
   )
     return false;
   const remote = await lookupPeerDevice(owner, grant.id, signal);
+  if (!remote || !isCurrentAction(action)) return false;
+  if (remote.grant.revoked_at !== null) {
+    if (
+      remote.grant.device_key === device.publicKeyHex &&
+      remote.grant.created_at === grant.created_at &&
+      remote.grant.revoked_at >= grant.created_at &&
+      remote.grant.revoked_at <= Date.now()
+    )
+      await retirePeerDevice(
+        owner.route,
+        owner.viewer,
+        grant.id,
+        remote.grant.revoked_at
+      );
+    return false;
+  }
   if (
-    !remote?.active ||
+    !remote.active ||
     !matchesDevice(device, remote.grant) ||
     !matchesGrant(remote.grant, local.fields, local.id) ||
     remote.ref !== saved.ref ||

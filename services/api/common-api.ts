@@ -1,14 +1,15 @@
+import type { PeerEndpoint } from "@/lib/wave-peer/public-scope";
 import { isCanonicalDisplayEndpoint } from "./canonical-display-endpoint";
 import { type DisplayListener, readDisplayResponse } from "./display-response";
-import { publicEnv } from "@/config/env";
+import {
+  buildUrl,
+  getHeaders,
+  usesStoredSession,
+  type ApiRequestOrigin,
+} from "./request-source";
 import { getApiBase } from "@/services/api/api-endpoints";
 import { recordMobileLaunchApiRequest } from "@/utils/monitoring/mobileLaunchTiming";
-import {
-  getAuthJwt,
-  getStagingAuth,
-  getWalletAddress,
-  getWalletRole,
-} from "../auth/auth.utils";
+import { getWalletAddress, getWalletRole } from "../auth/auth.utils";
 import { assertWriteMatchesDisplayedWallet } from "../auth/displayed-wallet-guard";
 import { assertIdentityEditAllowed } from "@/lib/identity-move/editGuard";
 import { prepareSubmissionRequestKey } from "./submission-request-key";
@@ -16,7 +17,6 @@ import { sessionAwareFetch } from "./session-aware-fetch";
 import { assertWavesWriteAllowed } from "@/lib/waves-move/writeGuard";
 
 type ApiErrorMode = "legacy-string" | "structured";
-type ApiRequestOrigin = "api" | "app";
 
 type StructuredApiError = Error & {
   status: number;
@@ -73,57 +73,6 @@ export const getStructuredApiErrorCode = (
 ): string | undefined => {
   const code = getStructuredApiErrorBody(error)?.["code"];
   return typeof code === "string" && code.trim().length > 0 ? code : undefined;
-};
-
-/** Header sets whose Authorization is the stored session this module added. */
-const storedSessionHeaders = new WeakSet<Record<string, string>>();
-
-const hasOwnAuthorization = (headers?: Record<string, string>): boolean =>
-  Object.keys(headers ?? {}).some(
-    (key) => key.toLowerCase() === "authorization"
-  );
-
-const getHeaders = (
-  headers?: Record<string, string>,
-  contentType: boolean = true,
-  includeWalletAuth: boolean = true
-) => {
-  const apiAuth = getStagingAuth();
-  const walletAuth = includeWalletAuth ? getAuthJwt() : null;
-  const result: Record<string, string> = {
-    ...(contentType ? { "Content-Type": "application/json" } : {}),
-    ...(apiAuth ? { "x-6529-auth": apiAuth } : {}),
-    ...(walletAuth ? { Authorization: `Bearer ${walletAuth}` } : {}),
-    ...(headers ?? {}),
-  };
-  if (walletAuth && !hasOwnAuthorization(headers)) {
-    storedSessionHeaders.add(result);
-  }
-  return result;
-};
-
-const buildUrl = (
-  endpoint: string,
-  params?: Record<string, string>,
-  transformParams?: (params: Record<string, string>) => Record<string, string>,
-  requestOrigin: ApiRequestOrigin = "api"
-): string => {
-  let path = `/api/${endpoint}`;
-  const apiEndpoint =
-    requestOrigin === "app" ? publicEnv.BASE_ENDPOINT : getApiBase();
-  let url = `${apiEndpoint}${path}`;
-
-  if (params) {
-    const queryParams = new URLSearchParams();
-    const processedParams = transformParams ? transformParams(params) : params;
-    Object.entries(processedParams).forEach(([key, value]) => {
-      queryParams.set(key, value);
-    });
-    const queryString = queryParams.toString();
-    url += `?${queryString}`;
-  }
-
-  return url;
 };
 
 const normalizeHeaders = (value: unknown): Headers => {
@@ -402,7 +351,7 @@ const executeApiRequest = async <T>({
     method,
     headers,
     usesStoredSession:
-      (manageWalletAuth || pinnedSession) && storedSessionHeaders.has(headers),
+      (manageWalletAuth || pinnedSession) && usesStoredSession(headers),
   });
   assertWavesWriteAllowed({ url, method, body });
   const requestStartedAtMs = getRequestTimingNow();
@@ -618,26 +567,14 @@ export const commonApiFetchWithRetry = async <
   }
 };
 
-export type PeerRequest =
-  | "link"
-  | "lookup"
-  | "withdraw"
-  | "checkpoint"
-  | "device-grants";
-
-export async function postPeerRequest({
-  operation,
-  token,
-  api,
-  body,
-  signal,
-}: {
-  readonly operation: PeerRequest;
+export async function postPeerRequest(input: {
+  readonly operation: PeerEndpoint;
   readonly token: string;
   readonly api: string;
   readonly body: unknown;
   readonly signal: AbortSignal;
 }): Promise<unknown> {
+  const { operation, token, api, body, signal } = input;
   const headers = getHeaders();
   if (
     !token ||
@@ -651,7 +588,7 @@ export async function postPeerRequest({
       ? operation
       : `wave-peer/public-associations/${operation}`
   );
-  if (new URL(url).origin !== api) return null;
+  if (!Object.is(new URL(url).origin, api)) return null;
   return executeApiRequest<unknown>({
     method: "POST",
     url,

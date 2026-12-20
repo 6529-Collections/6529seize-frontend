@@ -4,16 +4,16 @@
 type Stop = () => void;
 type Mark = Readonly<{ origin: object; wallMs: number; tickMs: number }>;
 
-export type SiteClockPort = Readonly<{
+type SiteClockPort = Readonly<{
   clock(): Mark | null;
   arm(wallMs: number, tickMs: number, onLoss: Stop): Stop | null;
   watch(onLoss: Stop): Stop;
   close(): void;
 }>;
 
-function notify(callback: Stop) {
+function notify(stop: Stop) {
   try {
-    callback();
+    stop();
   } catch {
     /* Finish retiring the other owners. */
   }
@@ -36,6 +36,7 @@ function bindPage(page: Window, doc: Document): SiteClockPort | null {
   const listeners = new Set<Stop>();
   let last: Mark | null = null;
   let alive = true;
+  const isAlive = () => alive;
 
   function close() {
     if (!alive) return;
@@ -76,7 +77,7 @@ function bindPage(page: Window, doc: Document): SiteClockPort | null {
         tickMs >= 0 &&
         tickMs <= Number.MAX_SAFE_INTEGER &&
         (!last || (wallMs >= last.wallMs && tickMs >= last.tickMs)) &&
-        alive
+        isAlive()
       ) {
         last = Object.freeze({ origin, wallMs, tickMs });
         return last;
@@ -101,6 +102,7 @@ function bindPage(page: Window, doc: Document): SiteClockPort | null {
       return null;
     let id: number | undefined;
     let pending = true;
+    const stillPending = () => pending;
     function cancel() {
       if (!pending) return;
       pending = false;
@@ -116,9 +118,12 @@ function bindPage(page: Window, doc: Document): SiteClockPort | null {
       if (!pending) return;
       id = undefined;
       const now = clock();
-      if (!now || !pending) return;
+      if (!now || !stillPending()) return;
       const left = Math.min(wall - now.wallMs, tick - now.tickMs);
-      if (left <= 0) return expire();
+      if (left <= 0) {
+        expire();
+        return;
+      }
       // Timers can fire early, be throttled, or have a signed 32-bit limit.
       // Never rebase the deadline. Each operation also checks both clocks.
       try {
@@ -133,7 +138,7 @@ function bindPage(page: Window, doc: Document): SiteClockPort | null {
     }
     listeners.add(expire);
     schedule();
-    return pending ? cancel : null;
+    return stillPending() ? cancel : null;
   }
 
   try {

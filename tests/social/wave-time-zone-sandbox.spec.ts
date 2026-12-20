@@ -164,7 +164,7 @@ test.describe("Display time zone @auth @local-only", () => {
       .toBe(true);
     // An ordinary Wave must keep its existing controls without loading peer chat.
     await expect(
-      header.getByRole("button", { name: "P2P", exact: true })
+      header.getByRole("button", { name: /^(?:Sign in for )?P2P$/ })
     ).toHaveCount(0);
     const originalHeaderWidth = (await header.boundingBox())!.width;
     const narrowViewportWidth = Math.round(1280 + 600 - originalHeaderWidth);

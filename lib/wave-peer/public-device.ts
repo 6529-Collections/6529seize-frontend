@@ -3,8 +3,7 @@ import type { ApiDeviceGrant } from "@/generated/models/ApiDeviceGrant";
 import type { StoredDeviceKey } from "@/lib/device-signing/device-key-storage";
 import { SIGNING_EXPIRY_MARGIN_MS } from "@/lib/device-signing/device-key-store";
 import { createStore, get, update } from "@/lib/storage/idb-keyval";
-import type { PublicIdentity } from "./public-scope";
-import type { PublicRoute } from "./public-scope";
+import type { PublicIdentity, PublicRoute } from "./public-scope";
 
 // Never replace the normal signed-message device or its MLS association.
 // A lost registration response can be retried with the original signature.
@@ -68,7 +67,7 @@ export function savePeerDevice(
 }
 
 const withdrawn = new Set<string>();
-export function revokedPeerGrant(id: string) {
+function revokedPeerGrant(id: string) {
   return withdrawn.has(id);
 }
 
@@ -148,7 +147,7 @@ export async function allocatePeerSequence(
 // late link response or a page reload from undoing a withdrawal. The grant
 // itself has separate scope and revocation. Never forge grant.revoked_at.
 export const DISCLOSURE = SCOPED_PROJECTION;
-export type ConsentState = "linking" | "linked" | "withdrawing" | "withdrawn";
+type ConsentState = "linking" | "linked" | "withdrawing" | "withdrawn";
 interface SavedChoice {
   readonly grantId: string;
   readonly disclosure: string;
@@ -157,7 +156,7 @@ interface SavedChoice {
   readonly accepted?: AcceptedConsent;
 }
 
-export interface AcceptedConsent {
+interface AcceptedConsent {
   readonly createdAtMs: number;
   readonly notBeforeMs: number;
   readonly ref: string;

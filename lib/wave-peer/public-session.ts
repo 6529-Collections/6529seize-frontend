@@ -1,5 +1,4 @@
 import { isAuthSessionForProfile } from "@/components/auth/auth-session-scope";
-import { isSignedMessagesEnabled } from "@/lib/device-signing/feature";
 import { isOwnProfileSession } from "@/lib/device-signing/own-profile-session";
 import {
   AUTH_TOKEN_CHANGED_EVENT,
@@ -11,10 +10,6 @@ import {
 import type { PublicIdentity } from "./public-scope";
 
 // React can still show the previous profile while a session is changing.
-export function isPublicPostingSession(viewer: PublicIdentity) {
-  return isSignedMessagesEnabled() && isDirectPeerSession(viewer);
-}
-
 export function isDirectPeerSession(viewer: PublicIdentity) {
   if (getWalletAddress()?.toLowerCase() !== viewer.address) return false;
   const account = getConnectedWalletAccounts().find(

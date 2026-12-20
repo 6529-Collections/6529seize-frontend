@@ -74,8 +74,7 @@ export function peerLogin(
     cached = createLogin(account, installation, tag);
   }
   if (
-    !cached ||
-    !cached.port.clock() ||
+    !cached?.port.clock() ||
     cached.until !== account.until ||
     cached.session.address !== account.viewer.address ||
     cached.session.profileId !== account.viewer.profileId ||

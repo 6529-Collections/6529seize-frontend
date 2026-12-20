@@ -142,7 +142,7 @@ async function signPost(
   });
 }
 
-export function publicationBody({ event, grant }: PublicPacket) {
+function publicationBody({ event, grant }: PublicPacket) {
   return JSON.stringify({ t: "PUB", rid: 1, event, grant });
 }
 
@@ -210,7 +210,7 @@ export async function publishPeerPost(
   );
   if (!packet || !permit()) return "held";
   const local = await readPublicPost(view, packet);
-  if (!local || local.text !== text || !permit()) return "held";
+  if (local?.text !== text || !permit()) return "held";
   const bytes = publicationBody(packet);
   const challenge = sha256(stringToBytes(bytes));
   const ticket = await requestPeerTicket(owner, "publish", challenge, signal);

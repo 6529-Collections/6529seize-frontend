@@ -194,7 +194,9 @@ export class PublicPanel {
     this.device = device;
     const state = consentState(device);
     this.joinedId =
-      state && state !== "withdrawn" ? (device?.grant?.id ?? null) : null;
+      state && state !== "withdrawn" && device?.grant?.revoked_at === null
+        ? device.grant.id
+        : null;
     if (
       this.joinedId &&
       (state === "withdrawing" || peerPaused(this.joinedId))
@@ -280,7 +282,11 @@ export class PublicPanel {
         this.fail(step);
     });
     const device = this.device;
-    if (!device?.grant || !linkedPeer(device, device.grant.id)) {
+    if (
+      !device?.grant ||
+      !linkedPeer(device, device.grant.id) ||
+      device.grant.expires_at <= Date.now()
+    ) {
       this.refreshing = false;
       this.update("join");
     } else {
@@ -316,7 +322,7 @@ export class PublicPanel {
   private checkExpiry(step: Work) {
     globalThis.clearTimeout(this.expiryTimer);
     const own = this.device?.grant?.expires_at;
-    if (!own) return;
+    if (own === undefined) return;
     const delay =
       Math.min(this.timeline.earliestExpiry(), own - SIGNING_EXPIRY_MARGIN_MS) -
       Date.now();
@@ -456,7 +462,8 @@ export class PublicPanel {
     try {
       const gated = {
         ready: () => this.eligibleDevice() && relay.ready(),
-        submit: relay.submit,
+        submit: (...args: Parameters<PeerRelay["submit"]>) =>
+          relay.submit(...args),
       };
       result = await publishPeerPost(
         {

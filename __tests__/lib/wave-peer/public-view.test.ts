@@ -14,7 +14,10 @@ import {
   siteWavePayload,
   type SiteReceiptHead,
 } from "@/lib/wave-peer/site-receipt";
-import type { SitePins } from "@/lib/wave-peer/site-verifier";
+import {
+  validSiteSelection,
+  type SitePins,
+} from "@/lib/wave-peer/site-verifier";
 import { clock, postingProfile, route } from "./public-fixture";
 
 const epochId = route.networkId;
@@ -137,6 +140,8 @@ async function setup(
   return {
     account,
     verifier,
+    pins,
+    session,
     lose() {
       for (const stop of watches) stop();
     },
@@ -150,6 +155,24 @@ async function setup(
     openCount: () => watches.size + timers.size,
   };
 }
+
+it("keeps the 30-day site assignment separate from a shorter device grant", async () => {
+  const { pins, session, verifier } = await setup();
+  const valid = (duration: number) =>
+    validSiteSelection(
+      Object.freeze({
+        session,
+        pins: Object.freeze({
+          ...pins,
+          expiresAtMs: pins.notBeforeMs + duration,
+        }),
+      })
+    );
+  expect(valid(30 * 86_400_000)).toBe(true);
+  expect(valid(30 * 86_400_000 + 1)).toBe(false);
+  expect(valid(0)).toBe(false);
+  verifier.close();
+});
 
 it("accepts one verified public reference on its own and revokes it on session loss", async () => {
   const { account, verifier, lose, openCount } = await setup();

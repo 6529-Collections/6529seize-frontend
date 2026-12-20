@@ -6,12 +6,12 @@ import type { PublicRoute } from "./public-scope";
 export const SCOPED_PROJECTION = "scoped_post_v1" as const;
 export const OPENING_TAG = "6529.p2p.public.optin.v1" as const;
 
-export interface PublicOpening {
+interface PublicOpening {
   readonly opening: string;
   readonly createdAtMs: number;
   readonly notBeforeMs: number;
 }
-export interface LinkProof {
+interface LinkProof {
   readonly id: string;
   readonly wallet: string;
   readonly device_key: string;

@@ -7,7 +7,7 @@ import type { PeerSender } from "./public-publish";
 import { parsePublicPacket, type PublicPacket } from "./public-packet";
 import { freshSiteChallenge } from "./site-verifier";
 
-const integer = z.number().int().positive().safe();
+const integer = z.number().int().positive();
 const ready = z
   .object({ t: z.literal("READY"), generation: integer, revision: integer })
   .strict();
@@ -23,7 +23,11 @@ const inbox = z
   .strict();
 const packet = z.discriminatedUnion("t", [ready, acknowledgment, inbox]);
 const TIMEOUT = 9000;
-type Admission = { view: PeerView; finish: (ok: boolean) => void };
+type Admission = {
+  requested: boolean;
+  view: PeerView;
+  finish: (ok: boolean) => void;
+};
 type Pending = { id: string; finish: (ok: boolean) => void };
 
 export interface PeerRelay extends PeerSender {
@@ -99,22 +103,29 @@ export function openPeerRelay(
   channel.onerror = fail;
   channel.onopen = () => {
     globalThis.clearTimeout(timer);
-    if (!isOpen()) return fail();
+    if (!isOpen()) {
+      fail();
+      return;
+    }
     started.resolve(true);
   };
   channel.onmessage = ({ data }: MessageEvent<unknown>) => {
     try {
-      if (!isOpen() || typeof data !== "string" || data.length > 65536)
-        return fail();
+      if (!isOpen() || typeof data !== "string" || data.length > 65536) {
+        fail();
+        return;
+      }
       const incoming = packet.parse(JSON.parse(data));
       if (incoming.t === "READY") {
         if (
-          !admission ||
+          !admission?.requested ||
           !admission.view.current() ||
           incoming.generation !== admission.view.generation ||
           incoming.revision <= Math.max(admission.view.revision, revision)
-        )
-          return fail();
+        ) {
+          fail();
+          return;
+        }
         const granted = admission;
         admission = null;
         current = granted.view;
@@ -122,16 +133,19 @@ export function openPeerRelay(
         revision = incoming.revision;
         granted.finish(true);
       } else if (incoming.t === "ACK") {
-        if (!pending || pending.id !== incoming.event_id || !current?.current())
-          return fail();
+        if (pending?.id !== incoming.event_id || !current?.current()) {
+          fail();
+          return;
+        }
         const completed = pending;
         pending = null;
-        completed.finish(
-          incoming.status === "accepted" || incoming.status === "duplicate"
-        );
+        // Only accepted and previously accepted IDs pass the ACK schema.
+        completed.finish(true);
       } else {
-        if (generation === null || !(admission?.view ?? current)?.current())
-          return fail();
+        if (generation === null || !(admission?.view ?? current)?.current()) {
+          fail();
+          return;
+        }
         receive(
           parsePublicPacket({ event: incoming.event, grant: incoming.grant })
         );
@@ -153,7 +167,12 @@ export function openPeerRelay(
     )
       return false;
     const call = Promise.withResolvers<boolean>();
-    admission = { view, finish: settled(signal, call.resolve, fail) };
+    const active = {
+      requested: false,
+      view,
+      finish: settled(signal, call.resolve, fail),
+    };
+    admission = active;
     try {
       if (!(await started.promise) || !view.current() || !isOpen())
         throw Error();
@@ -164,8 +183,8 @@ export function openPeerRelay(
         challenge,
         signal
       );
-      if (!isOpen() || !view.current() || admission?.view !== view)
-        throw Error();
+      if (!isOpen() || !view.current() || admission !== active) throw Error();
+      active.requested = true;
       channel.send(JSON.stringify({ ticket, challenge }));
     } catch {
       fail();

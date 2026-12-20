@@ -4,6 +4,7 @@ import "@/i18n/namespaces/wave-stream-controls";
 import dynamic from "next/dynamic";
 import { useCallback, useLayoutEffect, useState } from "react";
 import type { ApiWave } from "@/generated/models/ApiWave";
+import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { useAppGrantSigner } from "@/components/auth/useAppGrantSigner";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -20,6 +21,37 @@ import type { PublicIdentity } from "@/lib/wave-peer/public-scope";
 import { useDirectWaveViewer } from "./useDirectWaveViewer";
 
 const PublicWaveDialog = dynamic(() => import("./PublicWaveDialog"));
+const controlClass =
+  "tw-min-h-9 tw-shrink-0 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-text-sm tw-font-semibold tw-text-iron-100 tw-transition-colors hover:tw-bg-iron-800 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400";
+
+function SignInForPeerChat() {
+  const locale = useBrowserLocale();
+  const {
+    connectionState,
+    hasActiveWalletAddress,
+    seizeConnect,
+    seizeConnectOpen,
+    isSigningOutAll,
+  } = useSeizeConnectContext();
+  if (
+    connectionState !== "disconnected" ||
+    hasActiveWalletAddress ||
+    isSigningOutAll
+  )
+    return null;
+  return (
+    <button
+      type="button"
+      className={controlClass}
+      aria-haspopup="dialog"
+      disabled={seizeConnectOpen}
+      aria-busy={seizeConnectOpen || undefined}
+      onClick={() => seizeConnect()}
+    >
+      {t(locale, "waves.streamControls.peer.signIn")}
+    </button>
+  );
+}
 
 function PublicWaveAction({
   wave,
@@ -38,7 +70,8 @@ function PublicWaveAction({
     // Capture the first eligible binding, even if the dialog is opened later.
     // This reads no network data and never registers the device.
     const origin = deviceAudience("6529.io");
-    const site = origin && installedPeerWave(wave.id, origin);
+    if (!origin) return;
+    const site = installedPeerWave(wave.id, origin);
     if (!site) return;
     const owner = openPeerAccount(
       site.route,
@@ -62,7 +95,7 @@ function PublicWaveAction({
         type="button"
         onClick={open}
         title={t(locale, "waves.streamControls.peer.title")}
-        className="tw-min-h-9 tw-shrink-0 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-text-sm tw-font-semibold tw-text-iron-100 tw-transition-colors hover:tw-bg-iron-800 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+        className={controlClass}
       >
         {t(locale, "waves.streamControls.peer.action")}
       </button>
@@ -81,7 +114,8 @@ function PublicWaveAction({
 
 export default function DirectAction({ wave }: { readonly wave: ApiWave }) {
   const viewer = useDirectWaveViewer();
-  if (!viewer || !deviceAudience("6529.io")) return null;
+  if (!deviceAudience("6529.io")) return null;
+  if (!viewer) return <SignInForPeerChat />;
   return (
     <PublicWaveAction
       key={[viewer.address, viewer.profileId, wave.id].join(":")}
