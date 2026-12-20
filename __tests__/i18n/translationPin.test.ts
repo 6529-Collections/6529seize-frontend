@@ -149,3 +149,30 @@ it("does not duplicate existing translations in the sitewide payloads", () => {
     }
   });
 });
+
+it.each(MESSAGE_LOCALES)(
+  "matches the exact wallet prompts and identity action in %s",
+  (locale) => {
+    const dictionary: Text | undefined =
+      locale === "en-US" ? EN_US_MESSAGES : getLocaleDictionary(locale);
+    if (!dictionary) throw new Error("Missing dictionary " + locale);
+    const messages: Text =
+      locale === "en-GB" ? { ...EN_US_MESSAGES, ...dictionary } : dictionary;
+    expect(messages["memes.submission.signing.review"]).toContain(
+      "Submit a Meme Card to The Memes"
+    );
+    expect(messages["memes.submission.signing.rabbyDescription"]).toContain(
+      "Unknown Signature Type"
+    );
+    expect(messages["tools.botGrant.walletShows"]).toContain(
+      "6529 Device Grant"
+    );
+    const device = messages["tools.botGrant.walletDevice"];
+    expect(device).toContain("this device");
+    expect(device).toContain("your posts");
+    expect(device).toContain("{bot}");
+    const action = messages["chainIdentity.wallets.leave"];
+    expect(action).toBeTruthy();
+    expect(messages["chainIdentity.error.REMOVE_NOT_SELF"]).toContain(action);
+  }
+);
