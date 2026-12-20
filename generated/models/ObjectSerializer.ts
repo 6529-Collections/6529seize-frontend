@@ -134,6 +134,7 @@ export * from '../models/ApiBulkRateSkippedIdentity';
 export * from '../models/ApiBulkRepRequest';
 export * from '../models/ApiBulkRepTarget';
 export * from '../models/ApiChainRelayError';
+export * from '../models/ApiChainRelayJoinOutcome';
 export * from '../models/ApiChainRelayJoinSignature';
 export * from '../models/ApiChainRelayJoinSigner';
 export * from '../models/ApiChainRelayJoinTypedData';
@@ -1333,6 +1334,7 @@ import { ApiBulkRateSkippedIdentity } from '../models/ApiBulkRateSkippedIdentity
 import { ApiBulkRepRequest } from '../models/ApiBulkRepRequest';
 import { ApiBulkRepTarget } from '../models/ApiBulkRepTarget';
 import { ApiChainRelayError } from '../models/ApiChainRelayError';
+import { ApiChainRelayJoinOutcome } from '../models/ApiChainRelayJoinOutcome';
 import { ApiChainRelayJoinSignature } from '../models/ApiChainRelayJoinSignature';
 import { ApiChainRelayJoinSigner } from '../models/ApiChainRelayJoinSigner';
 import { ApiChainRelayJoinTypedData } from '../models/ApiChainRelayJoinTypedData';
@@ -1992,7 +1994,7 @@ import { ApiNftTdhPage } from '../models/ApiNftTdhPage';
 import { ApiNftsPage } from '../models/ApiNftsPage';
 import { ApiNonceResponse } from '../models/ApiNonceResponse';
 import { ApiNotification        } from '../models/ApiNotification';
-import { ApiNotificationAdditionalContextV2                                                  } from '../models/ApiNotificationAdditionalContextV2';
+import { ApiNotificationAdditionalContextV2                                                   } from '../models/ApiNotificationAdditionalContextV2';
 import { ApiNotificationCause } from '../models/ApiNotificationCause';
 import { ApiNotificationDropReactedReactor } from '../models/ApiNotificationDropReactedReactor';
 import { ApiNotificationPollVoteOption } from '../models/ApiNotificationPollVoteOption';
@@ -2458,6 +2460,7 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiAttachmentStatus",
     "ApiAttachmentUploadMimeType",
     "ApiChainRelayErrorOutcomeEnum",
+    "ApiChainRelayJoinOutcomeStateEnum",
     "ApiChainRelayJoinSignatureRoleEnum",
     "ApiChainRelayJoinSignatureKeyTypeEnum",
     "ApiChainRelayJoinSignerRoleEnum",
@@ -2910,6 +2913,7 @@ let typeMap: {[index: string]: any} = {
     "ApiBulkRepRequest": ApiBulkRepRequest,
     "ApiBulkRepTarget": ApiBulkRepTarget,
     "ApiChainRelayError": ApiChainRelayError,
+    "ApiChainRelayJoinOutcome": ApiChainRelayJoinOutcome,
     "ApiChainRelayJoinSignature": ApiChainRelayJoinSignature,
     "ApiChainRelayJoinSigner": ApiChainRelayJoinSigner,
     "ApiChainRelayJoinTypedData": ApiChainRelayJoinTypedData,
