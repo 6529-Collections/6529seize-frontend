@@ -382,3 +382,63 @@ it("requires a fresh authenticated association in addition to a local saved devi
   expect(await web.leave()).toBe(false);
   expect(await desktop.leave()).toBe(true);
 });
+
+async function inTransit() {
+  const { web, desktop, current } = await establish();
+  expect(await web.send(current, "In transit")).toBe("accepted");
+  const packet = web.ingress[0];
+  if (!packet) throw new Error("No signed message");
+  return { packet, current, web, desktop };
+}
+
+it("rechecks an in-flight delivery under a replacement view of the same roster", async () => {
+  const { packet, current } = await inTransit();
+  const reader = peerTimeline();
+  const pending = reader.receive(current, packet);
+  const next = { ...current, revision: current.revision + 1 };
+  expect(await reader.renew(next)).toBe(true);
+  expect(await pending).toBe(false);
+  expect(reader.list()).toMatchObject([{ text: "In transit" }]);
+  expect(await reader.receive(next, packet)).toBe(true);
+  expect(reader.list()).toHaveLength(1);
+});
+
+it("drops an in-flight delivery on a roster change or a missing association", async () => {
+  const { packet, current } = await inTransit();
+  for (const next of [
+    { ...current, generation: current.generation + 1 },
+    { ...current, includes: () => false },
+  ]) {
+    const reader = peerTimeline();
+    const pending = reader.receive(current, packet);
+    expect(await reader.renew(next)).toBe(true);
+    expect(await pending).toBe(false);
+    expect(reader.list()).toEqual([]);
+  }
+});
+
+it("waits for a slightly faster sender without accepting a future event or a stale view", async () => {
+  const { packet, current } = await inTransit();
+  const reader = peerTimeline();
+  jest.useFakeTimers({ now: clock - 2001 });
+  try {
+    expect(await reader.receive(current, packet)).toBe(false);
+    jest.advanceTimersByTime(1);
+    const abandoned = reader.receive(current, packet);
+    reader.clear();
+    expect(await abandoned).toBe(false);
+    expect(jest.getTimerCount()).toBe(0);
+    let active = true;
+    const stale = reader.receive({ ...current, current: () => active }, packet);
+    const delayed = reader.receive(current, packet);
+    active = false;
+    jest.advanceTimersByTime(1999);
+    expect(reader.list()).toEqual([]);
+    jest.advanceTimersByTime(1);
+    expect(await stale).toBe(false);
+    expect(await delayed).toBe(true);
+    expect(reader.list()).toMatchObject([{ text: "In transit" }]);
+  } finally {
+    jest.useRealTimers();
+  }
+});
