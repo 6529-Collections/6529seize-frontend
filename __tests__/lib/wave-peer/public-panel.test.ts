@@ -25,7 +25,8 @@ jest.mock("@/lib/wave-peer/public-head", () => ({
   bindPeerView: (_: unknown, head: unknown) => head,
 }));
 jest.mock("@/lib/wave-peer/public-enrollment", () => ({
-  verifyMembership: () => mockProof(),
+  verifyMembership: (_: unknown, _device: unknown, onInactive?: () => void) =>
+    mockProof(onInactive),
   leavePeer: () => mockWithdraw(),
 }));
 jest.mock("@/lib/wave-peer/public-publish", () => ({
@@ -52,9 +53,10 @@ const mockDevice = (expires_at: number) => ({
   grant: { id: "saved", revoked_at: null, expires_at },
 });
 
-function install() {
+function install(background?: PeerAccount["background"]) {
   const life = new AbortController();
   const owner: PeerAccount = {
+    background,
     viewer: { address: "0x" + "41".repeat(20), profileId: postingProfile },
     signal: life.signal,
     route,
@@ -82,16 +84,19 @@ function install() {
     },
   };
   mockVerifier.mockReturnValue(authority);
+  const sign = jest.fn();
   const panel = new PublicPanel(
     owner,
     { route } as PeerInstallation,
-    jest.fn(),
+    sign,
     () => true
   );
   const release = panel.subscribe(jest.fn());
   panel.start();
   return {
     panel,
+    owner,
+    sign,
     life,
     observe,
     view,
@@ -149,6 +154,177 @@ it("holds a displayed log during ordinary renewal, blocks Send and clears the lo
   expect(mockAuthorize).toHaveBeenCalledTimes(2);
   release();
   expect(jest.getTimerCount()).toBe(0);
+});
+
+function backgroundFixture() {
+  const next = new AbortController();
+  const detach = jest.fn();
+  const watch = jest.fn((_onLoss: () => void) => detach);
+  const reopen = jest.fn<PeerAccount | null, []>();
+  const panel = install({ watch, reopen });
+  reopen.mockReturnValue({
+    ...panel.owner,
+    signal: next.signal,
+    background: undefined,
+    current: () => !next.signal.aborted,
+    close: () => next.abort(),
+  });
+  return { ...panel, watch, reopen, detach, next };
+}
+
+it("closes on hiding and requires an explicit new check before displaying any posts", async () => {
+  const { panel, life, observe, view, reopen, next, detach, sign, release } =
+    backgroundFixture();
+  await jest.advanceTimersByTimeAsync(0);
+  expect(panel.snapshot().phase).toBe("connected");
+  life.abort();
+  expect(panel.snapshot()).toMatchObject({
+    phase: "paused",
+    generation: null,
+    posts: [],
+    peers: 0,
+    canLeave: false,
+  });
+  expect(mockCloseRelay).toHaveBeenCalledTimes(1);
+  expect(await panel.join()).toBe(false);
+  expect(await panel.leave()).toBe(false);
+  expect(await panel.send("hold")).toBe("held");
+  await jest.advanceTimersByTimeAsync(60000);
+  expect(reopen).not.toHaveBeenCalled();
+  expect(observe).toHaveBeenCalledTimes(1);
+  const pending = Promise.withResolvers<ReturnType<typeof view>>();
+  observe.mockReturnValueOnce(pending.promise);
+  mockRows.mockReturnValue([]);
+  panel.retry();
+  panel.retry();
+  await jest.advanceTimersByTimeAsync(0);
+  expect(reopen).toHaveBeenCalledTimes(1);
+  expect(detach).toHaveBeenCalledTimes(1);
+  expect(observe).toHaveBeenCalledTimes(2);
+  expect(panel.snapshot()).toMatchObject({ phase: "pending", posts: [] });
+  expect(mockAuthorize).toHaveBeenCalledTimes(1);
+  pending.resolve(view());
+  await jest.advanceTimersByTimeAsync(0);
+  expect(mockProof).toHaveBeenCalledTimes(2);
+  expect(mockAuthorize).toHaveBeenCalledTimes(2);
+  expect(panel.snapshot()).toMatchObject({ phase: "connected", posts: [] });
+  expect(mockPublish).not.toHaveBeenCalled();
+  expect(sign).not.toHaveBeenCalled();
+  expect(life.signal.aborted).toBe(true);
+  release();
+  expect(next.signal.aborted).toBe(true);
+  expect(jest.getTimerCount()).toBe(0);
+});
+
+it("keeps delivery uncertain through a pause and never resends a pending post", async () => {
+  const { panel, life, sign, release } = backgroundFixture();
+  await jest.advanceTimersByTimeAsync(0);
+  const send = Promise.withResolvers<string>();
+  mockPublish.mockReturnValueOnce(send.promise);
+  const result = panel.send("first");
+  expect(panel.snapshot().phase).toBe("sending");
+  life.abort();
+  expect(panel.snapshot()).toMatchObject({
+    phase: "paused",
+    notice: null,
+    deliveryUncertain: true,
+  });
+  panel.retry();
+  await jest.advanceTimersByTimeAsync(0);
+  send.resolve("accepted");
+  expect(await result).toBe("uncertain");
+  expect(panel.snapshot()).toMatchObject({
+    phase: "connected",
+    notice: null,
+    deliveryUncertain: true,
+  });
+  expect(mockPublish).toHaveBeenCalledTimes(1);
+  expect(sign).not.toHaveBeenCalled();
+  release();
+});
+
+it.each([0, 2])(
+  "keeps a paused send unconfirmed while explaining only verified inactive membership (roster size %i)",
+  async (size) => {
+    const { panel, observe, view, life, sign, release } = backgroundFixture();
+    await jest.advanceTimersByTimeAsync(0);
+    const send = Promise.withResolvers<string>();
+    mockPublish.mockReturnValueOnce(send.promise);
+    const result = panel.send("once");
+    life.abort();
+    observe.mockResolvedValue({ ...view(), size });
+    mockProof.mockImplementation((onInactive?: () => void) => {
+      onInactive?.();
+      return false;
+    });
+
+    panel.retry();
+    await jest.advanceTimersByTimeAsync(4499);
+    expect(panel.snapshot().phase).toBe("pending");
+    await jest.advanceTimersByTimeAsync(1);
+    expect(observe).toHaveBeenCalledTimes(5);
+    expect(mockProof).toHaveBeenCalledTimes(size === 0 ? 2 : 5);
+    send.resolve("accepted");
+    expect(await result).toBe("uncertain");
+    expect(panel.snapshot()).toMatchObject({
+      phase: "offline",
+      notice: "membershipInactive",
+      deliveryUncertain: true,
+      canLeave: true,
+      posts: [],
+    });
+    expect(await panel.join()).toBe(false);
+    expect(await panel.send("no")).toBe("held");
+    expect(mockAuthorize).toHaveBeenCalledTimes(1);
+    expect(mockWithdraw).not.toHaveBeenCalled();
+    expect(mockPublish).toHaveBeenCalledTimes(1);
+    expect(sign).not.toHaveBeenCalled();
+
+    // A new check cannot reuse the previous inactivity finding.
+    mockProof.mockResolvedValue(false);
+    panel.retry();
+    await jest.advanceTimersByTimeAsync(4500);
+    expect(panel.snapshot()).toMatchObject({
+      phase: "offline",
+      notice: null,
+      deliveryUncertain: true,
+      canLeave: true,
+    });
+    expect(mockPublish).toHaveBeenCalledTimes(1);
+    expect(mockWithdraw).not.toHaveBeenCalled();
+    release();
+  }
+);
+
+it("discards the pause on a session change and refuses to resume", async () => {
+  const { panel, life, observe, watch, reopen, release } = backgroundFixture();
+  await jest.advanceTimersByTimeAsync(0);
+  life.abort();
+  watch.mock.calls[0]?.[0]();
+  panel.retry();
+  expect(panel.snapshot()).toMatchObject({
+    phase: "offline",
+    notice: "sessionEnded",
+    posts: [],
+  });
+  expect(reopen).not.toHaveBeenCalled();
+  expect(observe).toHaveBeenCalledTimes(1);
+  release();
+});
+
+it("fails closed when the original login cannot be reopened", async () => {
+  const { panel, life, observe, reopen, release } = backgroundFixture();
+  await jest.advanceTimersByTimeAsync(0);
+  life.abort();
+  reopen.mockReturnValue(null);
+  panel.retry();
+  expect(panel.snapshot()).toMatchObject({
+    phase: "offline",
+    notice: "sessionEnded",
+    posts: [],
+  });
+  expect(observe).toHaveBeenCalledTimes(1);
+  release();
 });
 
 it("withdraws from an authenticated account even if a pending renewal has failed", async () => {
@@ -219,6 +395,67 @@ it("cancels the expiry wake when the user leaves during the signing margin", asy
   release();
 });
 
+it.each([0, 2])(
+  "requires explicit withdrawal and rechecking for confirmed inactive membership (roster size %i)",
+  async (size) => {
+    mockProof.mockImplementation((onInactive?: () => void) => {
+      onInactive?.();
+      return false;
+    });
+    const { panel, observe, sign, view, release } = install();
+    observe.mockResolvedValue({ ...view(), size });
+    await jest.advanceTimersByTimeAsync(4499);
+    expect(panel.snapshot()).toMatchObject({ phase: "pending", notice: null });
+    await jest.advanceTimersByTimeAsync(1);
+    expect(observe).toHaveBeenCalledTimes(4);
+    expect(mockProof).toHaveBeenCalledTimes(size === 0 ? 1 : 4);
+    expect(panel.snapshot()).toMatchObject({
+      phase: "offline",
+      notice: "membershipInactive",
+      canLeave: true,
+      posts: [],
+    });
+    expect(await panel.join()).toBe(false);
+    expect(await panel.send("blocked")).toBe("held");
+    expect(mockAuthorize).not.toHaveBeenCalled();
+    expect(mockWithdraw).not.toHaveBeenCalled();
+    panel.retry();
+    expect(panel.snapshot().notice).toBeNull();
+    await jest.advanceTimersByTimeAsync(4500);
+    expect(panel.snapshot().notice).toBe("membershipInactive");
+    panel.suspend();
+    expect(panel.snapshot()).toMatchObject({
+      phase: "offline",
+      canLeave: true,
+      notice: null,
+    });
+    expect(mockWithdraw).not.toHaveBeenCalled();
+    expect(await panel.leave()).toBe(true);
+    expect(mockWithdraw).toHaveBeenCalledTimes(1);
+    expect(panel.snapshot()).toMatchObject({ phase: "left", canLeave: false });
+    mockRead.mockResolvedValue(undefined);
+    panel.retry();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(panel.snapshot()).toMatchObject({ phase: "join", notice: null });
+    expect(sign).not.toHaveBeenCalled();
+    expect(mockPublish).not.toHaveBeenCalled();
+    release();
+  }
+);
+
+it("does not infer an inactive membership from a relay failure", async () => {
+  mockAuthorize.mockResolvedValue(false);
+  const { panel, release } = install();
+  await jest.advanceTimersByTimeAsync(4500);
+  expect(panel.snapshot()).toMatchObject({
+    phase: "offline",
+    notice: null,
+    canLeave: true,
+  });
+  expect(mockWithdraw).not.toHaveBeenCalled();
+  release();
+});
+
 it("requires another sign-in after losing the login clock and permits only direct withdrawal", async () => {
   const { panel, invalidate, release } = install();
   await jest.advanceTimersByTimeAsync(0);
@@ -252,6 +489,7 @@ it("rejects a delayed send result after an account switch without trying again",
   expect(panel.snapshot()).toMatchObject({
     phase: "offline",
     notice: "sessionEnded",
+    deliveryUncertain: false,
     posts: [],
     canLeave: false,
   });

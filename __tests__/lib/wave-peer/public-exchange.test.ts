@@ -218,6 +218,9 @@ function makeClient(
     ingress,
     attempts: () => attempts,
     signatures: () => signatureRequests,
+    endMembership() {
+      linked = false;
+    },
     revoke() {
       if (!grant) throw new Error("Missing grant");
       grant = { ...grant, revoked_at: clock };
@@ -226,8 +229,8 @@ function makeClient(
     seat: () => ({ address, ref }),
     join: (view: PeerView) =>
       joinPeer({ ...action(view), ownLinkPrincipal: principal(address) }, sign),
-    verify: async (view: PeerView) =>
-      verifyMembership(action(view), await device()),
+    verify: async (view: PeerView, onInactive?: () => void) =>
+      verifyMembership(action(view), await device(), onInactive),
     send: async (view: PeerView, text: string) =>
       publishPeerPost(action(view), sender, await device(), text),
     leave: () => leavePeer(owner, grantId, signal),
@@ -277,6 +280,29 @@ it("does not request a signature if enrollment is busy or the account has closed
   expect(await web.join(blank)).toBe(false);
   expect(web.signatures()).toBe(0);
   expect(web.seat().ref).toBe("");
+});
+
+it("confirms an inactive association without withdrawing, signing or renewing it", async () => {
+  const web = makeClient(postingProfile, "6529.io");
+  const empty = snapshot([], 1);
+  const inactive = jest.fn();
+  expect(await web.join(empty)).toBe(true);
+  const active = snapshot([web.seat()], 2);
+  expect(await web.verify(active, inactive)).toBe(true);
+  expect(await web.verify(empty, inactive)).toBe(false);
+  web.endMembership();
+  expect(await web.verify(active, inactive)).toBe(false);
+  expect(inactive).not.toHaveBeenCalled();
+  expect(await web.verify(snapshot([], 3), inactive)).toBe(false);
+  expect(inactive).toHaveBeenCalledTimes(1);
+  expect(await web.state()).toBe("linked");
+  expect(web.signatures()).toBe(1);
+  expect(await web.leave()).toBe(true);
+  expect(await web.state()).toBe("withdrawn");
+  expect(web.signatures()).toBe(1);
+  expect(await web.join(snapshot([], 4))).toBe(true);
+  expect(web.signatures()).toBe(2);
+  expect(await web.verify(snapshot([web.seat()], 5))).toBe(true);
 });
 
 async function establish() {

@@ -173,6 +173,13 @@ your device grant lasts longer.
 - **Verification pending** means the app is checking access. If it shows
   **Disconnected**, select **Check again** when available. If the app asks
   you to sign in again, do that before reopening peer chat.
+- P2P disconnects when the chat goes into the background. When you return,
+  select **Check again** to verify access. Wait for **Connected** before
+  sending.
+- If the panel says this device’s previous P2P connection is no longer
+  active, you can clear the old permission with **Leave**. Wait for
+  confirmation, then select **Check again**. Select **Join on this device**
+  if it appears and you want to rejoin.
 - Wait for **Connected** before sending. Each message is public, and your
   device signs it. Other participants can see your wallet address.
 - Send text only, up to 2,048 UTF-8 bytes per message. Some characters use
