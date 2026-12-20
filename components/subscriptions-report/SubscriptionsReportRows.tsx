@@ -41,14 +41,14 @@ function formatVisibleSubscriptionCount(
   locale: SupportedLocale,
   count: number
 ): string {
-  return `x${formatInteger(locale, count > 0 ? count : 0)}`;
+  return `x${formatInteger(locale, Math.max(0, count || 0))}`;
 }
 
 function formatAccessibleSubscriptionCount(
   locale: SupportedLocale,
   count: number
 ): string {
-  return formatInteger(locale, count > 0 ? count : 0);
+  return formatInteger(locale, Math.max(0, count || 0));
 }
 
 function getMemeCardName(locale: SupportedLocale, name: string): string {

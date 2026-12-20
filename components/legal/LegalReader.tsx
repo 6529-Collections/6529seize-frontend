@@ -61,12 +61,9 @@ export function LegalReader({
           ? t(view.browser, "legal.reader.showEnglish")
           : t(view.browser, "legal.reader.showTranslation")}
       </button>
-      <span
-        role="status"
-        className="tw-min-w-0 tw-break-words tw-text-sm tw-leading-6 tw-text-iron-200"
-      >
+      <output className="tw-min-w-0 tw-break-words tw-text-sm tw-leading-6 tw-text-iron-200">
         {view.translated ? t(view.browser, "legal.reader.notice") : null}
-      </span>
+      </output>
     </div>
   );
 }

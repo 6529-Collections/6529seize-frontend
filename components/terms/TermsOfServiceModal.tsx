@@ -64,8 +64,7 @@ const OpenTermsOfServiceModal: FC<OpenTermsOfServiceModalProps> = ({
             titleId={titleId}
           >
             <div className="tw-p-4">
-              <div
-                role="region"
+              <section
                 aria-labelledby={titleId}
                 tabIndex={0}
                 className="tw-mb-4 tw-max-h-[45dvh] tw-overflow-y-auto tw-overflow-x-hidden tw-break-words tw-rounded-lg tw-border tw-border-iron-800/50 tw-bg-iron-900 tw-p-3 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-blue-500 lg:tw-p-5"
@@ -84,7 +83,7 @@ const OpenTermsOfServiceModal: FC<OpenTermsOfServiceModalProps> = ({
                     {t(locale, "legal.submission.missing")}
                   </div>
                 )}
-              </div>
+              </section>
 
               <button
                 type="button"

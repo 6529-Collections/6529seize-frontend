@@ -82,12 +82,11 @@ const formatCount = (
   value: number | null | undefined,
   one: MessageKey,
   other: MessageKey
-): string | null =>
-  typeof value === "number"
-    ? t(locale, selectPluralCategory(locale, value) === "one" ? one : other, {
-        count: formatNumber(locale, value),
-      })
-    : null;
+): string | null => {
+  if (typeof value !== "number") return null;
+  const key = selectPluralCategory(locale, value) === "one" ? one : other;
+  return t(locale, key, { count: formatNumber(locale, value) });
+};
 
 const formatDiff = (
   additions: number | null | undefined,

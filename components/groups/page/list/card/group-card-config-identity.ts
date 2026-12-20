@@ -26,11 +26,14 @@ export const getGroupCardIdentityValue = ({
     return null;
   }
 
+  if (direction === null) {
+    return t(locale, "groupCriteria.card.identity", {
+      identity: identityLabel,
+    });
+  }
   const key =
-    direction === null
-      ? "groupCriteria.card.identity"
-      : direction === ApiGroupFilterDirection.Received
-        ? "groupCriteria.card.from"
-        : "groupCriteria.card.to";
+    direction === ApiGroupFilterDirection.Received
+      ? "groupCriteria.card.from"
+      : "groupCriteria.card.to";
   return t(locale, key, { identity: identityLabel });
 };

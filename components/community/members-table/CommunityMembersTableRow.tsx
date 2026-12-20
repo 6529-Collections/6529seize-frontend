@@ -3,13 +3,13 @@ import UserCICAndLevel, {
 } from "@/components/user/utils/UserCICAndLevel";
 import UserCICTypeIcon from "@/components/user/utils/user-cic-type/UserCICTypeIcon";
 import { formatActivityTime } from "@/components/latest-activity/formatActivityTime";
-import { formatInteger, formatNumber } from "@/i18n/format";
+import { memberMetrics } from "./memberMetrics";
+import { formatInteger } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/network-browse";
 import type { ApiCommunityMemberOverview } from "@/generated/models/ApiCommunityMemberOverview";
 import { isEthereumAddress } from "@/helpers/AllowlistToolHelpers";
-import { formatLargeNumber } from "@/helpers/Helpers";
 import { ImageScale, getScaledImageUri } from "@/helpers/image.helpers";
 import { DATA_TABLE_INTERACTIVE_ROW_CLASS_NAME } from "@/components/utils/table/tableStyles";
 import Link from "next/link";
@@ -27,23 +27,16 @@ export default function CommunityMembersTableRow({
   readonly rank: number;
 }) {
   const locale = useBrowserLocale();
-  const formattedTdh =
-    locale === "en-US" || locale === "en-GB"
-      ? formatLargeNumber(member.tdh)
-      : formatNumber(locale, member.tdh, {
-          notation: "compact",
-          maximumFractionDigits: 1,
-        });
-  const metric = (value: number) =>
-    value === 0
-      ? "-"
-      : formatNumber(locale, value, { maximumFractionDigits: 20 });
+  const { formattedTdh, metric } = memberMetrics(locale, member.tdh);
   const isNotProfile = isEthereumAddress(member.detail_view_key);
   const isProfile = !isNotProfile;
 
   const textColorClass = isProfile ? "tw-text-iron-50" : "tw-text-iron-400";
   const path = `/${member.detail_view_key}`;
   const tdhId = useId();
+  const tdhLabel = t(locale, "theMemes.card.metric.tdh", {
+    value: metric(member.tdh),
+  });
   const tooltipId = `tdh-tooltip-${member.detail_view_key}`;
   const tdhRate = t(locale, "networkBrowse.members.tdhRate", {
     rate: `${member.tdh_rate > 0 ? "+" : ""}${metric(Math.round(member.tdh_rate))}`,
@@ -101,7 +94,7 @@ export default function CommunityMembersTableRow({
           {member.tdh === 0 ? "-" : formattedTdh}
         </span>
         <span id={tdhId} hidden>
-          TDH: {metric(member.tdh)}. {tdhRate}
+          {tdhLabel}. {tdhRate}
         </span>
         <Tooltip
           id={tooltipId}
@@ -113,7 +106,7 @@ export default function CommunityMembersTableRow({
           }}
         >
           <div className="tw-flex tw-flex-col tw-gap-y-1">
-            <span>TDH: {metric(member.tdh)}</span>
+            <span>{tdhLabel}</span>
             <span>{tdhRate}</span>
           </div>
         </Tooltip>

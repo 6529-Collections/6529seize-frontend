@@ -233,16 +233,13 @@ export default function PushNotificationSettings({
           <IosPushPermissionNotice isActive={isActive} />
         )}
         {isLoading && (
-          <div
-            role="status"
-            className="tw-flex tw-flex-1 tw-items-center tw-justify-center tw-py-12"
-          >
+          <output className="tw-flex tw-flex-1 tw-items-center tw-justify-center tw-py-12">
             <span className="tw-sr-only">{t(locale, "common.loading")}</span>
-            <div
+            <span
               aria-hidden="true"
-              className="tw-size-6 motion-safe:tw-animate-spin tw-rounded-full tw-border-2 tw-border-iron-600 tw-border-t-primary-400"
+              className="tw-size-6 tw-rounded-full tw-border-2 tw-border-iron-600 tw-border-t-primary-400 motion-safe:tw-animate-spin"
             />
-          </div>
+          </output>
         )}
         {!isLoading && !currentSettings && (
           <div className="tw-flex-1 tw-py-8 tw-text-center">

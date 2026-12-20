@@ -45,6 +45,29 @@ const legalKeys = [
 export default function AboutCopyright() {
   const view = useLegalView(legalKeys);
   const { locale } = view;
+  const contactDetails = (
+    <>
+      <p>{t(locale, "legal.copyright.infringement.clause8")}</p>
+      <p>
+        <span lang="en-US">
+          DMCA Compliance, 6529 Collection LLC, 2810 N Church Street, PMB 76435,
+          Wilmington, DE 19802-4447
+        </span>
+        <br />
+        {tRich(locale, "legal.copyright.infringement.clause9", {
+          link1: (
+            <Fragment key="link1">
+              <a href="mailto:6529Ops@6529.io">6529Ops@6529.io</a>
+            </Fragment>
+          ),
+        })}
+        <br />
+        {t(locale, "legal.copyright.contact.phone", {
+          phone: "302.219.0696",
+        })}
+      </p>
+    </>
+  );
   return (
     <Container lang={locale} fluid horizontalPadding={false}>
       <AboutLegalHeader
@@ -77,25 +100,7 @@ export default function AboutCopyright() {
               <li key={key}>{t(locale, key)}</li>
             ))}
           </ol>
-          <p>{t(locale, "legal.copyright.infringement.clause8")}</p>
-          <p>
-            <span lang="en-US">
-              DMCA Compliance, 6529 Collection LLC, 2810 N Church Street, PMB
-              76435, Wilmington, DE 19802-4447
-            </span>
-            <br />
-            {tRich(locale, "legal.copyright.infringement.clause9", {
-              link1: (
-                <Fragment key="link1">
-                  <a href="mailto:6529Ops@6529.io">6529Ops@6529.io</a>
-                </Fragment>
-              ),
-            })}
-            <br />
-            {t(locale, "legal.copyright.contact.phone", {
-              phone: "302.219.0696",
-            })}
-          </p>
+          {contactDetails}
         </Col>
       </Row>
       <Row className="tw-pb-3 tw-pt-3">
@@ -114,25 +119,7 @@ export default function AboutCopyright() {
               <li key={key}>{t(locale, key)}</li>
             ))}
           </ol>
-          <p>{t(locale, "legal.copyright.infringement.clause8")}</p>
-          <p>
-            <span lang="en-US">
-              DMCA Compliance, 6529 Collection LLC, 2810 N Church Street, PMB
-              76435, Wilmington, DE 19802-4447
-            </span>
-            <br />
-            {tRich(locale, "legal.copyright.infringement.clause9", {
-              link1: (
-                <Fragment key="link1">
-                  <a href="mailto:6529Ops@6529.io">6529Ops@6529.io</a>
-                </Fragment>
-              ),
-            })}
-            <br />
-            {t(locale, "legal.copyright.contact.phone", {
-              phone: "302.219.0696",
-            })}
-          </p>
+          {contactDetails}
           <p>{t(locale, "legal.copyright.counterNotification.clause9")}</p>
         </Col>
       </Row>
@@ -152,25 +139,7 @@ export default function AboutCopyright() {
         <Col>
           <h2>{t(locale, "legal.copyright.contact.heading")}</h2>
           <p>{t(locale, "legal.copyright.contact.clause1")}</p>
-          <p>{t(locale, "legal.copyright.infringement.clause8")}</p>
-          <p>
-            <span lang="en-US">
-              DMCA Compliance, 6529 Collection LLC, 2810 N Church Street, PMB
-              76435, Wilmington, DE 19802-4447
-            </span>
-            <br />
-            {tRich(locale, "legal.copyright.infringement.clause9", {
-              link1: (
-                <Fragment key="link1">
-                  <a href="mailto:6529Ops@6529.io">6529Ops@6529.io</a>
-                </Fragment>
-              ),
-            })}
-            <br />
-            {t(locale, "legal.copyright.contact.phone", {
-              phone: "302.219.0696",
-            })}
-          </p>
+          {contactDetails}
         </Col>
       </Row>
     </Container>

@@ -2,9 +2,9 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/network-browse";
 import { formatActivityTime } from "@/components/latest-activity/formatActivityTime";
-import { formatInteger, formatNumber } from "@/i18n/format";
+import { memberMetrics } from "./memberMetrics";
+import { formatInteger } from "@/i18n/format";
 import type { ApiCommunityMemberOverview } from "@/generated/models/ApiCommunityMemberOverview";
-import { formatLargeNumber } from "@/helpers/Helpers";
 import UserLevel from "@/components/user/utils/level/UserLevel";
 import UserCICTypeIcon from "@/components/user/utils/user-cic-type/UserCICTypeIcon";
 import {
@@ -23,17 +23,7 @@ export default function CommunityMembersMobileCard({
   readonly rank: number;
 }) {
   const locale = useBrowserLocale();
-  const formattedTdh =
-    locale === "en-US" || locale === "en-GB"
-      ? formatLargeNumber(member.tdh)
-      : formatNumber(locale, member.tdh, {
-          notation: "compact",
-          maximumFractionDigits: 1,
-        });
-  const metric = (value: number) =>
-    value === 0
-      ? "-"
-      : formatNumber(locale, value, { maximumFractionDigits: 20 });
+  const { formattedTdh, metric } = memberMetrics(locale, member.tdh);
   const isNotProfile = isEthereumAddress(member.detail_view_key);
   const isProfile = !isNotProfile;
   const textColorClass = isProfile ? "tw-text-iron-50" : "tw-text-iron-400";
@@ -92,7 +82,9 @@ export default function CommunityMembersMobileCard({
           <span className="tw-text-xs tw-font-semibold tw-text-iron-50">
             {member.tdh === 0 ? "-" : formattedTdh}
           </span>
-          <span className="tw-text-xxs tw-text-iron-400">TDH</span>
+          <span className="tw-text-xxs tw-text-iron-400">
+            {t(locale, "labels.tdh")}
+          </span>
         </div>
         <div className="tw-flex tw-items-baseline tw-gap-x-1">
           <span className="tw-text-xs tw-font-semibold tw-text-iron-50">

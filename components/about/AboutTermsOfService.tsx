@@ -15,6 +15,14 @@ import {
 } from "./AboutLayout";
 import AboutTermsDefinitions from "./AboutTermsDefinitions";
 
+function aboutLink(slug: AboutSection) {
+  return (
+    <Link href={`/about/${slug}`} target="_blank" rel="noopener noreferrer">
+      6529.io/about/{slug}
+    </Link>
+  );
+}
+
 export default function AboutTermsOfService() {
   const view = useLegalView(legalKeys);
   const { locale } = view;
@@ -140,37 +148,13 @@ export default function AboutTermsOfService() {
               {t(locale, "legal.terms.participationGuidance.clause1")}
               <br />
               <br />
-              <Link
-                href={`/about/${AboutSection.MEMES}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                6529.io/about/{AboutSection.MEMES}
-              </Link>
+              {aboutLink(AboutSection.MEMES)}
               <br />
-              <Link
-                href={`/about/${AboutSection.GRADIENTS}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                6529.io/about/{AboutSection.GRADIENTS}
-              </Link>
+              {aboutLink(AboutSection.GRADIENTS)}
               <br />
-              <Link
-                href={`/about/${AboutSection.MEME_LAB}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                6529.io/about/{AboutSection.MEME_LAB}
-              </Link>
+              {aboutLink(AboutSection.MEME_LAB)}
               <br />
-              <Link
-                href={`/about/${AboutSection.FAQ}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                6529.io/about/{AboutSection.FAQ}
-              </Link>
+              {aboutLink(AboutSection.FAQ)}
             </li>
             <br />
             <br />
@@ -184,13 +168,7 @@ export default function AboutTermsOfService() {
               {t(locale, "legal.terms.intellectualProperty.clause2")}
               <br />
               <br />
-              <Link
-                href={`/about/${AboutSection.LICENSE}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                6529.io/about/{AboutSection.LICENSE}
-              </Link>
+              {aboutLink(AboutSection.LICENSE)}
             </li>
             <br />
             <br />
@@ -204,13 +182,7 @@ export default function AboutTermsOfService() {
               {t(locale, "legal.terms.intellectualProperty.clause2")}
               <br />
               <br />
-              <Link
-                href={`/about/${AboutSection.MINTING}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                6529.io/about/{AboutSection.MINTING}
-              </Link>
+              {aboutLink(AboutSection.MINTING)}
             </li>
             <br />
             <br />
@@ -221,13 +193,7 @@ export default function AboutTermsOfService() {
               {t(locale, "legal.terms.privacy.clause1")}
               <br />
               <br />
-              <Link
-                href={`/about/${AboutSection.PRIVACY_POLICY}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                6529.io/about/{AboutSection.PRIVACY_POLICY}
-              </Link>
+              {aboutLink(AboutSection.PRIVACY_POLICY)}
             </li>
             <br />
             <br />
@@ -238,13 +204,7 @@ export default function AboutTermsOfService() {
               {t(locale, "legal.terms.copyright.clause1")}
               <br />
               <br />
-              <Link
-                href={`/about/${AboutSection.COPYRIGHT}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                6529.io/about/{AboutSection.COPYRIGHT}
-              </Link>
+              {aboutLink(AboutSection.COPYRIGHT)}
             </li>
             <br />
             <br />
