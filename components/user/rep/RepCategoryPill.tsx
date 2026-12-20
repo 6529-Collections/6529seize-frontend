@@ -39,6 +39,7 @@ export default function RepCategoryPill({
     showPersonalContribution && contribution !== null && contribution !== 0;
   const avatarCount = 3;
   const avatars = buildRepAvatarItems(category.top_contributors, avatarCount, {
+    locale,
     omitHref: !linkAvatars || disabled,
   });
   const label = getContributorLabel(

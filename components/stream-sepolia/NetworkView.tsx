@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
@@ -48,11 +49,11 @@ function waitText(seconds: number | bigint, locale: SupportedLocale): string {
   if (value === 0) return t(locale, "streamSepolia.network.wait.none");
   if (value % 86_400 === 0) {
     const days = value / 86_400;
-    return t(locale, days === 1 ? "streamSepolia.network.wait.day" : "streamSepolia.network.wait.days", { count: formatCount(days, locale) });
+    return t(locale, selectCountKey(locale, days, { one: "streamSepolia.network.wait.day", other: "streamSepolia.network.wait.days", few: "dateCountdown.days.few" }), { count: formatCount(days, locale) });
   }
   if (value % 3_600 === 0) {
     const hours = value / 3_600;
-    return t(locale, hours === 1 ? "streamSepolia.network.wait.hour" : "streamSepolia.network.wait.hours", { count: formatCount(hours, locale) });
+    return t(locale, selectCountKey(locale, hours, { one: "streamSepolia.network.wait.hour", other: "streamSepolia.network.wait.hours", few: "dateCountdown.hours.few" }), { count: formatCount(hours, locale) });
   }
   return formatDuration(value, locale);
 }

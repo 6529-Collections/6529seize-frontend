@@ -40,7 +40,7 @@ it("distinguishes an ended mint from a sellout and respects the next drop settin
   mockLocale = "en-US";
   rerender(<NowMintingCountdownStatus type="sold_out" />);
   expect(screen.getByText("Mint Complete")).toBeVisible();
-  expect(screen.getByText("All editions have been minted!")).toBeVisible();
+  expect(screen.getByText("All editions have been minted.")).toBeVisible();
 });
 
 it("shows an absolute next drop date in Russian, not a time interval", () => {

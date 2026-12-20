@@ -23,6 +23,13 @@ import { THE_MEMES_MINT_PROGRESS_MESSAGES } from "@/i18n/messages/the-memes-mint
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import profileCmsStudioMessages from "@/i18n/messages/profileCmsStudio.en-GB.json";
 
+// UK English uses one and other. Keep the extra few forms in the US fallback.
+function ukCountMessages(messages: Readonly<Record<string, string>>) {
+  return Object.fromEntries(
+    Object.entries(messages).filter(([key]) => !key.endsWith(".few"))
+  );
+}
+
 export const EN_GB_MESSAGES = {
   ...sitewideMessages,
   "desktop.home.playArtwork": "Play artwork",
@@ -55,7 +62,7 @@ export const EN_GB_MESSAGES = {
   "network.groupFilter.xtdhGrant": "xTDH Grant",
   ...EN_SUBMISSION_DISCOVERY_MESSAGES,
   ...EN_DROP_REQUIREMENT_MESSAGES,
-  ...EN_US_DROP_METADATA_MESSAGES,
+  ...ukCountMessages(EN_US_DROP_METADATA_MESSAGES),
   "profile.subscriptions.noAllocation": "No subscription allocation",
   "singleDrop.share": "Share",
   "singleDrop.shareLabel": "Share drop",
@@ -1236,7 +1243,7 @@ export const EN_GB_MESSAGES = {
   "notifications.filter.option.reactions": "Reactions",
   "notifications.filter.option.invites": "Invites",
   "notifications.filter.option.subscriptions": "Subscriptions",
-  ...TRANSFER_MESSAGES,
+  ...ukCountMessages(TRANSFER_MESSAGES),
   ...THE_MEMES_MINT_SUCCESS_MESSAGES,
   ...THE_MEMES_MINT_PROGRESS_MESSAGES,
   "e2ee.message.taskChecked": "Checked task",

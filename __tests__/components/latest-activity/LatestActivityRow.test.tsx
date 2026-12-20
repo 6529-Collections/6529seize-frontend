@@ -1,3 +1,8 @@
+jest.mock("react-tooltip", () => ({
+  Tooltip: ({ children }: { readonly children: React.ReactNode }) => (
+    <>{children}</>
+  ),
+}));
 import LatestActivityRow, {
   printGas,
   printRoyalties,
@@ -35,14 +40,12 @@ jest.mock("@/helpers/Helpers", () => ({
   areEqualAddresses: (a: string, b: string) =>
     a.toLowerCase() === b.toLowerCase(),
   areEqualURLS: (a: string, b: string) => a === b,
-  displayDecimal: (n: number) => String(n),
   getDateDisplay: () => "now",
   isNextgenContract: () => false,
   isGradientsContract: () => false,
   isMemeLabContract: () => false,
   isMemesContract: () => true,
   isNullAddress: (a: string) => a === "0x0",
-  numberWithCommas: (n: number) => String(n),
   getRoyaltyImage: () => "royal.png",
 }));
 
@@ -244,4 +247,19 @@ test("prints an NFT identity fallback when requested without metadata", () => {
     </table>
   );
   expect(container.textContent).toContain("The Memes #1");
+});
+
+it("shows localized gas values with the existing Gwei precision and missing marker", async () => {
+  await loadLocaleMessages("de-DE");
+  const languages = jest
+    .spyOn(navigator, "languages", "get")
+    .mockReturnValue(["de-DE"]);
+  try {
+    render(<>{printGas(12.5, 1234.56789, 0)}</>);
+    expect(screen.getByText("12,50")).toBeInTheDocument();
+    expect(screen.getByText("1.234,56789")).toBeInTheDocument();
+    expect(screen.getByText("-")).toBeInTheDocument();
+  } finally {
+    languages.mockRestore();
+  }
 });

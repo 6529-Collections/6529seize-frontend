@@ -17,18 +17,20 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type ReactNode,
 } from "react";
 
 import { formatInteger } from "@/i18n/format";
 import type { MessageLocale } from "@/i18n/locales";
 import type { AiMedium, AiModelFacets } from "@/lib/ai-page/models";
+import {
+  useAiModelsViewPreference,
+  type View,
+} from "./useAiModelsViewPreference";
 import { SHEET_ID, useSheetFocus } from "./useSheetFocus";
 
 type Media = AiMedium | "any";
 type Sort = "memory" | "newest" | "name";
-type View = "cards" | "table";
 
 type Filter = {
   readonly query: string;
@@ -139,54 +141,6 @@ function searchWords(query: string): string[] {
 function found(facets: AiModelFacets, words: readonly string[]): boolean {
   const own = facets.search.split(WORD_BREAK);
   return words.every((word) => own.some((part) => part.startsWith(word)));
-}
-
-const VIEW_KEY = "6529-ai-models-view";
-const PHONE = "(max-width: 639px)";
-
-function noSubscription(): () => void {
-  return () => undefined;
-}
-
-function readStoredView(): View | null {
-  try {
-    const value = globalThis.localStorage.getItem(VIEW_KEY);
-    return value === "cards" || value === "table" ? value : null;
-  } catch {
-    return null;
-  }
-}
-
-function noView(): View | null {
-  return null;
-}
-
-function storeView(view: View): void {
-  try {
-    globalThis.localStorage.setItem(VIEW_KEY, view);
-  } catch {
-    // The choice holds for this visit only.
-  }
-}
-
-function subscribePhone(change: () => void): () => void {
-  if (typeof globalThis.matchMedia !== "function") {
-    return () => undefined;
-  }
-  const query = globalThis.matchMedia(PHONE);
-  query.addEventListener("change", change);
-  return () => query.removeEventListener("change", change);
-}
-
-function isPhone(): boolean {
-  return (
-    typeof globalThis.matchMedia === "function" &&
-    globalThis.matchMedia(PHONE).matches
-  );
-}
-
-function notPhone(): boolean {
-  return false;
 }
 
 function matches(
@@ -540,7 +494,7 @@ function Table({
                         {row.name}
                       </span>
                     </button>
-                    <span className="tw-block tw-pl-[1.375rem] tw-text-xs tw-text-iron-500 [overflow-wrap:anywhere] md:tw-hidden">
+                    <span className="tw-block tw-pl-[1.375rem] tw-text-xs tw-text-iron-500 md:tw-hidden [overflow-wrap:anywhere]">
                       {row.maker}
                     </span>
                   </td>
@@ -613,16 +567,7 @@ export default function AiModelsView({
 }) {
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
   const [sort, setSort] = useState<Sort>("memory");
-  const [chosen, setChosen] = useState<View | null>(null);
-  const stored = useSyncExternalStore(noSubscription, readStoredView, noView);
-  const phone = useSyncExternalStore(subscribePhone, isPhone, notPhone);
-  // A phone opens on the table, the shorter page; a visitor's own choice,
-  // kept in this browser, wins.
-  const view: View = chosen ?? stored ?? (phone ? "table" : "cards");
-  const setView = (next: View) => {
-    setChosen(next);
-    storeView(next);
-  };
+  const { view, setView } = useAiModelsViewPreference();
   const [sheet, setSheet] = useState(false);
   const filtersButton = useRef<HTMLButtonElement>(null);
   const closeSheet = useCallback(() => setSheet(false), []);

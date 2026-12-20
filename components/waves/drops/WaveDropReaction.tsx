@@ -10,7 +10,6 @@ import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiDropContextProfileContext } from "@/generated/models/ApiDropContextProfileContext";
 import { ChatRestriction } from "@/hooks/useDropPriviledges";
 import type { ApiDropReaction } from "@/generated/models/ApiDropReaction";
-import { waveCountKey } from "@/components/waves/utils/waveCountKey";
 import { recordReaction } from "@/helpers/reactions/reactionHistory";
 import {
   beginDropReactionWrite,
@@ -32,14 +31,12 @@ import useLongPressInteraction from "@/hooks/useLongPressInteraction";
 import { sendDropReaction } from "@/services/api/signed-drop-writes";
 import { isSignedWriteCancelled } from "@/lib/device-signing/signing-decision";
 import { useDropReactionRecovery } from "@/hooks/drops/useDropReactionRecovery";
-import { formatInteger, formatNumber } from "@/i18n/format";
-import type { MessageLocale } from "@/i18n/locales";
-import { getMessageLocale, t, tRich } from "@/i18n/messages";
+import { formatNumber } from "@/i18n/format";
+import { t } from "@/i18n/messages";
 import { useWebsocketStatus } from "@/services/websocket/useWebSocketMessage";
 import { useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import Image from "next/image";
-import Link from "next/link";
 import React, {
   useCallback,
   useEffect,
@@ -72,6 +69,7 @@ import {
   isReactionRequestOutcomeUncertain,
 } from "@/utils/monitoring/dropReactionErrorClassification";
 import { getReactionClassNames } from "./WaveDropReactionStyles";
+import { ReactionTooltipContent } from "./WaveDropReactionTooltipContent";
 
 type OptimisticRollback = (() => void) | null;
 type OwnedOptimisticRollback = {
@@ -126,103 +124,6 @@ const runRollbackForMutation = (
   rollbackRef.current = null;
   return true;
 };
-
-function ReactionProfiles({
-  profiles,
-  locale,
-  hasMore,
-}: {
-  readonly profiles: ApiDropReaction["profiles"];
-  readonly locale: MessageLocale;
-  readonly hasMore: boolean;
-}) {
-  const byId = new Map(profiles.map((profile) => [profile.id, profile]));
-  const parts = new Intl.ListFormat(locale, {
-    type: hasMore ? "unit" : "conjunction",
-  }).formatToParts(byId.keys());
-
-  return parts.map(({ type, value }) => {
-    if (type === "literal") return value;
-    const handle = byId.get(value)?.handle;
-    if (!handle) return <span key={value}>{value}</span>;
-
-    return (
-      <Link
-        key={value}
-        href={`/${handle}`}
-        className="tw-text-primary-300 tw-underline hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {handle}
-      </Link>
-    );
-  });
-}
-
-function ReactionTooltipContent({
-  locale,
-  displayProfiles,
-  isDetailsLoading,
-  moreCount,
-  onMoreClick,
-  total,
-  formattedTotal,
-}: {
-  readonly locale: MessageLocale;
-  readonly displayProfiles: ApiDropReaction["profiles"];
-  readonly isDetailsLoading: boolean;
-  readonly moreCount: number;
-  readonly onMoreClick: (e: React.MouseEvent) => void;
-  readonly total: number;
-  readonly formattedTotal: string;
-}) {
-  if (displayProfiles.length === 0) {
-    const key = isDetailsLoading
-      ? "waves.dropControls.dropReactions.loadingReactionsStatus"
-      : waveCountKey(locale, "waveDropControls.reactions.total", total);
-    return (
-      <span lang={getMessageLocale(locale, key)}>
-        {t(locale, key, { count: formattedTotal })}
-      </span>
-    );
-  }
-
-  const key =
-    moreCount > 0
-      ? "waveDropControls.reactions.profilesWithMore"
-      : "waveDropControls.reactions.profiles";
-  const moreKey = waveCountKey(
-    locale,
-    "waveDropControls.reactions.more",
-    moreCount
-  );
-  return (
-    <span lang={getMessageLocale(locale, key)}>
-      {tRich(locale, key, {
-        profiles: (
-          <ReactionProfiles
-            key="profiles"
-            locale={locale}
-            profiles={displayProfiles}
-            hasMore={moreCount > 0}
-          />
-        ),
-        more: (
-          <button
-            key="more"
-            type="button"
-            lang={getMessageLocale(locale, moreKey)}
-            aria-haspopup="dialog"
-            onClick={onMoreClick}
-            className="tw-min-h-6 tw-cursor-pointer tw-border-0 tw-bg-transparent tw-p-0 tw-text-primary-300 tw-underline hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300"
-          >
-            {t(locale, moreKey, { count: formatInteger(locale, moreCount) })}
-          </button>
-        ),
-      })}
-    </span>
-  );
-}
 
 function WaveDropReaction({
   drop,

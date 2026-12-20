@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { areEqualAddresses } from "@/helpers/Helpers";
@@ -40,18 +41,21 @@ function getSearchStatusText(
   if (needsMoreSearchCharacters) {
     return translate(
       locale,
-      remainingSearchCharacters === 1
-        ? "recipientSelector.search.charactersRemaining.one"
-        : "recipientSelector.search.charactersRemaining.many",
+      selectCountKey(locale, remainingSearchCharacters, {
+        one: "recipientSelector.search.charactersRemaining.one",
+        other: "recipientSelector.search.charactersRemaining.many",
+        few: "recipientSelector.search.charactersRemaining.few",
+      }),
       { count: formatInteger(locale, remainingSearchCharacters) }
     );
   }
   if (resultsLen > 0) {
     return translate(
       locale,
-      resultsLen === 1
-        ? "recipientSelector.search.results.one"
-        : "recipientSelector.search.results.many",
+      selectCountKey(locale, resultsLen, {
+        one: "recipientSelector.search.results.one",
+        other: "recipientSelector.search.results.many",
+      }),
       { count: formatInteger(locale, resultsLen) }
     );
   }

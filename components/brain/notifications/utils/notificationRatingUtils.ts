@@ -1,4 +1,5 @@
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import type { SupportedLocale } from "@/i18n/locales";
+import { formatNumber } from "@/i18n/format";
 
 export function isNotificationNumber(
   value: number | null | undefined
@@ -12,8 +13,12 @@ export function getNotificationRatingColor(value: number): string {
   return "tw-text-iron-400";
 }
 
-export function formatSignedNotificationNumber(value: number): string {
-  if (value === 0) return "0";
-  const formattedValue = formatNumberWithCommas(value);
-  return value > 0 ? `+${formattedValue}` : formattedValue;
+export function formatSignedNotificationNumber(
+  locale: SupportedLocale,
+  value: number
+): string {
+  return formatNumber(locale, value, {
+    maximumFractionDigits: 20,
+    signDisplay: "exceptZero",
+  });
 }

@@ -31,9 +31,10 @@ export default function RatingContributorsControl({
   const avatars = useMemo(
     () =>
       buildRepAvatarItems(overview?.contributors.data ?? [], maxCount, {
+        locale,
         omitHref: isTouchDevice,
       }),
-    [overview?.contributors.data, maxCount, isTouchDevice]
+    [overview?.contributors.data, maxCount, isTouchDevice, locale]
   );
   if (!overview) return null;
 
