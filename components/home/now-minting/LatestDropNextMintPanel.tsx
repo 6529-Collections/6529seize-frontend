@@ -1,5 +1,4 @@
 "use client";
-import { MemeCollaboratorCredits } from "@/components/waves/memes/collaborations/MemeCollaboratorCredits";
 
 import MediaTypeBadge from "@/components/drops/media/MediaTypeBadge";
 import DropListItemContentMedia from "@/components/drops/view/item/content/media/DropListItemContentMedia";
@@ -21,6 +20,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate, formatInteger, formatTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import HomeArtworkFrame from "./HomeArtworkFrame";
@@ -28,6 +28,15 @@ import ArtistPill from "./ArtistPill";
 import LatestDropAllowlistStatus from "./LatestDropAllowlistStatus";
 import LatestDropNextMintSubscribe from "./LatestDropNextMintSubscribe";
 import NowMintingStatsItem from "./NowMintingStatsItem";
+
+// Keep the optional profile previews out of the initial mint panel bundle.
+const MemeCollaboratorCredits = dynamic(
+  () =>
+    import("@/components/waves/memes/collaborations/MemeCollaboratorCredits").then(
+      (module) => module.MemeCollaboratorCredits
+    ),
+  { loading: () => null }
+);
 
 interface LatestDropNextMintPanelProps {
   readonly drop: ApiDropV2View;
