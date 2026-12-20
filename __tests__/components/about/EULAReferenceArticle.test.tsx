@@ -146,6 +146,21 @@ it.each(MESSAGE_LOCALES.filter((locale) => !locale.startsWith("en-")))(
     );
     expect(button).toHaveFocus();
     expect(reader.getAllByRole("listitem")).toHaveLength(40);
+    const sanctions = reader
+      .getByRole("heading", {
+        name: t(locale, "legal.terms.sanctions.heading"),
+      })
+      .closest("li");
+    expect(
+      Array.from(
+        sanctions?.querySelectorAll(":scope > p") ?? [],
+        (p) => p.textContent
+      )
+    ).toEqual([
+      t(locale, "legal.eula.sanctions.p1"),
+      t(locale, "legal.terms.sanctions.clause2"),
+      t(locale, "legal.terms.sanctions.clause5"),
+    ]);
     expect(article).not.toHaveTextContent(/\{(?:fixed\d+|link1|app|version)\}/);
     expect(article).toHaveTextContent("6529 Collection LLC");
     expect(article).toHaveTextContent("#28");

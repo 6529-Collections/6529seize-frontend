@@ -17,6 +17,16 @@ interface ReferenceSection {
   readonly includesMinting?: boolean;
 }
 
+function paragraphSection(
+  heading: MessageKey,
+  ...paragraphs: readonly [MessageKey, ...MessageKey[]]
+): ReferenceSection {
+  return {
+    heading: message(heading),
+    paragraphs: paragraphs.map((key) => [message(key)]),
+  };
+}
+
 export const referenceSections: readonly ReferenceSection[] = [
   {
     heading: message("legal.terms.definitions.label1"),
@@ -104,17 +114,15 @@ export const referenceSections: readonly ReferenceSection[] = [
       [message("legal.terms.amendments.clause3")],
     ],
   },
-  {
-    heading: message("legal.terms.platformChanges.heading"),
-    paragraphs: [[message("legal.terms.platformChanges.clause1")]],
-  },
-  {
-    heading: message("legal.terms.mission.heading"),
-    paragraphs: [
-      [message("legal.terms.mission.clause1")],
-      [message("legal.terms.mission.clause2")],
-    ],
-  },
+  paragraphSection(
+    "legal.terms.platformChanges.heading",
+    "legal.terms.platformChanges.clause1"
+  ),
+  paragraphSection(
+    "legal.terms.mission.heading",
+    "legal.terms.mission.clause1",
+    "legal.terms.mission.clause2"
+  ),
   {
     heading: message("legal.terms.participationGuidance.heading"),
     paragraphs: [
@@ -156,15 +164,13 @@ export const referenceSections: readonly ReferenceSection[] = [
       [message("legal.terms.copyright.clause1"), "6529.io/about/copyright"],
     ],
   },
-  {
-    heading: message("legal.terms.externalPlatforms.heading"),
-    paragraphs: [
-      [message("legal.terms.externalPlatforms.clause1")],
-      [message("legal.terms.externalPlatforms.clause2")],
-      [message("legal.terms.externalPlatforms.clause3")],
-      [message("legal.terms.externalPlatforms.clause4")],
-    ],
-  },
+  paragraphSection(
+    "legal.terms.externalPlatforms.heading",
+    "legal.terms.externalPlatforms.clause1",
+    "legal.terms.externalPlatforms.clause2",
+    "legal.terms.externalPlatforms.clause3",
+    "legal.terms.externalPlatforms.clause4"
+  ),
   {
     heading: message("legal.terms.risks.heading"),
     paragraphs: [
@@ -173,20 +179,16 @@ export const referenceSections: readonly ReferenceSection[] = [
       [message("legal.terms.risks.clause2")],
     ],
   },
-  {
-    heading: message("legal.terms.futureValue.heading"),
-    paragraphs: [
-      [message("legal.terms.futureValue.clause1")],
-      [message("legal.terms.futureValue.clause2")],
-    ],
-  },
-  {
-    heading: message("legal.terms.royalties.heading"),
-    paragraphs: [
-      [message("legal.terms.royalties.clause1")],
-      [message("legal.terms.royalties.clause2")],
-    ],
-  },
+  paragraphSection(
+    "legal.terms.futureValue.heading",
+    "legal.terms.futureValue.clause1",
+    "legal.terms.futureValue.clause2"
+  ),
+  paragraphSection(
+    "legal.terms.royalties.heading",
+    "legal.terms.royalties.clause1",
+    "legal.terms.royalties.clause2"
+  ),
   {
     heading: "CC0",
     paragraphs: [
@@ -195,82 +197,62 @@ export const referenceSections: readonly ReferenceSection[] = [
       [message("legal.terms.cc0.clause3")],
     ],
   },
-  {
-    heading: message("legal.terms.utility.heading"),
-    paragraphs: [
-      [message("legal.terms.utility.clause1")],
-      [message("legal.terms.utility.clause2")],
-      [message("legal.terms.utility.clause3")],
-    ],
-  },
-  {
-    heading: message("legal.terms.thirdParties.heading"),
-    paragraphs: [
-      [message("legal.terms.thirdParties.clause1")],
-      [message("legal.terms.thirdParties.clause2")],
-    ],
-  },
-  {
-    heading: message("legal.terms.delegation.heading"),
-    paragraphs: [
-      [message("legal.eula.delegation.p1")],
-      [message("legal.terms.delegation.clause2")],
-    ],
-  },
-  {
-    heading: message("legal.terms.sanctions.heading"),
-    paragraphs: [
-      [message("legal.eula.sanctions.p1")],
-      [message("legal.terms.sanctions.clause2")],
-      [message("legal.terms.sanctions.clause5")],
-    ],
-  },
-  {
-    heading: message("legal.terms.ethResponsibility.heading"),
-    paragraphs: [
-      [message("legal.terms.ethResponsibility.clause1")],
-      [message("legal.terms.ethResponsibility.clause2")],
-      [message("legal.terms.ethResponsibility.clause3")],
-    ],
-  },
-  {
-    heading: message("legal.terms.phishing.heading"),
-    paragraphs: [
-      [message("legal.terms.phishing.clause1")],
-      [message("legal.terms.phishing.clause2")],
-      [message("legal.terms.phishing.clause3")],
-    ],
-  },
-  {
-    heading: message("legal.terms.ethereum.heading"),
-    paragraphs: [
-      [message("legal.terms.ethereum.clause1")],
-      [message("legal.terms.ethereum.clause2")],
-    ],
-  },
-  {
-    heading: message("legal.terms.security.heading"),
-    paragraphs: [
-      [message("legal.terms.security.clause1")],
-      [message("legal.terms.security.clause2")],
-      [message("legal.terms.security.clause3")],
-    ],
-  },
-  {
-    heading: message("legal.terms.feedback.heading"),
-    paragraphs: [
-      [message("legal.terms.feedback.clause1")],
-      [message("legal.terms.feedback.clause2")],
-      [message("legal.terms.feedback.clause3")],
-    ],
-  },
-  {
-    heading: message("legal.terms.externalContent.heading"),
-    paragraphs: [
-      [message("legal.terms.externalContent.clause1")],
-      [message("legal.terms.externalContent.clause2")],
-    ],
-  },
+  paragraphSection(
+    "legal.terms.utility.heading",
+    "legal.terms.utility.clause1",
+    "legal.terms.utility.clause2",
+    "legal.terms.utility.clause3"
+  ),
+  paragraphSection(
+    "legal.terms.thirdParties.heading",
+    "legal.terms.thirdParties.clause1",
+    "legal.terms.thirdParties.clause2"
+  ),
+  paragraphSection(
+    "legal.terms.delegation.heading",
+    "legal.eula.delegation.p1",
+    "legal.terms.delegation.clause2"
+  ),
+  paragraphSection(
+    "legal.terms.sanctions.heading",
+    "legal.eula.sanctions.p1",
+    "legal.terms.sanctions.clause2",
+    "legal.terms.sanctions.clause5"
+  ),
+  paragraphSection(
+    "legal.terms.ethResponsibility.heading",
+    "legal.terms.ethResponsibility.clause1",
+    "legal.terms.ethResponsibility.clause2",
+    "legal.terms.ethResponsibility.clause3"
+  ),
+  paragraphSection(
+    "legal.terms.phishing.heading",
+    "legal.terms.phishing.clause1",
+    "legal.terms.phishing.clause2",
+    "legal.terms.phishing.clause3"
+  ),
+  paragraphSection(
+    "legal.terms.ethereum.heading",
+    "legal.terms.ethereum.clause1",
+    "legal.terms.ethereum.clause2"
+  ),
+  paragraphSection(
+    "legal.terms.security.heading",
+    "legal.terms.security.clause1",
+    "legal.terms.security.clause2",
+    "legal.terms.security.clause3"
+  ),
+  paragraphSection(
+    "legal.terms.feedback.heading",
+    "legal.terms.feedback.clause1",
+    "legal.terms.feedback.clause2",
+    "legal.terms.feedback.clause3"
+  ),
+  paragraphSection(
+    "legal.terms.externalContent.heading",
+    "legal.terms.externalContent.clause1",
+    "legal.terms.externalContent.clause2"
+  ),
   {
     heading: message("legal.terms.arbitration.heading"),
     paragraphs: [
@@ -314,46 +296,39 @@ export const referenceSections: readonly ReferenceSection[] = [
       ],
     ],
   },
-  {
-    heading: message("legal.terms.damages.heading"),
-    paragraphs: [[message("legal.terms.damages.clause1")]],
-  },
-  {
-    heading: message("legal.terms.liability.heading"),
-    paragraphs: [
-      [message("legal.terms.liability.clause1")],
-      [message("legal.terms.liability.clause2")],
-    ],
-  },
-  {
-    heading: message("legal.terms.release.heading"),
-    paragraphs: [
-      [message("legal.terms.release.clause1")],
-      [message("legal.terms.release.clause2")],
-    ],
-  },
-  {
-    heading: message("legal.terms.governingLaw.heading"),
-    paragraphs: [[message("legal.terms.governingLaw.clause1")]],
-  },
-  {
-    heading: message("legal.terms.enforcement.heading"),
-    paragraphs: [[message("legal.terms.enforcement.clause1")]],
-  },
-  {
-    heading: message("legal.terms.headings.heading"),
-    paragraphs: [[message("legal.terms.headings.clause1")]],
-  },
-  {
-    heading: message("legal.terms.electronicCommunication.heading"),
-    paragraphs: [[message("legal.terms.electronicCommunication.clause1")]],
-  },
-  {
-    heading: message("legal.terms.severability.heading"),
-    paragraphs: [[message("legal.terms.severability.clause1")]],
-  },
-  {
-    heading: message("legal.terms.transfer.heading"),
-    paragraphs: [[message("legal.eula.transfer.p1")]],
-  },
+  paragraphSection(
+    "legal.terms.damages.heading",
+    "legal.terms.damages.clause1"
+  ),
+  paragraphSection(
+    "legal.terms.liability.heading",
+    "legal.terms.liability.clause1",
+    "legal.terms.liability.clause2"
+  ),
+  paragraphSection(
+    "legal.terms.release.heading",
+    "legal.terms.release.clause1",
+    "legal.terms.release.clause2"
+  ),
+  paragraphSection(
+    "legal.terms.governingLaw.heading",
+    "legal.terms.governingLaw.clause1"
+  ),
+  paragraphSection(
+    "legal.terms.enforcement.heading",
+    "legal.terms.enforcement.clause1"
+  ),
+  paragraphSection(
+    "legal.terms.headings.heading",
+    "legal.terms.headings.clause1"
+  ),
+  paragraphSection(
+    "legal.terms.electronicCommunication.heading",
+    "legal.terms.electronicCommunication.clause1"
+  ),
+  paragraphSection(
+    "legal.terms.severability.heading",
+    "legal.terms.severability.clause1"
+  ),
+  paragraphSection("legal.terms.transfer.heading", "legal.eula.transfer.p1"),
 ];
