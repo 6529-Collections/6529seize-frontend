@@ -2274,9 +2274,9 @@ test("collapsed sidebar fits full rows when a desktop update appears @smoke @med
       .getByLabel("Primary sidebar", { exact: true })
       .locator("[data-sidebar-account]");
     await expect(share).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
-    const language = navigation.getByRole("button", { name: /^Language\b/ });
+    const language = sidebar.getByRole("button", { name: /^Language\b/ });
     await expect(language).toBeInViewport({ ratio: 1 });
-    // Allow a full row for Language and the optional Transactions link.
+    // The footer picker still consumes one adaptive row above the profile.
     // Update should still reduce the row height from 46px.
     const transactionsRows = await navigation
       .getByRole("link", { name: "Transactions", exact: true })
@@ -2665,9 +2665,41 @@ test.describe("Sidebar language preference", () => {
     await expect(
       english.getByRole("button", { name: "Connect Wallet", exact: true })
     ).toBeInViewport({ ratio: 1 });
+    await expect(englishTrigger).toHaveAccessibleName(
+      "Language English (US) Beta"
+    );
+    const beta = englishTrigger.getByText("Beta", { exact: true });
+    await expect(beta).toBeVisible();
+    const flag = english
+      .getByRole("button", { name: /^Language\b/ })
+      .locator("svg")
+      .first();
+    await expect(flag).toHaveCSS("width", "18px");
+    await expect(flag).toHaveCSS("height", "12px");
+    const profile = english.getByRole("button", {
+      name: "Connect Wallet",
+      exact: true,
+    });
+    const profileArea = await profile.boundingBox();
+    const hitArea = await englishTrigger.boundingBox();
+    expect(
+      hitArea && profileArea && hitArea.y + hitArea.height <= profileArea.y + 1
+    ).toBe(true);
+    expect(hitArea?.height).toBeGreaterThanOrEqual(44);
+    expect(hitArea?.width).toBeGreaterThanOrEqual(44);
     await englishTrigger.focus();
     await page.keyboard.press("Enter");
     await expect(automatic).toBeVisible();
+    await expect(choices.getByRole("option")).toHaveCount(13);
+    await expect
+      .poll(async () => {
+        const [button, menu] = await Promise.all([
+          englishTrigger.boundingBox(),
+          choices.boundingBox(),
+        ]);
+        return !!button && !!menu && menu.y + menu.height <= button.y;
+      })
+      .toBe(true);
     await page.keyboard.press("Escape");
     await expect(choices).toBeHidden();
     await expect(englishTrigger).toBeFocused();
@@ -2679,7 +2711,7 @@ test.describe("Sidebar language preference", () => {
     await choices
       .getByRole("option", { name: "Français", exact: true })
       .click();
-    await expect(frenchTrigger).toHaveAccessibleName(/Langue.*Français/);
+    await expect(frenchTrigger).toHaveAccessibleName("Langue Français Bêta");
     await expect(frenchHeading).toBeVisible();
 
     await page.reload({ waitUntil: "domcontentloaded" });
@@ -2691,7 +2723,7 @@ test.describe("Sidebar language preference", () => {
       });
       await opener.press("Enter");
     }
-    await expect(frenchTrigger).toHaveAccessibleName(/Langue.*Français/);
+    await expect(frenchTrigger).toHaveAccessibleName("Langue Français Bêta");
     await frenchTrigger.focus();
     await page.keyboard.press("Enter");
     await expect(

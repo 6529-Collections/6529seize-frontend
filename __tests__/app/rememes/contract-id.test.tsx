@@ -108,9 +108,11 @@ describe("ReMeme page", () => {
         searchParams: Promise.resolve(searchParams),
       });
 
-      render(<TestProvider>{resolved}</TestProvider>);
+      const { container } = render(
+        <TestProvider>{resolved}</TestProvider>
+      );
 
-      expect(await screen.findByRole("main")).toHaveAttribute("lang", lang);
+      expect(container.firstElementChild).toHaveAttribute("lang", lang);
     }
   );
 

@@ -1,5 +1,7 @@
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { t } from "@/i18n/messages";
 import { useState } from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import CreateWaveVoting from "@/components/waves/create-wave/voting/CreateWaveVoting";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
@@ -297,9 +299,7 @@ describe("CreateWaveVoting", () => {
     expect(
       screen.queryByTestId(`radio-${ApiWaveCreditType.TdhPlusXtdh}`)
     ).toBeNull();
-    expect(
-      screen.queryByTestId(`radio-${ApiWaveCreditType.Xtdh}`)
-    ).toBeNull();
+    expect(screen.queryByTestId(`radio-${ApiWaveCreditType.Xtdh}`)).toBeNull();
     expect(
       screen.getByTestId(`radio-${ApiWaveCreditType.Tdh}`)
     ).toHaveTextContent("TDH");
@@ -544,6 +544,36 @@ describe("CreateWaveVoting", () => {
 
     expect(setApprovalThresholdTimeMs).toHaveBeenCalledWith(null);
     expect(onTimeWeightedChange).not.toHaveBeenCalled();
+  });
+
+  it("updates the interval error in place without changing the averaging period", () => {
+    const onTimeWeightedChange = jest.fn();
+    const view = render(
+      <CreateWaveVoting
+        {...baseProps}
+        waveType={ApiWaveType.Approve}
+        onTimeWeightedChange={onTimeWeightedChange}
+        timeWeighted={{
+          enabled: true,
+          averagingInterval: 2,
+          averagingIntervalUnit: "hours",
+        }}
+        errors={[
+          CREATE_WAVE_VALIDATION_ERROR.TIME_WEIGHTED_VOTING_INTERVAL_EXCEEDS_WAVE_DURATION,
+        ]}
+      />
+    );
+    try {
+      openAdvancedSettings();
+      act(() => saveLanguagePreference("fr-FR"));
+      expect(screen.getByTestId("time-weighted")).toHaveTextContent(
+        t("fr-FR", "waveCreationSettings.voting.intervalDuration")
+      );
+      expect(onTimeWeightedChange).not.toHaveBeenCalled();
+    } finally {
+      view.unmount();
+      saveLanguagePreference(null);
+    }
   });
 
   it("passes approve time lock duration errors to time weighted voting", () => {

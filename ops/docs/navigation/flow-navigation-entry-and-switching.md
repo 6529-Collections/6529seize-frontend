@@ -8,10 +8,10 @@ context-aware `Back`).
 
 ## Choose a display language
 
-1. Open `Language`, the first button in the left sidebar. The expanded
-   sidebar shows the current language beside the label. The compact sidebar
-   shows an icon. In a mobile browser, open the menu from the header to find
-   the button. The native app drawer does not have this control.
+1. Open `Language` just above your profile or `Connect Wallet` at the bottom
+   of the left sidebar. Look for a flag with `Beta` underneath. The expanded
+   sidebar also shows the current language. In a mobile browser, open the
+   menu from the header first. The native app drawer does not have this control.
 2. Choose a language from the list. Each option shows a flag and the
    language’s native name.
 
@@ -30,6 +30,12 @@ The site uses the first supported match, or US English if none match.
 You can choose US or UK English, Spanish, German, French, Brazilian
 Portuguese, Japanese, Korean, Simplified or Traditional Chinese, Russian
 or Turkish.
+
+On the Terms of Service, privacy, cookie, copyright, license and dispute
+resolution pages, the original text opens in English. If you use another
+language and a translation is available, choose `Read translation` below
+the heading. Choose `View English original` to switch back. This changes
+only the document you are reading. It leaves your site language in place.
 
 On pages that support a language choice in the URL, `locale` accepts
 `en-US`, `en-GB`, `fr-FR`, `es-ES` and `de-DE`. These values take priority

@@ -1869,6 +1869,26 @@ test("guest Orders restores focus on keyboard and pointer dismissal", async ({
   await trigger.focus();
   await trigger.press("Enter");
   await expect(card).toBeVisible({ timeout: 15_000 });
+  await expect(card).toHaveRole("dialog");
+  await expect(card).toHaveAccessibleName("Connect Wallet");
+  await expect(card).toHaveAttribute("aria-modal", "true");
+  await expect(card).toBeFocused();
+  const help = card.getByRole("button", {
+    name: "What is a Wallet?",
+    exact: true,
+  });
+  const close = card.getByRole("button", { name: "Close", exact: true });
+  const search = card.getByRole("button", { name: /^Search Wallet\b/ });
+  await expect(search).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(help).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(search).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(help).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+  await expect(close).toHaveCSS("outline-style", "solid");
   await page.keyboard.press("Escape");
   await expect(card).toBeHidden();
   await expect(trigger).toBeFocused();

@@ -116,8 +116,11 @@ const MyStreamWaveSales: React.FC<MyStreamWaveSalesProps> = ({ waveId }) => {
     salesContent = (
       <div className="tw-flex tw-h-full tw-items-center tw-justify-center tw-p-6">
         <p className="tw-text-sm tw-font-medium tw-text-iron-200">
-          Failed to load sales
-          {salesErrorMessage ? `: ${salesErrorMessage}` : "."}
+          {salesErrorMessage
+            ? t(locale, "waveStreamControls.salesLoadFailedWithDetail", {
+                detail: salesErrorMessage,
+              })
+            : t(locale, "waveStreamControls.salesLoadFailed")}
         </p>
       </div>
     );

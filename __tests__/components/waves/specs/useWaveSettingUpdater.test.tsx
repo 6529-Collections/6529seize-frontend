@@ -1,6 +1,7 @@
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { ApiUpdateWaveHubRequest } from "@/generated/models/ApiUpdateWaveHubRequest";
+import * as browserLocale from "@/hooks/useBrowserLocale";
 import { useWaveSettingUpdater } from "@/components/waves/specs/useWaveSettingUpdater";
 import { updateWaveHub } from "@/services/api/wave-hub-api";
 import { AuthContext } from "@/components/auth/Auth";
@@ -45,6 +46,37 @@ beforeEach(() => {
   jest.clearAllMocks();
   chainSettings.onChain = false;
   chainSettings.canSign = false;
+});
+
+it("keeps the editor open and reports failed authentication in the selected language", async () => {
+  const wave = createMockApiWave({
+    author,
+    wave: { admin_drop_deletion_enabled: false } as ApiWave["wave"],
+  });
+  const language = jest
+    .spyOn(browserLocale, "useBrowserLocale")
+    .mockReturnValue("de-DE");
+  try {
+    jest.mocked(auth.requestAuth).mockResolvedValueOnce({ success: false });
+    const { result } = renderHook(() => useWaveSettingUpdater(wave), {
+      wrapper: Wrapper,
+    });
+    const close = jest.fn();
+    act(() => result.current.saveAdminDropDeletion(close, true));
+    await waitFor(() =>
+      expect(auth.setToast).toHaveBeenCalledWith({
+        type: "error",
+        message:
+          "Authentifizierung fehlgeschlagen. Verbinde deine Wallet erneut und versuche es noch einmal.",
+      })
+    );
+    expect(updateWaveHub).not.toHaveBeenCalled();
+    expect(chainSettings.save).not.toHaveBeenCalled();
+    expect(onWaveCreated).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
+  } finally {
+    language.mockRestore();
+  }
 });
 
 it("sends only the changed chat setting, without competition fields", async () => {

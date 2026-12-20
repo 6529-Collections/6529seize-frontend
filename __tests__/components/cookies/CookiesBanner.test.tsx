@@ -1,4 +1,6 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages, t } from "@/i18n/messages";
 import CookiesBanner from "@/components/cookies/CookiesBanner";
 import { useCookieConsent } from "@/components/cookies/CookieConsentContext";
 import useIsMobileDevice from "@/hooks/isMobileDevice";
@@ -39,6 +41,32 @@ describe("CookiesBanner", () => {
     usePathname.mockReturnValue("/restricted");
     const { container } = render(<CookiesBanner />);
     expect(container.firstChild).toBeNull();
+  });
+
+  it("updates the banner language without recording a choice", async () => {
+    await loadLocaleMessages("fr-FR");
+    const { consent, reject } = mockUseCookieConsent();
+    render(<CookiesBanner />);
+    expect(
+      screen.getByText("seize the cookies of consent")
+    ).toBeInTheDocument();
+    try {
+      act(() => saveLanguagePreference("fr-FR"));
+      expect(
+        screen.getByText(t("fr-FR", "interface.cookiesBanner"))
+      ).toBeInTheDocument();
+      expect(consent).not.toHaveBeenCalled();
+      expect(reject).not.toHaveBeenCalled();
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: t("fr-FR", "interface.actionRejectNonEssential"),
+        })
+      );
+      expect(reject).toHaveBeenCalledTimes(1);
+      expect(consent).not.toHaveBeenCalled();
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
   });
 
   it("calls consent when Accept clicked", () => {

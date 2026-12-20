@@ -409,7 +409,7 @@ export default function AgentLoginClient() {
   }
 
   return (
-    <main style={styles.main}>
+    <div style={styles.main}>
       <section aria-labelledby="agent-login-title" style={styles.panel}>
         <h1 id="agent-login-title" style={styles.title}>
           {t(locale, "networkBrowse.tools.agentLogin")}
@@ -469,6 +469,6 @@ export default function AgentLoginClient() {
           {statusText}
         </div>
       </section>
-    </main>
+    </div>
   );
 }

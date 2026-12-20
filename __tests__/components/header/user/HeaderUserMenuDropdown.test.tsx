@@ -738,6 +738,7 @@ describe("HeaderUserMenuDropdown", () => {
         renderDropdown({
           address: "0xabc",
           isConnected,
+          profile: { ...profileBase, pfp: CDN_AVATAR_URL },
           chains: [
             { id: 1, name: "Ethereum" },
             { id: 137, name: "Polygon" },
@@ -745,6 +746,10 @@ describe("HeaderUserMenuDropdown", () => {
           nextChainName: "Polygon",
         });
         const wallet = screen.getByRole("button", { name: label });
+        expect(screen.getByAltText("Avatar de alice")).toHaveAttribute(
+          "lang",
+          "es-ES"
+        );
         expect(wallet).toHaveTextContent(label);
         expect(wallet).toHaveAttribute("aria-label", label);
         if (isConnected) {

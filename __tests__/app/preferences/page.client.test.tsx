@@ -118,7 +118,7 @@ describe("PreferencesPageClient", () => {
       screen.getByRole("navigation", { name: "Preference sections" })
     ).toHaveClass("tw-grid-cols-2", "@[42rem]/preferences:tw-flex");
     expect(screen.getByText("Notification settings panel")).toBeVisible();
-    expect(container.querySelector("main")).toHaveClass(
+    expect(container.firstElementChild).toHaveClass(
       "tw-min-h-dvh",
       "tw-w-full",
       "tw-border-y-0",

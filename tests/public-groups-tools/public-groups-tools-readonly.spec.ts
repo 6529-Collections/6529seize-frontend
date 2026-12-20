@@ -961,7 +961,7 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
 
     if (testInfo.project.name === "web-desktop-chromium") {
       const [logoBox, contractBox] = await Promise.all([
-        page.getByAltText("re-memes").boundingBox(),
+        page.getByAltText("ReMemes", { exact: true }).boundingBox(),
         page.getByLabel("Contract", { exact: true }).boundingBox(),
       ]);
       if (!logoBox || !contractBox) {

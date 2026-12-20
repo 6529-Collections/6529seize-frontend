@@ -465,6 +465,45 @@ describe("CreateCurationDropContent supported URLs", () => {
     expect(checkbox).toBeChecked();
   });
 
+  it("keeps the curation URL and re-translates visible help, examples and errors", async () => {
+    const user = userEvent.setup();
+    const props = { curationComposerVariant: "leaderboard" } as const;
+    const view = render(createContent(props));
+    const input = screen.getByRole("textbox", { name: "Curation URL" });
+    expect(input).toHaveAccessibleDescription(
+      "Use one supported HTTPS URL only, without extra text."
+    );
+    await user.click(
+      screen.getByRole("button", { name: "View Supported URLs" })
+    );
+    mockLocale = "de-DE";
+    view.rerender(createContent(props));
+    expect(input).toHaveAccessibleDescription(
+      t("de-DE", "waveComposition.curation.urlHint")
+    );
+    expect(
+      screen.getByText(
+        t("de-DE", "waveComposition.curation.example.superRareArtwork")
+      )
+    ).toBeVisible();
+    expect(
+      screen.getByText("https://superrare.com/artwork/eth/0x.../123")
+    ).toBeVisible();
+    await user.type(input, "https://example.com/art");
+    await user.tab();
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription(
+      t("de-DE", "waveComposition.curation.unsupportedUrl")
+    );
+    mockLocale = "fr-FR";
+    view.rerender(createContent(props));
+    expect(input).toHaveValue("https://example.com/art");
+    expect(input).toHaveAccessibleDescription(
+      t("fr-FR", "waveComposition.curation.unsupportedUrl")
+    );
+    expect(mockRequestAuth).not.toHaveBeenCalled();
+  });
+
   it("toggles supported URLs inline in leaderboard variant without opening a new modal", async () => {
     const user = userEvent.setup();
 

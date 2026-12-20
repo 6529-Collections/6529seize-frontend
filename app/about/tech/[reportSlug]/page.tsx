@@ -30,7 +30,7 @@ export default async function AboutTechReportRoute(props: Readonly<Props>) {
   }
 
   return (
-    <main className={`${styles["main"]} tailwind-scope`}>
+    <div className={`${styles["main"]} tailwind-scope`}>
       <Container fluid className="tw-pt-4">
         <Row>
           <Col>
@@ -47,7 +47,7 @@ export default async function AboutTechReportRoute(props: Readonly<Props>) {
           </Col>
         </Row>
       </Container>
-    </main>
+    </div>
   );
 }
 

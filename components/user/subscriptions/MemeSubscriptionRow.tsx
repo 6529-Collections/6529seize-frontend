@@ -17,7 +17,7 @@ import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatUtcDate } from "@/i18n/format";
-import { tRich, t } from "@/i18n/messages";
+import { t } from "@/i18n/messages";
 import { commonApiPost } from "@/services/api/common-api";
 import { faInfoCircle } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -30,7 +30,6 @@ import {
   useMemo,
   useState,
   type ReactElement,
-  type ReactNode,
 } from "react";
 import { Tooltip } from "react-tooltip";
 import Link from "next/link";
@@ -236,10 +235,18 @@ export default function MemeSubscriptionRow(
       });
       const responseSubscribed = response.subscribed;
       setSubscribed(!!responseSubscribed);
-      const detail = responseSubscribed ? "Subscribed." : "Unsubscribed.";
+      const detail = t(
+        locale,
+        responseSubscribed
+          ? "subscriptions.upcoming.subscribeSuccess"
+          : "subscriptions.upcoming.unsubscribeSuccess"
+      );
       setToast({
         title: detail,
-        description: `${props.title} #${response.token_id}`,
+        description: t(locale, "subscriptions.upcoming.tokenTitle", {
+          title: props.title,
+          token: formatInteger(locale, response.token_id),
+        }),
         type: "success",
       });
       props.refresh();
@@ -256,7 +263,7 @@ export default function MemeSubscriptionRow(
         description: t(locale, "profileDisplay.retryPrompt"),
         details: getToastErrorDetails(
           e,
-          "Could not change token subscription."
+          t(locale, "subscriptions.upcoming.changeError")
         ),
       });
       return;
@@ -300,7 +307,11 @@ export default function MemeSubscriptionRow(
       setSelectedCount(responseCount);
       setToast({
         title: t(locale, "profileDisplay.subscriptionCountUpdated"),
-        description: `${props.title} #${props.subscription.token_id}: ${responseCount}.`,
+        description: t(locale, "subscriptions.upcoming.countUpdatedDetail", {
+          title: props.title,
+          token: formatInteger(locale, props.subscription.token_id),
+          count: formatInteger(locale, responseCount),
+        }),
         type: "success",
       });
       props.refresh();
@@ -318,7 +329,7 @@ export default function MemeSubscriptionRow(
         description: t(locale, "profileDisplay.retryPrompt"),
         details: getToastErrorDetails(
           e,
-          "Could not update subscription count."
+          t(locale, "subscriptions.upcoming.countError")
         ),
       });
       return;
@@ -381,18 +392,21 @@ export default function MemeSubscriptionRow(
             className={
               isCompact
                 ? SUBSCRIPTION_COUNT_SELECT_CLASS
-                : `${getEmbeddedDropdownClasses({ height: "subscription", y: 0, left: 10, right: 24, text: "meta" })} tw-w-12 tw-rounded-lg disabled:tw-opacity-40 [color-scheme:dark]`
+                : `${getEmbeddedDropdownClasses({ height: "subscription", y: 0, left: 10, right: 24, text: "meta" })} tw-w-12 tw-rounded-lg [color-scheme:dark] disabled:tw-opacity-40`
             }
             value={Math.max(0, Math.min(selectedCount, props.eligibilityCount))}
             disabled={isCountSelectDisabled}
             onChange={(e) => {
               handleCountChange(e.target.value).catch(() => undefined);
             }}
-            aria-label={`Select subscription quantity for ${props.title}`}
+            aria-label={t(locale, "subscriptions.upcoming.selectQuantity", {
+              title: props.title,
+              token: formatInteger(locale, props.subscription.token_id),
+            })}
           >
             {props.eligibilityCount < 1 && (
               <option value={0} className="tw-bg-iron-900 tw-text-iron-100">
-                0
+                {formatInteger(locale, 0)}
               </option>
             )}
             {countOptions.map((num) => (
@@ -421,6 +435,19 @@ export default function MemeSubscriptionRow(
     );
   };
 
+  const allocation = finalWithMetadata && {
+    phase: `${t(locale, "profileDisplay.profilePhaseLabel")} ${finalWithMetadata.phase}`,
+    position: t(locale, "profileDisplay.subscriptionPositionValueOfValue", {
+      value: formatInteger(locale, finalWithMetadata.phasePosition),
+      value2: formatInteger(locale, finalWithMetadata.phaseSubscriptions),
+    }),
+    address: t(locale, "subscriptions.history.redeemedAddress", {
+      address: formatAddress(finalWithMetadata.airdropAddress),
+    }),
+    count: t(locale, "subscriptions.upcoming.countLabel", {
+      count: formatInteger(locale, finalWithMetadata.subscribedCount),
+    }),
+  };
   if (isCompact) {
     const isSubscribedView = !!props.subscribedView;
     return (
@@ -441,7 +468,8 @@ export default function MemeSubscriptionRow(
           </SubscriptionHeaderLinks>
           {isSubscribedView ? (
             <span className="tw-whitespace-nowrap tw-text-sm tw-text-iron-300">
-              {subscribedCount} / {props.eligibilityCount}
+              {formatInteger(locale, subscribedCount)} /{" "}
+              {formatInteger(locale, props.eligibilityCount)}
             </span>
           ) : (
             <div className="tw-flex tw-items-center tw-gap-2">
@@ -459,20 +487,17 @@ export default function MemeSubscriptionRow(
                   "profileDisplay.toggleSubscriptionForTitleValue",
                   {
                     title: `${props.title}`,
-                    value: `${props.subscription.token_id}`,
+                    value: formatInteger(locale, props.subscription.token_id),
                   }
                 )}
               />
             </div>
           )}
         </div>
-        {finalWithMetadata && (
+        {allocation && (
           <div className="tw-mt-2 tw-pr-2 tw-text-sm tw-text-iron-400">
-            Phase: {finalWithMetadata.phase} - Subscription Position:{" "}
-            {formatInteger(locale, finalWithMetadata.phasePosition)} /{" "}
-            {formatInteger(locale, finalWithMetadata.phaseSubscriptions)} -
-            Airdrop Address: {formatAddress(finalWithMetadata.airdropAddress)} -
-            Subscription Count: x{finalWithMetadata.subscribedCount}
+            {allocation.phase} - {allocation.position} - {allocation.address} -{" "}
+            {allocation.count}
           </div>
         )}
         {props.minting_today && (
@@ -487,28 +512,14 @@ export default function MemeSubscriptionRow(
     );
   }
 
-  const allocationDetails = finalWithMetadata && (
+  const allocationDetails = allocation && (
     <span
       className={`tw-flex tw-flex-wrap tw-gap-x-5 tw-text-meta tw-font-normal tw-tabular-nums ${props.minting_today ? "tw-flex-col tw-gap-y-1.5 tw-leading-[19px] md:tw-flex-row md:tw-gap-y-0.5" : "tw-gap-y-1"}`}
     >
-      <span>
-        {t(locale, "profileDisplay.profilePhaseLabel")}{" "}
-        {finalWithMetadata.phase}
-      </span>
-      <span>
-        {tRich<ReactNode>(
-          locale,
-          "profileDisplay.subscriptionPositionValueOfValue",
-          {
-            value: formatInteger(locale, finalWithMetadata.phasePosition),
-            value2: formatInteger(locale, finalWithMetadata.phaseSubscriptions),
-          }
-        )}
-      </span>
-      <span>
-        Airdrop Address: {formatAddress(finalWithMetadata.airdropAddress)}
-      </span>
-      <span>Subscription Count: x{finalWithMetadata.subscribedCount}</span>
+      <span>{allocation.phase}</span>
+      <span>{allocation.position}</span>
+      <span>{allocation.address}</span>
+      <span>{allocation.count}</span>
     </span>
   );
   let controls: ReactElement;
@@ -544,7 +555,7 @@ export default function MemeSubscriptionRow(
               "profileDisplay.toggleSubscriptionForTitleValue",
               {
                 title: `${props.title}`,
-                value: `${props.subscription.token_id}`,
+                value: formatInteger(locale, props.subscription.token_id),
               }
             )}
           />
@@ -635,7 +646,12 @@ export default function MemeSubscriptionRow(
                   /
                 </span>
                 <span>
-                  SZN{displayedSeasonNumberFromIndex(props.date.seasonIndex)}
+                  {t(locale, "user.collected.stats.seasonTile.label", {
+                    seasonNumber: formatInteger(
+                      locale,
+                      displayedSeasonNumberFromIndex(props.date.seasonIndex)
+                    ),
+                  })}
                 </span>
               </span>
             </div>
@@ -648,8 +664,10 @@ export default function MemeSubscriptionRow(
               prefetch={false}
               className="tw-whitespace-normal tw-break-words tw-text-inherit tw-no-underline tw-decoration-white/20 tw-underline-offset-[3px] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-underline md:tw-whitespace-nowrap"
             >
-              {props.title} #
-              {formatInteger(locale, props.subscription.token_id)}
+              {t(locale, "subscriptions.upcoming.tokenTitle", {
+                title: props.title,
+                token: formatInteger(locale, props.subscription.token_id),
+              })}
             </Link>
           </span>
           <div

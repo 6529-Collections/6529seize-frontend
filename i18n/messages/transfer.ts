@@ -70,6 +70,8 @@ export const TRANSFER_MESSAGES = {
   "recipientSelector.search.searching": "Searching…",
   "recipientSelector.search.charactersRemaining.one":
     "Type {count} more character",
+  "recipientSelector.search.charactersRemaining.few":
+    "Type {count} more characters",
   "recipientSelector.search.charactersRemaining.many":
     "Type {count} more characters",
   "recipientSelector.search.results.one": "Found {count} result",

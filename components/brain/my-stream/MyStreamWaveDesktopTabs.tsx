@@ -1,7 +1,7 @@
 "use client";
 
 import "@/i18n/namespaces/wave-stream-controls";
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import { UserCircleIcon } from "@heroicons/react/24/outline";
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -18,9 +18,8 @@ import {
   horizontalListSortingStrategy,
   SortableContext,
   sortableKeyboardCoordinates,
-  useSortable,
 } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import { useHorizontalTabs } from "@/components/common/useHorizontalTabs";
 import { TabToggle } from "@/components/common/TabToggle";
 import { TabCountBadge } from "@/components/common/TabCountBadge";
 import { getUnderlineTabInactiveTone } from "@/components/common/underlineTabStyles";
@@ -44,15 +43,11 @@ import { useWaveCompetitionsTab } from "@/hooks/competitions/useWaveCompetitions
 import { useDecisionPoints } from "@/hooks/waves/useDecisionPoints";
 import { Time } from "@/helpers/time";
 import { useAuth } from "@/components/auth/Auth";
-import {
-  DesktopTabButton,
-  DesktopTabOption,
-  type DesktopTabButtonProps,
-  type TabOption,
-} from "./MyStreamWaveTabOption";
+import { DesktopTabOption, type TabOption } from "./MyStreamWaveTabOption";
 import { MyStreamWaveTab } from "@/types/waves.types";
+import { useWaveTabFocus } from "../MainStageTabTransition";
 import { useContentTab, type SetActiveContentTab } from "../ContentTabContext";
-import MyStreamActionTooltip from "./MyStreamActionTooltip";
+import { SortableCurationTabOption } from "./SortableCurationTabOption";
 import MyStreamWaveCreateActionsMenu from "./tabs/MyStreamWaveCreateActionsMenu";
 import PhoneWaveTabs from "./tabs/PhoneWaveTabs";
 import WaveCurationCreateButton from "./tabs/WaveCurationCreateButton";
@@ -201,98 +196,6 @@ function ProfileCurationIcon({ tooltipId }: { readonly tooltipId: string }) {
   );
 }
 
-function ReorderHandleIcon({
-  className,
-}: {
-  readonly className?: string | undefined;
-}) {
-  return (
-    <svg
-      aria-hidden="true"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      className={className}
-    >
-      <circle cx="9" cy="6" r="1.5" />
-      <circle cx="15" cy="6" r="1.5" />
-      <circle cx="9" cy="12" r="1.5" />
-      <circle cx="15" cy="12" r="1.5" />
-      <circle cx="9" cy="18" r="1.5" />
-      <circle cx="15" cy="18" r="1.5" />
-    </svg>
-  );
-}
-
-function SortableCurationTabOption({
-  option,
-  activeKey,
-  inactiveTone,
-  isSortingDisabled,
-  onSelect,
-}: DesktopTabButtonProps & {
-  readonly isSortingDisabled: boolean;
-}) {
-  const locale = useBrowserLocale();
-  const {
-    attributes,
-    isDragging,
-    listeners,
-    setActivatorNodeRef,
-    setNodeRef,
-    transform,
-    transition,
-  } = useSortable({
-    id: option.key,
-    disabled: isSortingDisabled,
-  });
-  const style: React.CSSProperties = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    zIndex: isDragging ? 10 : undefined,
-    opacity: isDragging ? 0.85 : undefined,
-  };
-  const reorderTooltipId = `${option.key}-reorder-tooltip`;
-
-  return (
-    <div ref={setNodeRef} style={style} className="tw-flex tw-items-center">
-      <button
-        ref={setActivatorNodeRef}
-        type="button"
-        disabled={isSortingDisabled}
-        aria-label={t(locale, "waves.streamControls.dragCurationTab", {
-          label: option.label,
-        })}
-        data-tooltip-id={reorderTooltipId}
-        data-tooltip-content={t(
-          locale,
-          "waves.streamControls.reorder.dragTooltip"
-        )}
-        className="tw-inline-flex tw-h-8 tw-w-4 tw-flex-shrink-0 tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-text-iron-600 tw-transition hover:tw-text-iron-300 disabled:tw-cursor-not-allowed disabled:tw-opacity-40"
-        {...attributes}
-        {...listeners}
-      >
-        <ReorderHandleIcon className="tw-block tw-size-4 tw-flex-shrink-0" />
-      </button>
-      <MyStreamActionTooltip id={reorderTooltipId} />
-      <DesktopTabButton
-        option={option}
-        activeKey={activeKey}
-        inactiveTone={inactiveTone}
-        onSelect={onSelect}
-      />
-      {option.leadingIconTooltipId !== undefined && (
-        <MyStreamActionTooltip id={option.leadingIconTooltipId} />
-      )}
-      {option.action !== undefined && option.action !== null && (
-        <div className="tw-border-x-0 tw-border-b-2 tw-border-t-0 tw-border-solid tw-border-transparent">
-          {option.action}
-        </div>
-      )}
-    </div>
-  );
-}
-
 const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
   activeTab,
   wave,
@@ -304,6 +207,15 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
 }) => {
   const searchParams = useSearchParams();
   const { ref: featureUsageRef } = useWaveFeatureUsage("wave_tabs", wave.id);
+  const pendingFocus = useWaveTabFocus();
+  const root = useRef<HTMLDivElement | null>(null);
+  const tabsRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      root.current = element;
+      return featureUsageRef(element);
+    },
+    [featureUsageRef]
+  );
   const pathname = usePathname();
   const phoneViewport = useMediaQuery(PHONE_WAVES_LAYOUT_QUERY);
   const prefetchChat = useWaveChatPrefetch();
@@ -569,7 +481,18 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
   const activeKey =
     pendingCompetitionTab ??
     (activeCurationId ? getCurationTabKey(activeCurationId) : activeTab);
+  const tabProps = useHorizontalTabs(options, activeKey);
   const selectStandardTab = (key: string) => {
+    const focused = document.activeElement;
+    if (
+      pendingFocus &&
+      focused instanceof HTMLButtonElement &&
+      focused.matches('[role="tab"]:focus-visible') &&
+      focused.dataset["waveTabValue"] === key.toLowerCase() &&
+      root.current?.contains(focused)
+    ) {
+      pendingFocus.current = { waveId: wave.id, key };
+    }
     onSelectCuration(null);
 
     setActiveTab(key as MyStreamWaveTab);
@@ -610,6 +533,24 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
 
   useEffect(() => {
     const frameId = globalThis.window.requestAnimationFrame(() => {
+      const intent = pendingFocus?.current;
+      if (
+        pendingFocus &&
+        intent?.waveId === wave.id &&
+        intent.key === activeKey &&
+        document.activeElement === document.body
+      ) {
+        const visibleTab = Array.from(
+          root.current?.querySelectorAll<HTMLButtonElement>(
+            'button[role="tab"][aria-selected="true"]'
+          ) ?? []
+        ).find(
+          (tab) =>
+            tab.dataset["waveTabValue"] === activeKey.toLowerCase() &&
+            tab.getClientRects().length > 0
+        );
+        visibleTab?.focus({ preventScroll: true });
+      }
       [desktopTabsScrollerRef.current, mobileTabsScrollerRef.current].forEach(
         (scroller) => {
           if (!scroller) {
@@ -630,7 +571,7 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
     return () => {
       globalThis.window.cancelAnimationFrame(frameId);
     };
-  }, [activeKey, options]);
+  }, [activeKey, options, pendingFocus, wave.id]);
 
   if (
     isChatWave &&
@@ -644,7 +585,7 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
   if (phoneWaveLayout) {
     return (
       <div
-        ref={featureUsageRef}
+        ref={tabsRef}
         data-competition-navigation={flat ? "flat" : undefined}
         className="tw-flex tw-w-full tw-min-w-0 tw-pl-2 tw-pr-4 sm:tw-pl-4"
       >
@@ -672,7 +613,7 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
   return (
     <div
       data-competition-navigation={flat ? "flat" : undefined}
-      ref={featureUsageRef}
+      ref={tabsRef}
       className="tw-flex tw-w-full tw-items-center tw-gap-3 tw-px-2 tw-@container/tabs sm:tw-px-4"
     >
       <div className="tw-relative tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-1 tw-overflow-hidden sm:tw-hidden">
@@ -704,10 +645,15 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
             collisionDetection={closestCenter}
             onDragEnd={handleCurationDragEnd}
           >
-            <div className="tw-flex tw-w-auto tw-gap-x-[13px]" role="tablist">
+            <div
+              className="tw-flex tw-w-auto tw-gap-x-[13px]"
+              role="tablist"
+              aria-label={t(locale, "wave.navigation.waveSections")}
+            >
               {leadingOptions.map((option) => (
                 <DesktopTabOption
                   key={option.key}
+                  tabProps={tabProps}
                   option={option}
                   activeKey={activeKey}
                   inactiveTone={inactiveTone}
@@ -717,6 +663,7 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
               {trailingOptions.map((option) => (
                 <DesktopTabOption
                   key={option.key}
+                  tabProps={tabProps}
                   option={option}
                   activeKey={activeKey}
                   inactiveTone={inactiveTone}
@@ -731,6 +678,7 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
                   <React.Fragment key={option.key}>
                     {canDragCurations ? (
                       <SortableCurationTabOption
+                        tabProps={tabProps}
                         option={option}
                         activeKey={activeKey}
                         inactiveTone={inactiveTone}
@@ -741,6 +689,7 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
                       />
                     ) : (
                       <DesktopTabOption
+                        tabProps={tabProps}
                         option={option}
                         activeKey={activeKey}
                         inactiveTone={inactiveTone}

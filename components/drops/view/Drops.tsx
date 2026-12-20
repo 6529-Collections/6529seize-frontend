@@ -181,7 +181,7 @@ export default function Drops({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   if (status === "pending") {
-    return <SpinnerLoader text="Loading drops..." />;
+    return <SpinnerLoader text={t(locale, "dropMedia.publicList.loading")} />;
   }
 
   if (!drops.length && !isFetching) {
@@ -213,7 +213,9 @@ export default function Drops({
         }
       />
       <div ref={bottomRef} style={{ height: "1px" }} />
-      {isFetchingNextPage && <SpinnerLoader text="Loading more drops..." />}
+      {isFetchingNextPage && (
+        <SpinnerLoader text={t(locale, "dropMedia.publicList.loadingMore")} />
+      )}
     </div>
   );
 }

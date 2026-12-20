@@ -1,6 +1,8 @@
 "use client";
 
 import MediaTypeBadge from "@/components/drops/media/MediaTypeBadge";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 
 interface Props {
   readonly tokenId: number | string;
@@ -13,12 +15,14 @@ export default function CollectionCardMetadataBadge({
   mediaMimeType,
   mediaBadgeId,
 }: Props) {
+  const locale = useBrowserLocale();
   return (
     <div
-      aria-label={`Token #${tokenId}`}
+      role="group"
+      aria-label={t(locale, "nftActivity.token", { tokenId: String(tokenId) })}
       className="tw-inline-flex tw-max-w-full tw-items-center tw-gap-1.5 tw-text-xs tw-font-medium tw-leading-5 tw-text-iron-500"
     >
-      <span className="tw-truncate">#{tokenId}</span>
+      <span className="tw-truncate tw-text-iron-400">#{tokenId}</span>
       {mediaMimeType && (
         <MediaTypeBadge
           mimeType={mediaMimeType}

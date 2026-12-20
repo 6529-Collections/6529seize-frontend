@@ -1,5 +1,9 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import { formatNumber, formatList } from "@/i18n/format";
+import "@/i18n/namespaces/distribution-plan-actions";
 import { useEffect, useState } from "react";
 
 interface CountdownProps {
@@ -7,46 +11,38 @@ interface CountdownProps {
 }
 
 export default function Countdown({ timestamp }: CountdownProps) {
-  const [countdown, setCountdown] = useState("");
+  const locale = useBrowserLocale();
+  const [remaining, setRemaining] = useState<number | null>(null);
 
   useEffect(() => {
     const intervalId = setInterval(() => {
-      const now = new Date().getTime();
-      const difference = timestamp - now;
-
-      if (difference <= 0) {
-        setCountdown("Countdown finished!");
-        clearInterval(intervalId);
-      } else {
-        const days = Math.floor(difference / (1000 * 60 * 60 * 24));
-        const hours = Math.floor(
-          (difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
-        );
-        const minutes = Math.floor(
-          (difference % (1000 * 60 * 60)) / (1000 * 60)
-        );
-        const seconds = Math.floor((difference % (1000 * 60)) / 1000);
-        let countdown = "";
-        if (days === 0) {
-          if (hours === 0) {
-            if (minutes === 0) {
-              countdown = `${seconds} seconds`;
-            } else {
-              countdown = `${minutes} minutes, ${seconds} seconds`;
-            }
-          } else {
-            countdown = `${hours} hours, ${minutes} minutes, ${seconds} seconds`;
-          }
-        } else {
-          countdown = `${days} days, ${hours} hours, ${minutes} minutes, ${seconds} seconds`;
-        }
-
-        setCountdown(countdown);
-      }
+      const difference = timestamp - Date.now();
+      setRemaining(difference);
+      if (difference <= 0) clearInterval(intervalId);
     }, 1000);
 
     return () => clearInterval(intervalId);
   }, [timestamp]);
 
-  return <div>{countdown}</div>;
+  if (remaining === null) return <div />;
+  if (remaining <= 0) {
+    return <div>{t(locale, "distributionPlanActions.countdownFinished")}</div>;
+  }
+
+  const seconds = Math.floor(remaining / 1000);
+  const units = [
+    { unit: "day", value: Math.floor(seconds / 86400) },
+    { unit: "hour", value: Math.floor(seconds / 3600) % 24 },
+    { unit: "minute", value: Math.floor(seconds / 60) % 60 },
+    { unit: "second", value: seconds % 60 },
+  ];
+  const parts = units
+    .slice(units.findIndex(({ value, unit }) => value > 0 || unit === "second"))
+    .map(({ value, unit }) =>
+      formatNumber(locale, value, { style: "unit", unit, unitDisplay: "long" })
+    );
+
+  return (
+    <div>{formatList(locale, parts, { style: "long", type: "unit" })}</div>
+  );
 }

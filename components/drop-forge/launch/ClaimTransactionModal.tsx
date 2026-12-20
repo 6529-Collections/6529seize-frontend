@@ -1,5 +1,6 @@
 "use client";
 
+import { getLaunchActionLabel } from "@/components/drop-forge/launch/launch-action-label";
 import type { Chain } from "viem";
 import OnchainTransactionModal from "@/components/common/OnchainTransactionModal";
 import type { ClaimTxModalState } from "@/components/drop-forge/launch/launch-claim-derived-state";
@@ -25,7 +26,11 @@ export default function ClaimTransactionModal({
   return (
     <OnchainTransactionModal
       status={state.status}
-      title={state.actionLabel ?? t(locale, "dropForge.onchainActionLabel")}
+      title={
+        typeof state.actionLabel !== "string"
+          ? t(locale, "dropForge.onchainActionLabel")
+          : getLaunchActionLabel(locale, state.actionLabel)
+      }
       subtitle={
         showAirdropSummary && state.airdrop
           ? t(locale, "dropForge.airdrop.summary", {

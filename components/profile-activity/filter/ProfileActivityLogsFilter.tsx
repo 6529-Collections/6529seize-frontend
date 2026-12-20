@@ -6,7 +6,8 @@ import {
   DROPDOWN_CHEVRON_CLASSES,
 } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 
-import { PROFILE_ACTIVITY_TYPE_TO_TEXT } from "@/entities/IProfile";
+import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/profile-display";
 import dynamic from "next/dynamic";
 import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -16,7 +17,9 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useId, useMemo, useRef, useState } from "react";
 import { useClickAway, useKeyPressEvent } from "react-use";
 import ProfileActivityLogsFilterList from "./ProfileActivityLogsFilterList";
-import ProfileActivityLogsFilterListItem from "./ProfileActivityLogsFilterListItem";
+import ProfileActivityLogsFilterListItem, {
+  getActivityTypeLabel,
+} from "./ProfileActivityLogsFilterListItem";
 
 const CommonDropdownItemsMobileWrapper = dynamic(
   () =>
@@ -59,15 +62,17 @@ export default function ProfileActivityLogsFilter({
   });
   const title = useMemo(() => {
     if (selected.length === 0) {
-      return "Select";
+      return t(locale, "common.select");
     }
 
     if (selected.length === 1) {
-      return PROFILE_ACTIVITY_TYPE_TO_TEXT[selected[0]!];
+      return getActivityTypeLabel(locale, selected[0]!);
     }
 
-    return `${selected.length} Selected`;
-  }, [selected]);
+    return t(locale, "profileDisplay.activity.selectedCount", {
+      count: formatInteger(locale, selected.length),
+    });
+  }, [locale, selected]);
 
   return (
     <div className="tw-flex tw-w-full tw-items-center tw-space-x-4">

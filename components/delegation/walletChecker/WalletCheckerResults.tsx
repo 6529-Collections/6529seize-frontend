@@ -4,6 +4,10 @@ import { areEqualAddresses } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import {
+  delegationUseCaseLabel,
+  delegationCollectionLabel,
+} from "../delegation-labels";
 import { t } from "@/i18n/messages";
 import {
   faArrowRight,
@@ -48,16 +52,20 @@ export interface ConsolidatedWallet {
   display: string | undefined;
 }
 
-function getUseCaseDisplay(useCase: number) {
+function getUseCaseDisplay(locale: SupportedLocale, useCase: number) {
   const resolved = ALL_USE_CASES.find((u) => u.use_case === useCase);
-  return resolved ? `#${useCase} - ${resolved.display}` : `#${useCase}`;
+  return resolved
+    ? `#${useCase} - ${delegationUseCaseLabel(locale, resolved)}`
+    : `#${useCase}`;
 }
 
-function getCollectionDisplay(collection: string) {
+function getCollectionDisplay(locale: SupportedLocale, collection: string) {
   const resolved = SUPPORTED_COLLECTIONS.find((sc) =>
     areEqualAddresses(sc.contract, collection)
   );
-  return resolved ? resolved.title : collection;
+  return resolved
+    ? delegationCollectionLabel(locale, resolved.title)
+    : collection;
 }
 
 function getDelegationKey(scope: string, delegation: ApiWalletDelegation) {
@@ -160,7 +168,11 @@ function ConsolidationActionMessage(
 }
 
 function DelegationAddressCells(
-  props: Readonly<{ checkedAddress: string; delegation: ApiWalletDelegation }>
+  props: Readonly<{
+    checkedAddress: string;
+    delegation: ApiWalletDelegation;
+    locale: SupportedLocale;
+  }>
 ) {
   return (
     <>
@@ -179,7 +191,7 @@ function DelegationAddressCells(
         />
       </td>
       <td className={TABLE_CELL_CLASS}>
-        {getCollectionDisplay(props.delegation.collection)}
+        {getCollectionDisplay(props.locale, props.delegation.collection)}
       </td>
     </>
   );
@@ -258,9 +270,10 @@ function DelegationsResults(
                       <DelegationAddressCells
                         checkedAddress={props.fetchedAddress}
                         delegation={delegation}
+                        locale={locale}
                       />
                       <td className={TABLE_CELL_CLASS}>
-                        {getUseCaseDisplay(delegation.use_case)}
+                        {getUseCaseDisplay(locale, delegation.use_case)}
                       </td>
                       <td className={TABLE_CENTER_CELL_CLASS}>
                         {delegation.all_tokens
@@ -307,7 +320,10 @@ function DelegationsResults(
                     "delegation.collection.walletChecker.labels.collection"
                   )}{" "}
                   <b>
-                    {getCollectionDisplay(props.activeDelegation.collection)}
+                    {getCollectionDisplay(
+                      locale,
+                      props.activeDelegation.collection
+                    )}
                   </b>
                 </span>
                 <span>
@@ -315,7 +331,9 @@ function DelegationsResults(
                     locale,
                     "delegation.collection.walletChecker.labels.useCase"
                   )}{" "}
-                  <b>{getUseCaseDisplay(props.activeDelegation.use_case)}</b>
+                  <b>
+                    {getUseCaseDisplay(locale, props.activeDelegation.use_case)}
+                  </b>
                 </span>
                 {Boolean(props.activeDelegation.expiry) && (
                   <span>
@@ -375,6 +393,7 @@ function DelegationsResults(
                       <DelegationAddressCells
                         checkedAddress={props.fetchedAddress}
                         delegation={delegation}
+                        locale={locale}
                       />
                     </tr>
                   ))}

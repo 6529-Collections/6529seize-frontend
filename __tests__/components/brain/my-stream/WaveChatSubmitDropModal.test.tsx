@@ -134,6 +134,21 @@ describe("WaveChatSubmitDropModal", () => {
     expect(waveDropCreateProps.identityPickerPlacement).toBe("inline");
   });
 
+  it("keeps custom title casing and braces in the backdrop label", async () => {
+    render(
+      <WaveChatSubmitDropModal
+        isOpen
+        wave={wave}
+        title="Mi OBRA {title}"
+        onClose={jest.fn()}
+      />
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Close Mi OBRA {title} modal" })
+    ).toBeInTheDocument();
+  });
+
   it("uses a full-width bottom sheet on compact viewports", async () => {
     render(
       <WaveChatSubmitDropModal

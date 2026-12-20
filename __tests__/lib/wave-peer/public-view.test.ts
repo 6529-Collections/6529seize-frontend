@@ -7,7 +7,8 @@ import {
 } from "@/lib/wave-peer/public-account";
 import { publicEnv } from "@/config/env";
 import { PUBLIC_PRODUCTION_API_BASE } from "@/services/api/api-endpoints";
-import { bindPeerView } from "@/lib/wave-peer/public-head";
+import { bindPeerView, createPeerVerifier } from "@/lib/wave-peer/public-head";
+import { peerLogin } from "@/lib/wave-peer/public-identity";
 import {
   installedPeerWave,
   peerDigest,
@@ -29,6 +30,8 @@ import {
   type SitePins,
 } from "@/lib/wave-peer/site-verifier";
 import { clock, postingProfile, route } from "./public-fixture";
+
+jest.mock("@/lib/wave-peer/public-identity", () => ({ peerLogin: jest.fn() }));
 
 const epochId = route.networkId;
 const waveUuid = route.legacyId;
@@ -53,7 +56,8 @@ afterEach(() => {
 });
 
 async function setup(
-  rewrite: (head: SiteReceiptHead) => SiteReceiptHead = (head) => head
+  rewrite: (head: SiteReceiptHead) => SiteReceiptHead = (head) => head,
+  profileId = postingProfile
 ) {
   const keys = await crypto.subtle.generateKey(
     { name: "ECDSA", namedCurve: "P-256" },
@@ -74,7 +78,7 @@ async function setup(
   });
   const session = Object.freeze({
     address,
-    profileId: postingProfile,
+    profileId,
     networkId: epochId,
     delegated: false as const,
   });
@@ -150,6 +154,7 @@ async function setup(
   return {
     account,
     verifier,
+    host,
     pins,
     session,
     lose() {
@@ -230,6 +235,90 @@ it.each(["viewerCommitment", "challenge", "policyHash"] as const)(
   }
 );
 
+async function checkRead(request: PeerAccount["request"]) {
+  const { account, verifier, pins, session, host } = await setup();
+  verifier.close();
+  const installation = {
+    pins,
+    route: account.route,
+    ownLinkPrincipal: peerDigest,
+  };
+  jest.mocked(peerLogin).mockReturnValueOnce({
+    engine: host.engine,
+    port: {
+      clock: host.clock,
+      watch: host.watch,
+      arm: host.arm,
+      close: jest.fn(),
+    },
+    start: host.sessionStart,
+    session,
+    until: account.until,
+    installation,
+    tag: "test",
+    close: jest.fn(),
+  });
+  const peer = createPeerVerifier({ ...account, request }, installation);
+  if (!peer) throw new Error("Missing viewer");
+  const lost = jest.fn();
+  peer.watch(lost);
+  expect(await peer.observe(signal())).toBeNull();
+  expect(lost).toHaveBeenCalledTimes(1);
+  return peer.failure;
+}
+
+it.each([401, 403, 409, 503])(
+  "only suggests signing in for access denied by the account checkpoint (%i)",
+  async (status) => {
+    const request = jest.fn().mockRejectedValue({ status });
+    expect(await checkRead(request)).toBe(
+      status === 401 || status === 403 ? "accessDenied" : null
+    );
+    expect(request).toHaveBeenCalledTimes(1);
+  }
+);
+
+it("keeps the sign-in hint off a relay denial", async () => {
+  const request = jest
+    .fn()
+    .mockResolvedValue({ ticket: peerDigest("one read") });
+  const relay = jest
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(new Response(null, { status: 403 }));
+  try {
+    expect(await checkRead(request)).toBeNull();
+    expect(relay).toHaveBeenCalledTimes(1);
+  } finally {
+    relay.mockRestore();
+  }
+});
+
+it.each([-250, 250])(
+  "rejects a verified response %i ms outside the observation and reports the clock mismatch",
+  async (offset) => {
+    const { verifier, openCount } = await setup((head) => ({
+      ...head,
+      issuedAtMs: head.issuedAtMs + offset,
+    }));
+    expect(verifier.clockMismatch).toBe(false);
+    expect(await verifier.observe(signal())).toBeNull();
+    expect(verifier.clockMismatch).toBe(true);
+    expect(verifier.current()).toBeNull();
+    expect(openCount()).toBe(0);
+  }
+);
+
+it("does not report clock errors for another viewer's response", async () => {
+  const { verifier } = await setup((head) => ({
+    ...head,
+    issuedAtMs: head.issuedAtMs - 250,
+    viewerCommitment: peerDigest("another viewer"),
+  }));
+  expect(await verifier.observe(signal())).toBeNull();
+  expect(verifier.clockMismatch).toBe(false);
+  expect(verifier.current()).toBeNull();
+});
+
 it("retires the old observation on renewal and refuses a repeated revision", async () => {
   const { advance, verifier, next } = await setup();
   const first = await verifier.observe(signal());
@@ -241,6 +330,41 @@ it("retires the old observation on renewal and refuses a repeated revision", asy
   expect(await verifier.observe(signal())).toBeNull();
   expect(second?.current()).toBe(false);
   verifier.close();
+});
+
+// The RFC 4122 DNS namespace id is version 1, as the oldest profile ids are.
+const versionOneId = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
+
+it.each([
+  ["version 1", versionOneId],
+  ["version 7", "017f22e2-79b0-7cc3-98c4-dc0c0c07398f"],
+])(
+  "verifies a signed view for a %s profile id",
+  async (_version, profileId) => {
+    const { account, verifier } = await setup(undefined, profileId);
+    const observation = await verifier.observe(signal());
+    if (!observation) throw new Error("Missing signed view");
+    expect(bindPeerView(account, observation)?.size).toBe(1);
+    verifier.close();
+  }
+);
+
+it.each([
+  versionOneId.toUpperCase(),
+  "00000000-0000-0000-0000-000000000000",
+  versionOneId.replaceAll("-", ""),
+  versionOneId.slice(0, -1),
+  versionOneId + " ",
+  "",
+])("denies the malformed profile id %p", async (profileId) => {
+  await expect(setup(undefined, profileId)).rejects.toThrow("No public viewer");
+});
+
+it("still requires a version-4 Wave id", () => {
+  const viewer = { address, profileId: postingProfile };
+  expect(() => siteViewerPayload(epochId, versionOneId, viewer)).toThrow(
+    "Public Wave observation unavailable"
+  );
 });
 
 it("denies an unrelated origin even with the same pinned viewer", async () => {

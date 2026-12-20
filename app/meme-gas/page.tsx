@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 export default function GasPage() {
   return (
-    <main
+    <div
       className={clsx(
         styles["main"],
         "tailwind-scope",
@@ -23,7 +23,7 @@ export default function GasPage() {
       )}
     >
       <Gas />
-    </main>
+    </div>
   );
 }
 

@@ -1,4 +1,6 @@
 import "@/i18n/namespaces/provenance-explorer";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import {
   INDEPENDENT_REGISTRIES,
   KNOWN_REGISTRIES,
@@ -7,7 +9,7 @@ import {
 } from "@/lib/provenance-site/knownRegistries";
 import { CheckCircleIcon } from "@heroicons/react/24/solid";
 import { LINK } from "../../_components/ui";
-import { integer, tr } from "./explorerText";
+import { integer } from "./explorerText";
 
 type Selection = Readonly<{
   current: { chainId: number; registry: string } | null;
@@ -32,6 +34,7 @@ function Choice({
   current,
   onOpen,
 }: Selection & Readonly<{ known: KnownRegistry | IndependentRegistry }>) {
+  const locale = useBrowserLocale();
   const active =
     current !== null &&
     current.chainId === known.chainId &&
@@ -47,10 +50,10 @@ function Choice({
       >
         <span className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1">
           <span className="tw-text-sm tw-font-semibold tw-leading-5 tw-text-iron-50">
-            {tr(known.name)}
+            {t(locale, known.name)}
           </span>
           <span className="tw-text-xs tw-leading-5 tw-text-iron-300">
-            {tr(known.note)}
+            {t(locale, known.note)}
           </span>
           {known.chainId !== 1 && (
             <span className="tw-break-all tw-font-mono tw-text-xs tw-text-iron-400">
@@ -67,13 +70,13 @@ function Choice({
       </button>
       {independent && (
         <p className="tw-m-0 tw-mt-1 tw-text-xs tw-leading-6 tw-text-iron-400">
-          {tr("provenance.explorer.independent.intro")}{" "}
+          {t(locale, "provenance.explorer.independent.intro")}{" "}
           <a
             href={known.operatorUrl}
             rel="noreferrer"
             className={`${LINK} tw-inline-block`}
           >
-            {tr(known.operatorLabel)}
+            {t(locale, known.operatorLabel)}
           </a>
         </p>
       )}
@@ -82,12 +85,15 @@ function Choice({
 }
 
 export default function KnownRegistries(props: Selection) {
+  const locale = useBrowserLocale();
   return (
     <div className="tw-grid tw-gap-3 sm:tw-grid-cols-2">
-      <h2 className="tw-sr-only">{tr("provenance.explorer.known.choose")}</h2>
+      <h2 className="tw-sr-only">
+        {t(locale, "provenance.explorer.known.choose")}
+      </h2>
       <fieldset
         className="tw-m-0 tw-min-w-0 tw-border-0 tw-p-0"
-        aria-label={tr("provenance.explorer.known.heading")}
+        aria-label={t(locale, "provenance.explorer.known.heading")}
       >
         {mainnet.map((known) => (
           <Choice key={known.registry} known={known} {...props} />
@@ -95,7 +101,7 @@ export default function KnownRegistries(props: Selection) {
       </fieldset>
       <fieldset
         className="tw-m-0 tw-min-w-0 tw-border-0 tw-p-0"
-        aria-label={tr("provenance.explorer.independent.heading")}
+        aria-label={t(locale, "provenance.explorer.independent.heading")}
       >
         {INDEPENDENT_REGISTRIES.map((known) => (
           <Choice key={known.registry} known={known} {...props} />
@@ -106,11 +112,12 @@ export default function KnownRegistries(props: Selection) {
 }
 
 export function TestRegistries(props: Selection) {
+  const locale = useBrowserLocale();
   return (
     <details className="tw-min-w-0">
       <summary className={DISCLOSURE}>
-        {tr("provenance.explorer.known.tests", {
-          count: integer(tests.length),
+        {t(locale, "provenance.explorer.known.tests", {
+          count: integer(locale, tests.length),
         })}
       </summary>
       <div className="tw-grid tw-gap-2 tw-pb-3">

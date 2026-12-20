@@ -199,6 +199,10 @@ it("keeps handle search as an explicit pick", async () => {
     isError: false,
   });
   const { onProfile } = await search("alice");
+  const summary = await screen.findByText("Found 1 result");
+  expect(summary).toHaveAttribute("aria-live", "polite");
+  expect(summary).toHaveAttribute("aria-atomic", "true");
+  expect(summary).toHaveAttribute("aria-busy", "false");
 
   expect(onProfile).not.toHaveBeenCalled();
   expect(screen.queryByRole("status")).not.toBeInTheDocument();

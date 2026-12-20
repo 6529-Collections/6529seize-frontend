@@ -1,4 +1,6 @@
 "use client";
+import { formatInteger, selectPluralCategory } from "@/i18n/format";
+import "@/i18n/namespaces/distribution-plan-actions";
 import "@/i18n/namespaces/emma";
 
 import { t } from "@/i18n/messages";
@@ -77,11 +79,25 @@ export default function CreateCustomSnapshotForm() {
     if (!tokenCount) {
       return null;
     }
-    const walletLabel = tokenCount === 1 ? "wallet" : "wallets";
-    const snapshotLabel =
-      chunkCount === 1 ? "custom snapshot" : "custom snapshots";
-    return `We will split ${tokenCount.toLocaleString()} ${walletLabel} into ${chunkCount.toLocaleString()} ${snapshotLabel} (up to ${CUSTOM_SNAPSHOT_CHUNK_SIZE.toLocaleString()} wallets each).`;
-  }, [tokenCount, chunkCount]);
+    const wallets = t(
+      locale,
+      selectPluralCategory(locale, tokenCount) === "one"
+        ? "emma.review.walletsOne"
+        : "emma.review.walletsOther",
+      { count: formatInteger(locale, tokenCount) }
+    );
+    return t(
+      locale,
+      selectPluralCategory(locale, chunkCount) === "one"
+        ? "distributionPlanActions.splitOne"
+        : "distributionPlanActions.splitOther",
+      {
+        wallets,
+        count: formatInteger(locale, chunkCount),
+        limit: formatInteger(locale, CUSTOM_SNAPSHOT_CHUNK_SIZE),
+      }
+    );
+  }, [locale, tokenCount, chunkCount]);
 
   const resolveEnsMutation = useMutation<ResolvedEns[], Error, string[]>({
     mutationFn: async (ensList) => {
@@ -100,7 +116,7 @@ export default function CreateCustomSnapshotForm() {
     },
     onError: () => {
       setToasts({
-        messages: ["Some ENS addresses could not be resolved"],
+        messages: [t(locale, "distributionPlanActions.unresolvedEns")],
         type: "error",
       });
     },
@@ -130,14 +146,14 @@ export default function CreateCustomSnapshotForm() {
         );
         if (ensTokens.length !== resolvedEns.length) {
           setToasts({
-            messages: ["Some ENS addresses could not be resolved"],
+            messages: [t(locale, "distributionPlanActions.unresolvedEns")],
             type: "error",
           });
           throw new Error("ENS resolution count mismatch");
         }
         if (resolvedEns.some((resolved) => !resolved.address)) {
           setToasts({
-            messages: ["Some ENS addresses could not be resolved"],
+            messages: [t(locale, "distributionPlanActions.unresolvedEns")],
             type: "error",
           });
           throw new Error("ENS resolution missing addresses");
@@ -168,7 +184,7 @@ export default function CreateCustomSnapshotForm() {
       const tokenChunks = chunkTokens(tokensWithResolvedEns);
       if (!tokenChunks.length) {
         setToasts({
-          messages: ["No valid wallets were found after resolving ENS."],
+          messages: [t(locale, "distributionPlanActions.noValidWallets")],
           type: "error",
         });
         throw new Error("No valid wallets after resolving ENS");
@@ -198,7 +214,9 @@ export default function CreateCustomSnapshotForm() {
         if (!success) {
           setToasts({
             messages: [
-              `Couldn't create snapshot "${snapshotName}". Please try again.`,
+              t(locale, "distributionPlanActions.snapshotCreateFailure", {
+                name: snapshotName,
+              }),
             ],
             type: "error",
           });
@@ -226,7 +244,13 @@ export default function CreateCustomSnapshotForm() {
       setFileName(null);
       setToasts({
         messages: [
-          `Created ${chunkCount} custom snapshot${chunkCount > 1 ? "s" : ""}.`,
+          t(
+            locale,
+            selectPluralCategory(locale, chunkCount) === "one"
+              ? "distributionPlanActions.createdOne"
+              : "distributionPlanActions.createdOther",
+            { count: formatInteger(locale, chunkCount) }
+          ),
         ],
         type: "success",
       });
@@ -242,13 +266,18 @@ export default function CreateCustomSnapshotForm() {
       return null;
     }
     if (!tokens.length) {
-      setToasts({ messages: ["Add at least one token."], type: "error" });
+      setToasts({
+        messages: [t(locale, "distributionPlanActions.addToken")],
+        type: "error",
+      });
       return null;
     }
     if (tokens.length > MAX_CUSTOM_SNAPSHOT_ROWS) {
       setToasts({
         messages: [
-          `You can upload up to ${MAX_CUSTOM_SNAPSHOT_ROWS.toLocaleString()} wallets per batch`,
+          t(locale, "distributionPlanActions.uploadLimit", {
+            limit: formatInteger(locale, MAX_CUSTOM_SNAPSHOT_ROWS),
+          }),
         ],
         type: "error",
       });
@@ -256,7 +285,10 @@ export default function CreateCustomSnapshotForm() {
     }
     const trimmedName = formValues.name.trim();
     if (!trimmedName) {
-      setToasts({ messages: ["Enter a name."], type: "error" });
+      setToasts({
+        messages: [t(locale, "distributionPlanActions.enterName")],
+        type: "error",
+      });
       return null;
     }
 
@@ -297,7 +329,7 @@ export default function CreateCustomSnapshotForm() {
   const addManualWallet = () => {
     if (!manualWallet?.length || !isCorrectManualWallet) {
       setToasts({
-        messages: ["Enter a valid wallet address."],
+        messages: [t(locale, "distributionPlanActions.validAddress")],
         type: "error",
       });
       return;
@@ -307,7 +339,9 @@ export default function CreateCustomSnapshotForm() {
       if (prev.length >= MAX_CUSTOM_SNAPSHOT_ROWS) {
         setToasts({
           messages: [
-            `You can upload up to ${MAX_CUSTOM_SNAPSHOT_ROWS.toLocaleString()} wallets per batch`,
+            t(locale, "distributionPlanActions.uploadLimit", {
+              limit: formatInteger(locale, MAX_CUSTOM_SNAPSHOT_ROWS),
+            }),
           ],
           type: "error",
         });
@@ -329,7 +363,7 @@ export default function CreateCustomSnapshotForm() {
   ): boolean => {
     if (!uploadedTokens.length) {
       setToasts({
-        messages: ["No wallets were found in the uploaded file."],
+        messages: [t(locale, "distributionPlanActions.noWalletsUploaded")],
         type: "error",
       });
       return false;
@@ -339,7 +373,9 @@ export default function CreateCustomSnapshotForm() {
       if (prev.length + uploadedTokens.length > MAX_CUSTOM_SNAPSHOT_ROWS) {
         setToasts({
           messages: [
-            `You can upload up to ${MAX_CUSTOM_SNAPSHOT_ROWS.toLocaleString()} wallets per batch`,
+            t(locale, "distributionPlanActions.uploadLimit", {
+              limit: formatInteger(locale, MAX_CUSTOM_SNAPSHOT_ROWS),
+            }),
           ],
           type: "error",
         });
@@ -390,14 +426,16 @@ export default function CreateCustomSnapshotForm() {
           <div className="tw-w-full tw-min-w-0 sm:tw-col-span-2 sm:tw-w-60 md:tw-col-span-1 md:tw-w-52 md:tw-pt-7">
             <DistributionPlanAddOperationBtn loading={isLoading}>
               {chunkCount > 1
-                ? `Add ${chunkCount.toLocaleString()} custom snapshots`
+                ? t(locale, "distributionPlanActions.addCustomSnapshots", {
+                    count: formatInteger(locale, chunkCount),
+                  })
                 : t(locale, "emma.addCustomSnapshotAction")}
             </DistributionPlanAddOperationBtn>
             <div className="tw-mt-3 tw-space-y-2">
               <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-300">
-                Snapshots are limited to{" "}
-                {CUSTOM_SNAPSHOT_CHUNK_SIZE.toLocaleString()} wallets. We'll
-                split larger uploads automatically.
+                {t(locale, "distributionPlanActions.splitLimit", {
+                  limit: formatInteger(locale, CUSTOM_SNAPSHOT_CHUNK_SIZE),
+                })}
               </p>
               {snapshotSummary && (
                 <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-100">
@@ -421,10 +459,13 @@ export default function CreateCustomSnapshotForm() {
                   </div>
                   <p className="tw-mt-2 tw-text-xs tw-text-iron-200">
                     {uploadState.processed < uploadState.total
-                      ? `Creating snapshot ${Math.min(
-                          uploadState.processed + 1,
-                          uploadState.total
-                        )} of ${uploadState.total.toLocaleString()}...`
+                      ? t(locale, "distributionPlanActions.creationProgress", {
+                          current: formatInteger(
+                            locale,
+                            uploadState.processed + 1
+                          ),
+                          total: formatInteger(locale, uploadState.total),
+                        })
                       : t(locale, "emma.finalizingSnapshotsStatus")}
                   </p>
                 </div>

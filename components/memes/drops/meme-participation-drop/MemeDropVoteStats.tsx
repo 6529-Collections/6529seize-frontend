@@ -5,7 +5,7 @@ import "@/i18n/namespaces/wave-drop-controls";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { Tooltip } from "react-tooltip";
 import Link from "next/link";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressing";
 import ParticipationDropVoteDetailsTrigger from "@/components/waves/drops/participation/ratings/ParticipationDropVoteDetailsTrigger";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -39,7 +39,7 @@ export default function MemeDropVoteStats({ drop }: MemeDropVoteStatsProps) {
             isPositive ? "tw-text-iron-100" : "tw-text-rose-400"
           }`}
         >
-          {formatNumberWithCommas(current ?? 0)}
+          {formatVoteNumber(locale, current ?? 0)}
         </span>
 
         <div className="tw-flex tw-items-baseline tw-gap-1">
@@ -75,7 +75,7 @@ export default function MemeDropVoteStats({ drop }: MemeDropVoteStatsProps) {
               }`}
             >
               {isUserVoteNegative && "-"}
-              {formatNumberWithCommas(Math.abs(userVote))}{" "}
+              {formatVoteNumber(locale, Math.abs(userVote))}{" "}
               <span className="tw-font-normal tw-text-iron-400">
                 {votingCreditType}
               </span>
@@ -117,7 +117,7 @@ export default function MemeDropVoteStats({ drop }: MemeDropVoteStatsProps) {
               >
                 <span className="tw-text-xs">{`${
                   voter.profile.handle
-                } - ${formatNumberWithCommas(voter.rating)}`}</span>
+                } - ${formatVoteNumber(locale, voter.rating)}`}</span>
               </Tooltip>
             </div>
           ))}

@@ -363,6 +363,12 @@ it.each([false, true])(
     const main = screen.getByRole("main");
     expect(skipLink).toHaveAttribute("href", "#main-content");
     expect(main).toHaveAttribute("id", "main-content");
+    expect(main).toHaveClass(
+      "focus-visible:tw-outline",
+      "focus-visible:tw-outline-2",
+      "focus-visible:tw-outline-offset-[-2px]",
+      "focus-visible:tw-outline-primary-300"
+    );
     fireEvent.click(skipLink);
     expect(main).toHaveFocus();
     expect(globalThis.location.href).toBe(before);

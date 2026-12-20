@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { flushSync } from "react-dom";
 import { useVideoLoading } from "./useVideoLoading";
 import {
@@ -119,7 +120,7 @@ export default function SeizeVideoPlayer({
   captionsLabel,
   captionsLang = DEFAULT_CAPTIONS_LANGUAGE,
   captionsDefault = false,
-  locale = DEFAULT_LOCALE,
+  locale: localeOverride,
   layout = "natural",
   align = "left",
   className,
@@ -142,6 +143,8 @@ export default function SeizeVideoPlayer({
   "data-disable": dataDisable,
   "data-nft-media-renderer": dataNftMediaRenderer,
 }: SeizeVideoPlayerProps) {
+  const browserLocale = useBrowserLocale();
+  const locale = localeOverride ?? browserLocale;
   const isAppActive = useMobileAppActivity();
   const isMobileEnvironment = useMobileBatterySavings();
   const { isCapacitor } = useCapacitor();

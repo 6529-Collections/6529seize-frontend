@@ -3,6 +3,8 @@ import {
   AboutContainer as Container,
   AboutRow as Row,
 } from "@/components/about/AboutLayout";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { getMessageLocale, t } from "@/i18n/messages";
 import useIsMobileScreen from "@/hooks/isMobileScreen";
 import Link from "next/link";
 
@@ -13,15 +15,25 @@ interface Props {
 
 export default function PdfViewer({ file, name }: Readonly<Props>) {
   const isMobile = useIsMobileScreen();
-
-  const pdfUrlWithPage = `${file}`;
+  const locale = useBrowserLocale();
 
   if (isMobile) {
     return (
       <h3>
-        Open{" "}
-        <Link href={pdfUrlWithPage} target="_blank" rel="noopener noreferrer">
-          {name}
+        <Link
+          href={file}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="tw-inline-flex tw-min-h-6 tw-max-w-full tw-items-center tw-break-words tw-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+          lang={getMessageLocale(
+            locale,
+            "drop.media.linkFallback.openExternalAria"
+          )}
+          aria-label={t(locale, "drop.media.linkFallback.openExternalAria", {
+            title: name,
+          })}
+        >
+          {t(locale, "drop.media.linkFallback.openAria", { title: name })}
         </Link>
       </h3>
     );
@@ -32,8 +44,8 @@ export default function PdfViewer({ file, name }: Readonly<Props>) {
       <Row>
         <Col>
           <iframe
-            key={pdfUrlWithPage}
-            src={pdfUrlWithPage}
+            key={file}
+            src={file}
             width="100%"
             height="600px"
             style={{ border: "none" }}

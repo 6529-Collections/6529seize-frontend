@@ -2,7 +2,6 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/wave-results-panel";
 import React from "react";
 import Button from "@/components/utils/button/Button";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
 interface WaveLeaderboardCurationEmptyStateProps {
@@ -22,52 +21,37 @@ export const WaveLeaderboardCurationEmptyState: React.FC<
   onCreateDrop,
   canCreateDrop,
   dropRestrictionMessage,
-  createDropLabel = t(
-    DEFAULT_LOCALE,
-    "waves.submissionButtonLabel.defaultDrop"
-  ),
+  createDropLabel,
   dropRestrictionLink,
 }) => {
   const locale = useBrowserLocale();
   const showEligibilityHelper =
     !canCreateDrop && Boolean(dropRestrictionMessage);
-  const levelPhrase = "Level 10";
-
-  const renderRestrictionMessage = () => {
-    if (!dropRestrictionMessage) {
-      return null;
-    }
-
-    const splitByLevel = dropRestrictionMessage.split(levelPhrase);
-    if (splitByLevel.length === 1) {
-      return dropRestrictionMessage;
-    }
-
-    return (
-      <>
-        {splitByLevel[0]}
-        <span className="tw-font-semibold tw-text-white">{levelPhrase}</span>
-        {splitByLevel.slice(1).join(levelPhrase)}
-      </>
-    );
-  };
-
   return (
-    <div className="tw-flex tw-h-full tw-flex-col tw-items-center tw-justify-center tw-rounded-xl tw-bg-iron-950 tw-p-8 tw-text-center">
+    <div
+      lang={locale}
+      className="tw-[overflow-wrap:anywhere] tw-flex tw-min-h-full tw-min-w-0 tw-flex-col tw-items-center tw-justify-center tw-rounded-xl tw-bg-iron-950 tw-p-5 tw-text-center sm:tw-p-8"
+    >
       <h3 className="tw-mb-2 tw-text-xl tw-font-medium tw-text-iron-400">
         {t(locale, "waves.resultsPanel.empty.dropsHeading")}
       </h3>
       {showEligibilityHelper ? (
         <div className="tw-mt-4 tw-max-w-xl tw-rounded-lg tw-border tw-border-iron-700/70 tw-bg-iron-900/50 tw-p-4">
-          <p className="tw-text-sm tw-leading-relaxed tw-text-iron-300">
-            {renderRestrictionMessage()}
+          <p
+            className={
+              dropRestrictionLink
+                ? "tw-text-sm tw-font-semibold tw-leading-relaxed tw-text-white"
+                : "tw-text-sm tw-leading-relaxed tw-text-iron-300"
+            }
+          >
+            {dropRestrictionMessage}
           </p>
           {dropRestrictionLink && (
             <a
               href={dropRestrictionLink.href}
               target="_blank"
               rel="noreferrer"
-              className="tw-mt-2 tw-inline-block tw-text-sm tw-font-semibold tw-text-white tw-underline tw-decoration-white/60 tw-underline-offset-2 desktop-hover:hover:tw-decoration-white"
+              className="tw-mt-2 tw-inline-block tw-min-h-6 tw-rounded tw-text-sm tw-font-semibold tw-text-white tw-underline tw-decoration-white/60 tw-underline-offset-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 desktop-hover:hover:tw-decoration-white"
             >
               {dropRestrictionLink.label}
             </a>
@@ -75,7 +59,7 @@ export const WaveLeaderboardCurationEmptyState: React.FC<
         </div>
       ) : (
         <>
-          <p className="tw-mb-4 tw-text-iron-500">
+          <p className="tw-mb-4 tw-text-iron-400">
             {t(locale, "waves.resultsPanel.empty.dropsPrompt")}
           </p>
           {onCreateDrop && (
@@ -84,7 +68,7 @@ export const WaveLeaderboardCurationEmptyState: React.FC<
               disabled={!canCreateDrop}
               variant="primary"
               size="sm"
-              className="tw-px-4"
+              className="tw-max-w-full !tw-whitespace-normal tw-px-4"
             >
               <svg
                 className="tw-h-4 tw-w-4 tw-flex-shrink-0"
@@ -99,7 +83,10 @@ export const WaveLeaderboardCurationEmptyState: React.FC<
                   clipRule="evenodd"
                 />
               </svg>
-              <span>{createDropLabel}</span>
+              <span className="tw-min-w-0">
+                {createDropLabel ??
+                  t(locale, "waves.submissionButtonLabel.defaultDrop")}
+              </span>
             </Button>
           )}
         </>

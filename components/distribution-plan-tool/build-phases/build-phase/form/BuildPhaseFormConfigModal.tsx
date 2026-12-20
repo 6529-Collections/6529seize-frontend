@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/distribution-plan-actions";
 import type {
   AllowlistOperation,
   AllowlistOperationBase,
@@ -39,7 +42,10 @@ import {
   TopHolderType,
 } from "./BuildPhaseFormConfigModal.types";
 
-export { PhaseConfigStep, RandomHoldersType } from "./BuildPhaseFormConfigModal.types";
+export {
+  PhaseConfigStep,
+  RandomHoldersType,
+} from "./BuildPhaseFormConfigModal.types";
 export type {
   DistributionPlanSnapshot,
   PhaseGroupSnapshotConfig,
@@ -61,6 +67,7 @@ export default function BuildPhaseFormConfigModal({
   phases,
   onClose,
 }: BuildPhaseFormConfigModalProps) {
+  const locale = useBrowserLocale();
   const [configStep, setConfigStep] = useState<PhaseConfigStep>(
     PhaseConfigStep.SELECT_SNAPSHOT
   );
@@ -653,10 +660,9 @@ export default function BuildPhaseFormConfigModal({
     onClose();
   };
 
-  const [modalTitle, setModalTitle] = useState(`Configure group "${name}"`);
-  useEffect(() => {
-    setModalTitle(`Configure group "${name}"`);
-  }, [name]);
+  const modalTitle = t(locale, "distributionPlanActions.configureGroupNamed", {
+    name,
+  });
 
   return (
     <div className="tw-flex tw-flex-col tw-gap-y-6 tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-iron-700">

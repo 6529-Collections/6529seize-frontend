@@ -1,5 +1,8 @@
 "use client";
 
+import { DEFAULT_MARKETPLACE_TITLE_KEY } from "./marketplace/MarketplaceItemPreviewCard.constants";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import type { KeyboardEvent, MouseEvent } from "react";
 
@@ -9,7 +12,6 @@ import MarketplaceCompactCta from "./marketplace/MarketplaceCompactCta";
 import MarketplaceDataHealthIcon from "./marketplace/MarketplaceDataHealthIcon";
 import MarketplaceFullFooter from "./marketplace/MarketplaceFullFooter";
 import MarketplaceItemPreviewMediaLink from "./marketplace/MarketplaceItemPreviewMediaLink";
-import { DEFAULT_MARKETPLACE_TITLE } from "./marketplace/MarketplaceItemPreviewCard.constants";
 import type { MarketplaceItemPreviewCardProps } from "./marketplace/MarketplaceItemPreviewCard.types";
 import {
   buildMarketplaceCtaLabel,
@@ -97,6 +99,7 @@ export default function MarketplaceItemPreviewCard({
   compact = false,
   hideActions = false,
 }: MarketplaceItemPreviewCardProps) {
+  const locale = useBrowserLocale();
   const variant = useLinkPreviewVariant();
   const { hideNftPurchasing } = useNftPurchasingVisibility();
   const resolvedPreviewHref = resolvePreviewHref(href);
@@ -114,9 +117,12 @@ export default function MarketplaceItemPreviewCard({
   const normalizedTitle = typeof title === "string" ? title.trim() : "";
   const hasPrice = priceValueText.length > 0;
   const hasTitle = normalizedTitle.length > 0;
-  const displayTitle = hasTitle ? normalizedTitle : DEFAULT_MARKETPLACE_TITLE;
+  const displayTitle = hasTitle
+    ? normalizedTitle
+    : t(locale, DEFAULT_MARKETPLACE_TITLE_KEY);
   const marketplaceBrand = getMarketplaceBrand(href);
   const ctaAriaLabel = buildMarketplaceCtaLabel({
+    locale,
     normalizedPrice: hideNftPurchasing ? "" : ariaPriceText,
     marketplaceBrand,
   });
@@ -154,7 +160,7 @@ export default function MarketplaceItemPreviewCard({
       <LinkPreviewCardLayout href={href} variant={variant} hideActions>
         <div
           {...sharedCardProps}
-          className={`${getMarketplaceContainerClass(variant, compact)} tw-relative`}
+          className={`${getMarketplaceContainerClass(variant, compact)} tw-relative focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400`}
           data-testid="manifold-item-card"
         >
           {shouldShowDataHealthIcon && (
@@ -167,6 +173,7 @@ export default function MarketplaceItemPreviewCard({
           />
           {!hideNftPurchasing && (
             <MarketplaceCompactCta
+              locale={locale}
               resolvedPreviewHref={resolvedPreviewHref}
               ctaAriaLabel={ctaAriaLabel}
               hideActions={hideActions}
@@ -191,7 +198,7 @@ export default function MarketplaceItemPreviewCard({
     <LinkPreviewCardLayout href={href} variant={variant} hideActions>
       <div
         {...sharedCardProps}
-        className={`${getMarketplaceContainerClass(variant, compact)} tw-relative`}
+        className={`${getMarketplaceContainerClass(variant, compact)} tw-relative focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400`}
         data-testid="manifold-item-card"
       >
         {shouldShowDataHealthIcon && (
@@ -203,6 +210,7 @@ export default function MarketplaceItemPreviewCard({
           resolvedPreviewHref={resolvedPreviewHref}
         />
         <MarketplaceFullFooter
+          locale={locale}
           href={href}
           resolvedPreviewHref={resolvedPreviewHref}
           displayTitle={displayTitle}

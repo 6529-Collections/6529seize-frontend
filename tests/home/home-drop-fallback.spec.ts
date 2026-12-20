@@ -107,7 +107,7 @@ test("homepage reuses fast roots after mint details mount @smoke @medium @large"
       .poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth))
       .toBeGreaterThan(0);
     await expect(
-      latest.getByText("All editions have been minted!", { exact: true })
+      latest.getByText("All editions have been minted.", { exact: true })
     ).toBeVisible();
     expect(rootsRequests).toBe(1);
   } finally {
@@ -134,7 +134,7 @@ test("homepage reads fresh roots on same-card SPA return @smoke @medium @large",
     .first()
     .locator('[data-home-section="Latest drop"]');
   await expect(
-    latest.getByText("All editions have been minted!", { exact: true })
+    latest.getByText("All editions have been minted.", { exact: true })
   ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
   expect(rootsRequests).toBe(1);
   const documentStart = await page.evaluate(() => performance.timeOrigin);
@@ -148,7 +148,7 @@ test("homepage reads fresh roots on same-card SPA return @smoke @medium @large",
   ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
   await expect.poll(() => rootsRequests).toBe(2);
   await expect(
-    latest.getByText("All editions have been minted!", { exact: true })
+    latest.getByText("All editions have been minted.", { exact: true })
   ).toBeVisible();
   expect(rootsRequests).toBe(2);
 });
@@ -198,7 +198,7 @@ for (const rootsStatus of [200, 503]) {
         )
         .toContain("home-loading-fixture.png");
       await expect(
-        latest.getByText("All editions have been minted!", { exact: true })
+        latest.getByText("All editions have been minted.", { exact: true })
       ).toBeVisible();
       await expect(
         latest.getByRole("link", { name: loadingTestArtwork.name, exact: true })
@@ -215,7 +215,7 @@ for (const rootsStatus of [200, 503]) {
       await completed;
       await expect(image).toBeVisible();
       await expect(
-        latest.getByText("All editions have been minted!", { exact: true })
+        latest.getByText("All editions have been minted.", { exact: true })
       ).toBeVisible();
       expect(rootsRequests).toBe(1);
       await testInfo.attach("roots-request-evidence", {

@@ -20,7 +20,7 @@ describe("NetworkPageLayoutApp", () => {
       </NetworkPageLayoutApp>
     );
 
-    const main = container.querySelector("main");
+    const main = container.firstElementChild;
     expect(main).toHaveClass("tw-bg-[#0D0D0F]");
   });
 });

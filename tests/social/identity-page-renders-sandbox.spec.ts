@@ -673,13 +673,13 @@ for (const width of WIDTHS) {
                 // first, so a missing header can't pass the check.
                 const header = page
                   .getByRole("main")
-                  .last()
+                  .locator("[data-profile-shell]")
                   .locator('section[aria-labelledby="profile-heading"]');
                 await expect(header).toHaveCount(1);
                 await expect(header).not.toContainText("xTDH");
                 const ticks = page
                   .getByRole("main")
-                  .last()
+                  .locator("[data-profile-shell]")
                   .locator('section[aria-labelledby="profile-heading"]')
                   .locator("[data-level-ruler] [data-level-tick] text")
                   .filter({ hasText: /\d/ });
@@ -833,7 +833,7 @@ for (const width of WIDTHS) {
                 const small = await smallText(page, ADDED);
                 const pageSmall = await smallText(
                   page,
-                  "main[data-profile-shell]"
+                  "main [data-profile-shell]"
                 );
                 if (tab === "wallets" && scenario.own && readsChain) {
                   // The primary's card open on its daily limit and
@@ -1532,7 +1532,7 @@ async function checkReopenedActivity(
   const card = page.getByTestId("brain-activity-card");
   const header = page
     .getByRole("main")
-    .last()
+    .locator("[data-profile-shell]")
     .locator('section[aria-labelledby="profile-heading"]');
   const origin = getSandboxApiOrigin(baseURL);
   const url = `${origin}/api/identities/${north.handle}/activity`;
@@ -1696,7 +1696,7 @@ for (const viewer of ["recipient", "visitor"]) {
     await settle(page);
     const header = page
       .getByRole("main")
-      .last()
+      .locator("[data-profile-shell]")
       .locator('section[aria-labelledby="profile-heading"]');
     await expect(header).toContainText("4,952,507");
     await expect.poll(() => samples, { timeout: 10000 }).toBeGreaterThan(0);
@@ -1805,7 +1805,7 @@ for (const viewer of ["recipient", "visitor"]) {
     ] as const) {
       const image = page
         .getByRole("main")
-        .last()
+        .locator("[data-profile-shell]")
         .locator(`[data-profile-${part}] img`)
         .first();
       await expect(image).toBeVisible({ timeout: 15_000 });

@@ -1,7 +1,7 @@
 import React from "react";
 
 interface TimeUnitDisplayProps {
-  readonly value: number;
+  readonly value: string;
   readonly label: string;
 }
 

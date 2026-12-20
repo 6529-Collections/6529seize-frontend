@@ -3,7 +3,6 @@ import CommunityMembersTableRow from "@/components/community/members-table/Commu
 import type { ApiCommunityMemberOverview } from "@/generated/models/ApiCommunityMemberOverview";
 
 jest.mock("@/helpers/Helpers", () => ({
-  formatNumberWithCommasOrDash: (n: number) => `#${n}`,
   formatLargeNumber: (n: number) => `${n}M`,
   getTimeAgoShort: () => "2h",
 }));
@@ -34,18 +33,8 @@ jest.mock("react-tooltip", () => ({
 
 jest.mock("next/link", () => ({
   __esModule: true,
-  default: ({
-    children,
-    className,
-    href,
-  }: {
-    href: string;
-    className?: string;
-    children: React.ReactNode;
-  }) => (
-    <a href={href} className={className}>
-      {children}
-    </a>
+  default: ({ children, ...props }: React.ComponentPropsWithoutRef<"a">) => (
+    <a {...props}>{children}</a>
   ),
 }));
 
@@ -83,10 +72,14 @@ describe("CommunityMembersTableRow", () => {
       "group-focus-within:tw-no-underline"
     );
     expect(screen.getByText("10M")).toBeInTheDocument();
+    expect(screen.getByRole("link")).toHaveAccessibleDescription(
+      /^TDH: 10\. .+/
+    );
     expect(screen.queryByText("5M")).not.toBeInTheDocument();
     expect(screen.getAllByRole("cell")).toHaveLength(7);
-    expect(screen.getByText("#5")).toBeInTheDocument();
-    expect(screen.getByText("#2")).toBeInTheDocument();
+    const cells = screen.getAllByRole("cell");
+    expect(cells[4]).toHaveTextContent(/^5$/);
+    expect(cells[5]).toHaveTextContent(/^2$/);
     expect(screen.getByTestId("level")).toBeInTheDocument();
     expect(screen.getByTestId("cic-icon")).toBeInTheDocument();
     expect(screen.getByText("2h ago")).toBeInTheDocument();

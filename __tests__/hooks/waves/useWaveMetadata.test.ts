@@ -1,5 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import { WaveDisplayMetadataContext } from "@/contexts/WaveDisplayMetadataContext";
 import type { ApiWaveMetadata } from "@/generated/models/ApiWaveMetadata";
 import { useQuery } from "@tanstack/react-query";
@@ -243,6 +244,41 @@ describe("wave submission button label hooks", () => {
     );
 
     expect(result.current).toBe("Drop");
+  });
+
+  it("refreshes the localized default and preserves the owner's label", () => {
+    let language: "en-US" | "fr-FR" = "en-US";
+    const wrapper = ({ children }: { readonly children: ReactNode }) =>
+      createElement(
+        RouteLanguageContext.Provider,
+        { value: language },
+        children
+      );
+    const { result, rerender } = renderHook(
+      () =>
+        useWaveSubmissionButtonLabel({
+          submissionExperience: WaveSubmissionExperience.QUORUM_PROPOSAL,
+          waveId: "wave-1",
+        }),
+      { wrapper }
+    );
+    expect(result.current).toBe("Create Proposal");
+
+    language = "fr-FR";
+    rerender();
+    expect(result.current).toBe("Créer une proposition");
+
+    useQueryMock.mockReturnValue({
+      data: [
+        {
+          id: 1,
+          data_key: WAVE_DISPLAY_METADATA_KEYS.submissionButtonLabel,
+          data_value: "Create Proposal",
+        },
+      ],
+    });
+    rerender();
+    expect(result.current).toBe("Create Proposal");
   });
 
   it("uses the custom label from metadata", () => {

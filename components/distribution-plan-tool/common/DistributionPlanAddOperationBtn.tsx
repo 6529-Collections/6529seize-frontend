@@ -7,9 +7,13 @@ export default function DistributionPlanAddOperationBtn({
 }) {
   return (
     <button
+      aria-busy={loading}
+      aria-label={
+        loading && typeof children === "string" ? children : undefined
+      }
       disabled={loading}
       type="submit"
-      className="tw-whitespace-nowrap tw-flex tw-items-center tw-justify-center tw-relative tw-bg-transparent hover:tw-bg-iron-800/80 tw-px-4 tw-py-3 tw-text-sm tw-font-medium tw-text-white tw-w-full tw-border-2 tw-border-solid tw-border-iron-700 tw-rounded-lg tw-transition tw-duration-300 tw-ease-out"
+      className="tw-relative tw-flex tw-w-full tw-items-center tw-justify-center tw-whitespace-nowrap tw-rounded-lg tw-border-2 tw-border-solid tw-border-iron-700 tw-bg-transparent tw-px-4 tw-py-3 tw-text-sm tw-font-medium tw-text-white tw-transition tw-duration-300 tw-ease-out hover:tw-bg-iron-800/80"
     >
       <div style={{ visibility: loading ? "hidden" : "visible" }}>
         {children}
@@ -18,7 +22,7 @@ export default function DistributionPlanAddOperationBtn({
         <svg
           aria-hidden="true"
           role="status"
-          className="tw-inline tw-w-5 tw-h-5 tw-text-primary-400 tw-animate-spin tw-absolute"
+          className="tw-absolute tw-inline tw-h-5 tw-w-5 tw-animate-spin tw-text-primary-400"
           viewBox="0 0 100 101"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"

@@ -152,7 +152,9 @@ test.describe("Waves signed drop local sandbox @auth @medium @local-only", () =>
     await expect(termsDialog.getByText(SANDBOX_SIGNATURE_TERMS)).toBeVisible();
 
     await page
-      .getByRole("checkbox", { name: "Agree to terms of service checkbox" })
+      .getByRole("checkbox", {
+        name: "I have read and agree to the terms of service",
+      })
       .click();
     await page.getByRole("button", { name: "Agree & Continue" }).click();
 

@@ -60,7 +60,8 @@ describe("AboutPage", () => {
 
     const { container } = render(element);
 
-    expect(container.querySelector("main")).toHaveClass(
+    expect(screen.queryByRole("main")).not.toBeInTheDocument();
+    expect(container.firstElementChild).toHaveClass(
       "tw-border-r",
       "tw-border-iron-800",
       "tw-bg-[#0D0D0F]"
@@ -68,6 +69,7 @@ describe("AboutPage", () => {
   });
 
   it.each([
+    AboutSection.MINTING,
     AboutSection.NAKAMOTO_THRESHOLD,
     AboutSection.FAQ,
     AboutSection.APPLY,
@@ -79,7 +81,8 @@ describe("AboutPage", () => {
 
     const { container } = render(element);
 
-    expect(container.querySelector("main")).toHaveClass(
+    expect(screen.queryByRole("main")).not.toBeInTheDocument();
+    expect(container.firstElementChild).toHaveClass(
       "tw-border-r",
       "tw-border-iron-800",
       "tw-bg-[#0D0D0F]"

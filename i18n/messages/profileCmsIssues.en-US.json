@@ -1,0 +1,5 @@
+{
+  "profileCms.builder.issue.invalidAddress": "Invalid Ethereum address '{value}'.",
+  "profileCms.builder.issue.missingReference": "Reference '{value}' does not exist.",
+  "profileCms.builder.issue.unsafeUri": "Unsafe or unsupported URI '{value}'."
+}

@@ -13,8 +13,8 @@ interface ConnectWalletProps {
 }
 
 const ConnectWallet: React.FC<ConnectWalletProps> = ({
-  title = "This content is only available to connected wallets.",
-  description = "Connect your wallet to continue.",
+  title,
+  description,
   action,
 }) => {
   const locale = useBrowserLocale();
@@ -32,8 +32,12 @@ const ConnectWallet: React.FC<ConnectWalletProps> = ({
         className="tw-h-auto tw-max-w-[30vw] tw-rounded-md tw-shadow-lg md:tw-max-w-[200px]"
       />
       <div className="tw-flex tw-flex-col tw-items-center tw-gap-4 tw-text-center md:tw-items-start md:tw-text-left">
-        <h1 className="tw-text-xl tw-font-bold">{title}</h1>
-        <p className="tw-text-base tw-text-iron-400">{description}</p>
+        <h1 className="tw-text-xl tw-font-bold">
+          {title ?? t(locale, "interface.connectedWalletsTitle")}
+        </h1>
+        <p className="tw-text-base tw-text-iron-400">
+          {description ?? t(locale, "interface.connectedWalletsDescription")}
+        </p>
         {action ?? <HeaderUserConnect />}
       </div>
     </div>

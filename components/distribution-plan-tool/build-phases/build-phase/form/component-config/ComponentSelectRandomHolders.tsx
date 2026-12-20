@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/distribution-plan-actions";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/emma";
@@ -101,7 +102,7 @@ export default function ComponentSelectRandomHolders({
   const onRandomHolders = () => {
     if (typeof value !== "number") {
       setToasts({
-        messages: ["Enter a value."],
+        messages: [t(locale, "distributionPlanActions.enterValue")],
         type: "error",
       });
       return;
@@ -109,7 +110,7 @@ export default function ComponentSelectRandomHolders({
 
     if (value < 1) {
       setToasts({
-        messages: ["Value must be greater than 0."],
+        messages: [t(locale, "distributionPlanActions.positiveValue")],
         type: "error",
       });
       return;
@@ -117,7 +118,7 @@ export default function ComponentSelectRandomHolders({
 
     if (randomHoldersType === RandomHoldersType.BY_PERCENTAGE && value > 100) {
       setToasts({
-        messages: ["Value must be less than 100."],
+        messages: [t(locale, "distributionPlanActions.valueLimit")],
         type: "error",
       });
       return;
@@ -125,7 +126,7 @@ export default function ComponentSelectRandomHolders({
 
     if (!seed.length) {
       setToasts({
-        messages: ["Enter a seed."],
+        messages: [t(locale, "distributionPlanActions.enterSeed")],
         type: "error",
       });
       return;

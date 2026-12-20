@@ -9,6 +9,7 @@ import {
 import { useDropForgeManifoldClaim } from "@/hooks/useDropForgeManifoldClaim";
 import { useNftBalance } from "@/hooks/useNftBalance";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger, formatNumber } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import { faLayerGroup } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -17,7 +18,7 @@ import NowMintingStatsItem from "./NowMintingStatsItem";
 
 interface NowMintingStatsGridProps {
   readonly nftId: number;
-  readonly floorPrice: string;
+  readonly floorPrice: number;
 }
 
 export default function NowMintingStatsGrid({
@@ -38,20 +39,33 @@ export default function NowMintingStatsGrid({
 
   const statusLabel = isError
     ? t(locale, "home.nowMinting.stats.unavailable")
-    : manifoldClaim && formatClaimStatus(manifoldClaim);
+    : manifoldClaim && formatClaimStatus(manifoldClaim, locale);
   const claimStatusTone = manifoldClaim?.isDropComplete ? "ended" : status;
   const statusTone = isError ? undefined : claimStatusTone;
 
   const editionSize = isError
     ? t(locale, "home.nowMinting.stats.unavailable")
-    : manifoldClaim && formatEditionSize(manifoldClaim).replace(" / ", "/");
+    : manifoldClaim &&
+      formatEditionSize(manifoldClaim, locale).replace(" / ", "/");
   const mintPrice = isError
     ? t(locale, "home.nowMinting.stats.unavailable")
-    : manifoldClaim && formatClaimCost(manifoldClaim);
+    : manifoldClaim && formatClaimCost(manifoldClaim, locale);
 
+  const hasFloor = Number.isFinite(floorPrice) && floorPrice > 0;
+  const floor = hasFloor
+    ? t(locale, "theMemes.detail.activity.volume.ethValue", {
+        value: formatNumber(locale, Number(floorPrice.toFixed(5)), {
+          maximumFractionDigits: 5,
+        }),
+      })
+    : t(locale, "theMemes.detail.live.market.unavailable");
+
+  const balanceLabel = formatInteger(locale, balance);
   const balanceTooltip =
     balance > 0
-      ? t(locale, "home.nowMinting.stats.balance.seized", { count: balance })
+      ? t(locale, "home.nowMinting.stats.balance.seized", {
+          count: balanceLabel,
+        })
       : t(locale, "home.nowMinting.stats.balance.unseized");
   const showBalance = connectedProfile && !isBalanceLoading;
 
@@ -69,7 +83,7 @@ export default function NowMintingStatsGrid({
               className="tw-size-3 tw-text-iron-400"
             />
             <span className="tw-text-xs tw-font-medium tw-text-iron-300">
-              {balance}
+              {balanceLabel}
             </span>
           </span>
           <Tooltip
@@ -121,9 +135,9 @@ export default function NowMintingStatsGrid({
         label={t(locale, "home.nowMinting.stats.floor")}
         value={
           <span
-            className={`sm:tw-whitespace-normal ${floorPrice === "N/A" ? "tw-text-iron-500" : ""}`}
+            className={`sm:tw-whitespace-normal ${!hasFloor ? "tw-text-iron-500" : ""}`}
           >
-            {floorPrice}
+            {floor}
           </span>
         }
       />

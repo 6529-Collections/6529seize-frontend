@@ -5,8 +5,11 @@ import {
   formatCanonical,
   BIGINT_ZERO,
   BIGINT_ONE,
-  formatBigIntWithSeparators,
 } from "../utils";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/token-picker";
+import { tokenCountForm, tokenInputError } from "../utils/tokenMessages";
 
 type UseNftTokenInputProps = {
   allowRanges: boolean;
@@ -19,6 +22,7 @@ export function useNftTokenInput({
   allSelected,
   contractTotalSupply,
 }: UseNftTokenInputProps) {
+  const locale = useBrowserLocale();
   const [tokenInput, setTokenInput] = useState<string>("");
   const [isEditingText, setIsEditingText] = useState(false);
   const [textValue, setTextValue] = useState<string>("");
@@ -46,7 +50,7 @@ export function useNftTokenInput({
             input: trimmedTokenInput,
             index: 0,
             length: Math.max(trimmedTokenInput.length, 1),
-            message: "Ranges are disabled for this picker",
+            message: t(locale, "tokenPicker.input.disabledRanges"),
           },
         ],
       };
@@ -82,12 +86,12 @@ export function useNftTokenInput({
             input: trimmedTokenInput,
             index: 0,
             length: Math.max(trimmedTokenInput.length, 1),
-            message: "Unable to parse token input",
+            message: t(locale, "tokenPicker.input.parseFailed"),
           },
         ],
       };
     }
-  }, [allowRanges, trimmedTokenInput]);
+  }, [locale, allowRanges, trimmedTokenInput]);
 
   const canAddTokens =
     !allSelected &&
@@ -95,13 +99,12 @@ export function useNftTokenInput({
     !tokenPreview.errors &&
     tokenPreview.count > BIGINT_ZERO;
 
-  const numberFormatter = useMemo(() => new Intl.NumberFormat("en-US"), []);
-
+  const numberFormatter = useMemo(
+    () => new Intl.NumberFormat(locale),
+    [locale]
+  );
   const formatCount = useCallback(
-    (value: bigint | number): string =>
-      typeof value === "number"
-        ? numberFormatter.format(value)
-        : formatBigIntWithSeparators(value),
+    (value: bigint | number): string => numberFormatter.format(value),
     [numberFormatter]
   );
 
@@ -110,36 +113,51 @@ export function useNftTokenInput({
       if (contractTotalSupply) {
         return {
           tone: "success" as const,
-          text: `All ${formatCount(contractTotalSupply)} tokens selected. Deselect to add specific tokens.`,
+          text: t(locale, "tokenPicker.allSelected.withCount", {
+            count: formatCount(contractTotalSupply),
+          }),
         };
       }
       return {
         tone: "success" as const,
-        text: "All tokens selected. Deselect to add specific tokens.",
+        text: t(locale, "tokenPicker.allSelected.withoutCount"),
       };
     }
     if (!trimmedTokenInput) {
       return {
         tone: "muted" as const,
-        text: "Tip: Enter single tokens or ranges separated by commas.",
+        text: t(locale, "tokenPicker.input.tip"),
       };
     }
     if (tokenPreview.errors) {
       const [firstError] = tokenPreview.errors;
       const detail = firstError?.input ? ` (${firstError.input})` : "";
+      const message = firstError
+        ? tokenInputError(locale, firstError.message)
+        : t(locale, "tokenPicker.input.invalid");
       return {
         tone: "error" as const,
-        text: `${firstError?.message ?? "Invalid token input"}${detail}`,
+        text: `${message}${detail}`,
       };
     }
     const countLabel = formatCount(tokenPreview.count);
     const canonical = tokenPreview.canonical || trimmedTokenInput;
-    const plural = tokenPreview.count === BIGINT_ONE ? "token" : "tokens";
+    const form = tokenCountForm(locale, tokenPreview.count);
     return {
       tone: "success" as const,
-      text: `Looks good: ${canonical} • Will add ${countLabel} ${plural}.`,
+      text: t(locale, `tokenPicker.input.preview.${form}`, {
+        canonical,
+        count: countLabel,
+      }),
     };
-  }, [allSelected, contractTotalSupply, formatCount, tokenPreview, trimmedTokenInput]);
+  }, [
+    locale,
+    allSelected,
+    contractTotalSupply,
+    formatCount,
+    tokenPreview,
+    trimmedTokenInput,
+  ]);
 
   return {
     tokenInput,

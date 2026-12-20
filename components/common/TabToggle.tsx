@@ -1,4 +1,5 @@
 import React from "react";
+import { useHorizontalTabs } from "./useHorizontalTabs";
 import { TabCountBadge } from "./TabCountBadge";
 import UnderlineTab from "./UnderlineTab";
 import type { UnderlineTabInactiveTone } from "./underlineTabStyles";
@@ -32,6 +33,7 @@ export const TabToggle: React.FC<TabToggleProps> = ({
   transition = false,
   inactiveTone,
 }) => {
+  const tabProps = useHorizontalTabs(options, activeKey);
   const hasActions = options.some(
     (option) => option.action !== undefined && option.action !== null
   );
@@ -41,7 +43,7 @@ export const TabToggle: React.FC<TabToggleProps> = ({
       key={option.key}
       onClick={() => onSelect(option.key)}
       onPointerEnter={option.onIntent}
-      onFocus={option.onIntent}
+      {...tabProps(option.key, option.onIntent)}
       role="tab"
       data-wave-tab-value={option.key.toLowerCase()}
       aria-selected={activeKey === option.key}

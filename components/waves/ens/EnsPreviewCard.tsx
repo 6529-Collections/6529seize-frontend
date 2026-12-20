@@ -1,5 +1,7 @@
 "use client";
 
+import { formatDate } from "@/i18n/format";
+import type { SupportedLocale } from "@/i18n/locales";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-link-previews";
@@ -24,18 +26,21 @@ import {
 } from "./types";
 
 type RecordKey = keyof EnsNamePreview["records"];
-const RECORD_LABELS: Readonly<Record<RecordKey, string>> = {
-  url: "Website",
-  email: "Email",
-  "com.twitter": "Twitter",
-  "org.telegram": "Telegram",
-  "com.github": "GitHub",
-  description: "Description",
+const RECORD_LABELS: Readonly<
+  Record<RecordKey, (locale: SupportedLocale) => string>
+> = {
+  url: (locale) => t(locale, "waves.linkPreview.ens.website"),
+  email: (locale) => t(locale, "waves.linkPreview.ens.email"),
+  "com.twitter": () => "Twitter",
+  "org.telegram": () => "Telegram",
+  "com.github": () => "GitHub",
+  description: (locale) => t(locale, "common.description"),
 };
 
 const formatTimestamp = (
   value: number | null,
-  zone: DisplayTimeZone
+  zone: DisplayTimeZone,
+  locale: SupportedLocale
 ): string | null => {
   if (!value) {
     return null;
@@ -46,8 +51,9 @@ const formatTimestamp = (
     return null;
   }
 
-  return new Intl.DateTimeFormat(
-    undefined,
+  return formatDate(
+    locale,
+    date,
     withDisplayTimeZone(zone, {
       year: "numeric",
       month: "short",
@@ -55,7 +61,7 @@ const formatTimestamp = (
       hour: "2-digit",
       minute: "2-digit",
     })
-  ).format(date);
+  );
 };
 
 const renderAvatar = (url: string | null, alt: string): ReactElement | null => {
@@ -100,7 +106,8 @@ const renderLink = (
 
 const renderContenthash = (
   contenthash: EnsContenthash | null,
-  links: EnsLinks
+  links: EnsLinks,
+  locale: SupportedLocale
 ): ReactElement | null => {
   if (!contenthash) {
     return null;
@@ -111,27 +118,34 @@ const renderContenthash = (
   return (
     <div className="tw-flex tw-flex-col tw-gap-1">
       <span className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400">
-        Contenthash
+        {t(locale, "waves.linkPreview.ens.contenthash")}
       </span>
       <span className="tw-text-sm tw-text-iron-100">
-        {protocol === "other" ? "Other" : protocol.toUpperCase()}
+        {protocol === "other"
+          ? t(locale, "waves.linkPreview.ens.other")
+          : protocol.toUpperCase()}
       </span>
       {decoded && (
         <span className="tw-break-all tw-text-xs tw-text-iron-300">
           {decoded}
         </span>
       )}
-      {gatewayUrl && renderLink(links.open ?? gatewayUrl, "Open content")}
+      {gatewayUrl &&
+        renderLink(
+          links.open ?? gatewayUrl,
+          t(locale, "waves.linkPreview.ens.openContent")
+        )}
     </div>
   );
 };
 
 const renderRecords = (
-  records: EnsNamePreview["records"]
+  records: EnsNamePreview["records"],
+  locale: SupportedLocale
 ): ReactElement | null => {
   const entries = (Object.keys(RECORD_LABELS) as RecordKey[])
     .map((key) => {
-      const label = RECORD_LABELS[key];
+      const label = RECORD_LABELS[key](locale);
       const value = records[key];
       if (!value) {
         return null;
@@ -176,7 +190,8 @@ const renderRecords = (
 
 const renderOwnership = (
   ownership: EnsNamePreview["ownership"],
-  zone: DisplayTimeZone
+  zone: DisplayTimeZone,
+  locale: SupportedLocale
 ): ReactElement | null => {
   const { registryOwner, registrant, isWrapped, expiry, gracePeriodEnds } =
     ownership;
@@ -187,30 +202,45 @@ const renderOwnership = (
 
   const rows: Array<{ label: string; value: string }> = [];
 
-  rows.push({ label: "Wrapped", value: isWrapped ? "Yes" : "No" });
+  rows.push({
+    label: t(locale, "waves.linkPreview.ens.wrapped"),
+    value: isWrapped ? t(locale, "common.yes") : t(locale, "common.no"),
+  });
 
   if (registryOwner) {
-    rows.push({ label: "Registry owner", value: formatAddress(registryOwner) });
+    rows.push({
+      label: t(locale, "waves.linkPreview.ens.registryOwner"),
+      value: formatAddress(registryOwner),
+    });
   }
 
   if (registrant) {
-    rows.push({ label: "Registrant", value: formatAddress(registrant) });
+    rows.push({
+      label: t(locale, "waves.linkPreview.ens.registrant"),
+      value: formatAddress(registrant),
+    });
   }
 
-  const expiryDisplay = formatTimestamp(expiry, zone);
+  const expiryDisplay = formatTimestamp(expiry, zone, locale);
   if (expiryDisplay) {
-    rows.push({ label: "Expiry", value: expiryDisplay });
+    rows.push({
+      label: t(locale, "waves.linkPreview.ens.expiry"),
+      value: expiryDisplay,
+    });
   }
 
-  const graceDisplay = formatTimestamp(gracePeriodEnds ?? null, zone);
+  const graceDisplay = formatTimestamp(gracePeriodEnds ?? null, zone, locale);
   if (graceDisplay) {
-    rows.push({ label: "Grace period ends", value: graceDisplay });
+    rows.push({
+      label: t(locale, "waves.linkPreview.ens.graceEnd"),
+      value: graceDisplay,
+    });
   }
 
   return (
     <div className="tw-flex tw-flex-col tw-gap-2">
       <span className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400">
-        Ownership
+        {t(locale, "waves.linkPreview.ens.ownership")}
       </span>
       <dl className="tw-grid tw-gap-2 md:tw-grid-cols-2">
         {rows.map((row) => (
@@ -245,7 +275,7 @@ const NameCard = ({ preview }: { readonly preview: EnsNamePreview }) => {
   return (
     <div className="tw-flex tw-flex-col tw-gap-5" data-testid="ens-name-card">
       <div className="tw-flex tw-flex-col tw-gap-4 sm:tw-flex-row sm:tw-items-start">
-        {renderAvatar(avatarUrl, `${name} avatar`)}
+        {renderAvatar(avatarUrl, t(locale, "common.avatar", { name }))}
         <div className="tw-flex tw-flex-1 tw-flex-col tw-gap-1">
           <span className="tw-text-xs tw-font-semibold tw-uppercase tw-text-primary-300">
             {t(locale, "waves.linkPreview.ens.nameLabel")}
@@ -275,13 +305,16 @@ const NameCard = ({ preview }: { readonly preview: EnsNamePreview }) => {
         </div>
       </div>
 
-      {renderRecords(records)}
-      {renderContenthash(contenthash, links)}
-      {renderOwnership(ownership, zone)}
+      {renderRecords(records, locale)}
+      {renderContenthash(contenthash, links, locale)}
+      {renderOwnership(ownership, zone, locale)}
 
       <div className="tw-flex tw-flex-wrap tw-gap-x-4 tw-gap-y-2">
-        {renderLink(links.app, "View in ENS App")}
-        {renderLink(links.etherscan, "View on Etherscan")}
+        {renderLink(links.app, t(locale, "waves.linkPreview.ens.openEns"))}
+        {renderLink(
+          links.etherscan,
+          t(locale, "waves.linkPreview.ens.openEtherscan")
+        )}
       </div>
     </div>
   );
@@ -298,7 +331,7 @@ const AddressCard = ({ preview }: { readonly preview: EnsAddressPreview }) => {
       data-testid="ens-address-card"
     >
       <div className="tw-flex tw-flex-col tw-gap-4 sm:tw-flex-row sm:tw-items-start">
-        {renderAvatar(avatarUrl, `${address} avatar`)}
+        {renderAvatar(avatarUrl, t(locale, "common.avatar", { name: address }))}
         <div className="tw-flex tw-flex-1 tw-flex-col tw-gap-1">
           <span className="tw-text-xs tw-font-semibold tw-uppercase tw-text-primary-300">
             {t(locale, "waves.linkPreview.ens.reverseRecordLabel")}
@@ -331,8 +364,11 @@ const AddressCard = ({ preview }: { readonly preview: EnsAddressPreview }) => {
       </div>
 
       <div className="tw-flex tw-flex-wrap tw-gap-x-4 tw-gap-y-2">
-        {renderLink(links.app, "View in ENS App")}
-        {renderLink(links.etherscan, "View on Etherscan")}
+        {renderLink(links.app, t(locale, "waves.linkPreview.ens.openEns"))}
+        {renderLink(
+          links.etherscan,
+          t(locale, "waves.linkPreview.ens.openEtherscan")
+        )}
       </div>
     </div>
   );
@@ -355,10 +391,10 @@ const ContentCard = ({ preview }: { readonly preview: EnsContentPreview }) => {
           {name}
         </span>
       </div>
-      {renderContenthash(contenthash, links)}
+      {renderContenthash(contenthash, links, locale)}
       <div className="tw-flex tw-flex-wrap tw-gap-x-4 tw-gap-y-2">
-        {renderLink(links.open, "Open content")}
-        {renderLink(links.app, "View in ENS App")}
+        {renderLink(links.open, t(locale, "waves.linkPreview.ens.openContent"))}
+        {renderLink(links.app, t(locale, "waves.linkPreview.ens.openEns"))}
       </div>
     </div>
   );

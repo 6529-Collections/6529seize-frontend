@@ -3,6 +3,9 @@
 import {
   createContext,
   useContext,
+  useEffect,
+  useRef,
+  type RefObject,
   useOptimistic,
   type ReactNode,
 } from "react";
@@ -23,15 +26,44 @@ const MainStageTabTransitionContext = createContext<MainStageTabTransition>([
   () => {},
 ]);
 
+interface TabFocus {
+  readonly waveId: string;
+  readonly key: string;
+}
+
+// The first navigation to a decision remounts the entire tab row. Keep
+// keyboard intent with the layout that survives the route change.
+const TabFocusContext = createContext<RefObject<TabFocus | null> | null>(null);
+
+export function useWaveTabFocus() {
+  return useContext(TabFocusContext);
+}
+
 export function MainStageTabTransitionProvider({
   children,
 }: {
   readonly children: ReactNode;
 }) {
+  const focus = useRef<TabFocus | null>(null);
+  useEffect(() => {
+    const clear = () => {
+      focus.current = null;
+    };
+    document.addEventListener("focusin", clear, true);
+    document.addEventListener("keydown", clear, true);
+    document.addEventListener("pointerdown", clear, true);
+    return () => {
+      document.removeEventListener("focusin", clear, true);
+      document.removeEventListener("keydown", clear, true);
+      document.removeEventListener("pointerdown", clear, true);
+    };
+  }, []);
   const transition = useOptimistic<PendingTab | null>(null);
   return (
     <MainStageTabTransitionContext.Provider value={transition}>
-      {children}
+      <TabFocusContext.Provider value={focus}>
+        {children}
+      </TabFocusContext.Provider>
     </MainStageTabTransitionContext.Provider>
   );
 }

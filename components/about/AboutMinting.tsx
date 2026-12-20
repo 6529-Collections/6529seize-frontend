@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/about-collections";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import {
   faArrowUpRightFromSquare,

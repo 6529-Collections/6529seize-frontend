@@ -1,3 +1,4 @@
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
 import ManifoldMintingWidget from "@/components/manifold-minting/ManifoldMintingWidget";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { MEMES_CONTRACT } from "@/constants/constants";
@@ -15,6 +16,12 @@ import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWa
 
 jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
   useIsDesktopBrowserWallet: jest.fn(() => false),
+}));
+
+let mockQuery = "";
+jest.mock("next/navigation", () => ({
+  ...jest.requireActual("next/navigation"),
+  useSearchParams: () => new URLSearchParams(mockQuery),
 }));
 
 jest.mock("wagmi");
@@ -128,6 +135,41 @@ describe("ManifoldMintingWidget", () => {
       data: [{ result: false }],
     });
   });
+
+  it.each([
+    { failure: false, feedback: "Kopiert!" },
+    { failure: true, feedback: "Kopierfehler" },
+  ])(
+    "translates mint diagnostics feedback ($feedback) and keeps raw values",
+    async ({ failure, feedback }) => {
+      const user = userEvent.setup();
+      const write = jest.spyOn(navigator.clipboard, "writeText");
+      if (failure) write.mockRejectedValueOnce(new Error("denied"));
+      mockQuery = "mintdebug=1";
+      try {
+        render(<ManifoldMintingWidget {...baseProps} />);
+        expect(screen.getByText("Mint diagnostics")).toBeInTheDocument();
+        act(() => setLanguagePreference("de-DE"));
+        expect(await screen.findByText("Mint-Diagnose")).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Kopieren" }));
+        expect(
+          await screen.findByRole("button", { name: feedback })
+        ).toBeDisabled();
+        expect(write).toHaveBeenCalledTimes(1);
+        const payload = JSON.parse(write.mock.calls[0]?.[0] ?? "{}");
+        expect(payload).toMatchObject({
+          chainId: 1,
+          connectedWallet: "0x1",
+          claimCostWei: "1",
+        });
+        expect(writeContract).not.toHaveBeenCalled();
+      } finally {
+        mockQuery = "";
+        write.mockRestore();
+        act(() => setLanguagePreference(null));
+      }
+    }
+  );
 
   it("shows mint button after address provided", async () => {
     const user = userEvent.setup();

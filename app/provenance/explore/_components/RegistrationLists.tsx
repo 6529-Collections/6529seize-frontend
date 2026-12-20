@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import "@/i18n/namespaces/provenance-explorer";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { Overview, Registrations } from "@/lib/provenance-core/registry";
 import { H2, H3, HINT, MONO, SMALL } from "../../_components/ui";
-import { cidText, integer, pluralKey, tr } from "./explorerText";
+import { cidText, integer, pluralKey } from "./explorerText";
 
 function Field({
   term,
@@ -31,24 +33,27 @@ function Group({
   total: number;
   children: ReactNode;
 }>) {
+  const locale = useBrowserLocale();
   return (
     <div className="tw-flex tw-flex-col tw-gap-2">
       <h4 className={H3}>
         {heading}{" "}
         <span className="tw-font-normal tw-tabular-nums tw-text-iron-400">
-          {integer(total)}
+          {integer(locale, total)}
         </span>
       </h4>
       {shown < total ? (
         <p className={HINT}>
-          {tr("provenance.explorer.list.first", {
-            shown: integer(shown),
-            total: integer(total),
+          {t(locale, "provenance.explorer.list.first", {
+            shown: integer(locale, shown),
+            total: integer(locale, total),
           })}
         </p>
       ) : null}
       {total === 0 ? (
-        <p className={SMALL}>{tr("provenance.explorer.registrations.empty")}</p>
+        <p className={SMALL}>
+          {t(locale, "provenance.explorer.registrations.empty")}
+        </p>
       ) : null}
       {shown === 0 ? null : (
         <ul className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-3 tw-p-0">
@@ -67,6 +72,7 @@ export default function RegistrationLists({
   registrations,
   overview,
 }: Readonly<{ registrations: Registrations; overview: Overview }>) {
+  const locale = useBrowserLocale();
   const { canonicalizations, recordTypes, schemas } = registrations;
   return (
     <section
@@ -75,12 +81,17 @@ export default function RegistrationLists({
     >
       <div className="tw-flex tw-flex-col tw-gap-1">
         <h3 id="explorer-registrations-heading" className={H2}>
-          {tr("provenance.explorer.registrations.heading")}
+          {t(locale, "provenance.explorer.registrations.heading")}
         </h3>
-        <p className={SMALL}>{tr("provenance.explorer.registrations.intro")}</p>
+        <p className={SMALL}>
+          {t(locale, "provenance.explorer.registrations.intro")}
+        </p>
       </div>
       <Group
-        heading={tr("provenance.explorer.registrations.canonicalizations")}
+        heading={t(
+          locale,
+          "provenance.explorer.registrations.canonicalizations"
+        )}
         shown={canonicalizations.length}
         total={overview.canonicalizationCount}
       >
@@ -90,10 +101,12 @@ export default function RegistrationLists({
               {entry.literal}
             </span>
             <dl className="tw-m-0 tw-flex tw-flex-col tw-gap-0.5">
-              <Field term={tr("provenance.explorer.registrations.specCid")}>
-                {cidText(entry.specCid)}
+              <Field
+                term={t(locale, "provenance.explorer.registrations.specCid")}
+              >
+                {cidText(locale, entry.specCid)}
               </Field>
-              <Field term={tr("provenance.explorer.registrations.id")}>
+              <Field term={t(locale, "provenance.explorer.registrations.id")}>
                 {entry.id}
               </Field>
             </dl>
@@ -101,7 +114,7 @@ export default function RegistrationLists({
         ))}
       </Group>
       <Group
-        heading={tr("provenance.explorer.registrations.recordTypes")}
+        heading={t(locale, "provenance.explorer.registrations.recordTypes")}
         shown={recordTypes.length}
         total={overview.recordTypeCount}
       >
@@ -111,7 +124,7 @@ export default function RegistrationLists({
               {entry.literal}
             </span>
             <dl className="tw-m-0">
-              <Field term={tr("provenance.explorer.registrations.id")}>
+              <Field term={t(locale, "provenance.explorer.registrations.id")}>
                 {entry.id}
               </Field>
             </dl>
@@ -119,7 +132,7 @@ export default function RegistrationLists({
         ))}
       </Group>
       <Group
-        heading={tr("provenance.explorer.registrations.schemas")}
+        heading={t(locale, "provenance.explorer.registrations.schemas")}
         shown={schemas.length}
         total={overview.schemaCount}
       >
@@ -129,23 +142,27 @@ export default function RegistrationLists({
               {entry.literal}
             </span>
             <dl className="tw-m-0 tw-flex tw-flex-col tw-gap-0.5">
-              <Field term={tr("provenance.explorer.registrations.cid")}>
-                {cidText(entry.cid)}
+              <Field term={t(locale, "provenance.explorer.registrations.cid")}>
+                {cidText(locale, entry.cid)}
               </Field>
               <Field
-                term={tr("provenance.explorer.registrations.documentLength")}
+                term={t(
+                  locale,
+                  "provenance.explorer.registrations.documentLength"
+                )}
               >
                 {entry.documentLength === 0
-                  ? tr("provenance.explorer.none")
-                  : tr(
-                      pluralKey(entry.documentLength, {
+                  ? t(locale, "provenance.explorer.none")
+                  : t(
+                      locale,
+                      pluralKey(locale, entry.documentLength, {
                         one: "provenance.explorer.registrations.byte",
                         other: "provenance.explorer.registrations.bytes",
                       }),
-                      { count: integer(entry.documentLength) }
+                      { count: integer(locale, entry.documentLength) }
                     )}
               </Field>
-              <Field term={tr("provenance.explorer.registrations.id")}>
+              <Field term={t(locale, "provenance.explorer.registrations.id")}>
                 {entry.id}
               </Field>
             </dl>

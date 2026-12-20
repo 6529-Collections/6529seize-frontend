@@ -21,7 +21,7 @@ export default function BuidlPage() {
   useSetTitle("BUIDL");
 
   return (
-    <main className={clsx(styles["main"], CONTENT_PAGE_MAIN_CLASS)}>
+    <div className={clsx(styles["main"], CONTENT_PAGE_MAIN_CLASS)}>
       <Container fluid className="tw-px-5 tw-py-16 sm:tw-px-6 lg:tw-px-8">
         <Row className="tw-min-h-[calc(100vh-8rem)] tw-items-center">
           <Col className="tw-text-center">
@@ -45,6 +45,6 @@ export default function BuidlPage() {
           </Col>
         </Row>
       </Container>
-    </main>
+    </div>
   );
 }

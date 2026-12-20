@@ -26,6 +26,10 @@ import {
 import NextGenContractWriteStatus from "../NextGenContractWriteStatus";
 import { printAdminErrors } from "./NextGenAdmin";
 import {
+  getAdminSigningError,
+  getAdminResponseError,
+} from "./NextGenAdminErrors";
+import {
   Button,
   Col,
   Container,
@@ -132,7 +136,13 @@ export default function NextGenAdminInitializeExternalBurnSwap(
   useEffect(() => {
     if (signMessage.isError) {
       setLoading(false);
-      setUploadError(`Error: ${signMessage.error?.message.split(".")[0]}`);
+      setUploadError(
+        t(locale, "nextgenActions.admin.form.error", {
+          message:
+            getAdminSigningError(signMessage.error) ??
+            t(locale, "nextgenActions.admin.form.unknownError"),
+        })
+      );
     }
   }, [signMessage.isError]);
 
@@ -161,11 +171,11 @@ export default function NextGenAdminInitializeExternalBurnSwap(
           setSubmitting(true);
         } else {
           setUploadError(
-            `Error: ${
-              response.response.error
-                ? response.response.error
-                : "Unknown error"
-            }`
+            t(locale, "nextgenActions.admin.form.error", {
+              message:
+                getAdminResponseError(response.response) ??
+                t(locale, "nextgenActions.admin.form.unknownError"),
+            })
           );
           setLoading(false);
         }
@@ -177,22 +187,22 @@ export default function NextGenAdminInitializeExternalBurnSwap(
     const errors = [];
 
     if (!erc721Collection) {
-      errors.push("ERC721 Collection is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.erc"));
     }
     if (!burnCollectionID) {
-      errors.push("Burn Collection ID is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.burn"));
     }
     if (!mintCollectionID) {
-      errors.push("Mint Collection ID is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.mint"));
     }
     if (!tokenMin) {
-      errors.push("Token Min is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.min"));
     }
     if (!tokenMax) {
-      errors.push("Token Max is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.maxIndex"));
     }
     if (!burnSwapAddress) {
-      errors.push("Burn Swap Address is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.swap"));
     }
     if (status === undefined) {
       errors.push(t(locale, "nextgenActions.admin.statusRequired"));
@@ -247,24 +257,26 @@ export default function NextGenAdminInitializeExternalBurnSwap(
   return (
     <Container className="!tw-p-0">
       <NextGenAdminHeadingRow
-        title="Initialize External Burn/Swap"
+        title={t(locale, "nextgenActions.admin.form.initSwap")}
         close={props.close}
       />
       <Row className="tw-pt-4">
         <Col>
           <Form>
             <NextGenAdminTextFormGroup
-              title="ERC721 Collection"
+              title={t(locale, "nextgenActions.admin.form.erc")}
               value={erc721Collection}
               setValue={setErc721Collection}
             />
             <NextGenAdminTextFormGroup
-              title="Burn Collection ID"
+              title={t(locale, "nextgenActions.admin.form.burnId")}
               value={burnCollectionID}
               setValue={setBurnCollectionID}
             />
             <Form.Group className="tw-mb-4">
-              <Form.Label>Mint Collection ID</Form.Label>
+              <Form.Label>
+                {t(locale, "nextgenActions.admin.form.mintId")}
+              </Form.Label>
               <Form.Select
                 value={mintCollectionID}
                 onChange={(e) => {
@@ -283,17 +295,17 @@ export default function NextGenAdminInitializeExternalBurnSwap(
               </Form.Select>
             </Form.Group>
             <NextGenAdminTextFormGroup
-              title="Min Token Index"
+              title={t(locale, "nextgenActions.admin.form.min")}
               value={tokenMin}
               setValue={setTokenMin}
             />
             <NextGenAdminTextFormGroup
-              title="Max Token Index"
+              title={t(locale, "nextgenActions.admin.form.maxIndex")}
               value={tokenMax}
               setValue={setTokenMax}
             />
             <NextGenAdminTextFormGroup
-              title="Burn/Swap Address"
+              title={t(locale, "nextgenActions.admin.form.swap")}
               value={burnSwapAddress}
               setValue={setBurnSwapAddress}
             />

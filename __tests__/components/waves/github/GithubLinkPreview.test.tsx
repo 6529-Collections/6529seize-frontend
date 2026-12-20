@@ -383,6 +383,31 @@ describe("GithubLinkPreview", () => {
     expect(screen.getByText("frontend")).toBeInTheDocument();
   });
 
+  it("uses the singular item label in the directory summary", async () => {
+    mockedFetchGithubPreview.mockResolvedValue({
+      type: "github.directory",
+      owner: "6529-Collections",
+      repo: "6529Stream",
+      title: "src",
+      path: "src",
+      ref: "main",
+      size: null,
+      itemCount: 1,
+      language: null,
+      lineCount: null,
+      excerpt: null,
+      entries: ["app.ts"],
+      fileCount: 1,
+      directoryCount: 0,
+      url: "https://github.com/6529-Collections/6529Stream/tree/main/src",
+    });
+    render(
+      <GithubLinkPreview href="https://github.com/6529-Collections/6529Stream/tree/main/src" />
+    );
+    expect(await screen.findByText("1 item")).toBeInTheDocument();
+    expect(screen.queryByText(/\b1 items\b/)).not.toBeInTheDocument();
+  });
+
   it("renders enriched directory links", async () => {
     mockedFetchGithubPreview.mockResolvedValue({
       type: "github.directory",

@@ -2,6 +2,8 @@ import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import Button from "@/components/utils/button/Button";
 import type { ButtonSize } from "@/components/utils/button/buttonStyles";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { useState, type ReactNode } from "react";
 
 interface HeaderUserConnectProps {
@@ -14,9 +16,10 @@ interface HeaderUserConnectProps {
 export default function HeaderUserConnect({
   className,
   icon,
-  label = "Connect",
+  label,
   size = "lg",
 }: HeaderUserConnectProps) {
+  const locale = useBrowserLocale();
   const { seizeConnectFresh } = useSeizeConnectContext();
   const { setToast } = useAuth();
   // The first click can still be loading the wallet connection services.
@@ -27,7 +30,7 @@ export default function HeaderUserConnect({
     try {
       await seizeConnectFresh();
     } catch (error) {
-      const message = "Failed to open wallet connection. Please try again.";
+      const message = t(locale, "webSidebar.account.connectFailed");
       console.error(message, error);
       setToast({ message, type: "error" });
     } finally {
@@ -47,7 +50,7 @@ export default function HeaderUserConnect({
       className={className}
     >
       {icon}
-      <span>{label}</span>
+      <span>{label ?? t(locale, "appSidebar.connect")}</span>
     </Button>
   );
 }

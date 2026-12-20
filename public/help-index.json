@@ -1176,7 +1176,8 @@
         "flag"
       ],
       "facts": [
-        "Open Language, the first button in the left sidebar. The compact sidebar shows an icon. In a mobile browser, open the menu from the header and select Language. The native app drawer does not have this control. Choose a language by its native name beside the flag.",
+        "Open Language above your profile or Connect Wallet at the bottom of the left sidebar. Look for a flag with Beta underneath. In a mobile browser, open the menu from the header and select Language. The native app drawer does not have this control. Choose a language by its native name beside the flag.",
+        "On the Terms of Service, privacy, cookie, copyright, license and dispute resolution pages, the original opens in English. Choose Read translation when available. Choose View English original to switch back without changing the site language.",
         "Tab to Language and press Enter. Use the arrow keys to move through the list and Enter to select. Escape closes the list and returns focus to the button.",
         "Your choice normally carries over to your next visit in this browser. If the browser can’t save your choice, it applies only in this tab. The selector shows no warning. After a reload, the site uses the last saved choice it can read or returns to automatic matching.",
         "Choose Automatic (browser language) to follow your browser preferences. The site uses the first supported match, or US English if none match.",
@@ -1761,6 +1762,7 @@
       ],
       "facts": [
         "The Terms of Service page lives at /about/terms-of-service.",
+        "Choose Read translation below the heading for a reference copy in your selected language when available. Choose View English original to switch back.",
         "The page defines the terms for using the 6529 platform and was last updated November 6, 2026.",
         "The terms cover platform access, 6529 NFTs, incorporated about pages, privacy, copyright, delegation and consolidation, sanctions, wallet responsibility, phishing, CC0, disclaimers, liability limits, arbitration, and related legal topics.",
         "Use this page when users ask where the 6529 Terms of Service live or ask about the public legal terms for using 6529.io."
@@ -1806,6 +1808,7 @@
       ],
       "facts": [
         "The Cookie Policy page lives at /about/cookie-policy. The cookie banner Learn more link opens it.",
+        "The cookie policy opens in English. Choose Read translation for a reference copy when available. Reading a translation leaves your consent choices unchanged.",
         "Strictly Necessary Cookies lists AWSALBTGCORS and AWSALBTG (Amazon Web Services, 7 days), wallet-auth (JWT authentication, 7 days), essential-cookies-consent (1 year) and eula-consent (1 year). These cannot be switched off.",
         "Performance Cookies lists performance-cookies-consent (1 year), the Google Analytics cookies _ga, _ga_<id> and _gid, and the Amazon CloudWatch RUM cookies cwr_u and cwr_s.",
         "Amazon CloudWatch RUM (Amazon Web Services) measures page load speed, browser errors and failed requests on a sample of visits. cwr_u is a random visitor ID kept for 30 days; cwr_s is the visit session ID, kept for 30 minutes after the last activity. These two cookies are set only after performance cookies are accepted; rejecting performance cookies stops RUM and deletes them.",
@@ -1979,6 +1982,7 @@
       ],
       "facts": [
         "The License page lives at /about/license.",
+        "The license page opens in English. Choose Read translation for a reference copy when available. Choose View English original to switch back.",
         "The Memes and Meme Lab NFTs are released by the artists under a Creative Commons 0 public-domain license to the maximum extent allowed by law.",
         "The page says people can use The Memes and Meme Lab art for commercial or non-commercial purposes without seeking permission from the artists, subject to rights the artists do not control.",
         "Gradient NFTs are treated differently: they have not been released under CC0, and the page warns against uses that could confuse people into thinking a product or service is offered by 6529."
@@ -3713,8 +3717,13 @@
         "relay"
       ],
       "facts": [
-        "Only the designated public Wave shows P2P on 6529.io and compatible Desktop builds. Other Waves keep their usual chat.",
-        "Sign in with your own profile. Select P2P, then Join on this device and approve the wallet request. Wait for Connected before sending.",
+        "Open 6529 Suggestion Box on 6529.io in a browser window at least 768 pixels wide or use a compatible 6529 Desktop build. The iOS and Android apps, narrower browser windows and other Waves hide peer chat.",
+        "If you are signed out, wait for Sign in for P2P in the Wave header, then sign in with your own profile. If you already use your own profile, look for P2P. If you use a proxy, switch back to your own profile first.",
+        "Select P2P. If Join on this device appears, select it and review any approval request in your wallet. Wait for Connected before sending.",
+        "Verification pending means the app is checking access. If it shows Disconnected, select Check again. This checks your current sign-in without requesting wallet approval. Disconnect Wallet can leave you signed in to 6529.",
+        "If the app cannot verify access with your web sign-in, close the panel and select Upgrade Authentication in your account menu if available. Otherwise, use a browser profile where you are signed out of 6529 and can use your own wallet. Select Sign in for P2P and connect your wallet.",
+        "If Sign in to 6529 appears, select Sign message. Check the site and wallet address before signing. Reopen P2P. If you already joined on another web device, use that device or leave there first. Save unsent drafts before using Logout because it removes local drafts.",
+        "If the verification time doesn’t match your device’s clock, check your date and time settings, then select Check again.",
         "The test has room for 128 devices. Each profile can join on one web device and one Desktop device. Permission lasts up to 24 hours and ends when the test closes.",
         "Messages are public. Your device signs each message. Peers can see your wallet address and keep copies. The relay holds recent messages temporarily.",
         "Choose Leave in P2P to stop this device. This keeps your Joined list unchanged. After a session or connection change, check whether you need to join again."
@@ -3724,9 +3733,21 @@
       "tags": ["waves", "chat"],
       "source_refs": [
         "ops/docs/waves/header/feature-wave-header-controls.md",
+        "components/brain/my-stream/tabs/MyStreamWaveTabsDefault.tsx",
+        "components/brain/my-stream/tabs/MyStreamWaveTabsHeader.tsx",
         "components/brain/my-stream/tabs/PublicWaveEntry.tsx",
+        "components/brain/my-stream/tabs/PublicWaveAction.tsx",
+        "components/brain/my-stream/tabs/useDirectWaveViewer.ts",
+        "lib/wave-peer/public-account.ts",
         "components/brain/my-stream/tabs/PublicWaveDialog.tsx",
-        "lib/wave-peer/public-assignment.ts"
+        "lib/wave-peer/public-assignment.ts",
+        "ops/docs/navigation/feature-wallet-account-controls.md",
+        "components/header/user/HeaderUserMenuDropdown.tsx",
+        "components/auth/AuthSignModal.tsx",
+        "components/auth/signOutLocalData.ts",
+        "components/e2ee/signout/e2eeSignOut.ts",
+        "components/auth/SeizeConnectProvider.tsx",
+        "components/auth/authNonce.ts"
       ]
     },
     {
@@ -4701,7 +4722,7 @@
         "On mobile web and in the app, tap Close in the reaction or composer emoji picker to dismiss it while the search keyboard is open. The emoji list scrolls beneath Close.",
         "Desktop and touch quick reactions show up to three available emojis ranked by local usage. Each button names its emoji in its accessible label and desktop tooltip, such as React with Thumbs up. If none can be displayed, one thumbs-up fallback appears and sends a thumbs-up reaction.",
         "Quick reactions and the emoji picker Frequently used section share local emoji history, including composer emoji selections. History stays in the current browser or app installation and does not sync between devices.",
-        "Reaction counts and names refresh while a tooltip or Reactions dialog is open. On desktop, hover a chip and use and N others to see the full list; on touch, long-press the chip. Reopening details checks the current names without reloading. If names cannot load, close and reopen details to retry.",
+        "Reaction counts and names refresh while a tooltip or Reactions dialog is open. To see who reacted without changing your reaction, focus an enabled reaction chip and press Down Arrow. With a mouse, hover over a chip and select “and N others” if it appears. On a touchscreen, press and hold a chip. Reopening details checks the current names without reloading. If names cannot load, close and reopen details to retry.",
         "Quick-react buttons and Add Reaction / Update Reaction are hidden while signed out, using a proxy role, or loading a profile. They require an authenticated session for your own profile.",
         "For an authenticated own-profile session, reaction controls are disabled when chatting and reacting are disabled for the entire wave. A wave's chat-group restriction alone does not disable reactions.",
         "If the API rejects the current session, the app starts one authentication recovery attempt for that session and temporarily disables reaction actions. The failed reaction is not automatically replayed.",
@@ -7876,7 +7897,7 @@
         "Available tabs depend on wave type, state, and content.",
         "Named curations are collections of posts from a wave. Switch between them using their tabs below the wave header on desktop and mobile web, or alongside the main wave navigation tabs in the native app. Select a regular tab such as Chat to leave the curation view.",
         "Curation navigation is available to viewers and admins through the tabs. Configuration contains admin-only curation management, with no separate curation view picker.",
-        "A single curation has its own named section. Phones show all sections when there are five or fewer, with Chat first and no More button. Larger waves show up to four everyday tabs: Chat first, then available activity tabs such as Leaderboard, Winners, Votes, Polls, Sales and curations. More contains overflowing everyday tabs first, followed by reference and setup tabs such as FAQ, Settings and Decisions. When a More item is active, that slot shows its name and available count in the active state. Visible web curation tabs retain their management controls. On wider layouts, scroll through overflowing tabs. An active tab that is out of view scrolls into view.",
+        "A single curation has its own named section. Phones show all sections when there are five or fewer, with Chat first and no More button. In a phone browser, tap the left or right arrow to reach sections outside the visible row without swiping. Larger waves show up to four everyday tabs: Chat first, then available activity tabs such as Leaderboard, Winners, Votes, Polls, Sales and curations. More contains overflowing everyday tabs first, followed by reference and setup tabs such as FAQ, Settings and Decisions. When a More item is active, that slot shows its name and available count in the active state. Visible web curation tabs retain their management controls. On wider layouts, scroll through overflowing tabs. An active tab that is out of view scrolls into view.",
         "A valid ?curation={curationId} wave link opens that curation. If the curation was deleted or does not belong to this wave, the wave returns to its regular view after available curations load successfully. Loading or a failed request does not discard the linked curation.",
         "Each wave independently remembers its last selected valid tab locally in this browser or app. Ordinary wave navigation restores it; a first visit or unavailable saved section falls back to Chat. Explicit tab, decision, curation and chat/drop/serialNo links take precedence. Browser Back/Forward and native app Back restore the section from that visit when still available, ahead of the latest remembered preference. Tab preferences survive reloads and app restarts but do not sync between devices; clearing local browser/app data removes them.",
         "Open unanswered polls can show a View results control so eligible readers can inspect counts and percentages before voting, then return to Vote while the poll is open.",
@@ -8351,14 +8372,14 @@
       "aliases": ["wave header", "wave settings", "wave controls", "edit wave"],
       "keywords": ["waves", "header", "controls", "permissions", "settings"],
       "facts": [
-        "Wave header controls are documented in the Wave Header area.",
+        "Open About in the right sidebar on a computer or tablet. On a phone, tap the Wave name or picture to open Wave details.",
         "Available controls depend on permissions and the current wave state.",
         "Unavailable submission actions use a lock icon. Hover, focus, or select the lock for the existing restriction reason. On phones, choose the available submission action or How to Submit from More wave actions. The Main Stage helper opens the existing nomination and eligibility guidance. On wider screens, submission controls and Add/Edit REP keep their normal placement.",
         "When the desktop or tablet center column is narrow, the Wave name and score stay on one line, Add/Edit REP keeps its text label, and submission actions use compact icons. The description teaser remains visible while the center header is at least 640px wide; below that width it is hidden and the name and score are centered beside the avatar. Join keeps its label. Search, More wave actions and the sidebar toggle stay visible; the eligible gallery/chat action and existing time choices are inside More, with their original icons. An active temporary time override keeps its zone indicator and undo control visible. Select the wave name for the full description in About. Widening the column restores the labels and teaser. On phones, one bar holds Back, the wave picture with its available score tucked beneath it, the wave name, Join when available, and More wave actions. The phone wave name wraps up to two lines and uses an ellipsis only beyond the second line. The site menu and global search are on the Waves list. More wave actions contains Wave details, message search, time display, sharing and actions you are eligible to use. Press the wave name to open Wave Information as a full-screen phone view sliding in from the right. Use the top-left Back chevron, swipe right, Escape, or the device Back action to return to the same thread section and scroll position. Short or cancelled swipes keep the view open; vertical gestures scroll the content. There is no Close icon or drag handle. Back in an editor returns to its parent information view. Direct messages do not show a Wave Score.",
         "Wave picture edit and link sharing are separate header features.",
         "When a subwave's description preview is hidden, its parent link and wave name form a compact stack centered beside the avatar. The parent link and wave name remain separate actions. The loading header reserves the same title lines so the name stays in place when the wave finishes loading.",
         "Owners can select the three-dot Open options button in About for profile-wave actions and Delete. In phone information and the tablet overlay, Wave options opens inside the same panel. Phone information stays full-screen. Back returns to About; Back from About returns to the thread. Tablet panels also offer Close. Delete requires confirmation; cancelling it returns to Wave options.",
-        "A wave you have not joined shows a Join button first in the conversation header's top-right controls.",
+        "Look for Join in the conversation header if you have not joined the Wave. In 6529 Suggestion Box, a peer chat button can appear before Join.",
         "Eligible authors and administrators can select the wave name or Edit wave name in About to rename it inside the existing information panel. On phones, Rename wave stays in the full-screen information view. Back or a rightward swipe returns to About and discards an unsaved name; Save returns after saving. Back from About returns to the thread. Tablet overlays also offer Close. Save stays disabled until the name changes. Direct messages and proxy sessions do not offer rename.",
         "Eligible editors can select the picture pencil in About to open Update wave picture inside the same information panel. On phones the upload form stays in the full-screen view. Back discards the selected image and returns to About. Tablet overlays also offer Close. Saving uses the existing image upload and picture-only update. Standalone picture editors retain their dialog.",
         "On phones, More wave actions keeps all eligible actions and separates three groups with thin dividers: Wave details, Search messages and sharing first; submission or How to Submit, Show times in UTC for now and other view controls next; New subwave last for eligible administrators. New curation opens directly from + Curation at the end of the wave tab row. New decision stays visible in the Decisions view. Neither curation nor decision creation is in this menu. The UTC row keeps its label and shows a checkmark when UTC is active. Existing permissions, sharing and save behavior are preserved.",
@@ -8384,7 +8405,7 @@
       ],
       "keywords": ["waves", "join", "joined", "leave", "follow", "header"],
       "facts": [
-        "Open a wave you have not joined and select Join, the first control in the top-right of the conversation header on desktop, compact web, and the native app.",
+        "Open a Wave you have not joined and select Join in the conversation header. In 6529 Suggestion Box, P2P and Sign in for P2P are separate from Join.",
         "After joining, the header shows a short Joined confirmation and then returns to its usual controls; the wave appears in the sidebar's Joined collection.",
         "The right sidebar About panel also has Join; on a joined wave it shows Joined, and selecting Joined there leaves the wave.",
         "Successfully leaving the open wave removes it from the sidebar's Joined collection without closing its content. It stays removed when switching collections during the current page session, and joining again restores it. A parent stays visible if you still belong to one of its subwaves. A failed leave keeps the joined row.",

@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { type FocusEvent, useRef, useState } from "react";
 import { useClickAway, useKeyPressEvent } from "react-use";
 import GroupCreateIdentitiesSearchItems, {
@@ -15,7 +17,7 @@ export default function GroupCreateIdentitiesSearch({
   selectedWallets,
   onIdentitySelect,
   placeholder = " ",
-  label = "Identity",
+  label,
   hideLabel = false,
   inputClassName = "",
   iconClassName = "",
@@ -36,6 +38,7 @@ export default function GroupCreateIdentitiesSearch({
   readonly inputAppearance?: GroupCreateIdentitiesSearchAppearance | undefined;
   readonly sort?: CommunityMemberSearchSort | undefined;
 }) {
+  const locale = useBrowserLocale();
   const isModalInput = (inputAppearance ?? appearance) === "modal";
   const [isOpen, setIsOpen] = useState(false);
   const [searchCriteria, setSearchCriteria] = useState<string | null>(null);
@@ -112,7 +115,7 @@ export default function GroupCreateIdentitiesSearch({
             hideLabel ? "tw-sr-only" : ""
           }`}
         >
-          {label}
+          {label ?? t(locale, "user.profile.tabs.identity")}
         </label>
       </div>
       <GroupCreateIdentitiesSearchItems

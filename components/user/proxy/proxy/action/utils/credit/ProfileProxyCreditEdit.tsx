@@ -60,7 +60,7 @@ export default function ProfileProxyCreditEdit({
         profileProxyId: profileProxy.id,
       });
       setToast({
-        message: "Action credit updated.",
+        message: t(locale, "profileProxy.creditUpdated"),
         type: "success",
       });
       setViewMode();
@@ -68,8 +68,8 @@ export default function ProfileProxyCreditEdit({
     onError: (error) => {
       setToast({
         type: "error",
-        title: "Couldn't update the action credit.",
-        description: "Please try again.",
+        title: t(locale, "profileProxy.updateCreditFailed"),
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });
     },

@@ -1,5 +1,6 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import { formatWaveCount } from "@/i18n/wave-counts";
 import "@/i18n/namespaces/wave-drop-controls";
 import React from "react";
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
@@ -26,18 +27,21 @@ export const ArtistPreviewModalHeader: React.FC<
   trophyCount,
 }) => {
   const locale = useBrowserLocale();
-  const getTitle = () => {
-    const artistName = user.handle || "Unknown Artist";
-    return currentContentType === "winners"
-      ? `${artistName}'s Minted to Memes`
-      : `${artistName}'s Submissions`;
-  };
-
-  const getCurrentCount = () => {
-    const count =
-      currentContentType === "winners" ? trophyCount : submissionCount;
-    return `${count} artwork${count !== 1 ? "s" : ""}`;
-  };
+  const winners = currentContentType === "winners";
+  const artist =
+    user.handle || t(locale, "waves.dropControls.artistProfile.unknownArtist");
+  const title = t(
+    locale,
+    winners
+      ? "waves.dropControls.artistProfile.mintedTitle"
+      : "waves.dropControls.artistProfile.submissionsTitle",
+    { artist }
+  );
+  const count = formatWaveCount(
+    locale,
+    "waves.dropControls.artistProfile.artworks",
+    winners ? trophyCount : submissionCount
+  );
 
   const HeaderInner = (
     <div
@@ -63,16 +67,16 @@ export const ArtistPreviewModalHeader: React.FC<
           <div className="tw-relative tw-min-w-0 tw-text-left">
             <div
               className={`tw-mb-1 tw-break-words tw-text-lg tw-font-semibold tw-leading-6 tw-tracking-tight sm:tw-text-xl ${
-                currentContentType === "winners"
+                winners
                   ? "tw-bg-gradient-to-r tw-from-amber-100 tw-via-yellow-50 tw-to-amber-100 tw-bg-clip-text tw-text-transparent"
                   : "tw-text-iron-100"
               }`}
             >
-              {getTitle()}
+              {title}
             </div>
 
             <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-1 tw-text-xs tw-font-normal tw-leading-5 tw-text-iron-500 sm:tw-text-sm">
-              <span>{getCurrentCount()}</span>
+              <span>{count}</span>
               <span className="tw-h-1 tw-w-1 tw-rounded-full tw-bg-white/40" />
               <span>
                 {t(

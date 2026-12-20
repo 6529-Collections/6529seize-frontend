@@ -1,3 +1,4 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import { render, screen } from "@testing-library/react";
 import { WaveLeaderboardRightSidebarVoter } from "@/components/waves/leaderboard/sidebar/WaveLeaderboardRightSidebarVoter";
 import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
@@ -16,6 +17,32 @@ const baseVoter = {
 };
 
 describe("WaveLeaderboardRightSidebarVoter", () => {
+  it("formats both vote directions, rank and total for the route language", () => {
+    render(
+      <RouteLanguageContext.Provider value="pt-BR">
+        <WaveLeaderboardRightSidebarVoter
+          voter={{
+            voter: {
+              ...baseVoter.voter,
+              id: "alice-id",
+              primary_address: "0x123",
+            },
+            positive_votes_summed: 12_345,
+            negative_votes_summed: 6_789,
+            absolute_votes_summed: 19_134,
+          }}
+          position={2_345}
+          creditType={ApiWaveCreditType.Rep}
+        />
+      </RouteLanguageContext.Provider>
+    );
+
+    expect(screen.getByText("2.345")).toBeInTheDocument();
+    expect(screen.getByText("+12.345")).toHaveClass("tw-text-green");
+    expect(screen.getByText("-6.789")).toHaveClass("tw-text-red");
+    expect(screen.getByText("19.134")).toBeInTheDocument();
+  });
+
   it("shows positive indicator when positive votes exist", () => {
     render(
       <WaveLeaderboardRightSidebarVoter

@@ -480,7 +480,9 @@ const SingleWaveDropVoteSubmit = forwardRef<
                 isTextExiting ? (styles["exit"] ?? "") : (styles["enter"] ?? "")
               }`}
             >
-              {showSuccess ? "Voted" : displayedButtonLabel}
+              {showSuccess
+                ? t(locale, "waves.dropControls.dropVoting.votedStatus")
+                : displayedButtonLabel}
             </span>
           )}
           {loading && (

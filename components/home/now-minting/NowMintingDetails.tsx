@@ -17,12 +17,6 @@ interface NowMintingDetailsProps {
 }
 
 export default function NowMintingDetails({ nft }: NowMintingDetailsProps) {
-  const formatEth = (value: number) => {
-    if (value <= 0) return "N/A";
-    return `${Number.parseFloat(value.toFixed(5))} ETH`;
-  };
-  const floorPrice = formatEth(nft.floor_price);
-
   return (
     <div className="tw-flex tw-w-full tw-flex-col tw-gap-8 lg:tw-gap-10">
       <NowMintingHeader
@@ -32,7 +26,7 @@ export default function NowMintingDetails({ nft }: NowMintingDetailsProps) {
         artistName={nft.artist}
       />
       <div className="tw-flex tw-flex-col tw-gap-4">
-        <NowMintingStatsGrid nftId={nft.id} floorPrice={floorPrice} />
+        <NowMintingStatsGrid nftId={nft.id} floorPrice={nft.floor_price} />
         <NowMintingDetailsAccordion
           nftId={nft.id}
           mintDate={nft.mint_date ?? undefined}

@@ -19,14 +19,16 @@ describe("TabButton", () => {
       const [selected, setSelected] = useState(false);
       return (
         <Suspense fallback={<p>Loading view</p>}>
-          <TabButton
-            role="tab"
-            aria-selected={selected}
-            aria-controls="destination"
-            onClick={() => setSelected(true)}
-          >
-            Winners
-          </TabButton>
+          <div role="tablist">
+            <TabButton
+              role="tab"
+              aria-selected={selected}
+              aria-controls="destination"
+              onClick={() => setSelected(true)}
+            >
+              Winners
+            </TabButton>
+          </div>
           {selected ? <Destination /> : <p>Current view</p>}
         </Suspense>
       );
@@ -39,6 +41,9 @@ describe("TabButton", () => {
     expect(tab).toHaveAttribute("aria-busy", "true");
     expect(tab).toHaveAttribute("aria-selected", "false");
     expect(screen.getByRole("status")).toHaveTextContent("Loading section…");
+    expect(screen.getByRole("tablist")).not.toContainElement(
+      screen.getByRole("status")
+    );
     expect(tab.querySelector('[aria-hidden="true"]')).not.toBeInTheDocument();
     expect(screen.getByText("Current view")).toBeInTheDocument();
     expect(screen.queryByText("Loading view")).not.toBeInTheDocument();

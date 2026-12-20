@@ -26,7 +26,9 @@ import { uploadProfilePicture } from "@/services/api/profile-picture-upload-api"
 import { usePathname, useRouter } from "next/navigation";
 import { useContext, useRef, useState } from "react";
 import { AboutStatementSaveError } from "./about/about-statement-errors";
-import { getUserProfileHeaderMessage as message } from "./user-page-header.messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { MessageLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 
 export interface ProfileEditorProps {
   readonly profile: ApiIdentity;
@@ -69,7 +71,8 @@ function initialDraft({
 async function prepareProfileUpdate(
   draft: ProfileDraft,
   profile: ApiIdentity,
-  coverChanged: boolean
+  coverChanged: boolean,
+  locale: MessageLocale
 ): Promise<ApiCreateOrUpdateProfileRequest> {
   if (draft.name.toLowerCase() !== profile.handle?.toLowerCase()) {
     const availability = await commonApiFetch<{
@@ -79,12 +82,12 @@ async function prepareProfileUpdate(
     if (!availability.available)
       throw new Error(
         availability.message ||
-          message("user.profileHeader.edit.nameUnavailable")
+          t(locale, "user.profileHeader.edit.nameUnavailable")
       );
   }
   const savedCover = getBannerImageUrl(profile.banner1);
   if (draft.coverMode === "image" && !draft.coverFile && !savedCover) {
-    throw new Error(message("user.profileHeader.edit.bannerImageRequired"));
+    throw new Error(t(locale, "user.profileHeader.edit.bannerImageRequired"));
   }
   const body: ApiCreateOrUpdateProfileRequest = {
     handle: draft.name,
@@ -110,7 +113,8 @@ async function prepareProfileUpdate(
 async function saveAbout(
   target: string,
   value: string,
-  statement: CicStatement | null
+  statement: CicStatement | null,
+  locale: MessageLocale
 ): Promise<CicStatement | null> {
   try {
     if (!value.trim() && statement) {
@@ -132,7 +136,7 @@ async function saveAbout(
       },
     });
   } catch (cause) {
-    throw new AboutStatementSaveError(cause);
+    throw new AboutStatementSaveError(cause, locale);
   }
 }
 
@@ -150,6 +154,7 @@ async function savePictureMeme(
 }
 
 export function useProfileEditor(props: ProfileEditorProps) {
+  const locale = useBrowserLocale();
   const { requestAuth, setToast } = useContext(AuthContext);
   const { onProfileEdit, onProfileStatementAdd, onProfileStatementRemove } =
     useContext(ReactQueryWrapperContext);
@@ -232,14 +237,20 @@ export function useProfileEditor(props: ProfileEditorProps) {
     let savedAny = false;
     try {
       const { success } = await requestAuth();
-      if (!success) throw new Error(message("user.profileHeader.edit.signIn"));
+      if (!success)
+        throw new Error(t(locale, "user.profileHeader.edit.signIn"));
       const body = profileChanged
-        ? await prepareProfileUpdate(draft, savedProfile, coverChanged)
+        ? await prepareProfileUpdate(draft, savedProfile, coverChanged, locale)
         : null;
       // Each endpoint saves separately. Keep confirmed results as the retry
       // baseline, while retaining every draft field that has not been saved.
       if (aboutChanged) {
-        const updatedStatement = await saveAbout(target, about, savedStatement);
+        const updatedStatement = await saveAbout(
+          target,
+          about,
+          savedStatement,
+          locale
+        );
         updateSavedStatement(updatedStatement);
         savedAny = true;
       }
@@ -267,19 +278,19 @@ export function useProfileEditor(props: ProfileEditorProps) {
         navigateAfterRename(updated);
       }
       setToast({
-        message: message("user.profileHeader.edit.success"),
+        message: t(locale, "user.profileHeader.edit.success"),
         type: "success",
       });
       return true;
     } catch (cause) {
       const details =
         getToastErrorDetails(cause) ??
-        message("user.profileHeader.edit.saveFailed");
+        t(locale, "user.profileHeader.edit.saveFailed");
       if (cause instanceof AboutStatementSaveError) setAboutError(cause);
       else
         setError(
           savedAny
-            ? `${message("user.profileHeader.edit.partialSave")} ${details}`
+            ? `${t(locale, "user.profileHeader.edit.partialSave")} ${details}`
             : details
         );
       return false;

@@ -52,7 +52,7 @@ const mockDevice = (expires_at: number) => ({
   grant: { id: "saved", revoked_at: null, expires_at },
 });
 
-function install() {
+function install(failure?: "clockMismatch" | "accessDenied" | null) {
   const life = new AbortController();
   const owner: PeerAccount = {
     viewer: { address: "0x" + "41".repeat(20), profileId: postingProfile },
@@ -73,8 +73,9 @@ function install() {
     validUntilMs: Date.now() + 50_000,
     size: 2,
   });
-  const observe = jest.fn(async () => view());
+  const observe = jest.fn(async () => (failure === undefined ? view() : null));
   const authority = {
+    failure,
     observe,
     close: mockStop,
     watch: (fn: () => void) => {
@@ -82,16 +83,18 @@ function install() {
     },
   };
   mockVerifier.mockReturnValue(authority);
+  const sign = jest.fn();
   const panel = new PublicPanel(
     owner,
     { route } as PeerInstallation,
-    jest.fn(),
+    sign,
     () => true
   );
   const release = panel.subscribe(jest.fn());
   panel.start();
   return {
     panel,
+    sign,
     life,
     observe,
     view,
@@ -218,6 +221,32 @@ it("cancels the expiry wake when the user leaves during the signing margin", asy
   expect(panel.snapshot().phase).toBe("left");
   release();
 });
+
+it.each(["clockMismatch", "accessDenied", null] as const)(
+  "keeps Join closed and reports only a confirmed verification issue (%s)",
+  async (failure) => {
+    mockRead.mockResolvedValue(undefined);
+    const { panel, observe, sign, view, release } = install(failure);
+    await jest.advanceTimersByTimeAsync(4499);
+    expect(panel.snapshot()).toMatchObject({ phase: "pending", notice: null });
+    await jest.advanceTimersByTimeAsync(1);
+    expect(observe).toHaveBeenCalledTimes(4);
+    expect(panel.snapshot()).toMatchObject({
+      phase: "offline",
+      notice: failure,
+    });
+    expect(await panel.join()).toBe(false);
+    expect(sign).not.toHaveBeenCalled();
+    expect(mockAuthorize).not.toHaveBeenCalled();
+
+    observe.mockResolvedValueOnce(view());
+    panel.retry();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(panel.snapshot()).toMatchObject({ phase: "join", notice: null });
+    expect(sign).not.toHaveBeenCalled();
+    release();
+  }
+);
 
 it("requires another sign-in after losing the login clock and permits only direct withdrawal", async () => {
   const { panel, invalidate, release } = install();

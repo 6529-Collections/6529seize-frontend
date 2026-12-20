@@ -133,7 +133,7 @@ export default function DelegationPageClient(props: {
   }, [addressQuery, collectionQuery, useCaseQuery]);
 
   return (
-    <main className={DELEGATION_PAGE_MAIN_CLASS_NAME}>
+    <div className={DELEGATION_PAGE_MAIN_CLASS_NAME}>
       <DelegationCenterMenu
         section={section}
         path={props.path}
@@ -146,6 +146,6 @@ export default function DelegationPageClient(props: {
         setUseCaseQuery={setUseCaseQuery}
         fromNftDelegation={props.fromNftDelegation}
       />
-    </main>
+    </div>
   );
 }

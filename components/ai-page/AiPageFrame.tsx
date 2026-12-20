@@ -126,7 +126,7 @@ export default function AiPageFrame({
   readonly children: ReactNode;
 }) {
   return (
-    <main
+    <div
       lang={locale}
       className={`tailwind-scope ${ABOUT_PAGE_SURFACE_CLASS_NAME} tw-text-iron-300`}
     >
@@ -193,6 +193,6 @@ export default function AiPageFrame({
         {notice && <AiUntestedNotice locale={locale} current={current} />}
         {children}
       </div>
-    </main>
+    </div>
   );
 }

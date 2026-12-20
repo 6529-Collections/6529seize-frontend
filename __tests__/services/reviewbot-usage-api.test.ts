@@ -190,6 +190,7 @@ describe("reviewbot usage api", () => {
       })
     ).resolves.toMatchObject({
       status: "unavailable",
+      failure: { kind: "http", status: 503 },
     });
   });
 });

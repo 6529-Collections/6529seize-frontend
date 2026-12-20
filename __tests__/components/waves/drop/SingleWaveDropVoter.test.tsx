@@ -1,3 +1,4 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import { SingleWaveDropVoter } from "@/components/waves/drop/SingleWaveDropVoter";
@@ -23,6 +24,31 @@ describe("SingleWaveDropVoter", () => {
     negative_votes_summed: 1,
     absolute_votes_summed: 3,
   } as any;
+
+  it("keeps localized accessible vote signs and the exact absolute total", () => {
+    render(
+      <RouteLanguageContext.Provider value="de-DE">
+        <SingleWaveDropVoter
+          voter={{
+            ...baseVoter,
+            positive_votes_summed: 12_345,
+            negative_votes_summed: 6_789,
+            absolute_votes_summed: 19_134,
+          }}
+          position={1}
+          creditType={ApiWaveCreditType.Rep}
+        />
+      </RouteLanguageContext.Provider>
+    );
+
+    expect(
+      screen.getByRole("img", { name: /\+12\.345 Rep/ })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: /-6\.789 Rep/ })
+    ).toBeInTheDocument();
+    expect(screen.getByText("19.134")).toBeInTheDocument();
+  });
 
   it("requests the AUTOx50 derivative of a CDN profile picture", () => {
     const { container } = render(

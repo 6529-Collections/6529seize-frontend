@@ -3,6 +3,7 @@
 import "@/i18n/namespaces/wave-drop-controls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import { formatWaveCount } from "@/i18n/wave-counts";
 import type { QueryStatus } from "@tanstack/react-query";
 import type React from "react";
 import { useCallback } from "react";
@@ -93,10 +94,13 @@ export function useWaveCreatorPreviewWaves({
   const isInitialLoading = status === "pending" && waves.length === 0;
   const showEmptyState =
     !isInitialLoading && !isFetching && waves.length === 0 && !error;
-  const wavePlural = waves.length === 1 ? "" : "s";
   const waveCountLabel = isInitialLoading
     ? t(locale, "waves.loadingWaves")
-    : `Showing ${waves.length} wave${wavePlural}`;
+    : formatWaveCount(
+        locale,
+        "waves.dropControls.waveActivity.showing",
+        waves.length
+      );
 
   return {
     waves,

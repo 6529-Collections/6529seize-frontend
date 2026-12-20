@@ -85,8 +85,18 @@ describe("NewConsolidationComponent", () => {
       jest.mocked(useBrowserLocale).mockReturnValue(locale);
       render(<NewConsolidationComponent {...baseProps} />);
       expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
-        "Register Consolidation"
+        t(locale, "profileDisplay.actionRegisterConsolidation")
       );
+      expect(
+        screen.getByRole("textbox", {
+          name: t(locale, "delegationForms.consolidation.with"),
+        })
+      ).toHaveValue("");
+      expect(
+        screen.getByRole("link", {
+          name: t(locale, "delegationForms.consolidation.learn"),
+        })
+      ).toHaveAttribute("href", "/safe-collecting/faq/register-consolidation");
       expect(screen.queryByTestId("original")).toBeNull();
       const addressLabel = t(locale, "delegation.register.delegator.label");
       expect(screen.getByText(addressLabel)).toBeInTheDocument();

@@ -1,4 +1,5 @@
 "use client";
+import { formatDate } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/emma";
@@ -22,14 +23,11 @@ export default function DistributionPlanToolPlansTableItem({
   const router = useRouter();
   const planHref = `/emma/plans/${plan.id}`;
 
-  const getDate = (timestamp: number): string => {
-    const date = new Date(timestamp);
-    const day = date.getDate().toString().padStart(2, "0");
-    const month = (date.getMonth() + 1).toString().padStart(2, "0");
-    const year = date.getFullYear().toString().slice(-2);
-    return `${day}/${month}/${year}`;
-  };
-  const date = getDate(plan.createdAt);
+  const date = formatDate(locale, plan.createdAt, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "2-digit",
+  });
 
   const [loadingDelete, setLoadingDelete] = useState<boolean>(false);
   const onDelete = async () => {

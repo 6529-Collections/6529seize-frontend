@@ -102,7 +102,7 @@ export default function ChainIdentityPage() {
   if (!active) {
     const freezeAtMs = getIdentityFreezeAtMs();
     return (
-      <main className={NETWORK_REFERENCE_PAGE_CLASSES}>
+      <div className={NETWORK_REFERENCE_PAGE_CLASSES}>
         {header}
         <p role="status" className="tw-text-sm tw-text-iron-300">
           {freezeAtMs === null
@@ -114,13 +114,13 @@ export default function ChainIdentityPage() {
                 ),
               })}
         </p>
-      </main>
+      </div>
     );
   }
 
   if (!wallet) {
     return (
-      <main className={NETWORK_REFERENCE_PAGE_CLASSES}>
+      <div className={NETWORK_REFERENCE_PAGE_CLASSES}>
         {header}
         <ChainSection
           id="chain-identity-connect"
@@ -131,13 +131,13 @@ export default function ChainIdentityPage() {
             {t(locale, "chainIdentity.connect.action")}
           </Button>
         </ChainSection>
-      </main>
+      </div>
     );
   }
 
   if (identity.isError || ops.isError) {
     return (
-      <main className={NETWORK_REFERENCE_PAGE_CLASSES}>
+      <div className={NETWORK_REFERENCE_PAGE_CLASSES}>
         {header}
         <p role="alert" className="tw-text-sm tw-text-iron-300">
           {t(locale, "chainIdentity.page.readError")}
@@ -150,7 +150,7 @@ export default function ChainIdentityPage() {
         >
           {t(locale, "chainIdentity.retry")}
         </Button>
-      </main>
+      </div>
     );
   }
 
@@ -158,7 +158,7 @@ export default function ChainIdentityPage() {
     // Once a try has failed, the next is coming: say so, with Try again.
     const slow = identity.failureCount > 0 || ops.failureCount > 0;
     return (
-      <main className={NETWORK_REFERENCE_PAGE_CLASSES}>
+      <div className={NETWORK_REFERENCE_PAGE_CLASSES}>
         {header}
         <p
           role="status"
@@ -179,7 +179,7 @@ export default function ChainIdentityPage() {
             {t(locale, "chainIdentity.retry")}
           </Button>
         ) : null}
-      </main>
+      </div>
     );
   }
 
@@ -188,7 +188,7 @@ export default function ChainIdentityPage() {
     typeof ops.data.rejoinWaitMs === "number" ? ops.data.rejoinWaitMs : null;
 
   const page = (
-    <main className={NETWORK_REFERENCE_PAGE_CLASSES}>
+    <div className={NETWORK_REFERENCE_PAGE_CLASSES}>
       {header}
       <div className="tw-max-w-4xl tw-space-y-4">
         {included && (
@@ -288,7 +288,7 @@ export default function ChainIdentityPage() {
           </>
         )}
       </div>
-    </main>
+    </div>
   );
   // Fee lines in every section below follow the chain's rule version.
   return (

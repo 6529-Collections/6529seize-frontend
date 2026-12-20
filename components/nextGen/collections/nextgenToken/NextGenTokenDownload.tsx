@@ -14,7 +14,9 @@ import useDownloader from "@/hooks/useDownloader";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/save-to-device";
 import type { NextGenToken } from "@/entities/INextgen";
-import { numberWithCommas } from "@/helpers/Helpers";
+import { formatNumber } from "@/i18n/format";
+import type { MessageLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/nextgen-gallery";
 import { openUrlInNewTab } from "@/helpers/open-url.helpers";
 import DotLoader, { Spinner } from "@/components/dotLoader/DotLoader";
 
@@ -26,6 +28,24 @@ export enum Resolution {
   "4K" = "4K",
   "8K" = "8K",
   "16K" = "16K",
+}
+
+function resolutionLabel(locale: MessageLocale, resolution: Resolution) {
+  return resolution === Resolution.Thumbnail
+    ? t(locale, "nextgenGallery.displayOptions.thumbnail")
+    : resolution;
+}
+
+function resolutionWithSize(
+  locale: MessageLocale,
+  resolution: string,
+  imageSize: number
+) {
+  if (!Number.isFinite(imageSize) || imageSize <= 0) return resolution;
+  return t(locale, "nextgenGallery.displayOptions.resolutionSize", {
+    resolution,
+    size: formatNumber(locale, imageSize, { style: "unit", unit: "megabyte" }),
+  });
 }
 
 function getUrl(token: NextGenToken, resolution: Resolution) {
@@ -83,6 +103,7 @@ function useImageChecker(token: NextGenToken, resolution: Resolution) {
 
 export function NextGenTokenDownloadDropdownItem(props: NextGenTokenProps) {
   const locale = useBrowserLocale();
+  const label = resolutionLabel(locale, props.resolution);
   const { imageLoaded, imageExists, imageSize } = useImageChecker(
     props.token,
     props.resolution
@@ -113,18 +134,15 @@ export function NextGenTokenDownloadDropdownItem(props: NextGenTokenProps) {
       >
         {!imageLoaded &&
           t(locale, "nextgen.token.resolutionLoading", {
-            resolution: props.resolution,
+            resolution: label,
           })}
-        {imageLoaded && imageExists && (
-          <>
-            {props.resolution}
-            {imageSize > 0 && ` (${numberWithCommas(imageSize)} MB)`}
-          </>
-        )}
+        {imageLoaded &&
+          imageExists &&
+          resolutionWithSize(locale, label, imageSize)}
         {imageLoaded &&
           !imageExists &&
           t(locale, "nextgen.token.resolutionComingSoon", {
-            resolution: props.resolution,
+            resolution: label,
           })}
       </button>
     </li>
@@ -138,6 +156,7 @@ export default function NextGenTokenDownload(
   }>
 ) {
   const locale = useBrowserLocale();
+  const label = resolutionLabel(locale, props.resolution);
   const { imageLoaded, imageExists, imageSize } = useImageChecker(
     props.token,
     props.resolution
@@ -149,7 +168,7 @@ export default function NextGenTokenDownload(
         <button
           type="button"
           aria-label={t(locale, "nextgen.token.openResolutionInNewTab", {
-            resolution: quality,
+            resolution: label,
           })}
           data-tooltip-id={`external-link-${props.token.id}-${quality}`}
           onClick={() => {
@@ -187,12 +206,11 @@ export default function NextGenTokenDownload(
   }
 
   return (
-    <div className="tw-flex tw-min-h-12 tw-w-full tw-items-center tw-justify-between tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-white/5 tw-bg-black/20 tw-px-3 tw-py-2">
-      <span className="tw-min-w-0 tw-text-sm tw-text-white">
-        {props.resolution}
-        {imageExists && imageSize > 0 && ` (${numberWithCommas(imageSize)} MB)`}
+    <div className="tw-flex tw-min-h-12 tw-w-full tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-3 tw-gap-y-1 tw-rounded-lg tw-border tw-border-solid tw-border-white/5 tw-bg-black/20 tw-px-3 tw-py-2">
+      <span className="tw-min-w-0 tw-break-words tw-text-sm tw-text-white">
+        {imageExists ? resolutionWithSize(locale, label, imageSize) : label}
       </span>
-      <div className="tw-flex tw-flex-none tw-items-center tw-text-sm tw-text-iron-400">
+      <div className="tw-flex tw-min-w-0 tw-items-center tw-break-words tw-text-sm tw-text-iron-400">
         {getDisplay()}
       </div>
     </div>
@@ -231,10 +249,10 @@ function NextGenTokenDownloadButton(
         aria-label={
           sharePanelOnly
             ? t(locale, "nextgen.token.saveOrShareResolution", {
-                resolution: props.quality,
+                resolution: resolutionLabel(locale, props.quality),
               })
             : t(locale, "nextgen.token.downloadResolution", {
-                resolution: props.quality,
+                resolution: resolutionLabel(locale, props.quality),
               })
         }
         data-tooltip-id={`download-${props.token.id}-${props.quality}`}
@@ -262,7 +280,7 @@ function NextGenTokenDownloadButton(
           <button
             type="button"
             aria-label={t(locale, "saveToDevice.shareResolution", {
-              resolution: props.quality,
+              resolution: resolutionLabel(locale, props.quality),
             })}
             data-tooltip-id={`share-${props.token.id}-${props.quality}`}
             onClick={() => {

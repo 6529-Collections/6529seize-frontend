@@ -38,14 +38,14 @@ export default function PreferenceToggle({
       />
       <span
         aria-hidden="true"
-        className={`tw-relative tw-flex tw-h-6 tw-w-11 tw-flex-shrink-0 tw-items-center tw-rounded-full tw-border tw-border-solid tw-p-0.5 tw-transition-colors tw-duration-200 peer-focus-visible:tw-ring-2 peer-focus-visible:tw-ring-primary-400 peer-focus-visible:tw-ring-offset-2 peer-focus-visible:tw-ring-offset-iron-900 peer-disabled:tw-opacity-50 motion-reduce:tw-transition-none ${
+        className={`tw-relative tw-flex tw-h-6 tw-w-11 tw-flex-shrink-0 tw-items-center tw-rounded-full tw-border forced-colors:tw-border-[CanvasText] forced-colors:tw-bg-[Canvas] tw-border-solid tw-p-0.5 tw-transition-colors tw-duration-200 peer-focus-visible:tw-ring-2 peer-focus-visible:tw-ring-primary-400 peer-focus-visible:tw-ring-offset-2 peer-focus-visible:tw-ring-offset-iron-900 peer-disabled:tw-opacity-50 motion-reduce:tw-transition-none forced-colors:peer-focus-visible:tw-outline forced-colors:peer-focus-visible:tw-outline-2 forced-colors:peer-focus-visible:tw-outline-offset-2 forced-colors:peer-focus-visible:tw-outline-[Highlight] forced-colors:[forced-color-adjust:none] ${
           checked
             ? "tw-border-emerald-400/60 tw-bg-emerald-500"
             : "tw-border-iron-600 tw-bg-iron-700"
         }`}
       >
         <span
-          className={`tw-size-5 tw-rounded-full tw-bg-iron-50 tw-shadow-sm tw-transition-transform tw-duration-200 motion-reduce:tw-transition-none ${
+          className={`tw-size-5 tw-rounded-full tw-bg-iron-50 tw-shadow-sm forced-colors:tw-bg-[CanvasText] tw-transition-transform tw-duration-200 motion-reduce:tw-transition-none ${
             checked ? "tw-translate-x-5" : "tw-translate-x-0"
           }`}
         />

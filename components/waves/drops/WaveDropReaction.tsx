@@ -10,7 +10,6 @@ import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiDropContextProfileContext } from "@/generated/models/ApiDropContextProfileContext";
 import { ChatRestriction } from "@/hooks/useDropPriviledges";
 import type { ApiDropReaction } from "@/generated/models/ApiDropReaction";
-import { formatLargeNumber } from "@/helpers/Helpers";
 import { recordReaction } from "@/helpers/reactions/reactionHistory";
 import {
   beginDropReactionWrite,
@@ -32,12 +31,12 @@ import useLongPressInteraction from "@/hooks/useLongPressInteraction";
 import { sendDropReaction } from "@/services/api/signed-drop-writes";
 import { isSignedWriteCancelled } from "@/lib/device-signing/signing-decision";
 import { useDropReactionRecovery } from "@/hooks/drops/useDropReactionRecovery";
+import { formatNumber } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import { useWebsocketStatus } from "@/services/websocket/useWebSocketMessage";
 import { useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import Image from "next/image";
-import Link from "next/link";
 import React, {
   useCallback,
   useEffect,
@@ -70,6 +69,7 @@ import {
   isReactionRequestOutcomeUncertain,
 } from "@/utils/monitoring/dropReactionErrorClassification";
 import { getReactionClassNames } from "./WaveDropReactionStyles";
+import { ReactionTooltipContent } from "./WaveDropReactionTooltipContent";
 
 type OptimisticRollback = (() => void) | null;
 type OwnedOptimisticRollback = {
@@ -124,73 +124,6 @@ const runRollbackForMutation = (
   rollbackRef.current = null;
   return true;
 };
-
-function ReactionTooltipContent({
-  loadingText,
-  displayProfiles,
-  isDetailsLoading,
-  moreCount,
-  onMoreClick,
-  total,
-}: {
-  readonly loadingText: string;
-  readonly displayProfiles: ApiDropReaction["profiles"];
-  readonly isDetailsLoading: boolean;
-  readonly moreCount: number;
-  readonly onMoreClick: (e: React.MouseEvent) => void;
-  readonly total: number;
-}) {
-  if (isDetailsLoading && displayProfiles.length === 0) {
-    return <span className="tw-whitespace-nowrap">{loadingText}</span>;
-  }
-
-  if (displayProfiles.length === 0) {
-    return (
-      <span className="tw-whitespace-nowrap">
-        {formatLargeNumber(total)} {total === 1 ? "reaction" : "reactions"}
-      </span>
-    );
-  }
-
-  return (
-    <span className="tw-whitespace-nowrap">
-      by{" "}
-      {displayProfiles.map((profile, index) => {
-        const displayName = profile.handle ?? profile.id;
-        const isLast = index === displayProfiles.length - 1;
-
-        return (
-          <span key={profile.id}>
-            {profile.handle ? (
-              <Link
-                href={`/${profile.handle}`}
-                className="tw-text-primary-400 tw-no-underline hover:tw-text-primary-300 hover:tw-underline"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {displayName}
-              </Link>
-            ) : (
-              <span>{displayName}</span>
-            )}
-            {isLast ? null : ", "}
-          </span>
-        );
-      })}
-      {moreCount > 0 && (
-        <>
-          {" "}
-          <button
-            type="button"
-            onClick={onMoreClick}
-            className="tw-cursor-pointer tw-border-0 tw-bg-transparent tw-p-0 tw-text-primary-400 tw-underline hover:tw-text-primary-300"
-          >
-            and {moreCount} {moreCount === 1 ? "other" : "others"}
-          </button>
-        </>
-      )}
-    </span>
-  );
-}
 
 function WaveDropReaction({
   drop,
@@ -692,12 +625,15 @@ function WaveDropReaction({
 
   const { animationStyle, bgStyle, borderStyle, hoverStyle } =
     getReactionClassNames({ animate, canReact, selected });
+  if (!emojiNode || total === 0) return null;
+  const formattedTotal = formatNumber(locale, total, {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  });
   const tooltipContent = (
     <ReactionTooltipContent
-      loadingText={t(
-        locale,
-        "waves.dropControls.dropReactions.loadingReactionsStatus"
-      )}
+      locale={locale}
+      formattedTotal={formattedTotal}
       displayProfiles={tooltipProfiles.displayProfiles}
       isDetailsLoading={isDetailsLoading}
       moreCount={tooltipProfiles.moreCount}
@@ -706,7 +642,6 @@ function WaveDropReaction({
     />
   );
 
-  if (!emojiNode || total === 0) return null;
   return (
     <>
       <button
@@ -715,6 +650,21 @@ function WaveDropReaction({
         disabled={!canReact}
         aria-disabled={!canReact}
         aria-pressed={selected}
+        aria-keyshortcuts={canReact ? "ArrowDown" : undefined}
+        onKeyDown={(event) => {
+          if (
+            event.key !== "ArrowDown" ||
+            !canReact ||
+            event.ctrlKey ||
+            event.altKey ||
+            event.metaKey ||
+            event.shiftKey
+          )
+            return;
+          event.stopPropagation();
+          event.preventDefault();
+          onOpenDetailDialog(reaction.reaction);
+        }}
         {...(!isTouchDevice && { "data-tooltip-id": tooltipId })}
         data-text-selection-exclude="true"
         className={clsx(
@@ -737,7 +687,7 @@ function WaveDropReaction({
               animationStyle
             )}
           >
-            {formatLargeNumber(total)}
+            {formattedTotal}
           </span>
         </div>
       </button>
@@ -751,13 +701,18 @@ function WaveDropReaction({
             positionStrategy="fixed"
             opacity={1}
             clickable
+            globalCloseEvents={{ escape: true }}
             style={{
+              maxWidth: "calc(100vw - 2rem)",
               backgroundColor: "#37373E",
               color: "white",
               zIndex: REACTION_TOOLTIP_Z_INDEX,
             }}
           >
-            <div className="tw-flex tw-items-center tw-gap-2">
+            <div
+              lang={locale}
+              className="tw-[overflow-wrap:anywhere] tw-flex tw-items-center tw-gap-2 tw-whitespace-normal"
+            >
               {emojiNodeTooltip}
               {tooltipContent}
             </div>

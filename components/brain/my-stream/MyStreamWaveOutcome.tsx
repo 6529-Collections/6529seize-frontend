@@ -54,9 +54,11 @@ const MyStreamWaveOutcome: FC<MyStreamWaveOutcomeProps> = ({ wave }) => {
       style={outcomeViewStyle}
       ref={scrollContainerRef}
     >
-      {isInitialLoading && <SpinnerLoader text="Loading outcomes..." />}
+      {isInitialLoading && (
+        <SpinnerLoader text={t(locale, "waveStreamControls.loadingOutcomes")} />
+      )}
       {!isInitialLoading && errorMessage && (
-        <div className="tw-px-[13px] tw-text-sm tw-text-red-400 sm:tw-px-[21px]">
+        <div className="tw-text-red-400 tw-px-[13px] tw-text-sm sm:tw-px-[21px]">
           {errorMessage}
         </div>
       )}
@@ -76,7 +78,9 @@ const MyStreamWaveOutcome: FC<MyStreamWaveOutcomeProps> = ({ wave }) => {
           ))}
           <div ref={sentinelRef} style={{ height: "1px" }} />
           {isFetchingNextPage && (
-            <SpinnerLoader text="Loading more outcomes..." />
+            <SpinnerLoader
+              text={t(locale, "waveStreamControls.loadingMoreOutcomes")}
+            />
           )}
         </div>
       )}

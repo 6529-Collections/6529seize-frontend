@@ -1,4 +1,5 @@
 import "@/i18n/namespaces/wave-art-submission";
+import "@/i18n/namespaces/wave-feedback";
 import React, { useEffect, useRef } from "react";
 import PrimaryButton from "@/components/utils/button/PrimaryButton";
 import type { ApiWave } from "@/generated/models/ApiWave";
@@ -32,7 +33,11 @@ const AgreementStep: React.FC<AgreementStepProps> = ({
 
   return (
     <div className="tw-relative tw-flex tw-h-full tw-flex-col">
-      <div className="tw-flex-1 tw-overflow-y-auto tw-overflow-x-hidden tw-px-4 tw-pb-6 tw-pt-2 tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 desktop-hover:hover:tw-scrollbar-thumb-iron-300 md:tw-px-8">
+      <section
+        tabIndex={0}
+        aria-label={t(locale, "waveFeedback.submission.terms")}
+        className="tw-min-h-0 tw-flex-1 tw-overflow-y-auto tw-overflow-x-hidden tw-px-4 tw-pb-6 tw-pt-2 tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-300 desktop-hover:hover:tw-scrollbar-thumb-iron-300 md:tw-px-8"
+      >
         <div className="tw-mx-auto tw-max-w-5xl">
           {reviewRequired && (
             <p
@@ -56,20 +61,21 @@ const AgreementStep: React.FC<AgreementStepProps> = ({
             </p>
           </div>
           <div className="tw-mt-6 tw-flex tw-flex-col tw-rounded-xl tw-bg-iron-900 tw-p-4 tw-ring-1 tw-ring-iron-800 lg:tw-p-6">
-            <AgreementStepAgreement text={wave.participation.terms ?? ""} />
+            <AgreementStepAgreement
+              scrollable={false}
+              text={wave.participation.terms ?? ""}
+            />
           </div>
         </div>
-      </div>
+      </section>
       <div className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-bg-iron-950">
         <div className="tw-px-4 tw-py-4 md:tw-px-8">
           <div className="tw-mx-auto tw-flex tw-max-w-5xl tw-flex-col tw-items-center tw-justify-between tw-gap-4 md:tw-flex-row">
             <button
+              type="button"
               onClick={() => setAgreements(!agreements)}
               aria-pressed={agreements}
-              className="tw-flex tw-flex-1 tw-items-start tw-gap-3 tw-rounded-lg tw-border-none tw-bg-iron-900/50 tw-px-4 tw-py-3 tw-text-left tw-ring-1 tw-ring-iron-800 tw-transition-all desktop-hover:hover:tw-ring-iron-700"
-              aria-label={
-                agreements ? "Uncheck terms agreement" : "Check terms agreement"
-              }
+              className="tw-flex tw-flex-1 tw-items-start tw-gap-3 tw-rounded-lg tw-border-none tw-bg-iron-900/50 tw-px-4 tw-py-3 tw-text-left tw-ring-1 tw-ring-iron-800 tw-transition-all focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 desktop-hover:hover:tw-ring-iron-700"
             >
               <div
                 className={`tw-h-5 tw-w-5 tw-flex-shrink-0 tw-rounded tw-border tw-border-solid tw-transition-all tw-duration-300 ${
@@ -99,8 +105,7 @@ const AgreementStep: React.FC<AgreementStepProps> = ({
                   agreements ? "tw-text-iron-100" : "tw-text-iron-300"
                 }`}
               >
-                I have read and understood the above and will certify it with a
-                signature from my wallet.
+                {t(locale, "waves.artSubmission.agreement.confirmation")}
               </span>
             </button>
             <PrimaryButton

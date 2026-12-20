@@ -2,6 +2,7 @@ import {
   useDisplayTimeZone,
   useTimeAgoShort,
 } from "@/hooks/useDisplayTimeZone";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { withDisplayTimeZone } from "@/lib/display-time-zone/displayTimeZone";
 import { useEffect, useReducer } from "react";
 
@@ -16,6 +17,7 @@ export default function CommonTimeAgo({
   readonly short?: boolean | undefined;
   readonly className?: string | undefined;
 }) {
+  const locale = useBrowserLocale();
   const timeAgoShort = useTimeAgoShort();
   const zone = useDisplayTimeZone();
   const [, forceUpdate] = useReducer((value: number) => value + 1, 0);
@@ -30,13 +32,15 @@ export default function CommonTimeAgo({
     };
   }, [timestamp, short]);
 
-  const text = short ? timeAgoShort(timestamp) : getTimeAgo(timestamp);
+  const text = short
+    ? timeAgoShort(timestamp, undefined, false, { locale })
+    : getTimeAgo(timestamp, locale);
   const date = new Date(timestamp);
   const isoTimestamp = date.toISOString();
   // The hover title follows the display zone too, so a screenshot of it
   // shows UTC (with its name) when UTC is on.
   const readableTimestamp = date.toLocaleString(
-    undefined,
+    locale,
     withDisplayTimeZone(zone, {})
   );
 

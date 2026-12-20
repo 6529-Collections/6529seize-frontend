@@ -76,7 +76,7 @@ export default function NextGenTokenPageClient({
   };
 
   return (
-    <main className={NEXTGEN_PAGE_FRAME_CLASSNAME}>
+    <div className={NEXTGEN_PAGE_FRAME_CLASSNAME}>
       <NextGenNavigationHeader />
       {token ? (
         <NextGenTokenComponent
@@ -91,6 +91,6 @@ export default function NextGenTokenPageClient({
       ) : (
         <NextGenTokenOnChain collection={collection} token_id={tokenId} />
       )}
-    </main>
+    </div>
   );
 }

@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
 import { useEffect, useState } from "react";
 import { FunctionSelectors } from "../nextgen_contracts";
 import {
@@ -30,6 +33,7 @@ interface Props {
 }
 
 export default function NextGenAdminMintAndAuction(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const account = useSeizeConnectContext();
 
   const globalAdmin = useGlobalAdmin(account.address as string);
@@ -72,19 +76,19 @@ export default function NextGenAdminMintAndAuction(props: Readonly<Props>) {
     const errors = [];
 
     if (!recipient) {
-      errors.push("Recipient is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.recipient"));
     }
     if (!tokenData) {
-      errors.push("Token data is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.token"));
     }
     if (!salt) {
-      errors.push("Salt is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.salt"));
     }
     if (!collectionID) {
-      errors.push("Collection id is required");
+      errors.push(t(locale, "nextgenActions.admin.collectionRequired"));
     }
     if (!endTime) {
-      errors.push("End time is required");
+      errors.push(t(locale, "nextgenActions.admin.form.required.end"));
     }
 
     if (errors.length > 0) {
@@ -114,22 +118,25 @@ export default function NextGenAdminMintAndAuction(props: Readonly<Props>) {
 
   return (
     <Container className="!tw-p-0">
-      <NextGenAdminHeadingRow close={props.close} title="Mint and Auction" />
+      <NextGenAdminHeadingRow
+        close={props.close}
+        title={t(locale, "nextgenActions.admin.form.mintAuction")}
+      />
       <Row className="tw-pt-4">
         <Col>
           <Form>
             <NextGenAdminTextFormGroup
-              title="Recipient"
+              title={t(locale, "nextgenActions.admin.form.recipient")}
               value={recipient}
               setValue={setRecipient}
             />
             <NextGenAdminTextFormGroup
-              title="Token Data"
+              title={t(locale, "nextgenActions.admin.form.tokenData")}
               value={tokenData}
               setValue={setTokenData}
             />
             <NextGenAdminTextFormGroup
-              title="Salt"
+              title={t(locale, "nextgenActions.admin.form.salt")}
               value={salt}
               setValue={setSalt}
             />
@@ -141,7 +148,7 @@ export default function NextGenAdminMintAndAuction(props: Readonly<Props>) {
               }}
             />
             <NextGenAdminTextFormGroup
-              title="Auction End Time"
+              title={t(locale, "nextgenActions.admin.form.auctionEnd")}
               value={endTime}
               setValue={setEndTime}
             />
@@ -151,7 +158,7 @@ export default function NextGenAdminMintAndAuction(props: Readonly<Props>) {
               disabled={submitting || loading}
               onClick={() => submit()}
             >
-              Submit
+              {t(locale, "common.submit")}
             </Button>
           </Form>
           <NextGenContractWriteStatus

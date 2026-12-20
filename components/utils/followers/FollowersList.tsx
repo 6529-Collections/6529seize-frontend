@@ -1,3 +1,4 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { ApiIdentityAndSubscriptionActions } from "@/generated/models/ApiIdentityAndSubscriptionActions";
 import Follower from "./Follower";
 import { getFollowersMessage } from "./followers.messages";
@@ -9,7 +10,8 @@ export default function FollowersList({
   readonly followers: ApiIdentityAndSubscriptionActions[];
   readonly showFollowButtons?: boolean | undefined;
 }) {
-  const listLabel = getFollowersMessage("followers.list.label");
+  const locale = useBrowserLocale();
+  const listLabel = getFollowersMessage(locale, "followers.list.label");
 
   return (
     <ul

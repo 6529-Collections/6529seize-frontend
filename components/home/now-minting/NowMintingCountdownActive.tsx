@@ -3,7 +3,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/latest-drop";
 import type { CountdownData } from "@/hooks/useMintCountdownState";
 import { usePageVisible } from "@/hooks/usePageVisibility";
-import { formatCountdownVerbose } from "@/utils/timeFormatters";
+import { getCountdownUnits } from "@/utils/timeFormatters";
 import {
   ArrowRightIcon,
   InformationCircleIcon,
@@ -55,8 +55,15 @@ export default function NowMintingCountdownActive({
               {countdown.showAllowlistInfo && (
                 <InformationCircleIcon
                   data-tooltip-id="allowlist-info"
-                  data-tooltip-content="The timer displays the current time remaining for a specific phase of the drop. Please refer to the distribution plan to check if you are in the allowlist."
-                  className="tw-size-5 tw-cursor-help tw-text-iron-400 tw-transition-colors tw-duration-200 tw-ease-out desktop-hover:hover:tw-text-iron-300 motion-reduce:tw-transition-none"
+                  data-tooltip-content={t(
+                    locale,
+                    "latestDrop.dropPhaseTimerHint"
+                  )}
+                  role="img"
+                  aria-hidden={false}
+                  aria-label={t(locale, "latestDrop.dropPhaseTimerHint")}
+                  tabIndex={0}
+                  className="tw-size-5 tw-cursor-help tw-text-iron-400 tw-transition-colors tw-duration-200 tw-ease-out focus-visible:tw-rounded-full focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 desktop-hover:hover:tw-text-iron-300 motion-reduce:tw-transition-none"
                 />
               )}
               {countdown.isActive ? (
@@ -159,7 +166,10 @@ function HomeCountdown({
             {countdown.showAllowlistInfo && (
               <InformationCircleIcon
                 data-tooltip-id="allowlist-info"
-                data-tooltip-content="The timer displays the current time remaining for a specific phase of the drop. Please refer to the distribution plan to check if you are in the allowlist."
+                data-tooltip-content={t(
+                  uiLocale,
+                  "latestDrop.dropPhaseTimerHint"
+                )}
                 role="img"
                 aria-hidden={false}
                 aria-label={t(uiLocale, "latestDrop.dropPhaseTimerHint")}
@@ -225,8 +235,9 @@ const LiveCountdown = memo(
     readonly targetTimestampSeconds: number;
     readonly segmented?: boolean;
   }) => {
-    const [display, setDisplay] = useState(() =>
-      formatCountdownVerbose(targetTimestampSeconds)
+    const locale = useBrowserLocale();
+    const [units, setUnits] = useState(() =>
+      getCountdownUnits(targetTimestampSeconds)
     );
     const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const isPageVisible = usePageVisible();
@@ -240,7 +251,7 @@ const LiveCountdown = memo(
       const targetMs = targetTimestampSeconds * 1000;
 
       const tick = () => {
-        setDisplay(formatCountdownVerbose(targetTimestampSeconds));
+        setUnits(getCountdownUnits(targetTimestampSeconds));
 
         if (Date.now() >= targetMs) {
           return;
@@ -261,6 +272,27 @@ const LiveCountdown = memo(
       };
     }, [isPageVisible, targetTimestampSeconds]);
 
+    const parts = units.map(({ unit, value }) => {
+      const formatter = new Intl.NumberFormat(locale, {
+        style: "unit",
+        unit,
+        unitDisplay:
+          locale === "en-US" || locale === "en-GB" ? "narrow" : "short",
+        useGrouping: false,
+      });
+      const tokens = formatter.formatToParts(value);
+      const digits =
+        tokens.find((token) => token.type === "integer")?.value ??
+        String(value);
+      const label = tokens.find((token) => token.type === "unit")?.value;
+      return {
+        unit,
+        digits,
+        label,
+        display: tokens.map((token) => token.value).join(""),
+      };
+    });
+    const display = parts.map((part) => part.display).join(" : ");
     if (!segmented) return <span role="timer">{display}</span>;
 
     return (
@@ -269,9 +301,9 @@ const LiveCountdown = memo(
         aria-label={display}
         className="tw-flex tw-w-fit tw-max-w-full tw-flex-wrap tw-items-baseline tw-justify-center tw-gap-y-2 tw-tabular-nums [&:has(>span:nth-child(4))>span:nth-child(3)>[aria-hidden]]:tw-hidden @[11rem]/countdown:[&:has(>span:nth-child(4))>span:nth-child(3)>[aria-hidden]]:tw-inline [&:has(>span:nth-child(4))]:tw-grid [&:has(>span:nth-child(4))]:tw-grid-cols-2 @[11rem]/countdown:[&:has(>span:nth-child(4))]:tw-flex"
       >
-        {display.split(" : ").map((part, index) => (
+        {parts.map((part, index) => (
           <span
-            key={part.slice(-1)}
+            key={part.unit}
             className="tw-inline-flex tw-items-baseline tw-whitespace-nowrap"
           >
             {index > 0 && (
@@ -287,10 +319,10 @@ const LiveCountdown = memo(
               data-countdown-value
               className="tw-text-xl tw-font-bold tw-tabular-nums tw-leading-none tw-tracking-[-0.02em] tw-text-iron-50 md:tw-text-2xl"
             >
-              {part.slice(0, -1).padStart(2, "0")}
+              {part.digits.padStart(2, "0")}
             </span>
             <span className="tw-ml-0.5 tw-text-[13px] tw-font-semibold tw-text-iron-400 md:tw-text-sm">
-              {part.slice(-1)}
+              {part.label}
             </span>
           </span>
         ))}

@@ -1,7 +1,8 @@
 "use client";
 
 import type { MemeSeason, MemeSeasonResponse } from "@/entities/ISeason";
-import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import type { SupportedLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { commonApiFetch } from "@/services/api/common-api";
 import { useEffect, useMemo, useState } from "react";
@@ -24,8 +25,10 @@ export default function MemeSeasonGridDropdown({
   disabled = false,
   seasons,
   allSeasonsLabel,
-  locale = DEFAULT_LOCALE,
+  locale: localeOverride,
 }: MemeSeasonGridDropdownProps) {
+  const browserLocale = useBrowserLocale();
+  const locale = localeOverride ?? browserLocale;
   const [fetchedSeasons, setFetchedSeasons] = useState<MemeSeason[]>([]);
 
   useEffect(() => {

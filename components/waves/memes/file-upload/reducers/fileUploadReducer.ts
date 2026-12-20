@@ -4,6 +4,9 @@
  * Handles state transitions for the file upload component.
  */
 
+import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-art-submission";
 import { MAX_PROCESSING_ATTEMPTS } from "../utils/constants";
 import type { FileUploaderAction, FileUploaderState } from "./types";
 
@@ -124,7 +127,10 @@ export const fileUploaderReducer = (
       return {
         ...state,
         visualState: "invalid",
-        error: "File processing timed out. Please try again.",
+        error: t(
+          action.locale ?? DEFAULT_LOCALE,
+          "waves.artSubmission.upload.timedOut"
+        ),
         processingTimeout: null,
         hasRecoveryOption: true,
         isCheckingCompatibility: false,

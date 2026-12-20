@@ -67,19 +67,19 @@ const MyStreamWaveTabsMeme: React.FC<MyStreamWaveTabsMemeProps> = ({
     setIsMemesModalOpen(true);
   };
 
-  const phoneSubmitAction =
-    participation.canSubmitNow
-      ? {
-          ...getMemesHeaderDropActionState({
-            participationState: participation,
-            isApprovalVotingControlsLocked: false,
-            zone,
-          }),
-          waveId: wave.id,
-          submissionEndTime: participation.endTime,
-          onOpen: handleMemesSubmit,
-        }
-      : null;
+  const phoneSubmitAction = participation.canSubmitNow
+    ? {
+        ...getMemesHeaderDropActionState({
+          participationState: participation,
+          isApprovalVotingControlsLocked: false,
+          zone,
+          locale,
+        }),
+        waveId: wave.id,
+        submissionEndTime: participation.endTime,
+        onOpen: handleMemesSubmit,
+      }
+    : null;
 
   const renderHeaderTrailingActions = ({
     isCondensed,

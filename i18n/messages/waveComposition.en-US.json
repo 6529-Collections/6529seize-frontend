@@ -68,5 +68,21 @@
   "waves.composition.dropComposer.submitted": "Drop submitted.",
   "waveComposition.selectedIdentityForDrop": "Selected identity for this drop.",
   "waveComposition.submissionIdentityUndetermined": "We couldn't determine your identity for this submission.",
-  "waveComposition.submissionPreviewLabel": "Will submit as:"
+  "waveComposition.submissionPreviewLabel": "Will submit as:",
+  "waveComposition.curation.urlHint": "Use one supported HTTPS URL only, without extra text.",
+  "waveComposition.curation.urlPlaceholder": "Enter supported curation URL",
+  "waveComposition.curation.urlOnly": "Enter URL only (no extra text).",
+  "waveComposition.curation.invalidUrl": "Enter a valid HTTPS URL.",
+  "waveComposition.curation.unsupportedUrl": "URL must match a supported curation link format.",
+  "waveComposition.curation.example.superRareArtwork": "SuperRare artwork",
+  "waveComposition.curation.example.transientNft": "Transient NFT",
+  "waveComposition.curation.example.transientMint": "Transient mint",
+  "waveComposition.curation.example.manifoldListing": "Manifold listing",
+  "waveComposition.curation.example.foundationMint": "Foundation mint",
+  "waveComposition.curation.example.gammaOrdinal": "gammaio ordinal",
+  "waveComposition.curation.example.gammaPrint": "gammaio print details",
+  "waveComposition.curation.example.gammaCollection": "gammaio collection token",
+  "waveComposition.curation.example.gammaStacks": "gammaio Stacks NFT",
+  "waveComposition.curation.example.openSeaItem": "OpenSea item",
+  "waveComposition.curation.example.openSeaAsset": "OpenSea asset"
 }

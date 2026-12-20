@@ -11,7 +11,7 @@ import { USER_PAGE_TAB_IDS } from "@/components/user/layout/userTabs.config";
 import CommonProfileLink from "@/components/user/utils/CommonProfileLink";
 import type { ProfileActivityLogRatingEdit } from "@/entities/IProfile";
 import { ProfileActivityLogRatingEditContentChangeReason } from "@/entities/IProfile";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import "@/i18n/namespaces/profile-display";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
@@ -37,7 +37,7 @@ const getMatterLabels = (
 ): Record<RateMatter, string> => ({
   [RateMatter.REP]: "Rep",
   [RateMatter.NIC]: "NIC",
-  [RateMatter.DROP_REP]: "Drop Rep",
+  [RateMatter.DROP_REP]: t(locale, "profileDisplay.activity.dropRep"),
   [RateMatter.WAVE_REP]: t(locale, "profileActivity.rate.matter.waveRep"),
 });
 
@@ -70,15 +70,11 @@ export default function ProfileActivityLogRate({
 
   const change = log.contents.new_rating - log.contents.old_rating;
   const isChangePositive = change > 0;
-  const changeStr = compact
-    ? formatInteger(locale, Math.abs(change))
-    : formatNumberWithCommas(Math.abs(change));
+  const changeStr = formatInteger(locale, Math.abs(change));
 
   const isNewRatingPositive = log.contents.new_rating > 0;
   const isNewRatingNegative = log.contents.new_rating < 0;
-  const newRatingStr = compact
-    ? formatInteger(locale, log.contents.new_rating)
-    : formatNumberWithCommas(log.contents.new_rating);
+  const newRatingStr = formatInteger(locale, log.contents.new_rating);
 
   const getTotalRatingClass = () => {
     if (isNewRatingPositive) {
@@ -124,7 +120,9 @@ export default function ProfileActivityLogRate({
           href={`/${proxyHandle}`}
           className={`tw-whitespace-nowrap tw-text-sm tw-font-normal tw-text-iron-500 tw-no-underline sm:tw-text-base ${PROFILE_ACTIVITY_BODY}`}
         >
-          (Proxy for {proxyHandle})
+          {t(locale, "profileDisplay.activity.proxyFor", {
+            profile: proxyHandle,
+          })}
         </Link>
       )}
       <ProfileActivityLogItemAction action={ACTION[ratingType]} />
@@ -179,7 +177,9 @@ export default function ProfileActivityLogRate({
           href={`/${proxyHandle}`}
           className={`tw-whitespace-nowrap tw-text-sm tw-font-normal tw-text-iron-500 tw-no-underline sm:tw-text-base ${PROFILE_ACTIVITY_BODY}`}
         >
-          (Proxy: {proxyHandle})
+          {t(locale, "profileDisplay.activity.proxyLabel", {
+            profile: proxyHandle,
+          })}
         </Link>
       )}
 

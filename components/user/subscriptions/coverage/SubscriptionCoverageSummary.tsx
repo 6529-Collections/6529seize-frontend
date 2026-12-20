@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import type { ReactNode } from "react";
 import { MEMES_CONTRACT } from "@/constants/constants";
 import { useSubscriptionAllocationStatus } from "../useSubscriptionAllocationStatus";
@@ -361,9 +362,7 @@ function CoverageSummaryContent({
   let deadlineMessage: MessageKey = "subscriptions.coverage.topUpBy";
   if (partial)
     deadlineMessage =
-      partial.missing_mints === 1
-        ? "subscriptions.coverage.summary.partialDeadline.one"
-        : "subscriptions.coverage.summary.partialDeadline.many";
+      selectCountKey(locale, partial.missing_mints, { one: "subscriptions.coverage.summary.partialDeadline.one", other: "subscriptions.coverage.summary.partialDeadline.many", few: "subscriptions.coverage.summary.partialDeadline.few" });
   if (expiredFundingDeadline || isStale)
     deadlineMessage = "subscriptions.coverage.summary.expiredDeadline";
   let sectionAction:

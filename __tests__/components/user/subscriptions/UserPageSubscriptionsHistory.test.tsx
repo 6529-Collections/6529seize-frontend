@@ -1,3 +1,4 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useState, type ComponentProps } from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -88,7 +89,36 @@ function mockHistoryScroll() {
   return scroll;
 }
 
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: jest.fn(() => "en-US"),
+}));
+
 describe("UserPageSubscriptionsHistory", () => {
+  it("localizes ages and ETH amounts across the history tabs and keeps the original log", async () => {
+    const props = makeProps();
+    props.topups.data[0]!.amount = 0.00000001;
+    const user = userEvent.setup();
+    jest.mocked(useBrowserLocale).mockReturnValue("de-DE");
+    const now = jest
+      .spyOn(Date, "now")
+      .mockReturnValue(date.getTime() + 7_200_000);
+    try {
+      render(<HistoryTestView {...props} />);
+      mockHistoryScroll();
+      expect(screen.getByText("9,20589 ETH")).toBeVisible();
+      expect(screen.getByText("vor 2 Stunden")).toBeVisible();
+      await user.click(screen.getAllByRole("tab")[1]!);
+      expect(screen.getByText(props.logs.data[0]!.log)).toBeVisible();
+      expect(screen.getByText("vor 2 Stunden")).toBeVisible();
+      await user.click(screen.getAllByRole("tab")[2]!);
+      expect(screen.getByText("+ 0,00000001")).toBeVisible();
+      expect(screen.getByText("vor 2 Stunden")).toBeVisible();
+    } finally {
+      now.mockRestore();
+      jest.mocked(useBrowserLocale).mockReturnValue("en-US");
+    }
+  });
+
   it("keeps full original entries and independent pagination in all three tabs", async () => {
     const user = userEvent.setup();
     const props = makeProps();
