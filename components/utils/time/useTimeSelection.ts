@@ -4,9 +4,10 @@ import { Time } from "@/helpers/time";
 import { getExpiryMillis, TimeMode } from "./common-time-select.helpers";
 
 function durationFromTime(millis: number | null) {
-  const value = millis
-    ? Number(Time.millis(millis).diffFromNow().toHours().toFixed(0))
-    : 0;
+  const value =
+    millis !== null
+      ? Number(Time.millis(millis).diffFromNow().toHours().toFixed(0))
+      : 0;
   return { value, exactExpiry: millis };
 }
 

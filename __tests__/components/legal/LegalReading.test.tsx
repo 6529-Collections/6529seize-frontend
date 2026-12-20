@@ -93,9 +93,20 @@ function params(text: string) {
   return text.match(/\{\w+\}/g)?.sort() ?? [];
 }
 it("keeps the reviewed US source text and punctuation intact", () => {
-  const tuples = Object.entries(source).sort(([a], [b]) =>
-    a < b ? -1 : Number(a > b)
-  );
+  jest.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"]);
+  render(<AboutPrivacyPolicy />);
+  // This reviewed sentence stays in English in every reading copy.
+  const clause = screen
+    .getByText(t("en-US", "legal.privacy.euResidents.label19"))
+    .closest("p")
+    ?.querySelector('span[lang="en-US"]');
+  expect(clause).toBeInTheDocument();
+  const tuples = Object.entries(source);
+  tuples.push([
+    "legal.privacy.euResidents.clause20",
+    clause?.textContent ?? "",
+  ]);
+  tuples.sort(([a], [b]) => (a < b ? -1 : Number(a > b)));
   const digest = createHash("sha256")
     .update(JSON.stringify(tuples))
     .digest("hex");

@@ -172,7 +172,7 @@ it.each(MESSAGE_LOCALES)(
     expect(device).toContain("your posts");
     expect(device).toContain("{bot}");
     const action = messages["chainIdentity.wallets.leave"];
-    expect(action).toBeTruthy();
+    expect(action?.trim().length).toBeGreaterThan(0);
     expect(messages["chainIdentity.error.REMOVE_NOT_SELF"]).toContain(action);
   }
 );
