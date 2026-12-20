@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-stream-controls";
 import "@/i18n/namespaces/wave-art-submission";
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -336,7 +337,7 @@ const ArtworkDetails: React.FC<ArtworkDetailsProps> = (props) => {
               htmlFor="field-title"
               className={`tw-absolute -tw-top-2 tw-left-3 tw-z-10 tw-bg-iron-900 tw-px-1 tw-font-medium tw-transition-all ${size === "sm" ? "tw-text-[11px]" : "tw-text-xs"} ${titleLabelStateClass}`}
             >
-              Artwork Title
+              {t(locale, "waveStreamControls.remaining.artworkTitle")}
               {showRequiredMarkers && (
                 <>
                   {" "}

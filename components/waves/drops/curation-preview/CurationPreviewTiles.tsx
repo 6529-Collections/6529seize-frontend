@@ -1,3 +1,7 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/wave-stream-controls";
 import type React from "react";
 import { LinkIcon, PlayIcon } from "@heroicons/react/24/outline";
 import { DropImagePreview } from "@/components/drops/view/item/content/media/DropImagePreview";
@@ -8,6 +12,7 @@ import { getMediaAspectRatio, getPreviewImageUrl } from "./utils";
 const PreviewMediaTile: React.FC<{
   readonly item: Extract<PreviewItem, { readonly kind: "media" }>;
 }> = ({ item }) => {
+  const locale = useBrowserLocale();
   const hasText = item.text !== null;
   const imageUrl =
     item.media.imageUrl === null
@@ -16,9 +21,17 @@ const PreviewMediaTile: React.FC<{
   const isVideo = item.media.kind === "video";
 
   return (
-    <div
-      className="tw-[contain:content] tw-[content-visibility:auto] tw-group tw-mb-3 tw-inline-block tw-w-full tw-break-inside-avoid tw-align-top"
-      aria-label={item.text ?? (isVideo ? "Curated video" : "Curated media")}
+    <figure
+      className="tw-[contain:content] tw-[content-visibility:auto] tw-group tw-mx-0 tw-mb-3 tw-mt-0 tw-inline-block tw-w-full tw-break-inside-avoid tw-align-top"
+      aria-label={
+        item.text?.trim() ||
+        t(
+          locale,
+          isVideo
+            ? "waveStreamControls.remaining.curatedVideo"
+            : "waveStreamControls.remaining.curatedMedia"
+        )
+      }
     >
       <div
         className="tw-relative tw-w-full tw-overflow-hidden tw-rounded-lg tw-bg-iron-900"
@@ -47,7 +60,7 @@ const PreviewMediaTile: React.FC<{
         )}
         {item.mediaCount > 1 && (
           <span className="tw-absolute tw-bottom-1.5 tw-left-1.5 tw-rounded tw-bg-black/55 tw-px-1.5 tw-py-0.5 tw-text-[10px] tw-font-bold tw-leading-none tw-text-white/90">
-            +{item.mediaCount - 1}
+            +{formatInteger(locale, item.mediaCount - 1)}
           </span>
         )}
         {isVideo && imageUrl !== null && (
@@ -73,7 +86,7 @@ const PreviewMediaTile: React.FC<{
           )}
         </div>
       )}
-    </div>
+    </figure>
   );
 };
 

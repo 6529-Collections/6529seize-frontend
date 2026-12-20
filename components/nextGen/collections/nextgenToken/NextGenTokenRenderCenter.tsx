@@ -8,7 +8,7 @@ import Button from "@/components/utils/button/Button";
 import { NEXTGEN_CHAIN_ID } from "@/components/nextGen/nextgen_contracts";
 import { NEXTGEN_GENERATOR_BASE_URL } from "@/constants/constants";
 import type { NextGenToken } from "@/entities/INextgen";
-import { numberWithCommas } from "@/helpers/Helpers";
+import { formatInteger } from "@/i18n/format";
 import { openUrlInNewTab } from "@/helpers/open-url.helpers";
 import { useState } from "react";
 import { mainnet } from "wagmi/chains";
@@ -172,8 +172,11 @@ function CustomRender(props: Readonly<{ token: NextGenToken }>) {
         </label>
         <label className="tw-grid tw-gap-2">
           <span className="tw-text-sm tw-font-medium tw-text-iron-400">
-            Height{" "}
-            {height ? `(${numberWithCommas(height)} px)` : "(screen size)"}
+            {height !== null
+              ? t(locale, "nextgenGallery.remaining.heightPixels", {
+                  height: formatInteger(locale, height),
+                })
+              : t(locale, "nextgenGallery.remaining.heightScreen")}
           </span>
           <input
             type="number"

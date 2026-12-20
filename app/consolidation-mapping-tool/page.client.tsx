@@ -31,9 +31,7 @@ export default function ConsolidationMappingToolPage() {
           </div>
           <div className="-tw-mx-3 tw-flex tw-flex-wrap">
             <div className="tw-w-full tw-px-3 md:tw-ml-[8.333333%] md:tw-w-10/12 lg:tw-ml-[16.666667%] lg:tw-w-8/12">
-              The Consolidation Mapping tool allows anyone to easily upload a
-              CSV file with addresses and balances to receive consolidated
-              addresses in return (from the NFTDelegation contract).{" "}
+              {t(locale, "networkBrowse.tools.consolidationMapping")}{" "}
               <a href="#how-to-use">
                 {t(locale, "networkBrowse.howToUseThisToolQuestion")}
               </a>
