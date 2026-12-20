@@ -177,7 +177,7 @@ export function NextGenTokenImage(
             {(props.token.price ?? 0) > 0 ? (
               <>
                 <span className="tw-text-sm tw-text-[#9a9a9a]">
-                  {t(locale, "nextgenGallery.collection.listedPrice")}
+                  {t(locale, "nextgenGallery.token.listedFor")}
                 </span>
                 &nbsp;
                 {props.token.price} {ETHEREUM_ICON_TEXT}
@@ -216,12 +216,12 @@ export function NextGenTokenImage(
     if (props.show_max_sale || props.show_last_sale) {
       const { label, value, date } = props.show_max_sale
         ? {
-            label: t(locale, "nextgenGallery.collection.highestSale"),
+            label: t(locale, "nextgenGallery.token.maxSale"),
             value: props.token.max_sale_value,
             date: props.token.max_sale_date,
           }
         : {
-            label: t(locale, "nextgenGallery.collection.lastSale"),
+            label: t(locale, "nextgenGallery.token.lastSale"),
             value: props.token.last_sale_value,
             date: props.token.last_sale_date,
           };
