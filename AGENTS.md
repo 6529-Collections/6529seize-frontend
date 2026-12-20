@@ -26,10 +26,15 @@ For an authorized merge, use the same command with
 wrapper is missing, run the verified file with `python -I` and the same
 arguments from a trusted directory.
 
-Expected SHA-256 for the raw file, with LF line endings, is
-`f039dfd9f2ffc31f172c61463f3c8a06275301f2010cdf3c16176b52529a86e8`.
+When GitHub hides the list of actors from a non-admin, the helper checks
+the account's effective permission on each rule. It requires PR-only access
+on the update rule and no bypass on any quality rule. It reports that the
+list is hidden and makes no claim about team membership.
 
-[merge-helper]: https://raw.githubusercontent.com/6529-Collections/6529seize-frontend/9c5898787e625fa22c343b9a619dbab7499a515f/ops/scripts/maintainer-merge/merge_6529.py
+Expected SHA-256 for the raw file, with LF line endings, is
+`42eca52edf53f12fd161f984fa0d4970bd769d607166a6ff833130a66881ef7e`.
+
+[merge-helper]: https://raw.githubusercontent.com/6529-Collections/6529seize-frontend/645d61df01ca25527f1f3d312254fd006935289b/ops/scripts/maintainer-merge/merge_6529.py
 
 ## Deployment
 
