@@ -170,12 +170,25 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --no-audit --no-fund
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { load } from 'cheerio';
+          import { remote } from 'webdriverio';
+          assert.equal(typeof remote, 'function');
+          const $ = load('<main><a href="/one">Tea &amp; toast</a></main>');
+          assert.equal($('main a[href="/one"]').text(), 'Tea & toast');
+          NODE
+          node node_modules/mocha/bin/mocha.js --dry-run 'specs/*.spec.cjs'
           # npm ignores overrides for bundled dependencies during resolution.
           # Enable bundling after npm ci so the tarball uses the locked versions.
+          stage=$(mktemp -d)
+          cp -p package.json "$stage/package.json"
+          trap 'mv "$stage/package.json" package.json' EXIT
           npm pkg set bundleDependencies=true --json
-          npm pack
+          npm pack --pack-destination "$stage"
           mkdir -p dist
-          zip -j dist/devicefarm-tests.zip ./*.tgz
+          zip -j "$stage/devicefarm-tests.zip" "$stage"/*.tgz
+          mv "$stage/devicefarm-tests.zip" dist/devicefarm-tests.zip
           unzip -l dist/devicefarm-tests.zip
 
       - name: Upload test bundle artifact
@@ -213,6 +226,20 @@ jobs:
         with:
           name: devicefarm-test-package
           path: tests/device-farm/dist
+
+      - name: Add the verified Node runtime for older iOS hosts
+        if: matrix.platform == 'ios-safari'
+        working-directory: tests/device-farm/dist
+        run: |
+          set -euo pipefail
+          test -s devicefarm-tests.zip
+          archive=node-v22.24.0-darwin-arm64.tar.gz
+          digest=3c50870c74752340f1413be9b5005f1b1d71dbbe8e1a890a9425568614a75b5b
+          curl --fail --silent --show-error --location --proto '=https' \
+            --proto-redir '=https' --max-time 120 --retry 2 \
+            "https://nodejs.org/dist/v22.24.0/$archive" --output "$archive"
+          printf '%s  %s\n' "$digest" "$archive" | sha256sum --check -
+          zip -0 -j devicefarm-tests.zip "$archive"
 
       - name: Render test spec for target
         env:
