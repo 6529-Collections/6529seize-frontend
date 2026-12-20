@@ -50,6 +50,8 @@ function DownloadCard({ href, title, icon }: DownloadCardProps) {
 // links: each one redirects to a CSV on the media host, so next/link would
 // have no page to prefetch.
 function XtdhGrantsCard() {
+  const uiLocale = useBrowserLocale();
+
   return (
     <section
       aria-labelledby="xtdh-grants-title"
@@ -68,13 +70,11 @@ function XtdhGrantsCard() {
               className="tw-h-full tw-w-full"
             />
           </span>
-          xTDH grants
+          {t(uiLocale, "networkBrowse.xtdhGrants")}
         </a>
       </h2>
       <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-        From 11 to 14 December 2026, a CSV file of every xTDH grant comes out
-        each day after the xTDH update. The title link always leads to the
-        newest file.
+        {t(uiLocale, "networkBrowse.noteDailyCsvGrantFile")}
       </p>
       <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-x-4 tw-gap-y-1 tw-p-0 tw-text-sm">
         {XTDH_GRANTS_FILE_DAYS.map((day) => (
@@ -102,12 +102,12 @@ export default function CommunityDownloads() {
   const items = [
     {
       href: "/open-data/network-metrics",
-      title: "Network Metrics",
+      title: t(locale, "networkBrowse.headingNetworkMetrics"),
       icon: <ChartBarIcon className="tw-h-full tw-w-full" />,
     },
     {
       href: "/open-data/6529bot",
-      title: "6529bot Usage",
+      title: t(locale, "networkBrowse.heading6529botUsage"),
       icon: <CpuChipIcon className="tw-h-full tw-w-full" />,
     },
     ...(!hideSubscriptions
@@ -121,17 +121,17 @@ export default function CommunityDownloads() {
       : []),
     {
       href: "/open-data/rememes",
-      title: "Rememes",
+      title: t(locale, "networkBrowse.labelRememes"),
       icon: <SparklesIcon className="tw-h-full tw-w-full" />,
     },
     {
       href: "/open-data/team",
-      title: "Team",
+      title: t(locale, "networkBrowse.labelTeam"),
       icon: <UserGroupIcon className="tw-h-full tw-w-full" />,
     },
     {
       href: "/open-data/royalties",
-      title: "Royalties",
+      title: t(locale, "networkBrowse.labelRoyalties"),
       icon: <CurrencyDollarIcon className="tw-h-full tw-w-full" />,
     },
   ];

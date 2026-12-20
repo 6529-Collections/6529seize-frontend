@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-stream-controls";
 import type { INotificationIdentitySubscribed } from "@/types/feed.types";
 import { UserFollowBtnSize } from "@/components/user/utils/UserFollowBtn";
 import NotificationsFollowBtn from "../NotificationsFollowBtn";
@@ -9,6 +12,8 @@ export default function NotificationIdentitySubscribed({
 }: {
   readonly notification: INotificationIdentitySubscribed;
 }) {
+  const locale = useBrowserLocale();
+
   return (
     <div className="tw-w-full">
       <NotificationHeader
@@ -20,8 +25,8 @@ export default function NotificationIdentitySubscribed({
           />
         }
       >
-        <span className="tw-text-iron-400 tw-font-normal tw-text-sm">
-          started following you
+        <span className="tw-text-sm tw-font-normal tw-text-iron-400">
+          {t(locale, "waveStreamControls.notificationStartedFollowingYou")}
         </span>
         <NotificationTimestamp createdAt={notification.created_at} />
       </NotificationHeader>

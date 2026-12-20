@@ -117,5 +117,13 @@
   "waves.resultsPanel.faq.generalQuestion": "What if I have general questions?",
   "waves.resultsPanel.faq.feedbackGroup": "DM {artists} into a group chat",
   "waves.resultsPanel.faq.winningMetric": "The metric that determines the winner is {metric}.",
-  "waves.resultsPanel.faq.voteName": "24-Hour Vote (24HV)"
+  "waves.resultsPanel.faq.voteName": "24-Hour Vote (24HV)",
+  "waveResultsPanel.addsLabel": "adds",
+  "waveResultsPanel.firstProposalPrompt": "Be the first to create a proposal in this wave",
+  "waveResultsPanel.labelProfilePicture": "Profile picture",
+  "waveResultsPanel.noProposalsToShow": "No proposals to show",
+  "waveResultsPanel.scoreLabel": "score",
+  "waveResultsPanel.sort": "Sort",
+  "waveResultsPanel.votesGivenNow": "Votes given now",
+  "waveResultsPanel.weightLabel": "weight"
 }

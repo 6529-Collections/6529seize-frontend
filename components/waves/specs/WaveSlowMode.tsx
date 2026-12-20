@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/wave-stream-controls";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -61,7 +62,7 @@ export default function WaveSlowMode({
     ) {
       setToast({
         type: "error",
-        message: "Slow mode must be at least 1 second.",
+        message: t(locale, "waveStreamControls.validationSlowModeMinimum"),
       });
       return;
     }
@@ -111,7 +112,7 @@ export default function WaveSlowMode({
               locale,
               "waves.sidebar.rightPanel.configuration.chat.slowMode.edit"
             )
-          : "Edit slow mode"
+          : t(locale, "waveStreamControls.editSlowMode")
       }
       label={
         display === "configuration"
@@ -119,7 +120,7 @@ export default function WaveSlowMode({
               locale,
               "waves.sidebar.rightPanel.configuration.chat.slowMode.label"
             )
-          : "Slow mode"
+          : t(locale, "waveStreamControls.labelSlowMode")
       }
       phoneLabelClassName={
         display === "configuration" ? "tw-text-iron-500" : undefined

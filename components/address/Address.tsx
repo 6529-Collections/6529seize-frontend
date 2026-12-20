@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-display";
 
 import type { IProfileConsolidation } from "@/entities/IProfile";
 import { numberWithCommas, parseEmojis } from "@/helpers/Helpers";
@@ -62,6 +65,8 @@ const ADDRESS_TAG_CLASS_NAME =
 const ADDRESS_TAG_ICON_CLASS_NAME = "tw-mx-1 tw-max-h-10 tw-max-w-10 tw-py-0.5";
 
 export default function Address(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
+
   const [consolidationExpanded, setConsolidationExpanded] = useState(
     !!props.isUserPage
   );
@@ -129,7 +134,7 @@ export default function Address(props: Readonly<Props>) {
               loading="eager"
               priority
               src="/consolidation-icon.png"
-              alt="consolidation"
+              alt={t(locale, "profileDisplay.consolidation")}
               width={25}
               height={25}
               className={`tw-transition-transform tw-duration-200 ${
@@ -224,7 +229,7 @@ export default function Address(props: Readonly<Props>) {
                 <img
                   src={MEMES_SETS_ICON}
                   className={ADDRESS_TAG_ICON_CLASS_NAME}
-                  alt="Memes Sets"
+                  alt={t(locale, "profileDisplay.memesSets")}
                 />
               )}
             </span>
@@ -239,7 +244,7 @@ export default function Address(props: Readonly<Props>) {
                 <img
                   src={UNIQUE_MEMES_ICON}
                   className={ADDRESS_TAG_ICON_CLASS_NAME}
-                  alt="Unique Memes"
+                  alt={t(locale, "profileDisplay.uniqueMemes")}
                 />
               )}
             </span>

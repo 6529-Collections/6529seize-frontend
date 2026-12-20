@@ -56,7 +56,9 @@ export default function DistributionPlanToolPlansTable({
                       scope="col"
                       className="tw-w-14 tw-px-2 tw-py-3 sm:tw-w-20 sm:tw-px-3 sm:tw-pr-6"
                     >
-                      <span className="tw-sr-only">Delete</span>
+                      <span className="tw-sr-only">
+                        {t(locale, "emma.deleteAction")}
+                      </span>
                     </th>
                   </tr>
                 </thead>

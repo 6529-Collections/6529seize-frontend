@@ -91,7 +91,7 @@ const CreateCurationDropUrlInput = forwardRef<
         )}
         {canonicalUrl && canonicalUrl !== value.trim() && (
           <p className="tw-text-[11px] tw-text-iron-500">
-            Will submit as: {canonicalUrl}
+            {t(locale, "waveComposition.submissionPreviewLabel")} {canonicalUrl}
           </p>
         )}
       </div>

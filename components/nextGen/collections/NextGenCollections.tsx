@@ -91,8 +91,11 @@ export default function NextGenCollections() {
         <CommonDropdown
           presentation="filter"
           metrics={{ height: 40, left: 12, text: "xs" }}
-          filterLabel="Status"
-          triggerAriaLabel="Filter collections by status"
+          filterLabel={t(locale, "nextgenGallery.status")}
+          triggerAriaLabel={t(
+            locale,
+            "nextgenGallery.filterCollectionsByStatus"
+          )}
           items={STATUS_FILTER_ITEMS}
           activeItem={selectedStatus}
           markCurrentItem

@@ -188,7 +188,7 @@ describe("useDropUpdateMutation", () => {
 
       await waitFor(() => {
         expect(mockSetToast).toHaveBeenCalledWith({
-          message: "Drop updated.",
+          title: "Drop updated.",
           type: "success",
         });
       });
@@ -327,7 +327,7 @@ describe("useDropUpdateMutation", () => {
       });
 
       expect(mockSetToast).toHaveBeenCalledWith({
-        message: "Drop updated.",
+        title: "Drop updated.",
         type: "success",
       });
       expect(mockInvalidateDrops).toHaveBeenCalled();
@@ -344,7 +344,7 @@ describe("useDropUpdateMutation", () => {
       });
 
       expect(mockSetToast).toHaveBeenCalledWith({
-        message: "Drop updated.",
+        title: "Drop updated.",
         type: "success",
       });
     });

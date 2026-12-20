@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-results-panel";
 import { ShieldCheckIcon } from "@heroicons/react/24/outline";
 
 import { ScoreMeter } from "./OverviewPanels";
@@ -35,6 +38,8 @@ export function ScoreStat({
 }
 
 export function WeightedRow({ row }: { readonly row: CalculationRow }) {
+  const locale = useBrowserLocale();
+
   const contribution = row.score * row.weight;
   return (
     <div className="tw-rounded-lg tw-bg-black/25 tw-p-4 tw-ring-1 tw-ring-inset tw-ring-white/10">
@@ -53,9 +58,18 @@ export function WeightedRow({ row }: { readonly row: CalculationRow }) {
           </p>
         </div>
         <div className="tw-grid tw-grid-cols-3 tw-gap-2 tw-text-right md:tw-min-w-56">
-          <ValueColumn label="score" value={row.score} />
-          <ValueColumn label="weight" value={formatWeight(row.weight)} />
-          <ValueColumn label="adds" value={contribution} />
+          <ValueColumn
+            label={t(locale, "waveResultsPanel.scoreLabel")}
+            value={row.score}
+          />
+          <ValueColumn
+            label={t(locale, "waveResultsPanel.weightLabel")}
+            value={formatWeight(row.weight)}
+          />
+          <ValueColumn
+            label={t(locale, "waveResultsPanel.addsLabel")}
+            value={contribution}
+          />
         </div>
       </div>
       <div className="tw-mt-3">

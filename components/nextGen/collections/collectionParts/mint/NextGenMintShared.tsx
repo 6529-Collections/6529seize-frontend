@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/nextgen-gallery";
 import { getDropdownTriggerClasses } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Tooltip } from "react-tooltip";
@@ -129,12 +130,16 @@ export function NextGenMintErrors({
   errors: string[];
   className?: string;
 }>) {
+  const uiLocale = useBrowserLocale();
+
   return (
     <div
       role="alert"
       className={`${className} tw-rounded-lg tw-border tw-border-solid tw-border-error/40 tw-bg-error/10 tw-px-3 tw-text-sm`}
     >
-      <p className="tw-mb-1 tw-font-semibold tw-text-white">Unable to mint</p>
+      <p className="tw-mb-1 tw-font-semibold tw-text-white">
+        {t(uiLocale, "nextgenGallery.errorUnableToMint")}
+      </p>
       <div className="tw-flex tw-items-center">
         <ul className="tw-mb-0 tw-pl-5 tw-text-iron-200">
           {errors.map((error) => (

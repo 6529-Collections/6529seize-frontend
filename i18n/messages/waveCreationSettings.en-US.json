@@ -45,5 +45,14 @@
   "waves.creationSettings.winners.unlimitedHint": "Leave blank for unlimited winners.",
   "waves.creationSettings.winners.winningPositionsLabel": "Winning Positions (e.g. 1-3, 5, 7-9)",
   "waves.creationSettings.image.uploadControlPrompt": "Click to upload",
-  "waves.creationSettings.votes.wholeNumberGreaterThanZeroError": "Enter a whole number greater than 0."
+  "waves.creationSettings.votes.wholeNumberGreaterThanZeroError": "Enter a whole number greater than 0.",
+  "waves.creationSettings.groups.attached": "Group created and attached.",
+  "waveCreationSettings.approvalThresholdExplanation": "A drop is approved when its vote score reaches this number. Example: 50 means the drop needs a score of 50 to win.",
+  "waveCreationSettings.approvalThresholdMinError": "Enter an approval threshold greater than 0.",
+  "waveCreationSettings.cancelAction": "cancel",
+  "waveCreationSettings.contestWinnersAnnouncementDescription": "This is when you'll announce the first set of winners for your wave. It must occur after voting begins. This is when creators will find out if they've won and their work will be showcased.",
+  "waveCreationSettings.dropOrDragUpload": "or drag and drop",
+  "waveCreationSettings.noGroupsFound": "No groups found",
+  "waveCreationSettings.saveAction": "save",
+  "waveCreationSettings.votingPowerMultiplierHelp": "Optional. Leave blank to use each identity's full voting power. Set 1 for one identity = one vote."
 }

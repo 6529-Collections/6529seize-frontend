@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/network-browse";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
@@ -18,7 +19,7 @@ export default function GroupCreateIdentitiesSearchItemsContent({
   if (loading) {
     return (
       <li className="tw-relative tw-flex tw-min-h-10 tw-w-full tw-select-none tw-items-center tw-px-2.5 tw-py-2 tw-text-sm tw-font-medium tw-text-iron-400">
-        Loading...
+        {t(locale, "networkBrowse.loadingStatus")}
       </li>
     );
   }

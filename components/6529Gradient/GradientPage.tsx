@@ -146,6 +146,8 @@ function GradientMetadataLink({
   readonly locale: SupportedLocale;
   readonly url?: string | undefined;
 }) {
+  const uiLocale = useBrowserLocale();
+
   const metadataUrl = url?.trim() ?? "";
 
   if (!metadataUrl) {
@@ -153,7 +155,7 @@ function GradientMetadataLink({
   }
 
   return (
-    <GradientInfoMetric label="Metadata">
+    <GradientInfoMetric label={t(uiLocale, "artBrowse.metadata")}>
       <Link
         href={metadataUrl}
         target="_blank"
@@ -290,6 +292,8 @@ function GradientDetailsPanel({
   readonly collectionCount: number;
   readonly showMarketplaceLinks: boolean;
 }) {
+  const uiLocale2 = useBrowserLocale();
+
   const hasCollectionRank = collectionRank > -1 && collectionCount > -1;
 
   return (
@@ -309,7 +313,7 @@ function GradientDetailsPanel({
         <div className="tw-mt-6 tw-grid tw-grid-cols-2 tw-gap-x-4 tw-gap-y-6 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-6 sm:tw-gap-x-8 md:tw-grid-cols-3 md:tw-gap-x-10">
           <GradientArtistMetric locale={locale} nft={nft} />
           <GradientMetadataLink url={nft.uri} locale={locale} />
-          <GradientInfoMetric label="Mint Date">
+          <GradientInfoMetric label={t(uiLocale2, "artBrowse.mintDate")}>
             {printMintDate(nft.mint_date)}
           </GradientInfoMetric>
         </div>

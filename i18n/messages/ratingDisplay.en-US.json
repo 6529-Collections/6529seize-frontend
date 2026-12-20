@@ -21,5 +21,8 @@
   "ratingDisplay.category.dataErrorMessage": "The category data failed to load.",
   "ratingDisplay.category.noRowsMessage": "No global REP rows were found for this category.",
   "ratingDisplay.category.overviewLoadError": "Category overview unavailable",
-  "ratingDisplay.category.repCategoryLoadError": "Category data unavailable"
+  "ratingDisplay.category.repCategoryLoadError": "Category data unavailable",
+  "ratingDisplay.repCategory": "REP Category",
+  "ratingDisplay.repCategoryScope": "REP category scope",
+  "ratingDisplay.sortRepCategoryRows": "Sort category rows"
 }

@@ -275,7 +275,7 @@ export const SingleWaveDropTechnicalDetails = ({
                       Payment Address
                       {paymentDetails.designatedPayeeName && (
                         <span className="tw-ml-1 tw-text-white">
-                          &ndash; Designated Payee:{" "}
+                          {t(locale, "waveDropControls.designatedPayeeLabel")}{" "}
                           <span className="tw-normal-case">
                             {paymentDetails.designatedPayeeName}
                           </span>
@@ -290,7 +290,7 @@ export const SingleWaveDropTechnicalDetails = ({
                         type="button"
                         onClick={() => copyToClipboard(paymentDetails.address)}
                         className="tw-flex tw-shrink-0 tw-items-center tw-justify-center tw-rounded tw-border-0 tw-bg-transparent tw-p-1.5 tw-text-iron-400 tw-transition-colors desktop-hover:hover:tw-bg-iron-800/60 desktop-hover:hover:tw-text-iron-200 motion-reduce:tw-transition-none"
-                        title="Copy address"
+                        title={t(locale, "waveDropControls.copyAddressAction")}
                         data-tooltip-id={tooltipId}
                         data-tooltip-content="Copy"
                       >
@@ -324,7 +324,10 @@ export const SingleWaveDropTechnicalDetails = ({
                               type="button"
                               onClick={() => copyToClipboard(entry.address)}
                               className="tw-flex tw-shrink-0 tw-items-center tw-justify-center tw-rounded tw-border-0 tw-bg-transparent tw-p-1.5 tw-text-iron-400 tw-transition-colors desktop-hover:hover:tw-bg-iron-800/60 desktop-hover:hover:tw-text-iron-200 motion-reduce:tw-transition-none"
-                              title="Copy address"
+                              title={t(
+                                locale,
+                                "waveDropControls.copyAddressAction"
+                              )}
                               data-tooltip-id={tooltipId}
                               data-tooltip-content="Copy"
                             >
@@ -352,7 +355,10 @@ export const SingleWaveDropTechnicalDetails = ({
                         >
                           <div>
                             <div className="tw-text-[10px] tw-text-iron-500">
-                              Contract Address
+                              {t(
+                                locale,
+                                "waveDropControls.contractAddressLabel"
+                              )}
                             </div>
                             <div className="tw-flex tw-items-center tw-justify-between tw-gap-2">
                               <div className="tw-line-clamp-1 tw-break-all tw-font-mono tw-text-xs tw-font-medium tw-text-iron-200">
@@ -362,7 +368,10 @@ export const SingleWaveDropTechnicalDetails = ({
                                 type="button"
                                 onClick={() => copyToClipboard(batch.contract)}
                                 className="tw-flex tw-shrink-0 tw-items-center tw-justify-center tw-rounded tw-border-0 tw-bg-transparent tw-p-1.5 tw-text-iron-400 tw-transition-colors desktop-hover:hover:tw-bg-iron-800/60 desktop-hover:hover:tw-text-iron-200 motion-reduce:tw-transition-none"
-                                title="Copy address"
+                                title={t(
+                                  locale,
+                                  "waveDropControls.copyAddressAction"
+                                )}
                                 data-tooltip-id={tooltipId}
                                 data-tooltip-content="Copy"
                               >

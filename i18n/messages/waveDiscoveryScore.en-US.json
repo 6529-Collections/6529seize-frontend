@@ -54,5 +54,12 @@
   "waves.discoveryScore.scoreModel.summary": "Reward durable TDH-backed trust, keep momentum useful, and reduce obvious spam/cross-post pressure.",
   "waves.discoveryScore.transparency.apiConstantsNotice": "This result is using formula constants returned by the API.",
   "waves.discoveryScore.transparency.fallbackConstantsNotice": "This result is using the v1 fallback constants because the API response did not include formula metadata yet.",
-  "waves.discoveryScore.transparency.heading": "Wave score transparency"
+  "waves.discoveryScore.transparency.heading": "Wave score transparency",
+  "waveDiscoveryScore.gatedHotness": "Gated hotness",
+  "waveDiscoveryScore.multiplierColumn": "Multiplier",
+  "waveDiscoveryScore.qualityColumn": "Quality",
+  "waveDiscoveryScore.recentTrustedActivity": "Recent trusted activity",
+  "waveDiscoveryScore.safetyMultiplier": "Safety multiplier",
+  "waveDiscoveryScore.thresholdColumn": "Threshold",
+  "waveDiscoveryScore.tierColumn": "Tier"
 }

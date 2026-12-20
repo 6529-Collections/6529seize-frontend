@@ -9,6 +9,8 @@ import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 import { getWaveChatRepliesUpdate } from "@/helpers/waves/wave-chat-replies.helpers";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import { updateWaveHub } from "@/services/api/wave-hub-api";
 import type { ApiUpdateWaveHubRequest } from "@/generated/models/ApiUpdateWaveHubRequest";
 import { useCallback, useContext, useState } from "react";
@@ -80,15 +82,23 @@ export const useWaveSettingUpdater = (wave: ApiWave) => {
       } catch (error) {
         setToast({
           type: "error",
-          title: "Couldn't save these wave settings.",
-          description: "Please try again.",
+          title: t(locale, "waves.streamControls.chatSettings.saveFailed"),
+          description: t(locale, "common.pleaseTryAgain"),
           details: getToastErrorDetails(error),
         });
       } finally {
         setMutating(false);
       }
     },
-    [onChain, onWaveCreated, requestAuth, setToast, updateWaveOnChain, wave.id]
+    [
+      locale,
+      onChain,
+      onWaveCreated,
+      requestAuth,
+      setToast,
+      updateWaveOnChain,
+      wave.id,
+    ]
   );
 
   const saveChatUpdate = useCallback(

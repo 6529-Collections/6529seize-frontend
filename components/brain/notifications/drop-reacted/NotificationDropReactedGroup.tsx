@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/wave-stream-controls";
 
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -323,7 +324,7 @@ function NotificationDropReactedGroupComponent({
           }
         >
           <span className="tw-text-sm tw-font-normal tw-text-iron-400">
-            reacted
+            {t(locale, "waveStreamControls.notificationReacted")}
           </span>
           <ReactionEmojiPreview rawId={reactionGroups[0]!.rawId} />
           <NotificationTimestamp createdAt={createdAt} />

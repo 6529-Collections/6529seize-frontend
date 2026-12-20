@@ -2,11 +2,12 @@
 
 import CommonTableSortIcon from "@/components/user/utils/icons/CommonTableSortIcon";
 import type { SortDirection } from "@/entities/ISort";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import type { CommonSelectProps } from "../CommonSelect";
 import { useDropdownToolbarMetrics } from "./DropdownToolbar";
 import CommonDropdownItem from "./CommonDropdownItem";
 import CommonDropdownItemsWrapper from "./CommonDropdownItemsWrapper";
+import { useDropdownMenuFocus } from "./useDropdownMenuFocus";
 import {
   DROPDOWN_CHEVRON_CLASSES,
   getDropdownTriggerClasses,
@@ -92,16 +93,19 @@ export default function CommonDropdown<T, U = unknown>(
 
   const sortDirection = getSortDirection();
 
+  const [isMobile, setIsMobile] = useState<boolean>(false);
+  const menu = useDropdownMenuFocus({
+    isOpen,
+    isMobile,
+    setOpen: setIsOpen,
+    hasItemChildren: !!renderItemChildren,
+  });
+
   const onSelect = (item: T) => {
     setSelected(item);
-    if (closeOnSelect) {
-      setIsOpen(false);
-    }
+    if (closeOnSelect) menu.close();
   };
 
-  const buttonRef = useRef<HTMLButtonElement>(null);
-
-  const [isMobile, setIsMobile] = useState<boolean>(false);
   const rootClassName =
     isEditorial || isFilter
       ? "tailwind-scope tw-inline-flex tw-h-full tw-max-w-full"
@@ -131,7 +135,8 @@ export default function CommonDropdown<T, U = unknown>(
     <div className={rootClassName}>
       <div className={triggerWrapperClassName}>
         <button
-          ref={buttonRef}
+          id={menu.triggerId}
+          ref={menu.buttonRef}
           {...props.buttonDataAttributes}
           type="button"
           aria-haspopup="true"
@@ -139,7 +144,9 @@ export default function CommonDropdown<T, U = unknown>(
             props.triggerAriaLabel ?? `${filterLabel}: ${computedLabel}`
           }
           aria-expanded={isOpen}
-          onClick={() => setIsOpen(!isOpen)}
+          aria-controls={isOpen && !isMobile ? menu.menuId : undefined}
+          onClick={menu.onTriggerClick}
+          onKeyDown={menu.onTriggerKeyDown}
           disabled={disabled}
           className={buttonClasses}
         >
@@ -188,7 +195,9 @@ export default function CommonDropdown<T, U = unknown>(
       <CommonDropdownItemsWrapper
         isOpen={isOpen}
         setOpen={setIsOpen}
-        buttonRef={buttonRef}
+        buttonRef={menu.buttonRef}
+        menuId={menu.menuId}
+        menuLabelledBy={menu.triggerId}
         filterLabel={filterLabel}
         dynamicPosition={dynamicPosition}
         horizontalAlign={isEditorial ? "right" : "auto"}
@@ -211,6 +220,7 @@ export default function CommonDropdown<T, U = unknown>(
             sortDirection={sortDirection}
             isMobile={isMobile}
             setSelected={onSelect}
+            onKeyDown={isMobile ? undefined : menu.onItemKeyDown}
           >
             {renderItemChildren?.(item)}
           </CommonDropdownItem>

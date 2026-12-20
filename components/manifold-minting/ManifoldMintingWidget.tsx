@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/art-browse";
 
 import DesktopWalletTransactionGate from "@/components/desktop/DesktopWalletTransactionGate";
 import { getDropdownTriggerClasses } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
@@ -131,12 +132,14 @@ function MintSummaryRow({
   readonly title: string;
   readonly value: ReactNode;
 }) {
+  const uiLocale = useBrowserLocale();
+
   return (
     <table className="tw-w-full tw-border-separate tw-border-spacing-0">
       <thead className="tw-sr-only">
         <tr>
-          <th scope="col">Label</th>
-          <th scope="col">Value</th>
+          <th scope="col">{t(uiLocale, "artBrowse.labelColumn")}</th>
+          <th scope="col">{t(uiLocale, "artBrowse.valueColumn")}</th>
         </tr>
       </thead>
       <tbody>

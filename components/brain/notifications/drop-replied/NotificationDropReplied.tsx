@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-stream-controls";
 
 import type { DropInteractionParams } from "@/components/waves/drops/Drop";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -17,6 +20,8 @@ export default function NotificationDropReplied({
   readonly onReply: (param: DropInteractionParams) => void;
   readonly onDropContentClick?: ((drop: ExtendedDrop) => void) | undefined;
 }) {
+  const locale = useBrowserLocale();
+
   const replyDrop = notification.related_drops?.[1];
 
   if (!replyDrop) {
@@ -26,7 +31,7 @@ export default function NotificationDropReplied({
   return (
     <NotificationWithDrop
       drop={replyDrop}
-      actionText="replied"
+      actionText={t(locale, "waveStreamControls.notificationReplied")}
       createdAt={notification.created_at}
       activeDrop={activeDrop}
       onReply={onReply}

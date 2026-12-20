@@ -240,7 +240,7 @@ export default function HeaderUserMenuDropdown({
                 {hasProxySection && (
                   <li className="tw-mx-0 tw-flex tw-flex-col tw-gap-y-2 tw-px-2">
                     <p className="tw-m-0 tw-px-3 tw-pt-2 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400">
-                      Proxy Profile
+                      {t(locale, "profileDisplay.proxyProfile")}
                     </p>
                     <div className="tw-h-full">
                       <button
@@ -427,7 +427,8 @@ export default function HeaderUserMenuDropdown({
                 {isConnected && chains.length > 1 && (
                   <li className="tw-h-full tw-px-2 tw-pt-2">
                     <span className="tw-relative tw-flex tw-h-full tw-w-full tw-select-none tw-px-3 tw-pt-2.5 tw-text-left tw-text-md tw-font-medium tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out">
-                      Network: {currentChainName}
+                      {t(locale, "profileDisplay.networkLabel")}{" "}
+                      {currentChainName}
                     </span>
                     <button
                       onClick={onSwitchChain}

@@ -182,7 +182,7 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
           return (
             <div key={entry.id} className="tw-flex tw-items-start tw-gap-x-4">
               <TraitWrapper
-                label="Wallet Address"
+                label={t(locale, "waveArtSubmission.labelWalletAddress")}
                 id={`airdrop-${index}-address`}
                 error={error}
                 isFieldFilled={isValid}
@@ -242,12 +242,12 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
         className="-tw-ml-2 tw-mt-3 tw-flex tw-cursor-pointer tw-items-center tw-gap-x-1 tw-border-0 tw-bg-transparent tw-text-[13px] tw-font-semibold tw-text-primary-400 tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-text-primary-400"
       >
         <PlusIcon className="tw-size-4 tw-flex-shrink-0" />
-        <span>Add Address</span>
+        <span>{t(locale, "waveArtSubmission.actionAddAddress")}</span>
       </button>
 
       {entries.length === 1 && !firstEntry?.address && (
         <p className="tw-mt-3 tw-text-xs tw-text-iron-500">
-          Enter at least one wallet address to receive airdrops.
+          {t(locale, "waveArtSubmission.validationWalletAddressRequired")}
         </p>
       )}
     </FormSection>

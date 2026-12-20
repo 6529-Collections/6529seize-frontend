@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/profile-display";
 
 import DesktopWalletTransactionGate from "@/components/desktop/DesktopWalletTransactionGate";
 import Button from "@/components/utils/button/Button";
@@ -238,6 +239,8 @@ export function DelegationFormOriginalDelegatorFormGroup(
     subdelegation: { originalDelegator: string };
   }>
 ) {
+  const uiLocale = useBrowserLocale();
+
   const orignalDelegatorEnsResolution = useOrignalDelegatorEnsResolution({
     subdelegation: props.subdelegation,
   });
@@ -245,12 +248,12 @@ export function DelegationFormOriginalDelegatorFormGroup(
   return (
     <DelegationFormRow>
       <DelegationFormLabel
-        title="Original Delegator"
+        title={t(uiLocale, "profileDisplay.labelOriginalDelegator")}
         tooltip="Original Delegator of Sub Delegation - The address the delegation will be registed for"
       />
       <DelegationFormField>
         <DelegationFormInput
-          aria-label="Original Delegator"
+          aria-label={t(uiLocale, "profileDisplay.labelOriginalDelegator")}
           type="text"
           value={
             orignalDelegatorEnsResolution.data
@@ -332,12 +335,14 @@ export function DelegationFormCollectionFormGroup(
     consolidation?: boolean | undefined;
   }>
 ) {
+  const uiLocale2 = useBrowserLocale();
+
   const collections = getDelegationCollectionOptions(props.subdelegation);
 
   return (
     <DelegationFormRow>
       <DelegationFormLabel
-        title="Collection"
+        title={t(uiLocale2, "profileDisplay.labelCollection")}
         tooltip={`Collection address for ${
           props.consolidation ? "consolidation" : "delegation"
         }`}
@@ -400,6 +405,8 @@ export function DelegationSubmitGroups(
     submitBtnLabel?: string | undefined;
   }>
 ) {
+  const uiLocale3 = useBrowserLocale();
+
   const {
     title,
     writeParams,
@@ -520,7 +527,7 @@ export function DelegationSubmitGroups(
               size="lg"
               onClick={() => onHide()}
             >
-              Cancel
+              {t(uiLocale3, "profileDisplay.actionCancel")}
             </Button>
           )}
           <DesktopWalletTransactionGate forwardable>
@@ -534,7 +541,7 @@ export function DelegationSubmitGroups(
                 submitDelegation();
               }}
             >
-              {submitBtnLabel ?? "Submit"}
+              {submitBtnLabel ?? t(uiLocale3, "profileDisplay.actionSubmit")}
             </Button>
           </DesktopWalletTransactionGate>
         </div>
@@ -545,7 +552,9 @@ export function DelegationSubmitGroups(
           role="alert"
           aria-live="assertive"
         >
-          <div className="tw-flex tw-items-center sm:tw-col-span-4">Errors</div>
+          <div className="tw-flex tw-items-center sm:tw-col-span-4">
+            {t(uiLocale3, "profileDisplay.headingErrors")}
+          </div>
           <div className="tw-flex tw-items-center sm:tw-col-span-8">
             <ul className="tw-mb-0">
               {errors.map((e) => (
@@ -626,13 +635,15 @@ export function DelegationTokenSelection(
     setDelegationToken: (token: number | undefined) => void;
   }>
 ) {
+  const uiLocale4 = useBrowserLocale();
+
   return (
     <div className="tw-mt-3 tw-w-full sm:tw-max-w-xs">
       <DelegationFormInput
-        aria-label="Token ID"
+        aria-label={t(uiLocale4, "profileDisplay.labelTokenId")}
         min={0}
         type="number"
-        placeholder="Token ID"
+        placeholder={t(uiLocale4, "profileDisplay.labelTokenId")}
         onChange={(e) => {
           const value = e.target.value;
           try {

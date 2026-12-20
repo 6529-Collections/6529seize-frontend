@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/emma";
 import type { BuildPhasesPhase } from "@/components/distribution-plan-tool/build-phases/BuildPhases";
 import DistributionPlanTableRowWrapper from "@/components/distribution-plan-tool/common/DistributionPlanTableRowWrapper";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
@@ -16,6 +19,8 @@ export default function FinalizeSnapshotsTableRow({
   onRemoveGroupSnapshot: (groupSnapshotId: string) => void;
   phases: BuildPhasesPhase[];
 }) {
+  const locale = useBrowserLocale();
+
   return (
     <DistributionPlanTableRowWrapper>
       <td className="tw-whitespace-nowrap tw-py-4 tw-pl-4 tw-pr-3 tw-text-xs tw-font-medium tw-text-white sm:tw-pl-6">
@@ -136,7 +141,7 @@ export default function FinalizeSnapshotsTableRow({
       <td className="tw-whitespace-nowrap tw-px-3 tw-py-4 tw-text-xs tw-font-normal tw-text-iron-300">
         <button
           type="button"
-          title="Delete"
+          title={t(locale, "emma.deleteAction")}
           onClick={(e) => {
             e.preventDefault();
             onRemoveGroupSnapshot(row.groupSnapshotId);

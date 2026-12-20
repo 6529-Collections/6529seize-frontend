@@ -160,11 +160,14 @@ export default function WaveRepRatingModal({
       setToast(
         chainWriters
           ? {
-              title: "Wave REP updated.",
+              title: t(locale, "waves.streamControls.rep.updated"),
               description: inBlockWords(WAVE_REP_MODAL_LOCALE).note,
               type: "success",
             }
-          : { message: "Wave REP updated.", type: "success" }
+          : {
+              title: t(locale, "waves.streamControls.rep.updated"),
+              type: "success",
+            }
       );
       const refresh = () =>
         Promise.all(
@@ -195,7 +198,7 @@ export default function WaveRepRatingModal({
       }
       setToast({
         type: "error",
-        title: "Couldn't update Wave REP.",
+        title: t(locale, "waves.streamControls.rep.updateFailed"),
         description:
           chainIdentityPointer(DEFAULT_LOCALE, error) ??
           chainWriteFailure(

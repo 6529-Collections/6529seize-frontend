@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-stream-controls";
 
 import type { DropInteractionParams } from "@/components/waves/drops/Drop";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -17,6 +20,8 @@ export default function NotificationIdentityMentioned({
   readonly onReply: (param: DropInteractionParams) => void;
   readonly onDropContentClick?: ((drop: ExtendedDrop) => void) | undefined;
 }) {
+  const locale = useBrowserLocale();
+
   const drop = Array.isArray(notification.related_drops)
     ? notification.related_drops[0]
     : undefined;
@@ -28,7 +33,7 @@ export default function NotificationIdentityMentioned({
   return (
     <NotificationWithDrop
       drop={drop}
-      actionText="mentioned you"
+      actionText={t(locale, "waveStreamControls.notificationMentionedYou")}
       createdAt={notification.created_at}
       activeDrop={activeDrop}
       onReply={onReply}

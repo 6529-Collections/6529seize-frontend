@@ -25,7 +25,7 @@ export default function ClaimTransactionModal({
   return (
     <OnchainTransactionModal
       status={state.status}
-      title={state.actionLabel ?? "Onchain Action"}
+      title={state.actionLabel ?? t(locale, "dropForge.onchainActionLabel")}
       subtitle={
         showAirdropSummary && state.airdrop
           ? t(locale, "dropForge.airdrop.summary", {

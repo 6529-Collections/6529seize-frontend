@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/profile-display";
 
 import {
   getDropdownTriggerClasses,
@@ -249,8 +250,8 @@ export default function MemeSubscriptionRow(
     } catch (e: unknown) {
       setToast({
         type: "error",
-        title: "Couldn't update this subscription.",
-        description: "Please try again.",
+        title: t(locale, "profileDisplay.subscriptionUpdateFailed"),
+        description: t(locale, "profileDisplay.retryPrompt"),
         details: getToastErrorDetails(
           e,
           "Could not change token subscription."
@@ -296,7 +297,7 @@ export default function MemeSubscriptionRow(
       const responseCount = response.count;
       setSelectedCount(responseCount);
       setToast({
-        title: "Subscription count updated.",
+        title: t(locale, "profileDisplay.subscriptionCountUpdated"),
         description: `${props.title} #${props.subscription.token_id}: ${responseCount}.`,
         type: "success",
       });
@@ -311,8 +312,8 @@ export default function MemeSubscriptionRow(
       setSelectedCount(subscribedCount);
       setToast({
         type: "error",
-        title: "Couldn't update subscription count.",
-        description: "Please try again.",
+        title: t(locale, "profileDisplay.subscriptionCountUpdateFailed"),
+        description: t(locale, "profileDisplay.retryPrompt"),
         details: getToastErrorDetails(
           e,
           "Could not update subscription count."
@@ -481,7 +482,10 @@ export default function MemeSubscriptionRow(
     <span
       className={`tw-flex tw-flex-wrap tw-gap-x-5 tw-text-meta tw-font-normal tw-tabular-nums ${props.minting_today ? "tw-flex-col tw-gap-y-1.5 tw-leading-[19px] md:tw-flex-row md:tw-gap-y-0.5" : "tw-gap-y-1"}`}
     >
-      <span>Phase: {finalWithMetadata.phase}</span>
+      <span>
+        {t(locale, "profileDisplay.profilePhaseLabel")}{" "}
+        {finalWithMetadata.phase}
+      </span>
       <span>
         Subscription Position:{" "}
         {formatInteger(locale, finalWithMetadata.phasePosition)} /{" "}

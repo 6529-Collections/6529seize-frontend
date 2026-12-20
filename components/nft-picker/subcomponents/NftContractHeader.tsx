@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/art-browse";
 
 import Image from "next/image";
 
@@ -16,6 +19,8 @@ export function NftContractHeader({
   onClear,
   clearable = true,
 }: NftContractHeaderProps) {
+  const locale = useBrowserLocale();
+
   if (!contract) {
     return null;
   }
@@ -23,7 +28,7 @@ export function NftContractHeader({
   return (
     <section
       className="tw-group tw-relative tw-flex tw-items-center tw-gap-4 tw-rounded-xl tw-p-3 tw-transition-colors"
-      aria-label="Selected NFT contract"
+      aria-label={t(locale, "artBrowse.selectedNftContract")}
     >
       <div className="tw-relative tw-h-10 tw-w-10 tw-shrink-0 tw-overflow-hidden tw-rounded-lg tw-bg-iron-800">
         {contract.imageUrl ? (
@@ -53,7 +58,7 @@ export function NftContractHeader({
           )}
         </div>
 
-        <div className="tw-flex tw-items-center tw-gap-1.5 tw-truncate tw-text-xs tw-text-iron-400 group-data-[typography=profile]/profile-xtdh:tw-text-meta group-data-[typography=profile]/profile-xtdh:tw-font-normal group-data-[typography=profile]/profile-xtdh:tw-text-iron-500 group-data-[typography=profile]/profile-xtdh:tw-tabular-nums">
+        <div className="tw-flex tw-items-center tw-gap-1.5 tw-truncate tw-text-xs tw-text-iron-400 group-data-[typography=profile]/profile-xtdh:tw-text-meta group-data-[typography=profile]/profile-xtdh:tw-font-normal group-data-[typography=profile]/profile-xtdh:tw-tabular-nums group-data-[typography=profile]/profile-xtdh:tw-text-iron-500">
           <span className="tw-font-mono">
             {shortenAddress(contract.address)}
           </span>
@@ -92,7 +97,7 @@ export function NftContractHeader({
           type="button"
           onClick={onClear}
           className="tw-ml-auto tw-flex tw-h-8 tw-w-8 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-md tw-border-0 tw-bg-transparent tw-text-iron-500 tw-transition-colors hover:tw-bg-iron-800 hover:tw-text-iron-200 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-primary-500/50 focus-visible:tw-ring-primary-400"
-          aria-label="Clear selection"
+          aria-label={t(locale, "artBrowse.actionClearSelection")}
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"

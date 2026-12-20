@@ -154,7 +154,7 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                   id={`burnt-${props.token.id}`}
                   className="!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white"
                 >
-                  Burnt
+                  {t(locale, "nextgenGallery.labelBurnt")}
                 </Tooltip>
               </>
             )}
@@ -373,7 +373,9 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
             </span>
           </span>
         </DetailRow>
-        <DetailRow label="Image Licence">{props.collection.licence}</DetailRow>
+        <DetailRow label={t(locale, "nextgenGallery.labelImageLicence")}>
+          {props.collection.licence}
+        </DetailRow>
       </dl>
     </section>
   );

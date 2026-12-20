@@ -162,13 +162,13 @@ function CommonCalendarView({
           {MONTHS[month]}
         </p>
         <div className="tw-mt-4 tw-grid tw-grid-cols-7 tw-px-3 tw-text-sm tw-font-medium tw-leading-6 tw-text-iron-400">
-          <div>Mo</div>
-          <div>Tu</div>
-          <div>We</div>
-          <div>Th</div>
-          <div>Fr</div>
-          <div>Sa</div>
-          <div>Su</div>
+          <div>{t(locale, "dateControls.mondayShort")}</div>
+          <div>{t(locale, "dateControls.tuesdayShort")}</div>
+          <div>{t(locale, "dateControls.wednesdayShort")}</div>
+          <div>{t(locale, "dateControls.thursdayShort")}</div>
+          <div>{t(locale, "dateControls.fridayShort")}</div>
+          <div>{t(locale, "dateControls.saturdayShort")}</div>
+          <div>{t(locale, "dateControls.sundayShort")}</div>
         </div>
         <div className="tw-isolate tw-mt-2 tw-grid tw-grid-cols-7 tw-gap-1.5 tw-px-4">
           {days.map((day) => (

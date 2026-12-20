@@ -16,5 +16,12 @@
   "dateControls.range.startDatePlaceholder": "Start Date",
   "dateControls.timePicker.hoursLabel": "Hours",
   "dateControls.timePicker.minutesLabel": "Minutes",
-  "dateControls.timePicker.togglePeriod": "Toggle AM/PM"
+  "dateControls.timePicker.togglePeriod": "Toggle AM/PM",
+  "dateControls.fridayShort": "Fr",
+  "dateControls.mondayShort": "Mo",
+  "dateControls.saturdayShort": "Sa",
+  "dateControls.sundayShort": "Su",
+  "dateControls.thursdayShort": "Th",
+  "dateControls.tuesdayShort": "Tu",
+  "dateControls.wednesdayShort": "We"
 }

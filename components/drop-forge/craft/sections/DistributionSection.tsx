@@ -564,6 +564,8 @@ function DistributionPhotoLightbox({
   photoFileName: string;
   onClose: () => void;
 }>) {
+  const uiLocale = useBrowserLocale();
+
   useEffect(() => {
     if (!photo) return;
     const previousOverflow = document.body.style.overflow;
@@ -586,7 +588,7 @@ function DistributionPhotoLightbox({
     <div className="tailwind-scope tw-fixed tw-inset-0 tw-z-[1000] tw-flex tw-items-center tw-justify-center">
       <button
         type="button"
-        aria-label="Close photo lightbox"
+        aria-label={t(uiLocale, "dropForge.closePhotoLightboxAction")}
         tabIndex={-1}
         onClick={onClose}
         className="tw-absolute tw-inset-0 tw-border-0 tw-bg-black/85 tw-p-0"
@@ -612,7 +614,7 @@ function DistributionPhotoLightbox({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close image preview"
+            aria-label={t(uiLocale, "dropForge.closeImagePreviewAction")}
             className="tw-pointer-events-auto tw-inline-flex tw-h-9 tw-w-9 tw-items-center tw-justify-center tw-rounded-md tw-border-0 tw-bg-iron-900/90 tw-text-iron-100 tw-transition-colors hover:tw-bg-iron-800 hover:tw-text-iron-50 focus-visible:tw-outline-none focus-visible:tw-ring-1 focus-visible:tw-ring-iron-500"
           >
             <XMarkIcon className="tw-h-5 tw-w-5" />

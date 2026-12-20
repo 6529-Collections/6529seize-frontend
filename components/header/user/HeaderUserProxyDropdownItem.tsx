@@ -1,3 +1,5 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   DROPDOWN_CHECKMARK_CLASSES,
   getDropdownOptionStateClasses,
@@ -18,6 +20,8 @@ export default function HeaderUserProxyDropdownItem({
     profileProxy: ApiProfileProxy | null
   ) => void;
 }) {
+  const locale = useBrowserLocale();
+
   const isActive = profileProxy.id === activeProfileProxy?.id;
 
   return (
@@ -53,7 +57,7 @@ export default function HeaderUserProxyDropdownItem({
               {profileProxy.created_by.handle}
             </div>
             <span className="tw-pl-2 tw-pr-0.5 tw-text-sm tw-font-normal tw-italic tw-text-iron-400">
-              Proxy
+              {t(locale, "profileProxy.HeaderUserProxyDropdownItem.proxy")}
             </span>
           </div>
           <div>

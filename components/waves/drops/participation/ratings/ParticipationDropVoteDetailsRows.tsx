@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/wave-drop-controls";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useTimeAgoShort } from "@/hooks/useDisplayTimeZone";
@@ -155,6 +156,8 @@ export function ParticipationDropVoteDetailsLogRow({
   log,
   creditType,
 }: ParticipationDropVoteDetailsLogRowProps) {
+  const uiLocale = useBrowserLocale();
+
   const timeAgoShort = useTimeAgoShort();
   const newVoteColorClass = getVoteColorClass(log.new_vote);
   const timeAgo = timeAgoShort(normalizeDropVoteLogTimestampMs(log.created_at));
@@ -172,10 +175,14 @@ export function ParticipationDropVoteDetailsLogRow({
           </div>
           <div className="tw-mt-1 tw-flex tw-flex-wrap tw-items-center tw-gap-x-1.5 tw-gap-y-1 tw-text-sm">
             {log.old_vote === 0 ? (
-              <span className="tw-text-iron-500">voted</span>
+              <span className="tw-text-iron-500">
+                {t(uiLocale, "waveDropControls.votedEventLabel")}
+              </span>
             ) : (
               <>
-                <span className="tw-text-iron-500">changed</span>
+                <span className="tw-text-iron-500">
+                  {t(uiLocale, "waveDropControls.changedEventLabel")}
+                </span>
                 <span className="tw-whitespace-nowrap tw-font-medium tw-tabular-nums tw-text-iron-400">
                   {formatSignedVote(log.old_vote)}
                 </span>

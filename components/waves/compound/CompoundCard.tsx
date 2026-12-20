@@ -1,3 +1,17 @@
+import {
+  LocalizedWaveStreamControlsCompoundV2Market,
+  LocalizedWaveStreamControlsCompoundCTokenLabel,
+  LocalizedWaveStreamControlsCompoundUnderlyingLabel,
+  LocalizedWaveStreamControlsCompoundV3Market,
+  LocalizedWaveStreamControlsBaseAsset,
+  LocalizedWaveStreamControlsCompoundCometLabel,
+  LocalizedWaveStreamControlsCompoundBaseLabel,
+  LocalizedWaveStreamControlsCollateralAssets,
+  LocalizedWaveStreamControlsCompoundAccount,
+  LocalizedWaveStreamControlsCompoundV2Positions,
+  LocalizedWaveStreamControlsCompoundV3Positions,
+  LocalizedWaveStreamControlsCompoundTransaction,
+} from "@/components/localized-static/sitewide-ui/wave-stream-controls";
 import Link from "next/link";
 import type { ReactElement } from "react";
 
@@ -87,7 +101,7 @@ function renderMarketV2(response: CompoundMarketV2Response) {
     <div className={cardContainerClass}>
       <div className="tw-flex tw-flex-col tw-gap-y-1">
         <span className="tw-text-xs tw-font-semibold tw-uppercase tw-text-primary-300">
-          Compound v2 Market
+          <LocalizedWaveStreamControlsCompoundV2Market />
         </span>
         <h3 className="tw-text-xl tw-font-semibold tw-text-white">
           {market.symbol}
@@ -96,8 +110,13 @@ function renderMarketV2(response: CompoundMarketV2Response) {
           </span>
         </h3>
         <div className="tw-flex tw-flex-wrap tw-gap-x-4 tw-text-xs tw-text-iron-400">
-          <span>cToken: {market.cToken}</span>
-          <span>Underlying: {market.underlying.address}</span>
+          <span>
+            <LocalizedWaveStreamControlsCompoundCTokenLabel /> {market.cToken}
+          </span>
+          <span>
+            <LocalizedWaveStreamControlsCompoundUnderlyingLabel />{" "}
+            {market.underlying.address}
+          </span>
         </div>
       </div>
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-2">
@@ -166,17 +185,22 @@ function renderMarketV3(response: CompoundMarketV3Response) {
     <div className={cardContainerClass}>
       <div className="tw-flex tw-flex-col tw-gap-y-1">
         <span className="tw-text-xs tw-font-semibold tw-uppercase tw-text-primary-300">
-          Compound v3 Market
+          <LocalizedWaveStreamControlsCompoundV3Market />
         </span>
         <h3 className="tw-text-xl tw-font-semibold tw-text-white">
           {market.base.symbol}
           <span className="tw-ml-2 tw-text-sm tw-font-normal tw-text-iron-400">
-            Base Asset
+            <LocalizedWaveStreamControlsBaseAsset />
           </span>
         </h3>
         <div className="tw-flex tw-flex-wrap tw-gap-x-4 tw-text-xs tw-text-iron-400">
-          <span>Comet: {market.comet}</span>
-          <span>Base: {market.base.address}</span>
+          <span>
+            <LocalizedWaveStreamControlsCompoundCometLabel /> {market.comet}
+          </span>
+          <span>
+            <LocalizedWaveStreamControlsCompoundBaseLabel />{" "}
+            {market.base.address}
+          </span>
         </div>
       </div>
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-2">
@@ -208,7 +232,7 @@ function renderMarketV3(response: CompoundMarketV3Response) {
       {market.collaterals.length > 0 && (
         <div className="tw-flex tw-flex-col tw-gap-y-2">
           <span className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-400">
-            Collateral Assets
+            <LocalizedWaveStreamControlsCollateralAssets />
           </span>
           <div className="tw-flex tw-flex-wrap tw-gap-3">
             {market.collaterals.map((collateral) => (
@@ -261,7 +285,7 @@ function renderAccount(response: CompoundAccountResponse) {
     <div className={cardContainerClass}>
       <div className="tw-flex tw-flex-col tw-gap-y-1">
         <span className="tw-text-xs tw-font-semibold tw-uppercase tw-text-primary-300">
-          Compound Account
+          <LocalizedWaveStreamControlsCompoundAccount />
         </span>
         <h3 className="tw-text-xl tw-font-semibold tw-text-white">{address}</h3>
       </div>
@@ -281,7 +305,7 @@ function renderAccount(response: CompoundAccountResponse) {
       {hasV2 && (
         <div className="tw-flex tw-flex-col tw-gap-y-2">
           <h4 className="tw-text-lg tw-font-semibold tw-text-iron-50">
-            Compound v2 Positions
+            <LocalizedWaveStreamControlsCompoundV2Positions />
           </h4>
           <div className="tw-flex tw-flex-col tw-gap-2">
             {positions.v2.map((position) => (
@@ -328,7 +352,7 @@ function renderAccount(response: CompoundAccountResponse) {
       {hasV3 && (
         <div className="tw-flex tw-flex-col tw-gap-y-2">
           <h4 className="tw-text-lg tw-font-semibold tw-text-iron-50">
-            Compound v3 Positions
+            <LocalizedWaveStreamControlsCompoundV3Positions />
           </h4>
           <div className="tw-flex tw-flex-col tw-gap-2">
             {positions.v3.map((position) => (
@@ -423,7 +447,7 @@ function renderTx(response: CompoundTxResponse) {
     <div className={cardContainerClass}>
       <div className="tw-flex tw-flex-col tw-gap-y-1">
         <span className="tw-text-xs tw-font-semibold tw-uppercase tw-text-primary-300">
-          Compound Transaction
+          <LocalizedWaveStreamControlsCompoundTransaction />
         </span>
         <h3 className="tw-text-lg tw-font-semibold tw-text-white">{hash}</h3>
       </div>

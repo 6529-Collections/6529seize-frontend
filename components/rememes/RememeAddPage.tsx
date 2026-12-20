@@ -350,7 +350,9 @@ export default function RememeAddPage() {
             seizeConnect();
           }}
         >
-          {seizeConnectOpen ? `Connecting...` : `Connect Wallet`}
+          {seizeConnectOpen
+            ? translateMessage(locale, "artBrowse.connecting")
+            : translateMessage(locale, "artBrowse.connectWallet")}
         </Button>
       )}
     </AuthLoadingBoundary>
@@ -572,13 +574,16 @@ export default function RememeAddPage() {
                     but have a TDH &gt; 6,942
                   </li>
                   <li>
-                    You must connect with your Ethereum wallet (from any of your
-                    consolidated addresses)
+                    {translateMessage(
+                      locale,
+                      "artBrowse.connectEthereumWalletConsolidatedAddresses"
+                    )}
                   </li>
                   <li>
-                    The contracts and tokens added must be a ReMeme of one or
-                    more Meme Cards. Please do not submit other contracts or
-                    there may be implications (for you!)
+                    {translateMessage(
+                      locale,
+                      "artBrowse.rememeContractsAndTokensNotice"
+                    )}
                   </li>
                 </ol>
               </div>

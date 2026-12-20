@@ -44,6 +44,8 @@ const WinnerTrophyCard: React.FC<{
   readonly drop: ApiDrop;
   readonly onDropClick: (drop: ExtendedDrop) => void;
 }> = ({ drop, onDropClick }) => {
+  const uiLocale = useBrowserLocale();
+
   const zone = useDisplayTimeZone();
   const extendedDrop = convertApiDropToExtendedDrop(drop);
   const media = drop.parts[0]?.media;
@@ -74,7 +76,8 @@ const WinnerTrophyCard: React.FC<{
             ) : (
               <div className="tw-flex tw-h-full tw-w-full tw-items-center tw-justify-center tw-rounded-lg tw-bg-iron-950 tw-p-4">
                 <p className="tw-line-clamp-6 tw-text-center tw-text-sm tw-text-iron-300">
-                  {drop.parts[0]?.content ?? "No content"}
+                  {drop.parts[0]?.content ??
+                    t(uiLocale, "waveDropControls.noContentMessage")}
                 </p>
               </div>
             )}
@@ -173,7 +176,9 @@ const WinnerTrophyCard: React.FC<{
             <span className="tw-text-meta tw-font-normal tw-tabular-nums tw-leading-5 tw-text-iron-300">
               {formatNumberWithCommas(drop.raters_count)}{" "}
               <span className="tw-text-iron-400">
-                {drop.raters_count === 1 ? "voter" : "voters"}
+                {drop.raters_count === 1
+                  ? t(uiLocale, "waveDropControls.voterSingular")
+                  : t(uiLocale, "waveDropControls.voterPlural")}
               </span>
             </span>
           </div>

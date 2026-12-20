@@ -1,4 +1,7 @@
 "use client";
+import { t as translateUi } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/nextgen-gallery";
 
 import { NULL_MERKLE } from "@/constants/constants";
 import { areEqualAddresses, getTransactionLink } from "@/helpers/Helpers";
@@ -21,6 +24,8 @@ interface Props {
 }
 
 export default function NextGenContractWriteStatus(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
+
   const waitContractWrite = useWaitForTransactionReceipt({
     confirmations: 1,
     hash: props.hash,
@@ -103,7 +108,7 @@ export default function NextGenContractWriteStatus(props: Readonly<Props>) {
             target="_blank"
             rel="noopener noreferrer"
           >
-            view
+            {translateUi(locale, "nextgenGallery.viewContractTransaction")}
           </Link>
           {waitContractWrite.isLoading && (
             <>

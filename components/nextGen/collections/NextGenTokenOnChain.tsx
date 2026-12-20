@@ -187,7 +187,7 @@ export default function NextGenTokenOnChain(props: Readonly<Props>) {
         >
           <div className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-300">
             {tokenNotFound ? (
-              "Token not found"
+              t(locale, "nextgenGallery.tokenNotFoundMessage")
             ) : (
               <>
                 Fetching token <DotLoader />
@@ -293,7 +293,9 @@ export default function NextGenTokenOnChain(props: Readonly<Props>) {
               </dt>
               <dd className="tw-m-0 tw-mt-1 tw-flex tw-items-center tw-gap-2 tw-text-base tw-text-white">
                 <span>
-                  {props.collection.on_chain ? "On-chain" : "Off-chain"}
+                  {props.collection.on_chain
+                    ? t(locale, "nextgenGallery.onChainLabel")
+                    : t(locale, "nextgenGallery.offChainLabel")}
                 </span>
                 <Link
                   href={tokenMetadataUrl}
@@ -345,8 +347,8 @@ export default function NextGenTokenOnChain(props: Readonly<Props>) {
           </dl>
           <div className="tw-mt-5 tw-border-0 tw-border-t tw-border-solid tw-border-white/10 tw-pt-5">
             <div className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-300">
-              Token indexing is still in progress. Check back later for the
-              complete token details. <DotLoader />
+              {t(locale, "nextgenGallery.tokenIndexingInProgress")}{" "}
+              <DotLoader />
             </div>
           </div>
         </div>

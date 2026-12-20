@@ -243,7 +243,7 @@ export default function RememeAddComponent({
             className="tw-mb-1.5 tw-block tw-text-sm tw-font-medium tw-text-iron-100"
             htmlFor="rememe-contract"
           >
-            Contract
+            {t(locale, "artBrowse.contract")}
           </label>
           <input
             id="rememe-contract"
@@ -267,7 +267,7 @@ export default function RememeAddComponent({
             id="rememe-token-ids"
             className={`${INPUT_CLASS} tw-ring-iron-700 hover:tw-ring-iron-600`}
             type="text"
-            placeholder="1,2,3 or 1-3 or 1,2-5 or 1-3,5"
+            placeholder={t(locale, "artBrowse.tokenRangeExample")}
             value={tokenIdDisplay}
             disabled={verifying || verified}
             onChange={(event) => setTokenIdDisplay(event.target.value)}
@@ -363,11 +363,12 @@ export default function RememeAddComponent({
               {contractResponse && (
                 <div className="tw-rounded-lg tw-bg-iron-900 tw-p-4">
                   <h3 className="tw-mb-3 tw-mt-0 tw-text-sm tw-font-semibold tw-text-iron-100">
-                    Contract
+                    {t(locale, "artBrowse.contract")}
                   </h3>
                   {contractResponse.name && (
                     <p className="tw-mb-2 tw-text-sm tw-text-iron-300">
-                      Name: {contractResponse.name}
+                      {t(locale, "artBrowse.reMemesNameLabel")}{" "}
+                      {contractResponse.name}
                     </p>
                   )}
                   {contractResponse.contractDeployer && (
@@ -381,7 +382,7 @@ export default function RememeAddComponent({
                   )}
                   {contractResponse.openSeaMetadata?.collectionName && (
                     <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-                      Collection Name:{" "}
+                      {t(locale, "artBrowse.reMemesCollectionNameLabel")}{" "}
                       {contractResponse.openSeaMetadata.collectionName}
                     </p>
                   )}
@@ -440,7 +441,7 @@ export default function RememeAddComponent({
           >
             <p className="tw-m-0 tw-flex tw-items-center tw-gap-2 tw-font-semibold">
               <FontAwesomeIcon icon={faTimesCircle} className="tw-size-4" />
-              Verification Failed - Fix errors and revalidate
+              {t(locale, "artBrowse.verificationFailedFixErrorsAndRevalidate")}
             </p>
             <ul className="tw-mb-0 tw-mt-2 tw-space-y-1 tw-pl-5">
               {verificationErrors.map((error) => (

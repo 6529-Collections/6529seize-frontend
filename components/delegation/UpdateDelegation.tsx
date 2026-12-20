@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/profile-display";
 
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -132,8 +133,11 @@ export default function UpdateDelegationComponent(props: Readonly<Props>) {
   return (
     <DelegationFormShell
       title={`Update ${recordLabel}`}
-      description="Replace the receiving wallet or update optional delegation details without moving any NFTs."
-      closeTitle="Update"
+      description={t(
+        locale,
+        "profileDisplay.descriptionReplaceDelegateDetails"
+      )}
+      closeTitle={t(locale, "profileDisplay.actionUpdate")}
       showClose={props.showCancel}
       onHide={props.onHide}
     >
@@ -141,7 +145,7 @@ export default function UpdateDelegationComponent(props: Readonly<Props>) {
         <DelegationFormRow>
           <DelegationFormLabel
             title={delegatorLabel}
-            tooltip="Original Delegator"
+            tooltip={t(locale, "profileDisplay.labelOriginalDelegator")}
             span={4}
           />
           <DelegationFormField span={8}>
@@ -154,13 +158,16 @@ export default function UpdateDelegationComponent(props: Readonly<Props>) {
         </DelegationFormRow>
         <DelegationFormRow>
           <DelegationFormLabel
-            title="Collection"
-            tooltip="Collection address for delegation"
+            title={t(locale, "profileDisplay.labelCollection")}
+            tooltip={t(
+              locale,
+              "profileDisplay.labelCollectionAddressForDelegation"
+            )}
             span={4}
           />
           <DelegationFormField span={8}>
             <DelegationFormInput
-              aria-label="Collection"
+              aria-label={t(locale, "profileDisplay.labelCollection")}
               type="text"
               value={`${props.collection.display}`}
               disabled
@@ -170,13 +177,13 @@ export default function UpdateDelegationComponent(props: Readonly<Props>) {
         {isDelegation && (
           <DelegationFormRow>
             <DelegationFormLabel
-              title="Use Case"
-              tooltip="Delegation Use Case"
+              title={t(locale, "profileDisplay.labelUseCase")}
+              tooltip={t(locale, "profileDisplay.labelDelegationUseCase")}
               span={4}
             />
             <DelegationFormField span={8}>
               <DelegationFormInput
-                aria-label="Use Case"
+                aria-label={t(locale, "profileDisplay.labelUseCase")}
                 type="text"
                 value={`#${props.delegation.use_case} - ${props.delegation.display}`}
                 disabled
@@ -186,13 +193,16 @@ export default function UpdateDelegationComponent(props: Readonly<Props>) {
         )}
         <DelegationFormRow>
           <DelegationFormLabel
-            title="Current Delegate Address"
-            tooltip="Current Delegate to Address"
+            title={t(locale, "profileDisplay.labelCurrentDelegateAddress")}
+            tooltip={t(locale, "profileDisplay.labelCurrentDelegateToAddress")}
             span={4}
           />
           <DelegationFormField span={8}>
             <DelegationFormInput
-              aria-label="Current Delegate Address"
+              aria-label={t(
+                locale,
+                "profileDisplay.labelCurrentDelegateAddress"
+              )}
               type="text"
               value={
                 previousDelegationEns.data
@@ -205,13 +215,13 @@ export default function UpdateDelegationComponent(props: Readonly<Props>) {
         </DelegationFormRow>
         <DelegationFormRow>
           <DelegationFormLabel
-            title="New Delegate Address"
-            tooltip="New Delegate to Address"
+            title={t(locale, "profileDisplay.labelNewDelegateAddress")}
+            tooltip={t(locale, "profileDisplay.labelNewDelegateToAddress")}
             span={4}
           />
           <DelegationFormField span={8}>
             <DelegationFormInput
-              aria-label="New Delegate Address"
+              aria-label={t(locale, "profileDisplay.labelNewDelegateAddress")}
               placeholder="Delegate to - 0x... or ENS"
               type="text"
               value={delegationToInput}
@@ -225,20 +235,23 @@ export default function UpdateDelegationComponent(props: Readonly<Props>) {
         {isDelegation && (
           <DelegationFormRow>
             <DelegationFormLabel
-              title="Expiry Date"
-              tooltip="Expiry date for delegation (optional)"
+              title={t(locale, "profileDisplay.labelExpiryDate")}
+              tooltip={t(
+                locale,
+                "profileDisplay.labelExpiryDateForDelegationOptional"
+              )}
               span={4}
             />
             <DelegationFormField span={8}>
               <DelegationRadio
                 checked={!showExpiryCalendar}
-                label="Never"
+                label={t(locale, "profileDisplay.valueNever")}
                 name="expiryRadio"
                 onChange={() => setShowExpiryCalendar(false)}
               />
               <DelegationRadio
                 checked={showExpiryCalendar}
-                label="Select Date"
+                label={t(locale, "profileDisplay.actionSelectDate")}
                 disabled={
                   props.delegation.use_case === 16 ||
                   props.delegation.use_case === 99
@@ -258,14 +271,17 @@ export default function UpdateDelegationComponent(props: Readonly<Props>) {
         {isDelegation && (
           <DelegationFormRow>
             <DelegationFormLabel
-              title="Tokens"
-              tooltip="Tokens involved in the delegation (optional)"
+              title={t(locale, "profileDisplay.labelTokens")}
+              tooltip={t(
+                locale,
+                "profileDisplay.labelTokensInvolvedInDelegationOptional"
+              )}
               span={4}
             />
             <DelegationFormField span={8}>
               <DelegationRadio
                 checked={!showTokensInput}
-                label="All"
+                label={t(locale, "profileDisplay.valueAll")}
                 name="tokenIdRadio"
                 onChange={() => setShowTokensInput(false)}
               />
@@ -275,7 +291,7 @@ export default function UpdateDelegationComponent(props: Readonly<Props>) {
                   props.delegation.use_case === 16 ||
                   props.delegation.use_case === 99
                 }
-                label="Select Token ID"
+                label={t(locale, "profileDisplay.actionSelectTokenId")}
                 name="tokenIdRadio"
                 onChange={() => setShowTokensInput(true)}
               />
@@ -288,7 +304,7 @@ export default function UpdateDelegationComponent(props: Readonly<Props>) {
           </DelegationFormRow>
         )}
         <DelegationSubmitGroups
-          title={"Updating Delegation"}
+          title={t(locale, "profileDisplay.statusUpdatingDelegation")}
           writeParams={contractWriteDelegationConfigParams}
           showCancel={props.showCancel}
           gasError={gasError}

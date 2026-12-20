@@ -64,6 +64,7 @@ test.describe("Wave reaction local sandbox @auth @medium @local-only", () => {
     await expect(reactionChip).toBeVisible({
       timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
     });
+    await expect(reactionChip).toHaveAttribute("aria-pressed", "true");
     await reactionChip.click();
 
     await expect(reactionChip).toHaveCount(0, {
@@ -758,6 +759,7 @@ test.describe("Touch reaction details @auth @medium @local-only", () => {
       .locator('[data-serial-no="1"]');
     const chip = drop.getByRole("button", { name: "👍 4", exact: true });
     await expect(chip).not.toHaveAttribute("data-tooltip-id");
+    await expect(chip).toHaveAttribute("aria-pressed", "false");
     await chip.scrollIntoViewIfNeeded();
     const bounds = await chip.boundingBox();
     expect(bounds).not.toBeNull();
@@ -772,6 +774,7 @@ test.describe("Touch reaction details @auth @medium @local-only", () => {
     await expect(
       dialog.getByRole("heading", { name: "Reactions", exact: true })
     ).toBeVisible();
+    const selected = dialog.getByRole("button", { pressed: true });
     await touch.send("Input.dispatchTouchEvent", {
       type: "touchEnd",
       touchPoints: [],
@@ -793,6 +796,7 @@ test.describe("Touch reaction details @auth @medium @local-only", () => {
         includeHidden: true,
       })
     ).toBeAttached();
+    await expect(selected).toHaveAccessibleName("👍 3");
     await page.screenshot({
       path: testInfo.outputPath("reaction-dialog-mobile.png"),
     });

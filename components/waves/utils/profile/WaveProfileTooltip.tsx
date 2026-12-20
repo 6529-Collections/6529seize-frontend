@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/wave-stream-controls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { useTimeAgoShort } from "@/hooks/useDisplayTimeZone";
@@ -83,14 +84,18 @@ export default function WaveProfileTooltip({
                   {formatNumber(dropsCount)}
                 </span>
                 <span className="tw-text-iron-500">
-                  {dropsCount === 1 ? "Drop" : "Drops"}
+                  {dropsCount === 1
+                    ? t(locale, "waveStreamControls.profileSingleDrop")
+                    : t(locale, "waveStreamControls.profileMultipleDrops")}
                 </span>
               </span>
               <span className="tw-inline-flex tw-items-center tw-gap-1">
                 <span className="tw-font-medium tw-text-iron-100">
                   {formatNumber(subscribersCount)}
                 </span>
-                <span className="tw-text-iron-500">Joined</span>
+                <span className="tw-text-iron-500">
+                  {t(locale, "waveStreamControls.joinedStatus")}
+                </span>
               </span>
             </div>
             <div className="tw-mt-2 tw-text-[11px] tw-text-iron-500">

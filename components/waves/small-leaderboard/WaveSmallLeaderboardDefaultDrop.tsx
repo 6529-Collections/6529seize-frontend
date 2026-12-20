@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/wave-results-panel";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import React from "react";
@@ -192,7 +193,11 @@ export const WaveSmallLeaderboardDefaultDrop: React.FC<
                       ? drop.realtime_rating
                       : drop.rating_prediction
                   }
-                  tooltipLabel={isApproveWave ? "Votes given now" : undefined}
+                  tooltipLabel={
+                    isApproveWave
+                      ? t(locale, "waveResultsPanel.votesGivenNow")
+                      : undefined
+                  }
                 />
               </div>
               <div className="tw-mt-3">

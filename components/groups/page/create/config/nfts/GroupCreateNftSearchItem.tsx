@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/art-browse";
 import {
   DROPDOWN_CHECKMARK_CLASSES,
   getDropdownOptionStateClasses,
@@ -22,6 +25,8 @@ export default function GroupCreateNftSearchItem({
   readonly selected: ApiGroupOwnsNft[];
   readonly onSelect: (newV: NFTSearchResult) => void;
 }) {
+  const locale = useBrowserLocale();
+
   const NAME_ENUMS: Record<string, ApiGroupOwnsNftNameEnum> = {
     [GRADIENT_CONTRACT.toLowerCase()]: ApiGroupOwnsNftNameEnum.Gradients,
     [MEMES_CONTRACT.toLowerCase()]: ApiGroupOwnsNftNameEnum.Memes,
@@ -69,7 +74,7 @@ export default function GroupCreateNftSearchItem({
                       item.image_url,
                       ImageScale.W_AUTO_H_50
                     )}
-                    alt="Network Table Profile Picture"
+                    alt={t(locale, "artBrowse.networkTableProfilePictureLabel")}
                     className="tw-mx-auto tw-h-auto tw-max-h-full tw-w-auto tw-max-w-full tw-bg-transparent tw-object-contain"
                   />
                 </div>

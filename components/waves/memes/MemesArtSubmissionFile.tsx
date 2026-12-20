@@ -405,7 +405,10 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
                   connectedSize="sm"
                   items={providerOptions}
                   activeItem={externalProvider}
-                  filterLabel="Select hosting network"
+                  filterLabel={t(
+                    locale,
+                    "waveArtSubmission.selectHostingNetwork"
+                  )}
                   setSelected={handleProviderSelect}
                   size="sm"
                   fill={false}
@@ -469,7 +472,7 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
                 <div className="tw-flex tw-w-full tw-items-center tw-justify-between tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-700 tw-py-2 tw-text-sm tw-text-iron-200">
                   <span>{mediaTypeLabel}</span>
                   <span className="tw-text-xs tw-font-medium tw-text-iron-500">
-                    Fixed to interactive HTML (text/html)
+                    {t(locale, "waveArtSubmission.interactiveHtmlFixed")}
                   </span>
                 </div>
               </div>

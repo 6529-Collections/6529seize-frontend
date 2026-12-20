@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-stream-controls";
 
 import { UserFollowBtnSize } from "@/components/user/utils/UserFollowBtn";
 import type { DropInteractionParams } from "@/components/waves/drops/Drop";
@@ -27,6 +30,8 @@ export default function NotificationAllDrops({
   readonly onReply: (param: DropInteractionParams) => void;
   readonly onDropContentClick?: ((drop: ExtendedDrop) => void) | undefined;
 }) {
+  const locale = useBrowserLocale();
+
   const { createReplyClickHandler, createQuoteClickHandler } =
     useWaveNavigation();
   const drop = notification.related_drops?.[0];
@@ -42,12 +47,18 @@ export default function NotificationAllDrops({
       const isReset = notification.additional_context.vote === 0;
 
       if (isReset) {
-        return <span className="tw-text-iron-400">reset rating to 0</span>;
+        return (
+          <span className="tw-text-iron-400">
+            {t(locale, "waveStreamControls.resetRatingToZero")}
+          </span>
+        );
       }
 
       return (
         <>
-          <span className="tw-text-iron-400">rated</span>
+          <span className="tw-text-iron-400">
+            {t(locale, "waveStreamControls.notificationRated")}
+          </span>
           <span
             className={`${getNotificationVoteColor(
               notification.additional_context.vote
@@ -60,7 +71,11 @@ export default function NotificationAllDrops({
       );
     }
 
-    return <span className="tw-text-iron-400">posted</span>;
+    return (
+      <span className="tw-text-iron-400">
+        {t(locale, "waveStreamControls.notificationPosted")}
+      </span>
+    );
   };
 
   return (

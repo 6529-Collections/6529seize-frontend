@@ -1,3 +1,11 @@
+import {
+  LocalizedWaveStreamControlsCollection,
+  LocalizedWaveStreamControlsArtist,
+  LocalizedWaveStreamControlsSet,
+  LocalizedWaveStreamControlsLore,
+  LocalizedWaveStreamControlsViewOnHorizon,
+  LocalizedWaveStreamControlsViewOnXChain,
+} from "@/components/localized-static/sitewide-ui/wave-stream-controls";
 import { memo, useEffect, useState } from "react";
 
 import LinkHandlerFrame from "../LinkHandlerFrame";
@@ -27,11 +35,14 @@ type PepeAssetPreview = {
   readonly supply?: number | null | undefined;
   readonly holders?: number | null | undefined;
   readonly image?: string | null | undefined;
-  readonly links?: {
-    readonly horizon?: string | undefined;
-    readonly xchain?: string | undefined;
-    readonly wiki?: string | undefined;
-  } | null | undefined;
+  readonly links?:
+    | {
+        readonly horizon?: string | undefined;
+        readonly xchain?: string | undefined;
+        readonly wiki?: string | undefined;
+      }
+    | null
+    | undefined;
   readonly market?: Market | null | undefined;
 };
 
@@ -41,10 +52,13 @@ type PepeCollectionPreview = {
   readonly slug: string;
   readonly name?: string | undefined;
   readonly image?: string | null | undefined;
-  readonly stats?: {
-    readonly items?: number | null | undefined;
-    readonly floorSats?: number | null | undefined;
-  } | null | undefined;
+  readonly stats?:
+    | {
+        readonly items?: number | null | undefined;
+        readonly floorSats?: number | null | undefined;
+      }
+    | null
+    | undefined;
 };
 
 type PepeArtistPreview = {
@@ -53,10 +67,13 @@ type PepeArtistPreview = {
   readonly slug: string;
   readonly name?: string | undefined;
   readonly image?: string | null | undefined;
-  readonly stats?: {
-    readonly uniqueCards?: number | null | undefined;
-    readonly collections?: string[] | null | undefined;
-  } | null | undefined;
+  readonly stats?:
+    | {
+        readonly uniqueCards?: number | null | undefined;
+        readonly collections?: string[] | null | undefined;
+      }
+    | null
+    | undefined;
 };
 
 type PepeSetPreview = {
@@ -65,14 +82,20 @@ type PepeSetPreview = {
   readonly slug: string;
   readonly name?: string | undefined;
   readonly image?: string | null | undefined;
-  readonly stats?: {
-    readonly items?: number | null | undefined;
-    readonly fullSetFloorSats?: number | null | undefined;
-    readonly lastSaleValuationSats?: number | null | undefined;
-  } | null | undefined;
-  readonly links?: {
-    readonly wiki?: string | undefined;
-  } | null | undefined;
+  readonly stats?:
+    | {
+        readonly items?: number | null | undefined;
+        readonly fullSetFloorSats?: number | null | undefined;
+        readonly lastSaleValuationSats?: number | null | undefined;
+      }
+    | null
+    | undefined;
+  readonly links?:
+    | {
+        readonly wiki?: string | undefined;
+      }
+    | null
+    | undefined;
 };
 
 type PepePreview =
@@ -87,7 +110,13 @@ type PepeCardProps = {
   readonly href: string;
 };
 
-const Stat = ({ label, value }: { label: string; value?: string | null | undefined }) =>
+const Stat = ({
+  label,
+  value,
+}: {
+  label: string;
+  value?: string | null | undefined;
+}) =>
   value ? (
     <div className="tw-flex tw-items-baseline tw-gap-1 tw-text-xs tw-text-iron-300">
       <span className="tw-text-iron-400">{label}</span>
@@ -97,14 +126,18 @@ const Stat = ({ label, value }: { label: string; value?: string | null | undefin
 
 const formatters = {
   int: (value?: number | null) =>
-    typeof value === "number" ? value.toLocaleString(undefined, { maximumFractionDigits: 0 }) : null,
+    typeof value === "number"
+      ? value.toLocaleString(undefined, { maximumFractionDigits: 0 })
+      : null,
   sats: (value?: number | null) =>
-    typeof value === "number" ? `${Math.round(value).toLocaleString()} sats` : null,
+    typeof value === "number"
+      ? `${Math.round(value).toLocaleString()} sats`
+      : null,
   xcp: (value?: number | null) =>
     typeof value === "number" ? `${value.toFixed(4)} XCP` : null,
   ethFromSats: (value?: number | null, rate?: number | null) =>
     typeof value === "number" && typeof rate === "number" && rate > 0
-      ? `≈ ${(value / 1e8 * rate).toFixed(4)} ETH`
+      ? `≈ ${((value / 1e8) * rate).toFixed(4)} ETH`
       : null,
   ethFromXcp: (value?: number | null, rate?: number | null) =>
     typeof value === "number" && typeof rate === "number" && rate > 0
@@ -116,11 +149,11 @@ function renderLoadingState(href: string) {
   return (
     <LinkHandlerFrame href={href}>
       <div className="tw-flex tw-gap-3 tw-rounded-lg tw-border tw-border-iron-800 tw-bg-iron-900 tw-p-3">
-        <div className="tw-aspect-square tw-w-16 tw-rounded-md tw-bg-iron-800 tw-animate-pulse" />
+        <div className="tw-aspect-square tw-w-16 tw-animate-pulse tw-rounded-md tw-bg-iron-800" />
         <div className="tw-flex-1 tw-space-y-2">
-          <div className="tw-h-4 tw-w-2/3 tw-rounded tw-bg-iron-800 tw-animate-pulse" />
-          <div className="tw-h-3 tw-w-1/3 tw-rounded tw-bg-iron-800 tw-animate-pulse" />
-          <div className="tw-h-3 tw-w-1/2 tw-rounded tw-bg-iron-800 tw-animate-pulse" />
+          <div className="tw-h-4 tw-w-2/3 tw-animate-pulse tw-rounded tw-bg-iron-800" />
+          <div className="tw-h-3 tw-w-1/3 tw-animate-pulse tw-rounded tw-bg-iron-800" />
+          <div className="tw-h-3 tw-w-1/2 tw-animate-pulse tw-rounded tw-bg-iron-800" />
         </div>
       </div>
     </LinkHandlerFrame>
@@ -137,7 +170,9 @@ function renderFallback(href: string) {
         className="tw-flex tw-h-full tw-w-full tw-flex-col tw-justify-center tw-gap-y-1 tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-p-4 tw-text-left tw-no-underline tw-transition-colors tw-duration-200 hover:tw-border-iron-500 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
         aria-label="Open pepe.wtf"
       >
-        <span className="tw-text-sm tw-font-medium tw-text-iron-100">Open on pepe.wtf</span>
+        <span className="tw-text-sm tw-font-medium tw-text-iron-100">
+          Open on pepe.wtf
+        </span>
         <span className="tw-text-xs tw-text-iron-400">{href}</span>
       </a>
     </LinkHandlerFrame>
@@ -146,7 +181,9 @@ function renderFallback(href: string) {
 
 function renderImage(image: string | null | undefined, alt: string) {
   if (!image) {
-    return <div className="tw-aspect-square tw-w-16 tw-rounded-md tw-bg-iron-800" />;
+    return (
+      <div className="tw-aspect-square tw-w-16 tw-rounded-md tw-bg-iron-800" />
+    );
   }
 
   return (
@@ -167,15 +204,23 @@ function renderCollection(preview: PepeCollectionPreview) {
       <div className="tw-flex tw-gap-3 tw-rounded-lg tw-border tw-border-iron-800 tw-bg-iron-900 tw-p-3">
         {renderImage(preview.image, title)}
         <div className="tw-min-w-0 tw-flex-1">
-          <div className="tw-flex tw-items-center tw-gap-2 tw-flex-wrap">
-            <p className="tw-m-0 tw-text-sm tw-font-semibold tw-text-iron-100 tw-truncate">{title}</p>
+          <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+            <p className="tw-m-0 tw-truncate tw-text-sm tw-font-semibold tw-text-iron-100">
+              {title}
+            </p>
             <span className="tw-inline-flex tw-items-center tw-rounded tw-bg-iron-800 tw-px-2 tw-py-0.5 tw-text-[10px] tw-font-medium tw-text-iron-200">
-              Collection
+              <LocalizedWaveStreamControlsCollection />
             </span>
           </div>
           <div className="tw-mt-2 tw-flex tw-flex-wrap tw-gap-x-4 tw-gap-y-1">
-            <Stat label="Items" value={formatters.int(preview.stats?.items ?? null)} />
-            <Stat label="Floor" value={formatters.sats(preview.stats?.floorSats ?? null)} />
+            <Stat
+              label="Items"
+              value={formatters.int(preview.stats?.items ?? null)}
+            />
+            <Stat
+              label="Floor"
+              value={formatters.sats(preview.stats?.floorSats ?? null)}
+            />
           </div>
           <div className="tw-mt-2">
             <a
@@ -202,14 +247,19 @@ function renderArtist(preview: PepeArtistPreview) {
       <div className="tw-flex tw-gap-3 tw-rounded-lg tw-border tw-border-iron-800 tw-bg-iron-900 tw-p-3">
         {renderImage(preview.image, title)}
         <div className="tw-min-w-0 tw-flex-1">
-          <div className="tw-flex tw-items-center tw-gap-2 tw-flex-wrap">
-            <p className="tw-m-0 tw-text-sm tw-font-semibold tw-text-iron-100 tw-truncate">{title}</p>
+          <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+            <p className="tw-m-0 tw-truncate tw-text-sm tw-font-semibold tw-text-iron-100">
+              {title}
+            </p>
             <span className="tw-inline-flex tw-items-center tw-rounded tw-bg-iron-800 tw-px-2 tw-py-0.5 tw-text-[10px] tw-font-medium tw-text-iron-200">
-              Artist
+              <LocalizedWaveStreamControlsArtist />
             </span>
           </div>
           <div className="tw-mt-2 tw-flex tw-flex-wrap tw-gap-x-4 tw-gap-y-1">
-            <Stat label="Unique cards" value={formatters.int(preview.stats?.uniqueCards ?? null)} />
+            <Stat
+              label="Unique cards"
+              value={formatters.int(preview.stats?.uniqueCards ?? null)}
+            />
             <Stat label="Collections" value={collections ?? null} />
           </div>
           <div className="tw-mt-2">
@@ -236,17 +286,25 @@ function renderSet(preview: PepeSetPreview) {
       <div className="tw-flex tw-gap-3 tw-rounded-lg tw-border tw-border-iron-800 tw-bg-iron-900 tw-p-3">
         {renderImage(preview.image, title)}
         <div className="tw-min-w-0 tw-flex-1">
-          <div className="tw-flex tw-items-center tw-gap-2 tw-flex-wrap">
-            <p className="tw-m-0 tw-text-sm tw-font-semibold tw-text-iron-100 tw-truncate">{title}</p>
+          <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+            <p className="tw-m-0 tw-truncate tw-text-sm tw-font-semibold tw-text-iron-100">
+              {title}
+            </p>
             <span className="tw-inline-flex tw-items-center tw-rounded tw-bg-iron-800 tw-px-2 tw-py-0.5 tw-text-[10px] tw-font-medium tw-text-iron-200">
-              Set
+              <LocalizedWaveStreamControlsSet />
             </span>
           </div>
           <div className="tw-mt-2 tw-flex tw-flex-wrap tw-gap-x-4 tw-gap-y-1">
-            <Stat label="Items" value={formatters.int(preview.stats?.items ?? null)} />
-            <Stat label="Full set floor" value={formatters.sats(preview.stats?.fullSetFloorSats ?? null)} />
+            <Stat
+              label="Items"
+              value={formatters.int(preview.stats?.items ?? null)}
+            />
+            <Stat
+              label="Full set floor"
+              value={formatters.sats(preview.stats?.fullSetFloorSats ?? null)}
+            />
           </div>
-          <div className="tw-mt-2 tw-flex tw-gap-3 tw-flex-wrap">
+          <div className="tw-mt-2 tw-flex tw-flex-wrap tw-gap-3">
             <a
               className="tw-text-xs tw-text-primary-300 hover:tw-underline"
               href={preview.href}
@@ -262,7 +320,7 @@ function renderSet(preview: PepeSetPreview) {
                 target="_blank"
                 rel="nofollow noopener noreferrer"
               >
-                Lore
+                <LocalizedWaveStreamControlsLore />
               </a>
             ) : null}
           </div>
@@ -286,25 +344,40 @@ function renderAsset(preview: PepeAssetPreview, originalHref: string) {
       : null;
 
   const bestAskPrimary =
-    (preview.market?.bestAskSats && formatters.sats(preview.market.bestAskSats)) ||
+    (preview.market?.bestAskSats &&
+      formatters.sats(preview.market.bestAskSats)) ||
     (preview.market?.bestAskXcp && formatters.xcp(preview.market.bestAskXcp)) ||
     null;
   const bestAskEth =
     (preview.market?.bestAskSats &&
-      formatters.ethFromSats(preview.market.bestAskSats, preview.market.approxEthPerBtc)) ||
+      formatters.ethFromSats(
+        preview.market.bestAskSats,
+        preview.market.approxEthPerBtc
+      )) ||
     (preview.market?.bestAskXcp &&
-      formatters.ethFromXcp(preview.market.bestAskXcp, preview.market.approxEthPerXcp)) ||
+      formatters.ethFromXcp(
+        preview.market.bestAskXcp,
+        preview.market.approxEthPerXcp
+      )) ||
     null;
 
   const lastSalePrimary =
-    (preview.market?.lastSaleSats && formatters.sats(preview.market.lastSaleSats)) ||
-    (preview.market?.lastSaleXcp && formatters.xcp(preview.market.lastSaleXcp)) ||
+    (preview.market?.lastSaleSats &&
+      formatters.sats(preview.market.lastSaleSats)) ||
+    (preview.market?.lastSaleXcp &&
+      formatters.xcp(preview.market.lastSaleXcp)) ||
     null;
   const lastSaleEth =
     (preview.market?.lastSaleSats &&
-      formatters.ethFromSats(preview.market.lastSaleSats, preview.market.approxEthPerBtc)) ||
+      formatters.ethFromSats(
+        preview.market.lastSaleSats,
+        preview.market.approxEthPerBtc
+      )) ||
     (preview.market?.lastSaleXcp &&
-      formatters.ethFromXcp(preview.market.lastSaleXcp, preview.market.approxEthPerXcp)) ||
+      formatters.ethFromXcp(
+        preview.market.lastSaleXcp,
+        preview.market.approxEthPerXcp
+      )) ||
     null;
 
   return (
@@ -312,8 +385,10 @@ function renderAsset(preview: PepeAssetPreview, originalHref: string) {
       <div className="tw-flex tw-gap-3 tw-rounded-lg tw-border tw-border-iron-800 tw-bg-iron-900 tw-p-3">
         {renderImage(preview.image, name)}
         <div className="tw-min-w-0 tw-flex-1">
-          <div className="tw-flex tw-items-center tw-gap-2 tw-flex-wrap">
-            <p className="tw-m-0 tw-text-sm tw-font-semibold tw-text-iron-100 tw-truncate">{name}</p>
+          <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+            <p className="tw-m-0 tw-truncate tw-text-sm tw-font-semibold tw-text-iron-100">
+              {name}
+            </p>
             {chips.map((chip) => (
               <span
                 key={chip}
@@ -323,16 +398,28 @@ function renderAsset(preview: PepeAssetPreview, originalHref: string) {
               </span>
             ))}
           </div>
-          <p className="tw-mt-0.5 tw-mb-0 tw-text-xs tw-text-iron-300 tw-truncate">
+          <p className="tw-mb-0 tw-mt-0.5 tw-truncate tw-text-xs tw-text-iron-300">
             {[preview.artist, seriesCard].filter(Boolean).join(" · ")}
           </p>
           <div className="tw-mt-2 tw-flex tw-flex-wrap tw-gap-x-4 tw-gap-y-1">
-            <Stat label="Supply" value={formatters.int(preview.supply ?? null)} />
-            <Stat label="Holders" value={formatters.int(preview.holders ?? null)} />
-            <Stat label="List" value={[bestAskPrimary, bestAskEth].filter(Boolean).join(" ")} />
-            <Stat label="Last sale" value={[lastSalePrimary, lastSaleEth].filter(Boolean).join(" ")} />
+            <Stat
+              label="Supply"
+              value={formatters.int(preview.supply ?? null)}
+            />
+            <Stat
+              label="Holders"
+              value={formatters.int(preview.holders ?? null)}
+            />
+            <Stat
+              label="List"
+              value={[bestAskPrimary, bestAskEth].filter(Boolean).join(" ")}
+            />
+            <Stat
+              label="Last sale"
+              value={[lastSalePrimary, lastSaleEth].filter(Boolean).join(" ")}
+            />
           </div>
-          <div className="tw-mt-2 tw-flex tw-gap-3 tw-flex-wrap">
+          <div className="tw-mt-2 tw-flex tw-flex-wrap tw-gap-3">
             <a
               className="tw-text-xs tw-text-primary-300 hover:tw-underline"
               href={preview.href}
@@ -348,7 +435,7 @@ function renderAsset(preview: PepeAssetPreview, originalHref: string) {
                 target="_blank"
                 rel="nofollow noopener noreferrer"
               >
-                View on Horizon
+                <LocalizedWaveStreamControlsViewOnHorizon />
               </a>
             ) : null}
             {preview.links?.xchain ? (
@@ -358,7 +445,7 @@ function renderAsset(preview: PepeAssetPreview, originalHref: string) {
                 target="_blank"
                 rel="nofollow noopener noreferrer"
               >
-                View on XChain
+                <LocalizedWaveStreamControlsViewOnXChain />
               </a>
             ) : null}
             {preview.links?.wiki ? (
@@ -368,7 +455,7 @@ function renderAsset(preview: PepeAssetPreview, originalHref: string) {
                 target="_blank"
                 rel="nofollow noopener noreferrer"
               >
-                Lore
+                <LocalizedWaveStreamControlsLore />
               </a>
             ) : null}
           </div>
@@ -387,9 +474,12 @@ const PepeCard = memo(function PepeCard({ kind, slug, href }: PepeCardProps) {
     setPreview(null);
     setHasError(false);
 
-    fetch(`/api/pepe/resolve?kind=${encodeURIComponent(kind)}&slug=${encodeURIComponent(slug)}`, {
-      signal: controller.signal,
-    })
+    fetch(
+      `/api/pepe/resolve?kind=${encodeURIComponent(kind)}&slug=${encodeURIComponent(slug)}`,
+      {
+        signal: controller.signal,
+      }
+    )
       .then((response) => {
         if (!response.ok) {
           throw new Error(`Request failed with status ${response.status}`);

@@ -12,6 +12,7 @@ import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrappe
 import MobileNavigationView from "@/components/mobile-navigation/MobileNavigationView";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import WaveHeaderNameEditInput from "./WaveHeaderNameEditInput";
 import { MobilePageDraft } from "@/components/mobile-navigation/MobilePageContext";
 import Button from "@/components/utils/button/Button";
@@ -62,8 +63,8 @@ export default function WaveHeaderNameEditModal({
     onError: (error) => {
       setToast({
         type: "error",
-        title: "Couldn't rename this wave.",
-        description: "Please try again.",
+        title: t(locale, "waves.streamControls.waveHeader.renameFailed"),
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });
     },

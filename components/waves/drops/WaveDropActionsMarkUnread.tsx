@@ -2,6 +2,7 @@
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import IconButton from "@/components/utils/button/IconButton";
 
 import { useAuth } from "@/components/auth/Auth";
@@ -100,7 +101,7 @@ export default function WaveDropActionsMarkUnread({
       }
 
       setToast({
-        message: "Marked as unread.",
+        title: t(locale, "waves.dropControls.dropActions.markedUnread"),
         type: "success",
       });
 

@@ -233,7 +233,7 @@ export const WaveleaderboardSort: React.FC<WaveleaderboardSortProps> = ({
       <CommonDropdown<WaveDropsLeaderboardSort>
         items={items}
         activeItem={sort}
-        filterLabel="Sort"
+        filterLabel={t(locale, "waveResultsPanel.sort")}
         setSelected={onSortChange}
         onItemSelection={(value, element, isTrusted) => {
           activate(

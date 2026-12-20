@@ -273,7 +273,7 @@ const MyStreamWavePolls: React.FC<MyStreamWavePollsProps> = ({
           <CommonDropdown<WavePollsSortOption>
             items={SORT_ITEMS}
             activeItem={sort}
-            filterLabel="Sort"
+            filterLabel={t(locale, "waveStreamControls.sort")}
             setSelected={setSort}
             variant={isPhone ? "compact" : "regular"}
             size={isPhone ? undefined : "sm"}

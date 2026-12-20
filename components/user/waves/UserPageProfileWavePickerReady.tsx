@@ -159,7 +159,11 @@ function PanelCandidateWaveRow({
             onClick={() => onSelect(wave.id)}
             loading={isSubmitting}
           >
-            <span>{isSubmitting ? "Setting active" : "Set active"}</span>
+            <span>
+              {isSubmitting
+                ? t(locale, "profileDisplay.settingActiveStatus")
+                : t(locale, "profileDisplay.setActiveAction")}
+            </span>
           </Button>
         )}
       </div>

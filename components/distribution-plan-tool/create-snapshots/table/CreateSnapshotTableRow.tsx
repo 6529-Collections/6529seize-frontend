@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/emma";
 
 import type { DistributionPlanTokenPoolDownload } from "@/components/allowlist-tool/allowlist-tool.types";
 import {
@@ -330,6 +333,8 @@ export default function CreateSnapshotTableRow({
   snapshot: CreateSnapshotSnapshot;
   refreshDownloads: () => Promise<void>;
 }) {
+  const locale = useBrowserLocale();
+
   const [_, copyToClipboard] = useCopyToClipboard();
   const download = snapshot.download;
   const [copiedField, setCopiedField] = useState<CopyableField>(null);
@@ -457,7 +462,7 @@ export default function CreateSnapshotTableRow({
       <td className="tw-whitespace-nowrap tw-px-3 tw-py-4">
         <CopyableValue
           displayValue={contractText}
-          label="contract number"
+          label={t(locale, "emma.contractNumberFieldLabel")}
           copied={copiedField === "contract"}
           onCopy={copyContract}
         />
@@ -465,7 +470,7 @@ export default function CreateSnapshotTableRow({
       <td className="tw-whitespace-nowrap tw-px-3 tw-py-4">
         <CopyableValue
           displayValue={blockNoText}
-          label="block number"
+          label={t(locale, "emma.blockNumberLabel")}
           copied={copiedField === "blockNo"}
           onCopy={copyBlockNumber}
         />
@@ -508,7 +513,7 @@ export default function CreateSnapshotTableRow({
         {haveConsolidatedBlockNo && (
           <CopyableValue
             displayValue={consolidatedBlockNoText}
-            label="consolidation block number"
+            label={t(locale, "emma.consolidationBlockNumberLabel")}
             copied={copiedField === "consolidatedBlockNo"}
             onCopy={copyConsolidatedBlockNumber}
           />

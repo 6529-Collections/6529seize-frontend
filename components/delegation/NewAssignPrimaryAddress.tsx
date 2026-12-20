@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/profile-display";
 
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -247,8 +248,8 @@ export default function NewAssignPrimaryAddress(props: Readonly<Props>) {
       title={`Assign Primary Address${
         subdelegation ? " as Delegation Manager" : ""
       }`}
-      description="Choose the primary wallet used for TDH within an existing consolidation."
-      closeTitle="Primary Address"
+      description={t(locale, "profileDisplay.helpChoosePrimaryWallet")}
+      closeTitle={t(locale, "profileDisplay.primaryAddress")}
       onHide={onHide}
     >
       {fetchingProfile ? (
@@ -256,7 +257,7 @@ export default function NewAssignPrimaryAddress(props: Readonly<Props>) {
       ) : (
         !connectedProfile && (
           <div className="tw-rounded-lg tw-bg-iron-950 tw-p-4 tw-text-base tw-font-semibold tw-text-white">
-            Connect Wallet to continue
+            {t(locale, "profileDisplay.actionConnectWalletToContinue")}
           </div>
         )
       )}

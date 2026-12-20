@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/network-browse";
 
 import { useSetTitle } from "@/contexts/TitleContext";
 import styles from "@/styles/Home.module.css";
@@ -13,6 +16,8 @@ import {
 } from "@/components/about/AboutLayout";
 
 export default function BuidlPage() {
+  const locale = useBrowserLocale();
+
   useSetTitle("BUIDL");
 
   return (
@@ -30,12 +35,11 @@ export default function BuidlPage() {
               />
               <div className="tw-mt-6">
                 <h1 className={ABOUT_DOCUMENTATION_PAGE_TITLE_CLASS_NAME}>
-                  We are going to BUIDL together to spread the word about a
-                  decentralized metaverse.
+                  {t(locale, "networkBrowse.buidlTogetherMetaverseIntro")}
                 </h1>
               </div>
               <p className="tw-mb-0 tw-mt-4 tw-text-base tw-leading-7 tw-text-iron-300">
-                Tools to help in this goal are coming soon.
+                {t(locale, "networkBrowse.goalToolsComingSoon")}
               </p>
             </header>
           </Col>

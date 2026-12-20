@@ -210,7 +210,9 @@ export function NftEditRanges({
                 className="tw-bg-transparent desktop-hover:hover:tw-border-primary-500 desktop-hover:hover:tw-bg-transparent"
                 onClick={onToggle}
               >
-                {isEditing ? "Hide text editor" : "Edit as text"}
+                {isEditing
+                  ? t(locale, "tokenPicker.actionHideTextEditor")
+                  : t(locale, "tokenPicker.editAsText")}
               </Button>
             )}
             {showClearButton && (

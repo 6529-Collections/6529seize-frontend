@@ -745,10 +745,11 @@ function WaveDropReaction({
         onClick={handleClick}
         disabled={!canReact}
         aria-disabled={!canReact}
+        aria-pressed={selected}
         {...(!isTouchDevice && { "data-tooltip-id": tooltipId })}
         data-text-selection-exclude="true"
         className={clsx(
-          "tw-mt-1 tw-inline-flex tw-items-center tw-gap-x-2 tw-rounded-lg tw-border tw-border-solid tw-px-2 tw-py-1 tw-shadow-sm",
+          "tw-mt-1 tw-inline-flex tw-items-center tw-gap-x-2 tw-rounded-lg tw-border tw-border-solid tw-px-2 tw-py-1 tw-shadow-sm focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300",
           canReact ? "hover:tw-text-iron-100" : "tw-cursor-default",
           borderStyle,
           bgStyle,
@@ -763,6 +764,7 @@ function WaveDropReaction({
           <span
             className={clsx(
               "tw-min-w-[2ch] tw-text-xs tw-font-normal tw-leading-none",
+              selected && "tw-underline tw-underline-offset-2",
               animationStyle
             )}
           >

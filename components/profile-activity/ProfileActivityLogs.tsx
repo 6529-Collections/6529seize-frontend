@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/profile-display";
 
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -176,7 +177,7 @@ export default function ProfileActivityLogs({
                 <CommonTabs
                   items={DIRECTION_TAB_ITEMS}
                   activeItem={targetType}
-                  filterLabel="Filter direction"
+                  filterLabel={t(locale, "profileDisplay.filterDirection")}
                   setSelected={onTargetType}
                   variant={useProfilePills ? "sub-view" : "connected"}
                   connectedSize="sm"
@@ -209,7 +210,7 @@ export default function ProfileActivityLogs({
                 <CommonTabs
                   items={MATTER_TAB_ITEMS}
                   activeItem={matter}
-                  filterLabel="Filter matter"
+                  filterLabel={t(locale, "profileDisplay.filterMatter")}
                   setSelected={onMatterChange}
                   variant={useProfilePills ? "sub-view" : "connected"}
                   connectedSize="sm"
@@ -220,7 +221,7 @@ export default function ProfileActivityLogs({
                   <CommonTabs
                     items={DIRECTION_TAB_ITEMS}
                     activeItem={targetType}
-                    filterLabel="Filter direction"
+                    filterLabel={t(locale, "profileDisplay.filterDirection")}
                     setSelected={onTargetType}
                     variant={useProfilePills ? "sub-view" : "connected"}
                     connectedSize="sm"

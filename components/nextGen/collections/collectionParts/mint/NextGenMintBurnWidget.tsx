@@ -1,4 +1,7 @@
 "use client";
+import { t as translateUi } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/nextgen-gallery";
 
 import DesktopWalletTransactionGate from "@/components/desktop/DesktopWalletTransactionGate";
 import { isWalletConnectionResolving } from "@/components/auth/authResolution";
@@ -51,6 +54,8 @@ interface Props {
 }
 
 export default function NextGenMintBurnWidget(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
+
   const account = useSeizeConnectContext();
   const chainId = useChainId();
   const { seizeConnect } = useSeizeConnectContext();
@@ -313,18 +318,22 @@ export default function NextGenMintBurnWidget(props: Readonly<Props>) {
       >
         <section className="tw-rounded-lg tw-border tw-border-solid tw-border-white/5 tw-bg-black/20 tw-p-3">
           <h3 className="tw-mb-3 tw-mt-0 tw-text-base tw-font-semibold tw-text-white">
-            Burn Details
+            {translateUi(locale, "nextgenGallery.labelBurnDetails")}
           </h3>
           <dl className="tw-m-0 tw-grid tw-gap-3">
             <div className="tw-grid tw-gap-1 sm:tw-grid-cols-[8rem_minmax(0,1fr)]">
-              <dt className="tw-text-sm tw-text-iron-400">Contract</dt>
+              <dt className="tw-text-sm tw-text-iron-400">
+                {translateUi(locale, "nextgenGallery.contractLabel")}
+              </dt>
               <dd className="tw-m-0 tw-break-all tw-text-sm tw-text-white">
                 {props.collection_merkle.burn_collection}
               </dd>
             </div>
             {!!props.collection_merkle.burn_collection_id && (
               <div className="tw-grid tw-gap-1 sm:tw-grid-cols-[8rem_minmax(0,1fr)]">
-                <dt className="tw-text-sm tw-text-iron-400">Collection</dt>
+                <dt className="tw-text-sm tw-text-iron-400">
+                  {translateUi(locale, "nextgenGallery.labelCollection")}
+                </dt>
                 <dd className="tw-m-0 tw-text-sm tw-text-white">
                   {props.collection_merkle.burn_collection_id}
                 </dd>
@@ -332,7 +341,9 @@ export default function NextGenMintBurnWidget(props: Readonly<Props>) {
             )}
             {maxTokenIndex !== null && maxTokenIndex > 0 && (
               <div className="tw-grid tw-gap-1 sm:tw-grid-cols-[8rem_minmax(0,1fr)]">
-                <dt className="tw-text-sm tw-text-iron-400">Tokens</dt>
+                <dt className="tw-text-sm tw-text-iron-400">
+                  {translateUi(locale, "nextgenGallery.labelTokens")}
+                </dt>
                 <dd className="tw-m-0 tw-text-sm tw-text-white">
                   #{minTokenIndex} – #{maxTokenIndex}
                 </dd>
@@ -351,7 +362,10 @@ export default function NextGenMintBurnWidget(props: Readonly<Props>) {
             <span>Mint To</span>
             <MintInfoTooltip
               id={`mint-to-info-${props.collection.id}`}
-              label="Burn-to-mint recipient help"
+              label={translateUi(
+                locale,
+                "nextgenGallery.helpBurnToMintRecipient"
+              )}
               content="In burns to mint, the token is minted to the address that burns the token."
             />
           </div>
@@ -364,7 +378,10 @@ export default function NextGenMintBurnWidget(props: Readonly<Props>) {
             htmlFor={`burn-token-${props.collection.id}`}
             className="tw-text-sm tw-font-medium tw-text-iron-300"
           >
-            Select token from Burn collection
+            {translateUi(
+              locale,
+              "nextgenGallery.labelSelectTokenFromBurnCollection"
+            )}
           </label>
           <select
             id={`burn-token-${props.collection.id}`}

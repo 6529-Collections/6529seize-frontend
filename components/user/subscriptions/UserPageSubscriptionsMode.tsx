@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/profile-display";
 
 import { AuthContext } from "@/components/auth/Auth";
 import type { SubscriptionDetails } from "@/generated/models/SubscriptionDetails";
@@ -54,10 +55,10 @@ export default function UserPageSubscriptionsMode(
       const responseAuto = response.automatic;
       setIsAuto(responseAuto);
       setToast({
-        title: "Subscription mode updated.",
+        title: t(locale, "profileDisplay.subscriptionModeUpdated"),
         description: responseAuto
-          ? "Automatic mode is on for upcoming drops."
-          : "Manual mode is on for upcoming drops.",
+          ? t(locale, "profileDisplay.automaticModeOnForUpcomingDrops")
+          : t(locale, "profileDisplay.manualModeOnForUpcomingDrops"),
         type: "success",
       });
       props.refresh();
@@ -65,8 +66,8 @@ export default function UserPageSubscriptionsMode(
       setIsUpdating(false);
       setToast({
         type: "error",
-        title: "Couldn't update subscription mode.",
-        description: "Please try again.",
+        title: t(locale, "profileDisplay.subscriptionModeUpdateFailed"),
+        description: t(locale, "profileDisplay.retryPrompt"),
         details: getToastErrorDetails(e, "Could not set subscription mode."),
       });
       return;

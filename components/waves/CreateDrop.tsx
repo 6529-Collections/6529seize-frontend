@@ -41,6 +41,7 @@ import {
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-composition";
 import { useModerationRejectedDropDelivery } from "./useModerationRejectedDropDelivery";
 import { PROFILE_SUSPENDED_ERROR_CODE } from "@/services/api/content-moderation-api";
 import { PUBLIC_PROFILE_MODERATION_STATUS_QUERY_KEY } from "@/services/content-moderation/content-moderation-query";
@@ -484,7 +485,7 @@ export default function CreateDrop({
         curationComposerVariant === "leaderboard"
       ) {
         setToast({
-          message: "Drop submitted.",
+          title: t(locale, "waves.composition.dropComposer.submitted"),
           type: "success",
         });
       }

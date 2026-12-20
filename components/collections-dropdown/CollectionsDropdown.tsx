@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/art-browse";
 
 import CommonDropdownItemsWrapper from "@/components/utils/select/dropdown/CommonDropdownItemsWrapper";
 import { publicEnv } from "@/config/env";
@@ -14,7 +17,13 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 
-type CollectionType = "memes" | "gradient" | "nextgen" | "memelab" | "rememes" | "stream";
+type CollectionType =
+  | "memes"
+  | "gradient"
+  | "nextgen"
+  | "memelab"
+  | "rememes"
+  | "stream";
 type CollectionsDropdownVariant = "default" | "title" | "brand";
 
 interface CollectionItem {
@@ -48,6 +57,8 @@ interface Props {
 }
 
 export default function CollectionsDropdown(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
+
   const variant = props.variant ?? "default";
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
@@ -151,7 +162,7 @@ export default function CollectionsDropdown(props: Readonly<Props>) {
       {renderTrigger()}
       <CommonDropdownItemsWrapper
         isOpen={isOpen}
-        filterLabel="Collection"
+        filterLabel={t(locale, "artBrowse.collection")}
         buttonRef={buttonRef}
         setOpen={setIsOpen}
         onIsMobile={setIsMobile}

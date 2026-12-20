@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-drop-controls";
 
 import { useState, useContext } from "react";
 import { useSignMessage, useSignTypedData } from "wagmi";
@@ -27,6 +30,8 @@ const DROP_SIGNATURE_FAILED_MESSAGE =
  * @returns Object with signDrop function and loading state
  */
 export const useDropSignature = () => {
+  const locale = useBrowserLocale();
+
   const [isLoading, setIsLoading] = useState(false);
   const signMessage = useSignMessage();
   const signTypedData = useSignTypedData();
@@ -94,7 +99,7 @@ export const useDropSignature = () => {
 
       if (clientSignature.userRejected) {
         setToast({
-          message: "Signature request was canceled in your wallet.",
+          message: t(locale, "waveDropControls.signatureRequestCanceled"),
           type: "error",
         });
         return { success: false };
@@ -116,8 +121,8 @@ export const useDropSignature = () => {
     } catch (error) {
       setToast({
         type: "error",
-        title: "Couldn't sign this drop.",
-        description: "Check your wallet and try again.",
+        title: t(locale, "waveDropControls.errorSignDrop"),
+        description: t(locale, "waveDropControls.walletCheckTryAgain"),
         details: getToastErrorDetails(error),
       });
       return { success: false };

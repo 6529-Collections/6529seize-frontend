@@ -58,6 +58,8 @@ function IdentityUnavailable({
   readonly errorMessage: string | null;
   readonly disabled: boolean;
 }) {
+  const uiLocale = useBrowserLocale();
+
   return (
     <div
       className={`tw-rounded-xl tw-border tw-border-solid tw-bg-black/40 tw-px-4 tw-py-3 tw-shadow-inner ${
@@ -69,7 +71,7 @@ function IdentityUnavailable({
       </p>
       <p className="tw-mb-0 tw-mt-1 tw-text-xs tw-leading-5 tw-text-iron-400">
         {errorMessage ??
-          "We couldn't determine your identity for this submission."}
+          t(uiLocale, "waveComposition.submissionIdentityUndetermined")}
       </p>
     </div>
   );
@@ -88,6 +90,8 @@ function IdentitySelectionCard({
   readonly clickable: boolean;
   readonly onOpenPicker: () => void;
 }) {
+  const uiLocale2 = useBrowserLocale();
+
   const content = (
     <div className="tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-3">
       <IdentityAvatar identity={identity} />
@@ -96,7 +100,8 @@ function IdentitySelectionCard({
           {identity.label}
         </p>
         <p className="tw-mb-0 tw-mt-1 tw-truncate tw-text-xs tw-font-medium tw-text-iron-500">
-          {identity.secondaryLabel ?? "Selected identity for this drop."}
+          {identity.secondaryLabel ??
+            t(uiLocale2, "waveComposition.selectedIdentityForDrop")}
         </p>
       </div>
     </div>

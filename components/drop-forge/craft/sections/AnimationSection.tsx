@@ -327,8 +327,7 @@ export default function AnimationSection({
         {showAddFlow && replaceMode === null && (
           <>
             <p className="tw-mb-0 tw-text-sm tw-text-iron-400">
-              Optional. Add a video, GLB, or interactive HTML (IPFS/Arweave
-              link).
+              {t(locale, "dropForge.optionalMediaHint")}
             </p>
             <button
               type="button"

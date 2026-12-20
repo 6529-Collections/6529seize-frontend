@@ -51,6 +51,8 @@ const CARD_STATUS_CONTAINER_CLASS =
   "tw-col-start-2 tw-row-start-1 tw-flex tw-max-w-[7.5rem] tw-flex-col tw-items-end tw-gap-2 sm:tw-max-w-none";
 
 function ClaimCardThumbnail({ claim }: Readonly<{ claim: MintingClaim }>) {
+  const uiLocale = useBrowserLocale();
+
   const animationInfo = claim.animation_url
     ? getDropForgeAnimationInfo(claim)
     : null;
@@ -87,7 +89,7 @@ function ClaimCardThumbnail({ claim }: Readonly<{ claim: MintingClaim }>) {
             kind="captions"
             src="data:text/vtt,WEBVTT"
             srcLang="en"
-            label="English"
+            label={t(uiLocale, "dropForge.englishLanguageLabel")}
           />
         </video>
       ) : (
@@ -235,7 +237,9 @@ export default function DropForgeClaimsListPageClient({
       {data && (
         <>
           {data.claims.length === 0 && !loading ? (
-            <p className="tw-text-iron-400">No claims found</p>
+            <p className="tw-text-iron-400">
+              {t(locale, "dropForge.noClaimsFoundStatus")}
+            </p>
           ) : (
             <div className="tw-flex tw-flex-col tw-gap-4">
               {data.claims.map((claim) => (

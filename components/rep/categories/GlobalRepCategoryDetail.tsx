@@ -533,7 +533,7 @@ function PaginatedTable({
             connectedSize="sm"
             items={SORTS}
             activeItem={effectiveSort}
-            filterLabel="Sort category rows"
+            filterLabel={t(locale, "ratingDisplay.sortRepCategoryRows")}
             setSelected={onSortChange}
             isItemDisabled={(option) =>
               tab === "recent" && option.value !== "recent"
@@ -659,7 +659,7 @@ export default function GlobalRepCategoryDetail({
               connectedSize="sm"
               items={SCOPES}
               activeItem={activeScope}
-              filterLabel="REP category scope"
+              filterLabel={t(locale, "ratingDisplay.repCategoryScope")}
               setSelected={setActiveScope}
               size="sm"
               fill={false}

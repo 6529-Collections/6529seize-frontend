@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/drop-forge";
 import {
   ArrowLeftIcon,
   ArrowTopRightOnSquareIcon,
@@ -98,6 +101,8 @@ export function DropForgeLaunchClaimHeader({
   craftHref: string;
   showAutoLaunch: boolean;
 }>) {
+  const locale = useBrowserLocale();
+
   return (
     <div className="tw-mb-6">
       <div className="tw-flex tw-flex-col tw-gap-2 sm:tw-flex-row sm:tw-items-center sm:tw-gap-4">
@@ -106,14 +111,14 @@ export function DropForgeLaunchClaimHeader({
           className="tw-inline-flex tw-w-full tw-items-center tw-justify-center tw-gap-2 tw-text-iron-400 tw-no-underline hover:tw-text-iron-50 sm:tw-w-auto sm:tw-justify-start"
         >
           <ArrowLeftIcon className="tw-h-5 tw-w-5 tw-flex-shrink-0" />
-          Back to Launch list
+          {t(locale, "dropForge.backToLaunchListAction")}
         </Link>
         <Link
           href={craftHref}
           className="tw-inline-flex tw-w-full tw-items-center tw-justify-center tw-gap-2 tw-text-iron-400 tw-no-underline hover:tw-text-iron-50 sm:tw-ml-auto sm:tw-w-auto sm:tw-justify-start"
         >
           <ArrowTopRightOnSquareIcon className="tw-h-5 tw-w-5 tw-flex-shrink-0" />
-          Go to Craft
+          {t(locale, "dropForge.goToCraftAction")}
         </Link>
       </div>
       <div className="tw-mt-2 tw-flex tw-flex-col tw-items-center tw-gap-3 sm:tw-flex-row sm:tw-items-start sm:tw-justify-between">
@@ -213,13 +218,17 @@ function DropForgeActionCompletionToggle({
   ariaLabel: string;
   onToggle: (action: string, completed: boolean) => Promise<void>;
 }>) {
+  const uiLocale = useBrowserLocale();
+
   if (!action) {
     return null;
   }
 
   return (
     <div className="tw-inline-flex tw-items-center tw-gap-3">
-      <span className="tw-text-sm tw-text-iron-400">Completed</span>
+      <span className="tw-text-sm tw-text-iron-400">
+        {t(uiLocale, "dropForge.completedStatus")}
+      </span>
       <Toggle
         checked={action.completed}
         disabled={disabled}
