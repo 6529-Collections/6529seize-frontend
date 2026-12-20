@@ -239,7 +239,7 @@ test.describe("Museum series pages @surface @readonly", () => {
       });
     });
 
-    test("keeps three-digit values inside the byte grid in Types", async ({
+    test("keeps byte values and trait counts readable in Types", async ({
       page,
     }) => {
       await withDiagnostics(page, async () => {
@@ -260,6 +260,37 @@ test.describe("Museum series pages @surface @readonly", () => {
             .map((cell) => cell.getAttribute("aria-label"))
         );
         expect(overrun).toEqual([]);
+
+        // The narrow layout uses a list instead of the trait table.
+        await page.setViewportSize({ width: 320, height: 640 });
+        const names = page
+          .getByRole("region", { name: "SquiggleDAO's names", exact: true })
+          .getByRole("listitem");
+        await expect(names.first()).toBeVisible();
+        const overlapping = await names.evaluateAll((items) => {
+          function textBounds(el: Element) {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return Array.from(range.getClientRects());
+          }
+
+          return items.flatMap((item) => {
+            const [name, count] = item.querySelectorAll("p:first-child > span");
+            if (!name || !count) return ["missing name or count"];
+            const values = textBounds(count);
+            const collision = textBounds(name).some((a) =>
+              values.some(
+                (b) =>
+                  a.left < b.right &&
+                  a.right > b.left &&
+                  a.top < b.bottom &&
+                  a.bottom > b.top
+              )
+            );
+            return collision ? [name.textContent] : [];
+          });
+        });
+        expect(overlapping).toEqual([]);
       });
     });
 
