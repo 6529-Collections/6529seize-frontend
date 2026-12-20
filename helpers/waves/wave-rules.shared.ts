@@ -25,6 +25,7 @@ import {
   WAVE_IDENTITY_WHO_CAN_BE_SUBMITTED_COPY,
 } from "@/helpers/waves/wave-submission-strategy.helpers";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { formatWaveCount } from "@/i18n/wave-counts";
 import { t, type MessageKey } from "@/i18n/messages";
 import {
   LOCAL_DISPLAY_TIME_ZONE,
@@ -533,11 +534,11 @@ const getDecisionCadenceLabel = ({
     });
   }
 
-  return t(locale, "waveFeedback.schedule.scheduled", {
-    count: formatNumber(locale, subsequentDecisions.length + 1, {
-      useGrouping: false,
-    }),
-  });
+  return formatWaveCount(
+    locale,
+    "waveFeedback.schedule.decisions",
+    subsequentDecisions.length + 1
+  );
 };
 
 export const getApprovalThresholdLabel = ({
@@ -564,11 +565,7 @@ export const getOutcomeCountLabel = (
     return t(locale, "waveFeedback.outcomes.none");
   }
 
-  return count === 1
-    ? t(locale, "waveFeedback.outcomes.one")
-    : t(locale, "waveFeedback.outcomes.many", {
-        count: formatNumber(locale, count, { useGrouping: false }),
-      });
+  return formatWaveCount(locale, "waveFeedback.outcomeCount", count);
 };
 
 export const getWavePeriod = (

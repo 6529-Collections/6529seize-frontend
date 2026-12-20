@@ -146,9 +146,14 @@
   "profileDisplay.valueNever": "Never",
   "profileDisplay.cancelActionTitle": "Cancel {title}",
   "profileDisplay.currentValueLabel": "Current {value}:",
-  "profileDisplay.profilePostCountAndJoinedDate": "{value} posts • {value2} joined",
   "profileDisplay.revokingDelegationManagerStatus": "Revoking #{value} - {value2} as Delegation Manager",
   "profileDisplay.subscriptionPositionValueOfValue": "Subscription Position: {value} / {value2}",
   "profileDisplay.toggleSubscriptionForTitleValue": "Toggle subscription for {title} #{value}",
-  "profileDisplay.tryAgainMessage": "Please try again."
+  "profileDisplay.tryAgainMessage": "Please try again.",
+  "profileDisplay.waveParticipants": "{count} joined",
+  "profileDisplay.waveCounts": "{posts} • {joined}",
+  "profileDisplay.wavePosts.one": "{count} post",
+  "profileDisplay.wavePosts.few": "{count} posts",
+  "profileDisplay.wavePosts.many": "{count} posts",
+  "profileDisplay.wavePosts.other": "{count} posts"
 }

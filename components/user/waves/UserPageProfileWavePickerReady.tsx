@@ -1,5 +1,4 @@
 "use client";
-import type { ReactNode as UiTextNode } from "react";
 
 import "@/i18n/namespaces/profile-display";
 import WavesIcon from "@/components/common/icons/WavesIcon";
@@ -8,7 +7,10 @@ import ButtonLink from "@/components/utils/button/ButtonLink";
 import { Spinner } from "@/components/dotLoader/DotLoader";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { tRich, t } from "@/i18n/messages";
+import { t } from "@/i18n/messages";
+import { formatInteger } from "@/i18n/format";
+import type { MessageLocale } from "@/i18n/locales";
+import { formatWaveCount } from "@/i18n/wave-counts";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import {
   ArrowTopRightOnSquareIcon,
@@ -24,6 +26,19 @@ import type { resolveWavePickerViewState } from "./userPageProfileWave.helpers";
 type WavePickerVariant = "panel" | "dropdown" | "mobile-sheet";
 type WavePickerState = ReturnType<typeof resolveWavePickerViewState>;
 type ReadyWavePickerState = Extract<WavePickerState, { kind: "ready" }>;
+
+function formatWaveSummary(locale: MessageLocale, metrics: ApiWave["metrics"]) {
+  return t(locale, "profileDisplay.waveCounts", {
+    posts: formatWaveCount(
+      locale,
+      "profileDisplay.wavePosts",
+      metrics.drops_count
+    ),
+    joined: t(locale, "profileDisplay.waveParticipants", {
+      count: formatInteger(locale, metrics.subscribers_count),
+    }),
+  });
+}
 
 function CompactCandidateWaveRow({
   wave,
@@ -71,15 +86,8 @@ function CompactCandidateWaveRow({
         <h3 className="tw-m-0 tw-truncate tw-text-sm tw-font-medium">
           {wave.name}
         </h3>
-        <p className="tw-mb-0 tw-truncate tw-text-meta tw-font-normal tw-tabular-nums tw-text-iron-500">
-          {tRich<UiTextNode>(
-            uiLocale,
-            "profileDisplay.profilePostCountAndJoinedDate",
-            {
-              value: wave.metrics.drops_count ?? null,
-              value2: wave.metrics.subscribers_count ?? null,
-            }
-          )}
+        <p className="tw-mb-0 tw-break-words tw-text-meta tw-font-normal tw-tabular-nums tw-text-iron-400">
+          {formatWaveSummary(uiLocale, wave.metrics)}
         </p>
       </div>
 
@@ -139,15 +147,8 @@ function PanelCandidateWaveRow({
           <h3 className="tw-m-0 tw-truncate tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-100">
             {wave.name}
           </h3>
-          <p className="tw-mb-0 tw-mt-1 tw-truncate tw-text-meta tw-font-normal tw-tabular-nums tw-leading-5 tw-text-iron-500">
-            {tRich<UiTextNode>(
-              locale,
-              "profileDisplay.profilePostCountAndJoinedDate",
-              {
-                value: wave.metrics.drops_count ?? null,
-                value2: wave.metrics.subscribers_count ?? null,
-              }
-            )}
+          <p className="tw-mb-0 tw-mt-1 tw-break-words tw-text-meta tw-font-normal tw-tabular-nums tw-leading-5 tw-text-iron-400">
+            {formatWaveSummary(locale, wave.metrics)}
           </p>
         </div>
       </div>

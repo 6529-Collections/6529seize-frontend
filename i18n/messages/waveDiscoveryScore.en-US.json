@@ -62,5 +62,8 @@
   "waveDiscoveryScore.safetyMultiplier": "Safety multiplier",
   "waveDiscoveryScore.thresholdColumn": "Threshold",
   "waveDiscoveryScore.tierColumn": "Tier",
-  "waveDiscoveryScore.dropsCountValue": "{value} drops"
+  "waveDiscoveryScore.drops.one": "{count} drop",
+  "waveDiscoveryScore.drops.few": "{count} drops",
+  "waveDiscoveryScore.drops.many": "{count} drops",
+  "waveDiscoveryScore.drops.other": "{count} drops"
 }
