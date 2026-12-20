@@ -136,6 +136,8 @@ function artworkFailureCopy(
   message: string | undefined
 ) {
   switch (message) {
+    case undefined:
+      return undefined;
     case authRequired:
       return t(locale, "waves.artSubmission.validation.authRequired");
     case scopeRequired:

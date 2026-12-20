@@ -313,6 +313,25 @@
       ]
     },
     {
+      "id": "nft.collection-slideshow",
+      "kind": "workflow",
+      "title": "Pause or close the collection slideshow",
+      "aliases": ["LFG: Start the Show", "Pause slideshow", "Play slideshow"],
+      "keywords": ["LFG", "artwork", "slideshow", "pause", "close"],
+      "facts": [
+        "Select LFG: Start the Show to open the slideshow. Images advance every ten seconds. Select Pause slideshow to stay on an image or Play slideshow to continue. Videos have their own playback controls.",
+        "Select Close or press Escape to return to the collection."
+      ],
+      "canonical_path": "/the-memes",
+      "link_label": "Browse The Memes",
+      "related_paths": ["/rememes", "/meme-lab"],
+      "tags": ["nft", "memes", "media"],
+      "source_refs": [
+        "components/lfg-slideshow/LFGSlideshow.tsx",
+        "ops/docs/media/memes/feature-the-memes-list-browsing-and-sorting.md"
+      ]
+    },
+    {
       "id": "nft.video-posters",
       "kind": "workflow",
       "title": "NFT and ReMeme video preview images",

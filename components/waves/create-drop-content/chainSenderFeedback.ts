@@ -73,21 +73,21 @@ const siteMessages = [
 ] as const satisfies readonly MessageKey[];
 
 function sentence(locale: SupportedLocale, key: MessageKey): string {
-  switch (key) {
-    case "chainIdentity.waves.poll.refused.choices":
-      return t(locale, key, {
-        min: formatInteger(locale, MIN_POLL_OPTIONS),
-        max: formatInteger(locale, MAX_POLL_OPTIONS),
-      });
-    case "chainIdentity.waves.poll.refused.length":
-      return t(locale, key, {
-        max: formatInteger(locale, MAX_POLL_OPTION_LENGTH),
-      });
-    case "chainIdentity.waves.poll.refused.limit":
-      return t(locale, key, { max: formatInteger(locale, MAX_OPEN_POLLS) });
-    default:
-      return t(locale, key);
+  if (key === "chainIdentity.waves.poll.refused.choices") {
+    return t(locale, key, {
+      min: formatInteger(locale, MIN_POLL_OPTIONS),
+      max: formatInteger(locale, MAX_POLL_OPTIONS),
+    });
   }
+  if (key === "chainIdentity.waves.poll.refused.length") {
+    return t(locale, key, {
+      max: formatInteger(locale, MAX_POLL_OPTION_LENGTH),
+    });
+  }
+  if (key === "chainIdentity.waves.poll.refused.limit") {
+    return t(locale, key, { max: formatInteger(locale, MAX_OPEN_POLLS) });
+  }
+  return t(locale, key);
 }
 
 export function senderMessage(

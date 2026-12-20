@@ -58,9 +58,9 @@ const SubmissionProgress: React.FC<SubmissionProgressProps> = ({
       case "success":
         return t(locale, "waves.artSubmission.upload.complete");
       case "error":
-        return (
-          error || t(locale, "waves.artSubmission.upload.submissionFailed")
-        );
+        return error !== undefined && error !== ""
+          ? error
+          : t(locale, "waves.artSubmission.upload.submissionFailed");
       default:
         return "";
     }
@@ -95,10 +95,10 @@ const SubmissionProgress: React.FC<SubmissionProgressProps> = ({
 
   return (
     <div
-      className="tw-w-full tw-my-4 tw-transition-all tw-duration-300 tw-ease-in-out"
+      className="tw-my-4 tw-w-full tw-transition-all tw-duration-300 tw-ease-in-out"
       data-testid="submission-progress"
     >
-      <div className="tw-text-sm tw-text-gray-300 tw-mb-1 tw-flex tw-justify-between tw-items-center">
+      <div className="tw-mb-1 tw-flex tw-items-center tw-justify-between tw-text-sm tw-text-gray-300">
         <span role="status" className="tw-min-w-0 tw-break-words">
           {getMessage()}
         </span>
@@ -109,7 +109,7 @@ const SubmissionProgress: React.FC<SubmissionProgressProps> = ({
         )}
       </div>
 
-      <div className="tw-w-full tw-h-1 tw-bg-iron-800 tw-rounded-full tw-overflow-hidden">
+      <div className="tw-h-1 tw-w-full tw-overflow-hidden tw-rounded-full tw-bg-iron-800">
         <div
           className={`tw-h-full ${getProgressBarColor()} tw-transition-all tw-duration-300 tw-ease-in-out`}
           style={{ width: getProgressWidth() }}

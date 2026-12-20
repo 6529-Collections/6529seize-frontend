@@ -7,11 +7,19 @@ import "@/i18n/namespaces/art-browse";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import styles from "./LFGSlideshow.module.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faExpand, faXmarkCircle } from "@fortawesome/free-solid-svg-icons";
+import {
+  faExpand,
+  faPause,
+  faPlay,
+  faXmarkCircle,
+} from "@fortawesome/free-solid-svg-icons";
 import { commonApiFetch } from "@/services/api/common-api";
 import type { ApiNftMedia } from "@/generated/models/ApiNftMedia";
 import { enterArtFullScreen, fullScreenSupported } from "@/helpers/Helpers";
 import { createPortal } from "react-dom";
+import NextImage from "next/image";
+import { FocusTrap } from "focus-trap-react";
+import "@/i18n/namespaces/nextgen-gallery";
 import SeizeVideoPlayer from "@/components/drops/view/item/content/media/SeizeVideoPlayer";
 
 const DEFAULT_TIMEOUT = 10000;
@@ -56,10 +64,13 @@ const LFGSlideshow: React.FC<{
   const locale = useBrowserLocale();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const closeRef = useRef<HTMLButtonElement>(null);
   const slideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const [media, setMedia] = useState<ApiNftMedia[]>([]);
+  const [loaded, setLoaded] = useState(false);
 
   const clearSlideTimer = useCallback(() => {
     if (slideTimer.current !== null) {
@@ -77,6 +88,7 @@ const LFGSlideshow: React.FC<{
 
   const closeSlideshow = useCallback(() => {
     clearSlideTimer();
+    setPaused(false);
     setIsOpen(false);
   }, [clearSlideTimer, setIsOpen]);
 
@@ -129,6 +141,9 @@ const LFGSlideshow: React.FC<{
           setMedia([]);
           setCurrentIndex(0);
         }
+      })
+      .finally(() => {
+        if (!canceled) setLoaded(true);
       });
 
     return () => {
@@ -162,62 +177,112 @@ const LFGSlideshow: React.FC<{
           videoElement.removeEventListener("volumechange", handleVolumeChange);
         };
       }
-    } else {
+    } else if (!paused) {
       slideTimer.current = setTimeout(nextSlide, DEFAULT_TIMEOUT);
     }
 
     return () => {
       clearSlideTimer();
     };
-  }, [clearSlideTimer, currentIndex, isOpen, media, nextSlide]);
+  }, [clearSlideTimer, currentIndex, isOpen, media, nextSlide, paused]);
 
   const currentMedia = media[currentIndex];
 
-  if (!isOpen || !currentMedia) {
+  if (!isOpen) {
     return <></>;
   }
 
-  const currentAnimation = getMediaField(currentMedia.animation);
-  const currentImage = getMediaField(currentMedia.image);
+  const currentAnimation = getMediaField(currentMedia?.animation);
+  const currentImage = getMediaField(currentMedia?.image);
 
   const slideshow = (
-    <div className={styles["slideshowContainer"]}>
-      <span className={styles["slideButtons"]}>
-        {fullScreenSupported() && (
-          <FontAwesomeIcon
-            icon={faExpand}
+    <FocusTrap
+      focusTrapOptions={{
+        fallbackFocus: `#${SLIDESHOW_ID}`,
+        initialFocus: () => closeRef.current ?? false,
+        escapeDeactivates: false,
+      }}
+    >
+      <div
+        id={SLIDESHOW_ID}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t(locale, "artBrowse.startTheShow")}
+        className={styles["slideshowContainer"]}
+      >
+        <div className={styles["slideButtons"]}>
+          {currentMedia && !isVideo(currentAnimation) && (
+            <button
+              type="button"
+              className={styles["slideButton"]}
+              aria-label={
+                paused
+                  ? t(locale, "nextgenGallery.slideshow.playAction")
+                  : t(locale, "nextgenGallery.slideshow.pauseAction")
+              }
+              onClick={() => setPaused((value) => !value)}
+            >
+              <FontAwesomeIcon
+                aria-hidden="true"
+                icon={paused ? faPlay : faPause}
+              />
+            </button>
+          )}
+          {currentMedia && fullScreenSupported() && (
+            <button
+              type="button"
+              className={styles["slideButton"]}
+              aria-label={t(locale, "media.interactive.fullscreen")}
+              onClick={() => void enterArtFullScreen(SLIDESHOW_ID)}
+            >
+              <FontAwesomeIcon aria-hidden="true" icon={faExpand} />
+            </button>
+          )}
+          <button
+            ref={closeRef}
+            type="button"
             className={styles["slideButton"]}
-            onClick={() => enterArtFullScreen(SLIDESHOW_ID)}
-          />
-        )}
-        <FontAwesomeIcon
-          icon={faXmarkCircle}
-          className={styles["slideButton"]}
-          onClick={closeSlideshow}
-        />
-      </span>
-      <div className={styles["slide"]} id={SLIDESHOW_ID}>
-        {isVideo(currentAnimation) ? (
-          <SeizeVideoPlayer
-            videoRef={videoRef}
-            template="slideshow"
-            autoPlay
-            muted={isMuted}
-            src={currentAnimation}
-            poster={currentImage.length > 0 ? currentImage : undefined}
-            loop={false}
-            layout="fill"
-          />
-        ) : (
-          <img
-            src={currentImage}
-            alt={t(locale, "artBrowse.lfgSlideAlt", {
-              number: formatInteger(locale, currentIndex + 1),
-            })}
-          />
-        )}
+            aria-label={t(locale, "common.close")}
+            onClick={closeSlideshow}
+          >
+            <FontAwesomeIcon aria-hidden="true" icon={faXmarkCircle} />
+          </button>
+        </div>
+        <div className={styles["slide"]}>
+          {!currentMedia && (
+            <span role="status" className="tw-text-white">
+              {loaded
+                ? t(locale, "common.unavailable")
+                : t(locale, "common.loading")}
+            </span>
+          )}
+          {currentMedia &&
+            (isVideo(currentAnimation) ? (
+              <SeizeVideoPlayer
+                videoRef={videoRef}
+                template="slideshow"
+                autoPlay
+                muted={isMuted}
+                src={currentAnimation}
+                poster={currentImage.length > 0 ? currentImage : undefined}
+                loop={false}
+                layout="fill"
+              />
+            ) : (
+              <NextImage
+                unoptimized
+                fill
+                loading="eager"
+                src={currentImage}
+                alt={t(locale, "artBrowse.lfgSlideAlt", {
+                  number: formatInteger(locale, currentIndex + 1),
+                })}
+              />
+            ))}
+        </div>
       </div>
-    </div>
+    </FocusTrap>
   );
 
   if (typeof document === "undefined") {

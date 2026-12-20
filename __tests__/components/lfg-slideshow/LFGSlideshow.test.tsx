@@ -66,6 +66,49 @@ describe("LFGSlideshow", () => {
     }
   });
 
+  it("names the controls and lets a reader pause, resume and close the show", async () => {
+    mockFetch.mockResolvedValue([{ image: "one.png" }, { image: "two.png" }]);
+    render(<LFGButton contract="c" />);
+    await waitFor(() => expect(mockFetch).toHaveBeenCalled());
+    jest.useFakeTimers();
+    fireEvent.click(
+      screen.getByRole("button", { name: "LFG: Start the Show" })
+    );
+    expect(
+      screen.getByRole("dialog", { name: "LFG: Start the Show" })
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Full screen" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Pause slideshow" }));
+    act(() => {
+      jest.advanceTimersByTime(10000);
+    });
+    expect(screen.getByAltText("LFG Slide 1")).toHaveAttribute(
+      "src",
+      "one.png"
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Play slideshow" }));
+    act(() => {
+      jest.advanceTimersByTime(10000);
+    });
+    expect(screen.getByAltText("LFG Slide 2")).toHaveAttribute(
+      "src",
+      "two.png"
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("lets readers close the viewer even when no artwork loads", async () => {
+    mockFetch.mockResolvedValue([]);
+    render(<LFGButton contract="c" />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "LFG: Start the Show" })
+    );
+    expect(await screen.findByText("Unavailable")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(document.body.style.overflow).not.toBe("hidden");
+  });
+
   it("reopens on the last visible slide", async () => {
     mockFetch.mockResolvedValue([
       { id: "1", image: "first.png", animation: "" },

@@ -19,15 +19,17 @@ export const detectBrowser = (): string => {
 
   if (userAgent.indexOf("firefox") > -1) {
     return "Firefox";
-  } else if (userAgent.indexOf("chrome") > -1) {
-    return "Chrome";
-  } else if (userAgent.indexOf("safari") > -1) {
-    return "Safari";
-  } else if (userAgent.indexOf("edge") > -1 || userAgent.indexOf("edg") > -1) {
-    return "Edge";
-  } else {
-    return "Your browser";
   }
+  if (userAgent.indexOf("chrome") > -1) {
+    return "Chrome";
+  }
+  if (userAgent.indexOf("safari") > -1) {
+    return "Safari";
+  }
+  if (userAgent.indexOf("edge") > -1 || userAgent.indexOf("edg") > -1) {
+    return "Edge";
+  }
+  return "Your browser";
 };
 
 /**
@@ -50,7 +52,10 @@ export const isBrowserSupported = (
   }
 
   // Check for URL.createObjectURL support
-  if (!window.URL || typeof window.URL.createObjectURL !== "function") {
+  if (
+    typeof window.URL === "undefined" ||
+    typeof window.URL.createObjectURL !== "function"
+  ) {
     return {
       supported: false,
       reason: t(locale, "waves.artSubmission.compatibility.urlApi"),
