@@ -9,6 +9,7 @@ const mockLeave = jest.fn();
 const mockJoin = jest.fn();
 const mockClose = jest.fn();
 const mockStop = jest.fn();
+const mockRetry = jest.fn();
 let mockNotify: () => void;
 let mockState: PanelState;
 
@@ -21,7 +22,8 @@ jest.mock("@/lib/wave-peer/public-account", () => ({
   openPeerAccount: () => ({}),
 }));
 jest.mock("@/lib/wave-peer/public-packet", () => ({
-  isValidPublicText: (text: string) => text.trim().length > 0,
+  isValidPublicText: (text: string) =>
+    text.trim().length > 0 && new TextEncoder().encode(text).length <= 2048,
 }));
 jest.mock("@/lib/wave-peer/public-panel", () => ({
   get initialPanel() {
@@ -37,6 +39,7 @@ jest.mock("@/lib/wave-peer/public-panel", () => ({
     send: mockSend,
     leave: mockLeave,
     join: mockJoin,
+    retry: mockRetry,
     close: mockClose,
     suspend: jest.fn(),
   })),
@@ -76,12 +79,15 @@ beforeEach(() => {
 
 it("offers Leave and pauses sending during renewal, then waits for a new click", async () => {
   const { unmount } = renderDialog();
+  const log = screen.getByRole("log");
   const draft = screen.getByRole("textbox", { name: "Message" });
   const send = screen.getByRole("button", { name: "Send" });
   fireEvent.change(draft, { target: { value: "Local draft" } });
   expect(send).toBeEnabled();
   transition({ phase: "checking" });
   expect(screen.getByRole("status")).toHaveTextContent("Verification pending");
+  expect(screen.getByRole("log")).toBe(log);
+  expect(log).toHaveAttribute("aria-busy", "true");
   expect(screen.getByRole("button", { name: "Leave" })).toBeEnabled();
   expect(send).toBeDisabled();
   fireEvent.click(send);
@@ -93,7 +99,10 @@ it("offers Leave and pauses sending during renewal, then waits for a new click",
   });
   expect(mockSend).toHaveBeenCalledTimes(1);
   expect(mockSend).toHaveBeenCalledWith("Local draft");
+  expect(screen.getByRole("log")).toBe(log);
+  expect(log).toHaveAttribute("aria-busy", "false");
   expect(draft).toHaveValue("");
+  expect(draft).toHaveFocus();
   unmount();
   expect(mockStop).toHaveBeenCalledTimes(1);
   expect(mockClose).toHaveBeenCalledTimes(1);
@@ -150,4 +159,34 @@ it("offers a distinct device opt-in after checking the signed-in profile", () =>
   expect(screen.queryByRole("textbox")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Join on this device" }));
   expect(mockJoin).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("status")).toHaveFocus();
+  transition({ phase: "joining" });
+  transition({ phase: "connected", canLeave: true, peers: 1 });
+  expect(screen.getByRole("textbox")).toHaveFocus();
+});
+
+it("checks status after Leave without signing or rejoining the device", () => {
+  mockState = { ...mockState, phase: "left", peers: 0, canLeave: false };
+  renderDialog();
+  fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+  expect(mockRetry).toHaveBeenCalledTimes(1);
+  expect(mockJoin).not.toHaveBeenCalled();
+  expect(mockSend).not.toHaveBeenCalled();
+  transition({ phase: "offline", notice: "sessionEnded" });
+  expect(screen.queryByRole("button", { name: "Check again" })).toBeNull();
+  expect(screen.queryByRole("textbox")).toBeNull();
+});
+
+it("shows a byte limit error without truncating a pasted message", () => {
+  renderDialog();
+  const draft = screen.getByRole("textbox");
+  const long = "✋".repeat(2400);
+  fireEvent.change(draft, { target: { value: long } });
+  expect(draft).not.toHaveAttribute("maxlength");
+  expect(draft).toHaveValue(long);
+  expect(draft).toHaveAccessibleDescription(
+    "Shorten your message to 2,048 bytes or fewer."
+  );
+  expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+  expect(mockSend).not.toHaveBeenCalled();
 });

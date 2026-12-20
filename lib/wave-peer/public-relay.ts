@@ -49,6 +49,38 @@ function settled(
   };
 }
 
+function makeSubmit(
+  channel: WebSocket,
+  usable: () => boolean,
+  begin: (request: Pending) => void,
+  fail: () => void
+): PeerSender["submit"] {
+  return function submit(
+    ticket: string,
+    body: string,
+    id: string,
+    task: AbortSignal,
+    permitted: () => boolean
+  ) {
+    if (
+      !usable() ||
+      task.aborted ||
+      channel.bufferedAmount !== 0 ||
+      !permitted() ||
+      !usable()
+    )
+      return Promise.resolve(false);
+    const call = Promise.withResolvers<boolean>();
+    begin({ id, finish: settled(task, call.resolve, fail) });
+    try {
+      channel.send(JSON.stringify({ t: "SUBMIT", ticket, body }));
+    } catch {
+      fail();
+    }
+    return call.promise;
+  };
+}
+
 // A socket owns a single authenticated subscription. The relay cannot
 // choose the API, supply the viewer's identity or authorize a publication.
 export function openPeerRelay(
@@ -192,30 +224,13 @@ export function openPeerRelay(
     return call.promise;
   }
 
-  function submit(
-    ticket: string,
-    body: string,
-    id: string,
-    task: AbortSignal,
-    permitted: () => boolean
-  ) {
-    if (
-      !usable() ||
-      task.aborted ||
-      channel.bufferedAmount !== 0 ||
-      !permitted() ||
-      !usable()
-    )
-      return Promise.resolve(false);
-    const call = Promise.withResolvers<boolean>();
-    pending = { id, finish: settled(task, call.resolve, fail) };
-    try {
-      channel.send(JSON.stringify({ t: "SUBMIT", ticket, body }));
-    } catch {
-      fail();
-    }
-    return call.promise;
-  }
-
+  const submit = makeSubmit(
+    channel,
+    usable,
+    (request) => {
+      pending = request;
+    },
+    fail
+  );
   return Object.freeze({ ready: usable, submit, authorize, close });
 }

@@ -92,6 +92,12 @@ async function verifiedRequest(
   return { fields, id: computeAppGrantId(message) };
 }
 
+function canReuseGrant(grant: ApiDeviceGrant | null) {
+  // A device awaiting registration has a signature but no grant yet.
+  if (grant === null) return true;
+  return grant.revoked_at === null;
+}
+
 async function prepareDevice(action: PeerAction, sign: SignAppGrant) {
   const { owner } = action;
   const { route, viewer, origin } = owner;
@@ -99,11 +105,7 @@ async function prepareDevice(action: PeerAction, sign: SignAppGrant) {
   if (!isCurrentAction(action)) return null;
   const consent = consentState(saved);
   if (consent === "withdrawing") return null;
-  if (
-    saved &&
-    consent !== "withdrawn" &&
-    (!saved.grant || saved.grant.revoked_at === null)
-  ) {
+  if (saved && consent !== "withdrawn" && canReuseGrant(saved.grant)) {
     const parsed = parsePostingGrant(saved.message);
     if (!parsed) return null;
     if (parsed.fields.expiresAtSeconds * 1000 > Date.now()) return saved;

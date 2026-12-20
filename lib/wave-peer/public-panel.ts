@@ -116,13 +116,15 @@ export class PublicPanel {
   private update(phase: Phase, notice: Notice = this.state.notice) {
     if (!this.active) return;
     const ready = phase === "connected" || phase === "sending";
+    const pausedPosts =
+      phase === "checking" ? this.state.posts : initialPanel.posts;
     this.state = Object.freeze({
       phase,
       notice,
       canLeave: !!this.joinedId && phase !== "leaving" && this.owner.current(),
       peers: ready ? (this.view?.size ?? 0) : 0,
       generation: this.view?.generation ?? null,
-      posts: ready ? this.timeline.list() : initialPanel.posts,
+      posts: ready ? this.timeline.list() : pausedPosts,
     });
     for (const notify of this.observers) notify();
   }
@@ -204,7 +206,11 @@ export class PublicPanel {
       this.hold(false, "leaveFailed");
       return;
     }
-    if (!step.authority || !this.eligible()) {
+    if (!step.authority) {
+      this.hold(false, "sessionEnded");
+      return;
+    }
+    if (!this.eligible()) {
       this.hold(false);
       return;
     }
@@ -260,9 +266,16 @@ export class PublicPanel {
       this.refreshTimer = setTimeout(() => this.renew(step), 1000);
       return;
     }
-    this.refreshing = true;
-    this.update(this.state.phase === "connected" ? "checking" : "pending");
     const prior = this.view;
+    const checking = this.state.phase === "connected";
+    // Keep the existing log during a routine renewal only while the current
+    // subscription is valid. A change of generation or any loss clears it.
+    if (checking && (!prior?.current() || !this.eligibleDevice())) {
+      this.fail(step);
+      return;
+    }
+    this.refreshing = true;
+    this.update(checking ? "checking" : "pending");
     const observation = await step.authority?.observe(step.life.signal);
     if (!this.live(step)) return;
     const view = observation && bindPeerView(this.owner, observation);
@@ -369,7 +382,12 @@ export class PublicPanel {
   }
 
   public readonly retry = () => {
-    if (this.state.phase !== "offline" || !this.active) return;
+    if (
+      !this.active ||
+      this.state.notice === "sessionEnded" ||
+      (this.state.phase !== "offline" && this.state.phase !== "left")
+    )
+      return;
     this.lostCount = 0;
     this.open();
   };

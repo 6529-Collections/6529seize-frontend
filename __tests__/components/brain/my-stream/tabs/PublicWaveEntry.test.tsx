@@ -8,6 +8,7 @@ const mockConnect = jest.fn();
 const mockPeerAccount = jest.fn();
 const mockSign = jest.fn();
 let mockOrigin: string | null;
+let mockAvailable: boolean;
 let mockSelection: { waveUuid: string } | null;
 let mockAuthenticated: boolean;
 let mockDirect: boolean;
@@ -32,7 +33,7 @@ jest.mock("@/lib/wave-peer/public-account", () => ({
 }));
 jest.mock("@/lib/wave-peer/public-identity", () => ({ peerLogin: jest.fn() }));
 jest.mock("@/lib/wave-peer/public-installation", () => ({
-  installedPeerWave: () => ({ route: {} }),
+  installedPeerWave: () => (mockAvailable ? { route: {} } : null),
 }));
 jest.mock("@/components/brain/my-stream/tabs/useDirectWaveViewer", () => ({
   useDirectWaveViewer: () =>
@@ -62,6 +63,7 @@ const renderWave = (wave: unknown = publicChat) =>
 beforeEach(() => {
   jest.clearAllMocks();
   mockOrigin = "6529.io";
+  mockAvailable = true;
   mockSelection = { waveUuid: selectedId };
   mockAuthenticated = false;
   mockDirect = false;
@@ -117,6 +119,20 @@ it.each([
   ],
 ] as const)("skips the control for %s", (_, wave) => {
   expect(renderWave(wave).container).toBeEmptyDOMElement();
+});
+
+it("reports an expired assignment before opening a session", async () => {
+  mockAvailable = false;
+  mockDirect = true;
+  mockAuthenticated = true;
+  renderWave();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "P2P", exact: true })
+  );
+  expect(screen.getByRole("status")).not.toBeEmptyDOMElement();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(mockSign).not.toHaveBeenCalled();
+  expect(mockPeerAccount).not.toHaveBeenCalled();
 });
 
 it("does not add controls without an assignment", () => {

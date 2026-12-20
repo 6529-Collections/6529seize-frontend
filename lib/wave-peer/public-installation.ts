@@ -19,8 +19,8 @@ export function installedPeerWave(
 ): PeerInstallation | null {
   const selected = designatedWave();
   if (
-    !selected ||
-    selected.waveUuid !== waveId ||
+    !waveId ||
+    selected?.waveUuid !== waveId ||
     !validSiteWindow(selected) ||
     (origin !== "6529 Desktop" && origin !== "6529.io") ||
     Date.now() < selected.notBeforeMs ||

@@ -22,7 +22,7 @@ import { useDirectWaveViewer } from "./useDirectWaveViewer";
 
 const PublicWaveDialog = dynamic(() => import("./PublicWaveDialog"));
 const controlClass =
-  "tw-min-h-9 tw-shrink-0 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-text-sm tw-font-semibold tw-text-iron-100 tw-transition-colors hover:tw-bg-iron-800 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400";
+  "tw-min-h-9 tw-shrink-0 tw-rounded-lg tw-border tw-border-solid tw-border-iron-400 tw-bg-iron-900 tw-px-3 tw-text-sm tw-font-semibold tw-text-iron-100 tw-transition-colors hover:tw-bg-iron-800 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400";
 
 function SignInForPeerChat() {
   const locale = useBrowserLocale();
@@ -63,6 +63,7 @@ function PublicWaveAction({
   const locale = useBrowserLocale();
   const sign = useAppGrantSigner();
   const [selection, setSelection] = useState<PeerInstallation | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
   const dismiss = useCallback(() => setSelection(null), []);
   const canPost = wave.chat.authenticated_user_eligible === true;
   const { address, profileId } = viewer;
@@ -86,7 +87,9 @@ function PublicWaveAction({
   }, [address, profileId, wave.id]);
   function open() {
     const origin = deviceAudience("6529.io");
-    if (origin) setSelection(installedPeerWave(wave.id, origin));
+    const site = origin ? installedPeerWave(wave.id, origin) : null;
+    setUnavailable(!site);
+    setSelection(site);
   }
   return (
     <>
@@ -99,6 +102,11 @@ function PublicWaveAction({
       >
         {t(locale, "waves.streamControls.peer.action")}
       </button>
+      {unavailable && (
+        <span role="status" className="tw-text-xs tw-text-iron-300">
+          {t(locale, "waves.streamControls.peer.offline")}
+        </span>
+      )}
       {selection && (
         <PublicWaveDialog
           viewer={viewer}

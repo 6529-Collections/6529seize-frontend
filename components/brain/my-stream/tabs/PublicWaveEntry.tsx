@@ -29,7 +29,7 @@ const DirectAction = dynamic(() => import("./PublicWaveAction"), {
 
 export default function PublicWaveEntry({ wave }: { readonly wave: ApiWave }) {
   const release = designatedWave();
-  if (!release || release.waveUuid !== wave.id || !isPublicChat(wave))
+  if (!wave.id || release?.waveUuid !== wave.id || !isPublicChat(wave))
     return null;
   return <DirectAction wave={wave} />;
 }
