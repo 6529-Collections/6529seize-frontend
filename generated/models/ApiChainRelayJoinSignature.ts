@@ -15,7 +15,7 @@ import { HttpFile } from '../http/http';
 
 export class ApiChainRelayJoinSignature {
     /**
-    * Role 0 is the existing identity wallet. Role 4 is the joining wallet.
+    * Role 0 is the existing identity wallet. Role 4 is the joining wallet. Role 2 is another wallet of the identity that also signs; the relay finds its place by the authenticated wallet, or on creation by the wallet that made the signature.
     */
     'role': ApiChainRelayJoinSignatureRoleEnum;
     'key_type': ApiChainRelayJoinSignatureKeyTypeEnum;
@@ -58,6 +58,7 @@ export class ApiChainRelayJoinSignature {
 
 export enum ApiChainRelayJoinSignatureRoleEnum {
     NUMBER_0 = 0,
+    NUMBER_2 = 2,
     NUMBER_4 = 4
 }
 export enum ApiChainRelayJoinSignatureKeyTypeEnum {
