@@ -8,7 +8,7 @@ export class InvalidVotePage extends Error {}
 
 const stampPattern = /^0x[0-9a-f]{64}:(0|[1-9][0-9]{0,15}):0x[0-9a-f]{64}$/;
 
-function pageSource(mode: string | null, stamp: string | null) {
+export function votePageSource(mode: string | null, stamp: string | null) {
   if (mode === "completed" && stamp) {
     const match = stampPattern.exec(stamp);
     if (match && Number.isSafeInteger(Number(match[1]))) return stamp;
@@ -32,7 +32,7 @@ export async function readVotePage<T>(
     mode = display;
     stamp = value ?? null;
   });
-  const source = pageSource(mode, stamp);
+  const source = votePageSource(mode, stamp);
   if (cursor.source !== undefined && cursor.source !== source)
     throw new VotePageChanged("Vote list changed between pages");
   return { source, body };
