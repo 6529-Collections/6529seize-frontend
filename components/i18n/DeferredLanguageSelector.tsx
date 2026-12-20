@@ -1,12 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
+import type LanguageSelector from "./LanguageSelector";
 import {
   useLanguageControl,
   type LanguageSelectorProps,
 } from "./useLanguageControl";
 
-type LanguagePicker = typeof import("./LanguageSelector").default;
+type LanguagePicker = typeof LanguageSelector;
 
 // Keep the sidebar's button usable from hydration. Only the first activation
 // needs to load the listbox, positioning and option rendering code.

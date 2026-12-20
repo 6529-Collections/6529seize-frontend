@@ -1120,7 +1120,7 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
       expect(update.postDataJSON()).toEqual({ action: button.toUpperCase() });
       if (button === "Accept") {
         const dialog = page.getByRole("dialog").filter({
-          hasText: "Congratulations!",
+          has: page.getByText("Congratulations", { exact: true }),
         });
         await dialog
           .getByRole("button", { name: "Close", exact: true })

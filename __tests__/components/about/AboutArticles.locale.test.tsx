@@ -165,10 +165,12 @@ it.each([true, false])(
       const market = "https://opensea.io/collection/6529-gradient";
       expect(result.serverHtml).toContain('lang="en-US"');
       expect(result.serverHtml).not.toContain(market);
+      expect(result.serverHtml).toContain("October 2021");
       expect(result.recoverableErrors).toEqual([]);
       expect(result.hydrationConsoleErrors).toEqual([]);
       const article = within(result.container).getByRole("article");
       expect(article).toHaveAttribute("lang", "ja-JP");
+      expect(article).toHaveTextContent("2021年10月");
       const anchor = article.querySelector<HTMLElement>("#what-is-a-wallet");
       expect(anchor).toHaveAttribute("tabindex", "-1");
       expect(
@@ -181,6 +183,7 @@ it.each([true, false])(
       });
       expect(article).toHaveAttribute("lang", "es-ES");
       expect(anchor).toHaveFocus();
+      expect(article).toHaveTextContent("octubre de 2021");
       expect(article.querySelectorAll('a[href="' + market + '"]')).toHaveLength(
         isIos ? 0 : 1
       );

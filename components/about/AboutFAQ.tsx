@@ -1,6 +1,7 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatUtcDate } from "@/i18n/format";
 import { getMessageLocale, t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/about-faq";
 import NftPurchasingGate from "@/components/common/NftPurchasingGate";
@@ -276,7 +277,18 @@ export default function AboutFAQ() {
             </FAQQuestion>
 
             <FAQQuestion title={t(locale, "about.faq.whatAreGradientsHeading")}>
-              <p>{t(locale, "about.faq.gradientsCollectionOverview")}</p>
+              <p>
+                {t(locale, "about.faq.gradientsCollectionOverview", {
+                  releaseDate: formatUtcDate(
+                    getMessageLocale(
+                      locale,
+                      "about.faq.gradientsCollectionOverview"
+                    ),
+                    Date.UTC(2021, 9, 1),
+                    { month: "long", year: "numeric" }
+                  ),
+                })}
+              </p>
               <p>{t(locale, "about.faq.gradientsNotRelatedToMemes")}</p>
               <p>{t(locale, "about.faq.gradientHolderBenefits")}</p>
               <NftPurchasingGate>

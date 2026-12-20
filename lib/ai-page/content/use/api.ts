@@ -94,140 +94,8 @@ file boat.png`
         printed(
           "boat.png: PNG image data, 1024 x 1024, 8-bit/color RGB, non-interlaced"
         ),
-        h3(
-          "use-the-api-with-openai-s-python-library",
-          t(locale, "ai.use.useTheApi.heading2")
-        ),
-        p(
-          t(locale, "ai.use.useTheApi.paragraph7", {
-            code1: "`OPENAI_API_KEY`",
-          })
-        ),
-        command(
-          "Terminal",
-          "python3 -m venv ~/venv && ~/venv/bin/pip install -q openai"
-        ),
-        p("`hello.py`:"),
-        command(
-          "Python",
-          `from openai import OpenAI
-
-client = OpenAI(base_url="http://127.0.0.1:43188/v1")
-
-reply = client.chat.completions.create(
-    model="gemma-4-26b-a4b",
-    messages=[{"role": "user", "content": "Suggest three names for a bakery that sells bread made with old grains. One line each."}],
-)
-print(reply.choices[0].message.content)`
-        ),
-        command("Terminal", "~/venv/bin/python hello.py"),
-        printed(`Heirloom Hearth
-Ancestral Grain Co.
-The Old Seed Bakery`),
-        p(t(locale, "ai.use.useTheApi.paragraph9", { code1: "`stream.py`" })),
-        command(
-          "Python",
-          `from openai import OpenAI
-
-client = OpenAI(base_url="http://127.0.0.1:43188/v1")
-
-stream = client.chat.completions.create(
-    model="gemma-4-26b-a4b",
-    messages=[{"role": "user", "content": "Write a haiku about a GPU."}],
-    stream=True,
-)
-for chunk in stream:
-    if chunk.choices and chunk.choices[0].delta.content:
-        print(chunk.choices[0].delta.content, end="", flush=True)
-print()`
-        ),
-        printed(`Silicon and math,
-Painting worlds with light and code,
-Frames dance on the screen.`),
-        p(t(locale, "ai.use.useTheApi.paragraph10", { code1: "`media.py`" })),
-        command(
-          "Python",
-          `import base64
-
-from openai import OpenAI
-
-client = OpenAI(base_url="http://127.0.0.1:43188/v1")
-
-with open("speech-sample.wav", "rb") as audio:
-    text = client.audio.transcriptions.create(model="whisper-large-v3-turbo", file=audio)
-print("Heard:", text.text)
-
-image = client.images.generate(
-    model="z-image-turbo",
-    prompt="A bowl of ramen on a wooden table, photograph",
-    size="1024x1024",
-    response_format="b64_json",
-)
-with open("ramen.png", "wb") as f:
-    f.write(base64.b64decode(image.data[0].b64_json))
-print("Saved ramen.png")`
-        ),
-        printed(`Heard: And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country.
-Saved ramen.png`),
-        image(
-          "93b-api-python-image-output",
-          t(locale, "ai.use.useTheApi.alt1")
-        ),
-        h3(
-          "use-the-api-with-a-coding-tool",
-          t(locale, "ai.use.useTheApi.heading3")
-        ),
-        p(
-          t(locale, "ai.use.useTheApi.paragraph11", {
-            link1: "[aider](https://aider.chat)",
-            code2: "`prices.py`",
-          })
-        ),
-        command(
-          "Terminal",
-          String.raw`python3 -m venv ~/aider-venv && ~/aider-venv/bin/pip install -q aider-chat
-~/aider-venv/bin/aider --model openai/gemma-4-26b-a4b --openai-api-base http://127.0.0.1:43188/v1 \
-  --no-show-model-warnings --no-check-update --analytics-disable --yes-always \
-  --message "Add a function average(prices) that returns the mean, or 0 for an empty list." prices.py`
-        ),
-        p(t(locale, "ai.use.useTheApi.paragraph12")),
-        printed(`Aider v0.86.2
-Model: openai/gemma-4-26b-a4b with whole edit format
-Git repo: .git with 1 files
-Repo-map: using 1024 tokens, auto refresh
-Added prices.py to the chat.
-...
-► ANSWER
-I will add the average(prices) function to prices.py. This function will check if the list is empty to return
-0, otherwise it will return the sum of the prices divided by the count.
-prices.py
-
-@@ -1,2 +1,5 @@
- def total(prices):
-     return sum(prices)
-+
-+def average(prices):
-+    if not prices:
-+        return 0
-+    return sum(prices) / len(prices)
-
-Tokens: 747 sent, 838 received.
-Applied edit to prices.py
-Commit b9eede3 feat: add average function`),
-        command(
-          "Terminal",
-          `cat prices.py
-git log --oneline`
-        ),
-        printed(`def total(prices):
-    return sum(prices)
-
-def average(prices):
-    if not prices:
-        return 0
-    return sum(prices) / len(prices)
-b9eede3 (HEAD -> master) feat: add average function
-22968b8 start`),
+        ...pythonExamples(locale),
+        ...codingToolExamples(locale),
       ],
     },
     {
@@ -263,5 +131,146 @@ z-image-turbo           image           stable-diffusion-cpp  ready  0         -
         ),
       ],
     },
+  ];
+}
+
+function pythonExamples(locale: MessageLocale): AiUseSection["blocks"] {
+  return [
+    h3(
+      "use-the-api-with-openai-s-python-library",
+      t(locale, "ai.use.useTheApi.heading2")
+    ),
+    p(
+      t(locale, "ai.use.useTheApi.paragraph7", {
+        code1: "`OPENAI_API_KEY`",
+      })
+    ),
+    command(
+      "Terminal",
+      "python3 -m venv ~/venv && ~/venv/bin/pip install -q openai"
+    ),
+    p("`hello.py`:"),
+    command(
+      "Python",
+      `from openai import OpenAI
+
+client = OpenAI(base_url="http://127.0.0.1:43188/v1")
+
+reply = client.chat.completions.create(
+    model="gemma-4-26b-a4b",
+    messages=[{"role": "user", "content": "Suggest three names for a bakery that sells bread made with old grains. One line each."}],
+)
+print(reply.choices[0].message.content)`
+    ),
+    command("Terminal", "~/venv/bin/python hello.py"),
+    printed(`Heirloom Hearth
+Ancestral Grain Co.
+The Old Seed Bakery`),
+    p(t(locale, "ai.use.useTheApi.paragraph9", { code1: "`stream.py`" })),
+    command(
+      "Python",
+      `from openai import OpenAI
+
+client = OpenAI(base_url="http://127.0.0.1:43188/v1")
+
+stream = client.chat.completions.create(
+    model="gemma-4-26b-a4b",
+    messages=[{"role": "user", "content": "Write a haiku about a GPU."}],
+    stream=True,
+)
+for chunk in stream:
+    if chunk.choices and chunk.choices[0].delta.content:
+        print(chunk.choices[0].delta.content, end="", flush=True)
+print()`
+    ),
+    printed(`Silicon and math,
+Painting worlds with light and code,
+Frames dance on the screen.`),
+    p(t(locale, "ai.use.useTheApi.paragraph10", { code1: "`media.py`" })),
+    command(
+      "Python",
+      `import base64
+
+from openai import OpenAI
+
+client = OpenAI(base_url="http://127.0.0.1:43188/v1")
+
+with open("speech-sample.wav", "rb") as audio:
+    text = client.audio.transcriptions.create(model="whisper-large-v3-turbo", file=audio)
+print("Heard:", text.text)
+
+image = client.images.generate(
+    model="z-image-turbo",
+    prompt="A bowl of ramen on a wooden table, photograph",
+    size="1024x1024",
+    response_format="b64_json",
+)
+with open("ramen.png", "wb") as f:
+    f.write(base64.b64decode(image.data[0].b64_json))
+print("Saved ramen.png")`
+    ),
+    printed(`Heard: And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country.
+Saved ramen.png`),
+    image("93b-api-python-image-output", t(locale, "ai.use.useTheApi.alt1")),
+  ];
+}
+
+function codingToolExamples(locale: MessageLocale): AiUseSection["blocks"] {
+  return [
+    h3(
+      "use-the-api-with-a-coding-tool",
+      t(locale, "ai.use.useTheApi.heading3")
+    ),
+    p(
+      t(locale, "ai.use.useTheApi.paragraph11", {
+        link1: "[aider](https://aider.chat)",
+        code2: "`prices.py`",
+      })
+    ),
+    command(
+      "Terminal",
+      String.raw`python3 -m venv ~/aider-venv && ~/aider-venv/bin/pip install -q aider-chat
+~/aider-venv/bin/aider --model openai/gemma-4-26b-a4b --openai-api-base http://127.0.0.1:43188/v1 \
+  --no-show-model-warnings --no-check-update --analytics-disable --yes-always \
+  --message "Add a function average(prices) that returns the mean, or 0 for an empty list." prices.py`
+    ),
+    p(t(locale, "ai.use.useTheApi.paragraph12")),
+    printed(`Aider v0.86.2
+Model: openai/gemma-4-26b-a4b with whole edit format
+Git repo: .git with 1 files
+Repo-map: using 1024 tokens, auto refresh
+Added prices.py to the chat.
+...
+► ANSWER
+I will add the average(prices) function to prices.py. This function will check if the list is empty to return
+0, otherwise it will return the sum of the prices divided by the count.
+prices.py
+
+@@ -1,2 +1,5 @@
+ def total(prices):
+     return sum(prices)
++
++def average(prices):
++    if not prices:
++        return 0
++    return sum(prices) / len(prices)
+
+Tokens: 747 sent, 838 received.
+Applied edit to prices.py
+Commit b9eede3 feat: add average function`),
+    command(
+      "Terminal",
+      `cat prices.py
+git log --oneline`
+    ),
+    printed(`def total(prices):
+    return sum(prices)
+
+def average(prices):
+    if not prices:
+        return 0
+    return sum(prices) / len(prices)
+b9eede3 (HEAD -> master) feat: add average function
+22968b8 start`),
   ];
 }

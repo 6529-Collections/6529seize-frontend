@@ -42,7 +42,7 @@
   "dropForge.publishingStatus": "Publishing…",
   "dropForge.publishingToArweaveStatus": "Publishing to Arweave…",
   "dropForge.saveOrRevertBeforePublishingHint": "Save or revert pending changes before publishing to Arweave.",
-  "dropForge.testnetBanner": "🚧 TESTNET 🚧",
+  "dropForge.testnetBanner": "TESTNET",
   "dropForge.totalSalesLabel": "Total Sales (Subscriptions / Mints)",
   "dropForge.traitLabel": "Trait",
   "dropForge.traitsLabel": "Traits",

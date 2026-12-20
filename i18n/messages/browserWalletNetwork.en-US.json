@@ -225,7 +225,7 @@
   "browserWalletNetwork.appWalletsHeading": "App Wallets",
   "browserWalletNetwork.appWalletsUnsupportedPlatform": "App Wallets are not supported on this platform",
   "browserWalletNetwork.backToAppWallets": "Back to App Wallets",
-  "browserWalletNetwork.copiedConfirmation": "Copied!",
+  "browserWalletNetwork.copiedConfirmation": "Copied",
   "browserWalletNetwork.copyAddressToClipboard": "Copy address to clipboard",
   "browserWalletNetwork.downloadEncryptedRecoveryFile": "Download encrypted recovery file",
   "browserWalletNetwork.exportPlaintextRecovery": "Export Plaintext Recovery",
