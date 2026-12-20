@@ -20,6 +20,10 @@ export class ApiTokenTdh {
     'tdh'?: number;
     'tdh__raw'?: number;
     'days_held_per_edition'?: Array<number>;
+    /**
+    * Where this holding ranks by TDH among all gradient holdings (1 is the highest). Sent on `gradients` items, not on `memes` items.
+    */
+    'rank'?: number;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -60,6 +64,12 @@ export class ApiTokenTdh {
             "name": "days_held_per_edition",
             "baseName": "days_held_per_edition",
             "type": "Array<number>",
+            "format": "int64"
+        },
+        {
+            "name": "rank",
+            "baseName": "rank",
+            "type": "number",
             "format": "int64"
         }    ];
 

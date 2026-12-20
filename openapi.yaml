@@ -54051,6 +54051,12 @@ components:
           items:
             type: integer
             format: int64
+        rank:
+          type: integer
+          format: int64
+          description: >-
+            Where this holding ranks by TDH among all NextGen holdings (1 is the
+            highest).
     ApiNextgenTokenTdhRank:
       type: object
       description: >-
@@ -57676,6 +57682,7 @@ components:
         - cic
         - last_modified
         - level
+        - consolidation_key
       properties:
         profile_id:
           type: string
@@ -57702,6 +57709,11 @@ components:
         level:
           type: number
           format: int64
+        consolidation_key:
+          type: string
+          description: >-
+            The rater's consolidation key: the same wallets as `wallets`, joined
+            by `-`.
     ApiRatingWithProfileInfoAndLevelPage:
       type: object
       required:
@@ -59793,6 +59805,12 @@ components:
           items:
             type: integer
             format: int64
+        rank:
+          type: integer
+          format: int64
+          description: >-
+            Where this holding ranks by TDH among all gradient holdings (1 is
+            the highest). Sent on `gradients` items, not on `memes` items.
     ApiTokenTdhRank:
       type: object
       properties:
@@ -59886,6 +59904,22 @@ components:
         to_display:
           type: string
           nullable: true
+        event_key:
+          type: string
+          description: >-
+            Sent only in NFT market activity (`transaction_details`): the
+            activity item's `event_id` without its `t:` prefix.
+        exact_token_id:
+          type: string
+          description: >-
+            Sent only in NFT market activity (`transaction_details`): `token_id`
+            as a string, exact for ids too large for a JSON number.
+        occurred_at:
+          type: string
+          format: date-time
+          description: >-
+            Sent only in NFT market activity (`transaction_details`): the same
+            time as `transaction_date`.
     ApiTransactionPage:
       type: object
       required:
@@ -63666,6 +63700,7 @@ components:
         - total_spots
         - total_count
         - minted
+        - is_missing_info
       properties:
         card_id:
           type: integer
@@ -63705,6 +63740,11 @@ components:
           nullable: true
           items:
             type: string
+        is_missing_info:
+          type: boolean
+          description: >-
+            True while the card's name or mint date is not known: `card_name`
+            is null or empty, or `mint_date` is null.
     DistributionNormalizedPage:
       type: object
       required:
