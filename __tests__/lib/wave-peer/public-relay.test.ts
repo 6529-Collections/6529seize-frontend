@@ -152,6 +152,8 @@ it("renews the authenticated connection with a new challenge and requires the pu
 it.each([
   [3, 1],
   [4, 2],
+  [Number.MAX_SAFE_INTEGER + 1, 1],
+  [4, Number.MAX_SAFE_INTEGER + 1],
 ])(
   "refuses stale or unrelated readiness %i/%i",
   async (revision, generation) => {

@@ -4,11 +4,6 @@ import { validSiteWindow, type SitePins } from "./site-verifier";
 import { sitePublisherPayload, siteWavePayload } from "./site-receipt";
 import type { PublicRoute } from "./public-scope";
 
-export const peerTransport = Object.freeze({
-  view: "https://wave-peer.6529.io/v1/view",
-  relay: "wss://wave-peer.6529.io/v1/relay",
-});
-
 export interface PeerInstallation {
   readonly pins: SitePins;
   readonly route: PublicRoute;

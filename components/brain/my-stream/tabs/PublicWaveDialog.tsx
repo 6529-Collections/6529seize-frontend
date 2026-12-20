@@ -14,6 +14,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { formatZonedClockTime } from "@/lib/display-time-zone/waveDropTimeFormat";
 import { t } from "@/i18n/messages";
+import type { PostResult } from "@/lib/wave-peer/public-publish";
 import { openPeerAccount } from "@/lib/wave-peer/public-account";
 import type { PeerInstallation } from "@/lib/wave-peer/public-installation";
 import {
@@ -107,22 +108,38 @@ function Log({
 function Composer({
   send,
   busy,
+  visible,
   checking,
 }: {
-  readonly send: (text: string) => void;
+  readonly send: (text: string) => Promise<PostResult> | undefined;
+  readonly visible: boolean;
   readonly busy: boolean;
   readonly checking: boolean;
 }) {
   const locale = useBrowserLocale();
   const id = useId();
   const [draft, setDraft] = useState("");
+  const submitting = useRef(false);
+  if (!visible) return null;
   const valid = isValidPublicText(draft);
   const invalid = draft.trim().length > 0 && !valid;
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!valid || busy || checking) return;
-    send(draft);
-    setDraft("");
+    if (!valid || busy || checking || submitting.current) return;
+    submitting.current = true;
+    void deliver(draft);
+  }
+
+  async function deliver(text: string) {
+    try {
+      if ((await send(text)) === "accepted") {
+        setDraft((current) => (current === text ? "" : current));
+      }
+    } catch {
+      // A missing receipt keeps the text local. Only a new click can send it.
+    } finally {
+      submitting.current = false;
+    }
   }
   return (
     <form onSubmit={submit} className="tw-space-y-1.5">
@@ -178,6 +195,9 @@ export default function PublicWaveDialog({
   const locale = useBrowserLocale();
   const [state, setState] = useState<PanelState>(initialPanel);
   const controller = useRef<PublicPanel | null>(null);
+  const [draftGeneration, setDraftGeneration] = useState(
+    initialPanel.generation
+  );
   const allowed = useRef(canPost);
   const { address, profileId } = viewer;
   useLayoutEffect(() => {
@@ -200,7 +220,11 @@ export default function PublicWaveDialog({
       () => allowed.current
     );
     controller.current = panel;
-    const stop = panel.subscribe(() => setState(panel.snapshot()));
+    const stop = panel.subscribe(() => {
+      const next = panel.snapshot();
+      if (next.generation !== null) setDraftGeneration(next.generation);
+      setState(next);
+    });
     panel.start();
     return () => {
       controller.current = null;
@@ -277,14 +301,13 @@ export default function PublicWaveDialog({
         )}
         {connected && <Log posts={state.posts} address={address} />}
         {checking && <div aria-hidden="true" className="tw-min-h-28" />}
-        {(connected || checking) && canPost && (
+        {canPost && state.canLeave && notice !== "sessionEnded" && (
           <Composer
-            key={state.generation}
+            key={draftGeneration}
+            visible={connected || checking}
             checking={checking}
             busy={phase === "sending"}
-            send={(text) => {
-              void controller.current?.send(text);
-            }}
+            send={(text) => controller.current?.send(text)}
           />
         )}
         <div className="tw-flex tw-flex-wrap tw-justify-end tw-gap-2">

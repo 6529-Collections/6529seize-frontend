@@ -2,12 +2,12 @@ import { z } from "zod";
 import { requestPeerTicket } from "@/services/api/wave-peer";
 import type { PeerAccount } from "./public-account";
 import type { PeerView } from "./public-head";
-import { peerTransport } from "./public-installation";
+import { peerTransport } from "@/services/api/api-endpoints";
 import type { PeerSender } from "./public-publish";
 import { parsePublicPacket, type PublicPacket } from "./public-packet";
 import { freshSiteChallenge } from "./site-verifier";
 
-const integer = z.number().int().positive();
+const integer = z.number().int().positive().refine(Number.isSafeInteger);
 const ready = z
   .object({ t: z.literal("READY"), generation: integer, revision: integer })
   .strict();

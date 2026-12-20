@@ -37,7 +37,7 @@ export function publicRouteEntry(route: PublicRoute) {
 
 const hash = z.string().regex(word);
 const wallet = z.string().regex(/^0x[0-9a-f]{40}$/);
-const uint = z.number().int().nonnegative();
+const uint = z.number().int().nonnegative().refine(Number.isSafeInteger);
 const eventSchema = z
   .object({
     id: hash,

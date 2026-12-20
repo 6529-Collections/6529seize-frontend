@@ -146,7 +146,7 @@ export async function allocatePeerSequence(
 // Local status cannot grant access. Its job is to stop an old open tab, a
 // late link response or a page reload from undoing a withdrawal. The grant
 // itself has separate scope and revocation. Never forge grant.revoked_at.
-export const DISCLOSURE = SCOPED_PROJECTION;
+const DISCLOSURE = SCOPED_PROJECTION;
 type ConsentState = "linking" | "linked" | "withdrawing" | "withdrawn";
 interface SavedChoice {
   readonly grantId: string;

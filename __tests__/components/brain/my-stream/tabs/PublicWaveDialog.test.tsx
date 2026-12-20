@@ -63,6 +63,7 @@ function transition(update: Partial<PanelState>) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockSend.mockResolvedValue("accepted");
   mockState = {
     phase: "connected",
     generation: 3,
@@ -73,7 +74,7 @@ beforeEach(() => {
   };
 });
 
-it("offers Leave and pauses sending during renewal, then waits for a new click", () => {
+it("offers Leave and pauses sending during renewal, then waits for a new click", async () => {
   const { unmount } = renderDialog();
   const draft = screen.getByRole("textbox", { name: "Message" });
   const send = screen.getByRole("button", { name: "Send" });
@@ -87,7 +88,9 @@ it("offers Leave and pauses sending during renewal, then waits for a new click",
   transition({ phase: "connected" });
   expect(mockSend).not.toHaveBeenCalled();
   expect(draft).toHaveValue("Local draft");
-  fireEvent.click(send);
+  await act(async () => {
+    fireEvent.click(send);
+  });
   expect(mockSend).toHaveBeenCalledTimes(1);
   expect(mockSend).toHaveBeenCalledWith("Local draft");
   expect(draft).toHaveValue("");
@@ -95,6 +98,34 @@ it("offers Leave and pauses sending during renewal, then waits for a new click",
   expect(mockStop).toHaveBeenCalledTimes(1);
   expect(mockClose).toHaveBeenCalledTimes(1);
 });
+
+it.each(["held", "uncertain"])(
+  "keeps a %s draft local through a reconnect and never resends it",
+  async (result) => {
+    mockSend.mockResolvedValueOnce(result);
+    renderDialog();
+    const text = "Keep my draft";
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: text } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    });
+    expect(screen.getByRole("textbox")).toHaveValue(text);
+    transition({
+      phase: "offline",
+      generation: null,
+      peers: 0,
+      notice: "uncertain",
+    });
+    expect(screen.queryByRole("textbox")).toBeNull();
+    transition({ phase: "connected", generation: 3, peers: 2 });
+    expect(screen.getByRole("textbox")).toHaveValue(text);
+    expect(mockSend).toHaveBeenCalledTimes(1);
+    transition({ phase: "left", generation: null, canLeave: false });
+    transition({ phase: "connected", generation: 3, canLeave: true });
+    expect(screen.getByRole("textbox")).toHaveValue("");
+    expect(mockSend).toHaveBeenCalledTimes(1);
+  }
+);
 
 it("clears a draft on a changed roster and keeps withdrawal available after proof loss", () => {
   renderDialog();

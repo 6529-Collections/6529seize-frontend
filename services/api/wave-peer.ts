@@ -14,7 +14,7 @@ const wallet = z
   .string()
   .regex(/^0x[0-9a-f]{40}$/)
   .refine((value) => !/^0x0+$/.test(value));
-const instant = z.number().int().positive();
+const instant = z.number().int().positive().refine(Number.isSafeInteger);
 const key = z
   .object({
     networkId: word,

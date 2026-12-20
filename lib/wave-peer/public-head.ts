@@ -1,12 +1,9 @@
 import { z } from "zod";
+import { peerTransport } from "@/services/api/api-endpoints";
 import { requestPeerTicket } from "@/services/api/wave-peer";
 import type { PeerAccount } from "./public-account";
 import { peerLogin } from "./public-identity";
-import {
-  peerDigest,
-  peerTransport,
-  type PeerInstallation,
-} from "./public-installation";
+import { peerDigest, type PeerInstallation } from "./public-installation";
 import type { PublicView } from "./public-scope";
 import {
   createSiteVerifier,

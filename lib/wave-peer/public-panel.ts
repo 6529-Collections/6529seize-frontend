@@ -458,7 +458,7 @@ export class PublicPanel {
     )
       return "held";
     this.update("sending", null);
-    let result: PostResult = "held";
+    let result: PostResult;
     try {
       const gated = {
         ready: () => this.eligibleDevice() && relay.ready(),
