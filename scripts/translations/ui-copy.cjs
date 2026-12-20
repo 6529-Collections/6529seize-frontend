@@ -71,8 +71,9 @@ function normalize(text) {
 }
 
 function isCopy(text) {
-  if (!/\p{L}/u.test(text) || FIXED_NAMES.has(text.replace(/:$/u, "")))
-    return false;
+  // A localized document title may leave only its separators and site name.
+  const name = text.replace(/^[| ]+/u, "").replace(/:$/u, "");
+  if (!/\p{L}/u.test(text) || FIXED_NAMES.has(name)) return false;
   // Bare URLs, account handles, hexadecimal addresses and email addresses.
   return !/^(?:(?:https?:\/\/|ipfs:\/\/|mailto:|@)\S+|0x[\da-f]+|[^\s@]+@[^\s@]+\.[^\s@]+)$/iu.test(
     text

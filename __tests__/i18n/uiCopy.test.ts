@@ -98,6 +98,8 @@ it("ignores conditions, data, literal product names and source message selectors
     )
   ).toEqual([]);
   expect(scan("<button>Open OpenSea</button>")).toHaveLength(1);
+  expect(scan("setTitle(`${address} | ${title} | 6529.io`)")).toEqual([]);
+  expect(scan("setTitle(`${address} | App Wallet | 6529.io`)")).toHaveLength(1);
   expect(scan('<button aria-label="contents" />')).toHaveLength(1);
   expect(scan('<GuideCaption label="Read this guide" />')).toHaveLength(1);
 });
