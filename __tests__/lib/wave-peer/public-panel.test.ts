@@ -186,6 +186,39 @@ it("offers an explicit join after the saved grant expires instead of retrying th
   release();
 });
 
+it("waits out the signing margin once and then offers Join without renewing a grant", async () => {
+  mockRead.mockResolvedValue(mockDevice(clock + 60_000));
+  const { panel, observe, release } = install();
+  await jest.advanceTimersByTimeAsync(59_999);
+  expect(panel.snapshot()).toMatchObject({
+    phase: "pending",
+    canLeave: true,
+    posts: [],
+  });
+  expect(observe).not.toHaveBeenCalled();
+  expect(mockProof).not.toHaveBeenCalled();
+  expect(mockRead).toHaveBeenCalledTimes(1);
+  expect(await panel.send("late")).toBe("held");
+  await jest.advanceTimersByTimeAsync(1);
+  expect(mockRead).toHaveBeenCalledTimes(2);
+  expect(panel.snapshot().phase).toBe("join");
+  expect(mockAuthorize).not.toHaveBeenCalled();
+  expect(mockPublish).not.toHaveBeenCalled();
+  release();
+});
+
+it("cancels the expiry wake when the user leaves during the signing margin", async () => {
+  mockRead.mockResolvedValue(mockDevice(clock + 900));
+  const { panel, observe, release } = install();
+  await jest.advanceTimersByTimeAsync(100);
+  expect(await panel.leave()).toBe(true);
+  await jest.advanceTimersByTimeAsync(60_000);
+  expect(mockRead).toHaveBeenCalledTimes(1);
+  expect(observe).not.toHaveBeenCalled();
+  expect(panel.snapshot().phase).toBe("left");
+  release();
+});
+
 it("requires another sign-in after losing the login clock and permits only direct withdrawal", async () => {
   const { panel, invalidate, release } = install();
   await jest.advanceTimersByTimeAsync(0);

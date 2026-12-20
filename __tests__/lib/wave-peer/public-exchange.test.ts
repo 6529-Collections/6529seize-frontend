@@ -108,9 +108,11 @@ function makeClient(
   let linked = false;
   let challenge = "";
   let attempts = 0;
+  let signatureRequests = 0;
   let session = true;
   const ingress: PublicPacket[] = [];
   const sign: SignAppGrant = async (data) => {
+    signatureRequests++;
     grantId = computeAppGrantId(data.message);
     signature = await account.signTypedData(postingGrant(data));
     return { signature };
@@ -213,6 +215,7 @@ function makeClient(
     address,
     ingress,
     attempts: () => attempts,
+    signatures: () => signatureRequests,
     revoke() {
       if (!grant) throw new Error("Missing grant");
       grant = { ...grant, revoked_at: clock };
@@ -234,6 +237,7 @@ function makeClient(
   };
 }
 
+let enrollmentBusy = false;
 const originalLocks = Object.getOwnPropertyDescriptor(navigator, "locks");
 beforeAll(() => {
   Object.defineProperty(navigator, "locks", {
@@ -241,9 +245,12 @@ beforeAll(() => {
     value: {
       request: (
         name: string,
-        _options: LockOptions,
-        take: (lock: Pick<Lock, "name">) => unknown
-      ) => take({ name }),
+        options: LockOptions,
+        take: (lock: Pick<Lock, "name"> | null) => unknown
+      ) => {
+        expect(options.ifAvailable).toBe(true);
+        return take(enrollmentBusy ? null : { name });
+      },
     },
   });
 });
@@ -252,9 +259,23 @@ afterAll(() => {
   else Reflect.deleteProperty(navigator, "locks");
 });
 beforeEach(() => {
+  enrollmentBusy = false;
   jest.spyOn(Date, "now").mockReturnValue(clock);
 });
 afterEach(() => jest.restoreAllMocks());
+
+it("does not request a signature if enrollment is busy or the account has closed", async () => {
+  const web = makeClient(postingProfile, "6529.io");
+  const blank = snapshot([], 1);
+  enrollmentBusy = true;
+  expect(await web.join(blank)).toBe(false);
+  expect(web.signatures()).toBe(0);
+  enrollmentBusy = false;
+  web.disconnect();
+  expect(await web.join(blank)).toBe(false);
+  expect(web.signatures()).toBe(0);
+  expect(web.seat().ref).toBe("");
+});
 
 async function establish() {
   const web = makeClient(postingProfile, "6529.io");

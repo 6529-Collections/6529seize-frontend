@@ -214,6 +214,18 @@ export class PublicPanel {
       this.hold(false);
       return;
     }
+    const grant = device?.grant;
+    if (grant && grant.revoked_at === null && state !== "withdrawn") {
+      const remaining = grant.expires_at - Date.now();
+      if (remaining > 0 && remaining <= SIGNING_EXPIRY_MARGIN_MS) {
+        // Do not replace a live grant or try to post in the signing margin.
+        // Re-read the device at expiry and wait for an explicit new Join.
+        this.endStep();
+        this.update("pending");
+        this.refreshTimer = setTimeout(() => this.open(), remaining);
+        return;
+      }
+    }
     await this.refresh(step);
   }
 
@@ -260,6 +272,20 @@ export class PublicPanel {
     );
   }
 
+  private installView(step: Work, prior: PeerView | null, view: PeerView) {
+    if (prior && prior.generation !== view.generation) {
+      this.update("pending");
+      this.relay?.close();
+      this.relay = null;
+      this.timeline.clear();
+    }
+    this.view = view;
+    view.watch(() => {
+      if (this.live(step) && this.view === view && !this.refreshing)
+        this.fail(step);
+    });
+  }
+
   private async refresh(step: Work) {
     if (!this.live(step) || this.refreshing) return;
     if (this.state.phase === "sending" || this.state.phase === "joining") {
@@ -283,17 +309,8 @@ export class PublicPanel {
       this.fail(step);
       return;
     }
-    if (prior && prior.generation !== view.generation) {
-      this.update("pending");
-      this.relay?.close();
-      this.relay = null;
-      this.timeline.clear();
-    }
-    this.view = view;
-    view.watch(() => {
-      if (this.live(step) && this.view === view && !this.refreshing)
-        this.fail(step);
-    });
+    this.installView(step, prior, view);
+    if (!this.live(step)) return;
     const device = this.device;
     if (
       !device?.grant ||
@@ -318,14 +335,17 @@ export class PublicPanel {
       this.update("connected");
       this.checkExpiry(step);
     }
-    if (this.live(step)) {
-      const next = Math.min(REFRESH, view.validUntilMs - Date.now() - 2000);
-      if (next <= 0) {
-        this.fail(step);
-        return;
-      }
-      this.refreshTimer = setTimeout(() => this.renew(step), next);
+    this.scheduleRefresh(step, view);
+  }
+
+  private scheduleRefresh(step: Work, view: PeerView) {
+    if (!this.live(step) || this.view !== view) return;
+    const next = Math.min(REFRESH, view.validUntilMs - Date.now() - 2000);
+    if (next <= 0) {
+      this.fail(step);
+      return;
     }
+    this.refreshTimer = setTimeout(() => this.renew(step), next);
   }
 
   private renew(step: Work) {
