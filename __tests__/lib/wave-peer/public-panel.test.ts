@@ -226,7 +226,8 @@ it("keeps delivery uncertain through a pause and never resends a pending post", 
   life.abort();
   expect(panel.snapshot()).toMatchObject({
     phase: "paused",
-    notice: "uncertain",
+    notice: null,
+    deliveryUncertain: true,
   });
   panel.retry();
   await jest.advanceTimersByTimeAsync(0);
@@ -234,12 +235,66 @@ it("keeps delivery uncertain through a pause and never resends a pending post", 
   expect(await result).toBe("uncertain");
   expect(panel.snapshot()).toMatchObject({
     phase: "connected",
-    notice: "uncertain",
+    notice: null,
+    deliveryUncertain: true,
   });
   expect(mockPublish).toHaveBeenCalledTimes(1);
   expect(sign).not.toHaveBeenCalled();
   release();
 });
+
+it.each([0, 2])(
+  "keeps a paused send unconfirmed while explaining only verified inactive membership (roster size %i)",
+  async (size) => {
+    const { panel, observe, view, life, sign, release } = backgroundFixture();
+    await jest.advanceTimersByTimeAsync(0);
+    const send = Promise.withResolvers<string>();
+    mockPublish.mockReturnValueOnce(send.promise);
+    const result = panel.send("once");
+    life.abort();
+    observe.mockResolvedValue({ ...view(), size });
+    mockProof.mockImplementation((onInactive?: () => void) => {
+      onInactive?.();
+      return false;
+    });
+
+    panel.retry();
+    await jest.advanceTimersByTimeAsync(4499);
+    expect(panel.snapshot().phase).toBe("pending");
+    await jest.advanceTimersByTimeAsync(1);
+    expect(observe).toHaveBeenCalledTimes(5);
+    expect(mockProof).toHaveBeenCalledTimes(size === 0 ? 2 : 5);
+    send.resolve("accepted");
+    expect(await result).toBe("uncertain");
+    expect(panel.snapshot()).toMatchObject({
+      phase: "offline",
+      notice: "membershipInactive",
+      deliveryUncertain: true,
+      canLeave: true,
+      posts: [],
+    });
+    expect(await panel.join()).toBe(false);
+    expect(await panel.send("no")).toBe("held");
+    expect(mockAuthorize).toHaveBeenCalledTimes(1);
+    expect(mockWithdraw).not.toHaveBeenCalled();
+    expect(mockPublish).toHaveBeenCalledTimes(1);
+    expect(sign).not.toHaveBeenCalled();
+
+    // A new check cannot reuse the previous inactivity finding.
+    mockProof.mockResolvedValue(false);
+    panel.retry();
+    await jest.advanceTimersByTimeAsync(4500);
+    expect(panel.snapshot()).toMatchObject({
+      phase: "offline",
+      notice: null,
+      deliveryUncertain: true,
+      canLeave: true,
+    });
+    expect(mockPublish).toHaveBeenCalledTimes(1);
+    expect(mockWithdraw).not.toHaveBeenCalled();
+    release();
+  }
+);
 
 it("discards the pause on a session change and refuses to resume", async () => {
   const { panel, life, observe, watch, reopen, release } = backgroundFixture();
@@ -434,6 +489,7 @@ it("rejects a delayed send result after an account switch without trying again",
   expect(panel.snapshot()).toMatchObject({
     phase: "offline",
     notice: "sessionEnded",
+    deliveryUncertain: false,
     posts: [],
     canLeave: false,
   });
