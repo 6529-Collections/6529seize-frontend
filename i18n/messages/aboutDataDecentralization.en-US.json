@@ -19,8 +19,8 @@
   "about.dataDecentralization.openSeaNftListingPrices": "NFT listing prices on OpenSea",
   "about.dataDecentralization.reproducibleData": "Effectively all information on 6529.io comes from on-chain or public sources or is derived in transparent ways from on-chain or public sources. This means anyone can replicate the data available on this site for a website or application of their own, without seeking permission from us and without any dependency on us.",
   "about.dataDecentralization.siteThumbnailImages": "Thumbnail images to match the site design (transformed from the original image from Arweave)",
-  "about.dataDecentralization.tdhValuesCalculation": "TDH values (calculated from on-chain data, using this formula. We will release sample code for this calculation soon)",
-  "about.dataDecentralization.teamAddressesRecord": "6529 Team addresses. A record of these can be found on Arweave {link1}. We will move this list 100% on-chain in the coming weeks.",
+  "about.dataDecentralization.tdhValuesCalculation": "TDH values (calculated from on-chain data using this formula. We plan to release sample code for this calculation soon.)",
+  "about.dataDecentralization.teamAddressesRecord": "6529 Team addresses. Find a record of these addresses on Arweave {link1}. We plan to move this list 100% on-chain in the coming weeks.",
   "about.dataDecentralization.tokenHashLabel": "The token #",
   "about.dataDecentralization.tokenMetadataLocation": "The location (URI/URL) of the JSON with the token's metadata"
 }
