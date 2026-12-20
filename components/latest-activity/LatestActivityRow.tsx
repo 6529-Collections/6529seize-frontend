@@ -14,14 +14,12 @@ import { getRandomObjectId } from "@/helpers/AllowlistToolHelpers";
 import {
   areEqualAddresses,
   areEqualURLS,
-  displayDecimal,
   getRoyaltyImage,
   isGradientsContract,
   isMemeLabContract,
   isMemesContract,
   isNextgenContract,
   isNullAddress,
-  numberWithCommas,
 } from "@/helpers/Helpers";
 import {
   faCartPlus,
@@ -59,6 +57,30 @@ function transferMessageKey(
 function ActivityTooltipText({ message }: { readonly message: MessageKey }) {
   const locale = useBrowserLocale();
   return <>{t(locale, message)}</>;
+}
+
+function ActivityAmount({
+  value,
+  exact = false,
+}: {
+  readonly value: number;
+  readonly exact?: boolean;
+}) {
+  const locale = useBrowserLocale();
+  if (!value) return <>-</>;
+  if (exact)
+    return <>{formatNumber(locale, value, { maximumFractionDigits: 20 })}</>;
+  if (value < 0) return <>-</>;
+  if (value < 0.01)
+    return <>{formatNumber(locale, value, { maximumSignificantDigits: 1 })}</>;
+  return (
+    <>
+      {formatNumber(locale, Number(value.toFixed(2)), {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}
+    </>
+  );
 }
 
 function calculateRoyaltiesPercentage(value: number, royalties: number) {
@@ -105,11 +127,10 @@ export function printRoyalties(
             <ActivityTooltipText message="networkBrowse.labelRoyalties" />
           </span>
           <span>
-            {royalties > 0
-              ? `${displayDecimal(royalties)} (${displayDecimal(
-                  royaltiesPercentage * 100
-                )}%)`
-              : "-"}
+            <ActivityAmount value={royalties} />
+            {" ("}
+            <ActivityAmount value={royaltiesPercentage * 100} />
+            {"%)"}
           </span>
         </div>
       </Tooltip>
@@ -144,15 +165,15 @@ export function printGas(
             [
               {
                 label: "user.collected.stats.walletActivity.gasLabel",
-                value: displayDecimal(gas),
+                value: <ActivityAmount value={gas} />,
               },
               {
                 label: "user.collected.stats.walletActivity.gasGweiLabel",
-                value: numberWithCommas(gas_gwei),
+                value: <ActivityAmount value={gas_gwei} exact />,
               },
               {
                 label: "user.collected.stats.walletActivity.gasPriceLabel",
-                value: displayDecimal(gas_price_gwei),
+                value: <ActivityAmount value={gas_price_gwei} />,
               },
             ] as const
           ).map(({ label, value }) => (

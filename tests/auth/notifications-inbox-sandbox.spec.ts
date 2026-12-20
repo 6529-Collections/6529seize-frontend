@@ -51,8 +51,26 @@ async function expectPreferencesGearTarget(gear: Locator) {
   return bounds;
 }
 
-async function expectVisibleMark(track: Locator) {
-  const mark = track.locator(":scope > span");
+function preferenceControl(
+  page: Page,
+  role: "radio" | "checkbox",
+  query: { readonly name: string; readonly exact?: boolean }
+) {
+  const trackSelector =
+    role === "radio"
+      ? ':scope > span > span[aria-hidden="true"]'
+      : ':scope > span[aria-hidden="true"]';
+  return {
+    input: page.getByRole(role, query),
+    track: page.getByRole(role, query).locator("..").locator(trackSelector),
+    mark: page
+      .getByRole(role, query)
+      .locator("..")
+      .locator(`${trackSelector} > span`),
+  };
+}
+
+async function expectVisibleMark(track: Locator, mark: Locator) {
   await expect(mark).toBeVisible();
   const background = await track.evaluate(
     (element) => getComputedStyle(element).backgroundColor
@@ -1190,42 +1208,42 @@ test.describe("Notifications inbox sandbox @auth @local-only", () => {
     await page.goto("/preferences", { waitUntil: "domcontentloaded" });
     await expectNotificationsPreferences(page);
     const all = page.getByRole("radio", { name: "All", exact: true });
-    const essential = page.getByRole("radio", {
-      name: "Essential",
-      exact: true,
-    });
+    const essentialQuery = { name: "Essential", exact: true };
+    const essential = preferenceControl(page, "radio", essentialQuery);
     await all.focus();
     await page.keyboard.press("ArrowDown");
-    await expect(essential).toBeChecked();
-    await expect(essential).toBeFocused();
-    const row = essential.locator("..").locator(":scope > span");
+    await expect(essential.input).toBeChecked();
+    await expect(essential.input).toBeFocused();
+    const row = page
+      .getByRole("radio", essentialQuery)
+      .locator("..")
+      .locator(":scope > span");
     await expect(row).toHaveCSS("outline-style", "solid");
     await expect(row).toHaveCSS("outline-width", "2px");
-    const dot = row.locator(':scope > span[aria-hidden="true"]');
-    await expectVisibleMark(dot);
+    await expectVisibleMark(essential.track, essential.mark);
 
     await page.keyboard.press("ArrowUp");
     await expect(all).toBeChecked();
-    await expect(dot.locator(":scope > span")).toBeHidden();
-    const checkbox = page.getByRole("checkbox", {
+    await expect(essential.mark).toBeHidden();
+    const {
+      input: checkbox,
+      track,
+      mark: thumb,
+    } = preferenceControl(page, "checkbox", {
       name: "Direct messages and wave activity",
     });
     await expect(checkbox).toBeChecked();
     await page.keyboard.press("Tab");
     await expect(checkbox).toBeFocused();
-    const track = checkbox
-      .locator("..")
-      .locator(':scope > span[aria-hidden="true"]');
     await expect(track).toHaveCSS("outline-style", "solid");
     await expect(track).toHaveCSS("outline-width", "2px");
-    const thumb = track.locator(":scope > span");
-    await expectVisibleMark(track);
+    await expectVisibleMark(track, thumb);
     const on = await thumb.evaluate(
       (element) => element.getBoundingClientRect().x
     );
     await page.keyboard.press("Space");
     await expect(checkbox).not.toBeChecked();
-    await expectVisibleMark(track);
+    await expectVisibleMark(track, thumb);
     await expect
       .poll(() =>
         thumb.evaluate((element) => element.getBoundingClientRect().x)
