@@ -17,7 +17,11 @@ jest.mock("@/components/utils/button/PrimaryButton", () => (props: any) => (
 type Wave = { participation: { terms: string } };
 jest.mock(
   "@/components/waves/memes/submission/steps/AgreementStepAgreement",
-  () => (p: any) => <div data-testid="agreement">{p.text}</div>
+  () => (p: any) => (
+    <div data-testid="agreement" data-scrollable={String(p.scrollable)}>
+      {p.text}
+    </div>
+  )
 );
 
 const wave: Wave = { participation: { terms: "terms" } } as any;
@@ -34,6 +38,11 @@ describe("AgreementStep", () => {
     };
     const { rerender } = render(<AgreementStep {...props} />);
     expect(screen.getByRole("status")).toHaveFocus();
+    const terms = screen.getByRole("region", { name: "Terms" });
+    expect(terms).toHaveAttribute("tabindex", "0");
+    const agreement = screen.getByTestId("agreement");
+    expect(terms).toContainElement(agreement);
+    expect(agreement).toHaveAttribute("data-scrollable", "false");
 
     const agreementToggle = screen.getByRole("button", {
       name: confirmation,

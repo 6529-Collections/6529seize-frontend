@@ -187,6 +187,9 @@ describe("WaveScoreTransparencyPage", () => {
         )
       );
       expect(writeTextMock).toHaveBeenCalledWith(
+        expect.stringContaining("REP de Wave")
+      );
+      expect(writeTextMock).toHaveBeenCalledWith(
         expect.stringContaining("clamp(78 / 25, 0, 1) = 1")
       );
       expect(writeTextMock).toHaveBeenCalledWith(

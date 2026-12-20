@@ -6,7 +6,12 @@ import { GuideText } from "./ValidatorGuideText";
 
 const prose = new Set(
   Object.entries(source)
-    .filter(([id]) => id.startsWith("validatorGuide.reading.prose."))
+    .filter(
+      ([id]) =>
+        id.startsWith("validatorGuide.reading.prose.") ||
+        id.startsWith("validatorGuide.reading.heading.") ||
+        id.startsWith("validatorGuide.reading.pages.")
+    )
     .map(([, value]) => value)
 );
 prose.add(source["validatorGuide.reading.intro"]);

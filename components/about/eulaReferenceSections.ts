@@ -8,7 +8,7 @@ function message(id: MessageKey, values: Record<string, string> = {}) {
 
 export type ReferenceLine = string | ReturnType<typeof message>;
 
-export interface ReferenceSection {
+interface ReferenceSection {
   readonly heading: ReferenceLine;
   readonly paragraphs: readonly (readonly [
     ReferenceLine,

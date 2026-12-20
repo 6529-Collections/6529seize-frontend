@@ -136,7 +136,9 @@ const getComponents = (
       href={href}
       className="tw-font-medium tw-text-primary-300 tw-underline tw-decoration-primary-300/40 tw-underline-offset-4 hover:tw-decoration-primary-300"
     >
-      {children}
+      {renderProse && typeof children === "string"
+        ? renderProse(children)
+        : children}
     </a>
   ),
   code: ({ children, className }) =>
