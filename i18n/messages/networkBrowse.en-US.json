@@ -69,6 +69,7 @@
   "networkBrowse.overview": "Overview",
   "networkBrowse.previousDayPeriod": "prev day",
   "networkBrowse.previousWeekPeriod": "prev week",
+  "networkBrowse.metricComparison": "vs {value} {period}",
   "networkBrowse.primaryPurchases": "Primary Purchases",
   "networkBrowse.sales": "Sales",
   "networkBrowse.secondaryPurchases": "Secondary Purchases",

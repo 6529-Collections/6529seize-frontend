@@ -1,3 +1,5 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import type { MessageLocale } from "@/i18n/locales";
 import { AuthContext } from "@/components/auth/Auth";
 import { ChainEntryEditOpenedOn } from "@/components/chain-waves/ChainEntryEditOpenedOn";
 import {
@@ -121,7 +123,8 @@ const setupHook = (
   openedOn: {
     readonly dropId: string;
     readonly entryId: `0x${string}`;
-  } | null = null
+  } | null = null,
+  locale: MessageLocale = "en-US"
 ) => {
   const requestAuth = jest.fn(async () => ({ success: true }));
   const setToast = jest.fn();
@@ -129,13 +132,15 @@ const setupHook = (
     defaultOptions: { mutations: { retry: false } },
   });
   const wrapper = ({ children }: { readonly children: ReactNode }) => (
-    <QueryClientProvider client={queryClient}>
-      <AuthContext.Provider value={{ requestAuth, setToast } as any}>
-        <ChainEntryEditOpenedOn.Provider value={openedOn}>
-          {children}
-        </ChainEntryEditOpenedOn.Provider>
-      </AuthContext.Provider>
-    </QueryClientProvider>
+    <RouteLanguageContext.Provider value={locale}>
+      <QueryClientProvider client={queryClient}>
+        <AuthContext.Provider value={{ requestAuth, setToast } as any}>
+          <ChainEntryEditOpenedOn.Provider value={openedOn}>
+            {children}
+          </ChainEntryEditOpenedOn.Provider>
+        </AuthContext.Provider>
+      </QueryClientProvider>
+    </RouteLanguageContext.Provider>
   );
   const hook = renderHook(() => useArtworkSubmissionMutation(competition), {
     wrapper,
@@ -152,6 +157,51 @@ describe("useArtworkSubmissionMutation", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockNativeEntry.mockReset().mockResolvedValue({ id: "native-artwork" });
+  });
+
+  it("translates a missing artwork title without requesting a signature", async () => {
+    const { result, requestAuth, setToast } = setupHook(null, null, "fr-FR");
+    const data = {
+      ...submissionData,
+      traits: { ...submissionData.traits, title: "" },
+    };
+    await act(async () => {
+      await result.current.submitArtwork(data, "0xabc", false, submitOptions);
+    });
+    expect(setToast).toHaveBeenCalledWith({
+      message: "Ajoutez un titre à votre œuvre.",
+      type: "error",
+    });
+    expect(requestAuth).not.toHaveBeenCalled();
+    expect(mockNativeEntry).not.toHaveBeenCalled();
+  });
+
+  it("translates a sign-in refusal in the form and toast but keeps the original error for callbacks", async () => {
+    const { result, requestAuth, setToast } = setupHook(null, null, "fr-FR");
+    requestAuth.mockResolvedValueOnce({ success: false });
+    const onError = jest.fn();
+    const onPhaseChange = jest.fn();
+    await act(async () => {
+      await result.current.submitArtwork(submissionData, "0xabc", false, {
+        ...submitOptions,
+        onError,
+        onPhaseChange,
+      });
+    });
+    expect(result.current.submissionError).toBe("Authentification requise");
+    expect(setToast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "error",
+        details: "Authentification requise",
+      })
+    );
+    expect(onPhaseChange).toHaveBeenLastCalledWith(
+      "error",
+      "Authentication required"
+    );
+    expect(onError).toHaveBeenCalledWith(new Error("Authentication required"));
+    expect(mockCommonApiPost).not.toHaveBeenCalled();
+    expect(mockNativeEntry).not.toHaveBeenCalled();
   });
 
   it("locks duplicate attempts and stays loading through the native signed command", async () => {

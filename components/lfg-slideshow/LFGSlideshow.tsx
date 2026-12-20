@@ -1,5 +1,6 @@
 "use client";
 import { t } from "@/i18n/messages";
+import { formatInteger } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/art-browse";
 
@@ -52,6 +53,7 @@ const LFGSlideshow: React.FC<{
   contract: string;
   setIsOpen: (isOpen: boolean) => void;
 }> = ({ isOpen, contract, setIsOpen }) => {
+  const locale = useBrowserLocale();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
   const slideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -207,7 +209,12 @@ const LFGSlideshow: React.FC<{
             layout="fill"
           />
         ) : (
-          <img src={currentImage} alt={`LFG Slide ${currentIndex + 1}`} />
+          <img
+            src={currentImage}
+            alt={t(locale, "artBrowse.lfgSlideAlt", {
+              number: formatInteger(locale, currentIndex + 1),
+            })}
+          />
         )}
       </div>
     </div>

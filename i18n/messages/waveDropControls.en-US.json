@@ -73,6 +73,8 @@
   "waves.dropControls.technical.airdropLabel": "Airdrop",
   "waves.dropControls.technical.allowlistLabel": "Allowlist",
   "waves.dropControls.technical.tokenIdsLabel": "Token IDs",
+  "waves.dropControls.technical.copySuccess": "Copied to clipboard.",
+  "waves.dropControls.technical.copyFailed": "Unable to copy to clipboard.",
   "waves.dropControls.dropVoting.submitFailed": "Couldn't submit your vote.",
   "waves.dropControls.dropActions.markedUnread": "Marked as unread.",
   "waves.dropControls.dropActions.pinnedDropUpdated": "Pinned drop updated.",

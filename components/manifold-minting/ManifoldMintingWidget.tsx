@@ -700,19 +700,21 @@ export default function ManifoldMintingWidget(
     };
     const getCopyButtonText = () => {
       if (copyStatus === "copied") {
-        return "Copied!";
+        return t(locale, "collectionControls.mint.diagnosticsCopied");
       }
       if (copyStatus === "failed") {
-        return "Copy Failed";
+        return t(locale, "collectionControls.mint.diagnosticsCopyFailed");
       }
-      return "Copy";
+      return t(locale, "common.copy");
     };
 
     return (
       <div className="tw-pt-3">
         <div className="tw-rounded-lg tw-border tw-border-white/15 tw-bg-white/5 tw-p-3 tw-text-xs tw-text-white/80">
           <div className="tw-flex tw-items-center tw-justify-between tw-gap-2">
-            <b className="tw-text-sm tw-text-white">Mint diagnostics</b>
+            <b className="tw-text-sm tw-text-white">
+              {t(locale, "collectionControls.mint.diagnostics")}
+            </b>
             <button
               type="button"
               onClick={onCopyMintDiagnostics}

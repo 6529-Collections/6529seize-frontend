@@ -3,6 +3,7 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/wave-stream-controls";
 import { t } from "@/i18n/messages";
+import { formatNumber } from "@/i18n/format";
 import "@/i18n/namespaces/wave-drop-controls";
 import { useAuth } from "@/components/auth/Auth";
 import CopyIcon from "@/components/utils/icons/CopyIcon";
@@ -170,7 +171,7 @@ export const SingleWaveDropTechnicalDetails = ({
       const writeText = navigator?.clipboard?.writeText;
       if (!writeText) {
         setToast({
-          message: "Unable to copy to clipboard.",
+          message: t(locale, "waves.dropControls.technical.copyFailed"),
           type: "error",
         });
         return;
@@ -179,18 +180,18 @@ export const SingleWaveDropTechnicalDetails = ({
         .call(navigator.clipboard, value)
         .then(() => {
           setToast({
-            message: "Copied to clipboard.",
+            message: t(locale, "waves.dropControls.technical.copySuccess"),
             type: "success",
           });
         })
         .catch(() => {
           setToast({
-            message: "Unable to copy to clipboard.",
+            message: t(locale, "waves.dropControls.technical.copyFailed"),
             type: "error",
           });
         });
     },
-    [setToast]
+    [locale, setToast]
   );
 
   const { paymentDetails, airdropEntries, allowlistBatches } = useMemo(() => {
@@ -319,7 +320,10 @@ export const SingleWaveDropTechnicalDetails = ({
                           </div>
                           <div className="tw-flex tw-shrink-0 tw-items-center tw-gap-2">
                             <div className="tw-font-medium tw-text-iron-400">
-                              ×{entry.count}
+                              ×
+                              {formatNumber(locale, entry.count, {
+                                maximumFractionDigits: 20,
+                              })}
                             </div>
                             <button
                               type="button"

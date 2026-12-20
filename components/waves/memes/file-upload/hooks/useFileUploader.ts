@@ -1,5 +1,9 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { MessageLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-art-submission";
 import type React from "react";
 import { useCallback, useReducer } from "react";
 import type { TypeOptions } from "react-toastify";
@@ -49,10 +53,11 @@ interface UseFileUploaderProps {
 
 const testAndStoreVideoCompatibility = async (
   file: File,
-  dispatch: React.Dispatch<FileUploaderAction>
+  dispatch: React.Dispatch<FileUploaderAction>,
+  locale: MessageLocale
 ): Promise<void> => {
   try {
-    const compatibilityResult = await testVideoCompatibility(file);
+    const compatibilityResult = await testVideoCompatibility(file, locale);
     dispatch({
       type: "SET_COMPATIBILITY_RESULT",
       payload: compatibilityResult,
@@ -63,7 +68,10 @@ const testAndStoreVideoCompatibility = async (
       payload: {
         canPlay: false,
         tested: true,
-        errorMessage: "Video compatibility check failed",
+        errorMessage: t(
+          locale,
+          "waves.artSubmission.compatibility.checkFailed"
+        ),
         technicalReason: error instanceof Error ? error.message : String(error),
       },
     });
@@ -84,6 +92,7 @@ const useFileUploader = ({
   setUploaded,
   showToast,
 }: UseFileUploaderProps): FileUploaderHook => {
+  const locale = useBrowserLocale();
   // State management with reducer
   const [state, dispatch] = useReducer(
     fileUploaderReducer,
@@ -97,10 +106,11 @@ const useFileUploader = ({
       dispatch({ type: "START_PROCESSING", payload: file });
 
       // Validate file
-      const result = await validateFile(file);
+      const result = await validateFile(file, locale);
 
       if (!result.valid) {
-        const errorMessage = result.error ?? "Invalid file";
+        const errorMessage =
+          result.error ?? t(locale, "waves.artSubmission.upload.invalidFile");
         dispatch({ type: "VALIDATION_ERROR", payload: errorMessage });
         showToast?.({ type: "error", message: errorMessage });
         return;
@@ -114,7 +124,7 @@ const useFileUploader = ({
 
         // Set a timeout to prevent indefinite processing
         const timeoutId = window.setTimeout(() => {
-          dispatch({ type: "PROCESSING_TIMEOUT" });
+          dispatch({ type: "PROCESSING_TIMEOUT", locale });
         }, PROCESSING_TIMEOUT_MS);
 
         // Create a new object URL for local preview if needed
@@ -136,7 +146,7 @@ const useFileUploader = ({
         if (file.type.startsWith("video/")) {
           // Use a small delay to avoid blocking the main thread
           setTimeout(() => {
-            void testAndStoreVideoCompatibility(file, dispatch);
+            void testAndStoreVideoCompatibility(file, dispatch, locale);
           }, 100);
         }
 
@@ -146,7 +156,9 @@ const useFileUploader = ({
         // Handle any unexpected errors during processing
         console.error("Error processing file:", e);
         const errorMessage =
-          e instanceof Error ? e.message : "Unexpected error processing file";
+          e instanceof Error
+            ? e.message
+            : t(locale, "waves.artSubmission.upload.processingError");
 
         dispatch({ type: "PROCESSING_ERROR", payload: errorMessage });
 
@@ -158,7 +170,7 @@ const useFileUploader = ({
         }
       }
     },
-    [state.objectUrl, onFileSelect, showToast]
+    [locale, state.objectUrl, onFileSelect, showToast]
   );
 
   // Add retry handler for recovery

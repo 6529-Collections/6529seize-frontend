@@ -1,5 +1,5 @@
 import { formatNumber } from "@/i18n/format";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/network-browse";
 import CustomTooltip from "@/components/utils/tooltip/CustomTooltip";
@@ -71,17 +71,21 @@ function StatBlock({
         </p>
       </CustomTooltip>
       <p className="tw-text-xs tw-leading-snug tw-text-iron-500">
-        vs{" "}
-        <CustomTooltip
-          content={`${formatNumber(locale, previousValue)}${suffix ?? ""}`}
-          placement="top"
-        >
-          <span className="tw-cursor-default">
-            {formatCompactNumber(locale, previousValue)}
-            {suffix}
-          </span>
-        </CustomTooltip>{" "}
-        {previousLabel}
+        {tRich<ReactNode>(locale, "networkBrowse.metricComparison", {
+          value: (
+            <CustomTooltip
+              key="previousValue"
+              content={`${formatNumber(locale, previousValue)}${suffix ?? ""}`}
+              placement="top"
+            >
+              <span className="tw-cursor-default">
+                {formatCompactNumber(locale, previousValue)}
+                {suffix}
+              </span>
+            </CustomTooltip>
+          ),
+          period: previousLabel,
+        })}
       </p>
       <span
         className={`tw-mt-auto tw-inline-flex tw-min-w-[72px] tw-justify-center tw-rounded tw-px-2 tw-py-0.5 tw-text-sm tw-font-semibold ${badgeClasses}`}

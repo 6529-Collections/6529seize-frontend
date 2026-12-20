@@ -258,6 +258,7 @@
   "nextgenGallery.nextGenOnChainLibrariesDescription": "NextGen supports the ability for collections to reference on-chain libraries to have no off-chain dependencies in rendering.",
   "nextgenGallery.nextGenScriptChunkingNote": "The script is split into chunks because of Ethereum transaction-size limits.",
   "nextgenGallery.nextGenStartDate": "Start",
+  "nextgenGallery.phaseDateUnavailable": "N/A",
   "nextgenGallery.nextGenZeBlocksPrintingAvailability": "An official ZeBlocks approved printing process will be available in a few weeks",
   "nextgenGallery.nextgenContractStructure": "The fundamental structure of the NextGen contract follows the overall approach pioneered by Art Blocks in 2020-2021.",
   "nextgenGallery.nextgenNativeDelegationMint": "NextGen is the first NFT contract to support NFTDelegation natively. Allowlist members will be able to mint using whichever delegates they have active at the time of mint.",

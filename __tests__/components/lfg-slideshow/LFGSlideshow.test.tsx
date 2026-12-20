@@ -1,3 +1,4 @@
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
 import {
   act,
   render,
@@ -5,7 +6,6 @@ import {
   fireEvent,
   waitFor,
 } from "@testing-library/react";
-import React from "react";
 import * as videoConfig from "@/components/drops/view/item/content/media/SeizeVideoPlayer.config";
 import { LFGButton } from "@/components/lfg-slideshow/LFGSlideshow";
 import { commonApiFetch } from "@/services/api/common-api";
@@ -50,6 +50,22 @@ describe("LFGSlideshow", () => {
     expect(document.getElementById("lfg-slideshow")).toBeInTheDocument();
   });
 
+  it("translates the slide number without changing the artwork", async () => {
+    render(<LFGButton contract="c" />);
+    await waitFor(() => expect(mockFetch).toHaveBeenCalled());
+    fireEvent.click(
+      screen.getByRole("button", { name: "LFG: Start the Show" })
+    );
+    const slide = await screen.findByAltText("LFG Slide 1");
+    try {
+      act(() => setLanguagePreference("de-DE"));
+      expect(await screen.findByAltText("LFG-Folie 1")).toBe(slide);
+      expect(slide).toHaveAttribute("src", "img.png");
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
+  });
+
   it("reopens on the last visible slide", async () => {
     mockFetch.mockResolvedValue([
       { id: "1", image: "first.png", animation: "" },
@@ -78,7 +94,7 @@ describe("LFGSlideshow", () => {
       "second.png"
     );
 
-    fireEvent.keyDown(globalThis, { key: "Escape" });
+    fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByAltText("LFG Slide 2")).not.toBeInTheDocument();
 
     fireEvent.click(
@@ -110,7 +126,7 @@ describe("LFGSlideshow", () => {
       "first.png"
     );
 
-    fireEvent.keyDown(globalThis, { key: "Escape" });
+    fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByAltText("LFG Slide 1")).not.toBeInTheDocument();
 
     act(() => {
@@ -138,7 +154,7 @@ describe("LFGSlideshow", () => {
 
     expect(document.body.style.overflow).toBe("hidden");
 
-    fireEvent.keyDown(globalThis, { key: "Escape" });
+    fireEvent.keyDown(window, { key: "Escape" });
 
     await waitFor(() => {
       expect(document.body.style.overflow).toBe("scroll");

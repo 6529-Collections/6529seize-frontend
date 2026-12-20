@@ -215,12 +215,12 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
 
   // Check browser compatibility on mount
   useEffect(() => {
-    const support = isBrowserSupported();
+    const support = isBrowserSupported(locale);
     setBrowserSupport(support);
     if (!support.supported && support.reason) {
       setToast({ type: "warning", message: support.reason });
     }
-  }, [setToast]);
+  }, [locale, setToast]);
 
   // Destructure from our uploader state
   const {

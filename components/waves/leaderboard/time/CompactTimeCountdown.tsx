@@ -3,6 +3,7 @@ import type { TimeLeft } from "@/helpers/waves/time.utils";
 import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-results-panel";
 import { TimeUnitDisplay } from "./TimeUnitDisplay";
 
 interface CompactTimeCountdownProps {
@@ -92,10 +93,24 @@ export const CompactTimeCountdown: React.FC<CompactTimeCountdownProps> = ({
         className="tw-flex tw-items-baseline tw-gap-x-0.5 tw-font-medium tw-text-iron-300"
         aria-hidden="true"
       >
-        {days > 0 && <TimeUnitDisplay value={days} label="d" />}
-        <TimeUnitDisplay value={hours} label="h" />
-        <TimeUnitDisplay value={minutes} label="m" />
-        <TimeUnitDisplay value={seconds} label="s" />
+        {days > 0 && (
+          <TimeUnitDisplay
+            value={formatInteger(locale, days)}
+            label={t(locale, "waves.resultsPanel.countdown.day")}
+          />
+        )}
+        <TimeUnitDisplay
+          value={formatInteger(locale, hours)}
+          label={t(locale, "waves.resultsPanel.countdown.hour")}
+        />
+        <TimeUnitDisplay
+          value={formatInteger(locale, minutes)}
+          label={t(locale, "waves.resultsPanel.countdown.minute")}
+        />
+        <TimeUnitDisplay
+          value={formatInteger(locale, seconds)}
+          label={t(locale, "waves.resultsPanel.countdown.second")}
+        />
       </span>
     </span>
   );

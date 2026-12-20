@@ -1,7 +1,7 @@
 import { selectCountKey } from "@/i18n/count-key";
 import { safeLocalStorage } from "@/helpers/safeLocalStorage";
 import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import {
   getAuthJwt,
@@ -18,7 +18,6 @@ import type {
 
 const SESSION_UPGRADE_REMINDER_STORAGE_KEY =
   "6529-session-v2-upgrade-reminders";
-export const AUTH_MODAL_LOCALE = DEFAULT_LOCALE;
 export const AUTH_TOKEN_CHANGED_EVENT_NAME = "6529-auth-token-changed";
 const SESSION_UPGRADE_REMINDER_MS = 2 * 60 * 60 * 1000;
 
