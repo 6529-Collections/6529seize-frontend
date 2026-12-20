@@ -8,6 +8,8 @@ import { resolveLatestEntry } from "@/lib/chain-waves/entryGateway";
 import { EDIT_RESULT_SOON } from "@/lib/chain-waves/entryWriters";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/chain-identity";
 import { entryEditWords } from "./chainEntryEditWords";
 import { editRefusalWords } from "./chainWavesErrorMessage";
 
@@ -58,7 +60,8 @@ export async function chainEntryEditRoute(
     const words =
       refusal === "RESULT_PENDING" && decision?.due !== true
         ? EDIT_RESULT_SOON
-        : (editRefusalWords(refusal) ?? "This entry can't be edited now.");
+        : (editRefusalWords(refusal) ??
+          t(DEFAULT_LOCALE, "chainIdentity.waves.refusal.edit.UNAVAILABLE"));
     throw new ChainOperationError("rejected", words, refusal);
   }
   return "chain";

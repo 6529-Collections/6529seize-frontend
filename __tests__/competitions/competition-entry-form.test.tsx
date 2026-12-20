@@ -1,3 +1,7 @@
+import * as browserLocale from "@/hooks/useBrowserLocale";
+import * as dictionaries from "@/i18n/localeDictionaries";
+import { t } from "@/i18n/messages";
+import { ChainEntryPendingError } from "@/lib/chain-waves/entryWriters";
 import {
   act,
   fireEvent,
@@ -536,6 +540,62 @@ describe("on the 6529 Network", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
+  it("keeps the localized wallet, sending and pending statuses distinct", async () => {
+    const locale = jest
+      .spyOn(browserLocale, "useBrowserLocale")
+      .mockReturnValue("de-DE");
+    const dictionary = jest
+      .spyOn(dictionaries, "getLocaleDictionary")
+      .mockReturnValue({
+        "chainIdentity.waves.entry.preparing": "Beitrag wird vorbereitet.",
+        "chainIdentity.waves.vote.stage.wallet": "Warten auf deine Wallet.",
+        "chainIdentity.waves.vote.stage.sending": "Senden an das 6529 Network.",
+        "chainIdentity.waves.entry.pending":
+          "Gesendet, aber noch in keinem Block.",
+      });
+    try {
+      const error = new ChainEntryPendingError(
+        t("en-US", "chainIdentity.waves.entry.pending"),
+        null
+      );
+      let show!: (stage: string) => void;
+      let pending!: () => void;
+      mockChainEntrySubmit.mockImplementationOnce(
+        ({ onStage }: { onStage: (stage: string) => void }) =>
+          new Promise((_resolve, reject) => {
+            show = onStage;
+            onStage("preparing");
+            pending = () => reject(error);
+          })
+      );
+      render(<CompetitionEntryForm onClose={jest.fn()} />);
+      const button = screen.getByRole("button", { name: "Submit an entry" });
+      fireEvent.click(button);
+      expect(await screen.findByRole("status")).toHaveTextContent(
+        "Beitrag wird vorbereitet."
+      );
+      act(() => show("wallet"));
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Warten auf deine Wallet."
+      );
+      act(() => show("sending"));
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Senden an das 6529 Network."
+      );
+      act(() => pending());
+      await waitFor(() =>
+        expect(screen.getByRole("status")).toHaveTextContent(
+          "Gesendet, aber noch in keinem Block."
+        )
+      );
+      expect(button).toBeDisabled();
+      expect(mockChainEntrySubmit).toHaveBeenCalledTimes(1);
+    } finally {
+      dictionary.mockRestore();
+      locale.mockRestore();
+    }
+  });
+
   it("says an entry that isn't final yet was sent and offers no second send", async () => {
     const { ChainEntryPendingError } = jest.requireActual(
       "@/lib/chain-waves/entryWriters"
@@ -831,6 +891,37 @@ describe("editing an entry on the 6529 Network", () => {
       signature: null,
     } as never);
   };
+
+  it("renders a translated pending edit without offering a second send", async () => {
+    const locale = jest
+      .spyOn(browserLocale, "useBrowserLocale")
+      .mockReturnValue("de-DE");
+    const dictionary = jest
+      .spyOn(dictionaries, "getLocaleDictionary")
+      .mockReturnValue({
+        "waves.artSubmission.upload.editPending":
+          "Änderung gesendet, aber noch in keinem Block.",
+      });
+    try {
+      const pending = t("en-US", "waves.artSubmission.upload.editPending");
+      const error = new ChainEntryPendingError(pending, null);
+      mockChainEntryEdit.mockRejectedValueOnce(error);
+      renderEdit();
+      const button = screen.getByRole("button", { name: "Save edit" });
+      fireEvent.click(button);
+      await waitFor(() =>
+        expect(screen.getByRole("status")).toHaveTextContent(
+          "Änderung gesendet, aber noch in keinem Block."
+        )
+      );
+      expect(button).toBeDisabled();
+      expect(mockChainEntryEdit).toHaveBeenCalledTimes(1);
+      expect(error.message).toBe(pending);
+    } finally {
+      dictionary.mockRestore();
+      locale.mockRestore();
+    }
+  });
 
   it("a title cleared on an edit stays cleared, though the editor still holds the old one", async () => {
     editorKeepsTitle("Old title");
