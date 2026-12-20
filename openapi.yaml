@@ -30297,6 +30297,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiWaveDropsFeed"
+        "400":
+          description: >-
+            `drop_id`, `drop_type` or `curation_id` is sent more than once or
+            as a nested value, or so is `search_strategy` when
+            `serial_no_less_than` is not set.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: >-
             The wave is not found or not visible to the caller, `drop_id` names
