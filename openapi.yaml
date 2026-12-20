@@ -17992,6 +17992,8 @@ paths:
                 $ref: "#/components/schemas/ApiIdentityContentBlock"
         "400":
           description: Not a raw CID, or the reason or note is invalid.
+        "401":
+          description: Authentication required
         "403":
           description: Developer access required; proxies are not allowed.
         "409":
@@ -18033,6 +18035,8 @@ paths:
                 $ref: "#/components/schemas/ApiIdentityContentBlock"
         "400":
           description: Not a raw CID.
+        "401":
+          description: Authentication required
         "403":
           description: Developer access required; proxies are not allowed.
         "404":
@@ -18084,6 +18088,8 @@ paths:
                 $ref: "#/components/schemas/ApiIdentityContentUploadResult"
         "400":
           description: Not base64, empty, or not a profile document.
+        "401":
+          description: Authentication required
         "403":
           description: A profile is required; proxies are not allowed.
         "413":
@@ -18147,6 +18153,8 @@ paths:
           description: >-
             Not base64, empty, not the type it says, unreadable, or still
             carrying metadata (METADATA, with the blocks found).
+        "401":
+          description: Authentication required
         "403":
           description: A profile is required; proxies are not allowed.
         "413":
