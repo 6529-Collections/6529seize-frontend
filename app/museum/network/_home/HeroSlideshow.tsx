@@ -19,6 +19,7 @@ import {
   type FocusEvent,
   type PointerEvent,
 } from "react";
+import { flushSync } from "react-dom";
 import { ArtworkZoomDialog } from "@/components/museum/catalogue/ArtworkZoomDialog";
 import { QUIET_BUTTON } from "@/components/museum/catalogue/styles";
 import { useVerifiedImage } from "@/components/museum/catalogue/verifiedImage";
@@ -281,7 +282,6 @@ export function HeroSlideshow({
   const [hovered, setHovered] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
   const zoomTrigger = useRef<HTMLButtonElement>(null);
-  const restoreZoomFocus = useRef(false);
   const reducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
     prefersReducedMotion,
@@ -314,14 +314,6 @@ export function HeroSlideshow({
     );
     return () => window.clearTimeout(timer);
   }, [running, resting, state.shown]);
-
-  // While the modal is open the rest of the page is inert. Restore
-  // focus only once React has removed the dialog.
-  useEffect(() => {
-    if (zoomOpen || !restoreZoomFocus.current) return;
-    restoreZoomFocus.current = false;
-    zoomTrigger.current?.focus();
-  }, [zoomOpen]);
 
   const slide = slides[state.shown];
   if (slide === undefined) return null;
@@ -487,8 +479,9 @@ export function HeroSlideshow({
           previewUrl={shownImage.url}
           previewWidth={shownImage.width}
           onClose={() => {
-            restoreZoomFocus.current = true;
-            setZoomOpen(false);
+            // The modal makes the page inert until React removes it.
+            flushSync(() => setZoomOpen(false));
+            zoomTrigger.current?.focus();
           }}
         />
       ) : null}

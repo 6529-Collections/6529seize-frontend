@@ -293,7 +293,7 @@ export function HomeDecisions({
               </span>
               <Link
                 href={decision.href}
-                className={`${NAME_LINK} tw-[overflow-wrap:anywhere] tw-min-w-0 tw-text-lg tw-font-medium tw-leading-snug tw-text-iron-50`}
+                className={`${NAME_LINK} tw-min-w-0 tw-text-lg tw-font-medium tw-leading-snug tw-text-iron-50 [overflow-wrap:anywhere]`}
               >
                 {decisionName(decision)}
               </Link>

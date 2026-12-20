@@ -16,7 +16,7 @@ export default function MuseumNetworkError({
 
   return (
     <div className="tailwind-scope tw-flex tw-min-h-[60vh] tw-items-center tw-bg-iron-950 tw-py-12 sm:tw-px-6">
-      <div className="tw-[overflow-wrap:anywhere] tw-mx-auto tw-w-full tw-min-w-0 tw-max-w-xl tw-rounded-2xl tw-border tw-border-white/10 tw-bg-iron-900 tw-px-2 tw-py-6 tw-text-center sm:tw-px-6">
+      <div className="tw-mx-auto tw-w-full tw-min-w-0 tw-max-w-xl tw-rounded-2xl tw-border tw-border-white/10 tw-bg-iron-900 tw-px-2 tw-py-6 tw-text-center [overflow-wrap:anywhere] sm:tw-px-6">
         <p className="tw-m-0 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-[0.18em] tw-text-primary-300">
           {t(DEFAULT_LOCALE, "museum.network.eyebrow")}
         </p>

@@ -538,7 +538,7 @@ export function HomeLoop({
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className={`tw-[overflow-wrap:anywhere] tw-inline-flex tw-min-h-11 tw-max-w-full tw-cursor-pointer tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-solid tw-px-4 tw-text-sm tw-font-medium tw-transition-colors tw-duration-200 motion-reduce:tw-transition-none ${FOCUS} ${
+      className={`tw-inline-flex tw-min-h-11 tw-max-w-full tw-cursor-pointer tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-solid tw-px-4 tw-text-sm tw-font-medium tw-transition-colors tw-duration-200 [overflow-wrap:anywhere] motion-reduce:tw-transition-none ${FOCUS} ${
         pressed
           ? "tw-border-iron-50 tw-bg-iron-50 tw-text-black"
           : "tw-border-iron-700 tw-bg-transparent tw-text-iron-200 hover:tw-border-iron-400 hover:tw-text-white"
@@ -611,7 +611,7 @@ export function HomeLoop({
       <div className={TOUR_GRID}>
         {/* Header: where the loop is, and Pause. */}
         <div className="tw-order-1 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-4 @[17rem]/tour:tw-flex-nowrap lg:tw-order-none lg:tw-col-start-2 lg:tw-row-start-1 lg:tw-pl-10">
-          <p className="tw-[overflow-wrap:anywhere] tw-m-0 tw-min-w-0 tw-text-sm tw-tabular-nums tw-text-iron-300">
+          <p className="tw-m-0 tw-min-w-0 tw-text-sm tw-tabular-nums tw-text-iron-300 [overflow-wrap:anywhere]">
             <span>{counter}</span>
             {station === 0 ? null : (
               <span className="tw-text-iron-200 lg:tw-hidden">

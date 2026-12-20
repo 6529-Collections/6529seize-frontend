@@ -494,7 +494,7 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
           const { left, right } = button.getBoundingClientRect();
           return left < 0 || right > window.innerWidth;
         })
-        .map((button) => button.innerText)
+        .map((button) => button.textContent)
     );
     expect(clipped).toEqual([]);
 
@@ -526,9 +526,25 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
                 )
           );
         })
-        .map((item) => item.innerText)
+        .map((item) => item.textContent)
     );
     expect(collisions).toEqual([]);
+
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.addStyleTag({
+      content:
+        "main, main * { letter-spacing: .12em !important; word-spacing: .16em !important; line-height: 1.5 !important; }",
+    });
+    const clippedResults = await rows.evaluateAll((items) =>
+      items
+        .filter((item) =>
+          Array.from(item.children).some(
+            (cell) => cell.scrollWidth > cell.clientWidth + 1
+          )
+        )
+        .map((item) => item.textContent)
+    );
+    expect(clippedResults).toEqual([]);
   });
 
   test("does not play the home page's slideshow under reduced motion", async ({
