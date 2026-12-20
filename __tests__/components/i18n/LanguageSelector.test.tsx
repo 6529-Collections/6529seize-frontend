@@ -36,7 +36,7 @@ it("lets a long language name wrap in the expanded control", async () => {
   jest.mocked(useLanguagePreference).mockReturnValue("pt-BR");
   render(<LanguageSelector />);
   const button = screen.getByRole("button", {
-    name: `${t("pt-BR", "languageSelector.label")} Português (Brasil)`,
+    name: `${t("pt-BR", "languageSelector.label")} Português (Brasil) ${t("pt-BR", "languageSelector.betaBadge")}`,
   });
   const language = within(button).getByText("Português (Brasil)");
   expect(language).toHaveClass("tw-break-words");
@@ -47,7 +47,7 @@ it("offers automatic and every supported language with its own name and script",
   const user = userEvent.setup();
   render(<LanguageSelector />);
   const button = screen.getByRole("button", {
-    name: "Language English (US)",
+    name: "Language English (US) Beta",
   });
   expect(button).toHaveAccessibleDescription(automatic);
   await user.click(button);
@@ -80,7 +80,9 @@ it("opens from the keyboard and returns to automatic without choosing a fixed la
   jest.mocked(useLanguagePreference).mockReturnValue("en-US");
   const user = userEvent.setup();
   render(<LanguageSelector compact />);
-  const button = screen.getByRole("button", { name: "Language English (US)" });
+  const button = screen.getByRole("button", {
+    name: "Language English (US) Beta",
+  });
   expect(button).not.toHaveAccessibleDescription(automatic);
   await user.tab();
   expect(button).toHaveFocus();
@@ -130,7 +132,7 @@ it("reflects a changed preference and translated labels without losing focus", a
   jest.mocked(useBrowserLocale).mockReturnValue("fr-FR");
   rerender(<LanguageSelector />);
   expect(button).toHaveAccessibleName(
-    `${t("fr-FR", "languageSelector.label")} Français`
+    `${t("fr-FR", "languageSelector.label")} Français ${t("fr-FR", "languageSelector.betaBadge")}`
   );
   expect(button).toHaveAttribute("lang", "fr-FR");
   expect(button).toHaveFocus();
@@ -158,7 +160,9 @@ it("keeps an inactive startup control disabled", async () => {
 it("keeps the active language checked and announces a delayed choice and its retry", async () => {
   const user = userEvent.setup();
   const { rerender } = render(<LanguageSelector />);
-  const button = screen.getByRole("button", { name: "Language English (US)" });
+  const button = screen.getByRole("button", {
+    name: "Language English (US) Beta",
+  });
   const status = screen.getByRole("status");
   expect(status).toHaveAttribute("aria-live", "polite");
 
@@ -171,7 +175,7 @@ it("keeps the active language checked and announces a delayed choice and its ret
     status: "pending",
   });
   rerender(<LanguageSelector />);
-  expect(button).toHaveAccessibleName("Language English (US)");
+  expect(button).toHaveAccessibleName("Language English (US) Beta");
   expect(status).toHaveTextContent("Français · Loading…");
   expect(button).toHaveAccessibleDescription("Français · Loading…");
   expect(within(status).getByText("Français")).toHaveAttribute("lang", "fr-FR");
@@ -182,7 +186,8 @@ it("keeps the active language checked and announces a delayed choice and its ret
   });
   rerender(<LanguageSelector />);
   expect(status).toHaveTextContent("Français · Unavailable");
-  expect(button).toHaveAccessibleName("Language English (US)");
+  expect(button).toHaveAccessibleDescription("Français · Unavailable");
+  expect(button).toHaveAccessibleName("Language English (US) Beta");
   expect(button).toHaveFocus();
   await user.click(button);
   const list = within(await screen.findByRole("listbox"));
@@ -209,7 +214,9 @@ it("keeps Automatic selected while the browser language loads", async () => {
     target: "fr-FR",
   });
   render(<LanguageSelector />);
-  const button = screen.getByRole("button", { name: "Language English (US)" });
+  const button = screen.getByRole("button", {
+    name: "Language English (US) Beta",
+  });
   expect(button).toHaveAccessibleDescription("Français · Loading…");
   await user.click(button);
   expect(
@@ -225,7 +232,9 @@ it("retries Automatic in the compact menu without saving a fixed locale", async 
     target: "de-DE",
   });
   render(<LanguageSelector compact />);
-  const button = screen.getByRole("button", { name: "Language English (US)" });
+  const button = screen.getByRole("button", {
+    name: "Language English (US) Beta",
+  });
   expect(button).toHaveAccessibleDescription("Deutsch · Unavailable");
   await user.click(button);
   const retry = await screen.findByRole("option", {

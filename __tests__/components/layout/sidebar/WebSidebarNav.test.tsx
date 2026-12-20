@@ -104,28 +104,10 @@ describe("WebSidebarNav", () => {
   });
 
   it.each([false, true])(
-    "keeps language first before and after sign-in (collapsed=%s)",
+    "keeps the language control out of the navigation list (collapsed=%s)",
     (collapsed) => {
-      const { rerender } = render(<WebSidebarNav isCollapsed={collapsed} />);
-      const language = screen.getByRole("button", { name: /^Language\b/ });
-      expect(language).toBeEnabled();
-      expect(language).toHaveAttribute("aria-haspopup", "listbox");
-      expect(language.closest("li")?.previousElementSibling).toBeNull();
-      expectDocumentOrder([
-        language,
-        screen.getByRole("button", { name: "NFTs" }),
-      ]);
-
-      mockMembershipAuth.isAuthenticated = true;
-      mockConnectionState = "connected";
-      rerender(<WebSidebarNav isCollapsed={collapsed} />);
-      expect(
-        screen.getByRole("link", { name: "Validator" })
-      ).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /^Language\b/ })).toBe(
-        language
-      );
-      expect(language).toBeEnabled();
+      render(<WebSidebarNav isCollapsed={collapsed} />);
+      expect(screen.queryByRole("button", { name: /^Language\b/ })).toBeNull();
     }
   );
 

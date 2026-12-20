@@ -7,6 +7,7 @@
   "navigation.controls.tapToSaveChangesPrompt": "Tap below to save your changes",
   "common.controls.profileLabel": "Profile",
   "languageSelector.label": "Language",
+  "languageSelector.betaBadge": "Beta",
   "languageSelector.automatic": "Automatic (browser language)",
   "interface.actionAccept": "Accept",
   "interface.actionCloseModal": "Close modal",

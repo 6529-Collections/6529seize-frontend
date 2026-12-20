@@ -11305,6 +11305,7 @@
   "join6529.visual.memeFallback": "Meme",
   "join6529.visual.wave": "Wave",
   "languageSelector.automatic": "Automático (idioma do navegador)",
+  "languageSelector.betaBadge": "Beta",
   "languageSelector.label": "Idioma",
   "latestDrop.dropPhaseTimerHint": "O temporizador exibe o tempo restante para uma fase específica do Drop. Consulte o plano de distribuição para verificar se você está na allowlist.",
   "latestDrop.latestDrop": "Último Drop",
