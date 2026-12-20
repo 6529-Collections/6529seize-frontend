@@ -33,18 +33,8 @@ jest.mock("react-tooltip", () => ({
 
 jest.mock("next/link", () => ({
   __esModule: true,
-  default: ({
-    children,
-    className,
-    href,
-  }: {
-    href: string;
-    className?: string;
-    children: React.ReactNode;
-  }) => (
-    <a href={href} className={className}>
-      {children}
-    </a>
+  default: ({ children, ...props }: React.ComponentPropsWithoutRef<"a">) => (
+    <a {...props}>{children}</a>
   ),
 }));
 

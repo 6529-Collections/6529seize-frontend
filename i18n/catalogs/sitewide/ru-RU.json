@@ -8787,6 +8787,7 @@
   "join6529.visual.memeFallback": "Мем",
   "join6529.visual.wave": "Wave",
   "languageSelector.automatic": "Автоматически (язык браузера)",
+  "languageSelector.betaBadge": "Бета",
   "languageSelector.label": "Язык",
   "latestDrop.dropPhaseTimerHint": "Таймер показывает оставшееся время для определённой фазы Drop. Проверьте план распределения, чтобы узнать, входите ли вы в список разрешённых участников.",
   "latestDrop.latestDrop": "Последний Drop",
