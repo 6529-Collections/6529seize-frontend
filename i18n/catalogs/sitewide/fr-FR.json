@@ -8514,6 +8514,7 @@
   "join6529.visual.memeFallback": "Meme",
   "join6529.visual.wave": "Wave",
   "languageSelector.automatic": "Automatique (langue du navigateur)",
+  "languageSelector.betaBadge": "Bêta",
   "languageSelector.label": "Langue",
   "latestDrop.dropPhaseTimerHint": "Le minuteur affiche le temps restant pour une phase spécifique du Drop. Consultez le plan de distribution pour vérifier si vous figurez sur la liste blanche.",
   "latestDrop.latestDrop": "Dernier Drop",

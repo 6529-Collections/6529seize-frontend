@@ -27,6 +27,7 @@ import { useSeizeConnectContext } from "../../auth/SeizeConnectContext";
 import HeaderShare from "../../header/share/HeaderShare";
 import WebSidebarNavItem from "./nav/WebSidebarNavItem";
 import WebSidebarHeader from "./WebSidebarHeader";
+import DeferredLanguageSelector from "@/components/i18n/DeferredLanguageSelector";
 import WebSidebarNav from "./WebSidebarNav";
 import { useAdaptiveSidebarRows } from "./useAdaptiveSidebarRows";
 import WebSidebarUser from "./WebSidebarUser";
@@ -175,9 +176,9 @@ function WebSidebar({
   const sectionsRef = useAdaptiveSidebarRows(hasAdaptiveRows);
   const desktopGridRows = hasAdaptiveRows
     ? "tw-grid-rows-[minmax(var(--sidebar-row-height,2.875rem),1fr)_auto_auto]"
-    : "tw-grid-rows-[minmax(2.875rem,1fr)_8.625rem_7.625rem]";
+    : "tw-grid-rows-[minmax(2.875rem,1fr)_8.625rem_auto]";
   const sidebarGridRows = isMobile
-    ? "tw-grid-rows-[minmax(2.875rem,1fr)_auto_7.625rem]"
+    ? "tw-grid-rows-[minmax(2.875rem,1fr)_auto_auto]"
     : desktopGridRows;
 
   const handleToggle = () => {
@@ -312,6 +313,18 @@ function WebSidebar({
                       )}
                     </div>
                   )}
+                  <div
+                    className={
+                      shouldShowCollapsed
+                        ? "tw-flex tw-h-[var(--sidebar-row-height,2.875rem)] tw-min-h-11 tw-items-center tw-justify-center tw-px-3"
+                        : "tw-min-w-0 tw-px-3"
+                    }
+                  >
+                    <DeferredLanguageSelector
+                      compact={shouldShowCollapsed}
+                      disabled={!hasHydrated}
+                    />
+                  </div>
                   <WebSidebarUser
                     isCollapsed={shouldShowCollapsed}
                     profile={null}

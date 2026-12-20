@@ -8766,6 +8766,7 @@
   "join6529.visual.memeFallback": "Meme",
   "join6529.visual.wave": "Wave",
   "languageSelector.automatic": "자동 (브라우저 언어)",
+  "languageSelector.betaBadge": "베타",
   "languageSelector.label": "언어",
   "latestDrop.dropPhaseTimerHint": "타이머는 해당 Drop의 특정 단계에 남은 현재 시간을 표시해요. 허용 목록에 포함되어 있는지는 배포 계획을 확인해 주세요.",
   "latestDrop.latestDrop": "최신 Drop",

@@ -8766,6 +8766,7 @@
   "join6529.visual.memeFallback": "Meme",
   "join6529.visual.wave": "Wave",
   "languageSelector.automatic": "Otomatik (tarayıcı dili)",
+  "languageSelector.betaBadge": "Beta",
   "languageSelector.label": "Dil",
   "latestDrop.dropPhaseTimerHint": "Zamanlayıcı, Drop'un belirli bir aşaması için kalan süreyi gösterir. İzin listesinde olup olmadığınızı kontrol etmek için dağıtım planına bakın.",
   "latestDrop.latestDrop": "Son Drop",

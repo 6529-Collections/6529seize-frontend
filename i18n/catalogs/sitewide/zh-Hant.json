@@ -8766,6 +8766,7 @@
   "join6529.visual.memeFallback": "Meme",
   "join6529.visual.wave": "Wave",
   "languageSelector.automatic": "自動（瀏覽器語言）",
+  "languageSelector.betaBadge": "Beta",
   "languageSelector.label": "語言",
   "latestDrop.dropPhaseTimerHint": "計時器會顯示 Drop 特定階段目前的剩餘時間。請參閱發行計畫，確認你是否在允許名單中。",
   "latestDrop.latestDrop": "最新 Drop",
