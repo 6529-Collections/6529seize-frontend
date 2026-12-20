@@ -215,7 +215,7 @@ export class PublicPanel {
       return;
     }
     const grant = device?.grant;
-    if (grant && grant.revoked_at === null && state !== "withdrawn") {
+    if (grant?.revoked_at === null && state !== "withdrawn") {
       const remaining = grant.expires_at - Date.now();
       if (remaining > 0 && remaining <= SIGNING_EXPIRY_MARGIN_MS) {
         // Do not replace a live grant or try to post in the signing margin.
