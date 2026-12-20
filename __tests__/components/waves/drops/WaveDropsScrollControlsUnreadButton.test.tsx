@@ -50,9 +50,11 @@ describe("WaveDropsScrollControlsUnreadButton", () => {
   it("restores a cancelled swipe and leaves the next tap available", () => {
     const { jump, onDismissUnread, onScrollToUnread } = renderUnread();
     swipeRight(jump);
-    expect(jump).toHaveStyle({ opacity: "0" });
+    expect(jump.style.opacity).toBe("0");
+    expect(jump.style.transform).toBe("translateX(30px)");
     fireEvent.touchCancel(jump);
-    expect(jump).toHaveStyle({ opacity: "1", transform: "translateX(0px)" });
+    expect(jump.style.opacity).toBe("1");
+    expect(jump.style.transform).toBe("translateX(0px)");
     fireEvent.touchStart(jump, { touches: [{ clientX: 10 }] });
     fireEvent.touchEnd(jump, { touches: [] });
     fireEvent.click(jump);
@@ -80,9 +82,12 @@ describe("WaveDropsScrollControlsUnreadButton", () => {
     const { jump, onDismissUnread } = renderUnread();
     fireEvent.mouseDown(jump, { clientX: 10 });
     fireEvent.mouseMove(jump, { clientX: 40 });
+    expect(jump.style.opacity).toBe("0");
+    expect(jump.style.transform).toBe("translateX(30px)");
     fireEvent.mouseLeave(jump);
     fireEvent.mouseUp(jump);
     expect(onDismissUnread).not.toHaveBeenCalled();
-    expect(jump).toHaveStyle({ opacity: "1" });
+    expect(jump.style.opacity).toBe("1");
+    expect(jump.style.transform).toBe("translateX(0px)");
   });
 });

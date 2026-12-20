@@ -1,10 +1,13 @@
 import { useState } from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import EmmaListSearch from "@/components/utils/input/emma/EmmaListSearch";
 import RepCategorySearch from "@/components/utils/input/rep-category/RepCategorySearch";
 import { getMessageLocale, loadLocaleMessages, t } from "@/i18n/messages";
 import { MESSAGE_LOCALES } from "@/i18n/locales";
+
+// The shared mock does not schedule debounce callbacks.
+jest.unmock("react-use");
 
 const mockQuery = jest.fn();
 jest.mock("@tanstack/react-query", () => ({ useQuery: () => mockQuery() }));
@@ -26,6 +29,7 @@ jest.mock("@/services/distribution-plan-api", () => ({
 }));
 
 afterEach(() => {
+  jest.useRealTimers();
   jest.restoreAllMocks();
   mockQuery.mockReset();
 });
@@ -118,8 +122,9 @@ it("keeps the first Escape in the picker and restores focus on selection and cle
 });
 
 it("announces draft state and hides outdated results during debounce", async () => {
+  jest.useFakeTimers();
   mockQuery.mockReturnValue({ data: ["Art"] });
-  const user = userEvent.setup();
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   const field = () => (
     <RepCategorySearch
       category="Art"
@@ -144,7 +149,17 @@ it("announces draft state and hides outdated results during debounce", async () 
   expect(screen.getByRole("status")).toHaveTextContent(
     "Searching REP categories"
   );
-  expect(await screen.findByText("No results")).toBeInTheDocument();
+  act(() => {
+    jest.advanceTimersByTime(199);
+  });
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Searching REP categories"
+  );
+  expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  act(() => {
+    jest.advanceTimersByTime(1);
+  });
+  expect(screen.getByRole("status")).toHaveTextContent(/^No results$/);
   mockQuery.mockReturnValue({ isError: true });
   rerender(field());
   expect(screen.getByRole("status")).toHaveTextContent(
