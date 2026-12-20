@@ -46,6 +46,16 @@ function siteUuid(s: unknown): s is string {
   );
 }
 
+// A profile id is a UUID of any version: profiles created before random ids
+// hold version-1 ids. Only the Wave id is required to be version 4.
+function siteProfileId(s: unknown): s is string {
+  return (
+    typeof s === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(s) &&
+    !/^[0-]+$/.test(s)
+  );
+}
+
 function address(s: unknown): s is string {
   return typeof s === "string" && /^0x(?!0{40}$)[0-9a-f]{40}$/.test(s);
 }
@@ -72,7 +82,7 @@ export function siteViewerPayload(
 ): string {
   scoped(epochId, waveUuid);
   const { profileId, address: wallet } = viewer;
-  check(siteUuid(profileId) && address(wallet));
+  check(siteProfileId(profileId) && address(wallet));
   return JSON.stringify([
     "site.public-wave.viewer.1",
     SITE_HEAD_AUDIENCE,
