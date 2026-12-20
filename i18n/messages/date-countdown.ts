@@ -183,7 +183,12 @@ function buildDateCountdownMessages(
 }
 
 export const EN_US_DATE_COUNTDOWN_MESSAGES = buildDateCountdownMessages(0);
-export const EN_GB_DATE_COUNTDOWN_MESSAGES = buildDateCountdownMessages(1);
+// The UK catalog inherits these unused plural categories from US English.
+export const EN_GB_DATE_COUNTDOWN_MESSAGES = Object.fromEntries(
+  Object.entries(buildDateCountdownMessages(1)).filter(
+    ([key]) => !key.endsWith(".few") && !key.endsWith(".many")
+  )
+);
 export const FR_FR_DATE_COUNTDOWN_MESSAGES = buildDateCountdownMessages(2);
 export const ES_ES_DATE_COUNTDOWN_MESSAGES = buildDateCountdownMessages(3);
 export const DE_DE_DATE_COUNTDOWN_MESSAGES = buildDateCountdownMessages(4);
