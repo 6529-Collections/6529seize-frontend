@@ -16,7 +16,7 @@ import {
 import type { NextGenCollection } from "@/entities/INextgen";
 import type { Transaction } from "@/entities/ITransaction";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
-import { formatDecimalString } from "@/i18n/format";
+import { formatDecimalString, formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { tRich, type MessageKey } from "@/i18n/messages";
 import {
@@ -337,7 +337,10 @@ export default function UserPageStatsActivityWalletTableRow({
     <Fragment key="item">
       {transaction.token_count > 1 && (
         <span className="tw-whitespace-nowrap tw-text-[15px]/6 tw-font-medium tw-tabular-nums tw-text-iron-300">
-          x{transaction.token_count}
+          x
+          {locale === DEFAULT_LOCALE
+            ? transaction.token_count
+            : formatInteger(locale, transaction.token_count)}
         </span>
       )}
       <span className="tw-whitespace-nowrap tw-text-[15px]/5 tw-font-medium sm:tw-leading-6">

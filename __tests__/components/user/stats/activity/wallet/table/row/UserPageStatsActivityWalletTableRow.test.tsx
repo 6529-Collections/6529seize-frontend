@@ -50,6 +50,27 @@ describe("UserPageStatsActivityWalletTableRow", () => {
   };
 
   it.each([
+    ["en-US", "x1234"],
+    ["de-DE", "x1.234"],
+  ] as const)("formats wallet token quantities in %s", (locale, expected) => {
+    render(
+      <table>
+        <tbody>
+          <UserPageStatsActivityWalletTableRow
+            transaction={{ ...baseTx, token_count: 1234 }}
+            profile={profile}
+            memes={memes}
+            memeLab={memeLab}
+            nextgenCollections={nextgens}
+            locale={locale}
+          />
+        </tbody>
+      </table>
+    );
+    expect(screen.getByText(expected)).toBeInTheDocument();
+  });
+
+  it.each([
     ["fr-FR", "pour 0,125"],
     ["ja-JP", "0.125で"],
   ] as const)(

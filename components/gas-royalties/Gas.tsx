@@ -178,7 +178,7 @@ export default function GasComponent() {
                     <td
                       className={`${GAS_ROYALTIES_TABLE_CELL_CLASS_NAME} tw-text-right tw-tabular-nums`}
                     >
-                      {displayDecimal(g.gas)}
+                      {displayDecimal(g.gas, locale)}
                     </td>
                   </tr>
                 ))}
@@ -195,7 +195,7 @@ export default function GasComponent() {
                   <td
                     className={`${GAS_ROYALTIES_TABLE_CELL_CLASS_NAME} tw-text-right tw-font-semibold tw-tabular-nums`}
                   >
-                    {displayDecimal(sumGas)}
+                    {displayDecimal(sumGas, locale)}
                   </td>
                 </tr>
               </tbody>

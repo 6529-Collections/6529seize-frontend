@@ -1,3 +1,4 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import GasComponent from "@/components/gas-royalties/Gas";
 import type { Gas } from "@/entities/IGas";
@@ -34,7 +35,7 @@ const mockState: any = {
   fetching: false,
   setFetching: jest.fn(),
   getUrl: () => "api/url",
-  getSharedProps: () => ({ fetching: false, results_count: 0 } as any),
+  getSharedProps: () => ({ fetching: false, results_count: 0 }),
   fromBlock: undefined,
   toBlock: undefined,
 };
@@ -119,6 +120,22 @@ test("renders gas table when data exists", async () => {
   expect(screen.getByAltText("Meme1")).toBeInTheDocument();
   expect(screen.getByText("Alice")).toBeInTheDocument();
   expect(screen.getAllByText("1.00").length).toBeGreaterThan(0);
+});
+
+test("localizes gas amounts and totals without changing tiny ETH precision", async () => {
+  (fetchUrl as jest.Mock).mockResolvedValue([
+    gasRow({ gas: 1234.5 }),
+    gasRow({ token_id: 2, gas: 0.00012 }),
+    gasRow({ token_id: 3, gas: 0 }),
+  ]);
+  render(
+    <RouteLanguageContext.Provider value="de-DE">
+      {gasTree()}
+    </RouteLanguageContext.Provider>
+  );
+  expect(await screen.findAllByText("1.234,50")).toHaveLength(2);
+  expect(screen.getByText("0,0001")).toBeInTheDocument();
+  expect(screen.getByText("-")).toBeInTheDocument();
 });
 
 describe("stale responses", () => {

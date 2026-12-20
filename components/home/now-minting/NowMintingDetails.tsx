@@ -4,6 +4,7 @@ import {
   getDimensionsFromMetadata,
   getFileTypeFromMetadata,
 } from "@/helpers/nft.helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { LatestMeme } from "@/services/api/memes-latest";
 import LatestDropAllowlistStatus from "./LatestDropAllowlistStatus";
 import LatestDropNextMintSubscribe from "./LatestDropNextMintSubscribe";
@@ -17,6 +18,7 @@ interface NowMintingDetailsProps {
 }
 
 export default function NowMintingDetails({ nft }: NowMintingDetailsProps) {
+  const locale = useBrowserLocale();
   return (
     <div className="tw-flex tw-w-full tw-flex-col tw-gap-8 lg:tw-gap-10">
       <NowMintingHeader
@@ -31,7 +33,7 @@ export default function NowMintingDetails({ nft }: NowMintingDetailsProps) {
           nftId={nft.id}
           mintDate={nft.mint_date ?? undefined}
           fileType={getFileTypeFromMetadata(nft.metadata)}
-          dimensions={getDimensionsFromMetadata(nft.metadata)}
+          dimensions={getDimensionsFromMetadata(nft.metadata, locale)}
           collection={nft.collection}
           season={nft.season}
         />

@@ -4,6 +4,8 @@ import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { SIDEBAR_WAVES_OVERVIEW_REFETCH_INTERVAL_MS } from "@/components/react-query-wrapper/utils/query-utils";
 import { ApiSubwavesSort } from "@/generated/models/ApiSubwavesSort";
 import { compareSubwavesForDisplay } from "@/helpers/waves/subwave-activity.helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
 import {
   fetchWaveSubwavesPage,
   type WaveSubwavesQueryKeyParams,
@@ -106,9 +108,20 @@ export function useWaveSubwavesMap({
     [parentWaveIds]
   );
 
+  // Prefetch and direct reads share the same default order in the query cache.
+  const locale = useBrowserLocale();
+  const selectSubwaves = useCallback(
+    (waves: SidebarWave[]) =>
+      locale === DEFAULT_LOCALE
+        ? waves
+        : [...waves].sort((a, b) => compareSubwavesForDisplay(a, b, locale)),
+    [locale]
+  );
+
   const queries = useQueries({
     queries: uniqueParentWaveIds.map((parentWaveId) => ({
       ...getWaveSubwavesQueryOptions(parentWaveId, viewerIdentityKey),
+      select: selectSubwaves,
       enabled: Boolean(parentWaveId),
       refetchInterval,
       refetchIntervalInBackground: false,

@@ -159,8 +159,11 @@ function getMemeLabDetailRows(nft: LabNFT, locale: SupportedLocale) {
   const hasAnimation = Boolean(getResolvedAnimationSrc(nft));
   const imageFormat = getImageFileTypeFromMetadata(mediaMetadata);
   const animationFormat = getAnimationFileTypeFromMetadata(mediaMetadata);
-  const imageDimensions = getImageDimensionsFromMetadata(mediaMetadata);
-  const animationDimensions = getAnimationDimensionsFromMetadata(mediaMetadata);
+  const imageDimensions = getImageDimensionsFromMetadata(mediaMetadata, locale);
+  const animationDimensions = getAnimationDimensionsFromMetadata(
+    mediaMetadata,
+    locale
+  );
   const fileType = hasAnimation ? animationFormat : imageFormat;
   const dimensions = hasAnimation ? animationDimensions : imageDimensions;
   const fileMediaKind = hasAnimation

@@ -151,7 +151,9 @@ describe("ErrorComponent", () => {
     const toggleButton = screen.getByRole("button", {
       name: /show stacktrace/i,
     });
-    expect(screen.queryByRole("button", { name: /copy/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /copy/i })
+    ).not.toBeInTheDocument();
 
     fireEvent.click(toggleButton);
     expect(screen.getByRole("button", { name: /copy/i })).toBeInTheDocument();
@@ -180,12 +182,14 @@ describe("ErrorComponent", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /show stacktrace/i }));
     const copyButton = screen.getByRole("button", { name: /copy/i });
-    
+
     fireEvent.click(copyButton);
 
     expect(screen.getByRole("button", { name: /copied/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /copied/i })).toBeDisabled();
-    expect(screen.queryByRole("button", { name: /copy/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /copy/i })
+    ).not.toBeInTheDocument();
   });
 
   it("resets copy button state after 2 seconds", async () => {
@@ -193,7 +197,7 @@ describe("ErrorComponent", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /show stacktrace/i }));
     const copyButton = screen.getByRole("button", { name: /copy/i });
-    
+
     fireEvent.click(copyButton);
     expect(screen.getByRole("button", { name: /copied/i })).toBeInTheDocument();
 
@@ -201,7 +205,9 @@ describe("ErrorComponent", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /copy/i })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: /copied/i })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /copied/i })
+      ).not.toBeInTheDocument();
     });
   });
 

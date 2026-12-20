@@ -18,7 +18,8 @@ import { Time } from "@/helpers/time";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { ManifoldClaim } from "@/hooks/useManifoldClaim";
 import { ManifoldClaimStatus, ManifoldPhase } from "@/hooks/useManifoldClaim";
-import type { SupportedLocale } from "@/i18n/locales";
+import { formatInteger } from "@/i18n/format";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/collection-controls";
 import { getMemesMintingProofsByAddress } from "@/services/api/memes-minting-claims-api";
@@ -503,9 +504,17 @@ export default function ManifoldMintingWidget(
     });
   };
 
+  function displayCount(count: number) {
+    return locale === DEFAULT_LOCALE
+      ? String(count)
+      : formatInteger(locale, count);
+  }
+
   function getButtonText() {
     if (props.claim.status === ManifoldClaimStatus.ACTIVE) {
-      return <>SEIZE {safeMintCount ? `x${safeMintCount}` : "-"}</>;
+      return (
+        <>SEIZE {safeMintCount ? `x${displayCount(safeMintCount)}` : "-"}</>
+      );
     }
 
     return getDropButtonLabel(
@@ -531,7 +540,7 @@ export default function ManifoldMintingWidget(
           const count = i + 1;
           return (
             <option key={count} value={count}>
-              {count}
+              {displayCount(count)}
             </option>
           );
         })}
@@ -633,8 +642,8 @@ export default function ManifoldMintingWidget(
     );
   }
 
-  function printTable(title: string, value: string | number) {
-    return <MintSummaryRow title={title} value={value} />;
+  function printTable(title: string, value: number) {
+    return <MintSummaryRow title={title} value={displayCount(value)} />;
   }
 
   function printContent() {

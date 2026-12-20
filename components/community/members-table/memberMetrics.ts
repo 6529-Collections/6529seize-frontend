@@ -5,7 +5,7 @@ import { formatLargeNumber } from "@/helpers/Helpers";
 export function memberMetrics(locale: SupportedLocale, tdh: number) {
   const formattedTdh =
     locale === "en-US" || locale === "en-GB"
-      ? formatLargeNumber(tdh)
+      ? formatLargeNumber(tdh, locale)
       : formatNumber(locale, tdh, {
           notation: "compact",
           maximumFractionDigits: 1,

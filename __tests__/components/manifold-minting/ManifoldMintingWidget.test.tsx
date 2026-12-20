@@ -1,3 +1,4 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import { setLanguagePreference } from "@/hooks/useLanguagePreference";
 import ManifoldMintingWidget from "@/components/manifold-minting/ManifoldMintingWidget";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
@@ -168,6 +169,40 @@ describe("ManifoldMintingWidget", () => {
         write.mockRestore();
         act(() => setLanguagePreference(null));
       }
+    }
+  );
+
+  it.each([
+    ["en-US", "SEIZE x1234"],
+    ["de-DE", "SEIZE x1.234"],
+  ] as const)(
+    "keeps the mint input and contract quantity numeric in %s",
+    async (locale, label) => {
+      const user = userEvent.setup();
+      render(
+        <RouteLanguageContext.Provider value={locale}>
+          <ManifoldMintingWidget {...baseProps} contract={MEMES_CONTRACT} />
+        </RouteLanguageContext.Provider>
+      );
+      await user.click(screen.getByTestId("connect"));
+      const count = screen.getByRole("spinbutton");
+      await user.clear(count);
+      expect(screen.getByRole("button", { name: "SEIZE -" })).toBeDisabled();
+      await user.type(count, "1234");
+      expect(count).toHaveValue(1234);
+      await user.click(screen.getByRole("button", { name: label }));
+      expect(writeContract).toHaveBeenCalledWith(
+        expect.objectContaining({
+          args: [
+            MEMES_CONTRACT,
+            1,
+            1234,
+            [],
+            [],
+            "0x0000000000000000000000000000000000000abc",
+          ],
+        })
+      );
     }
   );
 

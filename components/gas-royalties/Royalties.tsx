@@ -6,6 +6,8 @@ import { displayDecimal } from "@/helpers/Helpers";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useLatestRequestSignal } from "@/hooks/useLatestRequestSignal";
+import { formatDecimalString } from "@/i18n/format";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { fetchUrl } from "@/services/6529api";
 import { GasRoyaltiesCollectionFocus } from "@/types/enums";
@@ -33,6 +35,18 @@ const HEADER_TOOLTIP_STYLES = {
   textAlign: "left" as const,
   whiteSpace: "normal" as const,
 };
+
+function formatEffectiveRoyalty(
+  locale: SupportedLocale,
+  proceeds: number,
+  volume: number
+) {
+  if (volume > 0) {
+    const fixed = ((proceeds / volume) * 100).toFixed(2);
+    return `${locale === DEFAULT_LOCALE ? fixed : formatDecimalString(locale, fixed)}%`;
+  }
+  return "-";
+}
 
 function TableHeaderInfoTooltip({
   children,
@@ -360,20 +374,18 @@ export default function RoyaltiesComponent() {
                     <td
                       className={`${GAS_ROYALTIES_TABLE_CELL_CLASS_NAME} tw-text-right tw-tabular-nums`}
                     >
-                      {displayDecimal(r.volume)}
+                      {displayDecimal(r.volume, locale)}
                     </td>
                     <td
                       className={`${GAS_ROYALTIES_TABLE_CELL_CLASS_NAME} tw-text-right tw-tabular-nums`}
                     >
-                      {displayDecimal(r.proceeds)}
+                      {displayDecimal(r.proceeds, locale)}
                     </td>
                     {!isPrimary && (
                       <td
                         className={`${GAS_ROYALTIES_TABLE_CELL_CLASS_NAME} tw-text-right tw-tabular-nums`}
                       >
-                        {r.volume > 0
-                          ? `${((r.proceeds / r.volume) * 100).toFixed(2)}%`
-                          : `-`}
+                        {formatEffectiveRoyalty(locale, r.proceeds, r.volume)}
                       </td>
                     )}
                     <td
@@ -381,12 +393,12 @@ export default function RoyaltiesComponent() {
                     >
                       <div className="tw-flex tw-justify-end">
                         <span className="tw-flex tw-items-center tw-gap-1">
-                          {displayDecimal(r.artist_take)}
+                          {displayDecimal(r.artist_take, locale)}
                           {collectionFocus ===
                             GasRoyaltiesCollectionFocus.MEMELAB &&
                             r.artist_split > 0 && (
                               <span className="tw-text-sm tw-text-iron-400">
-                                ({displayDecimal(r.artist_split * 100)}
+                                ({displayDecimal(r.artist_split * 100, locale)}
                                 %)
                               </span>
                             )}
@@ -408,31 +420,30 @@ export default function RoyaltiesComponent() {
                   <td
                     className={`${GAS_ROYALTIES_TABLE_CELL_CLASS_NAME} tw-text-right tw-font-semibold tw-tabular-nums`}
                   >
-                    {displayDecimal(sumVolume)}
+                    {displayDecimal(sumVolume, locale)}
                   </td>
                   <td
                     className={`${GAS_ROYALTIES_TABLE_CELL_CLASS_NAME} tw-text-right tw-font-semibold tw-tabular-nums`}
                   >
-                    {displayDecimal(sumProceeds)}
+                    {displayDecimal(sumProceeds, locale)}
                   </td>
                   {!isPrimary && (
                     <td
                       className={`${GAS_ROYALTIES_TABLE_CELL_CLASS_NAME} tw-text-right tw-font-semibold tw-tabular-nums`}
                     >
-                      {sumVolume > 0
-                        ? `${((sumProceeds / sumVolume) * 100).toFixed(2)}%`
-                        : `-`}
+                      {formatEffectiveRoyalty(locale, sumProceeds, sumVolume)}
                     </td>
                   )}
                   <td
                     className={`${GAS_ROYALTIES_TABLE_CELL_CLASS_NAME} tw-text-right tw-font-semibold tw-tabular-nums`}
                   >
-                    {displayDecimal(sumArtistTake)}
+                    {displayDecimal(sumArtistTake, locale)}
                     {collectionFocus === GasRoyaltiesCollectionFocus.MEMELAB &&
                       sumArtistTake > 0 &&
                       sumProceeds > 0 &&
                       ` (${displayDecimal(
-                        (sumArtistTake * 100) / sumProceeds
+                        (sumArtistTake * 100) / sumProceeds,
+                        locale
                       )}%)`}
                   </td>
                 </tr>

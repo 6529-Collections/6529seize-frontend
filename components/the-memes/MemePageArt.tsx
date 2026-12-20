@@ -94,8 +94,11 @@ export function MemePageArt(props: {
   const metadata = getMetadataObject(rawMetadata);
   const imageFormat = getImageFileTypeFromMetadata(mediaMetadata);
   const animationFormat = getAnimationFileTypeFromMetadata(mediaMetadata);
-  const imageDimensions = getImageDimensionsFromMetadata(mediaMetadata);
-  const animationDimensions = getAnimationDimensionsFromMetadata(mediaMetadata);
+  const imageDimensions = getImageDimensionsFromMetadata(mediaMetadata, locale);
+  const animationDimensions = getAnimationDimensionsFromMetadata(
+    mediaMetadata,
+    locale
+  );
   const metadataHref = nft.uri.trim();
   const attributes = Array.isArray(metadata?.attributes)
     ? metadata.attributes.filter(isAttribute)
