@@ -44,9 +44,21 @@ They must never sign in, post content or change user data.
 The Android and iOS specs select Node 22 and Appium 3 from the
 [versions available on Device Farm](https://docs.aws.amazon.com/devicefarm/latest/developerguide/custom-test-environments-hosts-software.html).
 [WebdriverIO 10.2.0](https://registry.npmjs.org/webdriverio/10.2.0)
-requires at least Node 22.23.4 on the 22.x release line. After selecting both
-tools, each spec checks the installed Node version and stops before startup
-if the host cannot meet that requirement.
+requires at least Node 22.23.4 on the 22.x release line.
+
+The iOS pool includes an iOS 16.4 device, which needs the Sequoia host.
+When its managed Node 22 is older than 22.23.4, the Safari job uses the
+[Node 22.24.0 Apple Silicon binary](https://nodejs.org/en/blog/release/v22.24.0)
+from its test package. The workflow checks the archive against the release
+SHA-256 before adding it to the iOS zip. The test host checks it again before
+extracting only the Node binary into a temporary directory. Android and the
+shared test artifact keep their existing packages.
+
+For a manual iOS upload, run the workflow's "Add the verified Node runtime
+for older iOS hosts" step in the local `dist/` directory after packaging.
+Leave the archive as `.tar.gz` so `npm install *.tgz` selects only the test
+package. To update the runtime, change the release and digest together in
+the workflow and `testspecs/web-ios.yml`.
 
 npm skips overrides when it resolves bundled dependencies. Enable bundling
 after the locked install so Device Farm gets the same versions in the tarball.

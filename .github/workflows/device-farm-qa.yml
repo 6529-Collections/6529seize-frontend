@@ -214,6 +214,20 @@ jobs:
           name: devicefarm-test-package
           path: tests/device-farm/dist
 
+      - name: Add the verified Node runtime for older iOS hosts
+        if: matrix.platform == 'ios-safari'
+        working-directory: tests/device-farm/dist
+        run: |
+          set -euo pipefail
+          test -s devicefarm-tests.zip
+          archive=node-v22.24.0-darwin-arm64.tar.gz
+          digest=3c50870c74752340f1413be9b5005f1b1d71dbbe8e1a890a9425568614a75b5b
+          curl --fail --silent --show-error --location --proto '=https' \
+            --proto-redir '=https' --max-time 120 --retry 2 \
+            "https://nodejs.org/dist/v22.24.0/$archive" --output "$archive"
+          printf '%s  %s\n' "$digest" "$archive" | sha256sum --check -
+          zip -0 -j devicefarm-tests.zip "$archive"
+
       - name: Render test spec for target
         env:
           TARGET_URL: ${{ needs.plan.outputs.target-url }}
