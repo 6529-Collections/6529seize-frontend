@@ -551,11 +551,8 @@ export default function MemeSubscriptionRow(
           locale,
           "profileDisplay.subscriptionPositionValueOfValue",
           {
-            value:
-              formatInteger(locale, finalWithMetadata.phasePosition) ?? null,
-            value2:
-              formatInteger(locale, finalWithMetadata.phaseSubscriptions) ??
-              null,
+            value: formatInteger(locale, finalWithMetadata.phasePosition),
+            value2: formatInteger(locale, finalWithMetadata.phaseSubscriptions),
           }
         )}
       </span>

@@ -100,6 +100,7 @@ function toCurrentProof(
 
 export default function NextGenMintWidget(props: Readonly<Props>) {
   const locale = useBrowserLocale();
+  const unavailableLabel = t(locale, "nextgenActions.unavailable");
 
   const chainId = useChainId();
   const connection = useSeizeConnectContext();
@@ -394,9 +395,7 @@ export default function NextGenMintWidget(props: Readonly<Props>) {
           : 0
       ).map((i) => (
         <option key={`allowlist-mint-count-${i}`} value={i}>
-          {i > 0
-            ? formatInteger(locale, i)
-            : t(locale, "nextgenActions.unavailable")}
+          {i > 0 ? formatInteger(locale, i) : unavailableLabel}
         </option>
       ));
     }
@@ -410,13 +409,11 @@ export default function NextGenMintWidget(props: Readonly<Props>) {
         props.collection.max_purchases - props.mint_counts.public
       ).map((i) => (
         <option key={`public-mint-count-${i}`} value={i}>
-          {i > 0
-            ? formatInteger(locale, i)
-            : t(locale, "nextgenActions.unavailable")}
+          {i > 0 ? formatInteger(locale, i) : unavailableLabel}
         </option>
       ));
     }
-    return <option value={0}>{t(locale, "nextgenActions.unavailable")}</option>;
+    return <option value={0}>{unavailableLabel}</option>;
   }
 
   function renderButtonText() {
@@ -560,9 +557,7 @@ export default function NextGenMintWidget(props: Readonly<Props>) {
                 {props.mint_counts ? (
                   (renderAllowlistOptions() ?? renderPublicOptions())
                 ) : (
-                  <option value={0}>
-                    {t(locale, "nextgenActions.unavailable")}
-                  </option>
+                  <option value={0}>{unavailableLabel}</option>
                 )}
               </select>
             </div>

@@ -18,7 +18,7 @@ export default async function ReMemesAddPage({
   return (
     <LocalizedRoute
       requestedLocale={requestedLocale}
-      className={`${styles["main"]} tailwind-scope`}
+      className={`${styles["main"] ?? ""} tailwind-scope`}
     >
       <RememeAddPage />
     </LocalizedRoute>

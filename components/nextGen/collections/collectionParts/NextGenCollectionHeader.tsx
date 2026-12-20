@@ -226,7 +226,7 @@ export function NextGenPhases(props: Readonly<PhaseProps>) {
           className={`${PHASE_TAG_BASE_CLASSES} ${getAllowlistClassName()}`}
         >
           {tRich<UiTextNode>(uiLocale, "nextgenGallery.allowlistPhaseValue", {
-            value: alStatus ?? null,
+            value: alStatus,
           })}
         </span>
       )}
@@ -235,7 +235,7 @@ export function NextGenPhases(props: Readonly<PhaseProps>) {
           className={`${PHASE_TAG_BASE_CLASSES} ${getPublicStatusClassName()}`}
         >
           {tRich<UiTextNode>(uiLocale, "nextgenGallery.publicPhaseValue", {
-            value: publicStatus ?? null,
+            value: publicStatus,
           })}
         </span>
       )}

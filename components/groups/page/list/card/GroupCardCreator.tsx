@@ -85,7 +85,7 @@ export default function GroupCardCreator({
               {tRich<UiTextNode>(
                 locale,
                 "networkBrowse.createdMembershipValue",
-                { value: timeAgo ?? null }
+                { value: timeAgo }
               )}
             </span>
           </>

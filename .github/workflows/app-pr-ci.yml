@@ -899,6 +899,8 @@ jobs:
 
       - name: Lint changed source
         if: matrix.lane == 'quality' && needs.plan.outputs.lint_changed_required == 'true'
+        env:
+          NODE_OPTIONS: --max-old-space-size=7680
         run: ./bin/6529 run lint:changed
 
       - name: Typecheck changed source

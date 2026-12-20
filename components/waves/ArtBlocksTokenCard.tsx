@@ -267,7 +267,7 @@ export default function ArtBlocksTokenCard({
                 {tRich<UiTextNode>(
                   locale,
                   "waveLinkPreviews.postAuthorByName",
-                  { name: artistName ?? null }
+                  { name: artistName }
                 )}
               </p>
             </div>

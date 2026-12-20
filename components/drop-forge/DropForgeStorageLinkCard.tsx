@@ -26,7 +26,7 @@ export default function DropForgeStorageLinkCard({
 
   const locationInfo = getDropForgeStorageLocationInfo(value);
   const openProviderLabel = locationInfo?.provider
-    ? (OPEN_PROVIDER_LABELS[locationInfo.provider] ?? "on storage")
+    ? OPEN_PROVIDER_LABELS[locationInfo.provider]
     : "on storage";
 
   return (

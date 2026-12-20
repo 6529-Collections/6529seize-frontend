@@ -28,7 +28,7 @@ export default function CurationEmptyState({
       <div className="tw-max-w-md tw-rounded-2xl tw-border tw-border-dashed tw-border-iron-700 tw-bg-iron-950/70 tw-px-6 tw-py-8 tw-text-center">
         <p className="tw-mb-2 tw-text-base tw-font-semibold tw-text-iron-100">
           {tRich<UiTextNode>(locale, "waveStreamControls.titleEmptyNotice", {
-            title: curationTitle ?? null,
+            title: curationTitle,
           })}
         </p>
         <p className="tw-mb-0 tw-text-sm tw-text-iron-400">{description}</p>
