@@ -3251,6 +3251,12 @@ paths:
       summary: Get a message to sign with your web3 wallet
       operationId: getNonce
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/auth/legacy-auth.handlers"
+          name: handleGetNonce
       parameters:
         - name: signer_address
           in: query
@@ -3272,12 +3278,33 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiNonceResponse"
+        "400":
+          description: Invalid request
+        "401":
+          description: Invalid signer address
+        "410":
+          description: >-
+            Plain-text sign-in is switched off; use /auth/session-nonce and
+            /auth/session-login.
   /auth/login:
     post:
       tags:
         - Authentication
       summary: Authenticate and get JWT token
       operationId: getAuthToken
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        middleware:
+          beforeAuth:
+            - import: "@/api/auth/legacy-auth-metrics"
+              name: recordLegacyAuthUseOnFinish
+              args:
+                - login
+        handler:
+          import: "@/api/auth/legacy-auth.handlers"
+          name: handleGetAuthToken
       parameters:
         - name: signer_address
           in: query
@@ -3300,12 +3327,29 @@ paths:
                 $ref: "#/components/schemas/ApiLoginResponse"
         "400":
           description: Invalid request
+        "401":
+          description: >-
+            Authentication failed: the challenge or the signature was refused,
+            the challenge was already used, or the chosen role is not allowed.
   /auth/redeem-refresh-token:
     post:
       tags:
         - Authentication
       summary: Redeem refresh token
       operationId: redeemRefreshToken
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        middleware:
+          beforeAuth:
+            - import: "@/api/auth/legacy-auth-metrics"
+              name: recordLegacyAuthUseOnFinish
+              args:
+                - redeem_refresh_token
+        handler:
+          import: "@/api/auth/legacy-auth.handlers"
+          name: handleRedeemRefreshToken
       requestBody:
         required: true
         content:
@@ -3313,7 +3357,7 @@ paths:
             schema:
               $ref: "#/components/schemas/ApiRedeemRefreshTokenRequest"
       responses:
-        "200":
+        "201":
           description: successful operation
           content:
             application/json:
@@ -3321,6 +3365,10 @@ paths:
                 $ref: "#/components/schemas/ApiRedeemRefreshTokenResponse"
         "400":
           description: Invalid request
+        "401":
+          description: The refresh token's role is no longer granted
+        "410":
+          description: Legacy refresh token redemption is switched off
   /auth/session-nonce:
     get:
       tags:
@@ -3335,6 +3383,12 @@ paths:
         localhost Origin. The response shape is identical for every client type.
       operationId: getWalletAuthSessionNonce
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/auth/session-nonce.handler"
+          name: handleGetWalletAuthSessionNonce
       parameters:
         - name: signer_address
           in: query
@@ -3441,6 +3495,8 @@ paths:
                 $ref: "#/components/schemas/ApiSessionNonceResponse"
         "400":
           description: Invalid request
+        "401":
+          description: Invalid signer address
   /signed-records/owners:
     get:
       tags:
@@ -4020,6 +4076,12 @@ paths:
       operationId: createWalletConnectionShare
       security:
         - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        handler:
+          import: "@/api/auth/connection-share.handlers"
+          name: handleCreateWalletConnectionShare
       requestBody:
         required: true
         content:
@@ -4035,6 +4097,10 @@ paths:
                 $ref: "#/components/schemas/ApiCreateConnectionShareResponse"
         "400":
           description: Invalid request
+        "401":
+          description: >-
+            Authentication required, or no live session-v2 session (web cookie
+            or native refresh token) matches the bearer token.
   /auth/connection-share/legacy-desktop:
     post:
       tags:
@@ -4048,6 +4114,18 @@ paths:
       operationId: createLegacyDesktopConnectionShare
       security:
         - bearerAuth: []
+      x-6529-router:
+        enabled: true
+        auth: required
+        middleware:
+          beforeAuth:
+            - import: "@/api/auth/legacy-auth-metrics"
+              name: recordLegacyAuthUseOnFinish
+              args:
+                - legacy_desktop_link
+        handler:
+          import: "@/api/auth/connection-share.handlers"
+          name: handleCreateLegacyDesktopConnectionShare
       requestBody:
         required: false
         content:
@@ -4065,6 +4143,12 @@ paths:
                   #/components/schemas/ApiCreateLegacyDesktopConnectionShareResponse
         "400":
           description: Invalid request
+        "401":
+          description: >-
+            Authentication required, or no live session-v2 session (web cookie
+            or native refresh token) matches the bearer token.
+        "410":
+          description: Legacy refresh token redemption is switched off
   /auth/connection-share/redeem:
     post:
       tags:
@@ -4072,6 +4156,12 @@ paths:
       summary: Redeem a one-time wallet connection share code
       operationId: redeemWalletConnectionShare
       security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        handler:
+          import: "@/api/auth/connection-share.handlers"
+          name: handleRedeemWalletConnectionShare
       requestBody:
         required: true
         content:
@@ -4087,6 +4177,12 @@ paths:
                 $ref: "#/components/schemas/ApiRedeemConnectionShareResponse"
         "400":
           description: Invalid request
+        "401":
+          description: Invalid connection share code
+        "429":
+          description: >-
+            Too many invalid connection share codes from one source; try again
+            later.
   /chain/pending:
     get:
       tags:
