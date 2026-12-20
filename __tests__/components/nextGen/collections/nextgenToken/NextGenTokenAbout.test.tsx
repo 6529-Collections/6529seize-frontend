@@ -164,14 +164,14 @@ describe("NextGen marketplace localization", () => {
       opensea_royalty: 5,
     };
     rerender(<NextGenTokenImage token={listed} show_listing />);
-    expect(screen.getByText("Prix affiché")).toBeInTheDocument();
+    expect(screen.getByText("En vente à")).toBeInTheDocument();
     expect(screen.getByAltText("Indicateur de redevances")).toBeInTheDocument();
     expect(screen.getByRole("link")).toHaveTextContent("0.01234567");
 
     rerender(
       <NextGenTokenImage token={listed} show_listing hideMarketListings />
     );
-    expect(screen.queryByText("Prix affiché")).not.toBeInTheDocument();
+    expect(screen.queryByText("En vente à")).not.toBeInTheDocument();
     expect(screen.getByRole("link")).not.toHaveTextContent("0.01234567");
   });
 });
