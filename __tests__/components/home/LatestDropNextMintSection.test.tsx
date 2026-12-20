@@ -26,6 +26,17 @@ jest.mock("@/components/home/now-minting/LatestDropAllowlistStatus", () => ({
   ),
 }));
 
+jest.mock(
+  "@/components/waves/memes/collaborations/MemeCollaboratorIdentity",
+  () => ({
+    MemeCollaboratorIdentity: ({
+      collaborator,
+    }: {
+      readonly collaborator: { readonly handle: string };
+    }) => <span>{collaborator.handle}</span>,
+  })
+);
+
 jest.mock("next/image", () => ({
   __esModule: true,
   default: (props: React.ImgHTMLAttributes<HTMLImageElement>) => (
@@ -193,4 +204,27 @@ it("loads above-the-fold Next Drop media eagerly", () => {
     "data-load-strategy",
     "eager"
   );
+});
+
+it("keeps the mint panel available while optional collaborator credits load", async () => {
+  const drop = createDrop(488);
+  const { rerender } = render(<LatestDropNextMintSection drop={drop} />);
+  expect(screen.queryByRole("list", { name: "Collaborators" })).toBeNull();
+
+  rerender(
+    <LatestDropNextMintSection
+      drop={{
+        ...drop,
+        collaborators: [{ id: "id-1", handle: "artist2", display: "Artist 2" }],
+      }}
+    />
+  );
+
+  expect(screen.getByTestId("subscribe")).toHaveAttribute(
+    "data-token-id",
+    "488"
+  );
+  const credits = await screen.findByRole("list", { name: "Collaborators" });
+  expect(credits).toHaveTextContent("artist2");
+  expect(credits).toHaveClass("tw-flex-col");
 });
