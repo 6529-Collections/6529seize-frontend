@@ -147,7 +147,7 @@ function forgePages(
   return pages;
 }
 
-export function usePageCatalog(pageLocale: MessageLocale) {
+export function usePageCatalog(pageLocale: MessageLocale): PageSearchResult[] {
   const { appWalletsSupported } = useAppWallets();
   const { hideNftPurchasing } = useNftPurchasingVisibility();
   const sections = useSidebarSections(
@@ -163,7 +163,7 @@ export function usePageCatalog(pageLocale: MessageLocale) {
   const { canAccessLanding, canAccessCraft, canAccessLaunch } =
     useDropForgePermissions();
   const membershipNavigation = useMembershipNavigation();
-  const pageCatalog = useMemo<PageSearchResult[]>(() => {
+  return useMemo<PageSearchResult[]>(() => {
     const pagesFor = (language: MessageLocale, groups: typeof sections) => {
       const pages: SidebarPageEntry[] = [
         {

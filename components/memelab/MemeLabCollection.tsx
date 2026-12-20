@@ -23,7 +23,14 @@ import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { MemeLabSort } from "@/types/enums";
 import { useRouter } from "next/navigation";
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { getInitialRouterValues, sortChanged } from "./MemeLab";
 import MemeLabNftCard from "./MemeLabNftCard";
 import MemeLabSortControls from "./MemeLabSortControls";
@@ -134,25 +141,53 @@ export default function LabCollection({
     };
   }, [collectionName, loadAttempt]);
 
-  useEffect(() => {
-    if (sort && sortDir && nftsLoaded) {
+  const applySort = useEffectEvent(
+    (
+      order: MemeLabSort,
+      direction: SortDirection,
+      volume: VolumeType,
+      routeLocale: SupportedLocale,
+      keepLocale: boolean,
+      metadata: LabExtendedData[]
+    ) => {
       sortChanged(
         router,
-        sort,
-        sortDir,
-        volumeType,
+        order,
+        direction,
+        volume,
         nfts,
-        nftMetas,
+        metadata,
         setNfts,
         undefined,
         undefined,
         undefined,
         undefined,
-        linkLocale,
-        keepDefaultLocale
+        routeLocale,
+        keepLocale
       );
     }
-  }, [sort, sortDir, nftsLoaded, volumeType, linkLocale, keepDefaultLocale]);
+  );
+
+  useEffect(() => {
+    if (sort && sortDir && nftsLoaded) {
+      applySort(
+        sort,
+        sortDir,
+        volumeType,
+        linkLocale,
+        keepDefaultLocale,
+        nftMetas
+      );
+    }
+  }, [
+    sort,
+    sortDir,
+    nftsLoaded,
+    volumeType,
+    linkLocale,
+    keepDefaultLocale,
+    nftMetas,
+  ]);
 
   function printNft(nft: LabNFT) {
     return (
