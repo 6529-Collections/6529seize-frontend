@@ -1,8 +1,18 @@
 /** @jest-environment node */
 import { bytesToHex } from "viem";
-import type { PeerAccount } from "@/lib/wave-peer/public-account";
+import { isDesktopApp, isDesktopShell } from "@/helpers/desktop-shell";
+import {
+  deviceAudience,
+  type PeerAccount,
+} from "@/lib/wave-peer/public-account";
+import { publicEnv } from "@/config/env";
+import { PUBLIC_PRODUCTION_API_BASE } from "@/services/api/api-endpoints";
 import { bindPeerView } from "@/lib/wave-peer/public-head";
-import { peerDigest } from "@/lib/wave-peer/public-installation";
+import {
+  installedPeerWave,
+  peerDigest,
+} from "@/lib/wave-peer/public-installation";
+import { designatedWave } from "@/lib/wave-peer/public-assignment";
 import {
   createSiteVerifier,
   type SiteObserverHost,
@@ -236,4 +246,116 @@ it("retires the old observation on renewal and refuses a repeated revision", asy
 it("denies an unrelated origin even with the same pinned viewer", async () => {
   setOrigin("https://other.example.test");
   await expect(setup()).rejects.toThrow("No public viewer");
+});
+
+jest.mock("@/helpers/desktop-shell", () => ({
+  isDesktopApp: jest.fn(),
+  isDesktopShell: jest.fn(),
+}));
+
+jest.mock("@/config/devAuth", () => ({ isDevAuthEnabled: () => false }));
+
+it.each<[string, boolean, string | null]>([
+  ["https://6529.io", false, "6529.io"],
+  ["https://staging.6529.io", false, null],
+  ["https://wave-ui-qa.staging.6529.io", false, null],
+  ["http://localhost:6529", false, null],
+  ["http://localhost:6529", true, "6529 Desktop"],
+  ["https://6529.io", true, null],
+])(
+  "binds %s to its own production audience with Desktop set to %s",
+  (origin, desktop, expected) => {
+    const api = publicEnv.API_ENDPOINT;
+    const windowBefore = Object.getOwnPropertyDescriptor(globalThis, "window");
+    const secure = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "isSecureContext"
+    );
+    setOrigin(origin);
+    try {
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        value: globalThis,
+      });
+      Object.defineProperty(globalThis, "isSecureContext", {
+        configurable: true,
+        value: true,
+      });
+      jest.mocked(isDesktopApp).mockReturnValue(desktop);
+      jest.mocked(isDesktopShell).mockReturnValue(desktop);
+      publicEnv.API_ENDPOINT = PUBLIC_PRODUCTION_API_BASE;
+      expect(deviceAudience("6529.io")).toBe(expected);
+      expect(deviceAudience("staging.6529.io")).toBeNull();
+      publicEnv.API_ENDPOINT = "https://api.staging.6529.io";
+      expect(deviceAudience("6529.io")).toBeNull();
+      publicEnv.API_ENDPOINT = "https://wave-peer-qa.staging.6529.io";
+      expect(deviceAudience("6529.io")).toBeNull();
+    } finally {
+      publicEnv.API_ENDPOINT = api;
+      if (secure) Object.defineProperty(globalThis, "isSecureContext", secure);
+      else Reflect.deleteProperty(globalThis, "isSecureContext");
+      if (windowBefore)
+        Object.defineProperty(globalThis, "window", windowBefore);
+      else Reflect.deleteProperty(globalThis, "window");
+      jest.mocked(isDesktopApp).mockReset();
+      jest.mocked(isDesktopShell).mockReset();
+    }
+  }
+);
+
+it("binds the installed Wave and public key to the two allowed clients for one release window", async () => {
+  const site = designatedWave();
+  if (!site) throw new Error("Expected the public Wave assignment");
+  const {
+    waveUuid: selected,
+    epochId: network,
+    notBeforeMs,
+    expiresAtMs,
+  } = site;
+  const date = jest.spyOn(Date, "now").mockReturnValue(notBeforeMs - 1);
+  try {
+    expect(installedPeerWave(selected, "6529.io")).toBeNull();
+    date.mockReturnValue(notBeforeMs);
+    expect(installedPeerWave(selected, "staging.6529.io")).toBeNull();
+    expect(
+      installedPeerWave(selected, "wave-ui-qa.staging.6529.io")
+    ).toBeNull();
+    expect(installedPeerWave("bad-id", "6529 Desktop")).toBeNull();
+    const web = installedPeerWave(selected, "6529.io");
+    const desktop = installedPeerWave(selected, "6529 Desktop");
+    if (!web || !desktop) throw new Error("Missing public client");
+    expect(web.pins.origin).toBe("https://6529.io");
+    expect(desktop.pins.origin).toBe("6529 Desktop");
+    expect(web.route).toEqual(desktop.route);
+    expect(web.route.waveId).toBe(
+      peerDigest(siteWavePayload(network, selected))
+    );
+    const session = Object.freeze({
+      address,
+      profileId: postingProfile,
+      networkId: network,
+      delegated: false as const,
+    });
+    for (const { pins, ownLinkPrincipal } of [web, desktop]) {
+      expect(validSiteSelection(Object.freeze({ session, pins }))).toBe(true);
+      expect(ownLinkPrincipal(address)).toBe(
+        peerDigest(sitePublisherPayload(network, selected, address))
+      );
+    }
+    const key = await crypto.subtle.importKey(
+      "spki",
+      Uint8Array.from(Buffer.from(site.signingSpki.slice(2), "hex")).buffer,
+      { name: "ECDSA", namedCurve: "P-256" },
+      false,
+      ["verify"]
+    );
+    expect(key.type).toBe("public");
+    date.mockReturnValue(expiresAtMs - 1);
+    expect(installedPeerWave(selected, "6529.io")).not.toBeNull();
+    date.mockReturnValue(expiresAtMs);
+    expect(installedPeerWave(selected, "6529.io")).toBeNull();
+    expect(installedPeerWave(selected, "6529 Desktop")).toBeNull();
+  } finally {
+    date.mockRestore();
+  }
 });

@@ -3711,8 +3711,8 @@
         "Messages are public. Your device signs each message. Peers can see your wallet address and keep copies. The relay holds recent messages temporarily.",
         "Choose Leave in P2P to stop this device. This keeps your Joined list unchanged. After a session or connection change, check whether you need to join again."
       ],
-      "canonical_path": "/waves",
-      "link_label": "Waves",
+      "canonical_path": "/waves/1853ebd4-d620-42b8-b091-854afd37ed8d",
+      "link_label": "6529 Suggestion Box",
       "tags": ["waves", "chat"],
       "source_refs": [
         "ops/docs/waves/header/feature-wave-header-controls.md",

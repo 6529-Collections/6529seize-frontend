@@ -156,9 +156,9 @@ and mobile web use the same device-local preference and mark the selected mode.
 
 ### Public peer chat
 
-In the designated public Wave on 6529.io, select **Sign in for P2P** to sign
-in to your own profile. You can also use a compatible 6529 Desktop build
-that shows **P2P** in the Wave header.
+Open [6529 Suggestion Box](https://6529.io/waves/1853ebd4-d620-42b8-b091-854afd37ed8d).
+Select **Sign in for P2P** to sign in to your own profile. You can also use
+a compatible 6529 Desktop build that shows **P2P** in the Wave header.
 
 Open **P2P**, select **Join on this device**, and approve the wallet request.
 Each profile can join on one web device and one compatible Desktop device.
