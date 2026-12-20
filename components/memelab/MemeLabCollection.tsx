@@ -23,15 +23,12 @@ import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { MemeLabSort } from "@/types/enums";
 import { useRouter } from "next/navigation";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
-  useContext,
-  useEffect,
-  useEffectEvent,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { getInitialRouterValues, sortChanged } from "./MemeLab";
+  getInitialRouterValues,
+  getMemeLabSortQuery,
+  getSortedMemeLabNfts,
+} from "./MemeLab";
 import MemeLabNftCard from "./MemeLabNftCard";
 import MemeLabSortControls from "./MemeLabSortControls";
 
@@ -81,8 +78,7 @@ export default function LabCollection({
 
   const [website, setWebsite] = useState<string>();
 
-  const [nfts, setNfts] = useState<LabNFT[]>([]);
-  const tokenIds = useMemo(() => nfts.map((nft) => nft.id), [nfts]);
+  const [loadedCards, setCards] = useState<LabNFT[]>([]);
   const [nftMetas, setNftMetas] = useState<LabExtendedData[]>([]);
   const [nftsLoaded, setNftsLoaded] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -122,7 +118,7 @@ export default function LabCollection({
           .map(toMemeLabExtendedData)
           .filter((stats) => stats !== undefined);
         setNftMetas(responseNftMetas);
-        setNfts(cards.map(toMemeLabNft));
+        setCards(cards.map(toMemeLabNft));
         setWebsite(getCollectionWebsites(responseNftMetas));
         setNftsLoaded(true);
       } catch (error) {
@@ -141,53 +137,32 @@ export default function LabCollection({
     };
   }, [collectionName, loadAttempt]);
 
-  const applySort = useEffectEvent(
-    (
-      order: MemeLabSort,
-      direction: SortDirection,
-      volume: VolumeType,
-      routeLocale: SupportedLocale,
-      keepLocale: boolean,
-      metadata: LabExtendedData[]
-    ) => {
-      sortChanged(
-        router,
-        order,
-        direction,
-        volume,
-        nfts,
-        metadata,
-        setNfts,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        routeLocale,
-        keepLocale
-      );
+  const nfts = useMemo(() => {
+    if (
+      sortDir === undefined ||
+      sort === MemeLabSort.ARTISTS ||
+      sort === MemeLabSort.COLLECTIONS
+    ) {
+      return loadedCards;
     }
-  );
-
+    return getSortedMemeLabNfts(
+      sort,
+      sortDir,
+      volumeType,
+      loadedCards,
+      nftMetas
+    );
+  }, [loadedCards, nftMetas, sort, sortDir, volumeType]);
+  const tokenIds = useMemo(() => nfts.map((nft) => nft.id), [nfts]);
+  const query =
+    nftsLoaded && sortDir !== undefined
+      ? getMemeLabSortQuery(sort, sortDir, linkLocale, keepDefaultLocale)
+      : null;
   useEffect(() => {
-    if (sort && sortDir && nftsLoaded) {
-      applySort(
-        sort,
-        sortDir,
-        volumeType,
-        linkLocale,
-        keepDefaultLocale,
-        nftMetas
-      );
+    if (query !== null) {
+      router.replace(query);
     }
-  }, [
-    sort,
-    sortDir,
-    nftsLoaded,
-    volumeType,
-    linkLocale,
-    keepDefaultLocale,
-    nftMetas,
-  ]);
+  }, [router, query]);
 
   function printNft(nft: LabNFT) {
     return (

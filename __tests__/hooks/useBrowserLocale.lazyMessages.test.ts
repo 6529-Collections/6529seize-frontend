@@ -73,6 +73,23 @@ describe("useBrowserLocale with on-demand dictionaries", () => {
     }
   );
 
+  it("loads a route override after navigation and resumes the browser locale when cleared", async () => {
+    setBrowserLanguages(["en-US"]);
+    const initialProps: { override: "fr-FR" | undefined } = {
+      override: undefined,
+    };
+    const { result, rerender } = renderHook(
+      ({ override }) => useBrowserLocale("artworkShare", override),
+      { initialProps }
+    );
+    expect(result.current).toBe("en-US");
+    rerender({ override: "fr-FR" });
+    expect(result.current).toBe("en-US");
+    await waitFor(() => expect(result.current).toBe("fr-FR"));
+    rerender({ override: undefined });
+    expect(result.current).toBe("en-US");
+  });
+
   it("keeps page and scoped copy in sync during a language change", async () => {
     setBrowserLanguages(["ko-KR"]);
     const { result } = renderHook(() => ({
@@ -96,22 +113,6 @@ describe("useBrowserLocale with on-demand dictionaries", () => {
       share: "fr-FR",
     });
     expect(formatInteger(result.current.page, 12345)).toBe("12.345");
-  });
-
-  it("loads a route override after navigation and resumes the browser locale when cleared", async () => {
-    setBrowserLanguages(["en-US"]);
-    const initialProps: { override: "fr-FR" | undefined } = {
-      override: undefined,
-    };
-    const { result, rerender } = renderHook(
-      ({ override }) => useBrowserLocale("artworkShare", override),
-      { initialProps }
-    );
-    expect(result.current).toBe("en-US");
-    rerender({ override: "fr-FR" });
-    await waitFor(() => expect(result.current).toBe("fr-FR"));
-    rerender({ override: undefined });
-    expect(result.current).toBe("en-US");
   });
 
   it("keeps the latest choice when dictionaries race", async () => {
