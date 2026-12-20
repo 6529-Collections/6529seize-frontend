@@ -249,7 +249,10 @@ function ReservedChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
           peak: figure(peak.count),
         })}
         columns={columns}
-        axis={axis}
+        axis={axis.map((tick, index) => ({
+          ...tick,
+          hideOnNarrowAxis: index > 0 && index < axis.length - 1,
+        }))}
       />
       <ChartTable
         name={heading}

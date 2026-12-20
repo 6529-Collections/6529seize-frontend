@@ -239,6 +239,7 @@ export interface AxisLabel {
   readonly label: string;
   /** Also shown on a phone; the others need the wider screen. */
   readonly phone: boolean;
+  readonly hideOnNarrowAxis?: boolean;
 }
 
 export interface ChartMarker {
@@ -407,7 +408,7 @@ export function ColumnChart({
           </svg>
         </div>
         <div />
-        <div className="tw-relative tw-h-7">
+        <div className="tw-relative tw-h-7 tw-@container/axis">
           {axis.map((tick) => {
             const fraction = tick.at / count;
             return (
@@ -415,7 +416,7 @@ export function ColumnChart({
                 key={`${tick.at}-${tick.label}`}
                 className={`tw-absolute tw-top-1.5 tw-whitespace-nowrap tw-tabular-nums tw-text-iron-400 ${anchorClass(
                   fraction
-                )} ${tick.phone ? "" : "tw-hidden sm:tw-inline"}`}
+                )} ${tick.phone ? "" : "tw-hidden sm:tw-inline"} ${tick.hideOnNarrowAxis ? "tw-hidden @[17rem]/axis:tw-inline" : ""}`}
                 style={{ left: percent(fraction) }}
               >
                 {tick.label}

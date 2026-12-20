@@ -135,6 +135,143 @@ test.describe("Museum series pages @surface @readonly", () => {
     });
   });
 
+  test.describe("enlarged series text", () => {
+    test.beforeEach(async ({ page }, testInfo) => {
+      if (testInfo.project.name !== MOBILE_PROJECT) {
+        await page.setViewportSize({ width: 820, height: 1000 });
+      }
+    });
+
+    async function openAtDoubleText(page: Page, path: string) {
+      await openMuseumAcceptanceRoute(page, path);
+      await page.evaluate(async () => {
+        document.documentElement.style.fontSize = "200%";
+        await document.fonts.ready;
+      });
+    }
+
+    test("keeps room names and descriptions inside every card", async ({
+      page,
+    }) => {
+      await withDiagnostics(page, async () => {
+        await openAtDoubleText(page, seriesPath("chromie-squiggle"));
+        const cards = page
+          .getByRole("region", { name: "Rooms", exact: true })
+          .getByRole("link");
+        await expect(cards).toHaveCount(9);
+        const clipped = await cards.evaluateAll((links) =>
+          links
+            .filter(
+              (link) =>
+                link.scrollWidth > link.clientWidth + 1 ||
+                link.scrollHeight > link.clientHeight + 1
+            )
+            .map((link) => link.getAttribute("href"))
+        );
+        expect(clipped).toEqual([]);
+      });
+    });
+
+    test("keeps mint values and linked traits readable", async ({ page }) => {
+      await withDiagnostics(page, async () => {
+        await openAtDoubleText(
+          page,
+          `${seriesPath("chromie-squiggle")}/squiggles/6529`
+        );
+        const mint = page
+          .getByRole("region", { name: "Mint", exact: true })
+          .getByRole("definition");
+        const traits = page
+          .getByRole("region", {
+            name: "Traits in Art Blocks' metadata",
+            exact: true,
+          })
+          .getByRole("link");
+        await expect(mint.first()).toBeVisible();
+        await expect(traits).toHaveCount(2);
+        const squeezed = await mint.evaluateAll((values) =>
+          values.flatMap((value) => {
+            const width = value.getBoundingClientRect().width;
+            const em = Number.parseFloat(getComputedStyle(value).fontSize);
+            return width < 8 * em
+              ? [value.previousElementSibling?.textContent]
+              : [];
+          })
+        );
+        expect(squeezed).toEqual([]);
+        const clipped = await traits.evaluateAll((links) =>
+          links
+            .filter((link) => {
+              const box = link.getBoundingClientRect();
+              return (
+                box.left < 0 ||
+                box.right > document.documentElement.clientWidth + 1 ||
+                link.scrollWidth > link.clientWidth + 1
+              );
+            })
+            .map((link) => link.textContent)
+        );
+        expect(clipped).toEqual([]);
+      });
+    });
+
+    test("keeps ownership labels within their work cards", async ({ page }) => {
+      await withDiagnostics(page, async () => {
+        await openAtDoubleText(page, seriesPath("century"));
+        const labels = page
+          .getByRole("main")
+          .getByRole("article")
+          .locator('[data-status="inCollection"]');
+        await expect(labels.first()).toBeVisible();
+        const clipped = await labels.evaluateAll(
+          (badges) =>
+            badges.filter((badge) => {
+              const card = badge.closest("article")!.getBoundingClientRect();
+              const label = badge.getBoundingClientRect();
+              return (
+                label.left < card.left - 1 ||
+                label.right > card.right + 1 ||
+                badge.scrollWidth > badge.clientWidth + 1
+              );
+            }).length
+        );
+        expect(clipped).toBe(0);
+      });
+    });
+
+    test("separates the mint chart years and retains the monthly table", async ({
+      page,
+    }) => {
+      await withDiagnostics(page, async () => {
+        await openAtDoubleText(
+          page,
+          `${seriesPath("chromie-squiggle")}/numbers`
+        );
+        const chart = { name: "After the pause, by month (UTC)", exact: true };
+        const section = page.getByRole("region", chart);
+        const years = section
+          .getByRole("img")
+          .locator("span:visible")
+          .filter({ hasText: /^20\d{2}$/ });
+        const ticks = await years.evaluateAll((spans) =>
+          spans.map((span) => {
+            const { left, right } = span.getBoundingClientRect();
+            return { left, right };
+          })
+        );
+        expect(ticks.length).toBeGreaterThanOrEqual(2);
+        for (const [index, tick] of ticks.slice(1).entries()) {
+          expect(tick.left).toBeGreaterThan(ticks[index]!.right);
+        }
+        await page.getByRole("region", chart).locator("summary").press("Enter");
+        await expect(section.getByRole("table")).toBeVisible();
+        expect(
+          await section.getByRole("table").locator("tbody tr").count()
+        ).toBeGreaterThan(ticks.length);
+      });
+    });
+  });
+
   test("shows a work's object number and links its series", async ({
     page,
   }) => {
