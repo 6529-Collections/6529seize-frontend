@@ -9,11 +9,19 @@ import {
   VALIDATOR_GUIDE_PATHS,
 } from "@/lib/validator-page/content/guidePages";
 import ValidatorGuideDiagram from "./ValidatorGuideDiagram";
+import {
+  GuideCaption,
+  GuideMarker,
+  GuideNeighbor,
+  GuideText,
+} from "./ValidatorGuideText";
 import ValidatorMarkdown, { getMarkdownSections } from "./ValidatorMarkdown";
 import ValidatorPageFrame, { ValidatorPageHeader } from "./ValidatorPageFrame";
+import { renderGuideProse } from "./validatorGuideProse";
 import { SECTION_HEADING } from "./validatorStyles";
 
-const EYEBROW = "Validator guide";
+const guideText = (title: string) => <GuideText text={title} />;
+
 // The start page's cards replace the Markdown table under this heading.
 const PATHS_HEADING = "## Choose your path";
 
@@ -69,33 +77,37 @@ function PathCard({
   readonly index: number;
 }) {
   return (
-    <li className="tw-flex">
+    <li className="tw-flex tw-min-w-0">
       <Link
         href={path.href}
-        className="tw-group tw-flex tw-w-full tw-flex-col tw-gap-4 tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900/60 tw-p-5 tw-no-underline tw-transition hover:tw-border-primary-400/60 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-300"
+        className="tw-group tw-flex tw-w-full tw-min-w-0 tw-flex-col tw-break-words tw-gap-4 tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900/60 tw-p-5 tw-no-underline tw-transition hover:tw-border-primary-400/60 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-300"
       >
         <PathIcon index={index} />
         <div>
           <p className="tw-m-0 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400">
-            Path {String.fromCodePoint(65 + index)}
+            <GuideMarker kind="path" index={index} />
           </p>
           <h3 className="tw-m-0 tw-mt-1 tw-text-lg tw-font-semibold tw-leading-7 tw-text-iron-50">
-            {path.title}
+            <GuideText text={path.title} />
           </h3>
           <p className="tw-m-0 tw-mt-2 tw-text-sm tw-leading-6 tw-text-iron-300">
-            {path.summary}
+            <GuideText text={path.summary} />
           </p>
         </div>
-        <dl className="tw-m-0 tw-grid tw-grid-cols-[auto_1fr] tw-gap-x-3 tw-gap-y-1.5 tw-text-sm tw-leading-6">
+        <dl className="tw-m-0 tw-grid tw-grid-cols-[minmax(0,auto)_minmax(0,1fr)] tw-break-words tw-gap-x-3 tw-gap-y-1.5 tw-text-sm tw-leading-6">
           {path.facts.map((fact) => (
             <div key={fact.label} className="tw-contents">
-              <dt className="tw-text-iron-400">{fact.label}</dt>
-              <dd className="tw-m-0 tw-text-iron-100">{fact.value}</dd>
+              <dt className="tw-text-iron-400">
+                <GuideText text={fact.label} />
+              </dt>
+              <dd className="tw-m-0 tw-text-iron-100">
+                <GuideText text={fact.value} />
+              </dd>
             </div>
           ))}
         </dl>
         <span className="group-hover:tw-text-primary-200 tw-mt-auto tw-text-sm tw-font-semibold tw-text-primary-300">
-          Start path {String.fromCodePoint(65 + index)}
+          <GuideMarker kind="startPath" index={index} />
         </span>
       </Link>
     </li>
@@ -120,7 +132,7 @@ function GuidePages({ current }: { readonly current: string }) {
               href={pageHref(previous)}
               className="hover:tw-text-primary-200 tw-font-medium tw-text-primary-300 tw-no-underline"
             >
-              Previous: {previous.navTitle}
+              <GuideNeighbor direction="previous" title={previous.navTitle} />
             </Link>
           ) : (
             <span />
@@ -130,7 +142,7 @@ function GuidePages({ current }: { readonly current: string }) {
               href={pageHref(next)}
               className="hover:tw-text-primary-200 tw-font-medium tw-text-primary-300 tw-no-underline"
             >
-              Next: {next.navTitle}
+              <GuideNeighbor direction="next" title={next.navTitle} />
             </Link>
           )}
         </div>
@@ -139,7 +151,7 @@ function GuidePages({ current }: { readonly current: string }) {
         id="validator-guide-pages"
         className="tw-m-0 tw-text-sm tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400"
       >
-        The guide
+        <GuideCaption label="guide" />
       </h2>
       <ol className="tw-mb-0 tw-mt-3 tw-grid tw-list-none tw-gap-x-8 tw-gap-y-1.5 tw-p-0 tw-text-sm sm:tw-grid-cols-2">
         {VALIDATOR_GUIDE_PAGES.map((page) => (
@@ -153,7 +165,7 @@ function GuidePages({ current }: { readonly current: string }) {
                   : "tw-text-iron-300 tw-no-underline hover:tw-text-primary-300"
               }
             >
-              {page.navTitle}
+              <GuideText text={page.navTitle} />
             </Link>
           </li>
         ))}
@@ -171,16 +183,19 @@ function StartPage({ page }: { readonly page: ValidatorGuidePageText }) {
       : "";
   return (
     <>
-      <ValidatorPageHeader eyebrow={EYEBROW} title={page.title}>
+      <ValidatorPageHeader
+        eyebrow={<GuideCaption label="eyebrow" />}
+        title={<GuideText text={page.title} />}
+      >
         <div className="tw-mt-4 tw-max-w-3xl [&_p]:tw-text-lg [&_p]:tw-leading-8">
-          <ValidatorMarkdown markdown={intro} />
+          <ValidatorMarkdown markdown={intro} renderProse={renderGuideProse} />
         </div>
         <ValidatorGuideDiagram />
       </ValidatorPageHeader>
       {at >= 0 && (
         <section aria-labelledby="choose-your-path" className="tw-mb-12">
           <h2 id="choose-your-path" className={SECTION_HEADING}>
-            Choose your path
+            {guideText(PATHS_HEADING.slice(3))}
           </h2>
           <ul
             className={`tw-m-0 tw-mt-5 tw-grid tw-list-none tw-gap-4 tw-p-0 ${
@@ -196,7 +211,11 @@ function StartPage({ page }: { readonly page: ValidatorGuidePageText }) {
         </section>
       )}
       <article className="tw-max-w-3xl">
-        <ValidatorMarkdown markdown={rest} />
+        <ValidatorMarkdown
+          markdown={rest}
+          renderHeading={guideText}
+          renderProse={renderGuideProse}
+        />
       </article>
     </>
   );
@@ -206,7 +225,10 @@ function DocPage({ page }: { readonly page: ValidatorGuidePageText }) {
   const sections = getMarkdownSections(page.markdown);
   return (
     <>
-      <ValidatorPageHeader eyebrow={EYEBROW} title={page.title} />
+      <ValidatorPageHeader
+        eyebrow={<GuideCaption label="eyebrow" />}
+        title={<GuideText text={page.title} />}
+      />
       {sections.length >= 3 && (
         <nav
           aria-labelledby="validator-guide-contents"
@@ -216,7 +238,7 @@ function DocPage({ page }: { readonly page: ValidatorGuidePageText }) {
             id="validator-guide-contents"
             className="tw-m-0 tw-text-sm tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400"
           >
-            On this page
+            <GuideCaption label="contents" />
           </h2>
           <ol className="tw-mb-0 tw-mt-3 tw-grid tw-list-none tw-gap-x-8 tw-gap-y-1.5 tw-p-0 tw-text-sm sm:tw-grid-cols-2">
             {sections.map((entry) => (
@@ -225,7 +247,7 @@ function DocPage({ page }: { readonly page: ValidatorGuidePageText }) {
                   href={`#${entry.id}`}
                   className="tw-text-iron-200 tw-no-underline hover:tw-text-primary-300"
                 >
-                  {entry.title}
+                  {guideText(entry.title)}
                 </a>
               </li>
             ))}
@@ -233,7 +255,11 @@ function DocPage({ page }: { readonly page: ValidatorGuidePageText }) {
         </nav>
       )}
       <article className="tw-max-w-3xl">
-        <ValidatorMarkdown markdown={page.markdown} />
+        <ValidatorMarkdown
+          markdown={page.markdown}
+          renderHeading={guideText}
+          renderProse={renderGuideProse}
+        />
       </article>
     </>
   );

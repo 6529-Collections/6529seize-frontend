@@ -1,6 +1,10 @@
 "use client";
 
 import Button from "@/components/utils/button/Button";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-results-panel";
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -38,11 +42,12 @@ export const ExpandedTimelineContent: React.FC<
   focus = null,
   onFocusHandled,
 }) => {
+  const locale = useBrowserLocale();
   const [animationComplete, setAnimationComplete] = useState(false);
 
   const earliestDecisionIndex =
     hasMorePast && decisions.length > 0
-      ? decisions[0]?.seriesIndex ?? null
+      ? (decisions[0]?.seriesIndex ?? null)
       : null;
 
   const pastCountToDisplay =
@@ -54,16 +59,16 @@ export const ExpandedTimelineContent: React.FC<
     count: number | null,
     direction: "earlier" | "later"
   ) => {
-    if (count == null) {
-      return direction === "earlier" ? "Show earlier" : "Show later";
+    if (count == null || count <= 0) {
+      return direction === "earlier"
+        ? t(locale, "waves.resultsPanel.leaderboard.showEarlier")
+        : t(locale, "waves.resultsPanel.leaderboard.showLater");
     }
 
-    if (count <= 0) {
-      return direction === "earlier" ? "Show earlier" : "Show later";
-    }
-
-    const noun = direction === "earlier" ? "earlier" : "later";
-    return `Show ${count} ${noun}`;
+    const params = { count: formatInteger(locale, count) };
+    return direction === "earlier"
+      ? t(locale, "waves.resultsPanel.leaderboard.showEarlierCount", params)
+      : t(locale, "waves.resultsPanel.leaderboard.showLaterCount", params);
   };
 
   return (

@@ -1,9 +1,12 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import React from "react";
 import WaveApprovalStatusBar from "@/components/waves/approval/WaveApprovalStatusBar";
 import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
+import { formatInteger } from "@/i18n/format";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { t } from "@/i18n/messages";
 
 jest.mock("@/hooks/useDeviceInfo", () => ({
   __esModule: true,
@@ -68,6 +71,47 @@ describe("WaveApprovalStatusBar", () => {
       isAppleMobile: false,
       isMobileDevice: false,
     });
+  });
+
+  it("updates approval rules and a persistent error status in the selected language", () => {
+    useDeviceInfoMock.mockReturnValue({
+      hasTouchScreen: true,
+      isApp: false,
+      isAppleMobile: false,
+      isMobileDevice: true,
+    });
+    const props = {
+      approvedCount: 1,
+      closeStatus: null,
+      wave: makeWave({ winning_threshold: 12500 }),
+    };
+    const view = render(<WaveApprovalStatusBar {...props} />);
+    const status = screen.getByRole("status");
+    expect(status).toBeEmptyDOMElement();
+
+    try {
+      fireEvent.click(getApprovalRulesButton());
+      act(() => saveLanguagePreference("fr-FR"));
+      const rulesTitle = t("fr-FR", "waveFeedback.approvalStatus.rulesTitle");
+      expect(rulesTitle).not.toBe("Approval rules");
+      const dialog = screen.getByRole("dialog", { name: rulesTitle });
+      expect(dialog.textContent).toContain(formatInteger("fr-FR", 12500));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+      const group = screen.getByRole("group", {
+        name: t("fr-FR", "waves.resultsPanel.approvalHelp.approvalStatusLabel"),
+      });
+      expect(
+        within(group).getByRole("button", { name: rulesTitle })
+      ).toHaveAttribute("aria-expanded", "false");
+      view.rerender(<WaveApprovalStatusBar {...props} isApprovalCountError />);
+      expect(screen.getByRole("status")).toBe(status);
+      expect(status.textContent).toBe(
+        t("fr-FR", "waveFeedback.approvalStatus.countError")
+      );
+    } finally {
+      view.unmount();
+      saveLanguagePreference(null);
+    }
   });
 
   it("shows checking when the approved count is unknown", () => {
@@ -169,7 +213,7 @@ describe("WaveApprovalStatusBar", () => {
     ["null", null, "Immediate"],
     ["zero", 0, "Immediate"],
     ["invalid", Number.NaN, "Immediate"],
-    ["under one minute", 30_000, "<1m"],
+    ["under one minute", 30_000, "sub-minute"],
     ["two minutes", 120_000, "2m"],
     ["two hours", 7_200_000, "2h"],
     ["one hour and thirty minutes", 5_400_000, "1h 30m"],
@@ -243,7 +287,7 @@ describe("WaveApprovalStatusBar", () => {
 
     expect(
       screen.getByText(
-        "Time-weighted scoring is on: approval uses a <1m average, not the raw votes-given-now total."
+        "Time-weighted scoring is on: approval uses a sub-minute average, not the raw votes-given-now total."
       )
     ).toBeInTheDocument();
   });

@@ -3,6 +3,8 @@ import {
   AppToastContent,
   showAppToast,
 } from "@/components/utils/toast/AppToast";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { t } from "@/i18n/messages";
 import { act, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { toast } from "react-toastify";
@@ -18,6 +20,36 @@ jest.mock("react-toastify", () => ({
 describe("AppToast", () => {
   beforeEach(() => {
     (toast as unknown as jest.Mock).mockClear();
+  });
+
+  it("updates generated feedback in place without replacing caller content", () => {
+    render(
+      <>
+        <AppToastContent toast={{ type: "warning" }} />
+        <AppToastContent toast={{ type: "error", message: "Unauthorized" }} />
+        <AppToastContent toast={{ type: "info", title: "Original title" }} />
+      </>
+    );
+    expect(screen.getByText("Please check this.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Please reconnect your wallet.")
+    ).toBeInTheDocument();
+    try {
+      act(() => setLanguagePreference("fr-FR"));
+      expect(
+        screen.getByText(t("fr-FR", "interface.feedback.check"))
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(t("fr-FR", "interface.feedback.reconnect"))
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(t("fr-FR", "interface.feedback.unauthorized"))
+      ).toBeInTheDocument();
+      expect(screen.getByText("Original title")).toBeInTheDocument();
+      expect(toast).not.toHaveBeenCalled();
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
   });
 
   it("renders structured content and actions", () => {

@@ -1,3 +1,5 @@
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { t } from "@/i18n/messages";
 import { makeErrorToast } from "@/services/distribution-plan.utils";
 
 const mockShowAppToast = jest.fn();
@@ -9,6 +11,21 @@ jest.mock("@/components/utils/toast/AppToast", () => ({
 describe("makeErrorToast", () => {
   beforeEach(() => {
     mockShowAppToast.mockClear();
+  });
+
+  it("uses the selected language at dispatch and preserves details", () => {
+    try {
+      setLanguagePreference("de-DE");
+      makeErrorToast("Request timed out");
+      expect(mockShowAppToast).toHaveBeenCalledWith({
+        type: "error",
+        title: t("de-DE", "interface.feedback.timeout"),
+        description: t("de-DE", "common.pleaseTryAgain"),
+        details: "Request timed out.",
+      });
+    } finally {
+      setLanguagePreference(null);
+    }
   });
 
   it("routes errors through the shared toast helper", () => {

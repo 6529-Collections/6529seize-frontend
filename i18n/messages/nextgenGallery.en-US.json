@@ -244,5 +244,7 @@
   "nextgenGallery.percentRoyalty": "{value}% royalty",
   "nextgenGallery.publicPhaseValue": "PUBLIC PHASE {value}",
   "nextgenGallery.royaltiesPercent": "Royalties: {value}%",
-  "nextgenGallery.setValue": "{value} Set"
+  "nextgenGallery.setValue": "{value} Set",
+  "nextgenGallery.token.notSold": "Not Sold",
+  "nextgenGallery.token.royaltyIndicator": "Royalty indicator"
 }

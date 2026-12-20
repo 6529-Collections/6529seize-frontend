@@ -2,9 +2,9 @@
 
 import "@/i18n/namespaces/wave-discovery-score";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { WaveTrustSignals } from "@/components/waves/WaveTrustSignals";
 import Button from "@/components/utils/button/Button";
@@ -61,6 +61,7 @@ import {
 export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
   const locale = useBrowserLocale();
   const zone = useDisplayTimeZone();
+  const resultTitleId = useId();
   const score = wave.wave_score;
   const waveHref = getWaveHref(wave);
   const analysisRef = useRef<HTMLElement>(null);
@@ -93,8 +94,14 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
 
   if (!score) {
     return (
-      <section className="tw-rounded-lg tw-bg-iron-950/70 tw-p-5 tw-ring-1 tw-ring-inset tw-ring-white/10">
-        <h2 className="tw-text-lg tw-font-semibold tw-text-white">
+      <section
+        aria-labelledby={resultTitleId}
+        className="tw-rounded-lg tw-bg-iron-950/70 tw-p-5 tw-ring-1 tw-ring-inset tw-ring-white/10"
+      >
+        <h2
+          id={resultTitleId}
+          className="tw-break-words tw-text-lg tw-font-semibold tw-text-white"
+        >
           {wave.name}
         </h2>
         <p className="tw-mt-2 tw-text-sm tw-text-iron-400">
@@ -106,7 +113,7 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
 
   const formula = getFormula(score);
   const gate = getQualityGate(score);
-  const qualityRows = buildQualityRows(score);
+  const qualityRows = buildQualityRows(score, locale);
   const qualityBeforeSafety = roundScore(calculateWeightedTotal(qualityRows));
   const safetyMultiplier = toNumber(score.penalties.safety_multiplier, 1);
   const computedQuality = roundScore(qualityBeforeSafety * safetyMultiplier);
@@ -128,33 +135,36 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
   const waveRepTotal = wave.wave_rep?.total_rep ?? 0;
   const hasScoreFormulaMetadata = hasFormulaMetadata(score);
   const formulaSource = hasScoreFormulaMetadata
-    ? "API formula metadata"
-    : "v1 fallback";
-  const fallbackReconciliationDetail =
-    "API score shown; no formula metadata returned";
+    ? t(locale, "waveDiscoveryScore.labels.apiMetadata")
+    : t(locale, "waveDiscoveryScore.labels.fallback");
+  const fallbackReconciliationDetail = t(
+    locale,
+    "waveDiscoveryScore.labels.unreconciled"
+  );
   const scoreMismatches = hasScoreFormulaMetadata
     ? getScoreReconciliationMismatches([
         {
-          label: "Quality",
+          label: t(locale, "waves.score.summary.quality"),
           apiScore: score.quality_score,
           computedScore: computedQuality,
         },
         {
-          label: "Hotness",
+          label: t(locale, "waves.score.summary.hotness"),
           apiScore: score.hotness_score,
           computedScore: computedHotness,
         },
         {
-          label: "Visibility",
+          label: t(locale, "waves.discoveryScore.results.visibilityLabel"),
           apiScore: score.visibility_score,
           computedScore: computedVisibility,
         },
       ])
     : [];
   const scoreMismatchDetail = scoreMismatches
-    .map(formatScoreMismatch)
+    .map((mismatch) => formatScoreMismatch(mismatch, locale))
     .join("; ");
   const markdownAnalysis = buildWaveScoreMarkdown({
+    locale,
     zone,
     wave,
     waveHref,
@@ -224,12 +234,19 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
   };
 
   return (
-    <section ref={analysisRef} className="tw-space-y-5" aria-live="polite">
+    <section
+      ref={analysisRef}
+      className="tw-space-y-5"
+      aria-labelledby={resultTitleId}
+    >
       <div className="tw-rounded-lg tw-bg-iron-950/70 tw-p-5 tw-ring-1 tw-ring-inset tw-ring-white/10">
         <div className="tw-flex tw-flex-col tw-gap-4 lg:tw-flex-row lg:tw-items-start lg:tw-justify-between">
           <div className="tw-min-w-0">
             <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
-              <h2 className="tw-break-words tw-text-xl tw-font-semibold tw-text-white">
+              <h2
+                id={resultTitleId}
+                className="tw-min-w-0 tw-break-words tw-text-xl tw-font-semibold tw-text-white"
+              >
                 {wave.name}
               </h2>
               <span className="tw-rounded-md tw-bg-black/35 tw-px-2 tw-py-1 tw-text-xs tw-font-medium tw-text-iron-300 tw-ring-1 tw-ring-inset tw-ring-white/10">
@@ -237,18 +254,23 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
               </span>
             </div>
             <p className="tw-mt-2 tw-text-sm tw-text-iron-400">
-              Created by {getWaveDisplayHandle(wave)}. Score calculated{" "}
-              {formatTimestamp(score.calculated_at, zone)}.
+              {t(locale, "waveDiscoveryScore.labels.creatorAndTime", {
+                author: getWaveDisplayHandle(wave),
+                timestamp: formatTimestamp(score.calculated_at, locale, zone),
+              })}
             </p>
             {scoreMismatches.length > 0 && (
-              <output className="tw-mt-4 tw-rounded-lg tw-bg-amber-500/10 tw-p-3 tw-text-sm tw-text-amber-100 tw-ring-1 tw-ring-inset tw-ring-amber-400/25">
+              <div
+                role="note"
+                className="tw-mt-4 tw-rounded-lg tw-bg-amber-500/10 tw-p-3 tw-text-sm tw-text-amber-100 tw-ring-1 tw-ring-inset tw-ring-amber-400/25"
+              >
                 <p className="tw-font-semibold">
                   {t(locale, "waves.discoveryScore.results.formulaDriftLabel")}
                 </p>
                 <p className="tw-mt-1 tw-text-amber-100/85">
                   {scoreMismatchDetail}
                 </p>
-              </output>
+              </div>
             )}
             <WaveTrustSignals
               waveRep={wave.wave_rep ?? null}
@@ -258,7 +280,7 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
           </div>
           <div
             data-wave-score-screenshot-exclude="true"
-            className="tw-flex tw-flex-col tw-items-stretch tw-gap-2 sm:tw-flex-row lg:tw-items-start"
+            className="tw-flex tw-flex-col tw-items-stretch tw-gap-2 sm:tw-flex-row sm:tw-flex-wrap lg:tw-items-start"
           >
             <Button
               type="button"
@@ -295,10 +317,10 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
         </div>
         <output
           data-wave-score-screenshot-exclude="true"
-          aria-live="polite"
+          aria-atomic="true"
           className="tw-mt-3 tw-min-h-5 tw-text-xs tw-font-medium tw-text-iron-300"
         >
-          {getShareStatusMessage(shareStatus)}
+          {getShareStatusMessage(shareStatus, locale)}
         </output>
 
         <div className="tw-mt-5 tw-grid tw-gap-3 sm:tw-grid-cols-2 xl:tw-grid-cols-4">
@@ -330,8 +352,8 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
       </div>
 
       <div className="tw-grid tw-gap-5 xl:tw-grid-cols-[minmax(0,1.3fr)_minmax(320px,0.7fr)]">
-        <div className="tw-rounded-lg tw-bg-iron-950/60 tw-p-5 tw-ring-1 tw-ring-inset tw-ring-white/10">
-          <div className="tw-flex tw-items-center tw-justify-between tw-gap-3">
+        <div className="tw-min-w-0 tw-break-words tw-rounded-lg tw-bg-iron-950/60 tw-p-5 tw-ring-1 tw-ring-inset tw-ring-white/10">
+          <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3">
             <h3 className="tw-text-base tw-font-semibold tw-text-white">
               {t(
                 locale,
@@ -351,7 +373,7 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
             <MiniEquation
               label={t(locale, "waves.discoveryScore.results.baseQualityLabel")}
               value={qualityBeforeSafety}
-              detail="Weighted component sum"
+              detail={t(locale, "waveDiscoveryScore.labels.weightedSum")}
             />
             <MiniEquation
               label={t(
@@ -359,55 +381,65 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
                 "waves.discoveryScore.results.safetyMultiplierLabel"
               )}
               value={safetyMultiplier}
-              detail="Penalty floor is 0.25"
+              detail={t(locale, "waveDiscoveryScore.labels.penaltyFloor", {
+                floor: formatScore(0.25, locale),
+              })}
             />
             <MiniEquation
               label={t(locale, "waves.score.summary.quality")}
               value={score.quality_score}
               detail={
                 hasScoreFormulaMetadata
-                  ? `Computed ${formatScore(computedQuality)}`
+                  ? t(locale, "waveDiscoveryScore.labels.computed", {
+                      value: formatScore(computedQuality, locale),
+                    })
                   : fallbackReconciliationDetail
               }
             />
           </div>
         </div>
 
-        <div className="tw-rounded-lg tw-bg-iron-950/60 tw-p-5 tw-ring-1 tw-ring-inset tw-ring-white/10">
+        <div className="tw-min-w-0 tw-break-words tw-rounded-lg tw-bg-iron-950/60 tw-p-5 tw-ring-1 tw-ring-inset tw-ring-white/10">
           <h3 className="tw-text-base tw-font-semibold tw-text-white">
             {t(locale, "waves.discoveryScore.results.repScaleHeading")}
           </h3>
           <p className="tw-mt-2 tw-text-sm tw-leading-6 tw-text-iron-400">
-            Raw Wave REP remains TDH-sized. This wave has{" "}
-            <span className="tw-font-semibold tw-text-white">
-              {formatCompact(waveRepTotal)}
-            </span>{" "}
-            total REP, converted to a bounded score before it contributes 35% of
-            quality.
+            {tRich(locale, "waveDiscoveryScore.labels.repScale", {
+              amount: (
+                <span key="amount" className="tw-font-semibold tw-text-white">
+                  {formatCompact(waveRepTotal, locale)}
+                </span>
+              ),
+              weight: formatWeight(
+                formula.quality_component_weights.wave_rep_component_score,
+                locale
+              ),
+            })}
           </p>
           <div className="tw-mt-4 tw-rounded-lg tw-bg-black/25 tw-p-3 tw-ring-1 tw-ring-inset tw-ring-white/10">
-            <p className="tw-font-mono tw-text-xs tw-leading-5 tw-text-iron-200">
+            <p className="tw-break-words tw-font-mono tw-text-xs tw-leading-5 tw-text-iron-200">
               {getRepComponentFormula(
                 waveRepTotal,
-                formula.max_wave_rep_for_score
+                formula.max_wave_rep_for_score,
+                locale
               )}
             </p>
           </div>
-          <div className="tw-mt-4 tw-grid tw-grid-cols-3 tw-gap-2">
+          <div className="tw-mt-4 tw-grid sm:tw-grid-cols-3 tw-gap-2">
             <MiniEquation
               label={t(locale, "waves.discoveryScore.results.positiveRepLabel")}
               value={wave.wave_rep?.positive_rep ?? 0}
-              detail="raw REP"
+              detail={t(locale, "waveDiscoveryScore.labels.rawRep")}
             />
             <MiniEquation
               label={t(locale, "waves.discoveryScore.results.negativeRepLabel")}
               value={wave.wave_rep?.negative_rep ?? 0}
-              detail="raw REP"
+              detail={t(locale, "waveDiscoveryScore.labels.rawRep")}
             />
             <MiniEquation
               label={t(locale, "waves.discoveryScore.results.ratersLabel")}
               value={wave.wave_rep?.contributor_count ?? 0}
-              detail="profiles"
+              detail={t(locale, "waveDiscoveryScore.labels.profiles")}
             />
           </div>
         </div>
@@ -423,30 +455,32 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
               label: t(locale, "waveDiscoveryScore.recentTrustedActivity"),
               value: score.components.recent_trusted_activity_score,
               detail: formatWeight(
-                formula.hotness_component_weights.recent_trusted_activity_score
+                formula.hotness_component_weights.recent_trusted_activity_score,
+                locale
               ),
             },
             {
               label: t(locale, "waveDiscoveryScore.qualityColumn"),
               value: score.quality_score,
               detail: formatWeight(
-                formula.hotness_component_weights.quality_score
+                formula.hotness_component_weights.quality_score,
+                locale
               ),
             },
             {
               label: t(locale, "waveDiscoveryScore.safetyMultiplier"),
               value: safetyMultiplier,
-              detail: "applied again",
+              detail: t(locale, "waveDiscoveryScore.labels.appliedAgain"),
             },
           ]}
           footer={
             hasScoreFormulaMetadata
-              ? `Base ${formatScore(
-                  hotnessBeforeSafety
-                )} -> hotness ${formatScore(
-                  score.hotness_score
-                )}. Computed ${formatScore(computedHotness)}.`
-              : "API hotness is shown without client reconciliation because this response did not include formula metadata."
+              ? t(locale, "waveDiscoveryScore.labels.hotnessCalculation", {
+                  base: formatScore(hotnessBeforeSafety, locale),
+                  hotness: formatScore(score.hotness_score, locale),
+                  computed: formatScore(computedHotness, locale),
+                })
+              : t(locale, "waveDiscoveryScore.labels.hotnessFallback")
           }
         />
 
@@ -458,22 +492,20 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
             {
               label: t(locale, "waveDiscoveryScore.thresholdColumn"),
               value: gate.threshold,
-              detail: "quality needed",
+              detail: t(locale, "waveDiscoveryScore.labels.qualityNeeded"),
             },
             {
               label: t(locale, "waveDiscoveryScore.multiplierColumn"),
               value: gate.multiplier,
-              detail: `clamp(${formatScore(score.quality_score)} / ${formatScore(
-                gate.threshold
-              )})`,
+              detail: `clamp(${formatScore(score.quality_score, locale)} / ${formatScore(gate.threshold, locale)})`,
             },
             {
               label: t(locale, "waveDiscoveryScore.gatedHotness"),
               value: gate.gated_hotness_score,
-              detail: "hotness credit",
+              detail: t(locale, "waveDiscoveryScore.labels.hotnessCredit"),
             },
           ]}
-          footer="This is the anti-spam guard between hotness and final visibility."
+          footer={t(locale, "waveDiscoveryScore.labels.gateFooter")}
         />
 
         <FormulaResultPanel
@@ -485,14 +517,16 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
               label: t(locale, "waveDiscoveryScore.qualityColumn"),
               value: score.quality_score,
               detail: formatWeight(
-                formula.visibility_component_weights.quality_score
+                formula.visibility_component_weights.quality_score,
+                locale
               ),
             },
             {
               label: t(locale, "waveDiscoveryScore.gatedHotness"),
               value: gate.gated_hotness_score,
               detail: formatWeight(
-                formula.visibility_component_weights.gated_hotness_score
+                formula.visibility_component_weights.gated_hotness_score,
+                locale
               ),
             },
             {
@@ -503,10 +537,11 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
           ]}
           footer={
             hasScoreFormulaMetadata
-              ? `Final visibility ${formatScore(
-                  score.visibility_score
-                )}. Computed ${formatScore(computedVisibility)}.`
-              : "API visibility is shown without client reconciliation because this response did not include formula metadata."
+              ? t(locale, "waveDiscoveryScore.labels.visibilityCalculation", {
+                  visibility: formatScore(score.visibility_score, locale),
+                  computed: formatScore(computedVisibility, locale),
+                })
+              : t(locale, "waveDiscoveryScore.labels.visibilityFallback")
           }
         />
       </div>
@@ -564,60 +599,79 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
               locale,
               "waves.discoveryScore.constants.recentWindowLabel"
             )}
-            value={formatDaysFromMs(formula.recent_activity_window_ms)}
-            detail="trusted activity considered recent"
+            value={formatDaysFromMs(formula.recent_activity_window_ms, locale)}
+            detail={t(locale, "waveDiscoveryScore.labels.windowDetail")}
           />
           <ConstantStat
             label={t(
               locale,
               "waves.discoveryScore.constants.recentHalfLifeLabel"
             )}
-            value={formatDaysFromMs(formula.recent_activity_half_life_ms)}
-            detail="recency multiplier decay"
+            value={formatDaysFromMs(
+              formula.recent_activity_half_life_ms,
+              locale
+            )}
+            detail={t(locale, "waveDiscoveryScore.labels.halfLifeDetail")}
           />
           <ConstantStat
             label={t(
               locale,
               "waves.discoveryScore.constants.postSaturationLabel"
             )}
-            value={formatInteger(formula.participation_saturation_scale)}
-            detail="level-weighted posts"
+            value={formatInteger(
+              formula.participation_saturation_scale,
+              locale
+            )}
+            detail={t(locale, "waveDiscoveryScore.labels.postDetail")}
           />
           <ConstantStat
             label={t(
               locale,
               "waves.discoveryScore.constants.activitySaturationLabel"
             )}
-            value={formatInteger(formula.recent_activity_saturation_scale)}
-            detail="recent trusted activity"
+            value={formatInteger(
+              formula.recent_activity_saturation_scale,
+              locale
+            )}
+            detail={t(locale, "waveDiscoveryScore.labels.recentFactor")}
           />
           <ConstantStat
             label={t(
               locale,
               "waves.discoveryScore.constants.diversitySaturationLabel"
             )}
-            value={formatInteger(formula.trusted_diversity_saturation_scale)}
-            detail="trusted authors"
+            value={formatInteger(
+              formula.trusted_diversity_saturation_scale,
+              locale
+            )}
+            detail={t(locale, "waveDiscoveryScore.labels.diversityDetail")}
           />
           <ConstantStat
             label={t(
               locale,
               "waves.discoveryScore.constants.subscriptionSaturationLabel"
             )}
-            value={formatInteger(formula.trusted_subscription_saturation_scale)}
-            detail="trusted subscribers"
+            value={formatInteger(
+              formula.trusted_subscription_saturation_scale,
+              locale
+            )}
+            detail={t(locale, "waveDiscoveryScore.labels.subscriptionDetail")}
           />
           <ConstantStat
             label={t(locale, "waves.discoveryScore.constants.trustedTierLabel")}
-            value={formatScore(formula.trusted_visible_min_visibility_score)}
-            detail="minimum visibility score"
+            value={formatScore(
+              formula.trusted_visible_min_visibility_score,
+              locale
+            )}
+            detail={t(locale, "waveDiscoveryScore.labels.trustedDetail")}
           />
           <ConstantStat
             label={t(locale, "waves.discoveryScore.constants.neutralTierLabel")}
             value={formatScore(
-              formula.exploration_neutral_min_visibility_score
+              formula.exploration_neutral_min_visibility_score,
+              locale
             )}
-            detail="exploration threshold"
+            detail={t(locale, "waveDiscoveryScore.labels.neutralDetail")}
           />
         </div>
       </div>

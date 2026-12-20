@@ -1,6 +1,8 @@
 import { COLLECTION_CONTROLS_MESSAGES } from "@/i18n/namespaces/collection-controls";
 import { DISTRIBUTION_PLAN_ACTIONS_MESSAGES } from "@/i18n/namespaces/distribution-plan-actions";
 import { DELEGATION_FORMS_MESSAGES } from "@/i18n/namespaces/delegation-forms";
+import { INTERFACE_FEEDBACK_MESSAGES } from "@/i18n/namespaces/interface-feedback";
+import { LEGAL_EULA_MESSAGES } from "@/i18n/namespaces/legal-eula";
 import { LEGAL_TERMS_MESSAGES } from "@/i18n/namespaces/legal-terms";
 import { LEGAL_PRIVACY_MESSAGES } from "@/i18n/namespaces/legal-privacy";
 import { LEGAL_COOKIES_MESSAGES } from "@/i18n/namespaces/legal-cookies";
@@ -102,6 +104,8 @@ export const EN_US_MESSAGES = {
   ...COLLECTION_CONTROLS_MESSAGES,
   ...DISTRIBUTION_PLAN_ACTIONS_MESSAGES,
   ...DELEGATION_FORMS_MESSAGES,
+  ...INTERFACE_FEEDBACK_MESSAGES,
+  ...LEGAL_EULA_MESSAGES,
   ...LEGAL_TERMS_MESSAGES,
   ...LEGAL_PRIVACY_MESSAGES,
   ...LEGAL_COOKIES_MESSAGES,

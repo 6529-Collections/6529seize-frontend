@@ -1,3 +1,6 @@
+import "@/i18n/namespaces/interface-feedback";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 import type { TypeOptions } from "react-toastify";
 
 import {
@@ -20,6 +23,7 @@ type FriendlyToastContent = {
 };
 
 const SENTENCE_ENDINGS = ".!?";
+const TOAST_ENDINGS = `${SENTENCE_ENDINGS}。！？`;
 
 const collapseWhitespace = (value: string): string => {
   const trimmed = value.trim();
@@ -77,14 +81,17 @@ const hasInsufficientBalanceMessage = (lowerMessage: string): boolean =>
   (lowerMessage.includes("insufficient") &&
     includesAny(lowerMessage, ["balance", "funds"]));
 
-export const normalizeToastText = (message: string): string => {
+export const normalizeToastText = (
+  message: string,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string => {
   const trimmed = collapseWhitespace(message);
   if (!trimmed) {
-    return "Update.";
+    return t(locale, "interface.feedback.update");
   }
 
   const withoutShouting = replaceTrailingExclamations(trimmed);
-  if (SENTENCE_ENDINGS.includes(withoutShouting.at(-1) ?? "")) {
+  if (TOAST_ENDINGS.includes(withoutShouting.at(-1) ?? "")) {
     return withoutShouting;
   }
 
@@ -104,10 +111,12 @@ const stripErrorPrefix = (message: string): string => {
   return prefix ? trimmed.slice(prefix.length).trim() : trimmed;
 };
 
-const toCouldntTitle = (action: string): string =>
-  `Couldn't ${lowerFirst(
-    stripTrailingSentencePunctuation(stripErrorPrefix(action))
-  )}.`;
+const toCouldntTitle = (action: string, locale: MessageLocale): string =>
+  t(locale, "interface.feedback.actionFailed", {
+    action: lowerFirst(
+      stripTrailingSentencePunctuation(stripErrorPrefix(action))
+    ),
+  });
 
 const isGenericErrorMessage = (message: string): boolean => {
   const genericMessages = new Set([
@@ -142,9 +151,12 @@ export const getToastErrorDetails = (
   return normalizeToastText(rawSanitized);
 };
 
-const getValidationToast = (message: string): FriendlyToastContent => ({
-  title: "Check this value.",
-  description: normalizeToastText(message),
+const getValidationToast = (
+  message: string,
+  locale: MessageLocale
+): FriendlyToastContent => ({
+  title: t(locale, "interface.feedback.validation"),
+  description: normalizeToastText(message, locale),
 });
 
 const removeTrailingSuccessfully = (message: string): string => {
@@ -163,9 +175,13 @@ const removeTrailingSuccessfully = (message: string): string => {
   return message;
 };
 
-const getSuccessToast = (message: string): FriendlyToastContent | null => {
+const getSuccessToast = (
+  message: string,
+  locale: MessageLocale
+): FriendlyToastContent | null => {
   const normalized = normalizeToastText(
-    removeTrailingSuccessfully(message).split(" - ").join(". ")
+    removeTrailingSuccessfully(message).split(" - ").join(". "),
+    locale
   );
 
   const lowerMessage = message.toLowerCase();
@@ -218,14 +234,16 @@ const getFailedWithDetails = (
 export const getFriendlyToastContent = ({
   message,
   type,
+  locale = DEFAULT_LOCALE,
 }: {
+  readonly locale?: MessageLocale;
   readonly message: string;
   readonly type: TypeOptions;
 }): FriendlyToastContent | null => {
-  const normalized = normalizeToastText(message);
+  const normalized = normalizeToastText(message, locale);
 
   if (type === "success") {
-    return getSuccessToast(message) ?? { title: normalized };
+    return getSuccessToast(message, locale) ?? { title: normalized };
   }
 
   if (type === "info") {
@@ -245,7 +263,7 @@ export const getFriendlyToastContent = ({
   // A change refused because its wave moved to the 6529 Network: the
   // site's own line, not the wording for API clients.
   if (isWavesOnChainRefusal(message)) {
-    return { title: getWavesOnChainRefusedMessage() };
+    return { title: getWavesOnChainRefusedMessage(locale) };
   }
 
   // Other sentences about the 6529 Network (a change it refused) are
@@ -257,8 +275,8 @@ export const getFriendlyToastContent = ({
 
   if (message.trim().toLowerCase() === "unauthorized") {
     return {
-      title: "Please reconnect your wallet.",
-      description: "Your session is no longer authorized.",
+      title: t(locale, "interface.feedback.reconnect"),
+      description: t(locale, "interface.feedback.unauthorized"),
     };
   }
 
@@ -270,8 +288,8 @@ export const getFriendlyToastContent = ({
     ])
   ) {
     return {
-      title: "Please reconnect your wallet.",
-      description: "Your session or permissions need to be refreshed.",
+      title: t(locale, "interface.feedback.reconnect"),
+      description: t(locale, "interface.feedback.refresh"),
       details: normalized,
     };
   }
@@ -283,8 +301,8 @@ export const getFriendlyToastContent = ({
     ])
   ) {
     return {
-      title: "Couldn't authenticate.",
-      description: "Reconnect your wallet and try again.",
+      title: t(locale, "interface.feedback.authFailed"),
+      description: t(locale, "interface.feedback.retryAuth"),
     };
   }
 
@@ -301,8 +319,8 @@ export const getFriendlyToastContent = ({
     ])
   ) {
     return {
-      title: "Request canceled in your wallet.",
-      description: "No changes were made.",
+      title: t(locale, "interface.feedback.canceled"),
+      description: t(locale, "interface.feedback.unchanged"),
     };
   }
 
@@ -310,32 +328,32 @@ export const getFriendlyToastContent = ({
     includesAny(lowerMessage, ["network", "failed to fetch", "load failed"])
   ) {
     return {
-      title: "Network error.",
-      description: "Check your connection and try again.",
+      title: t(locale, "interface.feedback.network"),
+      description: t(locale, "interface.feedback.connection"),
       details: normalized,
     };
   }
 
   if (includesAny(lowerMessage, ["timeout", "timed out"])) {
     return {
-      title: "Request timed out.",
-      description: "Please try again.",
+      title: t(locale, "interface.feedback.timeout"),
+      description: t(locale, "common.pleaseTryAgain"),
       details: normalized,
     };
   }
 
   if (hasInsufficientBalanceMessage(lowerMessage)) {
     return {
-      title: "Insufficient balance.",
-      description: "Check your wallet balance and try again.",
+      title: t(locale, "interface.feedback.balance"),
+      description: t(locale, "interface.feedback.checkBalance"),
       details: normalized,
     };
   }
 
   if (lowerMessage.includes("something went wrong")) {
     return {
-      title: "Couldn't complete this action.",
-      description: "Please try again.",
+      title: t(locale, "interface.feedback.incomplete"),
+      description: t(locale, "common.pleaseTryAgain"),
     };
   }
 
@@ -343,14 +361,14 @@ export const getFriendlyToastContent = ({
     startsWithIgnoreCase(message, "invalid") ||
     includesAny(lowerMessage, ["must be", "missing", "required"])
   ) {
-    return getValidationToast(message);
+    return getValidationToast(message, locale);
   }
 
   const failedWithDetails = getFailedWithDetails(message);
   if (failedWithDetails) {
     return {
-      title: toCouldntTitle(failedWithDetails.action),
-      description: "Please try again.",
+      title: toCouldntTitle(failedWithDetails.action, locale),
+      description: t(locale, "common.pleaseTryAgain"),
       details: normalizeToastText(failedWithDetails.details),
     };
   }
@@ -358,22 +376,22 @@ export const getFriendlyToastContent = ({
   const errorAction = getActionAfterPrefix(message, "Error ");
   if (errorAction) {
     return {
-      title: toCouldntTitle(errorAction),
-      description: "Please try again.",
+      title: toCouldntTitle(errorAction, locale),
+      description: t(locale, "common.pleaseTryAgain"),
     };
   }
 
   const failedAction = getActionAfterPrefix(message, "Failed to ");
   if (failedAction) {
     return {
-      title: toCouldntTitle(failedAction),
-      description: "Please try again.",
+      title: toCouldntTitle(failedAction, locale),
+      description: t(locale, "common.pleaseTryAgain"),
     };
   }
 
   return {
-    title: "Couldn't complete this action.",
-    description: "Please try again.",
+    title: t(locale, "interface.feedback.incomplete"),
+    description: t(locale, "common.pleaseTryAgain"),
     details: normalized,
   };
 };

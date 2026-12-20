@@ -1,0 +1,23 @@
+{
+  "legal.eula.changes1.p2": "Any material change will be communicated by providing a new version of the {agreement} for users to agree to, by changing the \"Last Updated\" date on the application or any other method we choose.",
+  "legal.eula.definitions.p2": "\"Terms\" or \"{agreementName}\": End User License Agreement ({agreementAbbreviation})",
+  "legal.eula.definitions.p7": "\"Our App\": The {mobileApp} application and any associated services we may offer",
+  "legal.eula.definitions.p8": "\"Our Platform\": Our App, the website located at {website}, any websites hosted at sub-domains of {subdomains}, including hosted minting or primary sales pages, any primary mints or sales directly from our smart contracts, any mobile or metaverse applications we may make, and any content (data, descriptions or otherwise) on our website or decentralized file storage platforms like {ipfs} or {arweave}.",
+  "legal.eula.delegation.p1": "We may provide from time to time the ability to delegate from one wallet to another, or to consolidate wallet contents. We take no responsibilities for errors, losses or missed opportunities based on delegation or consolidation (or for any other reason).",
+  "legal.eula.disclaimers.p2": "We further reiterate the disclaimers, without limitation, in Clauses {sectionTen}, {sectionEleven}, {sectionThirteen} to {sectionTwentyEight} and {sectionThirty}.",
+  "legal.eula.houseRules1.p1": "Agreeing to these terms is the only way you are allowed to use {mobileApp}. If you do not agree with our Terms, that is fine, but you cannot use {appReference}.",
+  "legal.eula.houseRules2.p2": "{network} has zero tolerance for objectionable content and abusive users. Content is subject to narrowly defined safety controls before distribution. Profanity, criticism, satire, political opinions, and merely offensive opinions are not automatically prohibited.",
+  "legal.eula.houseRules2.p3": "You can report content and block abusive users from within Our App. Reports are reviewed, and appropriate action—including content removal and account suspension—is taken within {hours} hours. You can also contact us at {supportEmail}.",
+  "legal.eula.principles.p4": "a) You and Third Parties can do whatever you want with the NFT",
+  "legal.eula.principles.p6": "b) We do not have any further obligations toward you",
+  "legal.eula.principles.p7": "Most of the Clauses in the Terms relate to making (b) absolutely clear.",
+  "legal.eula.principles.p9": "\"Our Platforms\" provide a (hopefully) convenient way to see information about {collection} NFTs and their collectors, but they are not the token nor the art. We do not make any claims on the token post-minting or on the art for the {license} {network} NFTs, nor do we take any responsibility for either.",
+  "legal.eula.privacy.heading": "Privacy and Cookies",
+  "legal.eula.privacy.p1": "Our privacy policy and cookie policy can be found here. We may transfer or process data in the United States or other countries. We store a cookie to track whether a deviceID has already agreed to these Terms.",
+  "legal.eula.reference.hide": "Hide translation",
+  "legal.eula.reference.notice": "Reading this translation does not mean you accept the {app} agreement.",
+  "legal.eula.risk.p1": "NFTs are the most volatile and experimental sector of the crypto field which itself is still a new, volatile and experimental field.",
+  "legal.eula.risk.p2": "You are solely responsible for securing your device and any transactions you engage in with {mobileApp}. We take no responsibility for phishing attacks or other unauthorized transactions.",
+  "legal.eula.sanctions.p1": "The United States makes it illegal to engage in economic transactions with certain people or entities (\"Sanctioned Parties\").",
+  "legal.eula.transfer.p1": "We can transfer, delegate or assign our rights under these Terms without your consent. You must obtain our written consent to transfer, assign or delegate your rights under these Terms."
+}

@@ -69,6 +69,7 @@ function DetailRow(
 
 export default function NextgenTokenAbout(props: Readonly<Props>) {
   const locale = useBrowserLocale();
+  const notListed = t(locale, "nextgenGallery.collection.notListed");
   const { hideNftPurchasing } = useNftPurchasingVisibility();
   const { connectedProfile } = useAuth();
   const [tdh, setTdh] = useState<number>(0);
@@ -229,7 +230,7 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                     )}
                   </span>
                 ) : (
-                  "Not listed"
+                  notListed
                 )}
               </Link>
               <Tooltip
@@ -240,7 +241,7 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                 OpenSea:{" "}
                 {listedOnOpenSea
                   ? `${openSeaPrice} ${ETHEREUM_ICON_TEXT}`
-                  : "Not Listed"}
+                  : notListed}
                 {listedOnOpenSea && openSeaRoyalty !== null && (
                   <div>
                     {tRich<ReactNode>(
@@ -275,7 +276,7 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                     </span>
                   </span>
                 ) : (
-                  "Not listed"
+                  notListed
                 )}
               </Link>
               <Tooltip
@@ -286,7 +287,7 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                 Blur:{" "}
                 {listedOnBlur
                   ? `${blurPrice} ${ETHEREUM_ICON_TEXT}`
-                  : "Not Listed"}
+                  : notListed}
               </Tooltip>
 
               <Link
@@ -326,7 +327,7 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                     )}
                   </span>
                 ) : (
-                  "Not listed"
+                  notListed
                 )}
               </Link>
               <Tooltip
@@ -337,7 +338,7 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                 Magic Eden:{" "}
                 {listedOnMagicEden
                   ? `${magicEdenPrice} ${ETHEREUM_ICON_TEXT}`
-                  : "Not Listed"}
+                  : notListed}
                 {listedOnMagicEden && magicEdenRoyalty !== null && (
                   <div>
                     {tRich<ReactNode>(

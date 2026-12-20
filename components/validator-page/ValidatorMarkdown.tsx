@@ -45,38 +45,67 @@ export function getMarkdownSections(
     });
 }
 
+type RenderHeading = (title: string) => ReactNode;
+type RenderProse = (children: ReactNode) => ReactNode;
+
 function Heading({
+  renderHeading,
   level,
   id,
   children,
 }: {
+  readonly renderHeading?: RenderHeading | undefined;
   readonly level: "h2" | "h3";
   readonly id?: string | undefined;
   readonly children: ReactNode;
 }) {
+  const label =
+    renderHeading && typeof children === "string"
+      ? renderHeading(children)
+      : children;
   return level === "h2" ? (
     <h2
       id={id ?? slugifyHeading(textOf(children))}
       className="tw-mb-4 tw-mt-12 tw-scroll-mt-24 tw-text-2xl tw-font-semibold tw-leading-8 tw-tracking-tight tw-text-iron-50 first:tw-mt-0"
     >
-      {children}
+      {label}
     </h2>
   ) : (
     <h3
       id={id ?? slugifyHeading(textOf(children))}
       className="tw-mb-3 tw-mt-8 tw-scroll-mt-24 tw-text-lg tw-font-semibold tw-leading-7 tw-text-iron-50"
     >
-      {children}
+      {label}
     </h3>
   );
 }
 
-const components: Components = {
-  h2: ({ children }) => <Heading level="h2">{children}</Heading>,
-  h3: ({ children }) => <Heading level="h3">{children}</Heading>,
+const getComponents = (
+  ids: ReadonlyMap<number | string, string>,
+  renderHeading?: RenderHeading,
+  renderProse?: RenderProse
+): Components => ({
+  h2: ({ node, children }) => (
+    <Heading
+      renderHeading={renderHeading}
+      level="h2"
+      id={ids.get(node?.position?.start.line ?? 0) ?? ids.get(textOf(children))}
+    >
+      {children}
+    </Heading>
+  ),
+  h3: ({ node, children }) => (
+    <Heading
+      renderHeading={renderHeading}
+      level="h3"
+      id={ids.get(node?.position?.start.line ?? 0) ?? ids.get(textOf(children))}
+    >
+      {children}
+    </Heading>
+  ),
   p: ({ children }) => (
     <p className="tw-mb-4 tw-text-base tw-leading-7 tw-text-iron-300">
-      {children}
+      {renderProse ? renderProse(children) : children}
     </p>
   ),
   ul: ({ children }) => (
@@ -95,7 +124,9 @@ const components: Components = {
     </ol>
   ),
   li: ({ children }) => (
-    <li className="tw-pl-1 tw-leading-7 marker:tw-text-iron-500">{children}</li>
+    <li className="tw-pl-1 tw-leading-7 marker:tw-text-iron-500">
+      {renderProse ? renderProse(children) : children}
+    </li>
   ),
   strong: ({ children }) => (
     <strong className="tw-font-semibold tw-text-iron-100">{children}</strong>
@@ -133,12 +164,12 @@ const components: Components = {
   ),
   th: ({ children }) => (
     <th className="tw-border-0 tw-border-b tw-border-solid tw-border-white/[0.08] tw-px-3 tw-py-2 tw-font-semibold">
-      {children}
+      {renderProse ? renderProse(children) : children}
     </th>
   ),
   td: ({ children }) => (
     <td className="tw-min-w-[9rem] tw-border-0 tw-border-b tw-border-solid tw-border-white/[0.06] tw-px-3 tw-py-2 tw-align-top tw-leading-6 tw-text-iron-300">
-      {children}
+      {renderProse ? renderProse(children) : children}
     </td>
   ),
   blockquote: ({ children }) => (
@@ -146,12 +177,23 @@ const components: Components = {
       {children}
     </blockquote>
   ),
-};
+});
+
+const components = getComponents(new Map());
 
 // Localised headings still point to the original bookmarks. Desktop guide and
 // issue headings are plain text with occasional inline code.
-function headingComponents(markdown: string, source?: string): Components {
-  if (!source || source === markdown) return components;
+function headingComponents(
+  markdown: string,
+  source?: string,
+  renderHeading?: RenderHeading,
+  renderProse?: RenderProse
+): Components {
+  if (!source || source === markdown) {
+    return renderHeading || renderProse
+      ? getComponents(new Map(), renderHeading, renderProse)
+      : components;
+  }
   const canonical = source.split("\n").filter((line) => /^###? /.test(line));
   const ids = new Map<number | string, string>();
   let index = 0;
@@ -170,38 +212,20 @@ function headingComponents(markdown: string, source?: string): Components {
       );
     }
   }
-  return {
-    ...components,
-    h2: ({ node, children }) => (
-      <Heading
-        level="h2"
-        id={
-          ids.get(node?.position?.start.line ?? 0) ?? ids.get(textOf(children))
-        }
-      >
-        {children}
-      </Heading>
-    ),
-    h3: ({ node, children }) => (
-      <Heading
-        level="h3"
-        id={
-          ids.get(node?.position?.start.line ?? 0) ?? ids.get(textOf(children))
-        }
-      >
-        {children}
-      </Heading>
-    ),
-  };
+  return getComponents(ids, renderHeading, renderProse);
 }
 
 export default function ValidatorMarkdown({
   markdown,
   sourceMarkdown,
   lang,
+  renderHeading,
+  renderProse,
 }: {
   readonly markdown: string;
   readonly sourceMarkdown?: string | undefined;
+  readonly renderHeading?: RenderHeading | undefined;
+  readonly renderProse?: RenderProse | undefined;
   readonly lang?: string | undefined;
 }) {
   return (
@@ -209,7 +233,12 @@ export default function ValidatorMarkdown({
       <Markdown
         rehypePlugins={[[rehypeSanitize]]}
         remarkPlugins={[remarkGfm]}
-        components={headingComponents(markdown, sourceMarkdown)}
+        components={headingComponents(
+          markdown,
+          sourceMarkdown,
+          renderHeading,
+          renderProse
+        )}
       >
         {markdown}
       </Markdown>

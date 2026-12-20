@@ -19,6 +19,8 @@
   "emma.distributionNormalizedStatus": "Distribution normalised.",
   "emma.finalizingSnapshotsStatus": "Finalising snapshots...",
   "emma.normalizeDistributionError": "Couldn't normalise this distribution.",
+  "interface.feedback.canceled": "Request cancelled in your wallet.",
+  "interface.feedback.unauthorized": "Your session is no longer authorised.",
   "networkBrowse.buidlTogetherMetaverseIntro": "We are going to BUIDL together to spread the word about a decentralised metaverse.",
   "nextgenActions.admin.form.contract": "Randomiser Contract",
   "nextgenActions.admin.form.initBurn": "Initialise Burn",

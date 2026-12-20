@@ -13,15 +13,17 @@ export type ValidatorSection =
 
 export default function ValidatorPageFrame({
   current,
+  lang,
   children,
 }: {
   /** The section to mark in the menu; none on the password page. */
   readonly current?: ValidatorSection | undefined;
+  readonly lang?: string | undefined;
   readonly children: ReactNode;
 }) {
   return (
     <main
-      lang={current ? "en-US" : undefined}
+      lang={lang ?? (current ? "en-US" : undefined)}
       className={`tailwind-scope ${ABOUT_PAGE_SURFACE_CLASS_NAME} tw-text-iron-300`}
     >
       <div className="tw-mx-auto tw-w-full tw-max-w-4xl tw-px-4 tw-pb-20 tw-pt-6 sm:tw-px-6 sm:tw-pt-10 lg:tw-px-8">
@@ -43,7 +45,7 @@ export function ValidatorPageHeader({
   children,
 }: {
   readonly eyebrow: ReactNode;
-  readonly title: string;
+  readonly title: ReactNode;
   readonly children?: ReactNode;
 }) {
   return (
