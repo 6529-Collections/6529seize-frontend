@@ -53,7 +53,9 @@
   "waves.streamControls.messages.emptyState": "No messages to display",
   "waves.streamControls.navigation.goBack": "Go back",
   "waves.streamControls.outcomes.emptyState": "No outcomes to show.",
+  "waves.streamControls.peer.accessDenied": "We couldn’t verify access with this sign-in. Sign in again with your own profile, then reopen P2P. On the web, sign in directly with your wallet.",
   "waves.streamControls.peer.action": "P2P",
+  "waves.streamControls.peer.clockMismatch": "The verification time didn’t match this device’s clock. Check your date and time settings, then select Check again.",
   "waves.streamControls.peer.close": "Close peer-to-peer chat",
   "waves.streamControls.peer.connected": "Connected",
   "waves.streamControls.peer.consent": "Join to let this device post here for up to 24 hours. You can join on one web device and one Desktop device per profile. If your connection or account changes, check whether you need to join again.",
@@ -82,6 +84,7 @@
   "waves.streamControls.peer.timeline": "Public messages",
   "waves.streamControls.peer.title": "Peer-to-peer chat",
   "waves.streamControls.peer.uncertain": "Delivery is unconfirmed. Check the chat before sending again.",
+  "waves.streamControls.peer.verificationStopped": "We couldn’t verify access to this chat. Select Check again. If Join on this device appears, select it to continue. Your wallet may ask for approval.",
   "waves.streamControls.poll.stateLabel": "Poll state",
   "waves.streamControls.polls.loadError": "Unable to load polls.",
   "waves.streamControls.profileCuration.accessibleLabel": "Profile curation",
@@ -221,5 +224,8 @@
   "waveStreamControls.submissionsRemaining.other": "You have {count} submissions remaining",
   "waveStreamControls.submissionsLeft": "{count} Left",
   "waveStreamControls.closingMinutes": "Closing in {minutes}m",
-  "waveStreamControls.closingHoursMinutes": "Closing in {hours}h {minutes}m"
+  "waveStreamControls.closingHoursMinutes": "Closing in {hours}h {minutes}m",
+  "waveStreamControls.nomineeRep": "MemesNominee REP",
+  "waveStreamControls.profileFallback": "Wave {id}",
+  "waveStreamControls.profileLastDrop": "Last drop {time}"
 }

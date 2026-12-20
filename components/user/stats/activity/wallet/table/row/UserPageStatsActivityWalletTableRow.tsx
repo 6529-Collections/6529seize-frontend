@@ -16,7 +16,9 @@ import {
 import type { NextGenCollection } from "@/entities/INextgen";
 import type { Transaction } from "@/entities/ITransaction";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import { formatDecimalString } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { tRich } from "@/i18n/messages";
 import {
   areEqualAddresses,
   isGradientsContract,
@@ -26,7 +28,7 @@ import {
 } from "@/helpers/Helpers";
 import { buildTooltipId, TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import ProfileCollectedActivityLink from "@/components/user/collected/ProfileCollectedActivityLink";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Tooltip } from "react-tooltip";
 import UserPageStatsActivityWalletTableRowGas from "./UserPageStatsActivityWalletTableRowGas";
 import UserPageStatsActivityWalletTableRowIcon from "./UserPageStatsActivityWalletTableRowIcon";
@@ -354,37 +356,56 @@ export default function UserPageStatsActivityWalletTableRow({
             )}
           </span>
           {showValue() && (
-            <span className="tw-inline-flex tw-items-center tw-whitespace-nowrap tw-text-[15px]/5 tw-font-normal tw-text-iron-300 sm:tw-leading-6">
-              for{" "}
-              <span className="tw-ml-0.5 tw-inline-flex tw-items-center">
-                <svg
-                  className="tw-h-4 tw-w-4"
-                  aria-hidden="true"
-                  aria-label="ethereum"
-                  enableBackground="new 0 0 1920 1920"
-                  viewBox="0 0 1920 1920"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    d="m959.8 80.7-539.7 895.6 539.7-245.3z"
-                    fill="#8a92b2"
-                  />
-                  <path
-                    d="m959.8 731-539.7 245.3 539.7 319.1z"
-                    fill="#62688f"
-                  />
-                  <path d="m1499.6 976.3-539.8-895.6v650.3z" fill="#62688f" />
-                  <path
-                    d="m959.8 1295.4 539.8-319.1-539.8-245.3z"
-                    fill="#454a75"
-                  />
-                  <path d="m420.1 1078.7 539.7 760.6v-441.7z" fill="#8a92b2" />
-                  <path d="m959.8 1397.6v441.7l540.1-760.6z" fill="#62688f" />
-                </svg>
-                <span className="tw-whitespace-nowrap tw-tabular-nums tw-text-iron-300">
-                  {value}
-                </span>
-              </span>
+            <span className="tw-inline-flex tw-items-center tw-gap-x-0.5 tw-whitespace-nowrap tw-text-[15px]/5 tw-font-normal tw-text-iron-300 sm:tw-leading-6">
+              {tRich<ReactNode>(
+                locale,
+                "user.collected.stats.walletActivity.forAmount",
+                {
+                  amount: (
+                    <span
+                      key="amount"
+                      className="tw-inline-flex tw-items-center"
+                    >
+                      <svg
+                        className="tw-h-4 tw-w-4"
+                        aria-hidden="true"
+                        aria-label="ethereum"
+                        enableBackground="new 0 0 1920 1920"
+                        viewBox="0 0 1920 1920"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <path
+                          d="m959.8 80.7-539.7 895.6 539.7-245.3z"
+                          fill="#8a92b2"
+                        />
+                        <path
+                          d="m959.8 731-539.7 245.3 539.7 319.1z"
+                          fill="#62688f"
+                        />
+                        <path
+                          d="m1499.6 976.3-539.8-895.6v650.3z"
+                          fill="#62688f"
+                        />
+                        <path
+                          d="m959.8 1295.4 539.8-319.1-539.8-245.3z"
+                          fill="#454a75"
+                        />
+                        <path
+                          d="m420.1 1078.7 539.7 760.6v-441.7z"
+                          fill="#8a92b2"
+                        />
+                        <path
+                          d="m959.8 1397.6v441.7l540.1-760.6z"
+                          fill="#62688f"
+                        />
+                      </svg>
+                      <span className="tw-whitespace-nowrap tw-tabular-nums tw-text-iron-300">
+                        {formatDecimalString(locale, String(value))}
+                      </span>
+                    </span>
+                  ),
+                }
+              )}
             </span>
           )}
         </span>

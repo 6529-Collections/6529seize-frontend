@@ -1,6 +1,6 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import NFTMarketplaceLinks from "@/components/nft-marketplace-links/NFTMarketplaceLinks";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import type { ImgHTMLAttributes } from "react";
 
 type MockImageProps = ImgHTMLAttributes<HTMLImageElement> & {
@@ -43,6 +43,11 @@ describe("NFTMarketplaceLinks", () => {
     render(<NFTMarketplaceLinks contract="0xabc" id={1} />);
 
     const openSeaLink = screen.getByRole("link", { name: "Open OpenSea" });
+    expect(
+      within(openSeaLink).getByRole("img", { name: "OpenSea" })
+    ).toBeVisible();
+    expect(openSeaLink).toHaveAttribute("target", "_blank");
+    expect(openSeaLink).toHaveAttribute("rel", "noopener noreferrer");
     const tooltipId = openSeaLink.getAttribute("data-tooltip-id");
 
     expect(tooltipId).not.toBeNull();

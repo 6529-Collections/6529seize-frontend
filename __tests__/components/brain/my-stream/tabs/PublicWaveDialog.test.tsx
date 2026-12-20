@@ -45,13 +45,13 @@ jest.mock("@/lib/wave-peer/public-panel", () => ({
   })),
 }));
 
-function renderDialog() {
+function renderDialog(canPost = true) {
   return render(
     <PublicWaveDialog
       installation={{ route: {} } as PeerInstallation}
       viewer={{ address: "owner", profileId: "direct" }}
       sign={jest.fn()}
-      canPost
+      canPost={canPost}
       onClose={jest.fn()}
     />
   );
@@ -75,6 +75,78 @@ beforeEach(() => {
     peers: 2,
     posts: [],
   };
+});
+
+it("explains how to recheck access before Join without requesting approval", () => {
+  mockState = { ...mockState, phase: "offline", canLeave: false };
+  renderDialog();
+  const status = screen.getByRole("status");
+  expect(status).toHaveTextContent(
+    "We couldn’t verify access to this chat. Select Check again. If Join on this device appears, select it to continue. Your wallet may ask for approval."
+  );
+  expect(
+    screen.queryByRole("button", { name: "Join on this device" })
+  ).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+  expect(status).toHaveFocus();
+  expect(mockRetry).toHaveBeenCalledTimes(1);
+  transition({ phase: "pending" });
+  expect(status).not.toHaveTextContent("We couldn’t verify access");
+  expect(mockJoin).not.toHaveBeenCalled();
+  expect(mockSend).not.toHaveBeenCalled();
+});
+
+it("keeps the pre-Join hint out of withdrawal and other recovery states", () => {
+  renderDialog();
+  transition({ phase: "offline", canLeave: true });
+  const status = screen.getByRole("status");
+  expect(status).not.toHaveTextContent("We couldn’t verify access");
+  expect(screen.getByRole("button", { name: "Leave" })).toBeEnabled();
+  transition({ canLeave: false, notice: "sessionEnded" });
+  expect(status).not.toHaveTextContent("We couldn’t verify access");
+  expect(screen.queryByRole("button", { name: "Check again" })).toBeNull();
+});
+
+it("does not suggest checking again without posting permission", () => {
+  mockState = { ...mockState, phase: "offline", canLeave: false };
+  renderDialog(false);
+  expect(screen.getByRole("status")).not.toHaveTextContent(
+    "We couldn’t verify access"
+  );
+  expect(screen.queryByRole("button", { name: "Check again" })).toBeNull();
+});
+
+it("explains a rejected sign-in without requesting approval or hiding Leave", () => {
+  renderDialog();
+  transition({ phase: "offline", notice: "accessDenied", canLeave: true });
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "We couldn’t verify access with this sign-in. Sign in again with your own profile, then reopen P2P. On the web, sign in directly with your wallet."
+  );
+  expect(screen.getByRole("status")).not.toHaveTextContent(
+    "We couldn’t verify access"
+  );
+  expect(screen.getByRole("button", { name: "Leave" })).toBeEnabled();
+  expect(
+    screen.queryByRole("button", { name: "Join on this device" })
+  ).toBeNull();
+  expect(mockJoin).not.toHaveBeenCalled();
+  expect(mockSend).not.toHaveBeenCalled();
+});
+
+it("explains the time mismatch without prompting the wallet", () => {
+  renderDialog();
+  transition({ phase: "offline", notice: "clockMismatch", canLeave: false });
+  expect(screen.getByRole("status")).not.toHaveTextContent(
+    "We couldn’t verify access"
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "The verification time didn’t match this device’s clock. Check your date and time settings, then select Check again."
+  );
+  expect(screen.queryByRole("textbox")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+  expect(mockRetry).toHaveBeenCalledTimes(1);
+  expect(mockJoin).not.toHaveBeenCalled();
+  expect(mockSend).not.toHaveBeenCalled();
 });
 
 it("offers Leave and pauses sending during renewal, then waits for a new click", async () => {

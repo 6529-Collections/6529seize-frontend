@@ -1,3 +1,5 @@
+import { OPENSEA_STORE_FRONT_CONTRACT } from "@/constants/constants";
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import RememeAddComponent from "@/components/rememes/RememeAddComponent";
 import type { NFT } from "@/entities/INFT";
 import * as api from "@/services/6529api";
@@ -160,6 +162,23 @@ describe("RememeAddComponent", () => {
     });
   });
 
+  it("links an invalid token range to its error and clears it on edit", async () => {
+    const user = userEvent.setup();
+    renderComponent();
+    await user.type(screen.getByRole("textbox", { name: "Contract" }), "0x123");
+    const input = screen.getByRole("textbox", { name: "Token IDs" });
+    await user.type(input, "1-1001");
+    await user.click(screen.getByRole("combobox", { name: "Meme References" }));
+    await user.click(screen.getByText("#1 - The Memes #1"));
+    await user.click(screen.getByRole("button", { name: "Validate" }));
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription(/Invalid token ID/);
+    expect(mockPostData).not.toHaveBeenCalled();
+    await user.clear(input);
+    expect(input).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("disables validate button when required fields are empty", () => {
     renderComponent();
 
@@ -236,7 +255,11 @@ describe("RememeAddComponent", () => {
         screen.getByRole("button", { name: "Clear reference #1" })
       ).toBeDisabled();
     });
-    expect(screen.getByRole("link", { name: "opensea" })).toHaveAttribute(
+    expect(
+      screen.getByRole("link", {
+        name: "View token #1 on OpenSea in a new tab",
+      })
+    ).toHaveAttribute(
       "href",
       "https://opensea.io/assets/ethereum/0x1234567890123456789012345678901234567890/1"
     );
@@ -267,7 +290,9 @@ describe("RememeAddComponent", () => {
     await user.click(screen.getByRole("button", { name: "Validate" }));
 
     expect(
-      await screen.findByRole("link", { name: "opensea" })
+      await screen.findByRole("link", {
+        name: "View token #1?foo#bar on OpenSea in a new tab",
+      })
     ).toHaveAttribute(
       "href",
       "https://opensea.io/assets/ethereum/x%2F%3Cy%3E/1%3Ffoo%23bar"
@@ -390,6 +415,46 @@ describe("RememeAddComponent", () => {
     });
   });
 
+  it.each([
+    ["0x1234567890123456789012345678901234567890", "Vérifié"],
+    [
+      OPENSEA_STORE_FRONT_CONTRACT,
+      "Vérifié (OpenSea Shared Storefront Contract)",
+    ],
+  ])(
+    "announces the verified contract in French for %s",
+    async (contract, expected) => {
+      const user = userEvent.setup();
+      mockPostData.mockResolvedValue({
+        status: 200,
+        response: {
+          valid: true,
+          contract: { name: "Test Contract", contractDeployer: "0xdeployer" },
+          nfts: [{ tokenId: "1", name: "Test NFT", raw: {} }],
+        },
+      });
+      render(
+        <RouteLanguageContext.Provider value="fr-FR">
+          <RememeAddComponent
+            memes={mockMemes}
+            verifiedRememe={mockVerifiedRememe}
+          />
+        </RouteLanguageContext.Provider>
+      );
+      await user.type(screen.getByLabelText("Contrat"), contract);
+      await user.type(screen.getByLabelText("IDs de jetons"), "1");
+      await user.click(screen.getByRole("button", { name: "Références Meme" }));
+      await user.click(screen.getByText("#1 - The Memes #1"));
+      await user.click(screen.getByRole("button", { name: "Valider" }));
+      const status = await screen.findByText(expected);
+      expect(status).toHaveAttribute("role", "status");
+      expect(mockVerifiedRememe).toHaveBeenCalledWith(
+        expect.objectContaining({ valid: true }),
+        [1]
+      );
+    }
+  );
+
   it("displays verification success state", async () => {
     const user = userEvent.setup();
     renderComponent();
@@ -419,7 +484,7 @@ describe("RememeAddComponent", () => {
     await user.click(screen.getByRole("button", { name: /validate/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/verified/i)).toBeTruthy();
+      expect(screen.getByRole("status")).toHaveTextContent("Verified");
       expect(screen.getByText("Name: Test Contract")).toBeTruthy();
       expect(screen.getByText(/tokens/i)).toBeTruthy();
       expect(screen.getByText("#1 - Test NFT")).toBeTruthy();
@@ -522,7 +587,7 @@ describe("RememeAddComponent", () => {
     await user.click(screen.getByRole("button", { name: /validate/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/verified/i)).toBeTruthy();
+      expect(screen.getByRole("status")).toHaveTextContent("Verified");
     });
 
     // Click edit

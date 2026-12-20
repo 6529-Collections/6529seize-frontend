@@ -800,5 +800,10 @@
   "validatorGuide.reading.prose.yourComputer.windowsValidatorUpdaterThenAddsWindows": "On Windows, the validator's updater then adds a Windows Firewall rule within 15 minutes. It lets phones in only on a network that Windows calls Private.",
   "validatorGuide.reading.prose.yourComputer.writeDownCharacterKeyCodeShows": "Write down the 8-character key code it shows. It isn't secret. In the next step, your wallet must show a key that ends in it.",
   "validatorGuide.reading.startPath": "Start path {letter}",
-  "validatorGuide.reading.step": "Step {number}"
+  "validatorGuide.reading.step": "Step {number}",
+  "validatorGuide.reading.issuesTitle": "Known issues in the test release",
+  "validatorGuide.reading.heading.issuesJoining": "Joining the network",
+  "validatorGuide.reading.heading.issuesInstall": "Install and download",
+  "validatorGuide.reading.heading.issuesRunning": "Running",
+  "validatorGuide.reading.heading.issuesDates": "Dates"
 }

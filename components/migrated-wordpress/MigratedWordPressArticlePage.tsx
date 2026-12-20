@@ -1,5 +1,9 @@
 import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { formatUtcDate } from "@/i18n/format";
+import {
+  ArticleByline,
+  ArticleSection,
+  ArticleVideoFallback,
+} from "./ArticleLabels";
 import MigratedWordPressArticleVideoPlayer from "./MigratedWordPressArticleVideoPlayer";
 import type {
   MigratedWordPressArticleBlock,
@@ -7,12 +11,6 @@ import type {
   MigratedWordPressArticleMedia,
   MigratedWordPressArticleVideo,
 } from "./types";
-
-const ARTICLE_DATE_FORMAT = {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-} satisfies Intl.DateTimeFormatOptions;
 
 const contentTextClassName =
   "tw-text-base tw-leading-8 tw-text-iron-100 sm:tw-text-lg sm:tw-leading-9";
@@ -94,13 +92,17 @@ function MigratedWordPressArticleImage({
 
 function MigratedWordPressArticleVideo({
   video,
+  localizeFallback,
 }: {
   readonly video: MigratedWordPressArticleVideo;
+  readonly localizeFallback: boolean;
 }) {
   return (
     <figure className="tw-my-9 tw-flex tw-flex-col tw-items-center tw-gap-3 sm:tw-my-11">
       <div className="tw-w-full tw-max-w-[28rem] tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-black tw-shadow-[0_16px_50px_rgba(0,0,0,0.28)]">
-        <MigratedWordPressArticleVideoPlayer video={video} />
+        <MigratedWordPressArticleVideoPlayer video={video}>
+          {localizeFallback ? <ArticleVideoFallback /> : undefined}
+        </MigratedWordPressArticleVideoPlayer>
       </div>
       {video.caption ? (
         <figcaption
@@ -115,8 +117,10 @@ function MigratedWordPressArticleVideo({
 
 export function MigratedWordPressArticleBlockView({
   block,
+  localizeVideoFallback = false,
 }: {
   readonly block: MigratedWordPressArticleBlock;
+  readonly localizeVideoFallback?: boolean;
 }) {
   if (block.type === "heading") {
     return (
@@ -139,7 +143,12 @@ export function MigratedWordPressArticleBlockView({
   }
 
   if (block.type === "video") {
-    return <MigratedWordPressArticleVideo video={block.video} />;
+    return (
+      <MigratedWordPressArticleVideo
+        video={block.video}
+        localizeFallback={localizeVideoFallback}
+      />
+    );
   }
 
   if (block.type === "html") {
@@ -184,12 +193,6 @@ export default function MigratedWordPressArticlePage({
 }: {
   readonly content: MigratedWordPressArticleContent;
 }) {
-  const publishedLabel = formatUtcDate(
-    DEFAULT_LOCALE,
-    content.publishedAt,
-    ARTICLE_DATE_FORMAT
-  );
-
   return (
     <main
       lang={DEFAULT_LOCALE}
@@ -199,7 +202,7 @@ export default function MigratedWordPressArticlePage({
       <article className="tw-flex tw-w-full tw-flex-col tw-px-4 tw-pb-16 tw-pt-10 sm:tw-px-6 sm:tw-pb-20 lg:tw-px-10 lg:tw-pt-14 xl:tw-px-14">
         <header className="tw-w-full">
           <p className="tw-mb-4 tw-text-sm tw-font-semibold tw-uppercase tw-leading-5 tw-text-primary-300">
-            {content.section}
+            <ArticleSection section={content.section} />
           </p>
           <h1 className="tw-text-4xl tw-font-semibold tw-leading-tight tw-text-white sm:tw-text-5xl sm:tw-leading-tight">
             {content.title}
@@ -210,24 +213,11 @@ export default function MigratedWordPressArticlePage({
           <div
             className={`tw-mt-6 tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-2 tw-text-sm tw-leading-6 tw-text-iron-400 ${linkScopeClassName}`}
           >
-            <span>
-              By{" "}
-              <a
-                href={content.author.href}
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                {content.author.label}
-              </a>
-            </span>
-            <span aria-hidden="true">/</span>
-            <time dateTime={content.publishedAt}>{publishedLabel}</time>
-            {content.readingTime ? (
-              <>
-                <span aria-hidden="true">/</span>
-                <span>{content.readingTime}</span>
-              </>
-            ) : null}
+            <ArticleByline
+              author={content.author}
+              publishedAt={content.publishedAt}
+              readingTimeMinutes={content.readingTimeMinutes}
+            />
           </div>
         </header>
 
@@ -241,6 +231,7 @@ export default function MigratedWordPressArticlePage({
           {content.blocks.map((block, index) => (
             <MigratedWordPressArticleBlockView
               block={block}
+              localizeVideoFallback
               key={`${block.type}-${index}`}
             />
           ))}

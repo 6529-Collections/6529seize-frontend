@@ -17,6 +17,7 @@ import { ABOUT_COLLECTIONS_MESSAGES } from "@/i18n/namespaces/about-collections"
 import { ABOUT_APPLY_MESSAGES } from "@/i18n/namespaces/about-apply";
 import { ABOUT_DATA_DECENTRALIZATION_MESSAGES } from "@/i18n/namespaces/about-data-decentralization";
 import { ABOUT_CONTACT_MESSAGES } from "@/i18n/namespaces/about-contact";
+import { ARTICLE_MESSAGES } from "@/i18n/namespaces/article";
 import { EN_US_ROOT_MESSAGES } from "@/i18n/messages/en-US";
 import { AI_DOWNLOAD_MESSAGES } from "@/i18n/namespaces/ai-download";
 import { ALLOWLIST_PICKER_MESSAGES } from "@/i18n/namespaces/allowlist-picker";
@@ -62,6 +63,7 @@ import { PROVENANCE_GOVERNANCE_MESSAGES } from "@/i18n/namespaces/provenance-gov
 import { PROVENANCE_SITE_MESSAGES } from "@/i18n/namespaces/provenance-site";
 import { PROVENANCE_TERMS_MESSAGES } from "@/i18n/namespaces/provenance-terms";
 import { PROVENANCE_WIZARD_MESSAGES } from "@/i18n/namespaces/provenance-wizard";
+import { REVIEWBOT_ADMIN_MESSAGES } from "@/i18n/namespaces/reviewbot-admin";
 import { RATING_DISPLAY_MESSAGES } from "@/i18n/namespaces/rating-display";
 import { SAVE_TO_DEVICE_MESSAGES } from "@/i18n/namespaces/save-to-device";
 import { STREAM_MESSAGES } from "@/i18n/namespaces/stream";
@@ -74,6 +76,7 @@ import { VALIDATOR_AUTHORIZE_MESSAGES } from "@/i18n/namespaces/validator-author
 import { NEXTGEN_ACTIONS_MESSAGES } from "@/i18n/namespaces/nextgen-actions";
 import { COMPOUND_ACTIONS_MESSAGES } from "@/i18n/namespaces/compound-actions";
 import { WAVE_FEEDBACK_MESSAGES } from "@/i18n/namespaces/wave-feedback";
+import { API_DOCS_MESSAGES } from "@/i18n/namespaces/api-docs";
 import { ACCESS_ACTIONS_MESSAGES } from "@/i18n/namespaces/access-actions";
 import { VALIDATOR_GUIDE_MESSAGES } from "@/i18n/namespaces/validator-guide";
 import { VALIDATOR_FILES_MESSAGES } from "@/i18n/namespaces/validator-files";
@@ -121,6 +124,7 @@ export const EN_US_MESSAGES = {
   ...ABOUT_APPLY_MESSAGES,
   ...ABOUT_DATA_DECENTRALIZATION_MESSAGES,
   ...ABOUT_CONTACT_MESSAGES,
+  ...ARTICLE_MESSAGES,
   ...AI_DOWNLOAD_MESSAGES,
   ...ALLOWLIST_PICKER_MESSAGES,
   ...APPROVALS_MESSAGES,
@@ -165,6 +169,7 @@ export const EN_US_MESSAGES = {
   ...PROVENANCE_SITE_MESSAGES,
   ...PROVENANCE_TERMS_MESSAGES,
   ...PROVENANCE_WIZARD_MESSAGES,
+  ...REVIEWBOT_ADMIN_MESSAGES,
   ...RATING_DISPLAY_MESSAGES,
   ...SAVE_TO_DEVICE_MESSAGES,
   ...STREAM_MESSAGES,
@@ -177,6 +182,7 @@ export const EN_US_MESSAGES = {
   ...NEXTGEN_ACTIONS_MESSAGES,
   ...COMPOUND_ACTIONS_MESSAGES,
   ...WAVE_FEEDBACK_MESSAGES,
+  ...API_DOCS_MESSAGES,
   ...ACCESS_ACTIONS_MESSAGES,
   ...VALIDATOR_GUIDE_MESSAGES,
   ...VALIDATOR_FILES_MESSAGES,

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-art-submission";
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import ClientOnly from "@/components/client-only/ClientOnly";
 import MediaTypeBadge from "@/components/drops/media/MediaTypeBadge";
@@ -121,7 +122,7 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
   const description =
     getNonEmptyText(winner.drop.parts.at(0)?.content) ??
     getMetadataValue(winner, "description") ??
-    "This is an artwork submission for The Memes collection.";
+    t(locale, "waves.artSubmission.card.fallbackDescription");
 
   const artworkMedia = winner.drop.parts.at(0)?.media.at(0);
   const memeCardId = winner.drop.submission_context?.meme_card_id;

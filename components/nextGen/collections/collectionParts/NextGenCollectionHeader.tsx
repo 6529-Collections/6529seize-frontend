@@ -79,7 +79,7 @@ export function NextGenBackToCollectionPageLink(
   return (
     <Link
       href={link}
-      className="tw-flex tw-items-center tw-gap-2 tw-pb-2 tw-pt-2 tw-no-underline"
+      className="tw-flex tw-min-h-11 tw-items-center tw-gap-2 tw-rounded-md tw-pb-2 tw-pt-2 tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300"
     >
       <FontAwesomeIcon
         icon={faArrowCircleLeft}
@@ -208,6 +208,17 @@ export function NextGenCountdown(props: Readonly<CountdownProps>) {
   );
 }
 
+const ALLOWLIST_PHASE = {
+  [Status.UPCOMING]: "nextgenGallery.phase.allowlistUpcoming",
+  [Status.LIVE]: "nextgenGallery.phase.allowlistLive",
+  [Status.COMPLETE]: "nextgenGallery.phase.allowlistComplete",
+} as const;
+const PUBLIC_PHASE = {
+  [Status.UPCOMING]: "nextgenGallery.phase.publicUpcoming",
+  [Status.LIVE]: "nextgenGallery.phase.publicLive",
+  [Status.COMPLETE]: "nextgenGallery.phase.publicComplete",
+} as const;
+
 export function NextGenPhases(props: Readonly<PhaseProps>) {
   const uiLocale = useBrowserLocale();
 
@@ -246,18 +257,14 @@ export function NextGenPhases(props: Readonly<PhaseProps>) {
         <span
           className={`${PHASE_TAG_BASE_CLASSES} ${getAllowlistClassName()}`}
         >
-          {tRich<UiTextNode>(uiLocale, "nextgenGallery.allowlistPhaseValue", {
-            value: alStatus,
-          })}
+          {t(uiLocale, ALLOWLIST_PHASE[alStatus])}
         </span>
       )}
       {publicStatus !== Status.UNAVAILABLE && (
         <span
           className={`${PHASE_TAG_BASE_CLASSES} ${getPublicStatusClassName()}`}
         >
-          {tRich<UiTextNode>(uiLocale, "nextgenGallery.publicPhaseValue", {
-            value: publicStatus,
-          })}
+          {t(uiLocale, PUBLIC_PHASE[publicStatus])}
         </span>
       )}
     </span>
@@ -315,10 +322,10 @@ export default function NextGenCollectionHeader(props: Readonly<Props>) {
             : "tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3"
         }
       >
-        <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1">
+        <div className="tw-flex tw-min-w-0 tw-max-w-full tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1">
           <NextGenPhases collection={props.collection} available={available} />
           {props.compact && (
-            <span className="tw-whitespace-nowrap tw-text-sm tw-text-iron-300">
+            <span className="tw-break-words tw-text-sm tw-text-iron-300">
               <NextGenMintCountDisplay
                 collection={props.collection}
                 collectionMintCount={collectionMintCount}
@@ -335,13 +342,16 @@ export default function NextGenCollectionHeader(props: Readonly<Props>) {
               }
               target="_blank"
               rel="noopener noreferrer"
-              className="tw-rounded-md focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+              aria-label={t(locale, "drop.media.linkFallback.openAria", {
+                title: "OpenSea",
+              })}
+              className="tw-rounded-md focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300"
             >
               <Image
                 unoptimized
-                className="tw-rounded-md tw-transition-opacity hover:tw-opacity-75"
+                className="tw-rounded-md tw-transition-opacity hover:tw-opacity-75 motion-reduce:tw-transition-none"
                 src="/opensea.png"
-                alt="opensea"
+                alt="OpenSea"
                 width={32}
                 height={32}
               />
@@ -350,13 +360,16 @@ export default function NextGenCollectionHeader(props: Readonly<Props>) {
               href={getBlurCollectionLink()}
               target="_blank"
               rel="noopener noreferrer"
-              className="tw-rounded-md focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+              aria-label={t(locale, "drop.media.linkFallback.openAria", {
+                title: "Blur",
+              })}
+              className="tw-rounded-md focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300"
             >
               <Image
                 unoptimized
-                className="tw-rounded-md tw-transition-opacity hover:tw-opacity-75"
+                className="tw-rounded-md tw-transition-opacity hover:tw-opacity-75 motion-reduce:tw-transition-none"
                 src="/blur.png"
-                alt="blur"
+                alt="Blur"
                 width={32}
                 height={32}
               />
@@ -365,13 +378,16 @@ export default function NextGenCollectionHeader(props: Readonly<Props>) {
               href={getMagicEdenCollectionLink()}
               target="_blank"
               rel="noopener noreferrer"
-              className="tw-rounded-md focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+              aria-label={t(locale, "drop.media.linkFallback.openAria", {
+                title: "Magic Eden",
+              })}
+              className="tw-rounded-md focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300"
             >
               <Image
                 unoptimized
-                className="tw-rounded-md tw-transition-opacity hover:tw-opacity-75"
+                className="tw-rounded-md tw-transition-opacity hover:tw-opacity-75 motion-reduce:tw-transition-none"
                 src="/magiceden.png"
-                alt="magiceden"
+                alt="Magic Eden"
                 width={32}
                 height={32}
               />

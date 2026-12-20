@@ -49,5 +49,17 @@
   "collectionControls.rememes.requirements": "You can submit ReMemes here if you deployed the contract or your TDH is greater than {threshold}.",
   "collectionControls.mint.invalidCount": "Enter a valid mint count",
   "collectionControls.mint.invalidRecipient": "Select a valid recipient wallet",
-  "collectionControls.mint.noAllowlist": "No allowlist spots in current phase for this address"
+  "collectionControls.mint.noAllowlist": "No allowlist spots in current phase for this address",
+  "collectionControls.rememes.verified": "Verified",
+  "collectionControls.rememes.verifiedStorefront": "Verified (OpenSea Shared Storefront Contract)",
+  "collectionControls.rememes.openSeaToken": "View token #{id} on OpenSea in a new tab",
+  "collectionControls.rememes.referenceCount": "Meme References ({count})",
+  "collectionControls.rememes.noMatches": "No matching Meme references.",
+  "collectionControls.rememes.validationFailed": "Couldn’t validate these token IDs. Check the contract and try again.",
+  "collectionControls.rememes.error": "Error: {detail}",
+  "collectionControls.rememes.connectBeforeSigning": "Error: Connect a wallet before signing",
+  "collectionControls.rememes.signFailed": "Couldn’t sign the ReMeme submission. Check your wallet and try again.",
+  "collectionControls.rememes.submitFailed": "Error: Failed to add Rememe",
+  "collectionControls.rememes.httpError": "The ReMeme request returned HTTP {status}.",
+  "collectionControls.rememes.viewSubmission": "View ReMeme #{id} in a new tab"
 }

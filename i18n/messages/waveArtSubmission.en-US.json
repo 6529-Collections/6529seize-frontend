@@ -77,5 +77,10 @@
   "waveArtSubmission.theMemesSubmissionIntro": "Before you submit your work to The Memes, make sure you understand what submission means for you and your work.",
   "waveArtSubmission.validationWalletAddressRequired": "Enter at least one wallet address to receive airdrops.",
   "waveArtSubmission.actionRemoveAddressAtPosition": "Remove address {position}",
-  "waves.artSubmission.upload.videoFormat": "VIDEO"
+  "waves.artSubmission.upload.videoFormat": "VIDEO",
+  "waves.artSubmission.card.fallbackTitle": "Artwork Title",
+  "waves.artSubmission.card.fallbackDescription": "This is an artwork submission for The Memes collection.",
+  "waves.artSubmission.resubmission.outsidePeriod": "Submissions are not currently open.",
+  "waves.artSubmission.resubmission.ineligible": "Your profile is not eligible to submit to this wave.",
+  "waves.artSubmission.resubmission.unavailable": "Resubmit is not available right now."
 }

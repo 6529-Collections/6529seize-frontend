@@ -1,9 +1,8 @@
 "use client";
 import "@/i18n/namespaces/network-browse";
 
-import { useTitle } from "@/contexts/TitleContext";
 import type { ApiCollectionRoyaltyRow } from "@/generated/models/ApiCollectionRoyaltyRow";
-import { capitalizeEveryWord, displayDecimal } from "@/helpers/Helpers";
+import { displayDecimal } from "@/helpers/Helpers";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useLatestRequestSignal } from "@/hooks/useLatestRequestSignal";
@@ -11,7 +10,7 @@ import { t } from "@/i18n/messages";
 import { fetchUrl } from "@/services/6529api";
 import { GasRoyaltiesCollectionFocus } from "@/types/enums";
 import { InformationCircleIcon as InformationCircleSolidIcon } from "@heroicons/react/24/solid";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCollectionReportFocus } from "./useCollectionReportFocus";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { Tooltip } from "react-tooltip";
@@ -83,27 +82,6 @@ type DisplayRoyaltyRow = ApiCollectionRoyaltyRow & {
 
 export default function RoyaltiesComponent() {
   const locale = useBrowserLocale();
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const { setTitle } = useTitle();
-
-  useEffect(() => {
-    const routerFocus = searchParams?.get("focus") as string;
-    const resolvedFocus = Object.values(GasRoyaltiesCollectionFocus).find(
-      (sd) => sd === routerFocus
-    );
-    if (resolvedFocus) {
-      setCollectionFocus(resolvedFocus);
-      const title = `Meme Accounting - ${capitalizeEveryWord(
-        resolvedFocus.replace("-", " ")
-      )}`;
-      setTitle(title);
-    } else {
-      router.push(`${pathname}?focus=${GasRoyaltiesCollectionFocus.MEMES}`);
-    }
-  }, [searchParams]);
-
   const [royalties, setRoyalties] = useState<DisplayRoyaltyRow[]>([]);
   const [sumVolume, setSumVolume] = useState(0);
   const [sumProceeds, setSumProceeds] = useState(0);
@@ -130,6 +108,12 @@ export default function RoyaltiesComponent() {
     fromBlock,
     toBlock,
   } = useSharedState();
+
+  useCollectionReportFocus(
+    locale,
+    "memeData.heading.accounting",
+    setCollectionFocus
+  );
 
   function getUrlWithParams() {
     return getUrl("royalties");

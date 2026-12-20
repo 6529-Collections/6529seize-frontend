@@ -1,3 +1,5 @@
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { loadLocaleMessages, t } from "@/i18n/messages";
 import { TitleProvider } from "@/contexts/TitleContext";
 import {
   act,
@@ -182,7 +184,7 @@ describe("RememeAddPage", () => {
   it("renders page with logo and basic content", () => {
     renderComponent();
 
-    expect(screen.getByAltText("re-memes")).toBeInTheDocument();
+    expect(screen.getByAltText("ReMemes", { exact: true })).toBeInTheDocument();
     expect(
       screen.getByText(/Please use this page to only add ReMemes/)
     ).toBeInTheDocument();
@@ -408,6 +410,22 @@ describe("RememeAddPage", () => {
       expect(screen.getByText("#1 - Test NFT")).toBeInTheDocument();
       expect(screen.getByText("Add Another")).toBeInTheDocument();
     });
+    await loadLocaleMessages("de-DE");
+    try {
+      act(() => setLanguagePreference("de-DE"));
+      const view = screen.getByRole("link", {
+        name: t("de-DE", "collectionControls.rememes.viewSubmission", {
+          id: "1",
+        }),
+      });
+      expect(view).toHaveTextContent(
+        t("de-DE", "artBrowse.rememes.viewAction")
+      );
+      expect(signMessageMock.signMessage).toHaveBeenCalledTimes(1);
+      expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
   });
 
   it("handles submission errors", async () => {
@@ -596,9 +614,9 @@ describe("RememeAddPage", () => {
     mockUseSignMessage.mockReturnValue({ ...signMessageMock, isPending: true });
     rerenderComponent(rerender);
 
-    const addButton = screen.getByText("Add Rememe").closest(
-      "button"
-    ) as HTMLButtonElement;
+    const addButton = screen
+      .getByText("Add Rememe")
+      .closest("button") as HTMLButtonElement;
     expect(addButton).toBeDisabled();
     expect(addButton).toHaveAttribute("aria-busy", "true");
     expect(screen.getByText("Signing Message")).toBeInTheDocument();
@@ -630,9 +648,9 @@ describe("RememeAddPage", () => {
     await waitFor(() => {
       expect(screen.getByText("Adding Rememe")).toBeInTheDocument();
     });
-    const addButton = screen.getByText("Add Rememe").closest(
-      "button"
-    ) as HTMLButtonElement;
+    const addButton = screen
+      .getByText("Add Rememe")
+      .closest("button") as HTMLButtonElement;
     expect(addButton).toBeDisabled();
     expect(addButton).toHaveAttribute("aria-busy", "true");
 

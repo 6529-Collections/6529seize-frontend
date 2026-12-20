@@ -11,6 +11,8 @@ import source from "@/i18n/messages/validatorGuide.en-US.json";
 const captions = {
   eyebrow: "validatorGuide.reading.eyebrow",
   guide: "validatorGuide.reading.guide",
+  issues: "validator.guide.issues",
+  issuesTitle: "validatorGuide.reading.issuesTitle",
   contents: "validatorGuide.reading.contents",
   diagram: "validatorGuide.reading.diagram",
 } as const;

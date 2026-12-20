@@ -84,7 +84,7 @@ export default function MediaTypeBadge({
   const tooltipId = tooltipAnchorId
     ? `format-badge-${tooltipAnchorId}`
     : undefined;
-  const shouldRenderTooltip = showTooltip && Boolean(tooltipId);
+  const shouldRenderTooltip = !showLabel && showTooltip && Boolean(tooltipId);
   const { isOpen, setIsOpen, triggerProps } = useControlledTooltip();
   const iconClasses = [
     "tw-flex",
@@ -97,7 +97,13 @@ export default function MediaTypeBadge({
   ];
 
   if (shouldRenderTooltip) {
-    iconClasses.push("tw-cursor-pointer");
+    iconClasses.push(
+      "tw-cursor-pointer",
+      "focus-visible:tw-outline",
+      "focus-visible:tw-outline-2",
+      "focus-visible:tw-outline-offset-2",
+      "focus-visible:tw-outline-primary-300"
+    );
   }
 
   if (tone === "muted") {
@@ -114,14 +120,16 @@ export default function MediaTypeBadge({
 
   const icon = (
     <div
+      role={showLabel ? undefined : "img"}
+      aria-label={showLabel ? undefined : label}
+      aria-hidden={showLabel || undefined}
       {...(shouldRenderTooltip
         ? {
-            "data-tooltip-id": tooltipId!,
+            "data-tooltip-id": tooltipId,
             "data-tooltip-content": label,
-            "aria-label": label,
             ...triggerProps,
           }
-        : { "aria-label": label })}
+        : {})}
       className={`${iconClasses.join(" ")} ${iconClassName}`.trim()}
       style={{
         color: mediaInfo.styles.text,
@@ -130,6 +138,7 @@ export default function MediaTypeBadge({
       }}
     >
       <svg
+        aria-hidden="true"
         className={ICON_SIZE_CLASSES[size]}
         fill="currentColor"
         viewBox={FORMAT_ICONS[mediaInfo.category].viewBox}

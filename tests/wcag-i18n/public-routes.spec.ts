@@ -112,7 +112,7 @@ async function waitForTheMemesRouteReady(page: Page) {
 async function expectVisibleTheMemesTitle(page: Page, projectName: string) {
   if (isMobileSurfaceProject(projectName)) {
     await expect(
-      page.getByRole("button", { name: "Collection: The Memes" })
+      page.getByRole("button", { name: "Collection : The Memes", exact: true })
     ).toBeVisible();
     return;
   }

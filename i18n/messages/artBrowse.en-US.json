@@ -1,4 +1,7 @@
 {
+  "artBrowse.sorting.tokenId": "ID",
+  "artBrowse.gradient.rank": "Rank: {rank}",
+  "artBrowse.collectionSwitcherLabel": "Collection: {name}",
   "artBrowse.details.cardDetailsTitle": "Card details",
   "artBrowse.details.cardSectionName": "Card Details",
   "artBrowse.details.gradientRankLabel": "Gradient Rank",
@@ -86,5 +89,9 @@
   "artBrowse.transferCopies.one": "Transfer {count} copy",
   "artBrowse.transferCopies.few": "Transfer {count} copies",
   "artBrowse.transferCopies.many": "Transfer {count} copies",
-  "artBrowse.transferCopies.other": "Transfer {count} copies"
+  "artBrowse.transferCopies.other": "Transfer {count} copies",
+  "artBrowse.rememes.verified": "Verified",
+  "artBrowse.rememes.verifiedOpenSea": "Verified (OpenSea Shared Storefront Contract)",
+  "artBrowse.mint.cardPageTitle": "Mint #{tokenId} | {name} | {collection}",
+  "artBrowse.mint.pageTitle": "Mint | {collection}"
 }

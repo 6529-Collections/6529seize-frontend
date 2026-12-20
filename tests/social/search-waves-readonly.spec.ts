@@ -888,6 +888,23 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
     const score = votes.getByRole("button", { name: /^Wave score / }).first();
     await expect(score).toBeEnabled({ timeout: NAVIGATION_TIMEOUT_MS });
     await expect(score).toHaveCSS("color", "rgb(147, 147, 159)");
+    await score.scrollIntoViewIfNeeded();
+    const target = await score.evaluate((element) => {
+      const { left, top, width, height } = element.getBoundingClientRect();
+      const x = left + width / 2;
+      return {
+        width,
+        height,
+        topHitsScore: element.contains(document.elementFromPoint(x, top + 1)),
+        bottomHitsScore: element.contains(
+          document.elementFromPoint(x, top + height - 1)
+        ),
+      };
+    });
+    expect(target.width).toBeGreaterThanOrEqual(24);
+    expect(target.height).toBeGreaterThanOrEqual(24);
+    expect(target.topHitsScore).toBe(true);
+    expect(target.bottomHitsScore).toBe(true);
     await expect(
       page
         .getByRole("region", { name: "Active voting waves" })

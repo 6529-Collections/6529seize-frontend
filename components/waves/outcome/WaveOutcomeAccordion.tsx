@@ -1,14 +1,16 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { formatInteger } from "@/i18n/format";
+import type { MessageLocale } from "@/i18n/locales";
+import { getMessageLocale, t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-results-panel";
 import type { FC, ReactNode } from "react";
 import { useId, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import type { ApiWaveOutcomeDistributionItem } from "@/generated/models/ApiWaveOutcomeDistributionItem";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { waveCountKey } from "@/components/waves/utils/waveCountKey";
 import type { WaveOutcomeDistributionState } from "@/types/waves.types";
 
 interface WaveOutcomePool {
@@ -34,7 +36,7 @@ interface WaveOutcomeAccordionProps {
 
 const DEFAULT_AMOUNTS_TO_SHOW = 3;
 const OUTCOME_EYEBROW_CLASSES =
-  "tw-text-[10px] tw-font-semibold tw-uppercase tw-leading-none tw-tracking-wide tw-text-iron-500";
+  "tw-text-[10px] tw-font-semibold tw-uppercase tw-leading-4 tw-tracking-wide tw-text-iron-400";
 
 export const WaveOutcomeAccordion: FC<WaveOutcomeAccordionProps> = ({
   title,
@@ -71,10 +73,16 @@ export const WaveOutcomeAccordion: FC<WaveOutcomeAccordionProps> = ({
     typeof errorMessage === "string" && errorMessage.length > 0
       ? errorMessage
       : t(locale, "waveResultsPanel.winnersLoadFailed");
-  const viewMoreLabel = getViewMoreLabel({
-    isFetching: isFetchingNextPage,
-    remainingCount,
-  });
+  const winnerKey = waveCountKey(
+    locale,
+    "waveResultsPanel.winnerCount",
+    totalCount
+  );
+  const viewMoreKey = getViewMoreKey(
+    locale,
+    isFetchingNextPage,
+    remainingCount
+  );
 
   const onViewMore = () => {
     if (!showAll) {
@@ -86,15 +94,18 @@ export const WaveOutcomeAccordion: FC<WaveOutcomeAccordionProps> = ({
   };
 
   return (
-    <div className="tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/[0.08] tw-bg-iron-950/85 tw-shadow-[0_18px_45px_-32px_rgba(0,0,0,0.95)] tw-transition-colors tw-duration-200 desktop-hover:hover:tw-border-white/[0.14]">
+    <div
+      lang={locale}
+      className="tw-[overflow-wrap:anywhere] tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/[0.08] tw-bg-iron-950/85 tw-shadow-[0_18px_45px_-32px_rgba(0,0,0,0.95)] tw-transition-colors tw-duration-200 desktop-hover:hover:tw-border-white/[0.14]"
+    >
       <button
         type="button"
         aria-expanded={isOpen}
         aria-controls={panelId}
         onClick={() => setIsOpen(!isOpen)}
-        className="tw-w-full tw-cursor-pointer tw-border-0 tw-bg-transparent tw-px-[13px] tw-py-[21px] tw-text-left focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-primary-400/80 sm:tw-px-[21px]"
+        className="tw-w-full tw-cursor-pointer tw-border-0 tw-bg-transparent tw-px-[13px] tw-py-[21px] tw-text-left focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-300 sm:tw-px-[21px]"
       >
-        <div className="tw-grid tw-grid-cols-[auto_minmax(0,1fr)_auto] tw-items-center tw-gap-[13px]">
+        <div className="tw-grid tw-grid-cols-[auto_minmax(0,1fr)_minmax(0,auto)] tw-items-center tw-gap-[13px]">
           <div
             className={`tw-flex tw-size-[34px] tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-solid ${iconClassName}`}
           >
@@ -105,25 +116,26 @@ export const WaveOutcomeAccordion: FC<WaveOutcomeAccordionProps> = ({
               {title}
             </div>
             <div
-              className={`tw-mt-[5px] tw-flex tw-h-[13px] tw-items-center ${OUTCOME_EYEBROW_CLASSES}`}
+              className={`tw-mt-[5px] tw-flex tw-min-h-[13px] tw-items-center ${OUTCOME_EYEBROW_CLASSES}`}
             >
               {isLoading ? (
-                <span className="tw-inline-block tw-h-[13px] tw-w-[55px] tw-animate-pulse tw-rounded tw-bg-iron-800" />
+                <span className="tw-inline-block tw-h-[13px] tw-w-[55px] tw-animate-pulse tw-rounded tw-bg-iron-800 motion-reduce:tw-animate-none" />
               ) : (
-                <>
-                  {formatNumberWithCommas(totalCount)}{" "}
-                  {totalCount === 1 ? "winner" : "winners"}
-                </>
+                <span lang={getMessageLocale(locale, winnerKey)}>
+                  {t(locale, winnerKey, {
+                    count: formatInteger(locale, totalCount),
+                  })}
+                </span>
               )}
             </div>
           </div>
-          <div className="tw-flex tw-items-center tw-gap-[13px]">
+          <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-[13px]">
             {pool && (
-              <div className="tw-text-right">
+              <div className="tw-min-w-0 tw-text-right">
                 <div
                   className={`tw-text-lg tw-font-medium tw-leading-6 tw-tracking-[-0.015em] ${pool.className}`}
                 >
-                  {formatNumberWithCommas(pool.amount)}
+                  {formatInteger(locale, pool.amount)}
                 </div>
                 <div className={`tw-mt-[3px] ${OUTCOME_EYEBROW_CLASSES}`}>
                   {t(locale, "waves.resultsPanel.score.contestTotalPoolLabel")}
@@ -133,10 +145,10 @@ export const WaveOutcomeAccordion: FC<WaveOutcomeAccordionProps> = ({
             <motion.div
               animate={{ rotate: isOpen ? 180 : 0 }}
               transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
-              className="tw-flex tw-size-[34px] tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-solid tw-border-white/[0.08]"
+              className="tw-flex tw-size-[34px] tw-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-solid tw-border-white/[0.08]"
             >
               <ChevronDownIcon
-                className="tw-size-4 tw-text-iron-500"
+                className="tw-size-4 tw-text-iron-400"
                 aria-hidden="true"
               />
             </motion.div>
@@ -152,77 +164,82 @@ export const WaveOutcomeAccordion: FC<WaveOutcomeAccordionProps> = ({
         </div>
       )}
 
-      <AnimatePresence initial={false}>
-        {isOpen && (
-          <motion.div
-            id={panelId}
-            layout
-            initial={{ opacity: 0, y: shouldReduceMotion ? 0 : -5 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: shouldReduceMotion ? 0 : -5 }}
-            transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
-            className="tw-overflow-hidden"
-          >
-            <div className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/[0.06]">
-              {visibleItems.map((item, index) => (
-                <div
-                  key={`${itemKeyPrefix}-${item.index}`}
-                  className="tw-grid tw-grid-cols-[34px_minmax(0,1fr)] tw-items-center tw-gap-[13px] tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/[0.05] tw-px-[13px] tw-py-[13px] tw-transition-colors first:tw-border-t-0 desktop-hover:hover:tw-bg-white/[0.02] sm:tw-px-[21px]"
-                >
-                  <span className="tw-text-[10px] tw-font-medium tw-leading-[13px] tw-tracking-[0.14em] tw-text-iron-500">
-                    {index + 1}
-                  </span>
-                  <span className="tw-text-sm tw-leading-5 tw-text-iron-200">
-                    {renderItem(item)}
-                  </span>
-                </div>
-              ))}
+      <div id={panelId} inert={!isOpen}>
+        <AnimatePresence initial={false}>
+          {isOpen && (
+            <motion.div
+              layout={!shouldReduceMotion}
+              initial={{ opacity: 0, y: shouldReduceMotion ? 0 : -5 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: shouldReduceMotion ? 0 : -5 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
+              className="tw-overflow-hidden"
+            >
+              <div className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/[0.06]">
+                {visibleItems.map((item, index) => (
+                  <div
+                    key={`${itemKeyPrefix}-${item.index}`}
+                    className="tw-grid tw-grid-cols-[34px_minmax(0,1fr)] tw-items-center tw-gap-[13px] tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/[0.05] tw-px-[13px] tw-py-[13px] tw-transition-colors first:tw-border-t-0 desktop-hover:hover:tw-bg-white/[0.02] sm:tw-px-[21px]"
+                  >
+                    <span className="tw-text-[10px] tw-font-medium tw-leading-[13px] tw-tracking-[0.14em] tw-text-iron-400">
+                      {formatInteger(locale, index + 1)}
+                    </span>
+                    <span className="tw-text-sm tw-leading-5 tw-text-iron-200">
+                      {renderItem(item)}
+                    </span>
+                  </div>
+                ))}
 
-              {isLoading && (
-                <div className="tw-px-[13px] tw-py-[21px] tw-text-sm tw-text-iron-500 sm:tw-px-[21px]">
-                  {t(locale, "waves.resultsPanel.winners.loading")}
-                </div>
-              )}
+                {isLoading && (
+                  <output className="tw-block tw-px-[13px] tw-py-[21px] tw-text-sm tw-text-iron-400 sm:tw-px-[21px]">
+                    {t(locale, "waves.resultsPanel.winners.loading")}
+                  </output>
+                )}
 
-              {isError && (
-                <div className="tw-text-red-400 tw-px-[13px] tw-py-[21px] tw-text-sm sm:tw-px-[21px]">
-                  {resolvedErrorMessage}
-                </div>
-              )}
+                {isError && (
+                  <div
+                    role="alert"
+                    className="tw-px-[13px] tw-py-[21px] tw-text-sm tw-text-error sm:tw-px-[21px]"
+                  >
+                    {resolvedErrorMessage}
+                  </div>
+                )}
 
-              {!isLoading && !isError && items.length === 0 && (
-                <div className="tw-px-[13px] tw-py-[21px] tw-text-sm tw-text-iron-500 sm:tw-px-[21px]">
-                  {t(locale, "waves.resultsPanel.winners.noneShort")}
-                </div>
-              )}
+                {!isLoading && !isError && items.length === 0 && (
+                  <div className="tw-px-[13px] tw-py-[21px] tw-text-sm tw-text-iron-400 sm:tw-px-[21px]">
+                    {t(locale, "waves.resultsPanel.winners.noneShort")}
+                  </div>
+                )}
 
-              {shouldShowMore && (
-                <button
-                  type="button"
-                  className="tw-min-h-11 tw-w-full tw-cursor-pointer tw-border-0 tw-bg-transparent tw-px-[13px] tw-py-[13px] tw-text-sm tw-text-iron-500 tw-transition-colors focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-primary-400/80 desktop-hover:hover:tw-text-iron-300 sm:tw-px-[21px]"
-                  onClick={onViewMore}
-                  disabled={isFetchingNextPage}
-                >
-                  {viewMoreLabel}
-                </button>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                {shouldShowMore && (
+                  <button
+                    type="button"
+                    className="tw-min-h-11 tw-w-full tw-cursor-pointer tw-border-0 tw-bg-transparent tw-px-[13px] tw-py-[13px] tw-text-sm tw-text-iron-400 tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-300 desktop-hover:hover:tw-text-iron-300 motion-reduce:tw-transition-none sm:tw-px-[21px]"
+                    lang={getMessageLocale(locale, viewMoreKey)}
+                    onClick={onViewMore}
+                    disabled={isFetchingNextPage}
+                    aria-busy={isFetchingNextPage}
+                  >
+                    {t(locale, viewMoreKey, {
+                      count: formatInteger(locale, remainingCount),
+                    })}
+                  </button>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 };
 
-const getViewMoreLabel = ({
-  isFetching,
-  remainingCount,
-}: {
-  readonly isFetching: boolean;
-  readonly remainingCount: number;
-}) => {
-  if (isFetching) {
-    return "Loading...";
-  }
-  return remainingCount > 0 ? `View ${remainingCount} more` : "View more";
-};
+function getViewMoreKey(
+  locale: MessageLocale,
+  isFetching: boolean,
+  remainingCount: number
+) {
+  if (isFetching) return "waveResultsPanel.loadingMore" as const;
+  if (remainingCount <= 0) return "waveResultsPanel.viewMore" as const;
+  return waveCountKey(locale, "waveResultsPanel.viewMoreCount", remainingCount);
+}

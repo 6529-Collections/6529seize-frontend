@@ -48,6 +48,30 @@ describe("UserPageStatsActivityWalletTableRow", () => {
     token_count: 1,
   };
 
+  it.each([
+    ["fr-FR", "pour 0,125"],
+    ["ja-JP", "0.125で"],
+  ] as const)(
+    "orders the price for %s without changing the value",
+    (locale, price) => {
+      render(
+        <table>
+          <tbody>
+            <UserPageStatsActivityWalletTableRow
+              transaction={{ ...baseTx, value: 0.125 }}
+              profile={profile}
+              memes={memes}
+              memeLab={memeLab}
+              nextgenCollections={nextgens}
+              locale={locale}
+            />
+          </tbody>
+        </table>
+      );
+      expect(screen.getByRole("row")).toHaveTextContent(price);
+    }
+  );
+
   it("renders sale info with value and link", () => {
     render(
       <table>

@@ -2,6 +2,7 @@
 
 import type { SupportedLocale } from "@/i18n/locales";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-drop-controls";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
@@ -51,7 +52,7 @@ export default function WaveDropReactionsDetailDialog({
       isOpen={isOpen}
       onClose={onClose}
     >
-      <div className="tw-flex tw-h-[50vh] tw-max-h-[400px]">
+      <div lang={locale} className="tw-flex tw-h-[50vh] tw-max-h-[400px]">
         <ReactionsSidebar
           reactions={reactions}
           selectedReaction={selectedReaction}
@@ -102,6 +103,7 @@ function ReactionButton({
   readonly onClick: () => void;
 }) {
   const { emojiMap, findNativeEmoji } = useEmoji();
+  const locale = useBrowserLocale();
 
   const emojiId = reaction.reaction.replaceAll(":", "");
 
@@ -153,8 +155,8 @@ function ReactionButton({
       <div className="tw-flex tw-size-6 tw-items-center tw-justify-center">
         {emojiNode}
       </div>
-      <span className="tw-text-sm tw-font-medium">
-        {getReactionCount(reaction)}
+      <span className="tw-[overflow-wrap:anywhere] tw-min-w-0 tw-text-sm tw-font-medium">
+        {formatInteger(locale, getReactionCount(reaction))}
       </span>
     </button>
   );
@@ -171,9 +173,9 @@ function ProfilesList({
 }) {
   if (isLoading && profiles.length === 0) {
     return (
-      <div className="tw-flex-1 tw-overflow-y-auto tw-px-4 tw-py-3 tw-text-sm tw-text-iron-400">
+      <output className="tw-[overflow-wrap:anywhere] tw-min-w-0 tw-flex-1 tw-overflow-y-auto tw-px-4 tw-py-3 tw-text-sm tw-text-iron-400">
         {t(locale, "waves.dropControls.dropReactions.loadingReactionsStatus")}
-      </div>
+      </output>
     );
   }
 
@@ -226,7 +228,7 @@ function ProfileItem({
     return (
       <Link
         href={profileLink}
-        className="tw--mx-2 tw-rounded-lg tw-px-2 tw-no-underline tw-transition-colors hover:tw-bg-iron-800"
+        className="tw--mx-2 tw-rounded-lg tw-px-2 tw-no-underline tw-transition-colors hover:tw-bg-iron-800 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-300 motion-reduce:tw-transition-none"
       >
         {content}
       </Link>

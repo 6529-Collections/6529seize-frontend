@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { GuideCaption, GuideText } from "./ValidatorGuideText";
 import ValidatorMarkdown, { getMarkdownSections } from "./ValidatorMarkdown";
 import ValidatorPageFrame, {
   ValidatorPageHeader,
@@ -12,8 +14,8 @@ export default function ValidatorDocPage({
   withContents = false,
 }: {
   readonly section: ValidatorSection;
-  readonly eyebrow: string;
-  readonly title: string;
+  readonly eyebrow: ReactNode;
+  readonly title: ReactNode;
   readonly markdown: string;
   readonly withContents?: boolean | undefined;
 }) {
@@ -30,7 +32,7 @@ export default function ValidatorDocPage({
             id="validator-doc-contents"
             className="tw-m-0 tw-text-sm tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400"
           >
-            On this page
+            <GuideCaption label="contents" />
           </h2>
           <ol className="tw-mb-0 tw-mt-3 tw-grid tw-list-decimal tw-gap-x-8 tw-gap-y-1.5 tw-pl-5 tw-text-sm marker:tw-text-iron-500 sm:tw-grid-cols-2">
             {sections.map((entry) => (
@@ -39,7 +41,7 @@ export default function ValidatorDocPage({
                   href={`#${entry.id}`}
                   className="tw-text-iron-200 tw-no-underline hover:tw-text-primary-300"
                 >
-                  {entry.title}
+                  <GuideText text={entry.title} />
                 </a>
               </li>
             ))}
@@ -47,7 +49,10 @@ export default function ValidatorDocPage({
         </nav>
       )}
       <article className="tw-max-w-3xl">
-        <ValidatorMarkdown markdown={markdown} />
+        <ValidatorMarkdown
+          markdown={markdown}
+          renderHeading={(heading) => <GuideText text={heading} />}
+        />
       </article>
     </ValidatorPageFrame>
   );

@@ -1,3 +1,5 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import { t } from "@/i18n/messages";
 import { render, screen } from "@testing-library/react";
 import React from "react";
 import { useReadContract } from "wagmi";
@@ -71,6 +73,37 @@ const collection: any = {
 };
 
 describe("NextGenCollectionHeader", () => {
+  it("localizes both phase labels and marketplace destinations while preserving collection names", () => {
+    const opensea = "https://opensea.io/collection/example";
+    render(
+      <RouteLanguageContext.Provider value="fr-FR">
+        <NextGenCollectionHeader
+          collection={{
+            ...collection,
+            mint_count: collection.total_supply,
+            opensea_link: opensea,
+            allowlist_start: 1,
+            allowlist_end: 2,
+          }}
+          show_links
+        />
+      </RouteLanguageContext.Provider>
+    );
+    expect(screen.getByText(collection.name)).toBeInTheDocument();
+    expect(
+      screen.getByText(t("fr-FR", "nextgenGallery.phase.allowlistComplete"))
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(t("fr-FR", "nextgenGallery.phase.publicUpcoming"))
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Ouvrir OpenSea" })
+    ).toHaveAttribute("href", opensea);
+    expect(
+      screen.getByRole("link", { name: "Ouvrir Magic Eden" })
+    ).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
   it("keeps polling unavailable and unminted counts, then stops at the confirmed total supply", () => {
     jest.mocked(useReadContract).mockClear();
     render(<NextGenMintCounts collection={collection} />);
@@ -113,10 +146,13 @@ describe("NextGenCollectionHeader", () => {
       reservesNftPurchasingSpace: false,
     });
     const { container } = render(
-      <NextGenCollectionHeader collection={collection} show_links={false} />
+      <NextGenCollectionHeader collection={collection} show_links />
     );
     expect(screen.getByText("Allowlist Starting")).toBeInTheDocument();
     expect(container.querySelector('a[href$="/mint"]')).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: /^Open (OpenSea|Magic Eden|Blur)$/ })
+    ).not.toBeInTheDocument();
   });
   it("renders back link text depending on path", () => {
     window.history.pushState({}, "", "/x/art");

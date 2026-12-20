@@ -9,7 +9,9 @@ created: 2026-06-19
 
 The `waves.public-peer-chat` record covers the 6529 Suggestion Box, the
 minimum browser width, compatible Desktop builds, signing in with your own
-profile and what to do when verification stops.
+profile, checking access before joining and what to do when verification
+stops or the verification time
+doesn’t match the device’s clock.
 
 The `waves.drop.image-viewer` and `profiles.cms-pages` records explain image
 zoom and panning, 3D camera controls and keyboard navigation in rooms.
@@ -1277,8 +1279,11 @@ spent, and available credits retain their own meaning. The record keeps
 decision-card Slider defaults, other mini-card Numeric defaults without a reply,
 generated placeholder versus prefill behavior, and each flow's existing close
 timing distinct; My Votes retains its separate compact row controls.
-The record also explains how to close the mobile reaction or composer emoji
-picker while the search keyboard is open.
+The record explains how to use a mouse, keyboard, or touchscreen to see who
+reacted. Pressing `Down Arrow` on an enabled reaction chip
+opens **Reactions** without changing the viewer’s reaction. The record also
+explains how to close the mobile reaction or composer emoji picker while the
+search keyboard is open.
 Numeric fields share the app font, neutral styling and visible keyboard focus
 across full and compact panels. Full-size and compact submission-card numeric
 controls in waves and decisions share the bordered field and step buttons.

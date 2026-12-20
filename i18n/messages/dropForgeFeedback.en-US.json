@@ -117,5 +117,6 @@
   "dropForge.feedback.statusAirdropResearchHint": "Mint phases are complete. Research airdrop is next",
   "dropForge.feedback.livePhase": "Live - {phase}",
   "dropForge.feedback.livePhaseHint": "{phase} is currently active",
-  "dropForge.feedback.currentPhase": "Current Phase"
+  "dropForge.feedback.currentPhase": "Current Phase",
+  "dropForge.feedback.previewPhoto": "Preview distribution photo {name}"
 }

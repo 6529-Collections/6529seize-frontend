@@ -111,5 +111,6 @@
   "networkBrowse.leaderboard.unboosted": "Unboosted",
   "networkBrowse.leaderboard.value": "Value",
   "networkBrowse.leaderboard.vsNetwork": "vs Network",
-  "networkBrowse.members.tdhRate": "TDH Rate: {rate}"
+  "networkBrowse.members.tdhRate": "TDH Rate: {rate}",
+  "networkBrowse.collectionReportTitle": "{report} - {collection}"
 }

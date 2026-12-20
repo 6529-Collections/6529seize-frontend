@@ -26,6 +26,7 @@ import { useLayout } from "../../my-stream/layout/LayoutContext";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { commonApiPostWithoutBodyAndResponse } from "@/services/api/common-api";
 import { DEFAULT_ERROR_MESSAGE, LOAD_TIMEOUT_MS } from "../utils/constants";
+import { getNotificationsTitle } from "../utils/notificationsTitle";
 import { getNotificationErrorDetails } from "../utils/getNotificationErrorDetails";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
@@ -115,7 +116,7 @@ export const useNotificationsController =
       !activeProfileProxy;
     const isLoadingProfile = fetchingProfile && !connectedProfile;
 
-    useSetTitle("Notifications | My Stream | Brain");
+    useSetTitle(getNotificationsTitle(locale));
 
     const { mutateAsync: markAllAsRead } = useMutation({
       mutationFn: async () => {

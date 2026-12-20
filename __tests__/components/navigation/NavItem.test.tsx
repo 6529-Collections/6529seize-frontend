@@ -1,4 +1,6 @@
-import { fireEvent, render } from "@testing-library/react";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { loadLocaleMessages, t } from "@/i18n/messages";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import NavItem from "@/components/navigation/NavItem";
 import { useViewContext } from "@/components/navigation/ViewContext";
 import { useAuth } from "@/components/auth/Auth";
@@ -166,6 +168,7 @@ describe("NavItem notifications", () => {
   });
 
   it("sets title and shows badge when there are unread notifications", () => {
+    jest.mocked(usePathname).mockReturnValue("/notifications");
     (useUnreadNotifications as jest.Mock).mockReturnValue({
       notifications: { unread_count: 3 },
       haveUnreadNotifications: true,
@@ -179,9 +182,44 @@ describe("NavItem notifications", () => {
 
     const { container } = render(<NavItem item={item} />);
 
-    // Title is set via TitleContext hooks
+    expect(setTitle).toHaveBeenCalledWith("(3) Notifications | 6529.io");
     expect(container.querySelector(".tw-bg-red")).not.toBeNull();
     expect(reconcileProfileDeliveredNotifications).toHaveBeenCalled();
+  });
+
+  it("translates the route and formats the count without repeating delivery reconciliation", async () => {
+    const item = {
+      kind: "route",
+      name: "Notifications",
+      href: "/notifications",
+      icon: "/n",
+    } as const;
+    const state = {
+      notifications: { unread_count: 1234 },
+      haveUnreadNotifications: true,
+    };
+    jest.mocked(useUnreadNotifications).mockReturnValue(state);
+    await loadLocaleMessages("de-DE");
+    const { unmount, rerender } = render(<NavItem item={item} />);
+    try {
+      expect(setTitle).not.toHaveBeenCalled();
+      jest.mocked(usePathname).mockReturnValue("/notifications");
+      rerender(<NavItem item={item} />);
+      expect(setTitle).toHaveBeenLastCalledWith(
+        "(1,234) Notifications | 6529.io"
+      );
+      act(() => setLanguagePreference("de-DE"));
+      const link = screen.getByRole("link", { name: "Benachrichtigungen" });
+      expect(link).toHaveAttribute("href", "/notifications");
+      expect(link).toHaveAttribute("lang", "de-DE");
+      expect(setTitle).toHaveBeenLastCalledWith(
+        t("de-DE", "interface.notificationsTitleUnread", { count: "1.234" })
+      );
+      expect(reconcileProfileDeliveredNotifications).toHaveBeenCalledTimes(1);
+    } finally {
+      unmount();
+      act(() => setLanguagePreference(null));
+    }
   });
 
   it("clears delivered notifications when none unread", () => {

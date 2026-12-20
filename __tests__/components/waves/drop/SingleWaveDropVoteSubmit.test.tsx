@@ -1,3 +1,5 @@
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { t } from "@/i18n/messages";
 import React from "react";
 import mojs from "@mojs/core";
 import { loadVoteAnimation } from "@/components/waves/drop/voteAnimation";
@@ -213,6 +215,26 @@ describe("SingleWaveDropVoteSubmit", () => {
     expect(
       screen.getByRole("button", { name: defaultIdleButtonLabel })
     ).toBeInTheDocument();
+  });
+
+  it("translates a successful vote without resubmitting", async () => {
+    const view = renderComponent({
+      submissionMode: SingleWaveDropVoteSubmissionMode.BACKGROUND_AFTER_AUTH,
+    });
+    try {
+      const button = screen.getByRole("button");
+      fireEvent.click(button);
+      await advanceTimers(300);
+      expect(button).toHaveAccessibleName("Voted");
+      act(() => saveLanguagePreference("fr-FR"));
+      expect(button).toHaveAccessibleName(
+        t("fr-FR", "waves.dropControls.dropVoting.votedStatus")
+      );
+      expect(commonApi.commonApiPost).toHaveBeenCalledTimes(1);
+    } finally {
+      view.unmount();
+      saveLanguagePreference(null);
+    }
   });
 
   it("loads the animation only on vote intent and plays it on first success", async () => {

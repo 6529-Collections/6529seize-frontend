@@ -147,6 +147,7 @@ describe("WaveTrustSignals", () => {
 
     expect(summaryBadge).not.toBeNull();
     expect(screen.queryByText("Score")).not.toBeInTheDocument();
+    expect(summaryBadge).toHaveClass("tw-min-h-6", "tw-min-w-[2.35rem]");
     expect(summaryBadge).not.toHaveAttribute("data-tooltip-content");
     expect(summaryBadge).not.toHaveAttribute("data-tooltip-id");
     expect(summaryBadge).not.toHaveAttribute("title");

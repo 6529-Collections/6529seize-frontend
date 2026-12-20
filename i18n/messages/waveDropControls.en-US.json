@@ -113,5 +113,17 @@
   "waveDropControls.vote.submitFailed": "Couldn't submit your rating.",
   "waveDropControls.metadata.requiredText": "\"{name}\" is required (type: text)",
   "waveDropControls.metadata.requiredNumber": "\"{name}\" is required (type: number)",
-  "waveDropControls.hashtag.nftAlt": "NFT {name}"
+  "waveDropControls.hashtag.nftAlt": "NFT {name}",
+  "waveDropControls.curation.noneManageable": "No curations you can manage",
+  "waveDropControls.curation.noneYet": "No curations yet",
+  "waveDropControls.reactions.total.one": "{count} reaction",
+  "waveDropControls.reactions.total.few": "{count} reactions",
+  "waveDropControls.reactions.total.many": "{count} reactions",
+  "waveDropControls.reactions.total.other": "{count} reactions",
+  "waveDropControls.reactions.profiles": "by {profiles}",
+  "waveDropControls.reactions.profilesWithMore": "by {profiles} {more}",
+  "waveDropControls.reactions.more.one": "and {count} other",
+  "waveDropControls.reactions.more.few": "and {count} others",
+  "waveDropControls.reactions.more.many": "and {count} others",
+  "waveDropControls.reactions.more.other": "and {count} others"
 }

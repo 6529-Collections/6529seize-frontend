@@ -1,3 +1,5 @@
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { t } from "@/i18n/messages";
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -188,6 +190,36 @@ describe("DefaultWaveWinnerDrop", () => {
       expect(onDropClick).toHaveBeenCalledTimes(3);
     }
   );
+
+  it("localizes an unknown voting unit and retains the negative sign", () => {
+    const view = render(
+      <DefaultWaveWinnersDrop
+        winner={{
+          ...winner,
+          drop: {
+            ...winner.drop,
+            wave: { voting_credit_type: "UNKNOWN" },
+            context_profile_context: { rating: -12345 },
+          },
+        }}
+        onDropClick={jest.fn()}
+      />
+    );
+    try {
+      expect(screen.getByText("-12,345")).toBeVisible();
+      expect(screen.getByText("votes")).toBeVisible();
+      act(() => saveLanguagePreference("de-DE"));
+      expect(screen.getByText("-12.345")).toBeVisible();
+      expect(
+        screen.getByText(
+          t("de-DE", "memes.waveFooter.uncastPower.votesVisible")
+        )
+      ).toBeVisible();
+    } finally {
+      view.unmount();
+      saveLanguagePreference(null);
+    }
+  });
 
   it("renders the winner identity section", () => {
     render(<DefaultWaveWinnersDrop winner={winner} onDropClick={jest.fn()} />);

@@ -138,5 +138,9 @@
   "waveDiscoveryScore.labels.visibilityFallback": "API visibility is shown without client reconciliation because this response did not include formula metadata.",
   "waveDiscoveryScore.labels.weightedSum": "Weighted component sum",
   "waveDiscoveryScore.labels.windowDetail": "trusted activity considered recent",
-  "waveDiscoveryScore.labels.withComputed": "{reported} (computed {computed})"
+  "waveDiscoveryScore.labels.withComputed": "{reported} (computed {computed})",
+  "waveDiscoveryScore.labels.tdhSources": "Creator + posters",
+  "waveDiscoveryScore.labels.qualityThreshold": "{threshold} quality",
+  "waveDiscoveryScore.labels.repMidpoint": "{rep} REP = {score}",
+  "waveDiscoveryScore.labels.inputExample": "{name} or {url}"
 }

@@ -135,6 +135,42 @@ describe("WaveScoreTransparencyPage", () => {
     });
   });
 
+  it("uses localized score examples, percentages and an accessible REP midpoint", () => {
+    const view = render(<WaveScoreTransparencyPage />);
+    try {
+      const input = screen.getByRole("textbox", { name: "Wave name or URL" });
+      expect(input).toHaveAttribute(
+        "placeholder",
+        "Memes-Chat or https://6529.io/waves/..."
+      );
+      expect(
+        screen.getByRole("img", {
+          name: "Wave REP component curve from negative REP to positive REP",
+        })
+      ).toHaveAccessibleDescription("0 REP = 50");
+      act(() => saveLanguagePreference("fr-FR"));
+      expect(input).toHaveAttribute(
+        "placeholder",
+        t("fr-FR", "waveDiscoveryScore.labels.inputExample", {
+          name: "Memes-Chat",
+          url: "https://6529.io/waves/...",
+        })
+      );
+      expect(screen.getByText("35 %")).toBeVisible();
+      expect(
+        screen.getByText(
+          t("fr-FR", "waveDiscoveryScore.labels.qualityThreshold", {
+            threshold: 25,
+          })
+        )
+      ).toBeVisible();
+      expect(fetchWaveByIdMock).not.toHaveBeenCalled();
+    } finally {
+      view.unmount();
+      saveLanguagePreference(null);
+    }
+  });
+
   it("updates the result, announcement and Markdown in place without another lookup", async () => {
     Object.defineProperty(window.navigator, "clipboard", {
       configurable: true,

@@ -139,5 +139,22 @@
   "waves.resultsPanel.leaderboard.showEarlierCount": "Show {count} earlier",
   "waves.resultsPanel.leaderboard.showLater": "Show later",
   "waves.resultsPanel.leaderboard.showLaterCount": "Show {count} later",
-  "waves.resultsPanel.leaderboard.votesGivenNow": "Votes Given Now"
+  "waves.resultsPanel.leaderboard.votesGivenNow": "Votes Given Now",
+  "waveResultsPanel.approvedAt": "Approved on {timestamp}",
+  "waveResultsPanel.hiddenWinners.one": "Hidden {count} winner with missing drop data.",
+  "waveResultsPanel.hiddenWinners.few": "Hidden {count} winners with missing drop data.",
+  "waveResultsPanel.hiddenWinners.many": "Hidden {count} winners with missing drop data.",
+  "waveResultsPanel.hiddenWinners.other": "Hidden {count} winners with missing drop data.",
+  "waveResultsPanel.winnerCount.one": "{count} winner",
+  "waveResultsPanel.winnerCount.few": "{count} winners",
+  "waveResultsPanel.winnerCount.many": "{count} winners",
+  "waveResultsPanel.winnerCount.other": "{count} winners",
+  "waveResultsPanel.viewMoreCount.one": "View {count} more",
+  "waveResultsPanel.viewMoreCount.few": "View {count} more",
+  "waveResultsPanel.viewMoreCount.many": "View {count} more",
+  "waveResultsPanel.viewMoreCount.other": "View {count} more",
+  "waveResultsPanel.viewMore": "View more",
+  "waveResultsPanel.loadingMore": "Loading...",
+  "waveResultsPanel.repAmount": "{amount} Rep",
+  "waveResultsPanel.nicAmount": "{amount} NIC"
 }

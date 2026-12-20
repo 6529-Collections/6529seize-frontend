@@ -1,3 +1,5 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import { t } from "@/i18n/messages";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import NextGenTokenDownload, {
@@ -71,6 +73,28 @@ it("downloads image when dropdown item clicked and image exists", async () => {
   expect(mockDownload).toHaveBeenCalledWith(
     "https://img.com/png1k/file.png",
     "7_1K.png"
+  );
+});
+
+it("formats image sizes and names the thumbnail without translating the file path", async () => {
+  globalThis.fetch = jest.fn().mockResolvedValue({
+    ok: true,
+    headers: { get: () => "1500000" },
+  });
+  render(
+    <RouteLanguageContext.Provider value="fr-FR">
+      <NextGenTokenDownload token={token} resolution={Resolution.Thumbnail} />
+    </RouteLanguageContext.Provider>
+  );
+  const label = t("fr-FR", "nextgenGallery.displayOptions.thumbnail");
+  const download = await screen.findByRole("button", {
+    name: t("fr-FR", "nextgen.token.downloadResolution", { resolution: label }),
+  });
+  expect(screen.getByText(/1,5\s*Mo/)).toHaveTextContent(label);
+  await userEvent.click(download);
+  expect(mockDownload).toHaveBeenCalledWith(
+    "https://img.com/thumbnail/file.png",
+    "7_THUMBNAIL.png"
   );
 });
 

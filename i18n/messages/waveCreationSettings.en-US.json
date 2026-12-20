@@ -54,5 +54,12 @@
   "waveCreationSettings.dropOrDragUpload": "or drag and drop",
   "waveCreationSettings.noGroupsFound": "No groups found",
   "waveCreationSettings.saveAction": "save",
-  "waveCreationSettings.votingPowerMultiplierHelp": "Optional. Leave blank to use each identity's full voting power. Set 1 for one identity = one vote."
+  "waveCreationSettings.votingPowerMultiplierHelp": "Optional. Leave blank to use each identity's full voting power. Set 1 for one identity = one vote.",
+  "waveCreationSettings.metadata.addMore": "Add more",
+  "waveCreationSettings.voting.memesTdh": "Memes TDH",
+  "waveCreationSettings.voting.intervalDuration": "This interval is longer than the wave duration. Choose a shorter interval, extend the wave end date, or clear the end date.",
+  "waveCreationSettings.voting.approvalInvalid": "Enter a whole number greater than 0, or leave blank for immediate approval.",
+  "waveCreationSettings.voting.approvalDuration": "This time is longer than the wave duration. Choose a shorter time, extend the wave end date, or clear the end date.",
+  "waveCreationSettings.voting.averagingMinimum": "Must be at least {minMinutes} minutes",
+  "waveCreationSettings.voting.averagingMaximum": "Must not exceed {maxHours} hours"
 }
