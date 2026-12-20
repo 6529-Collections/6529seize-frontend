@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-art-submission";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { withDisplayTimeZoneDate } from "@/lib/display-time-zone/displayTimeZone";
 import MediaTypeBadge from "@/components/drops/media/MediaTypeBadge";
@@ -39,6 +42,7 @@ interface ArtistActiveSubmissionContentProps {
 export const ArtistActiveSubmissionContent: React.FC<
   ArtistActiveSubmissionContentProps
 > = ({ user, isOpen, onClose, isApp = false }) => {
+  const locale = useBrowserLocale();
   const queryClient = useQueryClient();
   const { submissions, isLoading } = useUserArtSubmissions(
     isOpen ? user : undefined
@@ -112,7 +116,10 @@ export const ArtistActiveSubmissionContent: React.FC<
               <div className="tw-flex tw-flex-col tw-items-center tw-gap-4">
                 <div className="tw-h-8 tw-w-8 tw-animate-spin tw-rounded-full tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-400"></div>
                 <span className="tw-animate-fade-in-out tw-text-sm tw-text-iron-400">
-                  Loading submissions...
+                  {t(
+                    locale,
+                    "waves.artSubmission.active.submissionsLoadingStatus"
+                  )}
                 </span>
               </div>
             </div>
@@ -209,7 +216,12 @@ export const ArtistActiveSubmissionContent: React.FC<
                             />
                           </div>
                           <div className="tw-whitespace-nowrap tw-text-sm tw-text-iron-500">
-                            <span className="tw-font-normal">TDH total</span>
+                            <span className="tw-font-normal">
+                              {t(
+                                locale,
+                                "waves.artSubmission.active.tdhTotalLabel"
+                              )}
+                            </span>
                           </div>
                         </div>
                       </div>

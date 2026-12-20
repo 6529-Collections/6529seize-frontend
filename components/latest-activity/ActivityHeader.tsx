@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/network-browse";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import Link from "next/link";
@@ -22,7 +23,7 @@ export default function ActivityHeader({
         {showViewAll ? (
           <Link href="/nft-activity">
             <span className="tw-whitespace-nowrap tw-text-sm tw-font-semibold hover:tw-text-[#bbb] max-[800px]:tw-text-xs">
-              View All
+              {t(locale, "networkBrowse.activity.actionViewAll")}
             </span>
           </Link>
         ) : (

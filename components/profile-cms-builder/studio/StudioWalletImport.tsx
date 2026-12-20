@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/profile-cms-builder";
 import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
 

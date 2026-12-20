@@ -43,5 +43,7 @@
   "waves.creationSettings.vote.minimumTimeAboveThresholdUnitLabel": "Minimum time above threshold unit",
   "waves.creationSettings.winners.maxWinnersOptionalLabel": "Max Winners (optional)",
   "waves.creationSettings.winners.unlimitedHint": "Leave blank for unlimited winners.",
-  "waves.creationSettings.winners.winningPositionsLabel": "Winning Positions (e.g. 1-3, 5, 7-9)"
+  "waves.creationSettings.winners.winningPositionsLabel": "Winning Positions (e.g. 1-3, 5, 7-9)",
+  "waves.creationSettings.image.uploadControlPrompt": "Click to upload",
+  "waves.creationSettings.votes.wholeNumberGreaterThanZeroError": "Enter a whole number greater than 0."
 }

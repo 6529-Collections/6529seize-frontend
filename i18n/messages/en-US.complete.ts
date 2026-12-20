@@ -31,6 +31,7 @@ import { DROP_MEDIA_MESSAGES } from "@/i18n/namespaces/drop-media";
 import { GROUP_CRITERIA_MESSAGES } from "@/i18n/namespaces/group-criteria";
 import { NETWORK_BROWSE_MESSAGES } from "@/i18n/namespaces/network-browse";
 import { NEXTGEN_GALLERY_MESSAGES } from "@/i18n/namespaces/nextgen-gallery";
+import { PROFILE_CMS_BUILDER_MESSAGES } from "@/i18n/namespaces/profile-cms-builder";
 import { PROFILE_DISPLAY_MESSAGES } from "@/i18n/namespaces/profile-display";
 import { TOKEN_PICKER_MESSAGES } from "@/i18n/namespaces/token-picker";
 import { PROFILE_PROXY_MESSAGES } from "@/i18n/namespaces/profile-proxy";
@@ -109,6 +110,7 @@ export const EN_US_MESSAGES = {
   ...GROUP_CRITERIA_MESSAGES,
   ...NETWORK_BROWSE_MESSAGES,
   ...NEXTGEN_GALLERY_MESSAGES,
+  ...PROFILE_CMS_BUILDER_MESSAGES,
   ...PROFILE_DISPLAY_MESSAGES,
   ...TOKEN_PICKER_MESSAGES,
   ...PROFILE_PROXY_MESSAGES,

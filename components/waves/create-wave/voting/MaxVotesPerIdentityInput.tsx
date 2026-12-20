@@ -38,7 +38,10 @@ export default function MaxVotesPerIdentityInput({
   return (
     <VotingSettingBox
       errorId={errorId}
-      errorMessage="Enter a whole number greater than 0."
+      errorMessage={t(
+        locale,
+        "waves.creationSettings.votes.wholeNumberGreaterThanZeroError"
+      )}
       hasError={hasError}
       helpId={helpId}
       helpText={

@@ -1,7 +1,7 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import DistributionPlanSecondaryText from "@/components/distribution-plan-tool/common/DistributionPlanSecondaryText";
 import "@/i18n/namespaces/emma";
 import { useId, useState } from "react";
@@ -39,7 +39,9 @@ export default function SnapshotSelectTokenIds({
     <div className="tw-relative tw-px-6 tw-pb-6 tw-pt-4">
       <BuildPhaseFormConfigModalTitle title={title} onClose={onClose} />
       <DistributionPlanSecondaryText>
-        Include only wallets that hold <strong>ALL</strong> specific token IDs.
+        {tRich(locale, "emma.plan.tokenRequirement", {
+          all: <strong key="all">{t(locale, "emma.plan.filterAll")}</strong>,
+        })}
       </DistributionPlanSecondaryText>
 
       <div className="tw-mt-6">

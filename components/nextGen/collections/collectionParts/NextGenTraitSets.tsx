@@ -231,7 +231,7 @@ export default function NextGenTraitSets(
     if (sets.length === 0) {
       return (
         <div className="tw-py-8 tw-text-sm tw-text-iron-400">
-          No trait sets match the selected filters.
+          {t(locale, "nextgenGallery.traits.noMatchingTraitSets")}
         </div>
       );
     }
@@ -278,7 +278,7 @@ export default function NextGenTraitSets(
             )}/trait-sets`}
             className="tw-inline-flex tw-min-h-10 tw-items-center tw-gap-2 tw-rounded-lg tw-px-3 tw-py-2 tw-text-sm tw-font-semibold tw-text-iron-200 tw-no-underline tw-transition hover:tw-bg-white/5 hover:tw-text-white focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
           >
-            View All
+            {t(locale, "nextgenGallery.traits.viewAllAction")}
             <FontAwesomeIcon
               icon={faArrowCircleRight}
               className="tw-h-5 tw-w-5"
@@ -404,7 +404,7 @@ export default function NextGenTraitSets(
               )}/trait-sets`}
               className="tw-inline-flex tw-min-h-10 tw-items-center tw-justify-center tw-gap-2 tw-rounded-lg tw-px-3 tw-py-2 tw-text-sm tw-font-semibold tw-text-iron-200 tw-no-underline tw-transition hover:tw-bg-white/5 hover:tw-text-white focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
             >
-              View All Trait Sets
+              {t(locale, "nextgenGallery.traits.viewAllTraitSetsAction")}
               <FontAwesomeIcon
                 icon={faArrowCircleRight}
                 className="tw-h-5 tw-w-5"

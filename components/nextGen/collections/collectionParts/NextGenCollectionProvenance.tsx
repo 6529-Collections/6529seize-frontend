@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/nextgen-gallery";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import LatestActivityRow, {
@@ -162,7 +163,10 @@ export default function NextGenCollectionProvenance(props: Readonly<Props>) {
                   colSpan={4}
                   className="tw-border-0 tw-p-6 tw-text-center tw-text-base tw-text-iron-300"
                 >
-                  Loading provenance…
+                  {t(
+                    locale,
+                    "nextgenGallery.provenance.loadingProvenanceStatus"
+                  )}
                 </td>
               </tr>
             )}
@@ -173,7 +177,12 @@ export default function NextGenCollectionProvenance(props: Readonly<Props>) {
                     role="alert"
                     className="tw-flex tw-flex-wrap tw-items-center tw-justify-center tw-gap-3 tw-text-base tw-text-error"
                   >
-                    <span>Unable to load collection provenance.</span>
+                    <span>
+                      {t(
+                        locale,
+                        "nextgenGallery.provenance.provenanceLoadError"
+                      )}
+                    </span>
                     <button
                       type="button"
                       className="tw-rounded-lg tw-border tw-border-solid tw-border-iron-500 tw-bg-iron-800 tw-px-3 tw-py-2 tw-text-sm tw-font-semibold tw-text-white tw-transition-colors hover:tw-bg-iron-700 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
@@ -193,7 +202,10 @@ export default function NextGenCollectionProvenance(props: Readonly<Props>) {
                   colSpan={4}
                   className="tw-border-0 tw-p-6 tw-text-center tw-text-base tw-text-iron-300"
                 >
-                  No collection provenance entries found.
+                  {t(
+                    locale,
+                    "nextgenGallery.provenance.noProvenanceEntriesFound"
+                  )}
                 </td>
               </tr>
             )}

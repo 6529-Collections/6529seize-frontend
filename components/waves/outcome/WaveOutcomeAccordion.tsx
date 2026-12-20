@@ -126,7 +126,7 @@ export const WaveOutcomeAccordion: FC<WaveOutcomeAccordionProps> = ({
                   {formatNumberWithCommas(pool.amount)}
                 </div>
                 <div className={`tw-mt-[3px] ${OUTCOME_EYEBROW_CLASSES}`}>
-                  total pool
+                  {t(locale, "waves.resultsPanel.score.contestTotalPoolLabel")}
                 </div>
               </div>
             )}

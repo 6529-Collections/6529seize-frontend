@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/network-browse";
 import { useSetTitle } from "@/contexts/TitleContext";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import {
@@ -92,6 +95,7 @@ function XtdhGrantsCard() {
 }
 
 export default function CommunityDownloads() {
+  const locale = useBrowserLocale();
   const { hideNftPurchasing: hideSubscriptions } = useNftPurchasingVisibility();
   useSetTitle("Open Data");
 
@@ -135,7 +139,7 @@ export default function CommunityDownloads() {
   return (
     <div className="tw-container tw-mx-auto tw-px-4 tw-py-4 sm:tw-px-6 lg:tw-px-8">
       <div className="tw-mb-12">
-        <h1>Open Data</h1>
+        <h1>{t(locale, "networkBrowse.downloads.openDataHeading")}</h1>
       </div>
       <div className="tw-flex tw-flex-col tw-gap-4">
         <XtdhGrantsCard />

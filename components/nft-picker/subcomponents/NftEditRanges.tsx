@@ -178,7 +178,9 @@ export function NftEditRanges({
                   {copyStatus === "copied" ? (
                     <span className="tw-inline-flex tw-items-center tw-gap-2 tw-font-semibold tw-text-emerald-300">
                       <FontAwesomeIcon icon={faCheck} />
-                      <span>Copied!</span>
+                      <span>
+                        {t(locale, "tokenPicker.ranges.copyConfirmation")}
+                      </span>
                     </span>
                   ) : (
                     <>
@@ -218,7 +220,7 @@ export function NftEditRanges({
                 className="tw-bg-transparent desktop-hover:hover:tw-border-primary-500 desktop-hover:hover:tw-bg-transparent"
                 onClick={onClear}
               >
-                Clear All
+                {t(locale, "tokenPicker.ranges.actionClearAll")}
               </Button>
             )}
           </div>

@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import CircleLoader, {
@@ -42,6 +45,7 @@ export default function ArweaveSection({
   onStatusRefresh: () => Promise<void>;
   hasPendingChanges: boolean;
 }>) {
+  const locale = useBrowserLocale();
   const { setToast } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -93,9 +97,18 @@ export default function ArweaveSection({
           claim.animation_location ||
           claim.metadata_location) && (
           <div className={`tw-my-4 ${ARWEAVE_LINK_GRID}`}>
-            <ArweaveLinkRow label="Image" cid={claim.image_location} />
-            <ArweaveLinkRow label="Animation" cid={claim.animation_location} />
-            <ArweaveLinkRow label="Metadata" cid={claim.metadata_location} />
+            <ArweaveLinkRow
+              label={t(locale, "dropForge.craft.imageLabel")}
+              cid={claim.image_location}
+            />
+            <ArweaveLinkRow
+              label={t(locale, "dropForge.craft.animationLabel")}
+              cid={claim.animation_location}
+            />
+            <ArweaveLinkRow
+              label={t(locale, "dropForge.craft.metadataLabel")}
+              cid={claim.metadata_location}
+            />
           </div>
         )}
       {(isDraft || isPublishing) && (

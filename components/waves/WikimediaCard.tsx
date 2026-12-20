@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-link-previews";
 import { useEffect, useMemo, useState } from "react";
 
 import Image from "next/image";
@@ -409,6 +412,7 @@ const renderSkeleton = (href: string) => (
 );
 
 export default function WikimediaCard({ href }: WikimediaCardProps) {
+  const locale = useBrowserLocale();
   const [state, setState] = useState<CardState>({ type: "loading" });
 
   useEffect(() => {
@@ -466,10 +470,10 @@ export default function WikimediaCard({ href }: WikimediaCardProps) {
         <div className="tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/40 tw-p-6">
           <div className="tw-space-y-2 tw-text-center">
             <p className="tw-m-0 tw-text-sm tw-font-medium tw-text-iron-100">
-              Unable to load preview
+              {t(locale, "waves.linkPreview.media.wavePreviewLoadError")}
             </p>
             <p className="tw-m-0 tw-text-xs tw-text-iron-400">
-              Try opening the link directly on Wikimedia.
+              {t(locale, "waves.linkPreview.media.wavePreviewOpenOnWikimedia")}
             </p>
           </div>
         </div>
@@ -483,10 +487,10 @@ export default function WikimediaCard({ href }: WikimediaCardProps) {
         <div className="tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900/40 tw-p-6">
           <div className="tw-space-y-2 tw-text-center">
             <p className="tw-m-0 tw-text-sm tw-font-medium tw-text-iron-100">
-              Preview unavailable
+              {t(locale, "waves.linkPreview.media.wavePreviewUnavailable")}
             </p>
             <p className="tw-m-0 tw-text-xs tw-text-iron-400">
-              Try opening the link directly on Wikimedia.
+              {t(locale, "waves.linkPreview.media.wavePreviewOpenOnWikimedia")}
             </p>
           </div>
         </div>

@@ -47,5 +47,9 @@
   "waves.dropControls.waveChat.startConversationHeading": "Start the conversation",
   "waves.dropControls.waveGallery.loadingGalleryStatus": "Loading gallery...",
   "waves.dropControls.waveGallery.noMediaDropsMessage": "No media drops yet",
-  "waves.dropControls.waveGallery.noMediaMessage": "No media"
+  "waves.dropControls.waveGallery.noMediaMessage": "No media",
+  "waves.dropControls.technical.detailsLabel": "Technical details",
+  "waves.dropControls.technical.airdropLabel": "Airdrop",
+  "waves.dropControls.technical.allowlistLabel": "Allowlist",
+  "waves.dropControls.technical.tokenIdsLabel": "Token IDs"
 }

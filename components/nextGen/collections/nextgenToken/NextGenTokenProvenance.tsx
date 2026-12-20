@@ -64,7 +64,7 @@ export default function NextGenTokenProvenance(props: Readonly<Props>) {
   return (
     <section className="tw-min-w-0">
       <h2 className="tw-mb-5 tw-mt-0 tw-text-xl tw-font-semibold tw-tracking-tight tw-text-white sm:tw-text-2xl">
-        Provenance
+        {t(locale, "nextgenGallery.provenance.provenanceHeading")}
       </h2>
       <div className="tw-grid tw-min-w-0 tw-gap-5">
         <section className="tw-min-w-0 tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900/80 tw-p-4 sm:tw-p-5">
@@ -84,7 +84,7 @@ export default function NextGenTokenProvenance(props: Readonly<Props>) {
           ref={logsScrollTarget}
         >
           <h3 className="tw-mb-4 tw-mt-0 tw-text-xl tw-font-semibold tw-tracking-tight tw-text-white">
-            Collection Provenance
+            {t(locale, "nextgenGallery.provenance.collectionProvenanceHeading")}
           </h3>
           {!logsLoaded && (
             <output
@@ -99,7 +99,9 @@ export default function NextGenTokenProvenance(props: Readonly<Props>) {
               role="alert"
               className="tw-flex tw-flex-wrap tw-items-center tw-gap-3 tw-py-5 tw-text-error"
             >
-              <span>Unable to load collection provenance.</span>
+              <span>
+                {t(locale, "nextgenGallery.provenance.provenanceLoadError")}
+              </span>
               <button
                 type="button"
                 className={ERROR_ACTION_CLASSES}
@@ -111,7 +113,7 @@ export default function NextGenTokenProvenance(props: Readonly<Props>) {
           )}
           {logsLoaded && !logsError && logs.length === 0 && (
             <p className="tw-mb-0 tw-py-5 tw-text-iron-400">
-              No collection provenance entries found.
+              {t(locale, "nextgenGallery.provenance.noProvenanceEntriesFound")}
             </p>
           )}
           {logsLoaded && !logsError && logs.length > 0 && (

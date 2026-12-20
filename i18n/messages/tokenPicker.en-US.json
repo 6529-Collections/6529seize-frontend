@@ -17,5 +17,8 @@
   "tokenPicker.selected.accessibleName": "Selected tokens",
   "tokenPicker.suggestions.accessibleName": "NFT collections suggestions",
   "tokenPicker.suggestions.chooseCollection": "Choose an NFT collection from the following suggestions.",
-  "tokenPicker.suggestions.empty": "No suggestions available"
+  "tokenPicker.suggestions.empty": "No suggestions available",
+  "tokenPicker.list.noTokensAvailable": "No tokens available.",
+  "tokenPicker.ranges.actionClearAll": "Clear All",
+  "tokenPicker.ranges.copyConfirmation": "Copied"
 }
