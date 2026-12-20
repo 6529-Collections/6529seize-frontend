@@ -18,8 +18,8 @@ export default async function ValidatorKnownIssuesRoute() {
   return (
     <ValidatorDocPage
       section="known-issues"
-      eyebrow={<GuideCaption label="issues" />}
-      title={<GuideCaption label="issuesTitle" />}
+      eyebrow={<GuideCaption captionKey="issues" />}
+      title={<GuideCaption captionKey="issuesTitle" />}
       markdown={VALIDATOR_KNOWN_ISSUES_MARKDOWN}
     />
   );

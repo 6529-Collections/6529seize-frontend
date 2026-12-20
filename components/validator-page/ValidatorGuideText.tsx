@@ -57,12 +57,12 @@ export function GuideText({
 }
 
 export function GuideCaption({
-  label,
+  captionKey,
 }: {
-  readonly label: keyof typeof captions;
+  readonly captionKey: keyof typeof captions;
 }) {
   const locale = useBrowserLocale();
-  const key = captions[label];
+  const key = captions[captionKey];
   return <span lang={getMessageLocale(locale, key)}>{t(locale, key)}</span>;
 }
 

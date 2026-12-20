@@ -209,10 +209,7 @@ function isMessageToken(attribute, source, dictionary) {
     return Object.hasOwn(dictionary, text);
   if (prop !== "label") return false;
   return (
-    (tag === "StreamToolsLabel" &&
-      ["notice", "back", "eyebrow"].includes(text)) ||
-    (tag === "GuideCaption" &&
-      ["eyebrow", "guide", "contents", "diagram"].includes(text))
+    tag === "StreamToolsLabel" && ["notice", "back", "eyebrow"].includes(text)
   );
 }
 

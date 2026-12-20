@@ -32,7 +32,7 @@ export default function ValidatorDocPage({
             id="validator-doc-contents"
             className="tw-m-0 tw-text-sm tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400"
           >
-            <GuideCaption label="contents" />
+            <GuideCaption captionKey="contents" />
           </h2>
           <ol className="tw-mb-0 tw-mt-3 tw-grid tw-list-decimal tw-gap-x-8 tw-gap-y-1.5 tw-pl-5 tw-text-sm marker:tw-text-iron-500 sm:tw-grid-cols-2">
             {sections.map((entry) => (

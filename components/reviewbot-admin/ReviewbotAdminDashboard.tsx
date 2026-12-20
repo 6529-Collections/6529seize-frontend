@@ -354,25 +354,25 @@ function AdminSummaryTables({
       <UsageSection
         groups={summary.byRequestor}
         keyHeader={<AdminText id="requestor" />}
-        title="requestors"
+        titleKey="requestors"
       />
       <UsageAnalysisPanel analysis={summary.analysis} />
       <UsageSection
         groups={summary.byPrAuthor}
         keyHeader={<AdminText id="prAuthor" />}
-        title="prAuthors"
+        titleKey="prAuthors"
       />
       <UsageSection
         groups={summary.byRepo}
         keyHeader={<AdminText usage="reviewbotUsage.columns.repository" />}
-        title="repositories"
+        titleKey="repositories"
       />
       <UsageSection
         groups={summary.byProviderModel}
         keyHeader={<AdminText usage="reviewbotUsage.columns.providerModel" />}
-        title="providersModels"
+        titleKey="providersModels"
       />
-      <PrUsageSection groups={summary.byPr} title="pullRequests" />
+      <PrUsageSection groups={summary.byPr} titleKey="pullRequests" />
     </>
   );
 }
@@ -583,14 +583,14 @@ function MetricPair({
 function UsageSection({
   groups,
   keyHeader,
-  title,
+  titleKey,
 }: {
   readonly groups: readonly ReviewbotUsageGroup[];
   readonly keyHeader: ReactNode;
-  readonly title: AdminTableTitle;
+  readonly titleKey: AdminTableTitle;
 }) {
   return (
-    <AdminTable count={groups.length} title={title}>
+    <AdminTable count={groups.length} title={titleKey}>
       <thead>
         <tr className="tw-border-b tw-border-solid tw-border-white/10">
           <th
@@ -667,13 +667,13 @@ function UsageSection({
 
 function PrUsageSection({
   groups,
-  title,
+  titleKey,
 }: {
   readonly groups: readonly ReviewbotUsagePrGroup[];
-  readonly title: AdminTableTitle;
+  readonly titleKey: AdminTableTitle;
 }) {
   return (
-    <AdminTable count={groups.length} title={title}>
+    <AdminTable count={groups.length} title={titleKey}>
       <thead>
         <tr className="tw-border-b tw-border-solid tw-border-white/10">
           <th

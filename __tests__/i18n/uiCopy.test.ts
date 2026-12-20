@@ -90,7 +90,7 @@ it("ignores conditions, data, literal product names and source message selectors
         '{status === "ready" && user.name} {message.body} {amount} ETH',
         "</Button>;",
         "const info = <><span>OpenSea:</span><span>&#64;6529collections</span><span>&nbsp;</span></>;",
-        'const caption = <GuideCaption label="contents" />;',
+        'const caption = <GuideCaption captionKey="contents" />;',
         'const selector = <StreamToolsLabel label="notice" />;',
         'const tooltip = <ActivityTooltipText message="waves.send" />;',
         'const status = { message: "not submitted", type: "idle" };',

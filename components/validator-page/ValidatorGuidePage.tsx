@@ -80,7 +80,7 @@ function PathCard({
     <li className="tw-flex tw-min-w-0">
       <Link
         href={path.href}
-        className="tw-group tw-flex tw-w-full tw-min-w-0 tw-flex-col tw-break-words tw-gap-4 tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900/60 tw-p-5 tw-no-underline tw-transition hover:tw-border-primary-400/60 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-300"
+        className="tw-group tw-flex tw-w-full tw-min-w-0 tw-flex-col tw-gap-4 tw-break-words tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900/60 tw-p-5 tw-no-underline tw-transition hover:tw-border-primary-400/60 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-300"
       >
         <PathIcon index={index} />
         <div>
@@ -94,7 +94,7 @@ function PathCard({
             <GuideText text={path.summary} />
           </p>
         </div>
-        <dl className="tw-m-0 tw-grid tw-grid-cols-[minmax(0,auto)_minmax(0,1fr)] tw-break-words tw-gap-x-3 tw-gap-y-1.5 tw-text-sm tw-leading-6">
+        <dl className="tw-m-0 tw-grid tw-grid-cols-[minmax(0,auto)_minmax(0,1fr)] tw-gap-x-3 tw-gap-y-1.5 tw-break-words tw-text-sm tw-leading-6">
           {path.facts.map((fact) => (
             <div key={fact.label} className="tw-contents">
               <dt className="tw-text-iron-400">
@@ -151,7 +151,7 @@ function GuidePages({ current }: { readonly current: string }) {
         id="validator-guide-pages"
         className="tw-m-0 tw-text-sm tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400"
       >
-        <GuideCaption label="guide" />
+        <GuideCaption captionKey="guide" />
       </h2>
       <ol className="tw-mb-0 tw-mt-3 tw-grid tw-list-none tw-gap-x-8 tw-gap-y-1.5 tw-p-0 tw-text-sm sm:tw-grid-cols-2">
         {VALIDATOR_GUIDE_PAGES.map((page) => (
@@ -184,7 +184,7 @@ function StartPage({ page }: { readonly page: ValidatorGuidePageText }) {
   return (
     <>
       <ValidatorPageHeader
-        eyebrow={<GuideCaption label="eyebrow" />}
+        eyebrow={<GuideCaption captionKey="eyebrow" />}
         title={<GuideText text={page.title} />}
       >
         <div className="tw-mt-4 tw-max-w-3xl [&_p]:tw-text-lg [&_p]:tw-leading-8">
@@ -226,7 +226,7 @@ function DocPage({ page }: { readonly page: ValidatorGuidePageText }) {
   return (
     <>
       <ValidatorPageHeader
-        eyebrow={<GuideCaption label="eyebrow" />}
+        eyebrow={<GuideCaption captionKey="eyebrow" />}
         title={<GuideText text={page.title} />}
       />
       {sections.length >= 3 && (
@@ -238,7 +238,7 @@ function DocPage({ page }: { readonly page: ValidatorGuidePageText }) {
             id="validator-guide-contents"
             className="tw-m-0 tw-text-sm tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-400"
           >
-            <GuideCaption label="contents" />
+            <GuideCaption captionKey="contents" />
           </h2>
           <ol className="tw-mb-0 tw-mt-3 tw-grid tw-list-none tw-gap-x-8 tw-gap-y-1.5 tw-p-0 tw-text-sm sm:tw-grid-cols-2">
             {sections.map((entry) => (

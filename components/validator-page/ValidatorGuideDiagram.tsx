@@ -76,7 +76,7 @@ export default function ValidatorGuideDiagram() {
   return (
     <figure className="tw-m-0 tw-mt-8">
       <figcaption className="tw-sr-only">
-        <GuideCaption label="diagram" />
+        <GuideCaption captionKey="diagram" />
       </figcaption>
       <ol className="tw-m-0 tw-grid tw-list-none tw-gap-8 tw-p-0 md:tw-grid-cols-3 md:tw-gap-10">
         {STEPS.map((step, index) => (
