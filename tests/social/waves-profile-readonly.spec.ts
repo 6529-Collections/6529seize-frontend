@@ -218,7 +218,8 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       name: "Sign in for P2P",
       exact: true,
     });
-    await expect(signIn).toBeVisible();
+    // The peer button loads separately and waits for wallet state after the Wave header appears.
+    await expect(signIn).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     await expect(signIn).toBeEnabled();
     await expect(
       page.getByRole("button", { name: "Join on this device", exact: true })

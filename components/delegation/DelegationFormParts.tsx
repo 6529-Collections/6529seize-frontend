@@ -475,6 +475,33 @@ function publishDelegationEvent({
   notify({ status, title, transactionHash });
 }
 
+function useDelegationEvents(
+  write: Pick<ReturnType<typeof useWriteContract>, "data" | "error">,
+  receipt: Pick<
+    ReturnType<typeof useWaitForTransactionReceipt>,
+    "isLoading" | "isSuccess" | "isError" | "error"
+  >,
+  onEvent: (event: DelegationEvent) => void
+) {
+  // A title, locale or listener change must not replay a receipt, including
+  // the success handler that closes the form.
+  const publish = useEffectEvent(onEvent);
+  const { data: transactionHash, error: writeError } = write;
+  const { isLoading, isSuccess, isError, error } = receipt;
+  useEffect(() => {
+    if (writeError) publish({ status: "startFailed", error: writeError });
+  }, [writeError]);
+
+  useEffect(() => {
+    if (!transactionHash) return;
+    if (isLoading)
+      publish({ status: "submitted", transactionHash, error: null });
+    else if (isSuccess)
+      publish({ status: "success", transactionHash, error: null });
+    else if (isError) publish({ status: "error", transactionHash, error });
+  }, [transactionHash, isLoading, isSuccess, isError, error]);
+}
+
 export function DelegationSubmitGroups(
   props: Readonly<{
     title: string;
@@ -538,9 +565,7 @@ export function DelegationSubmitGroups(
     }
   }
 
-  // A title, locale or listener change must not replay a receipt, including
-  // the success handler that closes the form.
-  const publish = useEffectEvent((event: DelegationEvent) => {
+  useDelegationEvents(writeDelegation, waitWriteDelegation, (event) => {
     publishDelegationEvent({
       event,
       notify: onSetToast,
@@ -548,31 +573,6 @@ export function DelegationSubmitGroups(
       locale: uiLocale3,
     });
   });
-  useEffect(() => {
-    if (writeDelegation.error)
-      publish({ status: "startFailed", error: writeDelegation.error });
-  }, [writeDelegation.error]);
-
-  useEffect(() => {
-    const transactionHash = writeDelegation.data;
-    if (!transactionHash) return;
-    if (waitWriteDelegation.isLoading)
-      publish({ status: "submitted", transactionHash, error: null });
-    else if (waitWriteDelegation.isSuccess)
-      publish({ status: "success", transactionHash, error: null });
-    else if (waitWriteDelegation.isError)
-      publish({
-        status: "error",
-        transactionHash,
-        error: waitWriteDelegation.error,
-      });
-  }, [
-    writeDelegation.data,
-    waitWriteDelegation.isLoading,
-    waitWriteDelegation.isSuccess,
-    waitWriteDelegation.isError,
-    waitWriteDelegation.error,
-  ]);
 
   function isLoading() {
     return writeDelegation.isPending || waitWriteDelegation.isLoading;

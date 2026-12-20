@@ -29,7 +29,7 @@ describe("Proxy expiry in the mobile time selector", () => {
   it("keeps the deadline on language changes and updates it when the sheet unit changes", () => {
     jest.useFakeTimers().setSystemTime(new Date("2026-01-15T12:00:00Z"));
     jest.mocked(useBrowserLocale).mockReturnValue("en-US");
-    const currentTime = Date.now() + 2 * 60 * 60 * 1000;
+    const currentTime = Date.now() + 2 * 60 * 60 * 1000 + 12_345;
     const expiry = () => Number(screen.getByTestId("expiry").textContent);
     const { rerender } = render(
       <Sheet currentTime={currentTime} timeMode={TimeMode.HOURS} />

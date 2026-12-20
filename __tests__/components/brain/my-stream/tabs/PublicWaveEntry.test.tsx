@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import PublicWaveEntry from "@/components/brain/my-stream/tabs/PublicWaveEntry";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
@@ -67,6 +68,37 @@ beforeEach(() => {
   mockSelection = { waveUuid: selectedId };
   mockAuthenticated = false;
   mockDirect = false;
+});
+
+it("renders sign-in on the first client render without loading enrollment", () => {
+  const tree = <PublicWaveEntry wave={publicChat as ApiWave} />;
+  expect(renderToString(tree)).toBe("");
+  render(tree);
+  expect(screen.getByRole("button", { name: "Sign in for P2P" })).toBeEnabled();
+  expect(mockPeerAccount).not.toHaveBeenCalled();
+  expect(mockConnect).not.toHaveBeenCalled();
+  expect(mockSign).not.toHaveBeenCalled();
+});
+
+it.each([false, true])(
+  "keeps controls off unsupported devices (authenticated: %s)",
+  (authenticated) => {
+    mockOrigin = null;
+    mockAuthenticated = authenticated;
+    mockDirect = authenticated;
+    expect(renderWave().container).toBeEmptyDOMElement();
+    expect(mockPeerAccount).not.toHaveBeenCalled();
+    expect(mockSign).not.toHaveBeenCalled();
+  }
+);
+
+it("does not offer sign-in or enrollment to a connected proxy", () => {
+  mockAuthenticated = true;
+  mockDirect = false;
+  expect(renderWave().container).toBeEmptyDOMElement();
+  expect(mockConnect).not.toHaveBeenCalled();
+  expect(mockPeerAccount).not.toHaveBeenCalled();
+  expect(mockSign).not.toHaveBeenCalled();
 });
 
 it("opens ordinary sign-in without creating a peer session or signing", async () => {
