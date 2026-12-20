@@ -130,7 +130,10 @@ const Stat = ({
   ) : null;
 
 function marketAmount(value?: number | null) {
-  return value == null || value === 0 || Number.isNaN(value) ? null : value;
+  if (typeof value !== "number" || value === 0 || Number.isNaN(value)) {
+    return null;
+  }
+  return value;
 }
 
 const formatPrice = (locale: SupportedLocale, value: number) =>
