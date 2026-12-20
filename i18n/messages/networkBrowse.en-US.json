@@ -1,4 +1,6 @@
 {
+  "networkBrowse.mintMetrics.recent.one": "Last {count} Mint",
+  "networkBrowse.mintMetrics.recent.other": "Last {count} Mints",
   "networkBrowse.leaderboard.noResults": "No results found. Change filters and try again.",
   "networkBrowse.leaderboard.scrollLeft": "Scroll table left",
   "networkBrowse.leaderboard.scrollRight": "Scroll table right",

@@ -1,3 +1,4 @@
+import originalClauses from "@/i18n/messages/legalOriginalClauses.en-US.json";
 import { createHash } from "node:crypto";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -18,6 +19,16 @@ import AboutCookiePolicy from "@/components/about/AboutCookiePolicy";
 import AboutCopyright from "@/components/about/AboutCopyright";
 import DisputeResolutionPage from "@/app/dispute-resolution/page.client";
 import AboutLicense from "@/components/about/AboutLicense";
+it("keeps the verbatim policy file limited to the five published clauses", () => {
+  expect(Object.keys(originalClauses).sort()).toEqual([
+    "legal.cookies.performance.description",
+    "legal.dispute.intro.clause2",
+    "legal.privacy.use.clause5",
+    "legal.terms.externalPlatforms.clause2",
+    "legal.terms.release.clause2",
+  ]);
+});
+
 it.each([
   {
     Page: AboutTermsOfService,

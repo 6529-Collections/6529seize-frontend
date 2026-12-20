@@ -4657,6 +4657,15 @@ export const EN_US_ROOT_MESSAGES = {
     "{phase} · {airdrop}x Airdrop · {allowlist}x Allowlist",
   "subscriptions.page.refreshError":
     "Some subscription data could not be refreshed. Previously loaded data may be out of date.",
+  "subscriptions.upcoming.changeError": "Could not change token subscription.",
+  "subscriptions.upcoming.countError": "Could not update subscription count.",
+  "subscriptions.upcoming.countLabel": "Subscription Count: x{count}",
+  "subscriptions.upcoming.countUpdatedDetail": "{title} #{token}: {count}.",
+  "subscriptions.upcoming.selectQuantity":
+    "Select subscription quantity for {title}",
+  "subscriptions.upcoming.subscribeSuccess": "Subscribed.",
+  "subscriptions.upcoming.tokenTitle": "{title} #{token}",
+  "subscriptions.upcoming.unsubscribeSuccess": "Unsubscribed.",
   "subscriptions.upcoming.subscribed": "Subscribed",
   "subscriptions.upcoming.notSubscribed": "Not subscribed",
   "subscriptions.upcoming.quantity":

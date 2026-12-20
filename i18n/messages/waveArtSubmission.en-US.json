@@ -1,4 +1,8 @@
 {
+  "waves.artSubmission.agreement.confirmation": "I have read and understood the above and will certify it with a signature from my wallet.",
+  "waves.artSubmission.airdrop.overLimit": "{count} over limit",
+  "waves.artSubmission.airdrop.remaining": "{count} remaining",
+  "waves.artSubmission.airdrop.totalAllocated": "Total allocated: {allocated} / {total}",
   "waves.artSubmission.artworkUpload.previewAlt": "Artwork preview",
   "waves.artSubmission.artworkUpload.uploadArtworkLabel": "Upload artwork",
   "waves.artSubmission.compatibility.checkingVideo": "Checking video compatibility...",

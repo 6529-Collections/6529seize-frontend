@@ -250,7 +250,7 @@
   "browserWalletNetwork.validationError": "Error: {message}",
   "browserWalletNetwork.unknownError": "Unknown error",
   "browserWalletNetwork.clearAndRetry": "- Clear the form and try again",
-  "browserWalletNetwork.privateKeyValid": "Private Key is Valid!",
+  "browserWalletNetwork.privateKeyValid": "Private key is valid",
   "browserWalletNetwork.importedAddress": "- Address: {address}",
   "browserWalletNetwork.writeFileError": "Unable to write file",
   "browserWalletNetwork.encryptedFileTitle": "Encrypted Wallet Recovery File",
