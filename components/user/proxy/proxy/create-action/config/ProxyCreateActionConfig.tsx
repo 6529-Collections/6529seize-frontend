@@ -11,6 +11,7 @@ import ProxyCreateActionConfigPublishCms from "./ProxyCreateActionConfigPublishC
 import ProxyCreateActionConfigRateWaveDrop from "./ProxyCreateActionConfigRateWaveDrop";
 import ProxyCreateActionConfigReadWave from "./ProxyCreateActionConfigReadWave";
 import CommonTimeSelect from "@/components/utils/time/CommonTimeSelect";
+import { useTimeSelection } from "@/components/utils/time/useTimeSelection";
 import { TimeMode } from "@/components/utils/time/common-time-select.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -39,7 +40,9 @@ export default function ProxyCreateActionConfig({
 }) {
   const locale = useBrowserLocale();
   const [isEndTimeDisabled, setIsEndTimeDisabled] = useState<boolean>(true);
-  const [endTime, setEndTime] = useState<number | null>(null);
+  const [savedEndTime, setSavedEndTime] = useState<number | null>(null);
+  const { input, reset } = useTimeSelection(null, timeMode, onTimeModeChange);
+  const endTime = isEndTimeDisabled ? null : input.expiryMillis;
 
   const submit = async (action: CreateProxyAction) => {
     if (isEndTimeDisabled) {
@@ -127,7 +130,12 @@ export default function ProxyCreateActionConfig({
           isActive={isEndTimeDisabled}
           setIsActive={(disabled) => {
             setIsEndTimeDisabled(disabled);
-            if (disabled) onTimeModeChange?.(TimeMode.HOURS);
+            if (disabled) {
+              setSavedEndTime(input.expiryMillis);
+              input.onTimeModeChange(TimeMode.HOURS);
+            } else {
+              reset(savedEndTime);
+            }
           }}
         />
         {!isEndTimeDisabled && (
@@ -139,11 +147,8 @@ export default function ProxyCreateActionConfig({
             </span>
             <CommonTimeSelect
               layout="row"
-              currentTime={endTime}
-              onMillis={setEndTime}
+              {...input}
               disabled={isEndTimeDisabled}
-              timeMode={timeMode}
-              onTimeModeChange={onTimeModeChange}
               onTimeModeClick={onTimeModeClick}
             />
           </div>

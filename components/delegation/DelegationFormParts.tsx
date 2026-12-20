@@ -16,7 +16,6 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   useEffect,
   useEffectEvent,
-  useRef,
   useId,
   useState,
   type ComponentPropsWithoutRef,
@@ -422,6 +421,60 @@ function gasErrorMessage(locale: SupportedLocale, error: string) {
   return error;
 }
 
+type DelegationReceiptState = "submitted" | "success" | "error";
+
+type DelegationEvent =
+  | { readonly status: "startFailed"; readonly error: { message?: string } }
+  | {
+      readonly status: DelegationReceiptState;
+      readonly transactionHash: string;
+      readonly error: { message?: string } | null | undefined;
+    };
+
+function publishDelegationEvent({
+  event,
+  notify,
+  title,
+  locale,
+}: Readonly<{
+  event: DelegationEvent;
+  notify: (toast: DelegationToastState) => void;
+  title: string;
+  locale: SupportedLocale;
+}>) {
+  if (event.status === "startFailed") {
+    notify({
+      status: "error",
+      title,
+      message: getTransactionErrorToastMessage(
+        event.error,
+        t(locale, "delegationForms.transaction.startFailed")
+      ),
+    });
+    return;
+  }
+  const { status, transactionHash, error } = event;
+  // Keep polling and the wallet notification on the same transaction transition.
+  if (status === "submitted") {
+    notePostWriteSubmitted(transactionHash);
+  } else {
+    notePostWriteSettled(transactionHash, status === "success");
+  }
+  if (status === "error") {
+    notify({
+      status,
+      transactionHash,
+      title: t(locale, "delegationForms.transaction.failed", { title }),
+      message: getTransactionErrorToastMessage(
+        error,
+        t(locale, "delegationForms.transaction.receiptFailed")
+      ),
+    });
+    return;
+  }
+  notify({ status, title, transactionHash });
+}
+
 export function DelegationSubmitGroups(
   props: Readonly<{
     title: string;
@@ -485,71 +538,40 @@ export function DelegationSubmitGroups(
     }
   }
 
-  // The transaction can outlive the render that started it. Use the current
-  // toast listener without replaying a receipt when that listener changes.
-  const toastListener = useRef<typeof onSetToast | null>(null);
-  useEffect(() => {
-    toastListener.current = onSetToast;
-  }, [onSetToast]);
-
-  // A language change alone must not replay a receipt or its success callback.
-  const handleWriteChange = useEffectEvent(() => {
-    if (writeDelegation.error) {
-      toastListener.current?.({
-        status: "error",
-        title,
-        message: getTransactionErrorToastMessage(
-          writeDelegation.error,
-          t(uiLocale3, "delegationForms.transaction.startFailed")
-        ),
-      });
-    }
-    if (writeDelegation.data) {
-      // Every delegation screen re-reads the chain while this write is
-      // pending and shortly after it is confirmed, even if this form closes.
-      if (waitWriteDelegation.isLoading) {
-        notePostWriteSubmitted(writeDelegation.data);
-      } else if (waitWriteDelegation.isSuccess) {
-        notePostWriteSettled(writeDelegation.data, true);
-      } else if (waitWriteDelegation.isError) {
-        notePostWriteSettled(writeDelegation.data, false);
-      }
-      if (waitWriteDelegation.isLoading) {
-        toastListener.current?.({
-          status: "submitted",
-          title,
-          transactionHash: writeDelegation.data,
-        });
-      } else if (waitWriteDelegation.isSuccess) {
-        toastListener.current?.({
-          status: "success",
-          title,
-          transactionHash: writeDelegation.data,
-        });
-      } else if (waitWriteDelegation.isError) {
-        toastListener.current?.({
-          status: "error",
-          title: t(uiLocale3, "delegationForms.transaction.failed", {
-            title,
-          }),
-          message: getTransactionErrorToastMessage(
-            waitWriteDelegation.error,
-            t(uiLocale3, "delegationForms.transaction.receiptFailed")
-          ),
-          transactionHash: writeDelegation.data,
-        });
-      }
-    }
+  // A title, locale or listener change must not replay a receipt, including
+  // the success handler that closes the form.
+  const publish = useEffectEvent((event: DelegationEvent) => {
+    publishDelegationEvent({
+      event,
+      notify: onSetToast,
+      title,
+      locale: uiLocale3,
+    });
   });
   useEffect(() => {
-    handleWriteChange();
+    if (writeDelegation.error)
+      publish({ status: "startFailed", error: writeDelegation.error });
+  }, [writeDelegation.error]);
+
+  useEffect(() => {
+    const transactionHash = writeDelegation.data;
+    if (!transactionHash) return;
+    if (waitWriteDelegation.isLoading)
+      publish({ status: "submitted", transactionHash, error: null });
+    else if (waitWriteDelegation.isSuccess)
+      publish({ status: "success", transactionHash, error: null });
+    else if (waitWriteDelegation.isError)
+      publish({
+        status: "error",
+        transactionHash,
+        error: waitWriteDelegation.error,
+      });
   }, [
-    writeDelegation.error,
     writeDelegation.data,
-    waitWriteDelegation.error,
-    waitWriteDelegation.isError,
     waitWriteDelegation.isLoading,
     waitWriteDelegation.isSuccess,
+    waitWriteDelegation.isError,
+    waitWriteDelegation.error,
   ]);
 
   function isLoading() {
