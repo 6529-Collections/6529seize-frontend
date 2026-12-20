@@ -1,3 +1,4 @@
+import { selectCountKey } from "@/i18n/count-key";
 import { CmsInspectableArtwork } from "./CmsArtLightbox";
 import {
   formatCmsDate,
@@ -41,9 +42,10 @@ export function CmsStudioWalletContent({
           <span>
             {t(
               context.locale,
-              wallets.length === 1
-                ? "profileCms.walletGallery.summary.one"
-                : "profileCms.walletGallery.summary.many",
+              selectCountKey(context.locale, wallets.length, {
+                one: "profileCms.walletGallery.summary.one",
+                other: "profileCms.walletGallery.summary.many",
+              }),
               { count: formatInteger(context.locale, wallets.length) }
             )}
           </span>

@@ -2,6 +2,7 @@ export const EN_US_DROP_METADATA_MESSAGES = {
   "waves.metadata.missingName": "Enter a field name.",
   "waves.metadata.title": "Metadata",
   "waves.metadata.fields.one": "{count} field",
+  "waves.metadata.fields.few": "{count} fields",
   "waves.metadata.fields.other": "{count} fields",
   "waves.metadata.required": "Required",
   "waves.metadata.description":
@@ -21,6 +22,7 @@ export const FR_FR_DROP_METADATA_MESSAGES = {
   "waves.metadata.missingName": "Saisissez un nom de champ.",
   "waves.metadata.title": "Métadonnées",
   "waves.metadata.fields.one": "{count} champ",
+  "waves.metadata.fields.few": "{count} champs",
   "waves.metadata.fields.other": "{count} champs",
   "waves.metadata.required": "Obligatoire",
   "waves.metadata.description":
@@ -41,6 +43,7 @@ export const ES_ES_DROP_METADATA_MESSAGES = {
   "waves.metadata.missingName": "Introduce un nombre de campo.",
   "waves.metadata.title": "Metadatos",
   "waves.metadata.fields.one": "{count} campo",
+  "waves.metadata.fields.few": "{count} campos",
   "waves.metadata.fields.other": "{count} campos",
   "waves.metadata.required": "Obligatorio",
   "waves.metadata.description": "Añade detalles que se incluirán en tu drop.",
@@ -60,6 +63,7 @@ export const DE_DE_DROP_METADATA_MESSAGES = {
   "waves.metadata.missingName": "Gib einen Feldnamen ein.",
   "waves.metadata.title": "Metadaten",
   "waves.metadata.fields.one": "{count} Feld",
+  "waves.metadata.fields.few": "{count} Felder",
   "waves.metadata.fields.other": "{count} Felder",
   "waves.metadata.required": "Erforderlich",
   "waves.metadata.description":

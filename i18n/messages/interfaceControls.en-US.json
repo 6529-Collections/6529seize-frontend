@@ -37,7 +37,7 @@
   "interface.nextDropValue": "Next drop {value}",
   "home.nowMinting.status.unavailable": "Error fetching mint information. Please try again later.",
   "home.nowMinting.status.complete": "Mint Complete",
-  "home.nowMinting.status.soldOut": "All editions have been minted!",
+  "home.nowMinting.status.soldOut": "All editions have been minted.",
   "home.nowMinting.status.finalized": "Minting for this drop has ended.",
   "user.collected.stats.walletActivity.forAmount": "for {amount}",
   "user.collected.stats.walletActivity.action.airdropped": "{wallet} airdropped {item} {recipient}",

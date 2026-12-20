@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { isAuthResolving } from "@/components/auth/authResolution";
 import { useAuth } from "@/components/auth/Auth";
@@ -198,9 +199,10 @@ function ModerationQueueCard({
         <span>
           {t(
             locale,
-            item.report_count === 1
-              ? "contentModeration.moderator.reportCount.one"
-              : "contentModeration.moderator.reportCount.many",
+            selectCountKey(locale, item.report_count, {
+              one: "contentModeration.moderator.reportCount.one",
+              other: "contentModeration.moderator.reportCount.many",
+            }),
             { count: formatInteger(locale, item.report_count) }
           )}
         </span>

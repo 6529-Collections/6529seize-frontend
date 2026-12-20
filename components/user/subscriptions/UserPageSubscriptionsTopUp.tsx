@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import DesktopWalletTransactionGate from "@/components/desktop/DesktopWalletTransactionGate";
 import {
   useCallback,
@@ -253,10 +254,11 @@ function getCoverageTopUpDescription(
   fundedDrops: number,
   tokenId: number
 ): string {
-  const messageKey =
-    fundedDrops === 1
-      ? "subscriptions.topUp.coversDrops.one"
-      : "subscriptions.topUp.coversDrops.many";
+  const messageKey = selectCountKey(locale, fundedDrops, {
+    one: "subscriptions.topUp.coversDrops.one",
+    other: "subscriptions.topUp.coversDrops.many",
+    few: "subscriptions.topUp.coversDrops.few",
+  });
   return t(locale, messageKey, {
     count: formatInteger(locale, fundedDrops),
     token: formatInteger(locale, tokenId),
@@ -535,10 +537,10 @@ function SubscriptionTopUpForm({
 
   let modalSubtitle: string | undefined;
   if (topUpAmount !== null && topUpCardCount !== null) {
-    const modalSubtitleKey =
-      topUpCardCount === 1
-        ? "subscriptions.topUp.modalSubtitle.one"
-        : "subscriptions.topUp.modalSubtitle.many";
+    const modalSubtitleKey = selectCountKey(locale, topUpCardCount, {
+      one: "subscriptions.topUp.modalSubtitle.one",
+      other: "subscriptions.topUp.modalSubtitle.many",
+    });
     modalSubtitle = t(locale, modalSubtitleKey, {
       amount: formatSubscriptionEth(locale, topUpAmount),
       count: formatInteger(locale, topUpCardCount),
@@ -654,7 +656,7 @@ function SubscriptionTopUpForm({
               aria-label={t(locale, "subscriptions.topUp.customLabel")}
               aria-describedby={selectionDescriptionId}
               value={memeCount}
-              className="tw-pointer-events-auto tw-relative tw-col-start-3 tw-row-span-2 tw-row-start-1 tw-min-h-11 tw-w-24 tw-min-w-0 tw-rounded-lg tw-border tw-border-solid tw-border-iron-600 tw-bg-iron-900 tw-px-3 tw-py-2 tw-text-[15px] tw-font-medium tw-tabular-nums tw-text-iron-100 [color-scheme:dark] placeholder:tw-text-iron-500 focus:tw-border-primary-400 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-primary-400/25 sm:tw-w-28"
+              className="tw-pointer-events-auto tw-relative tw-col-start-3 tw-row-span-2 tw-row-start-1 tw-min-h-11 tw-w-24 tw-min-w-0 tw-rounded-lg tw-border tw-border-solid tw-border-iron-600 tw-bg-iron-900 tw-px-3 tw-py-2 tw-text-[15px] tw-font-medium tw-tabular-nums tw-text-iron-100 placeholder:tw-text-iron-500 focus:tw-border-primary-400 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-primary-400/25 sm:tw-w-28 [color-scheme:dark]"
               onFocus={() => setSelectedOption("other")}
               onChange={(event) => {
                 setError("");

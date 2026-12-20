@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import type { Distribution } from "@/entities/IDistribution";
 import { formatMintPhaseName } from "@/helpers/manifold-display-helpers";
 import { Time } from "@/helpers/time";
@@ -130,9 +131,11 @@ function getEligibleMintsDetails(
     return {
       text: t(
         locale,
-        allowlist === 1
-          ? "theMemes.mint.phaseEligibility.allowlist.one"
-          : "theMemes.mint.phaseEligibility.allowlist.many",
+        selectCountKey(locale, allowlist, {
+          one: "theMemes.mint.phaseEligibility.allowlist.one",
+          other: "theMemes.mint.phaseEligibility.allowlist.many",
+          few: "theMemes.mint.phaseEligibility.allowlist.few",
+        }),
         params
       ),
       className: ELIGIBLE_CLASS_NAME,

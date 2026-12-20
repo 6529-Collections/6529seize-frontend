@@ -214,6 +214,6 @@ describe("PaymentConfig", () => {
       <PaymentConfig {...defaultProps} paymentInfoLengthStatus={status} />
     );
 
-    expect(screen.getByText("4600/5000 characters.")).toBeInTheDocument();
+    expect(screen.getByText("4,600/5,000 characters.")).toBeInTheDocument();
   });
 });

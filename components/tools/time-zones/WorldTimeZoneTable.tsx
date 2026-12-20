@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import clsx from "clsx";
 import {
   useDeferredValue,
@@ -10,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { formatInteger, selectPluralCategory } from "@/i18n/format";
+import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
@@ -66,10 +67,11 @@ function getResultCountText(
       total: formatInteger(locale, count),
     });
   }
-  const key =
-    selectPluralCategory(locale, count) === "one"
-      ? "tools.timeZones.table.resultCount.one"
-      : "tools.timeZones.table.resultCount.other";
+  const key = selectCountKey(locale, count, {
+    one: "tools.timeZones.table.resultCount.one",
+    other: "tools.timeZones.table.resultCount.other",
+    few: "tools.timeZones.table.resultCount.few",
+  });
   return t(locale, key, { count: formatInteger(locale, count) });
 }
 
@@ -303,10 +305,11 @@ export default function WorldTimeZoneTable({
     }));
   };
 
-  const unsupportedKey =
-    selectPluralCategory(locale, unsupportedCount) === "one"
-      ? "tools.timeZones.table.unsupported.one"
-      : "tools.timeZones.table.unsupported.other";
+  const unsupportedKey = selectCountKey(locale, unsupportedCount, {
+    one: "tools.timeZones.table.unsupported.one",
+    other: "tools.timeZones.table.unsupported.other",
+    few: "tools.timeZones.table.unsupported.few",
+  });
 
   return (
     <section

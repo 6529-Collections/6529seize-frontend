@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import type { ReactElement, ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Hex } from "viem";
@@ -95,10 +96,11 @@ function ValidatorList({
 }) {
   const locale = useBrowserLocale();
   const count = list.length;
-  const countKey =
-    count === 1
-      ? "identityPage.validators.count.one"
-      : "identityPage.validators.count.other";
+  const countKey = selectCountKey(locale, count, {
+    one: "identityPage.validators.count.one",
+    other: "identityPage.validators.count.other",
+    few: "identityPage.validators.count.few",
+  });
   return (
     <div className="tw-space-y-4">
       <p

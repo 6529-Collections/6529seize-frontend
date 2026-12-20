@@ -1,3 +1,4 @@
+import { selectCountKey } from "@/i18n/count-key";
 import { formatEther } from "viem";
 
 import { formatDate, formatInteger, formatNumber, formatPercent } from "@/i18n/format";
@@ -74,9 +75,9 @@ export function formatSpan(seconds: number, locale: SupportedLocale): string {
   const hours = Math.floor(total / 3_600);
   const minutes = Math.floor((total % 3_600) / 60);
   const parts: string[] = [];
-  if (hours > 0) parts.push(t(locale, hours === 1 ? "streamSepolia.span.hour" : "streamSepolia.span.hours", { hours }));
+  if (hours > 0) parts.push(t(locale, selectCountKey(locale, hours, { one: "streamSepolia.span.hour", other: "streamSepolia.span.hours", few: "streamSepolia.span.hoursFew" }), { hours }));
   if (minutes > 0) {
-    parts.push(t(locale, minutes === 1 ? "streamSepolia.span.minute" : "streamSepolia.span.minutes", { minutes }));
+    parts.push(t(locale, selectCountKey(locale, minutes, { one: "streamSepolia.span.minute", other: "streamSepolia.span.minutes", few: "streamSepolia.span.minutesFew" }), { minutes }));
   }
   if (parts.length === 0) return formatDuration(total, locale);
   return parts.join(" ");

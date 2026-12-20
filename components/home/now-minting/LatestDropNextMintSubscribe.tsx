@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import { useAuth } from "@/components/auth/Auth";
 import {
   getCanonicalNextMintNumber,
@@ -118,10 +119,15 @@ function getToggleTooltipLabel({
     Number.isFinite(subscribedCount) &&
     subscribedCount > 0
   ) {
-    const manageTooltipKey: MessageKey =
-      subscribedCount === 1
-        ? "home.mintSubscriptions.tooltip.manage.one"
-        : "home.mintSubscriptions.tooltip.manage.many";
+    const manageTooltipKey: MessageKey = selectCountKey(
+      locale,
+      subscribedCount,
+      {
+        one: "home.mintSubscriptions.tooltip.manage.one",
+        other: "home.mintSubscriptions.tooltip.manage.many",
+        few: "home.mintSubscriptions.tooltip.manage.few",
+      }
+    );
 
     return t(locale, manageTooltipKey, {
       count: formatNumber(locale, subscribedCount, {

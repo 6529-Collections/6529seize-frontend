@@ -1,3 +1,4 @@
+import { selectCountKey } from "@/i18n/count-key";
 import { safeLocalStorage } from "@/helpers/safeLocalStorage";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
@@ -220,9 +221,17 @@ export const formatSessionUpgradeTimeLeft = (
   const wholeDays = Math.floor(timeLeftMs / oneDayMs);
 
   if (wholeDays > 3) {
-    return t(locale, "auth.signModal.timeLeft.days.many", {
-      count: formatInteger(locale, wholeDays),
-    });
+    return t(
+      locale,
+      selectCountKey(locale, wholeDays, {
+        one: "auth.signModal.timeLeft.days.one",
+        other: "auth.signModal.timeLeft.days.many",
+        few: "dateCountdown.days.few",
+      }),
+      {
+        count: formatInteger(locale, wholeDays),
+      }
+    );
   }
 
   const wholeHours = Math.floor(timeLeftMs / oneHourMs);
@@ -232,9 +241,11 @@ export const formatSessionUpgradeTimeLeft = (
 
   return t(
     locale,
-    wholeHours === 1
-      ? "auth.signModal.timeLeft.hours.one"
-      : "auth.signModal.timeLeft.hours.many",
+    selectCountKey(locale, wholeHours, {
+      one: "auth.signModal.timeLeft.hours.one",
+      other: "auth.signModal.timeLeft.hours.many",
+      few: "dateCountdown.hours.few",
+    }),
     { count: formatInteger(locale, wholeHours) }
   );
 };
