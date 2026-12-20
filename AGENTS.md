@@ -32,9 +32,9 @@ on the update rule and no bypass on any quality rule. It reports that the
 list is hidden and makes no claim about team membership.
 
 Expected SHA-256 for the raw file, with LF line endings, is
-`42eca52edf53f12fd161f984fa0d4970bd769d607166a6ff833130a66881ef7e`.
+`11254b59c5a83e323899fa8cfd2f1c14595ea4d5d240c708013b500e7162aa27`.
 
-[merge-helper]: https://raw.githubusercontent.com/6529-Collections/6529seize-frontend/645d61df01ca25527f1f3d312254fd006935289b/ops/scripts/maintainer-merge/merge_6529.py
+[merge-helper]: https://raw.githubusercontent.com/6529-Collections/6529seize-frontend/47d79816ce2d0432742039b8bc5b680ebfa60b2a/ops/scripts/maintainer-merge/merge_6529.py
 
 ## Deployment
 
