@@ -6,7 +6,6 @@ import { t } from "@/i18n/messages";
 import { useEffect, useMemo, useState } from "react";
 import type { Address, PublicClient } from "viem";
 import type { Action } from "@/lib/provenance-core/actions";
-import { describeAction } from "@/lib/provenance-core/actions";
 import {
   makeClient,
   pinnedRpcUrl,
@@ -25,6 +24,7 @@ import { errorText } from "@/lib/provenance-governance/checks";
 import { isTestChain, presetFor } from "@/lib/provenance-site/networks";
 import CallForm from "./CallForm";
 import ChainStatePanel from "./ChainStatePanel";
+import DraftCallSummary from "./DraftCallSummary";
 import ProfileRegistrations from "./ProfileRegistrations";
 import SafeTxList from "./SafeTxList";
 import {
@@ -293,7 +293,7 @@ function CallList({
       {calls.map((a, i) => (
         <li key={`${a.kind}-${i}`} className="tw-text-sm tw-text-iron-100">
           <span className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
-            <span className="tw-break-all">{describeAction(a)}</span>
+            <DraftCallSummary action={a} locale={locale} />
             <button
               type="button"
               className={BUTTON}
