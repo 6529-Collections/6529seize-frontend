@@ -52,7 +52,7 @@ jest.mock("@/components/layout/sidebar/WebSidebarHeader", () => ({
 }));
 jest.mock("@/components/layout/sidebar/WebSidebarUser", () => ({
   __esModule: true,
-  default: () => null,
+  default: () => <div data-testid="account-profile" />,
 }));
 jest.mock("@/components/header/share/HeaderShare", () => ({
   __esModule: true,
@@ -107,3 +107,17 @@ describe("WebSidebar search chunk warm-up", () => {
     expect(mockPreloadSite).toHaveBeenCalledTimes(2);
   });
 });
+
+it.each([false, true])(
+  "puts the Beta language button immediately above the profile (collapsed=%s)",
+  (isCollapsed) => {
+    render(<WebSidebar {...sidebarProps} isCollapsed={isCollapsed} />);
+    const button = screen.getByRole("button", { name: /^Language/ });
+    expect(button).toHaveTextContent("Beta");
+    expect(button).toBeEnabled();
+    expect(button).toHaveAttribute("aria-haspopup", "listbox");
+    expect(
+      screen.getByTestId("account-profile").previousElementSibling
+    ).toContainElement(button);
+  }
+);
