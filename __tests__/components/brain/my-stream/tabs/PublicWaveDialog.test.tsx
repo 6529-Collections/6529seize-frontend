@@ -165,6 +165,76 @@ it("offers a distinct device opt-in after checking the signed-in profile", () =>
   expect(screen.getByRole("textbox")).toHaveFocus();
 });
 
+it.each([3, 4])(
+  "keeps the private draft only for the same verified roster after a background pause (%i)",
+  (generation) => {
+    renderDialog();
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "Unsent" },
+    });
+    transition({
+      phase: "paused",
+      canLeave: false,
+      posts: [],
+      generation: null,
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "P2P disconnected when this page went into the background. Select Check again to verify access."
+    );
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("log")).toBeNull();
+    expect(screen.queryByText("Unsent")).toBeNull();
+    expect(mockRetry).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+    expect(screen.getByRole("status")).toHaveFocus();
+    transition({ phase: "pending" });
+    expect(screen.queryByRole("textbox")).toBeNull();
+    transition({ phase: "connected", canLeave: true, generation });
+    expect(screen.getByRole("textbox")).toHaveValue(
+      generation === 3 ? "Unsent" : ""
+    );
+    expect(mockRetry).toHaveBeenCalledTimes(1);
+    expect(mockJoin).not.toHaveBeenCalled();
+    expect(mockSend).not.toHaveBeenCalled();
+  }
+);
+
+it("drops any paused draft when the original sign-in ends", () => {
+  renderDialog();
+  fireEvent.change(screen.getByRole("textbox"), {
+    target: { value: "Unsent" },
+  });
+  transition({ phase: "paused", canLeave: false, generation: null });
+  transition({ phase: "offline", notice: "sessionEnded" });
+  expect(screen.queryByRole("button", { name: "Check again" })).toBeNull();
+  transition({
+    phase: "connected",
+    canLeave: true,
+    generation: 3,
+    notice: null,
+  });
+  expect(screen.getByRole("textbox")).toHaveValue("");
+});
+
+it("explains inactive membership without choosing Leave or Join for the user", () => {
+  mockState = { ...mockState, phase: "offline", notice: "membershipInactive" };
+  renderDialog();
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "This device’s previous P2P connection is no longer active. To join again, select Leave, then Check again. Select Join on this device if it appears."
+  );
+  expect(
+    screen.queryByRole("button", { name: "Join on this device" })
+  ).toBeNull();
+  expect(mockLeave).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+  expect(mockLeave).toHaveBeenCalledTimes(1);
+  expect(mockRetry).not.toHaveBeenCalled();
+  transition({ phase: "left", notice: null, canLeave: false });
+  fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+  expect(mockRetry).toHaveBeenCalledTimes(1);
+  expect(mockJoin).not.toHaveBeenCalled();
+});
+
 it("checks status after Leave without signing or rejoining the device", () => {
   mockState = { ...mockState, phase: "left", peers: 0, canLeave: false };
   renderDialog();
