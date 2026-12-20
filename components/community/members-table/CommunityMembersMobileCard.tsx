@@ -83,7 +83,7 @@ export default function CommunityMembersMobileCard({
             {member.tdh === 0 ? "-" : formattedTdh}
           </span>
           <span className="tw-text-xxs tw-text-iron-400">
-            {t(locale, "labels.tdh")}
+            {t(locale, "user.statsRow.labels.tdh")}
           </span>
         </div>
         <div className="tw-flex tw-items-baseline tw-gap-x-1">

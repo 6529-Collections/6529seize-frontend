@@ -194,9 +194,11 @@ export function getSelectedPhaseActionLabel(
   isInitialized: boolean,
   locale: SupportedLocale = DEFAULT_LOCALE
 ): string {
-  return isInitialPhaseAction(selectedPhase, isInitialized)
-    ? t(locale, "dropForge.feedback.initialAction")
-    : t(locale, "dropForge.updateOnChainAction");
+  const initial = isInitialPhaseAction(selectedPhase, isInitialized);
+  const key = initial
+    ? "dropForge.feedback.initialAction"
+    : "dropForge.updateOnChainAction";
+  return t(locale, key);
 }
 
 export function getSelectedPhaseIsUpdateAction(

@@ -1,25 +1,28 @@
-import React from 'react';
-import { render, screen, act } from '@testing-library/react';
-import Countdown from '@/components/distribution-plan-tool/common/Countdown';
+import { act, render, screen } from "@testing-library/react";
+import Countdown from "@/components/distribution-plan-tool/common/Countdown";
 
-jest.useFakeTimers();
+describe("Countdown component", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
 
-describe('Countdown component', () => {
-  it('counts down and stops', () => {
-    const now = Date.now();
-    jest.spyOn(Date, 'now').mockReturnValue(now);
-    const target = now + 5000; // 5 seconds later
+  it("counts down and stops", () => {
+    jest.useFakeTimers({ now: Date.UTC(2026, 0, 1) });
+    const target = Date.now() + 5000;
     render(<Countdown timestamp={target} />);
     act(() => {
-      jest.advanceTimersByTime(1000); // first interval
+      jest.advanceTimersByTime(1000);
     });
-    expect(screen.getByText(/seconds/)).toBeInTheDocument();
+    expect(screen.getByText("4 seconds")).toBeInTheDocument();
 
-    // advance remaining time
     act(() => {
-      jest.advanceTimersByTime(4000);
+      jest.advanceTimersByTime(3000);
     });
-    expect(screen.getByText('Countdown finished!')).toBeInTheDocument();
+    expect(screen.getByText("1 second")).toBeInTheDocument();
+    act(() => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(screen.getByText("Countdown finished!")).toBeInTheDocument();
     expect(jest.getTimerCount()).toBe(0);
   });
 });
