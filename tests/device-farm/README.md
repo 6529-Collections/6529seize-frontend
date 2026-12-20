@@ -35,9 +35,9 @@ and Knip ignores `tests/**`.
 
 ## Read-only tests
 
-Both suites run against production by default. As in Playwright's
-`readonlyMutationGuard` packs, tests may navigate and read the DOM.
-They must never sign in, post content or change user data.
+Both suites run against production by default. Tests may navigate and read
+the DOM. They must never sign in, post content or change user data. Playwright's
+`readonlyMutationGuard` packs follow the same rule.
 
 ## Packaging
 
@@ -51,8 +51,8 @@ When its managed Node 22 is older than 22.23.4, the Safari job uses the
 [Node 22.24.0 Apple Silicon binary](https://nodejs.org/en/blog/release/v22.24.0)
 from its test package. The workflow checks the archive against the release
 SHA-256 before adding it to the iOS zip. The test host checks it again before
-extracting only the Node binary into a temporary directory. Android and the
-shared test artifact keep their existing packages.
+extracting only the Node binary into a temporary directory. Only the Safari
+upload includes this archive. Android uses the managed runtime.
 
 For a manual iOS upload, run the workflow's "Add the verified Node runtime
 for older iOS hosts" step in the local `dist/` directory after packaging.
@@ -62,20 +62,24 @@ the workflow and `testspecs/web-ios.yml`.
 
 npm skips overrides when it resolves bundled dependencies. Enable bundling
 after the locked install so Device Farm gets the same versions in the tarball.
-The subshell restores the local manifest when it exits.
+The workflow checks the client, HTML parser and test discovery before it
+uploads the zip. For a manual build, use a fresh directory for each archive
+so a previous tarball cannot enter the bundle. The subshell restores the
+local manifest when it exits.
 
 ```bash
 (
   set -e
   cd tests/device-farm
   npm ci
-  saved=$(mktemp)
-  cp package.json "$saved"
-  trap 'mv "$saved" package.json' EXIT
+  stage=$(mktemp -d)
+  cp -p package.json "$stage/package.json"
+  trap 'mv "$stage/package.json" package.json' EXIT
   npm pkg set bundleDependencies=true --json
-  npm pack
+  npm pack --pack-destination "$stage"
   mkdir -p dist
-  zip -j dist/devicefarm-tests.zip ./*.tgz
+  zip -j "$stage/devicefarm-tests.zip" "$stage"/*.tgz
+  mv "$stage/devicefarm-tests.zip" dist/devicefarm-tests.zip
 )
 ```
 
