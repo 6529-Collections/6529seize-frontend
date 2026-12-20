@@ -17,7 +17,7 @@ def pull():
         "isDraft": False,
         "headRefOid": HEAD,
         "baseRefName": "main",
-        "baseRef": {"target": {"oid": BASE}},
+        "baseRef": {"target": {"oid": BASE}, "branchProtectionRule": None},
         "isInMergeQueue": False,
         "mergeable": "MERGEABLE",
         "mergeStateStatus": "BLOCKED",
@@ -62,6 +62,25 @@ class MergeTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             m.validate_checks({"test"}, [])
         m.validate_checks({"test"}, [{"name": "test", "state": "SUCCESS"}])
+
+    def test_blocked_by_classic_required_check(self):
+        pr = pull()
+        pr["baseRef"]["branchProtectionRule"] = {
+            "requiresStatusChecks": True,
+            "requiredStatusCheckContexts": ["classic"],
+        }
+        with (
+            patch.object(
+                m, "run", return_value='[{"name":"classic","state":"PENDING"}]'
+            ),
+            self.assertRaisesRegex(ValueError, "classic PENDING"),
+        ):
+            self.invoke(["--merge", HEAD], before=pr)
+        with self.assertRaisesRegex(ValueError, "classic checks changed"):
+            self.invoke(["--merge", HEAD], after=pr)
+        pr["baseRef"]["branchProtectionRule"]["requiredStatusCheckContexts"] = None
+        with self.assertRaisesRegex(ValueError, "verify classic"):
+            m.classic_checks(pr)
 
     def test_team_and_authority(self):
         group = {

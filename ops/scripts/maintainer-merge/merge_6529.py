@@ -13,7 +13,11 @@ query($owner:String!, $repo:String!, $pr:Int!) {
   viewer { login }
   repository(owner:$owner,name:$repo) {
     pullRequest(number:$pr) {
-      state isDraft headRefOid baseRefName baseRef { target { oid } }
+      state isDraft headRefOid baseRefName
+      baseRef {
+        target { oid }
+        branchProtectionRule { requiresStatusChecks requiredStatusCheckContexts }
+      }
       mergeable mergeStateStatus reviewDecision isInMergeQueue
       latestReviews(first:100) { nodes { state } pageInfo { hasNextPage } }
       reviewThreads(first:100) { nodes { isResolved } pageInfo { hasNextPage } }
@@ -231,6 +235,18 @@ def validate_checks(required, checks):
     )
 
 
+def classic_checks(pr):
+    protection = pr["baseRef"]["branchProtectionRule"]
+    if protection is None or protection["requiresStatusChecks"] is False:
+        return set()
+    contexts = protection["requiredStatusCheckContexts"]
+    require(
+        protection["requiresStatusChecks"] is True and isinstance(contexts, list),
+        "Could not verify classic branch checks.",
+    )
+    return set(contexts)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pr", type=int)
@@ -260,6 +276,7 @@ def main():
     before = get_pr(repo, args.pr, actor)
     base, head = validate_pr(before, args.merge)
     via, method, required = policy(repo, actor, info)
+    required |= classic_checks(before)
     comparison = api(f"{prefix}/compare/{base}...{head}?per_page=1")
     require(
         comparison["behind_by"] == 0 and comparison["ahead_by"] > 0,
@@ -293,9 +310,11 @@ def main():
     if args.merge is None:
         print("Preflight only. GitHub makes the final decision at merge time.")
         return
+    after = get_pr(repo, args.pr, actor)
     require(
-        validate_pr(get_pr(repo, args.pr, actor), head) == (base, head),
-        "Base changed. Refresh checks.",
+        validate_pr(after, head) == (base, head)
+        and classic_checks(before) == classic_checks(after),
+        "Base or classic checks changed. Refresh checks.",
     )
     # GitHub enforces the independent quality rules and atomically compares the head.
     result = api(
