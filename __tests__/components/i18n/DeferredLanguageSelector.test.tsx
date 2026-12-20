@@ -7,9 +7,16 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import DeferredLanguageSelector from "@/components/i18n/DeferredLanguageSelector";
+import * as realSelector from "@/components/i18n/LanguageSelector";
 import * as menu from "@/components/i18n/loadLanguageSelector";
 import { setLanguagePreference } from "@/hooks/useLanguagePreference";
 import { t } from "@/i18n/messages";
+
+// The browser suite covers the dynamic import in a production build. Control
+// its resolution here so the real listbox also runs in Jest's CommonJS VM.
+beforeEach(() => {
+  jest.spyOn(menu, "loadLanguageSelector").mockResolvedValue(realSelector);
+});
 
 afterEach(() => {
   jest.restoreAllMocks();
@@ -20,7 +27,7 @@ it("keeps the first trigger available and retries a failed menu import", async (
   const user = userEvent.setup();
   // Reject only the first request. The retry must load the real listbox.
   const load = jest
-    .spyOn(menu, "loadLanguageSelector")
+    .mocked(menu.loadLanguageSelector)
     .mockRejectedValueOnce(new Error("Menu unavailable"));
   render(<DeferredLanguageSelector compact />);
   const button = screen.getByRole("button", { name: "Language English (US)" });
