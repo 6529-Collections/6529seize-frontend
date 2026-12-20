@@ -39,7 +39,7 @@ export default function MemeDropVoteStats({ drop }: MemeDropVoteStatsProps) {
             isPositive ? "tw-text-iron-100" : "tw-text-rose-400"
           }`}
         >
-          {formatVoteNumber(locale, current ?? 0)}
+          {formatVoteNumber(locale, current)}
         </span>
 
         <div className="tw-flex tw-items-baseline tw-gap-1">

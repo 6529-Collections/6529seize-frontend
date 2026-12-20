@@ -28,6 +28,7 @@ import {
 } from "@/helpers/Helpers";
 import { buildTooltipId, TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import ProfileCollectedActivityLink from "@/components/user/collected/ProfileCollectedActivityLink";
+import Image from "next/image";
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { Tooltip } from "react-tooltip";
 import UserPageStatsActivityWalletTableRowGas from "./UserPageStatsActivityWalletTableRowGas";
@@ -331,6 +332,7 @@ export default function UserPageStatsActivityWalletTableRow({
       locale={locale}
     />
   );
+  const imageSrc = getImageSrc();
   const item = (
     <Fragment key="item">
       {transaction.token_count > 1 && (
@@ -347,11 +349,17 @@ export default function UserPageStatsActivityWalletTableRow({
           {getLinkContent()}
         </ProfileCollectedActivityLink>
       </span>
-      <img
-        className="tw-ml-1 tw-h-auto tw-max-h-10 tw-w-auto tw-min-w-10 tw-flex-shrink-0 tw-rounded-sm tw-bg-iron-800 tw-object-contain tw-ring-1 tw-ring-white/10"
-        src={getImageSrc()}
-        alt={nftLite?.name ?? ""}
-      />
+      {imageSrc && (
+        <Image
+          unoptimized
+          width={40}
+          height={40}
+          loading="eager"
+          className="tw-ml-1 tw-h-auto tw-max-h-10 tw-w-auto tw-min-w-10 tw-flex-shrink-0 tw-rounded-sm tw-bg-iron-800 tw-object-contain tw-ring-1 tw-ring-white/10"
+          src={imageSrc}
+          alt={nftLite?.name ?? ""}
+        />
+      )}
     </Fragment>
   );
   const counterparty = showAnotherSide ? (

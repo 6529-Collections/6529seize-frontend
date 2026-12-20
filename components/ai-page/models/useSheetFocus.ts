@@ -32,7 +32,10 @@ export function useSheetFocus(
       sheet,
       sheet.parentElement?.querySelector("[data-filter-backdrop]")
     );
-    const desktop = globalThis.matchMedia?.("(min-width: 640px)");
+    const desktop =
+      typeof globalThis.matchMedia === "function"
+        ? globalThis.matchMedia("(min-width: 640px)")
+        : null;
     const onLayoutChange = (event: MediaQueryListEvent) => {
       if (event.matches) close();
     };

@@ -261,7 +261,7 @@ export default function AdvancedWaveSearchInput({
                   optionCount) %
                 optionCount;
               setActiveIndex(nextIndex);
-              listboxRef.current?.children.item(nextIndex)?.scrollIntoView?.({
+              listboxRef.current?.children.item(nextIndex)?.scrollIntoView({
                 block: "nearest",
                 inline: "nearest",
               });
