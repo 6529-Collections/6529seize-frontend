@@ -66,6 +66,8 @@ function mockRegistration(
   grantId: string
 ): ApiDeviceGrant {
   const { grant, device_label } = request;
+  if (device_label !== "6529 public peer Posts")
+    throw new Error("Missing public posting device label");
   expect(grant).toMatchObject({
     version: 2,
     scopes: ["post"],

@@ -3,7 +3,7 @@ import type { PeerAccount } from "@/lib/wave-peer/public-account";
 import type { PeerView } from "@/lib/wave-peer/public-head";
 import { openPeerRelay } from "@/lib/wave-peer/public-relay";
 import { peerDigest } from "@/lib/wave-peer/public-installation";
-import { clock, postingProfile, route } from "./public-fixture";
+import { clock, postingProfile, publicFixture, route } from "./public-fixture";
 
 const original = Object.getOwnPropertyDescriptor(globalThis, "WebSocket");
 afterEach(() => {
@@ -93,6 +93,7 @@ function setup() {
   };
   return {
     lost,
+    receive,
     sent,
     relay,
     channel,
@@ -255,4 +256,20 @@ it("cannot confirm a subscription while the read ticket is still pending", async
   expect(lost).toHaveBeenCalledTimes(1);
   expect(sent).toHaveLength(0);
   expect(relay.ready()).toBe(false);
+});
+it("closes on a frame between retirement and the next relay authorization", async () => {
+  const { sign } = await publicFixture();
+  const frame = { t: "EV", ...(await sign()) };
+  const { admit, view, receive, channel, relay, lost, sent } = setup();
+  let current = true;
+  expect(await admit(4, 1, { ...view, current: () => current })).toBe(true);
+  channel.deliver(frame);
+  expect(receive).toHaveBeenCalledTimes(1);
+  current = false;
+  channel.deliver(frame);
+  expect(receive).toHaveBeenCalledTimes(1);
+  expect(channel.close).toHaveBeenCalledTimes(1);
+  expect(lost).toHaveBeenCalledTimes(1);
+  expect(relay.ready()).toBe(false);
+  expect(sent).toHaveLength(1);
 });

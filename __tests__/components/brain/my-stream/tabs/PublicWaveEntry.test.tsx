@@ -88,8 +88,7 @@ it.each(["6529.io", "6529 Desktop"])(
     mockAuthenticated = true;
     renderWave();
     const open = await screen.findByRole("button", {
-      name: "P2P",
-      exact: true,
+      name: /^P2P$/,
     });
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(open);
@@ -126,9 +125,7 @@ it("reports an expired assignment before opening a session", async () => {
   mockDirect = true;
   mockAuthenticated = true;
   renderWave();
-  fireEvent.click(
-    await screen.findByRole("button", { name: "P2P", exact: true })
-  );
+  fireEvent.click(await screen.findByRole("button", { name: /^P2P$/ }));
   expect(screen.getByRole("status")).not.toBeEmptyDOMElement();
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(mockSign).not.toHaveBeenCalled();
