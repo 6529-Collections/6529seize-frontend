@@ -35,6 +35,18 @@ export class ApiTransaction {
     'gas_usd': number;
     'from_display': string | null;
     'to_display': string | null;
+    /**
+    * Sent only in NFT market activity (`transaction_details`): the activity item\'s `event_id` without its `t:` prefix.
+    */
+    'event_key'?: string;
+    /**
+    * Sent only in NFT market activity (`transaction_details`): `token_id` as a string, exact for ids too large for a JSON number.
+    */
+    'exact_token_id'?: string;
+    /**
+    * Sent only in NFT market activity (`transaction_details`): the same time as `transaction_date`.
+    */
+    'occurred_at'?: Date;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -166,6 +178,24 @@ export class ApiTransaction {
             "baseName": "to_display",
             "type": "string",
             "format": ""
+        },
+        {
+            "name": "event_key",
+            "baseName": "event_key",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "exact_token_id",
+            "baseName": "exact_token_id",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "occurred_at",
+            "baseName": "occurred_at",
+            "type": "Date",
+            "format": "date-time"
         }    ];
 
     static getAttributeTypeMap() {
