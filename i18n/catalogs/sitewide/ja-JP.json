@@ -3094,7 +3094,7 @@
   "chainIdentity.error.RATING_LIMIT": "6529 Networkで許可されている上限まで評価しました。新しい評価をするには、いずれかの評価を0にしてください。",
   "chainIdentity.error.REDUCTION_UNDER_WAY": "6529 Networkが現在、評価をTDHに合わせて調整中です。少ししてからもう一度お試しください。",
   "chainIdentity.error.REJOIN_WAIT": "そのウォレットは最近別のIDから外れました。別のIDに参加するか新しいIDを作るまで待つ必要があります。",
-  "chainIdentity.error.REMOVE_NOT_SELF": "現時点では外れるウォレットだけが署名できます。そのウォレットに切り替えて、行の「このIDから外れる」を使ってください。",
+  "chainIdentity.error.REMOVE_NOT_SELF": "現在、署名できるのは離脱するウォレットだけです。そのウォレットに切り替え、該当する行で「このアイデンティティを離れる」を選択してください。",
   "chainIdentity.error.REPLACEMENT_UNDERPRICED": "このウォレットからの別の変更がまだ処理待ちです。一分待ってから、もう一度お試しください。",
   "chainIdentity.error.SELF_RATING": "自分のIDは評価できません。",
   "chainIdentity.error.SESSION_KEY_LIMIT": "このIDには、6529 Networkで許可されている数だけブラウザキーがあります。別のブラウザのキーをオフにするか、いずれかが終了するまでお待ちください。",

@@ -7,6 +7,10 @@ created: 2026-06-19
 
 # 6529 Help Bot Knowledge Index
 
+The `waves.public-peer-chat` record covers the 6529 Suggestion Box, the
+minimum browser width, compatible Desktop builds, signing in with your own
+profile and what to do when verification stops.
+
 The `waves.drop.image-viewer` and `profiles.cms-pages` records explain image
 zoom and panning, 3D camera controls and keyboard navigation in rooms.
 The `waves.drop.touch-menu` record covers keyboard access to the action sheet
