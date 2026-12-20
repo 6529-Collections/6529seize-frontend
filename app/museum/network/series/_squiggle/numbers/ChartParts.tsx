@@ -181,7 +181,7 @@ export function BarList({
         const style: CSSProperties = {
           width:
             item.ratio > 0
-              ? `max(2px, calc((100% - var(--bar-value-room, 0px)) * ${Math.min(1, item.ratio)}))`
+              ? `max(2px, ${percent(Math.min(1, item.ratio))})`
               : "0px",
         };
         const bar = (
@@ -189,17 +189,21 @@ export function BarList({
             <span className="tw-break-words tw-text-sm tw-text-iron-100">
               {item.label}
             </span>
-            <span className="tw-flex tw-min-w-0 tw-flex-col tw-items-start tw-gap-1 @[12rem]/bars:tw-flex-row @[12rem]/bars:tw-items-center @[12rem]/bars:tw-gap-2">
+            <span
+              className={`tw-grid tw-min-w-0 tw-grid-cols-1 tw-items-center tw-gap-1.5 ${
+                layout === "stacked"
+                  ? "@[12rem]/bars:tw-grid-cols-[minmax(0,1fr)_7.5rem]"
+                  : "@[12rem]/bars:tw-grid-cols-[minmax(0,1fr)_4rem]"
+              }`}
+            >
               <span
                 aria-hidden="true"
-                className={`tw-block tw-shrink-0 tw-rounded-r tw-bg-iron-200 ${
-                  layout === "stacked"
-                    ? "tw-h-3 @[12rem]/bars:[--bar-value-room:7.5rem]"
-                    : "tw-h-2.5 @[12rem]/bars:[--bar-value-room:4rem]"
+                className={`tw-block tw-rounded-r tw-bg-iron-200 ${
+                  layout === "stacked" ? "tw-h-3" : "tw-h-2.5"
                 }`}
                 style={style}
               />
-              <span className="tw-text-sm tw-tabular-nums tw-text-iron-300">
+              <span className="tw-text-sm tw-tabular-nums tw-text-iron-300 @[12rem]/bars:tw-text-right">
                 {item.value}
               </span>
             </span>
