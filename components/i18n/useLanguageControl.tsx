@@ -42,15 +42,48 @@ export interface LanguageSelectorProps {
   readonly className?: string;
 }
 
+type Opening = "pending" | "failed";
+
+function getTriggerStatus(
+  locale: MessageLocale,
+  compact: boolean,
+  load: ReturnType<typeof useBrowserLocaleLoad>,
+  opening?: Opening
+) {
+  const state = opening ?? load?.status;
+  const failed = state === "failed";
+  const statusKey = failed ? "common.unavailable" : "common.loading";
+  const message = opening === "failed" ? "common.retry" : "common.loading";
+  let title: string | undefined;
+  if (opening) {
+    title = t(locale, message);
+  } else if (load) {
+    title = `${autonyms[load.target]} · ${t(locale, statusKey)}`;
+  } else if (compact) {
+    title = t(locale, "languageSelector.label");
+  }
+  return {
+    failed,
+    statusKey,
+    message,
+    title,
+    hasStatus: state !== undefined,
+  } as const;
+}
+
 export function useLanguageControl(
   { compact = false, className }: LanguageSelectorProps,
-  opening?: "pending" | "failed"
+  opening?: Opening
 ) {
   const locale = useBrowserLocale();
   const preference = useLanguagePreference();
   const load = useBrowserLocaleLoad();
-  const failed = opening ? opening === "failed" : load?.status === "failed";
-  const statusKey = failed ? "common.unavailable" : "common.loading";
+  const { failed, statusKey, message, title, hasStatus } = getTriggerStatus(
+    locale,
+    compact,
+    load,
+    opening
+  );
   const label = t(locale, "languageSelector.label");
   const automatic = t(locale, "languageSelector.automatic");
   const labelLanguage = getMessageLocale(locale, "languageSelector.label");
@@ -59,19 +92,15 @@ export function useLanguageControl(
     "languageSelector.automatic"
   );
   const id = useId();
-  const message = opening === "failed" ? "common.retry" : "common.loading";
-  const description = load || opening ? `${id}-status` : `${id}-automatic`;
-  const title = load
-    ? `${autonyms[load.target]} · ${t(locale, statusKey)}`
-    : label;
+  const description = hasStatus ? `${id}-status` : `${id}-automatic`;
 
   const triggerProps = {
     "data-language-selector": "",
     lang: labelLanguage,
     "aria-labelledby": `${id}-label ${id}-language`,
     "aria-describedby":
-      opening || load || preference === null ? description : undefined,
-    title: opening ? t(locale, message) : compact || load ? title : undefined,
+      hasStatus || preference === null ? description : undefined,
+    title,
     className: clsx(
       DROPDOWN_TRIGGER_SURFACE_CLASSES,
       "tw-rounded-lg tw-border-0 tw-ring-1 tw-ring-inset tw-ring-white/[0.08] focus:tw-outline-none focus:tw-ring-white/[0.08] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-[-2px] focus-visible:tw-outline-primary-400",
@@ -84,7 +113,7 @@ export function useLanguageControl(
   const content = (
     <>
       <LanguageFlag locale={locale} />
-      {compact && (load || opening) && (
+      {compact && hasStatus && (
         <span
           className="tw-absolute tw-right-0 tw-top-0 tw-rounded-full tw-bg-iron-900"
           aria-hidden="true"
@@ -127,7 +156,7 @@ export function useLanguageControl(
         aria-live="polite"
         aria-atomic="true"
         className={clsx(
-          compact || (!load && !opening)
+          compact || !hasStatus
             ? "tw-sr-only"
             : "tw-mt-1 tw-break-words tw-px-2 tw-text-xs",
           failed ? "tw-text-error" : "tw-text-iron-300"

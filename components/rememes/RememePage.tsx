@@ -17,7 +17,7 @@ import {
   MEMES_CONTRACT,
   OPENSEA_STORE_FRONT_CONTRACT,
 } from "@/constants/constants";
-import { useTitle } from "@/contexts/TitleContext";
+import { useSetTitle } from "@/contexts/TitleContext";
 import type { IAttribute, NFT } from "@/entities/INFT";
 import {
   areEqualAddresses,
@@ -68,11 +68,25 @@ interface Props {
   locale?: SupportedLocale | undefined;
 }
 
+function RememeBrowserTitle({
+  locale,
+  rememe,
+}: {
+  readonly locale: SupportedLocale;
+  readonly rememe: Rememe;
+}) {
+  useSetTitle(
+    t(locale, "rememes.detail.browserTitle", {
+      name: getRememeTitle(rememe),
+    })
+  );
+  return null;
+}
+
 export default function RememePage(props: Readonly<Props>) {
   const linkLocale = props.locale ?? DEFAULT_LOCALE;
   const locale = usePageLanguage(linkLocale);
   const linkOptions = usePageLinkOptions(linkLocale);
-  const { setTitle } = useTitle();
   const { hideNftPurchasing } = useNftPurchasingVisibility();
   const [rememe, setRememe] = useState<Rememe>();
 
@@ -134,15 +148,6 @@ export default function RememePage(props: Readonly<Props>) {
       abortController.abort();
     };
   }, [props.contract, props.id]);
-
-  useEffect(() => {
-    if (!rememe) return;
-    setTitle(
-      t(locale, "rememes.detail.browserTitle", {
-        name: getRememeTitle(rememe),
-      })
-    );
-  }, [locale, rememe, setTitle]);
 
   useEffect(() => {
     if (activeTab !== Tabs.REFERENCES || !rememe || referencesLoaded) {
@@ -686,6 +691,7 @@ export default function RememePage(props: Readonly<Props>) {
         </header>
         {rememe && (
           <>
+            <RememeBrowserTitle locale={locale} rememe={rememe} />
             {printStaticCardHeader()}
             {printTabs()}
             {printContent()}
