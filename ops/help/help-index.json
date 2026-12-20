@@ -4018,6 +4018,8 @@
         "Open 6529 Suggestion Box on 6529.io in a browser window at least 768 pixels wide or use a compatible 6529 Desktop build. The iOS and Android apps, narrower browser windows and other Waves hide peer chat.",
         "If you are signed out, wait for Sign in for P2P in the Wave header, then sign in with your own profile. If you already use your own profile, look for P2P. If you use a proxy, switch back to your own profile first.",
         "Select P2P, then Join on this device and approve the wallet request. Wait for Connected before sending.",
+        "P2P disconnects when the page goes into the background. Returning to the tab does not reconnect it. Select Check again and wait for Connected before sending. The app never resends a message automatically.",
+        "If P2P says this device’s previous connection is no longer active, select Leave to clear the old permission. Wait for confirmation, then select Check again. Select Join on this device if it appears and you want to rejoin.",
         "Verification pending means the app is checking access. If it shows Disconnected, select Check again when available. If the app asks you to sign in again, do that before reopening peer chat.",
         "The test has room for 128 devices. Each profile can join on one web device and one Desktop device. Permission lasts up to 24 hours and ends when the test closes.",
         "Messages are public. Your device signs each message. Peers can see your wallet address and keep copies. The relay holds recent messages temporarily.",
@@ -4034,6 +4036,8 @@
         "components/brain/my-stream/tabs/PublicWaveAction.tsx",
         "components/brain/my-stream/tabs/useDirectWaveViewer.ts",
         "lib/wave-peer/public-account.ts",
+        "lib/wave-peer/public-enrollment.ts",
+        "lib/wave-peer/public-panel.ts",
         "components/brain/my-stream/tabs/PublicWaveDialog.tsx",
         "lib/wave-peer/public-assignment.ts"
       ],
