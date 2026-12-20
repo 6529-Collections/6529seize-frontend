@@ -915,7 +915,7 @@
   "ai.guide.macGuide.needs2": "macOS 13.3 或更高版本。",
   "ai.guide.macGuide.needs3": "应用占用 0.2 GB，并需要为模型预留空间：每个模型 0.6 GB 到超过 100 GB。",
   "ai.guide.macGuide.result1": "窗口中显示 {screen1} 和 {screen2}。",
-  "ai.guide.macGuide.result2": "macOS 会请你确认是否要打开从互联网下载的应用。选择{screen1}。",
+  "ai.guide.macGuide.result2": "macOS 会请你确认是否要打开从互联网下载的应用。选择 {screen1}。",
   "ai.guide.macGuide.result3": "macOS 显示 6529 AI 添加了后台项目。浏览器会打开已登录的 6529 AI 页面。",
   "ai.guide.macGuide.text2": "将 {screen1} 拖到 {screen2} 上，然后推出磁盘映像。",
   "ai.guide.macGuide.text3": "从 Applications 打开 {screen1}。",

@@ -915,7 +915,7 @@
   "ai.guide.macGuide.needs2": "macOS 13.3 或更新版本。",
   "ai.guide.macGuide.needs3": "應用程式需 0.2 GB，另需模型空間：每個模型從 0.6 GB 到超過 100 GB。",
   "ai.guide.macGuide.result1": "視窗會顯示 {screen1} 和 {screen2}。",
-  "ai.guide.macGuide.result2": "macOS 會請你確認是否要打開從網際網路下載的 App。選擇{screen1}。",
+  "ai.guide.macGuide.result2": "macOS 會請你確認是否要開啟從網際網路下載的應用程式。選擇 {screen1}。",
   "ai.guide.macGuide.result3": "macOS 顯示 6529 AI 已加入背景項目。瀏覽器會開啟 6529 AI 頁面，且已登入。",
   "ai.guide.macGuide.text2": "將 {screen1} 拖曳到 {screen2} 上，然後退出磁碟映像檔。",
   "ai.guide.macGuide.text3": "從「應用程式」開啟 {screen1}。",
