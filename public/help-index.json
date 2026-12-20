@@ -1176,7 +1176,7 @@
         "flag"
       ],
       "facts": [
-        "Open Language, the first button in the left sidebar. The compact sidebar shows an icon. In a mobile browser, open the menu from the header and select Language. The native app drawer does not have this control. Choose a language by its native name beside the flag.",
+        "Open Language above your profile or Connect Wallet at the bottom of the left sidebar. Look for a flag with Beta underneath. In a mobile browser, open the menu from the header and select Language. The native app drawer does not have this control. Choose a language by its native name beside the flag.",
         "Tab to Language and press Enter. Use the arrow keys to move through the list and Enter to select. Escape closes the list and returns focus to the button.",
         "Your choice normally carries over to your next visit in this browser. If the browser can’t save your choice, it applies only in this tab. The selector shows no warning. After a reload, the site uses the last saved choice it can read or returns to automatic matching.",
         "Choose Automatic (browser language) to follow your browser preferences. The site uses the first supported match, or US English if none match.",

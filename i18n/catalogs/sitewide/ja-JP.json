@@ -8244,6 +8244,7 @@
   "join6529.visual.memeFallback": "ミーム",
   "join6529.visual.wave": "Wave",
   "languageSelector.automatic": "自動（ブラウザの言語）",
+  "languageSelector.betaBadge": "ベータ",
   "languageSelector.label": "言語",
   "latestDrop.dropPhaseTimerHint": "タイマーは、Dropの特定フェーズにおける現在の残り時間を表示します。許可リストに入っているかどうかは、配布計画を参照して確認してください。",
   "latestDrop.latestDrop": "最新のDrop",

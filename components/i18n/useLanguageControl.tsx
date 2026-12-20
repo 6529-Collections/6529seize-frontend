@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  DROPDOWN_CHEVRON_CLASSES,
-  DROPDOWN_TRIGGER_SURFACE_CLASSES,
-} from "@/components/utils/select/dropdown/dropdownTriggerStyles";
+import { DROPDOWN_CHEVRON_CLASSES } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 import {
   useBrowserLocale,
   useBrowserLocaleLoad,
@@ -13,7 +10,7 @@ import type { MessageLocale } from "@/i18n/locales";
 import { getMessageLocale, t } from "@/i18n/messages";
 import {
   ArrowPathIcon,
-  ChevronDownIcon,
+  ChevronUpIcon,
   ExclamationCircleIcon,
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
@@ -97,13 +94,12 @@ export function useLanguageControl(
   const triggerProps = {
     "data-language-selector": "",
     lang: labelLanguage,
-    "aria-labelledby": `${id}-label ${id}-language`,
+    "aria-labelledby": `${id}-label ${id}-language ${id}-beta`,
     "aria-describedby":
       hasStatus || preference === null ? description : undefined,
     title,
     className: clsx(
-      DROPDOWN_TRIGGER_SURFACE_CLASSES,
-      "tw-rounded-lg tw-border-0 tw-ring-1 tw-ring-inset tw-ring-white/[0.08] focus:tw-outline-none focus:tw-ring-white/[0.08] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-[-2px] focus-visible:tw-outline-primary-400",
+      "tw-group/language tw-rounded-lg tw-border-0 tw-bg-transparent hover:tw-bg-iron-900 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-[-2px] focus-visible:tw-outline-primary-400",
       "tw-relative tw-flex tw-w-full tw-min-w-0 tw-items-center tw-text-left",
       compact
         ? "tw-h-full tw-min-h-6 tw-justify-center tw-p-0"
@@ -112,7 +108,18 @@ export function useLanguageControl(
   };
   const content = (
     <>
-      <LanguageFlag locale={locale} />
+      <span className="tw-flex tw-shrink-0 tw-flex-col tw-items-center tw-gap-0.5">
+        <span className="tw-flex tw-opacity-90 tw-saturate-[.75] group-hover/language:tw-opacity-100 group-hover/language:tw-saturate-100 group-focus/language:tw-opacity-100 group-focus/language:tw-saturate-100">
+          <LanguageFlag locale={locale} trigger />
+        </span>
+        <span
+          id={`${id}-beta`}
+          lang={getMessageLocale(locale, "languageSelector.betaBadge")}
+          className="tw-text-[10px] tw-font-medium tw-leading-3 tw-text-iron-400"
+        >
+          {t(locale, "languageSelector.betaBadge")}
+        </span>
+      </span>
       {compact && hasStatus && (
         <span
           className="tw-absolute tw-right-0 tw-top-0 tw-rounded-full tw-bg-iron-900"
@@ -141,7 +148,7 @@ export function useLanguageControl(
         </span>
       </span>
       {!compact && (
-        <ChevronDownIcon
+        <ChevronUpIcon
           aria-hidden="true"
           className={DROPDOWN_CHEVRON_CLASSES}
         />

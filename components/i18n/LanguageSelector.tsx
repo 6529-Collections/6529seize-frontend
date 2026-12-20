@@ -97,7 +97,7 @@ export default function LanguageSelector({
           </button>
         </ListboxButton>
         <ListboxOptions
-          anchor="bottom start"
+          anchor="top start"
           modal={false}
           onKeyDown={(event) => {
             // Escape dismisses this list before the surrounding mobile drawer.
