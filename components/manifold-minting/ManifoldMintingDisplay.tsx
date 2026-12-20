@@ -1,4 +1,5 @@
 import { Time } from "@/helpers/time";
+import { formatUtcDate } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t, tRich } from "@/i18n/messages";
@@ -51,6 +52,12 @@ export function getDropButtonLabel(
     dateDisplay = localDropDate(locale, startDate);
   } else if (startDate.toIsoDateString() === Time.now().toIsoDateString()) {
     dateDisplay = t(locale, "collectionControls.mint.today");
+  } else if (locale !== DEFAULT_LOCALE) {
+    dateDisplay = formatUtcDate(locale, startDate.toDate(), {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
   }
   const timeDisplay = local
     ? startDate.toLocaleHMString()

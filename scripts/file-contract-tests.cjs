@@ -9,6 +9,10 @@ const fs = require("node:fs");
 // deployment/agent-file contract lanes continue to own their selected suites.
 const CONTRACTS = [
   {
+    test: "__tests__/i18n/uiCopy.test.ts",
+    inputs: [/^scripts\/translations\//u],
+  },
+  {
     test: "__tests__/i18n/translationPin.test.ts",
     inputs: [/^i18n\//u, /^scripts\/translations\//u],
   },
@@ -209,7 +213,9 @@ if (require.main === module) {
         "Usage: file-contract-tests.cjs --changed-from <base SHA>"
       );
     }
-    process.exitCode = runFileContractTests(changedFilesSince(baseSha));
+    const files = changedFilesSince(baseSha);
+    require("./translations/check-ui-copy.cjs").checkUiCopy(baseSha, files);
+    process.exitCode = runFileContractTests(files);
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;

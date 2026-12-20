@@ -84,3 +84,17 @@ export function formatClaimCost(
       })
     : t(locale, "theMemes.detail.live.market.unavailable");
 }
+
+export function formatMintPhaseName(
+  locale: SupportedLocale,
+  name: string
+): string {
+  if (name === "Allowlist")
+    return t(locale, "collectionControls.mint.allowlist");
+  if (name === "Public Phase")
+    return t(locale, "collectionControls.mint.public");
+  const phase = /^Phase (\d+) \(Allowlist\)$/.exec(name)?.[1];
+  return phase === undefined
+    ? name
+    : t(locale, "collectionControls.mint.allowlistPhase", { number: phase });
+}

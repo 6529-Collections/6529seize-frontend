@@ -14,9 +14,9 @@ import {
 } from "@/components/the-memes/MemePageLiveStats";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 import type { LabExtendedData, LabNFT } from "@/entities/INFT";
-import { addProtocol, numberWithCommas } from "@/helpers/Helpers";
+import { addProtocol } from "@/helpers/Helpers";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
-import { formatInteger } from "@/i18n/format";
+import { formatDecimalString, formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/collection-controls";
 import { ChartBarSquareIcon, LinkIcon } from "@heroicons/react/24/outline";
@@ -56,11 +56,18 @@ function formatStat(locale: SupportedLocale, value: number | undefined) {
     : "-";
 }
 
-function formatMemeLabMarketValue(value: number, decimals = 1000) {
+function formatMemeLabMarketValue(
+  locale: SupportedLocale,
+  value: number,
+  decimals = 1000
+) {
   if (value <= 0) {
     return null;
   }
-  return numberWithCommas(Math.round(value * decimals) / decimals);
+  return formatDecimalString(
+    locale,
+    String(Math.round(value * decimals) / decimals)
+  );
 }
 
 function MemeLabInfoItem({
@@ -131,7 +138,7 @@ function MemeLabMarketMetric({
   readonly decimals?: number | undefined;
   readonly unit?: string | undefined;
 }) {
-  const formattedValue = formatMemeLabMarketValue(value, decimals);
+  const formattedValue = formatMemeLabMarketValue(locale, value, decimals);
 
   return (
     <div className="tw-min-w-[8.5rem]">

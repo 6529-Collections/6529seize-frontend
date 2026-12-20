@@ -35,7 +35,7 @@ jest.mock("@/hooks/useNftPurchasingVisibility", () => ({
   useNftPurchasingVisibility: jest.fn(() => ({
     hideNftPurchasing: false,
     shouldRedirect: false,
-      reservesNftPurchasingSpace: false,
+    reservesNftPurchasingSpace: false,
   })),
 }));
 jest.mock("@/components/nft-marketplace-links/NFTMarketplaceLinks", () => ({
@@ -77,10 +77,9 @@ jest.mock("@/helpers/time", () => ({
 jest.mock("@/helpers/Helpers", () => ({
   areEqualAddresses: jest.fn(() => true),
   capitalizeEveryWord: jest.fn((s: string) => s),
-  fromGWEI: jest.fn((n: number) => n / 1000000000),
+  fromGWEI: jest.fn((n: number) => n / 1e18),
   getNameForContract: jest.fn(() => "Memes by 6529"),
   getPathForContract: jest.fn(() => "memes"),
-  numberWithCommas: jest.fn((n: number) => n.toLocaleString()),
   parseNftDescriptionToHtml: jest.fn((d: string) => d),
 }));
 
@@ -308,9 +307,9 @@ describe("Component Structure", () => {
     await waitFor(
       () => {
         expect(screen.getByText("Test NFT")).toBeInTheDocument();
-        // Check that the mock functions were called for rendering data
+        expect(screen.getAllByText(/^100 \/ 1,000/).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/^0\.05000 Ξ/).length).toBeGreaterThan(0);
         const helpers = require("@/helpers/Helpers");
-        expect(helpers.numberWithCommas).toHaveBeenCalled();
         expect(helpers.fromGWEI).toHaveBeenCalled();
       },
       { timeout: 3000 }
@@ -348,10 +347,7 @@ describe("Mint artwork source", () => {
     const firstAnimation = "https://cdn.example/videos/123.MP4";
     const nextAnimation = "https://cdn.example/videos/124.MP4";
     const { rerender } = render(
-      <ManifoldMinting
-        {...artworkProps}
-        animationSrc={firstAnimation}
-      />
+      <ManifoldMinting {...artworkProps} animationSrc={firstAnimation} />
     );
 
     expect(getResolvedAnimationSrc(renderedArtwork())).toBe(firstAnimation);
@@ -371,14 +367,11 @@ describe("Mint artwork source", () => {
   it.each([undefined, null, "", "   "])(
     "uses token metadata when the API animation is %p",
     (animationSrc) => {
-      render(
-        <ManifoldMinting
-          {...artworkProps}
-          animationSrc={animationSrc}
-        />
-      );
+      render(<ManifoldMinting {...artworkProps} animationSrc={animationSrc} />);
 
-      expect(getResolvedAnimationSrc(renderedArtwork())).toBe(metadataAnimation);
+      expect(getResolvedAnimationSrc(renderedArtwork())).toBe(
+        metadataAnimation
+      );
     }
   );
 

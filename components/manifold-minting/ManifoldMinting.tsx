@@ -1,4 +1,5 @@
 "use client";
+import { formatInteger, formatDecimalString } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/collection-controls";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -38,7 +39,6 @@ import {
   fromGWEI,
   getNameForContract,
   getPathForContract,
-  numberWithCommas,
   parseNftDescriptionToHtml,
 } from "@/helpers/Helpers";
 import { getBannerColorValue } from "@/helpers/profile-banner.helpers";
@@ -521,15 +521,18 @@ export default function ManifoldMinting(props: Readonly<Props>) {
                   <span className="tw-flex tw-items-center tw-justify-end tw-gap-1.5">
                     {isManifoldClaimFetching && <Spinner dimension={12} />}
                     <b>
-                      {numberWithCommas(manifoldClaim.total)} /{" "}
-                      {numberWithCommas(manifoldClaim.totalMax)}
+                      {formatInteger(uiLocale, manifoldClaim.total)} /{" "}
+                      {formatInteger(uiLocale, manifoldClaim.totalMax)}
                       {manifoldClaim.remaining > 0 &&
                         manifoldClaim.status !== ManifoldClaimStatus.ENDED && (
                           <>
                             {" "}
                             (
                             {t(uiLocale, "collectionControls.mint.remaining", {
-                              count: manifoldClaim.remaining,
+                              count: formatInteger(
+                                uiLocale,
+                                manifoldClaim.remaining
+                              ),
                             })}
                             )
                           </>
@@ -669,7 +672,10 @@ export default function ManifoldMinting(props: Readonly<Props>) {
                 label={t(uiLocale, "artBrowse.mintPriceLabel")}
                 value={
                   <b>
-                    {fromGWEI(Number(manifoldClaim.costWei ?? 0n)).toFixed(5)}{" "}
+                    {formatDecimalString(
+                      uiLocale,
+                      fromGWEI(Number(manifoldClaim.costWei ?? 0n)).toFixed(5)
+                    )}{" "}
                     {ETHEREUM_ICON_TEXT}
                   </b>
                 }
@@ -680,7 +686,11 @@ export default function ManifoldMinting(props: Readonly<Props>) {
                   <b>
                     {fee ? (
                       <>
-                        {fromGWEI(fee).toFixed(5)} {ETHEREUM_ICON_TEXT}
+                        {formatDecimalString(
+                          uiLocale,
+                          fromGWEI(fee).toFixed(5)
+                        )}{" "}
+                        {ETHEREUM_ICON_TEXT}
                       </>
                     ) : (
                       <>-</>
@@ -692,9 +702,12 @@ export default function ManifoldMinting(props: Readonly<Props>) {
                 label={t(uiLocale, "artBrowse.totalPricePerTokenLabel")}
                 value={
                   <b>
-                    {fromGWEI(
-                      Number(manifoldClaim.costWei ?? 0n) + fee
-                    ).toFixed(5)}{" "}
+                    {formatDecimalString(
+                      uiLocale,
+                      fromGWEI(
+                        Number(manifoldClaim.costWei ?? 0n) + fee
+                      ).toFixed(5)
+                    )}{" "}
                     {ETHEREUM_ICON_TEXT}
                   </b>
                 }
@@ -710,15 +723,18 @@ export default function ManifoldMinting(props: Readonly<Props>) {
                 value={
                   <span className="tw-flex tw-items-center tw-gap-1.5">
                     <b>
-                      {numberWithCommas(manifoldClaim.total)} /{" "}
-                      {numberWithCommas(manifoldClaim.totalMax)}
+                      {formatInteger(uiLocale, manifoldClaim.total)} /{" "}
+                      {formatInteger(uiLocale, manifoldClaim.totalMax)}
                       {manifoldClaim.remaining > 0 &&
                         manifoldClaim.status !== ManifoldClaimStatus.ENDED && (
                           <>
                             {" "}
                             (
                             {t(uiLocale, "collectionControls.mint.remaining", {
-                              count: manifoldClaim.remaining,
+                              count: formatInteger(
+                                uiLocale,
+                                manifoldClaim.remaining
+                              ),
                             })}
                             )
                           </>
@@ -753,12 +769,14 @@ export default function ManifoldMinting(props: Readonly<Props>) {
                   <b>
                     {getDateTimeString(
                       Time.seconds(manifoldClaim.startDate),
-                      isLocalTimezone
+                      isLocalTimezone,
+                      uiLocale
                     )}{" "}
                     -{" "}
                     {getDateTimeString(
                       Time.seconds(manifoldClaim.endDate),
-                      isLocalTimezone
+                      isLocalTimezone,
+                      uiLocale
                     )}
                   </b>
                 }

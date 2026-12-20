@@ -374,6 +374,7 @@ function Bar({
       {sheet && (
         <button
           type="button"
+          data-filter-backdrop
           tabIndex={-1}
           aria-hidden="true"
           onClick={() => setSheet(false)}
@@ -382,6 +383,9 @@ function Bar({
       )}
       <div
         id={SHEET_ID}
+        role={sheet ? "dialog" : undefined}
+        aria-modal={sheet || undefined}
+        aria-label={sheet ? text.filters : undefined}
         className={`tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-2 sm:tw-flex ${sheet ? "max-sm:tw-fixed max-sm:tw-inset-x-0 max-sm:tw-bottom-0 max-sm:tw-z-50 max-sm:tw-flex max-sm:tw-max-h-[85dvh] max-sm:tw-flex-col max-sm:tw-items-stretch max-sm:tw-gap-3 max-sm:tw-overflow-y-auto max-sm:tw-rounded-t-2xl max-sm:tw-border-0 max-sm:tw-border-t max-sm:tw-border-solid max-sm:tw-border-white/10 max-sm:tw-bg-iron-950 max-sm:tw-px-4 max-sm:tw-pb-6 max-sm:tw-pt-4 max-sm:tw-shadow-[0_-16px_48px_-12px_rgba(0,0,0,0.9)]" : "max-sm:tw-hidden"}`}
       >
         <p className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-50 sm:tw-hidden">

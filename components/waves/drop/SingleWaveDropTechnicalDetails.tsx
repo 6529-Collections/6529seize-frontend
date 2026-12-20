@@ -293,7 +293,7 @@ export const SingleWaveDropTechnicalDetails = ({
                         className="tw-flex tw-shrink-0 tw-items-center tw-justify-center tw-rounded tw-border-0 tw-bg-transparent tw-p-1.5 tw-text-iron-400 tw-transition-colors desktop-hover:hover:tw-bg-iron-800/60 desktop-hover:hover:tw-text-iron-200 motion-reduce:tw-transition-none"
                         title={t(locale, "waveDropControls.copyAddressAction")}
                         data-tooltip-id={tooltipId}
-                        data-tooltip-content="Copy"
+                        data-tooltip-content={t(locale, "common.copy")}
                       >
                         <span className="tw-inline-flex tw-scale-75">
                           <CopyIcon />
@@ -330,7 +330,7 @@ export const SingleWaveDropTechnicalDetails = ({
                                 "waveDropControls.copyAddressAction"
                               )}
                               data-tooltip-id={tooltipId}
-                              data-tooltip-content="Copy"
+                              data-tooltip-content={t(locale, "common.copy")}
                             >
                               <span className="tw-inline-flex tw-scale-75">
                                 <CopyIcon />
@@ -374,7 +374,7 @@ export const SingleWaveDropTechnicalDetails = ({
                                   "waveDropControls.copyAddressAction"
                                 )}
                                 data-tooltip-id={tooltipId}
-                                data-tooltip-content="Copy"
+                                data-tooltip-content={t(locale, "common.copy")}
                               >
                                 <span className="tw-inline-flex tw-scale-75">
                                   <CopyIcon />

@@ -4939,6 +4939,8 @@ export const EN_US_ROOT_MESSAGES = {
   "home.comingUp.subtitle": "Next in queue and current vote leaders.",
   "home.comingUp.viewAll": "View all",
   "home.comingUp.loading": "Loading upcoming artwork…",
+  "home.nowMinting.countdown.startsIn": "{phase} Starts In",
+  "home.nowMinting.countdown.endsIn": "{phase} Ends In",
   "home.nowMinting.stats.soldOut": "Sold Out",
   "home.nowMinting.stats.unavailable": "Unavailable",
   "home.nowMinting.stats.edition": "Edition",

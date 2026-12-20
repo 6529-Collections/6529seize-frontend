@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 
 import AiModelsPage from "@/components/ai-page/models/AiModelsPage";
 
@@ -70,6 +70,11 @@ describe("the /ai/models filter", () => {
     fireEvent.click(open);
     const sheet = document.getElementById("ai-model-filters")!;
     expect(sheet.contains(document.activeElement)).toBe(true);
+    expect(sheet).toHaveRole("dialog");
+    expect(sheet).toHaveAccessibleName("Filters");
+    expect(sheet).toHaveAttribute("aria-modal", "true");
+    expect(open.closest("[inert]")).not.toBeNull();
+    expect(sheet.closest("[inert]")).toBeNull();
     // Tab from the last control comes back to the first.
     const controls = sheet.querySelectorAll<HTMLElement>(
       "input, select, button"
@@ -81,6 +86,35 @@ describe("the /ai/models filter", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(open).toHaveAttribute("aria-expanded", "false");
     expect(document.activeElement).toBe(open);
+    expect(open.closest("[inert]")).toBeNull();
+    expect(sheet).not.toHaveAttribute("role");
+  });
+
+  it("releases the modal trap when the filters become inline", () => {
+    const matchMedia = globalThis.matchMedia;
+    const desktop = new EventTarget() as MediaQueryList;
+    globalThis.matchMedia = (query) =>
+      query === "(min-width: 640px)" ? desktop : matchMedia(query);
+    try {
+      render(<AiModelsPage version="0.1.0-rc.1" />);
+      const open = screen.getByRole("button", { name: /^Filters/ });
+      fireEvent.click(open);
+      expect(open).toHaveAttribute("aria-expanded", "true");
+      Object.defineProperty(desktop, "matches", { value: true });
+      act(() => {
+        desktop.dispatchEvent(
+          Object.assign(new Event("change"), { matches: true })
+        );
+      });
+      expect(open).toHaveAttribute("aria-expanded", "false");
+      expect(open.closest("[inert]")).toBeNull();
+      expect(
+        screen.getByRole("checkbox", { name: "Runs in the app today" })
+      ).toHaveFocus();
+      expect(fireEvent.keyDown(document, { key: "Escape" })).toBe(true);
+    } finally {
+      globalThis.matchMedia = matchMedia;
+    }
   });
 
   it("says so when nothing matches, with a way back", () => {

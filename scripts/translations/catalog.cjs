@@ -9,7 +9,7 @@ const catalogs = ["header-search", "artwork-share", "page-share", "sitewide"];
 // Read data from one local Git object tree. No checkout, hooks, package
 // installation, executable modules or requests to the remote are needed.
 function readFiles(repo, revision, paths) {
-  assert.match(revision, /^[a-f0-9]{40}$/u, "Pin a full translate commit");
+  assert.match(revision, /^[a-f0-9]{40}$/u, "Pin a full source commit");
   const git = (args, input) =>
     execFileSync("git", ["-C", repo, ...args], {
       input,
@@ -89,4 +89,4 @@ function parseCatalog(files, domain, locales) {
   return { byLocale, context, sourceRevision: meta.sourceRevision };
 }
 
-module.exports = { catalogs, pinnedFiles, parseCatalog };
+module.exports = { catalogs, pinnedFiles, parseCatalog, readFiles };
