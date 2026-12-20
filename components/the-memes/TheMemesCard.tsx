@@ -168,7 +168,7 @@ export default function TheMemesCard({
           mediaMimeType={mediaMimeType}
           mediaBadgeId={`${nft.contract}-${nft.id}`}
           align="center"
-          className="max-sm:tw-order-last max-sm:tw-mt-auto max-sm:tw-justify-between max-sm:tw-gap-1.5 max-sm:tw-pt-2.5 max-sm:[&>div:first-child>span]:tw-h-5 max-sm:[&>div:first-child>span]:tw-px-[6px] max-sm:[&>div:first-child>span]:tw-text-[0.5625rem] max-sm:[&>div:last-child>div]:tw-text-iron-400 max-sm:[&>div:last-child]:-tw-order-1 max-sm:[&>div:last-child]:tw-tabular-nums"
+          className="max-sm:tw-order-last max-sm:tw-mt-auto max-sm:tw-justify-between max-sm:tw-gap-1.5 max-sm:tw-pt-2.5 max-sm:[&>div:first-child>span]:tw-min-h-5 max-sm:[&>div:first-child>span]:tw-px-[6px] max-sm:[&>div:first-child>span]:tw-text-[0.5625rem] max-sm:[&>div:last-child>div]:tw-text-iron-400 max-sm:[&>div:last-child]:-tw-order-1 max-sm:[&>div:last-child]:tw-tabular-nums"
           ownership={{
             contract: nft.contract,
             tokenId: nft.id,

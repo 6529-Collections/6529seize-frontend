@@ -224,10 +224,13 @@ describe("TheMemesCard", () => {
     expect(balance).toHaveAttribute("data-size", "sm");
     expect(balance).not.toHaveAttribute("data-inline", "true");
     expect(balance.parentElement).toHaveClass("tw-shrink-0", "tw-max-w-full");
-    expect(balance.parentElement?.parentElement).toHaveClass("tw-flex-wrap");
-    expect(balance.parentElement?.parentElement).not.toHaveClass(
-      "max-sm:tw-flex-nowrap"
+    const metadata = balance.parentElement?.parentElement;
+    expect(metadata).toHaveClass(
+      "tw-flex-wrap",
+      "max-sm:[&>div:first-child>span]:tw-min-h-5"
     );
+    expect(metadata).not.toHaveClass("max-sm:tw-flex-nowrap");
+    expect(metadata).not.toHaveClass("max-sm:[&>div:first-child>span]:tw-h-5");
     expect(balance.parentElement?.parentElement).toHaveClass(
       "tw-justify-center",
       "tw-w-full"

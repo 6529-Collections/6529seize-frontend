@@ -25,11 +25,11 @@ interface Props {
 }
 
 const COMPACT_BASE_CLASS =
-  "tw-min-h-min tw-max-w-full tw-items-center tw-whitespace-normal tw-break-words tw-py-0.5 tw-rounded-md tw-border tw-border-solid tw-font-medium tw-uppercase tw-leading-snug";
+  "tw-max-w-full tw-items-center tw-whitespace-normal tw-break-words tw-py-0.5 tw-rounded-md tw-border tw-border-solid tw-font-medium tw-uppercase tw-leading-snug";
 
 const COMPACT_SIZE_CLASSES: Record<NFTImageBalanceBadgeSize, string> = {
-  sm: "tw-h-6 tw-px-2 tw-text-[0.625rem] tw-tracking-[0.06em] max-sm:tw-px-[4px]",
-  md: "tw-h-7 tw-px-3 tw-text-[0.65625rem] tw-tracking-[0.08em]",
+  sm: "tw-min-h-6 tw-px-2 tw-text-[0.625rem] tw-tracking-[0.06em] max-sm:tw-px-[4px]",
+  md: "tw-min-h-7 tw-px-3 tw-text-[0.65625rem] tw-tracking-[0.08em]",
 };
 
 const COMPACT_STATE_CLASSES: Record<NFTImageBalanceBadgeState, string> = {

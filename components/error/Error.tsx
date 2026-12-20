@@ -12,7 +12,7 @@ import {
 import FontAwesomeSvgIcon from "@/components/common/icons/FontAwesomeSvgIcon";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useCopyToClipboard } from "react-use";
 
 type ErrorComponentProps = {
@@ -32,6 +32,7 @@ export default function ErrorComponent({
   const [isStacktraceExpanded, setIsStacktraceExpanded] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const stacktraceContentId = useId();
+  const detailsRef = useRef<HTMLElement>(null);
   const [, copyToClipboard] = useCopyToClipboard();
 
   useEffect(() => {
@@ -57,8 +58,10 @@ export default function ErrorComponent({
     return () => clearTimeout(timer);
   }, [isCopied]);
 
-  const onCopy = () => {
+  const onCopy = (keyboard: boolean) => {
     copyToClipboard(resolvedStackTraceWithDigest);
+    // Copy becomes disabled during feedback. Keep keyboard focus in the trace.
+    if (keyboard) detailsRef.current?.focus();
     setIsCopied(true);
   };
 
@@ -108,7 +111,7 @@ export default function ErrorComponent({
         {(hasStackTrace || digest) && (
           <div className="tw-mt-4 tw-flex tw-w-full tw-max-w-4xl tw-flex-col tw-items-center tw-justify-center tw-gap-2 tw-px-4">
             <div
-              className={`tw-flex tw-w-full tw-items-center tw-gap-2 ${
+              className={`tw-flex tw-w-full tw-flex-wrap tw-items-center tw-gap-2 ${
                 isStacktraceExpanded
                   ? "tw-justify-between"
                   : "tw-justify-center"
@@ -137,7 +140,7 @@ export default function ErrorComponent({
               {isStacktraceExpanded && (
                 <Button
                   type="button"
-                  onClick={onCopy}
+                  onClick={(event) => onCopy(event.detail === 0)}
                   disabled={isCopied}
                   variant="primary"
                   size="sm"
@@ -152,6 +155,7 @@ export default function ErrorComponent({
             {isStacktraceExpanded && (
               <div className="tw-w-full tw-overflow-hidden motion-safe:tw-animate-fadeIn">
                 <section
+                  ref={detailsRef}
                   id={stacktraceContentId}
                   aria-label={t(locale, "globalError.detailsSummary")}
                   tabIndex={0}

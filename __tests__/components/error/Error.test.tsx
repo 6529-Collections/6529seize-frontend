@@ -82,6 +82,12 @@ describe("ErrorComponent", () => {
     expect(screen.getByRole("button", { name: "Copy" })).toHaveFocus();
     await user.tab();
     expect(details).toHaveFocus();
+    await user.tab({ shift: true });
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("button", { name: "Copied" })).toBeDisabled();
+    expect(details).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(toggle).toHaveFocus();
   });
 
   it("reveals a provided stack trace when toggled", () => {

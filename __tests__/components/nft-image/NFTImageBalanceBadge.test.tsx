@@ -68,10 +68,11 @@ describe("NFTImageBalanceBadge", () => {
       "tw-border-primary-400/25",
       "tw-bg-primary-400/[0.035]",
       "tw-text-primary-300/90",
-      "tw-h-7",
+      "tw-min-h-7",
       "tw-tracking-[0.08em]",
       "tw-uppercase"
     );
+    expect(badge).not.toHaveClass("tw-h-7");
     expect(screen.getByText("x3")).toHaveClass("tw-text-primary-300/90");
   });
 
@@ -85,8 +86,10 @@ describe("NFTImageBalanceBadge", () => {
       />
     );
 
-    expect(screen.getByText("UNSEIZED")).toHaveClass(
-      "tw-h-6",
+    const badge = screen.getByText("UNSEIZED");
+    expect(badge).not.toHaveClass("tw-h-6");
+    expect(badge).toHaveClass(
+      "tw-min-h-6",
       "tw-px-2",
       "tw-text-[0.625rem]",
       "tw-tracking-[0.06em]",
