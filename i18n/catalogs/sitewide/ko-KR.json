@@ -17737,7 +17737,7 @@
   "subscriptions.upcoming.more": "더 보기",
   "subscriptions.upcoming.notSubscribed": "구독 안 함",
   "subscriptions.upcoming.quantity": "{title} #{token}의 구독 수량",
-  "subscriptions.upcoming.selectQuantity": "{title}의 구독 수량 선택",
+  "subscriptions.upcoming.selectQuantity": "{title} #{token}의 구독 수량 선택",
   "subscriptions.upcoming.showLess": "접기",
   "subscriptions.upcoming.showMore": "더 보기",
   "subscriptions.upcoming.subscribeSuccess": "구독했습니다.",

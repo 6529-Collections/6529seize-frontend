@@ -1,6 +1,7 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-stream-controls";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-drop-controls";
 import { useAuth } from "@/components/auth/Auth";
@@ -272,7 +273,7 @@ export const SingleWaveDropTechnicalDetails = ({
                 {paymentDetails.address && (
                   <div className="tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900/40 tw-p-4">
                     <div className="tw-mb-3 tw-text-[10px] tw-uppercase tw-tracking-wide tw-text-iron-500">
-                      Payment Address
+                      {t(locale, "waveStreamControls.actions.paymentAddress")}
                       {paymentDetails.designatedPayeeName && (
                         <span className="tw-ml-1 tw-text-white">
                           {t(locale, "waveDropControls.designatedPayeeLabel")}{" "}

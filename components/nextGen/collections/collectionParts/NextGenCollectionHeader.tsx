@@ -1,5 +1,6 @@
 "use client";
 import "@/i18n/namespaces/nextgen-gallery";
+import "@/i18n/namespaces/nextgen-actions";
 import type { ReactNode as UiTextNode } from "react";
 
 import DateCountdown from "@/components/date-countdown/DateCountdown";
@@ -19,7 +20,7 @@ import {
 } from "@/components/nextGen/nextgen_helpers";
 import { apiUrl } from "@/services/api/api-endpoints";
 import type { NextGenCollection } from "@/entities/INextgen";
-import { numberWithCommas } from "@/helpers/Helpers";
+import { formatInteger } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { tRich, t } from "@/i18n/messages";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
@@ -62,13 +63,14 @@ interface PhaseProps {
 export function NextGenBackToCollectionPageLink(
   props: Readonly<{ collection: NextGenCollection }>
 ) {
+  const locale = useBrowserLocale();
   const pathname = usePathname() || "";
   const isArtPage = COLLECTION_ART_ROUTE_SUFFIXES.some((suffix) =>
     pathname.endsWith(suffix)
   );
   const content = isArtPage
-    ? "Back to collection page"
-    : "Back to collection art";
+    ? t(locale, "nextgenGallery.collection.backPage")
+    : t(locale, "nextgenGallery.collection.backArt");
 
   const link = `/nextgen/collection/${formatNameForUrl(props.collection.name)}${
     isArtPage ? "" : "/art"
@@ -90,6 +92,7 @@ export function NextGenBackToCollectionPageLink(
 }
 
 export function NextGenCountdown(props: Readonly<CountdownProps>) {
+  const locale = useBrowserLocale();
   const { hideNftPurchasing, reservesNftPurchasingSpace } =
     useNftPurchasingVisibility();
   const pathname = usePathname() || "";
@@ -133,9 +136,11 @@ export function NextGenCountdown(props: Readonly<CountdownProps>) {
   function getButtonLabel() {
     if (collectionLoaded) {
       if (collection?.al_type === ApiNextgenMerkleRootAlTypeEnum.ExternalBurn) {
-        return "BURN TO MINT";
+        return t(locale, "nextgenActions.burn.action").toLocaleUpperCase(
+          locale
+        );
       }
-      return "MINT";
+      return t(locale, "nextgenGallery.actionMint").toLocaleUpperCase(locale);
     }
     return <DotLoader />;
   }
@@ -146,7 +151,7 @@ export function NextGenCountdown(props: Readonly<CountdownProps>) {
 
     return (
       <div className="tw-flex tw-w-full tw-flex-col tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950/90 tw-px-5 tw-py-4 tw-text-white tw-shadow-lg">
-        <DateCountdown title={`${title} in`} date={new Date(date * 1000)} />
+        title={title}
         {!hideMintBtn && !hideNftPurchasing && (
           <ButtonLink
             href={`/nextgen/collection/${formatNameForUrl(
@@ -155,7 +160,11 @@ export function NextGenCountdown(props: Readonly<CountdownProps>) {
             variant="primary"
             size="lg"
             fullWidth
-            aria-label={collectionLoaded ? undefined : "Loading mint details"}
+            aria-label={
+              collectionLoaded
+                ? undefined
+                : t(locale, "nextgenGallery.collection.loadingMint")
+            }
           >
             {getButtonLabel()}
           </ButtonLink>
@@ -174,15 +183,27 @@ export function NextGenCountdown(props: Readonly<CountdownProps>) {
   return (
     <>
       {alStatus == Status.UPCOMING &&
-        printCountdown("Allowlist Starting", props.collection.allowlist_start)}
+        printCountdown(
+          t(locale, "nextgenGallery.collection.allowlistStart"),
+          props.collection.allowlist_start
+        )}
       {alStatus == Status.LIVE &&
-        printCountdown("Allowlist Ending", props.collection.allowlist_end)}
+        printCountdown(
+          t(locale, "nextgenGallery.collection.allowlistEnd"),
+          props.collection.allowlist_end
+        )}
       {alStatus != Status.LIVE &&
         alStatus != Status.UPCOMING &&
         publicStatus == Status.UPCOMING &&
-        printCountdown("Public Phase Starting", props.collection.public_start)}
+        printCountdown(
+          t(locale, "nextgenGallery.collection.publicStart"),
+          props.collection.public_start
+        )}
       {publicStatus == Status.LIVE &&
-        printCountdown("Public Phase Ending", props.collection.public_end)}
+        printCountdown(
+          t(locale, "nextgenGallery.collection.publicEnd"),
+          props.collection.public_end
+        )}
     </>
   );
 }
@@ -244,6 +265,7 @@ export function NextGenPhases(props: Readonly<PhaseProps>) {
 }
 
 export default function NextGenCollectionHeader(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const { hideNftPurchasing } = useNftPurchasingVisibility();
   const collectionMintCount = useCollectionMintCount(
     props.collection.id,
@@ -368,13 +390,21 @@ export default function NextGenCollectionHeader(props: Readonly<Props>) {
             <h1 className="tw-m-0 tw-text-2xl tw-font-semibold tw-tracking-tight tw-text-white sm:tw-text-3xl">
               {props.collection.name}{" "}
               <span className="tw-text-base tw-font-normal tw-text-iron-200 sm:tw-text-lg">
-                by{" "}
-                <Link
-                  href={`/${props.collection.artist_address}`}
-                  className="tw-font-semibold tw-text-white"
-                >
-                  {props.collection.artist}
-                </Link>
+                {tRich<UiTextNode>(
+                  locale,
+                  "nextgenGallery.collection.byArtist",
+                  {
+                    artist: (
+                      <Link
+                        key="artist"
+                        href={`/${props.collection.artist_address}`}
+                        className="tw-font-semibold tw-text-white"
+                      >
+                        {props.collection.artist}
+                      </Link>
+                    ),
+                  }
+                )}
               </span>
             </h1>
           </div>
@@ -389,12 +419,15 @@ export default function NextGenCollectionHeader(props: Readonly<Props>) {
               )}
             </span>
             <span className="tw-text-lg">
-              by{" "}
-              <b>
-                <Link href={`/${props.collection.artist_address}`}>
-                  {props.collection.artist}
-                </Link>
-              </b>
+              {tRich<UiTextNode>(locale, "nextgenGallery.collection.byArtist", {
+                artist: (
+                  <b key="artist">
+                    <Link href={`/${props.collection.artist_address}`}>
+                      {props.collection.artist}
+                    </Link>
+                  </b>
+                ),
+              })}
             </span>
             <span className="tw-inline-flex tw-items-center tw-pt-2 tw-text-lg">
               <NextGenMintCountDisplay
@@ -449,22 +482,38 @@ function NextGenMintCountDisplay({
     return (
       <span aria-live="polite">
         {t(locale, "collect.sets.mintUnavailable")}
-        {isLoading && <DotLoader />}
+        {isLoading && (
+          <>
+            <span className="tw-sr-only">{t(locale, "common.loading")}</span>
+            <DotLoader />
+          </>
+        )}
       </span>
     );
   }
 
   return (
     <span>
-      {mintCount > 0 ? numberWithCommas(mintCount) : mintCount} /{" "}
-      {numberWithCommas(collection.total_supply)} minted
-      {available !== null &&
-        available > 0 &&
-        ` | ${numberWithCommas(available)} remaining`}
+      {t(locale, "nextgenGallery.collection.mintedCount", {
+        minted: formatInteger(locale, mintCount),
+        total: formatInteger(locale, collection.total_supply),
+      })}
+      {available !== null && available > 0 && (
+        <>
+          {" | "}
+          {t(locale, "nextgenGallery.collection.remainingCount", {
+            count: formatInteger(locale, available),
+          })}
+        </>
+      )}
+
       {isLoading && (
         <>
           &nbsp;
-          <DotLoader />
+          <>
+            <span className="tw-sr-only">{t(locale, "common.loading")}</span>
+            <DotLoader />
+          </>
         </>
       )}
     </span>

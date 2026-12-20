@@ -17737,7 +17737,7 @@
   "subscriptions.upcoming.more": "Daha fazla",
   "subscriptions.upcoming.notSubscribed": "Abone değil",
   "subscriptions.upcoming.quantity": "{title} #{token} için abonelik miktarı",
-  "subscriptions.upcoming.selectQuantity": "{title} için abonelik adedini seçin",
+  "subscriptions.upcoming.selectQuantity": "{title} #{token} için abonelik adedini seçin",
   "subscriptions.upcoming.showLess": "Daha Az Göster",
   "subscriptions.upcoming.showMore": "Daha Fazla Göster",
   "subscriptions.upcoming.subscribeSuccess": "Abone olundu.",

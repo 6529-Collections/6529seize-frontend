@@ -17737,7 +17737,7 @@
   "subscriptions.upcoming.more": "較多",
   "subscriptions.upcoming.notSubscribed": "未訂閱",
   "subscriptions.upcoming.quantity": "{title} #{token} 的訂閱數量",
-  "subscriptions.upcoming.selectQuantity": "選擇 {title} 的訂閱數量",
+  "subscriptions.upcoming.selectQuantity": "選擇 {title} #{token} 的訂閱數量",
   "subscriptions.upcoming.showLess": "顯示較少",
   "subscriptions.upcoming.showMore": "顯示更多",
   "subscriptions.upcoming.subscribeSuccess": "已訂閱。",

@@ -16,6 +16,7 @@ import WavesMobile from "../WavesMobile";
 import WavesRouteLoading from "../WavesRouteLoading";
 import useBodyScrollLock from "@/hooks/useBodyScrollLock";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-stream-controls";
 import { t } from "@/i18n/messages";
 import clsx from "clsx";
 import styles from "./WavesLayout.module.css";
@@ -94,14 +95,18 @@ function WavesContentLoadingFallback() {
   );
 }
 
+function WavesContentUnavailable() {
+  const locale = useBrowserLocale();
+  return (
+    <h1 className="tw-text-xl tw-font-bold">
+      {t(locale, "waveStreamControls.actions.contentUnavailable")}
+    </h1>
+  );
+}
 function getConnectPrompt(contentState: WavesContentState): ReactNode {
   switch (contentState) {
     case WAVES_CONTENT_STATE_NOT_AVAILABLE:
-      return (
-        <h1 className="tw-text-xl tw-font-bold">
-          This content is not available.
-        </h1>
-      );
+      return <WavesContentUnavailable />;
     case WAVES_CONTENT_STATE_LOADING:
     case WAVES_CONTENT_STATE_MEASURING:
     case WAVES_CONTENT_STATE_PUBLIC:

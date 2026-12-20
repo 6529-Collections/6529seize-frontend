@@ -104,7 +104,9 @@ export const WaveDropVoteSummary = ({
           </>
         )}
         <span className="tw-whitespace-nowrap tw-text-sm tw-font-normal tw-text-iron-500 sm:tw-text-base">
-          {WAVE_VOTING_LABELS[drop.wave.voting_credit_type]} Total
+          {t(locale, "waves.leaderboard.voteSummary.total", {
+            creditType: WAVE_VOTING_LABELS[drop.wave.voting_credit_type],
+          })}
         </span>
       </div>
 

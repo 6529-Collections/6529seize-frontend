@@ -4662,7 +4662,7 @@ export const EN_US_ROOT_MESSAGES = {
   "subscriptions.upcoming.countLabel": "Subscription Count: x{count}",
   "subscriptions.upcoming.countUpdatedDetail": "{title} #{token}: {count}.",
   "subscriptions.upcoming.selectQuantity":
-    "Select subscription quantity for {title}",
+    "Select subscription quantity for {title} #{token}",
   "subscriptions.upcoming.subscribeSuccess": "Subscribed.",
   "subscriptions.upcoming.tokenTitle": "{title} #{token}",
   "subscriptions.upcoming.unsubscribeSuccess": "Unsubscribed.",

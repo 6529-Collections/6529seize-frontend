@@ -17737,7 +17737,7 @@
   "subscriptions.upcoming.more": "更多",
   "subscriptions.upcoming.notSubscribed": "未订阅",
   "subscriptions.upcoming.quantity": "{title} #{token} 的订阅数量",
-  "subscriptions.upcoming.selectQuantity": "为 {title} 选择订阅数量",
+  "subscriptions.upcoming.selectQuantity": "为 {title} #{token} 选择订阅数量",
   "subscriptions.upcoming.showLess": "显示更少",
   "subscriptions.upcoming.showMore": "显示更多",
   "subscriptions.upcoming.subscribeSuccess": "已订阅。",

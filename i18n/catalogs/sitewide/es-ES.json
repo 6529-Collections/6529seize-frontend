@@ -16018,7 +16018,7 @@
   "subscriptions.upcoming.more": "Más",
   "subscriptions.upcoming.notSubscribed": "No suscrito",
   "subscriptions.upcoming.quantity": "Cantidad de suscripción para {title} #{token}",
-  "subscriptions.upcoming.selectQuantity": "Selecciona cuántos ejemplares de {title} quieres recibir",
+  "subscriptions.upcoming.selectQuantity": "Selecciona cuántos ejemplares de {title} #{token} quieres recibir con la suscripción",
   "subscriptions.upcoming.showLess": "Mostrar menos",
   "subscriptions.upcoming.showMore": "Mostrar más",
   "subscriptions.upcoming.subscribeSuccess": "Suscripción completada.",

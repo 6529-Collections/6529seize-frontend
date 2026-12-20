@@ -67,9 +67,6 @@ const AgreementStep: React.FC<AgreementStepProps> = ({
               onClick={() => setAgreements(!agreements)}
               aria-pressed={agreements}
               className="tw-flex tw-flex-1 tw-items-start tw-gap-3 tw-rounded-lg tw-border-none tw-bg-iron-900/50 tw-px-4 tw-py-3 tw-text-left tw-ring-1 tw-ring-iron-800 tw-transition-all desktop-hover:hover:tw-ring-iron-700"
-              aria-label={
-                agreements ? "Uncheck terms agreement" : "Check terms agreement"
-              }
             >
               <div
                 className={`tw-h-5 tw-w-5 tw-flex-shrink-0 tw-rounded tw-border tw-border-solid tw-transition-all tw-duration-300 ${
@@ -99,8 +96,7 @@ const AgreementStep: React.FC<AgreementStepProps> = ({
                   agreements ? "tw-text-iron-100" : "tw-text-iron-300"
                 }`}
               >
-                I have read and understood the above and will certify it with a
-                signature from my wallet.
+                {t(locale, "waves.artSubmission.agreement.confirmation")}
               </span>
             </button>
             <PrimaryButton

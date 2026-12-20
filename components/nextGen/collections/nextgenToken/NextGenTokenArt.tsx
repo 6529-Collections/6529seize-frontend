@@ -24,6 +24,7 @@ import useIsMobileDevice from "@/hooks/isMobileDevice";
 import useDownloader from "@/hooks/useDownloader";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
+import { formatNumber } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/save-to-device";
 import { isShareCancelError } from "@/utils/error";
@@ -114,6 +115,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
   };
   const [mode, setMode] = useState<Mode>(Mode.IMAGE);
   const [isFullScreen, setIsFullScreen] = useState<boolean>(false);
+  const [fullscreenFailed, setFullscreenFailed] = useState(false);
   const [showBlackbox, setShowBlackbox] = useState<boolean>(false);
   const [showLightbox, setShowLightbox] = useState<boolean>(false);
   const [openMenu, setOpenMenu] = useState<"download" | "share" | null>(null);
@@ -146,6 +148,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
     window.addEventListener("mousedown", handleClick);
 
     const handleFullscreenChange = () => {
+      setFullscreenFailed(false);
       if (document.fullscreenElement === tokenImageRef.current) {
         setIsFullScreen(true);
       } else {
@@ -292,7 +295,9 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
                   />
                 </button>
                 <span className="tw-select-none tw-text-sm tw-text-iron-300">
-                  Scale: {zoomScale}
+                  {t(locale, "nextgenGallery.collection.scale", {
+                    scale: formatNumber(locale, zoomScale),
+                  })}
                 </span>
                 <button
                   type="button"
@@ -455,7 +460,9 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
             type="button"
             aria-label={t(locale, "nextgenGallery.token.toggleFullscreen")}
             className={iconButtonClassName}
-            onClick={toggleFullScreen}
+            onClick={() => {
+              void toggleFullScreen();
+            }}
             data-tooltip-id={`fullscreen-tooltip-${props.token.id}`}
           >
             <FontAwesomeIcon
@@ -485,23 +492,29 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
     );
   }
 
-  const toggleFullScreen = () => {
-    if (tokenImageRef.current) {
-      if (!document.fullscreenElement) {
-        tokenImageRef.current.requestFullscreen().catch((err: unknown) => {
-          const error = err as { message?: unknown; name?: unknown };
-          alert(
-            `Error attempting to enable full-screen mode: ${error.message} (${error.name})`
-          );
-        });
+  const toggleFullScreen = async () => {
+    const panel = tokenImageRef.current;
+    if (!panel) return;
+    setFullscreenFailed(false);
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
       } else {
-        document.exitFullscreen?.();
+        await panel.requestFullscreen();
       }
+    } catch {
+      setFullscreenFailed(true);
     }
   };
 
   const isBoxOpen = showLightbox || showBlackbox;
-  const viewerName = showLightbox ? "lightbox" : "blackbox";
+  const viewerName = showLightbox
+    ? t(locale, "nextgenGallery.collection.lightbox", {
+        token: props.token.name,
+      })
+    : t(locale, "nextgenGallery.collection.blackbox", {
+        token: props.token.name,
+      });
   const viewerBackgroundClassName = showLightbox
     ? "tw-bg-iron-50"
     : "tw-bg-black";
@@ -513,7 +526,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
     ? {
         open: true,
         "aria-modal": true as const,
-        "aria-label": `${props.token.name} ${viewerName}`,
+        "aria-label": viewerName,
       }
     : {};
 
@@ -539,7 +552,11 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
         <button
           autoFocus
           type="button"
-          aria-label={`Close ${showLightbox ? "lightbox" : "blackbox"}`}
+          aria-label={
+            showLightbox
+              ? t(locale, "nextgenGallery.collection.closeLightbox")
+              : t(locale, "nextgenGallery.collection.closeBlackbox")
+          }
           onClick={() => {
             setShowLightbox(false);
             setShowBlackbox(false);
@@ -587,6 +604,11 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
   return (
     <div className="tw-w-full">
       {isBoxOpen ? createPortal(artworkPanel, document.body) : artworkPanel}
+      {fullscreenFailed && (
+        <p role="alert" className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-error">
+          {t(locale, "nextgenGallery.collection.fullscreenError")}
+        </p>
+      )}
       {downloader.error &&
         !isShareCancelError(downloader.error.errorMessage) && (
           <p role="alert" className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-error">
@@ -596,10 +618,9 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
 
       {mode === Mode.LIVE && (
         <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-leading-6 tw-text-iron-400">
-          * Live view generates the image dynamically from scratch in your
-          browser. Pebbles have a computationally expensive script and the live
-          view may take several minutes to render on your computer or phone.
-          &quot;Image view&quot; will download faster.
+          {t(locale, "nextgenGallery.collection.liveHint", {
+            resolution: "2K",
+          })}
         </p>
       )}
     </div>

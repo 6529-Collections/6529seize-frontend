@@ -133,7 +133,7 @@ const formatTimeUntilPart = (
   return `${prefix} ${value} ${unit}${pluralSuffix} ${suffix}`;
 };
 
-export const getTimeUntil = (milliseconds: number): string => {
+export const getTimeUntilPart = (milliseconds: number) => {
   let timeDifference = milliseconds - Date.now();
   const isFuture = timeDifference >= 0;
   timeDifference = Math.abs(timeDifference);
@@ -151,5 +151,9 @@ export const getTimeUntil = (milliseconds: number): string => {
     { value: minutes, unit: "minute" },
   ];
   const timePart = timeParts.find(({ value }) => value > 0);
+  return { timePart, isFuture };
+};
+export const getTimeUntil = (milliseconds: number): string => {
+  const { timePart, isFuture } = getTimeUntilPart(milliseconds);
   return timePart ? formatTimeUntilPart(timePart, isFuture) : "Just now";
 };

@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/profile-display";
 
 import {
   useCallback,
@@ -24,11 +25,7 @@ import { useNotificationsContext } from "@/components/notifications/Notification
 import { useLayout } from "../../my-stream/layout/LayoutContext";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { commonApiPostWithoutBodyAndResponse } from "@/services/api/common-api";
-import {
-  DEFAULT_ERROR_MESSAGE,
-  LOAD_TIMEOUT_MESSAGE,
-  LOAD_TIMEOUT_MS,
-} from "../utils/constants";
+import { DEFAULT_ERROR_MESSAGE, LOAD_TIMEOUT_MS } from "../utils/constants";
 import { getNotificationErrorDetails } from "../utils/getNotificationErrorDetails";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
@@ -73,6 +70,14 @@ interface UseNotificationsControllerResult {
 export const useNotificationsController =
   (): UseNotificationsControllerResult => {
     const locale = useBrowserLocale();
+    const timeoutMessage = t(
+      locale,
+      "profileDisplay.settings.notificationsTimeout"
+    );
+    const unavailableMessage = t(
+      locale,
+      "profileDisplay.settings.notificationsUnavailable"
+    );
     const { hideNftPurchasing } = useNftPurchasingVisibility();
     const legacyDmsClosed = useLegacyDmClosed();
     const {
@@ -313,13 +318,23 @@ export const useNotificationsController =
       if (!errorToastShownRef.current) {
         setToast({
           type: "error",
-          title: "Couldn't load notifications.",
-          description: "Please try again.",
-          details: getToastErrorDetails(queryError, message),
+          title: t(locale, "notifications.inbox.error"),
+          description: t(locale, "common.pleaseTryAgain"),
+          details: getToastErrorDetails(
+            queryError,
+            message === DEFAULT_ERROR_MESSAGE ? unavailableMessage : message
+          ),
         });
         errorToastShownRef.current = true;
       }
-    }, [queryError, requestAuth, setToast, refetch]);
+    }, [
+      queryError,
+      requestAuth,
+      setToast,
+      refetch,
+      locale,
+      unavailableMessage,
+    ]);
 
     useEffect(() => {
       if (isSuccess) {
@@ -357,7 +372,7 @@ export const useNotificationsController =
       if (hasTimedOut) {
         if (!timeoutToastShownRef.current) {
           setToast({
-            message: LOAD_TIMEOUT_MESSAGE,
+            message: timeoutMessage,
             type: "warning",
           });
           timeoutToastShownRef.current = true;
@@ -365,7 +380,7 @@ export const useNotificationsController =
       } else {
         timeoutToastShownRef.current = false;
       }
-    }, [hasTimedOut, setToast]);
+    }, [hasTimedOut, setToast, timeoutMessage]);
 
     const handleRetry = useCallback(() => {
       setHasTimedOut(false);
@@ -383,15 +398,15 @@ export const useNotificationsController =
         console.error("Failed to switch to primary profile:", error);
         setToast({
           type: "error",
-          title: "Couldn't switch to your primary profile.",
-          description: "Please try again.",
+          title: t(locale, "profileDisplay.settings.primarySwitchFailed"),
+          description: t(locale, "common.pleaseTryAgain"),
           details: getToastErrorDetails(
             error,
-            "Unable to switch to primary profile. Please try again."
+            t(locale, "profileDisplay.settings.primarySwitchError")
           ),
         });
       });
-    }, [setActiveProfileProxy, setToast]);
+    }, [setActiveProfileProxy, setToast, locale]);
 
     const showLoader =
       isAuthenticated &&
@@ -410,9 +425,13 @@ export const useNotificationsController =
     const showErrorState =
       (!!errorMessage || hasTimedOut) && rawItems.length === 0;
     const showProxyDisabledState = !!activeProfileProxy;
+    const displayError =
+      errorMessage === DEFAULT_ERROR_MESSAGE
+        ? unavailableMessage
+        : errorMessage;
     const resolvedErrorMessage = hasTimedOut
-      ? LOAD_TIMEOUT_MESSAGE
-      : (errorMessage ?? DEFAULT_ERROR_MESSAGE);
+      ? timeoutMessage
+      : (displayError ?? unavailableMessage);
 
     const contentState = useMemo<NotificationsContentState>(
       () => ({

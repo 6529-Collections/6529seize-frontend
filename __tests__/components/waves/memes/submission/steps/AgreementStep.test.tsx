@@ -21,7 +21,8 @@ jest.mock(
 );
 
 const wave: Wave = { participation: { terms: "terms" } } as any;
-
+const confirmation =
+  "I have read and understood the above and will certify it with a signature from my wallet.";
 describe("AgreementStep", () => {
   it("focuses renewed review once and preserves keyboard focus on rerender and acceptance", () => {
     const props = {
@@ -35,7 +36,8 @@ describe("AgreementStep", () => {
     expect(screen.getByRole("status")).toHaveFocus();
 
     const agreementToggle = screen.getByRole("button", {
-      name: "Check terms agreement",
+      name: confirmation,
+      pressed: false,
     });
     agreementToggle.focus();
     rerender(<AgreementStep {...props} />);
@@ -65,7 +67,7 @@ describe("AgreementStep", () => {
     expect(screen.getByTestId("agreement")).toHaveTextContent("terms");
     expect(screen.getByTestId("primary")).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: "Check terms agreement" })
+      screen.getByRole("button", { name: confirmation, pressed: false })
     ).toHaveAttribute("aria-pressed", "false");
   });
 
@@ -82,7 +84,7 @@ describe("AgreementStep", () => {
       />
     );
     await user.click(
-      screen.getByRole("button", { name: /Check terms agreement/i })
+      screen.getByRole("button", { name: confirmation, pressed: false })
     );
     expect(setAgreements).toHaveBeenCalledWith(true);
   });
@@ -101,7 +103,7 @@ describe("AgreementStep", () => {
     );
     const btn = screen.getByTestId("primary");
     expect(
-      screen.getByRole("button", { name: "Uncheck terms agreement" })
+      screen.getByRole("button", { name: confirmation, pressed: true })
     ).toHaveAttribute("aria-pressed", "true");
     expect(btn).not.toBeDisabled();
     expect(btn).toHaveAttribute("data-size", "default");

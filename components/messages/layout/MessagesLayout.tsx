@@ -13,6 +13,7 @@ import { useAuthenticatedContent } from "../../../hooks/useAuthenticatedContent"
 import useCreateModalState from "@/hooks/useCreateModalState";
 import CreateDirectMessageModal from "@/components/waves/create-dm/CreateDirectMessageModal";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-stream-controls";
 import { t } from "@/i18n/messages";
 
 // The mobile shell (BrainMobile) is rendered only inside the native app.
@@ -42,7 +43,7 @@ function MessagesLayoutContent({ children }: { readonly children: ReactNode }) {
       case "not-available":
         return (
           <h1 className="tw-text-xl tw-font-bold">
-            This content is not available.
+            {t(locale, "waveStreamControls.actions.contentUnavailable")}
           </h1>
         );
       case "loading":
@@ -52,7 +53,7 @@ function MessagesLayoutContent({ children }: { readonly children: ReactNode }) {
       default:
         return null;
     }
-  }, [contentState]);
+  }, [contentState, locale]);
 
   const content = useMemo(() => {
     if (contentState === "ready") {

@@ -17737,7 +17737,7 @@
   "subscriptions.upcoming.more": "Mais",
   "subscriptions.upcoming.notSubscribed": "Não inscrito",
   "subscriptions.upcoming.quantity": "Quantidade da assinatura para {title} #{token}",
-  "subscriptions.upcoming.selectQuantity": "Selecione a quantidade de exemplares de {title} para assinar",
+  "subscriptions.upcoming.selectQuantity": "Selecione quantos exemplares de {title} #{token} deseja receber na assinatura",
   "subscriptions.upcoming.showLess": "Mostrar menos",
   "subscriptions.upcoming.showMore": "Mostrar mais",
   "subscriptions.upcoming.subscribeSuccess": "Assinatura realizada.",
