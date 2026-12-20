@@ -255,7 +255,9 @@ function countImageBlocks(blocks: readonly MigratedWordPressArticleBlock[]) {
   return blocks.filter((block) => block.type === "image").length;
 }
 
-function countCollectionItems(blocks: readonly MigratedWordPressArticleBlock[]) {
+function countCollectionItems(
+  blocks: readonly MigratedWordPressArticleBlock[]
+) {
   return blocks.filter((block) => getCollectionItem(block)).length;
 }
 
@@ -269,7 +271,9 @@ function shouldUseCollectionIndexLayout(
   );
 }
 
-function shouldUseMuseumDetailLayout(content: MigratedWordPressStaticPageContent) {
+function shouldUseMuseumDetailLayout(
+  content: MigratedWordPressStaticPageContent
+) {
   if (!isMuseumPath(content.path) || content.path === "/museum") return false;
   if (shouldUseCollectionIndexLayout(content)) return false;
   return countImageBlocks(content.blocks) > 0;
@@ -586,7 +590,9 @@ function MuseumCollectionIndexPage({
 }: {
   readonly content: MigratedWordPressStaticPageContent;
 }) {
-  const { introBlocks, sections } = parseMuseumCollectionSections(content.blocks);
+  const { introBlocks, sections } = parseMuseumCollectionSections(
+    content.blocks
+  );
 
   return (
     <StaticPageShell content={content} showDescription={false}>

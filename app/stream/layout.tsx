@@ -14,7 +14,11 @@ import { publicEnv } from "@/config/env";
  * where STREAM_ENABLED is on (production and staging); elsewhere /stream keeps
  * its placeholder and the work pages are not found.
  */
-export default function StreamLayout({ children }: { readonly children: ReactNode }) {
+export default function StreamLayout({
+  children,
+}: {
+  readonly children: ReactNode;
+}) {
   if (publicEnv.STREAM_ENABLED !== true) return children;
   return (
     <div className={THE_MEMES_PAGE_CLASS_NAME}>
