@@ -2,10 +2,21 @@
 
 import "@/i18n/namespaces/wave-stream-controls";
 import dynamic from "next/dynamic";
-import { useCallback, useLayoutEffect, useState } from "react";
+import { hashKey, QueryClientContext } from "@tanstack/react-query";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useAppGrantSigner } from "@/components/auth/useAppGrantSigner";
+import { MyStreamWaveQueryContext } from "@/components/brain/my-stream/MyStreamWaveQueryContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { usePageVisible } from "@/hooks/usePageVisibility";
+import { getWaveQueryKey } from "@/services/api/wave-query";
 import { t } from "@/i18n/messages";
 import { peerLogin } from "@/lib/wave-peer/public-identity";
 import {
@@ -20,6 +31,58 @@ import type { PublicIdentity } from "@/lib/wave-peer/public-scope";
 
 const PublicWaveDialog = dynamic(() => import("./PublicWaveDialog"));
 
+function canPostToChat(wave: ApiWave) {
+  return (
+    wave.chat?.authenticated_user_eligible === true &&
+    (wave.chat.next_drop_allowed ?? null) === null
+  );
+}
+
+function useWavePermission(wave: ApiWave) {
+  const cache = useContext(QueryClientContext)?.getQueryCache();
+  const query = useContext(MyStreamWaveQueryContext);
+  const activeWave = query?.data;
+  const refetch = query?.refetch;
+  const visible = usePageVisible();
+  const hash = hashKey(getWaveQueryKey(wave.id));
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      if (!cache) return () => undefined;
+      return cache.subscribe((event) => {
+        if (event.query.queryHash === hash) notify();
+      });
+    },
+    [cache, hash]
+  );
+  const cached = useSyncExternalStore(
+    subscribe,
+    () => {
+      const row = cache?.get<ApiWave>(hash)?.state.data;
+      return row ? row.id === wave.id && canPostToChat(row) : undefined;
+    },
+    () => undefined
+  );
+  useEffect(() => {
+    // Sign-in purges Wave queries. A mounted header can still have the
+    // signed-out row, detached from subsequent Wave Join invalidations.
+    if (
+      visible &&
+      cache &&
+      activeWave?.id === wave.id &&
+      refetch &&
+      cached === undefined
+    ) {
+      void refetch({ cancelRefetch: false });
+    }
+  }, [visible, cache, activeWave?.id, wave.id, refetch, cached]);
+  return (
+    activeWave?.id === wave.id &&
+    cached === true &&
+    canPostToChat(activeWave) &&
+    canPostToChat(wave)
+  );
+}
+
 export default function PublicWaveAction({
   wave,
   viewer,
@@ -30,11 +93,11 @@ export default function PublicWaveAction({
   readonly className: string;
 }) {
   const locale = useBrowserLocale();
+  const canPost = useWavePermission(wave);
   const sign = useAppGrantSigner();
   const [selection, setSelection] = useState<PeerInstallation | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const dismiss = useCallback(() => setSelection(null), []);
-  const canPost = wave.chat.authenticated_user_eligible === true;
   const { address, profileId } = viewer;
   useLayoutEffect(() => {
     // Capture the first eligible binding, even if the dialog is opened later.
