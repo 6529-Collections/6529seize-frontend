@@ -13,12 +13,12 @@ import {
 import type { OnchainTransactionModalStatus } from "@/components/common/OnchainTransactionModal";
 import { MANIFOLD_LAZY_CLAIM_CONTRACT } from "@/constants/constants";
 import type { MintingClaimsProofItem } from "@/generated/models/MintingClaimsProofItem";
-import { areEqualAddresses, fromGWEI } from "@/helpers/Helpers";
+import { areEqualAddresses } from "@/helpers/Helpers";
 import { Time } from "@/helpers/time";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { ManifoldClaim } from "@/hooks/useManifoldClaim";
 import { ManifoldClaimStatus, ManifoldPhase } from "@/hooks/useManifoldClaim";
-import { formatInteger } from "@/i18n/format";
+import { formatDecimalString, formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/collection-controls";
@@ -38,6 +38,7 @@ import {
 } from "./ManifoldMintingWidget.utils";
 import { useManifoldMintConnectedAction } from "./useManifoldMintConnectedAction";
 import {
+  formatEther,
   isAddress,
   type Abi,
   type Chain,
@@ -566,6 +567,13 @@ export default function ManifoldMintingWidget(
     return ((props.claim.costWei ?? 0n) + feeWei) * BigInt(safeMintCount);
   };
 
+  function displayMintTotal() {
+    const amount = formatEther(getValue());
+    return locale === DEFAULT_LOCALE
+      ? amount
+      : formatDecimalString(locale, amount);
+  }
+
   function printMint(available?: number) {
     return (
       <div className="tw-pt-3">
@@ -581,8 +589,8 @@ export default function ManifoldMintingWidget(
               ? printMintCountInput()
               : printMintCountDropdown(available)}
             {safeMintCount > 0 && (
-              <b className="tw-text-white">
-                {fromGWEI(Number(getValue()))} ETH
+              <b className="tw-min-w-0 tw-text-white [overflow-wrap:anywhere]">
+                {displayMintTotal()} ETH
               </b>
             )}
           </div>

@@ -173,11 +173,11 @@ describe("ManifoldMintingWidget", () => {
   );
 
   it.each([
-    ["en-US", "SEIZE x1234"],
-    ["de-DE", "SEIZE x1.234"],
+    ["en-US", "SEIZE x1234", "0.000000000000001234 ETH"],
+    ["de-DE", "SEIZE x1.234", "0,000000000000001234 ETH"],
   ] as const)(
     "keeps the mint input and contract quantity numeric in %s",
-    async (locale, label) => {
+    async (locale, label, amount) => {
       const user = userEvent.setup();
       render(
         <RouteLanguageContext.Provider value={locale}>
@@ -190,9 +190,11 @@ describe("ManifoldMintingWidget", () => {
       expect(screen.getByRole("button", { name: "SEIZE -" })).toBeDisabled();
       await user.type(count, "1234");
       expect(count).toHaveValue(1234);
+      expect(screen.getByText(amount)).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: label }));
       expect(writeContract).toHaveBeenCalledWith(
         expect.objectContaining({
+          value: 1234n,
           args: [
             MEMES_CONTRACT,
             1,
@@ -202,6 +204,45 @@ describe("ManifoldMintingWidget", () => {
             "0x0000000000000000000000000000000000000abc",
           ],
         })
+      );
+    }
+  );
+
+  it.each([
+    ["en-US", 0n, 0n, "0 ETH"],
+    ["en-US", 1234500000000000000000n, 0n, "1234.5 ETH"],
+    ["en-US", 1n, 0n, "0.000000000000000001 ETH"],
+    ["de-DE", 0n, 1n, "0,000000000000000001 ETH"],
+    [
+      "en-US",
+      1234567890123456789012345678901234566n,
+      1n,
+      "1234567890123456789.012345678901234567 ETH",
+    ],
+    [
+      "de-DE",
+      1234567890123456789012345678901234566n,
+      1n,
+      "1.234.567.890.123.456.789,012345678901234567 ETH",
+    ],
+  ] as const)(
+    "shows the exact %s cost for %s wei plus %s wei",
+    async (locale, costWei, feeWei, expected) => {
+      const user = userEvent.setup();
+      (useReadContract as jest.Mock).mockReturnValue({ data: feeWei });
+      render(
+        <RouteLanguageContext.Provider value={locale}>
+          <ManifoldMintingWidget
+            {...baseProps}
+            claim={{ ...baseProps.claim, costWei }}
+          />
+        </RouteLanguageContext.Provider>
+      );
+      await user.click(screen.getByTestId("connect"));
+      expect(screen.getByText(expected)).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "SEIZE x1" }));
+      expect(writeContract).toHaveBeenCalledWith(
+        expect.objectContaining({ value: costWei + feeWei })
       );
     }
   );
