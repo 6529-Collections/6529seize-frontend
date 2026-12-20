@@ -103,22 +103,22 @@ export function LinuxAdvice() {
             </code>
           ),
           guide: (
-            <a
+            <Link
               key="guide"
               href="/validator/guide/your-computer"
               className={LINK}
             >
               {t(locale, "validator.guide.guideLink")}
-            </a>
+            </Link>
           ),
           pi: (
-            <a
+            <Link
               key="pi"
               href="/validator/guide/home-box#raspberry-pi-5"
               className={LINK}
             >
               Raspberry Pi
-            </a>
+            </Link>
           ),
         })}
       </p>

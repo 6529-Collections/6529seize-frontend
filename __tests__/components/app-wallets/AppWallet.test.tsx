@@ -277,7 +277,7 @@ describe("AppWallet", () => {
 
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith({
-        message: "Unable to copy recovery phrase.",
+        title: "Unable to copy recovery phrase.",
         type: "error",
       })
     );
@@ -308,7 +308,7 @@ describe("AppWallet", () => {
 
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith({
-        message: "Unable to copy private key.",
+        title: "Unable to copy private key.",
         type: "error",
       })
     );

@@ -81,7 +81,7 @@ export default function UserSettingsImgSelectFile({
                     locale,
                     compact
                       ? "user.profileHeader.edit.uploadPictureFile"
-                      : "user.profileHeader.edit.upload"
+                      : "user.profileHeader.edit.uploadPicture"
                   )}
                 </span>{" "}
                 {t(locale, "user.profileHeader.edit.dragDrop")}

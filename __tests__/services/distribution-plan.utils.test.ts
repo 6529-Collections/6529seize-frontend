@@ -1,5 +1,5 @@
 import { setLanguagePreference } from "@/hooks/useLanguagePreference";
-import { t } from "@/i18n/messages";
+import { loadLocaleMessages, t } from "@/i18n/messages";
 import { makeErrorToast } from "@/services/distribution-plan.utils";
 
 const mockShowAppToast = jest.fn();
@@ -13,7 +13,8 @@ describe("makeErrorToast", () => {
     mockShowAppToast.mockClear();
   });
 
-  it("uses the selected language at dispatch and preserves details", () => {
+  it("uses the selected language at dispatch and preserves details", async () => {
+    await loadLocaleMessages("de-DE");
     try {
       setLanguagePreference("de-DE");
       makeErrorToast("Request timed out");

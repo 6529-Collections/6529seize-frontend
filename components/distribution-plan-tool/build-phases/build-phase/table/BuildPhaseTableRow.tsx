@@ -23,7 +23,7 @@ export default function BuildPhaseTableRow({
       <td className="tw-whitespace-nowrap tw-px-3 tw-py-4 tw-text-sm tw-font-normal tw-text-iron-300">
         {component.spotsNotRan
           ? t(locale, "distributionPlanActions.notAvailable")
-          : component.spots == null
+          : component.spots === null || component.spots === undefined
             ? null
             : formatInteger(locale, component.spots)}
       </td>

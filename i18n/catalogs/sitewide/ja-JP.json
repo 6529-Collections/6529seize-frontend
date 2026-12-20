@@ -21462,7 +21462,7 @@
   "waveFeedback.approvalStatus.minutes": "{minutes}分",
   "waveFeedback.approvalStatus.minutesLeft": "残り{minutes}分",
   "waveFeedback.approvalStatus.rulesTitle": "承認ルール",
-  "waveFeedback.approvalStatus.statusError": "承認状況を確認できません。確認が完了するまで、投票と作成は一時停止されます。",
+  "waveFeedback.approvalStatus.statusError": "承認状況を確認できません。確認が成功するまで、投票と作成は一時停止されます。",
   "waveFeedback.approvalStatus.threshold": "{threshold} {credit}",
   "waveFeedback.approvalStatus.underMinute": "一分未満",
   "waveFeedback.approvalStatus.weightedHoldRule": "このWaveでは{creditNoun}を使います。Dropの時間加重スコアが{threshold} {creditNoun}に達し、その値以上を{duration}維持すると承認されます。",

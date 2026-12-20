@@ -37,7 +37,7 @@ import {
   isUserRejection,
   signWithWallet,
 } from "@/lib/provenance-governance/wallet";
-import { CARD, ERROR_TEXT, HINT, INPUT, LABEL, MONO, PRIMARY, tr } from "./ui";
+import { CARD, ERROR_TEXT, HINT, INPUT, LABEL, MONO, PRIMARY } from "./ui";
 
 export type SimResult = {
   ok: boolean;
@@ -268,7 +268,9 @@ function SignPanel({
           | Eip1193Provider
           | undefined;
         if (provider === undefined)
-          throw new Error(tr("provenance.governance.wallet.unavailable"));
+          throw new Error(
+            t(locale, "provenance.governance.wallet.unavailable")
+          );
         const result = await signWithWallet(client, provider, signer, pin, g);
         setCheck(result.check);
         setSigned({

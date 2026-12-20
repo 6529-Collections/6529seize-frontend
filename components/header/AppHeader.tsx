@@ -389,7 +389,6 @@ export default function AppHeader() {
     locale,
     isAuthenticated: hasValidWalletAuth,
     isConnected,
-    locale,
   });
   const hasUnreadOnOtherConnectedProfiles =
     getHasUnreadOnOtherConnectedProfiles({

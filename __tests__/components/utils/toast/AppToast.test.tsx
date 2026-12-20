@@ -4,7 +4,7 @@ import {
   showAppToast,
 } from "@/components/utils/toast/AppToast";
 import { setLanguagePreference } from "@/hooks/useLanguagePreference";
-import { t } from "@/i18n/messages";
+import { loadLocaleMessages, t } from "@/i18n/messages";
 import { act, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { toast } from "react-toastify";
@@ -22,7 +22,8 @@ describe("AppToast", () => {
     (toast as unknown as jest.Mock).mockClear();
   });
 
-  it("updates generated feedback in place without replacing caller content", () => {
+  it("updates generated feedback in place without replacing caller content", async () => {
+    await loadLocaleMessages("fr-FR");
     render(
       <>
         <AppToastContent toast={{ type: "warning" }} />
@@ -50,6 +51,15 @@ describe("AppToast", () => {
     } finally {
       act(() => setLanguagePreference(null));
     }
+  });
+
+  it("does not classify or repeat a localized error title", () => {
+    const { container } = render(
+      <AppToastContent
+        toast={{ type: "error", title: "Speichern fehlgeschlagen." }}
+      />
+    );
+    expect(container.textContent).toBe("Speichern fehlgeschlagen.");
   });
 
   it("renders structured content and actions", () => {

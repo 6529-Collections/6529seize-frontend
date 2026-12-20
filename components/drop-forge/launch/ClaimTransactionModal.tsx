@@ -27,7 +27,7 @@ export default function ClaimTransactionModal({
     <OnchainTransactionModal
       status={state.status}
       title={
-        state.actionLabel == null
+        state.actionLabel === null || state.actionLabel === undefined
           ? t(locale, "dropForge.onchainActionLabel")
           : getLaunchActionLabel(locale, state.actionLabel)
       }

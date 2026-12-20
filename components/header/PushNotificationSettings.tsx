@@ -118,7 +118,7 @@ export default function PushNotificationSettings({
 
   const showLoadFailure = useEffectEvent(() => {
     setToast({
-      message: t(locale, "interface.pushLoadFailed"),
+      title: t(locale, "interface.pushLoadFailed"),
       type: "error",
     });
   });
@@ -200,7 +200,7 @@ export default function PushNotificationSettings({
     onError: (error: unknown) => {
       console.error("Error saving push notification settings:", error);
       setToast({
-        message: t(locale, "interface.pushSaveFailed"),
+        title: t(locale, "interface.pushSaveFailed"),
         type: "error",
       });
     },
@@ -233,8 +233,15 @@ export default function PushNotificationSettings({
           <IosPushPermissionNotice isActive={isActive} />
         )}
         {isLoading && (
-          <div className="tw-flex tw-flex-1 tw-items-center tw-justify-center tw-py-12">
-            <div className="tw-size-6 tw-animate-spin tw-rounded-full tw-border-2 tw-border-iron-600 tw-border-t-primary-400" />
+          <div
+            role="status"
+            className="tw-flex tw-flex-1 tw-items-center tw-justify-center tw-py-12"
+          >
+            <span className="tw-sr-only">{t(locale, "common.loading")}</span>
+            <div
+              aria-hidden="true"
+              className="tw-size-6 motion-safe:tw-animate-spin tw-rounded-full tw-border-2 tw-border-iron-600 tw-border-t-primary-400"
+            />
           </div>
         )}
         {!isLoading && !currentSettings && (

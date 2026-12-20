@@ -3,7 +3,6 @@
 import "@/i18n/namespaces/provenance-wizard";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useState, type ReactNode } from "react";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import {
   BUTTON,
@@ -16,13 +15,6 @@ import {
   STOP,
   SUCCESS,
 } from "@/app/provenance/_components/ui";
-
-export function tr(
-  key: MessageKey,
-  params?: Record<string, string | number>
-): string {
-  return t(DEFAULT_LOCALE, key, params);
-}
 
 /** A value that is loading, loaded or failed, for one check. */
 export type Async<T> =

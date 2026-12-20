@@ -40,6 +40,65 @@ interface AddressPercentage {
   percentage: string;
 }
 
+function RecipientFields({
+  tier,
+  index,
+  recipient,
+}: {
+  readonly tier: "primary" | "secondary";
+  readonly index: string;
+  readonly recipient: AddressPercentage | undefined;
+}) {
+  const locale = useBrowserLocale();
+  const primary = tier === "primary";
+  const placeholder = t(locale, "nextgenActions.admin.selectCollection");
+  return (
+    <Form.Group className="tw-mb-4">
+      <Form.Label>
+        {t(
+          locale,
+          primary
+            ? "nextgenActions.admin.form.primary"
+            : "nextgenActions.admin.form.secondary",
+          { index }
+        )}
+      </Form.Label>
+      <Row>
+        <Col xs={9}>
+          <Form.Control
+            type="text"
+            disabled
+            aria-label={t(
+              locale,
+              primary
+                ? "nextgenActions.admin.form.primaryAddress"
+                : "nextgenActions.admin.form.secondaryAddress",
+              { index }
+            )}
+            placeholder={placeholder}
+            value={recipient?.address ?? ""}
+          />
+        </Col>
+        <Col xs={3}>
+          <Form.Control
+            type="text"
+            disabled
+            aria-label={t(
+              locale,
+              primary
+                ? "nextgenActions.admin.form.primaryPercent"
+                : "nextgenActions.admin.form.secondaryPercent",
+              { index }
+            )}
+            placeholder={placeholder}
+            value={recipient?.percentage ?? ""}
+          />
+        </Col>
+      </Row>
+    </Form.Group>
+  );
+}
+
 export default function NextGenAdminAcceptAddressesAndPercentages(
   props: Readonly<Props>
 ) {
@@ -213,258 +272,24 @@ export default function NextGenAdminAcceptAddressesAndPercentages(
                 setCollectionID(id);
               }}
             />
-            <Form.Group className="tw-mb-4">
-              <Form.Label>
-                {t(locale, "nextgenActions.admin.form.primary", { index: "1" })}
-              </Form.Label>
-              <Row>
-                <Col xs={9}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    aria-label={t(
-                      locale,
-                      "nextgenActions.admin.form.primaryAddress",
-                      { index: "1" }
-                    )}
-                    placeholder={t(
-                      locale,
-                      "nextgenActions.admin.selectCollection"
-                    )}
-                    {...(primary1?.address && { value: primary1.address })}
-                  />
-                </Col>
-                <Col xs={3}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    aria-label={t(
-                      locale,
-                      "nextgenActions.admin.form.primaryPercent",
-                      { index: "1" }
-                    )}
-                    placeholder={t(
-                      locale,
-                      "nextgenActions.admin.selectCollection"
-                    )}
-                    {...(primary1?.percentage && {
-                      value: primary1.percentage,
-                    })}
-                  />
-                </Col>
-              </Row>
-            </Form.Group>
-            <Form.Group className="tw-mb-4">
-              <Form.Label>
-                {t(locale, "nextgenActions.admin.form.primary", { index: "2" })}
-              </Form.Label>
-              <Row>
-                <Col xs={9}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    aria-label={t(
-                      locale,
-                      "nextgenActions.admin.form.primaryAddress",
-                      { index: "2" }
-                    )}
-                    placeholder={t(
-                      locale,
-                      "nextgenActions.admin.selectCollection"
-                    )}
-                    {...(primary2?.address && { value: primary2.address })}
-                  />
-                </Col>
-                <Col xs={3}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    aria-label={t(
-                      locale,
-                      "nextgenActions.admin.form.primaryPercent",
-                      { index: "2" }
-                    )}
-                    placeholder={t(
-                      locale,
-                      "nextgenActions.admin.selectCollection"
-                    )}
-                    {...(primary2?.percentage && {
-                      value: primary2.percentage,
-                    })}
-                  />
-                </Col>
-              </Row>
-            </Form.Group>
-            <Form.Group className="tw-mb-4">
-              <Form.Label>
-                {t(locale, "nextgenActions.admin.form.primary", { index: "3" })}
-              </Form.Label>
-              <Row>
-                <Col xs={9}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    aria-label={t(
-                      locale,
-                      "nextgenActions.admin.form.primaryAddress",
-                      { index: "3" }
-                    )}
-                    placeholder={t(
-                      locale,
-                      "nextgenActions.admin.selectCollection"
-                    )}
-                    {...(primary3?.address && { value: primary3.address })}
-                  />
-                </Col>
-                <Col xs={3}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    aria-label={t(
-                      locale,
-                      "nextgenActions.admin.form.primaryPercent",
-                      { index: "3" }
-                    )}
-                    placeholder={t(
-                      locale,
-                      "nextgenActions.admin.selectCollection"
-                    )}
-                    {...(primary3?.percentage && {
-                      value: primary3.percentage,
-                    })}
-                  />
-                </Col>
-              </Row>
-            </Form.Group>
-            <Form.Group className="tw-mb-4">
-              <Form.Label>
-                {t(locale, "nextgenActions.admin.form.secondary", {
-                  index: "1",
-                })}
-              </Form.Label>
-              <Row>
-                <Col xs={9}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    aria-label={t(
-                      locale,
-                      "nextgenActions.admin.form.secondaryAddress",
-                      { index: "1" }
-                    )}
-                    placeholder={t(
-                      locale,
-                      "nextgenActions.admin.selectCollection"
-                    )}
-                    {...(secondary1?.address && { value: secondary1.address })}
-                  />
-                </Col>
-                <Col xs={3}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    aria-label={t(
-                      locale,
-                      "nextgenActions.admin.form.secondaryPercent",
-                      { index: "1" }
-                    )}
-                    placeholder={t(
-                      locale,
-                      "nextgenActions.admin.selectCollection"
-                    )}
-                    {...(secondary1?.percentage && {
-                      value: secondary1.percentage,
-                    })}
-                  />
-                </Col>
-              </Row>
-            </Form.Group>
-            <Form.Group className="tw-mb-4">
-              <Form.Label>
-                {t(locale, "nextgenActions.admin.form.secondary", {
-                  index: "2",
-                })}
-              </Form.Label>
-              <Row>
-                <Col xs={9}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    aria-label={t(
-                      locale,
-                      "nextgenActions.admin.form.secondaryAddress",
-                      { index: "2" }
-                    )}
-                    placeholder={t(
-                      locale,
-                      "nextgenActions.admin.selectCollection"
-                    )}
-                    {...(secondary2?.address && { value: secondary2.address })}
-                  />
-                </Col>
-                <Col xs={3}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    aria-label={t(
-                      locale,
-                      "nextgenActions.admin.form.secondaryPercent",
-                      { index: "2" }
-                    )}
-                    placeholder={t(
-                      locale,
-                      "nextgenActions.admin.selectCollection"
-                    )}
-                    {...(secondary2?.percentage && {
-                      value: secondary2.percentage,
-                    })}
-                  />
-                </Col>
-              </Row>
-            </Form.Group>
-            <Form.Group className="tw-mb-4">
-              <Form.Label>
-                {t(locale, "nextgenActions.admin.form.secondary", {
-                  index: "3",
-                })}
-              </Form.Label>
-              <Row>
-                <Col xs={9}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    aria-label={t(
-                      locale,
-                      "nextgenActions.admin.form.secondaryAddress",
-                      { index: "3" }
-                    )}
-                    placeholder={t(
-                      locale,
-                      "nextgenActions.admin.selectCollection"
-                    )}
-                    {...(secondary3?.address && { value: secondary3.address })}
-                  />
-                </Col>
-                <Col xs={3}>
-                  <Form.Control
-                    type="text"
-                    disabled={true}
-                    aria-label={t(
-                      locale,
-                      "nextgenActions.admin.form.secondaryPercent",
-                      { index: "3" }
-                    )}
-                    placeholder={t(
-                      locale,
-                      "nextgenActions.admin.selectCollection"
-                    )}
-                    {...(secondary3?.percentage && {
-                      value: secondary3.percentage,
-                    })}
-                  />
-                </Col>
-              </Row>
-            </Form.Group>
+            <RecipientFields tier="primary" index="1" recipient={primary1} />
+            <RecipientFields tier="primary" index="2" recipient={primary2} />
+            <RecipientFields tier="primary" index="3" recipient={primary3} />
+            <RecipientFields
+              tier="secondary"
+              index="1"
+              recipient={secondary1}
+            />
+            <RecipientFields
+              tier="secondary"
+              index="2"
+              recipient={secondary2}
+            />
+            <RecipientFields
+              tier="secondary"
+              index="3"
+              recipient={secondary3}
+            />
             <Form.Group className="tw-mb-4">
               <Form.Label>
                 {t(locale, "nextgenActions.admin.form.primaryStatus")}

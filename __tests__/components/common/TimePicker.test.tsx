@@ -33,6 +33,9 @@ describe("TimePicker", () => {
     try {
       act(() => saveLanguagePreference("ja-JP"));
       expect(screen.getByText("午前")).toBeInTheDocument();
+      const period = screen.getByRole("button", { name: /^午前 · / });
+      expect(period).toHaveAccessibleDescription("午前");
+      expect(period).toHaveAttribute("type", "button");
       expect(screen.getByText("午前9時")).toBeDisabled();
       const description = t("ja-JP", "interface.timePickerEarliest", {
         time: "午前9:30",
@@ -54,6 +57,9 @@ describe("TimePicker", () => {
         onTimeChange={onChange}
         minTime={{ hours: 8, minutes: 0 }}
       />
+    );
+    expect(screen.getByRole("button", { pressed: true })).toHaveTextContent(
+      "9 AM"
     );
     fireEvent.click(screen.getByRole("button", { name: "Toggle AM/PM" }));
     expect(onChange).toHaveBeenCalledWith(21, 0);

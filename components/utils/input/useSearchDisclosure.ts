@@ -17,7 +17,7 @@ function nextResult(
   const results = input.ownerDocument.getElementById(resultsId);
   const buttons =
     results?.querySelectorAll<HTMLButtonElement>("button:enabled");
-  if (!buttons?.length) return null;
+  if (buttons === undefined || buttons.length === 0) return null;
 
   const movingDown = event.key === "ArrowDown";
   if (event.target === input) {

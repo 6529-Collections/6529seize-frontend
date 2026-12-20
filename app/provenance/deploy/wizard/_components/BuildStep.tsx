@@ -189,7 +189,7 @@ export default function BuildStep({
           <ValueRow
             label={t(locale, "provenance.wizard.build.creation")}
             value={code.value.hash}
-            verdict={verdict(locale, matches)}
+            verdict={verdict(matches)}
           />
         ) : null}
         <ValueRow

@@ -21462,7 +21462,7 @@
   "waveFeedback.approvalStatus.minutes": "{minutes}분",
   "waveFeedback.approvalStatus.minutesLeft": "{minutes}분 남음",
   "waveFeedback.approvalStatus.rulesTitle": "승인 규칙",
-  "waveFeedback.approvalStatus.statusError": "승인 상태를 확인할 수 없어요. 확인이 완료될 때까지 투표와 만들기 기능이 일시 중지돼요.",
+  "waveFeedback.approvalStatus.statusError": "승인 상태를 확인할 수 없어요. 확인에 성공할 때까지 투표와 만들기 기능이 일시 중지돼요.",
   "waveFeedback.approvalStatus.threshold": "{threshold} {credit}",
   "waveFeedback.approvalStatus.underMinute": "일 분 미만",
   "waveFeedback.approvalStatus.weightedHoldRule": "이 Wave의 투표 단위는 {creditNoun}이에요. Drop의 시간 가중 점수가 {creditNoun} 기준으로 {threshold}에 도달하고 {duration} 동안 그 이상을 유지하면 승인돼요.",

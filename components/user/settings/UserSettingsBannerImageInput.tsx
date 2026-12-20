@@ -74,7 +74,7 @@ export default function UserSettingsBannerImageInput({
               <div className="tw-flex tw-flex-col tw-items-center tw-justify-center">
                 <p className="tw-mb-1 tw-text-sm tw-font-normal tw-text-iron-400">
                   <span className="tw-font-medium tw-text-white">
-                    {t(locale, "user.profileHeader.edit.upload")}
+                    {t(locale, "user.profileHeader.edit.uploadCover")}
                   </span>{" "}
                   {t(locale, "user.profileHeader.edit.dragDrop")}
                 </p>
