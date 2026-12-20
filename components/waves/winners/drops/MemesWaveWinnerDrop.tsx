@@ -23,7 +23,7 @@ import { DropAuthorBadges } from "@/components/waves/drops/DropAuthorBadges";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ApiWaveDecisionWinner } from "@/generated/models/ApiWaveDecisionWinner";
 import type { ApiDropV2View } from "@/services/api/drop-v2-view.types";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { convertApiDropToExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
@@ -317,7 +317,7 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
                     data-wave-typography="preserve"
                     className={`tw-text-body tw-font-semibold tw-tabular-nums tw-tracking-identity ${totalVoteClass}`}
                   >
-                    {formatNumberWithCommas(rating)}
+                    {formatVoteNumber(locale, rating)}
                   </span>
                   <span
                     data-wave-vote-total
@@ -335,7 +335,7 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
                       </span>
                       <span className={`tw-font-medium ${userVoteClass}`}>
                         {isUserVoteNegative && "-"}
-                        {formatNumberWithCommas(Math.abs(userVote))}{" "}
+                        {formatVoteNumber(locale, Math.abs(userVote))}{" "}
                         <span className="tw-font-normal tw-text-iron-400">
                           {creditType}
                         </span>
@@ -397,7 +397,7 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
                           style={TOOLTIP_STYLES}
                         >
                           {voter.profile.handle} -{" "}
-                          {formatNumberWithCommas(voter.rating)}
+                          {formatVoteNumber(locale, voter.rating)}
                         </Tooltip>
                       </React.Fragment>
                     ))}

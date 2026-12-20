@@ -3,7 +3,7 @@ import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import type { ApiDropRater } from "@/generated/models/ApiDropRater";
 import type { ApiWaveDecisionWinner } from "@/generated/models/ApiWaveDecisionWinner";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import Link from "next/link";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -61,7 +61,7 @@ export default function WaveWinnersDropHeaderVoter({
         positionStrategy="fixed"
         style={TOOLTIP_STYLES}
       >
-        {voterLabel} • {formatNumberWithCommas(voter.rating)}{" "}
+        {voterLabel} • {formatVoteNumber(locale, voter.rating)}{" "}
         {WAVE_VOTING_LABELS[winner.drop.wave.voting_credit_type]}
       </Tooltip>
     </>

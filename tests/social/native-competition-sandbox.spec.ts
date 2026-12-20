@@ -4042,6 +4042,12 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       name: "Submit Work to The Memes",
     });
     await termsAgreement(dialog, false).click();
+    await expect(
+      dialog.getByRole("heading", {
+        name: "Submit Work to The Memes",
+        exact: true,
+      })
+    ).toHaveCount(1);
     await dialog.getByRole("button", { name: "I Agree & Continue" }).click();
     const bonus = dialog.getByRole("textbox", { name: "Bonus", exact: true });
     await expect(bonus).toHaveAttribute("placeholder", "Leave blank to use No");
@@ -17748,7 +17754,8 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     }
   });
 
-  for (const { surface, supersededBy, from } of [
+  for (const scenario of [
+    { surface: "web", supersededBy: null, from: "Chat", keyboard: true },
     { surface: "web", supersededBy: null, from: "Chat" },
     { surface: "capacitor-ios-sim", supersededBy: null, from: "Chat" },
     { surface: "capacitor-android-sim", supersededBy: null, from: "Chat" },
@@ -17758,7 +17765,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     { surface: "capacitor-ios-sim", supersededBy: null, from: "Polls" },
     { surface: "capacitor-ios-sim", supersededBy: null, from: "FAQ" },
   ] as const) {
-    const sourceLabel = from === "Chat" ? "" : ` from ${from}`;
+    const { surface, supersededBy, from } = scenario;
+    const keyboard = "keyboard" in scenario;
+    const chatLabel = keyboard ? " using keyboard" : "";
+    const sourceLabel = from === "Chat" ? chatLabel : ` from ${from}`;
     const name = supersededBy
       ? `selects ${supersededBy} during the first Main Stage Leaderboard navigation`
       : `selects Main Stage Leaderboard on the first input${sourceLabel} (${surface})`;
@@ -17876,7 +17886,42 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         await expect(selectedWaveSection(page, from, app)).toBeVisible();
         const tab = waveSectionButton(page, "Leaderboard", app);
         const leaderboardRequest = page.waitForRequest(isLeaderboardNavigation);
-        if (app || phone) await tab.tap();
+        if (keyboard) {
+          const chat = waveSectionButton(page, "Chat", app);
+          await chat.focus();
+          if (phone) {
+            const lastTab = phoneWaveTabs(page).getByRole("tab").last();
+            await page.keyboard.press("End");
+            await expect(lastTab).toBeFocused();
+            await page.setViewportSize({ width: 320, height: 844 });
+            await expect(lastTab).toBeInViewport({ ratio: 1 });
+            await expect(lastTab).toBeFocused();
+            await expect(chat).toHaveAttribute("aria-selected", "true");
+            await page.keyboard.press("Home");
+            await expect(chat).toBeFocused();
+            const forward = page.getByRole("button", {
+              name: "Scroll wave sections right",
+              exact: true,
+            });
+            const back = page.getByRole("button", {
+              name: "Scroll wave sections left",
+              exact: true,
+            });
+            await forward.tap();
+            await expect(lastTab).toBeInViewport();
+            if (await forward.isVisible()) await forward.tap();
+            await expect(lastTab).toBeInViewport({ ratio: 1 });
+            await back.tap();
+            if (await back.isVisible()) await back.tap();
+            await expect(chat).toBeInViewport({ ratio: 1 });
+            await page.setViewportSize({ width: 390, height: 844 });
+            await chat.focus();
+          }
+          await page.keyboard.press("ArrowRight");
+          await expect(tab).toBeFocused();
+          await expect(chat).toHaveAttribute("aria-selected", "true");
+          await page.keyboard.press("Enter");
+        } else if (app || phone) await tab.tap();
         else await tab.click();
         await expect(
           selectedWaveSection(page, "Leaderboard", app)
@@ -17937,6 +17982,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           await expect(
             selectedWaveSection(page, "Leaderboard", app)
           ).toBeVisible();
+          if (keyboard) await expect(tab).toBeFocused();
           await selectWaveSection(page, "Winners", app);
           await expect(page).toHaveURL(`${decisionPath}?tab=decisions`);
           await selectWaveSection(page, "Votes", app);

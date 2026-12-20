@@ -51,6 +51,15 @@ async function expectPreferencesGearTarget(gear: Locator) {
   return bounds;
 }
 
+async function expectVisibleMark(track: Locator) {
+  const mark = track.locator(":scope > span");
+  await expect(mark).toBeVisible();
+  const background = await track.evaluate(
+    (element) => getComputedStyle(element).backgroundColor
+  );
+  await expect(mark).not.toHaveCSS("background-color", background);
+}
+
 async function expectNotificationsPreferences(page: Page) {
   await expect(page).toHaveURL(/\/preferences$/, {
     timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
@@ -1166,6 +1175,64 @@ test.describe("Notifications inbox sandbox @auth @local-only", () => {
     ).toBeVisible();
     await expectNoHorizontalOverflow(page);
     await captureSafeScreenshot(page, testInfo, "encrypted-notifications-page");
+    await expectNoUnsafeSandboxMutations(baseURL);
+  });
+
+  test("forced colors keep keyboard focus and preference states distinguishable", async ({
+    page,
+    baseURL,
+  }) => {
+    await hideNextDevOverlay(page.context());
+    await page.emulateMedia({
+      forcedColors: "active",
+      reducedMotion: "reduce",
+    });
+    await page.goto("/preferences", { waitUntil: "domcontentloaded" });
+    await expectNotificationsPreferences(page);
+    const all = page.getByRole("radio", { name: "All", exact: true });
+    const essential = page.getByRole("radio", {
+      name: "Essential",
+      exact: true,
+    });
+    await all.focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(essential).toBeChecked();
+    await expect(essential).toBeFocused();
+    const row = essential.locator("..").locator(":scope > span");
+    await expect(row).toHaveCSS("outline-style", "solid");
+    await expect(row).toHaveCSS("outline-width", "2px");
+    const dot = row.locator(':scope > span[aria-hidden="true"]');
+    await expectVisibleMark(dot);
+
+    await page.keyboard.press("ArrowUp");
+    await expect(all).toBeChecked();
+    await expect(dot.locator(":scope > span")).toBeHidden();
+    const checkbox = page.getByRole("checkbox", {
+      name: "Direct messages and wave activity",
+    });
+    await expect(checkbox).toBeChecked();
+    await page.keyboard.press("Tab");
+    await expect(checkbox).toBeFocused();
+    const track = checkbox
+      .locator("..")
+      .locator(':scope > span[aria-hidden="true"]');
+    await expect(track).toHaveCSS("outline-style", "solid");
+    await expect(track).toHaveCSS("outline-width", "2px");
+    const thumb = track.locator(":scope > span");
+    await expectVisibleMark(track);
+    const on = await thumb.evaluate(
+      (element) => element.getBoundingClientRect().x
+    );
+    await page.keyboard.press("Space");
+    await expect(checkbox).not.toBeChecked();
+    await expectVisibleMark(track);
+    await expect
+      .poll(() =>
+        thumb.evaluate((element) => element.getBoundingClientRect().x)
+      )
+      .toBeLessThan(on);
+    await page.keyboard.press("Space");
+    await expect(checkbox).toBeChecked();
     await expectNoUnsafeSandboxMutations(baseURL);
   });
 

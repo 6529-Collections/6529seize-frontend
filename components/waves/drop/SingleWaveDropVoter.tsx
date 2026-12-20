@@ -3,7 +3,7 @@ import type { ApiWaveVoter } from "@/generated/models/ApiWaveVoter";
 import type { ApiDropVoter } from "@/generated/models/ApiDropVoter";
 import Link from "next/link";
 import Image from "next/image";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import { Tooltip } from "react-tooltip";
 import type { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
@@ -60,7 +60,7 @@ export const SingleWaveDropVoter: React.FC<SingleWaveDropVoterProps> = ({
     <div className="tw-flex tw-items-center tw-justify-between tw-gap-4 tw-p-3 tw-transition-colors desktop-hover:hover:tw-bg-white/[0.02] motion-reduce:tw-transition-none">
       <div className="tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-4">
         <span className="tw-text-xs tw-font-medium tw-tabular-nums tw-text-iron-400">
-          {position}
+          {formatVoteNumber(locale, position)}
         </span>
         <Link
           href={`/${encodeURIComponent(voterIdentity)}`}
@@ -124,11 +124,11 @@ export const SingleWaveDropVoter: React.FC<SingleWaveDropVoterProps> = ({
           >
             <div className="tw-space-x-1 tw-text-sm">
               <div className="tw-text-green">
-                +{formatNumberWithCommas(positiveVotes)}
+                +{formatVoteNumber(locale, positiveVotes)}
               </div>
               {hasNegativeVotes && (
                 <div className="tw-text-red">
-                  -{formatNumberWithCommas(Math.abs(negativeVotes))}
+                  -{formatVoteNumber(locale, Math.abs(negativeVotes))}
                 </div>
               )}
             </div>
@@ -136,7 +136,7 @@ export const SingleWaveDropVoter: React.FC<SingleWaveDropVoterProps> = ({
         </>
         <span className="tw-text-xs tw-text-iron-400">
           <span className="tw-tabular-nums">
-            {formatNumberWithCommas(absoluteVotes)}
+            {formatVoteNumber(locale, absoluteVotes)}
           </span>{" "}
           {WAVE_VOTING_LABELS[creditType]} {t(locale, "waves.myVotes.total")}
         </span>

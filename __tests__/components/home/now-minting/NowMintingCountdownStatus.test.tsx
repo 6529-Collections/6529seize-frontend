@@ -42,3 +42,14 @@ it("distinguishes an ended mint from a sellout and respects the next drop settin
   expect(screen.getByText("Mint Complete")).toBeVisible();
   expect(screen.getByText("All editions have been minted!")).toBeVisible();
 });
+
+it("shows an absolute next drop date in Russian, not a time interval", () => {
+  mockLocale = "ru-RU";
+  render(<NowMintingCountdownStatus type="finalized" />);
+  const date = new Intl.DateTimeFormat("ru-RU", {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+  }).format(new Date(2026, 5, 1, 12));
+  expect(screen.getByText("Следующий Drop — " + date)).toBeVisible();
+});

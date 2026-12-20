@@ -620,10 +620,16 @@ export default function UserPageProfileWave({
       <div ref={curationHeaderRef} className="tw-relative">
         <OfficialWaveSummary
           waveName={wave.name}
-          metadataLabel={getOfficialWaveMetadataLabel(wave)}
-          mobileMetadataLabel={getOfficialWaveMetadataLabel(wave, locale)}
+          metadataLabel={getOfficialWaveMetadataLabel(wave, locale, "desktop")}
+          mobileMetadataLabel={getOfficialWaveMetadataLabel(
+            wave,
+            locale,
+            "mobile"
+          )}
           profileCurationLabel={
-            profileCuration ? getProfileCurationTitle(profileCuration) : null
+            profileCuration
+              ? getProfileCurationTitle(profileCuration, locale)
+              : null
           }
           canManageOwnOfficialWave={canManageOwnOfficialWave}
           manageCurationControl={

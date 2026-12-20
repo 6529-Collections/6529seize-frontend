@@ -63,11 +63,11 @@ checked. Select **Unmute** to change it. If the request fails, your previous
 [notification settings](../sidebars/feature-wave-notification-controls.md)
 stay in effect.
 
-Select the pin in **About** to add or remove the Wave from **Pinned**.
+Select the pin in **About** to add or remove the Wave from your
+[**Pinned** list](../sidebars/feature-pinned-wave-controls.md).
 You can pin 100 ordinary Waves. At the limit, unpin another Wave first.
 Subwaves and official Waves have no pin button in **About**. If a request
-fails, try the same button again. [Pinned Waves and app shortcuts](../sidebars/feature-pinned-wave-controls.md)
-have separate limits.
+fails, try the same button again.
 
 ## Check the score or give REP
 
@@ -144,15 +144,33 @@ to withdraw this device from peer chat. Your **Joined** list stays the same.
   available. If the app asks you to sign in again, do that before reopening
   **P2P**. If you see **Join on this device**, review the terms before
   joining again.
-- If the app cannot verify access with your sign-in, sign in again with
-  your own profile and reopen **P2P**. On the web, use your wallet to sign
-  in directly. If your account menu offers **Upgrade Authentication**, you
-  can use it to update your sign-in.
+- If the app cannot verify access with your sign-in, close the panel.
+  On the web, follow the steps below to sign in again with your own profile.
 - If the verification time doesn’t match your device’s clock, check your
   date and time settings, then select **Check again**.
 - If delivery is uncertain, check the chat before sending again. The app
   does not resend automatically. The relay keeps recent messages temporarily.
   A connection or membership change can clear the history.
+
+### Sign in again on the web
+
+**Check again** checks your current sign-in without asking you to sign a
+message. **Disconnect Wallet** can leave you signed in to 6529, even after
+you reconnect the wallet.
+
+1. Open your account menu. If you see **Upgrade Authentication**, select
+   it and follow the prompts to confirm your own wallet.
+2. If that option is missing, use a browser profile where you are signed
+   out of 6529 and can use your wallet. In **6529 Suggestion Box**, select
+   **Sign in for P2P** and connect the wallet for your own profile.
+3. If **Sign in to 6529** appears, select **Sign message**. Check the site
+   and wallet address in your wallet before signing.
+4. Reopen **P2P**. Joining a device is a separate step. If you already
+   joined on another web device, use that device or leave there first.
+
+Save unsent drafts before using [**Logout**](../../navigation/feature-wallet-account-controls.md).
+It removes local drafts. If this browser offers to remove encrypted
+messages, review that choice before you continue.
 
 ## Rename a Wave or change its picture
 

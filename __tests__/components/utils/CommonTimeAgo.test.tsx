@@ -5,6 +5,11 @@ import {
   setDisplayTimeZoneOverride,
 } from "@/lib/display-time-zone/displayTimeZoneStore";
 
+let mockLocale = "en-US";
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: () => mockLocale,
+}));
+
 jest.mock("@/helpers/Helpers", () => ({
   getTimeAgo: jest.fn(),
   getTimeAgoShort: jest.fn(),
@@ -19,6 +24,7 @@ describe("CommonTimeAgo", () => {
   >;
 
   beforeEach(() => {
+    mockLocale = "en-US";
     jest.useFakeTimers();
     jest.clearAllMocks();
     toLocaleStringSpy = jest
@@ -41,7 +47,7 @@ describe("CommonTimeAgo", () => {
 
     render(<CommonTimeAgo timestamp={timestamp} />);
 
-    expect(helpers.getTimeAgo).toHaveBeenCalledWith(timestamp);
+    expect(helpers.getTimeAgo).toHaveBeenCalledWith(timestamp, "en-US");
 
     const time = screen.getByText("long");
     const isoTimestamp = new Date(timestamp).toISOString();
@@ -60,7 +66,12 @@ describe("CommonTimeAgo", () => {
 
     render(<CommonTimeAgo timestamp={timestamp} short className="extra" />);
 
-    expect(helpers.getTimeAgoShort).toHaveBeenCalledWith(timestamp);
+    expect(helpers.getTimeAgoShort).toHaveBeenCalledWith(
+      timestamp,
+      undefined,
+      false,
+      { locale: "en-US" }
+    );
     const time = screen.getByText("short");
     const isoTimestamp = new Date(timestamp).toISOString();
 
@@ -90,7 +101,8 @@ describe("CommonTimeAgo", () => {
     expect(screen.getByText("updated")).toBeInTheDocument();
   });
 
-  it("formats the hover title in the display zone", () => {
+  it("formats the hover title in the selected language and display zone", () => {
+    mockLocale = "ja-JP";
     const timestamp = 1_700_000_000_000;
     helpers.getTimeAgo.mockReturnValue("long");
     // Jest runs in UTC, so another zone stands in for "not the device zone".
@@ -98,8 +110,9 @@ describe("CommonTimeAgo", () => {
 
     render(<CommonTimeAgo timestamp={timestamp} />);
 
+    expect(helpers.getTimeAgo).toHaveBeenCalledWith(timestamp, "ja-JP");
     expect(toLocaleStringSpy).toHaveBeenCalledWith(
-      undefined,
+      "ja-JP",
       expect.objectContaining({
         timeZone: "Asia/Tokyo",
         timeZoneName: "short",

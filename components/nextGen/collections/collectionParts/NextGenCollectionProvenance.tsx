@@ -3,6 +3,7 @@
 import "@/i18n/namespaces/nextgen-gallery";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { getMessageLocale, t } from "@/i18n/messages";
+import { formatActivityTime } from "@/components/latest-activity/formatActivityTime";
 import LatestActivityRow, {
   printGas,
   printRoyalties,
@@ -20,7 +21,6 @@ import type { Transaction } from "@/entities/ITransaction";
 import {
   areEqualAddresses,
   formatAddress,
-  getDateDisplay,
   getTransactionLink,
 } from "@/helpers/Helpers";
 import { commonApiFetch } from "@/services/api/common-api";
@@ -439,7 +439,11 @@ export function NextGenCollectionProvenanceRow(
       <td
         className={`${CELL_CLASSES} tw-w-px tw-whitespace-nowrap tw-text-iron-300`}
       >
-        {getDateDisplay(new Date(log.block_timestamp * 1000))}
+        {formatActivityTime(
+          uiLocale,
+          log.block_timestamp * 1000,
+          "transaction"
+        )}
       </td>
       <td colSpan={3} className={`${CELL_CLASSES} tw-text-white`}>
         <div className="tw-flex tw-items-center tw-justify-between tw-gap-2">

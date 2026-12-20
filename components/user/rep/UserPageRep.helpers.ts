@@ -27,8 +27,8 @@ export function getContributorLabel(
   count: number,
   intent: "count" | "view" = "count"
 ): string {
-  const suffix =
-    selectPluralCategory(locale, count) === "one" ? "one" : "other";
+  const category = selectPluralCategory(locale, count);
+  const suffix = category === "one" || category === "few" ? category : "other";
   const labels =
     direction === "given"
       ? ({ count: "receivers", view: "viewReceivers" } as const)

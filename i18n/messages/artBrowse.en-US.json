@@ -90,8 +90,6 @@
   "artBrowse.transferCopies.few": "Transfer {count} copies",
   "artBrowse.transferCopies.many": "Transfer {count} copies",
   "artBrowse.transferCopies.other": "Transfer {count} copies",
-  "artBrowse.rememes.verified": "Verified",
-  "artBrowse.rememes.verifiedOpenSea": "Verified (OpenSea Shared Storefront Contract)",
   "artBrowse.mint.cardPageTitle": "Mint #{tokenId} | {name} | {collection}",
   "artBrowse.mint.pageTitle": "Mint | {collection}"
 }

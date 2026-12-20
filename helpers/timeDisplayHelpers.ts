@@ -1,4 +1,4 @@
-import { formatDate, formatRelativeTime } from "@/i18n/format";
+import { formatDate, formatNumber, formatRelativeTime } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 
 const DAY_MS = 86_400_000;
@@ -61,21 +61,34 @@ function capitalizeFirst(value: string, locale: SupportedLocale): string {
   return value.charAt(0).toLocaleUpperCase(locale) + value.slice(1);
 }
 
-export const getTimeAgo = (milliseconds: number): string => {
-  const timeDifference = Date.now() - milliseconds;
-  const seconds = Math.floor(timeDifference / 1000);
-  const minutes = Math.floor(seconds / 60);
-  const hours = Math.floor(minutes / 60);
-  const days = Math.floor(hours / 24);
-  const months = Math.floor(days / 30);
-  const years = Math.floor(months / 12);
-  if (years > 0) return `${years} year${years > 1 ? "s" : ""} ago`;
-  if (months > 0) return `${months} month${months > 1 ? "s" : ""} ago`;
-  if (days > 0) return `${days} day${days > 1 ? "s" : ""} ago`;
-  if (hours > 0) return `${hours} hour${hours > 1 ? "s" : ""} ago`;
-  if (minutes > 0) return `${minutes} minute${minutes > 1 ? "s" : ""} ago`;
-  return "Just now";
-};
+function justNow(locale: SupportedLocale): string {
+  return locale === "en-US" || locale === "en-GB"
+    ? "Just now"
+    : formatRelativeTime(locale, 0, "second");
+}
+
+export function getTimeAgo(
+  milliseconds: number,
+  locale: SupportedLocale = DEFAULT_LOCALE
+): string {
+  const { timePart, isFuture } = getTimeUntilPart(milliseconds);
+  if (!timePart || isFuture) return justNow(locale);
+  return formatRelativeTime(locale, -timePart.value, timePart.unit, {
+    numeric: "always",
+  });
+}
+
+function shortElapsed(
+  locale: SupportedLocale,
+  value: number,
+  unit: "hour" | "minute"
+): string {
+  return formatNumber(locale, value, {
+    style: "unit",
+    unit,
+    unitDisplay: locale === "en-US" || locale === "en-GB" ? "narrow" : "short",
+  });
+}
 
 export const getTimeAgoShort = (
   milliseconds: number,
@@ -113,9 +126,9 @@ export const getTimeAgoShort = (
       });
     }
   }
-  if (hours > 0) return `${hours}h`;
-  if (minutes > 0) return `${minutes}m`;
-  return "Just now";
+  if (hours > 0) return shortElapsed(locale, hours, "hour");
+  if (minutes > 0) return shortElapsed(locale, minutes, "minute");
+  return justNow(locale);
 };
 
 interface TimeUntilPart {

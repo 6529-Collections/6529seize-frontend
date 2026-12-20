@@ -1,4 +1,4 @@
-import React from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { render, screen } from "@testing-library/react";
 import { NextGenCollectionProvenanceRow } from "@/components/nextGen/collections/collectionParts/NextGenCollectionProvenance";
 import type { NextGenCollection, NextGenLog } from "@/entities/INextgen";
@@ -71,7 +71,25 @@ function renderRow(disable = false) {
   );
 }
 
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: jest.fn(() => "en-US"),
+}));
+
 describe("NextGenCollectionProvenanceRow", () => {
+  it("shows the transaction age in the selected locale using seconds from the chain", () => {
+    jest.mocked(useBrowserLocale).mockReturnValue("de-DE");
+    const now = jest
+      .spyOn(Date, "now")
+      .mockReturnValue(baseLog.block_timestamp * 1000 + 7_200_000);
+    try {
+      renderRow();
+      expect(screen.getByText("vor 2 Stunden")).toBeVisible();
+    } finally {
+      now.mockRestore();
+      jest.mocked(useBrowserLocale).mockReturnValue("en-US");
+    }
+  });
+
   it("renders token link when not disabled", () => {
     renderRow();
     const tokenId = collection.id * 10000000000 + 5;

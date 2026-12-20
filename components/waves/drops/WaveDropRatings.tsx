@@ -9,7 +9,7 @@ import type { ApiDrop } from "@/generated/models/ApiDrop";
 import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressing";
 import ParticipationDropVoteDetailsTrigger from "@/components/waves/drops/participation/ratings/ParticipationDropVoteDetailsTrigger";
 import ApprovalDropVoteSummary from "./ApprovalDropVoteSummary";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
@@ -58,7 +58,7 @@ const WaveDropRatings: React.FC<WaveDropRatingsProps> = ({
       <div className="tw-flex tw-items-center tw-gap-x-2">
         <div className="tw-relative tw-inline-flex tw-items-center tw-gap-x-1.5">
           <span className={`tw-font-medium ${totalVoteClass}`}>
-            {formatNumberWithCommas(totalVote)}
+            {formatVoteNumber(locale, totalVote)}
           </span>
           <DropVoteProgressing
             current={drop.rating}
@@ -80,7 +80,7 @@ const WaveDropRatings: React.FC<WaveDropRatingsProps> = ({
               const raterHref = `/${raterLabel}`;
               const tooltipId = `wave-drop-rater-${drop.id}-${rater.profile.id}`;
               const fallbackAvatarLabel = getFallbackAvatarLabel(raterLabel);
-              const raterTooltipLabel = `${raterLabel} • ${formatNumberWithCommas(rater.rating)} ${votingLabel}`;
+              const raterTooltipLabel = `${raterLabel} • ${formatVoteNumber(locale, rater.rating)} ${votingLabel}`;
               const baseZIndex = drop.top_raters.length - index;
               const zIndex =
                 activeRaterId === rater.profile.id
@@ -132,8 +132,7 @@ const WaveDropRatings: React.FC<WaveDropRatingsProps> = ({
                     positionStrategy="fixed"
                     style={TOOLTIP_STYLES}
                   >
-                    {raterLabel} • {formatNumberWithCommas(rater.rating)}{" "}
-                    {votingLabel}
+                    {raterTooltipLabel}
                   </Tooltip>
                 </React.Fragment>
               );
@@ -152,7 +151,7 @@ const WaveDropRatings: React.FC<WaveDropRatingsProps> = ({
             <span className={`tw-font-medium ${userVoteClass}`}>
               <ChainVoteStageDetail dropId={drop.id} amount={userVote}>
                 {userVote < 0 && "-"}
-                {formatNumberWithCommas(Math.abs(userVote))} {votingLabel}
+                {formatVoteNumber(locale, Math.abs(userVote))} {votingLabel}
               </ChainVoteStageDetail>
             </span>
           </span>
