@@ -237,7 +237,9 @@ const PreviewActions: React.FC<{
               variant={variant}
             />
           )}
-          {isCreatedWavesExpanded ? "Hide waves" : "Show all waves"}
+          {isCreatedWavesExpanded
+            ? t(locale, "waveDropControls.hideWaves")
+            : t(locale, "waveDropControls.showAllWaves")}
           {!isCreatedWavesExpanded && (
             <CreatedWavesToggleIcon
               isExpanded={isCreatedWavesExpanded}

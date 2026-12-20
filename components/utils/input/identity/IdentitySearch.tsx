@@ -458,7 +458,7 @@ export default function IdentitySearch({
             aria-hidden="true"
           />
           <div className="tw-text-xs tw-font-medium tw-text-error">
-            {errorMessage ?? "Please enter identity"}
+            {errorMessage ?? t(locale, "profileDisplay.enterIdentityPrompt")}
           </div>
         </div>
       )}

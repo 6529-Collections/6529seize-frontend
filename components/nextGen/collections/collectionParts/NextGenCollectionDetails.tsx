@@ -46,7 +46,7 @@ function NextGenCollectionDetailsOverview(props: Readonly<CollectionProps>) {
           {props.collection.artist_signature && (
             <div className="tw-border-0 tw-border-b tw-border-solid tw-border-white/10 tw-pb-3">
               <h2 className="tw-m-0 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-300">
-                Artist Signature
+                {t(locale, "nextgenGallery.artistSignatureLabel")}
               </h2>
               <p className="tw-mb-0 tw-mt-3 tw-whitespace-pre-line tw-break-words tw-text-base tw-font-semibold tw-leading-6 tw-text-white">
                 {props.collection.artist_signature}
@@ -86,7 +86,7 @@ function NextGenCollectionDetailsOverview(props: Readonly<CollectionProps>) {
             </div>
             <div>
               <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-300">
-                Contract
+                {t(locale, "nextgenGallery.contractLabel")}
               </dt>
               <dd className="tw-m-0 tw-mt-1">
                 <Link
@@ -146,9 +146,7 @@ function NextGenCollectionDetailsAbout() {
             )}
           </h2>
           <p className="tw-mb-0 tw-mt-3 tw-text-base tw-leading-7 tw-text-iron-200">
-            ZeBlocks prides itself on technical innovation in its generative
-            mints and on-chain work. Most ZeBlocks projects, including Pebbles,
-            are 100% on-chain, and do not use any external libraries.
+            {t(locale, "nextgenGallery.zeBlocksTechnicalInnovationDescription")}
           </p>
           <p className="tw-mb-0 tw-mt-3 tw-text-base tw-leading-7 tw-text-iron-200">
             {t(locale, "nextgenGallery.details.pebblesTraditionIntro")}
@@ -160,7 +158,9 @@ function NextGenCollectionDetailsAbout() {
             <li>
               {t(locale, "nextgenGallery.details.beatboxesProjectDescription")}
             </li>
-            <li>Sensthesia: Audio-sensitive generative art NFTs</li>
+            <li>
+              {t(locale, "nextgenGallery.sensthesiaAudioSensitiveNftsTitle")}
+            </li>
           </ul>
         </section>
 
@@ -187,10 +187,10 @@ function NextGenCollectionDetailsAbout() {
                   )}
                 </li>
                 <li>
-                  An output can be scaled up and rendered to a higher resolution
-                  but if the underlying data point density does not exist in the
-                  algorithm, render quality will typically start to suffer above
-                  4K
+                  {t(
+                    locale,
+                    "nextgenGallery.renderResolutionDensityDescription"
+                  )}
                 </li>
               </ul>
             </div>
@@ -236,7 +236,7 @@ function NextGenCollectionDetailsAbout() {
                 {t(locale, "nextgenGallery.details.approachHeading")}
               </h3>
               <p className="tw-mb-0 tw-mt-2 tw-text-base tw-leading-7 tw-text-iron-200">
-                The Pebble algorithm addresses this issue in two ways:
+                {t(locale, "nextgenGallery.pebbleAlgorithmIssueDescription")}
               </p>
               <ul className="tw-mb-0 tw-mt-2 tw-space-y-2 tw-pl-5 tw-text-base tw-leading-7 tw-text-iron-200">
                 <li>
@@ -264,13 +264,13 @@ function NextGenCollectionDetailsAbout() {
           </p>
           <ul className="tw-mb-0 tw-mt-3 tw-space-y-2 tw-pl-5 tw-text-base tw-leading-7 tw-text-iron-200">
             <li>
-              On mint day, NextGen will initially render Pebble mints in 1K (it
-              will still take several minutes per mint given the complexity).
-              This will allow a first look at the outputs.
+              {t(locale, "nextgenGallery.mintDayPebbleRenderingDescription")}
             </li>
             <li>
-              Post mint, the base image will be re-rendered in 2K for online
-              viewing.
+              {t(
+                locale,
+                "nextgenGallery.postMintBaseImageRenderingDescription"
+              )}
             </li>
             <li>{t(locale, "nextgenGallery.details.highResolutionRenders")}</li>
             <li>
@@ -285,7 +285,7 @@ function NextGenCollectionDetailsAbout() {
 
         <section>
           <h2 className="tw-m-0 tw-text-xl tw-font-semibold tw-tracking-tight tw-text-white sm:tw-text-2xl">
-            Key Collection Parameters
+            {t(locale, "nextgenGallery.keyCollectionParametersTitle")}
           </h2>
           <div className="tw-mt-4 tw-overflow-x-auto tw-rounded-lg tw-border tw-border-solid tw-border-white/10">
             <table className="tw-w-full tw-min-w-[560px] tw-border-collapse tw-text-left tw-text-sm">
@@ -298,7 +298,7 @@ function NextGenCollectionDetailsAbout() {
                     {t(locale, "nextgenGallery.details.collectionSizeLabel")}
                   </th>
                   <td className="tw-px-4 tw-py-3 tw-text-iron-100">
-                    1,000 (or fewer, if fewer are minted in 24 hours)
+                    {t(locale, "nextgenGallery.nextGenMintCap")}
                   </td>
                 </tr>
                 <tr className="tw-border-0 tw-border-b tw-border-solid tw-border-white/10">
@@ -374,8 +374,10 @@ function NextGenCollectionDetailsAbout() {
                     {t(locale, "nextgenGallery.details.printsLabel")}
                   </th>
                   <td className="tw-px-4 tw-py-3 tw-text-iron-100">
-                    An official ZeBlocks approved printing process will be
-                    available in a few weeks
+                    {t(
+                      locale,
+                      "nextgenGallery.nextGenZeBlocksPrintingAvailability"
+                    )}
                   </td>
                 </tr>
               </tbody>

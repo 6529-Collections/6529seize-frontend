@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-display";
 
 import { useState } from "react";
 
@@ -38,6 +41,8 @@ interface Props {
 }
 
 export default function NewSubDelegationComponent(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
+
   const [newDelegationCollection, setNewDelegationCollection] =
     useState<string>("0");
 
@@ -105,9 +110,12 @@ export default function NewSubDelegationComponent(props: Readonly<Props>) {
 
   return (
     <DelegationFormShell
-      title="Register Delegation Manager (Sub-Delegation)"
-      description="Grant a manager wallet permission to maintain delegations and consolidations for the managed wallet."
-      closeTitle="Delegation Manager"
+      title={t(
+        locale,
+        "profileDisplay.actionRegisterDelegationManagerSubDelegation"
+      )}
+      description={t(locale, "profileDisplay.helpGrantManagerWalletPermission")}
+      closeTitle={t(locale, "profileDisplay.labelDelegationManager")}
       onHide={props.onHide}
     >
       <form>
@@ -118,7 +126,11 @@ export default function NewSubDelegationComponent(props: Readonly<Props>) {
         )}
         <DelegationFormRow>
           <DelegationFormLabel
-            title={props.subdelegation ? "Manager Wallet" : "Managed Wallet"}
+            title={
+              props.subdelegation
+                ? t(locale, "profileDisplay.labelManagerWallet")
+                : t(locale, "profileDisplay.labelManagedWallet")
+            }
             tooltip={`Address ${
               props.subdelegation ? `executing` : `registering`
             } the sub-delegation`}
@@ -127,7 +139,11 @@ export default function NewSubDelegationComponent(props: Readonly<Props>) {
             <DelegationAddressDisabledInput
               address={props.address}
               ens={props.ens}
-              label={props.subdelegation ? "Delegation Manager" : "Delegator"}
+              label={
+                props.subdelegation
+                  ? t(locale, "profileDisplay.labelDelegationManager")
+                  : t(locale, "profileDisplay.labelDelegator")
+              }
             />
           </DelegationFormField>
         </DelegationFormRow>
@@ -138,11 +154,14 @@ export default function NewSubDelegationComponent(props: Readonly<Props>) {
         />
         <DelegationFormDelegateAddressFormGroup
           setAddress={setNewDelegationToAddress}
-          title="Manager Address"
-          tooltip="Wallet that can manage delegations and consolidations for the selected collection"
+          title={t(locale, "profileDisplay.labelManagerAddress")}
+          tooltip={t(
+            locale,
+            "profileDisplay.helpWalletManagingSelectedCollection"
+          )}
         />
         <DelegationSubmitGroups
-          title={"Registering Delegation Manager"}
+          title={t(locale, "profileDisplay.statusRegisteringDelegationManager")}
           writeParams={contractWriteDelegationConfigParams}
           showCancel={true}
           gasError={gasError}
@@ -150,7 +169,10 @@ export default function NewSubDelegationComponent(props: Readonly<Props>) {
           validate={validate}
           onHide={props.onHide}
           onSetToast={props.onSetToast}
-          submitBtnLabel="Register Delegation Manager"
+          submitBtnLabel={t(
+            locale,
+            "profileDisplay.actionRegisterDelegationManager"
+          )}
         />
       </form>
     </DelegationFormShell>

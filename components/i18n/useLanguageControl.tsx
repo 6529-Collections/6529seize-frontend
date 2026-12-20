@@ -128,14 +128,14 @@ export function useLanguageControl(
       <span className={compact ? "tw-sr-only" : "tw-min-w-0 tw-flex-1"}>
         <span
           id={`${id}-label`}
-          className="tw-block tw-truncate tw-text-xs tw-text-iron-300"
+          className="tw-block tw-break-words tw-text-xs tw-text-iron-300"
         >
           {label}
         </span>{" "}
         <span
           id={`${id}-language`}
           lang={locale}
-          className="tw-block tw-truncate tw-text-sm tw-font-semibold tw-text-iron-50"
+          className="tw-block tw-break-words tw-text-sm tw-font-semibold tw-text-iron-50"
         >
           {autonyms[locale]}
         </span>

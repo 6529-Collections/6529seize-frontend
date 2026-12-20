@@ -76,14 +76,14 @@ export default function CoreInformationSection({
         !Number.isInteger(editionSizeNum) ||
         editionSizeNum <= 0)
     ) {
-      setCoreError("Edition size must be a positive integer");
+      setCoreError(t(locale, "dropForge.editionSizePositiveInteger"));
       return;
     }
     if (
       season !== "" &&
       (seasonNum == null || !Number.isInteger(seasonNum) || seasonNum <= 0)
     ) {
-      setCoreError("Season must be a positive integer");
+      setCoreError(t(locale, "dropForge.seasonPositiveInteger"));
       return;
     }
     setCoreSaving(true);
@@ -116,14 +116,17 @@ export default function CoreInformationSection({
       if (editionSizeChanged) {
         onEditionSizeSaved();
       }
-      setToast({ message: "Core information saved.", type: "success" });
+      setToast({
+        title: t(locale, "dropForge.coreInformationSaved"),
+        type: "success",
+      });
     } catch (e) {
-      const msg = getErrorMessage(e, "Update failed");
+      const msg = getErrorMessage(e, t(locale, "dropForge.updateFailed"));
       setCoreError(msg);
       setToast({
         type: "error",
-        title: "Couldn't save core information.",
-        description: "Please try again.",
+        title: t(locale, "dropForge.coreInformationSaveFailed"),
+        description: t(locale, "dropForge.tryAgainMessage"),
         details: msg,
       });
     } finally {

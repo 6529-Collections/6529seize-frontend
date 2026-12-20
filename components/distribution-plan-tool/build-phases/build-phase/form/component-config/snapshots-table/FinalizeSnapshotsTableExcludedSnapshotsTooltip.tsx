@@ -15,6 +15,7 @@ import DistributionPlanTableWrapper from "@/components/distribution-plan-tool/co
 import { DistributionPlanToolContext } from "@/components/distribution-plan-tool/DistributionPlanToolContext";
 import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
 import { useContext } from "react";
+const translateUi = t;
 
 interface ExcludedSnapshot {
   readonly id: string;
@@ -107,7 +108,7 @@ export default function FinalizeSnapshotsTableExcludedSnapshotsTooltip({
           scope="col"
           className="tw-whitespace-nowrap tw-px-3 tw-py-3 tw-text-left tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-[1.125rem] tw-tracking-[0.25px] tw-text-iron-400"
         >
-          Wallets
+          {translateUi(locale, "emma.walletsLabel")}
         </th>
         <th
           scope="col"

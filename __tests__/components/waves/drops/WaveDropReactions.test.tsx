@@ -259,6 +259,7 @@ describe("WaveDropReactions", () => {
     }) as unknown as ApiDrop;
     const { rerender } = render(<WaveDropReactions drop={drop} />);
     const originalButton = screen.getAllByRole("button")[0]!;
+    expect(originalButton).toHaveAttribute("aria-pressed", "false");
     const updatedReaction = { ...drop.reactions[0]!, count: 3 };
     rerender(
       <WaveDropReactions
@@ -274,10 +275,14 @@ describe("WaveDropReactions", () => {
     );
     await waitFor(() => expect(originalButton).toHaveTextContent("3"));
     expect(originalButton).toHaveClass("tw-border-primary-500");
+    expect(originalButton).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("3")).toHaveClass("tw-underline");
     expect(screen.getAllByRole("button")[0]).toBe(originalButton);
     rerender(<WaveDropReactions drop={drop} />);
     await waitFor(() => expect(originalButton).toHaveTextContent("1"));
     expect(originalButton).not.toHaveClass("tw-border-primary-500");
+    expect(originalButton).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("1")).not.toHaveClass("tw-underline");
   });
   describe.each([
     ["timeout", () => new DropReactionRequestTimeoutError()],

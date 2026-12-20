@@ -4,15 +4,18 @@ const KEY = "6529-language-preference";
 const subscribers = new Set<() => void>();
 // A rejected write still applies to this tab, including a reset to automatic.
 let unsaved: MessageLocale | null | undefined;
+// Storage may accept writes but deny reads, even in the same document.
+let lastKnown: string | null = null;
 
 export function readLanguagePreference(): string | null {
   if (typeof window === "undefined") return null;
   if (unsaved !== undefined) return unsaved;
   try {
-    return window.localStorage.getItem(KEY);
+    lastKnown = window.localStorage.getItem(KEY);
   } catch {
-    return null;
+    // Keep this tab and the selector consistent while reads are blocked.
   }
+  return lastKnown;
 }
 
 function notify() {
@@ -24,6 +27,7 @@ export function saveLanguagePreference(value: MessageLocale | null) {
   try {
     if (value === null) window.localStorage.removeItem(KEY);
     else window.localStorage.setItem(KEY, value);
+    lastKnown = value;
     unsaved = undefined;
   } catch {
     unsaved = value;
@@ -39,6 +43,7 @@ function onStorage(event: StorageEvent) {
   } catch {
     return;
   }
+  lastKnown = event.newValue;
   unsaved = undefined;
   notify();
 }

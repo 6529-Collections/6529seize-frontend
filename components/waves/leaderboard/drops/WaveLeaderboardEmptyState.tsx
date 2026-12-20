@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/wave-results-panel";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { AuthContext } from "@/components/auth/Auth";
@@ -63,10 +64,14 @@ export const WaveLeaderboardEmptyState: React.FC<
           ? t(locale, "waves.submissionButtonLabel.defaultCreateProposal")
           : undefined)
       }
-      emptyTitle={isQuorumWave ? "No proposals to show" : undefined}
+      emptyTitle={
+        isQuorumWave
+          ? t(locale, "waveResultsPanel.noProposalsToShow")
+          : undefined
+      }
       emptyDescription={
         isQuorumWave
-          ? "Be the first to create a proposal in this wave"
+          ? t(locale, "waveResultsPanel.firstProposalPrompt")
           : undefined
       }
     />

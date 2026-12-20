@@ -2813,7 +2813,7 @@ describe("CreateDrop", () => {
 
     await waitFor(() => {
       expect(setToast).toHaveBeenCalledWith({
-        message: "Drop submitted.",
+        title: "Drop submitted.",
         type: "success",
       });
     });
@@ -2851,7 +2851,7 @@ describe("CreateDrop", () => {
 
     await waitFor(() => expect(commonApiPostMock).toHaveBeenCalled());
     expect(setToast).not.toHaveBeenCalledWith({
-      message: "Drop submitted.",
+      title: "Drop submitted.",
       type: "success",
     });
   });

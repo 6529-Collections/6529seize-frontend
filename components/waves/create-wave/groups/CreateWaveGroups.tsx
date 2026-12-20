@@ -6,7 +6,7 @@ import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
 import {
   CREATE_WAVE_GROUPS,
-  CREATE_WAVE_SELECT_GROUP_LABELS,
+  getCreateWaveGroupLabel,
 } from "@/helpers/waves/waves.constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -132,7 +132,7 @@ export default function CreateWaveGroups({
       return createTried === groupType ? inlineCreateOff : null;
     }
     return t(locale, "waves.create.groups.validation.outsideView", {
-      groupName: CREATE_WAVE_SELECT_GROUP_LABELS[waveType][groupType],
+      groupName: getCreateWaveGroupLabel(locale, waveType, groupType),
       viewGroupName: t(locale, "waves.create.groups.viewGroupName"),
     });
   }

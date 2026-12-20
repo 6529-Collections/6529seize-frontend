@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-display";
 import UserRateAdjustmentHelperValue from "./UserRateAdjustmentHelperValue";
 
 export default function UserRateAdjustmentHelper({
@@ -15,6 +18,8 @@ export default function UserRateAdjustmentHelper({
   readonly valueLayout?: "stacked" | "inline";
   readonly variant?: "default" | "summary";
 }) {
+  const locale = useBrowserLocale();
+
   let containerClassName = inLineValues
     ? "tw-mt-3 tw-flex tw-flex-wrap tw-gap-x-6 tw-gap-y-2"
     : "tw-mb-4 tw-flex tw-flex-wrap tw-gap-x-6 tw-gap-y-2";
@@ -28,13 +33,15 @@ export default function UserRateAdjustmentHelper({
         layout={valueLayout}
         variant={variant === "summary" ? "current" : "default"}
         value={originalValue}
-        title={`Current ${adjustmentType}:`}
+        title={t(locale, "profileDisplay.currentValueLabel", {
+          value: `${adjustmentType}`,
+        })}
       />
       <UserRateAdjustmentHelperValue
         layout={valueLayout}
         variant={variant === "summary" ? "adjustment" : "default"}
         value={adjustedValue - originalValue}
-        title="Adjustment:"
+        title={t(locale, "profileDisplay.adjustmentLabel")}
       />
     </div>
   );

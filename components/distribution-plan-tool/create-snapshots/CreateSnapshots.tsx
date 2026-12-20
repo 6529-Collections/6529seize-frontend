@@ -244,7 +244,7 @@ export default function CreateSnapshots() {
       {!!failedSnapshots.length && (
         <div className="tw-mt-4 tw-rounded-lg tw-bg-[#282026]/80 tw-p-4 tw-ring-1 tw-ring-[#632c28]">
           <p className="tw-m-0 tw-text-sm tw-font-medium tw-text-error">
-            Snapshot attention required
+            {t(locale, "emma.snapshotAttentionRequiredStatus")}
           </p>
           <p className="tw-m-0 tw-mt-2 tw-text-sm tw-font-light tw-text-[#fcc5c1]">
             {failedSnapshots.length} snapshot

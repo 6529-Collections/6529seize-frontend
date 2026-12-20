@@ -1,8 +1,9 @@
 "use client";
+import type { ReactNode as UiTextNode } from "react";
 
 import "@/i18n/namespaces/wave-results-panel";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { tRich, t } from "@/i18n/messages";
 import IconButton from "@/components/utils/button/IconButton";
 
 import { faInfoCircle } from "@fortawesome/free-solid-svg-icons";
@@ -251,7 +252,11 @@ const ApprovalRulesHelp: FC<ApprovalRulesHelpProps> = ({
             {t(locale, "waves.resultsPanel.approvalHelp.creditNeeded")}
           </dt>
           <dd className="tw-mb-0 tw-mt-1 tw-text-iron-200">
-            How much {creditNoun} a drop must reach before it can be approved.
+            {tRich<UiTextNode>(
+              locale,
+              "waveResultsPanel.dropApprovalThresholdDescription",
+              { value: creditNoun ?? null }
+            )}
           </dd>
         </div>
         <div>
@@ -671,9 +676,11 @@ export default function WaveApprovalStatusBar({
         </div>
         {timeWeightedDurationLabel !== null && (
           <p className="tw-col-span-2 tw-mb-0 tw-mt-3 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-pt-3 tw-text-[13px] tw-font-medium tw-leading-5 tw-text-iron-400 md:tw-mt-2 md:tw-border-iron-800 md:tw-pt-2 md:tw-text-xs">
-            Time-weighted scoring is on: approval uses a{" "}
-            {timeWeightedDurationLabel} average, not the raw votes-given-now{" "}
-            total.
+            {tRich<UiTextNode>(
+              locale,
+              "waveResultsPanel.timeWeightedScoringEnabledNotice",
+              { label: timeWeightedDurationLabel ?? null }
+            )}
           </p>
         )}
         {errorMessage && (

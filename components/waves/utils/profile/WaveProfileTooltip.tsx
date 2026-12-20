@@ -1,4 +1,7 @@
+import "@/i18n/namespaces/wave-stream-controls";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
+import { waveCountLabel } from "@/components/waves/utils/waveCountLabel";
 import { t } from "@/i18n/messages";
 import { useTimeAgoShort } from "@/hooks/useDisplayTimeZone";
 import { useMemo } from "react";
@@ -80,17 +83,21 @@ export default function WaveProfileTooltip({
             <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-1 tw-text-xs tw-text-iron-400">
               <span className="tw-inline-flex tw-items-center tw-gap-1">
                 <span className="tw-font-medium tw-text-iron-100">
-                  {formatNumber(dropsCount)}
+                  {typeof dropsCount === "number"
+                    ? formatInteger(locale, dropsCount)
+                    : "--"}
                 </span>
                 <span className="tw-text-iron-500">
-                  {dropsCount === 1 ? "Drop" : "Drops"}
+                  {waveCountLabel(locale, "profileDrops", dropsCount)}
                 </span>
               </span>
               <span className="tw-inline-flex tw-items-center tw-gap-1">
                 <span className="tw-font-medium tw-text-iron-100">
                   {formatNumber(subscribersCount)}
                 </span>
-                <span className="tw-text-iron-500">Joined</span>
+                <span className="tw-text-iron-500">
+                  {t(locale, "waveStreamControls.joinedStatus")}
+                </span>
               </span>
             </div>
             <div className="tw-mt-2 tw-text-[11px] tw-text-iron-500">

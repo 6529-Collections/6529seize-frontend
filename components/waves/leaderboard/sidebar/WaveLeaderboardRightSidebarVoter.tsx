@@ -4,10 +4,9 @@ import { formatNumberWithCommas } from "@/helpers/Helpers";
 import Link from "next/link";
 import Image from "next/image";
 import type { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
-import {
-  WAVE_VOTE_STATS_LABELS,
-  WAVE_VOTING_LABELS,
-} from "@/helpers/waves/waves.constants";
+import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import UserProfileTooltipWrapper from "@/components/utils/tooltip/UserProfileTooltipWrapper";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { getWaveRightPanelProfileIdentifier } from "@/helpers/waves/wave-right-panel.helpers";
@@ -29,6 +28,7 @@ interface WaveLeaderboardRightSidebarVoterProps {
 export const WaveLeaderboardRightSidebarVoter: React.FC<
   WaveLeaderboardRightSidebarVoterProps
 > = ({ voter, position, creditType }) => {
+  const locale = useBrowserLocale();
   const hasPositiveVotes = !!voter.positive_votes_summed;
   const hasNegativeVotes = !!voter.negative_votes_summed;
   const voterProfile =
@@ -85,7 +85,7 @@ export const WaveLeaderboardRightSidebarVoter: React.FC<
           {formatNumberWithCommas(voter.absolute_votes_summed)}
         </span>
         <span className="tw-text-xs tw-leading-5 tw-text-iron-400">
-          {WAVE_VOTING_LABELS[creditType]} {WAVE_VOTE_STATS_LABELS.TOTAL}
+          {WAVE_VOTING_LABELS[creditType]} {t(locale, "waves.myVotes.total")}
         </span>
       </div>
     </div>

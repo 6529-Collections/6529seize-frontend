@@ -1,3 +1,5 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import React from "react";
 import Button from "@/components/utils/button/Button";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -20,6 +22,8 @@ const VotingModalButton: React.FC<VotingModalButtonProps> = ({
   children,
   variant = "action",
 }) => {
+  const locale = useBrowserLocale();
+
   const { canShowVote, voteState } = useDropInteractionRules(drop);
   const pausedReason = useWavesPausedReason("votes");
 
@@ -33,7 +37,7 @@ const VotingModalButton: React.FC<VotingModalButtonProps> = ({
         variant === "leaderboardVote" ? "tw-truncate tw-text-sm" : "tw-truncate"
       }
     >
-      {children ?? "Vote"}
+      {children ?? t(locale, "interface.voteAction")}
     </span>
   );
 

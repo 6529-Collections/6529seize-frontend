@@ -3,6 +3,12 @@ import {
   createLatestReactDomRawFrames,
   createObservedReactDomRawInsertBeforeFrames,
 } from "@/__tests__/fixtures/reactDomRawInsertBeforeFixtures";
+import * as localeDictionaries from "@/i18n/localeDictionaries";
+
+// The error sanitizer reaches every translation catalog. Reuse the real
+// dictionaries across module resets while keeping the Sentry pipeline,
+// runtime config and message registry isolated for each test.
+jest.doMock("@/i18n/localeDictionaries", () => localeDictionaries);
 
 const mockInit = jest.fn();
 const mockReplayIntegration = jest.fn(() => ({ name: "replay" }));

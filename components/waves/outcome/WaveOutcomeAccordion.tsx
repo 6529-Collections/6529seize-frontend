@@ -70,7 +70,7 @@ export const WaveOutcomeAccordion: FC<WaveOutcomeAccordionProps> = ({
   const resolvedErrorMessage =
     typeof errorMessage === "string" && errorMessage.length > 0
       ? errorMessage
-      : "Failed to load winners";
+      : t(locale, "waveResultsPanel.winnersLoadFailed");
   const viewMoreLabel = getViewMoreLabel({
     isFetching: isFetchingNextPage,
     remainingCount,

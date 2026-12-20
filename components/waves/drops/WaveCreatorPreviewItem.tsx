@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/wave-link-previews";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -85,7 +86,7 @@ export const WaveCreatorPreviewItem: React.FC<WaveCreatorPreviewItemProps> = ({
         >
           {wave.metrics.latest_drop_timestamp ? (
             <>
-              <span>Last drop: </span>
+              <span>{t(locale, "waveLinkPreviews.lastDropLabel")} </span>
               <span
                 className={variant === "modal" ? "tw-text-iron-300" : undefined}
               >

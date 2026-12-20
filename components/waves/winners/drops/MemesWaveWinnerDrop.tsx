@@ -25,10 +25,7 @@ import type { ApiDropV2View } from "@/services/api/drop-v2-view.types";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { convertApiDropToExtendedDrop } from "@/helpers/waves/drop.helpers";
-import {
-  WAVE_VOTE_STATS_LABELS,
-  WAVE_VOTING_LABELS,
-} from "@/helpers/waves/waves.constants";
+import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -325,7 +322,7 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
                     data-wave-vote-total
                     className="tw-whitespace-nowrap tw-text-label tw-font-medium tw-uppercase tw-tracking-ordinal tw-text-iron-500"
                   >
-                    {creditType} {WAVE_VOTE_STATS_LABELS.TOTAL}
+                    {creditType} {t(locale, "waves.myVotes.total")}
                   </span>
                 </div>
 
@@ -333,7 +330,7 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
                   <div className="tw-flex tw-items-center tw-gap-1.5 tw-whitespace-nowrap tw-text-sm tw-leading-5">
                     <div className="tw-flex tw-items-baseline tw-gap-x-1">
                       <span className="tw-font-normal tw-text-iron-400">
-                        {WAVE_VOTE_STATS_LABELS.YOUR_VOTES}:
+                        {t(locale, "waves.myVotes.yourVotes")}:
                       </span>
                       <span className={`tw-font-medium ${userVoteClass}`}>
                         {isUserVoteNegative && "-"}

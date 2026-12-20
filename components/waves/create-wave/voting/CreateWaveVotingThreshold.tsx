@@ -54,14 +54,11 @@ export default function CreateWaveVotingThreshold({
   return (
     <VotingSettingBox
       errorId={errorId}
-      errorMessage="Enter an approval threshold greater than 0."
+      errorMessage={t(locale, "waveCreationSettings.approvalThresholdMinError")}
       hasError={error}
       helpId={helpId}
       helpText={
-        <>
-          A drop is approved when its vote score reaches this number. Example:
-          50 means the drop needs a score of 50 to win.
-        </>
+        <>{t(locale, "waveCreationSettings.approvalThresholdExplanation")}</>
       }
       inputId={inputId}
       label={t(locale, "waves.creationSettings.vote.approvalThresholdLabel")}

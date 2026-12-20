@@ -420,21 +420,21 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
           toneClasses="tw-bg-amber-500/10 tw-text-amber-200 tw-ring-amber-400/25"
           rows={[
             {
-              label: "Recent trusted activity",
+              label: t(locale, "waveDiscoveryScore.recentTrustedActivity"),
               value: score.components.recent_trusted_activity_score,
               detail: formatWeight(
                 formula.hotness_component_weights.recent_trusted_activity_score
               ),
             },
             {
-              label: "Quality",
+              label: t(locale, "waveDiscoveryScore.qualityColumn"),
               value: score.quality_score,
               detail: formatWeight(
                 formula.hotness_component_weights.quality_score
               ),
             },
             {
-              label: "Safety multiplier",
+              label: t(locale, "waveDiscoveryScore.safetyMultiplier"),
               value: safetyMultiplier,
               detail: "applied again",
             },
@@ -456,19 +456,19 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
           toneClasses="tw-bg-emerald-500/10 tw-text-emerald-200 tw-ring-emerald-400/25"
           rows={[
             {
-              label: "Threshold",
+              label: t(locale, "waveDiscoveryScore.thresholdColumn"),
               value: gate.threshold,
               detail: "quality needed",
             },
             {
-              label: "Multiplier",
+              label: t(locale, "waveDiscoveryScore.multiplierColumn"),
               value: gate.multiplier,
               detail: `clamp(${formatScore(score.quality_score)} / ${formatScore(
                 gate.threshold
               )})`,
             },
             {
-              label: "Gated hotness",
+              label: t(locale, "waveDiscoveryScore.gatedHotness"),
               value: gate.gated_hotness_score,
               detail: "hotness credit",
             },
@@ -482,21 +482,21 @@ export function WaveScoreResult({ wave }: { readonly wave: ApiWave }) {
           toneClasses="tw-bg-violet-500/10 tw-text-violet-200 tw-ring-violet-400/25"
           rows={[
             {
-              label: "Quality",
+              label: t(locale, "waveDiscoveryScore.qualityColumn"),
               value: score.quality_score,
               detail: formatWeight(
                 formula.visibility_component_weights.quality_score
               ),
             },
             {
-              label: "Gated hotness",
+              label: t(locale, "waveDiscoveryScore.gatedHotness"),
               value: gate.gated_hotness_score,
               detail: formatWeight(
                 formula.visibility_component_weights.gated_hotness_score
               ),
             },
             {
-              label: "Tier",
+              label: t(locale, "waveDiscoveryScore.tierColumn"),
               value: score.visibility_score,
               detail: score.visibility_tier,
             },

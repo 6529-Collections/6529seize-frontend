@@ -1,3 +1,7 @@
+import type { ReactNode as UiTextNode } from "react";
+import { tRich, t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/art-browse";
 import CustomTooltip from "@/components/utils/tooltip/CustomTooltip";
 import type { ApiMintMetrics } from "@/generated/models/ApiMintMetrics";
 import type { ReactNode } from "react";
@@ -9,6 +13,8 @@ interface MintMetricsCardProps {
 }
 
 function MintBarChart({ data }: { readonly data: ApiMintMetrics[] }) {
+  const locale = useBrowserLocale();
+
   if (data.length === 0) return null;
 
   // Max total (subs + mints) for scaling
@@ -36,7 +42,11 @@ function MintBarChart({ data }: { readonly data: ApiMintMetrics[] }) {
               content={
                 <div className="tw-text-xs">
                   <div className="tw-mb-1 tw-font-semibold">
-                    Card #{item.card}
+                    {tRich<UiTextNode>(
+                      locale,
+                      "artBrowse.statisticsCardNumber",
+                      { value: item.card ?? null }
+                    )}
                   </div>
                   <div className="tw-flex tw-items-center tw-gap-1.5">
                     <span className="tw-size-2 tw-rounded-full tw-bg-emerald-500" />
@@ -92,11 +102,11 @@ function MintBarChart({ data }: { readonly data: ApiMintMetrics[] }) {
       <div className="tw-flex tw-items-center tw-justify-center tw-gap-4 tw-text-xs tw-text-iron-400">
         <div className="tw-flex tw-items-center tw-gap-1.5">
           <span className="tw-size-2 tw-rounded-full tw-bg-emerald-500" />
-          <span>Mints</span>
+          <span>{t(locale, "artBrowse.mints")}</span>
         </div>
         <div className="tw-flex tw-items-center tw-gap-1.5">
           <span className="tw-size-2 tw-rounded-full tw-bg-blue-500" />
-          <span>Subscriptions</span>
+          <span>{t(locale, "artBrowse.subscriptions")}</span>
         </div>
       </div>
     </div>
@@ -104,12 +114,16 @@ function MintBarChart({ data }: { readonly data: ApiMintMetrics[] }) {
 }
 
 export default function MintMetricsCard({ data, icon }: MintMetricsCardProps) {
+  const uiLocale = useBrowserLocale();
+
   const latestMint = data[0];
 
   if (data.length === 0) {
     return (
       <div className="tw-col-span-full tw-rounded-xl tw-border tw-border-solid tw-border-white/[0.07] tw-bg-iron-900/55 tw-p-5">
-        <p className="tw-text-sm tw-text-iron-400">No mint data available</p>
+        <p className="tw-text-sm tw-text-iron-400">
+          {t(uiLocale, "artBrowse.noMintDataAvailable")}
+        </p>
       </div>
     );
   }
@@ -119,7 +133,7 @@ export default function MintMetricsCard({ data, icon }: MintMetricsCardProps) {
       <div className="tw-mb-5 tw-flex tw-items-start tw-justify-between">
         <div className="tw-flex tw-items-center tw-gap-3">
           <h3 className="tw-text-base tw-font-semibold tw-text-white">
-            Mint Stats
+            {t(uiLocale, "artBrowse.mintStats")}
           </h3>
           <div className="tw-flex tw-gap-1"></div>
         </div>
@@ -132,23 +146,27 @@ export default function MintMetricsCard({ data, icon }: MintMetricsCardProps) {
         {/* Latest mint stats */}
         <div className="tw-flex-shrink-0">
           <p className="tw-mb-1 tw-text-xs tw-font-medium tw-uppercase tw-tracking-wider tw-text-emerald-400">
-            Latest Mint
+            {t(uiLocale, "artBrowse.latestMint")}
           </p>
           {latestMint && (
             <>
               <p className="tw-mb-3 tw-text-sm tw-text-iron-400">
-                Card #{latestMint.card}
+                {tRich<UiTextNode>(uiLocale, "artBrowse.statisticsCardNumber", {
+                  value: latestMint.card ?? null,
+                })}
               </p>
               <div className="tw-flex tw-gap-6">
                 <div>
-                  <p className="tw-mb-0.5 tw-text-xs tw-text-iron-500">Mints</p>
+                  <p className="tw-mb-0.5 tw-text-xs tw-text-iron-500">
+                    {t(uiLocale, "artBrowse.mints")}
+                  </p>
                   <p className="tw-text-2xl tw-font-bold tw-text-white">
                     {formatNumberWithCommas(latestMint.mints)}
                   </p>
                 </div>
                 <div>
                   <p className="tw-mb-0.5 tw-text-xs tw-text-iron-500">
-                    Subscriptions
+                    {t(uiLocale, "artBrowse.subscriptions")}
                   </p>
                   <p className="tw-text-2xl tw-font-bold tw-text-white">
                     {formatNumberWithCommas(latestMint.subscriptions)}

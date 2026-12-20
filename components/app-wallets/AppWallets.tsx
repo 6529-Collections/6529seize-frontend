@@ -1,4 +1,11 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/browser-wallet-network";
+import {
+  LocalizedBrowserWalletNetworkFetchingWalletsStatus,
+  LocalizedBrowserWalletNetworkNoWalletsFound,
+} from "@/components/localized-static/sitewide-ui/browser-wallet-network";
 
 import DotLoader from "../dotLoader/DotLoader";
 import AppWalletCard from "./AppWalletCard";
@@ -15,6 +22,8 @@ import {
 } from "@/components/delegation/delegation-ui";
 
 export default function AppWallets() {
+  const locale = useBrowserLocale();
+
   const { appWalletsSupported, fetchingAppWallets, appWallets } =
     useAppWallets();
   const router = useRouter();
@@ -27,7 +36,7 @@ export default function AppWallets() {
         <div
           className={`${DELEGATION_CARD_CLASS_NAME} tw-flex tw-min-h-32 tw-items-center tw-justify-center tw-p-5 tw-text-sm tw-text-iron-400`}
         >
-          Fetching wallets <DotLoader />
+          <LocalizedBrowserWalletNetworkFetchingWalletsStatus /> <DotLoader />
         </div>
       );
     }
@@ -37,7 +46,7 @@ export default function AppWallets() {
         <div
           className={`${DELEGATION_CARD_CLASS_NAME} tw-flex tw-min-h-32 tw-items-center tw-justify-center tw-p-5 tw-text-sm tw-text-iron-400`}
         >
-          No wallets found
+          <LocalizedBrowserWalletNetworkNoWalletsFound />
         </div>
       );
     }
@@ -84,7 +93,9 @@ export default function AppWallets() {
   return (
     <div className={DELEGATION_PAGE_CONTAINER_CLASS_NAME}>
       <header className="tw-mb-6">
-        <h1 className={DELEGATION_PAGE_TITLE_CLASS_NAME}>App Wallets</h1>
+        <h1 className={DELEGATION_PAGE_TITLE_CLASS_NAME}>
+          {t(locale, "browserWalletNetwork.appWalletsHeading")}
+        </h1>
       </header>
       {printContent()}
     </div>

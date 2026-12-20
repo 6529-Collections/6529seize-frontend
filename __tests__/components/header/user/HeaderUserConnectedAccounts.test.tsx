@@ -1,7 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import HeaderUserConnectedAccounts from "@/components/header/user/connected/HeaderUserConnectedAccounts";
 import { ImageScale } from "@/helpers/image.helpers";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 import {
   CDN_AVATAR_URL,
   getRequestedImageSrc,
@@ -137,6 +139,34 @@ describe("HeaderUserConnectedAccounts", () => {
     expect(onAddAccount).toHaveBeenCalledTimes(1);
     expect(onSignOutAll).toHaveBeenCalledTimes(1);
     expect(onSelectAccount).toHaveBeenCalledWith("0xsecondary");
+  });
+
+  it("updates open profile actions when the display language changes", async () => {
+    await loadLocaleMessages("es-ES");
+    const { onSelectAccount } = renderAccounts({
+      accounts: [activeAccount, secondaryAccount],
+    });
+    const add = screen.getByRole("button", { name: "Add profile" });
+    add.focus();
+    try {
+      act(() => setLanguagePreference("es-ES"));
+      expect(screen.getByText("Perfiles")).toBeVisible();
+      expect(add).toHaveFocus();
+      expect(add).toHaveAccessibleName("Añadir perfil");
+      expect(add).toHaveAttribute("title", "Añadir perfil");
+      expect(
+        screen.getByRole("button", { name: "Cerrar todas las sesiones" })
+      ).toBeEnabled();
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Cambiar a secondary (0xsecondary)",
+        })
+      );
+      expect(onSelectAccount).toHaveBeenCalledWith(secondaryAccount.address);
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
+    expect(add).toHaveAccessibleName("Add profile");
   });
 
   it("hides add profile when no additional profile slot is available", () => {

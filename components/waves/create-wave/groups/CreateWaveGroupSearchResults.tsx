@@ -227,7 +227,9 @@ function CreateWaveGroupSearchResultsList({
       aria-disabled="true"
       className="tw-relative tw-w-full tw-select-none tw-rounded-lg tw-px-4 tw-py-2 tw-text-sm tw-font-medium tw-text-white"
     >
-      {showNoResults ? "No groups found" : helperText}
+      {showNoResults
+        ? t(locale, "waveCreationSettings.noGroupsFound")
+        : helperText}
     </li>
   );
 }

@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/latest-drop";
 import type { CountdownData } from "@/hooks/useMintCountdownState";
 import { usePageVisible } from "@/hooks/usePageVisibility";
 import { formatCountdownVerbose } from "@/utils/timeFormatters";
@@ -19,6 +22,8 @@ export default function NowMintingCountdownActive({
   countdown,
   variant = "default",
 }: NowMintingCountdownActiveProps) {
+  const locale = useBrowserLocale();
+
   if (variant === "home") {
     return (
       <HomeCountdown countdown={countdown}>
@@ -61,7 +66,7 @@ export default function NowMintingCountdownActive({
                     <span className="tw-relative tw-inline-flex tw-h-2 tw-w-2 tw-rounded-full tw-bg-success" />
                   </span>
                   <span className="tw-text-[10px] tw-font-semibold tw-text-success/80">
-                    Live
+                    {t(locale, "latestDrop.live")}
                   </span>
                 </div>
               ) : (
@@ -71,7 +76,7 @@ export default function NowMintingCountdownActive({
                     className="tw-size-1.5 tw-shrink-0 tw-rounded-full tw-bg-amber-400"
                   />
                   <span className="tw-text-[11px] tw-font-semibold tw-text-amber-400">
-                    Upcoming
+                    {t(locale, "latestDrop.upcoming")}
                   </span>
                 </div>
               )}
@@ -92,7 +97,7 @@ export default function NowMintingCountdownActive({
             fullWidth
             className="tw-group/action tw-mt-3 motion-reduce:tw-transition-none"
           >
-            Mint
+            {t(locale, "latestDrop.mint")}
             <ArrowRightIcon
               className={HOME_ACTION_ARROW_CLASSES}
               strokeWidth={2}
@@ -132,6 +137,8 @@ function HomeCountdown({
   readonly countdown: CountdownData;
   readonly children: ReactNode;
 }) {
+  const uiLocale = useBrowserLocale();
+
   return (
     <div
       className={`tw-flex tw-flex-col tw-justify-start ${countdown.showMintBtn ? "lg:tw-min-h-[190px]" : "lg:tw-min-h-[134px]"}`}
@@ -155,7 +162,7 @@ function HomeCountdown({
                 data-tooltip-content="The timer displays the current time remaining for a specific phase of the drop. Please refer to the distribution plan to check if you are in the allowlist."
                 role="img"
                 aria-hidden={false}
-                aria-label="The timer displays the current time remaining for a specific phase of the drop. Please refer to the distribution plan to check if you are in the allowlist."
+                aria-label={t(uiLocale, "latestDrop.dropPhaseTimerHint")}
                 tabIndex={0}
                 className="tw-size-4 tw-shrink-0 tw-cursor-help tw-text-iron-600 tw-transition-colors focus-visible:tw-rounded-full focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 desktop-hover:hover:tw-text-iron-300 motion-reduce:tw-transition-none"
               />
@@ -178,7 +185,9 @@ function HomeCountdown({
             <span
               className={`tw-text-[11px] tw-font-semibold tw-leading-none tw-tracking-[0.02em] ${countdown.isActive ? "tw-text-emerald-400" : "tw-text-amber-300"}`}
             >
-              {countdown.isActive ? "Live" : "Upcoming"}
+              {countdown.isActive
+                ? t(uiLocale, "latestDrop.live")
+                : t(uiLocale, "latestDrop.upcoming")}
             </span>
           </span>
         </div>
@@ -197,7 +206,7 @@ function HomeCountdown({
           fullWidth
           className="tw-group/action tw-mt-2.5 tw-rounded-lg motion-reduce:tw-transition-none"
         >
-          Mint
+          {t(uiLocale, "latestDrop.mint")}
           <ArrowRightIcon
             className={HOME_ACTION_ARROW_CLASSES}
             strokeWidth={2}

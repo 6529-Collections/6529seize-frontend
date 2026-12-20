@@ -1,3 +1,4 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   FireIcon,
   ScaleIcon,
@@ -6,7 +7,6 @@ import {
 import { t } from "@/i18n/messages";
 import type { ReactNode } from "react";
 import {
-  WAVE_TRUST_LOCALE,
   buildHotnessDetails,
   buildRepDetails,
   buildSummaryDetails,
@@ -63,26 +63,27 @@ export function WaveTrustSignals({
   learnMoreHref,
   scoreDetailsDisabled = false,
 }: WaveTrustSignalsProps) {
+  const locale = useBrowserLocale();
   const isStaticHeaderScore =
     scoreDetailsDisabled && variant === "header-avatar";
-  const visibilityScore = formatScore(waveScore?.visibility_score);
-  const qualityScore = formatScore(waveScore?.quality_score);
-  const hotnessScore = formatScore(waveScore?.hotness_score);
-  const repSortScore = formatScore(waveScore?.rep_sort_score);
+  const visibilityScore = formatScore(locale, waveScore?.visibility_score);
+  const qualityScore = formatScore(locale, waveScore?.quality_score);
+  const hotnessScore = formatScore(locale, waveScore?.hotness_score);
+  const repSortScore = formatScore(locale, waveScore?.rep_sort_score);
   const hasRepSummary = waveRep !== null && waveRep !== undefined;
-  const repScore = getRepScore({ waveRep, waveScore });
+  const repScore = getRepScore({ locale, waveRep, waveScore });
   let repAccessibleValue: string | null = null;
   if (waveRep !== null && waveRep !== undefined) {
-    repAccessibleValue = formatRepAccessibleValue(waveRep.total_rep);
+    repAccessibleValue = formatRepAccessibleValue(locale, waveRep.total_rep);
   }
   let repLabel: string | null = null;
   if (hasRepSummary && repAccessibleValue !== null) {
-    repLabel = t(WAVE_TRUST_LOCALE, "waves.score.details.repAriaRaw", {
+    repLabel = t(locale, "waves.score.details.repAriaRaw", {
       value: repAccessibleValue,
     });
   }
   if (!hasRepSummary && repScore !== null) {
-    repLabel = t(WAVE_TRUST_LOCALE, "waves.score.details.repAriaScore", {
+    repLabel = t(locale, "waves.score.details.repAriaScore", {
       repScore,
     });
   }
@@ -117,6 +118,7 @@ export function WaveTrustSignals({
     }
 
     const summaryDetails = buildSummaryDetails({
+      locale,
       visibilityScore,
       qualityScore,
       hotnessScore,
@@ -150,7 +152,7 @@ export function WaveTrustSignals({
         />
         {showSummaryLabel && (
           <span className={getChipLabelClasses(variant)}>
-            {t(WAVE_TRUST_LOCALE, "waves.score.details.scoreLabel")}
+            {t(locale, "waves.score.details.scoreLabel")}
           </span>
         )}
         <span className={getValueClasses(variant)}>{visibilityScore}</span>
@@ -203,6 +205,7 @@ export function WaveTrustSignals({
     visibilityScore === null
       ? []
       : buildSummaryDetails({
+          locale,
           visibilityScore,
           qualityScore,
           hotnessScore,
@@ -214,12 +217,12 @@ export function WaveTrustSignals({
   const hotnessDetails =
     hotnessScore === null
       ? []
-      : buildHotnessDetails({ hotnessScore, qualityScore });
+      : buildHotnessDetails({ locale, hotnessScore, qualityScore });
   const hotnessTitle = hotnessDetails.join("\n");
   const hotnessTooltip = hotnessDetails.join(" | ");
   const repDetails =
     hasRepScore || repSortScore !== null
-      ? buildRepDetails({ repSortScore, waveRep })
+      ? buildRepDetails({ locale, repSortScore, waveRep })
       : [];
   const repTitle = repDetails.join("\n");
   const repTooltip = repDetails.join(" | ");
@@ -233,13 +236,9 @@ export function WaveTrustSignals({
             mode,
             getVisibilityToneClasses(variant, waveScore?.visibility_score)
           )}
-          aria-label={t(
-            WAVE_TRUST_LOCALE,
-            "waves.score.details.visibilityAria",
-            {
-              visibilityScore,
-            }
-          )}
+          aria-label={t(locale, "waves.score.details.visibilityAria", {
+            visibilityScore,
+          })}
           title={visibilityTitle}
           {...getTooltipAttributes(
             shouldUseInlineSidebarTooltip ? inlineSidebarTooltipId : undefined,
@@ -253,7 +252,7 @@ export function WaveTrustSignals({
           />
           {showLabels && (
             <span className={getChipLabelClasses(variant)}>
-              {t(WAVE_TRUST_LOCALE, "waves.score.details.scoreLabel")}
+              {t(locale, "waves.score.details.scoreLabel")}
             </span>
           )}
           <span className={getValueClasses(variant)}>{visibilityScore}</span>
@@ -271,7 +270,7 @@ export function WaveTrustSignals({
             mode,
             getHotnessToneClasses(variant)
           )}
-          aria-label={t(WAVE_TRUST_LOCALE, "waves.score.details.hotnessAria", {
+          aria-label={t(locale, "waves.score.details.hotnessAria", {
             hotnessScore: hotnessScore ?? "",
           })}
           title={hotnessTitle}
@@ -287,7 +286,7 @@ export function WaveTrustSignals({
           />
           {showLabels && (
             <span className={getChipLabelClasses(variant)}>
-              {t(WAVE_TRUST_LOCALE, "waves.score.details.hotLabel")}
+              {t(locale, "waves.score.details.hotLabel")}
             </span>
           )}
           <span className={getValueClasses(variant)}>{hotnessScore}</span>
@@ -319,7 +318,7 @@ export function WaveTrustSignals({
           />
           {showLabels && (
             <span className={getChipLabelClasses(variant)}>
-              {t(WAVE_TRUST_LOCALE, "waves.score.details.repLabel")}
+              {t(locale, "waves.score.details.repLabel")}
             </span>
           )}
           <span className={getValueClasses(variant)}>{repScore}</span>

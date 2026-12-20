@@ -1,7 +1,8 @@
 "use client";
+import type { ReactNode as UiTextNode } from "react";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { tRich, t } from "@/i18n/messages";
 import "@/i18n/namespaces/nextgen-gallery";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { useAuth } from "@/components/auth/Auth";
@@ -154,7 +155,7 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                   id={`burnt-${props.token.id}`}
                   className="!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white"
                 >
-                  Burnt
+                  {t(locale, "nextgenGallery.labelBurnt")}
                 </Tooltip>
               </>
             )}
@@ -221,7 +222,9 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                         width={30}
                         height={25}
                         src={`/${getRoyaltyImage(openSeaRoyalty / 100)}`}
-                        alt={`${openSeaRoyalty}% royalty`}
+                        alt={t(locale, "nextgenGallery.percentRoyalty", {
+                          value: `${openSeaRoyalty}`,
+                        })}
                         className="tw-h-6 tw-w-auto"
                       />
                     )}
@@ -240,7 +243,13 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                   ? `${openSeaPrice} ${ETHEREUM_ICON_TEXT}`
                   : "Not Listed"}
                 {listedOnOpenSea && openSeaRoyalty !== null && (
-                  <div>Royalties: {openSeaRoyalty}%</div>
+                  <div>
+                    {tRich<UiTextNode>(
+                      locale,
+                      "nextgenGallery.royaltiesPercent",
+                      { value: openSeaRoyalty ?? null }
+                    )}
+                  </div>
                 )}
               </Tooltip>
 
@@ -310,7 +319,9 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                         width={30}
                         height={25}
                         src={`/${getRoyaltyImage(magicEdenRoyalty / 100)}`}
-                        alt={`${magicEdenRoyalty}% royalty`}
+                        alt={t(locale, "nextgenGallery.percentRoyalty", {
+                          value: `${magicEdenRoyalty}`,
+                        })}
                         className="tw-h-6 tw-w-auto"
                       />
                     )}
@@ -329,7 +340,13 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                   ? `${magicEdenPrice} ${ETHEREUM_ICON_TEXT}`
                   : "Not Listed"}
                 {listedOnMagicEden && magicEdenRoyalty !== null && (
-                  <div>Royalties: {magicEdenRoyalty}%</div>
+                  <div>
+                    {tRich<UiTextNode>(
+                      locale,
+                      "nextgenGallery.royaltiesPercent",
+                      { value: magicEdenRoyalty ?? null }
+                    )}
+                  </div>
                 )}
               </Tooltip>
             </div>
@@ -373,7 +390,9 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
             </span>
           </span>
         </DetailRow>
-        <DetailRow label="Image Licence">{props.collection.licence}</DetailRow>
+        <DetailRow label={t(locale, "nextgenGallery.labelImageLicence")}>
+          {props.collection.licence}
+        </DetailRow>
       </dl>
     </section>
   );

@@ -13,5 +13,6 @@
   "dropMedia.modelViewer.enableControls": "Enable 3D controls",
   "dropMedia.modelViewer.enableControlsTooltip": "Click to enable 3D controls",
   "dropMedia.multipart.removePart": "Remove part",
-  "dropMedia.publicList.noDrops": "No Drops to show"
+  "dropMedia.publicList.noDrops": "No Drops to show",
+  "dropMedia.attachmentDownloadFailed": "Unable to download attachment."
 }

@@ -7,10 +7,7 @@ import {
   formatApprovalCountdownTime,
   type ApprovalDropStatus,
 } from "@/helpers/waves/approve-wave.helpers";
-import {
-  WAVE_VOTE_STATS_LABELS,
-  WAVE_VOTING_LABELS,
-} from "@/helpers/waves/waves.constants";
+import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useApprovalDropStatus } from "@/hooks/waves/useApprovalDropStatus";
 import { formatInteger } from "@/i18n/format";
@@ -46,7 +43,7 @@ const getApprovalStatusLabel = (
 
   if (status.kind === "approving") {
     return t(locale, "waves.leaderboard.grid.status.approvingIn", {
-      time: formatApprovalCountdownTime(status.countdownMs ?? 0),
+      time: formatApprovalCountdownTime(status.countdownMs ?? 0, locale),
     });
   }
 
@@ -297,7 +294,7 @@ export default function ApprovalDropVoteSummary({
           <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-1.5">
             <span className="tw-min-w-0">
               <span className="tw-font-normal tw-text-iron-400">
-                {WAVE_VOTE_STATS_LABELS.YOUR_VOTES}:{" "}
+                {t(locale, "waves.myVotes.yourVotes")}:{" "}
               </span>
               <span
                 className={`tw-whitespace-nowrap tw-font-mono tw-font-medium ${userVoteClass}`}
@@ -323,7 +320,9 @@ export default function ApprovalDropVoteSummary({
             {current < 0 && "-"}
             {formatNumberWithCommas(Math.abs(current))}
           </span>
-          <span className="tw-font-mono tw-font-medium tw-text-iron-500">/</span>
+          <span className="tw-font-mono tw-font-medium tw-text-iron-500">
+            /
+          </span>
           <span className="tw-font-mono tw-font-medium tw-text-iron-50">
             {formatNumberWithCommas(winningThreshold)}
           </span>
@@ -349,7 +348,7 @@ export default function ApprovalDropVoteSummary({
         <div className="tw-flex tw-items-center tw-gap-1.5 tw-text-sm tw-leading-5">
           <span className="tw-whitespace-nowrap">
             <span className="tw-font-normal tw-text-iron-400">
-              {WAVE_VOTE_STATS_LABELS.YOUR_VOTES}:{" "}
+              {t(locale, "waves.myVotes.yourVotes")}:{" "}
             </span>
             <span className={`tw-font-mono tw-font-medium ${userVoteClass}`}>
               {formatSignedVote(userVote)}

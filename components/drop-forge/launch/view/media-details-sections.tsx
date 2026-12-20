@@ -49,6 +49,8 @@ export function DropForgeLaunchClaimArweaveSection({
 }: Readonly<{
   claim: MintingClaim;
 }>) {
+  const uiLocale = useBrowserLocale();
+
   const arweaveStatus = getClaimArweaveSectionStatus(claim);
   const hasArweaveLinks = Boolean(
     claim.image_location || claim.animation_location || claim.metadata_location
@@ -75,21 +77,21 @@ export function DropForgeLaunchClaimArweaveSection({
       {hasArweaveLinks ? (
         <div className={ARWEAVE_LINK_GRID_CLASS}>
           <DropForgeArweaveLinkCard
-            label="Image"
+            label={t(uiLocale, "dropForge.imageMediaTypeLabel")}
             value={claim.image_location}
           />
           <DropForgeArweaveLinkCard
-            label="Animation"
+            label={t(uiLocale, "dropForge.animationMediaTypeLabel")}
             value={claim.animation_location}
           />
           <DropForgeArweaveLinkCard
-            label="Metadata"
+            label={t(uiLocale, "dropForge.metadataLabel")}
             value={claim.metadata_location}
           />
         </div>
       ) : (
         <p className="tw-mb-0 tw-text-sm tw-text-iron-400">
-          No published links yet.
+          {t(uiLocale, "dropForge.noPublishedLinksMessage")}
         </p>
       )}
     </DropForgeAccordionSection>
@@ -143,6 +145,8 @@ function DropForgeLaunchClaimMediaDisplayContent({
   hasAnimation: boolean;
   animationMimeType: string | null;
 }>) {
+  const uiLocale2 = useBrowserLocale();
+
   if (activeMediaTab === "animation" && hasAnimation && animationMimeType) {
     return (
       <MediaDisplay
@@ -168,11 +172,11 @@ function DropForgeLaunchClaimMediaDisplayContent({
 
   return activeMediaTab === "image" ? (
     <div className="tw-flex tw-h-full tw-items-center tw-justify-center tw-text-sm tw-text-iron-400">
-      Image missing
+      {t(uiLocale2, "dropForge.imageMissingMessage")}
     </div>
   ) : (
     <div className="tw-flex tw-h-full tw-items-center tw-justify-center tw-text-sm tw-text-iron-400">
-      Animation missing
+      {t(uiLocale2, "dropForge.animationMissingMessage")}
     </div>
   );
 }
@@ -194,13 +198,15 @@ export function DropForgeLaunchClaimMediaSection({
   animationMimeType: string | null;
   activeMediaTypeLabel: string;
 }>) {
+  const uiLocale3 = useBrowserLocale();
+
   if (!hasImage && !hasAnimation) {
     return null;
   }
 
   return (
     <DropForgeAccordionSection
-      title="Media Preview"
+      title={t(uiLocale3, "dropForge.mediaPreviewLabel")}
       subtitle=""
       tone="neutral"
       defaultOpen={false}
@@ -214,14 +220,14 @@ export function DropForgeLaunchClaimMediaSection({
               onClick={() => setActiveMediaTab("image")}
               className={`tw-rounded-md tw-border-0 tw-px-3 tw-py-1.5 tw-text-sm ${CONNECTED_TAB_INTERACTION_CLASSES} ${getConnectedTabStateClasses({ isActive: activeMediaTab === "image" })}`}
             >
-              Image
+              {t(uiLocale3, "dropForge.imageMediaTypeLabel")}
             </button>
             <button
               type="button"
               onClick={() => setActiveMediaTab("animation")}
               className={`tw-rounded-md tw-border-0 tw-px-3 tw-py-1.5 tw-text-sm ${CONNECTED_TAB_INTERACTION_CLASSES} ${getConnectedTabStateClasses({ isActive: activeMediaTab === "animation" })}`}
             >
-              Animation
+              {t(uiLocale3, "dropForge.animationMediaTypeLabel")}
             </button>
           </div>
         ) : null
@@ -303,9 +309,11 @@ export function DropForgeLaunchClaimDetailsSection({
 export function DropForgeLaunchClaimTraitsSection({
   claim,
 }: Readonly<{ claim: MintingClaim }>) {
+  const uiLocale4 = useBrowserLocale();
+
   return (
     <DropForgeAccordionSection
-      title="Traits"
+      title={t(uiLocale4, "dropForge.traitsLabel")}
       subtitle=""
       tone="neutral"
       defaultOpen={false}
@@ -320,7 +328,9 @@ export function DropForgeLaunchClaimTraitsSection({
             return (
               <DropForgeFieldBox
                 key={`${attribute.trait_type ?? "trait"}-${index}`}
-                label={attribute.trait_type || "Trait"}
+                label={
+                  attribute.trait_type || t(uiLocale4, "dropForge.traitLabel")
+                }
               >
                 {attributeValue || "—"}
               </DropForgeFieldBox>
@@ -328,7 +338,9 @@ export function DropForgeLaunchClaimTraitsSection({
           })}
         </div>
       ) : (
-        <p className="tw-mb-0 tw-text-sm tw-text-iron-400">No traits found.</p>
+        <p className="tw-mb-0 tw-text-sm tw-text-iron-400">
+          {t(uiLocale4, "dropForge.noTraitsFoundMessage")}
+        </p>
       )}
     </DropForgeAccordionSection>
   );

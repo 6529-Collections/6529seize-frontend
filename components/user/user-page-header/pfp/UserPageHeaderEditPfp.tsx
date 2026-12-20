@@ -144,7 +144,7 @@ export default function UserPageHeaderEditPfp({
       setFile(null);
       setSelectedMeme(null);
       setToast({
-        message: "Profile updated.",
+        title: t(locale, "user.profileHeader.edit.success"),
         type: "success",
       });
       onClose();

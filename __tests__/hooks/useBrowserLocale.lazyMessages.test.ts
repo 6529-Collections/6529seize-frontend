@@ -169,6 +169,7 @@ describe("useBrowserLocale with on-demand dictionaries", () => {
 
     const { result } = renderPostingLabel();
     const feedback = renderHook(useBrowserLocaleLoad);
+    const route = renderHook(() => useBrowserLocale("page", "de-DE"));
     expect(feedback.result.current).toEqual({
       status: "pending",
       target: "de-DE",
@@ -185,6 +186,7 @@ describe("useBrowserLocale with on-demand dictionaries", () => {
       target: "de-DE",
     });
 
+    expect(route.result.current).toBe("en-US");
     // Retry the same automatic preference after the chunk becomes available.
     jest.dontMock("@/i18n/messages/de-DE");
     await act(async () => {
@@ -192,6 +194,7 @@ describe("useBrowserLocale with on-demand dictionaries", () => {
       await loadLocaleMessages("de-DE");
     });
     expect(result.current.locale).toBe("de-DE");
+    expect(route.result.current).toBe("de-DE");
     expect(feedback.result.current).toBeNull();
   });
 

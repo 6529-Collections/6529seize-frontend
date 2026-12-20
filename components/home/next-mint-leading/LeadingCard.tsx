@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/latest-drop";
 
 import MediaTypeBadge from "@/components/drops/media/MediaTypeBadge";
 import MediaDisplay from "@/components/drops/view/item/content/media/MediaDisplay";
@@ -32,6 +35,8 @@ const getRankLabelClass = (rank: number) => {
 };
 
 export const LeadingCard = ({ drop, rank }: LeadingCardProps) => {
+  const locale = useBrowserLocale();
+
   const { hasTouchScreen } = useDeviceInfo();
   const media = drop.parts[0]?.media[0];
   const isTabletOrSmaller = useMediaQuery("(max-width: 1023px)");
@@ -55,7 +60,9 @@ export const LeadingCard = ({ drop, rank }: LeadingCardProps) => {
     if (!media) {
       return (
         <div className="tw-flex tw-size-full tw-items-center tw-justify-center tw-bg-iron-950">
-          <span className="tw-text-sm tw-text-iron-400">No image</span>
+          <span className="tw-text-sm tw-text-iron-400">
+            {t(locale, "latestDrop.noImage")}
+          </span>
         </div>
       );
     }

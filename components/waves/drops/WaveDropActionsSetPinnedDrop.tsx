@@ -32,7 +32,7 @@ export default function WaveDropActionsSetPinnedDrop({
     {
       onSuccess: () => {
         setToast({
-          message: "Pinned drop updated.",
+          title: t(locale, "waves.dropControls.dropActions.pinnedDropUpdated"),
           type: "success",
         });
         onPinnedDropSet?.();

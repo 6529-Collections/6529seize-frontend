@@ -50,5 +50,13 @@
   "waves.linkPreview.media.wavePreviewUnavailable": "Preview unavailable",
   "waves.linkPreview.ens.nameLabel": "ENS Name",
   "waves.linkPreview.ens.reverseRecordLabel": "ENS Reverse Record",
-  "waves.linkPreview.ens.contenthashLabel": "ENS Contenthash"
+  "waves.linkPreview.ens.contenthashLabel": "ENS Contenthash",
+  "waveLinkPreviews.actionDisableLinks": "Disable links",
+  "waveLinkPreviews.editDisableLinks": "Edit disable links",
+  "waveLinkPreviews.forwardResolutionNotVerified": "Forward resolution not verified",
+  "waveLinkPreviews.forwardResolutionVerified": "Forward resolution verified",
+  "waveLinkPreviews.lastDropLabel": "Last drop:",
+  "waveLinkPreviews.marketplaceItemMedia": "Marketplace item media",
+  "waveLinkPreviews.liveViewTitle": "{title} live view",
+  "waveLinkPreviews.postAuthorByName": "by {name}"
 }

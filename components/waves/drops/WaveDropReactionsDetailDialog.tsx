@@ -135,17 +135,18 @@ function ReactionButton({
       );
     }
 
-    return null;
+    return <span className="tw-sr-only">{emojiId}</span>;
   }, [emojiId, emojiMap, findNativeEmoji]);
 
   return (
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={isSelected}
       className={clsx(
-        "tw-flex tw-cursor-pointer tw-items-center tw-justify-between tw-gap-x-2 tw-rounded-lg tw-border-0 tw-px-2 tw-py-1.5 tw-transition-colors",
+        "tw-flex tw-cursor-pointer tw-items-center tw-justify-between tw-gap-x-2 tw-rounded-lg tw-border-0 tw-px-2 tw-py-1.5 tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 motion-reduce:tw-transition-none",
         isSelected
-          ? "tw-bg-primary-500/20 tw-text-iron-50"
+          ? "tw-bg-primary-500/20 tw-text-iron-50 tw-underline tw-underline-offset-2"
           : "tw-bg-transparent tw-text-iron-300 hover:tw-bg-iron-800"
       )}
     >

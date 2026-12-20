@@ -122,13 +122,19 @@ export default function NextGenCollectionComponent({
         </section>
 
         {collection.mint_count > 0 && (
-          <section aria-label={`${collection.name} slideshow`}>
+          <section
+            aria-label={t(locale, "nextgenGallery.nameSlideshow", {
+              name: `${collection.name}`,
+            })}
+          >
             <NextGenCollectionSlideshow collection={collection} />
           </section>
         )}
 
         <nav
-          aria-label={`${collection.name} sections`}
+          aria-label={t(locale, "nextgenGallery.nameSections", {
+            name: `${collection.name}`,
+          })}
           className="tw-mt-6 tw-overflow-x-auto tw-border-0 tw-border-b tw-border-solid tw-border-white/15"
         >
           <div className="-tw-mb-px tw-inline-flex tw-min-w-max tw-gap-6 sm:tw-gap-8">

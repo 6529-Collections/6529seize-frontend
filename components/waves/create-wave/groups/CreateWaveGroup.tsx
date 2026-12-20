@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_LOCALE } from "@/i18n/locales";
 import {
   holderIssue,
   isNetworkWaveGroup,
@@ -10,8 +11,8 @@ import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { WaveGroupsConfig } from "@/types/waves.types";
 import { CreateWaveGroupConfigType } from "@/types/waves.types";
 import {
-  CREATE_WAVE_NONE_GROUP_LABELS,
-  CREATE_WAVE_SELECT_GROUP_LABELS,
+  getCreateWaveDefaultGroupLabel,
+  getCreateWaveGroupLabel,
 } from "@/helpers/waves/waves.constants";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
 import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
@@ -258,8 +259,8 @@ export default function CreateWaveGroup({
   };
   const defaultLabel = selectedGroupId
     ? t(locale, "waves.create.groups.selectedGroup")
-    : CREATE_WAVE_NONE_GROUP_LABELS[groupType];
-  const groupLabel = CREATE_WAVE_SELECT_GROUP_LABELS[waveType][groupType];
+    : getCreateWaveDefaultGroupLabel(locale, groupType);
+  const groupLabel = getCreateWaveGroupLabel(locale, waveType, groupType);
   const defaultMembersPreviewTarget =
     groupType === CreateWaveGroupConfigType.ADMIN &&
     selectedGroupId === null &&
@@ -272,7 +273,8 @@ export default function CreateWaveGroup({
       : undefined;
   const suggestedName = buildInlineGroupName({
     waveName,
-    groupLabel,
+    // Saved names include this suffix as data. Do not change it with the viewer's language.
+    groupLabel: getCreateWaveGroupLabel(DEFAULT_LOCALE, waveType, groupType),
     fallbackName: t(locale, "waves.create.groups.defaultGroupName"),
   });
   const labelId = `wave-group-${groupType.toLowerCase()}-label`;

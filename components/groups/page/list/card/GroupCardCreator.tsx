@@ -1,6 +1,8 @@
 "use client";
+import "@/i18n/namespaces/network-browse";
+import type { ReactNode as UiTextNode } from "react";
 
-import { t } from "@/i18n/messages";
+import { tRich, t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import Image from "next/image";
 import Link from "next/link";
@@ -80,7 +82,11 @@ export default function GroupCardCreator({
               ·
             </span>
             <span className="tw-text-[11px] tw-font-medium tw-text-iron-500">
-              Created {timeAgo}
+              {tRich<UiTextNode>(
+                locale,
+                "networkBrowse.createdMembershipValue",
+                { value: timeAgo ?? null }
+              )}
             </span>
           </>
         )}

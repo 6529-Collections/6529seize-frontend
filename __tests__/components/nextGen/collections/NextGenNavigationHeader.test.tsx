@@ -15,7 +15,7 @@ jest.mock("@/components/collections-dropdown/CollectionsDropdown", () => ({
 }));
 
 jest.mock("@/components/lfg-slideshow/LFGSlideshow", () => ({
-  LFGButton: () => <button type="button">LFG: Start the Show!</button>,
+  LFGButton: () => <button type="button">LFG: Start the Show</button>,
 }));
 
 describe("NextGenNavigationHeader", () => {
@@ -41,7 +41,7 @@ describe("NextGenNavigationHeader", () => {
       "sm:tw-justify-start"
     );
     expect(
-      screen.getByRole("button", { name: "LFG: Start the Show!" }).parentElement
+      screen.getByRole("button", { name: "LFG: Start the Show" }).parentElement
     ).toHaveClass("tw-shrink-0");
   });
 

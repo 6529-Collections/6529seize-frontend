@@ -169,7 +169,7 @@ function DropForgePhaseRootInfoSection({
   return (
     <div className="tw-grid tw-grid-cols-1 tw-gap-4 tw-pt-3 lg:tw-grid-cols-2 lg:tw-gap-x-5">
       <DropForgeFieldBox
-        label="Merkle Root"
+        label={t(locale, "dropForge.merkleRootLabel")}
         className={
           selectedPhaseDiffs.merkleRoot ? changedFieldBoxClassName : ""
         }
@@ -192,9 +192,13 @@ function DropForgePhaseRootInfoSection({
           )}
         </span>
       </DropForgeFieldBox>
-      <DropForgeFieldBox label="Address Count / Total Spots">
+      <DropForgeFieldBox
+        label={t(locale, "dropForge.addressCountTotalSpotsLabel")}
+      >
         {rootsLoading && !selectedPhaseConfig?.root ? (
-          <span className="tw-text-iron-400">loading / loading</span>
+          <span className="tw-text-iron-400">
+            {t(locale, "dropForge.loadingPlaceholder")}
+          </span>
         ) : (
           <span className="tw-inline-flex tw-items-center">
             <span>
@@ -317,7 +321,7 @@ function DropForgePhaseConfigurationSection({
           {manifoldClaim ? formatInteger(locale, manifoldClaim.remaining) : "—"}
         </DropForgeFieldBox>
         <DropForgeFieldBox
-          label="Cost (ETH)"
+          label={t(locale, "dropForge.costEthLabel")}
           htmlFor={costId}
           className={selectedPhaseDiffs.cost ? changedFieldBoxClassName : ""}
           labelClassName={
@@ -372,7 +376,9 @@ function DropForgePhaseConfigurationSection({
           onClick={onSelectedPhaseAction}
           className={`${BTN_SUBSCRIPTIONS_AIRDROP} lg:tw-self-end`}
         >
-          {claimWritePending ? "Processing..." : selectedPhaseActionLabel}
+          {claimWritePending
+            ? t(locale, "dropForge.processingStatus")
+            : selectedPhaseActionLabel}
         </button>
       </div>
 
@@ -411,6 +417,8 @@ export function DropForgePhaseSelectionSection({
   phasePanelProps,
   phaseSelectionProps: { selectedPhase, onSelectedPhaseChange },
 }: Readonly<LaunchPhaseSelectionSectionProps>) {
+  const uiLocale = useBrowserLocale();
+
   const researchActionName = findBestMatchingLaunchActionName(
     Object.keys(phasePanelProps.mintingClaimActionsByName),
     "research"
@@ -429,11 +437,11 @@ export function DropForgePhaseSelectionSection({
   return (
     <>
       <div className="tw-text-base tw-font-semibold tw-text-iron-50">
-        Phase Selection
+        {t(uiLocale, "dropForge.phaseSelectionLabel")}
       </div>
       <div
         role="tablist"
-        aria-label="Phase selection"
+        aria-label={t(uiLocale, "dropForge.phaseSelection")}
         className="tw-grid tw-grid-cols-2 tw-gap-2 tw-rounded-2xl tw-border tw-border-iron-800 tw-bg-iron-950/70 tw-p-2 sm:tw-grid-cols-3 lg:tw-grid-cols-6"
       >
         {LAUNCH_PHASE_TABS.map((tab) => (

@@ -30,6 +30,19 @@ beforeEach(() => {
   jest.mocked(setLanguagePreference).mockClear();
 });
 
+it("lets a long language name wrap in the expanded control", async () => {
+  await loadLocaleMessages("pt-BR");
+  jest.mocked(useBrowserLocale).mockReturnValue("pt-BR");
+  jest.mocked(useLanguagePreference).mockReturnValue("pt-BR");
+  render(<LanguageSelector />);
+  const button = screen.getByRole("button", {
+    name: `${t("pt-BR", "languageSelector.label")} Português (Brasil)`,
+  });
+  const language = within(button).getByText("Português (Brasil)");
+  expect(language).toHaveClass("tw-break-words");
+  expect(language).not.toHaveClass("tw-truncate");
+});
+
 it("offers automatic and every supported language with its own name and script", async () => {
   const user = userEvent.setup();
   render(<LanguageSelector />);

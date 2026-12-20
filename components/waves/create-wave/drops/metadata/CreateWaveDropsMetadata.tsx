@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-feedback";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-creation-settings";
@@ -10,11 +11,9 @@ import { ApiWaveMetadataType } from "@/generated/models/ApiWaveMetadataType";
 import { CREATE_WAVE_FORM_STYLES } from "../../utils/createWaveFormStyles";
 import { CREATE_WAVE_VALIDATION_ERROR } from "@/helpers/waves/create-wave.validation";
 import {
-  IDENTITY_SUBMISSION_RESERVED_METADATA_ERROR,
+  getReservedIdentityMetadataError,
   isReservedIdentitySubmissionMetadataKey,
 } from "@/helpers/waves/identity-submission-metadata";
-
-const NON_UNIQUE_METADATA_ERROR = "Metadata name must be unique";
 
 export default function CreateWaveDropsMetadata({
   requiredMetadata,
@@ -97,11 +96,11 @@ export default function CreateWaveDropsMetadata({
       reservedIdentityMetadataIdxs.includes(index) &&
       haveReservedIdentityMetadata
     ) {
-      return IDENTITY_SUBMISSION_RESERVED_METADATA_ERROR;
+      return getReservedIdentityMetadataError(locale);
     }
 
     if (nonUniqueMetadataIdxs.has(index) && haveNonUniqueMetadata) {
-      return NON_UNIQUE_METADATA_ERROR;
+      return t(locale, "waveFeedback.validation.uniqueMetadataName");
     }
 
     return null;

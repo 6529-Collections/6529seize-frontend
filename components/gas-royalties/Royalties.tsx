@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/network-browse";
 
 import { useTitle } from "@/contexts/TitleContext";
 import type { ApiCollectionRoyaltyRow } from "@/generated/models/ApiCollectionRoyaltyRow";
@@ -247,7 +248,7 @@ export default function RoyaltiesComponent() {
   return (
     <>
       <GasRoyaltiesHeader
-        title="Accounting"
+        title={t(locale, "networkBrowse.accountingLabel")}
         results_count={royalties.length}
         focus={collectionFocus}
         setDateSelection={(date_selection) => {

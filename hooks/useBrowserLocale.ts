@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useContext, useSyncExternalStore } from "react";
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import { subscribeToLanguageChanges } from "@/i18n/languagePreference";
 import {
   DEFAULT_LOCALE,
@@ -81,40 +82,59 @@ export function useBrowserLocaleLoad(): BrowserLocaleLoad | null {
   );
 }
 
+const noop = () => undefined;
+
+function subscribeToOverride(locale: RouteLocale, listener: () => void) {
+  if (hasLocaleMessages(locale)) return noop;
+
+  let active = true;
+  let stopRetry: (() => void) | undefined;
+  function request() {
+    void loadLocaleMessages(locale).then(
+      () => {
+        stopRetry?.();
+        if (active) listener();
+      },
+      () => {
+        // A retry from the picker must also wake a failed route subscription.
+        if (active) stopRetry ??= subscribeToLanguageChanges(request);
+      }
+    );
+  }
+  request();
+  return () => {
+    active = false;
+    stopRetry?.();
+  };
+}
+
 export function useBrowserLocale(
   scope: MessageLocaleScope,
   override?: RouteLocale
 ): MessageLocale;
 export function useBrowserLocale(): SupportedLocale;
 export function useBrowserLocale(
-  _scope?: MessageLocaleScope,
+  scope?: MessageLocaleScope,
   override?: RouteLocale
 ): MessageLocale {
+  const pageLanguage = useContext(RouteLanguageContext);
+  // Only ordinary page controls inherit. Explicitly scoped controls keep
+  // their own route resolution and the provider never reads its own output.
+  const inherited = scope === undefined ? pageLanguage : undefined;
   const subscribeToLocale = useCallback(
     (listener: () => void) => {
-      if (!override) return subscribe(listener);
-      let active = true;
-      if (!hasLocaleMessages(override)) {
-        void loadLocaleMessages(override)
-          .then(() => {
-            if (active) listener();
-          })
-          .catch(() => undefined);
-      }
-      return () => {
-        active = false;
-      };
+      if (inherited) return noop;
+      return override
+        ? subscribeToOverride(override, listener)
+        : subscribe(listener);
     },
-    [override]
+    [inherited, override]
   );
-  // Explicit routes render with the route dictionary on the server. Hydration
-  // waits for that dictionary, so both snapshots must read the same override.
-  // Unscoped controls start in US English, then follow the ready browser locale.
   const routeLocale = () =>
     override && hasLocaleMessages(override) ? override : DEFAULT_LOCALE;
   return useSyncExternalStore(
     subscribeToLocale,
-    () => (override ? routeLocale() : readyLocale),
-    routeLocale
+    () => inherited ?? (override ? routeLocale() : readyLocale),
+    () => inherited ?? routeLocale()
   );
 }

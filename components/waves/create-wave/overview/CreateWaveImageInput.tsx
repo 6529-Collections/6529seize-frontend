@@ -166,7 +166,9 @@ export default function CreateWaveImageInput({
                     {t(locale, "waves.information.choosePicture")}
                   </span>
                 </span>{" "}
-                <span className="touch-only:tw-hidden">or drag and drop</span>
+                <span className="touch-only:tw-hidden">
+                  {t(locale, "waveCreationSettings.dropOrDragUpload")}
+                </span>
               </p>
               <p className="tw-m-0 tw-text-xs tw-font-normal tw-text-iron-400">
                 JPEG, JPG, PNG, GIF, WEBP

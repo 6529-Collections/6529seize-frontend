@@ -9,6 +9,7 @@ import {
   isValidElement,
   useEffect,
   useState,
+  type KeyboardEventHandler,
   type MouseEvent,
 } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -19,7 +20,10 @@ import { SortDirection } from "@/entities/ISort";
 
 export default function CommonDropdownItem<T, U = unknown>(
   props: Readonly<
-    CommonSelectItemProps<T, U> & { ariaCurrent?: boolean | undefined }
+    CommonSelectItemProps<T, U> & {
+      ariaCurrent?: boolean | undefined;
+      onKeyDown?: KeyboardEventHandler<HTMLButtonElement> | undefined;
+    }
   >
 ) {
   const { item, activeItem, setSelected, sortDirection, children, isMobile } =
@@ -56,14 +60,20 @@ export default function CommonDropdownItem<T, U = unknown>(
         type="button"
         className={`${
           isMobile ? "tw-px-4 tw-py-3" : "tw-px-3 tw-py-2"
-        } tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-x-2 tw-rounded-md tw-border-0 tw-text-left tw-text-sm tw-font-medium tw-transition tw-duration-200 tw-ease-out hover:tw-bg-iron-800 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400 ${
+        } tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-x-2 tw-rounded-md tw-border-0 tw-text-left tw-text-sm tw-font-medium tw-transition tw-duration-200 tw-ease-out hover:tw-bg-iron-800 focus:tw-ring-1 focus:tw-ring-primary-400 ${
+          props.onKeyDown
+            ? "focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-300"
+            : "focus:tw-outline-none"
+        } ${
           isActive
             ? DROPDOWN_SELECTED_OPTION_CLASSES
             : "tw-bg-transparent tw-text-iron-200"
         }`}
         role="menuitem"
+        tabIndex={props.onKeyDown && !children ? -1 : undefined}
         aria-current={props.ariaCurrent}
         onClick={onSelected}
+        onKeyDown={props.onKeyDown}
         onMouseEnter={() => setShouldRotate(true)}
         onMouseLeave={() => setShouldRotate(false)}
       >

@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t, tRich } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
 import { getApiBase } from "@/services/api/api-endpoints";
 import { useEffect, useRef, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
@@ -40,6 +43,7 @@ interface Props {
 export default function NextGenAdminInitializeExternalBurnSwap(
   props: Readonly<Props>
 ) {
+  const locale = useBrowserLocale();
   const account = useSeizeConnectContext();
   const signMessage = useSignMessage();
   const uuid = useRef(uuidv4()).current;
@@ -102,7 +106,7 @@ export default function NextGenAdminInitializeExternalBurnSwap(
     if (valid) {
       const signerAddress = account.address;
       if (!signerAddress) {
-        setUploadError("Error: Connect a wallet before signing");
+        setUploadError(t(locale, "nextgenActions.admin.connectToSign"));
         setLoading(false);
         return;
       }
@@ -136,7 +140,7 @@ export default function NextGenAdminInitializeExternalBurnSwap(
     if (signMessage.isSuccess && signMessage.data) {
       const signerAddress = signerAddressRef.current;
       if (!signerAddress) {
-        setUploadError("Error: Connect a wallet before signing");
+        setUploadError(t(locale, "nextgenActions.admin.connectToSign"));
         setLoading(false);
         return;
       }
@@ -191,7 +195,7 @@ export default function NextGenAdminInitializeExternalBurnSwap(
       errors.push("Burn Swap Address is required");
     }
     if (status === undefined) {
-      errors.push("Status is required");
+      errors.push(t(locale, "nextgenActions.admin.statusRequired"));
     }
 
     if (errors.length > 0) {
@@ -269,7 +273,7 @@ export default function NextGenAdminInitializeExternalBurnSwap(
                 }}
               >
                 <option value="" disabled>
-                  Select Collection
+                  {t(locale, "nextgenActions.admin.selectCollection")}
                 </option>
                 {collectionIds.map((id) => (
                   <option key={`mint-collection-id-${id}`} value={id}>
@@ -294,7 +298,7 @@ export default function NextGenAdminInitializeExternalBurnSwap(
               setValue={setBurnSwapAddress}
             />
             <NextGenAdminStatusFormGroup
-              title="Burn Status"
+              title={t(locale, "nextgenActions.admin.burnStatus")}
               status={status}
               setStatus={setStatus}
             />
@@ -305,18 +309,21 @@ export default function NextGenAdminInitializeExternalBurnSwap(
                 disabled={submitting || loading}
                 onClick={() => syncDB()}
               >
-                Submit
+                {t(locale, "common.submit")}
               </Button>
             </Form.Group>
           </Form>
           {uploadError && <div className="tw-text-error">{uploadError}</div>}
           {loading && !contractWrite.isLoading && (
             <div>
-              Syncing with DB... Sign Message <code>{uuid}</code> in your
-              wallet...
+              {tRich(locale, "nextgenActions.admin.syncSigning", {
+                message: <code key="message">{uuid}</code>,
+              })}
             </div>
           )}
-          {loading && contractWrite.isLoading && <div>Synced with DB.</div>}
+          {loading && contractWrite.isLoading && (
+            <div>{t(locale, "nextgenActions.admin.synced")}</div>
+          )}
           <NextGenContractWriteStatus
             isLoading={contractWrite.isLoading}
             hash={contractWrite.data}

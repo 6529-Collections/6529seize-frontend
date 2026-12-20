@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/emma";
 
 import type { AllowlistDescription } from "@/components/allowlist-tool/allowlist-tool.types";
 import AllowlistToolLoader from "@/components/allowlist-tool/common/AllowlistToolLoader";
@@ -14,6 +17,8 @@ export default function DistributionPlanToolPlansTableItem({
   plan: AllowlistDescription;
   onDeleted: (id: string) => void;
 }) {
+  const locale = useBrowserLocale();
+
   const router = useRouter();
   const planHref = `/emma/plans/${plan.id}`;
 
@@ -80,7 +85,7 @@ export default function DistributionPlanToolPlansTableItem({
           }}
           disabled={loadingDelete}
           type="button"
-          title="Delete"
+          title={t(locale, "emma.deleteAction")}
           className="tw-group tw-rounded-full tw-border-none tw-bg-iron-400/10 tw-p-2 tw-text-xs tw-font-medium tw-text-iron-400 tw-ring-1 tw-ring-inset tw-ring-iron-400/20"
         >
           {loadingDelete ? (

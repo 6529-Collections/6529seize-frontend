@@ -17,5 +17,12 @@
   "validator.files.check.system.mac": "Mac, in Terminal",
   "validator.files.check.system.windows": "Windows, in PowerShell",
   "validator.files.check.system.linux": "Linux",
-  "validator.files.checksums.body": "It lists the SHA-256 of every file. On Linux, in a folder with it and your downloads, run {command} to check them all. 6529 also signs the list of releases, and your validator checks that signature before it tells you about a new one."
+  "validator.files.checksums.body": "It lists the SHA-256 of every file. On Linux, in a folder with it and your downloads, run {command} to check them all. 6529 also signs the list of releases, and your validator checks that signature before it tells you about a new one.",
+  "validator.access.wrong": "That password is not right. Check it and try again.",
+  "validator.access.wait": "Too many tries from your network. Wait 15 minutes, then try again.",
+  "validator.access.eyebrow": "Test release",
+  "validator.access.intro": "The validator's test release is open to testers. Enter the password 6529 gave you.",
+  "validator.access.password": "Password",
+  "validator.access.open": "Open",
+  "validator.access.duration": "After the password, this browser keeps access for 30 days."
 }

@@ -39,7 +39,7 @@ import NetworkHealthCTA from "./NetworkHealthCTA";
 import { useWaveShareCopyAction } from "@/hooks/waves/useWaveShareCopyAction";
 import { useWaveInformation } from "@/contexts/WaveInformationContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { getMessageLocale, t } from "@/i18n/messages";
 import { getDirectMessageProfileHref } from "@/helpers/waves/direct-message-profile.helpers";
 import {
   getProfileCollectedReturnContext,
@@ -375,6 +375,7 @@ export default function AppHeader() {
   const menuAvatarSrc = resolvedPfp ?? DEFAULT_CONNECTED_PROFILE_FALLBACK_PFP;
 
   const connectionIndicator = getConnectionProfileIndicator({
+    locale,
     isAuthenticated: hasValidWalletAuth,
     isConnected,
   });
@@ -546,6 +547,10 @@ export default function AppHeader() {
     <Bars3Icon className="tw-size-6 tw-flex-shrink-0" />
   );
   const hasMultipleConnectedAccounts = connectedAccounts.length > 1;
+  const menuLabel =
+    !onOpenMenu && hasMultipleConnectedAccounts
+      ? "webSidebar.accountMenu.openWithSwitchAriaLabel"
+      : "header.menu.open";
   const openMenu = () => setMenuOpen(true);
   const closeMenu = () => setMenuOpen(false);
   const switchConnectedAccount = () =>
@@ -694,13 +699,12 @@ export default function AppHeader() {
             <button
               ref={profileButtonRef}
               type="button"
-              aria-label={
-                !onOpenMenu && hasMultipleConnectedAccounts
-                  ? "Open menu (double-click to switch accounts)"
-                  : "Open menu"
-              }
+              aria-label={t(locale, menuLabel)}
+              lang={getMessageLocale(locale, menuLabel)}
+              aria-haspopup={onOpenMenu === null ? "dialog" : undefined}
+              aria-expanded={onOpenMenu === null ? menuOpen : undefined}
               onClick={onOpenMenu ?? onProfileActivate}
-              className="tw-flex tw-h-10 tw-w-10 tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-solid tw-border-transparent tw-bg-transparent"
+              className="tw-flex tw-h-10 tw-w-10 tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-solid tw-border-transparent tw-bg-transparent focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
             >
               {pfpElement}
             </button>

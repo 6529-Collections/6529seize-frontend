@@ -2,12 +2,12 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
-import { useMemo, useRef, useState } from "react";
-import { useClickAway, useDebounce, useKeyPressEvent } from "react-use";
+import { getMessageLocale, t } from "@/i18n/messages";
+import { useMemo, useState } from "react";
+import { useDebounce } from "react-use";
 import { commonApiFetch } from "@/services/api/common-api";
 import RepCategorySearchDropdown from "./RepCategorySearchDropdown";
-import { getRandomObjectId } from "@/helpers/AllowlistToolHelpers";
+import { useSearchDisclosure } from "../useSearchDisclosure";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 export enum RepCategorySearchSize {
   SM = "SM",
@@ -41,7 +41,17 @@ export default function RepCategorySearch({
   readonly setCategory: (category: string | null) => void;
 }) {
   const locale = useBrowserLocale();
-  const randomId = getRandomObjectId();
+  const {
+    inputId,
+    resultsId,
+    inputRef,
+    wrapperProps,
+    isOpen,
+    openResults,
+    dismissResults,
+  } = useSearchDisclosure();
+  const errorId = `${inputId}-error`;
+  const showError = error && !hideDefaultError;
   const INPUT_CLASSES: Record<RepCategorySearchSize, string> = {
     [RepCategorySearchSize.SM]: "tw-py-3",
     [RepCategorySearchSize.MD]: "tw-pb-3 tw-pt-3",
@@ -53,7 +63,6 @@ export default function RepCategorySearch({
   };
 
   const showClearButton = (category ?? "").length > 0;
-  const [isOpen, setIsOpen] = useState(false);
   const [draftCriteria, setDraftCriteria] = useState<string | null | undefined>(
     undefined
   );
@@ -64,7 +73,7 @@ export default function RepCategorySearch({
   );
   useDebounce(() => setDebouncedValue(searchCriteria), 200, [searchCriteria]);
 
-  const { data } = useQuery<string[]>({
+  const { data, isFetching, isError } = useQuery<string[]>({
     queryKey: [QueryKey.REP_CATEGORIES_SEARCH, debouncedValue],
     queryFn: async () =>
       await commonApiFetch<string[]>({
@@ -77,32 +86,29 @@ export default function RepCategorySearch({
   });
 
   const onValueChange = (newValue: string | null) => {
-    setCategory(newValue);
+    dismissResults();
     setDraftCriteria(undefined);
-    setIsOpen(false);
+    setCategory(newValue);
   };
 
   const onFocus = () => {
     setDraftCriteria((current) => (current === undefined ? category : current));
-    setIsOpen(true);
+    openResults();
   };
 
   const onSearchCriteriaChange = (newV: string | null) => {
+    openResults();
     setDraftCriteria(newV);
     if (!newV) {
       setCategory(null);
     }
   };
 
-  const wrapperRef = useRef<HTMLDivElement>(null);
-  useClickAway(wrapperRef, () => setIsOpen(false));
-  useKeyPressEvent("Escape", () => setIsOpen(false));
+  const tooShort = (searchCriteria?.length ?? 0) < MIN_SEARCH_LENGTH;
+  const isDebouncing = searchCriteria !== debouncedValue;
 
   const categories = useMemo(() => {
-    if (!debouncedValue) {
-      return [];
-    }
-    if (debouncedValue.length < MIN_SEARCH_LENGTH) {
+    if (!debouncedValue || tooShort || isDebouncing) {
       return [];
     }
 
@@ -113,39 +119,39 @@ export default function RepCategorySearch({
       return [debouncedValue];
     }
     return [debouncedValue, ...data.filter((i) => i !== debouncedValue)];
-  }, [data, debouncedValue, disableInputCategoryAsValue]);
+  }, [
+    data,
+    debouncedValue,
+    disableInputCategoryAsValue,
+    isDebouncing,
+    tooShort,
+  ]);
+
+  const description = isOpen && tooShort ? `${resultsId}-status` : undefined;
 
   return (
-    <div
-      className="tw-relative tw-w-full"
-      ref={wrapperRef}
-      onBlur={(event) => {
-        if (
-          event.relatedTarget instanceof Node &&
-          event.currentTarget.contains(event.relatedTarget)
-        ) {
-          return;
-        }
-        setIsOpen(false);
-      }}
-    >
+    <div className="tw-relative tw-w-full" {...wrapperProps}>
       <div className="tw-group tw-relative tw-w-full">
         <input
           type="text"
           value={searchCriteria ?? ""}
           onChange={(e) => onSearchCriteriaChange(e.target.value)}
           onFocus={onFocus}
-          id={randomId}
+          ref={inputRef}
+          onClick={openResults}
+          id={inputId}
+          aria-controls={isOpen ? resultsId : undefined}
+          aria-describedby={showError ? errorId : description}
           aria-invalid={error || undefined}
           className={`${INPUT_CLASSES[size]} ${
             error
               ? "tw-caret-error tw-ring-error focus:tw-border-error focus:tw-ring-error"
-              : "tw-caret-primary-400 tw-ring-iron-700 hover:tw-ring-iron-650 focus:tw-border-blue-500 focus:tw-ring-primary-400"
+              : "tw-caret-primary-400 tw-ring-iron-500 hover:tw-ring-iron-400 focus:tw-border-blue-500 focus:tw-ring-primary-400"
           } tw-form-input tw-block tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-text-base sm:tw-text-sm ${
             searchCriteria
               ? "tw-text-primary-400 focus:tw-text-white"
               : "tw-text-white"
-          } tw-peer tw-border-iron-700 tw-bg-iron-900 tw-py-3 tw-pl-10 ${showClearButton ? "tw-pr-10" : "tw-pr-4"} tw-font-medium tw-shadow-sm tw-ring-1 tw-ring-inset tw-transition tw-duration-300 tw-ease-out placeholder:tw-text-iron-500 focus:tw-bg-iron-900 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset ${inputClassName ?? ""}`}
+          } tw-peer tw-border-iron-700 tw-bg-iron-900 tw-py-3 tw-pl-10 ${showClearButton ? "tw-pr-10" : "tw-pr-4"} tw-font-medium tw-shadow-sm tw-ring-1 tw-ring-inset tw-transition tw-duration-300 tw-ease-out placeholder:tw-text-iron-500 focus:tw-bg-iron-900 focus:tw-ring-1 focus:tw-ring-inset focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 motion-reduce:tw-transition-none ${inputClassName ?? ""}`}
           placeholder=" "
         />
         <svg
@@ -164,8 +170,12 @@ export default function RepCategorySearch({
           <button
             type="button"
             onClick={() => onValueChange(null)}
+            lang={getMessageLocale(
+              locale,
+              "network.groupInspection.clearCategory"
+            )}
             aria-label={t(locale, "network.groupInspection.clearCategory")}
-            className="tw-absolute tw-right-2.5 tw-top-1/2 tw-flex tw-size-6 -tw-translate-y-1/2 tw-cursor-pointer tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-400 tw-transition tw-duration-300 tw-ease-out hover:tw-text-error focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+            className="tw-absolute tw-right-2.5 tw-top-1/2 tw-flex tw-size-6 -tw-translate-y-1/2 tw-cursor-pointer tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-400 tw-transition tw-duration-300 tw-ease-out hover:tw-text-error focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 motion-reduce:tw-transition-none"
           >
             <svg
               className="tw-h-5 tw-w-5"
@@ -185,24 +195,29 @@ export default function RepCategorySearch({
           </button>
         )}
         <label
-          htmlFor={randomId}
+          htmlFor={inputId}
+          lang={getMessageLocale(locale, "network.groupInspection.repCategory")}
           className={`${LABEL_CLASSES[size]} ${
             error
               ? "peer-focus:tw-text-error"
               : "peer-focus:tw-text-primary-400"
-          } tw-absolute tw-start-1 tw-top-2 tw-z-10 tw-ml-7 tw-origin-[0] -tw-translate-y-4 tw-scale-75 tw-transform tw-cursor-text tw-rounded-lg tw-bg-iron-900 tw-px-2 tw-font-medium tw-text-iron-500 tw-duration-300 peer-placeholder-shown:tw-top-1/2 peer-placeholder-shown:-tw-translate-y-1/2 peer-placeholder-shown:tw-scale-100 peer-focus:tw-top-2 peer-focus:-tw-translate-y-4 peer-focus:tw-scale-75 peer-focus:tw-bg-iron-900 peer-focus:tw-px-2 rtl:peer-focus:tw-left-auto rtl:peer-focus:tw-translate-x-1/4 ${labelClassName ?? ""}`}
+          } tw-absolute tw-start-1 tw-top-2 tw-z-10 tw-ml-7 tw-origin-[0] -tw-translate-y-4 tw-scale-75 tw-transform tw-cursor-text tw-rounded-lg tw-bg-iron-900 tw-px-2 tw-font-medium tw-text-iron-400 tw-duration-300 peer-placeholder-shown:tw-top-1/2 peer-placeholder-shown:-tw-translate-y-1/2 peer-placeholder-shown:tw-scale-100 peer-focus:tw-top-2 peer-focus:-tw-translate-y-4 peer-focus:tw-scale-75 peer-focus:tw-bg-iron-900 peer-focus:tw-px-2 motion-reduce:tw-transition-none rtl:peer-focus:tw-left-auto rtl:peer-focus:tw-translate-x-1/4 ${labelClassName ?? ""}`}
         >
           {t(locale, "network.groupInspection.repCategory")}
         </label>
         <RepCategorySearchDropdown
           open={isOpen}
+          resultsId={resultsId}
+          tooShort={tooShort}
+          loading={isDebouncing || isFetching}
+          failed={isError}
           selected={category}
           categories={categories}
           onSelect={onValueChange}
         />
       </div>
 
-      {error && !hideDefaultError && (
+      {showError && (
         <div className="tw-relative tw-flex tw-items-center tw-gap-x-2 tw-pt-1.5">
           <svg
             className="tw-size-5 tw-flex-shrink-0 tw-text-error"
@@ -219,7 +234,15 @@ export default function RepCategorySearch({
               strokeLinejoin="round"
             />
           </svg>
-          <div className="tw-text-xs tw-font-medium tw-text-error">
+          <div
+            id={errorId}
+            role="alert"
+            lang={getMessageLocale(
+              locale,
+              "network.groupInspection.repCategoryRequired"
+            )}
+            className="tw-text-xs tw-font-medium tw-text-error"
+          >
             {t(locale, "network.groupInspection.repCategoryRequired")}
           </div>
         </div>

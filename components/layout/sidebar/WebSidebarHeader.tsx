@@ -47,7 +47,7 @@ function WebSidebarHeader({ collapsed, onToggle }: WebSidebarHeaderProps) {
             ? "[body:has([data-sidebar-flyout])_&]:tw-hidden"
             : undefined
         }
-        aria-label={t(locale, "navigation.sidebar.toggleRight")}
+        aria-label={t(locale, "navigation.primary.ariaLabel")}
         aria-expanded={!collapsed}
       >
         {/* The open stroke meets the existing divider at its center; no second right edge. */}

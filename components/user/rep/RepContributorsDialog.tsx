@@ -1,6 +1,7 @@
 "use client";
 
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/rating-display";
 import RatingDisplaySource from "./RatingDisplaySource";
 import CircleLoader, {
   CircleLoaderSize,
@@ -312,7 +313,7 @@ export default function RepContributorsDialog({
   const errorMessage =
     contributorsQuery.error instanceof Error
       ? contributorsQuery.error.message
-      : "Failed to load contributors.";
+      : t(locale, "ratingDisplay.contributorsLoadFailed");
 
   const fetchNextPage = () => {
     contributorsQuery.fetchNextPage().catch(() => undefined);

@@ -1,10 +1,14 @@
+"use client";
+
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatUtcDate } from "@/i18n/format";
+import { getMessageLocale, t, tRich } from "@/i18n/messages";
+import "@/i18n/namespaces/about-faq";
 import NftPurchasingGate from "@/components/common/NftPurchasingGate";
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
 import {
   ABOUT_BODY_TEXT_CLASS_NAME,
   ABOUT_MEDIA_FRAME_CLASS_NAME,
@@ -38,44 +42,36 @@ const FAQ_EDITORIAL_SECTION_CLASS = `${FAQ_EDITORIAL_GRID_CLASS} tw-border-0 tw-
 const FAQ_IMAGE_FRAME_CLASS = `tw-mx-0 tw-mb-0 tw-mt-6 tw-overflow-hidden ${ABOUT_MEDIA_FRAME_CLASS_NAME} tw-p-2 sm:tw-p-3`;
 
 export default function AboutFAQ() {
-  const locale = DEFAULT_LOCALE;
+  const locale = useBrowserLocale();
 
   return (
     <article
-      lang={locale}
+      lang={getMessageLocale(locale, "about.faq.faqPageTitle")}
       className={`tw-w-full tw-pb-12 tw-text-iron-100 ${ABOUT_MOBILE_COLUMN_GUTTER_BREAKOUT_CLASS}`}
     >
       <header
         className={`tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid ${ABOUT_SECTION_DIVIDER_CLASS_NAME} tw-px-1 tw-pb-10 tw-pt-4 sm:tw-px-2 sm:tw-pb-12 sm:tw-pt-8`}
       >
         <div className="tw-max-w-4xl">
-          <h1 className={ABOUT_PAGE_TITLE_CLASS_NAME}>6529 FAQ</h1>
+          <h1 className={ABOUT_PAGE_TITLE_CLASS_NAME}>
+            {t(locale, "about.faq.faqPageTitle")}
+          </h1>
           <h2
             className={`tw-mt-6 tw-text-pretty ${ABOUT_SECTION_HEADING_CLASS_NAME}`}
           >
-            What is 6529?
+            {t(locale, "about.faq.faqWhatIs6529")}
           </h2>
           <div className={`tw-mt-4 tw-space-y-4 ${ABOUT_BODY_TEXT_CLASS_NAME}`}>
             <p className="tw-m-0">
-              6529 is a decentralized Network State open to anyone with an
-              internet connection.
+              {t(locale, "about.faq.networkStateDescription")}
             </p>
             <p className="tw-m-0">
-              It is a place where people choose what to build, fund it, and make
-              it happen.
+              {t(locale, "about.faq.networkStateParticipation")}
             </p>
+            <p className="tw-m-0">{t(locale, "about.faq.theMemesOverview")}</p>
+            <p className="tw-m-0">{t(locale, "about.faq.onChainGovernance")}</p>
             <p className="tw-m-0">
-              The Memes are public-good NFTs at the core of the network. They
-              align participants with shared values, fund public goods,
-              distribute influence, and anchor identity and reputation.
-            </p>
-            <p className="tw-m-0">
-              Identity and reputation live on-chain. Decision-making power is
-              decentralized. What people decide gets built.
-            </p>
-            <p className="tw-m-0">
-              Bitcoin decentralized money. Ethereum decentralized code. 6529
-              decentralizes coordination.
+              {t(locale, "about.faq.decentralizationComparison")}
             </p>
           </div>
         </div>
@@ -84,41 +80,39 @@ export default function AboutFAQ() {
       <div className={FAQ_CONTENT_CLASS}>
         <section>
           <ul className="tw-m-0 tw-list-none tw-p-0">
-            <FAQQuestion title="How do I get started?">
-              <p>Getting started is simple:</p>
+            <FAQQuestion title={t(locale, "about.faq.gettingStartedHeading")}>
+              <p>{t(locale, "about.faq.gettingStartedIntro")}</p>
               <ol>
                 <li>
-                  Go to <a href="https://6529.io">6529.io.</a>
+                  {tRich(locale, "about.faq.goToLink", {
+                    link1: (
+                      <Fragment key="link1">
+                        <a href="https://6529.io">6529.io.</a>
+                      </Fragment>
+                    ),
+                  })}
                 </li>
                 <li>
-                  Connect your wallet.{" "}
-                  <a href="#what-is-a-wallet">(What is a wallet?)</a>
+                  {tRich(locale, "about.faq.connectWalletWithLink", {
+                    link1: (
+                      <Fragment key="link1">
+                        <a href="#what-is-a-wallet">
+                          {t(locale, "about.faq.walletExplanationLink")}
+                        </a>
+                      </Fragment>
+                    ),
+                  })}
                 </li>
-                <li>Create your profile.</li>
-                <li>Start exploring.</li>
+                <li>{t(locale, "about.faq.createProfileStep")}</li>
+                <li>{t(locale, "about.faq.startExploringStep")}</li>
               </ol>
-              <p>
-                From there, you can chat in Waves, vote, build reputation, and
-                participate in the network.
-              </p>
+              <p>{t(locale, "about.faq.networkParticipationOptions")}</p>
             </FAQQuestion>
 
-            <FAQQuestion title="What are Waves?">
-              <p>
-                Waves are the communication and decision-making channels inside
-                the 6529 coordination layer. They are functionally similar to
-                Channels on Discord.
-              </p>
-              <p>
-                Each Wave is a space for a specific topic, group, or initiative.
-                In Waves, you can chat with others and vote on decisions related
-                to that topic.
-              </p>
-              <p>
-                Some Waves, like &quot;Maybe&apos;s Dive Bar&quot;, are casual
-                conversations. Others, like &quot;The Memes - Main Stage&quot;,
-                directly influence what gets built or funded.
-              </p>
+            <FAQQuestion title={t(locale, "about.faq.whatAreWaves")}>
+              <p>{t(locale, "about.faq.wavesDescription")}</p>
+              <p>{t(locale, "about.faq.wavePurpose")}</p>
+              <p>{t(locale, "about.faq.waveExamples")}</p>
               <figure className={FAQ_IMAGE_FRAME_CLASS}>
                 <Image
                   alt={t(locale, "about.faq.images.wavesAlt")}
@@ -131,16 +125,11 @@ export default function AboutFAQ() {
               </figure>
             </FAQQuestion>
 
-            <FAQQuestion title="What is my profile?">
-              <p>
-                Your profile is your identity in the network: it shows your user
-                name and your profile picture. Here you can explore the activity
-                of a user and see the reputation and participation in the
-                community.
-              </p>
+            <FAQQuestion title={t(locale, "about.faq.whatIsMyProfile")}>
+              <p>{t(locale, "about.faq.profileIdentityDescription")}</p>
               <figure className={FAQ_IMAGE_FRAME_CLASS}>
                 <Image
-                  alt="6529 profile view"
+                  alt={t(locale, "about.faq.profileViewImageAlt")}
                   className="tw-h-auto tw-w-full tw-rounded-lg"
                   height={846}
                   sizes="(max-width: 767px) calc(100vw - 2rem), 56rem"
@@ -148,426 +137,426 @@ export default function AboutFAQ() {
                   width={2076}
                 />
               </figure>
-              <p>Key components:</p>
+              <p>{t(locale, "about.faq.keyComponents")}</p>
               <dl>
-                <dt>Total Days Held (TDH)</dt>
+                <dt>{t(locale, "about.faq.totalDaysHeldLabel")}</dt>
                 <dd>
                   <ul>
-                    <li>
-                      Measures how long and how many Meme Cards you have held.
-                    </li>
-                    <li>Longer holding increases influence.</li>
-                    <li>TDH allows each user to assign REP and NIC credits.</li>
+                    <li>{t(locale, "about.faq.tdhExplanation")}</li>
+                    <li>{t(locale, "about.faq.holdingInfluenceStatement")}</li>
+                    <li>{t(locale, "about.faq.tdhRepNicCredits")}</li>
                   </ul>
                 </dd>
 
-                <dt>Reputation (REP)</dt>
+                <dt>{t(locale, "about.faq.reputationRep")}</dt>
                 <dd>
                   <ul>
-                    <li>
-                      Reflects your skills, contributions, and participation.
-                    </li>
-                    <li>Used to signal trust in the network.</li>
+                    <li>{t(locale, "about.faq.reputationReflectsSkills")}</li>
+                    <li>{t(locale, "about.faq.reputationSignalsTrust")}</li>
                   </ul>
                 </dd>
 
-                <dt>Network Identity Check (NIC)</dt>
+                <dt>{t(locale, "about.faq.networkIdentityCheck")}</dt>
                 <dd>
                   <ul>
+                    <li>{t(locale, "about.faq.identityCheckNetworkRating")}</li>
                     <li>
-                      Reflects the network&apos;s rating of whether your profile
-                      accurately represents your identity.
-                    </li>
-                    <li>
-                      Shown as one of five labels, from Inaccurate to Highly
-                      Accurate.
+                      {t(locale, "about.faq.identityCheckAccuracyLabels")}
                     </li>
                   </ul>
                 </dd>
               </dl>
             </FAQQuestion>
 
-            <FAQQuestion title="How does the system work overall?">
-              <p>6529 runs on a simple flywheel:</p>
+            <FAQQuestion title={t(locale, "about.faq.faqHowSystemWorks")}>
+              <p>{t(locale, "about.faq.faqFlywheelIntro")}</p>
               <p>
                 <strong>
-                  Memes &rarr; TDH &rarr; Reputation &rarr; Coordination
+                  {t(
+                    locale,
+                    "about.faq.emphasis.memesTDHReputationCoordination"
+                  )}
                 </strong>
               </p>
               <ul>
+                <li>{t(locale, "about.faq.memeCardsCreateCulture")}</li>
+                <li>{t(locale, "about.faq.holdingMemeCardsBuildsTdh")}</li>
+                <li>{t(locale, "about.faq.tdhProvidesCredibility")}</li>
                 <li>
-                  The Memes create culture, fund public goods, and attract
-                  aligned participants.
-                </li>
-                <li>Holding The Memes NFTs (meme cards) builds TDH.</li>
-                <li>TDH provides credibility to reputation and identity.</li>
-                <li>
-                  Credible identity and reputation on-chain enables better
-                  coordination and effective decision-making.
+                  {t(locale, "about.faq.credibleIdentityEnablesCoordination")}
                 </li>
               </ul>
-              <p>As this loop grows, the network becomes more powerful.</p>
+              <p>{t(locale, "about.faq.networkLoopGrowth")}</p>
             </FAQQuestion>
 
-            <FAQQuestion title="Why do Memes matter?">
-              <p>
-                New systems need new cultures. The Memes exist to spread ideas
-                like:
-              </p>
+            <FAQQuestion title={t(locale, "about.faq.faqWhyMemesMatter")}>
+              <p>{t(locale, "about.faq.newSystemsNeedNewCultures")}</p>
               <ul>
-                <li>Economic freedom.</li>
-                <li>Open systems.</li>
-                <li>Digital rights.</li>
+                <li>{t(locale, "about.faq.economicFreedom")}</li>
+                <li>{t(locale, "about.faq.openSystems")}</li>
+                <li>{t(locale, "about.faq.digitalRights")}</li>
               </ul>
-              <p>
-                The goal is not just funding public goods. The goal is cultural
-                impact at scale.
-              </p>
+              <p>{t(locale, "about.faq.culturalImpactAtScale")}</p>
             </FAQQuestion>
 
-            <FAQQuestion title="What are The Memes?">
-              <p>
-                The Memes are a community curated NFT collection focused on
-                decentralization, digital rights, and open systems.
-              </p>
-              <p>
-                They are the starting point of the network. They serve three
-                roles:
-              </p>
+            <FAQQuestion title={t(locale, "about.faq.faqWhatAreMemes")}>
+              <p>{t(locale, "about.faq.memesCommunityCuratedCollection")}</p>
+              <p>{t(locale, "about.faq.memesThreeRoles")}</p>
               <ul>
-                <li>Cultural expression.</li>
-                <li>Coordination mechanism.</li>
-                <li>Public goods funding.</li>
+                <li>{t(locale, "about.faq.culturalExpression")}</li>
+                <li>{t(locale, "about.faq.coordinationMechanism")}</li>
+                <li>{t(locale, "about.faq.publicGoodsFunding")}</li>
               </ul>
-              <p>
-                New Meme Cards are released three times per week, forever, and
-                selected through community TDH voting in &quot;The Memes - Main
-                Stage&quot; wave.
-              </p>
+              <p>{t(locale, "about.faq.memeCardsReleaseSchedule")}</p>
             </FAQQuestion>
 
-            <FAQQuestion title="Why would I collect Meme Cards?">
-              <p>Collecting The Memes lets you:</p>
+            <FAQQuestion title={t(locale, "about.faq.whyCollectMemeCards")}>
+              <p>{t(locale, "about.faq.collectingTheMemesBenefits")}</p>
               <ul>
-                <li>Earn TDH over time and build influence in the network.</li>
-                <li>Support public goods.</li>
-                <li>Own culturally meaningful art.</li>
+                <li>{t(locale, "about.faq.earnTdhOverTime")}</li>
+                <li>{t(locale, "about.faq.supportPublicGoods")}</li>
+                <li>{t(locale, "about.faq.ownCulturallyMeaningfulArt")}</li>
               </ul>
-              <p>
-                Holding longer increases your influence and alignment with the
-                network.
-              </p>
+              <p>{t(locale, "about.faq.holdingIncreasesInfluence")}</p>
             </FAQQuestion>
 
-            <FAQQuestion title="How do Meme drops work?">
+            <FAQQuestion title={t(locale, "about.faq.howMemeDropsWork")}>
               <ul>
-                <li>Drops occur Monday, Wednesday, and Friday.</li>
+                <li>{t(locale, "about.faq.dropDaysSchedule")}</li>
+                <li>{t(locale, "about.faq.communityVotesWithTdh")}</li>
+                <li>{t(locale, "about.faq.mintPricePerEdition")}</li>
+                <li>{t(locale, "about.faq.mintOrCollectSecondary")}</li>
+              </ul>
+            </FAQQuestion>
+
+            <FAQQuestion title={t(locale, "about.faq.doMemeCardsHaveUtility")}>
+              <p>{t(locale, "about.faq.memeCardsGenerateTdh")}</p>
+              <p>{t(locale, "about.faq.memeCardOwnershipAndTdh")}</p>
+            </FAQQuestion>
+
+            <FAQQuestion
+              title={t(locale, "about.faq.participateBeyondCollecting")}
+            >
+              <p>{t(locale, "about.faq.noCollectionNeededToParticipate")}</p>
+              <p>{t(locale, "about.faq.howToHelp")}</p>
+              <ul>
+                <li>{t(locale, "about.faq.joinWavesConversations")}</li>
+                <li>{t(locale, "about.faq.contributeIdeas")}</li>
+                <li>{t(locale, "about.faq.helpCurateContent")}</li>
+                <li>{t(locale, "about.faq.buildToolsOrProjects")}</li>
+                <li>{t(locale, "about.faq.coordinateNonTdhVotes")}</li>
+              </ul>
+              <p>{t(locale, "about.faq.participationBuildsReputation")}</p>
+            </FAQQuestion>
+
+            <FAQQuestion title={t(locale, "about.faq.longTermVision")}>
+              <p>{t(locale, "about.faq.nationScaleImpactAim")}</p>
+              <ul>
+                <li>{t(locale, "about.faq.humansAndAiCoordinateWork")}</li>
                 <li>
-                  The community votes on which artwork is selected using TDH.
+                  {t(locale, "about.faq.capitalAllocatedThroughReputation")}
                 </li>
-                <li>Mint price is 0.06529 ETH per edition.</li>
+                <li>{t(locale, "about.faq.publicGoodsFundedAtScale")}</li>
+              </ul>
+              <p>{t(locale, "about.faq.newModelForGlobalOrganization")}</p>
+            </FAQQuestion>
+
+            <FAQQuestion
+              title={t(locale, "about.faq.howEverythingFitsTogetherHeading")}
+            >
+              <ul>
                 <li>
-                  You can mint during the drop or collect on secondary markets.
+                  {t(locale, "about.faq.memesCreateCultureAndFundSystem")}
                 </li>
+                <li>{t(locale, "about.faq.tdhMeasuresAlignment")}</li>
+                <li>{t(locale, "about.faq.repAndNicBuildTrust")}</li>
+                <li>{t(locale, "about.faq.wavesEnableCoordination")}</li>
+                <li>{t(locale, "about.faq.decisionsTriggerOutcomes")}</li>
               </ul>
+              <p>{t(locale, "about.faq.newGlobalCoordinationLayer")}</p>
             </FAQQuestion>
 
-            <FAQQuestion title="Do Meme Cards have utility?">
+            <FAQQuestion title={t(locale, "about.faq.whatAreGradientsHeading")}>
               <p>
-                All the Meme Cards generate TDH which is central in the process
-                of curating and deciding which artworks we select to mint among
-                other governance tasks.
+                {t(locale, "about.faq.gradientsCollectionOverview", {
+                  releaseDate: formatUtcDate(
+                    getMessageLocale(
+                      locale,
+                      "about.faq.gradientsCollectionOverview"
+                    ),
+                    Date.UTC(2021, 9, 1),
+                    { month: "long", year: "numeric" }
+                  ),
+                })}
               </p>
-              <p>
-                When you mint a Meme Card, you get the final product: an
-                art-edited NFT. All The Memes are CC0 (public domain) and anyone
-                can use the art freely but only those who hold the NFT generate
-                TDH.
-              </p>
-            </FAQQuestion>
-
-            <FAQQuestion title="How do I participate beyond collecting?">
-              <p>You don&apos;t need to collect anything to participate.</p>
-              <p>You can:</p>
-              <ul>
-                <li>Join conversations in Waves.</li>
-                <li>Contribute ideas.</li>
-                <li>Help curate content.</li>
-                <li>Build tools or projects.</li>
-                <li>Coordinate with others on non-TDH votes.</li>
-              </ul>
-              <p>Over time, participation builds reputation and influence.</p>
-            </FAQQuestion>
-
-            <FAQQuestion title="What is the long-term vision?">
-              <p>
-                6529 aims for nation-scale impact. The goal is to build a
-                global, decentralized economy the size of South Korea or NYC,
-                where:
-              </p>
-              <ul>
-                <li>Humans and AI coordinate global work together.</li>
-                <li>Capital and talent are allocated through reputation.</li>
-                <li>Public goods are funded at scale.</li>
-              </ul>
-              <p>
-                This is a new model for organizing society and economic activity
-                globally.
-              </p>
-            </FAQQuestion>
-
-            <FAQQuestion title="How does everything fit together?">
-              <ul>
-                <li>Memes create culture and fund the system.</li>
-                <li>TDH measures alignment.</li>
-                <li>REP and NIC build identity and trust.</li>
-                <li>Waves enable coordination and decisions.</li>
-                <li>Decisions trigger real-world and on-chain outcomes.</li>
-              </ul>
-              <p>
-                6529 is a new global coordination layer for the modern economy.
-              </p>
-            </FAQQuestion>
-
-            <FAQQuestion title="What are Gradients?">
-              <p>
-                6529 Gradients is an NFT collection of 101 grayscale variations
-                of the 6529 logo, released in October 2021. No additional NFTs
-                will ever be added.
-              </p>
-              <p>
-                The collection has no direct relationship to The Memes. It
-                predates The Memes and was created as a purely conceptual
-                project.
-              </p>
-              <p>
-                Gradient holders receive a 2% TDH boost. They are also included
-                in The Memes allowlists as early supporters of the
-                decentralization mission, and we value having them participate
-                in the network.
-              </p>
+              <p>{t(locale, "about.faq.gradientsNotRelatedToMemes")}</p>
+              <p>{t(locale, "about.faq.gradientHolderBenefits")}</p>
               <NftPurchasingGate>
                 <p>
-                  Secondary market for the collection can be found here:{" "}
-                  <a
-                    href="https://opensea.io/collection/6529-gradient"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Gradients.
-                  </a>
+                  {tRich(locale, "about.faq.gradientsSecondaryMarketLink", {
+                    link1: (
+                      <Fragment key="link1">
+                        <a
+                          href="https://opensea.io/collection/6529-gradient"
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {t(locale, "about.faq.link.gradients")}
+                        </a>
+                      </Fragment>
+                    ),
+                  })}
                 </p>
               </NftPurchasingGate>
             </FAQQuestion>
 
-            <FAQQuestion title="What is NextGen?">
+            <FAQQuestion title={t(locale, "about.faq.whatIsNextGenHeading")}>
+              <p>{t(locale, "about.faq.nextGenPlatformOverview")}</p>
+              <p>{t(locale, "about.faq.nextGenCoreContract")}</p>
+              <p>{t(locale, "about.faq.noFixedDropSchedule")}</p>
+            </FAQQuestion>
+
+            <FAQQuestion title={t(locale, "about.faq.whatAreReMemesHeading")}>
+              <p>{t(locale, "about.faq.reMemesCommunityDerivatives")}</p>
               <p>
-                NextGen is an on-chain generative art NFT platform on Ethereum.
-                It supports 6529&apos;s goals around art experimentation and
-                decentralized social coordination.
-              </p>
-              <p>
-                NextGen uses a core smart contract (with supporting contracts)
-                to host multiple artist collections. The generative script and
-                seed are stored fully on-chain, and traits are randomized at
-                mint.
-              </p>
-              <p>
-                There is no fixed drop schedule for new collections. Drops
-                happen only when the work meets a high bar for quality and
-                originality.
+                {tRich(locale, "about.faq.submitAndExploreReMemes", {
+                  link1: (
+                    <Fragment key="link1">
+                      <Link href="/rememes">
+                        {t(locale, "about.faq.reMemesPlatformLinkText")}
+                      </Link>
+                    </Fragment>
+                  ),
+                })}
               </p>
             </FAQQuestion>
 
-            <FAQQuestion title="What are ReMemes?">
+            <FAQQuestion title={t(locale, "about.faq.whatIsMemeLabHeading")}>
+              <p>{t(locale, "about.faq.memeLabContractDescription")}</p>
               <p>
-                ReMemes are community-created derivatives of The Memes. Anyone
-                can make a ReMeme. No approval is needed.
+                {tRich(locale, "about.faq.collectionDropSchedule", {
+                  link1: (
+                    <Fragment key="link1">
+                      <a
+                        href="https://x.com/6529collections"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {t(locale, "about.faq.collectionsXAccount")}
+                      </a>
+                    </Fragment>
+                  ),
+                })}
               </p>
-              <p>
-                Submit and explore them on the{" "}
-                <Link href="/rememes">ReMemes platform.</Link>
-              </p>
-            </FAQQuestion>
-
-            <FAQQuestion title="What is the Meme Lab?">
-              <p>
-                The Meme Lab is an experimental CC0 contract for artists who
-                have already minted a Meme Card. It lets them create and mint
-                NFTs in any way they choose.
-              </p>
-              <p>
-                There is no fixed drop schedule for new collections. Drops
-                happen when ready and are announced on the{" "}
-                <a
-                  href="https://x.com/6529collections"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  6529collections X account.
-                </a>
-              </p>
-              <p>The economics of each drop are determined by the artist.</p>
+              <p>{t(locale, "about.faq.dropEconomicsByArtist")}</p>
             </FAQQuestion>
           </ul>
         </section>
 
         <FAQEditorialSection
           headingId="faq-bonus-track-heading"
-          title="Bonus track"
+          title={t(locale, "about.faq.bonusTrack")}
         >
           <p>
-            If you want to go deeper into 6529 in book form, your path is{" "}
-            <em>Memes Outside: The Book (2nd Edition).</em> It is a living
-            extension of everything you have read so far. The book is an
-            interactive experience that connects the digital world of 6529 with
-            physical space. It invites you to take art outside, play with it,
-            interact with it, and become a co-creator. Through essays, images,
-            and guided explorations, it shows how the concept of network art can
-            be experienced beyond the screen. Each copy is, in a sense, a unique
-            piece completed through your own actions.
+            {tRich(locale, "about.faq.memesOutsideBookIntroduction", {
+              part1: (
+                <Fragment key="part1">
+                  <em>{t(locale, "about.faq.memesOutsideBookTitle")}</em>
+                </Fragment>
+              ),
+            })}
           </p>
           <p>
-            The book is CC0 and you can download it here:{" "}
-            <a
-              href="https://media.6529.io/arweave/HRGsv6tXpKx-yUPD8j7zi8Vz8-ILZr378oNDYemST0E"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Memes Outside: The Book (2nd Edition).
-            </a>
+            {tRich(locale, "about.faq.memesOutsideBookDownload", {
+              link1: (
+                <Fragment key="link1">
+                  <a
+                    href="https://media.6529.io/arweave/HRGsv6tXpKx-yUPD8j7zi8Vz8-ILZr378oNDYemST0E"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {t(locale, "about.faq.memesOutsideBookTitle")}
+                  </a>
+                </Fragment>
+              ),
+            })}
           </p>
         </FAQEditorialSection>
 
         <FAQEditorialSection
           headingId="what-is-a-wallet-heading"
           id="what-is-a-wallet"
-          title="What is a Wallet?"
+          title={t(locale, "about.faq.whatIsAWallet")}
         >
-          <h3>What is a crypto wallet?</h3>
-          <p>
-            A crypto wallet is a tool that allows you to store, send, and
-            receive cryptocurrency. Think of it like a digital version of your
-            physical wallet, except instead of holding cash and cards, it holds
-            your digital assets.
-          </p>
+          <h3>{t(locale, "about.faq.whatIsACryptoWallet")}</h3>
+          <p>{t(locale, "about.faq.cryptoWalletDefinition")}</p>
 
-          <h3>How does it work?</h3>
-          <p>
-            Your wallet doesn&apos;t actually store your crypto; the crypto
-            lives on the blockchain. What your wallet stores are your private
-            keys, which are secret codes that prove you own your assets and
-            allow you to authorize transactions. Your wallet also has a public
-            address (like an email address) that others can use to send you
-            crypto.
-          </p>
+          <h3>{t(locale, "about.faq.howDoesItWork")}</h3>
+          <p>{t(locale, "about.faq.walletPrivateKeys")}</p>
 
-          <h3>Types of wallets</h3>
-          <p>
-            There are two main categories of crypto wallets: hot wallets and
-            cold wallets. The key difference is whether the wallet is connected
-            to the internet.
-          </p>
+          <h3>{t(locale, "about.faq.typesOfWallets")}</h3>
+          <p>{t(locale, "about.faq.walletCategories")}</p>
 
-          <h3>Hot Wallets (Connected to the Internet)</h3>
-          <p>
-            Hot wallets are software-based wallets that are always connected to
-            the internet. They are convenient, easy to use, and free, making
-            them ideal for everyday transactions. The tradeoff is that because
-            they are online, they are more vulnerable to hacking or phishing
-            attacks.
-          </p>
-          <p>Popular Hot Wallets:</p>
+          <h3>{t(locale, "about.faq.hotWallets")}</h3>
+          <p>{t(locale, "about.faq.hotWalletsExplanation")}</p>
+          <p>{t(locale, "about.faq.popularHotWallets")}</p>
           <ul>
             <li>
-              <strong>MetaMask:</strong> The most popular browser extension
-              wallet for Ethereum and NFTs. Available at{" "}
-              <a href="https://metamask.io" target="_blank" rel="noreferrer">
-                metamask.io.
-              </a>
+              {tRich(locale, "about.faq.metamaskWalletDescription", {
+                part1: (
+                  <Fragment key="part1">
+                    <strong>{t(locale, "about.faq.metaMaskLabel")}</strong>
+                  </Fragment>
+                ),
+                link2: (
+                  <Fragment key="link2">
+                    <a
+                      href="https://metamask.io"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      metamask.io.
+                    </a>
+                  </Fragment>
+                ),
+              })}
             </li>
             <li>
-              <strong>Rabby Wallet:</strong> A browser extension wallet built
-              for DeFi and NFT users, with built-in transaction previews and
-              multi-chain support. Available at{" "}
-              <a href="https://rabby.io" target="_blank" rel="noreferrer">
-                rabby.io.
-              </a>
+              {tRich(locale, "about.faq.rabbyWalletDescription", {
+                part1: (
+                  <Fragment key="part1">
+                    <strong>{t(locale, "about.faq.rabbyWalletLabel")}</strong>
+                  </Fragment>
+                ),
+                link2: (
+                  <Fragment key="link2">
+                    <a href="https://rabby.io" target="_blank" rel="noreferrer">
+                      rabby.io.
+                    </a>
+                  </Fragment>
+                ),
+              })}
             </li>
             <li>
-              <strong>Coinbase Wallet:</strong> A user-friendly mobile and
-              browser wallet from Coinbase. Available at{" "}
-              <a
-                href="https://wallet.coinbase.com"
-                target="_blank"
-                rel="noreferrer"
-              >
-                wallet.coinbase.com.
-              </a>
+              {tRich(locale, "about.faq.coinbaseWalletDescriptionDetails", {
+                part1: (
+                  <Fragment key="part1">
+                    <strong>
+                      {t(locale, "about.faq.coinbaseWalletLabel")}
+                    </strong>
+                  </Fragment>
+                ),
+                link2: (
+                  <Fragment key="link2">
+                    <a
+                      href="https://wallet.coinbase.com"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      wallet.coinbase.com.
+                    </a>
+                  </Fragment>
+                ),
+              })}
             </li>
             <li>
-              <strong>Rainbow Wallet:</strong> A mobile-first Ethereum wallet,
-              great for NFT collectors. Available at{" "}
-              <a href="https://rainbow.me" target="_blank" rel="noreferrer">
-                rainbow.me.
-              </a>
+              {tRich(locale, "about.faq.coinbaseWalletDescription", {
+                part1: (
+                  <Fragment key="part1">
+                    <strong>{t(locale, "about.faq.rainbowWalletLabel")}</strong>
+                  </Fragment>
+                ),
+                link2: (
+                  <Fragment key="link2">
+                    <a
+                      href="https://rainbow.me"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      rainbow.me.
+                    </a>
+                  </Fragment>
+                ),
+              })}
             </li>
             <li>
-              <strong>Trust Wallet:</strong> A multi-chain mobile wallet
-              supporting hundreds of cryptocurrencies. Available at{" "}
-              <a
-                href="https://trustwallet.com"
-                target="_blank"
-                rel="noreferrer"
-              >
-                trustwallet.com.
-              </a>
+              {tRich(locale, "about.faq.trustWalletDescription", {
+                part1: (
+                  <Fragment key="part1">
+                    <strong>{t(locale, "about.faq.trustWalletLabel")}</strong>
+                  </Fragment>
+                ),
+                link2: (
+                  <Fragment key="link2">
+                    <a
+                      href="https://trustwallet.com"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      trustwallet.com.
+                    </a>
+                  </Fragment>
+                ),
+              })}
             </li>
           </ul>
 
-          <h3>Cold Wallets (Offline Storage)</h3>
-          <p>
-            Cold wallets are hardware or paper-based wallets that store your
-            private keys completely offline. Because they are never connected to
-            the internet, they are far more secure against hacking. They are
-            best suited for storing large amounts of digital assets long-term.
-            The tradeoff is that they cost money to purchase and are less
-            convenient for everyday use.
-          </p>
-          <p>Popular Cold Wallets:</p>
+          <h3>{t(locale, "about.faq.coldWallets")}</h3>
+          <p>{t(locale, "about.faq.coldWalletsDetails")}</p>
+          <p>{t(locale, "about.faq.popularColdWallets")}</p>
           <ul>
             <li>
-              <strong>Ledger:</strong> The most widely used hardware wallet
-              brand, supporting thousands of cryptocurrencies. Available at{" "}
-              <a href="https://ledger.com" target="_blank" rel="noreferrer">
-                ledger.com. (~$79-$249)
-              </a>
+              {tRich(locale, "about.faq.ledgerDescription", {
+                part1: (
+                  <Fragment key="part1">
+                    <strong>{t(locale, "about.faq.ledgerLabel")}</strong>
+                  </Fragment>
+                ),
+                link2: (
+                  <Fragment key="link2">
+                    <a
+                      href="https://ledger.com"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {t(locale, "about.faq.ledgerPrice")}
+                    </a>
+                  </Fragment>
+                ),
+              })}
             </li>
             <li>
-              <strong>Trezor:</strong> An open-source hardware wallet known for
-              its strong security model. Available at{" "}
-              <a href="https://trezor.io" target="_blank" rel="noreferrer">
-                trezor.io. (~$69-$219)
-              </a>
+              {tRich(locale, "about.faq.trezorDescription", {
+                part1: (
+                  <Fragment key="part1">
+                    <strong>{t(locale, "about.faq.trezorLabel")}</strong>
+                  </Fragment>
+                ),
+                link2: (
+                  <Fragment key="link2">
+                    <a
+                      href="https://trezor.io"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {t(locale, "about.faq.trezorPrice")}
+                    </a>
+                  </Fragment>
+                ),
+              })}
             </li>
           </ul>
 
-          <h3>Important Security Tips</h3>
+          <h3>{t(locale, "about.faq.importantSecurityTips")}</h3>
           <ul>
+            <li>{t(locale, "about.faq.neverShareSeedOrKey")}</li>
+            <li>{t(locale, "about.faq.neverEnterSeedOnline")}</li>
+            <li>{t(locale, "about.faq.downloadWalletsFromOfficialSites")}</li>
             <li>
-              Never share your seed phrase or private key with anyone, not even
-              support staff or developers.
+              {t(locale, "about.faq.doubleCheckUrlsBeforeConnectingWallet")}
             </li>
             <li>
-              Never enter your seed phrase on any website. Legitimate services
-              will never ask for it.
-            </li>
-            <li>Always download wallets from official websites only.</li>
-            <li>Always double-check URLs before connecting your wallet.</li>
-            <li>
-              Consider using a separate &quot;burner&quot; wallet for new or
-              untrusted platforms, keeping your main holdings in a separate
-              wallet.
+              {t(locale, "about.faq.useBurnerWalletForUntrustedPlatforms")}
             </li>
           </ul>
         </FAQEditorialSection>

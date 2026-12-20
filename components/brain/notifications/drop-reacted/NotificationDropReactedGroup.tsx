@@ -1,6 +1,7 @@
 "use client";
+import "@/i18n/namespaces/wave-stream-controls";
 
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import OverlappingAvatars from "@/components/common/OverlappingAvatars";
 import { UserFollowBtnSize } from "@/components/user/utils/UserFollowBtn";
@@ -322,11 +323,17 @@ function NotificationDropReactedGroupComponent({
             />
           }
         >
-          <span className="tw-text-sm tw-font-normal tw-text-iron-400">
-            reacted
-          </span>
-          <ReactionEmojiPreview rawId={reactionGroups[0]!.rawId} />
-          <NotificationTimestamp createdAt={createdAt} />
+          {(actor) => (
+            <>
+              <span className="tw-text-sm tw-font-normal tw-text-iron-400">
+                {tRich(locale, "waveStreamControls.notificationReacted", {
+                  actor,
+                })}
+              </span>
+              <ReactionEmojiPreview rawId={reactionGroups[0]!.rawId} />
+              <NotificationTimestamp createdAt={createdAt} />
+            </>
+          )}
         </NotificationHeader>
       ) : (
         <div className="tw-flex tw-items-center tw-gap-x-2">

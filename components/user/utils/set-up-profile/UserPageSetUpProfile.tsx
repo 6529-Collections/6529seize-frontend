@@ -128,8 +128,8 @@ export default function UserPageSetUpProfile({
     onError: (error: unknown) => {
       setToast({
         type: "error",
-        title: "Couldn't set up this profile.",
-        description: "Please try again.",
+        title: t(locale, "profileDisplay.controls.setupFailed"),
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });
     },
