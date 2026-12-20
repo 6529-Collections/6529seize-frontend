@@ -79,7 +79,11 @@ export function isNetworkDisplay(query: Query) {
       group.context === "network-pending-entries"
     );
   if (kind === QueryKey.COMPETITION_RESOURCE)
-    return part === "leaderboard" || part === "activity";
+    return (
+      part === "leaderboard" ||
+      part === "activity" ||
+      (part === "voters" && query.queryKey[3] === "display")
+    );
   if (kind === QueryKey.PROXY_TDH)
     return (
       (group === "lists" && query.state.error?.name !== "PtdhTooManyError") ||
