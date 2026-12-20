@@ -30,7 +30,9 @@ it("keeps the first trigger available and retries a failed menu import", async (
     .mocked(menu.loadLanguageSelector)
     .mockRejectedValueOnce(new Error("Menu unavailable"));
   render(<DeferredLanguageSelector compact />);
-  const button = screen.getByRole("button", { name: "Language English (US)" });
+  const button = screen.getByRole("button", {
+    name: "Language English (US) Beta",
+  });
   expect(button).toBeEnabled();
   expect(load).not.toHaveBeenCalled();
 

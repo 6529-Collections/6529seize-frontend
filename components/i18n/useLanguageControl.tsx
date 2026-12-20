@@ -10,7 +10,7 @@ import type { MessageLocale } from "@/i18n/locales";
 import { getMessageLocale, t } from "@/i18n/messages";
 import {
   ArrowPathIcon,
-  ChevronDownIcon,
+  ChevronUpIcon,
   ExclamationCircleIcon,
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
@@ -93,9 +93,8 @@ export function useLanguageControl(
 
   const triggerProps = {
     "data-language-selector": "",
-    "aria-description": "Beta",
     lang: labelLanguage,
-    "aria-labelledby": `${id}-label ${id}-language`,
+    "aria-labelledby": `${id}-label ${id}-language ${id}-beta`,
     "aria-describedby":
       hasStatus || preference === null ? description : undefined,
     title,
@@ -110,15 +109,15 @@ export function useLanguageControl(
   const content = (
     <>
       <span className="tw-flex tw-shrink-0 tw-flex-col tw-items-center tw-gap-0.5">
-        <span className="tw-flex tw-opacity-90 tw-saturate-[.75] group-hover/language:tw-opacity-100 group-hover/language:tw-saturate-100 group-focus-visible/language:tw-opacity-100 group-focus-visible/language:tw-saturate-100 [&>svg]:tw-h-3 [&>svg]:tw-w-[18px]">
-          <LanguageFlag locale={locale} />
+        <span className="tw-flex tw-opacity-90 tw-saturate-[.75] group-hover/language:tw-opacity-100 group-hover/language:tw-saturate-100 group-focus/language:tw-opacity-100 group-focus/language:tw-saturate-100">
+          <LanguageFlag locale={locale} trigger />
         </span>
         <span
-          lang="en"
-          aria-hidden="true"
+          id={`${id}-beta`}
+          lang={getMessageLocale(locale, "languageSelector.betaBadge")}
           className="tw-text-[10px] tw-font-medium tw-leading-3 tw-text-iron-400"
         >
-          Beta
+          {t(locale, "languageSelector.betaBadge")}
         </span>
       </span>
       {compact && hasStatus && (
@@ -149,7 +148,7 @@ export function useLanguageControl(
         </span>
       </span>
       {!compact && (
-        <ChevronDownIcon
+        <ChevronUpIcon
           aria-hidden="true"
           className={DROPDOWN_CHEVRON_CLASSES}
         />

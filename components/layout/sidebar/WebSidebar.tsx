@@ -316,7 +316,7 @@ function WebSidebar({
                   <div
                     className={
                       shouldShowCollapsed
-                        ? "tw-flex tw-h-[var(--sidebar-row-height,2.875rem)] tw-items-center tw-justify-center tw-px-3"
+                        ? "tw-flex tw-h-[var(--sidebar-row-height,2.875rem)] tw-min-h-11 tw-items-center tw-justify-center tw-px-3"
                         : "tw-min-w-0 tw-px-3"
                     }
                   >

@@ -114,6 +114,7 @@ it.each([false, true])(
     render(<WebSidebar {...sidebarProps} isCollapsed={isCollapsed} />);
     const button = screen.getByRole("button", { name: /^Language/ });
     expect(button).toHaveTextContent("Beta");
+    expect(button).toHaveAccessibleName("Language English (US) Beta");
     expect(button).toBeEnabled();
     expect(button).toHaveAttribute("aria-haspopup", "listbox");
     expect(
