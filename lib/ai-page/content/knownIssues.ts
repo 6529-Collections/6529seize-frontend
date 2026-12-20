@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
+import type { MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/ai-download";
 // What is known about the test release: the bugs and limits known so far,
@@ -91,7 +91,6 @@ export function getAiKnownBugs(locale: MessageLocale): readonly AiKnownBug[] {
     },
   ];
 }
-export const AI_KNOWN_BUGS = getAiKnownBugs(DEFAULT_LOCALE);
 
 /** The release that fixed the bugs below, and what it fixed. */
 export const AI_FIXED_IN = "0.1.0-rc.3";
@@ -104,7 +103,6 @@ export function getAiFixedBugs(locale: MessageLocale): readonly string[] {
     t(locale, "ai.knownIssues.fixed.fixed4"),
   ];
 }
-export const AI_FIXED_BUGS = getAiFixedBugs(DEFAULT_LOCALE);
 
 export type AiKnownIssue = {
   /** The issue, in a line. */
@@ -230,4 +228,3 @@ export function getAiKnownIssues(
     },
   ];
 }
-export const AI_KNOWN_ISSUES = getAiKnownIssues(DEFAULT_LOCALE);

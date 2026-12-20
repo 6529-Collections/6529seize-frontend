@@ -1,5 +1,4 @@
 import { formatGB } from "./formatGB";
-export { formatGB } from "./formatGB";
 import {
   ArrowUpRightIcon,
   CheckCircleIcon,

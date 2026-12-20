@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
+import type { MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/ai-download";
 import { command, h3, image, p, printed } from "./blocks";
@@ -265,4 +265,3 @@ z-image-turbo           image           stable-diffusion-cpp  ready  0         -
     },
   ];
 }
-export const AI_USE_API = getAiUseApi(DEFAULT_LOCALE);

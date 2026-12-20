@@ -211,12 +211,12 @@ issues in their own lead.
   it" link, then **Known bugs and limits** (each a card: what you see,
   the fix and its commands, and why in a line; a limit is how the release
   works, such as an install that updates by hand), the fixes of the newest
-  release that lists any (`AI_FIXED_BUGS` and `AI_FIXED_IN` in
+  release that lists any (`getAiFixedBugs` and `AI_FIXED_IN` in
   `knownIssues.ts`, with a link to download it), **Not tested yet** by
   system, and the full "Report a problem" card at the end. When a release
-  fixes a bug, move it from `AI_KNOWN_BUGS` to `AI_FIXED_BUGS` and set
-  `AI_FIXED_IN`; take out any line on the other pages that describes it. A
-  release that lists no fixes leaves both as they are.
+  fixes a bug, move it from `getAiKnownBugs` to `getAiFixedBugs` and set
+  `AI_FIXED_IN`. Remove outdated references to the bug on other pages.
+  If a release lists no fixes, keep the previous fixes and version.
 
 "Report a problem" opens the 6529 AI wave, where testers and the support
 bot answer, and says what to include: the system, the steps, what
@@ -574,32 +574,30 @@ The pages show the new release within a minute.
 
 ## Text
 
-The pages' interface copy (the menu, the notice, buttons, headings,
-labels, captions and the Verify steps) is in the `ai-download` message
-namespace (`i18n/messages/aiDownload.en-US.json`), and sizes and dates go
-through `@/i18n/format`. Still English in code: each file's description
-and system needs (`lib/ai-page/releaseFiles.ts`), and the guide's steps
-and the known issues, which are structured content in
-`lib/ai-page/content/guide.ts` and `knownIssues.ts` with `**bold**`,
-`*italic*` and `code` marked inline. File names, commands and the key stay
-as written in every language.
+The AI pages first render in US English. Once the browser loads a supported
+language, the headings, navigation and controls switch to that language.
+Individual messages fall back to US English when a translation is missing.
 
-Localization debt, en-US only today:
+The `ai-download` namespace (`i18n/messages/aiDownload.en-US.json`) holds
+the source text. Use `t()` or `tRich()` for new copy and `@/i18n/format`
+for numbers and dates.
 
-| Route              | Component and source                                           | What stays English                                                                     |
-| ------------------ | -------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `/ai`              | `AiDownloads`, `AiDownloadPage`; `lib/ai-page/releaseFiles.ts` | Each file's kind and system needs ("Disk image", "macOS 13.3 or later, Apple silicon") |
-| `/ai/download/*`   | `app/ai/download/[...path]/route.ts`                           | Plain-text errors for a missing file or an unavailable list or notes                   |
-| `/ai/guide`        | `AiGuidePage`, `AiGuideSteps`; `lib/ai-page/content/guide.ts`  | Every step, result, need, code-block label and fold title                              |
-| `/ai/known-issues` | `AiKnownIssuesPage`; `lib/ai-page/content/knownIssues.ts`      | Every issue, workaround and code-block label                                           |
-| `/ai/use`          | `AiUsePage`, `AiUseBlocks`; `lib/ai-page/content/use/`         | The whole walk-through, its pictures' alt text and its code-block labels               |
-| `/ai/models`       | `AiModelCard`; `lib/ai-page/content/models/*.json`             | Section titles and lines, model descriptions, notes and license summaries              |
+- The download and releases pages translate file descriptions and system
+  requirements from `lib/ai-page/releaseFiles.ts`. The release notes and
+  reasons supplied by the release feed appear as written.
+- The installation guide, known issues and walk-through use localized
+  content from `lib/ai-page/content/guide.ts`, `knownIssues.ts` and
+  `use/`. The walk-through includes translated descriptions of the
+  screenshots. Keep link destinations, file names, commands, example
+  output and keys intact. Labels quoted from the app retain the wording
+  people see on screen.
+- The models page translates section headings, summaries, filters and
+  table controls. Individual model cards still use US English, including
+  their descriptions, notes and license summaries. The pinned models
+  page translates its controls and keeps license conditions as supplied.
 
-These strings don't go through `t()`, so another locale sees them in
-English beside its own interface copy, with no per-key fallback. To
-localize them, move each string into the `ai-download` namespace under a
-key and render it with `t()` or `tRich()`; the content files then hold keys
-and the pages read the same as today in en-US.
+Plain-text errors from `/ai/download/*` still appear in English when a
+file is missing or the release list or notes are unavailable.
 
 The guide is built from 6529 AI's own install guides
 (`docs/install/macos.md`, `windows.md`, `linux.md` and

@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
+import type { MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/ai-download";
 import { getAiUseApi } from "./api";
@@ -19,7 +19,6 @@ export type { AiUseBlock } from "./types";
 export function getAiUseLead(locale: MessageLocale): string {
   return t(locale, "ai.use.intro.lead1");
 }
-export const AI_USE_LEAD = getAiUseLead(DEFAULT_LOCALE);
 
 export function getAiUseIntro(locale: MessageLocale): readonly AiUseBlock[] {
   return [
@@ -32,13 +31,11 @@ export function getAiUseIntro(locale: MessageLocale): readonly AiUseBlock[] {
     p(t(locale, "ai.use.intro.paragraph2")),
   ];
 }
-export const AI_USE_INTRO = getAiUseIntro(DEFAULT_LOCALE);
 
 /** Where the pictures and output come from, under the last section. */
 export function getAiUseFootnote(locale: MessageLocale): string {
   return t(locale, "ai.use.intro.footnote1");
 }
-export const AI_USE_FOOTNOTE = getAiUseFootnote(DEFAULT_LOCALE);
 
 export function getAiUseSections(
   locale: MessageLocale
@@ -49,4 +46,3 @@ export function getAiUseSections(
     ...getAiUseEnd(locale),
   ];
 }
-export const AI_USE_SECTIONS = getAiUseSections(DEFAULT_LOCALE);

@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
+import type { MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/ai-download";
 import { command, h3, image, p, printed } from "./blocks";
@@ -103,4 +103,3 @@ Purging configuration files for 6529-ai-cuda (<deb-version>) ...`),
     },
   ];
 }
-export const AI_USE_END = getAiUseEnd(DEFAULT_LOCALE);

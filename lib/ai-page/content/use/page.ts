@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
+import type { MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/ai-download";
 import { command, image, note, p, printed } from "./blocks";
@@ -242,4 +242,3 @@ Open it in the browser you use, on this computer.`),
     },
   ];
 }
-export const AI_USE_PAGE = getAiUsePage(DEFAULT_LOCALE);

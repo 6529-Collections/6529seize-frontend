@@ -447,4 +447,3 @@ export function getAiFirstChat(locale: MessageLocale): readonly AiGuideStep[] {
     },
   ];
 }
-export const AI_FIRST_CHAT = getAiFirstChat(DEFAULT_LOCALE);
