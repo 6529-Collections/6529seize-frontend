@@ -4016,7 +4016,7 @@
       ],
       "facts": [
         "Open 6529 Suggestion Box on 6529.io in a browser window at least 768 pixels wide or use a compatible 6529 Desktop build. The iOS and Android apps, narrower browser windows and other Waves hide peer chat.",
-        "The Wave header can appear before Sign in for P2P. Wait for the button and sign in with your own profile. If you use a proxy, switch back to your own profile.",
+        "If you are signed out, wait for Sign in for P2P in the Wave header, then sign in with your own profile. If you already use your own profile, look for P2P. If you use a proxy, switch back to your own profile first.",
         "Select P2P, then Join on this device and approve the wallet request. Wait for Connected before sending.",
         "Verification pending means the app is checking access. If it shows Disconnected, select Check again when available. If the app asks you to sign in again, do that before reopening peer chat.",
         "The test has room for 128 devices. Each profile can join on one web device and one Desktop device. Permission lasts up to 24 hours and ends when the test closes.",

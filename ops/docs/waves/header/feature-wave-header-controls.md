@@ -168,9 +168,9 @@ Open [6529 Suggestion Box](https://6529.io/waves/1853ebd4-d620-42b8-b091-854afd3
 Use a browser window at least 768 pixels wide or a compatible 6529 Desktop
 build. The iOS and Android apps and narrower browser windows hide peer chat.
 
-The Wave header can appear before **Sign in for P2P**. Wait for the button,
-then sign in with your own profile. If you use a proxy, switch back to your
-own profile. Look for **P2P** in the Wave header.
+If you are signed out, wait for **Sign in for P2P** in the Wave header,
+then sign in with your own profile. If you already use your own profile,
+look for **P2P**. If you use a proxy, switch back to your own profile first.
 
 Open **P2P**, select **Join on this device**, and approve the wallet request.
 Each profile can join on one web device and one compatible Desktop device.
