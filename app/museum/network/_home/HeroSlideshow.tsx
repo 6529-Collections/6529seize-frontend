@@ -49,7 +49,7 @@ const DWELL_MS = 8000;
  */
 const FRAME_HEIGHT = "max(16rem, calc(100svh - 30rem))";
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
-const ICON_BUTTON = `${QUIET_BUTTON} tw-w-11 tw-px-0`;
+const ICON_BUTTON = `${QUIET_BUTTON} tw-w-11 tw-min-w-0 !tw-px-0`;
 
 type Dispatch = ReactDispatch<ShowAction>;
 
@@ -281,6 +281,7 @@ export function HeroSlideshow({
   const [hovered, setHovered] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
   const zoomTrigger = useRef<HTMLButtonElement>(null);
+  const restoreZoomFocus = useRef(false);
   const reducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
     prefersReducedMotion,
@@ -313,6 +314,14 @@ export function HeroSlideshow({
     );
     return () => window.clearTimeout(timer);
   }, [running, resting, state.shown]);
+
+  // While the modal is open the rest of the page is inert. Restore
+  // focus only once React has removed the dialog.
+  useEffect(() => {
+    if (zoomOpen || !restoreZoomFocus.current) return;
+    restoreZoomFocus.current = false;
+    zoomTrigger.current?.focus();
+  }, [zoomOpen]);
 
   const slide = slides[state.shown];
   if (slide === undefined) return null;
@@ -478,8 +487,8 @@ export function HeroSlideshow({
           previewUrl={shownImage.url}
           previewWidth={shownImage.width}
           onClose={() => {
+            restoreZoomFocus.current = true;
             setZoomOpen(false);
-            zoomTrigger.current?.focus();
           }}
         />
       ) : null}

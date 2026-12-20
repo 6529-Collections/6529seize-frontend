@@ -445,6 +445,16 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
       document.documentElement.style.fontSize = "200%";
       await document.fonts.ready;
     });
+    const fullScreen = show.getByRole("button", {
+      name: "Full screen",
+      exact: true,
+    });
+    await fullScreen.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(fullScreen).toBeFocused();
     const previous = show.getByRole("button", {
       name: "Previous work",
       exact: true,
@@ -456,6 +466,69 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
       await expect(button).toBeInViewport({ ratio: 1 });
       await page.keyboard.press("Tab");
     }
+  });
+
+  test("keeps the tour and vote results readable with enlarged text", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openMuseumAcceptanceRoute(page, "/museum/network");
+    await page.evaluate(async () => {
+      document.documentElement.style.fontSize = "200%";
+      await document.fonts.ready;
+    });
+    const choices = page.getByRole("group", {
+      name: "Choose a way in",
+      exact: true,
+    });
+    await expect(choices).toBeVisible();
+    const play = page.getByRole("button", {
+      name: "Play the tour",
+      exact: true,
+    });
+    await play.focus();
+    await expect(play).toBeInViewport({ ratio: 1 });
+    const clipped = await choices.getByRole("button").evaluateAll((buttons) =>
+      buttons
+        .filter((button) => {
+          const { left, right } = button.getBoundingClientRect();
+          return left < 0 || right > window.innerWidth;
+        })
+        .map((button) => button.innerText)
+    );
+    expect(clipped).toEqual([]);
+
+    await page.setViewportSize({ width: 820, height: 1000 });
+    const rows = page
+      .getByRole("region", { name: "Latest decisions", exact: true })
+      .getByRole("listitem");
+    await expect(rows.first()).toBeVisible();
+    const collisions = await rows.evaluateAll((items) =>
+      items
+        .filter((item) => {
+          const cells = Array.from(item.children, (cell) =>
+            cell.getBoundingClientRect()
+          );
+          return cells.some(
+            (cell, i) =>
+              cell.left < 0 ||
+              cell.right > window.innerWidth ||
+              cells
+                .slice(i + 1)
+                .some(
+                  (other) =>
+                    other.width > 0 &&
+                    cell.width > 0 &&
+                    cell.right > other.left &&
+                    cell.left < other.right &&
+                    cell.bottom > other.top &&
+                    cell.top < other.bottom
+                )
+          );
+        })
+        .map((item) => item.innerText)
+    );
+    expect(collisions).toEqual([]);
   });
 
   test("does not play the home page's slideshow under reduced motion", async ({

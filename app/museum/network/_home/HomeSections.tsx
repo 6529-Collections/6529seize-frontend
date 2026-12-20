@@ -280,20 +280,20 @@ export function HomeDecisions({
           label: t(locale, "museum.catalogue.home.allDecisions"),
         }}
       />
-      <ol className="tw-m-0 tw-list-none tw-p-0">
+      <ol className="tw-m-0 tw-list-none tw-p-0 tw-@container/decisions">
         {latest.map((decision) => {
           const date = formatRecordDate(decision.date);
           return (
             <li
               key={decision.href}
-              className="tw-grid tw-gap-x-6 tw-gap-y-1 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-900 tw-py-4 first:tw-border-t-0 first:tw-pt-0 md:tw-grid-cols-[11rem_minmax(0,1fr)_auto_7rem] md:tw-items-baseline"
+              className="tw-grid tw-gap-x-6 tw-gap-y-1 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-900 tw-py-4 first:tw-border-t-0 first:tw-pt-0 @[42rem]/decisions:tw-grid-cols-[11rem_minmax(0,1fr)_auto_7rem] @[42rem]/decisions:tw-items-baseline"
             >
               <span className="tw-text-sm tw-tabular-nums tw-text-iron-400">
                 {date}
               </span>
               <Link
                 href={decision.href}
-                className={`${NAME_LINK} tw-text-lg tw-font-medium tw-leading-snug tw-text-iron-50`}
+                className={`${NAME_LINK} tw-[overflow-wrap:anywhere] tw-min-w-0 tw-text-lg tw-font-medium tw-leading-snug tw-text-iron-50`}
               >
                 {decisionName(decision)}
               </Link>
@@ -302,7 +302,7 @@ export function HomeDecisions({
                   <StatusLabel status={decision.outcome} />
                 )}
               </span>
-              <span className="tw-text-sm tw-tabular-nums tw-text-iron-400 md:tw-text-right">
+              <span className="tw-text-sm tw-tabular-nums tw-text-iron-400 @[42rem]/decisions:tw-text-right">
                 {decision.voters === null
                   ? null
                   : countText(
