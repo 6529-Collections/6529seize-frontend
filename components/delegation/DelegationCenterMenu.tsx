@@ -2,6 +2,7 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/profile-display";
 
+import "@/i18n/namespaces/safe-collecting-network";
 import { isWalletConnectionResolving } from "@/components/auth/authResolution";
 import AuthLoadingPlaceholder from "@/components/auth/AuthLoadingPlaceholder";
 import NftDelegationMoveNotice from "@/components/identity-move/NftDelegationMoveNotice";

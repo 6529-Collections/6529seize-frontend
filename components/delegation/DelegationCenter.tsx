@@ -1,5 +1,7 @@
 "use client";
 
+import "@/i18n/namespaces/delegation-consolidation-builder";
+import "@/i18n/namespaces/safe-collecting-network";
 import { getSafeCollectingSectionPath } from "@/components/delegation/safe-collecting-routes";
 
 import Image from "next/image";

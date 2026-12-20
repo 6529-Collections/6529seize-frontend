@@ -12,10 +12,6 @@ import { EN_US_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { EN_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
 import { EN_US_ARTWORK_SHARE_MESSAGES as artworkShareMessages } from "@/i18n/messages/artwork-share";
 import pageShareMessages from "@/i18n/catalogs/page-share/en-US.json";
-import profileCmsAgentMessages from "@/i18n/messages/profileCmsAgent.en-US.json";
-import studioTemplateDescriptions from "@/i18n/messages/studioTemplateDescriptions.en-US.json";
-import profileCmsStudioUploadMessages from "@/i18n/messages/profileCmsStudioUpload.en-US.json";
-import studioWalletImportMessages from "@/i18n/messages/studioWalletImport.en-US.json";
 import appWalletRecoveryFilesMessages from "@/i18n/messages/appWalletRecoveryFiles.en-US.json";
 /* eslint max-lines: "off" */
 import profileCmsStudioMessages from "@/i18n/messages/profileCmsStudio.en-US.json";
@@ -40,8 +36,6 @@ import aboutMessages from "@/i18n/messages/about.en-US.json";
 import homeNewcomerMessages from "@/i18n/messages/homeNewcomer.en-US.json";
 import join6529Messages from "@/i18n/messages/join6529.en-US.json";
 import identityGettingStartedMessages from "@/i18n/messages/identityGettingStarted.en-US.json";
-import safeCollectingMessages from "@/i18n/messages/safeCollecting.en-US.json";
-import delegationTapGuideMessages from "@/i18n/messages/delegationTapGuide.en-US.json";
 import pageMetadataMessages from "@/i18n/messages/pageMetadata.en-US.json";
 import toolsMessages from "@/i18n/messages/tools.en-US.json";
 import utcScheduleMessages from "@/i18n/messages/utcSchedule.en-US.json";
@@ -74,7 +68,6 @@ import { ARTWORK_DOCUMENTATION_INTEGRATION_MESSAGES } from "@/i18n/messages/artw
 import { COLLECT_MESSAGES } from "@/i18n/messages/collect";
 import { COLLECT_TDH_TARGET_MESSAGES } from "@/i18n/messages/collect-tdh-target";
 import { DROP_FORGE_ADMIN_MESSAGES } from "@/i18n/messages/drop-forge-admins";
-import { DELEGATION_CONSOLIDATION_BUILDER_MESSAGES } from "@/i18n/messages/delegation-consolidation-builder";
 
 type MessageEntry = readonly [key: string, value: string];
 
@@ -3578,7 +3571,6 @@ export const EN_US_ROOT_MESSAGES = {
   ...COMPETITION_MESSAGES,
   ...EN_DROP_REQUIREMENT_MESSAGES,
   ...EN_US_DROP_METADATA_MESSAGES,
-  ...DELEGATION_CONSOLIDATION_BUILDER_MESSAGES,
   "delegation.consolidation.instructions.title":
     "Every pair of wallets · both directions",
   "delegation.consolidation.instructions.steps":
@@ -3676,10 +3668,6 @@ export const EN_US_ROOT_MESSAGES = {
   ...COLLECT_TDH_TARGET_MESSAGES,
   ...DROP_FORGE_ADMIN_MESSAGES,
   ...profileCmsStudioMessages,
-  ...profileCmsAgentMessages,
-  ...studioTemplateDescriptions,
-  ...profileCmsStudioUploadMessages,
-  ...studioWalletImportMessages,
   ...appWalletRecoveryFilesMessages,
   "nftActivity.loading": "Loading NFT activity…",
   "nftActivity.error": "Could not load NFT activity.",
@@ -5500,8 +5488,6 @@ export const EN_US_ROOT_MESSAGES = {
   ...USER_RATE_MESSAGES,
   ...aboutMessages,
   ...emmaSnapshotsMessages,
-  ...safeCollectingMessages,
-  ...delegationTapGuideMessages,
   ...pageMetadataMessages,
   ...toolsMessages,
   ...utcScheduleMessages,
