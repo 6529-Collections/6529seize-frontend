@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/about-collections";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, tRich, type MessageKey } from "@/i18n/messages";
