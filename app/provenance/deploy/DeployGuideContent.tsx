@@ -312,13 +312,14 @@ export default function DeployGuideContent({
           <span className="tw-text-sm tw-font-medium tw-text-iron-200">
             {t(locale, "provenance.site.guide.second.commands")}
           </span>
-          <pre
-            tabIndex={0}
+          <textarea
+            readOnly
+            wrap="off"
+            rows={release.commands.split("\n").length}
+            value={release.commands}
             aria-label={t(locale, "provenance.site.guide.second.commands")}
-            className="tw-m-0 tw-max-w-full tw-overflow-x-auto tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-black tw-p-3 tw-font-mono tw-text-xs tw-leading-5 tw-text-iron-100"
-          >
-            {release.commands}
-          </pre>
+            className="tw-m-0 tw-w-full tw-max-w-full tw-resize-y tw-overflow-x-auto tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-black tw-p-3 tw-font-mono tw-text-xs tw-leading-5 tw-text-iron-100 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+          />
         </div>
         <p className={`${PROSE} [overflow-wrap:anywhere]`}>
           {t(locale, "provenance.site.guide.second.expect", {

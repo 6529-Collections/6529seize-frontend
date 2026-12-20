@@ -146,7 +146,7 @@ function TransferSingleActionsImpl(
     if (contractType === ContractType.ERC721) {
       return t(locale, "artBrowse.transfer");
     }
-    const count = selectedQty > 1 ? selectedQty : 1;
+    const count = Math.max(1, selectedQty || 1);
     const category = selectPluralCategory(locale, count);
     const form =
       category === "one" || category === "few" || category === "many"

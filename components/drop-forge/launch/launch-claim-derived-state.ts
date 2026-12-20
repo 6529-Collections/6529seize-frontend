@@ -182,12 +182,19 @@ export function getLaunchActionCompletionState({
   };
 }
 
+function isInitialPhaseAction(
+  phase: "" | LaunchPhaseKey,
+  initialized: boolean
+): boolean {
+  return phase === "phase0" && !initialized;
+}
+
 export function getSelectedPhaseActionLabel(
   selectedPhase: "" | LaunchPhaseKey,
   isInitialized: boolean,
   locale: SupportedLocale = DEFAULT_LOCALE
 ): string {
-  return selectedPhase === "phase0" && !isInitialized
+  return isInitialPhaseAction(selectedPhase, isInitialized)
     ? t(locale, "dropForge.feedback.initialAction")
     : t(locale, "dropForge.updateOnChainAction");
 }
@@ -200,7 +207,7 @@ export function getSelectedPhaseIsUpdateAction(
 ): boolean {
   return Boolean(
     selectedPhaseConfig &&
-    !(selectedPhaseConfig.key === "phase0" && !isInitialized)
+    !isInitialPhaseAction(selectedPhaseConfig.key, isInitialized)
   );
 }
 

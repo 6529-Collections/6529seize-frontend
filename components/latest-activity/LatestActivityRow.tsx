@@ -48,6 +48,14 @@ import {
 } from "@/components/nextGen/nextgen_addresses";
 import { normalizeNextgenTokenID } from "../nextGen/nextgen_helpers";
 
+function transferMessageKey(
+  item: ReactNode,
+  withItem: MessageKey,
+  withoutItem: MessageKey
+): MessageKey {
+  return item ? withItem : withoutItem;
+}
+
 function ActivityTooltipText({ message }: { readonly message: MessageKey }) {
   const locale = useBrowserLocale();
   return <>{t(locale, message)}</>;
@@ -349,25 +357,35 @@ export default function LatestActivityRow(props: Readonly<Props>) {
     const item = printTokenDetails();
     let key: MessageKey;
     if (isMint() && props.tr.value > 0) {
-      key = item
-        ? "networkBrowse.activity.seized"
-        : "networkBrowse.activity.seizedWithoutItem";
+      key = transferMessageKey(
+        item,
+        "networkBrowse.activity.seized",
+        "networkBrowse.activity.seizedWithoutItem"
+      );
     } else if (isMint()) {
-      key = item
-        ? "networkBrowse.activity.airdrop"
-        : "networkBrowse.activity.airdropWithoutItem";
+      key = transferMessageKey(
+        item,
+        "networkBrowse.activity.airdrop",
+        "networkBrowse.activity.airdropWithoutItem"
+      );
     } else if (isBurn()) {
-      key = item
-        ? "networkBrowse.activity.burnt"
-        : "networkBrowse.activity.burntWithoutItem";
+      key = transferMessageKey(
+        item,
+        "networkBrowse.activity.burnt",
+        "networkBrowse.activity.burntWithoutItem"
+      );
     } else if (props.tr.value > 0) {
-      key = item
-        ? "networkBrowse.activity.bought"
-        : "networkBrowse.activity.boughtWithoutItem";
+      key = transferMessageKey(
+        item,
+        "networkBrowse.activity.bought",
+        "networkBrowse.activity.boughtWithoutItem"
+      );
     } else {
-      key = item
-        ? "networkBrowse.activity.received"
-        : "networkBrowse.activity.receivedWithoutItem";
+      key = transferMessageKey(
+        item,
+        "networkBrowse.activity.received",
+        "networkBrowse.activity.receivedWithoutItem"
+      );
     }
 
     return (
@@ -415,16 +433,20 @@ export default function LatestActivityRow(props: Readonly<Props>) {
     if (isNullAddress(props.tr.from_address)) {
       if (props.tr.value > 0) {
         return describeTransfer(
-          item
-            ? "networkBrowse.activity.nextSeizedPaid"
-            : "networkBrowse.activity.nextSeizedPaidWithoutItem",
+          transferMessageKey(
+            item,
+            "networkBrowse.activity.nextSeizedPaid",
+            "networkBrowse.activity.nextSeizedPaidWithoutItem"
+          ),
           item
         );
       }
       return describeTransfer(
-        item
-          ? "networkBrowse.activity.nextSeized"
-          : "networkBrowse.activity.nextSeizedWithoutItem",
+        transferMessageKey(
+          item,
+          "networkBrowse.activity.nextSeized",
+          "networkBrowse.activity.nextSeizedWithoutItem"
+        ),
         item
       );
     }
@@ -432,32 +454,40 @@ export default function LatestActivityRow(props: Readonly<Props>) {
     if (isBurn()) {
       if (props.tr.value > 0) {
         return describeTransfer(
-          item
-            ? "networkBrowse.activity.nextBurntPaid"
-            : "networkBrowse.activity.nextBurntPaidWithoutItem",
+          transferMessageKey(
+            item,
+            "networkBrowse.activity.nextBurntPaid",
+            "networkBrowse.activity.nextBurntPaidWithoutItem"
+          ),
           item
         );
       }
       return describeTransfer(
-        item
-          ? "networkBrowse.activity.nextBurnt"
-          : "networkBrowse.activity.nextBurntWithoutItem",
+        transferMessageKey(
+          item,
+          "networkBrowse.activity.nextBurnt",
+          "networkBrowse.activity.nextBurntWithoutItem"
+        ),
         item
       );
     }
 
     if (props.tr.value === 0) {
       return describeTransfer(
-        item
-          ? "networkBrowse.activity.nextTransferred"
-          : "networkBrowse.activity.nextTransferredWithoutItem",
+        transferMessageKey(
+          item,
+          "networkBrowse.activity.nextTransferred",
+          "networkBrowse.activity.nextTransferredWithoutItem"
+        ),
         item
       );
     }
     return describeTransfer(
-      item
-        ? "networkBrowse.activity.nextPurchased"
-        : "networkBrowse.activity.nextPurchasedWithoutItem",
+      transferMessageKey(
+        item,
+        "networkBrowse.activity.nextPurchased",
+        "networkBrowse.activity.nextPurchasedWithoutItem"
+      ),
       item
     );
   }

@@ -16,7 +16,7 @@ export default function Countdown({ timestamp }: CountdownProps) {
 
   useEffect(() => {
     const intervalId = setInterval(() => {
-      const difference = timestamp - new Date().getTime();
+      const difference = timestamp - Date.now();
       setRemaining(difference);
       if (difference <= 0) clearInterval(intervalId);
     }, 1000);

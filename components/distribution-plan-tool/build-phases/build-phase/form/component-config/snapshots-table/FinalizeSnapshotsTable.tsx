@@ -110,6 +110,26 @@ export default function FinalizeSnapshotsTable({
         );
         const snapshotsCount = groupSnapshot.excludeSnapshots.length;
         const componentsCount = groupSnapshot.excludeComponentWinners.length;
+        let excludeSnapshotsText = "";
+        if (snapshotsCount > 0) {
+          excludeSnapshotsText = t(
+            locale,
+            selectPluralCategory(locale, snapshotsCount) === "one"
+              ? "distributionPlanActions.snapshotsOne"
+              : "distributionPlanActions.snapshotsOther",
+            { count: formatInteger(locale, snapshotsCount) }
+          );
+        }
+        let excludeComponentWinnersText = "";
+        if (componentsCount > 0) {
+          excludeComponentWinnersText = t(
+            locale,
+            selectPluralCategory(locale, componentsCount) === "one"
+              ? "distributionPlanActions.componentsOne"
+              : "distributionPlanActions.componentsOther",
+            { count: formatInteger(locale, componentsCount) }
+          );
+        }
         return {
           groupSnapshotId: groupSnapshot.groupSnapshotId ?? "",
           snapshot: snapshot ?? null,
@@ -117,25 +137,9 @@ export default function FinalizeSnapshotsTable({
             snapshotId: ss.snapshotId,
             snapshotType: ss.snapshotType,
           })),
-          excludeSnapshotsText: snapshotsCount
-            ? t(
-                locale,
-                selectPluralCategory(locale, snapshotsCount) === "one"
-                  ? "distributionPlanActions.snapshotsOne"
-                  : "distributionPlanActions.snapshotsOther",
-                { count: formatInteger(locale, snapshotsCount) }
-              )
-            : "",
+          excludeSnapshotsText,
           excludeComponentWinners: groupSnapshot.excludeComponentWinners,
-          excludeComponentWinnersText: componentsCount
-            ? t(
-                locale,
-                selectPluralCategory(locale, componentsCount) === "one"
-                  ? "distributionPlanActions.componentsOne"
-                  : "distributionPlanActions.componentsOther",
-                { count: formatInteger(locale, componentsCount) }
-              )
-            : "",
+          excludeComponentWinnersText,
           requiredTokens: groupSnapshot.tokenIds ?? null,
           topHoldersFilter: getTopHoldersFilter({
             type: groupSnapshot.topHoldersFilter?.type ?? null,
