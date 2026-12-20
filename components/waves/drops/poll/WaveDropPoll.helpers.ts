@@ -49,14 +49,17 @@ export const getPollClosingLabel = (
   locale: MessageLocale
 ): string => {
   const { timePart, isFuture } = getTimeUntilPart(poll.closing_time);
-  const time = timePart
-    ? formatRelativeTime(
-        locale,
-        isFuture ? timePart.value : -timePart.value,
-        timePart.unit,
-        { numeric: "always" }
-      )
-    : t(locale, "groupCriteria.card.justNow");
+  let time: string;
+  if (timePart) {
+    time = formatRelativeTime(
+      locale,
+      isFuture ? timePart.value : -timePart.value,
+      timePart.unit,
+      { numeric: "always" }
+    );
+  } else {
+    time = t(locale, "groupCriteria.card.justNow");
+  }
   return t(
     locale,
     poll.is_open
@@ -78,7 +81,9 @@ export const getVoteCountLabel = (
       return t(locale, "waveStreamControls.poll.votes.few", { count });
     case "many":
       return t(locale, "waveStreamControls.poll.votes.many", { count });
-    default:
+    case "zero":
+    case "two":
+    case "other":
       return t(locale, "waveStreamControls.poll.votes.other", { count });
   }
 };

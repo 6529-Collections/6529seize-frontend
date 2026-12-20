@@ -12,6 +12,7 @@ import { sanitizeErrorForUser } from "@/utils/error-sanitizer";
 
 const DEFAULT_TOAST_AUTO_CLOSE_MS = 3000;
 const ERROR_TOAST_AUTO_CLOSE_MS = 8000;
+const RETRY_MESSAGE_KEY = "common.pleaseTryAgain";
 
 export const getToastAutoClose = (type: TypeOptions): number =>
   type === "error" ? ERROR_TOAST_AUTO_CLOSE_MS : DEFAULT_TOAST_AUTO_CLOSE_MS;
@@ -337,7 +338,7 @@ export const getFriendlyToastContent = ({
   if (includesAny(lowerMessage, ["timeout", "timed out"])) {
     return {
       title: t(locale, "interface.feedback.timeout"),
-      description: t(locale, "common.pleaseTryAgain"),
+      description: t(locale, RETRY_MESSAGE_KEY),
       details: normalized,
     };
   }
@@ -353,7 +354,7 @@ export const getFriendlyToastContent = ({
   if (lowerMessage.includes("something went wrong")) {
     return {
       title: t(locale, "interface.feedback.incomplete"),
-      description: t(locale, "common.pleaseTryAgain"),
+      description: t(locale, RETRY_MESSAGE_KEY),
     };
   }
 
@@ -368,7 +369,7 @@ export const getFriendlyToastContent = ({
   if (failedWithDetails) {
     return {
       title: toCouldntTitle(failedWithDetails.action, locale),
-      description: t(locale, "common.pleaseTryAgain"),
+      description: t(locale, RETRY_MESSAGE_KEY),
       details: normalizeToastText(failedWithDetails.details),
     };
   }
@@ -377,7 +378,7 @@ export const getFriendlyToastContent = ({
   if (errorAction) {
     return {
       title: toCouldntTitle(errorAction, locale),
-      description: t(locale, "common.pleaseTryAgain"),
+      description: t(locale, RETRY_MESSAGE_KEY),
     };
   }
 
@@ -385,13 +386,13 @@ export const getFriendlyToastContent = ({
   if (failedAction) {
     return {
       title: toCouldntTitle(failedAction, locale),
-      description: t(locale, "common.pleaseTryAgain"),
+      description: t(locale, RETRY_MESSAGE_KEY),
     };
   }
 
   return {
     title: t(locale, "interface.feedback.incomplete"),
-    description: t(locale, "common.pleaseTryAgain"),
+    description: t(locale, RETRY_MESSAGE_KEY),
     details: normalized,
   };
 };

@@ -11,7 +11,7 @@ import "@/i18n/namespaces/legal-reader";
 import "@/i18n/namespaces/legal-terms";
 import { referenceSections, type ReferenceLine } from "./eulaReferenceSections";
 
-const referenceVersion = ApiEulaVersion._20260824;
+const referenceVersions = new Set<ApiEulaVersion>([ApiEulaVersion._20260824]);
 const phases = ["phase0", "phase1", "phase2", "public"] as const;
 
 const readerKeys: readonly MessageKey[] = [
@@ -80,7 +80,7 @@ export default function EULAReferenceArticle() {
   const labelId = useId();
   const noticeId = useId();
   const bodyId = useId();
-  if (!available || CURRENT_EULA_VERSION !== referenceVersion) return null;
+  if (!available || !referenceVersions.has(CURRENT_EULA_VERSION)) return null;
 
   return (
     <article
@@ -90,7 +90,7 @@ export default function EULAReferenceArticle() {
     >
       <h2 id={titleId}>{t(locale, "eula.modal.title")}</h2>
       <p>
-        {t(locale, "eula.modal.lastUpdated", { version: referenceVersion })}
+        {t(locale, "eula.modal.lastUpdated", { version: CURRENT_EULA_VERSION })}
       </p>
       <div id={noticeId}>
         <p>{t(locale, "legal.reader.notice")}</p>
