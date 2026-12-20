@@ -13,6 +13,7 @@ import {
 import { getBuilderFieldIdForIssuePath } from "@/lib/profile-cms/builder/package";
 import type { CmsValidationIssueV1 } from "@/lib/profile-cms/protocol/v1";
 
+import { getValidationIssueMessage } from "./getValidationIssueMessage";
 import { focusField } from "@/components/profile-cms-builder/ProfileCmsBuilderControls";
 
 export function ValidationPanel({
@@ -67,7 +68,7 @@ function ValidationIssueItem({
         {t(locale, getValidationSeverityKey(issue.severity))} · {issue.code}
       </p>
       <p className="tw-mt-1 tw-text-sm tw-leading-6 tw-text-iron-300">
-        {issue.message}
+        {getValidationIssueMessage(locale, issue)}
       </p>
       <p className="tw-mt-1 tw-font-mono tw-text-xs tw-text-iron-500">
         {issue.path}

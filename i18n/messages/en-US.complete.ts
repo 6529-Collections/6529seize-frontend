@@ -1,3 +1,8 @@
+import { ABOUT_FAQ_MESSAGES } from "@/i18n/namespaces/about-faq";
+import { ABOUT_NAKAMOTO_THRESHOLD_MESSAGES } from "@/i18n/namespaces/about-nakamoto-threshold";
+import { ABOUT_APPLY_MESSAGES } from "@/i18n/namespaces/about-apply";
+import { ABOUT_DATA_DECENTRALIZATION_MESSAGES } from "@/i18n/namespaces/about-data-decentralization";
+import { ABOUT_CONTACT_MESSAGES } from "@/i18n/namespaces/about-contact";
 import { EN_US_ROOT_MESSAGES } from "@/i18n/messages/en-US";
 import { AI_DOWNLOAD_MESSAGES } from "@/i18n/namespaces/ai-download";
 import { ALLOWLIST_PICKER_MESSAGES } from "@/i18n/namespaces/allowlist-picker";
@@ -77,6 +82,11 @@ import { XTDH_RECORD_MESSAGES } from "@/i18n/namespaces/xtdh-record";
  */
 export const EN_US_MESSAGES = {
   ...EN_US_ROOT_MESSAGES,
+  ...ABOUT_FAQ_MESSAGES,
+  ...ABOUT_NAKAMOTO_THRESHOLD_MESSAGES,
+  ...ABOUT_APPLY_MESSAGES,
+  ...ABOUT_DATA_DECENTRALIZATION_MESSAGES,
+  ...ABOUT_CONTACT_MESSAGES,
   ...AI_DOWNLOAD_MESSAGES,
   ...ALLOWLIST_PICKER_MESSAGES,
   ...APPROVALS_MESSAGES,

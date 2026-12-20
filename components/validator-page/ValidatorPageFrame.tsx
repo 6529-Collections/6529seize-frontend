@@ -37,6 +37,7 @@ export default function ValidatorPageFrame({
 }) {
   return (
     <main
+      lang={current ? "en-US" : undefined}
       className={`tailwind-scope ${ABOUT_PAGE_SURFACE_CLASS_NAME} tw-text-iron-300`}
     >
       <div className="tw-mx-auto tw-w-full tw-max-w-4xl tw-px-4 tw-pb-20 tw-pt-6 sm:tw-px-6 sm:tw-pt-10 lg:tw-px-8">
@@ -75,7 +76,7 @@ export function ValidatorPageHeader({
   title,
   children,
 }: {
-  readonly eyebrow: string;
+  readonly eyebrow: ReactNode;
   readonly title: string;
   readonly children?: ReactNode;
 }) {

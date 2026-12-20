@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState, type ReactNode } from "react";
 
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 
 /**
  * What a conditional entry's row on /ai/models/pinned shows in place of its
@@ -36,6 +36,7 @@ export type AiPinnedWhereText = {
 };
 
 export type AiPinnedGateText = {
+  readonly locale?: MessageLocale;
   readonly accept: AiPinnedAcceptText;
   readonly notOffered: AiPinnedNotOfferedText;
   readonly where: AiPinnedWhereText;
@@ -111,17 +112,26 @@ const WITH_THE = new Set([
  * @api A country's name for the middle of a sentence, or null for none.
  * Tests read it.
  */
-export function aiPinnedCountryWords(code: string | null): string | null {
+export function aiPinnedCountryWords(
+  code: string | null,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string | null {
   if (!code) {
     return null;
   }
   let name: string;
   try {
-    name = REGIONS.of(code) ?? code;
+    const regions =
+      locale === DEFAULT_LOCALE
+        ? REGIONS
+        : new Intl.DisplayNames([locale], { type: "region" });
+    name = regions.of(code) ?? code;
   } catch {
     return code;
   }
-  return WITH_THE.has(code) && name !== code ? `the ${name}` : name;
+  return locale.startsWith("en-") && WITH_THE.has(code) && name !== code
+    ? `the ${name}`
+    : name;
 }
 
 /** Fills "{name}" slots in a string the server rendered. */
@@ -310,7 +320,7 @@ export function Gate({
       </div>
     );
   } else {
-    const country = aiPinnedCountryWords(where.country);
+    const country = aiPinnedCountryWords(where.country, text.locale);
     body = where.allowed ? (
       <AcceptLicense
         row={row}

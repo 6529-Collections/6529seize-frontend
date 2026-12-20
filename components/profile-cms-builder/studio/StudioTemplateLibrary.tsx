@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/profile-cms-builder";
 import { useMemo, useState } from "react";
 
 import CmsSiteRenderer from "@/components/profile-cms/CmsSiteRenderer";
@@ -16,6 +17,20 @@ import type {
   CmsStudioTemplateFamily,
 } from "@/lib/profile-cms/studio/template-types";
 import { StudioButton, StudioSelect } from "./StudioControls";
+
+const TEMPLATE_NAMES = new Map<string, MessageKey>([
+  ["personal-v2", "profileCms.builder.templateName.personal"],
+  ["artist-v2", "profileCms.builder.templateName.artist"],
+  ["collector-v2", "profileCms.builder.templateName.collector"],
+  ["meme-v2", "profileCms.builder.templateName.meme"],
+  ["organization-v2", "profileCms.builder.templateName.organization"],
+  ["fund-v2", "profileCms.builder.templateName.fund"],
+]);
+
+function getTemplateName(locale: SupportedLocale, template: CmsStudioTemplate) {
+  const key = TEMPLATE_NAMES.get(template.id);
+  return key ? t(locale, key) : template.name;
+}
 
 const FAMILIES: readonly (CmsStudioTemplateFamily | "all" | "memes")[] = [
   "all",
@@ -143,7 +158,7 @@ function AvailableTemplateLibrary({
             <div className="tw-space-y-2 tw-p-5">
               <div className="tw-flex tw-items-center tw-justify-between tw-gap-3">
                 <h3 className="tw-m-0 tw-text-lg tw-font-semibold tw-text-white">
-                  {template.name}
+                  {getTemplateName(locale, template)}
                 </h3>
                 <span className="tw-text-iron-400" aria-hidden="true">
                   ↗
@@ -175,7 +190,7 @@ function AvailableTemplateLibrary({
                 <StudioButton
                   onClick={() => setSelectedId(template.id)}
                   label={t(locale, "profileCms.studio.previewTemplate", {
-                    name: template.name,
+                    name: getTemplateName(locale, template),
                   })}
                 >
                   {t(locale, "profileCms.studio.preview")}
@@ -183,7 +198,7 @@ function AvailableTemplateLibrary({
                 <StudioButton
                   primary
                   label={t(locale, "profileCms.studio.useTemplateNamed", {
-                    name: template.name,
+                    name: getTemplateName(locale, template),
                   })}
                   onClick={() =>
                     onUse(instantiateCmsStudioTemplate(template.id, handle))
@@ -253,13 +268,13 @@ function TemplatePreview({
           ← {t(locale, "profileCms.studio.backToTemplates")}
         </StudioButton>
         <span className="-tw-order-1 tw-basis-full tw-text-base tw-font-semibold tw-text-white sm:tw-order-none sm:tw-basis-auto sm:tw-text-lg">
-          {template.name}
+          {getTemplateName(locale, template)}
         </span>
         <StudioButton
           primary
           onClick={onUse}
           label={t(locale, "profileCms.studio.useTemplateNamed", {
-            name: template.name,
+            name: getTemplateName(locale, template),
           })}
         >
           {t(locale, "profileCms.studio.useTemplate")}

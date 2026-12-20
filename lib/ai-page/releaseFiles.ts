@@ -1,7 +1,7 @@
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/ai-download";
 import type { AiRelease, AiReleaseFile, AiSystem } from "./releaseFeed";
-
-// What the pages say about each file. The words are en-US only for now, as
-// the validator's file descriptions are; see ops/docs/ai-download-page.md.
 
 /** The packages the page offers as a button, one per system. */
 export type AiInstallerKind =
@@ -43,97 +43,105 @@ type InstallerRule = Omit<AiInstaller, "file"> & {
   readonly pattern: RegExp;
 };
 
-const DEB = "Debian package";
-const DEB_NEEDS = "Ubuntu 22.04, Debian 12 or newer";
+function getInstallers(locale: MessageLocale) {
+  const DEB = t(locale, "ai.files.description.debian");
+  const DEB_NEEDS = t(locale, "ai.files.description.debianNeeds");
 
-const INSTALLERS: readonly InstallerRule[] = [
-  {
-    kind: "macos",
-    family: "mac",
-    system: "macos-arm64",
-    pattern: /\.dmg$/,
-    label: "Disk image",
-    detail: "Apple silicon",
-    needs: "macOS 13.3 or later, Apple silicon",
-  },
-  {
-    kind: "windows",
-    family: "windows",
-    system: "windows-x64",
-    pattern: /-setup\.exe$/,
-    label: "Installer",
-    detail: "64-bit Intel or AMD",
-    needs: "Windows 10 or 11, 64-bit",
-  },
-  {
-    kind: "linux-x64",
-    family: "linux",
-    system: "linux-x86_64-cpu",
-    pattern: /_amd64\.deb$/,
-    label: DEB,
-    detail: DEB_NEEDS,
-    needs: `${DEB_NEEDS}, x86-64`,
-  },
-  {
-    kind: "linux-x64-cuda",
-    family: "linux",
-    system: "linux-x86_64-cuda",
-    pattern: /_amd64\.deb$/,
-    label: DEB,
-    detail: DEB_NEEDS,
-    needs: `${DEB_NEEDS}, NVIDIA driver 575 or later`,
-  },
-  {
-    kind: "linux-arm64",
-    family: "linux",
-    system: "linux-arm64-cpu",
-    pattern: /_arm64\.deb$/,
-    label: DEB,
-    detail: DEB_NEEDS,
-    needs: `${DEB_NEEDS}, 64-bit ARM`,
-  },
-  // 64-bit ARM with an NVIDIA GPU, such as NVIDIA's DGX Spark.
-  {
-    kind: "linux-arm64-cuda",
-    family: "linux",
-    system: "linux-arm64-cuda",
-    pattern: /_arm64\.deb$/,
-    label: DEB,
-    detail: DEB_NEEDS,
-    needs: `${DEB_NEEDS}, 64-bit ARM, NVIDIA driver 575 or later`,
-  },
-];
+  const INSTALLERS: readonly InstallerRule[] = [
+    {
+      kind: "macos",
+      family: "mac",
+      system: "macos-arm64",
+      pattern: /\.dmg$/,
+      label: t(locale, "ai.files.description.disk"),
+      detail: "Apple silicon",
+      needs: t(locale, "ai.files.description.macNeeds"),
+    },
+    {
+      kind: "windows",
+      family: "windows",
+      system: "windows-x64",
+      pattern: /-setup\.exe$/,
+      label: t(locale, "ai.files.description.installer"),
+      detail: t(locale, "ai.files.description.windowsDetail"),
+      needs: t(locale, "ai.files.description.windowsNeeds"),
+    },
+    {
+      kind: "linux-x64",
+      family: "linux",
+      system: "linux-x86_64-cpu",
+      pattern: /_amd64\.deb$/,
+      label: DEB,
+      detail: DEB_NEEDS,
+      needs: t(locale, "ai.files.description.linuxX64"),
+    },
+    {
+      kind: "linux-x64-cuda",
+      family: "linux",
+      system: "linux-x86_64-cuda",
+      pattern: /_amd64\.deb$/,
+      label: DEB,
+      detail: DEB_NEEDS,
+      needs: t(locale, "ai.files.description.linuxCuda"),
+    },
+    {
+      kind: "linux-arm64",
+      family: "linux",
+      system: "linux-arm64-cpu",
+      pattern: /_arm64\.deb$/,
+      label: DEB,
+      detail: DEB_NEEDS,
+      needs: t(locale, "ai.files.description.linuxArm"),
+    },
+    // 64-bit ARM with an NVIDIA GPU, such as NVIDIA's DGX Spark.
+    {
+      kind: "linux-arm64-cuda",
+      family: "linux",
+      system: "linux-arm64-cuda",
+      pattern: /_arm64\.deb$/,
+      label: DEB,
+      detail: DEB_NEEDS,
+      needs: t(locale, "ai.files.description.linuxArmCuda"),
+    },
+  ];
 
-const ARCHIVE_DETAILS: Readonly<Record<AiSystem, string>> = {
-  "macos-arm64": "Apple silicon",
-  "windows-x64": "64-bit Intel or AMD",
-  "linux-x86_64-cpu": "Any Linux with systemd",
-  "linux-x86_64-cuda": "Any Linux with systemd",
-  "linux-arm64-cpu": "Any Linux with systemd",
-  "linux-arm64-cuda": "Any Linux with systemd",
-};
+  return INSTALLERS;
+}
+function describeOther(
+  file: AiReleaseFile,
+  locale: MessageLocale
+): AiFileEntry {
+  const ARCHIVE_DETAILS: Readonly<Record<AiSystem, string>> = {
+    "macos-arm64": "Apple silicon",
+    "windows-x64": t(locale, "ai.files.description.windowsDetail"),
+    "linux-x86_64-cpu": t(locale, "ai.files.description.linux"),
+    "linux-x86_64-cuda": t(locale, "ai.files.description.linux"),
+    "linux-arm64-cpu": t(locale, "ai.files.description.linux"),
+    "linux-arm64-cuda": t(locale, "ai.files.description.linux"),
+  };
 
-const FAMILY_OF_SYSTEM: Readonly<Record<AiSystem, AiFileFamily>> = {
-  "macos-arm64": "mac",
-  "windows-x64": "windows",
-  "linux-x86_64-cpu": "linux",
-  "linux-x86_64-cuda": "linux",
-  "linux-arm64-cpu": "linux",
-  "linux-arm64-cuda": "linux",
-};
+  const FAMILY_OF_SYSTEM: Readonly<Record<AiSystem, AiFileFamily>> = {
+    "macos-arm64": "mac",
+    "windows-x64": "windows",
+    "linux-x86_64-cpu": "linux",
+    "linux-x86_64-cuda": "linux",
+    "linux-arm64-cpu": "linux",
+    "linux-arm64-cuda": "linux",
+  };
 
-const CHECK_FILES: Readonly<Record<string, string>> = {
-  SHA256SUMS: "The SHA-256 of every file",
-  "SHA256SUMS.sig": "6529 AI's signature of SHA256SUMS",
-  "manifest.json": "What each file holds, and the commit it came from",
-  "NOTES.md": "The release notes in full",
-};
+  const CHECK_FILES: Readonly<Record<string, string>> = {
+    SHA256SUMS: t(locale, "ai.files.description.sums"),
+    "SHA256SUMS.sig": t(locale, "ai.files.description.signature"),
+    "manifest.json": t(locale, "ai.files.description.manifest"),
+    "NOTES.md": t(locale, "ai.files.description.notes"),
+  };
 
-function describeOther(file: AiReleaseFile): AiFileEntry {
   if (file.system) {
     return {
       family: FAMILY_OF_SYSTEM[file.system],
-      label: file.name.endsWith(".tar.gz") ? "Archive" : "Other file",
+      label: file.name.endsWith(".tar.gz")
+        ? t(locale, "ai.files.description.archive")
+        : t(locale, "ai.files.description.other"),
       detail: ARCHIVE_DETAILS[file.system],
       file,
     };
@@ -141,7 +149,7 @@ function describeOther(file: AiReleaseFile): AiFileEntry {
   return {
     family: "checks",
     label: file.name,
-    detail: CHECK_FILES[file.name] ?? "Other file",
+    detail: CHECK_FILES[file.name] ?? t(locale, "ai.files.description.other"),
     file,
   };
 }
@@ -169,7 +177,11 @@ const FAMILY_ORDER: readonly AiFileFamily[] = [
  * Sorts a release's files into the page's buttons, by the system the feed
  * names and the file's name, and into groups for the downloads list.
  */
-export function groupAiReleaseFiles(release: AiRelease): AiReleaseDownloads {
+export function groupAiReleaseFiles(
+  release: AiRelease,
+  locale: MessageLocale = DEFAULT_LOCALE
+): AiReleaseDownloads {
+  const INSTALLERS = getInstallers(locale);
   const installers: AiInstaller[] = [];
   const others: AiFileEntry[] = [];
   for (const file of release.files) {
@@ -186,7 +198,7 @@ export function groupAiReleaseFiles(release: AiRelease): AiReleaseDownloads {
         file,
       });
     } else {
-      others.push(describeOther(file));
+      others.push(describeOther(file, locale));
     }
   }
   const order = INSTALLERS.map((entry) => entry.kind);
