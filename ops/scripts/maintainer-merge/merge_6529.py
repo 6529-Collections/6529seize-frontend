@@ -28,10 +28,14 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def run(*args):
+def run(*args, check_report=False):
     result = subprocess.run(
         args, check=False, capture_output=True, text=True, encoding="utf-8", timeout=90
     )
+    if check_report and result.returncode in (1, 8) and result.stdout.strip():
+        checks = json.loads(result.stdout)
+        if any(c["state"] not in PASSING for c in checks):
+            return result.stdout.strip()
     require(result.returncode == 0, result.stderr.strip() or f"{args[0]} failed")
     return result.stdout.strip()
 
@@ -109,6 +113,30 @@ def validate_pr(pr, expected=None):
     return pr["baseRef"]["target"]["oid"], pr["headRefOid"]
 
 
+def active_team(actor, actors):
+    eligible = {a["actor_id"] for a in actors if a["actor_type"] == "Team"}
+    if not eligible:
+        return None
+    pages = api(f"orgs/{ORG}/teams?per_page=100", "--paginate", "--slurp")
+    for team in (team for page in pages for team in page if team["id"] in eligible):
+        slug = team["slug"]
+        try:
+            relation = api(f"orgs/{ORG}/teams/{slug}/memberships/{actor}")
+        except ValueError as error:
+            if "HTTP 404" in str(error):
+                continue
+            raise
+        if relation["state"] == "active":
+            return slug
+    return None
+
+
+def hidden_actors(group, permissions):
+    # GitHub omits the list for callers without ruleset write access. In that case
+    # we can verify this actor's effective permission, not the whole roster.
+    return "bypass_actors" not in group and permissions.get("admin") is False
+
+
 def authority(repo, actor, permissions, access):
     require(
         access["current_user_can_bypass"] == "pull_requests_only"
@@ -116,7 +144,9 @@ def authority(repo, actor, permissions, access):
         "Expected PR-only permission for the update rule alone.",
     )
     require(permissions["push"], "No push permission for this repository.")
-    actors = access["bypass_actors"]
+    if hidden_actors(access, permissions):
+        return "GitHub PR-only permission (actor list hidden)"
+    actors = access.get("bypass_actors")
     require(
         actors and all(a["bypass_mode"] == "pull_request" for a in actors),
         "Check the merge actor list.",
@@ -126,16 +156,9 @@ def authority(repo, actor, permissions, access):
             role = {2: "maintain", 5: "admin"}.get(entry["actor_id"])
             if role and permissions[role]:
                 return role
-    teams = api(f"orgs/{ORG}/teams?per_page=100")
-    for entry in actors:
-        if entry["actor_type"] == "Team":
-            for team in teams:
-                if team["id"] == entry["actor_id"]:
-                    slug = team["slug"]
-                    relation = api(f"orgs/{ORG}/teams/{slug}/memberships/{actor}")
-                    if relation["state"] == "active":
-                        return slug
-    raise ValueError(f"Could not verify the merge role or team in {repo}.")
+    team = active_team(actor, actors)
+    require(team, f"Could not verify the merge role or team in {repo}.")
+    return team
 
 
 def policy(repo, actor, info):
@@ -162,7 +185,10 @@ def policy(repo, actor, info):
         if rule["type"] != "update":
             require(
                 group["current_user_can_bypass"] == "never"
-                and group["bypass_actors"] == [],
+                and (
+                    group.get("bypass_actors") == []
+                    or hidden_actors(group, info["permissions"])
+                ),
                 "Quality rules must be independent of merge permission.",
             )
     access = sets[by_type["update"]["ruleset_id"]]
@@ -193,13 +219,12 @@ def policy(repo, actor, info):
     return via, methods[0], {item["context"] for item in expected}
 
 
+PASSING = ("SUCCESS", "NEUTRAL", "SKIPPED")
+
+
 def validate_checks(required, checks):
     missing = required - {c["name"] for c in checks}
-    failed = [
-        c["name"] + " " + c["state"]
-        for c in checks
-        if c["state"] not in ("SUCCESS", "NEUTRAL", "SKIPPED")
-    ]
+    failed = [c["name"] + " " + c["state"] for c in checks if c["state"] not in PASSING]
     require(
         not missing and not failed,
         "Check required CI. " + ", ".join(sorted(missing) + failed),
@@ -252,9 +277,15 @@ def main():
                 "--required",
                 "--json",
                 "name,state",
+                check_report=True,
             )
         )
         validate_checks(required, checks)
+    else:
+        require(
+            before["mergeStateStatus"] != "UNSTABLE",
+            "Check failing CI. This repository has no required status checks.",
+        )
     print(
         f"{repo}#{args.pr} | {actor} via {via} | {method} | {len(required)} required checks | {head}",
         flush=True,
