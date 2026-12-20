@@ -50,6 +50,7 @@ function setup(closeOnSelect = true) {
 }
 
 afterEach(() => {
+  jest.restoreAllMocks();
   mockBreakpoint = "LG";
 });
 
@@ -101,8 +102,13 @@ it.each([
   { shift: false, name: "After" },
   { shift: true, name: "Before" },
 ])("returns Tab navigation to $name the trigger", async ({ shift, name }) => {
+  // jsdom has no layout, so give the visible controls a rendered box.
+  jest
+    .spyOn(HTMLElement.prototype, "getClientRects")
+    .mockReturnValue([new DOMRect(0, 0, 20, 20)] as unknown as DOMRectList);
   const { user, trigger } = setup();
   await user.keyboard(" ");
+  expect(screen.getByRole("menuitem", { name: "All" })).toHaveFocus();
   await user.tab({ shift });
   expect(screen.getByRole("button", { name })).toHaveFocus();
   expect(trigger).toHaveAttribute("aria-expanded", "false");
