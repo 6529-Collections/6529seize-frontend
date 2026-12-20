@@ -99,10 +99,10 @@ function NextGenCollectionMintContent(props: Readonly<Props>) {
         </h2>
         {isLoading && (
           <output
-            aria-label="Loading mint details"
+            aria-label={t(locale, "nextgenGallery.collection.loadingMint")}
             className="tw-flex tw-items-center tw-gap-2 tw-py-8 tw-text-sm tw-text-iron-400"
           >
-            Loading mint details…
+            {t(locale, "nextgenGallery.collection.loadingMint")}…
           </output>
         )}
         {hasError && (

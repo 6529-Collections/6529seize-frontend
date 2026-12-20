@@ -111,7 +111,9 @@ export default function NextGenTokenPage(props: Readonly<Props>) {
         }
         navigation={
           <nav
-            aria-label={`${props.token.name} sections`}
+            aria-label={t(locale, "nextgenGallery.nameSections", {
+              name: props.token.name,
+            })}
             className="tw-no-scrollbar tw-mb-6 tw-mt-6 tw-overflow-x-auto tw-overflow-y-hidden tw-border-0 tw-border-b tw-border-solid tw-border-white/15"
           >
             <div className="-tw-mb-px tw-inline-flex tw-min-w-max tw-gap-6 sm:tw-gap-8">
@@ -321,7 +323,7 @@ export default function NextGenTokenPage(props: Readonly<Props>) {
                     id={`burnt-token-${props.token.id}`}
                     className="!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white"
                   >
-                    Burnt
+                    {t(locale, "nextgenGallery.labelBurnt")}
                   </Tooltip>
                 </>
               )}
@@ -337,7 +339,11 @@ export default function NextGenTokenPage(props: Readonly<Props>) {
           </div>
         </section>
 
-        <section aria-label={`${props.token.name} artwork`}>
+        <section
+          aria-label={t(locale, "nextgenGallery.nextGenNameArtwork", {
+            name: props.token.name,
+          })}
+        >
           <NextGenTokenArt token={props.token} collection={props.collection} />
         </section>
 

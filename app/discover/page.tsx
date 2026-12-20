@@ -8,7 +8,7 @@ function DiscoverFallback() {
   return (
     <div
       role="status"
-      aria-label="Loading waves"
+      aria-labelledby="discover-waves-loading"
       className="tw-px-4 tw-py-10 md:tw-px-6 md:tw-py-16 lg:tw-px-8"
     >
       <div className="tw-h-8 tw-w-3/4 tw-max-w-4xl tw-rounded-md tw-bg-iron-900 md:tw-h-9 xl:tw-h-10" />
@@ -20,7 +20,7 @@ function DiscoverFallback() {
           />
         ))}
       </div>
-      <span className="tw-sr-only">
+      <span id="discover-waves-loading" className="tw-sr-only">
         <LocalizedNetworkBrowseLoadingWavesStatus />
       </span>
     </div>

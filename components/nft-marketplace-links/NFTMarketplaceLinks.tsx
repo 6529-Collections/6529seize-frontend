@@ -4,6 +4,8 @@ import useIsMobileScreen from "@/hooks/isMobileScreen";
 import Link from "next/link";
 import { isGradientsContract, isMemesContract } from "@/helpers/Helpers";
 import { Fragment } from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { Tooltip } from "react-tooltip";
 
 type MarketplaceLink = {
@@ -75,6 +77,7 @@ export default function NFTMarketplaceLinks({
   readonly id: string | number;
   readonly include6529CollectionLink?: boolean;
 }) {
+  const locale = useBrowserLocale();
   const isMobile = useIsMobileScreen();
   const size = isMobile ? 20 : 28;
   const visibleMarketplaces = MARKETPLACES.filter(
@@ -122,7 +125,9 @@ export default function NFTMarketplaceLinks({
         return (
           <Fragment key={marketplace.key}>
             <Link
-              aria-label={`Open ${marketplace.title}`}
+              aria-label={t(locale, "drop.media.linkFallback.openAria", {
+                title: marketplace.title,
+              })}
               className="tw-flex tw-items-center hover:tw-opacity-75"
               href={marketplace.href}
               target="_blank"

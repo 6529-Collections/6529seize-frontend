@@ -1,5 +1,7 @@
 "use client";
 import { t } from "@/i18n/messages";
+import type { SupportedLocale } from "@/i18n/locales";
+import { formatDate } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/latest-drop";
 
@@ -22,18 +24,18 @@ interface NextMintCardProps {
   readonly drop: ApiDrop & ComingUpCreditSource;
 }
 
-const formatNextMintDateTime = (date: Date): string => {
-  const dateParts = new Intl.DateTimeFormat(undefined, {
+const formatNextMintDateTime = (
+  date: Date,
+  locale: SupportedLocale
+): string => {
+  const dateLabel = formatDate(locale, date, {
     day: "numeric",
     month: "short",
-  }).formatToParts(date);
-  const day = dateParts.find((p) => p.type === "day")?.value ?? "";
-  const month = dateParts.find((p) => p.type === "month")?.value ?? "";
-  const dateLabel = `${day} ${month}`;
-  const timeLabel = new Intl.DateTimeFormat(undefined, {
+  });
+  const timeLabel = formatDate(locale, date, {
     hour: "2-digit",
     minute: "2-digit",
-  }).format(date);
+  });
   return `${dateLabel} · ${timeLabel}`;
 };
 
@@ -50,10 +52,10 @@ export const NextMintCard = ({ drop }: NextMintCardProps) => {
   const title =
     drop.title ??
     drop.metadata.find((m) => m.data_key === "title")?.data_value ??
-    "Untitled";
+    t(locale, "home.nextMint.untitled");
   const author = drop.author;
   const nextMintDate = getNextMintStart();
-  const timestamp = formatNextMintDateTime(nextMintDate);
+  const timestamp = formatNextMintDateTime(nextMintDate, locale);
 
   return (
     <div className="tw-group tw-min-w-0 tw-text-left">
@@ -65,7 +67,7 @@ export const NextMintCard = ({ drop }: NextMintCardProps) => {
               className="tw-size-1.5 tw-shrink-0 tw-rounded-full tw-bg-emerald-500"
             />
             <span className="tw-text-[11px] tw-font-semibold tw-uppercase tw-leading-4 tw-tracking-[0.08em] tw-text-emerald-400">
-              NEXT MINT
+              {t(locale, "home.nextMint.status").toLocaleUpperCase(locale)}
             </span>
           </div>
           <span className="tw-text-xs tw-font-medium tw-tabular-nums tw-leading-4 tw-text-iron-400">

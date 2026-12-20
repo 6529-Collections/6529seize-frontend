@@ -37,7 +37,12 @@ export default function CommonTablePagination({
     >
       <div className="tw-flex tw-w-full tw-flex-wrap tw-items-center tw-justify-between tw-gap-y-3">
         {typeof totalPages === "number" ? (
-          <div className="tw-mr-3 tw-whitespace-nowrap tw-text-sm tw-font-medium tw-text-iron-300">
+          <div
+            aria-live="polite"
+            aria-atomic="true"
+            aria-busy={loading}
+            className="tw-mr-3 tw-whitespace-nowrap tw-text-sm tw-font-medium tw-text-iron-300"
+          >
             {t(locale, "common.pagination.pageOf", {
               current: formattedCurrentPage,
               total: formatInteger(locale, totalPages),
