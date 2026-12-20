@@ -1,5 +1,4 @@
 "use client";
-import type { ReactNode as UiTextNode } from "react";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { tRich, t } from "@/i18n/messages";
@@ -264,11 +263,9 @@ export default function ArtBlocksTokenCard({
                 )}
               </div>
               <p className="tw-text-sm tw-font-medium tw-text-iron-400">
-                {tRich<UiTextNode>(
-                  locale,
-                  "waveLinkPreviews.postAuthorByName",
-                  { name: artistName }
-                )}
+                {tRich<ReactNode>(locale, "waveLinkPreviews.postAuthorByName", {
+                  name: artistName,
+                })}
               </p>
             </div>
           ) : (

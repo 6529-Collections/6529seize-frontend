@@ -1,5 +1,4 @@
 "use client";
-import type { ReactNode as UiTextNode } from "react";
 
 import "@/i18n/namespaces/wave-results-panel";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -252,7 +251,7 @@ const ApprovalRulesHelp: FC<ApprovalRulesHelpProps> = ({
             {t(locale, "waves.resultsPanel.approvalHelp.creditNeeded")}
           </dt>
           <dd className="tw-mb-0 tw-mt-1 tw-text-iron-200">
-            {tRich<UiTextNode>(
+            {tRich<ReactNode>(
               locale,
               "waveResultsPanel.dropApprovalThresholdDescription",
               { value: creditNoun }
@@ -676,7 +675,7 @@ export default function WaveApprovalStatusBar({
         </div>
         {timeWeightedDurationLabel !== null && (
           <p className="tw-col-span-2 tw-mb-0 tw-mt-3 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-pt-3 tw-text-[13px] tw-font-medium tw-leading-5 tw-text-iron-400 md:tw-mt-2 md:tw-border-iron-800 md:tw-pt-2 md:tw-text-xs">
-            {tRich<UiTextNode>(
+            {tRich<ReactNode>(
               locale,
               "waveResultsPanel.timeWeightedScoringEnabledNotice",
               { label: timeWeightedDurationLabel }
