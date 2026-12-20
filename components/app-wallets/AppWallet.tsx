@@ -156,7 +156,10 @@ export default function AppWalletComponent(
         dialogTitle: t(locale, "appWallets.recoveryExport.shareDialogTitle"),
       });
     } catch {
-      alert(t(locale, "browserWalletNetwork.writeFileError"));
+      setToast({
+        title: t(locale, "browserWalletNetwork.writeFileError"),
+        type: "error",
+      });
     }
   };
 

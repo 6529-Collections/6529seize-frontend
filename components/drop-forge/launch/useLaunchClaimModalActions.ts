@@ -226,7 +226,15 @@ export function useLaunchClaimModalActions({
         showErrorToast(msg);
       }
     }
-  }, [locale, hasWallet, canAccessLaunchPage, claimId, showErrorToast]);
+  }, [
+    locale,
+    hasWallet,
+    canAccessLaunchPage,
+    claimId,
+    showErrorToast,
+    setClaim,
+    setError,
+  ]);
 
   const updateMintingClaimAction = useCallback(
     async ({ action, completed }: { action: string; completed: boolean }) => {

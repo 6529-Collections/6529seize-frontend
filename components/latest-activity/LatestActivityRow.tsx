@@ -53,7 +53,7 @@ function transferMessageKey(
   withItem: MessageKey,
   withoutItem: MessageKey
 ): MessageKey {
-  return item ? withItem : withoutItem;
+  return Boolean(item) ? withItem : withoutItem;
 }
 
 function ActivityTooltipText({ message }: { readonly message: MessageKey }) {

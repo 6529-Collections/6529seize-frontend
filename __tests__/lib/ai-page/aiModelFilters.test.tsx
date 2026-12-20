@@ -102,7 +102,12 @@ describe("the /ai/models filter", () => {
     fireEvent.change(screen.getByLabelText("Order"), {
       target: { value: "name" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Table/ }));
+    const tableButton = screen.getByRole("button", {
+      name: "Table",
+      pressed: false,
+    });
+    fireEvent.click(tableButton);
+    expect(tableButton).toHaveAttribute("aria-pressed", "true");
     expect(document.querySelectorAll("article")).toHaveLength(0);
     const refusals = document.getElementById("uncensored")!.closest("section")!;
     const table = within(refusals).getByRole("table");

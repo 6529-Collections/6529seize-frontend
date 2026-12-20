@@ -10,7 +10,7 @@ import { formatNumber } from "@/i18n/format";
 import { getRandomObjectId } from "@/helpers/AllowlistToolHelpers";
 import DropActionTooltip from "@/components/waves/drops/DropActionTooltip";
 import type { DropVoteState } from "@/hooks/drops/types";
-import { getVoteStateError } from "../DropListItemRateGiveSubmit";
+import { getVoteStateError } from "../voteStateError";
 
 enum RateStatus {
   POSITIVE = "POSITIVE",

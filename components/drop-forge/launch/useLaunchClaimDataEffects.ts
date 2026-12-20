@@ -63,9 +63,10 @@ function getSubscriptionPhaseLabel(
       return t(locale, "dropForge.research.airdrop");
     case "payartist":
       return t(locale, "dropForge.payArtistAction");
-    default:
-      return t(locale, "dropForge.distribution.publicPhaseHeading");
+    case "publicphase":
+      break;
   }
+  return t(locale, "dropForge.distribution.publicPhaseHeading");
 }
 
 export function useLaunchClaimDataEffects({
@@ -134,33 +135,33 @@ export function useLaunchClaimDataEffects({
 
   const getLoadError = useEffectEvent(
     (
-      error: unknown,
+      cause: unknown,
       source: "claim" | "roots" | "status" | "airdrops" | "stats"
     ) => {
       switch (source) {
         case "claim":
           return getErrorMessage(
-            error,
+            cause,
             t(locale, "dropForge.feedback.loadClaim")
           );
         case "roots":
           return getErrorMessage(
-            error,
+            cause,
             t(locale, "dropForge.feedback.loadRoots")
           );
         case "status":
           return getErrorMessage(
-            error,
+            cause,
             t(locale, "dropForge.feedback.refreshStatus")
           );
         case "airdrops":
           return getErrorMessage(
-            error,
+            cause,
             t(locale, "dropForge.feedback.loadArtistTeam")
           );
         case "stats":
           return getErrorMessage(
-            error,
+            cause,
             t(locale, "dropForge.feedback.loadStats")
           );
       }
@@ -534,7 +535,13 @@ export function useLaunchClaimDataEffects({
         }));
       }
     },
-    [locale, claimId]
+    [
+      locale,
+      claimId,
+      setSubscriptionAirdropsByPhase,
+      setSubscriptionAirdropsErrorByPhase,
+      setSubscriptionAirdropsLoadingByPhase,
+    ]
   );
 
   const {

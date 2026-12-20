@@ -179,7 +179,7 @@ export default function ReviewbotUsageDashboard({
           </div>
         </>
       ) : (
-        error && <UnavailableState error={error} />
+        <UnavailableState error={error} />
       )}
     </div>
   );

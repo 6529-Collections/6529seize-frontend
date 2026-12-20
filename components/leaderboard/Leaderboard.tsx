@@ -208,7 +208,10 @@ export default function Leaderboard(
         return t(locale, "networkBrowse.leaderboard.memeSeasonSet");
       case Collector.GENESIS:
         return t(locale, "user.collected.stats.boostBreakdown.rows.genesisSet");
-      default:
+      case Collector.MEMES:
+      case Collector.GRADIENTS:
+      case Collector.MEMELAB:
+      case Collector.NEXTGEN:
         return value;
     }
   }

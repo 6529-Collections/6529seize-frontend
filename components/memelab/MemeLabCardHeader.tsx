@@ -51,7 +51,9 @@ const getMemeLabWebsiteUrls = (value: unknown): string[] =>
     .filter((website) => website.length > 0);
 
 function formatStat(locale: SupportedLocale, value: number | undefined) {
-  return value ? formatInteger(locale, value) : "-";
+  return typeof value === "number" && value !== 0 && !Number.isNaN(value)
+    ? formatInteger(locale, value)
+    : "-";
 }
 
 function formatMemeLabMarketValue(value: number, decimals = 1000) {

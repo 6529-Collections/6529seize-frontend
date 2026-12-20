@@ -95,8 +95,7 @@ export default function FinalizeComponent({
           {t(locale, "emma.maxMintsPerWalletLabel")}{" "}
           <span className="tw-pl-1 tw-font-medium tw-text-iron-100">
             {" "}
-            {phaseGroupConfig.maxMintCount === null ||
-            phaseGroupConfig.maxMintCount === undefined
+            {typeof phaseGroupConfig.maxMintCount !== "number"
               ? null
               : formatInteger(locale, phaseGroupConfig.maxMintCount)}
           </span>

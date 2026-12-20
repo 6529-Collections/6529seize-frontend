@@ -257,6 +257,7 @@ function IncomingConnectionCard({
 }>) {
   const locale = useBrowserLocale();
   const profileName = getSharedProfileName(profile, address, locale);
+  const profileTdh = profile?.tdh ?? 0;
 
   return (
     <section className="tw-rounded-2xl tw-border tw-border-solid tw-border-white/[0.03] tw-bg-iron-950 tw-p-5">
@@ -296,7 +297,7 @@ function IncomingConnectionCard({
             {profile ? (
               <div className="tw-mt-1 tw-truncate tw-text-sm tw-text-neutral-400">
                 {t(locale, "acceptConnection.incoming.profileStatsLabel", {
-                  tdh: formatInteger(locale, profile.tdh ?? 0),
+                  tdh: formatInteger(locale, profileTdh),
                 })}
               </div>
             ) : null}

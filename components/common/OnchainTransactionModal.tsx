@@ -133,8 +133,9 @@ function ModalStatusContent({
   transactionUrl: string | null;
 }>) {
   const uiLocale = useBrowserLocale();
+  const detail = message?.trim() ?? "";
   const statusMessage =
-    message?.trim() || t(uiLocale, DEFAULT_STATUS_MESSAGE[status]);
+    detail.length > 0 ? detail : t(uiLocale, DEFAULT_STATUS_MESSAGE[status]);
 
   if (status === "error") {
     return (

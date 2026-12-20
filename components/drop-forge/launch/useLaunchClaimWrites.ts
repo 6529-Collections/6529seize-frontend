@@ -526,7 +526,13 @@ export function useLaunchClaimWrites({
         )
       );
     },
-    [locale, claim?.edition_size, manifoldClaim?.totalMax, showError]
+    [
+      locale,
+      claim?.edition_size,
+      manifoldClaim?.totalMax,
+      showError,
+      setResearchTargetEditionSize,
+    ]
   );
 
   const handleSelectedPhasePriceChange = useCallback(
@@ -589,9 +595,9 @@ export function useLaunchClaimWrites({
   });
 
   const transactionError = useEffectEvent(
-    (error: unknown, submitted: boolean) =>
+    (cause: unknown, submitted: boolean) =>
       getErrorMessage(
-        error,
+        cause,
         submitted
           ? t(locale, "dropForge.feedback.transactionFailed")
           : t(locale, "dropForge.feedback.submissionFailed")

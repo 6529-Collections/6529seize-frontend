@@ -456,9 +456,6 @@ export function DelegationSubmitGroups(
     hash: writeDelegation.data,
   });
   const [errors, setErrors] = useState<string[]>([]);
-  const emitToast = useEffectEvent((toast: DelegationToastState) => {
-    onSetToast(toast);
-  });
 
   function submitDelegation() {
     const newErrors = validate(Date.now());
@@ -488,17 +485,14 @@ export function DelegationSubmitGroups(
   }
 
   // A language change alone must not replay a receipt or its success callback.
-  const getToastCopy = useEffectEvent(() => ({ title, locale: uiLocale3 }));
-
-  useEffect(() => {
-    const copy = getToastCopy();
+  const handleWriteChange = useEffectEvent(() => {
     if (writeDelegation.error) {
-      emitToast({
+      onSetToast({
         status: "error",
-        title: copy.title,
+        title,
         message: getTransactionErrorToastMessage(
           writeDelegation.error,
-          t(copy.locale, "delegationForms.transaction.startFailed")
+          t(uiLocale3, "delegationForms.transaction.startFailed")
         ),
       });
     }
@@ -513,31 +507,34 @@ export function DelegationSubmitGroups(
         notePostWriteSettled(writeDelegation.data, false);
       }
       if (waitWriteDelegation.isLoading) {
-        emitToast({
+        onSetToast({
           status: "submitted",
-          title: copy.title,
+          title,
           transactionHash: writeDelegation.data,
         });
       } else if (waitWriteDelegation.isSuccess) {
-        emitToast({
+        onSetToast({
           status: "success",
-          title: copy.title,
+          title,
           transactionHash: writeDelegation.data,
         });
       } else if (waitWriteDelegation.isError) {
-        emitToast({
+        onSetToast({
           status: "error",
-          title: t(copy.locale, "delegationForms.transaction.failed", {
-            title: copy.title,
+          title: t(uiLocale3, "delegationForms.transaction.failed", {
+            title,
           }),
           message: getTransactionErrorToastMessage(
             waitWriteDelegation.error,
-            t(copy.locale, "delegationForms.transaction.receiptFailed")
+            t(uiLocale3, "delegationForms.transaction.receiptFailed")
           ),
           transactionHash: writeDelegation.data,
         });
       }
     }
+  });
+  useEffect(() => {
+    handleWriteChange();
   }, [
     writeDelegation.error,
     writeDelegation.data,
@@ -635,7 +632,7 @@ export function DelegationExpiryCalendar(
       <DelegationFormInput
         aria-label={t(locale, "delegation.expiry.inputLabel")}
         aria-describedby={`${zoneId} ${previewId}`}
-        className="sm:tw-max-w-xs [color-scheme:dark]"
+        className="[color-scheme:dark] sm:tw-max-w-xs"
         min={minDate}
         type="date"
         value={value.date}

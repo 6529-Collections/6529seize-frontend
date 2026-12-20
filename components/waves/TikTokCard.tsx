@@ -60,12 +60,16 @@ function buildAltText(
   locale: SupportedLocale
 ): string {
   if (data.kind === "profile") {
-    const name = username || data.authorName;
+    const name =
+      username !== null && username.length > 0 ? username : data.authorName;
     return name
       ? t(locale, "waves.linkPreview.tiktok.profileNamed", { name })
       : t(locale, "waves.linkPreview.tiktok.profile");
   }
-  const author = data.authorName || username;
+  const author =
+    data.authorName !== null && data.authorName.length > 0
+      ? data.authorName
+      : username;
   return author
     ? t(locale, "waves.linkPreview.tiktok.videoBy", { author })
     : t(locale, "waves.linkPreview.tiktok.videoAlt");

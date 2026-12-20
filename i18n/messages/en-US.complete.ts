@@ -13,6 +13,7 @@ import { LEGAL_SUBMISSION_MESSAGES } from "@/i18n/namespaces/legal-submission";
 import { LEGAL_READER_MESSAGES } from "@/i18n/namespaces/legal-reader";
 import { ABOUT_FAQ_MESSAGES } from "@/i18n/namespaces/about-faq";
 import { ABOUT_NAKAMOTO_THRESHOLD_MESSAGES } from "@/i18n/namespaces/about-nakamoto-threshold";
+import { ABOUT_COLLECTIONS_MESSAGES } from "@/i18n/namespaces/about-collections";
 import { ABOUT_APPLY_MESSAGES } from "@/i18n/namespaces/about-apply";
 import { ABOUT_DATA_DECENTRALIZATION_MESSAGES } from "@/i18n/namespaces/about-data-decentralization";
 import { ABOUT_CONTACT_MESSAGES } from "@/i18n/namespaces/about-contact";
@@ -116,6 +117,7 @@ export const EN_US_MESSAGES = {
   ...LEGAL_READER_MESSAGES,
   ...ABOUT_FAQ_MESSAGES,
   ...ABOUT_NAKAMOTO_THRESHOLD_MESSAGES,
+  ...ABOUT_COLLECTIONS_MESSAGES,
   ...ABOUT_APPLY_MESSAGES,
   ...ABOUT_DATA_DECENTRALIZATION_MESSAGES,
   ...ABOUT_CONTACT_MESSAGES,
