@@ -39,7 +39,9 @@ and instruction source, and do not evade it.
 
 One maintainer can merge their own PR into `main`. An authorized merge or
 production release covers the PR-only permission to update that branch.
-Run `seize-merge NUMBER` in the target repository. After review and checks,
+Use an installed helper from a trusted location outside the PR checkout.
+Verify its source before giving it access to GitHub. Run
+`seize-merge NUMBER -R OWNER/REPO`. After review and checks,
 run `seize-merge NUMBER --merge REVIEWED_HEAD_SHA` with the full reviewed
 commit ID. See [Merging into main](../../../AGENTS.md#merging-into-main)
 for the script location. Staging keeps its own branch and workflow.
@@ -101,17 +103,20 @@ fi
   as unknown visibility, not proof of non-membership or lack of authority.
   Report the exact failed check and use existing authorized credential tooling;
   do not ask the user to repeat authorization based on that uncertainty.
-- A maintainer's merge does not count as a review. Do not wait for a
-  second approval because the author pushed the commit or the PR shows
-  `BLOCKED`. Check the update rule's `current_user_can_bypass` value
-  (`pull_requests_only`) separately from the rules that enforce quality.
+- A maintainer's merge does not count as a review. If GitHub reports
+  `BLOCKED`, check the reason. Stop for pending or failed required checks,
+  unresolved feedback, conflicts or a new review requirement. When the live
+  rules require zero approvals, check `current_user_can_bypass` on the update
+  rule (`pull_requests_only`). This permission applies only to updating the
+  branch. It leaves the separate quality rules in force. A second reviewer
+  is unnecessary once these checks pass.
 - Record the account, rule, team and PR head. Refresh on a change of actor,
   repo, branch or rules. If the helper stops, identify the failed check or
   changed rule. Resolve it and check again. Preserve all required checks.
 - Never change repository protections, invent an approval, force-push a shared
-  branch, switch credentials to evade a rejection, or work around an automatic
-  approval-review denial. Report a real denial and its reason separately from
-  the requester's GitHub authority.
+  branch, switch credentials to evade a rejection, or evade a tool's denial. If a tool
+  refuses to run a command, stop and report its reason separately from the
+  GitHub branch status.
 
 GitHub documents [team membership visibility and state](https://docs.github.com/en/rest/teams/members#get-team-membership-for-a-user),
 [qualifying PR approvals](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews),

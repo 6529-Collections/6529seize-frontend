@@ -129,3 +129,68 @@ class MergeTest(unittest.TestCase):
             self.invoke(
                 ["--merge", HEAD], {**pull(), "baseRef": {"target": {"oid": HEAD}}}
             )
+
+    def check_policy(self, *, approval=0, overlap=False, bypass="never", linear=False):
+        options = {
+            "required_approving_review_count": approval,
+            "required_reviewers": [],
+            "require_code_owner_review": False,
+            "require_last_push_approval": False,
+            "allowed_merge_methods": ["merge", "squash"],
+        }
+        policy = {
+            "update": {},
+            "pull_request": options,
+            "deletion": {},
+            "non_fast_forward": {},
+            "required_status_checks": {
+                "required_status_checks": [{"context": "build"}]
+            },
+        }
+        if linear:
+            policy["required_linear_history"] = {}
+        rules = [
+            {
+                "type": kind,
+                "parameters": params,
+                "ruleset_id": 1 if kind == "update" else 2,
+                "ruleset_source_type": "Repository",
+                "ruleset_source": REPO,
+            }
+            for kind, params in policy.items()
+        ]
+        if overlap:
+            rules.append(rules[0])
+        access = {
+            "enforcement": "active",
+            "current_user_can_bypass": "pull_requests_only",
+            "rules": [{"type": "update"}],
+            "bypass_actors": [
+                {
+                    "actor_type": "RepositoryRole",
+                    "actor_id": 5,
+                    "bypass_mode": "pull_request",
+                }
+            ],
+        }
+        quality = {
+            "enforcement": "active",
+            "current_user_can_bypass": bypass,
+            "bypass_actors": [],
+        }
+        info = {
+            "permissions": {"push": True, "admin": True},
+            "allow_merge_commit": True,
+            "allow_squash_merge": True,
+        }
+        with patch.object(m, "api", side_effect=[rules, access, quality]):
+            return m.policy(REPO, "user", info)
+
+    def test_policy_separates_access_from_quality(self):
+        self.assertEqual(self.check_policy(), ("admin", "merge", {"build"}))
+        self.assertEqual(self.check_policy(linear=True), ("admin", "squash", {"build"}))
+
+    def test_refuse_policy_drift(self):
+        for change in [{"approval": 1}, {"overlap": True}, {"bypass": "always"}]:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.check_policy(**change)
