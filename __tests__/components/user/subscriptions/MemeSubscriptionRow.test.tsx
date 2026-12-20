@@ -403,7 +403,7 @@ describe("Upcoming quantity eligibility changes", () => {
   it("restores the saved manual quantity after eligibility drops and recovers without posting", () => {
     const { rerender } = render(row(24));
     const selector = screen.getByRole("combobox", {
-      name: "Select subscription quantity for The Memes",
+      name: "Select subscription quantity for The Memes #558",
     });
     expect(selector).toHaveValue("11");
     expect(screen.getByText("/ 24")).toBeVisible();

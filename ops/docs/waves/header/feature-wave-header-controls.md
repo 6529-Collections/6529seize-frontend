@@ -157,8 +157,12 @@ and mobile web use the same device-local preference and mark the selected mode.
 ### Public peer chat
 
 Open [6529 Suggestion Box](https://6529.io/waves/1853ebd4-d620-42b8-b091-854afd37ed8d).
-Select **Sign in for P2P** to sign in to your own profile. You can also use
-a compatible 6529 Desktop build that shows **P2P** in the Wave header.
+Use a browser window at least 768 pixels wide or a compatible 6529 Desktop
+build. The iOS and Android apps and narrower browser windows hide peer chat.
+
+If you are signed out, wait for **Sign in for P2P** in the Wave header,
+then sign in with your own profile. If you already use your own profile,
+look for **P2P**. If you use a proxy, switch back to your own profile first.
 
 Open **P2P**, select **Join on this device**, and approve the wallet request.
 Each profile can join on one web device and one compatible Desktop device.
@@ -166,6 +170,9 @@ A device grant lasts up to 24 hours. It does not change your Joined list.
 The public test has room for 128 devices. Its closing time applies even if
 your device grant lasts longer.
 
+- **Verification pending** means the app is checking access. If it shows
+  **Disconnected**, select **Check again** when available. If the app asks
+  you to sign in again, do that before reopening peer chat.
 - Wait for **Connected** before sending. Each message is public, and your
   device signs it. Other participants can see your wallet address.
 - Send text only, up to 2,048 UTF-8 bytes per message. Some characters use

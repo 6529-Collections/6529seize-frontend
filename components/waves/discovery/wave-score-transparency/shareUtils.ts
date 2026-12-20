@@ -163,7 +163,7 @@ export function buildWaveScoreMarkdown({
   return [
     `# ${t(locale, "waveDiscoveryScore.labels.analysisHeading", { waveName: wave.name })}`,
     "",
-    `${t(locale, "wave.table.wave")}: ${getCurrentOrigin()}${waveHref}`,
+    `${t(locale, "rep.categories.wave.table.wave")}: ${getCurrentOrigin()}${waveHref}`,
     `${t(locale, "waveDiscoveryScore.labels.creator")}: ${getWaveDisplayHandle(wave)}`,
     `${t(locale, "waveDiscoveryScore.labels.calculated")}: ${formatTimestamp(score.calculated_at, locale, zone)}`,
     `${t(locale, "waveDiscoveryScore.labels.version")}: ${score.score_version}`,
@@ -180,7 +180,7 @@ export function buildWaveScoreMarkdown({
       number(score.hotness_score)
     ),
     bullet(
-      t(locale, "wave.metrics.rep"),
+      t(locale, "rep.categories.wave.metrics.rep"),
       t(locale, "waveDiscoveryScore.labels.repConversion", {
         total: formatInteger(waveRepTotal, locale),
         component: number(score.components.wave_rep_component_score),

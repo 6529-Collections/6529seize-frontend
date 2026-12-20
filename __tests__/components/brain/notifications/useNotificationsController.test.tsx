@@ -1,6 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { useNotificationsController } from "@/components/brain/notifications/hooks/useNotificationsController";
-import { LOAD_TIMEOUT_MESSAGE } from "@/components/brain/notifications/utils/constants";
+
+const LOAD_TIMEOUT_MESSAGE =
+  "Loading notifications is taking longer than expected. Please try again.";
 
 const mockToast = jest.fn();
 const mockQuery = jest.fn();

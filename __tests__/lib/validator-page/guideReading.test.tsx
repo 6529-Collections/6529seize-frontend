@@ -17,6 +17,7 @@ jest.mock("@/hooks/useBrowserLocale", () => ({
 
 jest.mock("@/i18n/localeDictionaries", () => ({
   getLocaleDictionary: () => ({
+    "validatorGuide.reading.pages.change": "Changer d’ordinateur",
     "validatorGuide.reading.heading.purchase": "Que faut-il acheter ?",
     "validatorGuide.reading.heading.choosePath": "Choisissez un parcours",
     "validatorGuide.reading.startPath": "Commencer le parcours {letter}",
@@ -103,6 +104,16 @@ describe("validator guide Markdown", () => {
     expect(html).toContain(".dmg</code>");
     expect(html).toContain("Example</strong>");
     expect(html).toContain("Applications</strong>");
+  });
+
+  it("reuses translated page names inside links without rewriting the target", () => {
+    const html = render(
+      "Open a terminal ([Change computers](/validator/guide/new-computer))."
+    );
+    expect(html).toContain("Ouvrez un terminal");
+    expect(html).toMatch(
+      /<a [^>]*href="\/validator\/guide\/new-computer"[^>]*><span lang="fr-FR">Changer d’ordinateur<\/span><\/a>/
+    );
   });
 
   it("keeps English when a translation loses a slot", () => {

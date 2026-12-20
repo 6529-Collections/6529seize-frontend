@@ -452,7 +452,7 @@ export function buildQualityRows(
       tone: "tw-bg-teal-400",
     },
     {
-      label: t(locale, "wave.metrics.rep"),
+      label: t(locale, "rep.categories.wave.metrics.rep"),
       description: t(locale, "waveDiscoveryScore.labels.repDescription"),
       score: toNumber(components.wave_rep_component_score),
       weight: toNumber(weights.wave_rep_component_score),

@@ -35,7 +35,7 @@
   },
   "include": ["**/*.md"],
   "frozen": {
-    "i18n/messages/legalOriginalClauses.en-US.json": "Five verbatim clauses from the published English policies, including the JAMS rule title and California statute. LegalReading.test.tsx pins the original text. Edit copies only with the governing policies.",
+    "i18n/messages/legalOriginalClauses.en-US.json": "Six verbatim clauses from the published English policies, including the EULA reporting clause. LegalReading.test.tsx pins their IDs. EULAReferenceArticle.test.tsx checks the clause against the agreement. Edit copies only with the governing policies.",
     "CLAUDE.md": "One line that includes AGENTS.md.",
     "lib/provenance-core/**": "A copy of @6529-collections/provenance-core; change it in its source repository.",
     "public/profile-cms/agent/v1/**": "Generated from standalone/profile-cms-agent by its build script; edit the source.",

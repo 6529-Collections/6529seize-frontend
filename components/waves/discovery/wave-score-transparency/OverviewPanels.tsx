@@ -15,7 +15,7 @@ import {
   ShieldCheckIcon,
 } from "@heroicons/react/24/outline";
 
-import { clamp, formulaSteps } from "./scoreUtils";
+import { clamp, getFormulaSteps } from "./scoreUtils";
 import type { CalculatorStatus } from "./types";
 
 export function ScoreMeter({
@@ -37,6 +37,8 @@ export function ScoreMeter({
 }
 
 export function FormulaPipeline() {
+  const locale = useBrowserLocale();
+  const formulaSteps = getFormulaSteps(locale);
   return (
     <div className="tw-mt-7 tw-grid tw-gap-3 md:tw-grid-cols-2 xl:tw-grid-cols-4">
       {formulaSteps.map((step, index) => {

@@ -19,10 +19,11 @@ import AboutCookiePolicy from "@/components/about/AboutCookiePolicy";
 import AboutCopyright from "@/components/about/AboutCopyright";
 import DisputeResolutionPage from "@/app/dispute-resolution/page.client";
 import AboutLicense from "@/components/about/AboutLicense";
-it("keeps the verbatim policy file limited to the five published clauses", () => {
+it("keeps the verbatim policy file limited to the six published clauses", () => {
   expect(Object.keys(originalClauses).sort()).toEqual([
     "legal.cookies.performance.description",
     "legal.dispute.intro.clause2",
+    "legal.eula.houseRules2.p3",
     "legal.privacy.use.clause5",
     "legal.terms.externalPlatforms.clause2",
     "legal.terms.release.clause2",
@@ -93,9 +94,20 @@ function params(text: string) {
   return text.match(/\{\w+\}/g)?.sort() ?? [];
 }
 it("keeps the reviewed US source text and punctuation intact", () => {
-  const tuples = Object.entries(source).sort(([a], [b]) =>
-    a < b ? -1 : Number(a > b)
-  );
+  jest.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"]);
+  render(<AboutPrivacyPolicy />);
+  // This reviewed sentence stays in English in every reading copy.
+  const clause = screen
+    .getByText(t("en-US", "legal.privacy.euResidents.label19"))
+    .closest("p")
+    ?.querySelector('span[lang="en-US"]');
+  expect(clause).toBeInTheDocument();
+  const tuples = Object.entries(source);
+  tuples.push([
+    "legal.privacy.euResidents.clause20",
+    clause?.textContent ?? "",
+  ]);
+  tuples.sort(([a], [b]) => (a < b ? -1 : Number(a > b)));
   const digest = createHash("sha256")
     .update(JSON.stringify(tuples))
     .digest("hex");

@@ -187,13 +187,16 @@ describe("WaveScoreTransparencyPage", () => {
         )
       );
       expect(writeTextMock).toHaveBeenCalledWith(
+        expect.stringContaining("REP de Wave")
+      );
+      expect(writeTextMock).toHaveBeenCalledWith(
         expect.stringContaining("clamp(78 / 25, 0, 1) = 1")
       );
       expect(writeTextMock).toHaveBeenCalledWith(
         expect.stringContaining(`/waves/${WAVE_ID}`)
       );
       expect(
-        screen.getByText(t("fr-FR", "waveDiscoveryScore.labels.copied"))
+        await screen.findByText(t("fr-FR", "waveDiscoveryScore.labels.copied"))
       ).toBeInTheDocument();
     } finally {
       view.unmount();
@@ -277,7 +280,9 @@ describe("WaveScoreTransparencyPage", () => {
     expect(writeTextMock).toHaveBeenCalledWith(
       expect.stringContaining("- Wave REP: 1,256,529 raw → 87 component")
     );
-    expect(screen.getByText("Markdown analysis copied.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Markdown analysis copied.")
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("button", {
         name: "Download wave score analysis screenshot",

@@ -5,6 +5,7 @@ import type { CSSProperties, MouseEvent } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatPercent } from "@/i18n/format";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import { getVoteCountLabel } from "./WaveDropPoll.helpers";
 
 interface PollResultOptionProps {

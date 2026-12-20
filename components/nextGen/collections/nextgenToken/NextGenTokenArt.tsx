@@ -89,6 +89,10 @@ function NextGenTokenArtImage(
   );
 }
 
+function showArtworkDialog(panel: HTMLDialogElement | HTMLDivElement | null) {
+  if (panel instanceof HTMLDialogElement && !panel.open) panel.showModal();
+}
+
 export default function NextGenTokenArt(props: Readonly<Props>) {
   const isMobileDevice = useIsMobileDevice();
   const locale = useBrowserLocale();
@@ -123,6 +127,9 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
   const [zoomScale, setZoomScale] = useState(1);
   const [showZoomControls, setShowZoomControls] = useState(false);
 
+  const blackTrigger = useRef<HTMLButtonElement>(null);
+  const lightTrigger = useRef<HTMLButtonElement>(null);
+  const returnTrigger = useRef<"black" | "light" | null>(null);
   const tokenImageRef = useRef<HTMLDivElement>(null);
   const downloadMenuRef = useRef<HTMLDivElement>(null);
 
@@ -166,6 +173,13 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
 
   useEffect(() => {
     if (!showLightbox && !showBlackbox) {
+      // The inline controls remount when the viewer leaves the portal.
+      const target = returnTrigger.current;
+      returnTrigger.current = null;
+      if (target) {
+        const trigger = target === "black" ? blackTrigger : lightTrigger;
+        trigger.current?.focus({ preventScroll: true });
+      }
       return;
     }
 
@@ -334,7 +348,11 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
             type="button"
             aria-label={t(locale, "nextgenGallery.token.openBlackbox")}
             className={iconButtonClassName}
-            onClick={() => setShowBlackbox(true)}
+            ref={blackTrigger}
+            onClick={() => {
+              returnTrigger.current = "black";
+              setShowBlackbox(true);
+            }}
           >
             <Lightbulb mode="black" className="tw-h-5 tw-w-5 tw-fill-current" />
           </button>
@@ -342,7 +360,11 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
             type="button"
             aria-label={t(locale, "nextgenGallery.token.openLightbox")}
             className={iconButtonClassName}
-            onClick={() => setShowLightbox(true)}
+            ref={lightTrigger}
+            onClick={() => {
+              returnTrigger.current = "light";
+              setShowLightbox(true);
+            }}
           >
             <Lightbulb mode="light" className="tw-h-5 tw-w-5 tw-fill-current" />
           </button>
@@ -524,7 +546,11 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
     : "tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900/80";
   const artworkPanelDialogProps = isBoxOpen
     ? {
-        open: true,
+        ref: showArtworkDialog,
+        onCancel: () => {
+          setShowLightbox(false);
+          setShowBlackbox(false);
+        },
         "aria-modal": true as const,
         "aria-label": viewerName,
       }

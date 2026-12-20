@@ -285,6 +285,9 @@
   "nextgenGallery.publicPhaseValue": "PUBLIC PHASE {value}",
   "nextgenGallery.royaltiesPercent": "Royalties: {value}%",
   "nextgenGallery.setValue": "{value} Set",
+  "nextgenGallery.token.listedFor": "Listed for",
+  "nextgenGallery.token.maxSale": "Max sale",
+  "nextgenGallery.token.lastSale": "Last sale",
   "nextgenGallery.token.notSold": "Not Sold",
   "nextgenGallery.token.royaltyIndicator": "Royalty indicator"
 }
