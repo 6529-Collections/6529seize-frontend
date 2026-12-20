@@ -456,7 +456,7 @@
   "ai.guide.macGuide.result1": "A window shows {screen1} and {screen2}.",
   "ai.guide.macGuide.text2": "Drag {screen1} onto {screen2}, then eject the disk image.",
   "ai.guide.macGuide.text3": "Open {screen1} from Applications.",
-  "ai.guide.macGuide.result2": "macOS asks whether you're sure you want to open an app from the internet. Choose {screen1}.",
+  "ai.guide.macGuide.result2": "macOS asks you to confirm that you want to open an app from the internet. Choose {screen1}.",
   "ai.guide.macGuide.text4": "Choose {screen1}. Pick {screen2} only if this Mac runs a 6529 validator.",
   "ai.guide.macGuide.result3": "macOS says 6529 AI added a background item. Your browser opens the 6529 AI page, signed in.",
   "ai.guide.macGuide.text5": "Open {screen1} from Applications. It runs while you're logged in.",

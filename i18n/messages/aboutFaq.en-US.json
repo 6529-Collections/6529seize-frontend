@@ -41,7 +41,7 @@
   "about.faq.gettingStartedIntro": "Getting started is simple:",
   "about.faq.goToLink": "Go to {link1}",
   "about.faq.gradientHolderBenefits": "Gradient holders receive a 2% TDH boost. They are also included in The Memes allowlists as early supporters of the decentralization mission, and we value having them participate in the network.",
-  "about.faq.gradientsCollectionOverview": "6529 Gradients is an NFT collection of 101 grayscale variations of the 6529 logo, released in October 2021. The collection is permanently closed to new NFTs.",
+  "about.faq.gradientsCollectionOverview": "6529 Gradients is an NFT collection of 101 grayscale variations of the 6529 logo, released in {releaseDate}. The collection is permanently closed to new NFTs.",
   "about.faq.gradientsNotRelatedToMemes": "The collection has no direct relationship to The Memes. It predates The Memes and was created as a purely conceptual project.",
   "about.faq.gradientsSecondaryMarketLink": "Secondary market for the collection can be found here: {link1}",
   "about.faq.helpCurateContent": "Help curate content.",

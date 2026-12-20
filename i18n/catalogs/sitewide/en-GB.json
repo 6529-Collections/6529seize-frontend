@@ -1,5 +1,6 @@
 {
   "about.faq.coldWalletsDetails": "Cold wallets are hardware or paper-based wallets that store your private keys completely offline. Keeping those keys offline reduces their exposure to hacking. These wallets are best suited for storing large amounts of digital assets long-term. The trade-off is that they cost money to purchase and are less convenient for everyday use.",
+  "about.faq.gradientsCollectionOverview": "6529 Gradients is an NFT collection of 101 greyscale variations of the 6529 logo, released in {releaseDate}. The collection is permanently closed to new NFTs.",
   "about.faq.nextGenCoreContract": "NextGen uses a core smart contract (with supporting contracts) to host multiple artist collections. The generative script and seed are stored fully on-chain, and traits are randomised at mint.",
   "about.faq.walletPrivateKeys": "Your wallet doesn't actually store your crypto; the crypto lives on the blockchain. What your wallet stores are your private keys, which are secret codes that prove you own your assets and allow you to authorise transactions. Your wallet also has a public address (like an email address) that others can use to send you crypto.",
   "nextgenGallery.about.cc0LicencePreference": "We have a strong bias towards all NextGen collections being released under a CC0 licence.",
