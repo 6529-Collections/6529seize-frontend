@@ -28,6 +28,20 @@ export default function FinalizeSnapshotsTableSnapshotTooltipCustomSnapshot({
       o.params?.["id"] === snapshotId
   );
 
+  const rawTokens: unknown = customPool?.params["tokens"];
+  const tokens: readonly unknown[] = Array.isArray(rawTokens) ? rawTokens : [];
+  const owners = new Set<string>();
+  for (const token of tokens) {
+    if (
+      typeof token === "object" &&
+      token !== null &&
+      "owner" in token &&
+      typeof token.owner === "string"
+    ) {
+      owners.add(token.owner);
+    }
+  }
+
   const rows: Row[] = [
     {
       name: t(locale, "emma.nameLabel"),
@@ -40,20 +54,11 @@ export default function FinalizeSnapshotsTableSnapshotTooltipCustomSnapshot({
 
     {
       name: t(locale, "distributionPlanActions.walletsCount"),
-      value: formatInteger(
-        locale,
-        new Set(
-          customPool?.params["tokens"].map(
-            (token: { owner: string }) => token.owner
-          )
-        ).size
-      ),
+      value: formatInteger(locale, owners.size),
     },
     {
       name: t(locale, "distributionPlanActions.tokensCount"),
-      value: customPool
-        ? formatInteger(locale, customPool.params["tokens"].length)
-        : "",
+      value: customPool ? formatInteger(locale, tokens.length) : "",
     },
   ];
 

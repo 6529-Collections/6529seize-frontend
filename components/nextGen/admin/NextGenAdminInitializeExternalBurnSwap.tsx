@@ -26,6 +26,10 @@ import {
 import NextGenContractWriteStatus from "../NextGenContractWriteStatus";
 import { printAdminErrors } from "./NextGenAdmin";
 import {
+  getAdminSigningError,
+  getAdminResponseError,
+} from "./NextGenAdminErrors";
+import {
   Button,
   Col,
   Container,
@@ -135,7 +139,7 @@ export default function NextGenAdminInitializeExternalBurnSwap(
       setUploadError(
         t(locale, "nextgenActions.admin.form.error", {
           message:
-            signMessage.error?.message.split(".")[0] ||
+            getAdminSigningError(signMessage.error) ??
             t(locale, "nextgenActions.admin.form.unknownError"),
         })
       );
@@ -169,7 +173,7 @@ export default function NextGenAdminInitializeExternalBurnSwap(
           setUploadError(
             t(locale, "nextgenActions.admin.form.error", {
               message:
-                response.response.error ||
+                getAdminResponseError(response.response) ??
                 t(locale, "nextgenActions.admin.form.unknownError"),
             })
           );

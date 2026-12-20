@@ -57,7 +57,7 @@ export function getDropButtonLabel(
     : startDate.toIsoTimeStringWithoutSeconds();
   return t(locale, "collectionControls.mint.drops", {
     date: dateDisplay,
-    time: timeDisplay ?? "",
+    time: timeDisplay,
   }).trim();
 }
 

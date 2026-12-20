@@ -41,6 +41,7 @@ const MARKLE_ZERO_PATTERN = /^0x0+$/;
 
 export default function NextGenAdminSetPhases(props: Readonly<Props>) {
   const locale = useBrowserLocale();
+  const epochPlaceholder = t(locale, "nextgenActions.admin.form.epoch");
   const account = useSeizeConnectContext();
 
   const globalAdmin = useGlobalAdmin(account.address as string);
@@ -247,7 +248,7 @@ export default function NextGenAdminSetPhases(props: Readonly<Props>) {
                   <Form.Control
                     disabled
                     type="integer"
-                    placeholder={t(locale, "nextgenActions.admin.form.epoch")}
+                    placeholder={epochPlaceholder}
                     value={selectedAllowlist?.start_time}
                   />
                 </Form.Group>
@@ -258,7 +259,7 @@ export default function NextGenAdminSetPhases(props: Readonly<Props>) {
                   <Form.Control
                     disabled
                     type="integer"
-                    placeholder={t(locale, "nextgenActions.admin.form.epoch")}
+                    placeholder={epochPlaceholder}
                     value={selectedAllowlist?.end_time}
                   />
                 </Form.Group>
@@ -270,7 +271,7 @@ export default function NextGenAdminSetPhases(props: Readonly<Props>) {
               </Form.Label>
               <Form.Control
                 type="integer"
-                placeholder={t(locale, "nextgenActions.admin.form.epoch")}
+                placeholder={epochPlaceholder}
                 value={publicStartTime}
                 onChange={(e) => setPublicStartTime(e.target.value)}
               />
@@ -281,7 +282,7 @@ export default function NextGenAdminSetPhases(props: Readonly<Props>) {
               </Form.Label>
               <Form.Control
                 type="integer"
-                placeholder={t(locale, "nextgenActions.admin.form.epoch")}
+                placeholder={epochPlaceholder}
                 value={publicEndTime}
                 onChange={(e) => setPublicEndTime(e.target.value)}
               />

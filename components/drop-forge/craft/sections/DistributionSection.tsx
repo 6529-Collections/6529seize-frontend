@@ -60,21 +60,21 @@ export default function DistributionSection({
     null
   );
   const loadError = useEffectEvent(
-    (error: unknown, source: "photos" | "airdrops" | "allowlists") => {
+    (cause: unknown, source: "photos" | "airdrops" | "allowlists") => {
       switch (source) {
         case "photos":
           return getErrorMessage(
-            error,
+            cause,
             t(locale, "dropForge.feedback.loadPhotos")
           );
         case "airdrops":
           return getErrorMessage(
-            error,
+            cause,
             t(locale, "dropForge.feedback.loadAirdrops")
           );
         case "allowlists":
           return getErrorMessage(
-            error,
+            cause,
             t(locale, "dropForge.feedback.loadAllowlists")
           );
       }

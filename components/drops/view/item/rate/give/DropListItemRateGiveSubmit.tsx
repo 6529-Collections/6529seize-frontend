@@ -13,9 +13,8 @@ import {
   chainWriteFailure,
 } from "@/components/chain-waves/chainWavesErrorMessage";
 import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPointer";
-import type { SupportedLocale } from "@/i18n/locales";
-import { t, type MessageKey } from "@/i18n/messages";
-import { DropVoteState } from "@/hooks/drops/types";
+import { t } from "@/i18n/messages";
+import { getVoteStateError } from "./voteStateError";
 import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import { useProfileActionSession } from "@/hooks/useProfileActionSession";
 import { commonApiPost } from "@/services/api/common-api";
@@ -26,27 +25,6 @@ import { withViewerVote } from "@/lib/chain-waves/optimistic";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-
-const VOTE_STATE_ERROR_KEYS: Record<DropVoteState, MessageKey | null> = {
-  [DropVoteState.NOT_LOGGED_IN]: "waveDropControls.vote.notLoggedIn",
-  [DropVoteState.NO_PROFILE]: "waveDropControls.vote.noProfile",
-  [DropVoteState.PROXY]: "waveDropControls.vote.proxy",
-  [DropVoteState.CANT_VOTE]: "waveDropControls.vote.cantVote",
-  [DropVoteState.NO_CREDIT]: "waveDropControls.vote.noCredit",
-  [DropVoteState.CAN_VOTE]: null,
-  [DropVoteState.IS_WINNER]: null,
-  [DropVoteState.VOTING_NOT_STARTED]: "waveDropControls.vote.votingNotStarted",
-  [DropVoteState.VOTING_ENDED]: "waveDropControls.vote.votingEnded",
-  [DropVoteState.PAUSED]: "wavesMove.paused",
-};
-
-export function getVoteStateError(
-  locale: SupportedLocale,
-  state: DropVoteState
-): string | null {
-  const key = VOTE_STATE_ERROR_KEYS[state];
-  return key ? t(locale, key) : null;
-}
 
 const DropListItemRateGiveClap = dynamic(
   () => import("./clap/DropListItemRateGiveClap"),

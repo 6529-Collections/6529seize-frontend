@@ -33,6 +33,7 @@ interface Props {
 
 export default function NextGenAdminAirdropTokens(props: Readonly<Props>) {
   const locale = useBrowserLocale();
+  const linePlaceholder = t(locale, "nextgenActions.admin.form.line");
   const account = useSeizeConnectContext();
 
   const globalAdmin = useGlobalAdmin(account.address as string);
@@ -155,7 +156,7 @@ export default function NextGenAdminAirdropTokens(props: Readonly<Props>) {
               <Form.Control
                 as="textarea"
                 rows={3}
-                placeholder={t(locale, "nextgenActions.admin.form.line")}
+                placeholder={linePlaceholder}
                 value={recipients.join("\n")}
                 onChange={(e) => {
                   if (e.target.value) {
@@ -175,7 +176,7 @@ export default function NextGenAdminAirdropTokens(props: Readonly<Props>) {
               <Form.Control
                 as="textarea"
                 rows={3}
-                placeholder={t(locale, "nextgenActions.admin.form.line")}
+                placeholder={linePlaceholder}
                 value={tokenData.join("\n")}
                 onChange={(e) => {
                   if (e.target.value) {
@@ -194,7 +195,7 @@ export default function NextGenAdminAirdropTokens(props: Readonly<Props>) {
               <Form.Control
                 as="textarea"
                 rows={3}
-                placeholder={t(locale, "nextgenActions.admin.form.line")}
+                placeholder={linePlaceholder}
                 value={salts.join("\n")}
                 onChange={(e) => {
                   if (e.target.value) {
@@ -214,7 +215,7 @@ export default function NextGenAdminAirdropTokens(props: Readonly<Props>) {
               <Form.Control
                 as="textarea"
                 rows={3}
-                placeholder={t(locale, "nextgenActions.admin.form.line")}
+                placeholder={linePlaceholder}
                 value={tokenCounts.join("\n")}
                 onChange={(e) => {
                   if (e.target.value) {

@@ -1,7 +1,13 @@
 "use client";
 
 import { formatDate } from "@/i18n/format";
-import { useEffect, useMemo, useState, type MouseEventHandler } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useState,
+  type MouseEventHandler,
+} from "react";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { Time } from "@/helpers/time";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -53,8 +59,9 @@ export default function CommonTimeSelect({
     onTimeModeChange?.(mode);
   };
 
-  const [expiryMillis, setExpiryMillis] = useState(() =>
-    getExpiryMillis(timeMode, value)
+  const expiryMillis = useMemo(
+    () => getExpiryMillis(timeMode, value),
+    [timeMode, value]
   );
   const expiresAt = formatDate(locale, expiryMillis, {
     year: "numeric",
@@ -64,10 +71,10 @@ export default function CommonTimeSelect({
     minute: "numeric",
     second: "numeric",
   });
+  // Changing the callback or the display language must not advance the deadline.
+  const publishExpiry = useEffectEvent(() => onMillis(expiryMillis));
   useEffect(() => {
-    const millis = getExpiryMillis(timeMode, value);
-    onMillis(millis);
-    setExpiryMillis(millis);
+    publishExpiry();
   }, [value, timeMode]);
 
   const timeModeTrigger = onTimeModeClick ? (

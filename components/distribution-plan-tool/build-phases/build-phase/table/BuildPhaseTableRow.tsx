@@ -15,7 +15,7 @@ export default function BuildPhaseTableRow({
   let spotsText: string | null = null;
   if (component.spotsNotRan) {
     spotsText = t(locale, "distributionPlanActions.notAvailable");
-  } else if (component.spots !== null && component.spots !== undefined) {
+  } else if (typeof component.spots === "number") {
     spotsText = formatInteger(locale, component.spots);
   }
   return (

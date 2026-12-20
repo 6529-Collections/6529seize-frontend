@@ -69,7 +69,7 @@ export default function FinalizeSnapshotsTableRow({
         </>
       </td>
       <td className="tw-whitespace-nowrap tw-px-3 tw-py-4 tw-text-xs tw-font-normal tw-text-iron-300">
-        {row.uniqueWalletsCount === null || row.uniqueWalletsCount === undefined
+        {typeof row.uniqueWalletsCount !== "number"
           ? null
           : formatInteger(locale, row.uniqueWalletsCount)}
       </td>

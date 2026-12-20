@@ -126,18 +126,15 @@ export default function FinalizeSnapshotsTableExcludedSnapshotsTooltip({
               {excludedSnapshot.name}
             </td>
             <td className="tw-whitespace-nowrap tw-px-3 tw-py-4 tw-text-sm tw-font-normal tw-text-iron-300">
-              {excludedSnapshot.type ??
-                t(locale, "distributionPlanActions.notAvailable")}
+              {excludedSnapshot.type}
             </td>
             <td className="tw-whitespace-nowrap tw-px-3 tw-py-4 tw-text-sm tw-font-normal tw-text-iron-300">
-              {excludedSnapshot.walletsCount === null ||
-              excludedSnapshot.walletsCount === undefined
+              {typeof excludedSnapshot.walletsCount !== "number"
                 ? t(locale, "distributionPlanActions.notAvailable")
                 : formatInteger(locale, excludedSnapshot.walletsCount)}
             </td>
             <td className="tw-whitespace-nowrap tw-px-3 tw-py-4 tw-text-sm tw-font-normal tw-text-iron-300">
-              {excludedSnapshot.tokensCount === null ||
-              excludedSnapshot.tokensCount === undefined
+              {typeof excludedSnapshot.tokensCount !== "number"
                 ? t(locale, "distributionPlanActions.notAvailable")
                 : formatInteger(locale, excludedSnapshot.tokensCount)}
             </td>
