@@ -9,15 +9,13 @@ import {
   type CompetitionEntryEditTarget,
 } from "@/hooks/competitions/useCompetitionEntrySubmit";
 import { useAuth } from "@/components/auth/Auth";
-import { multiPartUpload } from "@/components/waves/create-wave/services/multiPartUpload";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiDropMedia } from "@/generated/models/ApiDropMedia";
-import { ApiMediaUploadPurpose } from "@/generated/models/ApiMediaUploadPurpose";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
-import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
+import type { MessageLocale } from "@/i18n/locales";
 import { formatInteger, formatList } from "@/i18n/format";
 import "@/i18n/namespaces/wave-art-submission";
 import "@/i18n/namespaces/wave-stream-controls";
@@ -65,6 +63,7 @@ import {
   type ChainSubmittedArtwork,
   type PhaseChangeCallbacks,
 } from "./chainArtworkEdit";
+import { useArtworkUpload } from "./useArtworkUpload";
 
 export type { ChainSubmittedArtwork } from "./chainArtworkEdit";
 export type SubmittedArtwork = ApiDrop | ChainSubmittedArtwork;
@@ -168,72 +167,6 @@ const isSubmissionWalletCurrent = ({
     expectedAuthStateFingerprint
   );
 };
-
-function useArtworkUpload({
-  updatePhase,
-  setUploadProgress,
-  setToast,
-  locale,
-}: {
-  readonly locale: MessageLocale;
-  readonly updatePhase: (
-    phase: SubmissionPhase,
-    callbacks?: PhaseChangeCallbacks,
-    error?: string,
-    errorCode?: string | null,
-    callbackError?: string
-  ) => void;
-  readonly setUploadProgress: (progress: number) => void;
-  readonly setToast: ReturnType<typeof useAuth>["setToast"];
-}) {
-  return useMutation<
-    ApiDropMedia, // Response type
-    Error, // Error type
-    {
-      file: File;
-      callbacks?: PhaseChangeCallbacks | undefined;
-    }
-  >({
-    mutationFn: async ({ file, callbacks }) => {
-      updatePhase("uploading", callbacks);
-
-      // The artwork becomes a decision entry, which keeps the original file.
-      return multiPartUpload({
-        file,
-        path: "drop",
-        purpose: ApiMediaUploadPurpose.DecisionEntry,
-        onProgress: setUploadProgress,
-      });
-    },
-    onError: (error, variables) => {
-      console.error("Upload error:", error);
-      const reason = error.message || error.toString();
-      const errorMsg = t(
-        locale,
-        "waves.artSubmission.upload.failedWithReason",
-        {
-          reason:
-            reason || t(locale, "waves.artSubmission.upload.unknownError"),
-        }
-      );
-      const callbackError = t(
-        DEFAULT_LOCALE,
-        "waves.artSubmission.upload.failedWithReason",
-        {
-          reason:
-            reason ||
-            t(DEFAULT_LOCALE, "waves.artSubmission.upload.unknownError"),
-        }
-      );
-      updatePhase("error", variables.callbacks, errorMsg, null, callbackError);
-
-      setToast({
-        message: errorMsg,
-        type: "error",
-      });
-    },
-  });
-}
 
 function getArtworkValidationError(
   data: ArtworkSubmissionData,

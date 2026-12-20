@@ -428,6 +428,42 @@ describe("useArtworkSubmissionMutation", () => {
     });
   });
 
+  it("reports a failed file upload in French and preserves the callback error", async () => {
+    const failure = new Error("Upload interrupted");
+    jest.mocked(multiPartUpload).mockRejectedValueOnce(failure);
+    const { result, requestAuth, setToast } = setupHook(
+      defaultCompetition,
+      null,
+      "fr-FR"
+    );
+    const imageFile = new File(["art"], "artwork.png", { type: "image/png" });
+    const onPhaseChange = jest.fn();
+    const onError = jest.fn();
+
+    await act(async () => {
+      await result.current.submitArtwork(
+        { ...submissionData, externalMedia: undefined, imageFile },
+        "0xabc",
+        false,
+        { ...submitOptions, onPhaseChange, onError }
+      );
+    });
+
+    expect(onPhaseChange).toHaveBeenCalledWith("uploading", undefined);
+    expect(onPhaseChange).toHaveBeenCalledWith(
+      "error",
+      "Error uploading file: Upload interrupted"
+    );
+    expect(onError).toHaveBeenCalledWith(failure);
+    expect(setToast).toHaveBeenCalledWith({
+      type: "error",
+      message: "Erreur lors de l’envoi du fichier : Upload interrupted",
+    });
+    expect(requestAuth).not.toHaveBeenCalled();
+    expect(mockCommonApiPost).not.toHaveBeenCalled();
+    expect(mockNativeEntry).not.toHaveBeenCalled();
+  });
+
   it("uploads the artwork file as a decision entry, keeping the original", async () => {
     const uploaded = {
       url: "https://cdn.example/artwork.png",
