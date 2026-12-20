@@ -1,6 +1,9 @@
 "use client";
 
-import { usePageLanguage } from "@/components/i18n/LocalizedRoute";
+import {
+  usePageLanguage,
+  usePageLinkOptions,
+} from "@/components/i18n/LocalizedRoute";
 import CollectionsDropdown from "@/components/collections-dropdown/CollectionsDropdown";
 import CollectionGridSkeleton from "@/components/collection-page/CollectionGridSkeleton";
 import DotLoader from "@/components/dotLoader/DotLoader";
@@ -75,6 +78,7 @@ export default function Rememes({
   readonly searchParams?: RememesSearchParams | undefined;
 }) {
   const locale = usePageLanguage(linkLocale);
+  const linkOptions = usePageLinkOptions(linkLocale);
   useSetTitle(t(locale, "rememes.documentTitle"));
   const router = useRouter();
   const pathname = usePathname();
@@ -241,7 +245,7 @@ export default function Rememes({
           href={getRememeDetailHref({
             contract: rememe.contract,
             id: rememe.id,
-            locale: linkLocale,
+            ...linkOptions,
           })}
           aria-label={t(locale, "rememes.card.linkAriaLabel", {
             name: title,
@@ -355,7 +359,7 @@ export default function Rememes({
               <div className="tw-flex tw-w-full tw-items-center sm:tw-w-auto sm:tw-justify-end">
                 <div className="tw-w-full sm:tw-w-auto [&>a]:tw-w-full sm:[&>a]:tw-w-auto">
                   <ButtonLink
-                    href={getRememesAddHref({ locale: linkLocale })}
+                    href={getRememesAddHref(linkOptions)}
                     aria-label={t(locale, "rememes.actions.add")}
                     variant="primary"
                     size="md"

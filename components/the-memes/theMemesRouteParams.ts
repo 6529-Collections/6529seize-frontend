@@ -33,15 +33,17 @@ export function getTheMemesRouteLocale({
 
 export function getTheMemesRouteHrefWithLocale({
   href,
+  keepDefaultLocale = false,
   locale,
 }: {
   readonly href: string;
+  readonly keepDefaultLocale?: boolean;
   readonly locale: SupportedLocale;
 }): string {
   const [pathname = "", currentQuery = ""] = href.split("?");
   const query = new URLSearchParams(currentQuery);
 
-  if (locale === DEFAULT_LOCALE) {
+  if (locale === DEFAULT_LOCALE && !keepDefaultLocale) {
     query.delete("locale");
   } else {
     query.set("locale", locale);
@@ -88,13 +90,16 @@ export function getTheMemesBrowseHref({
 
 export function getTheMemesDetailHref({
   id,
+  keepDefaultLocale = false,
   locale,
 }: {
   readonly id: string | number;
+  readonly keepDefaultLocale?: boolean;
   readonly locale: SupportedLocale;
 }): string {
   return getTheMemesRouteHrefWithLocale({
     href: `/the-memes/${encodeURIComponent(String(id))}`,
+    keepDefaultLocale,
     locale,
   });
 }

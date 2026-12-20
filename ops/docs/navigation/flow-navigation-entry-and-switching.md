@@ -19,8 +19,12 @@ With a keyboard, tab to `Language` and press Enter. Use the arrow keys to
 move through the list and Enter to select. Escape closes the list and
 returns focus to the button.
 
-The site remembers your choice in this browser. Choose
-`Automatic (browser language)` to follow your browser preferences again.
+Your choice normally carries over to your next visit in this browser.
+If the browser can’t save your choice, it applies only in this tab. The
+selector shows no warning. After a reload, the site uses the last saved
+choice it can read or returns to automatic matching.
+
+Choose `Automatic (browser language)` to follow your browser preferences.
 The site uses the first supported match, or US English if none match.
 
 You can choose US or UK English, Spanish, German, French, Brazilian

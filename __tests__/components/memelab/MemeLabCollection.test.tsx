@@ -6,6 +6,7 @@ import {
   memeLabStats,
 } from "@/__tests__/fixtures/memeLabFixtures";
 import { AuthContext } from "@/components/auth/Auth";
+import { LocalizedRoute } from "@/components/i18n/LocalizedRoute";
 import MemeLabComponent from "@/components/memelab/MemeLab";
 import LabCollection from "@/components/memelab/MemeLabCollection";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
@@ -177,6 +178,39 @@ describe("MemeLabCollection", () => {
     ).toHaveAttribute(
       "href",
       "/meme-lab/collection/Cool-Collection?locale=de-DE"
+    );
+  });
+
+  it("keeps explicit English on group and card links", async () => {
+    (fetchAllPages as jest.Mock).mockResolvedValueOnce([
+      memeLabCard({
+        name: "NFT",
+        stats: memeLabStats({ metadata_collection: collectionName }),
+      }),
+    ]);
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <LocalizedRoute requestedLocale="en-US">
+          <MemeLabComponent
+            initialSort="collections"
+            initialSortDirection={null}
+          />
+        </LocalizedRoute>
+      </QueryClientProvider>
+    );
+
+    expect(
+      await screen.findByRole("link", { name: "View NFT, Meme Lab card #1" })
+    ).toHaveAttribute("href", "/meme-lab/1?locale=en-US");
+    expect(
+      screen.getByRole("link", {
+        name: t("en-US", "memeLab.collection.viewAriaLabel", {
+          collectionName,
+        }),
+      })
+    ).toHaveAttribute(
+      "href",
+      "/meme-lab/collection/Cool-Collection?locale=en-US"
     );
   });
 

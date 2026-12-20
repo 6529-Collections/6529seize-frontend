@@ -1,6 +1,9 @@
 "use client";
 
-import { usePageLinkLocale } from "@/components/i18n/LocalizedRoute";
+import {
+  type PageLinkOptions,
+  usePageLinkOptions,
+} from "@/components/i18n/LocalizedRoute";
 import { useEffect } from "react";
 
 import { formatInteger } from "@/i18n/format";
@@ -118,7 +121,7 @@ function getHistoricalTooltipHtml(
   historical: readonly HistoricalMint[],
   displayTz: DisplayTz,
   locale: SupportedLocale,
-  linkLocale: SupportedLocale,
+  linkOptions: PageLinkOptions,
   publishedMemeIds: ReadonlySet<number>,
   publishedMemesStatus: PublishedMemesStatus
 ): string {
@@ -143,7 +146,7 @@ function getHistoricalTooltipHtml(
     publishedMemeIds,
     publishedMemesStatus,
     locale,
-    linkLocale
+    linkOptions
   );
 
   return `<div class="tw-min-w-[13.75rem]">
@@ -163,7 +166,7 @@ function getArtworkHtml(
   publishedMemeIds: ReadonlySet<number>,
   status: PublishedMemesStatus,
   locale: SupportedLocale,
-  linkLocale: SupportedLocale
+  linkOptions: PageLinkOptions
 ): string {
   const published = mintNumbers.filter((mint) => publishedMemeIds.has(mint));
   if (published.length > 0) {
@@ -171,7 +174,7 @@ function getArtworkHtml(
       .map((mint) => {
         const href = getRouteHrefWithLocale({
           href: `/the-memes/${mint}`,
-          locale: linkLocale,
+          ...linkOptions,
         });
         return `<a class="tw-text-sm tw-font-semibold tw-text-primary-300 tw-no-underline hover:tw-text-primary-200 hover:tw-underline" href="${escapeHtml(href)}">${escapeHtml(
           t(locale, "memeCalendar.artwork.open", { meme: mint })
@@ -188,7 +191,7 @@ function getScheduledMintTooltip({
   displayTz,
   includeMintUrl,
   locale,
-  linkLocale,
+  linkOptions,
   mintInstantUtc,
   mintLabel,
   mintNumber,
@@ -199,7 +202,7 @@ function getScheduledMintTooltip({
   readonly displayTz: DisplayTz;
   readonly includeMintUrl: boolean;
   readonly locale: SupportedLocale;
-  readonly linkLocale: SupportedLocale;
+  readonly linkOptions: PageLinkOptions;
   readonly mintInstantUtc: Date | undefined;
   readonly mintLabel: string | undefined;
   readonly mintNumber: number | undefined;
@@ -239,7 +242,7 @@ function getScheduledMintTooltip({
     publishedMemeIds,
     publishedMemesStatus,
     locale,
-    linkLocale
+    linkOptions
   );
 
   return {
@@ -260,7 +263,7 @@ function getMintTooltip(
   details: MintCellDetails,
   displayTz: DisplayTz,
   locale: SupportedLocale,
-  linkLocale: SupportedLocale,
+  linkOptions: PageLinkOptions,
   publishedMemeIds: ReadonlySet<number>,
   publishedMemesStatus: PublishedMemesStatus,
   includeMintUrl: boolean
@@ -272,7 +275,7 @@ function getMintTooltip(
         details.historical,
         displayTz,
         locale,
-        linkLocale,
+        linkOptions,
         publishedMemeIds,
         publishedMemesStatus
       ),
@@ -287,7 +290,7 @@ function getMintTooltip(
     displayTz,
     includeMintUrl,
     locale,
-    linkLocale,
+    linkOptions,
     mintInstantUtc: details.mintInstantUtc,
     mintLabel: details.mintLabel,
     mintNumber: details.mintNumber,
@@ -322,7 +325,7 @@ function MonthDayCell({
   todayYmd,
   year,
 }: MonthDayCellProps) {
-  const linkLocale = usePageLinkLocale(locale);
+  const linkOptions = usePageLinkOptions(locale);
   // 00:00 UTC of the cell's calendar date: a day label, not an instant.
   const cellDay = new Date(Date.UTC(year, month, day));
   const isToday = ymd(cellDay) === todayYmd;
@@ -380,7 +383,7 @@ function MonthDayCell({
     details,
     displayTz,
     locale,
-    linkLocale,
+    linkOptions,
     publishedMemeIds,
     publishedMemesStatus,
     includeMintUrl

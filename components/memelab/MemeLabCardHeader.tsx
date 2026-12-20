@@ -1,6 +1,6 @@
 "use client";
 
-import { usePageLinkLocale } from "@/components/i18n/LocalizedRoute";
+import { usePageLinkOptions } from "@/components/i18n/LocalizedRoute";
 import "@/i18n/namespaces/art-browse";
 import NFTMarketplaceLinks from "@/components/nft-marketplace-links/NFTMarketplaceLinks";
 import CollectDetailActions from "@/components/collect/CollectDetailActions";
@@ -169,7 +169,7 @@ function MemeLabDistributionPlanLink({
   readonly nft: LabNFT;
   readonly locale: SupportedLocale;
 }) {
-  const linkLocale = usePageLinkLocale(locale);
+  const linkOptions = usePageLinkOptions(locale);
   if (!nft.has_distribution) {
     return null;
   }
@@ -180,7 +180,7 @@ function MemeLabDistributionPlanLink({
         href={getDistributionDetailHref({
           basePath: "/meme-lab",
           id: nft.id,
-          locale: linkLocale,
+          ...linkOptions,
         })}
         variant="tertiary"
         size="xs"
@@ -317,7 +317,7 @@ function MemeLabCardDetailsStats({
   readonly nftMeta: LabExtendedData;
   readonly locale: SupportedLocale;
 }) {
-  const linkLocale = usePageLinkLocale(locale);
+  const linkOptions = usePageLinkOptions(locale);
   const websiteUrls = getMemeLabWebsiteUrls(nftMeta.website);
 
   return (
@@ -365,7 +365,7 @@ function MemeLabCardDetailsStats({
           <Link
             href={getMemeLabCollectionHref({
               collectionName: nftMeta.metadata_collection,
-              locale: linkLocale,
+              ...linkOptions,
             })}
             className="tw-text-white tw-no-underline hover:tw-text-iron-300"
           >

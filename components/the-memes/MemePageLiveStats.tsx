@@ -1,6 +1,9 @@
 "use client";
 
-import { usePageLinkLocale } from "@/components/i18n/LocalizedRoute";
+import {
+  type PageLinkOptions,
+  usePageLinkOptions,
+} from "@/components/i18n/LocalizedRoute";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import ProfileAvatar, {
   ProfileBadgeSize,
@@ -492,8 +495,8 @@ function MemeDistributionPlanLink({
   readonly nft: NFT;
   readonly locale: SupportedLocale;
 }) {
-  const linkLocale = usePageLinkLocale(locale);
-  const distributionPlanLink = getDistributionPlanLink(nft, linkLocale);
+  const linkOptions = usePageLinkOptions(locale);
+  const distributionPlanLink = getDistributionPlanLink(nft, linkOptions);
 
   return (
     <ButtonLink
@@ -747,12 +750,12 @@ function getFractionDigits(decimals: number) {
   return Math.max(0, Math.round(Math.log10(decimals)));
 }
 
-function getDistributionPlanLink(nft: NFT, locale: SupportedLocale) {
+function getDistributionPlanLink(nft: NFT, linkOptions: PageLinkOptions) {
   if (nft.has_distribution) {
     return getDistributionDetailHref({
       basePath: "/the-memes",
       id: nft.id,
-      locale,
+      ...linkOptions,
     });
   }
   if (nft.id > 3) {

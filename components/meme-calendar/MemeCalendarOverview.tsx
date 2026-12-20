@@ -1,6 +1,6 @@
 "use client";
 
-import { usePageLinkLocale } from "@/components/i18n/LocalizedRoute";
+import { usePageLinkOptions } from "@/components/i18n/LocalizedRoute";
 import { getRouteHrefWithLocale } from "@/components/rememes/rememesRouteParams";
 import ClientOnly from "@/components/client-only/ClientOnly";
 import Button from "@/components/utils/button/Button";
@@ -70,7 +70,7 @@ export default function MemeCalendarOverview({
   publishedMemeIds = new Set<number>(),
   publishedMemesStatus,
 }: MemeCalendarOverviewProps) {
-  const linkLocale = usePageLinkLocale(locale);
+  const linkOptions = usePageLinkOptions(locale);
   return (
     <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-5 sm:tw-gap-6">
       <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-justify-between tw-gap-4">
@@ -85,7 +85,7 @@ export default function MemeCalendarOverview({
             <Link
               href={getRouteHrefWithLocale({
                 href: "/meme-calendar",
-                locale: linkLocale,
+                ...linkOptions,
               })}
               aria-label={t(locale, "memeCalendar.viewFullCalendarAriaLabel")}
               className="tw-rounded-sm tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-400 tw-no-underline tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-text-primary-300"

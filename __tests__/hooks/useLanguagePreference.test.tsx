@@ -119,6 +119,19 @@ it("keeps a tab-local choice if storage is blocked", () => {
   expect(result.current.page).toBe("fr-FR");
 });
 
+it("keeps a new choice in this tab if an older choice cannot be overwritten", () => {
+  localStorage.setItem(key, "en-GB");
+  const { result } = renderHook(useLanguages);
+  expect(result.current.choice).toBe("en-GB");
+  jest.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => {
+    throw new DOMException("Storage full", "QuotaExceededError");
+  });
+  act(() => setLanguagePreference("ru-RU"));
+  expect(result.current.choice).toBe("ru-RU");
+  expect(result.current.page).toBe("ru-RU");
+  expect(localStorage.getItem(key)).toBe("en-GB");
+});
+
 it("hydrates a saved choice from the server snapshot", async () => {
   localStorage.setItem(key, "pt-BR");
   function Probe() {

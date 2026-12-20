@@ -1095,6 +1095,26 @@ describe("MemePage navigation integration", () => {
     );
   });
 
+  it("preserves explicit English on back, season and year links", async () => {
+    currentLocale = "EN-us";
+    renderPage();
+    expect(
+      await screen.findByRole("link", { name: "View SZN 1 cards" })
+    ).toHaveAttribute(
+      "href",
+      "/the-memes?szn=1&sort=age&sort_dir=ASC&locale=en-US"
+    );
+    expect(
+      screen.getByRole("link", { name: "View Year 0 cards" })
+    ).toHaveAttribute(
+      "href",
+      "/the-memes?year=0&sort=age&sort_dir=ASC&locale=en-US"
+    );
+    expect(
+      screen.getByRole("link", { name: "Back to The Memes" })
+    ).toHaveAttribute("href", "/the-memes?locale=en-US");
+  });
+
   it("preserves the active locale on the season link", async () => {
     currentLocale = "de-DE";
 

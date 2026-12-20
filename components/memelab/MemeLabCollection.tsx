@@ -23,7 +23,14 @@ import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { MemeLabSort } from "@/types/enums";
 import { useRouter } from "next/navigation";
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   getInitialRouterValues,
   getMemeLabSortQuery,
@@ -85,8 +92,16 @@ export default function LabCollection({
   const [loadAttempt, setLoadAttempt] = useState(0);
   const resultsRef = useRef<HTMLDivElement>(null);
 
-  const [sortDir, setSortDir] = useState<SortDirection>();
-  const [sort, setSort] = useState<MemeLabSort>(MemeLabSort.AGE);
+  const initialRouterValues = getInitialRouterValues(
+    initialSortDirection,
+    initialSort
+  );
+  const [sortDir, setSortDir] = useState<SortDirection>(
+    initialRouterValues.initialSortDir
+  );
+  const [sort, setSort] = useState<MemeLabSort>(
+    initialRouterValues.initialSort
+  );
   const [volumeType, setVolumeType] = useState<VolumeType>(VolumeType.HOURS_24);
 
   useEffect(() => {
@@ -96,6 +111,31 @@ export default function LabCollection({
     setSort(parsedInitialSort);
     setVolumeType(VolumeType.HOURS_24);
   }, [initialSort, initialSortDirection]);
+
+  function replaceSort(nextSort: MemeLabSort, direction: SortDirection) {
+    router.replace(
+      getMemeLabSortQuery(nextSort, direction, linkLocale, keepDefaultLocale)
+    );
+  }
+
+  function selectSort(nextSort: MemeLabSort) {
+    setSort(nextSort);
+    if (nftsLoaded) {
+      replaceSort(nextSort, sortDir);
+    }
+  }
+
+  function selectSortDirection(direction: SortDirection) {
+    setSortDir(direction);
+    if (nftsLoaded) {
+      replaceSort(sort, direction);
+    }
+  }
+
+  // A sort chosen while cards are loading must not restart the request.
+  const onCollectionLoaded = useEffectEvent(() => {
+    replaceSort(sort, sortDir);
+  });
 
   useEffect(() => {
     if (!collectionName) {
@@ -127,7 +167,9 @@ export default function LabCollection({
         }
         console.error("Failed to load Meme Lab collection", error);
         setLoadFailed(true);
+        return;
       }
+      onCollectionLoaded();
     }
 
     void loadCollection();
@@ -138,11 +180,7 @@ export default function LabCollection({
   }, [collectionName, loadAttempt]);
 
   const nfts = useMemo(() => {
-    if (
-      sortDir === undefined ||
-      sort === MemeLabSort.ARTISTS ||
-      sort === MemeLabSort.COLLECTIONS
-    ) {
+    if (sort === MemeLabSort.ARTISTS || sort === MemeLabSort.COLLECTIONS) {
       return loadedCards;
     }
     return getSortedMemeLabNfts(
@@ -154,15 +192,6 @@ export default function LabCollection({
     );
   }, [loadedCards, nftMetas, sort, sortDir, volumeType]);
   const tokenIds = useMemo(() => nfts.map((nft) => nft.id), [nfts]);
-  const query =
-    nftsLoaded && sortDir !== undefined
-      ? getMemeLabSortQuery(sort, sortDir, linkLocale, keepDefaultLocale)
-      : null;
-  useEffect(() => {
-    if (query !== null) {
-      router.replace(query);
-    }
-  }, [router, query]);
 
   function printNft(nft: LabNFT) {
     return (
@@ -278,10 +307,10 @@ export default function LabCollection({
           <MemeLabSortControls
             ariaLabel={t(locale, "memeLab.sorting.collectionRegionLabel")}
             sortDirection={sortDir}
-            setSortDirection={setSortDir}
+            setSortDirection={selectSortDirection}
             currentSort={sort}
             sortOptions={MEME_LAB_COLLECTION_SORT_OPTIONS}
-            setSort={setSort}
+            setSort={selectSort}
             setVolumeType={setVolumeType}
             volumeType={volumeType}
             locale={locale}
