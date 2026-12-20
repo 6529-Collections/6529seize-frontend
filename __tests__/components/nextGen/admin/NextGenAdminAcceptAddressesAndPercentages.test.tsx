@@ -136,8 +136,10 @@ describe("NextGenAdminAcceptAddressesAndPercentages", () => {
     mockGetCollectionIdsForAddress.mockReturnValue(defaultMocks.collectionIds);
     mockUseMinterContractWrite.mockReturnValue(defaultMocks.contractWrite);
 
-    // Mock useReadContract to return different data based on function name
     mockUseReadContract.mockImplementation((config: any) => {
+      if (!config?.query?.enabled) {
+        return { data: undefined };
+      }
       if (config?.functionName === "retrievePrimaryAddressesAndPercentages") {
         return { data: defaultMocks.primaryData };
       }
@@ -182,6 +184,8 @@ describe("NextGenAdminAcceptAddressesAndPercentages", () => {
       screen.getByText("Accept Addresses and Percentages")
     ).toBeInTheDocument();
     expect(screen.getByTestId("collection-form-group")).toBeInTheDocument();
+    expect(screen.queryByDisplayValue("0xabc")).not.toBeInTheDocument();
+    expect(screen.queryByDisplayValue("0x111")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Submit" })).toBeInTheDocument();
   });
 
@@ -211,7 +215,7 @@ describe("NextGenAdminAcceptAddressesAndPercentages", () => {
 
     await waitFor(() => {
       expect(screen.getByDisplayValue("0xabc")).toBeInTheDocument();
-      expect(screen.getAllByDisplayValue("30 %")).toHaveLength(2); // Primary 1 and Secondary 3 both have 30%
+      expect(screen.getAllByDisplayValue("30 %")).toHaveLength(2); // Primary 1 and 3 both have 30%
       expect(screen.getByDisplayValue("0xdef")).toBeInTheDocument();
       expect(screen.getByDisplayValue("40 %")).toBeInTheDocument();
     });
