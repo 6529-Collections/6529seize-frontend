@@ -3412,6 +3412,12 @@ const TOKEN_NUMBER_MESSAGE = "Token #{tokenId}";
  */
 export const EN_US_ROOT_MESSAGES = {
   ...interfaceControlsMessages,
+  "languageNotice.title": "Translations are in beta",
+  "languageNotice.warning":
+    "There may be translation errors. Before signing, voting or sending funds, check the details in English.",
+  "languageNotice.english": "Switch to English (US)",
+  "waves.tabs.scrollLeft": "Scroll wave sections left",
+  "waves.tabs.scrollRight": "Scroll wave sections right",
   "customSnapshot.addWallets.title": "Add wallets",
   "customSnapshot.addWallets.capacity":
     "Each custom snapshot supports up to {limit} wallets. Larger lists are split automatically.",

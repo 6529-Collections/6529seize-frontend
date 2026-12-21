@@ -42,6 +42,64 @@ const LOCALE_DICTIONARY_LOADERS: Record<
     import("@/i18n/messages/tr-TR").then((module) => module.TR_TR_MESSAGES),
   "ru-RU": () =>
     import("@/i18n/messages/ru-RU").then((module) => module.RU_RU_MESSAGES),
+  "af-ZA": () =>
+    import("@/i18n/messages/af-ZA").then((module) => module.AF_ZA_MESSAGES),
+  "az-Latn-AZ": () =>
+    import("@/i18n/messages/az-Latn-AZ").then(
+      (module) => module.AZ_LATN_AZ_MESSAGES
+    ),
+  "bn-BD": () =>
+    import("@/i18n/messages/bn-BD").then((module) => module.BN_BD_MESSAGES),
+  "bs-Latn-BA": () =>
+    import("@/i18n/messages/bs-Latn-BA").then(
+      (module) => module.BS_LATN_BA_MESSAGES
+    ),
+  "ca-ES": () =>
+    import("@/i18n/messages/ca-ES").then((module) => module.CA_ES_MESSAGES),
+  "cs-CZ": () =>
+    import("@/i18n/messages/cs-CZ").then((module) => module.CS_CZ_MESSAGES),
+  "da-DK": () =>
+    import("@/i18n/messages/da-DK").then((module) => module.DA_DK_MESSAGES),
+  "el-GR": () =>
+    import("@/i18n/messages/el-GR").then((module) => module.EL_GR_MESSAGES),
+  "gl-ES": () =>
+    import("@/i18n/messages/gl-ES").then((module) => module.GL_ES_MESSAGES),
+  "hi-IN": () =>
+    import("@/i18n/messages/hi-IN").then((module) => module.HI_IN_MESSAGES),
+  "ka-GE": () =>
+    import("@/i18n/messages/ka-GE").then((module) => module.KA_GE_MESSAGES),
+  "kk-Cyrl-KZ": () =>
+    import("@/i18n/messages/kk-Cyrl-KZ").then(
+      (module) => module.KK_CYRL_KZ_MESSAGES
+    ),
+  "lv-LV": () =>
+    import("@/i18n/messages/lv-LV").then((module) => module.LV_LV_MESSAGES),
+  "mk-MK": () =>
+    import("@/i18n/messages/mk-MK").then((module) => module.MK_MK_MESSAGES),
+  "ml-IN": () =>
+    import("@/i18n/messages/ml-IN").then((module) => module.ML_IN_MESSAGES),
+  "mr-IN": () =>
+    import("@/i18n/messages/mr-IN").then((module) => module.MR_IN_MESSAGES),
+  "ms-MY": () =>
+    import("@/i18n/messages/ms-MY").then((module) => module.MS_MY_MESSAGES),
+  "or-IN": () =>
+    import("@/i18n/messages/or-IN").then((module) => module.OR_IN_MESSAGES),
+  "pa-Guru-IN": () =>
+    import("@/i18n/messages/pa-Guru-IN").then(
+      (module) => module.PA_GURU_IN_MESSAGES
+    ),
+  "ro-RO": () =>
+    import("@/i18n/messages/ro-RO").then((module) => module.RO_RO_MESSAGES),
+  "si-LK": () =>
+    import("@/i18n/messages/si-LK").then((module) => module.SI_LK_MESSAGES),
+  "sk-SK": () =>
+    import("@/i18n/messages/sk-SK").then((module) => module.SK_SK_MESSAGES),
+  "te-IN": () =>
+    import("@/i18n/messages/te-IN").then((module) => module.TE_IN_MESSAGES),
+  "uz-Latn-UZ": () =>
+    import("@/i18n/messages/uz-Latn-UZ").then(
+      (module) => module.UZ_LATN_UZ_MESSAGES
+    ),
 };
 
 const loadedDictionaries = new Map<NonDefaultLocale, LocaleDictionary>();
