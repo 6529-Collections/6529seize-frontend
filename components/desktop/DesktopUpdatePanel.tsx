@@ -5,10 +5,16 @@ import {
   ArrowPathIcon,
   CheckCircleIcon,
 } from "@heroicons/react/24/outline";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { getDesktopShellApi } from "@/helpers/desktop-shell";
 import type { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatUtcDateTime } from "@/i18n/format";
+import { formatDate } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import {
   type DesktopUpdateCheckResult,
@@ -21,7 +27,10 @@ import {
 } from "@/lib/desktop/updateState";
 import {
   checkDesktopUpdateNow,
+  getLastDesktopManualCheck,
+  getServerLastDesktopManualCheck,
   setDesktopUpdateSettings,
+  subscribeDesktopManualCheck,
 } from "@/services/desktop/desktopUpdateState";
 import {
   desktopUpdatePrimaryAction,
@@ -188,6 +197,20 @@ function UpdateStatusCard({
     desktopUpdateStateKey(state),
     updating
   );
+  const manualCheck = useSyncExternalStore(
+    subscribeDesktopManualCheck,
+    getLastDesktopManualCheck,
+    getServerLastDesktopManualCheck
+  );
+  const feedCheckedAt =
+    state.checkedAt === null ? null : state.checkedAt * 1000;
+  const latestManualCheck =
+    manualCheck &&
+    (feedCheckedAt === null || manualCheck.completedAt >= feedCheckedAt)
+      ? manualCheck
+      : null;
+  const checkedAt = latestManualCheck?.completedAt ?? feedCheckedAt;
+  const checkFailed = latestManualCheck?.result === "failed";
   const primary = desktopUpdatePrimaryAction(
     state,
     OFFERS_UPDATE.has(state.id) && state.version !== null,
@@ -214,11 +237,19 @@ function UpdateStatusCard({
           state={state}
           locale={locale}
           progress={actions.progress}
-          checkState={checkState}
+          checkState={
+            checkState === "idle" && checkFailed ? "failed" : checkState
+          }
         />
-        {(state.checkedAt !== null || showPrimary) && (
+        {(checkedAt !== null || showPrimary) && (
           <div className="tw-mt-1 tw-flex tw-flex-wrap tw-items-center tw-gap-1">
-            <LastChecked checkedAt={state.checkedAt} locale={locale} />
+            {checkedAt !== null && (
+              <LastCheck
+                checkedAt={checkedAt}
+                failed={checkFailed}
+                locale={locale}
+              />
+            )}
             {showPrimary && (
               <button
                 type="button"
@@ -262,23 +293,35 @@ function UpdateStatusCard({
   );
 }
 
-function LastChecked({
+function LastCheck({
   checkedAt,
+  failed,
   locale,
 }: {
-  readonly checkedAt: number | null;
+  readonly checkedAt: number;
+  readonly failed: boolean;
   readonly locale: Locale;
 }) {
-  if (checkedAt === null) return null;
-  const date = new Date(checkedAt * 1000);
-  const time = formatUtcDateTime(locale, date);
+  const date = new Date(checkedAt);
+  const time = formatDate(locale, date, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+  });
   return (
     <time
       dateTime={date.toISOString()}
       title={time}
       className="tw-text-xs tw-text-iron-300"
     >
-      {t(locale, "desktop.update.lastChecked", { time })}
+      {t(
+        locale,
+        failed ? "desktop.update.lastAttempt" : "desktop.update.lastChecked",
+        { time }
+      )}
     </time>
   );
 }

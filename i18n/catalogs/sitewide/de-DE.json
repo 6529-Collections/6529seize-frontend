@@ -5523,6 +5523,7 @@
   "desktop.update.checkNow": "Jetzt prüfen",
   "desktop.update.downloadPage": "Downloadseite auf 6529.io",
   "desktop.update.heading": "Updates",
+  "desktop.update.lastAttempt": "Letzter Versuch: {time}.",
   "desktop.update.lastChecked": "Zuletzt geprüft: {time}.",
   "desktop.update.notNow": "Nicht jetzt",
   "desktop.update.notesHeading": "Neu in {version}",

@@ -5675,6 +5675,7 @@
   "desktop.update.checking": "正在检查",
   "desktop.update.downloadPage": "6529.io 上的下载页面",
   "desktop.update.heading": "更新",
+  "desktop.update.lastAttempt": "上次尝试时间：{time}。",
   "desktop.update.lastChecked": "上次检查时间：{time}。",
   "desktop.update.notNow": "现在不要",
   "desktop.update.notesHeading": "{version} 中的内容",

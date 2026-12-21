@@ -5675,6 +5675,7 @@
   "desktop.update.checking": "Denetleniyor",
   "desktop.update.downloadPage": "6529.io indirme sayfası",
   "desktop.update.heading": "Güncellemeler",
+  "desktop.update.lastAttempt": "Son deneme {time}.",
   "desktop.update.lastChecked": "Son denetim {time}.",
   "desktop.update.notNow": "Şimdi değil",
   "desktop.update.notesHeading": "{version} sürümündekiler",

@@ -5675,6 +5675,7 @@
   "desktop.update.checking": "확인 중",
   "desktop.update.downloadPage": "6529.io에서 다운로드 페이지 열기",
   "desktop.update.heading": "업데이트",
+  "desktop.update.lastAttempt": "마지막 시도: {time}.",
   "desktop.update.lastChecked": "마지막 확인: {time}.",
   "desktop.update.notNow": "나중에",
   "desktop.update.notesHeading": "{version}의 내용",

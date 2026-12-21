@@ -162,12 +162,24 @@ const emitState = (value: unknown) =>
   });
 
 afterEach(() => {
+  jest.restoreAllMocks();
   __resetDesktopAutoUpdateForTests();
   openExternal.mockReset();
   Reflect.deleteProperty(window, "api");
   Reflect.deleteProperty(window, "nativeAuth");
   Reflect.deleteProperty(window, "updater");
 });
+
+function localCheckTime(instant: string) {
+  return new Date(instant).toLocaleString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+}
 
 describe("DesktopUpdatePanel", () => {
   it("shows the offer and lets the icon beside the last check recheck", async () => {
@@ -182,10 +194,10 @@ describe("DesktopUpdatePanel", () => {
       screen.getByText("Automatic updates are off (Settings).")
     ).toBeInTheDocument();
     const lastChecked = screen.getByText(/^Last checked/);
-    expect(lastChecked).toHaveTextContent(
-      "Last checked Jan 15, 2027, 8:00 AM UTC."
-    );
-    expect(lastChecked).toHaveAttribute("title", "Jan 15, 2027, 8:00 AM UTC");
+    const time = localCheckTime("2027-01-15T08:00:00.000Z");
+    expect(lastChecked).toHaveTextContent(`Last checked ${time}.`);
+    expect(lastChecked).toHaveAttribute("title", time);
+    expect(lastChecked).toHaveAttribute("datetime", "2027-01-15T08:00:00.000Z");
 
     const refresh = screen.getByRole("button", { name: "Check now" });
     expect(refresh).toHaveTextContent(/^$/);
@@ -216,6 +228,42 @@ describe("DesktopUpdatePanel", () => {
     expect(
       screen.queryByRole("button", { name: "Update now" })
     ).not.toBeInTheDocument();
+  });
+
+  it("records each manual check even when the host reuses its last result", async () => {
+    installAutoHost(STATES.U1);
+    const clock = jest.spyOn(Date, "now");
+    const panel = <DesktopUpdatePanel state={parsed("U1")} locale="en-US" />;
+    const { unmount } = render(panel);
+    const user = userEvent.setup();
+    const check = screen.getByRole("button", { name: "Check now" });
+
+    const completions = [
+      "2027-01-15T08:05:11.000Z",
+      "2027-01-15T08:05:18.000Z",
+    ];
+    for (const [index, completedAt] of completions.entries()) {
+      await user.click(check);
+      expect(check).toHaveAccessibleName("Checking");
+      clock.mockReturnValue(Date.parse(completedAt));
+      await act(async () =>
+        updater.onUpdateNotAvailable.mock.calls[index]?.[0]()
+      );
+      await waitFor(() => expect(check).toHaveAccessibleName("Check now"));
+      const lastChecked = screen.getByText(/^Last checked/);
+      expect(lastChecked).toHaveTextContent(
+        `Last checked ${localCheckTime(completedAt)}.`
+      );
+      expect(lastChecked).toHaveAttribute("datetime", completedAt);
+    }
+
+    expect(updater.checkUpdates).toHaveBeenCalledTimes(2);
+    unmount();
+    render(panel);
+    expect(screen.getByText(/^Last checked/)).toHaveAttribute(
+      "datetime",
+      completions[1]
+    );
   });
 
   it.each(["U1", "U2"] as const)(
@@ -295,8 +343,13 @@ describe("DesktopUpdatePanel", () => {
     const user = userEvent.setup();
     const check = screen.getByRole("button", { name: "Check now" });
     const status = screen.getByRole("status");
+    const clock = jest.spyOn(Date, "now");
 
-    for (let attempt = 0; attempt < 2; attempt += 1) {
+    for (const attemptedAt of [
+      "2027-01-15T08:07:14.000Z",
+      "2027-01-15T08:07:18.000Z",
+    ]) {
+      clock.mockReturnValue(Date.parse(attemptedAt));
       await user.click(check);
       expect(status).toHaveTextContent("Checking for updates");
       const failure = await within(status).findByText(
@@ -304,6 +357,10 @@ describe("DesktopUpdatePanel", () => {
       );
       expect(failure).toBeVisible();
       expect(failure).not.toHaveClass("tw-sr-only");
+      expect(screen.getByText(/^Last attempt/)).toHaveTextContent(
+        `Last attempt ${localCheckTime(attemptedAt)}.`
+      );
+      expect(screen.queryByText(/^Last checked/)).not.toBeInTheDocument();
     }
   });
 

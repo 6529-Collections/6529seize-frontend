@@ -133,13 +133,38 @@ export const getDesktopAutoUpdate = (): DesktopAutoUpdateSnapshot => snapshot;
 export const getServerDesktopAutoUpdate = (): DesktopAutoUpdateSnapshot =>
   DETECTING;
 
+type ManualUpdateCheck = {
+  readonly completedAt: number;
+  readonly result: DesktopUpdateCheckResult;
+};
+
+let lastManualCheck: ManualUpdateCheck | null = null;
+const manualCheckListeners = new Set<() => void>();
+
+export const getLastDesktopManualCheck = () => lastManualCheck;
+export const getServerLastDesktopManualCheck = () => null;
+export function subscribeDesktopManualCheck(listener: () => void): () => void {
+  manualCheckListeners.add(listener);
+  return () => {
+    manualCheckListeners.delete(listener);
+  };
+}
+
 /**
  * "Check now". Joins a check already in flight (the startup check), since
- * the app broadcasts each answer; the new state arrives as a state event.
+ * the app broadcasts each answer. A cached answer still completes the check.
  */
-export function checkDesktopUpdateNow(): Promise<DesktopUpdateCheckResult> {
-  const updater = getDesktopUpdater();
-  return updater ? checkDesktopUpdates(updater) : Promise.resolve("failed");
+export async function checkDesktopUpdateNow(): Promise<DesktopUpdateCheckResult> {
+  let result: DesktopUpdateCheckResult = "failed";
+  try {
+    const updater = getDesktopUpdater();
+    if (updater) result = await checkDesktopUpdates(updater);
+  } catch {
+    // A bridge error still completes this attempt.
+  }
+  lastManualCheck = { completedAt: Date.now(), result };
+  manualCheckListeners.forEach((listener) => listener());
+  return result;
 }
 
 const MAX_REASON = 300;
@@ -242,5 +267,7 @@ export function __resetDesktopAutoUpdateForTests(): void {
   stop = null;
   snapshot = DETECTING;
   startedHere = null;
+  lastManualCheck = null;
+  manualCheckListeners.clear();
   listeners.clear();
 }

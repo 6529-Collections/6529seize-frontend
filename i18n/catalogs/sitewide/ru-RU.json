@@ -5675,6 +5675,7 @@
   "desktop.update.checking": "Проверка",
   "desktop.update.downloadPage": "Страница загрузки на 6529.io",
   "desktop.update.heading": "Обновления",
+  "desktop.update.lastAttempt": "Последняя попытка: {time}.",
   "desktop.update.lastChecked": "Последняя проверка: {time}.",
   "desktop.update.notNow": "Не сейчас",
   "desktop.update.notesHeading": "Что нового в {version}",

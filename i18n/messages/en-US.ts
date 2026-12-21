@@ -4132,6 +4132,7 @@ export const EN_US_ROOT_MESSAGES = {
   "desktop.appInfo.checkUpdates": "Check for updates",
   "desktop.titleStrip.appInfoState": "App info ({label})",
   "desktop.update.heading": "Updates",
+  "desktop.update.lastAttempt": "Last attempt {time}.",
   "desktop.update.lastChecked": "Last checked {time}.",
   "desktop.update.checkNow": "Check now",
   "desktop.update.checking": "Checking",

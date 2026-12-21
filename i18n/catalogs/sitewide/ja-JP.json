@@ -5675,6 +5675,7 @@
   "desktop.update.checking": "確認中",
   "desktop.update.downloadPage": "6529.io のダウンロードページ",
   "desktop.update.heading": "アップデート",
+  "desktop.update.lastAttempt": "前回の試行：{time}。",
   "desktop.update.lastChecked": "最終確認：{time}。",
   "desktop.update.notNow": "今はしない",
   "desktop.update.notesHeading": "{version} の内容",
