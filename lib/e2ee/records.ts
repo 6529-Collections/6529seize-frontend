@@ -208,6 +208,8 @@ export interface StoredGroup {
   history?: HistorySummary;
   /** Last intentional inbox activity. Zero means no known date on this device. */
   lastActivityAt?: number;
+  /** A backup date to keep while local history still needs to be read. */
+  pendingBackupActivityAt?: number;
   createdAt: number;
   joinedAt: number;
   updatedAt: number;

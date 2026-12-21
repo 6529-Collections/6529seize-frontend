@@ -1,4 +1,4 @@
-import { historyKey } from "../history-order";
+import { historyKey, validActivityTime } from "../history-order";
 import { isPollEvent, type Payload } from "../payload";
 import type {
   StoredGroup,
@@ -8,15 +8,25 @@ import type {
 } from "../records";
 import type { EngineContext } from "./context";
 
-/** Zero keeps undated chats accessible without displaying January 1970. */
-function validTime(at: number): number {
-  return Number.isSafeInteger(at) && at > 0 && at <= 8_640_000_000_000_000
-    ? at
-    : 0;
+export function advanceActivity(record: StoredGroup, at: number): void {
+  record.lastActivityAt = Math.max(
+    validActivityTime(record.lastActivityAt),
+    validActivityTime(record.pendingBackupActivityAt),
+    validActivityTime(at)
+  );
+  delete record.pendingBackupActivityAt;
 }
 
-export function advanceActivity(record: StoredGroup, at: number): void {
-  record.lastActivityAt = Math.max(record.lastActivityAt ?? 0, validTime(at));
+/** Replacing device state on a rejoin must preserve an unfinished history scan. */
+export function inheritActivity(
+  record: StoredGroup,
+  existing: StoredGroup
+): void {
+  if (existing.lastActivityAt === undefined) delete record.lastActivityAt;
+  else record.lastActivityAt = existing.lastActivityAt;
+  if (existing.pendingBackupActivityAt !== undefined) {
+    record.pendingBackupActivityAt = existing.pendingBackupActivityAt;
+  }
 }
 
 export function payloadActivity(
@@ -71,7 +81,9 @@ export function inboxTime(
   record: StoredGroup,
   last: StoredMessage | null
 ): number {
-  const saved = record.lastActivityAt ?? 0;
+  const saved = validActivityTime(
+    record.lastActivityAt ?? record.pendingBackupActivityAt
+  );
   if (
     !last ||
     last.imported ||
@@ -80,7 +92,10 @@ export function inboxTime(
     !last.sigOk
   )
     return saved;
-  return Math.max(saved, validTime(last.pending ? last.ts : last.serverTs));
+  return Math.max(
+    saved,
+    validActivityTime(last.pending ? last.ts : last.serverTs)
+  );
 }
 
 /** Old records have no reason for a removal or for a Welcome on this device. */
@@ -101,7 +116,9 @@ function historicalTime(
     if (notice.type === "joined" && notice.targetProfileIds.includes(profileId))
       return 0;
   }
-  return validTime(imported ? Math.min(imported.at, serverTs) : serverTs);
+  return validActivityTime(
+    imported ? Math.min(imported.at, serverTs) : serverTs
+  );
 }
 
 export function restoredActivity(
@@ -111,11 +128,29 @@ export function restoredActivity(
 ): number {
   // A later segment from an older client can add dated history without
   // contributing a new saved activity time.
-  let at = validTime(saved ?? 0);
+  let at = validActivityTime(saved);
   for (const message of messages) {
     at = Math.max(at, historicalTime(message, profileId));
   }
   return at;
+}
+
+/** A backup can predate an unread local page. Keep both sources available
+ * across a failed read, even when the backup's date came from a reaction. */
+export async function mergeBackupActivity(
+  ctx: EngineContext,
+  record: StoredGroup,
+  at: number
+): Promise<void> {
+  if (record.lastActivityAt !== undefined) {
+    advanceActivity(record, at);
+    return;
+  }
+  record.pendingBackupActivityAt = Math.max(
+    validActivityTime(record.pendingBackupActivityAt),
+    validActivityTime(at)
+  );
+  await recoverActivity(ctx, record);
 }
 
 /** Most pre-update groups need only their summary. Look behind trailing
@@ -132,15 +167,15 @@ export async function recoverActivity(
   const latest = tail ? historicalTime(tail, ctx.profileId) : 0;
   let at = Math.max(baseline, latest);
   if (record.epoch === 0 && record.metadata.created_by === ctx.profileId) {
-    at = Math.max(at, validTime(record.createdAt));
+    at = Math.max(at, validActivityTime(record.createdAt));
   }
   if (latest && !tail?.imported) {
-    record.lastActivityAt = at;
+    advanceActivity(record, at);
     return;
   }
   const stop = baseline && last && !last.imported ? last.seq : 0;
   try {
-    record.lastActivityAt = await precedingActivity(ctx, record, stop, at);
+    advanceActivity(record, await precedingActivity(ctx, record, stop, at));
   } catch {
     // Keep the summary usable and the field absent so the next load retries.
   }

@@ -5,7 +5,9 @@ import { historyKey, emptyHistorySummary } from "@/lib/e2ee/history-order";
 import { newRuntime } from "@/lib/e2ee/engine/groups";
 import {
   confirmOutboxActivity,
+  inheritActivity,
   inboxTime,
+  mergeBackupActivity,
   recoverActivity,
   restoredActivity,
 } from "@/lib/e2ee/engine/inbox-activity";
@@ -124,6 +126,43 @@ describe("inbox dates", () => {
     await recoverActivity(ctx, record);
     expect(record.lastActivityAt).toBe(2);
   });
+
+  it.each([1, 4])(
+    "retries an interrupted local scan after backup dated %i and a device rejoin",
+    async (saved) => {
+      const storage = createIndexedDbE2eeStorage(new IDBFactory());
+      const ctx = { storage, profileId: "p" } as EngineContext;
+      await storage.writeBatch("p", {
+        messages: [
+          message(1),
+          notice(2, "renamed"),
+          notice(5, "safety_code_changed"),
+        ],
+      });
+      const record = {
+        g: "g",
+        metadata: { kind: "group" },
+        history: await storage.historySummary("p", "g", 0),
+      } as StoredGroup;
+      const pages = jest
+        .spyOn(storage, "pageMessages")
+        .mockRejectedValueOnce(new Error("busy"))
+        .mockRejectedValueOnce(new Error("still busy"));
+      await recoverActivity(ctx, record);
+      await mergeBackupActivity(ctx, record, saved);
+      expect(record.lastActivityAt).toBeUndefined();
+      const joined = { ...record, lastActivityAt: 0 };
+      delete joined.pendingBackupActivityAt;
+      inheritActivity(joined, record);
+      expect(joined.lastActivityAt).toBeUndefined();
+      await recoverActivity(ctx, joined);
+      expect(joined.lastActivityAt).toBe(Math.max(2, saved));
+      expect(joined.pendingBackupActivityAt).toBeUndefined();
+      await mergeBackupActivity(ctx, joined, 1);
+      expect(joined.lastActivityAt).toBe(Math.max(2, saved));
+      expect(pages).toHaveBeenCalledTimes(3);
+    }
+  );
 
   it("ignores maintenance, unknown device joins and the time of a history import", () => {
     const maintenance = [

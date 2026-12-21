@@ -4,10 +4,12 @@
  * Integration: real OpenMLS WASM + fake delivery service. Groups.
  */
 import {
+  addDevice,
   addUser,
   createWorld,
   notices,
   settle,
+  stopDevice,
   texts,
   type TestUser,
   type World,
@@ -226,6 +228,72 @@ describe("E2EE engine: groups", () => {
     expect(invitee.getConversation(g)).toMatchObject({
       status: "active",
       updatedAt: reinvited,
+    });
+  });
+
+  it("dates a renewed invitation after a restore even if sibling devices changed later", async () => {
+    const world = await createWorld();
+    const [alice, bob, carol] = await users(world, 3);
+    const admin = alice!.primary.engine;
+    const guest = carol!;
+    const g = await admin.createConversation({
+      profileIds: [bob!.profileId, guest.profileId],
+      kind: "group",
+      name: null,
+    });
+    await settle(world);
+    const history = await guest.primary.engine.backupHistory();
+    const original = guest.primary.engine.getConversation(g)!.updatedAt;
+    await admin.removeMember(g, guest.profileId);
+    await settle(world);
+    stopDevice(world, guest.primary);
+    const fresh = await addDevice(world, guest);
+    await fresh.engine.importBackupHistory(history);
+    expect(fresh.engine.getConversation(g)).toMatchObject({
+      status: "restored",
+      updatedAt: original,
+    });
+
+    // Both of the guest's devices were invited. By the time the new one
+    // opens its Welcome, the old one has left and another has joined.
+    const api = fresh.options.api;
+    const lookup = api.getGroup.bind(api);
+    let invitedDevices = 0;
+    const roster = jest
+      .spyOn(api, "getGroup")
+      .mockImplementationOnce(async (...args) => {
+        const current = await lookup(...args);
+        invitedDevices = current.roster.filter(
+          (device) => device.profile_id === guest.profileId
+        ).length;
+        return {
+          ...current,
+          epoch: current.epoch + 2,
+          roster: [
+            ...current.roster.filter(
+              (device) =>
+                device.profile_id !== guest.profileId ||
+                device.device_key === args[1]
+            ),
+            {
+              device_key: "later",
+              profile_id: guest.profileId,
+              joined_epoch: current.epoch + 2,
+            },
+          ],
+        };
+      });
+    world.clock.advance(1000);
+    await admin.addMembers(g, [guest.profileId]);
+    await settle(world);
+    expect(roster).toHaveBeenCalledWith(g, expect.any(String));
+    roster.mockRestore();
+    expect(invitedDevices).toBe(2);
+    const invited = admin.getConversation(g)!.updatedAt;
+    expect(invited).toBeGreaterThan(original);
+    expect(fresh.engine.getConversation(g)).toMatchObject({
+      status: "active",
+      updatedAt: invited,
     });
   });
 

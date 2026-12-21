@@ -9,7 +9,7 @@ import type { StoredGroup, StoredMessage } from "../records";
 import { checkpoint, ownDeviceKey, type EngineContext } from "./context";
 import type { ConversationPins } from "./conversation-pins";
 import { newRuntime } from "./groups";
-import { advanceActivity, restoredActivity } from "./inbox-activity";
+import { mergeBackupActivity, restoredActivity } from "./inbox-activity";
 import { memberProfileIds, resolveProfiles } from "./setup";
 import type { GroupRuntime } from "./store";
 
@@ -24,6 +24,8 @@ function withoutPending(message: StoredMessage): BackupMessageRecord {
 }
 
 function backupGroup(record: StoredGroup): BackupGroupRecord {
+  const lastActivityAt =
+    record.lastActivityAt ?? record.pendingBackupActivityAt;
   return {
     g: record.g,
     metadata: structuredClone(record.metadata),
@@ -32,9 +34,7 @@ function backupGroup(record: StoredGroup): BackupGroupRecord {
     epochFp: record.epochFp,
     createdAt: record.createdAt,
     joinedAt: record.joinedAt,
-    ...(record.lastActivityAt !== undefined
-      ? { lastActivityAt: record.lastActivityAt }
-      : {}),
+    ...(lastActivityAt !== undefined ? { lastActivityAt } : {}),
     updatedAt: record.updatedAt,
   };
 }
@@ -116,6 +116,7 @@ function restoredGroup(
     createdAt: record.createdAt,
     joinedAt: record.joinedAt,
     updatedAt: record.updatedAt,
+    lastActivityAt: 0,
     pendingCommit: null,
   };
 }
@@ -184,7 +185,8 @@ async function importHistory(
       restoredHere.add(g);
       conversations += 1;
     }
-    advanceActivity(
+    await mergeBackupActivity(
+      ctx,
       runtime.record,
       restoredActivity(record.lastActivityAt, restored, ctx.profileId)
     );

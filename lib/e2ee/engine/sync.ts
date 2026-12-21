@@ -34,6 +34,7 @@ import {
   newRuntime,
   profileOfLeaf,
 } from "./groups";
+import { inheritActivity } from "./inbox-activity";
 import { processLogItem } from "./process";
 import type { GroupRuntime } from "./store";
 import { isValidMetadata } from "./validate";
@@ -287,24 +288,31 @@ async function welcomeGroup(
 
 /** A Welcome can add another device for a member who already belongs. */
 function isInvitation(
+  ctx: EngineContext,
   group: ApiE2eeGroup | null,
   welcome: ApiE2eeWelcome,
-  profileId: string,
   sender: string | null,
   owners: readonly LeafOwner[]
 ): boolean {
+  const { profileId } = ctx;
   if (!sender || sender === profileId) return false;
   // When the roster lookup fails, the Welcome still tells us whether
   // another device of this profile is already present.
   if (!group) {
     return owners.filter((owner) => owner.profileId === profileId).length === 1;
   }
+  // Siblings can join or leave before this device processes its Welcome.
+  // Match the receiving device and look for earlier membership by this profile.
+  const own = ownDeviceKey(ctx);
   const devices = group.roster.filter(
     (device) => device.profile_id === profileId
   );
   return (
-    devices.length > 0 &&
-    devices.every((device) => device.joined_epoch === welcome.epoch)
+    devices.some(
+      (device) =>
+        device.device_key.toLowerCase() === own &&
+        device.joined_epoch === welcome.epoch
+    ) && devices.every((device) => device.joined_epoch >= welcome.epoch)
   );
 }
 
@@ -323,8 +331,6 @@ async function acceptJoin(
   const summary = requireMls(ctx).acceptWelcome(g);
   const now = ctx.now();
   const existing = ctx.store.groups.get(g);
-  const deviceJoin =
-    !checks.invitation || existing?.record.status === "restored";
   const record = newGroupRecord({
     summary,
     now,
@@ -333,7 +339,7 @@ async function acceptJoin(
   });
   record.cursor = existing?.record.cursor ?? 0;
   record.readSeq = existing?.record.readSeq ?? 0;
-  record.lastActivityAt = existing?.record.lastActivityAt ?? 0;
+  if (existing) inheritActivity(record, existing.record);
   if (existing?.record.history) record.history = existing.record.history;
   record.badGrants = checks.badGrants;
   record.splitView = checks.splitView;
@@ -363,7 +369,7 @@ async function acceptJoin(
     ],
     record.cursor + 1,
     welcome.created_at,
-    { deviceJoin: !creation && deviceJoin }
+    { deviceJoin: !creation && !checks.invitation }
   );
   await checkpoint(ctx, { groups: [runtime] });
   ctx.readSync?.joined(runtime);
@@ -426,13 +432,9 @@ async function handleWelcome(
     await acceptJoin(ctx, welcome, staged, {
       badGrants: checks.badGrants,
       splitView,
-      invitation: isInvitation(
-        group,
-        welcome,
-        ctx.profileId,
-        senderProfileId,
-        checks.owners
-      ),
+      invitation:
+        (group !== null || existing?.record.status !== "restored") &&
+        isInvitation(ctx, group, welcome, senderProfileId, checks.owners),
       senderProfileId,
     });
     return ack(ctx, welcome);
