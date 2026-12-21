@@ -23,7 +23,7 @@ export function sampleNativeNavigation(
         const listSelector = `[data-phone-navigation-screen="${destinationScreen}"]`;
         const measureInbox = (list: HTMLElement | null) => {
           const title = Array.from(list?.querySelectorAll("span") ?? []).find(
-            (element) => element.textContent === "Messages"
+            (element) => element.textContent?.trim() === "Messages"
           );
           const dock = list?.querySelector("[data-mobile-bottom-nav-dock]");
           const plus = list?.querySelector('a[href="/messages/new"]');
@@ -49,7 +49,7 @@ export function sampleNativeNavigation(
             const inbox = checkInbox ? measureInbox(underlay) : null;
             const x = top.getBoundingClientRect().x;
             const header = top.querySelector<HTMLElement>(
-              'button[aria-label="Back"], a[aria-label="Back to encrypted messages"], a[aria-label="Back to messages"]'
+              'button[aria-label="Back"], a[aria-label="Back to messages"]'
             );
             const inboxTitle = Array.from(top.querySelectorAll("span")).find(
               (title) => title.textContent === "Messages"

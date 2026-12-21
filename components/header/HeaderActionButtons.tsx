@@ -10,7 +10,6 @@ import { getActiveViewFromUrl } from "../navigation/ViewContext";
 import useCreateModalState from "@/hooks/useCreateModalState";
 import {
   getActiveWaveIdFromUrl,
-  getEncryptedMessagesRoute,
   NEW_MESSAGE_ROUTE,
 } from "@/helpers/navigation.helpers";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
@@ -52,10 +51,7 @@ function HeaderActionButtonsContent() {
   const isOnMessagesRoute = pathname === "/messages" && !waveParam;
   const showWaveButton =
     !isOnWaveCreateRoute && (isOnWavesRoute || isWaveContext);
-  const showMessagesButton =
-    isOnMessagesRoute ||
-    isMessagesContext ||
-    (isApp && unifiedCompose && pathname === getEncryptedMessagesRoute());
+  const showMessagesButton = isOnMessagesRoute || isMessagesContext;
 
   if (showWaveButton) {
     const onCreateWave = openWave;

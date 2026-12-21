@@ -7,7 +7,12 @@ import { getPhoneNavigationRoute } from "@/helpers/waves/phone-navigation-route"
 import type { CSSProperties, ReactNode } from "react";
 import { Suspense, useCallback, useId, useMemo, useRef } from "react";
 import SkipToMain from "./SkipToMain";
-import { useParams, usePathname, useSearchParams } from "next/navigation";
+import {
+  redirect,
+  useParams,
+  usePathname,
+  useSearchParams,
+} from "next/navigation";
 import { isUserProfilePage } from "../user/layout/userTabs.config";
 import BottomNavigation from "../navigation/BottomNavigation";
 import { getActiveViewFromUrl } from "../navigation/ViewContext";
@@ -18,13 +23,8 @@ import {
 } from "../brain/mobile/useWaveNavigationTransition";
 import { useLayout } from "../brain/my-stream/layout/LayoutContext";
 import HeaderPlaceholder from "../header/HeaderPlaceholder";
-import MessagesRouteLoading, {
-  PhoneChatBackHrefContext,
-} from "../messages/MessagesRouteLoading";
-import {
-  E2EE_CHAT_FROM_PARAM,
-  getE2eeChatReturnRoute,
-} from "../e2ee/conversation/e2eeChatOrigin";
+import MessagesRouteLoading from "../messages/MessagesRouteLoading";
+import { PhoneChatLoadingContext } from "../messages/MessagesSkeleton";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
 import { useHeaderContext } from "@/contexts/HeaderContext";
 import { useDeepLinkNavigation } from "@/hooks/useDeepLinkNavigation";
@@ -37,6 +37,7 @@ import PullToRefresh from "../providers/PullToRefresh";
 import {
   getActiveWaveIdFromUrl,
   getEncryptedConversationIdFromPathname,
+  getEncryptedMessagesRoute,
   hidesMobileBottomNavigation,
 } from "@/helpers/navigation.helpers";
 import { PULL_TO_REFRESH_TRANSFORM_ROOT_ATTRIBUTE } from "@/helpers/pull-to-refresh.helpers";
@@ -229,16 +230,21 @@ function AppLayoutContent({ children }: Props) {
   let activeContent: ReactNode;
 
   if (activeView === "messages") {
+    if (isApp && !phoneRoute && isE2eeEnabled()) {
+      const inboxParams = new URLSearchParams(searchParams.toString());
+      inboxParams.delete("view");
+      const query = inboxParams.toString();
+      const inbox = getEncryptedMessagesRoute();
+      return redirect(query ? `${inbox}?${query}` : inbox);
+    }
     activeContent = <BrainMobileMessages />;
   } else if (activeView === "waves") {
     activeContent = <WavesQuickVoteView />;
   } else if (chatOwnsPhoneHeader) {
     activeContent = (
-      <PhoneChatBackHrefContext.Provider
-        value={getE2eeChatReturnRoute(searchParams.get(E2EE_CHAT_FROM_PARAM))}
-      >
+      <PhoneChatLoadingContext.Provider value={true}>
         {children}
-      </PhoneChatBackHrefContext.Provider>
+      </PhoneChatLoadingContext.Provider>
     );
   } else {
     activeContent = children;

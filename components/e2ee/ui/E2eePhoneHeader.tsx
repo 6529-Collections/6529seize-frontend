@@ -12,11 +12,13 @@ export const E2EE_PHONE_HEADER_ACTION_CLASS =
 export function E2eePhoneHeader({
   backHref,
   backLabel,
+  onBack,
   children,
   actions,
 }: {
   readonly backHref: string;
   readonly backLabel: string;
+  readonly onBack?: (() => void) | undefined;
   readonly children: ReactNode;
   readonly actions?: ReactNode;
 }) {
@@ -34,8 +36,9 @@ export function E2eePhoneHeader({
           className={E2EE_PHONE_HEADER_ACTION_CLASS}
           onNavigate={(event) => {
             event.preventDefault();
-            runPhoneChevronBackTransition(backHref, () =>
-              router.push(backHref, { scroll: false })
+            runPhoneChevronBackTransition(
+              backHref,
+              onBack ?? (() => router.replace(backHref, { scroll: false }))
             );
           }}
         >

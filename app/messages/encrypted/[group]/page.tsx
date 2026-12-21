@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { MessageDetailSkeleton } from "@/components/messages/MessagesSkeleton";
 import E2eeMessagesRoute from "@/components/e2ee/routes/E2eeMessagesRoute";
-import MessagesRouteLoading from "@/components/messages/MessagesRouteLoading";
 import { getAppMetadata } from "@/components/providers/metadata";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
 
@@ -30,7 +30,7 @@ export default async function EncryptedConversationPage({
   }
 
   return (
-    <Suspense fallback={<MessagesRouteLoading encrypted />}>
+    <Suspense fallback={<MessageDetailSkeleton kind="chat" />}>
       <E2eeMessagesRoute
         view={{ kind: "conversation", g: group.toLowerCase() }}
       />

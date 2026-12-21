@@ -19,7 +19,7 @@ const MessagesMobile = createNativeOnlyBranch(
   () => import("../MessagesMobile"),
   {
     name: "messages shell",
-    loading: () => <MessagesRouteLoading />,
+    loading: () => <MessagesRouteLoading native />,
     webBranch: MessagesDesktop,
   }
 );
@@ -91,11 +91,7 @@ function MessagesLayoutContent({ children }: { readonly children: ReactNode }) {
       );
     }
 
-    return (
-      <MessagesRouteLoading
-        ariaLabel={t(locale, "webSidebar.account.loading")}
-      />
-    );
+    return <MessagesRouteLoading native={isApp} />;
   }, [
     contentState,
     connectPrompt,

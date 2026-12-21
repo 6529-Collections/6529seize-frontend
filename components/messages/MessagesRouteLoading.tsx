@@ -1,45 +1,69 @@
 "use client";
 
-import { createContext, useContext } from "react";
-import StreamRouteLoadingShell from "@/components/brain/my-stream/layout/StreamRouteLoadingShell";
-import { getE2eeChatBackLabel } from "@/components/e2ee/conversation/e2eeChatOrigin";
-import { E2eePhoneHeader } from "@/components/e2ee/ui/E2eePhoneHeader";
+import { usePathname } from "next/navigation";
+import { usePhoneNavigationScreen } from "@/contexts/PhoneNavigationScreenContext";
+import {
+  getEncryptedConversationIdFromPathname,
+  getNewEncryptedChatRoute,
+  getMessageIdFromPathname,
+  isMessageComposePathname,
+} from "@/helpers/navigation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import { InboxSkeleton, MessageDetailSkeleton } from "./MessagesSkeleton";
 
-// Only the incoming chat gets a Back link. Retained lists load independently.
-export const PhoneChatBackHrefContext = createContext<string | null>(null);
+function getDetail(pathname: string) {
+  if (
+    isMessageComposePathname(pathname) ||
+    pathname === getNewEncryptedChatRoute()
+  )
+    return "compose";
+  return getEncryptedConversationIdFromPathname(pathname) ||
+    getMessageIdFromPathname(pathname)
+    ? "chat"
+    : null;
+}
 
 export default function MessagesRouteLoading({
-  encrypted = false,
-  ariaLabel,
+  insideLayout = false,
+  native = false,
 }: {
-  readonly encrypted?: boolean;
-  readonly ariaLabel?: string;
+  readonly insideLayout?: boolean;
+  readonly native?: boolean;
 }) {
+  const currentPathname = usePathname();
+  const pathname = usePhoneNavigationScreen()?.pathname ?? currentPathname;
+  const detail = getDetail(pathname);
   const locale = useBrowserLocale();
-  const backHref = useContext(PhoneChatBackHrefContext);
-  if (backHref) {
-    return (
-      <div className="tw-min-h-[var(--layout-viewport-height,100dvh)] tw-bg-black">
-        <E2eePhoneHeader
-          backHref={backHref}
-          backLabel={t(locale, getE2eeChatBackLabel(backHref))}
-        >
-          <output className="tw-block tw-truncate tw-text-sm tw-text-iron-400">
-            {t(locale, "e2ee.conversation.loading")}
-          </output>
-        </E2eePhoneHeader>
-      </div>
-    );
-  }
+
+  // A segment fallback renders inside the persistent workspace's detail pane.
+  if (insideLayout && detail) return <MessageDetailSkeleton kind={detail} />;
+
   return (
-    <StreamRouteLoadingShell
-      ariaLabel={
-        ariaLabel ??
-        t(locale, encrypted ? "e2ee.list.loading" : "messages.loading")
-      }
-      variant="messages"
-    />
+    <div
+      className="tailwind-scope tw-flex tw-w-full tw-min-w-0 tw-overflow-hidden tw-bg-black"
+      style={{
+        height:
+          "calc(100dvh - var(--stream-route-loading-header-reserve, 0px) - var(--stream-route-loading-bottom-reserve, 0px))",
+      }}
+    >
+      {detail ? (
+        <>
+          {!native && (
+            <div className="tw-hidden tw-w-80 tw-shrink-0 tw-border-y-0 tw-border-l-0 tw-border-r tw-border-solid tw-border-iron-800 lg:tw-block">
+              <InboxSkeleton />
+            </div>
+          )}
+          <MessageDetailSkeleton kind={detail} />
+        </>
+      ) : (
+        <>
+          <output className="tw-sr-only">
+            {t(locale, "messages.loading")}
+          </output>
+          <InboxSkeleton />
+        </>
+      )}
+    </div>
   );
 }
