@@ -7748,6 +7748,7 @@
   "identityPage.own.signsWith": "Firma con {wallet}",
   "identityPage.own.slow": "La 6529 Network tarda en responder. Seguimos intentándolo…",
   "identityPage.ratings.finalized": "Algunas valoraciones solo incluyen cambios hasta el último bloque final.",
+  "identityPage.ratings.recentChanges": "Es posible que aún no se vean los cambios recientes en Rep y NIC.",
   "identityPage.ring.captionLevel": "Nivel {level}",
   "identityPage.ring.level": "Nivel",
   "identityPage.ring.runner.one": "{wallet} ejecuta {count} validador",

@@ -8000,6 +8000,7 @@
   "identityPage.own.signsWith": "以 {wallet} 簽署",
   "identityPage.own.slow": "6529 Network 回應緩慢。仍在嘗試…",
   "identityPage.ratings.finalized": "部分評分僅包含截至最後一個最終區塊的變更。",
+  "identityPage.ratings.recentChanges": "最近的 Rep 和 NIC 變更可能尚未顯示。",
   "identityPage.ring.captionLevel": "等級 {level}",
   "identityPage.ring.level": "等級",
   "identityPage.ring.runner.one": "{wallet} 運行 {count} 個驗證者",

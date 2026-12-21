@@ -219,7 +219,7 @@ export default function ProfileAscent({
       {(total || pick !== level + 1 || first !== initial.first) && (
         <button
           type="button"
-          className={control}
+          className={`${control} ${desktopLayout ? "lg:tw-ms-auto lg:tw-block lg:tw-pe-0" : ""}`}
           onClick={() => {
             setTarget(initial);
             setTotal(false);

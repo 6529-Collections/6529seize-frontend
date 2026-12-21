@@ -8000,6 +8000,7 @@
   "identityPage.own.signsWith": "{wallet}(으)로 서명",
   "identityPage.own.slow": "6529 Network의 응답이 느립니다. 계속 시도 중…",
   "identityPage.ratings.finalized": "일부 평가에는 마지막 최종 블록까지의 변경만 포함돼요.",
+  "identityPage.ratings.recentChanges": "Rep와 NIC의 최근 변경 사항이 아직 표시되지 않을 수 있어요.",
   "identityPage.ring.captionLevel": "레벨 {level}",
   "identityPage.ring.level": "레벨",
   "identityPage.ring.runner.one": "{wallet}은(는) 검증자 {count}개를 운영해요",

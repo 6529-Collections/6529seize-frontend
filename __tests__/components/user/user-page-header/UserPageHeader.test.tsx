@@ -1070,7 +1070,7 @@ describe("UserPageHeader", () => {
     container.remove();
   });
 
-  it("shows the identity's website in the phone header too", () => {
+  it("shows one website link in the profile details at all web widths", () => {
     (useQuery as jest.Mock).mockImplementation(() => ({
       isFetched: true,
       data: undefined,
@@ -1097,12 +1097,12 @@ describe("UserPageHeader", () => {
         />
       </AuthContext.Provider>
     );
-    const phone = container.querySelector("[data-header-website-phone]");
-    expect(phone).not.toBeNull();
-    // Shown below the wide layout, where the details column is hidden.
-    expect(phone).toHaveClass("lg:tw-hidden");
-    expect(phone).not.toHaveClass("tw-hidden");
-    const link = phone!.querySelector("a[data-header-website]");
+    expect(container.querySelectorAll("a[data-header-website]")).toHaveLength(
+      1
+    );
+    const link = container.querySelector(
+      "[data-header-details] a[data-header-website]"
+    );
     expect(link).toHaveAttribute("href", "https://example.org/bob");
     expect(link).toHaveTextContent("example.org/bob");
     // A long address wraps inside the header: the link keeps to its width,

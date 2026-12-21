@@ -64,7 +64,9 @@ export default function HeaderWebsite({ value }: { readonly value: string }) {
         <WebsiteIcon />
       </span>
       {/* A long path wraps inside the header rather than widening it. */}
-      <span className="tw-min-w-0 tw-break-all">{link.label}</span>
+      <span className="tw-min-w-0 tw-self-baseline tw-break-all">
+        {link.label}
+      </span>
     </a>
   );
 }

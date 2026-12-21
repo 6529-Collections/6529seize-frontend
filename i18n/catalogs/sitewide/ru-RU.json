@@ -8000,6 +8000,7 @@
   "identityPage.own.signsWith": "Подписывает с {wallet}",
   "identityPage.own.slow": "6529 Network отвечает медленно. Всё ещё пытаемся…",
   "identityPage.ratings.finalized": "Некоторые оценки включают только изменения до последнего окончательного блока.",
+  "identityPage.ratings.recentChanges": "Последние изменения Rep и NIC могут пока не отображаться.",
   "identityPage.ring.captionLevel": "Уровень {level}",
   "identityPage.ring.level": "Уровень",
   "identityPage.ring.runner.one": "{wallet} запускает {count} валидатор",

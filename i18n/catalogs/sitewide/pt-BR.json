@@ -8000,6 +8000,7 @@
   "identityPage.own.signsWith": "Assinado com {wallet}",
   "identityPage.own.slow": "A 6529 Network está demorando para responder. Ainda tentando…",
   "identityPage.ratings.finalized": "Algumas classificações incluem apenas alterações até o último bloco final.",
+  "identityPage.ratings.recentChanges": "As mudanças recentes em Rep e NIC talvez ainda não apareçam.",
   "identityPage.ring.captionLevel": "Nível {level}",
   "identityPage.ring.level": "Nível",
   "identityPage.ring.runner.one": "{wallet} opera {count} validador",

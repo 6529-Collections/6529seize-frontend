@@ -637,6 +637,38 @@ for (const width of WIDTHS) {
             expect(column!.x).toBeCloseTo(stats!.x + stats!.width / 2, 1);
           }
         }
+        if (scenario.name === "northlight-own") {
+          const main = page.getByRole("main");
+          const details = main.locator("[data-header-details]");
+          const website = details.locator("a[data-header-website]");
+          await expect(website).toBeVisible();
+          const [name, bio, row, level] = await Promise.all([
+            main.locator("#profile-heading").boundingBox(),
+            main.locator("#profile-about").boundingBox(),
+            details.boundingBox(),
+            main.locator("[data-profile-level]").boundingBox(),
+          ]);
+          expect(bio!.y).toBeGreaterThanOrEqual(name!.y + name!.height);
+          expect(row!.y).toBeGreaterThanOrEqual(bio!.y + bio!.height);
+          if (width.mobile) {
+            expect(level!.y).toBeGreaterThanOrEqual(row!.y + row!.height);
+          }
+          if (width.viewport.width >= 768) {
+            const [site, links, history] = await Promise.all([
+              website.boundingBox(),
+              details.locator("[data-network-links]").boundingBox(),
+              details.locator("summary").boundingBox(),
+            ]);
+            expect(links!.x).toBeGreaterThanOrEqual(site!.x + site!.width);
+            expect(history!.x).toBeGreaterThanOrEqual(links!.x + links!.width);
+            const center = site!.y + site!.height / 2;
+            for (const item of [links!, history!]) {
+              expect(
+                Math.abs(item.y + item.height / 2 - center)
+              ).toBeLessThanOrEqual(2);
+            }
+          }
+        }
         if (scenario.name === "northlight-own" && width.mobile) {
           const through = page
             .getByText(/through The Memes #/)
@@ -968,6 +1000,14 @@ for (const width of WIDTHS) {
       const insight = "Each step takes about 4% more points";
       const comparison = page.getByRole("group", { name: "Compare levels" });
       const compare = scale.getByRole("button", { name: "Compare levels" });
+      const next = scale.getByRole("button", { name: "Next chart level" });
+      const [nextBox, compareBox] = await Promise.all([
+        next.boundingBox(),
+        compare.boundingBox(),
+      ]);
+      expect(compareBox!.y).toBeGreaterThanOrEqual(
+        nextBox!.y + nextBox!.height
+      );
       const progress = scale.getByRole("button", {
         name: "34.23% to 135",
         exact: true,
@@ -996,6 +1036,9 @@ for (const width of WIDTHS) {
         return;
       }
 
+      const scaleBox = await scale.boundingBox();
+      const rightEdge = scaleBox!.x + scaleBox!.width;
+      expect(compareBox!.x + compareBox!.width).toBeCloseTo(rightEdge, 0);
       await expect(scale.getByText(points)).toBeHidden();
       await expect(scale.getByText(fullProgress, { exact: true })).toBeHidden();
       await expect(scale.getByText(hint)).toBeHidden();
@@ -1029,9 +1072,22 @@ for (const width of WIDTHS) {
       await expect(tooltip).toHaveCSS("opacity", "1");
       await page.keyboard.press("Escape");
       await expect(tooltip).toBeHidden();
-      await scale
-        .getByRole("button", { name: "Reset chart for Level 134" })
-        .click();
+      const reset = scale.getByRole("button", {
+        name: "Reset chart for Level 134",
+      });
+      const [resetBox, compareWithReset] = await Promise.all([
+        reset.boundingBox(),
+        compare.boundingBox(),
+      ]);
+      expect(resetBox!.x + resetBox!.width).toBeCloseTo(rightEdge, 0);
+      expect(compareWithReset!.x + compareWithReset!.width).toBeCloseTo(
+        rightEdge,
+        0
+      );
+      expect(compareWithReset!.y).toBeGreaterThanOrEqual(
+        resetBox!.y + resetBox!.height
+      );
+      await reset.click();
       await expect(perLevel).toBeFocused();
       await expect(perLevel).toHaveAttribute("aria-selected", "true");
       await expect(chart).toHaveAccessibleDescription(hint);
@@ -1091,6 +1147,12 @@ for (const width of WIDTHS) {
         .first()
         .evaluate((node) => {
           node.textContent = "northlight".repeat(6);
+        });
+      await page
+        .getByRole("main")
+        .locator("[data-header-website] span:last-child")
+        .evaluate((node) => {
+          node.textContent = "northlight.example/" + "x".repeat(40);
         });
       await expectNoHorizontalOverflow(page);
       const headingBox = await page
@@ -1859,9 +1921,14 @@ for (const viewer of ["recipient", "visitor"]) {
       });
       await expect(header).toContainText(delta ? "2,818,625" : "2,818,500");
       await expect(detail).toBeVisible({ visible: delta !== 0 });
-      await expect(
-        header.getByText(/through the last final block/)
-      ).toBeVisible({ visible: delta === 0 });
+      const notice = header.getByText(
+        "Recent Rep and NIC changes may not appear yet.",
+        { exact: true }
+      );
+      await expect(notice).toBeVisible({ visible: delta === 0 });
+      if (delta === 0) {
+        await expect(notice).toHaveCSS("color", "rgb(132, 132, 144)");
+      }
       writeIndex(
         `canonical ${viewer} delta=${delta} visible in ${Date.now() - started}ms`
       );

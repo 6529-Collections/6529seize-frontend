@@ -195,6 +195,28 @@ function ProfileHeaderContent({
   // Observe the stats row's query without initiating another read.
   const observation = chainIdentityOfQuery(walletsOf(profile));
   const levelIdentity = useQuery({ ...observation, enabled: false });
+  const about = showAbout ? (
+    <div
+      className={
+        isApp
+          ? "lg:tw-pt-2"
+          : "tw-pt-4 lg:tw-col-start-1 lg:tw-row-start-3 lg:tw-min-w-0"
+      }
+    >
+      <UserPageHeaderAbout
+        statement={aboutStatement}
+        documentText={documentContent.about}
+      />
+    </div>
+  ) : null;
+  const networkHistory = (
+    <ProfileNetworkHistory
+      profile={profile}
+      className={isApp ? "tw-mt-1.5 tw-min-w-0" : "tw-mt-1 tw-min-w-0"}
+    >
+      <ChainSinceLine profile={profile} />
+    </ProfileNetworkHistory>
+  );
   return (
     <div className="tw-relative tw-z-20 tw-bg-black">
       <div
@@ -255,36 +277,29 @@ function ProfileHeaderContent({
                 }
               />
             </div>
+            {!isApp && about}
             <div
               className={
                 isApp
                   ? ""
-                  : "lg:tw-col-start-1 lg:tw-row-start-4 lg:tw-min-w-0 lg:tw-self-start lg:tw-pt-3"
+                  : "tw-pt-3 lg:tw-col-start-1 lg:tw-row-start-4 lg:tw-min-w-0 lg:tw-self-start"
               }
             >
               <div
                 className={
                   isApp
                     ? ""
-                    : "lg:tw-flex lg:tw-flex-wrap lg:tw-items-baseline lg:tw-gap-x-4 lg:tw-gap-y-1"
+                    : "tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-4 tw-gap-y-1"
                 }
                 data-header-details=""
               >
-                <ProfileNetworkHistory
-                  profile={profile}
-                  className={`tw-mt-1.5 tw-min-w-0 ${isApp ? "" : "lg:tw-order-last lg:tw-mt-1"}`}
-                >
-                  <ChainSinceLine profile={profile} />
-                </ProfileNetworkHistory>
-                {!isApp && website ? (
-                  <div className="tw-hidden lg:tw-contents">
-                    <HeaderWebsite value={website} />
-                  </div>
-                ) : null}
+                {isApp && networkHistory}
+                {!isApp && website ? <HeaderWebsite value={website} /> : null}
                 <IdentityNetworkLinks
                   profile={profile}
                   handle={normalizedHandleOrWallet}
                 />
+                {!isApp && networkHistory}
               </div>
               <IdentityHandleLinksLazy profile={profile} />
               {!isApp && showSubscriptionStatus ? (
@@ -346,11 +361,8 @@ function ProfileHeaderContent({
           </div>
         ) : null}
 
-        {website ? (
-          <div
-            className={`tw-mb-4 ${isApp ? "" : PROFILE_MOBILE_ONLY_CLASS}`}
-            data-header-website-phone=""
-          >
+        {isApp && website ? (
+          <div className="tw-mb-4" data-header-website-phone="">
             <HeaderWebsite value={website} />
           </div>
         ) : null}
@@ -364,20 +376,7 @@ function ProfileHeaderContent({
           </div>
         ) : null}
 
-        {showAbout ? (
-          <div
-            className={
-              isApp
-                ? "lg:tw-pt-2"
-                : "lg:tw-col-start-1 lg:tw-row-start-3 lg:tw-min-w-0 lg:tw-pt-4"
-            }
-          >
-            <UserPageHeaderAbout
-              statement={aboutStatement}
-              documentText={documentContent.about}
-            />
-          </div>
-        ) : null}
+        {isApp && about}
         <div
           data-profile-stats={isApp ? "" : "split"}
           className="tw-mt-4 tw-min-w-0 lg:tw-col-span-2 lg:tw-row-start-5"
@@ -782,7 +781,10 @@ export default function UserPageHeaderClient({
           showSubscriptionStatus={showSubscriptionStatus}
           websiteAction={websiteAction}
         />
-        <RatingDisplaySource identity={normalizedHandleOrWallet} />
+        <RatingDisplaySource
+          identity={normalizedHandleOrWallet}
+          desktopLayout={!isApp}
+        />
       </section>
       <MobileWrapperConfirmationDialog
         isOpen={profileBlockConfirmation !== null}

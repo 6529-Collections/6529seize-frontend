@@ -8000,6 +8000,7 @@
   "identityPage.own.signsWith": "{wallet} ile imzalar",
   "identityPage.own.slow": "6529 Network yavaş yanıt veriyor. Hâlâ deneniyor…",
   "identityPage.ratings.finalized": "Bazı değerlendirmeler yalnızca son kesinleşmiş bloğa kadarki değişiklikleri içerir.",
+  "identityPage.ratings.recentChanges": "Rep ve NIC değerlerindeki son değişiklikler henüz görünmeyebilir.",
   "identityPage.ring.captionLevel": "Seviye {level}",
   "identityPage.ring.level": "Seviye",
   "identityPage.ring.runner.one": "{wallet} {count} doğrulayıcı çalıştırıyor",

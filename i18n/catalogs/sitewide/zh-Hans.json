@@ -8000,6 +8000,7 @@
   "identityPage.own.signsWith": "使用 {wallet} 签名",
   "identityPage.own.slow": "6529 Network 响应缓慢。仍在尝试…",
   "identityPage.ratings.finalized": "部分评分仅包含截至最后一个最终区块的更改。",
+  "identityPage.ratings.recentChanges": "最近的 Rep 和 NIC 变动可能尚未显示。",
   "identityPage.ring.captionLevel": "等级 {level}",
   "identityPage.ring.level": "等级",
   "identityPage.ring.runner.one": "{wallet} 运行 {count} 个验证者",

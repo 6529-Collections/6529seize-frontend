@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useSyncExternalStore } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import {
   profileDisplay,
   subscribeToDisplay,
@@ -12,10 +13,14 @@ import "@/i18n/namespaces/rating-display";
 // Unmounting the dialog also removes its status subscription.
 export default function RatingDisplaySource({
   identity,
+  desktopLayout = false,
 }: {
   readonly identity: string;
+  readonly desktopLayout?: boolean;
 }) {
   const locale = useBrowserLocale();
+  const desktopViewport = useMediaQuery("(min-width: 1024px)");
+  const desktopHeader = desktopLayout && desktopViewport;
   const subscribe = useCallback(
     (listener: () => void) => subscribeToDisplay(identity, listener),
     [identity]
@@ -26,16 +31,20 @@ export default function RatingDisplaySource({
     () => undefined
   );
   const finalized = state === "finalized";
+  const message = desktopHeader
+    ? "identityPage.ratings.recentChanges"
+    : "identityPage.ratings.finalized";
+  const color = desktopHeader ? "tw-text-iron-500" : "tw-text-iron-300";
   return (
     <p
       role="status"
       className={
         finalized
-          ? "tw-m-0 tw-px-4 tw-pt-2 tw-text-sm tw-text-iron-300 md:tw-px-8"
+          ? `tw-m-0 tw-px-4 tw-pt-2 tw-text-sm md:tw-px-8 ${color}`
           : "tw-sr-only"
       }
     >
-      {finalized ? t(locale, "identityPage.ratings.finalized") : null}
+      {finalized ? t(locale, message) : null}
     </p>
   );
 }

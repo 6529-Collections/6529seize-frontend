@@ -8000,6 +8000,7 @@
   "identityPage.own.signsWith": "{wallet}で署名します",
   "identityPage.own.slow": "6529 Networkの応答が遅れています。引き続き試行中…",
   "identityPage.ratings.finalized": "一部の評価には、最後の確定ブロックまでの変更のみが含まれています。",
+  "identityPage.ratings.recentChanges": "Rep と NIC の最近の変更はまだ反映されていない場合があります。",
   "identityPage.ring.captionLevel": "レベル{level}",
   "identityPage.ring.level": "レベル",
   "identityPage.ring.runner.one": "{wallet}は{count}台のバリデーターを運用しています",
