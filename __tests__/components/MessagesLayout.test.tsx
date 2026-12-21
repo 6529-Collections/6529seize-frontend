@@ -6,10 +6,11 @@ import { render, screen } from "@testing-library/react";
 import React from "react";
 
 const mockUseParams = jest.fn();
-const mockUsePathname = jest.fn();
+const mockUseSelectedLayoutSegments = jest.fn();
 jest.mock("next/navigation", () => ({
-  usePathname: () => mockUsePathname(),
+  usePathname: () => "/messages",
   useParams: () => mockUseParams(),
+  useSelectedLayoutSegments: () => mockUseSelectedLayoutSegments(),
 }));
 
 const mockUseAuthenticatedContent = jest.fn();
@@ -84,7 +85,7 @@ jest.mock("@/components/user/utils/set-up-profile/UserSetUpProfileCta", () => ({
 describe("MessagesLayout", () => {
   beforeEach(() => {
     mockUseParams.mockReturnValue({});
-    mockUsePathname.mockReturnValue("/messages");
+    mockUseSelectedLayoutSegments.mockReturnValue([]);
     mockUseAuthenticatedContent.mockReturnValue({
       contentState: "not-authenticated",
       connectedProfile: null,
@@ -98,7 +99,7 @@ describe("MessagesLayout", () => {
 
   it("allows a signed-out legacy wave page to resolve its redirect", () => {
     mockUseParams.mockReturnValue({ wave: "public-wave" });
-    mockUsePathname.mockReturnValue("/messages/public-wave");
+    mockUseSelectedLayoutSegments.mockReturnValue(["public-wave"]);
     render(
       <MessagesRouteLayout>
         <div data-testid="wave-redirect" />
@@ -114,11 +115,17 @@ describe("MessagesLayout", () => {
   });
 
   it.each([
-    ["/messages", {}],
-    ["/messages/encrypted/encrypted-chat", { group: "encrypted-chat" }],
-    ["/messages/wave/nested", { wave: "wave" }],
-  ])("keeps all children gated on %s", (pathname, params) => {
-    mockUsePathname.mockReturnValue(pathname);
+    ["/messages", {}, []],
+    ["/messages/create", {}, ["create"]],
+    [
+      "/messages/encrypted/encrypted-chat",
+      { group: "encrypted-chat" },
+      ["encrypted", "encrypted-chat"],
+    ],
+    ["/messages/wave/nested", { wave: "wave" }, ["wave", "nested"]],
+    ["unavailable segments", { wave: "wave" }, null],
+  ])("keeps all children gated on %s", (_pathname, params, segments) => {
+    mockUseSelectedLayoutSegments.mockReturnValue(segments);
     mockUseParams.mockReturnValue(params);
     render(
       <MessagesRouteLayout>
@@ -128,6 +135,30 @@ describe("MessagesLayout", () => {
 
     expect(screen.getByTestId("connect-wallet")).toBeInTheDocument();
     expect(screen.queryByTestId("private-messages")).not.toBeInTheDocument();
+  });
+
+  it("does not render a legacy wave page during an authenticated startup", () => {
+    mockUseParams.mockReturnValue({ wave: "chat" });
+    mockUseSelectedLayoutSegments.mockReturnValue(["chat"]);
+    const page = (
+      <div data-testid="wave-page">
+        <MessagesPrivateContent>Private chat</MessagesPrivateContent>
+      </div>
+    );
+    mockUseAuthenticatedContent.mockReturnValue({ contentState: "loading" });
+    const { rerender } = render(<MessagesRouteLayout>{page}</MessagesRouteLayout>);
+    expect(screen.queryByTestId("wave-page")).not.toBeInTheDocument();
+
+    mockUseAuthenticatedContent.mockReturnValue({ contentState: "measuring" });
+    rerender(<MessagesRouteLayout>{page}</MessagesRouteLayout>);
+    expect(screen.queryByTestId("wave-page")).not.toBeInTheDocument();
+
+    mockUseAuthenticatedContent.mockReturnValue({ contentState: "ready" });
+    rerender(<MessagesRouteLayout>{page}</MessagesRouteLayout>);
+    expect(screen.getByTestId("messages-desktop")).toContainElement(
+      screen.getByTestId("wave-page")
+    );
+    expect(screen.getByText("Private chat")).toBeInTheDocument();
   });
 
   it("preserves the signed-in shell from the inbox through legacy chats", () => {
@@ -145,7 +176,7 @@ describe("MessagesLayout", () => {
 
     for (const wave of ["chat-one", "chat-two"]) {
       mockUseParams.mockReturnValue({ wave });
-      mockUsePathname.mockReturnValue(`/messages/${wave}`);
+      mockUseSelectedLayoutSegments.mockReturnValue([wave]);
       rerender(
         <MessagesRouteLayout>
           <MessagesPrivateContent>{wave}</MessagesPrivateContent>

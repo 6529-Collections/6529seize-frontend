@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams, usePathname } from "next/navigation";
+import { useParams, useSelectedLayoutSegments } from "next/navigation";
 import MessagesRouteLoading from "../MessagesRouteLoading";
 import type { ReactNode } from "react";
 import { createContext, useContext, useMemo } from "react";
@@ -130,8 +130,11 @@ function MessagesLayoutContent({
             profile={connectedProfile}
           />
         )}
-        {/* The wave page gates its own DM content. Let its redirect render. */}
-        {!ready && allowLegacyWaveRedirect && children}
+        {/* Only confirmed sign-outs need this slot; loading goes directly to
+            the authenticated shell. The wave page gates its own DM content. */}
+        {contentState === "not-authenticated" &&
+          allowLegacyWaveRedirect &&
+          children}
       </div>
     </MessagesContentReadyContext.Provider>
   );
@@ -151,9 +154,10 @@ export function MessagesRouteShell({
   readonly children: ReactNode;
 }) {
   const { wave } = useParams<{ wave?: string }>();
-  const pathname = usePathname();
+  const segments = useSelectedLayoutSegments();
+  // Only the direct [wave] leaf owns the pre-auth redirect, not subroutes.
   const allowLegacyWaveRedirect =
-    wave !== undefined && /^\/messages\/[^/]+\/?$/.test(pathname);
+    wave !== undefined && Array.isArray(segments) && segments.length === 1;
   return (
     <MessagesLayoutContent allowLegacyWaveRedirect={allowLegacyWaveRedirect}>
       {children}
