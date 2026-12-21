@@ -197,8 +197,7 @@ async function importHistory(
       runtime.messages.set(message.id, stored);
       runtime.dirty.add(message.id);
       imported += 1;
-      if (runtime.dirty.size >= 100)
-        await checkpoint(ctx, { groups: [runtime], skipWasm: true });
+      if (runtime.dirty.size >= 100) await saveImportedBatch(ctx, runtime);
     }
     touched.set(
       runtime,
@@ -214,7 +213,19 @@ async function importHistory(
   return { conversations, messages: imported };
 }
 
-/** A partial batch must not publish the date of rows still to be imported. */
+/** A restore can stop between writes. Save the activity of these rows in
+ * their own transaction and leave the backup-wide date for the last write. */
+async function saveImportedBatch(
+  ctx: EngineContext,
+  runtime: GroupRuntime
+): Promise<void> {
+  const rows = [...runtime.dirty].flatMap(
+    (id) => runtime.messages.get(id) ?? []
+  );
+  const at = restoredActivity(undefined, rows, ctx.profileId);
+  await saveRestoredActivity(ctx, new Map([[runtime, at]]));
+}
+
 async function saveRestoredActivity(
   ctx: EngineContext,
   touched: ReadonlyMap<GroupRuntime, number>

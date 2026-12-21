@@ -292,19 +292,21 @@ async function welcomeGroup(
 function isInvitation(
   ctx: EngineContext,
   group: ApiE2eeGroup,
-  epoch: number
+  epoch: number,
+  deviceKeys: readonly string[]
 ): boolean {
-  // Siblings can join or leave before this device processes its Welcome.
-  // Match the receiving device and look for earlier membership by this profile.
-  const own = ownDeviceKey(ctx);
-  const devices = group.roster.filter(
-    (device) => device.profile_id === ctx.profileId
-  );
+  // The server only lists current devices. Every device of ours present in
+  // the Welcome must have joined at that epoch. If one left or rejoined,
+  // we can no longer rule out an automatic device add.
+  const joined = new Set<string>();
+  for (const device of group.roster) {
+    if (device.profile_id !== ctx.profileId) continue;
+    if (device.joined_epoch < epoch) return false;
+    if (device.joined_epoch === epoch)
+      joined.add(device.device_key.toLowerCase());
+  }
   return (
-    devices.some(
-      (device) =>
-        device.device_key.toLowerCase() === own && device.joined_epoch === epoch
-    ) && devices.every((device) => device.joined_epoch >= epoch)
+    joined.has(ownDeviceKey(ctx)) && deviceKeys.every((key) => joined.has(key))
   );
 }
 
@@ -317,9 +319,10 @@ function resolveInvitation(
 ): boolean {
   const pending = runtime.record.pendingInvitation;
   if (!pending || group.epoch < pending.epoch) return false;
-  // If the receiving device is already gone, the current roster can't
-  // establish an invitation. Keep the previous inbox date in that case.
-  if (isInvitation(ctx, group, pending.epoch)) {
+  if (
+    pending.deviceKeys !== undefined &&
+    isInvitation(ctx, group, pending.epoch, pending.deviceKeys)
+  ) {
     advanceActivity(runtime.record, pending.at);
   }
   delete runtime.record.pendingInvitation;
@@ -371,11 +374,23 @@ async function acceptJoin(
     checks.senderProfileId !== null && checks.senderProfileId !== ctx.profileId;
   const roster =
     checks.group && checks.group.epoch >= welcome.epoch ? checks.group : null;
+  const deviceKeys = record.members
+    .filter(
+      (member) =>
+        member.profileId === ctx.profileId || member.profileId === null
+    )
+    .map((member) => member.deviceKey);
   if (!creation && peer && !roster) {
-    record.pendingInvitation = { epoch: welcome.epoch, at: welcome.created_at };
+    record.pendingInvitation = {
+      epoch: welcome.epoch,
+      at: welcome.created_at,
+      deviceKeys,
+    };
   }
   const invitation =
-    peer && roster !== null && isInvitation(ctx, roster, welcome.epoch);
+    peer &&
+    roster !== null &&
+    isInvitation(ctx, roster, welcome.epoch, deviceKeys);
   addNotices(
     ctx,
     runtime,
