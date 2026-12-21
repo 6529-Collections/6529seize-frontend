@@ -4,8 +4,12 @@ import type { ApiE2eeLogItem } from "../api-types";
 import { base64ToBytes } from "../bytes";
 import { parseCredentialIdentity } from "../grant";
 import { MlsError } from "../mls-adapter";
-import { decodePayload, isPollEvent } from "../payload";
-import type { WasmProposalSummary, WasmStagedSummary } from "../wasm-types";
+import { decodePayload, isPollEvent, type Payload } from "../payload";
+import type {
+  WasmDecrypted,
+  WasmProposalSummary,
+  WasmStagedSummary,
+} from "../wasm-types";
 import { finalizeOwnCommit } from "./commit";
 import {
   checkpoint,
@@ -592,8 +596,20 @@ async function processMessageItem(
   if (!payload) {
     return placeholder();
   }
+  await applyReceivedPayload(ctx, runtime, item, decrypted, payload);
+  return payload.id;
+}
+
+async function applyReceivedPayload(
+  ctx: EngineContext,
+  runtime: GroupRuntime,
+  item: ApiE2eeLogItem,
+  decrypted: WasmDecrypted,
+  payload: Payload
+): Promise<void> {
+  const record = runtime.record;
   const senderDeviceKey = decrypted.sender.device_key.toLowerCase();
-  if (!(await preparePayload(ctx, runtime, payload))) return payload.id;
+  if (!(await preparePayload(ctx, runtime, payload))) return;
   const senderProfileId = await profileOfLeaf(ctx, senderDeviceKey);
   const applied = applyPayload(runtime, payload, {
     g: record.g,
@@ -607,8 +623,9 @@ async function processMessageItem(
     sig: decrypted.sig ?? null,
     pending: false,
   });
-  if (applied && decrypted.sig_ok)
+  if (applied && decrypted.sig_ok) {
     payloadActivity(record, payload, item.created_at);
+  }
   record.updatedAt = Math.max(record.updatedAt, item.created_at);
   // P60: replying from another device marks the chat read up to the reply.
   if (
@@ -619,7 +636,6 @@ async function processMessageItem(
   ) {
     ctx.readSync?.ownMessage(runtime, item.seq);
   }
-  return payload.id;
 }
 
 export async function processLogItem(

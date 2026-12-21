@@ -290,9 +290,15 @@ function isInvitation(
   group: ApiE2eeGroup | null,
   welcome: ApiE2eeWelcome,
   profileId: string,
-  sender: string | null
+  sender: string | null,
+  owners: readonly LeafOwner[]
 ): boolean {
-  if (!group || !sender || sender === profileId) return false;
+  if (!sender || sender === profileId) return false;
+  // When the roster lookup fails, the Welcome still tells us whether
+  // another device of this profile is already present.
+  if (!group) {
+    return owners.filter((owner) => owner.profileId === profileId).length === 1;
+  }
   const devices = group.roster.filter(
     (device) => device.profile_id === profileId
   );
@@ -317,6 +323,8 @@ async function acceptJoin(
   const summary = requireMls(ctx).acceptWelcome(g);
   const now = ctx.now();
   const existing = ctx.store.groups.get(g);
+  const deviceJoin =
+    !checks.invitation || existing?.record.status === "restored";
   const record = newGroupRecord({
     summary,
     now,
@@ -355,7 +363,7 @@ async function acceptJoin(
     ],
     record.cursor + 1,
     welcome.created_at,
-    { deviceJoin: !creation && (!checks.invitation || existing !== undefined) }
+    { deviceJoin: !creation && deviceJoin }
   );
   await checkpoint(ctx, { groups: [runtime] });
   ctx.readSync?.joined(runtime);
@@ -418,7 +426,13 @@ async function handleWelcome(
     await acceptJoin(ctx, welcome, staged, {
       badGrants: checks.badGrants,
       splitView,
-      invitation: isInvitation(group, welcome, ctx.profileId, senderProfileId),
+      invitation: isInvitation(
+        group,
+        welcome,
+        ctx.profileId,
+        senderProfileId,
+        checks.owners
+      ),
       senderProfileId,
     });
     return ack(ctx, welcome);

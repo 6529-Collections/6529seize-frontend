@@ -95,7 +95,7 @@ export function E2eeDmHistory({
                       number: formatInteger(locale, index + 1),
                       date:
                         session.updatedAt === 0
-                          ? "—"
+                          ? t(locale, "common.unavailable")
                           : formatDate(
                               locale,
                               session.updatedAt,

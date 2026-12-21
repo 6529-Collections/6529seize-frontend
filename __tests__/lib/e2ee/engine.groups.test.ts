@@ -193,6 +193,42 @@ describe("E2EE engine: groups", () => {
     expect(texts(d.getMessages(g))).toEqual([]);
   });
 
+  it("dates an invitation during a roster outage and a new invitation after removal", async () => {
+    const world = await createWorld();
+    const [alice, bob, carol] = await users(world, 3);
+    const admin = alice!.primary.engine;
+    const invitee = carol!.primary.engine;
+    const g = await admin.createConversation({
+      profileIds: [bob!.profileId],
+      kind: "group",
+      name: null,
+    });
+    await settle(world);
+    const roster = jest
+      .spyOn(carol!.primary.options.api, "getGroup")
+      .mockRejectedValueOnce(new Error("offline"));
+    world.clock.advance(1000);
+    await admin.addMembers(g, [carol!.profileId]);
+    await settle(world);
+    expect(roster).toHaveBeenCalledWith(g, expect.any(String));
+    roster.mockRestore();
+    const invited = admin.getConversation(g)!.updatedAt;
+    expect(invitee.getConversation(g)?.updatedAt).toBe(invited);
+
+    await admin.removeMember(g, carol!.profileId);
+    await settle(world);
+    expect(invitee.getConversation(g)?.status).toBe("removed");
+    world.clock.advance(1000);
+    await admin.addMembers(g, [carol!.profileId]);
+    await settle(world);
+    const reinvited = admin.getConversation(g)!.updatedAt;
+    expect(reinvited).toBeGreaterThan(invited);
+    expect(invitee.getConversation(g)).toMatchObject({
+      status: "active",
+      updatedAt: reinvited,
+    });
+  });
+
   it("removed members cannot read later messages; new members cannot read earlier ones", async () => {
     const world = await createWorld();
     const [alice, bob, carol] = await users(world, 3, "q");
