@@ -6,8 +6,11 @@ import {
   DevicePhoneMobileIcon,
   ExclamationTriangleIcon,
 } from "@heroicons/react/24/outline";
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useId, useState } from "react";
+import BodyPortalTooltip from "@/components/utils/tooltip/BodyPortalTooltip";
+import { buildTooltipId, TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import useIsTouchDevice from "@/hooks/useIsTouchDevice";
 import { useSwipeToReply } from "@/hooks/useSwipeToReply";
 import { SwipeReplyHint } from "@/components/waves/drops/SwipeReplyHint";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
@@ -183,6 +186,8 @@ function Reactions({
   readonly onReact: (reaction: string, on: boolean) => void;
 }) {
   const locale = useBrowserLocale();
+  const isTouchDevice = useIsTouchDevice();
+  const tooltipId = buildTooltipId("e2ee-reactions", useId());
   const entries = Object.entries(message.reactions).filter(
     ([, profileIds]) => profileIds.length > 0
   );
@@ -207,15 +212,19 @@ function Reactions({
           <li key={reaction}>
             <button
               type="button"
-              disabled={!canAct}
+              aria-disabled={!canAct}
               aria-pressed={mine}
-              onClick={() => onReact(reaction, !mine)}
+              onClick={canAct ? () => onReact(reaction, !mine) : undefined}
               aria-label={t(locale, "e2ee.message.reactionSummary", {
                 reaction,
                 count: formatInteger(locale, profileIds.length),
                 names,
               })}
-              className={`tw-inline-flex tw-h-7 tw-items-center tw-gap-1 tw-rounded-full tw-border tw-border-solid tw-px-2 tw-text-xs focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 disabled:tw-cursor-default ${
+              {...(!isTouchDevice && {
+                "data-tooltip-id": tooltipId,
+                "data-tooltip-content": names,
+              })}
+              className={`tw-inline-flex tw-h-7 tw-items-center tw-gap-1 tw-rounded-full tw-border tw-border-solid tw-px-2 tw-text-xs aria-disabled:tw-cursor-default focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 ${
                 mine
                   ? "tw-text-primary-200 tw-border-primary-400/60 tw-bg-primary-500/15"
                   : "tw-border-iron-700 tw-bg-iron-900 tw-text-iron-200 hover:tw-border-iron-600"
@@ -231,6 +240,17 @@ function Reactions({
           </li>
         );
       })}
+      {!isTouchDevice && (
+        <BodyPortalTooltip
+          id={tooltipId}
+          className="tailwind-scope tw-max-w-[min(24rem,calc(100vw-2rem))] tw-break-words"
+          delayShow={250}
+          opacity={1}
+          clickable
+          style={{ ...TOOLTIP_STYLES, pointerEvents: "auto" }}
+          globalCloseEvents={{ escape: true, scroll: true, resize: true }}
+        />
+      )}
     </ul>
   );
 }
@@ -635,13 +655,17 @@ function E2eeMessageItemComponent({
                 <MessageMarkers message={message} />
               </div>
             ) : null}
-            <Reactions
-              message={message}
-              conversation={conversation}
-              selfProfileId={selfProfileId}
-              canAct={canAct && showActions}
-              onReact={(reaction, on) => actions.onReact(message, reaction, on)}
-            />
+            {Object.keys(message.reactions).length > 0 && (
+              <Reactions
+                message={message}
+                conversation={conversation}
+                selfProfileId={selfProfileId}
+                canAct={canAct && showActions}
+                onReact={(reaction, on) =>
+                  actions.onReact(message, reaction, on)
+                }
+              />
+            )}
           </div>
         </div>
       </div>
