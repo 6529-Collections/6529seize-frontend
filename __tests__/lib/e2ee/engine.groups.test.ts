@@ -237,6 +237,46 @@ describe("E2EE engine: groups", () => {
     expect(log).toHaveBeenCalledTimes(1);
   });
 
+  it.each([false, true])(
+    "dates an invitation when the roster identifies an unknown device as another member's (delayed roster %s)",
+    async (delayed) => {
+      const world = await createWorld();
+      const [alice, bob, carol] = await users(world, 3);
+      const admin = alice!.primary.engine;
+      const guest = carol!.primary;
+      const g = await admin.createConversation({
+        profileIds: [bob!.profileId],
+        kind: "group",
+        name: null,
+      });
+      await settle(world);
+      const unavailable = bob!.primary.engine.getThisDevice()!.deviceKey;
+      if (delayed) {
+        jest
+          .spyOn(guest.options.api, "getGroup")
+          .mockRejectedValueOnce(new Error("offline"));
+      }
+      const getDevice = guest.options.api.getDevice.bind(guest.options.api);
+      let failedLookups = 0;
+      const lookup = jest
+        .spyOn(guest.options.api, "getDevice")
+        .mockImplementation(async (key, signal) => {
+          if (key === unavailable) {
+            failedLookups += 1;
+            throw new E2eeApiError({ status: 404, message: "Unknown device" });
+          }
+          return getDevice(key, signal);
+        });
+      world.clock.advance(1000);
+      await admin.addMembers(g, [guest.profileId]);
+      const invited = admin.getConversation(g)!.updatedAt;
+      await guest.engine.sync();
+      lookup.mockRestore();
+      expect(failedLookups).toBeGreaterThan(0);
+      expect(guest.engine.getConversation(g)?.updatedAt).toBe(invited);
+    }
+  );
+
   it("dates a two-device invitation after a roster outage and a new invitation after removal", async () => {
     const world = await createWorld();
     const [alice, bob, carol] = await users(world, 3);

@@ -6,6 +6,7 @@ import type {
   ApiE2eeWelcome,
 } from "../api-types";
 import { MlsError } from "../mls-adapter";
+import type { StoredGroup } from "../records";
 import { E2EE_INITIAL_INBOX_WAIT_MS } from "../types";
 import type { WasmWelcomeSummary } from "../wasm-types";
 import { discardPendingCommit } from "./commit";
@@ -292,22 +293,30 @@ async function welcomeGroup(
 function isInvitation(
   ctx: EngineContext,
   group: ApiE2eeGroup,
-  epoch: number,
-  deviceKeys: readonly string[]
+  invitation: NonNullable<StoredGroup["pendingInvitation"]>
 ): boolean {
   // The server only lists current devices. Every device of ours present in
   // the Welcome must have joined at that epoch. If one left or rejoined,
   // we can no longer rule out an automatic device add.
-  const joined = new Set<string>();
+  const { epoch, deviceKeys, unresolvedKeys } = invitation;
+  if (!deviceKeys) return false;
+  const required = new Set([ownDeviceKey(ctx), ...deviceKeys]);
+  const unresolved = new Set(unresolvedKeys);
   for (const device of group.roster) {
-    if (device.profile_id !== ctx.profileId) continue;
+    const key = device.device_key.toLowerCase();
+    // Only the inbox date uses this roster. A device with no directory
+    // entry can still be ruled out as ours when it belongs to a peer.
+    if (device.profile_id !== ctx.profileId) {
+      unresolved.delete(key);
+      continue;
+    }
     if (device.joined_epoch < epoch) return false;
-    if (device.joined_epoch === epoch)
-      joined.add(device.device_key.toLowerCase());
+    if (device.joined_epoch === epoch) {
+      required.delete(key);
+      unresolved.delete(key);
+    }
   }
-  return (
-    joined.has(ownDeviceKey(ctx)) && deviceKeys.every((key) => joined.has(key))
-  );
+  return required.size === 0 && unresolved.size === 0;
 }
 
 /** Log pages already include the roster. Retry without delaying the Welcome
@@ -319,10 +328,7 @@ function resolveInvitation(
 ): boolean {
   const pending = runtime.record.pendingInvitation;
   if (!pending || group.epoch < pending.epoch) return false;
-  if (
-    pending.deviceKeys !== undefined &&
-    isInvitation(ctx, group, pending.epoch, pending.deviceKeys)
-  ) {
+  if (isInvitation(ctx, group, pending)) {
     advanceActivity(runtime.record, pending.at);
   }
   delete runtime.record.pendingInvitation;
@@ -374,23 +380,21 @@ async function acceptJoin(
     checks.senderProfileId !== null && checks.senderProfileId !== ctx.profileId;
   const roster =
     checks.group && checks.group.epoch >= welcome.epoch ? checks.group : null;
-  const deviceKeys = record.members
-    .filter(
-      (member) =>
-        member.profileId === ctx.profileId || member.profileId === null
-    )
-    .map((member) => member.deviceKey);
+  const evidence = {
+    epoch: welcome.epoch,
+    at: welcome.created_at,
+    deviceKeys: record.members
+      .filter((member) => member.profileId === ctx.profileId)
+      .map((member) => member.deviceKey),
+    unresolvedKeys: record.members
+      .filter((member) => member.profileId === null)
+      .map((member) => member.deviceKey),
+  };
   if (!creation && peer && !roster) {
-    record.pendingInvitation = {
-      epoch: welcome.epoch,
-      at: welcome.created_at,
-      deviceKeys,
-    };
+    record.pendingInvitation = evidence;
   }
   const invitation =
-    peer &&
-    roster !== null &&
-    isInvitation(ctx, roster, welcome.epoch, deviceKeys);
+    peer && roster !== null && isInvitation(ctx, roster, evidence);
   addNotices(
     ctx,
     runtime,
