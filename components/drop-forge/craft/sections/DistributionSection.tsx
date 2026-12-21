@@ -37,6 +37,7 @@ export default function DistributionSection({
   networkMuseum?: boolean;
 }>) {
   const locale = useBrowserLocale();
+  const loadingPlaceholder = t(locale, "dropForge.loadingPlaceholder");
   const totalLabel = t(locale, "dropForge.distribution.totalLabel");
   const airdropLabel = t(locale, "dropForge.distribution.airdropLabel");
   const allowlistLabel = t(locale, "dropForge.distribution.allowlistLabel");
@@ -217,7 +218,7 @@ export default function DistributionSection({
         }`}
       >
         {airdropSummariesLoading
-          ? t(locale, "dropForge.loadingPlaceholder")
+          ? loadingPlaceholder
           : `${formatInteger(locale, addresses)} / ${formatInteger(locale, total)}`}
       </DropForgeFieldBox>
     );
@@ -282,7 +283,7 @@ export default function DistributionSection({
         }`}
       >
         {airdropSummariesLoading
-          ? t(locale, "dropForge.loadingPlaceholder")
+          ? loadingPlaceholder
           : `${formatInteger(locale, addresses)} / ${formatInteger(locale, total)}`}
       </DropForgeFieldBox>
     );
@@ -301,7 +302,7 @@ export default function DistributionSection({
         }`}
       >
         {allowlistSummariesLoading
-          ? t(locale, "dropForge.loadingPlaceholder")
+          ? loadingPlaceholder
           : `${formatInteger(locale, addresses)} / ${formatInteger(locale, total)}`}
       </DropForgeFieldBox>
     );
@@ -326,7 +327,7 @@ export default function DistributionSection({
         }`}
       >
         {airdropSummariesLoading
-          ? t(locale, "dropForge.loadingPlaceholder")
+          ? loadingPlaceholder
           : `${formatInteger(locale, summary.addresses)} / ${formatInteger(locale, summary.total)}`}
       </DropForgeFieldBox>
     );
@@ -354,7 +355,7 @@ export default function DistributionSection({
         }`}
       >
         {airdropSummariesLoading || allowlistSummariesLoading
-          ? t(locale, "dropForge.loadingPlaceholder")
+          ? loadingPlaceholder
           : `${formatInteger(locale, summary.addresses)} / ${formatInteger(locale, summary.total)}`}
       </DropForgeFieldBox>
     );
