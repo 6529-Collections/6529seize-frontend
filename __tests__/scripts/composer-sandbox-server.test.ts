@@ -220,6 +220,17 @@ it("seeds shared-link history consistently and clears it between scenarios", asy
     content: "Shared link fixture post 151",
   });
   expect(feed.drops.at(-1)).toMatchObject({ serial_no: 101 });
+  expect(feed.drops[0].created_at - feed.drops[1].created_at).toBe(60000);
+
+  await readApi(
+    "/__composer-sandbox/shared-posts?spacingMs=3600000",
+    res,
+    "POST"
+  );
+  res.end.mockClear();
+  await readApi(feedPath, res);
+  const hourly = JSON.parse(res.end.mock.calls[0][0]);
+  expect(hourly.drops[0].created_at - hourly.drops[1].created_at).toBe(3600000);
 
   await readApi("/__composer-sandbox/reset", res, "POST");
   res.end.mockClear();
