@@ -26,6 +26,8 @@ import {
 } from "@/helpers/waves/collapsed-replies.helpers";
 import { DropMode } from "@/components/waves/dropComposer.types";
 import { UnreadDividerProvider } from "@/contexts/wave/UnreadDividerContext";
+import { useWaveProfileReturn } from "@/contexts/NavigationHistoryContext";
+import { captureWaveAuthorPosition } from "@/helpers/waves/wave-visible-serial.helpers";
 import { useWaveChatReadRegistration } from "@/contexts/wave/WaveChatReadContext";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiWave } from "@/generated/models/ApiWave";
@@ -260,8 +262,17 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
   const ownsWaveRoute =
     manageWaveRoute &&
     getActiveWaveIdFromUrl({ pathname, searchParams }) === wave.id;
+  const { position, remember } = useWaveProfileReturn(
+    ownsWaveRoute && !isDirectMessage ? wave.id : null,
+    !fetchingProfile && viewMode !== "gallery"
+  );
+  const returnPosition =
+    position && (searchParams.has("serialNo") || searchParams.has("divider"))
+      ? null
+      : position;
   const requestedScrollTarget = ownsWaveRoute
-    ? parseWaveSerialNo(searchParams.get("serialNo"))
+    ? (returnPosition?.serialNo ??
+      parseWaveSerialNo(searchParams.get("serialNo")))
     : null;
   const requestedDivider = ownsWaveRoute
     ? parseWaveSerialNo(searchParams.get("divider"))
@@ -572,6 +583,20 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
         className={`${containerClassName} tw-relative`}
         style={effectiveWaveViewStyle}
         aria-label={t(locale, "waves.chat.fileUploadAreaAriaLabel")}
+        onClickCapture={(event) => {
+          if (
+            !ownsWaveRoute ||
+            isDirectMessage ||
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+          )
+            return;
+          const reading = captureWaveAuthorPosition(wave.id, event.target);
+          if (reading) remember?.(reading);
+        }}
         {...fileDrop.handlers}
       >
         {fileDrop.active && (
@@ -590,6 +615,7 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
               onReply={handleReply}
               activeDrop={activeDrop}
               initialDrop={replyThreadTarget ? null : requestedScrollTarget}
+              initialOffset={returnPosition?.offset}
               initialThreadReply={replyThreadTarget}
               markReadEnabled={canMarkRead}
               unreadCount={
