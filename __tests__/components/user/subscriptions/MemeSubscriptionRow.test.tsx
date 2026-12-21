@@ -1012,11 +1012,37 @@ describe("Upcoming quantity eligibility changes", () => {
     expect(commonApiPost).not.toHaveBeenCalled();
   });
 
+  it("allows opting out while eligibility is unavailable and blocks opting back in", async () => {
+    jest.mocked(commonApiPost).mockResolvedValue({ subscribed: false });
+    const { rerender } = render(row(10, 7, "default", false, true));
+    const toggle = screen.getByRole("switch");
+    expect(toggle).toBeEnabled();
+    expect(screen.getByRole("combobox")).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
+
+    fireEvent.click(toggle);
+    await waitFor(() => expect(toggle).not.toBeChecked());
+    expect(commonApiPost).toHaveBeenCalledWith({
+      endpoint: "subscriptions/test-key/subscription",
+      body: { contract: "0x123", token_id: 558, subscribed: false },
+    });
+    expect(toggle).toBeDisabled();
+    fireEvent.click(toggle);
+    expect(commonApiPost).toHaveBeenCalledTimes(1);
+
+    rerender(row(10, 7));
+    expect(toggle).toBeEnabled();
+  });
+
   it("uses the compact disabled appearance while saving without dropping focus", async () => {
     const update = createDeferredPromise<{ count: number }>();
     jest.mocked(commonApiPost).mockReturnValue(update.promise);
     render(row(10, 7, "compact"));
-    const selector = screen.getByRole("combobox");
+    const selector = screen.getByRole("combobox", {
+      name: "Select subscription quantity for The Memes #558",
+    });
     act(() => selector.focus());
     fireEvent.change(selector, { target: { value: "9" } });
 

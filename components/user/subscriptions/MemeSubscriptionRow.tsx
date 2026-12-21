@@ -39,6 +39,10 @@ import {
 import { Tooltip } from "react-tooltip";
 import Link from "next/link";
 import MintingTodayLabel from "./MintingTodayLabel";
+import {
+  ReadOnlySubscriptionQuantity,
+  ReadOnlySubscriptionStatus,
+} from "./ReadOnlyMemeSubscription";
 import SubscriptionHeaderLinks, {
   SubscriptionBalanceLabel,
 } from "./SubscriptionHeaderLinks";
@@ -58,24 +62,6 @@ function isOverEligibility(error: unknown): boolean {
     /^Eligibility count for Meme #\d+ is \d+\. You cannot increase the subscription count beyond this limit\.$/.test(
       message
     )
-  );
-}
-
-function ReadOnlySubscriptionStatus({
-  subscribed,
-}: Readonly<{ subscribed: boolean }>) {
-  const locale = useBrowserLocale();
-  return (
-    <span
-      className={`tw-inline-flex tw-items-center tw-whitespace-nowrap tw-text-sm tw-font-normal tw-leading-5 max-md:tw-text-xs max-md:tw-leading-[17px] ${subscribed ? "tw-text-emerald-300" : "tw-text-iron-400"}`}
-    >
-      {t(
-        locale,
-        subscribed
-          ? "subscriptions.upcoming.subscribed"
-          : "subscriptions.upcoming.notSubscribed"
-      )}
-    </span>
   );
 }
 
@@ -182,9 +168,9 @@ export default function MemeSubscriptionRow(
   const isEditingBlocked = isSubmitting || props.eligibilityBlocked === true;
   const isToggleDisabled =
     props.readonly ||
-    isEditingBlocked ||
+    isSubmitting ||
     props.minting_today ||
-    (!subscribed && requestLimit < 1);
+    (!subscribed && (props.eligibilityBlocked === true || requestLimit < 1));
   const finalWithMetadata = useMemo(() => {
     if (
       !props.first ||
@@ -365,28 +351,13 @@ export default function MemeSubscriptionRow(
 
     if (props.readonly && !isCompact) {
       return (
-        <span
-          role="group"
-          aria-label={t(locale, "subscriptions.upcoming.quantity", {
-            title: props.title,
-            token: formatInteger(locale, props.subscription.token_id),
-          })}
-          className="tw-inline-flex tw-shrink-0 tw-items-center tw-gap-1 tw-whitespace-nowrap tw-text-sm tw-font-normal tw-tabular-nums tw-leading-5 max-md:tw-text-xs max-md:tw-leading-[17px]"
-        >
-          {showRequestedQuantity && (
-            <span className="tw-text-iron-400">
-              {t(locale, "subscriptions.upcoming.requestedQuantity")}{" "}
-            </span>
-          )}
-          <span className="tw-font-normal tw-text-iron-100">
-            {formatInteger(locale, displayedCount)}
-          </span>{" "}
-          {showLimit && (
-            <span className="tw-text-iron-500">
-              / {formatInteger(locale, props.eligibilityCount)}
-            </span>
-          )}
-        </span>
+        <ReadOnlySubscriptionQuantity
+          title={props.title}
+          tokenId={props.subscription.token_id}
+          count={displayedCount}
+          requested={showRequestedQuantity}
+          limit={showLimit ? props.eligibilityCount : undefined}
+        />
       );
     }
 
@@ -437,6 +408,7 @@ export default function MemeSubscriptionRow(
                   })
                 : t(locale, "subscriptions.upcoming.selectQuantity", {
                     title: props.title,
+                    token: formatInteger(locale, props.subscription.token_id),
                   })
             }
           >

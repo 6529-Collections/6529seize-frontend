@@ -309,7 +309,7 @@ describe("UserPageSubscriptionsUpcoming", () => {
   it("locks the closing mint and keeps the owner's pending request on December 30", () => {
     renderDecemberPreview(false);
     const closing = screen.getByRole("combobox", {
-      name: "Select subscription quantity for The Memes",
+      name: "Select subscription quantity for The Memes #594",
     });
     expect(closing).toBeDisabled();
     expect(closing).toHaveValue("10");
