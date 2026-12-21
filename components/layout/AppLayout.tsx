@@ -24,6 +24,7 @@ import {
 import { useLayout } from "../brain/my-stream/layout/LayoutContext";
 import HeaderPlaceholder from "../header/HeaderPlaceholder";
 import MessagesRouteLoading from "../messages/MessagesRouteLoading";
+import { PhoneChatLoadingContext } from "../messages/MessagesSkeleton";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
 import { useHeaderContext } from "@/contexts/HeaderContext";
 import { useDeepLinkNavigation } from "@/hooks/useDeepLinkNavigation";
@@ -240,7 +241,11 @@ function AppLayoutContent({ children }: Props) {
   } else if (activeView === "waves") {
     activeContent = <WavesQuickVoteView />;
   } else {
-    activeContent = children;
+    activeContent = (
+      <PhoneChatLoadingContext.Provider value={chatOwnsPhoneHeader}>
+        {children}
+      </PhoneChatLoadingContext.Provider>
+    );
   }
 
   const page = (
@@ -292,11 +297,7 @@ function AppLayoutContent({ children }: Props) {
     </>
   );
   return phoneRoute ? (
-    <PhoneNavigationStack
-      key={phoneRoute.family}
-      route={phoneRoute}
-      waitForChatHeader={chatOwnsPhoneHeader}
-    >
+    <PhoneNavigationStack key={phoneRoute.family} route={phoneRoute}>
       {page}
     </PhoneNavigationStack>
   ) : (

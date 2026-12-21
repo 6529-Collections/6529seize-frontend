@@ -525,6 +525,31 @@ describe("phone chevron Back", () => {
     }
   });
 
+  it.each([
+    ["/messages", 0],
+    ["/waves", 1],
+  ] as const)(
+    "handles history reaching %s after Back starts",
+    async (path, skips) => {
+      const previousUrl = location.href;
+      history.replaceState(null, "", "/messages/current");
+      try {
+        runPhoneChevronBackTransition("/messages", () => {
+          history.replaceState(null, "", path);
+          window.dispatchEvent(new PopStateEvent("popstate"));
+        });
+        await Promise.resolve();
+        expect(skip).toHaveBeenCalledTimes(skips);
+        if (path === "/messages") {
+          expect(commitWaveNavigationTransition(null, path)).toBe(true);
+        }
+        await updateDone;
+      } finally {
+        history.replaceState(null, "", previousUrl);
+      }
+    }
+  );
+
   it("does not push the chevron destination after browser history interrupts the capture", async () => {
     const navigate = jest.fn();
     runPhoneChevronBackTransition("/waves", navigate);
