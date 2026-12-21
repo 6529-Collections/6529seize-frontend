@@ -1,8 +1,13 @@
 import MessagesLayout from "@/components/messages/layout/MessagesLayout";
+import MessagesRouteLayout from "@/app/messages/layout";
 import { render, screen } from "@testing-library/react";
 import React from "react";
 
-jest.mock("next/navigation", () => ({ usePathname: () => "/messages" }));
+const mockUseParams = jest.fn();
+jest.mock("next/navigation", () => ({
+  usePathname: () => "/messages",
+  useParams: () => mockUseParams(),
+}));
 
 const mockUseAuthenticatedContent = jest.fn();
 const mockUseCreateModalState = jest.fn();
@@ -72,6 +77,7 @@ jest.mock("@/components/user/utils/set-up-profile/UserSetUpProfileCta", () => ({
 
 describe("MessagesLayout", () => {
   beforeEach(() => {
+    mockUseParams.mockReturnValue({});
     mockUseAuthenticatedContent.mockReturnValue({
       contentState: "not-authenticated",
       connectedProfile: null,
@@ -82,6 +88,33 @@ describe("MessagesLayout", () => {
     });
     mockUseDeviceInfo.mockReturnValue({ isApp: false, isMobileDevice: false });
   });
+
+  it("allows a signed-out legacy wave page to resolve its redirect", () => {
+    mockUseParams.mockReturnValue({ wave: "public-wave" });
+    render(
+      <MessagesRouteLayout>
+        <div data-testid="wave-redirect" />
+      </MessagesRouteLayout>
+    );
+
+    expect(screen.getByTestId("wave-redirect")).toBeInTheDocument();
+    expect(screen.queryByTestId("connect-wallet")).not.toBeInTheDocument();
+  });
+
+  it.each([{}, { group: "encrypted-chat" }])(
+    "keeps the inbox and encrypted routes gated for params %j",
+    (params) => {
+      mockUseParams.mockReturnValue(params);
+      render(
+        <MessagesRouteLayout>
+          <div data-testid="private-messages" />
+        </MessagesRouteLayout>
+      );
+
+      expect(screen.getByTestId("connect-wallet")).toBeInTheDocument();
+      expect(screen.queryByTestId("private-messages")).not.toBeInTheDocument();
+    }
+  );
 
   it("renders messages content only when ready", () => {
     mockUseAuthenticatedContent.mockReturnValue({

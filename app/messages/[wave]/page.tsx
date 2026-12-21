@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import { getAppMetadata } from "@/components/providers/metadata";
+import MessagesLayout from "@/components/messages/layout/MessagesLayout";
 import ChainWaveIdRedirect from "@/components/waves/ChainWaveIdRedirect";
 import { isChainId } from "@/helpers/chain-id.helpers";
 import { getWaveRedirectRoute } from "@/helpers/navigation.helpers";
@@ -75,24 +76,26 @@ export default async function MessageWavePage({
       {!context.wave && isChainId(wave) ? (
         <ChainWaveIdRedirect chainId={wave} />
       ) : null}
-      {initialFeedPromise && context.wave ? (
-        <WaveServerFeedSeedGate waveId={wave}>
-          <Suspense fallback={null}>
-            <WaveServerFeedSeed
-              promise={initialFeedPromise}
-              wave={context.wave}
-              waveId={wave}
-            />
-          </Suspense>
+      <MessagesLayout>
+        {initialFeedPromise && context.wave ? (
+          <WaveServerFeedSeedGate waveId={wave}>
+            <Suspense fallback={null}>
+              <WaveServerFeedSeed
+                promise={initialFeedPromise}
+                wave={context.wave}
+                waveId={wave}
+              />
+            </Suspense>
+            <Suspense fallback={null}>
+              <MessagesPageClient />
+            </Suspense>
+          </WaveServerFeedSeedGate>
+        ) : (
           <Suspense fallback={null}>
             <MessagesPageClient />
           </Suspense>
-        </WaveServerFeedSeedGate>
-      ) : (
-        <Suspense fallback={null}>
-          <MessagesPageClient />
-        </Suspense>
-      )}
+        )}
+      </MessagesLayout>
     </HydrationBoundary>
   );
 }

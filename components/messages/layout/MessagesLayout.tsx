@@ -1,5 +1,6 @@
 "use client";
 
+import { useParams } from "next/navigation";
 import MessagesRouteLoading from "../MessagesRouteLoading";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
@@ -121,4 +122,18 @@ export default function MessagesLayout({
   readonly children: ReactNode;
 }) {
   return <MessagesLayoutContent>{children}</MessagesLayoutContent>;
+}
+
+export function MessagesRouteShell({
+  children,
+}: {
+  readonly children: ReactNode;
+}) {
+  const { wave } = useParams<{ wave?: string }>();
+  // The legacy wave page can redirect signed-out visitors before gating its DM content.
+  return wave === undefined ? (
+    <MessagesLayout>{children}</MessagesLayout>
+  ) : (
+    children
+  );
 }
