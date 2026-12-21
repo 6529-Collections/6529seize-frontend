@@ -277,6 +277,16 @@ describe("E2EE backup envelope and chunks", () => {
     expect(
       mergeSegments([...segments, segment(4, 60)]).groups[0]?.lastActivityAt
     ).toBe(60);
+    for (const invalid of [1e17, 100.5, 8_640_000_000_000_001]) {
+      const bad = segment(5, invalid);
+      expect(mergeSegments([bad]).groups[0]?.lastActivityAt).toBeUndefined();
+      expect(mergeSegments([...segments, bad]).groups[0]?.lastActivityAt).toBe(
+        50
+      );
+      expect(mergeSegments([bad, ...segments]).groups[0]?.lastActivityAt).toBe(
+        50
+      );
+    }
   });
 
   it("carries read positions; the highest per chat wins on merge (P60 §5)", () => {

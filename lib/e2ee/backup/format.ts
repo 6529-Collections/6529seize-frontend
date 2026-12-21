@@ -1,4 +1,5 @@
 import { utf8Decode, utf8Encode } from "../bytes";
+import { validActivityTime } from "../history-order";
 import {
   isConversationPin,
   isConversationPinRank,
@@ -408,15 +409,13 @@ export function mergeSegments(
   let pins: Readonly<Record<string, ConversationPin>> = {};
   let pinRanks: PinRankVersions = {};
   for (const segment of segments) {
-    for (const group of segment.groups) {
+    for (const { lastActivityAt, ...group } of segment.groups) {
       const key = group.g.toLowerCase();
-      const previous = groups.get(key)?.lastActivityAt;
-      groups.set(
-        key,
-        previous !== undefined && previous > (group.lastActivityAt ?? -1)
-          ? { ...group, lastActivityAt: previous }
-          : group
+      const at = Math.max(
+        groups.get(key)?.lastActivityAt ?? 0,
+        validActivityTime(lastActivityAt)
       );
+      groups.set(key, at ? { ...group, lastActivityAt: at } : group);
     }
     for (const message of segment.messages) {
       messages.set(messageKey(message.g.toLowerCase(), message.id), message);
