@@ -121,9 +121,10 @@ To expand the list again, select the open chat, use the back arrow or select
 **Messages** in the navigation bar. You can also press **Escape** when focus
 is outside the editor and no menu or dialog is open.
 
-On a phone, the chat fills the screen. The back arrow returns to your place
-in the list. Tap the name or avatar to open **Chat info**, or use the search
-button to search that chat on your device.
+On a phone, the chat fills the screen. You can tap the back arrow to return
+to your place in the list even while the chat loads. Tap the name or avatar
+to open **Chat info**, or use the search button to search that chat on your
+device.
 
 Use the pin icon on a chat row in the encrypted inbox or sidebar to keep the
 chat above unpinned chats. When a row shows a timestamp, the pin sits just to
