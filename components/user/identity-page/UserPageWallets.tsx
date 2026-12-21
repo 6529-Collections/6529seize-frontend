@@ -165,7 +165,7 @@ function WalletRulesDetails({
   }
   return (
     <div
-      className="tw-space-y-1 tw-text-xs tw-text-iron-400"
+      className="tw-min-h-11 tw-w-full tw-space-y-1 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.06] tw-bg-black/25 tw-py-2 tw-pl-3 tw-pr-11 tw-text-xs tw-text-iron-400 lg:tw-min-h-10"
       data-wallet-rules={rules.wallet}
     >
       <p className="tw-m-0 tw-text-sm tw-font-medium tw-tabular-nums tw-text-iron-100">

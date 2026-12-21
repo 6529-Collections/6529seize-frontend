@@ -156,7 +156,9 @@ function CopyValueField({
 
   return (
     <div>
-      <div className="tw-text-xs tw-font-medium tw-text-iron-400">{label}</div>
+      <div className="tw-mb-1.5 tw-text-xs tw-font-medium tw-text-iron-500">
+        {label}
+      </div>
       <button
         type="button"
         aria-label={copyLabel}
@@ -164,10 +166,10 @@ function CopyValueField({
         onPointerDown={onPointerDown}
         onPointerCancel={onPointerCancel}
         {...(!isTouchScreen && { "data-tooltip-id": tooltipId })}
-        className="tw-group tw-relative tw-flex tw-min-h-11 tw-w-full tw-cursor-pointer tw-touch-manipulation tw-items-center tw-rounded-md tw-border-0 tw-bg-transparent tw-p-0 tw-pr-12 tw-text-left focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 lg:tw-min-h-7 lg:tw-w-fit lg:tw-max-w-full lg:tw-pr-9"
+        className="tw-group/copy tw-relative tw-flex tw-min-h-11 tw-w-full tw-cursor-pointer tw-touch-manipulation tw-items-center tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.06] tw-bg-black/25 tw-py-2 tw-pl-3 tw-pr-11 tw-text-left tw-text-sm tw-font-normal tw-tabular-nums tw-text-iron-300 tw-transition-colors focus:tw-border-white/10 focus:tw-bg-white/[0.03] focus:tw-text-iron-100 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-border-white/10 desktop-hover:hover:tw-bg-white/[0.03] desktop-hover:hover:tw-text-iron-100 lg:tw-min-h-10"
       >
         <span
-          className={`tw-min-w-0 tw-break-all tw-text-sm tw-tabular-nums tw-text-iron-300 ${
+          className={`tw-min-w-0 [overflow-wrap:anywhere] ${
             showCopiedFeedback ? "tw-invisible" : ""
           }`}
         >
@@ -176,22 +178,20 @@ function CopyValueField({
         {showCopiedFeedback && (
           <span
             aria-hidden="true"
-            className="tw-pointer-events-none tw-absolute tw-inset-y-0 tw-left-0 tw-right-12 tw-flex tw-items-center tw-text-xs tw-font-semibold tw-text-iron-100"
+            className="tw-pointer-events-none tw-absolute tw-inset-y-0 tw-left-3 tw-right-11 tw-flex tw-items-center tw-text-xs tw-font-semibold tw-text-iron-100"
           >
             {copiedLabel}
           </span>
         )}
         <span
           aria-hidden="true"
-          className={`tw-absolute tw-right-0 tw-top-1/2 tw-flex tw-h-11 tw-w-11 -tw-translate-y-1/2 tw-items-center tw-justify-center tw-rounded-md tw-transition-colors lg:tw-h-7 lg:tw-w-7 lg:tw-rounded ${
+          className={`tw-pointer-events-none tw-absolute tw-right-2 tw-top-1/2 tw-flex tw-size-7 -tw-translate-y-1/2 tw-items-center tw-justify-center tw-transition-colors [&>svg]:tw-size-3.5 ${
             isCopied
               ? "tw-text-primary-400"
-              : "tw-text-iron-400 group-focus-visible:tw-text-iron-200 desktop-hover:group-hover:tw-text-iron-200"
+              : "tw-text-iron-400 group-focus/copy:tw-text-iron-100 desktop-hover:group-hover/copy:tw-text-iron-100"
           }`}
         >
-          <div className="tw-flex tw-h-3.5 tw-w-3.5 tw-flex-shrink-0 tw-items-center tw-justify-center [&>svg]:tw-h-full [&>svg]:tw-w-full">
-            <CopyIcon />
-          </div>
+          <CopyIcon />
         </span>
       </button>
       {!isTouchScreen && (
@@ -596,7 +596,7 @@ export default function UserPageIdentityStatementsConsolidatedAddressesItem({
       {isOpen && (
         <div
           id={`consolidated-address-panel-${address.wallet}`}
-          className="tw-min-w-0 tw-pb-4"
+          className="tw-min-w-0 tw-pb-4 tw-pt-1"
         >
           <div className="tw-space-y-3">
             {openDetails ?? null}
