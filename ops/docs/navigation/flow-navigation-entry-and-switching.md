@@ -13,7 +13,9 @@ context-aware `Back`).
    sidebar also shows the current language. In a mobile browser, open the
    menu from the header first. The native app drawer does not have this control.
 2. Choose a language from the list. Each option shows a flag and the
-   language’s native name.
+   language’s native name. `Automatic` comes first. The list sorts names
+   alphabetically within each writing system. Changing languages moves the
+   checkmark and keeps the list in the same order.
 
 With a keyboard, tab to `Language` and press Enter. Use the arrow keys to
 move through the list and Enter to select. Escape closes the list and
