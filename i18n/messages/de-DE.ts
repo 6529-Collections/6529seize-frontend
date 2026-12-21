@@ -38,7 +38,7 @@ export const DE_DE_MESSAGES = {
   ...sitewideMessages,
   "desktop.update.checking": "Wird geprüft",
   "desktop.update.checkFailedRetry":
-    "Wähle „{action}“, um es erneut zu versuchen.",
+    "Wählen Sie „{action}“, um es erneut zu versuchen.",
   "desktop.update.updating": "Wird aktualisiert",
   "desktop.home.playArtwork": "Kunstwerk abspielen",
   "desktop.home.stopArtwork": "Kunstwerk stoppen",

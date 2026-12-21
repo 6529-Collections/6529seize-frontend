@@ -1,10 +1,10 @@
 {
-  "revision": "580389b42892833d7763d149c1e32509cfe7ca87",
+  "revision": "e9777ad18b5b59241310d8bae7e12d3158a6075c",
   "catalogs": {
     "header-search": "d07dacc4a925f25535a20f937cdd85f82a9e952f65383e491a4b4a015a8f6e8b",
     "artwork-share": "e155e0793eaefc490e2e819c948d9f2dc9293d06e88d36b2c450d6e11585d2b3",
     "page-share": "808fc1cb68dc22d7e50664e820c32eb32b0fa63b4040a5839279783383249920",
-    "sitewide": "008220f95ecf5596533302f873d11bf45b7067bb8d473e4ec91d101da1f44383"
+    "sitewide": "d4cd9986736f96914451395a16629c099035fccf7a4b88a9d91101016deb1532"
   },
   "locales": {
     "en-US": {
@@ -17,15 +17,15 @@
     },
     "fr-FR": {
       "count": 22101,
-      "sha256": "9bf5102dc41cc4897e765fff8a9cee6e97e099f17eb43194607897a7380594b7"
+      "sha256": "a10cd9f88c3b2f2a8dbf1d9ee29feb64420b09aa5838436f807e2fabb59fb895"
     },
     "es-ES": {
       "count": 22101,
-      "sha256": "d175d12d0169e38342a8f4a8f3635f77ac3f565cd4ad90f9b2aab3496f89cd37"
+      "sha256": "93a1ef8b2c7c79d63a9f26a491acd7e18871d0aae428c3f2c030fa25713ee862"
     },
     "de-DE": {
       "count": 22101,
-      "sha256": "fcea8b5cc692263979f8123064c4aa3313fd72eb65f1e6aa935fb80b8d96b9cc"
+      "sha256": "5e550c087d1c7d97ebfcd03a20f16baa07c63f2dd563182e994a4760555c1705"
     },
     "pt-BR": {
       "count": 22101,
@@ -53,7 +53,7 @@
     },
     "ru-RU": {
       "count": 22101,
-      "sha256": "a52e75a56a382b1c3c976a2cf139767726cc892c7f501be5b3dba062c8cd1af9"
+      "sha256": "e034b1addbcc67136859e8b140919c7d27b9a4c1d9af8247ddeec31294951590"
     }
   }
 }

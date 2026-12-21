@@ -136,6 +136,7 @@ export const getServerDesktopAutoUpdate = (): DesktopAutoUpdateSnapshot =>
 type ManualUpdateCheck = {
   readonly completedAt: number;
   readonly result: DesktopUpdateCheckResult;
+  readonly state: DesktopUpdateState;
 };
 
 let lastManualCheck: ManualUpdateCheck | null = null;
@@ -150,6 +151,11 @@ export function subscribeDesktopManualCheck(listener: () => void): () => void {
   };
 }
 
+export function recordDesktopManualCheck(check: ManualUpdateCheck): void {
+  lastManualCheck = check;
+  manualCheckListeners.forEach((listener) => listener());
+}
+
 /**
  * "Check now". Joins a check already in flight (the startup check), since
  * the app broadcasts each answer. A cached answer still completes the check.
@@ -162,8 +168,6 @@ export async function checkDesktopUpdateNow(): Promise<DesktopUpdateCheckResult>
   } catch {
     // A bridge error still completes this attempt.
   }
-  lastManualCheck = { completedAt: Date.now(), result };
-  manualCheckListeners.forEach((listener) => listener());
   return result;
 }
 

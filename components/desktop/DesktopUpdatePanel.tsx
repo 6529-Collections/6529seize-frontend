@@ -29,6 +29,7 @@ import {
   checkDesktopUpdateNow,
   getLastDesktopManualCheck,
   getServerLastDesktopManualCheck,
+  recordDesktopManualCheck,
   setDesktopUpdateSettings,
   subscribeDesktopManualCheck,
 } from "@/services/desktop/desktopUpdateState";
@@ -151,12 +152,13 @@ function getCheckMessage(
   return CHECK_STATUS[checkStatus];
 }
 
-function useUpdateCheck(stateKey: string, updating: boolean) {
+function useUpdateCheck(state: DesktopUpdateState, updating: boolean) {
+  const stateKey = desktopUpdateStateKey(state);
   const [checking, setChecking] = useState(false);
-  const latestStateKey = useRef(stateKey);
+  const latestState = useRef(state);
   useLayoutEffect(() => {
-    latestStateKey.current = stateKey;
-  }, [stateKey]);
+    latestState.current = state;
+  }, [state]);
   const [completed, setCompleted] = useState<{
     readonly stateKey: string;
     readonly result: DesktopUpdateCheckResult;
@@ -170,12 +172,28 @@ function useUpdateCheck(stateKey: string, updating: boolean) {
   const checkNow = () => {
     if (checkDisabled) return;
     setChecking(true);
-    const request = Promise.resolve()
-      .then(checkDesktopUpdateNow)
-      .catch((): DesktopUpdateCheckResult => "failed");
+    const request = checkDesktopUpdateNow().then((result) => ({
+      completedAt: Date.now(),
+      result,
+      state: latestState.current,
+    }));
     void Promise.all([request, waitForUpdateCheckFeedback()]).then(
-      ([result]) => {
-        setCompleted({ stateKey: latestStateKey.current, result });
+      ([check]) => {
+        const checkedState = latestState.current;
+        // The host can report the check failure after the result event.
+        recordDesktopManualCheck(
+          check.result === "failed" && checkedState.id === "U3"
+            ? { ...check, state: checkedState }
+            : check
+        );
+        setCompleted(
+          check.result === "failed"
+            ? null
+            : {
+                stateKey: desktopUpdateStateKey(checkedState),
+                result: check.result,
+              }
+        );
         setChecking(false);
       }
     );
@@ -194,7 +212,7 @@ function UpdateStatusCard({
 }) {
   const updating = state.id === "U7" || actions.updating;
   const { checkState, checking, checkDisabled, checkNow } = useUpdateCheck(
-    desktopUpdateStateKey(state),
+    state,
     updating
   );
   const manualCheck = useSyncExternalStore(
@@ -206,7 +224,9 @@ function UpdateStatusCard({
     state.checkedAt === null ? null : state.checkedAt * 1000;
   const latestManualCheck =
     manualCheck &&
-    (feedCheckedAt === null || manualCheck.completedAt >= feedCheckedAt)
+    (manualCheck.state === state ||
+      (manualCheck.result !== "failed" &&
+        (feedCheckedAt === null || manualCheck.completedAt >= feedCheckedAt)))
       ? manualCheck
       : null;
   const checkedAt = latestManualCheck?.completedAt ?? feedCheckedAt;
@@ -303,18 +323,22 @@ function LastCheck({
   readonly locale: Locale;
 }) {
   const date = new Date(checkedAt);
-  const time = formatDate(locale, date, {
+  const dateOptions: Intl.DateTimeFormatOptions = {
     year: "numeric",
     month: "short",
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
     second: "2-digit",
-  });
+  };
+  const time = formatDate(locale, date, dateOptions);
   return (
     <time
       dateTime={date.toISOString()}
-      title={time}
+      title={formatDate(locale, date, {
+        ...dateOptions,
+        timeZoneName: "short",
+      })}
       className="tw-text-xs tw-text-iron-300"
     >
       {t(

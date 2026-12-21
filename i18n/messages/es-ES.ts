@@ -38,7 +38,7 @@ export const ES_ES_MESSAGES = {
   ...sitewideMessages,
   ...profileCmsMessages,
   ...wavesMessages,
-  "desktop.update.checking": "Buscando",
+  "desktop.update.checking": "Comprobando",
   "desktop.update.checkFailedRetry":
     "Selecciona «{action}» para volver a intentarlo.",
   "desktop.update.updating": "Actualizando",

@@ -171,14 +171,12 @@ afterEach(() => {
 });
 
 function localCheckTime(instant: string) {
-  return new Date(instant).toLocaleString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    second: "2-digit",
-  });
+  const date = new Date(instant);
+  return (
+    date.toLocaleDateString("en-US", { dateStyle: "medium" }) +
+    ", " +
+    date.toLocaleTimeString("en-US")
+  );
 }
 
 describe("DesktopUpdatePanel", () => {
@@ -196,7 +194,14 @@ describe("DesktopUpdatePanel", () => {
     const lastChecked = screen.getByText(/^Last checked/);
     const time = localCheckTime("2027-01-15T08:00:00.000Z");
     expect(lastChecked).toHaveTextContent(`Last checked ${time}.`);
-    expect(lastChecked).toHaveAttribute("title", time);
+    const zone = new Intl.DateTimeFormat("en-US", { timeZoneName: "short" })
+      .formatToParts(new Date("2027-01-15T08:00:00.000Z"))
+      .find((part) => part.type === "timeZoneName")?.value;
+    expect(zone).toBeTruthy();
+    expect(lastChecked).toHaveAttribute(
+      "title",
+      expect.stringContaining(zone!)
+    );
     expect(lastChecked).toHaveAttribute("datetime", "2027-01-15T08:00:00.000Z");
 
     const refresh = screen.getByRole("button", { name: "Check now" });
@@ -365,12 +370,51 @@ describe("DesktopUpdatePanel", () => {
   });
 
   it.each([
+    ["downloading", parsed("U7")],
+    ["not checked", parsed("U2")],
+    [
+      "a successful host check in the same second",
+      {
+        ...parsed("U4"),
+        checkedAt: Date.parse("2027-01-15T08:07:14.000Z") / 1000,
+      },
+    ],
+  ] as const)(
+    "clears a failed manual attempt after %s",
+    async (_label, nextState) => {
+      installAutoHost(STATES.U4);
+      const failedState = parsed("U4");
+      const { rerender, unmount } = render(
+        <DesktopUpdatePanel state={failedState} locale="en-US" />
+      );
+      jest
+        .spyOn(Date, "now")
+        .mockReturnValue(Date.parse("2027-01-15T08:07:14.850Z"));
+      await userEvent.click(screen.getByRole("button", { name: "Check now" }));
+      await act(async () => updater.onUpdateError.mock.calls[0]?.[0]());
+      expect(await screen.findByText(/^Last attempt/)).toBeVisible();
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Couldn’t check for updates."
+      );
+
+      rerender(<DesktopUpdatePanel state={nextState} locale="en-US" />);
+      expect(screen.queryByText(/^Last attempt/)).not.toBeInTheDocument();
+      expect(screen.getByRole("status")).not.toHaveTextContent(
+        "Couldn’t check for updates."
+      );
+      unmount();
+      render(<DesktopUpdatePanel state={nextState} locale="en-US" />);
+      expect(screen.queryByText(/^Last attempt/)).not.toBeInTheDocument();
+    }
+  );
+
+  it.each([
     ["en-US", "Check now", "Select “Check now” to retry."],
     ["en-GB", "Check now", "Select “Check now” to retry."],
     [
       "de-DE",
       "Jetzt prüfen",
-      "Wähle „Jetzt prüfen“, um es erneut zu versuchen.",
+      "Wählen Sie „Jetzt prüfen“, um es erneut zu versuchen.",
     ],
     [
       "es-ES",
