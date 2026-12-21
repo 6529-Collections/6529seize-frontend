@@ -1635,6 +1635,17 @@ for (const width of WIDTHS) {
       await expect(
         page.getByText(/On the list for this identity: 9f3a2c71\./)
       ).toBeVisible();
+      const rosette = page
+        .getByRole("region", { name: "Validators", exact: true })
+        .locator('img[src="/validator/result-rosette.svg"]');
+      await expect(rosette).toBeVisible();
+      await expect(rosette).toHaveAttribute("alt", "");
+      await rosette.scrollIntoViewIfNeeded();
+      await expect(rosette).toHaveJSProperty("complete", true);
+      expect(
+        await rosette.evaluate((image: HTMLImageElement) => image.naturalWidth)
+      ).toBeGreaterThan(0);
+      await rosette.evaluate((image: HTMLImageElement) => image.decode());
       const awards = page.getByRole("region", { name: "Awards" });
       const awardsTable = awards.getByRole("table", { name: "Awards" });
       const award = awardsTable.getByRole("cell", { name: "122,050.99" });

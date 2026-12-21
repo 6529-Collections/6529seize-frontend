@@ -26,7 +26,8 @@ import {
   ChainReadState,
 } from "./identityPageUi";
 
-const text = "tw-m-0 tw-text-sm tw-leading-[1.375rem] tw-text-iron-400";
+const text =
+  "tw-m-0 tw-text-pretty tw-text-sm tw-leading-[1.375rem] tw-text-iron-400";
 const keyText = "tw-m-0 tw-text-sm tw-leading-[1.375rem] tw-text-iron-300";
 const label = "tw-text-xs tw-font-medium tw-text-iron-500";
 const code = "tw-font-semibold tw-tabular-nums tw-text-iron-300";
@@ -64,6 +65,14 @@ type Days = Awaited<ReturnType<typeof readValidatorDays>>;
 
 const awardsSectionId = "validator-awards";
 const awardFields = ["lastAmount", "vesting", "lastDay", "settled"] as const;
+const amountStyle =
+  "tw-inline-block tw-tracking-tight @[18rem]:tw-text-lg @2xl:tw-min-w-[7rem] @2xl:tw-text-sm @4xl:tw-min-w-[8.5rem] @4xl:tw-text-lg";
+const awardStyle = {
+  lastAmount: `${amountStyle} tw-font-semibold tw-text-iron-100`,
+  vesting: `${amountStyle} tw-font-medium tw-text-iron-300`,
+  lastDay: "",
+  settled: "",
+};
 
 function Awards({ items }: { readonly items: readonly ValidatorKey[] }) {
   const locale = useBrowserLocale();
@@ -142,23 +151,15 @@ function AwardRow({ item }: { readonly item: ValidatorKey }) {
           <td
             role="cell"
             key={field}
-            className="tw-min-w-0 tw-p-0 @2xl:tw-py-4 @2xl:tw-pl-8 @2xl:tw-text-right"
+            className="tw-row-span-2 tw-grid tw-min-w-0 tw-grid-rows-subgrid tw-gap-y-1 tw-p-0 @2xl:tw-table-cell @2xl:tw-py-4 @2xl:tw-pl-8 @2xl:tw-text-right"
           >
             <span
               aria-hidden="true"
-              className={`${label} tw-mb-1 tw-block @2xl:tw-hidden`}
+              className={`${label} tw-block @2xl:tw-hidden`}
             >
               {t(locale, `identityPage.validators.${field}`)}
             </span>
-            <span
-              className={
-                field === "lastAmount" || field === "vesting"
-                  ? "tw-font-semibold tw-text-iron-100 @2xl:tw-inline-block @2xl:tw-min-w-[7rem]"
-                  : undefined
-              }
-            >
-              {values[field]}
-            </span>
+            <span className={awardStyle[field]}>{values[field]}</span>
           </td>
         ))
       ) : (
