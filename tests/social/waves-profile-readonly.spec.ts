@@ -2952,7 +2952,10 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       (url) => url.pathname === `/${PROFILE_HANDLE}/wallets`
     );
     await expectProfileShell(page, "Wallets");
-    const walletChecker = page.getByRole("link", { name: "Wallet Checker" });
+    const walletChecker = page
+      .getByRole("heading", { name: "Wallets", level: 2, exact: true })
+      .locator("..")
+      .getByRole("link", { name: "Wallet Checker" });
     await expect(walletChecker).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     await expect(walletChecker).toHaveAttribute(
       "href",
@@ -2983,6 +2986,34 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
         })
       )
       .toBeLessThanOrEqual(2);
+
+    const row = page
+      .getByRole("region", { name: "Wallets", exact: true })
+      .getByRole("listitem")
+      .first();
+    // On the web, OpenSea mounts after hydration even when the row hides
+    // its icons at phone widths. Wait for the toggle to be interactive.
+    await expect(
+      row.getByRole("link", { name: "Open on OpenSea", includeHidden: true })
+    ).toHaveCount(1);
+    const explorers = row.getByRole("link", {
+      name: /^Open on (Etherscan|OpenSea)$/,
+    });
+    const wide = await page.evaluate(() => window.innerWidth >= 1024);
+    await expect(explorers).toHaveCount(wide ? 2 : 0);
+    const toggles = row.getByRole("button", { name: "Show wallet details" });
+    const chevron = toggles.last();
+    // Check that the row's click target leaves the icon controls accessible.
+    for (const control of [...(await explorers.all()), chevron]) {
+      await expect(control).toHaveCSS("width", "28px");
+      await expect(control).toHaveCSS("height", "28px");
+      await control.click({ trial: true });
+    }
+    await toggles.first().press("Enter");
+    await expect(
+      row.getByRole("button", { name: "Copy full address" })
+    ).toBeVisible();
+    await expect(explorers).toHaveCount(2);
     await expectNoHorizontalOverflow(page);
   });
 

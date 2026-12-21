@@ -75,17 +75,25 @@ describe("UserPageIdentityStatementsConsolidatedAddressesItem", () => {
       }));
   });
 
-  it("uses semantic external links", () => {
-    renderComponent();
-    expect(
-      screen.getByRole("link", { name: "Open on OpenSea" })
-    ).toHaveAttribute("href", "https://opensea.io/0x1234567890abcdef");
-    expect(
-      screen.getByRole("link", { name: "Open on Etherscan" })
-    ).toHaveAttribute(
+  it("opens wallet links in a new tab without toggling the row", () => {
+    const onToggleOpen = jest.fn();
+    renderComponent({ onToggleOpen });
+    const etherscan = screen.getByRole("link", { name: "Open on Etherscan" });
+    const openSea = screen.getByRole("link", { name: "Open on OpenSea" });
+    expect(etherscan).toHaveAttribute(
       "href",
       "https://etherscan.io/address/0x1234567890abcdef"
     );
+    expect(openSea).toHaveAttribute(
+      "href",
+      "https://opensea.io/0x1234567890abcdef"
+    );
+    for (const link of [etherscan, openSea]) {
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+      fireEvent.click(link);
+    }
+    expect(onToggleOpen).not.toHaveBeenCalled();
   });
 
   it("is collapsed by default", () => {
@@ -106,16 +114,28 @@ describe("UserPageIdentityStatementsConsolidatedAddressesItem", () => {
     expect(onToggleOpen).toHaveBeenCalledTimes(2);
   });
 
-  it("copies full address from expanded panel", () => {
-    renderComponent({ isOpen: true });
+  it("shows and copies the full address and ENS name without toggling the row", () => {
+    const onToggleOpen = jest.fn();
+    const address = {
+      wallet: "0x1234567890abcdef",
+      display: "northlight.eth",
+      tdh: 0,
+    };
+    renderComponent({ address, isOpen: true, onToggleOpen });
 
-    fireEvent.click(screen.getByRole("button", { name: "Copy full address" }));
-
-    expect(mockCopy).toHaveBeenCalledWith("0x1234567890abcdef");
-
-    act(() => {
-      jest.advanceTimersByTime(1000);
+    expect(screen.getByText("0x1234…cdef")).toBeInTheDocument();
+    const copyAddress = screen.getByRole("button", {
+      name: "Copy full address",
     });
+    const copyEns = screen.getByRole("button", { name: "Copy ENS name" });
+    expect(copyAddress).toHaveTextContent(address.wallet);
+    expect(copyEns).toHaveTextContent(address.display);
+
+    fireEvent.click(copyAddress);
+    expect(mockCopy).toHaveBeenLastCalledWith(address.wallet);
+    fireEvent.click(copyEns);
+    expect(mockCopy).toHaveBeenLastCalledWith(address.display);
+    expect(onToggleOpen).not.toHaveBeenCalled();
   });
 
   it("clears touch feedback when a press does not produce a copy", () => {
