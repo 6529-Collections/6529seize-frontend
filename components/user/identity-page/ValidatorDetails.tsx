@@ -59,34 +59,63 @@ export function ValidatorSection({
 }
 
 export function ValidatorTableScroll({
-  sectionId,
   children,
 }: {
-  readonly sectionId: string;
   readonly children: ReactNode;
 }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const viewport = scroller.current;
+    const table = viewport?.querySelector("table");
+    if (!viewport || !table) return;
+
+    // Fade only the edges that conceal more data. Focus the named table
+    // itself so a table that already fits adds no extra keyboard stop.
+    const update = () => {
+      const frame = viewport.getBoundingClientRect();
+      const bounds = table.getBoundingClientRect();
+      const start = frame.left - bounds.left > 1 ? "20px" : "0";
+      const end = bounds.right - frame.right > 1 ? "calc(100% - 20px)" : "100%";
+      const scrollable = bounds.width > frame.width + 1;
+      const tabIndex = scrollable ? 0 : -1;
+      if (table.tabIndex !== tabIndex) table.tabIndex = tabIndex;
+      viewport.style.maskImage = scrollable
+        ? `linear-gradient(to right, transparent, black ${start}, black ${end}, transparent)`
+        : "";
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.target !== table ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        table.tabIndex < 0
+      )
+        return;
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        viewport.scrollBy({ left: event.key === "ArrowRight" ? 40 : -40 });
+      }
+    };
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    observer?.observe(viewport);
+    observer?.observe(table);
+    viewport.addEventListener("scroll", update, { passive: true });
+    table.addEventListener("keydown", onKeyDown);
+    update();
+    return () => {
+      observer?.disconnect();
+      viewport.removeEventListener("scroll", update);
+      table.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
+
   return (
     <div
-      role="group"
-      aria-labelledby={`${sectionId}-heading`}
-      tabIndex={0}
-      className="tw-no-scrollbar tw-overflow-x-auto tw-overscroll-x-contain tw-whitespace-nowrap focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-400"
-      onKeyDown={(event) => {
-        const viewport = event.currentTarget;
-        if (
-          event.target !== viewport ||
-          event.altKey ||
-          event.ctrlKey ||
-          event.metaKey ||
-          event.shiftKey ||
-          viewport.scrollWidth <= viewport.clientWidth
-        )
-          return;
-        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-          event.preventDefault();
-          viewport.scrollBy({ left: event.key === "ArrowRight" ? 40 : -40 });
-        }
-      }}
+      ref={scroller}
+      className="tw-no-scrollbar tw-overflow-x-auto tw-overscroll-x-contain tw-whitespace-nowrap has-[:focus-visible]:tw-outline has-[:focus-visible]:tw-outline-2 has-[:focus-visible]:-tw-outline-offset-2 has-[:focus-visible]:tw-outline-primary-400"
     >
       {children}
     </div>
@@ -119,10 +148,7 @@ function Awards({ items }: { readonly items: readonly ValidatorKey[] }) {
       aria-labelledby={`${awardsSectionId}-heading`}
       className="tw-block tw-w-full tw-min-w-max tw-border-collapse tw-text-left tw-text-sm tw-tabular-nums tw-text-iron-300 @2xl:tw-table"
     >
-      <thead
-        role="rowgroup"
-        className="tw-sr-only @2xl:tw-not-sr-only @2xl:tw-table-header-group"
-      >
+      <thead className="tw-sr-only @2xl:tw-not-sr-only @2xl:tw-table-header-group">
         <tr role="row">
           <th role="columnheader" scope="col" className="tw-p-0">
             <span className="tw-sr-only">
@@ -141,7 +167,7 @@ function Awards({ items }: { readonly items: readonly ValidatorKey[] }) {
           ))}
         </tr>
       </thead>
-      <tbody role="rowgroup" className="tw-block @2xl:tw-table-row-group">
+      <tbody className="tw-block @2xl:tw-table-row-group">
         {items.map((item) => (
           <AwardRow key={item.keyId} item={item} />
         ))}
@@ -186,7 +212,6 @@ function AwardRow({ item }: { readonly item: ValidatorKey }) {
       {values ? (
         awardFields.map((field) => (
           <td
-            role="cell"
             key={field}
             className="tw-row-span-2 tw-grid tw-min-w-0 tw-grid-rows-subgrid tw-gap-y-1 tw-p-0 @2xl:tw-table-cell @2xl:tw-py-4 @2xl:tw-pl-8 @2xl:tw-text-right"
           >
@@ -201,7 +226,6 @@ function AwardRow({ item }: { readonly item: ValidatorKey }) {
         ))
       ) : (
         <td
-          role="cell"
           colSpan={awardFields.length}
           className="tw-col-span-2 tw-p-0 @2xl:tw-py-4 @2xl:tw-pl-8 @2xl:tw-text-right"
         >
@@ -439,7 +463,7 @@ export default function ValidatorDetails({ record, cache, refresh }: Props) {
         heading={t(locale, "identityPage.validators.awards")}
       >
         <p className={text}>{t(locale, "identityPage.validators.units")}</p>
-        <ValidatorTableScroll sectionId={awardsSectionId}>
+        <ValidatorTableScroll>
           <Awards items={record.keys} />
         </ValidatorTableScroll>
       </ValidatorSection>

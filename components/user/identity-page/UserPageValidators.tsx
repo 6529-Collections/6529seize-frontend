@@ -32,8 +32,6 @@ import { readsChain } from "./useIdentityChain";
 
 type IdentityChainSummary = ReturnType<typeof useIdentityChainSummary>;
 
-const validatorsSectionId = "identity-validators";
-
 /** What the Validators card says while the chain has no answer, else null. */
 function validatorsState({
   summary,
@@ -140,7 +138,7 @@ function ValidatorList({
         )}
       </div>
       {count > 0 && (
-        <ValidatorTableScroll sectionId={validatorsSectionId}>
+        <ValidatorTableScroll>
           <table className="tw-w-full tw-border-collapse tw-text-right tw-text-sm tw-tabular-nums tw-text-iron-300">
             <caption className="tw-sr-only">
               {t(locale, "identityPage.validators.listLabel", { name })}
@@ -206,7 +204,7 @@ function Overview({ children }: { readonly children: ReactNode }) {
   const locale = useBrowserLocale();
   return (
     <ValidatorSection
-      id={validatorsSectionId}
+      id="identity-validators"
       heading={t(locale, "identityPage.validators.heading")}
     >
       {children}

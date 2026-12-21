@@ -1650,7 +1650,7 @@ for (const width of WIDTHS) {
       const layout = await page
         .getByRole("region", overview)
         .evaluate((section) => {
-          const viewport = section.querySelector('[role="group"]');
+          const viewport = section.querySelector("table")?.parentElement;
           const wallet = section.querySelector("dl");
           const icon = section.querySelector("img");
           const share = viewport?.querySelector("tbody td");
@@ -1677,26 +1677,33 @@ for (const width of WIDTHS) {
       expect(layout.rightGap).toBeLessThan(1);
       if (!width.mobile) expect(layout.shareOffset).toBeLessThan(1);
       const awards = page.getByRole("region", { name: "Awards" });
-      if (width.viewport.width === 320) {
-        for (const section of [page.getByRole("region", overview), awards]) {
-          const viewport = section.getByRole("group");
+      for (const section of [page.getByRole("region", overview), awards]) {
+        const table = section.getByRole("table");
+        const viewport = section.getByRole("table").locator("xpath=..");
+        if (width.viewport.width === 320) {
+          await expect(table).toHaveJSProperty("tabIndex", 0);
           await expect(viewport).toHaveCSS("overflow-x", "auto");
           await expect(viewport).toHaveCSS("scrollbar-width", "none");
-          await expect(viewport.getByRole("table")).toHaveCSS(
-            "white-space",
-            "nowrap"
+          await expect(table).toHaveCSS("white-space", "nowrap");
+          await expect(viewport).not.toHaveCSS("mask-image", "none");
+          const initialMask = await viewport.evaluate(
+            (el) => getComputedStyle(el).maskImage
           );
-          await viewport.press("ArrowRight");
+          await table.press("ArrowRight");
           await expect
             .poll(() => viewport.evaluate((el) => el.scrollLeft))
             .toBeGreaterThan(0);
-          await viewport.press("ArrowLeft");
+          await expect(viewport).not.toHaveCSS("mask-image", initialMask);
+          await table.press("ArrowLeft");
           await expect
             .poll(() => viewport.evaluate((el) => el.scrollLeft))
             .toBe(0);
           expect(
             await section.evaluate((el) => el.scrollWidth - el.clientWidth)
           ).toBeLessThanOrEqual(1);
+        } else if (!width.mobile) {
+          await expect(table).toHaveJSProperty("tabIndex", -1);
+          await expect(viewport).toHaveCSS("mask-image", "none");
         }
       }
       const awardsTable = awards.getByRole("table", { name: "Awards" });
