@@ -1,11 +1,18 @@
+import { ABOUT_FAQ_MESSAGES } from "@/i18n/namespaces/about-faq";
+import { ABOUT_NAKAMOTO_THRESHOLD_MESSAGES } from "@/i18n/namespaces/about-nakamoto-threshold";
+import { ABOUT_APPLY_MESSAGES } from "@/i18n/namespaces/about-apply";
+import { ABOUT_DATA_DECENTRALIZATION_MESSAGES } from "@/i18n/namespaces/about-data-decentralization";
+import { ABOUT_CONTACT_MESSAGES } from "@/i18n/namespaces/about-contact";
 import { EN_US_ROOT_MESSAGES } from "@/i18n/messages/en-US";
 import { AI_DOWNLOAD_MESSAGES } from "@/i18n/namespaces/ai-download";
+import { ALLOWLIST_PICKER_MESSAGES } from "@/i18n/namespaces/allowlist-picker";
 import { APPROVALS_MESSAGES } from "@/i18n/namespaces/approvals";
 import { BROWSER_WALLET_NETWORK_MESSAGES } from "@/i18n/namespaces/browser-wallet-network";
 import { ARTWORK_DOCUMENTATION_MESSAGES } from "@/i18n/namespaces/artwork-documentation";
 import { BOT_GRANT_MESSAGES } from "@/i18n/namespaces/bot-grant";
 import { CHAIN_IDENTITY_MESSAGES } from "@/i18n/namespaces/chain-identity";
 import { CHAIN_SIGN_CHECK_MESSAGES } from "@/i18n/namespaces/chain-sign-check";
+import { CONSOLIDATION_BUILDER_MESSAGES } from "@/i18n/namespaces/delegation-consolidation-builder";
 import { DESKTOP_COPY_LINK_MESSAGES } from "@/i18n/namespaces/desktop-copy-link";
 import { DESKTOP_DOWNLOAD_MESSAGES } from "@/i18n/namespaces/desktop-download";
 import { DEVICES_SECURITY_MESSAGES } from "@/i18n/namespaces/devices-security";
@@ -24,7 +31,17 @@ import { NETWORK_TDH_MESSAGES } from "@/i18n/namespaces/network-tdh";
 import { NETWORK_TDH_CONSOLIDATION_MESSAGES } from "@/i18n/namespaces/network-tdh-consolidation";
 import { NFT_DELEGATION_MOVE_MESSAGES } from "@/i18n/namespaces/nft-delegation-move";
 import { SAFE_COLLECTING_NETWORK_MESSAGES } from "@/i18n/namespaces/safe-collecting-network";
+import { ART_BROWSE_MESSAGES } from "@/i18n/namespaces/art-browse";
+import { DATE_CONTROLS_MESSAGES } from "@/i18n/namespaces/date-controls";
+import { DROP_MEDIA_MESSAGES } from "@/i18n/namespaces/drop-media";
+import { GROUP_CRITERIA_MESSAGES } from "@/i18n/namespaces/group-criteria";
+import { NETWORK_BROWSE_MESSAGES } from "@/i18n/namespaces/network-browse";
+import { NEXTGEN_GALLERY_MESSAGES } from "@/i18n/namespaces/nextgen-gallery";
+import { PROFILE_CMS_BUILDER_MESSAGES } from "@/i18n/namespaces/profile-cms-builder";
+import { PROFILE_DISPLAY_MESSAGES } from "@/i18n/namespaces/profile-display";
+import { TOKEN_PICKER_MESSAGES } from "@/i18n/namespaces/token-picker";
 import { PROFILE_PROXY_MESSAGES } from "@/i18n/namespaces/profile-proxy";
+import { PROFILE_SETUP_MESSAGES } from "@/i18n/namespaces/profile-setup";
 import { PROXY_TDH_MESSAGES } from "@/i18n/namespaces/proxy-tdh";
 import { PROVENANCE_EXPLORER_MESSAGES } from "@/i18n/namespaces/provenance-explorer";
 import { PROVENANCE_GOVERNANCE_MESSAGES } from "@/i18n/namespaces/provenance-governance";
@@ -41,7 +58,20 @@ import { STREAM_SEPOLIA_NETWORK_MESSAGES } from "@/i18n/namespaces/stream-sepoli
 import { SUBSCRIPTION_ROLLOVER_MESSAGES } from "@/i18n/namespaces/subscription-rollover";
 import { TRANSACTIONS_MESSAGES } from "@/i18n/namespaces/transactions";
 import { VALIDATOR_AUTHORIZE_MESSAGES } from "@/i18n/namespaces/validator-authorize";
+import { NEXTGEN_ACTIONS_MESSAGES } from "@/i18n/namespaces/nextgen-actions";
+import { COMPOUND_ACTIONS_MESSAGES } from "@/i18n/namespaces/compound-actions";
+import { WAVE_FEEDBACK_MESSAGES } from "@/i18n/namespaces/wave-feedback";
+import { ACCESS_ACTIONS_MESSAGES } from "@/i18n/namespaces/access-actions";
+import { VALIDATOR_GUIDE_MESSAGES } from "@/i18n/namespaces/validator-guide";
 import { VALIDATOR_FILES_MESSAGES } from "@/i18n/namespaces/validator-files";
+import { WAVE_ART_SUBMISSION_MESSAGES } from "@/i18n/namespaces/wave-art-submission";
+import { WAVE_COMPOSITION_MESSAGES } from "@/i18n/namespaces/wave-composition";
+import { WAVE_CREATION_SETTINGS_MESSAGES } from "@/i18n/namespaces/wave-creation-settings";
+import { WAVE_DISCOVERY_SCORE_MESSAGES } from "@/i18n/namespaces/wave-discovery-score";
+import { WAVE_DROP_CONTROLS_MESSAGES } from "@/i18n/namespaces/wave-drop-controls";
+import { WAVE_LINK_PREVIEWS_MESSAGES } from "@/i18n/namespaces/wave-link-previews";
+import { WAVE_RESULTS_PANEL_MESSAGES } from "@/i18n/namespaces/wave-results-panel";
+import { WAVE_STREAM_CONTROLS_MESSAGES } from "@/i18n/namespaces/wave-stream-controls";
 import { WAVE_CHAIN_SETTINGS_MESSAGES } from "@/i18n/namespaces/wave-chain-settings";
 import { WAVE_SIDEBAR_MESSAGES } from "@/i18n/namespaces/wave-sidebar";
 import { XTDH_RECORD_MESSAGES } from "@/i18n/namespaces/xtdh-record";
@@ -59,13 +89,20 @@ import { XTDH_RECORD_MESSAGES } from "@/i18n/namespaces/xtdh-record";
  */
 export const EN_US_MESSAGES = {
   ...EN_US_ROOT_MESSAGES,
+  ...ABOUT_FAQ_MESSAGES,
+  ...ABOUT_NAKAMOTO_THRESHOLD_MESSAGES,
+  ...ABOUT_APPLY_MESSAGES,
+  ...ABOUT_DATA_DECENTRALIZATION_MESSAGES,
+  ...ABOUT_CONTACT_MESSAGES,
   ...AI_DOWNLOAD_MESSAGES,
+  ...ALLOWLIST_PICKER_MESSAGES,
   ...APPROVALS_MESSAGES,
   ...ARTWORK_DOCUMENTATION_MESSAGES,
   ...BOT_GRANT_MESSAGES,
   ...BROWSER_WALLET_NETWORK_MESSAGES,
   ...CHAIN_IDENTITY_MESSAGES,
   ...CHAIN_SIGN_CHECK_MESSAGES,
+  ...CONSOLIDATION_BUILDER_MESSAGES,
   ...DESKTOP_COPY_LINK_MESSAGES,
   ...DESKTOP_DOWNLOAD_MESSAGES,
   ...DEVICES_SECURITY_MESSAGES,
@@ -84,7 +121,17 @@ export const EN_US_MESSAGES = {
   ...NETWORK_TDH_CONSOLIDATION_MESSAGES,
   ...NFT_DELEGATION_MOVE_MESSAGES,
   ...SAFE_COLLECTING_NETWORK_MESSAGES,
+  ...ART_BROWSE_MESSAGES,
+  ...DATE_CONTROLS_MESSAGES,
+  ...DROP_MEDIA_MESSAGES,
+  ...GROUP_CRITERIA_MESSAGES,
+  ...NETWORK_BROWSE_MESSAGES,
+  ...NEXTGEN_GALLERY_MESSAGES,
+  ...PROFILE_CMS_BUILDER_MESSAGES,
+  ...PROFILE_DISPLAY_MESSAGES,
+  ...TOKEN_PICKER_MESSAGES,
   ...PROFILE_PROXY_MESSAGES,
+  ...PROFILE_SETUP_MESSAGES,
   ...PROXY_TDH_MESSAGES,
   ...PROVENANCE_EXPLORER_MESSAGES,
   ...PROVENANCE_GOVERNANCE_MESSAGES,
@@ -101,7 +148,20 @@ export const EN_US_MESSAGES = {
   ...SUBSCRIPTION_ROLLOVER_MESSAGES,
   ...TRANSACTIONS_MESSAGES,
   ...VALIDATOR_AUTHORIZE_MESSAGES,
+  ...NEXTGEN_ACTIONS_MESSAGES,
+  ...COMPOUND_ACTIONS_MESSAGES,
+  ...WAVE_FEEDBACK_MESSAGES,
+  ...ACCESS_ACTIONS_MESSAGES,
+  ...VALIDATOR_GUIDE_MESSAGES,
   ...VALIDATOR_FILES_MESSAGES,
+  ...WAVE_ART_SUBMISSION_MESSAGES,
+  ...WAVE_COMPOSITION_MESSAGES,
+  ...WAVE_CREATION_SETTINGS_MESSAGES,
+  ...WAVE_DISCOVERY_SCORE_MESSAGES,
+  ...WAVE_DROP_CONTROLS_MESSAGES,
+  ...WAVE_LINK_PREVIEWS_MESSAGES,
+  ...WAVE_RESULTS_PANEL_MESSAGES,
+  ...WAVE_STREAM_CONTROLS_MESSAGES,
   ...WAVE_CHAIN_SETTINGS_MESSAGES,
   ...WAVE_SIDEBAR_MESSAGES,
   ...XTDH_RECORD_MESSAGES,

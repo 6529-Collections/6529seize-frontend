@@ -1,4 +1,8 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/art-browse";
+import { LocalizedArtBrowseDistributionPlan } from "@/components/localized-static/sitewide-ui/art-browse";
 
 import clsx from "clsx";
 import Link from "next/link";
@@ -46,6 +50,7 @@ import {
 } from "@/hooks/useManifoldClaim";
 import { useIdentity } from "@/hooks/useIdentity";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
+import { MetadataRow } from "./ManifoldMintingRows";
 import ManifoldMintingSubscriptionNote from "./ManifoldMintingSubscriptionNote";
 import ManifoldMintingWidget from "./ManifoldMintingWidget";
 import type {
@@ -99,32 +104,15 @@ function getFeeLabelForPhase(phase: ManifoldPhase) {
   return "Manifold Fee (Allowlist)";
 }
 
-function MetadataRow({
-  label,
-  value,
-}: {
-  readonly label: ReactNode;
-  readonly value: ReactNode;
-}) {
-  return (
-    <tr className="tw-border-b tw-border-white/5 last:tw-border-b-0">
-      <td className="tw-h-[46px] tw-w-[45%] tw-py-2 tw-pr-4 tw-align-middle">
-        {label}
-      </td>
-      <td className="tw-h-[46px] tw-w-[55%] tw-py-2 tw-align-middle">
-        {value}
-      </td>
-    </tr>
-  );
-}
-
 function StandaloneMintPageTopBar() {
+  const locale = useBrowserLocale();
+
   return (
     <div className="tw-flex tw-w-full tw-flex-col tw-items-center tw-gap-4 md:tw-flex-row md:tw-items-center md:tw-justify-between md:tw-gap-6">
       <div className="tw-flex tw-items-center tw-justify-center tw-gap-3">
         <img src="/6529.svg" alt="6529" width={28} height={28} />
         <span className="tw-text-xl tw-font-bold tw-text-white">
-          The Memes by 6529 - Mint Page
+          {t(locale, "artBrowse.memesMintPageTitle")}
         </span>
       </div>
       <div
@@ -242,6 +230,8 @@ function ArtistInfoStrip({
 }
 
 export default function ManifoldMinting(props: Readonly<Props>) {
+  const uiLocale = useBrowserLocale();
+
   const { hideNftPurchasing } = useNftPurchasingVisibility();
   const [isError, setIsError] = useState<boolean>(false);
 
@@ -424,7 +414,7 @@ export default function ManifoldMinting(props: Readonly<Props>) {
           target="_blank"
           rel="noopener noreferrer"
         >
-          Distribution Plan
+          <LocalizedArtBrowseDistributionPlan />
         </a>
       );
     }
@@ -591,11 +581,11 @@ export default function ManifoldMinting(props: Readonly<Props>) {
       <div>
         {isError ? (
           <span className="tw-text-iron-100">
-            Error fetching mint information
+            {t(uiLocale, "artBrowse.mintInfoFetchError")}
           </span>
         ) : (
           <div className="tw-inline-flex tw-items-center tw-gap-3 tw-text-iron-100">
-            <span>Retrieving Mint information</span>
+            <span>{t(uiLocale, "artBrowse.retrievingMintInfo")}</span>
             <Spinner />
           </div>
         )}
@@ -607,7 +597,9 @@ export default function ManifoldMinting(props: Readonly<Props>) {
   if (!instance || !nftImage) {
     return printContent(
       <div>
-        <p className="tw-mb-0 tw-text-iron-100">No mint information found</p>
+        <p className="tw-mb-0 tw-text-iron-100">
+          {t(uiLocale, "artBrowse.noMintInfoFound")}
+        </p>
       </div>,
       true
     );
@@ -657,7 +649,7 @@ export default function ManifoldMinting(props: Readonly<Props>) {
                 className="tw-border-0 tw-bg-transparent tw-p-0 tw-text-base tw-text-iron-300 tw-underline hover:tw-text-white"
                 onClick={() => setIsLocalTimezone(false)}
               >
-                Change to UTC
+                {t(uiLocale, "artBrowse.changeTimeZoneToUtc")}
               </button>
             </>
           ) : (
@@ -668,7 +660,7 @@ export default function ManifoldMinting(props: Readonly<Props>) {
                 className="tw-border-0 tw-bg-transparent tw-p-0 tw-text-base tw-text-iron-300 tw-underline hover:tw-text-white"
                 onClick={() => setIsLocalTimezone(true)}
               >
-                Change to your local timezone
+                {t(uiLocale, "artBrowse.changeTimeZoneToLocal")}
               </button>
             </>
           )}
@@ -680,14 +672,17 @@ export default function ManifoldMinting(props: Readonly<Props>) {
           <table className="tw-w-full tw-border-separate tw-border-spacing-0">
             <tbody>
               {artist && (
-                <MetadataRow label="Artist" value={<b>{artistNameLink}</b>} />
+                <MetadataRow
+                  label={t(uiLocale, "artBrowse.artistLabel")}
+                  value={<b>{artistNameLink}</b>}
+                />
               )}
               <MetadataRow
-                label="Minting Approach"
+                label={t(uiLocale, "artBrowse.mintingApproachLabel")}
                 value={<b>{printDistributionLink()}</b>}
               />
               <MetadataRow
-                label="Mint Price"
+                label={t(uiLocale, "artBrowse.mintPriceLabel")}
                 value={
                   <b>
                     {fromGWEI(Number(manifoldClaim.costWei ?? 0n)).toFixed(5)}{" "}
@@ -710,7 +705,7 @@ export default function ManifoldMinting(props: Readonly<Props>) {
                 }
               />
               <MetadataRow
-                label="Total Price Per Token"
+                label={t(uiLocale, "artBrowse.totalPricePerTokenLabel")}
                 value={
                   <b>
                     {fromGWEI(
@@ -727,7 +722,7 @@ export default function ManifoldMinting(props: Readonly<Props>) {
           <table className="tw-w-full tw-border-separate tw-border-spacing-0">
             <tbody>
               <MetadataRow
-                label="Edition Size"
+                label={t(uiLocale, "artBrowse.editionSizeLabel")}
                 value={
                   <span className="tw-flex tw-items-center tw-gap-1.5">
                     <b>
@@ -742,13 +737,16 @@ export default function ManifoldMinting(props: Readonly<Props>) {
                   </span>
                 }
               />
-              <MetadataRow label="Phase" value={<b>{manifoldClaim.phase}</b>} />
               <MetadataRow
-                label="Status"
+                label={t(uiLocale, "artBrowse.phaseLabel")}
+                value={<b>{manifoldClaim.phase}</b>}
+              />
+              <MetadataRow
+                label={t(uiLocale, "artBrowse.statusLabel")}
                 value={<b>{capitalizeEveryWord(manifoldClaim.status)}</b>}
               />
               <MetadataRow
-                label="Phase Times"
+                label={t(uiLocale, "artBrowse.phaseTimesLabel")}
                 value={
                   <b>
                     {getDateTimeString(

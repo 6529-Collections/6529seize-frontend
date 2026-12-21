@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-stream-controls";
 import { isAuthResolving } from "@/components/auth/authResolution";
 import AuthLoadingPlaceholder from "@/components/auth/AuthLoadingPlaceholder";
 import { E2eeMessagesSection } from "@/components/e2ee/sidebar/E2eeMessagesSection";
@@ -128,10 +129,10 @@ const WebDirectMessagesList: React.FC<WebDirectMessagesListProps> = ({
           />
           <div className="tw-flex tw-flex-col tw-gap-y-2">
             <span className="tw-text-lg tw-font-semibold tw-text-iron-50">
-              Welcome to Seize
+              {t(locale, "waves.streamControls.directMessages.welcomeToSeize")}
             </span>
             <span className="tw-text-sm tw-text-iron-400">
-              Connect your wallet to access direct messages
+              {t(locale, "waveStreamControls.connectWalletForDirectMessages")}
             </span>
           </div>
         </div>
@@ -155,10 +156,13 @@ const WebDirectMessagesList: React.FC<WebDirectMessagesListProps> = ({
           />
           <div className="tw-flex tw-flex-col tw-gap-y-2">
             <span className="tw-text-lg tw-font-semibold tw-text-iron-50">
-              Set up your profile
+              {t(locale, "waves.streamControls.directMessages.setUpProfile")}
             </span>
             <span className="tw-text-sm tw-text-iron-400">
-              Create a profile to start messaging
+              {t(
+                locale,
+                "waves.streamControls.directMessages.createProfileToMessage"
+              )}
             </span>
           </div>
         </div>

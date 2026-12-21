@@ -70,6 +70,10 @@ describe("ParticipationDropVoteDetailsRows", () => {
       />
     );
 
+    expect(screen.getByRole("link", { name: "alice" })).toHaveAttribute(
+      "href",
+      "/alice"
+    );
     expect(screen.getByText("changed")).toBeInTheDocument();
     expect(screen.getByText("-25")).toBeInTheDocument();
     expect(screen.getByText("->")).toBeInTheDocument();
@@ -90,6 +94,10 @@ describe("ParticipationDropVoteDetailsRows", () => {
       />
     );
 
+    expect(screen.getByRole("link", { name: "alice" })).toHaveAttribute(
+      "href",
+      "/alice"
+    );
     expect(screen.getByText("voted")).toBeInTheDocument();
     expect(screen.getByText("+10 TDH")).toBeInTheDocument();
   });

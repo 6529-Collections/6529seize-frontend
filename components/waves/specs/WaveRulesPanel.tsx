@@ -1,10 +1,11 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type {
   WaveCustomRules,
   WaveRules,
 } from "@/helpers/waves/wave-rules.helpers";
 import WaveRulesGroupMembersLink from "@/components/waves/specs/WaveRulesGroupMembersLink";
 import type { WaveRuleRow } from "@/helpers/waves/wave-rules.shared";
-import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
 import type { ReactNode } from "react";
 
 interface WaveRulesPanelProps {
@@ -43,16 +44,18 @@ function WaveRulesCustomSection({
   readonly custom: WaveCustomRules;
   readonly headingLevel: "h2" | "h3" | "h4";
 }) {
+  const locale = useBrowserLocale();
+
   const Heading = headingLevel;
 
   if (!hasCustomRules(custom)) {
     return (
       <section className="tw-px-4 tw-py-4">
         <Heading className="tw-m-0 !tw-text-[0.6875rem] !tw-font-semibold tw-uppercase !tw-leading-4 tw-tracking-[0.06em] !tw-text-iron-400 sm:tw-tracking-[0.1em]">
-          {waveRightPanelText("waves.sidebar.rightPanel.rules.guidelinesTitle")}
+          {t(locale, "waves.sidebar.rightPanel.rules.guidelinesTitle")}
         </Heading>
-        <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-font-light tw-italic tw-leading-5 tw-text-iron-500">
-          {waveRightPanelText("waves.sidebar.rightPanel.rules.emptyGuidelines")}
+        <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-font-light tw-italic tw-leading-5 tw-text-iron-400">
+          {t(locale, "waves.sidebar.rightPanel.rules.emptyGuidelines")}
         </p>
       </section>
     );
@@ -61,7 +64,7 @@ function WaveRulesCustomSection({
   return (
     <section className="tw-px-4 tw-py-4">
       <Heading className="tw-m-0 !tw-text-[0.6875rem] !tw-font-semibold tw-uppercase !tw-leading-4 tw-tracking-[0.06em] !tw-text-iron-400 sm:tw-tracking-[0.1em]">
-        {waveRightPanelText("waves.sidebar.rightPanel.rules.guidelinesTitle")}
+        {t(locale, "waves.sidebar.rightPanel.rules.guidelinesTitle")}
       </Heading>
       <div className="tw-mt-3 tw-flex tw-flex-col tw-gap-3">
         {custom.display && (
@@ -74,18 +77,14 @@ function WaveRulesCustomSection({
         {custom.binding && (
           <div className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-primary-400/15 tw-pt-3">
             <p className="tw-mb-2 tw-text-[0.625rem] tw-font-semibold tw-uppercase tw-tracking-[0.06em] tw-text-primary-300 sm:tw-tracking-[0.08em]">
-              {waveRightPanelText(
-                "waves.sidebar.rightPanel.rules.requiresAcceptance"
-              )}
+              {t(locale, "waves.sidebar.rightPanel.rules.requiresAcceptance")}
             </p>
             <p className="tw-mb-0 tw-whitespace-pre-wrap tw-break-words tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-100">
               {custom.binding}
             </p>
             {custom.signatureRequired && (
               <p className="tw-mb-0 tw-mt-2 tw-text-xs tw-font-medium tw-leading-4 tw-text-iron-400">
-                {waveRightPanelText(
-                  "waves.sidebar.rightPanel.rules.signatureRequired"
-                )}
+                {t(locale, "waves.sidebar.rightPanel.rules.signatureRequired")}
               </p>
             )}
           </div>
@@ -104,6 +103,8 @@ export default function WaveRulesPanel({
   variant = "default",
   renderRowValue,
 }: WaveRulesPanelProps) {
+  const locale = useBrowserLocale();
+
   let boundaryClasses = "";
   if (useRing) {
     boundaryClasses =
@@ -115,7 +116,7 @@ export default function WaveRulesPanel({
   const TitleHeading = variant === "form" ? "h3" : "h2";
   const SectionHeading = getSectionHeadingLevel({ showTitle, variant });
   const resolvedTitle =
-    title ?? waveRightPanelText("waves.sidebar.rightPanel.rules.title");
+    title ?? t(locale, "waves.sidebar.rightPanel.rules.title");
   const titleClasses =
     variant === "form"
       ? "!tw-text-base !tw-font-semibold !tw-leading-6 !tw-text-iron-100"
@@ -162,13 +163,13 @@ export default function WaveRulesPanel({
                     key={row.id}
                     className="tw-grid tw-min-h-9 tw-grid-cols-[minmax(6.5rem,0.7fr)_minmax(0,1.3fr)] tw-items-center tw-gap-x-3 tw-gap-y-1.5 tw-py-2 tw-text-sm"
                   >
-                    <dt className="tw-min-w-0 tw-break-words tw-font-normal tw-leading-5 tw-text-iron-500">
+                    <dt className="tw-min-w-0 tw-break-words tw-font-normal tw-leading-5 tw-text-iron-400">
                       {row.label}
                     </dt>
                     <dd className="tw-mb-0 tw-ml-0 tw-min-w-0 tw-break-words tw-text-right tw-font-medium tw-leading-5 tw-text-iron-50">
                       {getRenderedRowValue(row)}
                       {row.description && (
-                        <span className="tw-mt-1 tw-block tw-text-xs tw-font-medium tw-leading-4 tw-text-iron-500">
+                        <span className="tw-mt-1 tw-block tw-text-xs tw-font-medium tw-leading-4 tw-text-iron-400">
                           {row.description}
                         </span>
                       )}

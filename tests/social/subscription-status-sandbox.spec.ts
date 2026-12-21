@@ -1023,15 +1023,32 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
               .locator('#profile-subscriptions-overview [aria-busy="true"]')
           ).toHaveCount(0, { timeout: RESPONSE_TIMEOUT_MS });
         if (phase !== "before" && name === "no-selections" && owner) {
-          const figures = await page
-            .getByRole("region", { name: "Subscription minting", exact: true })
-            .locator("#subscription-overview-actions")
-            .boundingBox();
-          const choose = await overview
+          // Compare both positions in one layout, even if content above moves.
+          const geometry = await overview
             .getByRole("link", { name: "Choose drops", exact: true })
-            .boundingBox();
-          expect(figures).not.toBeNull();
-          expect(choose).not.toBeNull();
+            .evaluate((link) => {
+              const panels = link
+                .closest("#profile-subscriptions-overview")
+                ?.querySelectorAll("#subscription-overview-actions");
+              if (panels?.length !== 1 || !panels[0]) {
+                throw new Error("Expected one subscription metrics panel");
+              }
+              const measure = (element: Element) => {
+                if (getComputedStyle(element).visibility !== "visible") {
+                  throw new Error("Subscription control is hidden");
+                }
+                const { top, bottom, width, height } =
+                  element.getBoundingClientRect();
+                return { top, bottom, width, height };
+              };
+              return { choose: measure(link), figures: measure(panels[0]) };
+            });
+          const { choose, figures } = geometry;
+          const diagnostic = JSON.stringify(geometry);
+          for (const rect of [choose, figures]) {
+            expect(rect.width, diagnostic).toBeGreaterThan(0);
+            expect(rect.height, diagnostic).toBeGreaterThan(0);
+          }
           if ((page.viewportSize()?.width ?? 1280) < 640) {
             await expect(
               overview.getByRole("heading", {
@@ -1039,8 +1056,8 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
                 exact: true,
               })
             ).toHaveCSS("font-size", "20px");
-            expect(choose!.y).toBeGreaterThanOrEqual(
-              figures!.y + figures!.height + 19
+            expect(choose.top, diagnostic).toBeGreaterThanOrEqual(
+              figures.bottom + 19
             );
             await overview
               .getByRole("button", { name: "Forecast use", exact: true })
@@ -1050,7 +1067,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
               overview.getByRole("link", { name: "Choose drops", exact: true })
             ).toBeFocused();
           } else {
-            expect(choose!.y + choose!.height).toBeLessThanOrEqual(figures!.y);
+            expect(choose.bottom, diagnostic).toBeLessThanOrEqual(figures.top);
             await overview
               .getByRole("link", { name: "Choose drops", exact: true })
               .focus();

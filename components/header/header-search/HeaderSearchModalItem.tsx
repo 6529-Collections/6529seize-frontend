@@ -22,11 +22,11 @@ import {
 } from "@/constants/constants";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import type { ApiWave } from "@/generated/models/ApiWave";
-import { formatStatFloor, getProfileTargetRoute } from "@/helpers/Helpers";
+import { getProfileTargetRoute } from "@/helpers/Helpers";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
-import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { SidebarWave } from "@/types/waves.types";
 
@@ -47,6 +47,9 @@ export interface PageSearchResult {
   title: string;
   href: string;
   breadcrumbs: string[];
+  titleLocale?: MessageLocale;
+  breadcrumbLocale?: MessageLocale;
+  subsectionLocale?: MessageLocale;
   searchTerms?: string[];
   icon?: ComponentType<{ className?: string | undefined }>;
 }
@@ -145,7 +148,7 @@ const renderHighlightedText = (text: string, query: string): ReactNode => {
     parts.push(
       <mark
         key={`match-${matchIndex}`}
-        className="tw-rounded-sm tw-bg-primary-400/20 tw-px-0.5 tw-text-inherit"
+        className="tw-rounded-sm tw-bg-primary-400/20 tw-px-0.5 tw-text-iron-50"
       >
         {text.slice(matchIndex, matchEnd)}
       </mark>
@@ -158,8 +161,34 @@ const renderHighlightedText = (text: string, query: string): ReactNode => {
   return parts;
 };
 
+function renderSecondaryText(
+  content: HeaderSearchModalItemType,
+  text: string,
+  query: string
+): ReactNode {
+  if (
+    isPageResult(content) &&
+    content.subsectionLocale &&
+    content.subsectionLocale !== content.breadcrumbLocale &&
+    content.breadcrumbs.length === 2
+  ) {
+    const [section, subsection] = content.breadcrumbs;
+    return (
+      <>
+        {renderHighlightedText(section ?? "", query)}
+        {" • "}
+        <span lang={content.subsectionLocale}>
+          {renderHighlightedText(subsection ?? "", query)}
+        </span>
+      </>
+    );
+  }
+  return renderHighlightedText(text, query);
+}
+
 export default function HeaderSearchModalItem({
   content,
+  locale,
   searchValue,
   isSelected,
   optionId,
@@ -171,11 +200,11 @@ export default function HeaderSearchModalItem({
   readonly searchValue: string;
   readonly optionId?: string | undefined;
   readonly content: HeaderSearchModalItemType;
+  readonly locale: MessageLocale;
   readonly onHover: (state: boolean) => void;
   readonly onClose: () => void;
   readonly onWaveSelect?: (wave: HeaderSearchWave) => void;
 }) {
-  const locale = useBrowserLocale();
   const pathname = usePathname();
   const { isApp } = useDeviceInfo();
 
@@ -256,7 +285,13 @@ export default function HeaderSearchModalItem({
 
   const getSecondaryText = (): string => {
     if (isProfileResult(content)) {
-      return `TDH: ${formatStatFloor(content.tdh)} - Level: ${content.level}`;
+      return t(locale, "headerSearch.profile.stats", {
+        tdh: formatInteger(
+          locale,
+          Number.isFinite(content.tdh) ? Math.floor(content.tdh) : null
+        ),
+        level: formatInteger(locale, content.level),
+      });
     }
     if (isNftResult(content)) {
       const collection = getNftCollectionMap()[content.contract.toLowerCase()];
@@ -281,9 +316,12 @@ export default function HeaderSearchModalItem({
 
   const primaryText = getPrimaryText();
   const secondaryText = getSecondaryText();
+  const secondaryLocale = isPageResult(content)
+    ? (content.breadcrumbLocale ?? DEFAULT_LOCALE)
+    : DEFAULT_LOCALE;
   const secondaryClassName = isWaveResult(content)
-    ? "tw-text-xs tw-text-iron-500"
-    : "tw-text-sm tw-text-iron-400";
+    ? "tw-text-xs"
+    : "tw-text-sm";
 
   return (
     <div
@@ -296,6 +334,11 @@ export default function HeaderSearchModalItem({
     >
       <Link
         id={optionId}
+        lang={
+          isPageResult(content)
+            ? (content.titleLocale ?? DEFAULT_LOCALE)
+            : undefined
+        }
         role="option"
         aria-selected={isSelected}
         tabIndex={-1}
@@ -312,10 +355,15 @@ export default function HeaderSearchModalItem({
             {renderHighlightedText(primaryText, searchValue)}
           </span>
           <span
-            className={`tw-min-w-0 tw-truncate ${secondaryClassName}`}
+            lang={
+              isWaveResult(content) || isProfileResult(content)
+                ? locale
+                : secondaryLocale
+            }
+            className={`tw-min-w-0 tw-truncate tw-text-iron-400 ${secondaryClassName}`}
             title={secondaryText}
           >
-            {renderHighlightedText(secondaryText, searchValue)}
+            {renderSecondaryText(content, secondaryText, searchValue)}
           </span>
         </div>
         <ChevronRightIcon

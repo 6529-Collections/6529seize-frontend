@@ -11,16 +11,16 @@ import {
 import type { ApiWave } from "@/generated/models/ApiWave";
 import useIsTouchDevice from "@/hooks/useIsTouchDevice";
 import { formatNumber } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { ScaleIcon } from "@heroicons/react/24/outline";
 import { useState } from "react";
 import clsx from "clsx";
 import WaveRepRatingModal from "./WaveRepRatingModal";
 
-const WAVE_REP_ACTION_LOCALE = DEFAULT_LOCALE;
-const formatCompactRep = (value: number): string =>
-  formatNumber(WAVE_REP_ACTION_LOCALE, value, {
+const formatCompactRep = (locale: MessageLocale, value: number): string =>
+  formatNumber(locale, value, {
     notation: "compact",
     maximumFractionDigits: 1,
   });
@@ -36,20 +36,21 @@ export default function WaveRepButton({
   readonly variant?: WaveRepButtonVariant | undefined;
   readonly iconOnly?: boolean;
 }) {
+  const locale = useBrowserLocale();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const isTouchDevice = useIsTouchDevice();
   const authenticatedUserContribution =
     wave.wave_rep?.authenticated_user_contribution ?? 0;
   const hasUserContribution = authenticatedUserContribution !== 0;
   const actionText = hasUserContribution
-    ? t(WAVE_REP_ACTION_LOCALE, "waves.rep.action.edit")
-    : t(WAVE_REP_ACTION_LOCALE, "waves.rep.action.add");
+    ? t(locale, "waves.rep.action.edit")
+    : t(locale, "waves.rep.action.add");
   const label = hasUserContribution
-    ? t(WAVE_REP_ACTION_LOCALE, "waves.rep.action.editAriaLabel", {
-        contribution: formatCompactRep(authenticatedUserContribution),
+    ? t(locale, "waves.rep.action.editAriaLabel", {
+        contribution: formatCompactRep(locale, authenticatedUserContribution),
       })
-    : t(WAVE_REP_ACTION_LOCALE, "waves.rep.action.addAriaLabel");
-  const tooltipContent = t(WAVE_REP_ACTION_LOCALE, "waves.rep.action.tooltip");
+    : t(locale, "waves.rep.action.addAriaLabel");
+  const tooltipContent = t(locale, "waves.rep.action.tooltip");
   const tooltipId = `wave-rep-rating-${wave.id}`;
   const showTooltip = !isTouchDevice && !isModalOpen;
   return (

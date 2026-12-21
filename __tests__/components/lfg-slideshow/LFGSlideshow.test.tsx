@@ -37,7 +37,7 @@ describe("LFGSlideshow", () => {
   it("opens slideshow on button click", async () => {
     const { container } = render(<LFGButton contract="c" />);
     await waitFor(() => expect(mockFetch).toHaveBeenCalled());
-    const button = screen.getByRole("button", { name: "LFG: Start the Show!" });
+    const button = screen.getByRole("button", { name: "LFG: Start the Show" });
     expect(button).toHaveClass(
       "tw-border-primary-500/60",
       "tw-bg-primary-500/10",
@@ -62,7 +62,7 @@ describe("LFGSlideshow", () => {
     jest.useFakeTimers();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "LFG: Start the Show!" })
+      screen.getByRole("button", { name: "LFG: Start the Show" })
     );
     expect(screen.getByAltText("LFG Slide 1")).toHaveAttribute(
       "src",
@@ -82,7 +82,7 @@ describe("LFGSlideshow", () => {
     expect(screen.queryByAltText("LFG Slide 2")).not.toBeInTheDocument();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "LFG: Start the Show!" })
+      screen.getByRole("button", { name: "LFG: Start the Show" })
     );
 
     expect(screen.getByAltText("LFG Slide 2")).toHaveAttribute(
@@ -103,7 +103,7 @@ describe("LFGSlideshow", () => {
     jest.useFakeTimers();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "LFG: Start the Show!" })
+      screen.getByRole("button", { name: "LFG: Start the Show" })
     );
     expect(screen.getByAltText("LFG Slide 1")).toHaveAttribute(
       "src",
@@ -118,7 +118,7 @@ describe("LFGSlideshow", () => {
     });
 
     fireEvent.click(
-      screen.getByRole("button", { name: "LFG: Start the Show!" })
+      screen.getByRole("button", { name: "LFG: Start the Show" })
     );
 
     expect(screen.getByAltText("LFG Slide 1")).toHaveAttribute(
@@ -133,7 +133,7 @@ describe("LFGSlideshow", () => {
     render(<LFGButton contract="c" />);
     await waitFor(() => expect(mockFetch).toHaveBeenCalled());
     fireEvent.click(
-      screen.getByRole("button", { name: "LFG: Start the Show!" })
+      screen.getByRole("button", { name: "LFG: Start the Show" })
     );
 
     expect(document.body.style.overflow).toBe("hidden");
@@ -158,7 +158,7 @@ describe("LFGSlideshow", () => {
     render(<LFGButton contract="c" />);
     await waitFor(() => expect(mockFetch).toHaveBeenCalled());
     fireEvent.click(
-      screen.getByRole("button", { name: "LFG: Start the Show!" })
+      screen.getByRole("button", { name: "LFG: Start the Show" })
     );
 
     const video = document.querySelector("video");
@@ -181,7 +181,7 @@ describe("LFGSlideshow", () => {
     render(<LFGButton contract="c" />);
     await waitFor(() => expect(mockFetch).toHaveBeenCalled());
     fireEvent.click(
-      screen.getByRole("button", { name: "LFG: Start the Show!" })
+      screen.getByRole("button", { name: "LFG: Start the Show" })
     );
 
     expect(screen.getByAltText("LFG Slide 1")).toHaveAttribute(
@@ -195,7 +195,7 @@ describe("LFGSlideshow", () => {
     render(<LFGButton contract="c" />);
     await waitFor(() => expect(mockFetch).toHaveBeenCalled());
     fireEvent.click(
-      screen.getByRole("button", { name: "LFG: Start the Show!" })
+      screen.getByRole("button", { name: "LFG: Start the Show" })
     );
     expect(screen.getByAltText("LFG Slide 1")).toHaveAttribute(
       "src",
@@ -218,7 +218,7 @@ describe("LFGSlideshow", () => {
     jest.useFakeTimers();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "LFG: Start the Show!" })
+      screen.getByRole("button", { name: "LFG: Start the Show" })
     );
 
     expect(screen.getByAltText("LFG Slide 1")).toHaveAttribute(

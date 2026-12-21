@@ -97,6 +97,58 @@ describe("server locale dictionaries", () => {
 });
 
 describe("browser locale dictionaries", () => {
+  it.each([
+    "pt-BR",
+    "ja-JP",
+    "ko-KR",
+    "ru-RU",
+    "zh-Hans",
+    "zh-Hant",
+    "tr-TR",
+  ] as const)(
+    "loads only the preferred %s dictionary without blocking route hydration",
+    async (locale) => {
+      globalThis.history.replaceState(null, "", `/the-memes?locale=${locale}`);
+      setBrowserLanguages([locale, "es-MX"]);
+      const { dictionaries, messages } = loadBrowserModules();
+
+      expect(dictionaries.getPendingRouteLocaleLoad()).toBeNull();
+      expect(messages.t(locale, "headerSearch.clear")).toBe("Clear search");
+
+      expect(messages.hasLocaleMessages(locale)).toBe(false);
+
+      expect(messages.t(locale, "artworkShare.title")).toBe("Share artwork");
+      expect(messages.getMessageLocale(locale, "artworkShare.title")).toBe(
+        "en-US"
+      );
+      await waitFor(() =>
+        expect(messages.hasLocaleMessages(locale)).toBe(true)
+      );
+      expect(messages.hasLocaleMessages("es-ES")).toBe(false);
+      expect(messages.getMessageLocale(locale, "artworkShare.title")).toBe(
+        locale
+      );
+      const dictionary = serverDictionaries.getLocaleDictionary(locale);
+      expect(dictionaries.getLocaleDictionary(locale)).toEqual(dictionary);
+      expect(messages.t(locale, "artworkShare.title")).toBe(
+        dictionary?.["artworkShare.title"]
+      );
+      expect(messages.t(locale, "headerSearch.clear")).toBe(
+        dictionary?.["headerSearch.clear"]
+      );
+      expect(messages.t(locale, "navigation.skipToMain")).toBe(
+        dictionary?.["navigation.skipToMain"]
+      );
+      expect(messages.t(locale, "headerSearch.clear")).not.toBe("Clear search");
+      expect(messages.t(locale, "artworkShare.ready")).toBe(
+        dictionary?.["artworkShare.ready"]
+      );
+      expect(messages.t(locale, "saveToDevice.denied")).toBe(
+        dictionary?.["saveToDevice.denied"]
+      );
+    }
+  );
+
   it("renders en-US copy until a non-default dictionary loads", async () => {
     const { messages } = loadBrowserModules();
 
@@ -186,6 +238,25 @@ describe("browser locale dictionaries", () => {
       expect(dictionaries.getPendingRouteLocaleLoad()).toBeNull();
     }
   );
+
+  it("preloads both saved and explicit languages", async () => {
+    globalThis.history.replaceState(null, "", "/the-memes?locale=de-DE");
+    setBrowserLanguages(["es-ES"]);
+    localStorage.setItem("6529-language-preference", "pt-BR");
+    try {
+      const { dictionaries, messages } = loadBrowserModules();
+      const pending = dictionaries.getPendingRouteLocaleLoad();
+      expect(pending).not.toBeNull();
+      await pending;
+      expect(messages.hasLocaleMessages("de-DE")).toBe(true);
+      await waitFor(() =>
+        expect(messages.hasLocaleMessages("pt-BR")).toBe(true)
+      );
+      expect(messages.hasLocaleMessages("es-ES")).toBe(false);
+    } finally {
+      localStorage.removeItem("6529-language-preference");
+    }
+  });
 
   it("preloads the browser's preferred locale at page load", async () => {
     setBrowserLanguages(["es-ES", "en-US"]);

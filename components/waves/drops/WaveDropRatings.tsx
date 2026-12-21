@@ -1,3 +1,5 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { ChainVoteStageDetail } from "@/components/chain-waves/ChainStageDetail";
 import React from "react";
 import Link from "next/link";
@@ -10,10 +12,7 @@ import ApprovalDropVoteSummary from "./ApprovalDropVoteSummary";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
-import {
-  WAVE_VOTING_LABELS,
-  WAVE_VOTE_STATS_LABELS,
-} from "@/helpers/waves/waves.constants";
+import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 
 interface WaveDropRatingsProps {
   readonly drop: ApiDrop;
@@ -30,6 +29,7 @@ const WaveDropRatings: React.FC<WaveDropRatingsProps> = ({
   drop,
   winningThreshold,
 }) => {
+  const locale = useBrowserLocale();
   const [activeRaterId, setActiveRaterId] = React.useState<string | null>(null);
   const hasWinningThreshold =
     typeof winningThreshold === "number" &&
@@ -67,7 +67,7 @@ const WaveDropRatings: React.FC<WaveDropRatingsProps> = ({
           />
         </div>
         <span className="tw-whitespace-nowrap tw-font-normal tw-text-iron-400">
-          {votingLabel} {WAVE_VOTE_STATS_LABELS.TOTAL}
+          {votingLabel} {t(locale, "waves.myVotes.total")}
         </span>
       </div>
 
@@ -108,7 +108,9 @@ const WaveDropRatings: React.FC<WaveDropRatingsProps> = ({
                           rater.profile.pfp,
                           ImageScale.W_AUTO_H_50
                         )}
-                        alt={`${raterLabel}'s avatar`}
+                        alt={t(locale, "common.avatarPossessive", {
+                          name: raterLabel,
+                        })}
                         width={20}
                         height={20}
                         className="tw-h-5 tw-w-5 tw-rounded-md tw-bg-iron-800 tw-object-contain tw-ring-1 tw-ring-black"
@@ -145,7 +147,7 @@ const WaveDropRatings: React.FC<WaveDropRatingsProps> = ({
         <div className="tw-flex tw-items-center tw-gap-1.5">
           <span className="tw-whitespace-nowrap">
             <span className="tw-font-normal tw-text-iron-400">
-              {WAVE_VOTE_STATS_LABELS.YOUR_VOTES}:{" "}
+              {t(locale, "waves.myVotes.yourVotes")}:{" "}
             </span>
             <span className={`tw-font-medium ${userVoteClass}`}>
               <ChainVoteStageDetail dropId={drop.id} amount={userVote}>

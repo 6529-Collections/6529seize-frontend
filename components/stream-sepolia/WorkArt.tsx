@@ -63,7 +63,7 @@ export function WorkArt({
   }
   return (
     <div
-      className="tw-flex tw-aspect-[4/3] tw-w-full tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-dashed tw-border-white/[0.07] tw-text-xs tw-text-iron-600"
+      className="tw-flex tw-aspect-[4/3] tw-w-full tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-dashed tw-border-white/[0.07] tw-text-xs tw-text-iron-400"
     >
       {art.isLoading || art.fetchStatus === "fetching"
         ? t(locale, "streamSepolia.art.loading")

@@ -11,6 +11,8 @@ afterEach(cleanup);
 const mockPush = jest.fn();
 const mockRead = jest.fn();
 const mockWallet = jest.fn();
+const mockInstance = jest.fn();
+jest.mock("@/lib/stream/instances", () => ({ getStreamInstance: () => ({ addresses: { stream: mockInstance() } }) }));
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock("@/hooks/useBrowserLocale", () => ({ useBrowserLocale: () => "en-US" }));
 jest.mock("@/i18n/messages", () => ({ t: (_: string, key: string) => key, tRich: () => null }));
@@ -42,10 +44,11 @@ jest.mock("@/components/stream-sepolia/WalletGate", () => ({
   WalletGate: ({ children }: { children: ReactNode }) => <div>connect{children}</div>,
 }));
 jest.mock("@/components/stream-sepolia/StepRunner", () => ({
-  StepRunner: ({ context, steps, onFinished }: {
+  StepRunner: ({ context, steps, onFinished, onDeferred }: {
     context: object;
     steps: { run: (context: object, io: object) => Promise<boolean> }[];
     onFinished: (context: object) => void;
+    onDeferred: (context: object, owner: object) => void;
   }) => (
     <button onClick={async () => {
       try {
@@ -56,7 +59,8 @@ jest.mock("@/components/stream-sepolia/StepRunner", () => ({
             isReplaced: (error) => error instanceof Error && error.message === "outcomeUnknown",
           });
         }
-        onFinished(context);
+        if (mockWallet().address === "0x2") onFinished(context);
+        else onDeferred(context, { account: "0x2", instance: "0x3" });
       } catch {
         // The real runner leaves Continue available after a failed step.
       }
@@ -155,4 +159,31 @@ it.each(["shelf", "page"])("retains only the started work for a publication retr
   expect(publishStartedWork).toHaveBeenNthCalledWith(2, pending, 9n, expect.anything());
   expect(screen.queryByRole("button")).toBeNull();
   expect(screen.queryByText("streamSepolia.start.publish")).toBeNull();
+});
+
+it.each(["shelf", "page"])("offers only the published work to its original wallet on the %s", async (surface) => {
+  mockInstance.mockReturnValue("0x3");
+  jest.mocked(startFromFile).mockResolvedValueOnce(9n);
+  jest.mocked(publishStartedWork).mockImplementationOnce(async () => {
+    mockWallet.mockReturnValue({ address: "0x4", onSepolia: true });
+    mockRead.mockReturnValue({ data: [] });
+    return true;
+  });
+  const view = () => surface === "shelf" ? <ReadyToStart kind="curated" /> : <WaitingWorkPage itemHash={hash} />;
+  const { rerender } = render(view());
+  fireEvent.click(screen.getByRole("button"));
+  await waitFor(() => expect(screen.queryByRole("button")).toBeNull());
+  const destination = () => screen.queryByRole("link", { name: "streamSepolia.steps.continue" });
+  expect(destination()).toBeNull();
+  mockWallet.mockReturnValue({ address: "0x2", onSepolia: true });
+  mockInstance.mockReturnValue("0x5");
+  rerender(view());
+  expect(destination()).toBeNull();
+  mockInstance.mockReturnValue("0x3");
+  rerender(view());
+  expect(destination()).toHaveAttribute("href", "/works/9");
+  expect(screen.queryByRole("button")).toBeNull();
+  expect(mockPush).not.toHaveBeenCalled();
+  expect(startFromFile).toHaveBeenCalledTimes(1);
+  expect(publishStartedWork).toHaveBeenCalledTimes(1);
 });

@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { useEffect, useId } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
@@ -32,6 +34,7 @@ export default function CommonProfileSearchItems({
   readonly listboxId?: string | undefined;
   readonly listClassName?: string | undefined;
 }) {
+  const locale = useBrowserLocale();
   const generatedListboxId = useId();
   const resolvedListboxId = listboxId ?? generatedListboxId;
   const normalizedSelected = selected?.toLowerCase() ?? null;
@@ -85,7 +88,7 @@ export default function CommonProfileSearchItems({
   const noResultsText =
     !searchCriteria || searchCriteria.length < 3
       ? "Type at least 3 characters"
-      : "No results";
+      : t(locale, "common.noResults");
 
   return (
     <AnimatePresence mode="wait" initial={false}>
@@ -106,7 +109,7 @@ export default function CommonProfileSearchItems({
               <ul
                 id={resolvedListboxId}
                 role="listbox"
-                aria-label="Profile suggestions"
+                aria-label={t(locale, "profile.search.suggestions")}
                 aria-busy={busy}
                 className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-y-1 tw-px-2"
               >

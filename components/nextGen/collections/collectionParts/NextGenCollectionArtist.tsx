@@ -1,4 +1,7 @@
 "use client";
+import "@/i18n/namespaces/nextgen-gallery";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 
 import { formatNameForUrl } from "@/components/nextGen/nextgen_helpers";
 import type { NextGenCollection } from "@/entities/INextgen";
@@ -18,6 +21,8 @@ interface Props {
 }
 
 export default function NextGenCollectionArtist(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
+
   const [bio, setBio] = useState("");
   const artistAddress = props.collection.artist_address;
   const { profile } = useIdentity({
@@ -78,7 +83,9 @@ export default function NextGenCollectionArtist(props: Readonly<Props>) {
               height={400}
               sizes="(max-width: 768px) 100vw, 180px"
               src={artistPicture}
-              alt={`${props.collection.artist} profile`}
+              alt={t(locale, "nextgenGallery.artistProfileLabel", {
+                artist: `${props.collection.artist}`,
+              })}
               className="tw-aspect-square tw-h-full tw-w-full tw-object-cover tw-transition tw-duration-300 hover:tw-scale-[1.02] motion-reduce:tw-transform-none"
             />
           </Link>

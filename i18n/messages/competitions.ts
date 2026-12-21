@@ -68,6 +68,14 @@ export const COMPETITION_MESSAGES = {
   "competitions.partialCreation":
     "Your wave was created. The first decision could not be saved. You can create it from the wave’s Decisions page.",
   "competitions.back": "All decisions",
+  "competitions.voteListRecorded": "Recent votes may take time to appear.",
+  "competitions.voteListFinalized": "Showing finalized votes.",
+  "competitions.voteListCompleted":
+    "Votes from a completed block can still change.",
+  "competitions.voteListPrevious":
+    "Showing the previous list. Try again to refresh it from the start.",
+  "competitions.completedVote":
+    "Your vote is {value} in the latest completed block. The editor uses your finalized vote of {finalized}.",
   "competitions.loading": "Loading decision…",
   "competitions.error":
     "This decision could not be loaded. It may be unavailable or you may not have access.",

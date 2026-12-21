@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/nextgen-gallery";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import TransferSingle from "@/components/nft-transfer/TransferSingle";
 import { NEXTGEN_CONTRACT } from "@/constants/constants";
@@ -152,7 +153,7 @@ export default function NextGenTokenPage(props: Readonly<Props>) {
             <section>
               <div className="tw-mb-5 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3">
                 <h2 className="tw-m-0 tw-text-xl tw-font-semibold tw-tracking-tight tw-text-white sm:tw-text-2xl">
-                  About
+                  {t(locale, "nextgenGallery.token.aboutHeading")}
                 </h2>
                 {transferSingle}
               </div>
@@ -213,7 +214,7 @@ export default function NextGenTokenPage(props: Readonly<Props>) {
       <>
         <button
           type="button"
-          aria-label="Previous token"
+          aria-label={t(locale, "nextgenGallery.token.navigation.previous")}
           disabled={!hasPreviousToken}
           {...(hasPreviousToken && {
             "data-tooltip-id": `prev-token-${props.token.id}`,
@@ -239,7 +240,7 @@ export default function NextGenTokenPage(props: Readonly<Props>) {
             variant="light"
             className="!tw-px-2 !tw-py-1"
           >
-            Previous Token
+            {t(locale, "nextgenGallery.token.navigation.previousTooltip")}
           </Tooltip>
         )}
       </>
@@ -252,7 +253,7 @@ export default function NextGenTokenPage(props: Readonly<Props>) {
       <>
         <button
           type="button"
-          aria-label="Next token"
+          aria-label={t(locale, "nextgenGallery.token.navigation.next")}
           disabled={!hasNextToken}
           {...(hasNextToken && {
             "data-tooltip-id": `next-token-${props.token.id}`,
@@ -278,7 +279,7 @@ export default function NextGenTokenPage(props: Readonly<Props>) {
             variant="light"
             className="!tw-px-2 !tw-py-1"
           >
-            Next Token
+            {t(locale, "nextgenGallery.token.navigation.nextTooltip")}
           </Tooltip>
         )}
       </>
@@ -327,7 +328,8 @@ export default function NextGenTokenPage(props: Readonly<Props>) {
             </div>
             <div
               className="tw-flex tw-flex-none tw-items-center tw-gap-2"
-              aria-label="Browse collection tokens"
+              role="group"
+              aria-label={t(locale, "nextgenGallery.token.navigation.browse")}
             >
               {printPreviousToken()}
               {printNextToken()}

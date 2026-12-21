@@ -513,13 +513,13 @@ test.describe("Profile deep-link read-only coverage @surface @medium @large @rea
       "/simo/collected?collection=gradients&seized=seized&sort-direction=asc&details=closed&locale=fr-FR"
     );
     const clear = page.getByRole("button", {
-      name: "Clear filters",
+      name: "Effacer les filtres",
       exact: true,
     });
     await expect(
       page
         .getByRole("status")
-        .filter({ hasText: "No artwork matches these filters." })
+        .filter({ hasText: "Aucune œuvre ne correspond à ces filtres." })
     ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     for (const width of [375, 440, 1280]) {
       await page.setViewportSize({ width, height: 900 });
@@ -539,7 +539,7 @@ test.describe("Profile deep-link read-only coverage @surface @medium @large @rea
         url.searchParams.get("locale") === "fr-FR"
     );
     const cards = page.getByRole("list", {
-      name: "Collected cards",
+      name: "Cartes collectées",
       exact: true,
     });
     await expect(cards.getByRole("link").first()).toBeFocused();

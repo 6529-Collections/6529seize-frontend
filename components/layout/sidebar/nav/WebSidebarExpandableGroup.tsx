@@ -8,6 +8,7 @@ import { isSidebarNavItemActive } from "./sidebarActive";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 
 interface WebSidebarExpandableGroupProps {
+  readonly groupKey: string;
   readonly name: string;
   readonly items: ReadonlyArray<SidebarNavItem>;
   readonly pathname: string | null;
@@ -16,6 +17,7 @@ interface WebSidebarExpandableGroupProps {
 }
 
 function WebSidebarExpandableGroup({
+  groupKey,
   name,
   items,
   pathname,
@@ -52,7 +54,7 @@ function WebSidebarExpandableGroup({
         onClick={handleToggle}
         className={`tw-touch-action-manipulation tw-ml-[2.75rem] tw-flex tw-min-h-11 tw-w-[calc(100%-2.75rem)] tw-cursor-pointer tw-items-center tw-justify-between tw-rounded-xl tw-border-none tw-py-1 tw-pl-3 tw-pr-3 tw-text-left tw-text-sm tw-font-medium tw-no-underline tw-transition-colors tw-duration-200 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-iron-500 focus-visible:tw-ring-offset-2 desktop-hover:tw-min-h-10 ${stateClassName}`}
         aria-expanded={expanded}
-        aria-controls={`group-${name}`}
+        aria-controls={`group-${groupKey}`}
       >
         <span className="tw-min-w-0 tw-flex-1 tw-break-words">{name}</span>
         <ChevronRightIcon
@@ -69,9 +71,9 @@ function WebSidebarExpandableGroup({
         }`}
       >
         <div className="tw-overflow-hidden">
-          <div id={`group-${name}`} className="tw-mt-0.5">
+          <div id={`group-${groupKey}`} className="tw-mt-0.5">
             {items.map((item) => (
-              <GroupLink key={item.name} item={item} pathname={pathname} />
+              <GroupLink key={item.href} item={item} pathname={pathname} />
             ))}
           </div>
         </div>

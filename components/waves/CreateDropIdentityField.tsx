@@ -1,5 +1,9 @@
 "use client";
 
+import type { SupportedLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-composition";
 import type { SelectableIdentityOption } from "@/components/utils/input/profile-search/getSelectableIdentity";
 import { ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted } from "@/generated/models/ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted";
 import { ImageScale, getScaledImageUri } from "@/helpers/image.helpers";
@@ -21,6 +25,7 @@ function IdentityAvatar({
 }: {
   readonly identity: SelectableIdentityOption;
 }) {
+  const locale = useBrowserLocale();
   if (!identity.avatarUrl) {
     return (
       <div className="tw-flex tw-size-10 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-xl tw-border tw-border-solid tw-border-white/5 tw-bg-iron-800 tw-text-sm tw-font-semibold tw-uppercase tw-text-iron-100">
@@ -34,7 +39,7 @@ function IdentityAvatar({
       {/* Profile avatars can come from arbitrary remote hosts, so this stays unoptimized. */}
       <Image
         src={getScaledImageUri(identity.avatarUrl, ImageScale.W_AUTO_H_50)}
-        alt={`${identity.label} avatar`}
+        alt={t(locale, "common.avatar", { name: identity.label })}
         fill
         unoptimized
         className="tw-object-cover"
@@ -45,12 +50,16 @@ function IdentityAvatar({
 }
 
 function IdentityUnavailable({
+  locale,
   errorMessage,
   disabled,
 }: {
+  readonly locale: SupportedLocale;
   readonly errorMessage: string | null;
   readonly disabled: boolean;
 }) {
+  const uiLocale = useBrowserLocale();
+
   return (
     <div
       className={`tw-rounded-xl tw-border tw-border-solid tw-bg-black/40 tw-px-4 tw-py-3 tw-shadow-inner ${
@@ -58,27 +67,31 @@ function IdentityUnavailable({
       } ${disabled ? "tw-opacity-60" : ""}`}
     >
       <p className="tw-mb-0 tw-text-sm tw-font-semibold tw-tracking-tight tw-text-iron-50">
-        Identity unavailable
+        {t(locale, "waves.composition.dropComposer.identityUnavailable")}
       </p>
       <p className="tw-mb-0 tw-mt-1 tw-text-xs tw-leading-5 tw-text-iron-400">
         {errorMessage ??
-          "We couldn't determine your identity for this submission."}
+          t(uiLocale, "waveComposition.submissionIdentityUndetermined")}
       </p>
     </div>
   );
 }
 
 function IdentitySelectionCard({
+  locale,
   identity,
   disabled,
   clickable,
   onOpenPicker,
 }: {
+  readonly locale: SupportedLocale;
   readonly identity: SelectableIdentityOption;
   readonly disabled: boolean;
   readonly clickable: boolean;
   readonly onOpenPicker: () => void;
 }) {
+  const uiLocale2 = useBrowserLocale();
+
   const content = (
     <div className="tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-3">
       <IdentityAvatar identity={identity} />
@@ -87,7 +100,8 @@ function IdentitySelectionCard({
           {identity.label}
         </p>
         <p className="tw-mb-0 tw-mt-1 tw-truncate tw-text-xs tw-font-medium tw-text-iron-500">
-          {identity.secondaryLabel ?? "Selected identity for this drop."}
+          {identity.secondaryLabel ??
+            t(uiLocale2, "waveComposition.selectedIdentityForDrop")}
         </p>
       </div>
     </div>
@@ -116,7 +130,7 @@ function IdentitySelectionCard({
     >
       {content}
       <span className="desktop-hover:group-hover:tw-text-primary-200 tw-flex-shrink-0 tw-whitespace-nowrap tw-pl-4 tw-text-xs tw-font-semibold tw-text-primary-300 tw-transition-colors">
-        Change identity
+        {t(locale, "waves.composition.dropComposer.changeIdentity")}
       </span>
     </button>
   );
@@ -131,6 +145,7 @@ export default function CreateDropIdentityField({
   onOpenPicker,
   onClosePanel,
 }: CreateDropIdentityFieldProps) {
+  const locale = useBrowserLocale();
   const isOnlyMyself =
     mode === ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted.OnlyMyself;
   const identity = isOnlyMyself ? selfIdentity : selectedIdentity;
@@ -154,8 +169,14 @@ export default function CreateDropIdentityField({
             onClick={onClosePanel}
             disabled={disabled}
             className="tw-absolute tw-right-4 tw-top-4 tw-flex tw-h-7 tw-w-7 tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-white/5 tw-p-0 tw-text-iron-400 tw-transition-colors disabled:tw-cursor-not-allowed desktop-hover:hover:tw-bg-white/10 desktop-hover:hover:tw-text-white"
-            aria-label="Close identity selection"
-            title="Close identity selection"
+            aria-label={t(
+              locale,
+              "waves.composition.dropComposer.closeIdentitySelection"
+            )}
+            title={t(
+              locale,
+              "waves.composition.dropComposer.closeIdentitySelection"
+            )}
           >
             <XMarkIcon className="tw-h-4 tw-w-4" aria-hidden="true" />
           </button>
@@ -165,23 +186,28 @@ export default function CreateDropIdentityField({
           className={`tw-flex tw-flex-col tw-gap-3 ${onClosePanel ? "tw-pr-10" : ""}`}
         >
           <h3 className="tw-mb-0 tw-text-sm tw-font-semibold tw-tracking-tight tw-text-iron-50">
-            Identity to nominate
+            {t(locale, "competitions.nomination")}
           </h3>
 
           {identity ? (
             <>
               <IdentitySelectionCard
+                locale={locale}
                 identity={identity}
                 disabled={disabled}
                 clickable={!isOnlyMyself}
                 onOpenPicker={onOpenPicker}
               />
               <p className="tw-mb-0 tw-text-xs tw-leading-5 tw-text-iron-400">
-                Add content below to submit this drop.
+                {t(
+                  locale,
+                  "waves.composition.dropComposer.addContentInstruction"
+                )}
               </p>
             </>
           ) : (
             <IdentityUnavailable
+              locale={locale}
               errorMessage={errorMessage}
               disabled={disabled}
             />

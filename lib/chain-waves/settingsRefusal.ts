@@ -20,6 +20,7 @@ export type WaveSettingsRefusalCode =
   | "inFlight"
   | "notController"
   | "groupNotOnChain"
+  | "adminChatScope"
   | "inDesktop";
 
 export class WaveSettingsRefusal extends ChainOperationError {

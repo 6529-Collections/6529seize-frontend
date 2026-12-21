@@ -1,3 +1,5 @@
+import { formatWaveIntervalUnit } from "@/helpers/waves/format-wave-interval";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ApiWaveDecision } from "@/generated/models/ApiWaveDecision";
@@ -181,23 +183,22 @@ export const getApprovalDropStatus = ({
   };
 };
 
-export const formatApprovalCountdownTime = (timeLeftMs: number): string => {
-  if (!Number.isFinite(timeLeftMs) || timeLeftMs <= 0) {
-    return "<1m";
-  }
-
-  if (timeLeftMs < MINUTE_MS) {
-    return "<1m";
+export const formatApprovalCountdownTime = (
+  timeLeftMs: number,
+  locale: SupportedLocale = DEFAULT_LOCALE
+): string => {
+  if (!Number.isFinite(timeLeftMs) || timeLeftMs < MINUTE_MS) {
+    return `<${formatWaveIntervalUnit(locale, 1, "minute")}`;
   }
 
   const totalMinutes = Math.ceil(timeLeftMs / MINUTE_MS);
   if (totalMinutes < HOUR_MINUTES) {
-    return `${totalMinutes}m`;
+    return formatWaveIntervalUnit(locale, totalMinutes, "minute");
   }
 
   const hours = Math.floor(totalMinutes / HOUR_MINUTES);
   const minutes = totalMinutes % HOUR_MINUTES;
-  return `${hours}h ${minutes}m`;
+  return `${formatWaveIntervalUnit(locale, hours, "hour")} ${formatWaveIntervalUnit(locale, minutes, "minute")}`;
 };
 
 export const getApprovalCountdownDelayMs = (

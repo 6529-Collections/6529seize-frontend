@@ -15,6 +15,8 @@ import SmallScreenLayoutHeader from "./SmallScreenLayoutHeader";
 import { isSmallWebStartupExpected } from "./smallWebStartup";
 import type { CSSProperties, ReactNode } from "react";
 
+import SkipToMain from "./SkipToMain";
+
 const DESKTOP_MAX_WIDTH = 1324;
 
 interface WebLayoutProps {
@@ -94,6 +96,7 @@ const WebLayoutContent = ({ children, isSmall = false }: WebLayoutProps) => {
       data-small={isSmall ? "true" : "false"}
       data-sidebar-ready={isSidebarReady}
     >
+      <SkipToMain targetId="main-content" />
       <SmallScreenLayoutHeader
         active={showSiteHeader}
         useMessagesHeader={isPhoneWidth && pathname === "/messages"}
@@ -113,6 +116,8 @@ const WebLayoutContent = ({ children, isSmall = false }: WebLayoutProps) => {
         />
       </div>
       <main
+        id="main-content"
+        tabIndex={-1}
         className={
           isSmall
             ? "tw-transition-opacity tw-duration-300"

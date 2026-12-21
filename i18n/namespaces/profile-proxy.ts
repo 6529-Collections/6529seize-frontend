@@ -1,6 +1,8 @@
+import featureLabels from "@/i18n/messages/profileProxyLabels.en-US.json";
 import { registerSourceMessages } from "@/i18n/messageRegistry";
 
 export const PROFILE_PROXY_MESSAGES = registerSourceMessages({
+  ...featureLabels,
   "user.proxy.assign": "Assign Proxy",
   "user.proxy.add": "Add A Proxy",
   "user.proxy.received": "Received proxies",

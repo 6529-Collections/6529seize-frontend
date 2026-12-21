@@ -1,5 +1,8 @@
 "use client";
+import "@/i18n/namespaces/wave-stream-controls";
 
+import { t, tRich } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import OverlappingAvatars from "@/components/common/OverlappingAvatars";
 import { UserFollowBtnSize } from "@/components/user/utils/UserFollowBtn";
 import type { DropInteractionParams } from "@/components/waves/drops/Drop";
@@ -269,6 +272,7 @@ function NotificationDropReactedGroupComponent({
   onDropContentClick,
   onMarkAsRead,
 }: NotificationDropReactedGroupProps) {
+  const locale = useBrowserLocale();
   const rootRef = useRef<HTMLDivElement>(null);
   const hasMarkedRef = useRef(false);
   const { createReplyClickHandler, createQuoteClickHandler } =
@@ -319,18 +323,24 @@ function NotificationDropReactedGroupComponent({
             />
           }
         >
-          <span className="tw-text-sm tw-font-normal tw-text-iron-400">
-            reacted
-          </span>
-          <ReactionEmojiPreview rawId={reactionGroups[0]!.rawId} />
-          <NotificationTimestamp createdAt={createdAt} />
+          {(actor) => (
+            <>
+              <span className="tw-text-sm tw-font-normal tw-text-iron-400">
+                {tRich(locale, "waveStreamControls.notificationReacted", {
+                  actor,
+                })}
+              </span>
+              <ReactionEmojiPreview rawId={reactionGroups[0]!.rawId} />
+              <NotificationTimestamp createdAt={createdAt} />
+            </>
+          )}
         </NotificationHeader>
       ) : (
         <div className="tw-flex tw-items-center tw-gap-x-2">
           <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-2">
             <div className="tw-flex tw-min-w-[min(100%,16rem)] tw-flex-1 tw-flex-wrap tw-items-center tw-gap-x-1">
               <span className="tw-mr-1 tw-text-sm tw-font-normal tw-text-iron-400">
-                New reactions
+                {t(locale, "notifications.reactions.new")}
               </span>
               {reactionGroups.map((rg, index) => {
                 const avatarItems = rg.notifications.map((n) => {
@@ -352,8 +362,10 @@ function NotificationDropReactedGroupComponent({
                     key,
                     pfpUrl: profile.pfp ?? null,
                     ariaLabel: normalizedHandle
-                      ? `View @${normalizedHandle}`
-                      : "View profile",
+                      ? t(locale, "profile.viewHandle", {
+                          handle: normalizedHandle,
+                        })
+                      : t(locale, "desktopNotifications.viewProfile"),
                     fallback:
                       normalizedHandle?.slice(0, 2).toUpperCase() ?? "?",
                     ...(href !== undefined && { href }),

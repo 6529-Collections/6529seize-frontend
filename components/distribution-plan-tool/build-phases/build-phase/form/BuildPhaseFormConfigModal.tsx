@@ -39,14 +39,9 @@ import {
   TopHolderType,
 } from "./BuildPhaseFormConfigModal.types";
 
-export {
-  PhaseConfigStep,
-  RandomHoldersType,
-  TopHolderType,
-} from "./BuildPhaseFormConfigModal.types";
+export { PhaseConfigStep, RandomHoldersType } from "./BuildPhaseFormConfigModal.types";
 export type {
   DistributionPlanSnapshot,
-  PhaseGroupConfig,
   PhaseGroupSnapshotConfig,
   PhaseGroupSnapshotConfigExcludeSnapshot,
 } from "./BuildPhaseFormConfigModal.types";

@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import PrimaryButton from "@/components/utils/button/PrimaryButton";
 import SecondaryButton from "@/components/utils/button/SecondaryButton";
 
@@ -18,14 +20,11 @@ export function NftPickerActions({
   onSelectAll,
   onAdd,
 }: NftPickerActionsProps) {
+  const locale = useBrowserLocale();
   return (
     <div className="tw-flex tw-flex-col tw-gap-2 sm:tw-flex-row sm:tw-items-center">
-      <PrimaryButton
-        onClicked={onAdd}
-        loading={false}
-        disabled={!canAddTokens}
-      >
-        Add
+      <PrimaryButton onClicked={onAdd} loading={false} disabled={!canAddTokens}>
+        {t(locale, "common.add")}
       </PrimaryButton>
       {allowAll && (
         <SecondaryButton

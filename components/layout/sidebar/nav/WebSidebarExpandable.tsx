@@ -1,12 +1,12 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import React, { useState, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import WebSidebarNavItem from "./WebSidebarNavItem";
 import WebSidebarExpandableGroup from "./WebSidebarExpandableGroup";
 import type { SidebarSection } from "@/components/navigation/navTypes";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { isSidebarNavItemActive } from "./sidebarActive";
 
@@ -39,10 +39,11 @@ function WebSidebarExpandable({
   pathname,
   "data-section": dataSection,
 }: WebSidebarExpandableProps) {
-  const activeSubsection =
-    section.subsections?.find((sub) =>
-      sub.items.some((item) => isSidebarNavItemActive(item, pathname))
-    )?.name ?? null;
+  const locale = useBrowserLocale();
+  const activeGroup = section.subsections?.find((sub) =>
+    sub.items.some((item) => isSidebarNavItemActive(item, pathname))
+  );
+  const activeSubsection = activeGroup?.key ?? activeGroup?.name ?? null;
 
   const [subsectionSelection, setSubsectionSelection] = useState<{
     readonly pathname: string | null;
@@ -61,11 +62,11 @@ function WebSidebarExpandable({
       : activeSubsection;
 
   const handleSubsectionToggle = useCallback(
-    (subsectionName: string, isNowExpanded: boolean) => {
+    (subsectionKey: string, isNowExpanded: boolean) => {
       setSubsectionSelection({
         pathname,
         activeSubsection,
-        selectedSubsection: isNowExpanded ? subsectionName : null,
+        selectedSubsection: isNowExpanded ? subsectionKey : null,
       });
     },
     [activeSubsection, pathname]
@@ -130,7 +131,7 @@ function WebSidebarExpandable({
             <div
               id={panelId}
               role="group"
-              aria-label={t(DEFAULT_LOCALE, "navigation.sidebar.panelLabel", {
+              aria-label={t(locale, "navigation.sidebar.panelLabel", {
                 section: section.name,
               })}
               className="tw-relative tw-m-0 tw-p-0"
@@ -175,20 +176,22 @@ function WebSidebarExpandable({
               </ul>
 
               {section.subsections?.map((subsection) => {
+                const groupKey = subsection.key ?? subsection.name;
                 const isSubExpanded =
                   expanded &&
-                  (expandedSubsection === subsection.name ||
-                    activeSubsection === subsection.name);
+                  (expandedSubsection === groupKey ||
+                    activeSubsection === groupKey);
 
                 return (
                   <WebSidebarExpandableGroup
-                    key={subsection.name}
+                    key={groupKey}
+                    groupKey={groupKey}
                     name={subsection.name}
                     items={subsection.items}
                     pathname={pathname}
                     expanded={isSubExpanded}
                     onToggle={(isNowExpanded) =>
-                      handleSubsectionToggle(subsection.name, isNowExpanded)
+                      handleSubsectionToggle(groupKey, isNowExpanded)
                     }
                   />
                 );

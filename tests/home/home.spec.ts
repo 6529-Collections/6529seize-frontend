@@ -1,5 +1,7 @@
+import jaShare from "../../i18n/catalogs/page-share/ja-JP.json";
 import {
   expect,
+  expectAxeClean,
   expectNoHorizontalOverflow,
   test,
   waitForRouteReady,
@@ -2276,13 +2278,14 @@ test("collapsed sidebar fits full rows when a desktop update appears @smoke @med
       .getByLabel("Primary sidebar", { exact: true })
       .locator("[data-sidebar-account]");
     await expect(share).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
-    // Builds with the Transactions page have one more row in the sidebar.
-    // Give that row its full height, so the other rows keep the geometry
-    // this test was written for: 46px before Update, less after it.
+    const language = sidebar.getByRole("button", { name: /^Language\b/ });
+    await expect(language).toBeInViewport({ ratio: 1 });
+    // The footer picker still consumes one adaptive row above the profile.
+    // Update should still reduce the row height from 46px.
     const transactionsRows = await navigation
       .getByRole("link", { name: "Transactions", exact: true })
       .count();
-    const fullRowsHeight = 600 + 46 * transactionsRows;
+    const fullRowsHeight = 600 + 46 * (1 + transactionsRows);
     const shortHeight = 460 + 42 * transactionsRows;
     await page.setViewportSize({ width: 1440, height: fullRowsHeight });
     await expect(account).toHaveAttribute("data-sidebar-account", "signed-out");
@@ -2318,6 +2321,7 @@ test("collapsed sidebar fits full rows when a desktop update appears @smoke @med
 
     await page.setViewportSize({ width: 1440, height: shortHeight });
     await expect(about).toHaveCSS("height", "42px");
+    await expect(language).toBeInViewport({ ratio: 1 });
     await expect(update).toBeInViewport({ ratio: 1 });
     await expect(
       account.getByRole("button", { name: "Connect Wallet", exact: true })
@@ -2421,11 +2425,13 @@ test("desktop account updates do not move utilities, including in short expanded
 
     await page.setViewportSize({ width: 1440, height: 460 });
     const sidebarToggle = sidebar.getByRole("button", {
-      name: "Toggle right sidebar",
+      name: "Primary navigation",
+      exact: true,
     });
     const logo = sidebar.getByRole("img", { name: "6529Seize" });
     await search.blur();
     await page.mouse.move(1000, 400);
+    await expect(sidebarToggle).toHaveAttribute("aria-expanded", "false");
     await expect(sidebarToggle).toHaveCSS("opacity", "0");
     // Hovering a distant menu control reveals the header toggle too.
     await search.hover();
@@ -2614,8 +2620,237 @@ for (const { width, stored, expectedWidth } of [
       `${expectedWidth}px`
     );
     await expect(
-      sidebar.getByRole("button", { name: "Toggle right sidebar" })
+      sidebar.getByRole("button", { name: "Primary navigation", exact: true })
     ).toBeVisible();
     await expectNoHorizontalOverflow(page);
   });
 }
+
+test.describe("Sidebar language preference", () => {
+  test.use({ locale: "en-US" });
+
+  test("persists a language across reloads and restores browser language @smoke @medium", async ({
+    page,
+  }, testInfo) => {
+    const mobile = isMobileWebProject(testInfo.project.name);
+    test.skip(
+      !mobile && !isDesktopWebProject(testInfo.project.name),
+      "Small-screen and desktop web navigation"
+    );
+    await page.setViewportSize(
+      mobile ? { width: 320, height: 640 } : { width: 1440, height: 900 }
+    );
+    await page.goto("/about", { waitUntil: "domcontentloaded" });
+
+    const english = page.getByRole("group", { name: "Primary sidebar" });
+    const french = page.getByRole("group", {
+      name: "Barre latérale principale",
+    });
+    const englishTrigger = english.getByRole("button", {
+      name: /^Language\b/,
+    });
+    const frenchTrigger = french.getByRole("button", { name: /^Langue\b/ });
+    const choices = page.getByRole("listbox");
+    const automatic = choices.getByRole("option", {
+      name: "Automatic (browser language)",
+      selected: true,
+    });
+    const frenchHeading = page.getByRole("heading", {
+      level: 1,
+      name: "À propos de 6529",
+    });
+    if (mobile) {
+      await page
+        .getByRole("button", { name: "Open menu", exact: true })
+        .click();
+    }
+    await expect(englishTrigger).toBeEnabled();
+    await expect(englishTrigger).toBeInViewport({ ratio: 1 });
+    await expect(
+      english.getByRole("button", { name: "Connect Wallet", exact: true })
+    ).toBeInViewport({ ratio: 1 });
+    await expect(englishTrigger).toHaveAccessibleName(
+      "Language English (US) Beta"
+    );
+    const beta = englishTrigger.getByText("Beta", { exact: true });
+    await expect(beta).toBeVisible();
+    const flag = english
+      .getByRole("button", { name: /^Language\b/ })
+      .locator("svg")
+      .first();
+    await expect(flag).toHaveCSS("width", "18px");
+    await expect(flag).toHaveCSS("height", "12px");
+    const profile = english.getByRole("button", {
+      name: "Connect Wallet",
+      exact: true,
+    });
+    const profileArea = await profile.boundingBox();
+    const hitArea = await englishTrigger.boundingBox();
+    expect(
+      hitArea && profileArea && hitArea.y + hitArea.height <= profileArea.y + 1
+    ).toBe(true);
+    expect(hitArea?.height).toBeGreaterThanOrEqual(44);
+    expect(hitArea?.width).toBeGreaterThanOrEqual(44);
+    await englishTrigger.focus();
+    await page.keyboard.press("Enter");
+    await expect(automatic).toBeVisible();
+    await expect(choices.getByRole("option")).toHaveCount(13);
+    await expect
+      .poll(async () => {
+        const [button, menu] = await Promise.all([
+          englishTrigger.boundingBox(),
+          choices.boundingBox(),
+        ]);
+        return !!button && !!menu && menu.y + menu.height <= button.y;
+      })
+      .toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(choices).toBeHidden();
+    await expect(englishTrigger).toBeFocused();
+    await expect(englishTrigger).toHaveAccessibleDescription(
+      "Automatic (browser language)"
+    );
+
+    await englishTrigger.click();
+    await choices
+      .getByRole("option", { name: "Français", exact: true })
+      .click();
+    await expect(frenchTrigger).toHaveAccessibleName("Langue Français Bêta");
+    await expect(frenchHeading).toBeVisible();
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(frenchHeading).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    if (mobile) {
+      const opener = page.getByRole("button", {
+        name: "Ouvrir le menu",
+        exact: true,
+      });
+      await opener.press("Enter");
+    }
+    await expect(frenchTrigger).toHaveAccessibleName("Langue Français Bêta");
+    await frenchTrigger.focus();
+    await page.keyboard.press("Enter");
+    await expect(
+      choices.getByRole("option", { name: "Français", selected: true })
+    ).toBeVisible();
+    await expect(
+      choices.getByRole("option", {
+        name: "Automatique (langue du navigateur)",
+      })
+    ).toBeVisible();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("Enter");
+    await expect(englishTrigger).toBeFocused();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "About 6529" })
+    ).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(automatic).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(englishTrigger).toBeFocused();
+    await expectNoHorizontalOverflow(page);
+    if (mobile) {
+      await page.keyboard.press("Escape");
+      await expect(english).toBeHidden();
+      const opener = page.getByRole("button", {
+        name: "Open menu",
+        exact: true,
+      });
+      await expect(opener).toBeFocused();
+      await expect(opener).toHaveAttribute("aria-expanded", "false");
+    }
+  });
+});
+
+test.describe("header share accessibility (ja-JP)", () => {
+  test.use({ locale: "ja-JP" });
+
+  test("localized share dialog keyboard flow @medium", async ({
+    page,
+  }, testInfo) => {
+    test.skip(!isDesktopWebProject(testInfo.project.name), "Desktop web only");
+
+    await page.goto("/about", { waitUntil: "domcontentloaded" });
+
+    const trigger = page.getByRole("button", {
+      name: jaShare["headerShare.trigger.ariaLabel"],
+      exact: true,
+    });
+    await expect(trigger).toHaveAttribute("lang", "ja-JP", {
+      timeout: RESPONSE_TIMEOUT_MS,
+    });
+
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+
+    const dialog = page.getByRole("dialog", {
+      name: jaShare["headerShare.shareModal.title"],
+      exact: true,
+    });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute("lang", "ja-JP");
+
+    const closeButton = dialog.getByRole("button", {
+      name: jaShare["headerShare.shareModal.closeAriaLabel"],
+      exact: true,
+    });
+    await expect(closeButton).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    const farcaster = dialog.getByRole("link", {
+      name: jaShare["headerShare.social.farcaster"],
+      exact: true,
+    });
+    const systemShare = dialog.getByRole("button", {
+      name: `${jaShare["headerShare.social.more"]} — ${jaShare["headerShare.social.systemShare"]}`,
+      exact: true,
+    });
+    // The native share action, when available, follows Farcaster.
+    await expect(farcaster.or(systemShare).last()).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(closeButton).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    const browserItem = dialog.getByRole("button", {
+      name: jaShare["headerShare.menu.browser"],
+      exact: true,
+    });
+    await expect(browserItem).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    const appItem = dialog.getByRole("button", {
+      name: jaShare["headerShare.menu.app"],
+      exact: true,
+    });
+    await expect(appItem).toBeFocused();
+
+    await page.keyboard.press("Space");
+    await expect(appItem).toHaveAttribute("aria-pressed", "true");
+
+    await expectAxeClean(page, { include: ["dialog[open]"] });
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+
+    await expect(trigger).toBeFocused();
+  });
+
+  test("localized page sharing at 320px @medium", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      !isMobileWebProject(testInfo.project.name),
+      "Small-screen web header"
+    );
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/about", { waitUntil: "domcontentloaded" });
+    const trigger = page.getByRole("button", {
+      name: jaShare["headerPageShare.trigger.ariaLabel"],
+      exact: true,
+    });
+    await expect(trigger).toHaveAttribute("lang", "ja-JP", {
+      timeout: RESPONSE_TIMEOUT_MS,
+    });
+    await expect(trigger).toBeInViewport();
+    await expectNoHorizontalOverflow(page);
+  });
+});

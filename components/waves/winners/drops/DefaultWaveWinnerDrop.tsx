@@ -1,21 +1,14 @@
-import CommonDropdownItemsMobileWrapper from "@/components/utils/select/dropdown/CommonDropdownItemsMobileWrapper";
-import ContentModerationDropActions from "@/components/content-moderation/ContentModerationDropActions";
-import ReportDropModal from "@/components/content-moderation/ReportDropModal";
+import { DropCardOpenButton } from "@/components/waves/drops/DropCardOpenButton";
 import WaveDropActionsOpen from "@/components/waves/drops/WaveDropActionsOpen";
-import WaveDropMobileMenuCopyLink from "@/components/waves/drops/WaveDropMobileMenuCopyLink";
-import WaveDropMobileMenuOpen from "@/components/waves/drops/WaveDropMobileMenuOpen";
 import type { ApiWaveDecisionWinner } from "@/generated/models/ApiWaveDecisionWinner";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { convertApiDropToExtendedDrop } from "@/helpers/waves/drop.helpers";
-import {
-  WAVE_VOTE_STATS_LABELS,
-  WAVE_VOTING_LABELS,
-} from "@/helpers/waves/waves.constants";
-import useDeviceInfo from "@/hooks/useDeviceInfo";
-import useLongPressInteraction from "@/hooks/useLongPressInteraction";
+import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import React from "react";
-import { createPortal } from "react-dom";
+import { useWaveWinnerMenu } from "./useWaveWinnerMenu";
 import { WaveWinnersDropHeader } from "./header/WaveWinnersDropHeader";
 import WaveWinnersDropHeaderAuthorPfp from "./header/WaveWinnersDropHeaderAuthorPfp";
 import WaveWinnersDropHeaderTotalVotes from "./header/WaveWinnersDropHeaderTotalVotes";
@@ -34,12 +27,6 @@ interface DefaultWaveWinnersDropProps {
   readonly outcomesVisible?: boolean | undefined;
 }
 
-const isClickFromCardDom = (
-  event: React.MouseEvent<HTMLDivElement>
-): boolean => {
-  return event.currentTarget.contains(event.target as Node);
-};
-
 export const DefaultWaveWinnersDrop: React.FC<DefaultWaveWinnersDropProps> = ({
   winner,
   onDropClick,
@@ -47,71 +34,16 @@ export const DefaultWaveWinnersDrop: React.FC<DefaultWaveWinnersDropProps> = ({
   contentPresentation = "default",
   outcomesVisible = true,
 }) => {
-  // Get device info from useDeviceInfo hook
-  const { hasTouchScreen } = useDeviceInfo();
-  const [isReportOpen, setIsReportOpen] = React.useState(false);
-  const suppressNextClickRef = React.useRef(false);
-
-  const handleInteractionStart = React.useCallback(() => {
-    suppressNextClickRef.current = true;
-  }, []);
-
-  const handleClickCapture = React.useCallback(
-    (event: React.MouseEvent<HTMLDivElement>) => {
-      if (!isClickFromCardDom(event)) {
-        return;
-      }
-
-      if (!suppressNextClickRef.current) {
-        return;
-      }
-
-      suppressNextClickRef.current = false;
-      event.preventDefault();
-      event.stopPropagation();
-    },
-    []
-  );
-
-  const handleMenuClickCapture = React.useCallback(() => {
-    suppressNextClickRef.current = false;
-  }, []);
-
-  // Use long press interaction hook with touch screen info from device hook
-  const { isActive, setIsActive, touchHandlers } = useLongPressInteraction({
-    hasTouchScreen,
-    onInteractionStart: handleInteractionStart,
-    preventDefault: false,
-  });
-
-  const handleMobileMenuOpenChange = React.useCallback(
-    (nextIsActive: boolean) => {
-      if (!nextIsActive) {
-        suppressNextClickRef.current = false;
-      }
-
-      setIsActive(nextIsActive);
-    },
-    [setIsActive]
-  );
-
-  const handleMobileMenuClose = React.useCallback(() => {
-    handleMobileMenuOpenChange(false);
-  }, [handleMobileMenuOpenChange]);
-
-  // Convert the drop to ExtendedDrop using the helper function
+  const locale = useBrowserLocale();
   const extendedDrop = convertApiDropToExtendedDrop(winner.drop);
-
-  const handleClick = React.useCallback(
-    (event: React.MouseEvent<HTMLDivElement>) => {
-      if (!isClickFromCardDom(event)) {
-        return;
-      }
-
-      onDropClick(extendedDrop);
-    },
-    [extendedDrop, onDropClick]
-  );
+  const {
+    hasTouchScreen,
+    openDrop,
+    handleClick,
+    handleClickCapture,
+    touchHandlers,
+    menu,
+  } = useWaveWinnerMenu(extendedDrop, onDropClick);
 
   // Check if user has voted
   const userContextRating = winner.drop.context_profile_context?.rating ?? 0;
@@ -126,14 +58,19 @@ export const DefaultWaveWinnersDrop: React.FC<DefaultWaveWinnersDropProps> = ({
     <div
       onClickCapture={handleClickCapture}
       onClick={handleClick}
-      className={`tw-group tw-cursor-pointer tw-rounded-xl tw-transition-all tw-duration-200 tw-ease-out ${
+      className={`tw-group tw-relative tw-isolate tw-cursor-pointer tw-rounded-xl tw-transition-all tw-duration-200 tw-ease-out ${
         isQuorumCompact
           ? `tw-bg-iron-950 ${QUORUM_PROPOSAL_CARD_SURFACE_CLASS}`
           : "tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 desktop-hover:hover:tw-border-iron-700"
       }`}
     >
+      <DropCardOpenButton
+        title={winner.drop.title}
+        serialNo={winner.drop.serial_no}
+        onOpen={openDrop}
+      />
       <div
-        className={`tw-rounded-xl tw-p-4 ${isQuorumCompact ? "sm:tw-p-5" : ""}`}
+        className={`tw-relative tw-z-0 tw-rounded-xl tw-p-4 ${isQuorumCompact ? "sm:tw-p-5" : ""}`}
         {...touchHandlers}
       >
         <div className="tw-relative tw-z-10 tw-flex tw-w-full tw-justify-between tw-gap-x-3 tw-border-0 tw-bg-transparent tw-text-left">
@@ -207,7 +144,7 @@ export const DefaultWaveWinnersDrop: React.FC<DefaultWaveWinnersDropProps> = ({
               <div className="tw-flex tw-items-center tw-gap-x-1.5">
                 <div className="tw-flex tw-items-baseline tw-gap-x-1">
                   <span className="tw-text-sm tw-font-normal tw-text-iron-400">
-                    {WAVE_VOTE_STATS_LABELS.YOUR_VOTES}:
+                    {t(locale, "waves.myVotes.yourVotes")}:
                   </span>
                   <span
                     className={`tw-text-sm tw-font-semibold ${
@@ -229,43 +166,7 @@ export const DefaultWaveWinnersDrop: React.FC<DefaultWaveWinnersDropProps> = ({
         </div>
       </div>
 
-      {/* Touch slide-up menu */}
-      {hasTouchScreen &&
-        createPortal(
-          <CommonDropdownItemsMobileWrapper
-            isOpen={isActive}
-            setOpen={handleMobileMenuOpenChange}
-          >
-            <div
-              onClickCapture={handleMenuClickCapture}
-              className="tw-grid tw-grid-cols-1 tw-gap-y-2"
-            >
-              {/* Open drop option */}
-              <WaveDropMobileMenuOpen
-                drop={extendedDrop}
-                onOpenChange={handleMobileMenuClose}
-              />
-              <WaveDropMobileMenuCopyLink
-                drop={extendedDrop}
-                onCopy={() => setIsActive(false)}
-              />
-              <ContentModerationDropActions
-                drop={extendedDrop}
-                mobile
-                onReport={() => {
-                  handleMobileMenuClose();
-                  setIsReportOpen(true);
-                }}
-              />
-            </div>
-          </CommonDropdownItemsMobileWrapper>,
-          document.body
-        )}
-      <ReportDropModal
-        drop={extendedDrop}
-        isOpen={isReportOpen}
-        onClose={() => setIsReportOpen(false)}
-      />
+      {menu}
     </div>
   );
 };

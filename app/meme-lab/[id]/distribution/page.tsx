@@ -1,3 +1,4 @@
+import { LocalizedRoute } from "@/components/i18n/LocalizedRoute";
 import styles from "@/styles/Home.module.css";
 
 import DistributionComponent from "@/components/distribution/Distribution";
@@ -31,7 +32,10 @@ export default async function MemeDistributionPage({
   const locale = getDistributionRouteLocale(resolvedSearchParams);
 
   return (
-    <main className={`${styles["main"] ?? ""} tailwind-scope`} lang={locale}>
+    <LocalizedRoute
+      requestedLocale={resolvedSearchParams.locale}
+      className={`${styles["main"] ?? ""} tailwind-scope`}
+    >
       <DistributionComponent
         key={id}
         nftId={Number(id)}
@@ -39,7 +43,7 @@ export default async function MemeDistributionPage({
         contract={MEMELAB_CONTRACT}
         locale={locale}
       />
-    </main>
+    </LocalizedRoute>
   );
 }
 

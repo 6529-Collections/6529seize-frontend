@@ -10,6 +10,15 @@ jest.mock("@/services/websocket/useWebSocketMessage", () => ({
   useWebSocketMessage: jest.fn(),
 }));
 
+let mockViewer: string | null = null;
+jest.mock("@/hooks/useProfileQueryViewer", () => ({
+  useProfileQueryViewer: () => mockViewer,
+  PENDING_PROFILE_QUERY_VIEWER: "pending",
+}));
+jest.mock("@/services/auth/profile-query-viewer", () => ({
+  getCurrentProfileQueryViewer: () => mockViewer,
+}));
+
 const useQueryMock = jest.mocked(useQuery);
 const refetch = jest.fn();
 const distribution = {
@@ -26,6 +35,7 @@ const renderSummary = (enabled = true) =>
 
 describe("useDropVoteSummary", () => {
   beforeEach(() => {
+    mockViewer = null;
     jest.resetAllMocks();
     refetch.mockResolvedValue(undefined);
   });
@@ -58,20 +68,84 @@ describe("useDropVoteSummary", () => {
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 
-  it("preserves valid data when a background refresh fails", () => {
-    useQueryMock.mockReturnValue({
-      data: { vote_distribution: distribution },
-      isError: true,
-      isFetching: false,
-      refetch,
-    } as unknown as ReturnType<typeof useQuery>);
-
-    expect(renderSummary().result.current).toEqual({
+  it("preserves the last authorized data only across a same-view transport failure", () => {
+    const data = { vote_distribution: distribution };
+    const render = (error?: Error) =>
+      useQueryMock.mockReturnValue({
+        data,
+        error,
+        isFetchedAfterMount: true,
+        isError: !!error,
+        isFetching: false,
+        refetch,
+      } as unknown as ReturnType<typeof useQuery>);
+    render();
+    const { result, rerender } = renderSummary();
+    expect(result.current.status).toBe("ready");
+    render(new Error("Network request failed"));
+    rerender();
+    expect(result.current).toEqual({
       status: "ready",
       voteDistribution: distribution,
       retry: expect.any(Function),
     });
+    mockViewer = "proxy";
+    rerender();
+    expect(result.current.status).toBe("unavailable");
   });
+
+  it("clears a paused read before a connection failure can restore it", () => {
+    const data = { vote_distribution: distribution };
+    const snapshot = {
+      data,
+      isFetchedAfterMount: true,
+      isFetching: false,
+      refetch,
+    };
+    useQueryMock.mockReturnValue(
+      snapshot as unknown as ReturnType<typeof useQuery>
+    );
+    const { result, rerender } = renderSummary();
+    expect(result.current.status).toBe("ready");
+    useQueryMock.mockReturnValue({
+      ...snapshot,
+      fetchStatus: "paused",
+    } as unknown as ReturnType<typeof useQuery>);
+    rerender();
+    expect(result.current.status).toBe("unavailable");
+    useQueryMock.mockReturnValue({
+      ...snapshot,
+      isError: true,
+      error: new Error("Network request failed"),
+    } as unknown as ReturnType<typeof useQuery>);
+    rerender();
+    expect(result.current.status).toBe("unavailable");
+  });
+
+  it.each([401, 403, 404, 503])(
+    "does not revive distribution after HTTP %i",
+    (status) => {
+      const data = { vote_distribution: distribution };
+      const render = (error?: Error) =>
+        useQueryMock.mockReturnValue({
+          data,
+          error,
+          isFetchedAfterMount: true,
+          isError: !!error,
+          isFetching: false,
+          refetch,
+        } as unknown as ReturnType<typeof useQuery>);
+      render();
+      const { result, rerender } = renderSummary();
+      expect(result.current.status).toBe("ready");
+      render(Object.assign(new Error("Unavailable"), { status }));
+      rerender();
+      expect(result.current.status).toBe("unavailable");
+      render(new Error("Network request failed"));
+      rerender();
+      expect(result.current.status).toBe("unavailable");
+    }
+  );
 
   it.each([
     [
@@ -84,35 +158,27 @@ describe("useDropVoteSummary", () => {
       },
     ],
     ["no distribution", {}],
-  ])("preserves valid data when a refresh returns %s", (_label, next) => {
-    useQueryMock.mockReturnValue({
-      data: { vote_distribution: distribution },
-      isFetching: false,
-      refetch,
-    } as unknown as ReturnType<typeof useQuery>);
-
-    const { result, rerender } = renderSummary();
-    const structuralSharing = useQueryMock.mock.calls[0]?.[0].structuralSharing;
-    if (typeof structuralSharing !== "function") {
-      throw new Error("Expected vote summary structural sharing");
+  ])(
+    "clears the prior distribution when a refresh returns %s",
+    (_label, next) => {
+      useQueryMock.mockReturnValue({
+        data: { vote_distribution: distribution },
+        isFetchedAfterMount: true,
+        isFetching: false,
+        refetch,
+      } as unknown as ReturnType<typeof useQuery>);
+      const { result, rerender } = renderSummary();
+      expect(result.current.status).toBe("ready");
+      useQueryMock.mockReturnValue({
+        data: next,
+        isFetchedAfterMount: true,
+        isFetching: false,
+        refetch,
+      } as unknown as ReturnType<typeof useQuery>);
+      rerender();
+      expect(result.current.status).toBe("unavailable");
     }
-    const preserved = structuralSharing(
-      { vote_distribution: distribution },
-      next
-    );
-    useQueryMock.mockReturnValue({
-      data: preserved,
-      isFetching: false,
-      refetch,
-    } as unknown as ReturnType<typeof useQuery>);
-    rerender();
-
-    expect(result.current).toEqual({
-      status: "ready",
-      voteDistribution: distribution,
-      retry: expect.any(Function),
-    });
-  });
+  );
 
   it("does not expose cached data for an ineligible drop", () => {
     useQueryMock.mockReturnValue({

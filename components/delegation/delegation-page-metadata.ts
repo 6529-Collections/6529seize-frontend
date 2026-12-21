@@ -1,3 +1,5 @@
+import "@/i18n/namespaces/delegation-consolidation-builder";
+import "@/i18n/namespaces/safe-collecting-network";
 import { isValidEthAddress } from "@/helpers/addressFormatting";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";

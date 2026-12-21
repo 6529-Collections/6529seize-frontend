@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { WaveInformationPanelContext } from "@/components/brain/mobile/WaveInformationPanelContext";
 import WaveSettingSwitch from "./WaveSettingSwitch";
 import type { ApiWave } from "@/generated/models/ApiWave";
@@ -8,7 +10,6 @@ import {
   getWaveChatRepliesValueLabel,
   type WaveChatRepliesSettings,
 } from "@/helpers/waves/wave-chat-replies.helpers";
-import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
 import { useCallback, useContext, useState } from "react";
 import WaveChatRepliesEditorForm from "./WaveChatRepliesEditorForm";
 import WaveSettingRow from "./WaveSettingRow";
@@ -19,6 +20,8 @@ interface WaveChatRepliesProps {
 }
 
 export default function WaveChatReplies({ wave }: WaveChatRepliesProps) {
+  const locale = useBrowserLocale();
+
   const phoneDetails =
     useContext(WaveInformationPanelContext)?.isPhone === true;
   const { canEdit, mutating, saveChatUpdate } = useWaveSettingUpdater(wave);
@@ -43,7 +46,8 @@ export default function WaveChatReplies({ wave }: WaveChatRepliesProps) {
     return (
       <>
         <WaveSettingSwitch
-          label={waveRightPanelText(
+          label={t(
+            locale,
             "waves.sidebar.rightPanel.configuration.chat.replies.openLabel"
           )}
           checked={open}
@@ -56,7 +60,8 @@ export default function WaveChatReplies({ wave }: WaveChatRepliesProps) {
           }
         />
         <WaveSettingSwitch
-          label={waveRightPanelText(
+          label={t(
+            locale,
             "waves.sidebar.rightPanel.configuration.chat.replies.collapsedLabel"
           )}
           checked={collapsed}
@@ -75,10 +80,12 @@ export default function WaveChatReplies({ wave }: WaveChatRepliesProps) {
     <WaveSettingRow
       canEdit={canEdit}
       editIcon="gear"
-      editLabel={waveRightPanelText(
+      editLabel={t(
+        locale,
         "waves.sidebar.rightPanel.configuration.chat.replies.edit"
       )}
-      label={waveRightPanelText(
+      label={t(
+        locale,
         "waves.sidebar.rightPanel.configuration.chat.replies.label"
       )}
       onOpen={resetEditor}
@@ -91,7 +98,7 @@ export default function WaveChatReplies({ wave }: WaveChatRepliesProps) {
           onSave={() => handleSave(closeEditor)}
         />
       )}
-      valueLabel={getWaveChatRepliesValueLabel({ open, collapsed })}
+      valueLabel={getWaveChatRepliesValueLabel({ open, collapsed }, locale)}
     />
   );
 }

@@ -1,3 +1,5 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatAddress } from "@/helpers/Helpers";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import UserCICAndLevel, {
@@ -15,6 +17,7 @@ export function LeaderboardCollector(
     level: number;
   }>
 ) {
+  const locale = useBrowserLocale();
   const hasLevel = props.level !== undefined && props.level !== null;
   const link = props.handle ?? props.consolidationKey.split("-")[0];
   const collectorName =
@@ -32,7 +35,7 @@ export function LeaderboardCollector(
       {props.pfp && (
         <Image
           src={getScaledImageUri(props.pfp, ImageScale.W_AUTO_H_50)}
-          alt={`${collectorName} profile picture`}
+          alt={t(locale, "profile.pictureLabel", { name: collectorName })}
           width={40}
           height={40}
           unoptimized

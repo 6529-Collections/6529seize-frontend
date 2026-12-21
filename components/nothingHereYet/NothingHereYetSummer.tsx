@@ -1,6 +1,10 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import Image from "next/image";
 
 export default function NothingHereYetSummer() {
+  const locale = useBrowserLocale();
+
   return (
     <>
       <Image
@@ -13,7 +17,7 @@ export default function NothingHereYetSummer() {
         src="/SummerGlasses.svg"
         alt="SummerGlasses"
       />{" "}
-      <b>Nothing here yet</b>
+      <b>{t(locale, "interface.nothingHereYet")}</b>
     </>
   );
 }

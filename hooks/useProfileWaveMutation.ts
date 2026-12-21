@@ -19,6 +19,7 @@ import { useContext, useState, useLayoutEffect, useRef } from "react";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-display";
 import {
   getProfileWaveIdentity,
   setProfileWaveQueryData,
@@ -128,7 +129,7 @@ export function useProfileWaveMutation(profile: ApiIdentity | null) {
           action.type === "set"
             ? t(locale, "profileCuration.toast.updateTitle")
             : t(locale, "profileCuration.toast.disconnectTitle"),
-        description: "Please try again.",
+        description: t(locale, "profileDisplay.tryAgainMessage"),
         details: getToastErrorDetails(error, fallbackMessage),
       });
     },

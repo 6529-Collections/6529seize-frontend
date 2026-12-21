@@ -49,14 +49,76 @@ describe("FarcasterCard", () => {
     expect(image).toHaveClass("tw-h-full", "tw-w-full", "tw-object-cover");
   });
 
+  it("preserves the author's image description in a multi-image cast", async () => {
+    mockedFetchFarcasterPreview.mockResolvedValue({
+      type: "cast",
+      cast: {
+        author: { username: "alice" },
+        embeds: [
+          {
+            type: "image",
+            url: "https://example.com/a.jpg",
+            alt: "A blue sunrise",
+          },
+          { type: "image", url: "https://example.com/b.jpg", alt: " " },
+        ],
+      },
+    });
+
+    render(<FarcasterCard href="https://warpcast.com/alice/0xabc" />);
+    expect(
+      await screen.findByRole("img", { name: "A blue sunrise" })
+    ).toHaveAttribute("src", "https://example.com/a.jpg");
+    expect(
+      screen.getByRole("img", { name: "Image from alice's cast" })
+    ).toHaveAttribute("src", "https://example.com/b.jpg");
+  });
+
+  it("loads the original channel icon with the channel name", async () => {
+    const iconUrl = "https://example.com/channel.png?size=48";
+    mockedFetchFarcasterPreview.mockResolvedValue({
+      type: "channel",
+      channel: { name: "Art", iconUrl },
+    });
+
+    render(<FarcasterCard href="https://warpcast.com/~/channel/art" />);
+
+    const image = await screen.findByRole("img", { name: "Art icon" });
+    expect(image).toHaveAttribute("src", iconUrl);
+    expect(image).toHaveAttribute("loading", "lazy");
+    expect(image).toHaveAttribute("decoding", "async");
+    expect(image).toHaveClass("tw-h-12", "tw-w-12", "tw-object-cover");
+  });
+
+  it.each([
+    { name: "Art", alt: "Icône Art" },
+    { name: undefined, alt: "Icône du canal" },
+  ])("localizes the channel image name as $alt", async ({ name, alt }) => {
+    const languages = jest.spyOn(globalThis.navigator, "languages", "get");
+    try {
+      languages.mockReturnValue(["fr-FR"]);
+      const iconUrl = "https://example.com/channel.png";
+      mockedFetchFarcasterPreview.mockResolvedValue({
+        type: "channel",
+        channel: { name, iconUrl },
+      });
+      render(<FarcasterCard href="https://warpcast.com/~/channel/art" />);
+      const image = await screen.findByRole("img", { name: alt });
+      expect(image).toHaveAttribute("src", iconUrl);
+    } finally {
+      languages.mockRestore();
+    }
+  });
+
   it("reserves a stable frame for Farcaster frame images", async () => {
+    const imageUrl = "https://example.com/frame-image.jpg";
     mockedFetchFarcasterPreview.mockResolvedValue({
       type: "frame",
       canonicalUrl: "https://warpcast.com/alice/0x123",
       frame: {
         frameUrl: "https://example.com/frame",
         title: "Frame title",
-        imageUrl: "https://example.com/frame-image.jpg",
+        imageUrl,
         buttons: ["Open"],
       },
     });
@@ -65,7 +127,14 @@ describe("FarcasterCard", () => {
 
     const image = await screen.findByRole("img", { name: "Frame title" });
 
-    expect(image.parentElement).toHaveClass("tw-aspect-video", "tw-min-h-40");
+    expect(image).toHaveAttribute("src", imageUrl);
+    expect(image).toHaveAttribute("loading", "lazy");
+    expect(image).toHaveAttribute("decoding", "async");
+    expect(image.parentElement).toHaveClass(
+      "tw-relative",
+      "tw-aspect-video",
+      "tw-min-h-40"
+    );
     expect(image).toHaveClass("tw-h-full", "tw-w-full", "tw-object-cover");
   });
 });

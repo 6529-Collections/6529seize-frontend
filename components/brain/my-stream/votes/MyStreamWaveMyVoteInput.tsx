@@ -122,7 +122,8 @@ const MyStreamWaveMyVoteInput: React.FC<MyStreamWaveMyVoteInputProps> = ({
     parsedVoteValue < minRating || parsedVoteValue > liveMaxRating;
   const voteLabel = WAVE_VOTING_LABELS[drop.wave.voting_credit_type];
   const maxRatingLabel = getWaveVoteScopeMaxLabel(
-    drop.wave.voting_credit_scope
+    drop.wave.voting_credit_scope,
+    locale
   );
   const voteInputId = `my-vote-input-${drop.id}`;
 

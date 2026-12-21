@@ -223,6 +223,21 @@ describe("AppLayout", () => {
     expect(screen.getByTestId("bottom-nav")).toBeInTheDocument();
   });
 
+  it.each(["", "view=waves", "view=messages"])(
+    "skips the app header and preserves the current route for %s",
+    (query) => {
+      getSearchParams.mockReturnValue(new URLSearchParams(query));
+      const location = globalThis.location.href;
+      renderWithProvider(<AppLayout>child</AppLayout>);
+      const main = screen.getByRole("main");
+      const skip = screen.getByRole("link", { name: "Skip to main content" });
+      expect(skip).toHaveAttribute("href", `#${main.id}`);
+      fireEvent.click(skip);
+      expect(main).toHaveFocus();
+      expect(globalThis.location.href).toBe(location);
+    }
+  );
+
   it("leaves the top bar to an encrypted chat before its content loads on a phone", () => {
     mockPhoneWidth = true;
     usePathname.mockReturnValue(`/messages/encrypted/0x${"a".repeat(64)}`);

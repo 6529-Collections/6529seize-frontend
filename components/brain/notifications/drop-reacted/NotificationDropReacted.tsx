@@ -1,4 +1,7 @@
 "use client";
+import { t, tRich } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-stream-controls";
 
 import { UserFollowBtnSize } from "@/components/user/utils/UserFollowBtn";
 import type { DropInteractionParams } from "@/components/waves/drops/Drop";
@@ -104,6 +107,8 @@ export default function NotificationDropReacted({
   onReply,
   onDropContentClick,
 }: Props) {
+  const locale = useBrowserLocale();
+
   const { createReplyClickHandler, createQuoteClickHandler } =
     useWaveNavigation();
   const { findCustomEmoji, findNativeEmoji } = useEmoji();
@@ -117,7 +122,9 @@ export default function NotificationDropReacted({
     return null;
   }
 
-  let actionElement: React.ReactNode = null;
+  let actionElement:
+    | React.ReactNode
+    | ((actor: React.ReactElement) => React.ReactNode);
 
   if (isVoted) {
     const voteTextClassName = "tw-text-base";
@@ -127,25 +134,27 @@ export default function NotificationDropReacted({
     const hasVoteChange = isNotificationNumber(voteChange);
     const isInitialRating = !hasVoteChange || voteChange === voteValue;
 
-    actionElement = (
+    actionElement = (actor) => (
       <>
         {isInitialRating ? (
-          <>
-            <span
-              className={`${voteTextClassName} tw-font-normal tw-text-iron-400`}
-            >
-              rated
-            </span>
-            <span
-              className={`${getNotificationVoteColor(
-                voteValue
-              )} ${voteTextClassName} tw-font-medium tw-tabular-nums`}
-            >
-              {formatSignedNotificationNumber(voteValue)}
-            </span>
-          </>
+          <span
+            className={`${voteTextClassName} tw-font-normal tw-text-iron-400`}
+          >
+            {tRich(locale, "waveStreamControls.notificationRated", {
+              actor,
+              rating: (
+                <span
+                  key="rating"
+                  className={`${getNotificationVoteColor(voteValue)} ${voteTextClassName} tw-font-medium tw-tabular-nums`}
+                >
+                  {formatSignedNotificationNumber(voteValue)}
+                </span>
+              ),
+            })}
+          </span>
         ) : (
           <>
+            {actor}
             <span
               className={`${voteTextClassName} tw-font-normal tw-text-iron-400`}
             >
@@ -159,7 +168,7 @@ export default function NotificationDropReacted({
               {formatSignedNotificationNumber(voteChange)}
             </span>
             <NotificationVoteInlinePart
-              label="New rating"
+              label={t(locale, "waveStreamControls.newRatingLabel")}
               value={voteValue}
               separator="arrow"
               textClassName={voteTextClassName}
@@ -167,7 +176,7 @@ export default function NotificationDropReacted({
           </>
         )}
         <NotificationVoteInlinePart
-          label="New Total"
+          label={t(locale, "waveStreamControls.newTotalLabel")}
           value={totalVote}
           textClassName={voteTextClassName}
         />
@@ -182,10 +191,11 @@ export default function NotificationDropReacted({
       notification.additional_context.poll_options
     );
 
-    actionElement = (
+    actionElement = (actor) => (
       <>
         {pollOptionText ? (
           <>
+            {actor}
             <span className="tw-text-sm tw-font-normal tw-text-iron-400">
               voted for
             </span>
@@ -195,7 +205,9 @@ export default function NotificationDropReacted({
           </>
         ) : (
           <span className="tw-text-sm tw-font-normal tw-text-iron-400">
-            voted in poll
+            {tRich(locale, "waveStreamControls.notificationVotedInPoll", {
+              actor,
+            })}
           </span>
         )}
         <NotificationTimestamp createdAt={notification.created_at} />
@@ -205,7 +217,7 @@ export default function NotificationDropReacted({
     actionElement = (
       <>
         <span className="tw-text-sm tw-font-normal tw-text-iron-400">
-          🔥 boosted 🔥
+          {t(locale, "waveStreamControls.boostedEmphasis")}
         </span>
         <NotificationTimestamp createdAt={notification.created_at} />
       </>
@@ -215,10 +227,10 @@ export default function NotificationDropReacted({
     if (!findCustomEmoji(rawId) && !findNativeEmoji(rawId)) {
       return null;
     }
-    actionElement = (
+    actionElement = (actor) => (
       <>
         <span className="tw-text-sm tw-font-normal tw-text-iron-400">
-          reacted
+          {tRich(locale, "waveStreamControls.notificationReacted", { actor })}
         </span>
         <ReactionEmojiPreview rawId={rawId} />
         <NotificationTimestamp createdAt={notification.created_at} />

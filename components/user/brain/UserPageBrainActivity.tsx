@@ -1,7 +1,10 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-display";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
-import { numberWithCommas } from "@/helpers/Helpers";
+import { formatInteger } from "@/i18n/format";
 import { useIdentityActivity } from "@/hooks/useIdentityActivity";
 import type { ReactNode } from "react";
 import { buildUserPageBrainActivityViewModel } from "./userPageBrainActivity.helpers";
@@ -34,7 +37,7 @@ function ActivityCardHeader({
   periodLabel?: string | undefined;
   totalDrops?: number | undefined;
 }>) {
-  const totalDropsLabel = totalDrops === 0 ? "0" : numberWithCommas(totalDrops);
+  const locale = useBrowserLocale();
 
   return (
     <div className="gap-x-4 tw-mb-2 tw-flex tw-flex-col tw-gap-y-2 tw-px-4 sm:tw-flex-row sm:tw-items-center sm:tw-justify-between md:tw-px-5">
@@ -43,13 +46,18 @@ function ActivityCardHeader({
           id="brain-activity-heading"
           className="tw-m-0 tw-text-[15px]/5 tw-font-semibold tw-tracking-wide tw-text-iron-100"
         >
-          Activity
+          {t(locale, "profileDisplay.controls.activityHeading")}
         </h3>
       </div>
       {periodLabel && totalDrops !== undefined && (
         <div className="tw-text-meta/4 tw-font-normal tw-tabular-nums tw-text-iron-500 sm:tw-max-w-none sm:tw-text-right">
-          {totalDropsLabel} public post
-          {totalDrops === 1 ? "" : "s"} in {periodLabel}
+          {t(
+            locale,
+            totalDrops === 1
+              ? "profileDisplay.activity.singleSummary"
+              : "profileDisplay.activity.summary",
+            { count: formatInteger(locale, totalDrops) }
+          )}
         </div>
       )}
     </div>
@@ -61,6 +69,7 @@ export default function UserPageBrainActivity({
 }: {
   readonly profile: ApiIdentity;
 }) {
+  const locale = useBrowserLocale();
   const identity = getProfileWaveIdentity(profile);
   const activityQuery = useIdentityActivity({
     identity,
@@ -72,7 +81,7 @@ export default function UserPageBrainActivity({
   }
 
   const activity = activityQuery.data
-    ? buildUserPageBrainActivityViewModel(activityQuery.data)
+    ? buildUserPageBrainActivityViewModel(activityQuery.data, locale)
     : null;
   const periodLabel = activity?.periodLabel;
   const totalDrops = activity?.totalDrops;
@@ -84,7 +93,7 @@ export default function UserPageBrainActivity({
   } else if (activityQuery.status === "error") {
     content = (
       <p className="tw-m-0 tw-px-4 tw-text-[15px]/5 tw-font-normal tw-text-iron-300 md:tw-px-5">
-        Unable to load activity.
+        {t(locale, "profileDisplay.activity.loadError")}
       </p>
     );
   } else if (activity && activity.totalDrops > 0) {
@@ -92,7 +101,7 @@ export default function UserPageBrainActivity({
   } else {
     content = (
       <p className="tw-m-0 tw-px-4 tw-text-meta/5 tw-font-normal tw-italic tw-text-iron-500 md:tw-px-5">
-        No activity in last 12 months.
+        {t(locale, "profileDisplay.activity.empty")}
       </p>
     );
   }

@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import { AuthContext } from "@/components/auth/Auth";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { useSetWavePinnedDrop } from "@/hooks/waves/useSetWavePinnedDrop";
@@ -19,6 +22,7 @@ export default function WaveDropActionsSetPinnedDrop({
   onPinnedDropSet,
   variant = "desktop",
 }: WaveDropActionsSetPinnedDropProps) {
+  const locale = useBrowserLocale();
   const isMobile = variant === "mobile";
   const auth = useContext(AuthContext);
   const { requestAuth, setToast } = auth;
@@ -28,7 +32,7 @@ export default function WaveDropActionsSetPinnedDrop({
     {
       onSuccess: () => {
         setToast({
-          message: "Pinned drop updated.",
+          title: t(locale, "waves.dropControls.dropActions.pinnedDropUpdated"),
           type: "success",
         });
         onPinnedDropSet?.();
@@ -117,7 +121,9 @@ export default function WaveDropActionsSetPinnedDrop({
             : "tw-text-sm tw-font-medium"
         }
       >
-        {isUpdating ? "Updating pinned drop..." : "Set as pinned drop"}
+        {isUpdating
+          ? t(locale, "waves.dropControls.dropActions.updatingPinnedDropStatus")
+          : t(locale, "waves.dropControls.dropActions.setPinnedDrop")}
       </span>
     </button>
   );

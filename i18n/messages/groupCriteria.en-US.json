@@ -1,0 +1,15 @@
+{
+  "groupCriteria.collections.ownershipRequirement": "Identity must own any token from these collections.",
+  "groupCriteria.dialog.closeName": "Close dialog",
+  "groupCriteria.level.minimumLabel": "Level at least",
+  "groupCriteria.level.setMinimum": "Set the group's minimum level requirement.",
+  "groupCriteria.nic.limitIncludesEveryone": "On the 6529 Network a NIC limit counts everyone's NIC. Remove the person to save the group.",
+  "groupCriteria.nic.minimumLabel": "NIC at least",
+  "groupCriteria.nic.specifyOnly": "Specify the NIC.",
+  "groupCriteria.nic.specifyWithGiver": "Specify the NIC and optionally set the identity who gave it.",
+  "groupCriteria.positiveRating.only": "Positive Only",
+  "groupCriteria.rep.minimumLabel": "Rep at least",
+  "groupCriteria.rep.setDetails": "Set the giver, rep category, and minimum rep.",
+  "groupCriteria.scroll.leftName": "Scroll left",
+  "groupCriteria.scroll.rightName": "Scroll right"
+}

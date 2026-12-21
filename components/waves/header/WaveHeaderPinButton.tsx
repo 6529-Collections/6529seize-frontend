@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-stream-controls";
 
 import React, { useMemo } from "react";
 import { useMyStream } from "@/contexts/wave/MyStreamContext";
@@ -25,6 +28,8 @@ const PIN_ACTIONS = {
 const WaveHeaderPinButton: React.FC<WaveHeaderPinButtonProps> = ({
   waveId,
 }) => {
+  const locale = useBrowserLocale();
+
   const { waves } = useMyStream();
   const { isAnnouncementsWave, isLoaded: isSettingsLoaded } =
     useSeizeSettings();
@@ -86,8 +91,10 @@ const WaveHeaderPinButton: React.FC<WaveHeaderPinButtonProps> = ({
         if (!canPinWave(waveId)) {
           setToast({
             type: "error",
-            title: `Maximum ${MAX_PINNED_WAVES} pinned waves reached.`,
-            description: "Unpin another wave first.",
+            title: t(locale, "waveStreamControls.pinnedWavesMaximumReached", {
+              value: `${MAX_PINNED_WAVES}`,
+            }),
+            description: t(locale, "waveStreamControls.unpinAnotherWaveFirst"),
           });
           return;
         }
@@ -99,9 +106,9 @@ const WaveHeaderPinButton: React.FC<WaveHeaderPinButtonProps> = ({
         setToast({
           type: "error",
           title: isPinned
-            ? "Couldn't unpin this wave."
-            : "Couldn't pin this wave.",
-          description: "Please try again.",
+            ? t(locale, "waveStreamControls.waveUnpinFailed")
+            : t(locale, "waveStreamControls.wavePinFailed"),
+          description: t(locale, "waveStreamControls.tryAgainMessage"),
           details: getToastErrorDetails(error),
         });
       }

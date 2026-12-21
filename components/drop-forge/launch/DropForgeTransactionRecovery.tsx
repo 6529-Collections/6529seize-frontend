@@ -2,7 +2,8 @@
 import { v4 as uuidv4 } from "uuid";
 import { ApiDropForgeActionKindEnum as Kind } from "@/generated/models/ApiDropForgeAction";
 import { ApiDropForgeRecoveryOutcomeEnum as Outcome } from "@/generated/models/ApiDropForgeRecovery";
-import { useEffect, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useLatestTimeBoundary } from "@/hooks/useLatestTimeBoundary";
 import type { ApiDropForgeLaunch } from "@/generated/models/ApiDropForgeLaunch";
 import type { ApiDropForgeAction } from "@/generated/models/ApiDropForgeAction";
 import {
@@ -36,21 +37,30 @@ export default function DropForgeTransactionRecovery({
   const [winnerHash, setWinnerHash] = useState("");
   const [error, setError] = useState<string | null>(null);
   const pendingRequest = useRef<ApiDropForgeRecoveryRequest | null>(null);
-  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
-  useEffect(() => {
-    const timer = window.setInterval(
-      () => setNow(Math.floor(Date.now() / 1000)),
-      1000
-    );
-    return () => window.clearInterval(timer);
-  }, []);
   const recovery = action.recovery;
+  const canRetry = ["CANCELLED", "REVERTED"].includes(recovery?.outcome ?? "");
+  const unresolved =
+    recovery?.outcome === undefined &&
+    ["SIGNED", "FAILED"].includes(action.state);
+  const canSpeedUp = unresolved && !recovery?.cancel_requested;
+  const cutoffMs = (action.deadline - 120) * 1000;
+  const finalPhaseEnd = launch.phases.at(-1)?.end;
+  const deliveryMs =
+    canRetry && action.kind === Kind.Airdrop && finalPhaseEnd !== undefined
+      ? finalPhaseEnd * 1000
+      : Infinity;
+  const hasRecovery = Boolean(recovery && action.hash);
+  const boundaries = useMemo(
+    () =>
+      hasRecovery
+        ? [canSpeedUp || canRetry ? cutoffMs : Infinity, deliveryMs]
+        : [],
+    [hasRecovery, canSpeedUp, canRetry, cutoffMs, deliveryMs]
+  );
+  const latest = useLatestTimeBoundary(boundaries);
+  const beforeCutoff = latest !== null && latest < cutoffMs;
   if (!recovery || !action.hash) return null;
   const explorer = explorers[launch.chain_id];
-  const canRetry = ["CANCELLED", "REVERTED"].includes(recovery.outcome ?? "");
-  const unresolved =
-    recovery.outcome === undefined &&
-    ["SIGNED", "FAILED"].includes(action.state);
   function choose(value: Operation) {
     setOperation(value);
     setError(null);
@@ -167,17 +177,15 @@ export default function DropForgeTransactionRecovery({
         </label>
       )}
       <div className="tw-flex tw-flex-wrap tw-gap-3">
-        {unresolved &&
-          !recovery.cancel_requested &&
-          now < action.deadline - 120 && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => choose(Operation.SpeedUp)}
-            >
-              {t(locale, "dropForge.speedUp")}
-            </button>
-          )}
+        {canSpeedUp && beforeCutoff && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => choose(Operation.SpeedUp)}
+          >
+            {t(locale, "dropForge.speedUp")}
+          </button>
+        )}
         {unresolved && (
           <button
             type="button"
@@ -187,7 +195,7 @@ export default function DropForgeTransactionRecovery({
             {t(locale, "dropForge.cancelTransaction")}
           </button>
         )}
-        {canRetry && now < action.deadline - 120 && (
+        {canRetry && beforeCutoff && (
           <button
             type="button"
             disabled={busy}
@@ -196,17 +204,15 @@ export default function DropForgeTransactionRecovery({
             {t(locale, "dropForge.retryOutstanding")}
           </button>
         )}
-        {canRetry &&
-          action.kind === Kind.Airdrop &&
-          now >= (launch.phases.at(-1)?.end ?? Number.MAX_SAFE_INTEGER) && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => choose(Operation.DeliverRemaining)}
-            >
-              {t(locale, "dropForge.deliverRemaining")}
-            </button>
-          )}
+        {latest !== null && latest >= deliveryMs && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => choose(Operation.DeliverRemaining)}
+          >
+            {t(locale, "dropForge.deliverRemaining")}
+          </button>
+        )}
       </div>
       {operation !== null && (
         <div className="tw-mt-3 tw-space-y-2">

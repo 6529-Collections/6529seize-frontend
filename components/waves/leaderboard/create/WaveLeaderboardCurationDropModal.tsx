@@ -1,5 +1,8 @@
 "use client";
 
+import "@/i18n/namespaces/wave-results-panel";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import IconButton from "@/components/utils/button/IconButton";
 
 import { trapTabFocus } from "@/components/utils/modal/focusTrap";
@@ -23,6 +26,7 @@ export function WaveLeaderboardCurationDropModal({
   onClose,
   initialUrl = null,
 }: WaveLeaderboardCurationDropModalProps) {
+  const locale = useBrowserLocale();
   const canUseDOM = typeof document !== "undefined";
   const panelRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -101,7 +105,7 @@ export function WaveLeaderboardCurationDropModal({
         type="button"
         onClick={onClose}
         className="tw-fixed tw-inset-0 tw-cursor-default tw-border-0 tw-bg-transparent tw-p-0"
-        aria-label="Close drop artwork modal"
+        aria-label={t(locale, "waves.resultsPanel.dropArtwork.closeModal")}
         tabIndex={-1}
       />
       <div className="tw-relative tw-z-10 tw-flex tw-h-full tw-items-start tw-justify-center tw-px-4 tw-pb-4 tw-pt-[calc(env(safe-area-inset-top,0px)+1rem)] lg:tw-items-center">
@@ -121,7 +125,7 @@ export function WaveLeaderboardCurationDropModal({
               className="tw-mb-0 tw-text-2xl tw-font-bold tw-text-white"
               tabIndex={-1}
             >
-              Drop Artwork
+              {t(locale, "waves.resultsPanel.dropArtwork.dialogHeading")}
             </h2>
             <IconButton
               ref={closeButtonRef}
@@ -130,7 +134,7 @@ export function WaveLeaderboardCurationDropModal({
               size={36}
               variant="outline"
               shape="circle"
-              aria-label="Close modal"
+              aria-label={t(locale, "common.closeModal")}
             >
               <XMarkIcon className="tw-size-6 tw-flex-shrink-0" />
             </IconButton>
@@ -139,8 +143,10 @@ export function WaveLeaderboardCurationDropModal({
           <div className="tw-max-h-[calc(90vh-88px)] tw-overflow-y-auto tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 hover:tw-scrollbar-thumb-iron-300">
             <div className="tw-px-6 tw-pb-6 tw-pt-5">
               <p className="tw-mb-5 tw-max-w-lg tw-text-base tw-text-iron-400">
-                Enter a supported curation URL to submit a new piece to the
-                leaderboard.
+                {t(
+                  locale,
+                  "waves.resultsPanel.dropArtwork.submissionInstruction"
+                )}
               </p>
               <WaveDropCreate
                 wave={wave}

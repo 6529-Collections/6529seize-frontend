@@ -182,7 +182,7 @@ describe("desktop logo overlay", () => {
         "desktop-hover:group-hover/sidebar-logo:tw-shadow-[0_0_20px_10px_rgba(255,215,215,0.35)]"
       );
       const toggle = screen.getByRole("button", {
-        name: "Toggle right sidebar",
+        name: "Primary navigation",
       });
       expect(toggle).toHaveAttribute("aria-expanded", String(!collapsed));
       await user.tab();

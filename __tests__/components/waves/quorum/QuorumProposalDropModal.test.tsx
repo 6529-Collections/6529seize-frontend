@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import { AuthContext } from "@/components/auth/Auth";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import QuorumProposalDropModal from "@/components/waves/quorum/QuorumProposalDropModal";
@@ -127,6 +128,28 @@ const renderModal = (
 };
 
 describe("QuorumProposalDropModal", () => {
+  it("renders accessible labels and placeholders in the preferred language", () => {
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["es-ES"]);
+    try {
+      renderModal();
+      const title = t("es-ES", "waves.composition.quorumProposal.title.label");
+      const hint = t(
+        "es-ES",
+        "waves.composition.quorumProposal.title.placeholder"
+      );
+      expect(title).not.toBe("Title");
+      expect(hint).not.toBe("QUORUM Proposal Template (Governance)");
+      expect(screen.getByRole("textbox", { name: title })).toHaveAttribute(
+        "placeholder",
+        hint
+      );
+    } finally {
+      languages.mockRestore();
+    }
+  });
+
   it("only asks to discard when the form has input and keeps it when editing resumes", async () => {
     const user = userEvent.setup();
     const onClose = jest.fn();

@@ -3,6 +3,7 @@ import {
   apiUrl,
   getApiBase,
   getWebSocketUrl,
+  peerTransport,
   PUBLIC_PRODUCTION_API_BASE,
 } from "@/services/api/api-endpoints";
 
@@ -61,6 +62,16 @@ describe("api endpoints", () => {
     publicEnv.WS_ENDPOINT = undefined;
 
     expect(getWebSocketUrl()).toBe("wss://default-fallback-url");
+  });
+
+  it("keeps one-use Wave tickets off other API and socket endpoints", () => {
+    publicEnv.API_ENDPOINT = "https://api.example.test";
+    publicEnv.WS_ENDPOINT = "wss://socket.example.test";
+    expect(peerTransport).toEqual({
+      view: "https://wave-peer.6529.io/v1/view",
+      relay: "wss://wave-peer.6529.io/v1/relay",
+    });
+    expect(Object.isFrozen(peerTransport)).toBe(true);
   });
 
   it("names the public production API", () => {

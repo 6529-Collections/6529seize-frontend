@@ -1,3 +1,6 @@
+import "@/i18n/namespaces/wave-stream-controls";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -33,6 +36,8 @@ export default function MarketplaceFullFooter({
   priceCurrencyText,
   marketplaceBrand,
 }: MarketplaceFullFooterProps) {
+  const locale = useBrowserLocale();
+
   const { href: resolvedHref, target, rel } = resolvedPreviewHref;
   const hasMarketplaceBrand = marketplaceBrand !== null;
 
@@ -66,7 +71,9 @@ export default function MarketplaceFullFooter({
                 {hasMarketplaceBrand && (
                   <Image
                     src={marketplaceBrand.logoSrc}
-                    alt={`${marketplaceBrand.displayName} logo`}
+                    alt={t(locale, "waveStreamControls.logoForName", {
+                      name: `${marketplaceBrand.displayName}`,
+                    })}
                     width={14}
                     height={14}
                     className="tw-h-3.5 tw-w-3.5 tw-flex-shrink-0 tw-rounded-sm tw-object-cover"

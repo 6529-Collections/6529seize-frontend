@@ -1,3 +1,8 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
+import { waveCountLabel } from "@/components/waves/utils/waveCountLabel";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import React from "react";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { withDisplayTimeZoneDate } from "@/lib/display-time-zone/displayTimeZone";
@@ -21,6 +26,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Tooltip } from "react-tooltip";
 import { ArtistPrevoteCollectedCard } from "./ArtistPrevoteCollectedCard";
+import { DropCardOpenButton } from "./DropCardOpenButton";
 
 interface ArtistWinningArtworksContentProps {
   readonly user: ApiProfileMin;
@@ -40,6 +46,8 @@ const WinnerTrophyCard: React.FC<{
   readonly drop: ApiDrop;
   readonly onDropClick: (drop: ExtendedDrop) => void;
 }> = ({ drop, onDropClick }) => {
+  const uiLocale = useBrowserLocale();
+
   const zone = useDisplayTimeZone();
   const extendedDrop = convertApiDropToExtendedDrop(drop);
   const media = drop.parts[0]?.media;
@@ -53,11 +61,13 @@ const WinnerTrophyCard: React.FC<{
       data-testid="trophy-item-winner"
       className="tw-flex tw-h-full tw-flex-col"
     >
-      <div
-        className="tw-group tw-relative tw-flex tw-flex-1 tw-cursor-pointer tw-flex-col tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-shadow-xl tw-transition-all tw-duration-300 tw-ease-out desktop-hover:hover:tw-border-white/20"
-        onClick={() => onDropClick(extendedDrop)}
-      >
-        <div className="tw-relative tw-aspect-square tw-overflow-hidden tw-bg-iron-950">
+      <div className="tw-group tw-relative tw-isolate tw-flex tw-flex-1 tw-flex-col tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-shadow-xl tw-transition-all tw-duration-300 tw-ease-out desktop-hover:hover:tw-border-white/20">
+        <DropCardOpenButton
+          title={drop.title}
+          serialNo={drop.serial_no}
+          onOpen={() => onDropClick(extendedDrop)}
+        />
+        <div className="tw-pointer-events-none tw-relative tw-z-0 tw-aspect-square tw-overflow-hidden tw-bg-iron-950">
           <div className="tw-flex tw-h-full tw-w-full tw-items-center tw-justify-center">
             {drop.parts[0]?.media && drop.parts[0].media.length > 0 ? (
               <MediaDisplay
@@ -68,7 +78,8 @@ const WinnerTrophyCard: React.FC<{
             ) : (
               <div className="tw-flex tw-h-full tw-w-full tw-items-center tw-justify-center tw-rounded-lg tw-bg-iron-950 tw-p-4">
                 <p className="tw-line-clamp-6 tw-text-center tw-text-sm tw-text-iron-300">
-                  {drop.parts[0]?.content ?? "No content"}
+                  {drop.parts[0]?.content ??
+                    t(uiLocale, "waveDropControls.noContentMessage")}
                 </p>
               </div>
             )}
@@ -83,7 +94,7 @@ const WinnerTrophyCard: React.FC<{
           </div>
         </div>
 
-        <div className="tw-flex tw-flex-1 tw-flex-col tw-gap-2 tw-bg-iron-950 tw-p-4">
+        <div className="tw-pointer-events-none tw-relative tw-z-0 tw-flex tw-flex-1 tw-flex-col tw-gap-2 tw-bg-iron-950 tw-p-4 [&_[data-tooltip-id]]:tw-pointer-events-auto [&_[tabindex]]:tw-pointer-events-auto [&_a]:tw-pointer-events-auto">
           <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-2 empty:tw-hidden">
             {firstMedia && (
               <MediaTypeBadge
@@ -113,13 +124,19 @@ const WinnerTrophyCard: React.FC<{
             </div>
           </div>
 
-          <div className="tw-flex tw-items-center tw-gap-2">
+          <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
             {topRaters.length > 0 && (
-              <div className="tw-flex tw-items-center -tw-space-x-2">
+              <div className="tw-flex tw-items-center tw-gap-1">
                 {topRaters.map((voter) => (
-                  <div key={voter.profile.handle}>
+                  <div
+                    key={voter.profile.handle ?? voter.profile.primary_address}
+                  >
                     <Link
                       href={`/${voter.profile.handle ?? voter.profile.primary_address}`}
+                      aria-label={
+                        voter.profile.handle ?? voter.profile.primary_address
+                      }
+                      className="tw-block tw-rounded-md focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300"
                     >
                       {voter.profile.pfp ? (
                         <Image
@@ -159,9 +176,9 @@ const WinnerTrophyCard: React.FC<{
               </div>
             )}
             <span className="tw-text-meta tw-font-normal tw-tabular-nums tw-leading-5 tw-text-iron-300">
-              {formatNumberWithCommas(drop.raters_count)}{" "}
+              {formatInteger(uiLocale, drop.raters_count)}{" "}
               <span className="tw-text-iron-400">
-                {drop.raters_count === 1 ? "voter" : "voters"}
+                {waveCountLabel(uiLocale, "voters", drop.raters_count)}
               </span>
             </span>
           </div>
@@ -190,6 +207,7 @@ const WinnerTrophyCard: React.FC<{
 export const ArtistWinningArtworksContent: React.FC<
   ArtistWinningArtworksContentProps
 > = ({ user, isOpen, onDropClick }) => {
+  const locale = useBrowserLocale();
   const { winningDrops, isLoading: isWinningDropsLoading } =
     useUserWinningArtworks({
       user,
@@ -227,7 +245,10 @@ export const ArtistWinningArtworksContent: React.FC<
         <div className="tw-flex tw-flex-col tw-items-center tw-gap-4">
           <div className="tw-h-8 tw-w-8 tw-animate-spin tw-rounded-full tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-400"></div>
           <span className="tw-animate-fade-in-out tw-text-sm tw-text-iron-400">
-            Loading minted memes...
+            {t(
+              locale,
+              "waves.dropControls.artistProfile.loadingMintedMemesStatus"
+            )}
           </span>
         </div>
       </div>
@@ -261,7 +282,7 @@ export const ArtistWinningArtworksContent: React.FC<
       {trophyItems.length === 0 && (
         <div className="tw-flex tw-h-72 tw-items-center tw-justify-center">
           <p className="tw-mb-0 tw-text-sm tw-text-iron-400">
-            No minted memes found.
+            {t(locale, "waves.dropControls.artistProfile.noMintedMemesMessage")}
           </p>
         </div>
       )}

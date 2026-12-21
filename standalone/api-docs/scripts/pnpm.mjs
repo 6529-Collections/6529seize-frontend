@@ -26,17 +26,17 @@ function resolvePnpmBinary() {
 }
 
 /**
- * `pnpm run` hands its own config to child scripts as `npm_config_*`, which
- * the package policy refuses as overrides. Those values describe the app's
- * run, not the docs install, so the docs install starts without them.
+ * Drop npm and pnpm settings inherited from the app. The package policy
+ * accepts only the CI store directory and checks that it is absolute.
  */
 function installEnvironment() {
   const environment = {};
   for (const [key, value] of Object.entries(process.env)) {
     const normalizedKey = key.toLowerCase().replace(/[^a-z0-9]/g, "");
     if (
-      normalizedKey.startsWith("npmconfig") &&
-      normalizedKey !== "npmconfigstoredir"
+      normalizedKey.startsWith("pnpmconfig") ||
+      (normalizedKey.startsWith("npmconfig") &&
+        normalizedKey !== "npmconfigstoredir")
     ) {
       continue;
     }

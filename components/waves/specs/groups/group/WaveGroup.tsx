@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { ApiWaveScope } from "@/generated/models/ApiWaveScope";
 import WaveGroupTitle from "./WaveGroupTitle";
 import WaveGroupEditButtons from "./edit/WaveGroupEditButtons";
@@ -10,7 +11,6 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import { canEditWave } from "@/helpers/waves/waves.helpers";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 import { useWaveChainSettings } from "../../useWaveChainSettings";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import WaveGroupMembersScope from "./WaveGroupMembersScope";
 import { WaveGroupType } from "./WaveGroup.types";
@@ -24,6 +24,7 @@ export default function WaveGroup({
   readonly type: WaveGroupType;
   readonly wave: ApiWave;
 }) {
+  const locale = useBrowserLocale();
   const phone = useContext(WaveInformationPanelContext)?.isPhone === true;
   const { connectedProfile, activeProfileProxy } = useContext(AuthContext);
   const wavesWritesPaused = useWavesWritesPaused("settings");
@@ -43,7 +44,7 @@ export default function WaveGroup({
     type !== WaveGroupType.VOTE &&
     mayEdit &&
     !scope.group?.is_direct_message;
-  const emptyScopeLabel = t(DEFAULT_LOCALE, "waves.chatSettings.access.public");
+  const emptyScopeLabel = t(locale, "waves.chatSettings.access.public");
   const scopeContent = scope.group ? (
     <WaveGroupMembersScope group={scope.group} />
   ) : (

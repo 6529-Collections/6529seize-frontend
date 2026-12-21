@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import {
   SIDEBAR_HOVER_CLOSE_DELAY_MS,
@@ -29,7 +30,6 @@ import { useDropForgePermissions } from "@/hooks/useDropForgePermissions";
 import { useContentModeratorAccess } from "@/hooks/content-moderation/useContentModeratorAccess";
 import { useSectionMap, useSidebarSections } from "@/hooks/useSidebarSections";
 import { useUnreadIndicator } from "@/hooks/useUnreadIndicator";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { usePathname } from "next/navigation";
 import React, {
@@ -62,6 +62,7 @@ const WebSidebarNav = React.forwardRef<
   { closeSubmenu: () => void },
   WebSidebarNavProps
 >(({ isCollapsed = false }, ref) => {
+  const locale = useBrowserLocale();
   const membershipNavigation = useMembershipNavigation();
   const pathname = usePathname();
   const safePathname = getSafePathname(pathname);
@@ -439,7 +440,7 @@ const WebSidebarNav = React.forwardRef<
           ? "tw-pt-4"
           : "tw-mt-4 tw-flex tw-h-full tw-flex-col tw-overflow-y-auto tw-overflow-x-hidden tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 desktop-hover:hover:tw-scrollbar-thumb-iron-300"
       }`}
-      aria-label="Desktop navigation"
+      aria-label={t(locale, "navigation.sidebar.desktop")}
     >
       <ul className="tw-m-0 tw-list-none tw-p-0">
         {nftsSection && renderExpandableSection(nftsSection)}
@@ -454,7 +455,7 @@ const WebSidebarNav = React.forwardRef<
             icon={ChatBubbleIcon}
             active={safePathname.startsWith("/messages")}
             collapsed={isCollapsed}
-            label={t(DEFAULT_LOCALE, "navigation.primary.dms")}
+            label={t(locale, "navigation.primary.dms")}
             hasIndicator={hasUnreadMessages}
           />
         </li>
@@ -483,7 +484,7 @@ const WebSidebarNav = React.forwardRef<
             icon={AI_NAVIGATION.icon}
             active={isAiNavigationActive(safePathname)}
             collapsed={isCollapsed}
-            label={AI_NAVIGATION.label}
+            label={t(locale, "navigation.primary.ai")}
           />
         </li>
         {showTransactionsNavigation() && (
@@ -493,7 +494,7 @@ const WebSidebarNav = React.forwardRef<
               icon={TRANSACTIONS_NAVIGATION.icon}
               active={isTransactionsNavigationActive(safePathname)}
               collapsed={isCollapsed}
-              label={TRANSACTIONS_NAVIGATION.label}
+              label={t(locale, "navigation.primary.transactions")}
             />
           </li>
         )}
@@ -525,10 +526,10 @@ const WebSidebarNav = React.forwardRef<
                 safePathname.startsWith("/content-moderation/")
               }
               collapsed={isCollapsed}
-              label={t(DEFAULT_LOCALE, "contentModeration.moderator.menu")}
+              label={t(locale, "contentModeration.moderator.menu")}
               hasIndicator={hasPendingModerationCases}
               indicatorLabel={t(
-                DEFAULT_LOCALE,
+                locale,
                 "contentModeration.moderator.openReportsIndicator"
               )}
             />

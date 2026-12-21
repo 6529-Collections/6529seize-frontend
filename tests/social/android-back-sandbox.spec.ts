@@ -154,6 +154,28 @@ test("Android Back hides the keyboard before closing the action sheet", async ({
   await expectNoUnsafeSandboxMutations(baseURL);
 });
 
+test("Android Back returns from an image preview with the same posts selected", async ({
+  page,
+  baseURL,
+}) => {
+  await openWave(page);
+  await openActions(page);
+  await page.getByRole("button", { name: "Share as image" }).click();
+  const selection = page.getByRole("region", { name: "Share as image" });
+  const post = page.getByRole("button", { name: /^Select post by / }).first();
+  await expect(post).toHaveAttribute("aria-pressed", "true");
+  await selection.getByRole("button", { name: "Next" }).click();
+  const dialog = page.getByRole("dialog", { name: "Share as image" });
+  await expect(dialog).toBeVisible();
+
+  await back(page);
+  await expect(dialog).toHaveCount(0);
+  await expect(selection).toBeVisible();
+  await expect(post).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(new RegExp(`/waves/${WAVE}$`));
+  await expectNoUnsafeSandboxMutations(baseURL);
+});
+
 test("Android Back returns from reactions before dismissing the action sheet", async ({
   page,
   baseURL,

@@ -5,6 +5,7 @@
 import ToolsIndexPage, { metadata } from "@/app/tools/page";
 import { getVisibleToolsNavGroups } from "@/components/tools/tools.routes";
 import { publicEnv } from "@/config/env";
+import { t, getMessageLocale } from "@/i18n/messages";
 import { render, screen } from "@testing-library/react";
 
 const mockSetTitle = jest.fn();
@@ -33,6 +34,35 @@ describe("Tools index page", () => {
     isIos = false;
     isCapacitor = false;
     mockSetTitle.mockClear();
+  });
+
+  it("labels the index and links in the rendered language", () => {
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["ja-JP"]);
+    try {
+      render(<ToolsIndexPage />);
+      const heading = screen.getByRole("heading", {
+        level: 1,
+        name: t("ja-JP", "tools.index.title"),
+      });
+      expect(heading).toHaveAttribute(
+        "lang",
+        getMessageLocale("ja-JP", "tools.index.title")
+      );
+      const lang = getMessageLocale(
+        "ja-JP",
+        "tools.contents.pages.subscriptionsReport"
+      );
+      const page = t(lang, "tools.contents.pages.subscriptionsReport");
+      const link = screen.getByRole("link", {
+        name: t(lang, "tools.index.cardAriaLabel", { page }),
+      });
+      expect(link).toHaveAttribute("href", "/tools/subscriptions-report");
+      expect(link).toHaveAttribute("lang", lang);
+    } finally {
+      languages.mockRestore();
+    }
   });
 
   it("renders grouped Tools links at /tools", () => {

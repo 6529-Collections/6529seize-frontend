@@ -1,5 +1,8 @@
 "use client";
 
+import "@/i18n/namespaces/token-picker";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { KeyboardEvent } from "react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -65,6 +68,7 @@ export function NftEditRanges({
   onCancel,
   onClear,
 }: NftEditRangesProps) {
+  const locale = useBrowserLocale();
   const isFlat = variant === "flat";
   const canonical = useMemo(() => formatCanonical(ranges), [ranges]);
   const total = useMemo(
@@ -169,17 +173,19 @@ export function NftEditRanges({
                   size="sm"
                   className="tw-border-primary-500/50 tw-bg-transparent tw-text-primary-300 desktop-hover:hover:tw-border-primary-500 desktop-hover:hover:tw-bg-transparent desktop-hover:hover:tw-text-white"
                   onClick={handleCopy}
-                  aria-label="Copy token selection"
+                  aria-label={t(locale, "common.copyTokenSelection")}
                 >
                   {copyStatus === "copied" ? (
                     <span className="tw-inline-flex tw-items-center tw-gap-2 tw-font-semibold tw-text-emerald-300">
                       <FontAwesomeIcon icon={faCheck} />
-                      <span>Copied!</span>
+                      <span>
+                        {t(locale, "tokenPicker.ranges.copyConfirmation")}
+                      </span>
                     </span>
                   ) : (
                     <>
                       <FontAwesomeIcon icon={faCopy} />
-                      <span>Copy</span>
+                      <span>{t(locale, "common.copy")}</span>
                     </>
                   )}
                 </Button>
@@ -204,7 +210,9 @@ export function NftEditRanges({
                 className="tw-bg-transparent desktop-hover:hover:tw-border-primary-500 desktop-hover:hover:tw-bg-transparent"
                 onClick={onToggle}
               >
-                {isEditing ? "Hide text editor" : "Edit as text"}
+                {isEditing
+                  ? t(locale, "tokenPicker.actionHideTextEditor")
+                  : t(locale, "tokenPicker.editAsText")}
               </Button>
             )}
             {showClearButton && (
@@ -214,7 +222,7 @@ export function NftEditRanges({
                 className="tw-bg-transparent desktop-hover:hover:tw-border-primary-500 desktop-hover:hover:tw-bg-transparent"
                 onClick={onClear}
               >
-                Clear All
+                {t(locale, "tokenPicker.ranges.actionClearAll")}
               </Button>
             )}
           </div>
@@ -227,7 +235,7 @@ export function NftEditRanges({
             onChange={(event) => onTextChange(event.target.value)}
             onKeyDown={handleTextareaKeyDown}
             className="tw-h-32 tw-w-full tw-rounded-md tw-border tw-border-iron-700 tw-bg-iron-950 tw-p-2 tw-text-sm tw-text-iron-100 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-primary-500"
-            aria-label="Edit token ranges"
+            aria-label={t(locale, "tokenPicker.editTokenRanges")}
           />
           {parseErrors.length > 0 && (
             <ul className="tw-text-red-300 tw-list-disc tw-pl-5 tw-text-xs">
@@ -240,10 +248,10 @@ export function NftEditRanges({
           )}
           <div className="tw-flex tw-justify-end tw-gap-2">
             <Button variant="secondary" size="sm" onClick={onCancel}>
-              Cancel
+              {t(locale, "common.cancel")}
             </Button>
             <Button variant="action" size="sm" onClick={onApply}>
-              Apply
+              {t(locale, "common.apply")}
             </Button>
           </div>
         </div>

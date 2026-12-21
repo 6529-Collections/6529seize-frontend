@@ -1,4 +1,5 @@
 "use client";
+import { LocalizedNextgenGalleryNextGenDownloadMessage } from "@/components/localized-static/sitewide-ui/nextgen-gallery";
 
 import DotLoader from "@/components/dotLoader/DotLoader";
 import type { NextGenToken } from "@/entities/INextgen";
@@ -243,7 +244,7 @@ export default function NextGenZoomableImage(
               {isMobileDevice ? "8K" : "16K"} Pebbles are very large
             </span>
             <span className="tw-flex tw-flex-wrap tw-text-center">
-              Chill while we download you into the Pebbles multiverse
+              <LocalizedNextgenGalleryNextGenDownloadMessage />
             </span>
             <span className="tw-text-white">
               {imageLoaded ? (
@@ -284,6 +285,7 @@ export default function NextGenZoomableImage(
             onTouchMove={handleDragging}
             onMouseUp={handleDragEnd}
             onTouchEnd={handleDragEnd}
+            onTouchCancel={handleDragEnd}
             onMouseLeave={handleDragEnd}
             src={getImageUrl()}
             alt={props.token.name}

@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/profile-cms-builder";
 import { useId, useState } from "react";
 import CmsSiteRenderer from "@/components/profile-cms/CmsSiteRenderer";
 import { t } from "@/i18n/messages";

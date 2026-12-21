@@ -1,4 +1,7 @@
 "use client";
+import "@/i18n/namespaces/wave-stream-controls";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 
 import { useMemo } from "react";
 import { FallbackImage } from "@/components/common/FallbackImage";
@@ -83,6 +86,8 @@ export default function WavePicture({
   contributors,
   roundedClassName = "tw-rounded-full",
 }: WavePictureProps) {
+  const locale = useBrowserLocale();
+
   const { connectedProfile, activeProfileProxy } = useAuth();
 
   const authenticatedIdentityCandidates = useMemo(() => {
@@ -167,7 +172,9 @@ export default function WavePicture({
             <FallbackImage
               primarySrc={getWaveAvatarSrc(pfp)}
               fallbackSrc={pfp}
-              alt={`Contributor-${i}`}
+              alt={t(locale, "waveStreamControls.contributorValueLabel", {
+                value: `${i}`,
+              })}
               fill
               sizes="64px"
               className="tw-block tw-object-cover"

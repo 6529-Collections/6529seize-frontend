@@ -6,6 +6,8 @@ import ReportDropModal from "@/components/content-moderation/ReportDropModal";
 import { VotingModal } from "@/components/voting";
 import VotingModalButton from "@/components/voting/VotingModalButton";
 import { useVotingModalState } from "@/components/voting/useVotingModalState";
+import { DropCardOpenButton } from "@/components/waves/drops/DropCardOpenButton";
+import { isDropCardSurfaceClick } from "@/components/waves/drops/isDropCardSurfaceClick";
 import WaveDropActionsOpen from "@/components/waves/drops/WaveDropActionsOpen";
 import WaveDropActionsOptions from "@/components/waves/drops/WaveDropActionsOptions";
 import WaveDropMobileMenuDelete from "@/components/waves/drops/WaveDropMobileMenuDelete";
@@ -42,12 +44,6 @@ interface DefaultWaveLeaderboardDropProps {
   readonly mediaContainerHeightClassName?: string | undefined;
   readonly contentPresentation?: DropContentPresentation;
 }
-
-const isClickFromCardDom = (
-  event: React.MouseEvent<HTMLDivElement>
-): boolean => {
-  return event.currentTarget.contains(event.target as Node);
-};
 
 export const DefaultWaveLeaderboardDrop: React.FC<
   DefaultWaveLeaderboardDropProps
@@ -145,30 +141,38 @@ export const DefaultWaveLeaderboardDrop: React.FC<
     openVoteModal();
   };
 
-  const handleClick = React.useCallback(
-    (event: React.MouseEvent<HTMLDivElement>) => {
-      if (!isClickFromCardDom(event)) {
-        return;
-      }
+  const openDrop = React.useCallback(() => {
+    startDropOpen({
+      dropId: drop.id,
+      waveId: drop.wave.id,
+      source: "leaderboard_list",
+      isMobile: isMobileScreen,
+    });
+    onDropClick(drop);
+  }, [drop, isMobileScreen, onDropClick]);
 
-      startDropOpen({
-        dropId: drop.id,
-        waveId: drop.wave.id,
-        source: "leaderboard_list",
-        isMobile: isMobileScreen,
-      });
-      onDropClick(drop);
-    },
-    [drop, isMobileScreen, onDropClick]
-  );
+  const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (isDropCardSurfaceClick(event)) openDrop();
+  };
 
   return (
     <div
       onClickCapture={handleClickCapture}
       onClick={handleClick}
-      className="tw-group tw-relative tw-w-full tw-cursor-pointer tw-rounded-xl tw-transition tw-duration-300 tw-ease-out tw-@container"
+      className="tw-group tw-relative tw-isolate tw-w-full tw-cursor-pointer tw-rounded-xl tw-transition tw-duration-300 tw-ease-out tw-@container"
     >
-      <div className={getBorderClasses()} {...touchHandlers}>
+      {/* Proposals already expose the full entry through their inline action. */}
+      {!isProposalCard && (
+        <DropCardOpenButton
+          title={drop.title}
+          serialNo={drop.serial_no}
+          onOpen={openDrop}
+        />
+      )}
+      <div
+        className={`tw-relative tw-z-0 ${getBorderClasses()}`}
+        {...touchHandlers}
+      >
         <div className="tw-flex tw-gap-x-3">
           <div className="tw-flex-shrink-0 tw-self-start">
             <WaveLeaderboardDropAuthorAvatar drop={drop} />

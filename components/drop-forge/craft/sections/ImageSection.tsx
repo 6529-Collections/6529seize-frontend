@@ -1,3 +1,6 @@
+import "@/i18n/namespaces/drop-forge";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import CircleLoader, {
@@ -30,6 +33,7 @@ export default function ImageSection({
   onUpdated: (c: MintingClaim) => void;
   onPendingChange: (dirty: boolean) => void;
 }>) {
+  const locale = useBrowserLocale();
   const { setToast } = useAuth();
   const [pendingImageFile, setPendingImageFile] = useState<File | null>(null);
   const [pendingImagePreviewUrl, setPendingImagePreviewUrl] = useState<
@@ -95,14 +99,14 @@ export default function ImageSection({
       const updated = await patchClaim(claimId, body);
       onUpdated(updated);
       clearPendingImageSelection();
-      setToast({ message: "Image updated.", type: "success" });
+      setToast({ title: t(locale, "dropForge.imageUpdated"), type: "success" });
     } catch (err) {
-      const msg = getErrorMessage(err, "Update failed");
+      const msg = getErrorMessage(err, t(locale, "dropForge.updateFailed"));
       setFormError(msg);
       setToast({
         type: "error",
-        title: "Couldn't update this image.",
-        description: "Please try again.",
+        title: t(locale, "dropForge.imageUpdateFailed"),
+        description: t(locale, "dropForge.tryAgainMessage"),
         details: msg,
       });
     } finally {
@@ -136,8 +140,10 @@ export default function ImageSection({
             onClick={() => imageInputRef.current?.click()}
             className="tw-relative tw-flex tw-aspect-video tw-w-full tw-cursor-pointer tw-flex-col tw-items-center tw-justify-center tw-gap-2 tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-text-iron-500 tw-ring-1 tw-ring-iron-800"
           >
-            <span>No image</span>
-            <span className="tw-text-sm">Click to Upload</span>
+            <span>{t(locale, "dropForge.image.noImageStatus")}</span>
+            <span className="tw-text-sm">
+              {t(locale, "dropForge.image.clickToUploadAction")}
+            </span>
           </button>
         )}
         <input
@@ -159,14 +165,14 @@ export default function ImageSection({
             onClick={() => imageInputRef.current?.click()}
             className={`${BTN_PRIMARY} tw-w-fit tw-self-center`}
           >
-            Replace
+            {t(locale, "dropForge.image.replaceAction")}
           </button>
         )}
       </div>
       <form onSubmit={handleSave} className="tw-flex tw-flex-col tw-gap-2">
         {hasPendingChanges && (
           <p className="tw-mb-0 tw-text-sm tw-text-iron-500">
-            Click Save to apply the new image.
+            {t(locale, "dropForge.image.saveNewImageHint")}
           </p>
         )}
         {formError && (
@@ -183,10 +189,10 @@ export default function ImageSection({
             {saving ? (
               <span className="tw-inline-flex tw-items-center tw-gap-2">
                 <CircleLoader size={CircleLoaderSize.SMALL} />
-                <span>Saving…</span>
+                <span>{t(locale, "dropForge.settings.saving")}</span>
               </span>
             ) : (
-              "Save"
+              t(locale, "common.save")
             )}
           </button>
           <button
@@ -195,7 +201,7 @@ export default function ImageSection({
             onClick={clearPendingImageSelection}
             className={`${BTN_DANGER} tw-w-full disabled:tw-opacity-50`}
           >
-            Revert
+            {t(locale, "dropForge.craft.revertAction")}
           </button>
         </div>
       </form>

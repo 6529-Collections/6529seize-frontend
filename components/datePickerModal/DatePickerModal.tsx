@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/date-controls";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -109,7 +110,7 @@ export default function DatePickerModal(props: Readonly<Props>) {
   function applyDate() {
     if (fromDate && toDate) {
       if (fromDate > toDate) {
-        setError("The start date must be before the end date.");
+        setError(t(locale, "dateControls.datePicker.startBeforeEndError"));
         return;
       }
     }
@@ -127,11 +128,11 @@ export default function DatePickerModal(props: Readonly<Props>) {
     const fromBlockInt = Number.parseInt(fromBlock, 10);
     const toBlockInt = Number.parseInt(toBlock, 10);
     if (isNaN(fromBlockInt) || isNaN(toBlockInt)) {
-      setError("Please enter a valid start and end block.");
+      setError(t(locale, "dateControls.datePicker.invalidBlockRangeError"));
       return;
     }
     if (fromBlockInt > toBlockInt) {
-      setError("The start block must be before the end block.");
+      setError(t(locale, "dateControls.datePicker.startBlockBeforeEndError"));
       return;
     }
     props.onApplyBlock?.(fromBlockInt, toBlockInt);
@@ -158,23 +159,28 @@ export default function DatePickerModal(props: Readonly<Props>) {
   return createPortal(
     <div className="tailwind-scope tw-fixed tw-inset-0 tw-z-[1055] tw-cursor-default">
       <div className="tw-absolute tw-inset-0 tw-bg-black/50" />
-      <div className="tw-relative tw-flex tw-min-h-full tw-items-start tw-justify-center tw-overflow-y-auto tw-p-4 sm:tw-pt-12">
+      <div className="tw-relative tw-flex tw-h-full tw-items-start tw-justify-center tw-overflow-y-auto tw-p-4 sm:tw-pt-12">
         <dialog
           ref={modalRef}
           open
           aria-modal="true"
           aria-labelledby={titleId}
-          className="tw-m-0 tw-w-full tw-max-w-lg tw-rounded-none tw-border tw-border-solid tw-border-iron-650 tw-bg-[rgb(40,40,40)] tw-text-left tw-text-white tw-shadow-2xl"
+          className="tw-m-0 tw-w-full tw-min-w-0 tw-max-w-lg tw-rounded-none tw-border tw-border-solid tw-border-iron-650 tw-bg-[rgb(40,40,40)] tw-text-left tw-text-white tw-shadow-2xl"
         >
           <div className="tw-flex tw-items-center tw-justify-between tw-border-0 tw-border-b tw-border-solid tw-border-iron-650 tw-p-4">
             <h2 id={titleId} className="tw-m-0 tw-text-xl tw-font-medium">
-              Select {props.mode}s
+              {t(
+                locale,
+                props.mode === "date"
+                  ? "dateControls.range.selectDates"
+                  : "dateControls.range.selectBlocks"
+              )}
             </h2>
             <button
               type="button"
-              aria-label="Close date picker"
+              aria-label={t(locale, "dateControls.range.closeDatePicker")}
               onClick={() => props.onHide()}
-              className="tw-inline-flex tw-size-[30px] tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-white tw-transition hover:tw-text-iron-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+              className="tw-inline-flex tw-size-[30px] tw-shrink-0 tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-white tw-transition hover:tw-text-iron-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
             >
               <FontAwesomeIcon icon={faTimesCircle} />
             </button>
@@ -186,7 +192,12 @@ export default function DatePickerModal(props: Readonly<Props>) {
                   className="tw-mb-2 tw-block tw-text-base tw-font-medium"
                   htmlFor={startInputId}
                 >
-                  Start {props.mode}
+                  {t(
+                    locale,
+                    props.mode === "date"
+                      ? "dateControls.range.startDate"
+                      : "dateControls.range.startBlock"
+                  )}
                 </label>
                 {props.mode === "date" ? (
                   <input
@@ -194,7 +205,10 @@ export default function DatePickerModal(props: Readonly<Props>) {
                     value={fromDate}
                     max={maxDate}
                     type="date"
-                    placeholder="Start Date"
+                    placeholder={t(
+                      locale,
+                      "dateControls.range.startDatePlaceholder"
+                    )}
                     className={datePickerInputClass}
                     aria-invalid={Boolean(error)}
                     aria-describedby={dateDescribedBy}
@@ -216,7 +230,10 @@ export default function DatePickerModal(props: Readonly<Props>) {
                     value={fromBlock}
                     className={datePickerInputClass}
                     type="number"
-                    placeholder="Start Block"
+                    placeholder={t(
+                      locale,
+                      "dateControls.range.startBlockPlaceholder"
+                    )}
                     aria-invalid={Boolean(error)}
                     aria-describedby={error ? errorId : undefined}
                     onChange={(e) => {
@@ -235,7 +252,12 @@ export default function DatePickerModal(props: Readonly<Props>) {
                   className="tw-mb-2 tw-block tw-text-base tw-font-medium"
                   htmlFor={endInputId}
                 >
-                  End {props.mode}
+                  {t(
+                    locale,
+                    props.mode === "date"
+                      ? "dateControls.range.endDate"
+                      : "dateControls.range.endBlock"
+                  )}
                 </label>
                 {props.mode === "date" ? (
                   <input
@@ -244,7 +266,10 @@ export default function DatePickerModal(props: Readonly<Props>) {
                     max={maxDate}
                     className={datePickerInputClass}
                     type="date"
-                    placeholder="End Date"
+                    placeholder={t(
+                      locale,
+                      "dateControls.range.endDatePlaceholder"
+                    )}
                     aria-invalid={Boolean(error)}
                     aria-describedby={dateDescribedBy}
                     onChange={(e) => {
@@ -265,7 +290,10 @@ export default function DatePickerModal(props: Readonly<Props>) {
                     value={toBlock}
                     className={datePickerInputClass}
                     type="number"
-                    placeholder="End Block"
+                    placeholder={t(
+                      locale,
+                      "dateControls.range.endBlockPlaceholder"
+                    )}
                     aria-invalid={Boolean(error)}
                     aria-describedby={error ? errorId : undefined}
                     onChange={(e) => {
@@ -305,7 +333,7 @@ export default function DatePickerModal(props: Readonly<Props>) {
                   variant="secondary"
                   size="md"
                 >
-                  Cancel
+                  {t(locale, "common.cancel")}
                 </Button>
                 <Button
                   onClick={() => {
@@ -316,7 +344,7 @@ export default function DatePickerModal(props: Readonly<Props>) {
                   variant="primary"
                   size="md"
                 >
-                  Apply
+                  {t(locale, "common.apply")}
                 </Button>
               </span>
             </div>

@@ -1,4 +1,6 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 
 import IconButton from "@/components/utils/button/IconButton";
 
@@ -110,6 +112,8 @@ function StatusEmoji({
 }
 
 function TransactionLink({ href }: Readonly<{ href: string | null }>) {
+  const locale = useBrowserLocale();
+
   if (!href) {
     return null;
   }
@@ -122,7 +126,7 @@ function TransactionLink({ href }: Readonly<{ href: string | null }>) {
       target="_blank"
       rel="noopener noreferrer"
     >
-      View Tx
+      {t(locale, "interface.actionViewTx")}
     </ButtonLink>
   );
 }
@@ -136,13 +140,15 @@ function ModalStatusContent({
   message?: string | undefined;
   transactionUrl: string | null;
 }>) {
+  const uiLocale = useBrowserLocale();
+
   if (status === "error") {
     const errorMessage = getStatusMessage(status, message);
 
     return (
       <div className="tw-w-full tw-min-w-0 tw-max-w-full tw-text-center">
         <p className="tw-m-0 tw-flex tw-items-center tw-justify-center tw-gap-2 tw-text-lg tw-font-medium tw-text-red">
-          <span>Error</span>
+          <span>{t(uiLocale, "interface.statusError")}</span>
           <StatusEmoji status={status} />
         </p>
         <textarea
@@ -175,7 +181,7 @@ function ModalStatusContent({
         </span>
         <span className="tw-mt-4 tw-flex tw-items-center tw-justify-center tw-gap-2">
           <span className="tw-m-0 tw-text-md tw-font-medium tw-text-iron-100">
-            Waiting for confirmation
+            {t(uiLocale, "interface.statusWaitingForConfirmation")}
           </span>
           <CircleLoader size={CircleLoaderSize.MEDIUM} />
         </span>
@@ -266,6 +272,8 @@ export default function OnchainTransactionModal({
   allowCloseWhilePending = false,
   onClose,
 }: OnchainTransactionModalProps) {
+  const uiLocale2 = useBrowserLocale();
+
   const titleId = useId();
   const subtitleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -406,7 +414,9 @@ export default function OnchainTransactionModal({
             {closable ? (
               <IconButton
                 type="button"
-                aria-label={closeLabel ?? "Close modal"}
+                aria-label={
+                  closeLabel ?? t(uiLocale2, "interface.actionCloseModal")
+                }
                 onClick={onClose}
                 size={44}
                 variant="ghost"

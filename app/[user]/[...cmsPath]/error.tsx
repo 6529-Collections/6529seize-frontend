@@ -7,7 +7,7 @@ import {
   type ErrorBoundaryRetryProps,
 } from "@/components/error/errorBoundaryRetry";
 import { ProfileCmsState } from "@/components/profile-cms/CmsSiteStates";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 
 export default function ProfileCmsRouteError({
@@ -21,7 +21,7 @@ export default function ProfileCmsRouteError({
     console.error(error);
   }, [error]);
 
-  const locale = DEFAULT_LOCALE;
+  const locale = useBrowserLocale();
 
   return (
     <ProfileCmsState

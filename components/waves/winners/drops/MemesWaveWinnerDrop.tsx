@@ -2,8 +2,6 @@
 
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import ClientOnly from "@/components/client-only/ClientOnly";
-import ContentModerationDropActions from "@/components/content-moderation/ContentModerationDropActions";
-import ReportDropModal from "@/components/content-moderation/ReportDropModal";
 import MediaTypeBadge from "@/components/drops/media/MediaTypeBadge";
 import DropListItemContentMedia from "@/components/drops/view/item/content/media/DropListItemContentMedia";
 import MainStageMemeCardLink, {
@@ -14,12 +12,10 @@ import { getMintTimelineDetails } from "@/components/meme-calendar/meme-calendar
 import UserCICAndLevel, {
   UserCICAndLevelSize,
 } from "@/components/user/utils/UserCICAndLevel";
-import CommonDropdownItemsMobileWrapper from "@/components/utils/select/dropdown/CommonDropdownItemsMobileWrapper";
 import UserProfileTooltipWrapper from "@/components/utils/tooltip/UserProfileTooltipWrapper";
+import { DropCardOpenButton } from "@/components/waves/drops/DropCardOpenButton";
 import WaveDropActionsOpen from "@/components/waves/drops/WaveDropActionsOpen";
 import ParticipationDropVoteDetailsTrigger from "@/components/waves/drops/participation/ratings/ParticipationDropVoteDetailsTrigger";
-import WaveDropMobileMenuCopyLink from "@/components/waves/drops/WaveDropMobileMenuCopyLink";
-import WaveDropMobileMenuOpen from "@/components/waves/drops/WaveDropMobileMenuOpen";
 import WaveDropTime from "@/components/waves/drops/time/WaveDropTime";
 import { WithDropAuthorSignedMarker } from "@/components/waves/drops/signature/DropAuthorSignedMarker";
 import { DropAuthorBadges } from "@/components/waves/drops/DropAuthorBadges";
@@ -29,24 +25,19 @@ import type { ApiDropV2View } from "@/services/api/drop-v2-view.types";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { convertApiDropToExtendedDrop } from "@/helpers/waves/drop.helpers";
-import {
-  WAVE_VOTE_STATS_LABELS,
-  WAVE_VOTING_LABELS,
-} from "@/helpers/waves/waves.constants";
+import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
-import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
-import useLongPressInteraction from "@/hooks/useLongPressInteraction";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { formatDate } from "@/i18n/format";
-import { t } from "@/i18n/messages";
+import { getMessageLocale, t } from "@/i18n/messages";
 import { withDisplayTimeZoneDate } from "@/lib/display-time-zone/displayTimeZone";
 import Image from "next/image";
 import Link from "next/link";
 import React from "react";
-import { createPortal } from "react-dom";
+import { useWaveWinnerMenu } from "./useWaveWinnerMenu";
 import { Tooltip } from "react-tooltip";
 import WaveWinnersDropHeaderAuthorPfp from "./header/WaveWinnersDropHeaderAuthorPfp";
 import { WaveWinnerIdentity } from "../identity/WaveWinnerIdentity";
@@ -58,12 +49,6 @@ interface MemesWaveWinnersDropProps {
   readonly wave: ApiWave;
   readonly onDropClick: (drop: ExtendedDrop) => void;
 }
-
-const isClickFromCardDom = (
-  event: React.MouseEvent<HTMLDivElement>
-): boolean => {
-  return event.currentTarget.contains(event.target as Node);
-};
 
 const getNonEmptyText = (
   value: string | null | undefined
@@ -127,63 +112,12 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
   wave,
   onDropClick,
 }) => {
-  // Get device info from useDeviceInfo hook
-  const { hasTouchScreen } = useDeviceInfo();
   const phoneLayout = useMediaQuery(PHONE_WAVES_LAYOUT_QUERY);
-  const [isReportOpen, setIsReportOpen] = React.useState(false);
-  const suppressNextClickRef = React.useRef(false);
-
-  const handleInteractionStart = React.useCallback(() => {
-    suppressNextClickRef.current = true;
-  }, []);
-
-  const handleClickCapture = React.useCallback(
-    (event: React.MouseEvent<HTMLDivElement>) => {
-      if (!isClickFromCardDom(event)) {
-        return;
-      }
-
-      if (!suppressNextClickRef.current) {
-        return;
-      }
-
-      suppressNextClickRef.current = false;
-      event.preventDefault();
-      event.stopPropagation();
-    },
-    []
-  );
-
-  const handleMenuClickCapture = React.useCallback(() => {
-    suppressNextClickRef.current = false;
-  }, []);
-
-  // Use long press interaction hook with touch screen info from device hook
-  const { isActive, setIsActive, touchHandlers } = useLongPressInteraction({
-    hasTouchScreen,
-    onInteractionStart: handleInteractionStart,
-    preventDefault: false,
-  });
-
-  const handleMobileMenuOpenChange = React.useCallback(
-    (nextIsActive: boolean) => {
-      if (!nextIsActive) {
-        suppressNextClickRef.current = false;
-      }
-
-      setIsActive(nextIsActive);
-    },
-    [setIsActive]
-  );
-
-  const handleMobileMenuClose = React.useCallback(() => {
-    handleMobileMenuOpenChange(false);
-  }, [handleMobileMenuOpenChange]);
-
+  const locale = useBrowserLocale();
   const title =
     getNonEmptyText(winner.drop.title) ??
     getMetadataValue(winner, "title") ??
-    "Artwork Title";
+    t(locale, "memes.quickVote.untitledSubmission");
   const description =
     getNonEmptyText(winner.drop.parts.at(0)?.content) ??
     getMetadataValue(winner, "description") ??
@@ -207,19 +141,15 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
     ? "tw-text-rose-400"
     : "tw-text-iron-50";
 
-  // Convert the drop to ExtendedDrop using the helper function
   const extendedDrop = convertApiDropToExtendedDrop(winner.drop);
-
-  const handleClick = React.useCallback(
-    (event: React.MouseEvent<HTMLDivElement>) => {
-      if (!isClickFromCardDom(event)) {
-        return;
-      }
-
-      onDropClick(extendedDrop);
-    },
-    [extendedDrop, onDropClick]
-  );
+  const {
+    hasTouchScreen,
+    openDrop,
+    handleClick,
+    handleClickCapture,
+    touchHandlers,
+    menu,
+  } = useWaveWinnerMenu(extendedDrop, onDropClick);
 
   const author = (
     <div className="tw-order-1 tw-px-[13px] tw-pb-[13px] md:tw-order-none md:tw-border-x-0 md:tw-border-b md:tw-border-t-0 md:tw-border-solid md:tw-border-white/5 md:tw-py-[8px]">
@@ -351,9 +281,14 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
       data-testid="memes-winner-card"
       onClickCapture={handleClickCapture}
       onClick={handleClick}
-      className="touch-select-none tw-w-full tw-cursor-pointer tw-rounded-xl tw-transition-all tw-duration-300 tw-ease-out"
+      className="touch-select-none tw-relative tw-isolate tw-w-full tw-cursor-pointer tw-rounded-xl tw-transition-all tw-duration-300 tw-ease-out"
     >
-      <div className="tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-iron-900 tw-bg-iron-950 tw-transition-all tw-duration-200 tw-ease-out desktop-hover:hover:tw-border-white/10">
+      <DropCardOpenButton
+        title={title}
+        serialNo={winner.drop.serial_no}
+        onOpen={openDrop}
+      />
+      <div className="tw-relative tw-z-0 tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-iron-900 tw-bg-iron-950 tw-transition-all tw-duration-200 tw-ease-out desktop-hover:hover:tw-border-white/10">
         <div className="tw-flex tw-flex-col" {...touchHandlers}>
           {!phoneLayout && (
             <>
@@ -387,7 +322,7 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
                     data-wave-vote-total
                     className="tw-whitespace-nowrap tw-text-label tw-font-medium tw-uppercase tw-tracking-ordinal tw-text-iron-500"
                   >
-                    {creditType} {WAVE_VOTE_STATS_LABELS.TOTAL}
+                    {creditType} {t(locale, "waves.myVotes.total")}
                   </span>
                 </div>
 
@@ -395,7 +330,7 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
                   <div className="tw-flex tw-items-center tw-gap-1.5 tw-whitespace-nowrap tw-text-sm tw-leading-5">
                     <div className="tw-flex tw-items-baseline tw-gap-x-1">
                       <span className="tw-font-normal tw-text-iron-400">
-                        {WAVE_VOTE_STATS_LABELS.YOUR_VOTES}:
+                        {t(locale, "waves.myVotes.yourVotes")}:
                       </span>
                       <span className={`tw-font-medium ${userVoteClass}`}>
                         {isUserVoteNegative && "-"}
@@ -411,17 +346,30 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
 
               <div
                 data-testid="memes-winner-voters"
-                className="tw-flex tw-items-center tw-gap-2 tw-whitespace-nowrap tw-text-sm tw-leading-5 md:tw-ml-auto"
+                className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-2 tw-whitespace-nowrap tw-text-sm tw-leading-5 md:tw-ml-auto"
               >
                 {topVoters.length > 0 && (
-                  <div className="tw-flex tw-items-center -tw-space-x-2">
+                  <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-1">
                     {topVoters.map((voter) => (
-                      <React.Fragment key={voter.profile.handle}>
+                      <React.Fragment key={voter.profile.id}>
                         <Link
                           href={`/${voter.profile.handle ?? voter.profile.id}`}
+                          lang={getMessageLocale(
+                            locale,
+                            "waves.leaderboard.grid.authorProfile"
+                          )}
+                          aria-label={t(
+                            locale,
+                            "waves.leaderboard.grid.authorProfile",
+                            {
+                              author:
+                                voter.profile.handle ??
+                                voter.profile.primary_address,
+                            }
+                          )}
                           onClick={(e) => e.stopPropagation()}
                           scroll={false}
-                          className="tw-transition-transform desktop-hover:hover:tw-translate-y-[-2px]"
+                          className="tw-flex tw-size-6 tw-rounded-md tw-transition-transform focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 desktop-hover:hover:tw-translate-y-[-2px]"
                           data-tooltip-id={`voter-${voter.profile.handle ?? voter.profile.primary_address}-${voter.rating}`}
                         >
                           {voter.profile.pfp ? (
@@ -431,9 +379,7 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
                                 voter.profile.pfp,
                                 ImageScale.W_AUTO_H_50
                               )}
-                              alt={`${
-                                voter.profile.handle ?? voter.profile.id
-                              }'s profile picture`}
+                              alt=""
                               width={24}
                               height={24}
                             />
@@ -465,43 +411,7 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
             </div>
           </div>
 
-          {/* Touch slide-up menu */}
-          {hasTouchScreen &&
-            createPortal(
-              <CommonDropdownItemsMobileWrapper
-                isOpen={isActive}
-                setOpen={handleMobileMenuOpenChange}
-              >
-                <div
-                  onClickCapture={handleMenuClickCapture}
-                  className="tw-grid tw-grid-cols-1 tw-gap-y-2"
-                >
-                  {/* Open drop option */}
-                  <WaveDropMobileMenuOpen
-                    drop={extendedDrop}
-                    onOpenChange={handleMobileMenuClose}
-                  />
-                  <WaveDropMobileMenuCopyLink
-                    drop={extendedDrop}
-                    onCopy={() => setIsActive(false)}
-                  />
-                  <ContentModerationDropActions
-                    drop={extendedDrop}
-                    mobile
-                    onReport={() => {
-                      handleMobileMenuClose();
-                      setIsReportOpen(true);
-                    }}
-                  />
-                </div>
-              </CommonDropdownItemsMobileWrapper>,
-              document.body
-            )}
-          <ReportDropModal
-            drop={extendedDrop}
-            isOpen={isReportOpen}
-            onClose={() => setIsReportOpen(false)}
-          />
+          {menu}
         </div>
       </div>
     </div>

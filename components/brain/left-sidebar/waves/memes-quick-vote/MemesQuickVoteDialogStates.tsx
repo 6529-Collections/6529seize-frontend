@@ -1,5 +1,8 @@
 "use client";
 
+import "@/i18n/namespaces/wave-stream-controls";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { CheckCircleIcon } from "@heroicons/react/24/solid";
 import type { ReactNode } from "react";
 import Button from "@/components/utils/button/Button";
@@ -58,6 +61,7 @@ export function MemesQuickVoteDialogDoneState({
   readonly onClose: () => void;
   readonly title: string;
 }) {
+  const locale = useBrowserLocale();
   return (
     <MemesQuickVoteDialogStatusState
       action={
@@ -68,7 +72,7 @@ export function MemesQuickVoteDialogDoneState({
           size="lg"
           className="tw-px-6"
         >
-          Close
+          {t(locale, "common.close")}
         </Button>
       }
       description={description}
@@ -87,11 +91,12 @@ export function MemesQuickVoteDialogDoneState({
 }
 
 export function MemesQuickVoteDialogRestartState() {
+  const locale = useBrowserLocale();
   return (
     <MemesQuickVoteDialogStatusState
       className="tw-animate-in tw-fade-in tw-duration-150"
-      description="You’ve reached the end of this round."
-      title="Starting over"
+      description={t(locale, "waves.streamControls.quickVote.roundEnd")}
+      title={t(locale, "waves.streamControls.quickVote.startingOverTitle")}
       visual={
         <div className="tw-relative tw-mx-auto tw-mb-8 tw-flex tw-size-24 tw-items-center tw-justify-center md:tw-size-28">
           <div className="tw-absolute tw-inset-0 tw-rounded-full tw-bg-primary-500/10 tw-blur-2xl" />
@@ -104,7 +109,9 @@ export function MemesQuickVoteDialogRestartState() {
       action={
         <div className="tw-inline-flex tw-items-center tw-gap-2 tw-rounded-full tw-border tw-border-solid tw-border-white/10 tw-bg-white/[0.04] tw-px-4 tw-py-2 tw-text-sm tw-font-medium tw-text-iron-300">
           <span className="tw-size-2 tw-rounded-full tw-bg-primary-400" />
-          <span>Loading next memes...</span>
+          <span>
+            {t(locale, "waves.streamControls.quickVote.loadingNextMemes")}
+          </span>
         </div>
       }
     />
@@ -116,17 +123,18 @@ export function MemesQuickVoteDialogErrorState({
 }: {
   readonly onRetry: () => void;
 }) {
+  const locale = useBrowserLocale();
   return (
     <div className="tw-flex tw-min-h-full tw-items-center tw-justify-center tw-py-8">
       <div className="tw-w-full tw-max-w-xl tw-rounded-[1.75rem] tw-border tw-border-solid tw-border-white/10 tw-bg-white/[0.03] tw-px-6 tw-py-10 tw-text-center tw-shadow-[0_24px_60px_rgba(0,0,0,0.35)] tw-backdrop-blur-sm">
         <p className="tw-mb-2 tw-text-lg tw-font-semibold tw-text-white">
-          Couldn&apos;t load quick vote
+          {t(locale, "waves.streamControls.quickVote.loadError")}
         </p>
         <p className="tw-mb-4 tw-text-sm tw-text-iron-400">
-          Quick vote couldn&apos;t load the next meme. Try again.
+          {t(locale, "waves.streamControls.quickVote.nextMemeLoadError")}
         </p>
         <Button onClick={onRetry} variant="tertiary" size="sm">
-          Try again
+          {t(locale, "common.tryAgain")}
         </Button>
       </div>
     </div>

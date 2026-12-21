@@ -1,9 +1,33 @@
+import { t } from "@/i18n/messages";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
 import { CreateDropSubmit } from "@/components/waves/CreateDropSubmit";
 
 describe("CreateDropSubmit", () => {
+  it("uses the localized post action in the busy button name", () => {
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["es-ES"]);
+    try {
+      render(
+        <CreateDropSubmit
+          submitting
+          canSubmit={false}
+          isDropMode={false}
+          onDrop={jest.fn()}
+        />
+      );
+      const action = t("es-ES", "waves.composition.postAction");
+      const name = t("es-ES", "waves.composition.actionInProgress", { action });
+      expect(action).not.toBe("Post");
+      expect(name).toContain(action);
+      expect(name).not.toContain("in progress");
+      expect(screen.getByRole("button", { name })).toBeDisabled();
+    } finally {
+      languages.mockRestore();
+    }
+  });
+
   it("renders drop text and triggers callback", async () => {
     const onDrop = jest.fn();
     const user = userEvent.setup();

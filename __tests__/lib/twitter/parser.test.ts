@@ -87,6 +87,69 @@ describe("Twitter preview parsing", () => {
     });
   });
 
+  it("keeps direct paragraph text, the first quoted media and the last quoted link", () => {
+    const preview = parseTwitterOEmbed(
+      {
+        html: `<p>Introduction <a href="https://pic.twitter.com/intro">Photo</a></p>
+          <blockquote>
+            <p>One &amp; two <span>by Artist</span><br>Three</p>
+            <p><a href="https://t.co/first"><span>pic.twitter.com/photo</span></a></p>
+            <a href="https://x.com/artist/status/42">Earlier</a>
+          </blockquote>
+          <blockquote>
+            <p><a href="https://pic.twitter.com/second">Photo</a></p>
+            <a href="https://x.com/artist/status/43"><time>June <b>2</b></time></a>
+          </blockquote>
+          <a href="https://x.com/artist">Profile</a>`,
+      },
+      "https://x.com/i/status/43",
+      "43"
+    );
+
+    expect(preview).toEqual({
+      tweetId: "43",
+      url: "https://x.com/artist/status/43",
+      authorHandle: "artist",
+      text: "One & two\nThree",
+      mediaLink: "https://t.co/first",
+      createdAtText: "June 2",
+    });
+  });
+
+  it("keeps template content separate from its surrounding quote and paragraph", () => {
+    const source = "https://x.com/artist/status/43";
+    const preview = parseTwitterOEmbed(
+      {
+        html: `<blockquote>
+          <template><p>Sample</p></template>
+          <p>Title <template><a href="https://pic.twitter.com/sample">Sample</a></template> text</p>
+        </blockquote>`,
+      },
+      source,
+      "43"
+    );
+    expect(preview).toEqual({
+      tweetId: "43",
+      url: source,
+      authorHandle: "artist",
+      text: "Title  text",
+    });
+  });
+
+  it("keeps the source link and an empty first paragraph when there is no quoted link", () => {
+    const source = "https://x.com/artist/status/43";
+    const preview = parseTwitterOEmbed(
+      { html: "<blockquote><p></p><p>Later</p></blockquote>" },
+      source,
+      "43"
+    );
+    expect(preview).toEqual({
+      tweetId: "43",
+      url: source,
+      authorHandle: "artist",
+    });
+  });
+
   it("ignores media-looking text when it is not a pic.twitter.com URL", () => {
     const preview = parseTwitterOEmbed(
       {

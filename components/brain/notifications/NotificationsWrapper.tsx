@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import { useCallback, useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -48,6 +51,7 @@ export default function NotificationsWrapper({
   setActiveDrop,
   markNotificationIdsAsRead,
 }: NotificationsWrapperProps) {
+  const locale = useBrowserLocale();
   const router = useRouter();
   const { isApp } = useDeviceInfo();
   const prefetchWaveData = usePrefetchWaveData();
@@ -132,7 +136,12 @@ export default function NotificationsWrapper({
         <div className="tw-flex tw-w-full tw-justify-center tw-py-3">
           <div className="tw-flex tw-items-center tw-gap-2 tw-text-xs tw-uppercase tw-tracking-wide tw-text-iron-400">
             <span className="tw-inline-flex tw-h-4 tw-w-4 tw-animate-spin tw-rounded-full tw-border-2 tw-border-iron-400 tw-border-t-transparent" />
-            <span>Loading older notifications...</span>
+            <span>
+              {t(
+                locale,
+                "waves.streamControls.notifications.olderNotificationsLoadingStatus"
+              )}
+            </span>
           </div>
         </div>
       )}

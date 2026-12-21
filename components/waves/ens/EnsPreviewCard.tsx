@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-link-previews";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import {
   withDisplayTimeZone,
@@ -224,6 +227,7 @@ const renderOwnership = (
 };
 
 const NameCard = ({ preview }: { readonly preview: EnsNamePreview }) => {
+  const locale = useBrowserLocale();
   const zone = useDisplayTimeZone();
   const {
     name,
@@ -244,7 +248,7 @@ const NameCard = ({ preview }: { readonly preview: EnsNamePreview }) => {
         {renderAvatar(avatarUrl, `${name} avatar`)}
         <div className="tw-flex tw-flex-1 tw-flex-col tw-gap-1">
           <span className="tw-text-xs tw-font-semibold tw-uppercase tw-text-primary-300">
-            ENS Name
+            {t(locale, "waves.linkPreview.ens.nameLabel")}
           </span>
           <span className="tw-text-xl tw-font-semibold tw-text-iron-50">
             {name}
@@ -284,6 +288,7 @@ const NameCard = ({ preview }: { readonly preview: EnsNamePreview }) => {
 };
 
 const AddressCard = ({ preview }: { readonly preview: EnsAddressPreview }) => {
+  const locale = useBrowserLocale();
   const { address, primaryName, forwardMatch, avatarUrl, links } = preview;
   const formattedAddress = formatAddress(address);
 
@@ -296,7 +301,7 @@ const AddressCard = ({ preview }: { readonly preview: EnsAddressPreview }) => {
         {renderAvatar(avatarUrl, `${address} avatar`)}
         <div className="tw-flex tw-flex-1 tw-flex-col tw-gap-1">
           <span className="tw-text-xs tw-font-semibold tw-uppercase tw-text-primary-300">
-            ENS Reverse Record
+            {t(locale, "waves.linkPreview.ens.reverseRecordLabel")}
           </span>
           <span className="tw-text-xl tw-font-semibold tw-text-iron-50">
             {formattedAddress}
@@ -319,8 +324,8 @@ const AddressCard = ({ preview }: { readonly preview: EnsAddressPreview }) => {
           )}
           <span className="tw-text-xs tw-font-medium tw-text-iron-400">
             {forwardMatch
-              ? "Forward resolution verified"
-              : "Forward resolution not verified"}
+              ? t(locale, "waveLinkPreviews.forwardResolutionVerified")
+              : t(locale, "waveLinkPreviews.forwardResolutionNotVerified")}
           </span>
         </div>
       </div>
@@ -334,6 +339,7 @@ const AddressCard = ({ preview }: { readonly preview: EnsAddressPreview }) => {
 };
 
 const ContentCard = ({ preview }: { readonly preview: EnsContentPreview }) => {
+  const locale = useBrowserLocale();
   const { name, contenthash, links } = preview;
 
   return (
@@ -343,7 +349,7 @@ const ContentCard = ({ preview }: { readonly preview: EnsContentPreview }) => {
     >
       <div className="tw-flex tw-flex-col tw-gap-1">
         <span className="tw-text-xs tw-font-semibold tw-uppercase tw-text-primary-300">
-          ENS Contenthash
+          {t(locale, "waves.linkPreview.ens.contenthashLabel")}
         </span>
         <span className="tw-text-xl tw-font-semibold tw-text-iron-50">
           {name}

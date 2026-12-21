@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/profile-display";
 
 import { AuthContext } from "@/components/auth/Auth";
 import type { SubscriptionDetails } from "@/generated/models/SubscriptionDetails";
@@ -116,17 +117,17 @@ export default function UserPageSubscriptionsEditionPreference(
       setIsAllEditions(responseAllEditions);
       setToast({
         type: "success",
-        title: "Edition preference updated.",
+        title: t(locale, "profileDisplay.editionPreferenceUpdated"),
         description: responseAllEditions
-          ? "All eligible editions are included."
-          : "One edition is included.",
+          ? t(locale, "profileDisplay.allEligibleEditionsIncluded")
+          : t(locale, "profileDisplay.oneEditionIncluded"),
       });
       props.refresh();
     } catch (e) {
       setToast({
         type: "error",
-        title: "Couldn't update edition preference.",
-        description: "Please try again.",
+        title: t(locale, "profileDisplay.editionPreferenceUpdateFailed"),
+        description: t(locale, "profileDisplay.retryPrompt"),
         details: getToastErrorDetails(e, "Could not set edition preference."),
       });
     } finally {

@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { Tooltip } from "react-tooltip";
 import { useId } from "react";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
@@ -18,6 +20,7 @@ export default function CreateWaveOutcomesRowRepApprove({
   readonly outcome: CreateWaveOutcomeConfig;
   readonly removeOutcome: () => void;
 }) {
+  const locale = useBrowserLocale();
   const tooltipId = useId();
 
   return (
@@ -44,7 +47,7 @@ export default function CreateWaveOutcomesRowRepApprove({
             <button
               type="button"
               onClick={removeOutcome}
-              aria-label="Remove"
+              aria-label={t(locale, "waves.create.outcomes.remove")}
               className={CREATE_WAVE_OUTCOME_ROW_ACTION_CLASSES}
             >
               <svg

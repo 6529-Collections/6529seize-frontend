@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/emma";
 
 import Pagination from "@/components/pagination/Pagination";
 import { MEMES_CONTRACT } from "@/constants/constants";
@@ -47,7 +48,7 @@ export default function CommunityDownloadsSubscriptions() {
   }, [page]);
 
   return (
-    <DownloadsLayout title="Meme Subscriptions">
+    <DownloadsLayout title={t(locale, "emma.labelMemeSubscriptions")}>
       <DownloadsTable
         data={downloads}
         columns={[

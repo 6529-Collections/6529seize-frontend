@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-results-panel";
 import type { CommonSelectItem } from "@/components/utils/select/CommonSelect";
 import CommonDropdown from "@/components/utils/select/dropdown/CommonDropdown";
 import { WaveDropsLeaderboardSort } from "@/hooks/useWaveDropsLeaderboard";
@@ -180,6 +183,7 @@ export const WaveleaderboardSort: React.FC<WaveleaderboardSortProps> = ({
   items = WAVE_LEADERBOARD_SORT_ITEMS,
   telemetryScope,
 }) => {
+  const locale = useBrowserLocale();
   const placement =
     mode === "tabs" ? "leaderboard_tabs" : "leaderboard_dropdown";
   const { ref: featureUsageRef, activate } = useWaveFeatureUsage(
@@ -193,7 +197,7 @@ export const WaveleaderboardSort: React.FC<WaveleaderboardSortProps> = ({
       <div
         role="tablist"
         ref={featureUsageRef}
-        aria-label="Sort options"
+        aria-label={t(locale, "waves.resultsPanel.leaderboard.sortOptions")}
         className={`tw-box-border tw-flex tw-h-[38px] tw-flex-shrink-0 tw-items-center [&_[role=tab]]:tw-text-meta ${CONNECTED_TAB_LIST_CLASSES} ${isMainStage ? "" : "tw-backdrop-blur"}`}
       >
         {items.map((item) => (
@@ -229,7 +233,7 @@ export const WaveleaderboardSort: React.FC<WaveleaderboardSortProps> = ({
       <CommonDropdown<WaveDropsLeaderboardSort>
         items={items}
         activeItem={sort}
-        filterLabel="Sort"
+        filterLabel={t(locale, "waveResultsPanel.sort")}
         setSelected={onSortChange}
         onItemSelection={(value, element, isTrusted) => {
           activate(

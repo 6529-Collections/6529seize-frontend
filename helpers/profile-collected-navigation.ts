@@ -1,4 +1,5 @@
 import { CollectedCollectionType } from "@/entities/IProfile";
+import { resolveExplicitLocale } from "@/i18n/locales";
 
 export const PROFILE_COLLECTED_RETURN_PARAM = "returnTo";
 
@@ -244,6 +245,15 @@ export function buildCollectedCardHref({
   const params = new URLSearchParams({
     [PROFILE_COLLECTED_RETURN_PARAM]: anchoredReturnTo,
   });
+  if (
+    collection === CollectedCollectionType.MEMES ||
+    collection === CollectedCollectionType.MEMELAB
+  ) {
+    const locale = resolveExplicitLocale(
+      new URL(returnContext.href, SAFE_URL_BASE).searchParams
+    );
+    if (locale) params.set("locale", locale);
+  }
   return `${tokenPath}?${params.toString()}`;
 }
 

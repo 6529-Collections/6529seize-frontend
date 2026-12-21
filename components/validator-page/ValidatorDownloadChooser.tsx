@@ -6,6 +6,11 @@ import {
 } from "@heroicons/react/24/outline";
 import { useId, useState } from "react";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { getMessageLocale, t } from "@/i18n/messages";
+import "@/i18n/namespaces/validator-guide";
+import type { MessageLocale } from "@/i18n/locales";
+import { fileText } from "./validatorFileText";
 import type { VisitorPlatform } from "@/lib/validator-page/detectSystem";
 import type { ValidatorInstallerKind } from "@/lib/validator-page/releaseFiles";
 import { useVisitorPlatform } from "./useVisitorPlatform";
@@ -43,13 +48,18 @@ const SYSTEM_NAMES: Record<ValidatorInstallerKind, string> = {
 };
 
 function buttonLabel(
+  locale: MessageLocale,
   option: ValidatorDownloadOption,
   bothLinux: boolean
 ): string {
   if (bothLinux) {
-    return `Download for Linux, ${option.kind === "deb-arm64" ? "ARM64" : "x86-64"}`;
+    return t(locale, "validator.guide.linuxDownload", {
+      cpu: option.kind === "deb-arm64" ? "ARM64" : "x86-64",
+    });
   }
-  return `Download for ${SYSTEM_NAMES[option.kind]}`;
+  return t(locale, "validator.guide.download", {
+    system: SYSTEM_NAMES[option.kind],
+  });
 }
 
 /**
@@ -68,6 +78,8 @@ export default function ValidatorDownloadChooser({
   readonly options: readonly ValidatorDownloadOption[];
   readonly initial: VisitorPlatform;
 }) {
+  const locale = useBrowserLocale();
+  const appImageLabel = t(locale, "validator.guide.appImage");
   const platform = useVisitorPlatform(initial);
   const [showAll, setShowAll] = useState(false);
   const listId = useId();
@@ -85,7 +97,7 @@ export default function ValidatorDownloadChooser({
       : undefined;
 
   return (
-    <div>
+    <div lang={getMessageLocale(locale, "validator.guide.download")}>
       <div
         className={`tw-grid tw-gap-4 ${primary.length > 1 ? "sm:tw-grid-cols-2" : "sm:tw-max-w-md"}`}
       >
@@ -94,15 +106,15 @@ export default function ValidatorDownloadChooser({
             <a
               href={option.href}
               className={PRIMARY_BUTTON}
-              aria-label={`${buttonLabel(option, bothLinux)}, ${option.fileName}`}
+              aria-label={`${buttonLabel(locale, option, bothLinux)}, ${option.fileName}`}
             >
               <ArrowDownTrayIcon aria-hidden="true" className="tw-size-6" />
-              {buttonLabel(option, bothLinux)}
+              {buttonLabel(locale, option, bothLinux)}
             </a>
             <p className="tw-m-0 tw-text-center tw-text-sm tw-leading-6 tw-text-iron-400">
               <span className="tw-font-mono tw-text-iron-200">{version}</span>
               {" · "}
-              {option.summary}
+              {fileText(locale, option.summary)}
               {option.size && ` · ${option.size}`}
             </p>
           </div>
@@ -110,22 +122,21 @@ export default function ValidatorDownloadChooser({
       </div>
       {bothLinux && (
         <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-leading-6 tw-text-iron-300">
-          On a Raspberry Pi or another ARM computer, choose ARM64.
+          {t(locale, "validator.guide.arm")}
         </p>
       )}
       {appImage && (
         <div className="tw-mt-3 tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-2">
           <span className="tw-text-sm tw-leading-6 tw-text-iron-300">
-            The .deb is for Ubuntu, Debian, Mint and Raspberry Pi OS. On Fedora
-            or another Linux on Intel or AMD:
+            {t(locale, "validator.guide.deb")}
           </span>
           <a
             href={appImage.href}
             className={SECONDARY_BUTTON}
-            aria-label={`Download the AppImage, ${appImage.fileName}`}
+            aria-label={`${appImageLabel}, ${appImage.fileName}`}
           >
             <ArrowDownTrayIcon aria-hidden="true" className="tw-size-4" />
-            Download the AppImage
+            {appImageLabel}
           </a>
         </div>
       )}
@@ -136,7 +147,7 @@ export default function ValidatorDownloadChooser({
         aria-controls={listId}
         onClick={() => setShowAll((value) => !value)}
       >
-        Other systems
+        {t(locale, "validator.guide.other")}
         <ChevronDownIcon
           aria-hidden="true"
           className={`tw-size-4 tw-transition ${showAll ? "tw-rotate-180" : ""}`}

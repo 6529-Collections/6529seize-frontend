@@ -1,6 +1,15 @@
 import { PtdhTooManyError } from "@/lib/chain-ptdh/gateway";
-import { subscribeToDisplay } from "@/services/api/network-display";
-import { QueryClient, QueryObserver } from "@tanstack/react-query";
+import {
+  observeGivenRatings,
+  profileDisplay,
+  reportNetworkDisplay,
+  subscribeToDisplay,
+} from "@/services/api/network-display";
+import {
+  InfiniteQueryObserver,
+  QueryClient,
+  QueryObserver,
+} from "@tanstack/react-query";
 import { followCanonicalDisplay } from "@/components/react-query-wrapper/canonicalDisplay";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 jest.mock("@/lib/chain-identity/config", () => ({
@@ -45,6 +54,8 @@ it("updates the open recipient and visitor views without an outgoing write, then
     [QueryKey.PROXY_TDH, "lists", null, "0xabc"],
     [QueryKey.WAVE_POLLS, "abc"],
     [QueryKey.DROP, "chain-poll", "drop-1"],
+    [QueryKey.COMPETITION_RESOURCE, "d", "voters", "display"],
+    [QueryKey.COMPETITION_RESOURCE, "d", "activity", "display"],
   ];
   const observe = (queryKey: readonly unknown[]) =>
     new QueryObserver(client, {
@@ -62,6 +73,8 @@ it("updates the open recipient and visitor views without an outgoing write, then
     (part) => [QueryKey.PROXY_TDH, part, "alice"]
   );
   excluded.push(
+    [QueryKey.COMPETITION_RESOURCE, "d", "votes/me"],
+    [QueryKey.COMPETITION_RESOURCE, "d", "voters"],
     [QueryKey.CHAIN_IDENTITY, "identity-page", "control", "alice"],
     [QueryKey.CHAIN_IDENTITY, "transactions", "quote", "alice"],
     [QueryKey.CHAIN_IDENTITY, "session", "alice"]
@@ -321,3 +334,63 @@ it("does not repeat a fresh read or denied preview on the same stamp", async () 
     client.clear();
   }
 });
+
+it.each(["incoming", "outgoing"] as const)(
+  "drops a removed %s REP page warning only after the shorter list succeeds",
+  async (direction) => {
+    const client = new QueryClient();
+    const off = subscribeToDisplay("Alice", jest.fn());
+    const given = observeGivenRatings("Alice", "rep");
+    const stop = followCanonicalDisplay(client, async () => status("bb"));
+    const base = "https://example.test/api/profiles/alice/rep/categories?";
+    const url = base + "direction=" + direction + "&page=";
+    const other =
+      base + (direction === "incoming" ? "direction=outgoing&" : "") + "page=2";
+    let count = 3;
+    let fail = false;
+    const query = new InfiniteQueryObserver(client, {
+      queryKey: [
+        QueryKey.REP_CATEGORIES,
+        { handleOrWallet: "alice", direction },
+        null,
+      ],
+      initialPageParam: 1,
+      retry: false,
+      queryFn: async ({ pageParam }) => {
+        if (fail && pageParam === 2) throw new Error("unavailable");
+        reportNetworkDisplay(
+          url + pageParam,
+          pageParam === 1 ? "completed" : "finalized"
+        );
+        return { page: pageParam, next: pageParam < count };
+      },
+      getNextPageParam: (page) => (page.next ? page.page + 1 : undefined),
+    });
+    const unwatch = query.subscribe(() => undefined);
+    try {
+      await query.refetch();
+      await query.fetchNextPage();
+      await query.fetchNextPage();
+      expect(profileDisplay("alice")).toBe("finalized");
+      fail = true;
+      count = 2;
+      expect((await query.refetch()).isError).toBe(true);
+      expect(profileDisplay("alice")).toBe("finalized");
+      fail = false;
+      await query.refetch();
+      expect(profileDisplay("alice")).toBe("finalized");
+      reportNetworkDisplay(other, "finalized");
+      count = 1;
+      expect((await query.refetch()).data?.pages).toHaveLength(1);
+      expect(profileDisplay("alice")).toBe("finalized");
+      reportNetworkDisplay(other, "completed");
+      expect(profileDisplay("alice")).toBe("completed");
+    } finally {
+      unwatch();
+      stop?.();
+      given();
+      off();
+      client.clear();
+    }
+  }
+);

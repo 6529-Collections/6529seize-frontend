@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/network-browse";
 import type { ApiCommunityMemberOverview } from "@/generated/models/ApiCommunityMemberOverview";
 import {
   formatLargeNumber,
@@ -21,6 +24,7 @@ export default function CommunityMembersMobileCard({
   readonly member: ApiCommunityMemberOverview;
   readonly rank: number;
 }) {
+  const locale = useBrowserLocale();
   const isNotProfile = isEthereumAddress(member.detail_view_key);
   const isProfile = !isNotProfile;
   const textColorClass = isProfile ? "tw-text-iron-50" : "tw-text-iron-400";
@@ -42,7 +46,7 @@ export default function CommunityMembersMobileCard({
             {member.pfp && (
               <Image
                 src={getScaledImageUri(member.pfp, ImageScale.W_AUTO_H_50)}
-                alt={`${member.display} avatar`}
+                alt={t(locale, "common.avatar", { name: member.display })}
                 fill
                 unoptimized
                 className="tw-object-contain"
@@ -67,7 +71,9 @@ export default function CommunityMembersMobileCard({
         </div>
         {typeof member.last_activity === "number" && (
           <div className="tw-ml-auto tw-flex tw-items-center tw-gap-x-1 tw-self-start">
-            <span className="tw-text-xs tw-text-iron-400">Last Seen</span>
+            <span className="tw-text-xs tw-text-iron-400">
+              {t(locale, "networkBrowse.members.lastSeen")}
+            </span>
             <span className="tw-text-xs tw-text-iron-400">
               {getTimeAgoShort(member.last_activity, now, true)} ago
             </span>

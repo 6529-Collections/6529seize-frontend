@@ -1,7 +1,5 @@
-import {
-  fetchFollowingPage,
-  parseFollowingPage,
-} from "@/services/api/following";
+import { fetchFollowingPage } from "@/services/api/following";
+import { parseFollowingPage } from "@/services/api/following-page";
 import { commonApiFetch } from "@/services/api/common-api";
 
 jest.mock("@/services/api/common-api", () => ({ commonApiFetch: jest.fn() }));
@@ -51,6 +49,7 @@ describe("outgoing IDENTITY response boundary", () => {
     { ...target, handle: ".." },
     { ...target, pfp: {} },
     { ...target, level: "23" },
+    { ...target, level: Number.POSITIVE_INFINITY },
     { ...target, primary_address: null },
   ])(
     "rejects malformed targets instead of dropping rows or fabricating an empty list: %p",

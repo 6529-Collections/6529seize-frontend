@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-display";
 import {
   getDropdownTriggerClasses,
   DROPDOWN_CHEVRON_CLASSES,
@@ -24,6 +27,7 @@ export default function UserSettingsClassification({
   readonly onSelect: (selected: ApiProfileClassification) => void;
   readonly inlineOptions?: boolean | undefined;
 }) {
+  const locale = useBrowserLocale();
   const [isOpen, setIsOpen] = useState(false);
   const toggleOpen = () => setIsOpen((open) => !open);
   const listRef = useRef<HTMLDivElement>(null);
@@ -55,7 +59,7 @@ export default function UserSettingsClassification({
         id={labelId}
         className={`tw-block tw-text-sm tw-font-medium tw-leading-5 ${compact ? "tw-text-iron-100" : "tw-text-iron-200"}`}
       >
-        Profile classification
+        {t(locale, "profileDisplay.category.classification")}
       </div>
       <button
         ref={triggerRef}

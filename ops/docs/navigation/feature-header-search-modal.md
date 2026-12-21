@@ -9,6 +9,23 @@ The search control opens one of two clearly scoped experiences:
 - `Search messages` when opened from an active Wave. This view names the Wave
   and includes `Search all 6529` for switching scope.
 
+## Language and screen readers
+
+Search controls and result summaries use your
+[display language](flow-navigation-entry-and-switching.md#choose-a-display-language).
+Page names and their navigation paths follow the display language. You can
+still search for a page by its English name. Drop Forge titles and advanced
+message search use English. Search leaves names,
+artwork titles and your query unchanged.
+
+A supported `?locale=` value can change the language of
+[artwork sharing](../media/nft/feature-artwork-sharing.md) without changing
+the language of search.
+
+Use the result type tabs to narrow a search. When results arrive, screen
+readers can announce the count and query together. Use the arrow keys to
+move between results while typing. Press Escape to close search.
+
 ## Advanced message search
 
 Message search is available to everyone and has removable `in:` and `from:`

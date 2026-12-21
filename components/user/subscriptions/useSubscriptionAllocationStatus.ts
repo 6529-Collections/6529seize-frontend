@@ -6,7 +6,7 @@ import {
   commonApiFetch,
   getStructuredApiErrorStatus,
 } from "@/services/api/common-api";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 const ALLOCATION_REFRESH_INTERVAL = 60_000;
 
@@ -27,12 +27,22 @@ export function useSubscriptionAllocationStatus({
   waitForRefresh?: boolean;
   verifyAbsence?: boolean;
 }>) {
+  const queryClient = useQueryClient();
   const verification = verifyAbsence || waitForRefresh;
   const queryKey = [
     "consolidation-final-subscription",
     `${profileKey}-${contract}-${tokenId}`,
     ...(verifyAbsence ? ["coverage-verification"] : []),
     ...(waitForRefresh ? ["after-cutoff"] : []),
+  ];
+  // Publication is card-wide. The endpoint requires a wallet from the viewed
+  // consolidation, but the wallet's allocations do not establish publication.
+  const wallet = profileKey.split("-")[0] ?? "";
+  const publicationKey = [
+    "subscription-distribution-publication",
+    contract,
+    tokenId,
+    wallet,
   ];
   const fetchFinal = async ({ signal }: { signal: AbortSignal }) => {
     try {
@@ -52,7 +62,20 @@ export function useSubscriptionAllocationStatus({
     enabled: first && subscribed,
     ...(verification ? { refetchOnMount: "always" as const } : {}),
     retry: false,
-    refetchInterval: ALLOCATION_REFRESH_INTERVAL,
+    refetchInterval: ({ state }) => {
+      // The fresh post-publication check takes over polling after a 404.
+      // Keep the base poll while waiting for publication or recovering an error.
+      if (!verification || state.status !== "success" || state.data !== null) {
+        return ALLOCATION_REFRESH_INTERVAL;
+      }
+      const publication =
+        queryClient.getQueryData<ApiWalletDistributionAllocations>(
+          publicationKey
+        );
+      return publication?.has_distribution === true
+        ? false
+        : ALLOCATION_REFRESH_INTERVAL;
+    },
   });
 
   // A final row with no phase is still awaiting allocation processing. Only a
@@ -60,16 +83,8 @@ export function useSubscriptionAllocationStatus({
   // subscribed card was omitted from the finalized subscription list.
   const checkPublication =
     first && subscribed && finalQuery.isSuccess && finalQuery.data === null;
-  // Publication is card-wide. Use a wallet from the viewed consolidation only
-  // to satisfy the existing endpoint; its wallet allocations are not used here.
-  const wallet = profileKey.split("-")[0] ?? "";
   const publicationQuery = useQuery<ApiWalletDistributionAllocations>({
-    queryKey: [
-      "subscription-distribution-publication",
-      contract,
-      tokenId,
-      wallet,
-    ],
+    queryKey: publicationKey,
     queryFn: async ({ signal }) =>
       await commonApiFetch<ApiWalletDistributionAllocations>({
         endpoint: `distributions/${contract}/${tokenId}/wallet-allocations`,

@@ -1,13 +1,14 @@
 "use client";
 
-import {
-    AllowlistOperationCode,
-} from "@/components/allowlist-tool/allowlist-tool.types";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/emma";
+import { AllowlistOperationCode } from "@/components/allowlist-tool/allowlist-tool.types";
 import { downloadJsonFile } from "@/helpers/json-download.helpers";
 import { useContext, useState } from "react";
 import {
-    DistributionPlanToolContext,
-    DistributionPlanToolStep,
+  DistributionPlanToolContext,
+  DistributionPlanToolStep,
 } from "../DistributionPlanToolContext";
 
 const STEP_META: Record<
@@ -58,6 +59,7 @@ export default function StepHeader({
   title?: string | undefined;
   description?: string | undefined;
 }) {
+  const locale = useBrowserLocale();
   const { distributionPlan, operations, fetchOperations } = useContext(
     DistributionPlanToolContext
   );
@@ -106,9 +108,10 @@ export default function StepHeader({
     <div
       className={` ${
         step === DistributionPlanToolStep.CREATE_PLAN
-          ? "tw-max-w-2xl tw-mx-auto"
+          ? "tw-mx-auto tw-max-w-2xl"
           : ""
-      } tw-flex tw-flex-col tw-w-full`}>
+      } tw-flex tw-w-full tw-flex-col`}
+    >
       <div className="tw-flex tw-w-full tw-flex-col tw-items-start tw-gap-2 sm:tw-flex-row sm:tw-items-center sm:tw-justify-between">
         <h1 className="tw-mb-0 tw-min-w-0 tw-text-white">
           {STEP_META[step].title} {title}
@@ -117,14 +120,15 @@ export default function StepHeader({
           {step !== DistributionPlanToolStep.CREATE_PLAN && (
             <button
               type="button"
-              className="tw-group tw-whitespace-nowrap hover:tw-underline tw-flex tw-items-center tw-gap-x-2 tw-justify-center tw-relative tw-bg-transparent tw-border-none tw-py-2 tw-text-xs tw-font-medium tw-text-primary-300
-              tw-w-full tw-rounded-lg tw-transition tw-duration-300 tw-ease-out"
-              onClick={downloadOperations}>
+              className="tw-group tw-relative tw-flex tw-w-full tw-items-center tw-justify-center tw-gap-x-2 tw-whitespace-nowrap tw-rounded-lg tw-border-none tw-bg-transparent tw-py-2 tw-text-xs tw-font-medium tw-text-primary-300 tw-transition tw-duration-300 tw-ease-out hover:tw-underline"
+              onClick={downloadOperations}
+            >
               <svg
-                className="tw-flex-shrink-0 -tw-ml-0.5 tw-h-4 tw-w-4 group-hover:tw-translate-y-0.5 tw-transition tw-duration-300 tw-ease-out"
+                className="-tw-ml-0.5 tw-h-4 tw-w-4 tw-flex-shrink-0 tw-transition tw-duration-300 tw-ease-out group-hover:tw-translate-y-0.5"
                 viewBox="0 0 24 24"
                 fill="none"
-                xmlns="http://www.w3.org/2000/svg">
+                xmlns="http://www.w3.org/2000/svg"
+              >
                 <path
                   d="M21 15V16.2C21 17.8802 21 18.7202 20.673 19.362C20.3854 19.9265 19.9265 20.3854 19.362 20.673C18.7202 21 17.8802 21 16.2 21H7.8C6.11984 21 5.27976 21 4.63803 20.673C4.07354 20.3854 3.6146 19.9265 3.32698 19.362C3 18.7202 3 17.8802 3 16.2V15M17 10L12 15M12 15L7 10M12 15V3"
                   stroke="currentColor"
@@ -133,13 +137,13 @@ export default function StepHeader({
                   strokeLinejoin="round"
                 />
               </svg>
-              Download operations
+              {t(locale, "emma.plan.downloadOperations")}
             </button>
           )}
         </div>
       </div>
       <div className="tw-max-w-3xl">
-        <p className="tw-mb-0 tw-block tw-font-light tw-text-base tw-text-iron-400">
+        <p className="tw-mb-0 tw-block tw-text-base tw-font-light tw-text-iron-400">
           {STEP_META[step].description} {description}
         </p>
       </div>

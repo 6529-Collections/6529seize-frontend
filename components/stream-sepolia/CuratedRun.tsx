@@ -282,7 +282,7 @@ function CuratedSteps({
   return (
     <>
       <RunHeader files={files} curated newCollection={needsCollection} editions={draft.editions} prompts={prompts.count} />
-      <StepRunner
+      <StepRunner protectCreation
         steps={steps}
         context={run}
         startLabel={t(locale, "streamSepolia.create.go")}

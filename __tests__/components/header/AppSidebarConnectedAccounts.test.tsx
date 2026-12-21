@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { loadLocaleMessages } from "@/i18n/messages";
 import AppSidebarConnectedAccounts from "@/components/header/AppSidebarConnectedAccounts";
 import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
@@ -116,13 +117,36 @@ describe("AppSidebarConnectedAccounts", () => {
 
     render(<AppSidebarConnectedAccounts onNavigate={onNavigate} />);
     await userEvent.click(
-      screen.getByRole("button", { name: "Switch to second" })
+      screen.getByRole("button", { name: "Switch to second (0x2222...2222)" })
     );
 
     expect(switchAccount).toHaveBeenCalledWith(
       "0x2222222222222222222222222222222222222222"
     );
     expect(onNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  it("names the profile, abbreviated wallet and add action in Spanish", async () => {
+    await loadLocaleMessages("es-ES");
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["es-ES"]);
+    try {
+      render(<AppSidebarConnectedAccounts />);
+      const account = screen.getByRole("button", {
+        name: "Cambiar a second (0x2222...2222)",
+      });
+      expect(account).toBeInTheDocument();
+      expect(account).toHaveAttribute(
+        "title",
+        "second • Cuenta autorizada y monedero conectado"
+      );
+      expect(
+        screen.getByRole("button", { name: "Añadir perfil" })
+      ).toBeEnabled();
+    } finally {
+      languages.mockRestore();
+    }
   });
 
   it("requests the AUTOx50 derivative of a CDN profile picture", () => {
@@ -182,7 +206,7 @@ describe("AppSidebarConnectedAccounts", () => {
 
     render(<AppSidebarConnectedAccounts onNavigate={onNavigate} />);
     await userEvent.click(
-      screen.getByRole("button", { name: "Switch to second" })
+      screen.getByRole("button", { name: "Switch to second (0x2222...2222)" })
     );
 
     expect(onNavigate).not.toHaveBeenCalled();

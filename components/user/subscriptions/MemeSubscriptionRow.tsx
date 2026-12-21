@@ -1,6 +1,8 @@
 "use client";
 
+import "@/i18n/namespaces/profile-display";
 import "@/i18n/namespaces/subscription-rollover";
+
 import {
   getDropdownTriggerClasses,
   getEmbeddedDropdownClasses,
@@ -16,13 +18,15 @@ import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatUtcDate } from "@/i18n/format";
-import { t } from "@/i18n/messages";
+import { tRich, t } from "@/i18n/messages";
 import {
   commonApiPost,
   getStructuredApiErrorBody,
   getStructuredApiErrorCode,
   getStructuredApiErrorStatus,
 } from "@/services/api/common-api";
+import { faInfoCircle } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ChevronDownIcon } from "@heroicons/react/20/solid";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -32,6 +36,7 @@ import {
   useMemo,
   useState,
   type ReactElement,
+  type ReactNode,
 } from "react";
 import { Tooltip } from "react-tooltip";
 import Link from "next/link";
@@ -268,8 +273,8 @@ export default function MemeSubscriptionRow(
     } catch (e: unknown) {
       setToast({
         type: "error",
-        title: "Couldn't update this subscription.",
-        description: "Please try again.",
+        title: t(locale, "profileDisplay.subscriptionUpdateFailed"),
+        description: t(locale, "profileDisplay.retryPrompt"),
         details: getToastErrorDetails(
           e,
           "Could not change token subscription."
@@ -315,7 +320,7 @@ export default function MemeSubscriptionRow(
       const responseCount = response.count;
       setSavedEdit({ previousCount: subscribedCount, count: responseCount });
       setToast({
-        title: "Subscription count updated.",
+        title: t(locale, "profileDisplay.subscriptionCountUpdated"),
         description: `${props.title} #${props.subscription.token_id}: ${responseCount}.`,
         type: "success",
       });
@@ -331,10 +336,10 @@ export default function MemeSubscriptionRow(
       if (eligibilityChanged) props.refresh("eligibility");
       setToast({
         type: "error",
-        title: "Couldn't update subscription count.",
+        title: t(locale, "profileDisplay.subscriptionCountUpdateFailed"),
         description: eligibilityChanged
           ? t(locale, "subscriptions.upcoming.eligibilityChanged")
-          : "Please try again.",
+          : t(locale, "profileDisplay.retryPrompt"),
         details: getToastErrorDetails(
           e,
           "Could not update subscription count."
@@ -471,7 +476,7 @@ export default function MemeSubscriptionRow(
         </span>
         {showLimit && (
           <span
-            className={`tw-pl-1 tw-pr-3 tw-leading-none tw-text-iron-500 ${isCompact ? "tw-text-sm" : "tw-text-meta tw-font-medium"}`}
+            className={`tw-pl-1 tw-pr-3 tw-leading-none tw-text-iron-400 ${isCompact ? "tw-text-sm" : "tw-text-meta tw-font-medium"}`}
           >
             / {formatInteger(locale, props.eligibilityCount)}
           </span>
@@ -513,7 +518,14 @@ export default function MemeSubscriptionRow(
                 id={id}
                 checked={subscribed}
                 onChange={submit}
-                ariaLabel={`Toggle subscription for ${props.title} #${props.subscription.token_id}`}
+                ariaLabel={t(
+                  locale,
+                  "profileDisplay.toggleSubscriptionForTitleValue",
+                  {
+                    title: `${props.title}`,
+                    value: `${props.subscription.token_id}`,
+                  }
+                )}
               />
             </div>
           )}
@@ -543,11 +555,19 @@ export default function MemeSubscriptionRow(
     <span
       className={`tw-flex tw-flex-wrap tw-gap-x-5 tw-text-meta tw-font-normal tw-tabular-nums ${props.minting_today ? "tw-flex-col tw-gap-y-1.5 tw-leading-[19px] md:tw-flex-row md:tw-gap-y-0.5" : "tw-gap-y-1"}`}
     >
-      <span>Phase: {finalWithMetadata.phase}</span>
       <span>
-        Subscription Position:{" "}
-        {formatInteger(locale, finalWithMetadata.phasePosition)} /{" "}
-        {formatInteger(locale, finalWithMetadata.phaseSubscriptions)}
+        {t(locale, "profileDisplay.profilePhaseLabel")}{" "}
+        {finalWithMetadata.phase}
+      </span>
+      <span>
+        {tRich<ReactNode>(
+          locale,
+          "profileDisplay.subscriptionPositionValueOfValue",
+          {
+            value: formatInteger(locale, finalWithMetadata.phasePosition),
+            value2: formatInteger(locale, finalWithMetadata.phaseSubscriptions),
+          }
+        )}
       </span>
       <span>
         Airdrop Address: {formatAddress(finalWithMetadata.airdropAddress)}
@@ -583,7 +603,14 @@ export default function MemeSubscriptionRow(
             id={id}
             checked={subscribed}
             onChange={submit}
-            ariaLabel={`Toggle subscription for ${props.title} #${props.subscription.token_id}`}
+            ariaLabel={t(
+              locale,
+              "profileDisplay.toggleSubscriptionForTitleValue",
+              {
+                title: `${props.title}`,
+                value: `${props.subscription.token_id}`,
+              }
+            )}
           />
         )}
       </>

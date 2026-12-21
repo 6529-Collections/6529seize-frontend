@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/drop-media";
 import { getFileInfoFromUrl } from "@/helpers/file.helpers";
 import {
   saveFetchedBlobToDeviceInNativeApp,
@@ -55,6 +57,7 @@ export default function DropAttachmentDisplay({
   readonly safety?: AttachmentSafety | undefined;
   readonly disableMediaInteraction?: boolean | undefined;
 }) {
+  const locale = useBrowserLocale();
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
@@ -181,7 +184,7 @@ export default function DropAttachmentDisplay({
       console.error("Failed to download attachment", error);
 
       if (isCapacitor) {
-        setDownloadError("Unable to download attachment.");
+        setDownloadError(t(locale, "dropMedia.attachmentDownloadFailed"));
         return;
       }
 
@@ -286,10 +289,14 @@ export default function DropAttachmentDisplay({
                 onClick={() => setIsPreviewOpen((current) => !current)}
                 aria-label={
                   isPreviewOpen
-                    ? "Hide attachment preview"
-                    : "Render attachment preview"
+                    ? t(locale, "dropMedia.attachmentPreview.hideAttachment")
+                    : t(locale, "dropMedia.attachmentPreview.renderAttachment")
                 }
-                title={isPreviewOpen ? "Hide preview" : "Render preview"}
+                title={
+                  isPreviewOpen
+                    ? t(locale, "dropMedia.attachmentPreview.hide")
+                    : t(locale, "dropMedia.attachmentPreview.render")
+                }
                 className="tw-inline-flex tw-size-8 tw-items-center tw-justify-center tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800 tw-text-iron-100 tw-transition desktop-hover:hover:tw-bg-iron-700"
               >
                 {isPreviewOpen ? (
