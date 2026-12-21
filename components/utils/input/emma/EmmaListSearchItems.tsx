@@ -5,7 +5,7 @@ import { AuthContext } from "@/components/auth/Auth";
 import { useQuery } from "@tanstack/react-query";
 import type { AllowlistDescription } from "@/components/allowlist-tool/allowlist-tool.types";
 import { distributionPlanApiFetch } from "@/services/distribution-plan-api";
-import { AnimatePresence, LazyMotion, domAnimation, m } from "framer-motion";
+import { LazyMotion, domAnimation, m, useReducedMotion } from "framer-motion";
 import EmmaListSearchItemsContent from "./EmmaListSearchItemsContent";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 export default function EmmaListSearchItems({
@@ -27,6 +27,7 @@ export default function EmmaListSearchItems({
   readonly resultsLayout?: "inline" | "popover";
   readonly resultsId?: string;
 }) {
+  const reducedMotion = useReducedMotion();
   const { connectedProfile, requestAuth } = useContext(AuthContext);
   const { data, isFetching } = useQuery<AllowlistDescription[]>({
     queryKey: [
@@ -63,7 +64,7 @@ export default function EmmaListSearchItems({
       <ul className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-y-1 tw-px-2">
         <EmmaListSearchItemsContent
           selectedId={selectedId}
-          loading={isFetching}
+          loading={isFetching && !data}
           items={items}
           onSelect={onSelect}
           loadingLabel={loadingLabel}
@@ -79,21 +80,18 @@ export default function EmmaListSearchItems({
     return open ? <div className="tw-mt-1 tw-w-full">{content}</div> : null;
   }
 
+  if (!open) return null;
+
   return (
     <LazyMotion features={domAnimation}>
-      <AnimatePresence mode="wait" initial={false}>
-        {open && (
-          <m.div
-            className="tw-absolute tw-z-10 tw-mt-1 tw-w-full"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.2 }}
-          >
-            {content}
-          </m.div>
-        )}
-      </AnimatePresence>
+      <m.div
+        className="tw-absolute tw-z-10 tw-mt-1 tw-w-full"
+        initial={reducedMotion ? false : { opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2 }}
+      >
+        {content}
+      </m.div>
     </LazyMotion>
   );
 }

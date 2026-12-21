@@ -1,5 +1,8 @@
 "use client";
 
+import "@/i18n/namespaces/profile-display";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { ApiMemesLite } from "@/generated/models/ApiMemesLite";
 import { AnimatePresence, LazyMotion, domAnimation, m } from "framer-motion";
 import Image from "next/image";
@@ -15,6 +18,7 @@ export default function UserSettingsImgSelectMeme({
   readonly onMeme: (meme: ApiMemesLite) => void;
   readonly compact?: boolean;
 }) {
+  const locale = useBrowserLocale();
   const [input, setInput] = useState<string>("");
 
   const filteredMemes = useMemo(() => {
@@ -42,7 +46,7 @@ export default function UserSettingsImgSelectMeme({
         htmlFor="search-meme"
         className={`tw-block tw-font-medium tw-leading-5 ${compact ? "tw-text-xs tw-text-iron-400" : "tw-text-sm tw-text-iron-200"}`}
       >
-        Select Meme
+        {t(locale, "profileDisplay.controls.selectMeme")}
       </label>
       <div className="tw-group tw-relative tw-mt-2">
         <input
@@ -54,7 +58,7 @@ export default function UserSettingsImgSelectMeme({
           onFocus={() => setIsOpen(true)}
           aria-controls={isOpen ? "meme-search-results" : undefined}
           autoComplete="off"
-          placeholder="Search"
+          placeholder={t(locale, "common.search")}
           className={`tw-block tw-min-h-11 tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-py-3 tw-pl-11 tw-pr-4 tw-text-left tw-text-base tw-font-normal tw-text-iron-50 tw-caret-primary-400 tw-ring-1 tw-ring-inset tw-transition-colors tw-duration-150 tw-ease-out placeholder:tw-text-iron-500 hover:tw-ring-white/15 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-inset focus:tw-ring-primary-400 motion-reduce:tw-transition-none sm:tw-leading-6 ${compact ? "tw-bg-white/[0.025] tw-ring-white/[0.08]" : "tw-bg-iron-900 tw-shadow-inner tw-ring-white/10"}`}
         />
         <div className="tw-pointer-events-none tw-absolute tw-inset-y-0 tw-left-3.5 tw-flex tw-items-center">

@@ -417,7 +417,7 @@ const ArtworkStep: React.FC<ArtworkStepProps> = ({
                   submissionPhase === "processing"
                 }
               >
-                Cancel
+                {t(locale, "common.cancel")}
               </SecondaryButton>
             ) : (
               /* Keep this invisible div when button is not shown to maintain layout */

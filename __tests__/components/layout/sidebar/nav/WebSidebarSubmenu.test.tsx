@@ -52,6 +52,34 @@ describe("WebSidebarSubmenu", () => {
     expect(screen.getByRole("link", { name: "API" })).toBeInTheDocument();
   });
 
+  it("keeps the active flyout link focused when a group is translated", () => {
+    const flyout = (group: string, team: string) => (
+      <WebSidebarSubmenu
+        section={{
+          ...section,
+          subsections: [
+            {
+              key: "data",
+              name: group,
+              items: [{ name: team, href: "/open-data/team" }],
+            },
+          ],
+        }}
+        pathname="/open-data/team"
+        onClose={jest.fn()}
+      />
+    );
+    const { rerender } = render(flyout("Open Data", "Team"));
+    const original = screen.getByRole("link", { name: "Team" });
+    original.focus();
+    rerender(flyout("Datos abiertos", "Equipo"));
+    const translated = screen.getByRole("link", { name: "Equipo" });
+    expect(translated).toBe(original);
+    expect(translated).toHaveFocus();
+    expect(translated).toHaveAttribute("aria-current", "page");
+    expect(translated).toHaveAttribute("href", "/open-data/team");
+  });
+
   it("closes after navigation", () => {
     const onClose = jest.fn();
 

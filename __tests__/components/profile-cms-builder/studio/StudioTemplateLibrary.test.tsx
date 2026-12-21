@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import StudioTemplateLibrary from "@/components/profile-cms-builder/studio/StudioTemplateLibrary";
+import { loadLocaleMessages, t } from "@/i18n/messages";
 import * as templates from "@/lib/profile-cms/studio/templates";
 
 jest.mock("@/components/profile-cms/CmsSiteRenderer", () => ({
@@ -70,4 +71,34 @@ it("uses the selected full preview and safely exits when its handle becomes inva
     screen.queryByRole("button", { name: "Use this template: Artist" })
   ).not.toBeInTheDocument();
   expect(instantiate).not.toHaveBeenCalled();
+});
+
+it("localizes picker and preview labels while preserving template blocks", async () => {
+  await loadLocaleMessages("de-DE");
+  const name = t("de-DE", "profileCms.builder.templateName.artist");
+  expect(name).not.toBe("Artist");
+  const preview = t("de-DE", "profileCms.studio.previewTemplate", { name });
+  const use = t("de-DE", "profileCms.studio.useTemplateNamed", { name });
+  const onUse = jest.fn();
+  render(
+    <StudioTemplateLibrary handle="example" locale="de-DE" onUse={onUse} />
+  );
+  expect(screen.getByRole("heading", { name })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: use })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: preview }));
+  expect(screen.getByText(name)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: use }));
+  const original = templates.instantiateCmsStudioTemplate(
+    "artist-v2",
+    "example"
+  );
+  expect(onUse).toHaveBeenCalledWith(
+    expect.objectContaining({
+      payload: expect.objectContaining({
+        pages: original.payload.pages.map(({ blocks }) =>
+          expect.objectContaining({ blocks })
+        ),
+      }),
+    })
+  );
 });

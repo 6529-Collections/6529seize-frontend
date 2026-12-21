@@ -47,7 +47,7 @@ export class ApiProfileMin {
     'profile_wave_id': string | null;
     'is_wave_creator': boolean;
     /**
-    * Start of the first UTC day one of the identity\'s wallets was a 6529 Network validator, in milliseconds since the epoch. Present only while the identity is a validator.
+    * Start of the UTC day the identity\'s validator keys were named on the 6529 Network, in milliseconds since the epoch: the earliest such day among its own account and the wallets the chain binds to it. Present only while the identity is a validator.
     */
     'validator_since'?: number;
 

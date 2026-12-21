@@ -330,7 +330,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
         >
           <ArrowLeftIcon className="tw-size-4 tw-text-iron-400" />
           <span className="tw-whitespace-nowrap tw-text-xs tw-font-semibold tw-text-iron-400 sm:tw-text-sm">
-            My Stream
+            {t(locale, "wave.navigation.myStream")}
           </span>
         </button>
         <div className="tw-mx-1 tw-h-4 tw-w-px tw-flex-shrink-0 tw-self-center tw-bg-iron-700" />
@@ -628,7 +628,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
                       isActive: activeView === BrainView.WAVES,
                     })}
                   >
-                    Waves
+                    {t(locale, "navigation.primary.waves")}
                   </span>
                 </button>
               )}
@@ -647,7 +647,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
                       additionalClasses: "tw-relative",
                     })}
                   >
-                    <span>Messages</span>
+                    <span>{t(locale, "quickDm.listTitle")}</span>
                     {hasUnreadMessages && (
                       <div className="tw-absolute -tw-right-3 tw-top-0 tw-h-2 tw-w-2 tw-rounded-full tw-bg-red"></div>
                     )}
@@ -714,7 +714,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
                       additionalClasses: "tw-relative",
                     })}
                   >
-                    Notifications
+                    {t(locale, "navigation.account.notifications")}
                     {haveUnreadNotifications && (
                       <div className="tw-absolute -tw-right-1 -tw-top-1 tw-h-2 tw-w-2 tw-rounded-full tw-bg-red"></div>
                     )}

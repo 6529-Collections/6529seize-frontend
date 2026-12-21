@@ -71,6 +71,7 @@ export default function PushNotificationSettings({
   isOpen,
   onClose,
 }: PushNotificationSettingsProps) {
+  const locale = useBrowserLocale();
   const { setToast } = useAuth();
   const { isCapacitor, isIos, isActive } = useCapacitor();
   const showStorefront =
@@ -211,7 +212,7 @@ export default function PushNotificationSettings({
 
   return (
     <MobileWrapperDialog
-      title="Push Notifications"
+      title={t(locale, "appSidebar.pushNotifications")}
       isOpen={isOpen}
       onClose={onClose}
       fixedHeight
@@ -229,14 +230,17 @@ export default function PushNotificationSettings({
         {!isLoading && !currentSettings && (
           <div className="tw-flex-1 tw-py-8 tw-text-center">
             <p className="tw-text-sm tw-text-iron-400">
-              Unable to load notification settings.
+              {t(locale, "navigation.controls.notificationSettingsLoadError")}
             </p>
           </div>
         )}
         {!isLoading && currentSettings && (
           <>
             <p className="tw-flex-shrink-0 tw-px-4 tw-pt-4 tw-text-sm tw-text-iron-400 sm:tw-px-6">
-              Choose which notifications you want to receive on this device.
+              {t(
+                locale,
+                "navigation.controls.notificationSettingsInstructions"
+              )}
             </p>
 
             <div className="tw-relative tw-flex-1 tw-overflow-hidden">
@@ -282,7 +286,7 @@ export default function PushNotificationSettings({
             <div className="tw-flex-shrink-0 tw-border-t tw-border-iron-800 tw-bg-iron-950 tw-px-4 tw-py-4 sm:tw-px-6">
               {hasChanges && (
                 <p className="tw-mb-2 tw-text-center tw-text-xs tw-text-amber-400">
-                  Tap below to save your changes
+                  {t(locale, "navigation.controls.tapToSaveChangesPrompt")}
                 </p>
               )}
               <Button

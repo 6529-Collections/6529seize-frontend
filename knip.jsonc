@@ -197,7 +197,6 @@
       "identity-obj-proxy",
       "jest-environment-jsdom",
       "nodemon",
-      "@openapitools/openapi-generator-cli",
       "ts-jest",
       "ts-morph",
       "baseline-browser-mapping",

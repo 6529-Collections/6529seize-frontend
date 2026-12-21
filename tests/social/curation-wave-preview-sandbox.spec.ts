@@ -331,7 +331,7 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
     ).toBe(0);
     const close = await expectFloatingCloseButton(page);
     await expect(
-      section.getByRole("link", { name: "Show all brain activity" })
+      section.getByRole("link", { name: "Show all Brain activity" })
     ).toHaveAttribute("href", "/playwright/brain");
     await expectNoHorizontalOverflow(page);
     const scroller = page.getByRole("dialog").locator(".tw-overflow-y-auto");
@@ -529,7 +529,7 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
         card.getByRole("link", { name: "Open profile wave" })
       ).toBeVisible();
       await expect(
-        card.getByRole("link", { name: "Show all brain activity" })
+        card.getByRole("link", { name: "Show all Brain activity" })
       ).toBeVisible();
       await expectNoHorizontalOverflow(page);
     });

@@ -91,13 +91,14 @@ export async function updateCompetitionVoteInCache(
           }
         : old
   );
-  const updateContext = (old: ApiDropCompetitionContext) =>
-    old.entry?.id === entryId && old.vote_summary
-      ? {
-          ...old,
-          vote_summary: { ...old.vote_summary, user_vote: currentVote },
-        }
-      : old;
+  const updateContext = (old: ApiDropCompetitionContext) => {
+    if (old.entry?.id !== entryId || !old.vote_summary) return old;
+    const summary = { ...old.vote_summary, user_vote: currentVote };
+    // Invalidate only a previously supplied projection. A legacy read has
+    // no completed field, and zero is a real completed value.
+    if ("completed_user_vote" in summary) summary.completed_user_vote = null;
+    return { ...old, vote_summary: summary };
+  };
   client.setQueriesData<ApiDropCompetitionContext>(
     { queryKey: contextKey },
     (old) => (old ? updateContext(old) : old)
@@ -107,21 +108,13 @@ export async function updateCompetitionVoteInCache(
       { queryKey: [...resourceKey, projection, entryId, dropId] },
       (old) => {
         if (!old) return old;
+        const drop = updateOwnVote(old.drop, budget, currentVote);
         const known = old.drop.competition_context;
-        return {
-          ...old,
-          drop: {
-            ...updateOwnVote(old.drop, budget, currentVote),
-            ...(known?.viewer === viewer
-              ? {
-                  competition_context: {
-                    ...known,
-                    data: updateContext(known.data),
-                  },
-                }
-              : {}),
-          },
-        };
+        if (known?.viewer !== viewer || known.data.entry?.id !== entryId)
+          return { ...old, drop };
+        const context = { ...known, data: updateContext(known.data) };
+        delete context.personalVote;
+        return { ...old, drop: { ...drop, competition_context: context } };
       }
     );
   client.setQueriesData<InfiniteData<ApiCompetitionMyVotePage>>(

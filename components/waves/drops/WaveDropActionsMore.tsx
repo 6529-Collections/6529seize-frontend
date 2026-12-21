@@ -159,7 +159,7 @@ export default function WaveDropActionsMore({
   return (
     <>
       <DropActionTooltip
-        content={<span className="tw-text-xs">More</span>}
+        content={<span className="tw-text-xs">{t(locale, "common.more")}</span>}
         disabled={isOpen}
       >
         <IconButton
@@ -173,7 +173,7 @@ export default function WaveDropActionsMore({
             event.stopPropagation();
             handleOpenChange(!isOpen);
           }}
-          aria-label="More actions"
+          aria-label={t(locale, "common.moreActions")}
           aria-haspopup="true"
           aria-expanded={isOpen}
         >

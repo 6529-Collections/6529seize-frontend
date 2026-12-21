@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-drop-controls";
 import { Tooltip } from "react-tooltip";
 import type { ApiWaveRequiredMetadata } from "@/generated/models/ApiWaveRequiredMetadata";
 
@@ -6,13 +9,15 @@ export default function CreateDropContentMissingMetadataWarning({
 }: {
   readonly missingMetadata: ApiWaveRequiredMetadata[];
 }) {
+  const locale = useBrowserLocale();
+
   const TYPE_LABELS: Record<ApiWaveRequiredMetadata["type"], string> = {
     STRING: "text",
     NUMBER: "number",
   };
   return (
     <>
-      <div 
+      <div
         className="tw-inline-flex tw-items-center tw-gap-x-2"
         data-tooltip-id="missing-metadata-warning"
       >
@@ -32,13 +37,15 @@ export default function CreateDropContentMissingMetadataWarning({
           />
         </svg>
 
-        <span className="tw-text-xs tw-text-[#FEDF89]">Metadata is required</span>
+        <span className="tw-text-xs tw-text-[#FEDF89]">
+          {t(locale, "waveDropControls.metadataRequiredMessage")}
+        </span>
       </div>
-      <Tooltip 
+      <Tooltip
         id="missing-metadata-warning"
         style={{
           backgroundColor: "#1F2937",
-          color: "white", 
+          color: "white",
           padding: "4px 8px",
         }}
       >

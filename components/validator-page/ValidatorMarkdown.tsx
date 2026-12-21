@@ -27,34 +27,53 @@ function slugifyHeading(text: string): string {
 
 /** The page's second-level headings, for its table of contents. */
 export function getMarkdownSections(
-  markdown: string
+  markdown: string,
+  sourceMarkdown?: string
 ): { readonly id: string; readonly title: string }[] {
+  const ids = sourceMarkdown
+    ?.split("\n")
+    .filter((line) => line.startsWith("## "));
   return markdown
     .split("\n")
     .filter((line) => line.startsWith("## "))
-    .map((line) => {
+    .map((line, index) => {
       const title = line.slice(3).trim();
-      return { id: slugifyHeading(title), title };
+      return {
+        id: slugifyHeading(ids?.[index]?.slice(3).trim() ?? title),
+        title,
+      };
     });
 }
 
-const components: Components = {
-  h2: ({ children }) => (
+function Heading({
+  level,
+  id,
+  children,
+}: {
+  readonly level: "h2" | "h3";
+  readonly id?: string | undefined;
+  readonly children: ReactNode;
+}) {
+  return level === "h2" ? (
     <h2
-      id={slugifyHeading(textOf(children))}
+      id={id ?? slugifyHeading(textOf(children))}
       className="tw-mb-4 tw-mt-12 tw-scroll-mt-24 tw-text-2xl tw-font-semibold tw-leading-8 tw-tracking-tight tw-text-iron-50 first:tw-mt-0"
     >
       {children}
     </h2>
-  ),
-  h3: ({ children }) => (
+  ) : (
     <h3
-      id={slugifyHeading(textOf(children))}
+      id={id ?? slugifyHeading(textOf(children))}
       className="tw-mb-3 tw-mt-8 tw-scroll-mt-24 tw-text-lg tw-font-semibold tw-leading-7 tw-text-iron-50"
     >
       {children}
     </h3>
-  ),
+  );
+}
+
+const components: Components = {
+  h2: ({ children }) => <Heading level="h2">{children}</Heading>,
+  h3: ({ children }) => <Heading level="h3">{children}</Heading>,
   p: ({ children }) => (
     <p className="tw-mb-4 tw-text-base tw-leading-7 tw-text-iron-300">
       {children}
@@ -129,17 +148,68 @@ const components: Components = {
   ),
 };
 
+// Localised headings still point to the original bookmarks. Desktop guide and
+// issue headings are plain text with occasional inline code.
+function headingComponents(markdown: string, source?: string): Components {
+  if (!source || source === markdown) return components;
+  const canonical = source.split("\n").filter((line) => /^###? /.test(line));
+  const ids = new Map<number | string, string>();
+  let index = 0;
+  for (const [line, value] of markdown.split("\n").entries()) {
+    if (!/^###? /.test(value)) continue;
+    const heading = canonical[index++];
+    if (heading) {
+      const id = slugifyHeading(heading.replaceAll("`", ""));
+      ids.set(line + 1, id);
+      ids.set(
+        value
+          .replace(/^###? /, "")
+          .replaceAll("`", "")
+          .trim(),
+        id
+      );
+    }
+  }
+  return {
+    ...components,
+    h2: ({ node, children }) => (
+      <Heading
+        level="h2"
+        id={
+          ids.get(node?.position?.start.line ?? 0) ?? ids.get(textOf(children))
+        }
+      >
+        {children}
+      </Heading>
+    ),
+    h3: ({ node, children }) => (
+      <Heading
+        level="h3"
+        id={
+          ids.get(node?.position?.start.line ?? 0) ?? ids.get(textOf(children))
+        }
+      >
+        {children}
+      </Heading>
+    ),
+  };
+}
+
 export default function ValidatorMarkdown({
   markdown,
+  sourceMarkdown,
+  lang,
 }: {
   readonly markdown: string;
+  readonly sourceMarkdown?: string | undefined;
+  readonly lang?: string | undefined;
 }) {
   return (
-    <div className="tw-w-full tw-min-w-0 tw-break-words">
+    <div lang={lang} className="tw-w-full tw-min-w-0 tw-break-words">
       <Markdown
         rehypePlugins={[[rehypeSanitize]]}
         remarkPlugins={[remarkGfm]}
-        components={components}
+        components={headingComponents(markdown, sourceMarkdown)}
       >
         {markdown}
       </Markdown>

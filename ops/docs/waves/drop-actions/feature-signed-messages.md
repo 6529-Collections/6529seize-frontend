@@ -457,8 +457,8 @@ post again."
 ## Limitations / Notes
 
 - Votes and ratings are not signed in this step.
-- Copy is available in en-US; other locales fall back to en-US until
-  translations are added.
+- Signed message notices, prompts and device security labels follow browser
+  preferences where translations exist. Missing text appears in US English.
 
 ## Localization exceptions
 
@@ -472,17 +472,6 @@ post again."
 | User impact               | Wallet users in other locales read the grant statement in English                                                                                                                                                                                   |
 | Owner or follow-up        | Frontend and backend maintainers jointly; the text is a signed commitment that both sides render and compare byte for byte, so it is not translatable through the message system                                                                    |
 | Expected remediation      | If localized statements are wanted, add them as new versioned statement templates on both sides (with vectors), never by interpolating translated copy into the current one                                                                         |
-
-### Signed messages UI
-
-| Field                     | Current exception                                                                                                                                                                                                                                                                                                                                                          |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Route or component        | `components/device-signing/SignedMessagesNotice.tsx`, `components/device-signing/SignedWriteDecisionHost.tsx`, Preferences Devices & security tab (`/preferences?tab=security`, copy in `i18n/messages/devices-security.ts`), `components/waves/drops/signature/DropSignatureDialog.tsx`, `components/waves/drops/signature/DropGroupSignatureDialog.tsx`, `components/waves/drops/signature/DropAuthorSignedMarker.tsx` |
-| Untranslated surface      | All copy in `i18n/messages/signed-messages.ts` (notice, signature dialogs, signed-by-author seals, "Couldn't sign" prompts) and `i18n/messages/devices-security.ts` (the Devices & security tab); plural forms use `.one` and `.other` keys                                                                                                                                                                             |
-| Current fallback behavior | Keys exist only in `en-US`; other locales fall back to `en-US`. Dates and lists already use `formatDate` and `formatList`                                                                                                                                                                                                                                                  |
-| User impact               | Users of other locales see English copy for this feature                                                                                                                                                                                                                                                                                                                   |
-| Owner or follow-up        | Frontend localization maintainers; translations are outstanding now that the feature is on in production                                                                                                                                                                                                                                                                   |
-| Expected remediation      | Add en-GB, fr-FR, es-ES and de-DE entries for the `signedMessages.*`, `devicesSecurity.*` and `preferences.tabs.security` keys with fallback tests                                                                                                                                                                                                                         |
 
 ## Related Pages
 

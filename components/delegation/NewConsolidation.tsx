@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/profile-display";
 
 import { DELEGATION_ABI } from "@/abis/abis";
 import { useConsolidationPolicy } from "@/hooks/useConsolidationPolicy";
@@ -51,6 +52,9 @@ interface Props {
  */
 export default function NewConsolidationComponent(props: Readonly<Props>) {
   const locale = useBrowserLocale();
+  const addressLabel = props.subdelegation
+    ? t(locale, "delegation.register.manager.label")
+    : t(locale, "delegation.register.delegator.label");
   const { limits } = useConsolidationPolicy();
   const [newDelegationCollection, setNewDelegationCollection] =
     useState<string>("0");
@@ -123,8 +127,8 @@ export default function NewConsolidationComponent(props: Readonly<Props>) {
       title={`Register Consolidation${
         props.subdelegation ? " as Delegation Manager" : ""
       }`}
-      description="Register an ownership link between wallets you control. NFTs stay where they are."
-      closeTitle="Consolidation"
+      description={t(locale, "profileDisplay.helpRegisterOwnershipLink")}
+      closeTitle={t(locale, "profileDisplay.NewConsolidation.consolidation")}
       onHide={props.onHide}
     >
       {!props.subdelegation && (
@@ -158,7 +162,7 @@ export default function NewConsolidationComponent(props: Readonly<Props>) {
         )}
         <DelegationFormRow>
           <DelegationFormLabel
-            title={props.subdelegation ? `Delegation Manager` : `Delegator`}
+            title={addressLabel}
             tooltip={`Address ${
               props.subdelegation ? `executing` : `registering`
             } the consolidation`}
@@ -167,7 +171,7 @@ export default function NewConsolidationComponent(props: Readonly<Props>) {
             <DelegationAddressDisabledInput
               address={props.address}
               ens={props.ens}
-              label={props.subdelegation ? "Delegation Manager" : "Delegator"}
+              label={addressLabel}
             />
           </DelegationFormField>
         </DelegationFormRow>
@@ -180,7 +184,7 @@ export default function NewConsolidationComponent(props: Readonly<Props>) {
         <DelegationFormDelegateAddressFormGroup
           setAddress={setNewDelegationToAddress}
           title="Consolidating With"
-          tooltip="Consolidate with Address e.g. your hot wallet"
+          tooltip={t(locale, "profileDisplay.actionConsolidateWithAddress")}
         />
         <DelegationFormRow>
           <div className="tw-flex tw-items-center tw-rounded-lg tw-bg-iron-950 tw-p-3 tw-text-sm tw-leading-6 tw-text-iron-300 sm:tw-col-span-12">
@@ -199,7 +203,7 @@ export default function NewConsolidationComponent(props: Readonly<Props>) {
           </div>
         </DelegationFormRow>
         <DelegationSubmitGroups
-          title={"Registering Consolidation"}
+          title={t(locale, "profileDisplay.statusRegisteringConsolidation")}
           writeParams={contractWriteDelegationConfigParams}
           showCancel={true}
           gasError={gasError}
@@ -207,7 +211,10 @@ export default function NewConsolidationComponent(props: Readonly<Props>) {
           validate={validate}
           onHide={props.onHide}
           onSetToast={props.onSetToast}
-          submitBtnLabel="Register Consolidation"
+          submitBtnLabel={t(
+            locale,
+            "profileDisplay.actionRegisterConsolidation"
+          )}
         />
       </form>
     </DelegationFormShell>

@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { escapeRegExp } from "lodash";
+import { designatedWave } from "../../lib/wave-peer/public-assignment";
 import type { ApiWaveOverviewPage } from "../../generated/models/ApiWaveOverviewPage";
 import type { ApiWaveDropsFeedV2 } from "../../generated/models/ApiWaveDropsFeedV2";
 import { fetchWaveDiscoveryPage } from "./waveDiscoveryPagination";
@@ -189,6 +190,44 @@ function getProfileFeed(page: Page): Locator {
 }
 
 test.describe("Waves and profile read-only coverage @surface @medium @large @readonly", () => {
+  test("shows the peer chat sign-in on its assigned public Wave without joining", async ({
+    page,
+    baseURL,
+  }, info) => {
+    const selected = designatedWave();
+    test.skip(
+      !selected ||
+        !baseURL ||
+        new URL(baseURL).origin !== "https://6529.io" ||
+        info.project.name !== "web-desktop-chromium",
+      "Requires the assigned public Wave on 6529.io."
+    );
+    if (!selected) throw new Error("No public Wave assignment");
+    const requests: string[] = [];
+    page.on("request", (request) => {
+      if (
+        new URL(request.url()).pathname.includes(
+          "/wave-peer/public-associations/"
+        )
+      ) {
+        requests.push(request.method());
+      }
+    });
+    await gotoReady(page, `/waves/${selected.waveUuid}`);
+    const signIn = page.getByRole("button", {
+      name: "Sign in for P2P",
+      exact: true,
+    });
+    // The peer button loads separately and waits for wallet state after the Wave header appears.
+    await expect(signIn).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await expect(signIn).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: "Join on this device", exact: true })
+    ).toHaveCount(0);
+    await expectNoHorizontalOverflow(page);
+    expect(requests).toEqual([]);
+  });
+
   for (const subscribed of [true, false]) {
     test(`aligns mint-day visitor status with later rows when subscribed=${subscribed}`, async ({
       page,

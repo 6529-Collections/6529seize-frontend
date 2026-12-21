@@ -1,3 +1,6 @@
+import "@/i18n/namespaces/wave-stream-controls";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -26,6 +29,8 @@ export default function MarketplaceCompactCta({
   priceCurrencyText,
   marketplaceBrand,
 }: MarketplaceCompactCtaProps) {
+  const locale = useBrowserLocale();
+
   const { href, target, rel } = resolvedPreviewHref;
   const hasMarketplaceBrand = marketplaceBrand !== null;
   const topRightCtaTopClass = hideActions ? "tw-top-3" : "tw-top-[5.5rem]";
@@ -49,7 +54,9 @@ export default function MarketplaceCompactCta({
       {hasMarketplaceBrand ? (
         <Image
           src={marketplaceBrand.logoSrc}
-          alt={`${marketplaceBrand.displayName} logo`}
+          alt={t(locale, "waveStreamControls.logoForName", {
+            name: `${marketplaceBrand.displayName}`,
+          })}
           width={16}
           height={16}
           className="tw-h-4 tw-w-4 tw-flex-shrink-0 tw-rounded-sm tw-object-cover"

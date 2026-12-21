@@ -118,11 +118,21 @@ describe("the /ai/models filter", () => {
       .map((button) => button.textContent ?? "");
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
 
-    fireEvent.click(
-      within(table).getByRole("button", {
-        name: "Show the card: gemma-4-31B-it-uncensored-heretic",
-      })
-    );
-    expect(document.getElementById("model-gemma-4-31b-heretic")).not.toBeNull();
+    expect(
+      within(table).getAllByRole("cell", { name: "Not in the app yet" }).length
+    ).toBeGreaterThan(0);
+    const toggle = within(table).getByRole("button", {
+      name: "Show the card: gemma-4-31B-it-uncensored-heretic",
+    });
+    expect(toggle).not.toHaveAttribute("aria-controls");
+    fireEvent.click(toggle);
+    const card = document.getElementById("model-gemma-4-31b-heretic");
+    expect(card).not.toBeNull();
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(toggle).toHaveAttribute("aria-controls", card?.closest("tr")?.id);
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).not.toHaveAttribute("aria-controls");
+    expect(card).not.toBeInTheDocument();
   });
 });

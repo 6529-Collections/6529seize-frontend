@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  useKeepDefaultLocale,
+  usePageLanguage,
+} from "@/components/i18n/LocalizedRoute";
 import { AuthContext } from "@/components/auth/Auth";
 import CollectionSortDirection from "@/components/collection-page/CollectionSortDirection";
 import CollectionsDropdown from "@/components/collections-dropdown/CollectionsDropdown";
@@ -181,11 +185,13 @@ function getSortQueryParam(sort: MemesSort, volumeType: VolumeType): string {
 
 export default function TheMemesComponent({
   initialData,
-  locale = DEFAULT_LOCALE,
+  locale: linkLocale = DEFAULT_LOCALE,
 }: Readonly<{
   initialData?: TheMemesInitialData | undefined;
   locale?: SupportedLocale;
 }> = {}) {
+  const locale = usePageLanguage(linkLocale);
+  const keepDefaultLocale = useKeepDefaultLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -357,20 +363,21 @@ export default function TheMemesComponent({
   useEffect(() => {
     if (!filtersReady) return;
 
-    router.push(
-      getTheMemesBrowseHref({
-        locale,
-        seasonId: activeSeasonId,
-        sort: getSortQueryParam(sort, volumeType),
-        sortDir: sortDir.toLowerCase(),
-        yearId: activeYearId,
-      })
-    );
+    const href = getTheMemesBrowseHref({
+      keepDefaultLocale,
+      locale: linkLocale,
+      seasonId: activeSeasonId,
+      sort: getSortQueryParam(sort, volumeType),
+      sortDir: sortDir.toLowerCase(),
+      yearId: activeYearId,
+    });
+    router.push(href);
   }, [
     activeSeasonId,
     activeYearId,
     filtersReady,
-    locale,
+    keepDefaultLocale,
+    linkLocale,
     router,
     sort,
     sortDir,

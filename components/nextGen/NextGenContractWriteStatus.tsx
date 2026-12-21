@@ -1,4 +1,8 @@
 "use client";
+import { t as translateUi } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/nextgen-gallery";
+import "@/i18n/namespaces/nextgen-actions";
 
 import { NULL_MERKLE } from "@/constants/constants";
 import { areEqualAddresses, getTransactionLink } from "@/helpers/Helpers";
@@ -21,6 +25,8 @@ interface Props {
 }
 
 export default function NextGenContractWriteStatus(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
+
   const waitContractWrite = useWaitForTransactionReceipt({
     confirmations: 1,
     hash: props.hash,
@@ -77,11 +83,11 @@ export default function NextGenContractWriteStatus(props: Readonly<Props>) {
 
   function getStatusMessage() {
     if (waitContractWrite.isLoading) {
-      return "Submitted";
+      return translateUi(locale, "nextgenActions.transaction.submitted");
     } else if (waitContractWrite.isSuccess) {
-      return "Successful";
+      return translateUi(locale, "nextgenActions.transaction.successful");
     } else {
-      return "Failed";
+      return translateUi(locale, "nextgenActions.transaction.failed");
     }
   }
 
@@ -89,33 +95,40 @@ export default function NextGenContractWriteStatus(props: Readonly<Props>) {
     <>
       {props.isLoading && (
         <span>
-          Submitting <DotLoader />
+          {translateUi(locale, "nextgenActions.transaction.submitting")}{" "}
+          <DotLoader />
           <br />
-          Confirm in your wallet
+          {translateUi(locale, "theMemes.mint.transaction.confirmWallet")}
         </span>
       )}
       {props.error && <span className="tw-text-error">{getError()}</span>}
       {!props.isLoading && props.hash && (
         <span>
-          Transaction {getStatusMessage()}{" "}
+          {getStatusMessage()}{" "}
           <Link
             href={getTransactionLink(NEXTGEN_CHAIN_ID, props.hash)}
             target="_blank"
             rel="noopener noreferrer"
           >
-            view
+            {translateUi(locale, "nextgenGallery.viewContractTransaction")}
           </Link>
           {waitContractWrite.isLoading && (
             <>
               <br />
-              Waiting for confirmation <DotLoader />
+              {translateUi(locale, "nextgenActions.transaction.waiting")}{" "}
+              <DotLoader />
             </>
           )}
         </span>
       )}
       {!props.isLoading && mintedTokens.length > 0 && (
         <div className="tw-pt-2">
-          Token{mintedTokens.length > 1 ? "s" : ""} Minted:{" "}
+          {translateUi(
+            locale,
+            mintedTokens.length > 1
+              ? "nextgenActions.transaction.tokensMinted"
+              : "nextgenActions.transaction.tokenMinted"
+          )}{" "}
           <ul>
             {mintedTokens.map((t) => (
               <li key={`minted-token-${t}`}>

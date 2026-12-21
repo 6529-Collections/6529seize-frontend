@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-display";
 
 import NativeSelect from "@/components/utils/select/NativeSelect";
 
@@ -30,6 +33,8 @@ const MAPPING_SELECT_METRICS = {
 } as const;
 
 export default function DelegationMappingTool() {
+  const locale = useBrowserLocale();
+
   const [file, setFile] = useState<File | undefined>();
   const [collection, setCollection] = useState<string>("0");
   const [useCase, setUseCase] = useState<number>(0);
@@ -123,7 +128,7 @@ export default function DelegationMappingTool() {
       <MappingToolUpload fileName={file?.name} onFileSelected={setFile} />
       <div className="-tw-mx-3 tw-flex tw-flex-wrap tw-pt-4">
         <label className="tw-w-full tw-px-3" htmlFor="delegation-collection">
-          Select Collection
+          {t(locale, "profileDisplay.selectCollectionLabel")}
         </label>
       </div>
       <div className="-tw-mx-3 tw-flex tw-flex-wrap tw-pt-2">
@@ -154,7 +159,7 @@ export default function DelegationMappingTool() {
       </div>
       <div className="-tw-mx-3 tw-flex tw-flex-wrap tw-pt-4">
         <label className="tw-w-full tw-px-3" htmlFor="delegation-use-case">
-          Select Use Case
+          {t(locale, "profileDisplay.selectUseCaseLabel")}
         </label>
       </div>
       <div className="-tw-mx-3 tw-flex tw-flex-wrap tw-pt-2">
@@ -186,9 +191,7 @@ export default function DelegationMappingTool() {
       </div>
       <div className="-tw-mx-3 tw-flex tw-flex-wrap tw-pt-4">
         <div className="tw-w-full tw-px-3 tw-text-sm tw-text-iron-400">
-          Note: If the selected collection or use case delegation is not found,
-          the tool will automatically switch to using delegations for
-          &quot;Any&quot; or &quot;All&quot; options respectively.
+          {t(locale, "profileDisplay.delegationFallbackNote")}
         </div>
       </div>
       <MappingToolSubmitButton

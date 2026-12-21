@@ -379,7 +379,7 @@ export function AliasEditor({
                 )}
                 disabled={members.length >= MAX_MEMBERS}
                 autoComplete="off"
-                className="tw-min-h-11 tw-w-full tw-border-0 tw-bg-transparent tw-px-2 tw-py-2.5 tw-text-base/5 tw-font-normal tw-text-iron-100 tw-outline-none placeholder:tw-text-iron-600 disabled:tw-cursor-not-allowed disabled:tw-opacity-50 md:desktop-hover:tw-text-sm/5"
+                className="tw-min-h-11 tw-w-full tw-border-0 tw-bg-transparent tw-px-2 tw-py-2.5 tw-text-base/5 tw-font-normal tw-text-iron-100 tw-outline-none placeholder:tw-text-iron-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-50 md:desktop-hover:tw-text-sm/5"
               />
             </div>
 

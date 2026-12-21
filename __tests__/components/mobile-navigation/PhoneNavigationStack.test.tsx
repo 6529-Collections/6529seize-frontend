@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { StrictMode, type ReactNode } from "react";
 import { ReadonlyURLSearchParams, useSearchParams } from "next/navigation";
 import PhoneNavigationStack from "@/components/mobile-navigation/PhoneNavigationStack";
@@ -62,6 +62,15 @@ function renderStack(family: PhoneNavigationRoute["family"]) {
   };
 }
 
+const focusActiveList = () => {
+  const skip = screen.getByRole("link", { name: "Skip to main content" });
+  const main = screen.getByRole("main");
+  expect(skip).toHaveAttribute("href", `#${main.id}`);
+  fireEvent.click(skip);
+  expect(main).toHaveFocus();
+  return main.id;
+};
+
 it.each([
   ["waves", "conversation"],
   ["messages", "conversation"],
@@ -74,6 +83,7 @@ it.each([
       `[data-phone-navigation-screen="${family}"]`
     );
     if (!list) throw new Error("Expected the root list");
+    const rootId = focusActiveList();
     list.scrollTop = 850;
 
     expect(list).not.toHaveClass("tw-overflow-clip");
@@ -93,6 +103,7 @@ it.each([
     expect(list).not.toHaveAttribute("inert");
     expect(list).not.toHaveClass("tw-overflow-clip");
     expect(list.scrollTop).toBe(850);
+    expect(focusActiveList()).toBe(rootId);
     expect(
       container.querySelector(`[data-phone-navigation-screen="${family}"]`)
     ).toBe(list);
@@ -107,10 +118,12 @@ it("retains both Waves and its profile feed while a conversation is open", () =>
   const waves = container.querySelector(
     '[data-phone-navigation-screen="waves"]'
   );
+  const rootId = focusActiveList();
   navigate("conversation", "waves");
   navigate("feed", "waves");
   const feed = container.querySelector('[data-phone-navigation-screen="feed"]');
   expect(feed).toHaveAttribute("aria-hidden", "false");
+  expect(focusActiveList()).not.toBe(rootId);
   navigate("conversation", "feed");
   expect(feed).toHaveAttribute("inert");
   expect(feed?.isConnected).toBe(true);

@@ -52,7 +52,7 @@ export const HorizontalTimelineItem: React.FC<HorizontalTimelineItemProps> = ({
             </span>
           )}
           {isPast && (
-            <span className="tw-text-[9px] tw-font-medium tw-uppercase tw-leading-none tw-tracking-wide tw-text-iron-600">
+            <span className="tw-text-[9px] tw-font-medium tw-uppercase tw-leading-none tw-tracking-wide tw-text-iron-400">
               <span className="@[24rem]/timeline:tw-hidden">
                 {t(locale, "waves.leaderboard.timeline.status.done")}
               </span>
@@ -78,7 +78,7 @@ export const HorizontalTimelineItem: React.FC<HorizontalTimelineItemProps> = ({
           )}
         </div>
 
-        <div className="tw-mt-0.5 tw-font-mono tw-text-[10px] tw-text-iron-600">
+        <div className="tw-mt-0.5 tw-font-mono tw-text-[10px] tw-text-iron-400">
           {formatTime(
             locale,
             decision.timestamp,

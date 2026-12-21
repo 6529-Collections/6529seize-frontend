@@ -1,5 +1,4 @@
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
-import Link from "next/link";
 
 import { ABOUT_INSET_CLASS_NAME } from "@/components/about/AboutLayout";
 import type { VisitorPlatform } from "@/lib/validator-page/detectSystem";
@@ -22,26 +21,24 @@ import ValidatorDownloadChooser from "./ValidatorDownloadChooser";
 import ValidatorDownloadRow, {
   type ValidatorDownloadOption,
 } from "./ValidatorDownloadRow";
-import ValidatorFold from "./ValidatorFold";
+import {
+  DownloadRegion,
+  InstallFold,
+  LinuxAdvice,
+  SetupGuideLink,
+  ValidatorLabel,
+} from "./ValidatorInstallText";
 import ValidatorFoldOpener from "./ValidatorFoldOpener";
-import ValidatorMarkdown from "./ValidatorMarkdown";
 import ValidatorPageFrame, { ValidatorPageHeader } from "./ValidatorPageFrame";
 import { ValidatorFeedback, ValidatorNeeds } from "./ValidatorSections";
 import ValidatorSteps from "./ValidatorSteps";
-import { BODY, LINK } from "./validatorStyles";
+import { BODY } from "./validatorStyles";
 
 const SYSTEM_IMAGES: Record<string, string> = {
   Mac: "/macos.png",
   Windows: "/windows.png",
   Linux: "/linux.png",
 };
-
-// Under the Linux downloads: the install line, and where the steps are.
-const LINUX_MARKDOWN = [
-  "In the folder with the file, run `sudo apt install ./` and the file's name. The [setup guide](/validator/guide/your-computer) has the steps, and the [Raspberry Pi](/validator/guide/home-box#raspberry-pi-5) ones.",
-  "",
-  "The AppImage is for other Linux desktops on x86-64. Make it executable with `chmod +x 6529-Validator-*-x86_64.AppImage`, where `*` is its version, then open it. It signs only while it is open.",
-].join("\n");
 
 const LIST =
   "tw-m-0 tw-list-none tw-divide-y tw-divide-white/[0.06] tw-rounded-xl tw-border tw-border-solid tw-border-white/[0.08] tw-bg-iron-950/60 tw-p-0";
@@ -64,6 +61,7 @@ function toOption(
 function toRow(release: ValidatorRelease, entry: ValidatorFileEntry) {
   return {
     title: entry.title,
+    archive: { system: entry.system, cpu: entry.cpu },
     summary: entry.what,
     size: formatFileSize(entry.file.size),
     href: getReleaseDownloadPath(release, entry.file),
@@ -72,14 +70,23 @@ function toRow(release: ValidatorRelease, entry: ValidatorFileEntry) {
   };
 }
 
-function notOutYetText(snapshot: ReleaseFeedSnapshot): string {
+function NotOutYetText({
+  snapshot,
+}: {
+  readonly snapshot: ReleaseFeedSnapshot;
+}) {
   const newest = snapshot.releases[0];
   if (newest?.unsafeReason) {
-    return `The newest release, ${newest.version}, is listed as unsafe to run, so it isn't offered here. ${newest.unsafeReason}`;
+    return (
+      <>
+        <ValidatorLabel id="unsafe" params={{ version: newest.version }} />{" "}
+        <span lang="en-US">{newest.unsafeReason}</span>
+      </>
+    );
   }
-  return snapshot.state === "error"
-    ? "The release list could not be loaded. Reload the page in a minute."
-    : "The test release isn't out yet. When it is, its downloads appear here.";
+  return (
+    <ValidatorLabel id={snapshot.state === "error" ? "error" : "unavailable"} />
+  );
 }
 
 function NotOutYet({ snapshot }: { readonly snapshot: ReleaseFeedSnapshot }) {
@@ -91,7 +98,9 @@ function NotOutYet({ snapshot }: { readonly snapshot: ReleaseFeedSnapshot }) {
         aria-hidden="true"
         className="tw-mt-0.5 tw-size-5 tw-flex-none tw-text-iron-400"
       />
-      <p className={`tw-m-0 ${BODY}`}>{notOutYetText(snapshot)}</p>
+      <p className={`tw-m-0 ${BODY}`}>
+        <NotOutYetText snapshot={snapshot} />
+      </p>
     </div>
   );
 }
@@ -130,21 +139,30 @@ function UrgentNotice({
           id="urgent-title"
           className="tw-m-0 tw-text-lg tw-font-semibold tw-leading-7 tw-text-iron-50"
         >
-          {release.version} is an urgent update
+          <ValidatorLabel id="urgent" params={{ version: release.version }} />
         </h2>
         {release.reason && (
-          <p className={`tw-mb-0 tw-mt-2 ${BODY}`}>{release.reason}</p>
+          <p className={`tw-mb-0 tw-mt-2 ${BODY}`} lang="en-US">
+            {release.reason}
+          </p>
         )}
         {(support.deadline ?? support.deadlineReason) && (
           <p className={`tw-mb-0 tw-mt-2 ${BODY}`}>
             {support.deadline && support.minSupported && (
               <strong className="tw-font-semibold tw-text-iron-50">
-                If you run a release before {support.minSupported}, update by{" "}
-                {formatUtc(support.deadline)}.
+                <ValidatorLabel
+                  id="deadline"
+                  params={{
+                    version: support.minSupported,
+                    deadline: formatUtc(support.deadline),
+                  }}
+                />
               </strong>
             )}
             {support.deadline && support.deadlineReason && " "}
-            {support.deadlineReason}
+            {support.deadlineReason && (
+              <span lang="en-US">{support.deadlineReason}</span>
+            )}
           </p>
         )}
       </div>
@@ -157,7 +175,7 @@ function LinuxAndTerminal({ release }: { readonly release: ValidatorRelease }) {
   const linux = installers.filter((item) => item.system === "Linux");
   const terminal = archives.filter((item) => item.what === "Terminal archive");
   return (
-    <ValidatorFold id="linux-and-the-terminal" title="Linux and the terminal">
+    <InstallFold id="linux-and-the-terminal">
       <ul className={`${LIST} tw-mb-6`}>
         {linux.map((installer) => (
           <li key={installer.kind}>
@@ -165,7 +183,7 @@ function LinuxAndTerminal({ release }: { readonly release: ValidatorRelease }) {
           </li>
         ))}
       </ul>
-      <ValidatorMarkdown markdown={LINUX_MARKDOWN} />
+      <LinuxAdvice />
       {terminal.length > 0 && (
         <ul className={`${LIST} tw-mt-2`}>
           {terminal.map((entry) => (
@@ -175,7 +193,7 @@ function LinuxAndTerminal({ release }: { readonly release: ValidatorRelease }) {
           ))}
         </ul>
       )}
-    </ValidatorFold>
+    </InstallFold>
   );
 }
 
@@ -193,20 +211,24 @@ export default function ValidatorDownloadPage({
     <ValidatorPageFrame current="download">
       <ValidatorFoldOpener />
       <ValidatorPageHeader
-        eyebrow={release ? `Test release ${release.version}` : "Test release"}
+        eyebrow={
+          release ? (
+            <ValidatorLabel
+              id="release"
+              params={{ version: release.version }}
+            />
+          ) : (
+            <ValidatorLabel id="eyebrow" />
+          )
+        }
         title="6529 Validator"
       >
         <p className="tw-mb-0 tw-mt-3 tw-max-w-2xl tw-text-lg tw-leading-8 tw-text-iron-300">
-          It runs on your computer, computes each day&apos;s TDH from Ethereum
-          and signs it.
+          <ValidatorLabel id="intro" />
         </p>
       </ValidatorPageHeader>
 
-      <section
-        id="download"
-        aria-label="Download"
-        className="tw-mb-12 tw-scroll-mt-24"
-      >
+      <DownloadRegion>
         {release && (
           <UrgentNotice release={release} support={snapshot.support} />
         )}
@@ -219,21 +241,14 @@ export default function ValidatorDownloadPage({
         ) : (
           <NotOutYet snapshot={snapshot} />
         )}
-      </section>
+      </DownloadRegion>
 
       <section aria-labelledby="steps">
         <h2 id="steps" className="tw-sr-only">
-          Three steps
+          <ValidatorLabel id="steps" />
         </h2>
         <ValidatorSteps initial={platform} debs={getDebNames(release)} />
-        <p className={`tw-mb-0 tw-mt-6 ${BODY}`}>
-          The{" "}
-          <Link href="/validator/guide" className={LINK}>
-            setup guide
-          </Link>{" "}
-          has each step, a box at home, keeping it running, and what to do when
-          something goes wrong.
-        </p>
+        <SetupGuideLink />
       </section>
 
       <ValidatorNeeds />
@@ -242,9 +257,9 @@ export default function ValidatorDownloadPage({
       <div className="tw-mt-14 tw-flex tw-flex-col tw-gap-3">
         {release && <LinuxAndTerminal release={release} />}
         {release && (
-          <ValidatorFold id="all-files" title="All files and checksums">
+          <InstallFold id="all-files">
             <ValidatorAllFiles release={release} />
-          </ValidatorFold>
+          </InstallFold>
         )}
       </div>
     </ValidatorPageFrame>

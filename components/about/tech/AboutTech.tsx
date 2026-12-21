@@ -17,6 +17,7 @@ export default function AboutTech() {
 
   return (
     <article
+      lang={locale}
       className={`tw-w-full tw-overflow-hidden tw-bg-[#0D0D0F] tw-pb-[55px] tw-text-iron-100 ${ABOUT_MOBILE_COLUMN_GUTTER_BREAKOUT_CLASS}`}
     >
       <header className="tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/[0.06] tw-px-1 tw-pb-[34px] tw-pt-[21px] sm:tw-px-0 sm:tw-pb-[55px] sm:tw-pt-[34px] lg:tw-px-2">
@@ -130,7 +131,7 @@ export default function AboutTech() {
                     </p>
                   </div>
                   <div className="tw-flex tw-flex-col tw-justify-center tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-bg-iron-900/30 tw-p-[21px] md:tw-border-l md:tw-border-t-0">
-                    <p className="tw-m-0 tw-text-3xl tw-font-semibold tw-leading-none tw-text-iron-50 tw-tabular-nums">
+                    <p className="tw-m-0 tw-text-3xl tw-font-semibold tw-tabular-nums tw-leading-none tw-text-iron-50">
                       {formatInteger(locale, getTechReportTotal(report))}
                     </p>
                     <p className="tw-m-0 tw-mt-[13px] tw-text-xs tw-font-semibold tw-uppercase tw-leading-5 tw-tracking-[0.1em] tw-text-iron-500">

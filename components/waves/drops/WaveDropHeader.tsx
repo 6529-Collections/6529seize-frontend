@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import ProfileNameWithAiMarker from "@/components/common/profile/ProfileNameWithAiMarker";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -54,6 +57,7 @@ const WaveDropHeader: React.FC<WaveDropHeaderProps> = ({
   onOpenActions,
   timestampLayout = "inline",
 }) => {
+  const locale = useBrowserLocale();
   const router = useRouter();
   const compact = useCompactMode();
   const identityRowHeightClass = compact ? "tw-min-h-8" : "tw-min-h-10";
@@ -145,7 +149,10 @@ const WaveDropHeader: React.FC<WaveDropHeaderProps> = ({
             <button
               type="button"
               data-curation-card-actions
-              aria-label="Open drop actions"
+              aria-label={t(
+                locale,
+                "waves.dropControls.dropActions.openDropActionsLabel"
+              )}
               onClick={onOpenActions}
               className={`${
                 showActionsButtonOnMobile ? "tw-flex" : "tw-hidden md:tw-flex"

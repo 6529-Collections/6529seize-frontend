@@ -1,5 +1,8 @@
 "use client";
+import "@/i18n/namespaces/wave-stream-controls";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import {
   SLOW_MODE_MIN_MS,
@@ -12,7 +15,6 @@ import { useCallback, useRef, useState } from "react";
 import WaveSettingRow from "./WaveSettingRow";
 import WaveSlowModeEditorForm from "./WaveSlowModeEditorForm";
 import { useWaveSettingUpdater } from "./useWaveSettingUpdater";
-import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
 
 interface WaveSlowModeProps {
   readonly wave: ApiWave;
@@ -23,24 +25,18 @@ export default function WaveSlowMode({
   wave,
   display = "settings",
 }: WaveSlowModeProps) {
+  const locale = useBrowserLocale();
+
   const { canEdit, mutating, saveChatUpdate, setToast } =
     useWaveSettingUpdater(wave);
   const cooldownMs = wave.chat.slow_mode_cooldown_ms ?? null;
   const isSlowModeEnabled =
     typeof cooldownMs === "number" && cooldownMs >= SLOW_MODE_MIN_MS;
-  let slowModeLabel = isSlowModeEnabled
-    ? `On · ${formatSlowModeInterval(cooldownMs)}`
-    : "Off";
-  if (display === "configuration") {
-    slowModeLabel = isSlowModeEnabled
-      ? waveRightPanelText(
-          "waves.sidebar.rightPanel.configuration.chat.slowMode.on",
-          { interval: formatSlowModeInterval(cooldownMs) }
-        )
-      : waveRightPanelText(
-          "waves.sidebar.rightPanel.configuration.chat.slowMode.off"
-        );
-  }
+  const slowModeLabel = isSlowModeEnabled
+    ? t(locale, "waves.sidebar.rightPanel.configuration.chat.slowMode.on", {
+        interval: formatSlowModeInterval(cooldownMs, locale),
+      })
+    : t(locale, "waves.sidebar.rightPanel.configuration.chat.slowMode.off");
   const initialParts = getSlowModeInputParts(cooldownMs);
   const [value, setValue] = useState(String(initialParts.value));
   const [unit, setUnit] = useState<SlowModeUnit>(initialParts.unit);
@@ -61,7 +57,7 @@ export default function WaveSlowMode({
     ) {
       setToast({
         type: "error",
-        message: "Slow mode must be at least 1 second.",
+        message: t(locale, "waveStreamControls.validationSlowModeMinimum"),
       });
       return;
     }
@@ -107,17 +103,19 @@ export default function WaveSlowMode({
       editIcon={display === "configuration" ? "gear" : "pencil"}
       editLabel={
         display === "configuration"
-          ? waveRightPanelText(
+          ? t(
+              locale,
               "waves.sidebar.rightPanel.configuration.chat.slowMode.edit"
             )
-          : "Edit slow mode"
+          : t(locale, "waveStreamControls.editSlowMode")
       }
       label={
         display === "configuration"
-          ? waveRightPanelText(
+          ? t(
+              locale,
               "waves.sidebar.rightPanel.configuration.chat.slowMode.label"
             )
-          : "Slow mode"
+          : t(locale, "waveStreamControls.labelSlowMode")
       }
       phoneLabelClassName={
         display === "configuration" ? "tw-text-iron-500" : undefined

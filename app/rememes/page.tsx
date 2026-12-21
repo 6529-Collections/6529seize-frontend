@@ -1,3 +1,4 @@
+import { LocalizedRoute } from "@/components/i18n/LocalizedRoute";
 import {
   getAppMetadata,
   getCollectionSocialCardImagePath,
@@ -37,13 +38,16 @@ export default async function ReMemesPage({
   }
 
   return (
-    <main className={styles["main"]} lang={locale}>
+    <LocalizedRoute
+      requestedLocale={resolvedSearchParams.locale}
+      className={styles["main"]}
+    >
       <Rememes
         initialMemeId={initialMemeId}
         locale={locale}
         searchParams={resolvedSearchParams}
       />
-    </main>
+    </LocalizedRoute>
   );
 }
 

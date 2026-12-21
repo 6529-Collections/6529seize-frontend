@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import Button from "@/components/utils/button/Button";
 
 export const FingerprintIcon = ({
@@ -32,9 +34,10 @@ export function RateNicButton({
 }: {
   readonly onRateClick: () => void;
 }) {
+  const locale = useBrowserLocale();
   return (
     <Button variant="success" size="sm" onClick={onRateClick}>
-      Rate NIC
+      {t(locale, "user.profile.rep.nic.rateAction")}
     </Button>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageLinkOptions } from "@/components/i18n/LocalizedRoute";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { MEMES_CONTRACT } from "@/constants/constants";
 import type { ApiArtistNameItem } from "@/generated/models/ApiArtistNameItem";
@@ -252,13 +253,14 @@ function ArtistWorkCard({
   card,
   locale,
 }: Readonly<{ card: ApiNft; locale: SupportedLocale }>) {
+  const linkOptions = usePageLinkOptions(locale);
   const [imageFailed, setImageFailed] = useState(false);
   const image = card.scaled || card.thumbnail || card.image;
   const tokenId = formatInteger(locale, card.id);
 
   return (
     <Link
-      href={getTheMemesDetailHref({ id: card.id, locale })}
+      href={getTheMemesDetailHref({ id: card.id, ...linkOptions })}
       aria-label={t(locale, "theMemes.card.linkAriaLabel", {
         name: card.name,
         tokenId,

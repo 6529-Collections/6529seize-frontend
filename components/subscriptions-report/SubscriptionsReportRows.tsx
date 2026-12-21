@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/emma";
 
 import type { SeasonMintRow } from "@/components/meme-calendar/meme-calendar.helpers";
 import {
@@ -27,8 +30,7 @@ const REPORT_ROW_TITLE_CLASS_NAME =
   "tw-text-[13px] tw-font-medium tw-leading-5 tw-text-iron-100 md:tw-text-sm";
 const REPORT_ROW_META_CLASS_NAME =
   "tw-text-xs tw-font-medium tw-leading-5 tw-text-iron-400 md:tw-text-sm";
-const ACTIVE_REPORT_ROW_CLASS_NAME =
-  "!tw-bg-iron-900/80 hover:!tw-bg-iron-900";
+const ACTIVE_REPORT_ROW_CLASS_NAME = "!tw-bg-iron-900/80 hover:!tw-bg-iron-900";
 const STANDARD_REPORT_ROW_CLASS_NAME =
   "!tw-bg-iron-900/50 hover:!tw-bg-iron-900/70 focus-within:!tw-bg-iron-900/70";
 
@@ -159,6 +161,8 @@ export function ActiveSubscriptionRow(
     subscribedCount: SubscriptionCounts | null;
   }>
 ) {
+  const locale = useBrowserLocale();
+
   const tokenId = getMemeTokenIdLabel(props.count.token_id);
   const subscribed =
     props.subscribedCount &&
@@ -183,7 +187,7 @@ export function ActiveSubscriptionRow(
         className="tw-col-span-2 sm:tw-col-span-1"
       />
       <ReportCountStat
-        label="Subscribed"
+        label={t(locale, "emma.subscribed")}
         value={typeof subscribed === "string" ? subscribed : subscribed.value}
         accessibleValue={
           typeof subscribed === "string"
@@ -193,7 +197,7 @@ export function ActiveSubscriptionRow(
         active
       />
       <ReportCountStat
-        label="Airdropped"
+        label={t(locale, "emma.airdropped")}
         value={formatVisibleSubscriptionCount(props.count.count)}
         accessibleValue={formatAccessibleSubscriptionCount(props.count.count)}
         active
@@ -210,6 +214,8 @@ export const SubscriptionDayRow = forwardRef<
     date: SeasonMintRow;
   }>
 >(function SubscriptionDayRow({ className, count, date }, ref) {
+  const uiLocale = useBrowserLocale();
+
   const tokenId = getMemeTokenIdLabel(count.token_id);
 
   return (
@@ -231,7 +237,7 @@ export const SubscriptionDayRow = forwardRef<
         </span>
       </div>
       <ReportCountStat
-        label="Subscriptions"
+        label={t(uiLocale, "emma.subscriptions")}
         value={formatVisibleSubscriptionCount(count.count)}
         accessibleValue={formatAccessibleSubscriptionCount(count.count)}
       />
@@ -244,6 +250,8 @@ export function RedeemedSubscriptionRow(
     count: RedeemedSubscriptionCounts;
   }>
 ) {
+  const uiLocale2 = useBrowserLocale();
+
   const tokenId = getMemeTokenIdLabel(props.count.token_id);
 
   return (
@@ -255,7 +263,7 @@ export function RedeemedSubscriptionRow(
     >
       <MemeCardSummary count={props.count} />
       <ReportCountStat
-        label="Subscriptions"
+        label={t(uiLocale2, "emma.subscriptions")}
         value={formatVisibleSubscriptionCount(props.count.count)}
         accessibleValue={formatAccessibleSubscriptionCount(props.count.count)}
       />

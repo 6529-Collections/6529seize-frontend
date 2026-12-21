@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import React, { useMemo } from "react";
 import type { ApiDropPart } from "@/generated/models/ApiDropPart";
 import WaveDropPartContentMedias from "./WaveDropPartContentMedias";
@@ -97,6 +99,7 @@ const WaveDropPartContent: React.FC<WaveDropPartContentProps> = ({
   embedDepth,
   maxEmbedDepth,
 }) => {
+  const locale = useBrowserLocale();
   const contentRef = React.useRef<HTMLDivElement>(null);
   const [quorumCompactDetailsVisible, setQuorumCompactDetailsVisible] =
     React.useState(false);
@@ -236,7 +239,11 @@ const WaveDropPartContent: React.FC<WaveDropPartContentProps> = ({
           e.stopPropagation();
           onClick();
         }}
-        aria-label={`${isPrevious ? "Previous" : "Next"} part`}
+        aria-label={
+          isPrevious
+            ? t(locale, "drop.previousPart")
+            : t(locale, "drop.nextPart")
+        }
       >
         <svg
           className="tw-size-5 tw-flex-shrink-0 sm:tw-size-4"

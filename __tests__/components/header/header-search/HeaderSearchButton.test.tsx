@@ -97,6 +97,35 @@ describe("HeaderSearchButton", () => {
     expect(screen.queryByTestId("modal")).toBeNull();
   });
 
+  it("passes the label language to a custom site-search trigger", async () => {
+    const preferences = jest
+      .spyOn(globalThis.navigator, "languages", "get")
+      .mockReturnValue(["ja-JP", "fr-FR"]);
+    try {
+      useDeviceInfoMock.mockReturnValue({ isApp: true } as ReturnType<
+        typeof useDeviceInfo
+      >);
+      render(
+        <HeaderSearchButton
+          wave={null}
+          renderTrigger={({ label, lang, open }) => (
+            <button
+              type="button"
+              lang={lang}
+              aria-label={label}
+              onClick={open}
+            />
+          )}
+        />
+      );
+      expect(
+        await screen.findByRole("button", { name: "6529を検索" })
+      ).toHaveAttribute("lang", "ja-JP");
+    } finally {
+      preferences.mockRestore();
+    }
+  });
+
   it("keeps Search visible and secondary actions in More", async () => {
     useDeviceInfoMock.mockReturnValue({ isApp: true } as any);
     render(

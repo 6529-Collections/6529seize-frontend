@@ -1,6 +1,35 @@
 import { getConnectionProfileIndicator } from "@/components/auth/connection-state-indicator";
+import { loadLocaleMessages } from "@/i18n/messages";
 
 describe("getConnectionProfileIndicator", () => {
+  it.each([
+    [false, false, "disconnected", "Sin conexión"],
+    [
+      true,
+      false,
+      "authorized_only",
+      "Cuenta autorizada (monedero sin conectar)",
+    ],
+    [
+      true,
+      true,
+      "authorized_connected",
+      "Cuenta autorizada y monedero conectado",
+    ],
+  ] as const)(
+    "translates the title without changing the connection state (%s, %s)",
+    async (isAuthenticated, isConnected, state, title) => {
+      await loadLocaleMessages("es-ES");
+      const result = getConnectionProfileIndicator({
+        isAuthenticated,
+        isConnected,
+        locale: "es-ES",
+      });
+      expect(result.state).toBe(state);
+      expect(result.title).toBe(title);
+    }
+  );
+
   it("returns disconnected styles when user is not authenticated", () => {
     const result = getConnectionProfileIndicator({
       isAuthenticated: false,

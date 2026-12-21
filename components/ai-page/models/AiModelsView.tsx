@@ -113,6 +113,7 @@ export type AiModelsText = {
     /** "App", the same column's heading on a phone. */
     readonly inAppShort: string;
     readonly yes: string;
+    readonly no: string;
     readonly open: string;
   };
 };
@@ -468,7 +469,7 @@ function Table({
   const cell = "tw-px-2 tw-py-2.5 tw-align-top sm:tw-px-3";
   const columns = 5;
   return (
-    <div className="tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/[0.08]">
+    <div className="tw-relative tw-overflow-x-auto tw-rounded-xl tw-border tw-border-solid tw-border-white/[0.08]">
       <table className="tw-w-full tw-border-collapse tw-text-left tw-text-sm tw-leading-5">
         <thead className="tw-bg-white/[0.03]">
           <tr>
@@ -509,7 +510,7 @@ function Table({
                     <button
                       type="button"
                       aria-expanded={expanded}
-                      aria-controls={`row-${row.id}`}
+                      aria-controls={expanded ? `row-${row.id}` : undefined}
                       aria-label={`${text.open}: ${row.name}`}
                       onClick={(event) => {
                         event.stopPropagation();
@@ -521,11 +522,11 @@ function Table({
                         aria-hidden="true"
                         className={`tw-mt-0.5 tw-size-4 tw-flex-none tw-text-iron-500 tw-transition ${expanded ? "" : "-tw-rotate-90"}`}
                       />
-                      <span className="tw-min-w-0 tw-break-words">
+                      <span className="tw-min-w-0 [overflow-wrap:anywhere]">
                         {row.name}
                       </span>
                     </button>
-                    <span className="tw-block tw-pl-[1.375rem] tw-text-xs tw-text-iron-500 md:tw-hidden">
+                    <span className="tw-block tw-pl-[1.375rem] tw-text-xs tw-text-iron-500 [overflow-wrap:anywhere] md:tw-hidden">
                       {row.maker}
                     </span>
                   </td>
@@ -552,9 +553,12 @@ function Table({
                         <span className="tw-sr-only">{text.yes}</span>
                       </>
                     ) : (
-                      <span aria-hidden="true" className="tw-text-iron-600">
-                        –
-                      </span>
+                      <>
+                        <span aria-hidden="true" className="tw-text-iron-400">
+                          –
+                        </span>
+                        <span className="tw-sr-only">{text.no}</span>
+                      </>
                     )}
                   </td>
                 </tr>

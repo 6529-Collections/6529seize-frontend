@@ -33,7 +33,7 @@
   "network.tdhConsolidation.wallets.title": "Which wallets to combine",
   "network.tdhConsolidation.wallets.description": "Combine the wallets you already use, up to four. If you are starting fresh, three is enough: a vault, a transaction wallet and a social wallet.",
   "network.tdhConsolidation.wallets.vault": "Holds your NFTs and never connects to anything, not even this site. Ideally a SAFE or a hardware wallet.",
-  "network.tdhConsolidation.wallets.transaction": "Buys, sells and trades on recognized marketplaces. It can also handle your vault's paperwork, so the vault never has to sign.",
+  "network.tdhConsolidation.wallets.transaction": "Buys, sells and trades on recognised marketplaces. It can also handle your vault's paperwork, so the vault never has to sign.",
   "network.tdhConsolidation.wallets.social": "Your hot wallet. It signs in to 6529, votes, posts, mints and pays for subscriptions, and holds no NFTs.",
   "network.tdhConsolidation.wallets.old": "Optional. A burned or exposed address you no longer use. Combining it keeps its TDH counting.",
   "network.tdhConsolidation.wallets.more": "Read the full safe collecting setup",

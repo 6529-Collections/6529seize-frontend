@@ -5,7 +5,8 @@ import { useAuth } from "@/components/auth/Auth";
 import PhoneNavigationStack from "@/components/mobile-navigation/PhoneNavigationStack";
 import { getPhoneNavigationRoute } from "@/helpers/waves/phone-navigation-route";
 import type { CSSProperties, ReactNode } from "react";
-import { Suspense, useCallback, useMemo, useRef } from "react";
+import { Suspense, useCallback, useId, useMemo, useRef } from "react";
+import SkipToMain from "./SkipToMain";
 import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { isUserProfilePage } from "../user/layout/userTabs.config";
 import BottomNavigation from "../navigation/BottomNavigation";
@@ -127,6 +128,7 @@ function AppLayoutFallback({ children }: Props) {
 
 function AppLayoutContent({ children }: Props) {
   useDeepLinkNavigation();
+  const mainId = useId();
   const { isViewportLocked, registerRef, spaces } = useLayout();
   const { setHeaderRef } = useHeaderContext();
   const headerRef = useRef<HTMLDivElement | null>(null);
@@ -225,7 +227,7 @@ function AppLayoutContent({ children }: Props) {
   } else if (activeView === "waves") {
     activeContent = <WavesQuickVoteView />;
   } else {
-    activeContent = <main>{children}</main>;
+    activeContent = children;
   }
 
   const page = (
@@ -235,6 +237,7 @@ function AppLayoutContent({ children }: Props) {
         className={`${safeAreaClass} ${overflowClassName}`}
         style={streamRouteLoadingReserveStyle}
       >
+        <SkipToMain targetId={mainId} />
         <PullToRefresh contentRef={pullContentRef} triggerZoneRef={headerRef} />
         <div
           ref={pullContentRef}
@@ -255,7 +258,9 @@ function AppLayoutContent({ children }: Props) {
               data-testid="wave-navigation-content"
               data-wave-navigation-screen={waveNavigationScreen ?? undefined}
             >
-              {activeContent}
+              <main id={mainId} tabIndex={-1}>
+                {activeContent}
+              </main>
               {isNavVisible && !shouldUseContentBottomClearance && (
                 <div className="tw-h-[104px] tw-w-full" />
               )}

@@ -1,3 +1,4 @@
+import { formatGB } from "./formatGB";
 import {
   ArrowUpRightIcon,
   CheckCircleIcon,
@@ -24,28 +25,11 @@ import { formatAiScore } from "./formatAiScore";
 
 // Rendered on the server, in the locale the server renders.
 const LOCALE = DEFAULT_LOCALE;
-const ONE_DECIMAL = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
 
 const SUBHEAD =
   "tw-m-0 tw-text-[11px] tw-font-semibold tw-uppercase tw-leading-4 tw-tracking-wider tw-text-iron-500";
 const QUIET_LINK =
   "tw-inline-flex tw-items-center tw-gap-0.5 tw-text-iron-300 tw-no-underline tw-decoration-iron-500 tw-underline-offset-2 hover:tw-text-iron-50 hover:tw-underline focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400";
-
-/**
- * A size in GB, with one decimal; below 0.1 GB, where that would say
- * "0.0 GB", in MB, from the exact bytes where the caller has them.
- */
-export function formatGB(size: number, bytes?: number): string {
-  if (size < 0.1) {
-    const mb = Math.round((bytes ?? size * 1e9) / 1e6);
-    return t(LOCALE, "ai.files.size.mb", {
-      size: formatNumber(LOCALE, Math.max(1, mb)),
-    });
-  }
-  return t(LOCALE, "ai.files.size.gb", {
-    size: formatNumber(LOCALE, size, ONE_DECIMAL),
-  });
-}
 
 function mediumWords(values: readonly string[]): string {
   const words = values.map((value) =>
@@ -319,7 +303,7 @@ function Scores({ model }: { readonly model: AiModel }) {
               href={benchmark.source}
               rel="noopener noreferrer"
               title={benchmark.note ?? undefined}
-              className={`tw-min-w-0 ${QUIET_LINK}`}
+              className={`-tw-my-0.5 tw-min-h-6 tw-min-w-0 tw-py-0.5 ${QUIET_LINK}`}
             >
               <span className="tw-line-clamp-2">
                 {benchmark.name}
@@ -432,6 +416,7 @@ function Measured({ model }: { readonly model: AiModel }) {
 export default function AiModelCard({ model }: { readonly model: AiModel }) {
   return (
     <article
+      lang="en-US"
       id={`model-${model.id}`}
       aria-labelledby={`model-${model.id}-name`}
       className={`${AI_CARD} tw-grid tw-scroll-mt-28 tw-gap-x-8 tw-gap-y-3 tw-p-4 sm:tw-p-5 lg:tw-grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,0.95fr)]`}

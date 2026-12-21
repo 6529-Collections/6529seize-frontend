@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/network-browse";
 import { ApiGroupFilterDirection } from "@/generated/models/ApiGroupFilterDirection";
 import type { CommonSelectItem } from "@/components/utils/select/CommonSelect";
 import CommonTabs from "@/components/utils/select/tabs/CommonTabs";
@@ -11,6 +14,8 @@ export default function GroupCreateDirection({
   readonly label: string;
   readonly setDirection: (newV: ApiGroupFilterDirection) => void;
 }) {
+  const locale = useBrowserLocale();
+
   const items: CommonSelectItem<ApiGroupFilterDirection>[] = [
     {
       label: `${label} to`,
@@ -30,7 +35,7 @@ export default function GroupCreateDirection({
       connectedTypography="body"
       items={items}
       activeItem={direction}
-      filterLabel="Identity Direction"
+      filterLabel={t(locale, "networkBrowse.identityDirection")}
       setSelected={setDirection}
     />
   );

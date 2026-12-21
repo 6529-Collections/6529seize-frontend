@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/network-browse";
 import CustomTooltip from "@/components/utils/tooltip/CustomTooltip";
 import type { MetricData } from "@/hooks/useCommunityMetrics";
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
@@ -81,6 +84,8 @@ export default function CumulativeMetricCard({
   sparklineColor,
   sparklineDates,
 }: CumulativeMetricCardProps) {
+  const locale = useBrowserLocale();
+
   const total = dailyData.current.valueCount;
   const daily24hChange =
     dailyData.current.valueCount - dailyData.previous.valueCount;
@@ -111,7 +116,7 @@ export default function CumulativeMetricCard({
           <p
             className={`tw-mb-1 tw-text-xs tw-font-medium tw-uppercase tw-tracking-wider ${accentColor}`}
           >
-            Total
+            {t(locale, "networkBrowse.total")}
           </p>
           <CustomTooltip
             content={
@@ -136,7 +141,7 @@ export default function CumulativeMetricCard({
           <p
             className={`tw-text-xs tw-font-medium tw-uppercase tw-tracking-wider ${accentColor}`}
           >
-            Changes
+            {t(locale, "networkBrowse.changes")}
           </p>
           <ChangeRow
             label="24h"

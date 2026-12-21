@@ -370,30 +370,31 @@ const detectFramePreview = async (
   }
 
   const { html, finalUrl } = result;
-  const $ = loadHtmlMetadata(html);
+  const tags = loadHtmlMetadata(html);
 
-  if (!extractFirstMetaContent($, ["fc:frame"])) {
+  if (!extractFirstMetaContent(tags, ["fc:frame"])) {
     frameCache.set(url.toString(), null);
     return null;
   }
 
   const resolvedImage = resolveUrl(
     finalUrl,
-    extractFirstMetaContent($, FRAME_IMAGE_META_KEYS)
+    extractFirstMetaContent(tags, FRAME_IMAGE_META_KEYS)
   );
 
   const buttons: string[] = [];
   for (let index = 1; index <= 4; index += 1) {
-    const label = extractFirstMetaContent($, [`fc:frame:button:${index}`]);
+    const label = extractFirstMetaContent(tags, [`fc:frame:button:${index}`]);
     if (label) {
       buttons.push(label);
     }
   }
 
   const title =
-    extractFirstMetaContent($, FRAME_TITLE_META_KEYS) ?? extractTitleTag($);
+    extractFirstMetaContent(tags, FRAME_TITLE_META_KEYS) ??
+    extractTitleTag(tags);
 
-  const siteName = extractFirstMetaContent($, ["og:site_name"]);
+  const siteName = extractFirstMetaContent(tags, ["og:site_name"]);
 
   const preview: FarcasterFramePreview = {
     type: "frame",

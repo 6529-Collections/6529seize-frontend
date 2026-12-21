@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-composition";
 import { presentationCompetition } from "@/helpers/competition-presentation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -277,14 +278,15 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
     } catch (error) {
       setToast({
         type: "error",
-        title: "Couldn't submit this curation drop.",
-        description: "Please try again.",
+        title: t(locale, "waves.curation.submitFailedTitle"),
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });
     } finally {
       setSubmitting(false);
     }
   }, [
+    locale,
     submitting,
     termsAccepted,
     termsKey,
@@ -342,7 +344,7 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
   if (isChatClosed) {
     return (
       <div className="tw-w-full tw-flex-grow tw-rounded-lg tw-bg-iron-900 tw-p-4 tw-text-center tw-text-sm tw-font-medium tw-text-iron-500">
-        Wave is closed
+        {t(locale, "waves.composition.curatedSubmission.waveClosed")}
       </div>
     );
   }
@@ -409,8 +411,14 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
               className="desktop-hover:hover:tw-text-primary-200 tw-self-start tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm tw-font-semibold tw-text-primary-300 tw-transition"
             >
               {isSupportedUrlsExpanded
-                ? "Hide Supported URLs"
-                : "View Supported URLs"}
+                ? t(
+                    locale,
+                    "waves.composition.curatedSubmission.hideSupportedUrls"
+                  )
+                : t(
+                    locale,
+                    "waves.composition.curatedSubmission.viewSupportedUrls"
+                  )}
             </button>
             {isSupportedUrlsExpanded && (
               <div
@@ -418,7 +426,10 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
                 className="tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900/60 tw-p-3"
               >
                 <p className="tw-mb-3 tw-text-sm tw-text-iron-300">
-                  Submit one URL only. It must match one of these formats:
+                  {t(
+                    locale,
+                    "waves.composition.curatedSubmission.singleUrlInstruction"
+                  )}
                 </p>
                 <ul className="tw-m-0 tw-list-none tw-space-y-2 tw-p-0">
                   {SUPPORTED_CURATION_URL_EXAMPLES.map(({ label, example }) => (
@@ -440,13 +451,26 @@ const CreateCurationDropContent: React.FC<CreateCurationDropContentProps> = ({
             loading={submitting}
             disabled={!canSubmit}
             aria-label={
-              submitting ? "Submitting to curation" : "Submit to Curation"
+              submitting
+                ? t(
+                    locale,
+                    "waves.composition.curatedSubmission.submittingToCuration"
+                  )
+                : t(
+                    locale,
+                    "waves.composition.curatedSubmission.submitToCuration"
+                  )
             }
             variant="primary"
             size="md"
             fullWidth
           >
-            <span>Submit to Curation</span>
+            <span>
+              {t(
+                locale,
+                "waves.composition.curatedSubmission.submitToCuration"
+              )}
+            </span>
           </Button>
         </div>
       ) : (

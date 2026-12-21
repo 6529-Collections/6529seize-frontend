@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/wave-creation-settings";
 
 import {
   $convertFromMarkdownString,
@@ -616,7 +617,7 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
             onClick={onCancel}
             className="tw-cursor-pointer tw-rounded-md tw-border-0 tw-bg-transparent tw-px-[3px] tw-font-medium tw-text-primary-400 tw-transition focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 desktop-hover:hover:tw-underline"
           >
-            cancel
+            {t(locale, "waveCreationSettings.cancelAction")}
           </button>{" "}
           {isMobileDevice ? "• " : "• enter to "}
           <button
@@ -629,7 +630,7 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
                 : "tw-cursor-pointer desktop-hover:hover:tw-underline"
             }`}
           >
-            save
+            {t(locale, "waveCreationSettings.saveAction")}
           </button>
         </div>
       )}
@@ -643,7 +644,7 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
               variant="secondary"
               size="sm"
             >
-              Cancel
+              {t(locale, "common.cancel")}
             </Button>
             <Button
               onClick={handleSave}
@@ -652,7 +653,7 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
               variant="action"
               size="sm"
             >
-              {isSaving ? "Saving..." : "Save"}
+              {isSaving ? t(locale, "common.saving") : t(locale, "common.save")}
             </Button>
           </div>
         </div>

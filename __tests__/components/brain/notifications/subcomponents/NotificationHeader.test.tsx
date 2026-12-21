@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
 import NotificationHeader from "@/components/brain/notifications/subcomponents/NotificationHeader";
+import { loadLocaleMessages, tRich } from "@/i18n/messages";
 
 type MockNextImageProps = ComponentProps<"img"> & {
   readonly fill?: boolean | undefined;
@@ -50,6 +51,34 @@ jest.mock("@/components/nft-image/utils/gateway-fallback", () => ({
 }));
 
 describe("NotificationHeader", () => {
+  it("keeps the author link and signed value inside the Japanese rating sentence", async () => {
+    await loadLocaleMessages("ja-JP");
+    const author = {
+      id: "alice",
+      handle: "alice",
+    } as ComponentProps<typeof NotificationHeader>["author"];
+    render(
+      <NotificationHeader author={author}>
+        {(actor) => (
+          <span>
+            {tRich("ja-JP", "waveStreamControls.notificationRated", {
+              actor,
+              rating: <strong key="rating">+2</strong>,
+            })}
+          </span>
+        )}
+      </NotificationHeader>
+    );
+
+    expect(screen.getByRole("link", { name: "alice" })).toHaveAttribute(
+      "href",
+      "/alice"
+    );
+    expect(screen.getByText("+2").parentElement).toHaveTextContent(
+      "aliceさんが+2と評価しました"
+    );
+  });
+
   it("renders an unlinked fallback for historical notifications without a profile target", () => {
     render(
       <NotificationHeader
@@ -74,7 +103,11 @@ describe("NotificationHeader", () => {
     } as ComponentProps<typeof NotificationHeader>["author"];
     render(
       <NotificationHeader author={author} actions={<button>Follow</button>}>
-        <span>posted</span>
+        {(actor) => (
+          <span>
+            {tRich("en-US", "waveStreamControls.notificationPosted", { actor })}
+          </span>
+        )}
       </NotificationHeader>
     );
     expect(screen.getByText("Anonymous")).toBeInTheDocument();

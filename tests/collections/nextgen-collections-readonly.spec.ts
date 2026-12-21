@@ -307,6 +307,20 @@ test.describe("NextGen and collections read-only coverage @surface @medium @larg
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
     await expect(statusFilter).toBeFocused();
+
+    if ((page.viewportSize()?.width ?? 0) >= 1024) {
+      await statusFilter.press("Enter");
+      await expect(menu).toHaveAccessibleName("Filter collections by status");
+      await expect(rows.first()).toBeFocused();
+      await page.keyboard.press("ArrowUp");
+      await expect(rows.last()).toBeFocused();
+      await page.keyboard.press("Home");
+      await expect(rows.first()).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(menu).toBeHidden();
+      await expect(statusFilter).toBeFocused();
+      await expect(statusFilter).toHaveText("All statuses");
+    }
   });
 
   test("NextGen collection detail tabs remain navigable", async ({ page }) => {

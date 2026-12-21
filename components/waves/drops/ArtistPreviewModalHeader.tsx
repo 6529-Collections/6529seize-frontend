@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import React from "react";
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
@@ -22,6 +25,7 @@ export const ArtistPreviewModalHeader: React.FC<
   submissionCount,
   trophyCount,
 }) => {
+  const locale = useBrowserLocale();
   const getTitle = () => {
     const artistName = user.handle || "Unknown Artist";
     return currentContentType === "winners"
@@ -47,7 +51,10 @@ export const ArtistPreviewModalHeader: React.FC<
             {user.pfp && (
               <img
                 src={getScaledImageUri(user.pfp, ImageScale.W_AUTO_H_50)}
-                alt="Profile"
+                alt={t(
+                  locale,
+                  "waves.dropControls.artistProfile.profileImageAlt"
+                )}
                 className="tw-h-full tw-w-full tw-bg-transparent tw-object-contain"
               />
             )}
@@ -67,7 +74,12 @@ export const ArtistPreviewModalHeader: React.FC<
             <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-1 tw-text-xs tw-font-normal tw-leading-5 tw-text-iron-500 sm:tw-text-sm">
               <span>{getCurrentCount()}</span>
               <span className="tw-h-1 tw-w-1 tw-rounded-full tw-bg-white/40" />
-              <span>The Memes Collection</span>
+              <span>
+                {t(
+                  locale,
+                  "waves.dropControls.artistProfile.memesCollectionHeading"
+                )}
+              </span>
             </div>
           </div>
         </div>
@@ -75,7 +87,10 @@ export const ArtistPreviewModalHeader: React.FC<
         {!isApp && (
           <MobileWrapperDialogCloseButton
             onClick={onClose}
-            label="Close Gallery"
+            label={t(
+              locale,
+              "waves.dropControls.artistProfile.closeGalleryLabel"
+            )}
             variant="minimal"
             size="compact"
           />

@@ -7,10 +7,12 @@ import type { ReactNode } from "react";
  */
 export default function ValidatorFold({
   id,
+  lang,
   title,
   children,
   small = false,
 }: {
+  readonly lang?: string | undefined;
   readonly id?: string | undefined;
   readonly title: string;
   readonly children: ReactNode;
@@ -20,6 +22,7 @@ export default function ValidatorFold({
   return (
     <details
       id={id}
+      lang={lang}
       className={`tw-group tw-scroll-mt-24 tw-rounded-xl tw-border tw-border-solid ${
         small
           ? "tw-border-white/[0.07] tw-bg-transparent"

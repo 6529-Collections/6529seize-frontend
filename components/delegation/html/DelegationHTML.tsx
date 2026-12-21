@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-display";
 
 import {
   type ReactNode,
@@ -71,7 +74,7 @@ const WALLET_ARCHITECTURE_CLASS = [
   "[&>div>div>ol>li::marker]:tw-font-semibold [&>div>div>ol>li::marker]:tw-text-[#00f0ff]",
   "[&>div>div>ol>li>ol]:tw-mb-0 [&>div>div>ol>li>ol]:tw-mt-4 [&>div>div>ol>li>ol]:tw-grid [&>div>div>ol>li>ol]:tw-list-[lower-alpha] [&>div>div>ol>li>ol]:tw-gap-3 [&>div>div>ol>li>ol]:tw-pl-6",
   "[&>div>div>ol>li>ol>li]:tw-mb-0 [&>div>div>ol>li>ol>li]:tw-border-0 [&>div>div>ol>li>ol>li]:tw-bg-transparent [&>div>div>ol>li>ol>li]:tw-p-0 [&>div>div>ol>li>ol>li]:tw-text-iron-400",
-  "[&>div>div>ol>li>ol>li::marker]:tw-font-medium [&>div>div>ol>li>ol>li::marker]:tw-text-iron-600",
+  "[&>div>div>ol>li>ol>li::marker]:tw-font-medium [&>div>div>ol>li>ol>li::marker]:tw-text-iron-400",
 ].join(" ");
 
 const FAQ_INDEX_CLASS = [
@@ -219,6 +222,8 @@ function DelegationArticleView({
   pageTitle: string | undefined;
   setHtmlContainer: (element: HTMLElement | null) => void;
 }>) {
+  const locale = useBrowserLocale();
+
   const { titleLighter, titleDarker } = getSplitTitle(pageTitle);
   const articlePresentationClass = getArticlePresentationClass(
     articleSlug,
@@ -248,7 +253,7 @@ function DelegationArticleView({
                       aria-hidden="true"
                       className="tw-h-5 tw-w-5 tw-flex-shrink-0"
                     />
-                    All FAQ topics
+                    {t(locale, "profileDisplay.labelAllFaqTopics")}
                   </Link>
                 )}
                 <p className="tw-m-0 tw-text-xs tw-font-semibold tw-uppercase tw-leading-5 tw-tracking-wide tw-text-primary-300">
@@ -312,7 +317,9 @@ function DelegationArticleView({
         >
           {loading ? (
             <output className="tw-block tw-min-h-48 tw-py-4">
-              <span className="tw-sr-only">Loading article...</span>
+              <span className="tw-sr-only">
+                {t(locale, "profileDisplay.statusLoadingArticle")}
+              </span>
               <span
                 aria-hidden="true"
                 className="tw-block tw-space-y-3 motion-safe:tw-animate-pulse"
@@ -332,7 +339,7 @@ function DelegationArticleView({
         </article>
         {isFaqChildArticle && (previousArticle ?? nextArticle) && (
           <nav
-            aria-label="FAQ article navigation"
+            aria-label={t(locale, "profileDisplay.faqArticleNavigation")}
             className="tw-mt-10 tw-grid tw-grid-cols-1 tw-gap-3 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-5 sm:tw-grid-cols-2"
           >
             {previousArticle ? (

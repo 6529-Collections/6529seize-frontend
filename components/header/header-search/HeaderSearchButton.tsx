@@ -22,7 +22,8 @@ import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { useSiteSearchRequest } from "@/hooks/useSiteSearchRequest";
-import { t } from "@/i18n/messages";
+import type { MessageLocale } from "@/i18n/locales";
+import { getMessageLocale, t } from "@/i18n/messages";
 
 import LazyHeaderSearchModal, {
   preloadHeaderSearchModal,
@@ -31,6 +32,7 @@ import LazyHeaderSearchModal, {
 
 interface HeaderSearchTrigger {
   readonly label: string;
+  readonly lang: MessageLocale;
   readonly open: () => void;
 }
 
@@ -59,6 +61,7 @@ export default function HeaderSearchButton({
   const pathname = usePathname();
   const waveChatScroll = useWaveChatScrollOptional();
   const locale = useBrowserLocale();
+  const searchLocale = useBrowserLocale("headerSearch");
   const hasHydrated = useHasHydrated();
   const { isApp } = useDeviceInfo();
   const isNativeWavesDirectory =
@@ -126,8 +129,11 @@ export default function HeaderSearchButton({
 
   const buttonLabel = wave
     ? t(locale, "waves.drops.searchModal.inputLabel", { waveName: wave.name })
-    : t(locale, "headerSearch.inputLabel");
+    : t(searchLocale, "headerSearch.inputLabel");
   const moreLabel = t(locale, "headerShare.social.more");
+  const buttonLanguage = wave
+    ? getMessageLocale(locale, "waves.drops.searchModal.inputLabel")
+    : getMessageLocale(searchLocale, "headerSearch.inputLabel");
   const sheetItems: CompactMenuItem[] = (additionalMenuItems ?? []).map(
     (item) => {
       if (item.kind === "section" || !item.href) return item;
@@ -149,6 +155,7 @@ export default function HeaderSearchButton({
       {renderTrigger ? (
         renderTrigger({
           label: buttonLabel,
+          lang: buttonLanguage,
           open: openContextSearch,
         })
       ) : (
@@ -157,6 +164,7 @@ export default function HeaderSearchButton({
           size={isNativeWavesDirectory ? 44 : 40}
           variant={isApp ? "contrast" : "secondary"}
           disabled={!hasHydrated}
+          lang={buttonLanguage}
           aria-label={buttonLabel}
           title={buttonLabel}
           onClick={openContextSearch}

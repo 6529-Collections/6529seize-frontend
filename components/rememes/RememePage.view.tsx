@@ -1,3 +1,6 @@
+import "@/i18n/namespaces/art-browse";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import Address from "@/components/address/Address";
 import UnderlineTab from "@/components/common/UnderlineTab";
 import ProfileAvatar, {
@@ -87,6 +90,8 @@ export function RememeAddressValue({
   readonly wallet: string;
   readonly display?: string | undefined;
 }) {
+  const locale = useBrowserLocale();
+
   const identity = display ?? wallet;
   const { profile } = useIdentity({
     handleOrWallet: identity,
@@ -98,7 +103,9 @@ export function RememeAddressValue({
       <ProfileAvatar
         pfpUrl={profile?.pfp}
         size={ProfileBadgeSize.SMALL}
-        alt={`${identity} avatar`}
+        alt={t(locale, "artBrowse.rememesValueAvatar", {
+          value: `${identity}`,
+        })}
         fallbackContent={<RememeAvatarFallback value={identity} />}
       />
       <span className="tw-min-w-0 tw-whitespace-nowrap [&_*]:tw-whitespace-nowrap">

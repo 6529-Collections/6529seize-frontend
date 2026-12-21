@@ -650,6 +650,34 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
           json: { error: "Fixture RPC unavailable" },
         })
       );
+      const watchForEmptyInbox = await phone.page.evaluateHandle(() => {
+        const emptyHeading = "No encrypted chats yet";
+        const matches = (node: Node) =>
+          node instanceof Element &&
+          [node, ...node.querySelectorAll("h1, h2")].some(
+            (element) =>
+              element.matches("h1, h2") &&
+              element.textContent?.trim() === emptyHeading
+          );
+        let appeared = matches(document.body);
+        const record = (entries: MutationRecord[]) => {
+          appeared ||= entries.some(
+            ({ addedNodes, target }) =>
+              matches(target) || Array.from(addedNodes).some(matches)
+          );
+        };
+        const observer = new MutationObserver(record);
+        observer.observe(document.body, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+        });
+        return () => {
+          record(observer.takeRecords());
+          observer.disconnect();
+          return appeared;
+        };
+      });
       await enroll(phone, { app: true });
       const waiting = phone.page.getByRole("status").filter({
         hasText: "Waiting for encrypted chats to sync to this device…",
@@ -665,6 +693,10 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await expect(awaitingInvitation).toBeVisible({
         timeout: E2EE_UI_TIMEOUT_MS,
       });
+      expect(await watchForEmptyInbox.evaluate((finish) => finish())).toBe(
+        false
+      );
+      await watchForEmptyInbox.dispose();
       await expect(waiting).toHaveCount(0);
       await expect(empty).toHaveCount(0);
       const retry = phone.page.getByRole("button", {

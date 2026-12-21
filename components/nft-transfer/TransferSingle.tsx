@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/art-browse";
 
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import Button from "@/components/utils/button/Button";
@@ -72,6 +75,8 @@ function TransferSingleActionsImpl(
     readonly layout: "inline" | "stacked";
   }
 ) {
+  const locale = useBrowserLocale();
+
   const {
     collectionType,
     contractType,
@@ -149,7 +154,7 @@ function TransferSingleActionsImpl(
   const transferTitle = (
     <div className="tw-flex tw-items-center tw-gap-2 tw-text-iron-400">
       <span className="tw-text-xs tw-font-bold tw-uppercase tw-tracking-wider">
-        Transfer
+        {t(locale, "artBrowse.transfer")}
       </span>
       <FontAwesomeIcon icon={faRightLeft} className="tw-size-3" />
     </div>
@@ -161,7 +166,7 @@ function TransferSingleActionsImpl(
         type="button"
         onClick={() => decQty(key)}
         disabled={selectedQty <= 1}
-        aria-label="Decrease quantity"
+        aria-label={t(locale, "artBrowse.decreaseQuantity")}
         className={`tw-flex tw-size-[1.875rem] tw-items-center tw-justify-center tw-rounded-md tw-border-0 tw-p-0 tw-transition-colors focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 ${
           selectedQty <= 1
             ? "tw-cursor-not-allowed tw-bg-transparent tw-text-iron-600"
@@ -178,7 +183,7 @@ function TransferSingleActionsImpl(
         type="button"
         onClick={() => incQty(key)}
         disabled={selectedQty >= max}
-        aria-label="Increase quantity"
+        aria-label={t(locale, "artBrowse.increaseQuantity")}
         className={`tw-flex tw-size-[1.875rem] tw-items-center tw-justify-center tw-rounded-md tw-border-0 tw-p-0 tw-transition-colors focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 ${
           selectedQty >= max
             ? "tw-cursor-not-allowed tw-bg-iron-800/50 tw-text-iron-600"

@@ -1,7 +1,12 @@
+import { t } from "@/i18n/messages";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { lazy, Suspense, useState } from "react";
 import NftDetailTabSection from "@/components/nft-navigation/NftDetailTabSection";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 
 function PersistentMarket() {
   const [count, setCount] = useState(0);
@@ -47,7 +52,9 @@ it.each(SUPPORTED_LOCALES)(
     expect(tab).toHaveFocus();
     expect(screen.getByText("Artwork viewer")).toBeVisible();
     expect(screen.queryByText("Entire page loading")).not.toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("Loading section…");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      t(locale, "nftDetail.tabs.loading")
+    );
     expect(screen.getByRole("button", { name: "Market selection 1" })).toBe(
       market
     );
@@ -69,6 +76,5 @@ it.each(SUPPORTED_LOCALES)(
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
     rerender(page("the-art"));
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
-    scrollIntoView.mockRestore();
   }
 );

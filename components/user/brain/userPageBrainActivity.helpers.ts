@@ -1,12 +1,10 @@
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { formatUtcDate } from "@/i18n/format";
 import { numberWithCommas } from "@/helpers/Helpers";
 import { Time } from "@/helpers/time";
 
 const DAY_MS = Time.days(1).toMillis();
 const WEEKDAY_COUNT = 7;
-const MONTH_LABEL_FORMATTER = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  timeZone: "UTC",
-});
 const DAY_LABEL_FORMATTER = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
@@ -143,7 +141,8 @@ function getSamplesSignature(samples: readonly number[]): string {
 }
 
 export function buildUserPageBrainActivityViewModel(
-  activity: UserPageBrainActivityResponse
+  activity: UserPageBrainActivityResponse,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): UserPageBrainActivityViewModel | null {
   if (
     !Array.isArray(activity.date_samples) ||
@@ -219,7 +218,7 @@ export function buildUserPageBrainActivityViewModel(
     } else {
       monthColumns.set(monthKey, {
         key: `month-${monthKey}`,
-        label: MONTH_LABEL_FORMATTER.format(date),
+        label: formatUtcDate(locale, date, { month: "short" }),
         preferredLabelColumn: labelStartColumn,
         firstVisibleColumn: weekIndex,
         lastVisibleColumn: weekIndex,

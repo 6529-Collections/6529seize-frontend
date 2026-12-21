@@ -783,7 +783,8 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
         await expect(button).toHaveCSS("font-size", "12px");
         await expect(button).toHaveCSS("padding-inline-start", "12px");
       }
-      await expect(accept).toHaveCSS("background-color", "rgb(5, 150, 105)");
+      await expect(accept).toHaveCSS("color", "rgb(255, 255, 255)");
+      await expect(accept).toHaveCSS("background-color", "rgb(4, 120, 87)");
       await expect(reject).toHaveCSS("color", "rgb(249, 112, 102)");
       await expect(reject).toHaveCSS(
         "background-color",
@@ -1119,7 +1120,7 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
       expect(update.postDataJSON()).toEqual({ action: button.toUpperCase() });
       if (button === "Accept") {
         const dialog = page.getByRole("dialog").filter({
-          hasText: "Congratulations!",
+          has: page.getByText("Congratulations", { exact: true }),
         });
         await dialog
           .getByRole("button", { name: "Close", exact: true })

@@ -1470,10 +1470,36 @@ for (const platform of ["ios", "android"] as const) {
         exact: true,
       });
       await expect(sheet).toBeAttached();
+      await expect(sheet.getByRole("time")).toBeVisible();
       await expect(
         sheet.getByRole("button", { name: "Reply", exact: true })
       ).toBeVisible();
       await sheet.getByRole("button", { name: "Reply", exact: true }).click();
+      await expect(
+        page.getByRole("textbox", { name: "Post a reply" }).last()
+      ).toBeFocused();
+      await page
+        .getByRole("button", { name: "Cancel reply", exact: true })
+        .click();
+      // Keyboard users can open the same sheet without adding a resting touch control.
+      const trigger = row.getByRole("button", {
+        name: "Drop actions",
+        exact: true,
+      });
+      const triggerOpacity = () =>
+        trigger.evaluate(
+          (button) => getComputedStyle(button.parentElement!).opacity
+        );
+      expect(await triggerOpacity()).toBe("0");
+      await trigger.focus();
+      await expect(trigger).toBeFocused();
+      expect(await triggerOpacity()).toBe("1");
+      await expect(trigger).toHaveCSS("outline-style", "solid");
+      await trigger.press("Enter");
+      await expect(sheet).toBeVisible();
+      await sheet
+        .getByRole("button", { name: "Reply", exact: true })
+        .press("Enter");
       await expect(
         page.getByRole("textbox", { name: "Post a reply" }).last()
       ).toBeFocused();

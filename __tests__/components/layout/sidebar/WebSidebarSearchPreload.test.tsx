@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import WebSidebar from "@/components/layout/sidebar/WebSidebar";
 import { fireEvent, render, screen } from "@testing-library/react";
 
@@ -51,7 +52,7 @@ jest.mock("@/components/layout/sidebar/WebSidebarHeader", () => ({
 }));
 jest.mock("@/components/layout/sidebar/WebSidebarUser", () => ({
   __esModule: true,
-  default: () => null,
+  default: () => <div data-testid="account-profile" />,
 }));
 jest.mock("@/components/header/share/HeaderShare", () => ({
   __esModule: true,
@@ -69,6 +70,20 @@ const sidebarProps = {
 };
 
 beforeEach(() => jest.clearAllMocks());
+
+it("names the sidebar group in the preferred language", () => {
+  const languages = jest
+    .spyOn(navigator, "languages", "get")
+    .mockReturnValue(["ja-JP"]);
+  try {
+    render(<WebSidebar {...sidebarProps} />);
+    const name = t("ja-JP", "navigation.sidebar.primary");
+    expect(name).not.toBe("Primary sidebar");
+    expect(screen.getByRole("group", { name })).toBeInTheDocument();
+  } finally {
+    languages.mockRestore();
+  }
+});
 
 describe("WebSidebar search chunk warm-up", () => {
   it("asks to warm the search modal early, only where the sidebar has desktop search", () => {
@@ -92,3 +107,18 @@ describe("WebSidebar search chunk warm-up", () => {
     expect(mockPreloadSite).toHaveBeenCalledTimes(2);
   });
 });
+
+it.each([false, true])(
+  "puts the Beta language button immediately above the profile (collapsed=%s)",
+  (isCollapsed) => {
+    render(<WebSidebar {...sidebarProps} isCollapsed={isCollapsed} />);
+    const button = screen.getByRole("button", { name: /^Language/ });
+    expect(button).toHaveTextContent("Beta");
+    expect(button).toHaveAccessibleName("Language English (US) Beta");
+    expect(button).toBeEnabled();
+    expect(button).toHaveAttribute("aria-haspopup", "listbox");
+    expect(
+      screen.getByTestId("account-profile").previousElementSibling
+    ).toContainElement(button);
+  }
+);

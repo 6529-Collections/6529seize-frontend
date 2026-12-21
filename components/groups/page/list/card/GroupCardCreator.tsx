@@ -1,5 +1,9 @@
 "use client";
+import "@/i18n/namespaces/network-browse";
+import type { ReactNode as UiTextNode } from "react";
 
+import { tRich, t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import Image from "next/image";
 import Link from "next/link";
 import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
@@ -17,6 +21,7 @@ export default function GroupCardCreator({
   readonly group?: ApiGroupDetails | undefined;
   readonly userPlaceholder?: string | undefined;
 }) {
+  const locale = useBrowserLocale();
   const timeAgo = group ? getTimeAgo(new Date(group.created_at).getTime()) : "";
   const creator = group?.created_by;
   const rawCreatorHandle = creator?.handle;
@@ -34,8 +39,8 @@ export default function GroupCardCreator({
             src={getScaledImageUri(creator.pfp, ImageScale.W_AUTO_H_50)}
             alt={
               rawCreatorHandle
-                ? `${rawCreatorHandle} profile picture`
-                : "Group creator profile picture"
+                ? t(locale, "profile.pictureLabel", { name: rawCreatorHandle })
+                : t(locale, "groups.creator.profilePicture")
             }
             fill
             sizes="28px"
@@ -77,7 +82,11 @@ export default function GroupCardCreator({
               ·
             </span>
             <span className="tw-text-[11px] tw-font-medium tw-text-iron-500">
-              Created {timeAgo}
+              {tRich<UiTextNode>(
+                locale,
+                "networkBrowse.createdMembershipValue",
+                { value: timeAgo }
+              )}
             </span>
           </>
         )}

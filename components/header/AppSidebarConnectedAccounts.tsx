@@ -10,7 +10,7 @@ import { DEFAULT_CONNECTED_PROFILE_FALLBACK_PFP } from "@/constants/constants";
 import { useIdentity } from "@/hooks/useIdentity";
 import { ArrowPathIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "@/components/auth/Auth";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 
 function AppSidebarConnectedAccountAvatar({
@@ -24,11 +24,13 @@ function AppSidebarConnectedAccountAvatar({
   readonly unreadNotificationsCount: number;
   readonly onSelect: (address: string) => void;
 }) {
+  const locale = useBrowserLocale();
   const { profile, isLoading: isProfileLoading } = useIdentity({
     handleOrWallet: address,
     initialProfile: null,
   });
   const connectionIndicator = getConnectionProfileIndicator({
+    locale,
     isAuthenticated: true,
     isConnected,
   });
@@ -39,8 +41,8 @@ function AppSidebarConnectedAccountAvatar({
   const avatarSrc =
     resolvedPfp ??
     (shouldShowFallbackPfp ? DEFAULT_CONNECTED_PROFILE_FALLBACK_PFP : null);
-  const label =
-    profile?.handle ?? `${address.slice(0, 6)}...${address.slice(-4)}`;
+  const wallet = `${address.slice(0, 6)}...${address.slice(-4)}`;
+  const label = profile?.handle ?? wallet;
   const showUnreadBadge = unreadNotificationsCount > 0;
   const unreadBadgeLabel =
     unreadNotificationsCount > 99 ? "99+" : unreadNotificationsCount;
@@ -50,7 +52,10 @@ function AppSidebarConnectedAccountAvatar({
       type="button"
       onClick={() => onSelect(address)}
       className="tw-cursor-pointer tw-rounded-full tw-border-0 tw-bg-transparent tw-p-0 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
-      aria-label={`Switch to ${label}`}
+      aria-label={t(locale, "headerUserMenu.switchToProfile", {
+        profile: profile?.handle ?? t(locale, "headerUserMenu.profile"),
+        wallet,
+      })}
       title={`${label} • ${connectionIndicator.title}`}
     >
       <div className="tw-relative tw-h-12 tw-w-12">
@@ -102,6 +107,7 @@ export default function AppSidebarConnectedAccounts({
     seizeConnectOpen,
   } = useSeizeConnectContext();
   const { setToast } = useAuth();
+  const locale = useBrowserLocale();
   const availableConnectedAccounts = connectedAccounts ?? [];
 
   const additionalAccounts = availableConnectedAccounts.filter(
@@ -118,7 +124,7 @@ export default function AppSidebarConnectedAccounts({
     } catch (error) {
       console.error("Failed to switch connected account:", error);
       setToast({
-        message: t(DEFAULT_LOCALE, "appSidebar.accountSwitchFailed"),
+        message: t(locale, "appSidebar.accountSwitchFailed"),
         type: "error",
       });
     }
@@ -134,17 +140,14 @@ export default function AppSidebarConnectedAccounts({
     } catch (error) {
       console.error("Failed to open connected account flow:", error);
       setToast({
-        message: t(DEFAULT_LOCALE, "appSidebar.accountConnectionFailed"),
+        message: t(locale, "appSidebar.accountConnectionFailed"),
         type: "error",
       });
     }
   };
 
-  const addAccountLabel = t(DEFAULT_LOCALE, "headerUserMenu.addProfile");
-  const openingAccountLabel = t(
-    DEFAULT_LOCALE,
-    "appSidebar.openingAccountConnection"
-  );
+  const addAccountLabel = t(locale, "headerUserMenu.addProfile");
+  const openingAccountLabel = t(locale, "appSidebar.openingAccountConnection");
 
   return (
     <div className="tw-ml-auto tw-flex tw-items-center tw-gap-2">

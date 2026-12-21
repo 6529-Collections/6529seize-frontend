@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-drop-controls";
 
 import { resolveIpfsUrlSync } from "@/components/ipfs/IPFSContext";
 import UserProfileTooltipWrapper from "@/components/utils/tooltip/UserProfileTooltipWrapper";
@@ -27,6 +30,8 @@ const WaveDropAuthorPfp: React.FC<WaveDropAuthorPfpProps> = ({
   drop,
   disableNavigation = false,
 }) => {
+  const locale = useBrowserLocale();
+
   const compact = useCompactMode();
   const resolvedPfp =
     drop.author.pfp && !isAnonymousAuthor(drop.author)
@@ -67,7 +72,11 @@ const WaveDropAuthorPfp: React.FC<WaveDropAuthorPfpProps> = ({
         key={`${resolvedPfp}-${loadMode}`}
         src={getScaledImageUri(resolvedPfp, ImageScale.W_AUTO_H_50)}
         alt={
-          authorHandle ? `${authorHandle}'s profile picture` : "Profile picture"
+          authorHandle
+            ? t(locale, "waveDropControls.profilePictureForName", {
+                value: `${authorHandle}`,
+              })
+            : t(locale, "waveDropControls.profilePictureLabel")
         }
         fill
         sizes={compact ? "32px" : "40px"}

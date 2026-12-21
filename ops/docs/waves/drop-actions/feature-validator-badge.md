@@ -65,9 +65,9 @@ appears wherever the artist badge can appear:
   removes its wallet from the roster, up to 7 days after the wallet's last
   vote.
 - Anonymous competition authors show no badges, the validator badge included.
-- The tooltip uses the browser's language for the date format, for example
-  `13 November 2026` in British English. The words stay in English until they
-  are translated.
+- The tooltip uses your browser preferences for its label and date format.
+  For example, British English shows `13 November 2026`. Missing translations
+  appear in US English.
 
 ## Failure and Recovery
 

@@ -1,6 +1,5 @@
 import { render, screen } from "@testing-library/react";
 import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressing";
-import React from "react";
 
 // Mock ResizeObserver
 global.ResizeObserver = jest.fn().mockImplementation(() => ({
@@ -80,7 +79,7 @@ describe("DropVoteProgressing", () => {
   it("uses subtle styling when subtle prop set", () => {
     render(<DropVoteProgressing current={2} projected={1} subtle />);
     const span = screen.getByText("1");
-    expect(span.className).toContain("tw-text-iron-600");
+    expect(span.className).toContain("tw-text-iron-400");
   });
 
   it("uses a custom tooltip label when provided", () => {

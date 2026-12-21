@@ -2,7 +2,6 @@
 
 import IconButton from "@/components/utils/button/IconButton";
 
-import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { ChevronLeftIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useQuery } from "@tanstack/react-query";
 import { FocusTrap } from "focus-trap-react";
@@ -10,8 +9,6 @@ import { usePathname, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
 import { useMessageSearch } from "@/hooks/useMessageSearch";
-import { useMembershipNavigation } from "@/hooks/useMembershipNavigation";
-import { AI_NAVIGATION } from "@/components/navigation/aiNavigation";
 import AdvancedWaveSearchInput from "@/components/waves/drops/search/AdvancedWaveSearchInput";
 import HeaderSearchInput from "./HeaderSearchInput";
 import {
@@ -25,18 +22,9 @@ import {
 import { createPortal } from "react-dom";
 import { useClickAway, useDebounce, useKeyPressEvent } from "react-use";
 
-import { useAppWallets } from "@/components/app-wallets/AppWalletsContext";
 import { useLayoutViewportLock } from "@/components/brain/my-stream/layout/LayoutContext";
 import { useAuth } from "@/components/auth/Auth";
 import { useMyStreamOptional } from "@/contexts/wave/MyStreamContext";
-import DropForgeCraftIcon from "@/components/common/icons/DropForgeCraftIcon";
-import DropForgeIcon from "@/components/common/icons/DropForgeIcon";
-import DropForgeLaunchIcon from "@/components/common/icons/DropForgeLaunchIcon";
-import {
-  DROP_FORGE_PATH,
-  DROP_FORGE_SECTIONS,
-  DROP_FORGE_TITLE,
-} from "@/components/drop-forge/drop-forge.constants";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
@@ -44,15 +32,9 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useBodyScrollLock from "@/hooks/useBodyScrollLock";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
-import { useDropForgePermissions } from "@/hooks/useDropForgePermissions";
 import useLocalPreference from "@/hooks/useLocalPreference";
-import {
-  mapSidebarSectionsToPages,
-  type SidebarPageEntry,
-  useSidebarSections,
-} from "@/hooks/useSidebarSections";
-import type { SupportedLocale } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import type { MessageLocale } from "@/i18n/locales";
+import { getMessageLocale, t } from "@/i18n/messages";
 import { commonApiFetch } from "@/services/api/common-api";
 
 import type {
@@ -62,14 +44,11 @@ import type {
 } from "../HeaderSearchModalItem";
 import {
   CATEGORY,
-  DIRECT_NAVIGATION_PAGES,
   EMPTY_NFT_RESULTS,
   EMPTY_PROFILE_RESULTS,
   FILTERABLE_CATEGORIES,
-  HEADER_SEARCH_LABELS,
   MIN_SEARCH_LENGTH,
   NFT_SEARCH_MIN_LENGTH,
-  SEARCH_ONLY_PAGES,
   STATE,
   isFilterableCategory,
   type FilterableCategory,
@@ -80,10 +59,10 @@ import {
   getCompositePageSearchValues,
   getPageMatchPriority,
   getPageSearchTokens,
-  PAGE_SEARCH_ALIASES_BY_HREF,
   pageMatchesQuery,
   type RankedPageMatch,
 } from "./pageSearch";
+import { usePageCatalog } from "./usePageCatalog";
 
 const HEADER_SEARCH_DIALOG_TITLE_ID = "header-search-dialog-title";
 const MessageSearchResults = dynamic(
@@ -122,7 +101,7 @@ const readRecentSearches = (storageKey: string): string[] => {
 
 const getSearchStorageScope = (
   connectedProfile: ApiIdentity | null,
-  locale: SupportedLocale
+  locale: MessageLocale
 ): string => {
   const connectedProfileId = connectedProfile?.id?.trim();
   if (connectedProfileId) return connectedProfileId;
@@ -206,12 +185,12 @@ interface HeaderSearchModalProps {
 }
 
 interface ScopedHeaderSearchModalProps extends HeaderSearchModalProps {
-  readonly locale: SupportedLocale;
+  readonly locale: MessageLocale;
   readonly storageScope: string;
 }
 
 export default function HeaderSearchModal(props: HeaderSearchModalProps) {
-  const locale = useBrowserLocale();
+  const locale = useBrowserLocale("headerSearch");
   const { connectedProfile } = useAuth();
   const storageScope = useMemo(
     () => getSearchStorageScope(connectedProfile, locale),
@@ -234,6 +213,17 @@ function ScopedHeaderSearchModal({
   locale,
   storageScope,
 }: ScopedHeaderSearchModalProps) {
+  const pageLocale = useBrowserLocale();
+  // The advanced message controls have their own catalog. Mark the fallback
+  // in the language actually available for the input and results.
+  const inputLocale = getMessageLocale(
+    pageLocale,
+    "waves.drops.searchModal.placeholder"
+  );
+  const messagesLocale = getMessageLocale(
+    pageLocale,
+    "waves.drops.searchModal.idle.title"
+  );
   useLayoutViewportLock(true);
   useBodyScrollLock({ reserveScrollbarGap: true });
   const pathname = usePathname();
@@ -266,6 +256,7 @@ function ScopedHeaderSearchModal({
     readSessionQuery(sessionQueryStorageKey)
   );
   const [debouncedValue, setDebouncedValue] = useState("");
+  const [selectedItemIndex, setSelectedItemIndex] = useState(0);
   const [recentSearches, setRecentSearches] = useState<string[]>(() =>
     readRecentSearches(recentQueriesStorageKey)
   );
@@ -282,7 +273,16 @@ function ScopedHeaderSearchModal({
     query: searchValue,
     enabled: isMessagesCategory,
   });
-  useDebounce(() => setDebouncedValue(searchValue), 350, [searchValue]);
+  // Reset the result cursor without remounting a focused category tab.
+  useDebounce(
+    () => {
+      setDebouncedValue(searchValue);
+      setSelectedItemIndex(0);
+      if (resultsPanelRef.current) resultsPanelRef.current.scrollTop = 0;
+    },
+    350,
+    [searchValue]
+  );
 
   const trimmedSearchValue = searchValue.trim();
   const trimmedDebouncedValue = debouncedValue.trim();
@@ -301,92 +301,7 @@ function ScopedHeaderSearchModal({
   const isQuerySettled = trimmedSearchValue === trimmedDebouncedValue;
   const isAwaitingDebouncedSearch =
     !isMessagesCategory && isLiveSearchEligible && !isQuerySettled;
-  const { appWalletsSupported } = useAppWallets();
-  const { hideNftPurchasing } = useNftPurchasingVisibility();
-  const sections = useSidebarSections(appWalletsSupported, hideNftPurchasing);
-  const sidebarPages = useMemo(
-    () => mapSidebarSectionsToPages(sections),
-    [sections]
-  );
-  const { canAccessLanding, canAccessCraft, canAccessLaunch } =
-    useDropForgePermissions();
-  const dropForgePages = useMemo<SidebarPageEntry[]>(() => {
-    if (!canAccessLanding) return [];
-    const pages: SidebarPageEntry[] = [
-      {
-        name: DROP_FORGE_TITLE,
-        href: DROP_FORGE_PATH,
-        section: HEADER_SEARCH_LABELS.about,
-        subsection: HEADER_SEARCH_LABELS.developerOpenData,
-        icon: DropForgeIcon,
-      },
-    ];
-    if (canAccessCraft) {
-      pages.push({
-        name: DROP_FORGE_SECTIONS.CRAFT.title,
-        href: DROP_FORGE_SECTIONS.CRAFT.path,
-        section: HEADER_SEARCH_LABELS.about,
-        subsection: DROP_FORGE_TITLE,
-        icon: DropForgeCraftIcon,
-      });
-    }
-    if (canAccessLaunch) {
-      pages.push({
-        name: DROP_FORGE_SECTIONS.LAUNCH.title,
-        href: DROP_FORGE_SECTIONS.LAUNCH.path,
-        section: HEADER_SEARCH_LABELS.about,
-        subsection: DROP_FORGE_TITLE,
-        icon: DropForgeLaunchIcon,
-      });
-    }
-    return pages;
-  }, [canAccessCraft, canAccessLanding, canAccessLaunch]);
-
-  const membershipNavigation = useMembershipNavigation();
-  const pageCatalog = useMemo<PageSearchResult[]>(() => {
-    const seen = new Set<string>();
-    const pages: SidebarPageEntry[] = [
-      ...DIRECT_NAVIGATION_PAGES,
-      ...(!membershipNavigation.isPending
-        ? [
-            {
-              name: membershipNavigation.label,
-              href: membershipNavigation.href,
-              icon: membershipNavigation.icon,
-              section: HEADER_SEARCH_LABELS.main,
-            },
-          ]
-        : []),
-      {
-        name: AI_NAVIGATION.label,
-        href: AI_NAVIGATION.href,
-        icon: AI_NAVIGATION.icon,
-        section: HEADER_SEARCH_LABELS.main,
-      },
-      ...SEARCH_ONLY_PAGES,
-      ...sidebarPages,
-      ...dropForgePages,
-    ];
-    return pages
-      .filter((entry) => {
-        if (seen.has(entry.href)) return false;
-        seen.add(entry.href);
-        return true;
-      })
-      .map((entry) => {
-        const iconProps = entry.icon ? { icon: entry.icon } : {};
-        return {
-          type: "PAGE",
-          title: entry.name,
-          href: entry.href,
-          searchTerms: PAGE_SEARCH_ALIASES_BY_HREF[entry.href] ?? [],
-          breadcrumbs: [entry.section, entry.subsection].filter(
-            (value): value is string => Boolean(value)
-          ),
-          ...iconProps,
-        };
-      });
-  }, [dropForgePages, membershipNavigation, sidebarPages]);
+  const pageCatalog = usePageCatalog(pageLocale);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -622,6 +537,7 @@ function ScopedHeaderSearchModal({
             <div
               ref={modalRef}
               role="dialog"
+              lang={locale}
               aria-modal="true"
               aria-labelledby={HEADER_SEARCH_DIALOG_TITLE_ID}
               className="tw-flex tw-h-[100dvh] tw-min-h-0 tw-w-full tw-max-w-[900px] tw-transform tw-flex-col tw-overflow-hidden tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-pt-[env(safe-area-inset-top)] tw-text-left tw-shadow-[0_24px_70px_rgba(0,0,0,0.6)] sm:tw-h-[min(720px,82vh)] sm:tw-rounded-2xl sm:tw-pt-0"
@@ -660,7 +576,10 @@ function ScopedHeaderSearchModal({
                 </IconButton>
               </div>
 
-              <div className="tw-flex-shrink-0 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-px-4 tw-py-3 sm:tw-px-5">
+              <div
+                lang={isMessagesCategory ? inputLocale : locale}
+                className="tw-flex-shrink-0 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-px-4 tw-py-3 sm:tw-px-5"
+              >
                 {isMessagesCategory ? (
                   <AdvancedWaveSearchInput
                     query={searchValue}
@@ -675,6 +594,7 @@ function ScopedHeaderSearchModal({
                   />
                 ) : (
                   <HeaderSearchInput
+                    locale={locale}
                     inputRef={inputRef}
                     searchValue={searchValue}
                     derivedState={derivedState}
@@ -686,7 +606,11 @@ function ScopedHeaderSearchModal({
               </div>
 
               <HeaderSearchSiteResults
-                key={trimmedDebouncedValue}
+                locale={locale}
+                messagesLocale={messagesLocale}
+                inputRef={inputRef}
+                selectedItemIndex={selectedItemIndex}
+                setSelectedItemIndex={setSelectedItemIndex}
                 selectedCategory={selectedSearchCategory}
                 setSelectedCategory={setSelectedCategory}
                 resultsByCategory={resultsByCategory}

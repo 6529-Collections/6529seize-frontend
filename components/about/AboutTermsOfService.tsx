@@ -9,7 +9,7 @@ import AboutTermsDefinitions from "./AboutTermsDefinitions";
 
 export default function AboutTermsOfService() {
   return (
-    <Container fluid horizontalPadding={false}>
+    <Container lang="en-US" fluid horizontalPadding={false}>
       <Row>
         <Col>
           <h1>Terms Of Service</h1>

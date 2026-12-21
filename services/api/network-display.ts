@@ -109,3 +109,27 @@ function setDisplaySource(key: string, endpoint: string, value: DisplaySource) {
   source.set(key, reads);
   subscribers.get(key)?.forEach((listener) => listener());
 }
+
+// A replacement block can remove the last category page. Only a successful
+// refresh of the whole list tells us which page warnings no longer apply.
+export function trimRepCategorySources(
+  id: string,
+  direction: "incoming" | "outgoing",
+  lastPage: number
+) {
+  const key = displayKey(id);
+  const reads = source.get(key);
+  if (!reads) return;
+  const side = direction === "outgoing" ? "given" : "received";
+  const prefix = `rep/${side}/categories/`;
+  const size = reads.size;
+  for (const endpoint of reads.keys()) {
+    if (
+      endpoint.startsWith(prefix) &&
+      Number(endpoint.slice(prefix.length)) > lastPage
+    )
+      reads.delete(endpoint);
+  }
+  if (reads.size !== size)
+    subscribers.get(key)?.forEach((listener) => listener());
+}

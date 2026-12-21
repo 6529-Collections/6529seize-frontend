@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/token-picker";
 import type { CSSProperties, ReactNode } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { TokenMetadata } from "@/components/nft-picker/types";
@@ -26,6 +29,8 @@ export function GridRow({
   positionStyle,
   columns,
 }: GridRowProps) {
+  const locale = useBrowserLocale();
+
   return (
     <li
       className="tw-absolute tw-grid tw-w-full tw-gap-3 tw-px-3 tw-py-2"
@@ -55,14 +60,18 @@ export function GridRow({
             <div className="tw-flex tw-flex-col tw-gap-3 tw-p-3">
               <div className="tw-flex tw-items-center tw-justify-between tw-text-xs tw-text-iron-400">
                 <span className="tw-truncate">
-                  {metadata?.collectionName ?? "Collection"}
+                  {metadata?.collectionName ??
+                    t(locale, "tokenPicker.collectionLabel")}
                 </span>
                 <span className="tw-font-mono">#{token.decimalId}</span>
               </div>
 
               <div className="tw-flex tw-items-center tw-justify-between tw-gap-2">
                 <div className="tw-truncate tw-font-medium tw-text-white">
-                  {metadata?.name ?? `Token #${token.decimalId}`}
+                  {metadata?.name ??
+                    t(locale, "tokenPicker.tokenItemLabel", {
+                      id: `${token.decimalId}`,
+                    })}
                 </div>
                 <div className="tw-flex tw-shrink-0 tw-gap-1 tw-text-xs">
                   <span className="tw-text-iron-400">xTDH</span>

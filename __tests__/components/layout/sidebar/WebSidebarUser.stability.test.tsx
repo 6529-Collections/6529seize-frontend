@@ -9,6 +9,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
+import { loadLocaleMessages } from "@/i18n/messages";
 import WebSidebarUser from "@/components/layout/sidebar/WebSidebarUser";
 import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
@@ -151,6 +152,30 @@ it("distinguishes initializing from signed out and keeps the same account footpr
   setAccount("0xalice");
   rerender(accountUi());
   expect(container.firstElementChild?.className).toBe(loadingClasses);
+});
+
+it("updates signed-out and signed-in account names in the selected language", async () => {
+  await loadLocaleMessages("es-ES");
+  const languages = jest
+    .spyOn(navigator, "languages", "get")
+    .mockReturnValue(["es-ES"]);
+  try {
+    setAccount(undefined, "disconnected");
+    const { rerender } = render(accountUi(false));
+    const connectWallet = screen.getByRole("button", {
+      name: "Conectar wallet",
+    });
+    expect(connectWallet).toHaveTextContent("Conectar wallet");
+    setAccount("0xalice");
+    rerender(accountUi());
+    expect(
+      screen.getByRole("button", {
+        name: "Abrir el menú de cuenta y perfiles",
+      })
+    ).toHaveAttribute("aria-expanded", "false");
+  } finally {
+    languages.mockRestore();
+  }
 });
 
 it("marks the signed-out connect button busy while the wallet connection opens", () => {

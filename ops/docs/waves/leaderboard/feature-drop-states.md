@@ -35,6 +35,10 @@ This page covers:
 
 ## Common Scenarios
 
+- On a standard `Leaderboard` list card, press Tab until the card has focus,
+  then Enter or Space to open the drop. Screen readers announce `Open`
+  followed by the drop title or number when available. Profile links and
+  voting controls work independently. On proposal cards, use `Read full`.
 - On phones, a Main Stage submission shows the title, artist and submission details,
   vote totals, then the description below the artwork. Use **Read more** to
   expand descriptions longer than five lines or **Show less** to collapse them.
@@ -61,6 +65,10 @@ This page covers:
 - Curation list empty state shows `No curated drops yet`.
 - Memes list empty state shows `No artwork submissions yet`.
 - Grid and gallery empty state shows `No drops to show`.
+- If the compact sidebar leaderboard shows `Outcome`, tab to the button to
+  see the rewards for that rank without opening the drop. Escape closes the
+  details and keeps focus on the button. Press Enter or Space to reopen them.
+  You can also hover over the button or tap it. Tap again to close the details.
 - Sidebar compact leaderboard shows `No drops have been made yet in this wave`
   after loading completes with zero rows.
 - List and sidebar pagination auto-loads on scroll and shows a thin loading bar.

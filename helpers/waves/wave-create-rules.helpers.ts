@@ -1,17 +1,19 @@
+import "@/i18n/namespaces/wave-results-panel";
+import "@/i18n/namespaces/wave-creation-settings";
+import "@/i18n/namespaces/wave-feedback";
+import { formatNumber } from "@/i18n/format";
 import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { getCreateWaveEndDate } from "@/helpers/waves/create-wave.helpers";
 import { normalizeWaveCustomRules } from "@/helpers/waves/wave-metadata.helpers";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import {
-  WAVE_LABELS,
-  WAVE_VOTING_LABELS,
-} from "@/helpers/waves/waves.constants";
+import { WAVE_TYPE_LABEL_KEYS } from "@/helpers/waves/waves.constants";
 import type { CreateWaveConfig } from "@/types/waves.types";
 import {
-  CREDIT_SCOPE_LABELS,
+  CREDIT_SCOPE_KEYS,
+  getRuleCreditLabel,
   formatDuration,
   formatFiniteNumber,
   formatPeriod,
@@ -33,6 +35,7 @@ import {
 } from "./wave-rules.shared";
 
 interface CreateRulesContext {
+  readonly locale: SupportedLocale;
   readonly config: CreateWaveConfig;
   readonly groupsCache: Readonly<Record<string, ApiGroupDetails>> | undefined;
   readonly endDate: number | null;
@@ -43,7 +46,10 @@ interface CreateRulesContext {
 const getOptionalRulesText = (value: string): string | null =>
   value.length > 0 ? value : null;
 
-const getRankScheduleRows = (config: CreateWaveConfig): WaveRuleRow[] => {
+const getRankScheduleRows = (
+  config: CreateWaveConfig,
+  locale: SupportedLocale
+): WaveRuleRow[] => {
   if (config.overview.type !== ApiWaveType.Rank) {
     return [];
   }
@@ -52,43 +58,43 @@ const getRankScheduleRows = (config: CreateWaveConfig): WaveRuleRow[] => {
     return [
       {
         id: "ongoing-ranking",
-        label: t(
-          DEFAULT_LOCALE,
-          "waves.rules.schedule.winnerAnnouncements.label"
-        ),
-        value: t(
-          DEFAULT_LOCALE,
-          "waves.rules.schedule.winnerAnnouncements.none"
-        ),
+        label: t(locale, "waves.rules.schedule.winnerAnnouncements.label"),
+        value: t(locale, "waves.rules.schedule.winnerAnnouncements.none"),
       },
     ];
   }
 
-  return getDecisionRows({
-    first_decision_time: config.dates.firstDecisionTime,
-    subsequent_decisions: config.dates.subsequentDecisions,
-    is_rolling: config.dates.isRolling,
-  });
+  return getDecisionRows(
+    {
+      first_decision_time: config.dates.firstDecisionTime,
+      subsequent_decisions: config.dates.subsequentDecisions,
+      is_rolling: config.dates.isRolling,
+    },
+    undefined,
+    locale
+  );
 };
 
 const getCreateOverviewSection = ({
+  locale,
   config,
 }: CreateRulesContext): WaveRuleSection => ({
   id: "overview",
-  title: "Wave",
+  title: t(locale, "waves.sidebar.rightPanel.configuration.wave"),
   rows: [
     {
       id: "wave-type",
-      label: "Type",
+      label: t(locale, "waves.sidebar.rightPanel.specs.type"),
       value:
         config.overview.type === ApiWaveType.Rank && config.dates.ongoingRanking
-          ? t(DEFAULT_LOCALE, "waves.rules.schedule.perpetualRankType")
-          : WAVE_LABELS[config.overview.type],
+          ? t(locale, "waves.rules.schedule.perpetualRankType")
+          : t(locale, WAVE_TYPE_LABEL_KEYS[config.overview.type]),
     },
   ],
 });
 
 const getCreateDropAndVoteRows = ({
+  locale,
   config,
   groupsCache,
   isChatWave,
@@ -100,31 +106,35 @@ const getCreateDropAndVoteRows = ({
   return [
     {
       id: "can-drop",
-      label: "Who can drop",
+      label: t(locale, "waveFeedback.access.drop"),
       value: getCreateGroupLabel({
+        locale,
         groupId: config.groups.canDrop,
         groupsCache,
-        fallback: "Public",
+        fallback: t(locale, "waves.chatSettings.access.public"),
       }),
     },
     {
       id: "can-vote",
-      label: "Who can vote",
+      label: t(locale, "waveFeedback.access.vote"),
       value: getCreateGroupLabel({
+        locale,
         groupId: config.groups.canVote,
         groupsCache,
-        fallback: "Public",
+        fallback: t(locale, "waves.chatSettings.access.public"),
       }),
     },
   ];
 };
 
 const getCreateChatRows = ({
+  locale,
   config,
   groupsCache,
   isChatWave,
 }: CreateRulesContext): WaveRuleRow[] => {
   const chatAccessRow = getCreateChatAccessRow({
+    locale,
     groupId: config.groups.canChat,
     groupsCache,
   });
@@ -133,36 +143,41 @@ const getCreateChatRows = ({
     return [chatAccessRow];
   }
 
-  return [getChatStatusRow({ enabled: config.chat.enabled }), chatAccessRow];
+  return [
+    getChatStatusRow({ locale, enabled: config.chat.enabled }),
+    chatAccessRow,
+  ];
 };
 
 const getCreateAccessSection = (
   context: CreateRulesContext
 ): WaveRuleSection => {
-  const { config, groupsCache } = context;
+  const { config, groupsCache, locale } = context;
 
   return {
     id: "access",
-    title: "Access",
+    title: t(locale, "waves.create.groups.title"),
     rows: [
       {
         id: "can-view",
-        label: "Visibility",
+        label: t(locale, "waves.chatSettings.groups.view"),
         value: getCreateGroupLabel({
+          locale,
           groupId: config.groups.canView,
           groupsCache,
-          fallback: "Public",
+          fallback: t(locale, "waves.chatSettings.access.public"),
         }),
       },
       ...getCreateDropAndVoteRows(context),
       ...getCreateChatRows(context),
       {
         id: "admin",
-        label: "Admins",
+        label: t(locale, "waves.create.groups.adminGroupName"),
         value: getCreateGroupLabel({
+          locale,
           groupId: config.groups.admin,
           groupsCache,
-          fallback: "Only me",
+          fallback: t(locale, "waveFeedback.access.onlyMe"),
         }),
       },
     ],
@@ -170,134 +185,171 @@ const getCreateAccessSection = (
 };
 
 const getCreateTimingSection = ({
+  locale,
   config,
   endDate,
 }: CreateRulesContext): WaveRuleSection => ({
   id: "timing",
-  title: "Schedule",
+  title: t(locale, "waves.create.dates.title"),
   rows: [
     {
       id: "submission-window",
-      label: "Submission window",
-      value: formatPeriod({
-        min: config.dates.submissionStartDate,
-        max: endDate,
-      }),
+      label: t(locale, "waveFeedback.schedule.submissionWindow"),
+      value: formatPeriod(
+        {
+          min: config.dates.submissionStartDate,
+          max: endDate,
+        },
+        undefined,
+        locale
+      ),
     },
     {
       id: "voting-window",
-      label: "Voting window",
-      value: formatPeriod({
-        min: config.dates.votingStartDate,
-        max: endDate,
-      }),
+      label: t(locale, "waveFeedback.schedule.votingWindow"),
+      value: formatPeriod(
+        {
+          min: config.dates.votingStartDate,
+          max: endDate,
+        },
+        undefined,
+        locale
+      ),
     },
-    ...getRankScheduleRows(config),
+    ...getRankScheduleRows(config, locale),
   ],
 });
 
 const getCreateSubmissionsSection = ({
+  locale,
   config,
 }: CreateRulesContext): WaveRuleSection => ({
   id: "submissions",
-  title: "Submissions",
+  title: t(locale, "waveFeedback.submission.heading"),
   rows: [
-    ...getSubmissionStrategyRows(config.drops.submissionStrategy),
+    ...getSubmissionStrategyRows(config.drops.submissionStrategy, locale),
     {
       id: "required-media",
-      label: "Required media",
-      value: getRequiredMediaLabel(config.drops.requiredTypes),
+      label: t(locale, "waveFeedback.submission.media"),
+      value: getRequiredMediaLabel(config.drops.requiredTypes, locale),
     },
     {
       id: "required-metadata",
-      label: "Required metadata",
-      value: getRequiredMetadataLabel(config.drops.requiredMetadata),
+      label: t(locale, "waves.creationSettings.metadata.requiredHeading"),
+      value: getRequiredMetadataLabel(config.drops.requiredMetadata, locale),
     },
     {
       id: "max-submissions",
-      label: "Max simultaneous submissions",
+      label: t(locale, "waves.create.drops.maxSimultaneousSubmissions.label"),
       value:
         formatFiniteNumber(
-          config.drops.noOfApplicationsAllowedPerParticipant
-        ) ?? "Unlimited",
+          config.drops.noOfApplicationsAllowedPerParticipant,
+          locale
+        ) ?? t(locale, "waveFeedback.voting.unlimited"),
     },
     {
       id: "terms",
-      label: "Terms/signature",
+      label: t(locale, "waveFeedback.submission.signatureHeading"),
       value: getTermsLabel({
+        locale,
         signatureRequired: config.drops.signatureRequired,
         terms: config.drops.terms,
       }),
     },
     {
       id: "admin-delete",
-      label: "Admin can delete drops",
-      value: config.drops.adminCanDeleteDrops ? "Enabled" : "Disabled",
+      label: t(locale, "waveFeedback.submission.adminDelete"),
+      value: config.drops.adminCanDeleteDrops
+        ? t(locale, "waves.chatSettings.status.enabled")
+        : t(locale, "waves.chatSettings.status.disabled"),
     },
   ],
 });
 
+const formatAveragingInterval = (
+  {
+    averagingInterval,
+    averagingIntervalUnit,
+  }: CreateWaveConfig["voting"]["timeWeighted"],
+  locale: SupportedLocale
+): string =>
+  locale === DEFAULT_LOCALE || locale === "en-GB"
+    ? `${averagingInterval} ${averagingIntervalUnit}`
+    : formatNumber(locale, averagingInterval, {
+        style: "unit",
+        unit: averagingIntervalUnit === "minutes" ? "minute" : "hour",
+        unitDisplay: "long",
+        maximumFractionDigits: 20,
+      });
+
 const getCreateVotingSection = ({
+  locale,
   config,
   creditLabel,
 }: CreateRulesContext): WaveRuleSection => ({
   id: "voting",
-  title: "Voting",
+  title: t(locale, "waves.sidebar.rightPanel.specs.voting"),
   rows: [
     {
       id: "credit-type",
-      label: "Credit type",
+      label: t(locale, "waveFeedback.voting.creditType"),
       value: creditLabel,
     },
     {
       id: "credit-scope",
-      label: "Credit scope",
-      value: CREDIT_SCOPE_LABELS[config.voting.creditScope],
+      label: t(locale, "waveFeedback.voting.scope"),
+      value: t(locale, CREDIT_SCOPE_KEYS[config.voting.creditScope]),
     },
     {
       id: "credit-category",
-      label: "Credit category",
-      value: config.voting.category ?? "All categories",
+      label: t(locale, "waveFeedback.voting.category"),
+      value:
+        config.voting.category ??
+        t(locale, "waveFeedback.voting.allCategories"),
     },
     {
       id: "credit-profile",
-      label: "Credit profile",
+      label: t(locale, "waveFeedback.voting.profile"),
       value: getCreditProfileLabel({
+        locale,
         profileId: config.voting.profileId,
         profileHandle: null,
       }),
     },
     {
       id: "card-set",
-      label: "Card set",
+      label: t(locale, "waveFeedback.voting.cards"),
       value:
         config.voting.type === ApiWaveCreditType.CardSetTdh
-          ? getCardSetLabel(config.voting.creditNfts)
-          : "Not used",
+          ? getCardSetLabel(config.voting.creditNfts, locale)
+          : t(locale, "waveFeedback.voting.unused"),
     },
     {
       id: "negative-voting",
-      label: "Negative voting",
-      value: config.voting.allowNegativeVotes ? "Allowed" : "Blocked",
+      label: t(locale, "waveFeedback.voting.negative"),
+      value: config.voting.allowNegativeVotes
+        ? t(locale, "waveFeedback.voting.allowed")
+        : t(locale, "waveFeedback.voting.blocked"),
     },
     {
       id: "max-votes",
-      label: "Max votes per identity per drop",
+      label: t(locale, "waveFeedback.voting.max"),
       value:
-        formatFiniteNumber(config.voting.maxVotesPerIdentityPerDrop) ??
-        "Unlimited",
+        formatFiniteNumber(config.voting.maxVotesPerIdentityPerDrop, locale) ??
+        t(locale, "waveFeedback.voting.unlimited"),
     },
     {
       id: "time-weighted",
-      label: "Time weighted voting",
+      label: t(locale, "waveFeedback.voting.weighted"),
       value: config.voting.timeWeighted.enabled
-        ? `${config.voting.timeWeighted.averagingInterval} ${config.voting.timeWeighted.averagingIntervalUnit}`
-        : "Off",
+        ? formatAveragingInterval(config.voting.timeWeighted, locale)
+        : t(locale, "waves.sidebar.rightPanel.configuration.chat.slowMode.off"),
     },
   ],
 });
 
 const getCreateOutcomesSection = ({
+  locale,
   config,
 }: CreateRulesContext): WaveRuleSection => {
   // Perpetual rank waves submit with no outcomes and a hidden outcomes tab
@@ -309,16 +361,16 @@ const getCreateOutcomesSection = ({
   // "None yet" would imply outcomes are still coming; a perpetual wave never
   // has any.
   const outcomesCountLabel = isPerpetualRank
-    ? t(DEFAULT_LOCALE, "waves.rules.schedule.outcomesNotAvailable")
-    : getOutcomeCountLabel(config.outcomes.length);
+    ? t(locale, "waves.rules.schedule.outcomesNotAvailable")
+    : getOutcomeCountLabel(config.outcomes.length, locale);
 
   return {
     id: "outcomes",
-    title: "Outcomes",
+    title: t(locale, "waves.create.outcomes.title"),
     rows: [
       {
         id: "outcomes-count",
-        label: "Configured outcomes",
+        label: t(locale, "waveFeedback.outcomes.summary"),
         value: outcomesCountLabel,
       },
     ],
@@ -326,38 +378,51 @@ const getCreateOutcomesSection = ({
 };
 
 const getCreateApprovalSection = ({
+  locale,
   config,
   creditLabel,
   endDate,
 }: CreateRulesContext): WaveRuleSection => ({
   id: "approval",
-  title: "Approval",
+  title: t(locale, "waveFeedback.type.approval"),
   rows: [
     {
       id: "approval-threshold",
-      label: "Approval threshold",
+      label: t(locale, "waves.creationSettings.vote.approvalThresholdLabel"),
       value: getApprovalThresholdLabel({
-        approvalThreshold: formatFiniteNumber(config.approval.threshold),
+        locale,
+        approvalThreshold: formatFiniteNumber(
+          config.approval.threshold,
+          locale
+        ),
         creditLabel,
       }),
     },
     {
       id: "approval-hold",
-      label: "Hold time",
-      value: formatDuration(config.approval.thresholdTimeMs) ?? "Immediate",
+      label: t(locale, "waves.resultsPanel.approvalHelp.holdTime"),
+      value:
+        formatDuration(config.approval.thresholdTimeMs, locale) ??
+        t(locale, "waveFeedback.schedule.immediate"),
     },
     {
       id: "approval-max",
-      label: "Max approved drops",
-      value: formatFiniteNumber(config.approval.maxWinners) ?? "Unlimited",
+      label: t(locale, "waveFeedback.approval.max"),
+      value:
+        formatFiniteNumber(config.approval.maxWinners, locale) ??
+        t(locale, "waveFeedback.voting.unlimited"),
     },
     {
       id: "approval-window",
-      label: "Approval window",
-      value: formatPeriod({
-        min: config.dates.votingStartDate,
-        max: endDate,
-      }),
+      label: t(locale, "waves.resultsPanel.approvalHelp.approvalWindow"),
+      value: formatPeriod(
+        {
+          min: config.dates.votingStartDate,
+          max: endDate,
+        },
+        undefined,
+        locale
+      ),
     },
   ],
 });
@@ -389,9 +454,11 @@ const getCreateAutomaticSections = (
 };
 
 export const getCreateRules = ({
+  locale = DEFAULT_LOCALE,
   config,
   groupsCache,
 }: {
+  readonly locale?: SupportedLocale | undefined;
   readonly config: CreateWaveConfig;
   readonly groupsCache: Readonly<Record<string, ApiGroupDetails>> | undefined;
 }): WaveRules => {
@@ -399,11 +466,11 @@ export const getCreateRules = ({
   const bindingRules = normalizeWaveCustomRules(config.drops.terms);
   const displayRules = normalizeWaveCustomRules(config.display.customRules);
   const context: CreateRulesContext = {
+    locale,
     config,
     groupsCache,
     endDate: getCreateWaveEndDate({ config }),
-    creditLabel:
-      WAVE_VOTING_LABELS[config.voting.type ?? ApiWaveCreditType.Tdh],
+    creditLabel: getRuleCreditLabel(locale, config.voting.type),
     isChatWave,
   };
 

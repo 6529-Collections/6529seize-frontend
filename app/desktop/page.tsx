@@ -15,7 +15,10 @@ export default async function DesktopRoute() {
   ]);
   return (
     <DesktopDownloadPage
-      releases={releases}
+      releases={{
+        state: releases.state,
+        releases: releases.releases.slice(0, 1),
+      }}
       platform={detectFromUserAgent(requestHeaders.get("user-agent"))}
     />
   );

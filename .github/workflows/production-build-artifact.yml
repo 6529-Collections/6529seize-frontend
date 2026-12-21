@@ -244,7 +244,7 @@ jobs:
       - name: Install Node.js
         uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
-          node-version: "22.17.1"
+          node-version: "22.24.0"
           package-manager-cache: false
 
       - name: Activate pinned pnpm
@@ -284,7 +284,9 @@ jobs:
       - name: Fetch the OpenAPI generator jar
         run: |
           set -euo pipefail
-          jar="$(node -p 'const path = require("path"); path.join(require("fs").realpathSync("node_modules/@openapitools/openapi-generator-cli"), "versions", require("./openapitools.json")["generator-cli"].version + ".jar")')"
+          version="$(node -p 'require("./openapitools.json")["generator-cli"].version')"
+          [[ "$version" =~ ^[0-9A-Za-z.+-]+$ ]]
+          jar="node_modules/.openapi-generator/$version.jar"
           attempt=1
           until timeout 90 ./bin/6529 exec node scripts/openapi-jar.cjs; do
             if [ "$?" -eq 78 ] || [ -f "$jar" ]; then

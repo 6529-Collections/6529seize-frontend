@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { ApiWaveMetadataType } from "@/generated/models/ApiWaveMetadataType";
 import {
   CONNECTED_TAB_INTERACTION_CLASSES,
@@ -12,13 +14,14 @@ export default function CreateWaveDropsMetadataRowType({
   readonly activeType: ApiWaveMetadataType;
   readonly onTypeChange: (type: ApiWaveMetadataType) => void;
 }) {
+  const locale = useBrowserLocale();
   return (
     <span
       className={`tw-isolate tw-inline-flex tw-rounded-r-none tw-ring-1 tw-ring-inset ${CONNECTED_TAB_SURFACE_CLASSES}`}
     >
       <button
         onClick={() => onTypeChange(ApiWaveMetadataType.String)}
-        title="Text"
+        title={t(locale, "competitions.metadata.STRING")}
         className={`tw-w-12 tw-flex-1 tw-flex-shrink-0 tw-whitespace-nowrap tw-rounded-l-lg tw-border-0 tw-py-2.5 tw-text-sm tw-font-semibold tw-leading-5 focus:tw-z-10 sm:tw-flex-none ${CONNECTED_TAB_INTERACTION_CLASSES} ${getConnectedTabStateClasses({ isActive: activeType === ApiWaveMetadataType.String })}`}
         type="button"
       >
@@ -40,7 +43,7 @@ export default function CreateWaveDropsMetadataRowType({
       </button>
       <button
         onClick={() => onTypeChange(ApiWaveMetadataType.Number)}
-        title="Number"
+        title={t(locale, "competitions.metadata.NUMBER")}
         className={`-tw-ml-px tw-w-12 tw-flex-1 tw-flex-shrink-0 tw-whitespace-nowrap tw-border-0 tw-py-2.5 tw-text-sm tw-font-semibold tw-leading-5 focus:tw-z-10 sm:tw-flex-none ${CONNECTED_TAB_INTERACTION_CLASSES} ${getConnectedTabStateClasses({ isActive: activeType === ApiWaveMetadataType.Number })}`}
         type="button"
       >

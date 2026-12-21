@@ -24,6 +24,8 @@ describe('RunOperations', () => {
       fetching: true,
     });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(document.querySelector('svg')).not.toBeInTheDocument();
     expect(useInterval).toHaveBeenCalledWith(expect.any(Function), 2000);
   });
 
@@ -33,7 +35,28 @@ describe('RunOperations', () => {
       pollRunStatus: jest.fn(),
       fetching: true,
     });
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+    expect(document.querySelector('svg')).toBeInTheDocument();
+  });
+
+  it('announces a refresh in the same live region until it finishes', () => {
+    const props = {
+      distributionPlan: null,
+      isOpeningPlan: false,
+      pollRunStatus: jest.fn(),
+    };
+    const { rerender } = render(<RunOperations {...props} fetching={false} />);
+    const status = screen.getByRole('status');
+    expect(status).toHaveAttribute('aria-live', 'polite');
+    expect(status).toHaveAttribute('aria-atomic', 'true');
+    expect(status).toBeEmptyDOMElement();
+    rerender(<RunOperations {...props} fetching />);
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toHaveTextContent('Loading…');
+    rerender(<RunOperations {...props} fetching={false} />);
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toBeEmptyDOMElement();
   });
 
   it('sets interval when loading', () => {
@@ -42,7 +65,9 @@ describe('RunOperations', () => {
       pollRunStatus: jest.fn(),
       fetching: false,
     });
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+    expect(document.querySelector('svg')).toBeInTheDocument();
     expect(useInterval).toHaveBeenCalledWith(expect.any(Function), 2000);
   });
 
@@ -52,6 +77,8 @@ describe('RunOperations', () => {
       pollRunStatus: jest.fn(),
       fetching: false,
     });
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(document.querySelector('svg')).not.toBeInTheDocument();
     expect(useInterval).toHaveBeenCalledWith(expect.any(Function), null);
   });
 

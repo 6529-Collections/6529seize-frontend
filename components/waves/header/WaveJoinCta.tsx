@@ -2,7 +2,13 @@
 
 import { CheckIcon, PlusIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import Button from "@/components/utils/button/Button";
@@ -107,6 +113,9 @@ export default function WaveJoinCta({
     joinedHere: joinedWaveId === wave.id,
   });
   const isConfirming = state === "joined";
+  const restricted =
+    wave.stays_on_site === false && !!wave.chain_id && hasGroupOrParent(wave);
+  const joinHintId = useId();
 
   // The "Joined" confirmation settles into the member header after a short
   // beat. It never disappears while it holds keyboard focus; blur ends it.
@@ -196,10 +205,10 @@ export default function WaveJoinCta({
     }
 
     const isSignIn = state === "sign-in";
-    const tooltip = t(
-      locale,
-      isSignIn ? "waves.join.signInTooltip" : "waves.join.actionTooltip"
-    );
+    const joinHint = restricted
+      ? "waves.join.restrictedTooltip"
+      : "waves.join.actionTooltip";
+    const tooltip = t(locale, isSignIn ? "waves.join.signInTooltip" : joinHint);
 
     return (
       <Button
@@ -210,6 +219,7 @@ export default function WaveJoinCta({
         disabled={isSignIn && seizeConnectOpen}
         aria-busy={isSignIn && seizeConnectOpen ? true : undefined}
         aria-label={t(locale, "waves.join.actionAriaLabel", { waveName })}
+        aria-describedby={restricted && !isSignIn ? joinHintId : undefined}
         {...(tooltipId
           ? {
               "data-tooltip-id": tooltipId,
@@ -248,11 +258,27 @@ export default function WaveJoinCta({
       className={clsx("tw-flex tw-flex-shrink-0 tw-items-center", className)}
     >
       {renderControl()}
+      {restricted && !isConfirming && state !== "sign-in" && (
+        <span className="tw-sr-only" id={joinHintId}>
+          {t(locale, "waves.join.restrictedTooltip")}
+        </span>
+      )}
       <output aria-live="polite" className="tw-sr-only">
         {state === "joined"
           ? t(locale, "waves.join.joinedAnnouncement", { waveName })
           : ""}
       </output>
     </div>
+  );
+}
+
+// Cached header data can contain a visibility or chat config without scope.
+function hasGroupOrParent(wave: {
+  readonly visibility?: Partial<ApiWave["visibility"]> | null;
+  readonly chat?: Partial<ApiWave["chat"]> | null;
+  readonly parent_wave?: ApiWave["parent_wave"];
+}): boolean {
+  return Boolean(
+    wave.visibility?.scope?.group ?? wave.chat?.scope?.group ?? wave.parent_wave
   );
 }

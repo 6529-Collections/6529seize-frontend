@@ -1,4 +1,6 @@
 /** @jest-environment node */
+import { createHash } from "node:crypto";
+
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { AiBucketObject } from "@/lib/ai-page/releasesBucket";
@@ -290,7 +292,7 @@ describe("6529 AI's release list of format 1", () => {
     it("are handed out for the newest release only", async () => {
       storeHasList();
 
-      for (const path of [[DMG], [RC3, DMG], [RC3, "NOTES.md"]]) {
+      for (const path of [[DMG], [RC3, DMG], [RC3, "SHA256SUMS"]]) {
         expect((await download(...path)).status).toBe(302);
       }
       for (const path of [
@@ -338,6 +340,82 @@ describe("6529 AI's release list of format 1", () => {
         expect((await download(RC4, name)).status).toBe(302);
         expect(mockPresign).toHaveBeenCalledWith(`releases/${RC4}/${name}`);
       }
+    });
+  });
+
+  describe("full release notes", () => {
+    const name = "NOTES.md";
+
+    function listNotes(version: string, bytes: Uint8Array) {
+      const sha256 = createHash("sha256").update(bytes).digest("hex");
+      const files = [{ name, size: bytes.byteLength, sha256 }];
+      storeHasList(aiList({ releases: [aiListEntry(version, { files })] }));
+    }
+
+    it.each<[string, number]>([
+      ["0.1.0-rc.11", 5966],
+      ["0.1.0-rc.12", 2665],
+    ])("serves %s notes without a redirect", async (version, size) => {
+      const heading = new TextEncoder().encode("# Test notes\n\t\u2603\n");
+      const bytes = new Uint8Array(size).fill(32);
+      bytes.set(heading);
+      listNotes(version, bytes);
+      const fetchNotes = jest
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async () => new Response(bytes));
+
+      for (const path of [[version, name], [name]]) {
+        const response = await download(...path);
+        expect(response.status).toBe(200);
+        expect(response.headers.get("Content-Type")).toBe(
+          "text/plain; charset=utf-8"
+        );
+        expect(response.headers.get("Content-Length")).toBe(String(size));
+        expect(response.headers.get("Cache-Control")).toContain("no-store");
+        expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
+        expect(response.headers.has("Location")).toBe(false);
+        expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+      }
+      const key = `releases/${version}/${name}`;
+      expect(mockPresign).toHaveBeenCalledWith(key);
+      expect(fetchNotes).toHaveBeenCalledWith(
+        `https://bucket.example/${key}`,
+        expect.objectContaining({ cache: "no-store", redirect: "error" })
+      );
+    });
+
+    it("keeps unavailable notes and storage details out of the response", async () => {
+      listNotes(RC3, new TextEncoder().encode("first"));
+      jest
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(new Response("other"))
+        .mockRejectedValueOnce(new Error("bucket.example"));
+      for (const path of [[RC3, name], [name]]) {
+        const response = await download(...path);
+        expect(response.status).toBe(503);
+        expect(response.headers.get("Cache-Control")).toBe("no-store");
+        expect(response.headers.has("Location")).toBe(false);
+        expect(await bodyOf(response)).toBe(
+          "The release notes are unavailable. Try again later.\n"
+        );
+      }
+      expect(console.warn).not.toHaveBeenCalled();
+    });
+
+    it("does not fetch unlisted or unsafe notes", async () => {
+      const fetchNotes = jest
+        .spyOn(globalThis, "fetch")
+        .mockRejectedValue(new Error("unexpected fetch"));
+      const releases = [aiListEntry(RC3, { files: [] })];
+      storeHasList(aiList({ releases }));
+      expect((await download(RC3, name)).status).toBe(404);
+      resetAiReleaseFeedCacheForTests();
+      storeHasList(
+        aiList({ unsafe_versions: [{ version: RC3, reason: "Do not run." }] })
+      );
+      expect((await download(name)).status).toBe(404);
+      expect(mockPresign).not.toHaveBeenCalled();
+      expect(fetchNotes).not.toHaveBeenCalled();
     });
   });
 

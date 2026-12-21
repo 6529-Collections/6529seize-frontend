@@ -23,6 +23,10 @@ export class ApiNextgenTokenTdh {
     'tdh'?: number;
     'tdh__raw'?: number;
     'days_held_per_edition'?: Array<number>;
+    /**
+    * Where this holding ranks by TDH among all NextGen holdings (1 is the highest).
+    */
+    'rank'?: number;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -63,6 +67,12 @@ export class ApiNextgenTokenTdh {
             "name": "days_held_per_edition",
             "baseName": "days_held_per_edition",
             "type": "Array<number>",
+            "format": "int64"
+        },
+        {
+            "name": "rank",
+            "baseName": "rank",
+            "type": "number",
             "format": "int64"
         }    ];
 

@@ -1,3 +1,4 @@
+import { LocalizedDropForgeInvalidClaimIdError } from "@/components/localized-static/sitewide-ui/drop-forge";
 import DropForgeCraftClaimPageClient from "@/components/drop-forge/craft/DropForgeCraftClaimPageClient";
 import { DROP_FORGE_TITLE } from "@/components/drop-forge/drop-forge.constants";
 import { getAppMetadata } from "@/components/providers/metadata";
@@ -17,7 +18,9 @@ export default async function DropForgeCraftClaimPage({
     return (
       <main className={`${styles["main"]} tailwind-scope`}>
         <div className="tw-px-2 tw-pb-16 tw-pt-2 lg:tw-px-6 lg:tw-pt-8 xl:tw-px-8">
-          <p className="tw-text-red-400">Invalid Claim ID</p>
+          <p className="tw-text-red-400">
+            <LocalizedDropForgeInvalidClaimIdError />
+          </p>
         </div>
       </main>
     );

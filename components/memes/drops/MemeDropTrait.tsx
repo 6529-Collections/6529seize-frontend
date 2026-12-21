@@ -37,7 +37,7 @@ const MemeDropTrait: React.FC<MemeDropTraitProps> = ({
 
   return (
     <div className="tw-flex tw-flex-col tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900 tw-px-3 tw-py-1.5">
-      <span className="tw-mb-1 tw-block tw-text-label tw-font-medium tw-uppercase tw-text-iron-600">
+      <span className="tw-mb-1 tw-block tw-text-label tw-font-medium tw-uppercase tw-text-iron-400">
         {label}
       </span>
       <>

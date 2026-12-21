@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/network-browse";
 import NetworkPageLayout from "@/components/network/NetworkPageLayout";
 import { NETWORK_PAGE_TITLE_CLASSES } from "@/components/network/networkPageLayoutClasses";
 import ProfileActivityLogs from "@/components/profile-activity/ProfileActivityLogs";
@@ -15,6 +18,7 @@ export default function CommunityActivityPageClient({
 }: {
   logsPage: CountlessPage<ProfileActivityLog>;
 }) {
+  const locale = useBrowserLocale();
   useSetTitle("Activity | Network");
 
   const { initCommunityActivityPage } = useContext(ReactQueryWrapperContext);
@@ -34,7 +38,7 @@ export default function CommunityActivityPageClient({
         <h1
           className={`${NETWORK_PAGE_TITLE_CLASSES} tw-float-none tw-block tw-whitespace-nowrap`}
         >
-          Network Activity
+          {t(locale, "networkBrowse.metrics.networkActivityHeading")}
         </h1>
       </ProfileActivityLogs>
     </NetworkPageLayout>

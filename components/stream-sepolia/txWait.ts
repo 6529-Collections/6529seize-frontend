@@ -1,4 +1,6 @@
-import { WaitForTransactionReceiptTimeoutError, type Address, type Hex, type TransactionReceipt } from "viem";
+import { WaitForTransactionReceiptTimeoutError, type Address, type Hex, type Transaction, type TransactionReceipt } from "viem";
+
+import { ReplacementPending } from "@/lib/stream/replacementPending";
 
 /** Where a sent transaction stands while its receipt is awaited. */
 export type WaitPhase = "pending" | "slow" | "underpriced";
@@ -10,15 +12,18 @@ export interface SentTransaction {
   readonly feeCap: bigint | null;
 }
 
+export interface Replacement {
+  readonly reason: "cancelled" | "replaced" | "repriced";
+  readonly transaction: { readonly hash: Hex };
+  readonly replacedTransaction?: Pick<Transaction, "hash" | "from" | "to" | "input" | "value" | "nonce" | "chainId">;
+}
+
 /** The reads the wait makes; the page's read client has all of them. */
 export interface WaitClient {
   waitForTransactionReceipt(args: {
     readonly hash: Hex;
     readonly timeout: number;
-    readonly onReplaced: (replacement: {
-      readonly reason: "cancelled" | "replaced" | "repriced";
-      readonly transaction: { readonly hash: Hex };
-    }) => void;
+    readonly onReplaced: (replacement: Replacement) => void;
   }): Promise<TransactionReceipt>;
   getTransactionReceipt(args: { readonly hash: Hex }): Promise<TransactionReceipt>;
   getTransaction(args: { readonly hash: Hex }): Promise<{
@@ -43,7 +48,8 @@ export interface WaitClient {
 export class TransactionGoneError extends Error {
   constructor(
     readonly hash: Hex,
-    readonly certain: boolean
+    readonly certain: boolean,
+    readonly replacement?: Replacement
   ) {
     super(certain ? "the transaction was replaced" : "the transaction can no longer be followed");
     this.name = "TransactionGoneError";
@@ -104,29 +110,46 @@ async function receiptAfterNonce(client: WaitClient, hash: Hex, pauseMs: number)
   return null;
 }
 
-type Look = { readonly receipt: TransactionReceipt; readonly hash: Hex } | "timeout" | "unreadable";
+interface Mined {
+  readonly receipt: TransactionReceipt;
+  readonly hash: Hex;
+  readonly reprice?: Replacement;
+}
+
+type Look = Mined | "timeout" | "unreadable";
 
 /** One look at the chain: the receipt, or why there is none yet. */
-async function lookOnce(client: WaitClient, hash: Hex, timeout: number): Promise<Look> {
-  let replacement: { reason: string; hash: Hex } | null = null;
+async function lookOnce(client: WaitClient, hash: Hex, timeout: number, journal: boolean): Promise<Look> {
+  const seen: { replacement?: Replacement } = {};
   let receipt: TransactionReceipt;
   try {
     receipt = await client.waitForTransactionReceipt({
       hash,
       timeout,
       onReplaced: (found) => {
-        replacement = { reason: found.reason, hash: found.transaction.hash };
+        seen.replacement = found;
       },
     });
   } catch (error) {
+    if (journal && error instanceof ReplacementPending && error.original.hash === hash) {
+      throw new TransactionGoneError(hash, false, {
+        reason: "replaced",
+        transaction: { hash: error.candidate },
+        replacedTransaction: error.original,
+      });
+    }
+    if (journal && seen.replacement) throw new TransactionGoneError(hash, false, seen.replacement);
     // A failed read (a rate limit, a dropped connection) says nothing about the transaction.
     return error instanceof WaitForTransactionReceiptTimeoutError ? "timeout" : "unreadable";
   }
-  const found = replacement as { reason: string; hash: Hex } | null;
+  const found = seen.replacement;
   if (!found) return { receipt, hash };
   // The same call at a higher fee is this call; anything else in its place is not.
-  if (found.reason === "repriced") return { receipt, hash: found.hash };
-  throw new TransactionGoneError(hash, true);
+  if (found.reason === "repriced") {
+    const mined = { receipt, hash: found.transaction.hash };
+    return found.replacedTransaction ? { ...mined, reprice: found } : mined;
+  }
+  throw new TransactionGoneError(hash, true, found);
 }
 
 /** The looks in which neither the node nor the wallet reported the transaction. */
@@ -147,6 +170,16 @@ function phaseOf(sent: SentTransaction | null, baseFee: bigint | null, waitedMs:
   const feeCap = sent?.feeCap ?? null;
   if (feeCap !== null && baseFee !== null && feeCap < baseFee) return "underpriced";
   return waitedMs >= SLOW_AFTER_MS ? "slow" : "pending";
+}
+
+function trackingEnded(
+  sent: SentTransaction | null,
+  confirmed: number | null,
+  unseen: Unseen,
+  nonceBefore: number | null,
+): boolean {
+  if (sent) return confirmed !== null && confirmed > sent.nonce;
+  return lostTrack(unseen, nonceBefore, confirmed);
 }
 
 /**
@@ -183,10 +216,12 @@ export async function waitForOutcome(args: {
   readonly fromWallet?: ((hash: Hex) => Promise<SentTransaction | null>) | undefined;
   /** The account's confirmed transaction count read before sending: the lowest nonce the transaction can have. */
   readonly nonceBefore?: number | null | undefined;
+  /** A creation journal can resume a pending read without another send. */
+  readonly stopAfterMs?: number | undefined;
   readonly windowMs?: number | undefined;
   readonly pauseMs?: number | undefined;
   readonly now?: (() => number) | undefined;
-}): Promise<{ readonly receipt: TransactionReceipt; readonly hash: Hex }> {
+}): Promise<Mined> {
   const { client, hash, account } = args;
   const now = args.now ?? Date.now;
   const pauseMs = args.pauseMs ?? READ_RETRY_MS;
@@ -194,7 +229,8 @@ export async function waitForOutcome(args: {
   let sent: SentTransaction | null = null;
   const unseen: Unseen = { looks: 0, passed: 0 };
   for (;;) {
-    const look = await lookOnce(client, hash, args.windowMs ?? WAIT_WINDOW_MS);
+    if (args.stopAfterMs !== undefined && now() - started >= args.stopAfterMs) throw new TransactionGoneError(hash, false);
+    const look = await lookOnce(client, hash, args.windowMs ?? WAIT_WINDOW_MS, args.stopAfterMs !== undefined);
     if (look === "unreadable") {
       await sleep(pauseMs);
       continue;
@@ -205,8 +241,7 @@ export async function waitForOutcome(args: {
       client.getTransactionCount({ address: account, blockTag: "latest" }).catch(() => null),
       client.getBlock({ blockTag: "latest" }).catch(() => null),
     ]);
-    const gone = sent ? confirmed !== null && confirmed > sent.nonce : lostTrack(unseen, args.nonceBefore ?? null, confirmed);
-    if (gone) {
+    if (trackingEnded(sent, confirmed, unseen, args.nonceBefore ?? null)) {
       // Its nonce is used, or nothing reports it. Either this is the receipt arriving, or the page cannot follow it.
       const receipt = await receiptAfterNonce(client, hash, pauseMs);
       if (receipt) return { receipt, hash };
@@ -228,6 +263,7 @@ export function feeHeadroom(args: {
   const { baseFee, gasPrice } = args;
   if (baseFee === null || baseFee === undefined || baseFee <= 0n) return null;
   // eth_gasPrice is the base fee plus the suggested tip.
-  const tip = typeof gasPrice === "bigint" && gasPrice > baseFee ? gasPrice - baseFee : 1n;
+  if (typeof gasPrice !== "bigint" || gasPrice <= baseFee) return null;
+  const tip = gasPrice - baseFee;
   return { maxFeePerGas: 2n * baseFee + tip, maxPriorityFeePerGas: tip };
 }

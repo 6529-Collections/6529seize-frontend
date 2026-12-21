@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import "react-toastify/dist/ReactToastify.css";
 
 import {
@@ -179,16 +181,19 @@ const AppToastCloseButton = ({
   closeToast,
 }: {
   readonly closeToast?: ((event?: MouseEvent<HTMLElement>) => void) | undefined;
-}) => (
-  <button
-    aria-label="Dismiss notification"
-    className={css("closeButton")}
-    type="button"
-    onClick={closeToast}
-  >
-    <XMarkIcon aria-hidden="true" />
-  </button>
-);
+}) => {
+  const locale = useBrowserLocale();
+  return (
+    <button
+      aria-label={t(locale, "toast.dismissNotification")}
+      className={css("closeButton")}
+      type="button"
+      onClick={closeToast}
+    >
+      <XMarkIcon aria-hidden="true" />
+    </button>
+  );
+};
 
 export const showAppToast = (input: AppToastInput): Id => {
   const options = {

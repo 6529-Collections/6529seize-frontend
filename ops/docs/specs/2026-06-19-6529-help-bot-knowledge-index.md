@@ -7,6 +7,18 @@ created: 2026-06-19
 
 # 6529 Help Bot Knowledge Index
 
+The `waves.public-peer-chat` record covers the 6529 Suggestion Box, the
+minimum browser width, compatible Desktop builds, signing in with your own
+profile and what to do when verification stops.
+
+The `waves.drop.image-viewer` and `profiles.cms-pages` records explain image
+zoom and panning, 3D camera controls and keyboard navigation in rooms.
+The `waves.drop.touch-menu` record covers keyboard access to the action sheet
+and the chat timestamp. The `waves.leaderboard` and `waves.leaderboard.winners`
+records explain how to open a card with the keyboard.
+The `waves.leaderboard` record also covers how to check rank rewards with
+the compact sidebar's `Outcome` button without opening the drop.
+
 The `stream.collection` record covers creating a Sepolia work, choosing
 storage, checking a pinned image and linking its address after the sale starts.
 It explains when an image fits only on IPFS, when retrying a pin can reuse
@@ -120,6 +132,12 @@ results or rating details. Search suggestions float below the category field;
 real content changes resize the dialog with a short transition that respects
 reduced motion. Short viewports scroll inside while actions stay reachable.
 
+Grant Rep distinguishes save failures from category validation. A Connect
+Device QR sign-in alone does not supply the connected wallet needed to sign a
+6529 Network rating. A wallet prompt leaves the category and amount intact.
+Site saves distinguish sign-in, permission, and rate limits from an unconfirmed
+save. Check the rating before repeating an unconfirmed save.
+
 Grant Rep uses one label across layouts. A typed category is ready after it
 passes validation. Suggestions use the displayed spelling, and the field stays
 editable after a suggestion is picked. Category saves keep the category open;
@@ -148,6 +166,16 @@ visible following successful setup on Identity, reduced-motion support, unchange
 keyboard focus, and no
 repeated scroll on ordinary return or reload. Setup entered from Wave creation
 returns to that flow instead.
+
+The `navigation.language-preferences` record covers the Beta flag above the
+profile or Connect Wallet, the mobile menu, keyboard controls, the saved choice and automatic browser
+matching. It distinguishes the 12 menu choices from the five page overrides
+and explains why some text stays in English. The `navigation.sidebar` record
+covers keyboard access to `Skip to main content` on the web. Storm and voting
+records describe keyboard controls for published parts and the vote amount
+and unit available to screen readers. The composer record covers focus after
+`Add title`. Block Finder and EMMA records explain keyboard selection,
+including how to inspect matching blocks and choose phase options.
 
 The search record covers punctuation-tolerant Wave names across site search,
 sidebar search, composer mentions and the message-search Wave picker. It explains
@@ -227,6 +255,10 @@ retain allocation pills and distinct loading, unpublished, empty, and unavailabl
 states; an allocation does not guarantee that it remains mintable.
 
 The `notifications.artist-artwork-alerts` record describes Artwork alerts in the Profile actions menu, its signed-in-only artist-badge visibility rule with an exception for already-enabled alerts, loading the saved state when the menu opens, independent opt-in, Main Stage-only scope, no-backfill boundary, anonymous-entry exclusion, delivery preferences, and recovery states. It links to the canonical artist artwork alerts guide and the Notifications route.
+
+The `waves.native-competitions` and `waves.memes-submission` records distinguish
+the 15-minute edit window for eligible entries created on the 6529 Network
+from Resubmit Drop, which needs a free slot and leaves the original live.
 
 The `waves.memes.submission-identity` record covers recovery of an unfinished
 new Meme Card draft on the same device, the discard confirmation, and clearing
@@ -637,9 +669,12 @@ media controls: over the artwork on individual Meme and Gradient pages, and
 in the strip below the artwork on NextGen pages. It covers canonical artwork
 links, copied captions, and feed, square, Story, and landscape PNG exports.
 The dialog shows the preview first, with an `Image format` menu and a primary
-image action. `Caption and link` starts collapsed with an adjacent `Copy`
+image action. `Caption and link` starts collapsed with an adjacent `Copy caption`
 control, while `Share a link` groups destination actions and the copyable URL.
-Copy failures reveal and select the exact text for manual recovery.
+The record covers the 12 display languages, five explicit page overrides,
+unchanged artwork names, localized save results and separate caption and link
+confirmations. It describes manual copy recovery when focus moves and keyboard
+focus on `Image format` after `Try again`.
 It distinguishes link composers from file sharing, includes Instagram's
 save/share-and-paste flow, and explains preparation failures and device-dependent
 share destinations.
@@ -1166,9 +1201,26 @@ of the saved claim without invitation checks. The frontend corpus records
 that pending invitations never delay voting or minting, and that attribution
 confers neither editing rights nor payment/airdrop arrangements.
 
+The `waves.configuration-access-group-editor` record covers reusing an admin
+group for chat on an open Network wave after a competition. It distinguishes
+group membership from management rights and the separate open replies
+setting. It also records the browser wallet requirement and the lack of
+live NFT ownership checks on saved groups.
+
 ## Create Wave criteria navigation
 
-Create Wave access editing uses a vertical category list on smaller screens and
+Network Wave creation offers Choose group for saved public Network groups.
+Explain the difference between removing a top-level admin group and
+replacing an inherited admin group when creating a subwave.
+Search failures preserve the selection. Make wave public changes only Network
+visibility. The inline group editor separately updates matching permissions.
+The help record separates access from posting, notes that a subwave requires
+parent access too, and explains that joining is a subscription. Restricted
+access does not make the wave document confidential. The record names The Memes,
+Gradients, Meme Lab and NextGen as the only collections in scope and explains
+that current ownership cannot be inferred from a preview or saved membership list.
+
+Where inline group creation is available, access editing uses a vertical category list on smaller screens and
 touch devices. Selecting a category opens its fields; the shared Back control
 returns to the list and preserves the pending criteria. Desktop keeps its
 left-side criteria list. The help corpus distinguishes this from Configuration

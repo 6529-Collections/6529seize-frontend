@@ -104,7 +104,7 @@ describe("MemesArtResubmitAction", () => {
     expect(onOpenModal).not.toHaveBeenCalled();
     expect(
       screen.getByText(
-        "Resubmit creates a new submission before deleting the original, so it is unavailable after reaching the submission limit."
+        "You have reached the submission limit. Resubmit needs a free slot because it keeps your original entry."
       )
     ).toBeVisible();
   });

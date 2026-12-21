@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-creation-settings";
 import type { ChangeEvent } from "react";
 import { CREATE_WAVE_VALIDATION_ERROR } from "@/helpers/waves/create-wave.validation";
 import VotingSettingBox, {
@@ -13,6 +16,7 @@ export default function MaxVotesPerIdentityInput({
   readonly errors: CREATE_WAVE_VALIDATION_ERROR[];
   readonly onChange: (value: number | null) => void;
 }) {
+  const locale = useBrowserLocale();
   const hasError = errors.includes(
     CREATE_WAVE_VALIDATION_ERROR.MAX_VOTES_PER_IDENTITY_PER_DROP_INVALID
   );
@@ -34,17 +38,17 @@ export default function MaxVotesPerIdentityInput({
   return (
     <VotingSettingBox
       errorId={errorId}
-      errorMessage="Enter a whole number greater than 0."
+      errorMessage={t(
+        locale,
+        "waves.creationSettings.votes.wholeNumberGreaterThanZeroError"
+      )}
       hasError={hasError}
       helpId={helpId}
       helpText={
-        <>
-          Optional. Leave blank to use each identity&apos;s full voting power.
-          Set 1 for one identity = one vote.
-        </>
+        <>{t(locale, "waveCreationSettings.votingPowerMultiplierHelp")}</>
       }
       inputId={inputId}
-      label="Vote cap per identity"
+      label={t(locale, "waves.creationSettings.vote.capPerIdentityLabel")}
       surface="plain"
     >
       <input

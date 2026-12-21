@@ -20,6 +20,9 @@ export class ApiChainRelayUnsignedSubmitRequest {
     * Unsigned envelope (up to 128 KiB before hex encoding)
     */
     'unsigned': string;
+    /**
+    * The signature list in the network\'s order. A wallet join lists the identity wallet, then the joining wallet, then any other wallets of the identity that also sign, in ascending order of address.
+    */
     'signatures': Array<ApiChainRelaySubmitSignature>;
 
     static readonly discriminator: string | undefined = undefined;

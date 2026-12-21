@@ -11,8 +11,21 @@ Use this skill for progressive internationalization work in this repository.
 
 1. Read `ops/standards/frontend-i18n-localization.md`.
 2. Confirm the touched surface and whether an i18n path already exists nearby.
-3. Use `en-US` as the canonical source locale. Use `en-GB`, `fr-FR`, `es-ES`,
-   and `de-DE` as the initial supported locale set.
+3. Use `en-US` as the source and fallback. Check the 12 browser locales
+   in `MESSAGE_LOCALES`. Only `en-US`, `en-GB`, `fr-FR`, `es-ES` and `de-DE`
+   are valid explicit route tags.
+
+   - Verify `useBrowserLocale()` and the affected `headerSearch`, `artworkShare`
+     or `pageShare` controls. Check both Share and Connect Device with
+     `usePageShareLocale()`. A supported page locale takes priority over
+     browser preferences for sharing. Search follows the browser.
+   - Check feature translations before editing a sitewide translation.
+     Feature messages take priority. Keep UK English overrides separate.
+   - Check `lang` separately on the translated region, any dialog rendered
+     through a portal and the surrounding page.
+   - Give AI reviewers the project brief from 6529 Translate. Speakers can
+     submit corrections there.
+
 4. Extract visible copy and accessible names together. Include button text,
    tabs, labels, placeholders, tooltips, empty states, validation messages,
    error text, and `aria-label` values.
@@ -47,6 +60,7 @@ Prefer focused checks:
 6529 run check:changed
 ```
 
-For visible UI, run browser checks for the affected route in `en-US`, `en-GB`,
-`fr-FR`, `es-ES`, and `de-DE` when locale switching is available for the touched
-surface.
+For visible UI, test browser language changes and fallback on the affected
+route. Check all 12 browser locales and, where supported, the five explicit
+route tags. Verify that browser-only tags cannot override the page through
+`?locale=`.

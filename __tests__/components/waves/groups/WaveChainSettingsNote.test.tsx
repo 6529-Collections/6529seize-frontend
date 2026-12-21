@@ -33,12 +33,12 @@ const waveFor = (admin: boolean) =>
 const adminWave = () => waveFor(true);
 
 describe("WaveChainSettingsNote", () => {
-  it("tells a manager that groups and chat status can't be changed here yet", () => {
+  it("distinguishes manager access and chat changes from controller-only admin changes", () => {
     chainSettings.manager = "yes";
     renderNote(waveFor(false));
     expect(
       screen.getByText(
-        "This wave's groups and chat status can't be changed on 6529.io yet."
+        "Managers can change the access and chat groups. Only the wave controller can change the admin group. Changing a group requires a wallet signature and a Network fee."
       )
     ).toBeInTheDocument();
   });

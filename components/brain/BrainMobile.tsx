@@ -1,4 +1,6 @@
 "use client";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { Capacitor } from "@capacitor/core";
 import { closeDropInCurrentUrl } from "@/helpers/waves/close-drop.helpers";
 import { useWaveCompetitionsTab } from "@/hooks/competitions/useWaveCompetitionsTab";
@@ -45,7 +47,7 @@ import { singleWaveDropLoader } from "@/components/waves/drop/singleWaveDropLoad
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { DropSize } from "@/helpers/waves/drop.helpers";
 import { useWaveData } from "@/hooks/useWaveData";
-import { useWaveTimers } from "@/hooks/useWaveTimers";
+import { useWaveNavigationPhases } from "@/hooks/useWaveTimers";
 import { useWave } from "@/hooks/useWave";
 import { useWavePollSummary } from "@/hooks/useWaveHasPolls";
 import {
@@ -88,7 +90,6 @@ import {
 } from "@/helpers/waves/profile-feed-navigation";
 import { SidebarTab } from "./right-sidebar/BrainRightSidebarTypes";
 import { WaveContentTabs } from "./right-sidebar/WaveContent";
-import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
 import { useWaveInformation } from "@/contexts/WaveInformationContext";
 import WaveInformationSheet from "./mobile/WaveInformationSheet";
 import { useLayout } from "./my-stream/layout/LayoutContext";
@@ -167,6 +168,8 @@ function NativeWaveDropOverlay({
 
 /** Coordinate app section selection, Wave routes, overlays and shared content. */
 const BrainMobileContent: React.FC<Props> = ({ children }) => {
+  const locale = useBrowserLocale();
+
   const router = useRouter();
   const navigateTab = useWaveTabNavigation();
   const information = useWaveInformation();
@@ -269,9 +272,10 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
     hasAvailableCompetitions || isCompetitionPathname(pathname);
 
   const {
+    isReady: phasesReady,
     voting: { isCompleted },
     decisions: { firstDecisionDone },
-  } = useWaveTimers(wave);
+  } = useWaveNavigationPhases(wave);
   const { hasPolls, isPending: isWavePollsPending } = useWavePollSummary({
     waveId,
     enabled: Boolean(wave),
@@ -280,6 +284,7 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
     !waveId ||
     Boolean(
       wave &&
+      phasesReady &&
       !fetchingProfile &&
       !(isCompetitionWave && isWaveMetadataPending) &&
       !isWavePollsPending
@@ -299,7 +304,8 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
     defaultSelectionEnabled,
     pathname,
     searchParams,
-    wave,
+    // Preserve the requested tab until its voting phase can be checked.
+    wave: phasesReady ? wave : undefined,
     waveId,
     restoredView: getRestoredWaveView(isApp, waveId, currentWaveView),
   });
@@ -648,7 +654,8 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
                 setActiveTab={onAboutTabChange}
                 maxVisibleTabs={3}
                 variant="compactPills"
-                aboutTabLabel={waveRightPanelText(
+                aboutTabLabel={t(
+                  locale,
                   "waves.sidebar.rightPanel.tabs.overview"
                 )}
               />

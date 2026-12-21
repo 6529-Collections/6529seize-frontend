@@ -110,7 +110,7 @@ describe('AboutCookiePolicy', () => {
 
   it.each([
     ['en-US', 'Last Updated: November 6, 2026'],
-    ['de-DE', 'Last Updated: 6. November 2026'],
+    ['de-DE', 'Zuletzt aktualisiert: 6. November 2026'],
   ])('formats the last updated date for %s', (locale, expected) => {
     (useBrowserLocale as jest.Mock).mockReturnValue(locale);
     render(<AboutCookiePolicy />);

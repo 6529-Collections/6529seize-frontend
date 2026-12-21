@@ -85,7 +85,7 @@ jobs:
       - name: Install pinned Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "22.17.1"
+          node-version: "22.24.0"
 
       - name: Validate strict inputs
         id: normalized
@@ -179,7 +179,7 @@ jobs:
       - name: Install pinned Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "22.17.1"
+          node-version: "22.24.0"
 
       - name: Dispatch, observe, and reconcile only verified candidate runs
         id: observe

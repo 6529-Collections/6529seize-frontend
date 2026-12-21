@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import DropPfp from "@/components/drops/create/utils/DropPfp";
 import { DropAuthorBadges } from "@/components/waves/drops/DropAuthorBadges";
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
@@ -84,6 +86,7 @@ export default function ParticipationIdentityProfileCard({
   supplementFullWidth: _supplementFullWidth = false,
 }: ParticipationIdentityProfileCardProps) {
   const compact = useCompactMode();
+  const locale = useBrowserLocale();
   const isChat = variant === "chat";
   const avatarSize =
     isChat && compact ? ProfileBadgeSize.COMPACT : ProfileBadgeSize.MEDIUM;
@@ -130,7 +133,9 @@ export default function ParticipationIdentityProfileCard({
                 prefetch={false}
                 onClick={(event) => event.stopPropagation()}
                 className="tw-block tw-flex-shrink-0 tw-self-start tw-no-underline"
-                aria-label={`View ${profileLabel}'s profile`}
+                aria-label={t(locale, "followers.profile.linkAriaLabel", {
+                  handle: profileLabel,
+                })}
               >
                 <DropPfp pfpUrl={profile.pfp} profileSize={avatarSize} />
               </Link>

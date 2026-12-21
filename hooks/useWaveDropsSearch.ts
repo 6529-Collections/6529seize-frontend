@@ -2,6 +2,7 @@
 
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { MIN_WAVE_SEARCH_QUERY_LENGTH } from "@/components/waves/drops/search/waveDropsSearch.utils";
+import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { toApiWaveMin } from "@/helpers/waves/wave.helpers";
@@ -115,7 +116,7 @@ export function useWaveDropsSearch({
   });
 
   const drops = useMemo<ExtendedDrop[]>(() => {
-    const all = query.data?.pages.flatMap((page) => page.data) ?? [];
+    const all = query.data?.pages.flatMap<ApiDrop>((page) => page.data) ?? [];
     if (all.length === 0) return [];
     const mapped = mapToExtendedDrops(
       all.map((drop) => ({ wave: drop.wave, drops: [drop] })),

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/art-browse";
 import Address from "@/components/address/Address";
 import { useAuth } from "@/components/auth/Auth";
 import CollectionSortControls from "@/components/collection-page/CollectionSortControls";
@@ -218,7 +219,7 @@ export default function GradientsComponent() {
           </div>
         </header>
         <CollectionSortControls
-          ariaLabel="Gradient sorting"
+          ariaLabel={t(locale, "artBrowse.sorting.gradientLabel")}
           sortDirection={sortDir}
           setSortDirection={setSortDir}
           currentSort={sort}
