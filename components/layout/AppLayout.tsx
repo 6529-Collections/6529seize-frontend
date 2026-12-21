@@ -230,9 +230,9 @@ function AppLayoutContent({ children }: Props) {
 
   if (activeView === "messages") {
     if (isApp && !phoneRoute && isE2eeEnabled()) {
-      const params = new URLSearchParams(searchParams.toString());
-      params.delete("view");
-      const query = params.toString();
+      const inboxParams = new URLSearchParams(searchParams.toString());
+      inboxParams.delete("view");
+      const query = inboxParams.toString();
       const inbox = getEncryptedMessagesRoute();
       return redirect(query ? `${inbox}?${query}` : inbox);
     }

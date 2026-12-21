@@ -398,7 +398,7 @@ function NavigationQuerySync({
 
   useEffect(() => {
     commitMessagesNavigation(pathname);
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-data-to-parent -- This leaf only moves NavigationHistoryProvider's own URL effect inside a Suspense boundary; it must run here, after page effects in the same commit, as the provider's effect did (shellQueryParity.test.tsx).
+    // Keep the URL observation after page effects in the same commit.
     observeUrl(fullPath, pathname);
     // Hash-only navigation does not change usePathname/useSearchParams values.
     const observeFragment = () => {
