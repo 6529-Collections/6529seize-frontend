@@ -23,6 +23,7 @@
   "tools.subscriptionsReport.loading.upcoming": "Loading upcoming drops...",
   "tools.subscriptionsReport.loading.past": "Loading past drops...",
   "tools.subscriptionsReport.empty": "No Subscriptions Found",
+  "tools.subscriptionsReport.upcomingEstimate": "Upcoming counts are estimates based on current requests, eligibility and balances.",
   "tools.contents.pages.memeAccounting": "Meme Accounting",
   "tools.contents.pages.memeGas": "Meme Gas",
   "tools.contents.pages.appWallets": "App Wallets",

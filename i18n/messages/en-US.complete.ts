@@ -55,6 +55,7 @@ import { STREAM_SEPOLIA_MESSAGES } from "@/i18n/namespaces/stream-sepolia";
 import { STREAM_SEPOLIA_IPFS_MESSAGES } from "@/i18n/namespaces/stream-sepolia-ipfs";
 import { STREAM_SEPOLIA_MONEY_MESSAGES } from "@/i18n/namespaces/stream-sepolia-money";
 import { STREAM_SEPOLIA_NETWORK_MESSAGES } from "@/i18n/namespaces/stream-sepolia-network";
+import { SUBSCRIPTION_ROLLOVER_MESSAGES } from "@/i18n/namespaces/subscription-rollover";
 import { TRANSACTIONS_MESSAGES } from "@/i18n/namespaces/transactions";
 import { VALIDATOR_AUTHORIZE_MESSAGES } from "@/i18n/namespaces/validator-authorize";
 import { NEXTGEN_ACTIONS_MESSAGES } from "@/i18n/namespaces/nextgen-actions";
@@ -144,6 +145,7 @@ export const EN_US_MESSAGES = {
   ...STREAM_SEPOLIA_IPFS_MESSAGES,
   ...STREAM_SEPOLIA_NETWORK_MESSAGES,
   ...STREAM_SEPOLIA_MONEY_MESSAGES,
+  ...SUBSCRIPTION_ROLLOVER_MESSAGES,
   ...TRANSACTIONS_MESSAGES,
   ...VALIDATOR_AUTHORIZE_MESSAGES,
   ...NEXTGEN_ACTIONS_MESSAGES,

@@ -135,7 +135,6 @@ export default function ReactionChip({
               count={count}
               profiles={profiles}
               isLoading={isDetailsLoading}
-              showShortcutHint={canInspect}
               onOpenDetails={onOpenDetails}
             />
           </div>
@@ -149,13 +148,11 @@ function ReactionPreview({
   count,
   profiles,
   isLoading,
-  showShortcutHint,
   onOpenDetails,
 }: {
   readonly count: number;
   readonly profiles: readonly ReactionParticipant[];
   readonly isLoading: boolean;
-  readonly showShortcutHint: boolean;
   readonly onOpenDetails: () => void;
 }) {
   const locale = useBrowserLocale();
@@ -222,11 +219,6 @@ function ReactionPreview({
             })}
           </button>
         </>
-      )}
-      {showShortcutHint && (
-        <span className="tw-mt-1 tw-block tw-text-xs tw-text-iron-200">
-          <kbd>↓</kbd> {reactionsTitle}
-        </span>
       )}
     </div>
   );
