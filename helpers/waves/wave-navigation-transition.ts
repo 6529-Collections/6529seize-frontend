@@ -268,6 +268,7 @@ export function runWaveNavigationTransition(
   let transition: ViewTransition;
   let stopped = false;
   let superseded = false;
+  let navigationStarted = false;
   try {
     transition = document.startViewTransition(async () => {
       if (superseded) return;
@@ -279,6 +280,7 @@ export function runWaveNavigationTransition(
       // screen underneath that snapshot, rather than sliding into an empty shell.
       swipe?.surface.style.removeProperty("transform");
       swipe?.surface.style.removeProperty("will-change");
+      navigationStarted = true;
       if (swipe) navigateWithoutAdditionalMotion(navigate);
       else navigate();
       await committed;
@@ -298,7 +300,18 @@ export function runWaveNavigationTransition(
   };
   // A route interruption must never leave the app waiting for a screen that cannot commit.
   const skipMotion = () => skip(false);
-  const cancelNavigation = () => skip();
+  const onPopState = () => {
+    // The chat's own Back action can reach the inbox through router.back().
+    // Keep that capture until the destination commits.
+    if (
+      navigationStarted &&
+      typeof target !== "string" &&
+      !enteringConversation &&
+      globalThis.location.pathname === target.pathname
+    )
+      return;
+    skip();
+  };
   const viewportWidth = window.innerWidth;
   const stopForWidthChange = () => {
     if (window.innerWidth !== viewportWidth) skipMotion();
@@ -333,7 +346,7 @@ export function runWaveNavigationTransition(
   reducedMotion.addEventListener("change", skipMotion, { once: true });
   if (capturesWholePage) {
     document.addEventListener("pointerdown", skipMotion, { capture: true });
-    window.addEventListener("popstate", cancelNavigation);
+    window.addEventListener("popstate", onPopState);
     window.addEventListener("resize", stopForWidthChange);
   }
   const cleanup = () => {
@@ -342,7 +355,7 @@ export function runWaveNavigationTransition(
     reducedMotion.removeEventListener("change", skipMotion);
     if (capturesWholePage) {
       document.removeEventListener("pointerdown", skipMotion, true);
-      window.removeEventListener("popstate", cancelNavigation);
+      window.removeEventListener("popstate", onPopState);
       window.removeEventListener("resize", stopForWidthChange);
     }
     swipe?.onFinish?.();
