@@ -101,6 +101,10 @@ A request does not guarantee funds. Once a block includes the transfer,
 choose **Save details** again and review the fee. A block can still change
 before it becomes final.
 
+Before you upload an image or pin your profile document to IPFS, sign in
+to 6529.io with the wallet listed under **Signs with** on your Identity tab.
+If you’re acting as a proxy, switch back to your own profile first.
+
 Where uploads are available, choose a PNG, JPEG, WebP or GIF up to 1 MiB.
 The local preview is a still WebP. **Upload picture to IPFS** or **Upload
 banner to IPFS** sends that preview for screening and public storage.
