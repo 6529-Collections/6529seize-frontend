@@ -30,6 +30,9 @@ import { OwnWalletTools } from "./OwnTabToolsLazy";
 import { useManagedWallet } from "./useManagedWallet";
 import WalletShortcuts from "./WalletShortcuts";
 
+const TOTAL_AMOUNT_CLASS =
+  "tw-text-3xl tw-font-semibold tw-leading-none tw-tracking-tight";
+
 /**
  * "8 NFTs on the 6529 chain, from 2 works · 120 GOLD · 4.5 POOL". A count
  * from part of the chain says "at least".
@@ -317,20 +320,15 @@ export default function UserPageWallets({
                     {t(locale, "identityPage.wallets.total")}
                   </p>
                   <p
-                    className="tw-m-0 tw-mt-1 tw-tabular-nums [overflow-wrap:anywhere]"
+                    className="tw-m-0 tw-mt-2 tw-tabular-nums tw-text-iron-100 [overflow-wrap:anywhere]"
                     data-wallets-total=""
                   >
                     {total === null ? (
-                      <span className="tw-font-semibold tw-text-iron-100">
-                        —
-                      </span>
+                      <span className={TOTAL_AMOUNT_CLASS}>—</span>
                     ) : (
                       tRich(locale, "identityPage.wallets.amount", {
                         amount: (
-                          <span
-                            key="amount"
-                            className="tw-font-semibold tw-text-iron-100"
-                          >
+                          <span key="amount" className={TOTAL_AMOUNT_CLASS}>
                             {formatMoney(locale, total)}
                           </span>
                         ),
