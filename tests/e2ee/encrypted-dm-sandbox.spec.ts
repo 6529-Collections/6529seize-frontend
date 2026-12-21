@@ -652,13 +652,18 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       );
       const watchForEmptyInbox = await phone.page.evaluateHandle(() => {
         const emptyHeading = "No encrypted chats yet";
-        const matches = (node: Node) =>
-          node instanceof Element &&
-          [node, ...node.querySelectorAll("h1, h2")].some(
-            (element) =>
-              element.matches("h1, h2") &&
-              element.textContent?.trim() === emptyHeading
+        const isEmptyHeading = (heading: Element | null) =>
+          heading?.textContent?.trim() === emptyHeading;
+        const matches = (node: Node) => {
+          const element = node instanceof Element ? node : node.parentElement;
+          return (
+            element !== null &&
+            (isEmptyHeading(element.closest("h1, h2")) ||
+              Array.from(element.querySelectorAll("h1, h2")).some(
+                isEmptyHeading
+              ))
           );
+        };
         let appeared = matches(document.body);
         const record = (entries: MutationRecord[]) => {
           appeared ||= entries.some(

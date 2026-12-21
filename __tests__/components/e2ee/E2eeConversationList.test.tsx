@@ -668,18 +668,22 @@ describe("encrypted conversation list", () => {
   it.each(["needs-enrollment", "enrolling", "load-failed"] as const)(
     "explains the unavailable compact inbox while the chat handles %s",
     (status) => {
-      const engine = createFakeE2eeEngine({ status });
-      render(
-        <E2eeTestProvider value={contextFor(engine)}>
+      const blocked =
+        status === "load-failed"
+          ? contextFor(null, { availability: "failed" })
+          : contextFor(createFakeE2eeEngine({ status }));
+      const inbox = (value: ReturnType<typeof contextFor>) => (
+        <E2eeTestProvider value={value}>
           <E2eeConversationListPage compact />
         </E2eeTestProvider>
       );
+      const { rerender } = render(inbox(blocked));
       expect(screen.getByText("Chat list unavailable")).toBeVisible();
       expect(
         screen.queryByRole("list", { name: "Encrypted chats" })
       ).toBeNull();
 
-      act(() => engine.update({ status: "ready", conversations }));
+      rerender(inbox(contextFor(createFakeE2eeEngine({ conversations }))));
       expect(screen.queryByText("Chat list unavailable")).toBeNull();
       expect(
         screen.getByRole("list", { name: "Encrypted chats" })
