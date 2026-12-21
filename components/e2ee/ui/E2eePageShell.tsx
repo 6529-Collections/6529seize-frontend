@@ -21,6 +21,7 @@ interface E2eePageShellProps {
   readonly subtitle?: ReactNode | undefined;
   readonly backHref?: string | undefined;
   readonly backLabel?: string | undefined;
+  readonly onBack?: (() => void) | undefined;
   /** Hide the back link where the messages side pane is visible. */
   readonly backOnSmallScreensOnly?: boolean | undefined;
   readonly actions?: ReactNode | undefined;
@@ -34,6 +35,7 @@ export function E2eePageShell({
   subtitle,
   backHref,
   backLabel,
+  onBack,
   backOnSmallScreensOnly = false,
   actions,
   phoneHeader = false,
@@ -54,6 +56,7 @@ export function E2eePageShell({
         <E2eePhoneHeader
           backHref={backHref}
           backLabel={backLabel}
+          onBack={onBack}
           actions={actions}
         >
           <E2eePhoneHeaderTitle title={title} subtitle={subtitle} />
@@ -69,7 +72,14 @@ export function E2eePageShell({
           {backHref !== undefined && backLabel !== undefined ? (
             <Link
               href={backHref}
+              replace
+              scroll={false}
               aria-label={backLabel}
+              onNavigate={(event) => {
+                if (!onBack) return;
+                event.preventDefault();
+                onBack();
+              }}
               className={`${backOnSmallScreensOnly ? "lg:tw-hidden" : ""} tw-flex tw-size-9 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-text-iron-300 tw-no-underline tw-transition-colors hover:tw-bg-iron-900 hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400`}
             >
               <ArrowLeftIcon aria-hidden="true" className="tw-size-5" />

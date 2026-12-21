@@ -1,6 +1,5 @@
 "use client";
 
-import StreamRouteLoadingShell from "@/components/brain/my-stream/layout/StreamRouteLoadingShell";
 import MessagesRouteLoading from "../MessagesRouteLoading";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
@@ -20,7 +19,7 @@ const MessagesMobile = createNativeOnlyBranch(
   () => import("../MessagesMobile"),
   {
     name: "messages shell",
-    loading: () => <MessagesRouteLoading />,
+    loading: () => <MessagesRouteLoading native />,
     webBranch: MessagesDesktop,
   }
 );
@@ -92,12 +91,7 @@ function MessagesLayoutContent({ children }: { readonly children: ReactNode }) {
       );
     }
 
-    return (
-      <StreamRouteLoadingShell
-        ariaLabel={t(locale, "webSidebar.account.loading")}
-        variant="messages"
-      />
-    );
+    return <MessagesRouteLoading native={isApp} />;
   }, [
     contentState,
     connectPrompt,

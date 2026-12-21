@@ -5,6 +5,7 @@ import { getEncryptedMessagesRoute } from "@/helpers/navigation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { useE2eeComposePrefill } from "../e2eeComposePrefill";
+import { MessageDetailSkeleton } from "@/components/messages/MessagesSkeleton";
 import { E2eeRouteGate } from "../gate/E2eeRouteGate";
 import { E2eePageShell } from "../ui/E2eePageShell";
 import { NewMessageForm } from "./NewMessageForm";
@@ -19,9 +20,11 @@ export function E2eeNewConversation() {
     <E2eePageShell
       title={t(locale, "quickDm.createModalTitle")}
       backHref={getEncryptedMessagesRoute()}
-      backLabel={t(locale, "e2ee.conversation.back")}
+      backLabel={t(locale, "e2ee.conversation.backToMessages")}
     >
-      <E2eeRouteGate>
+      <E2eeRouteGate
+        loading={<MessageDetailSkeleton kind="compose" header={false} />}
+      >
         {(e2ee) => {
           const handoff =
             prefill?.ownerProfileId === e2ee.profileId ? prefill : null;
@@ -31,7 +34,7 @@ export function E2eeNewConversation() {
               e2ee={e2ee}
               initialPeople={handoff?.people}
               fromLegacyChat={handoff?.source === "dm"}
-              onCancel={() => router.push(getEncryptedMessagesRoute())}
+              onCancel={() => router.replace(getEncryptedMessagesRoute())}
             />
           );
         }}
