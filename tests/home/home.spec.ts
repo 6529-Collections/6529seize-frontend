@@ -2715,12 +2715,20 @@ test.describe("Sidebar language preference", () => {
     await expect(
       choices.getByRole("option", { name: "हिन्दी", exact: true })
     ).toHaveAttribute("lang", "hi-IN");
+    const options = choices.getByRole("option");
+    await expect(options.first()).toHaveAccessibleName(
+      "Automatic (browser language)"
+    );
+    await expect(options.nth(1)).toHaveAccessibleName("Afrikaans");
+    await expect(options.nth(9)).toHaveAccessibleName("English (UK)");
+    await expect(options.nth(10)).toHaveAccessibleName("English (US)");
     await page.keyboard.press("End");
+    await expect(options.last()).toHaveAccessibleName("繁體中文");
+    await expect(options.last()).toBeInViewport({ ratio: 1 });
     const uzbek = choices.getByRole("option", {
       name: "Oʻzbekcha",
       exact: true,
     });
-    await expect(uzbek).toBeInViewport({ ratio: 1 });
     await expect
       .poll(async () => {
         const [button, menu] = await Promise.all([
@@ -2738,7 +2746,9 @@ test.describe("Sidebar language preference", () => {
     );
 
     await englishTrigger.click();
-    await page.keyboard.press("End");
+    // Uzbek moved into the Latin alphabet. Reach it by keyboard typeahead.
+    await page.keyboard.press("o");
+    await expect(uzbek).toBeInViewport({ ratio: 1 });
     await page.keyboard.press("Enter");
     const uzbekTrigger = page.getByRole("button", {
       name: "Til Oʻzbekcha Beta",
@@ -2751,6 +2761,7 @@ test.describe("Sidebar language preference", () => {
     await expectNoHorizontalOverflow(page);
     await uzbekTrigger.click();
     await expect(uzbek).toHaveAttribute("aria-selected", "true");
+    await expect(options.nth(15)).toHaveAccessibleName("Oʻzbekcha");
     await choices
       .getByRole("option", { name: "Français", exact: true })
       .click();

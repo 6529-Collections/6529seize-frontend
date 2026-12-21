@@ -7,6 +7,7 @@ import {
   DROPDOWN_PANEL_SURFACE_CLASSES,
 } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { compareLocalized } from "@/i18n/format";
 import { MESSAGE_LOCALES } from "@/i18n/locales";
 import { getMessageLocale, t } from "@/i18n/messages";
 import {
@@ -25,7 +26,13 @@ import {
   type LanguageSelectorProps,
 } from "./useLanguageControl";
 
-const choices = ["auto", ...MESSAGE_LOCALES] as const;
+// Keep names in the same place when the reader changes the interface language.
+// Sort a copy so the registry keeps its language matching priority.
+const languages = [...MESSAGE_LOCALES];
+languages.sort((left, right) =>
+  compareLocalized("en-US", autonyms[left], autonyms[right])
+);
+const choices = ["auto", ...languages] as const;
 type LanguageChoice = (typeof choices)[number];
 
 function chooseLanguage(choice: LanguageChoice) {
