@@ -7776,7 +7776,7 @@
   "home.mintAllowlist.pill.allowlist": "{phase} · {allowlist}x Allowlist",
   "home.mintAllowlist.pill.mixed": "{phase} · {airdrop}x Airdrop · {allowlist}x Allowlist",
   "home.mintAllowlist.unavailable": "Geçici olarak kullanılamıyor.",
-  "home.mintSubscriptions.aboveEligibility": "İstenen {requested} · Alınabilecek {eligible}",
+  "home.mintSubscriptions.aboveEligibility": "İstenen {requested} · Uygunluk {eligible}",
   "home.mintSubscriptions.action.manage": "Yönet",
   "home.mintSubscriptions.action.setUp": "Ayarla",
   "home.mintSubscriptions.awarenessLabel": "Abonelikle mint",

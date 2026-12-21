@@ -7776,7 +7776,7 @@
   "home.mintAllowlist.pill.allowlist": "{phase} · {allowlist}倍のAllowlist",
   "home.mintAllowlist.pill.mixed": "{phase} · {airdrop}倍のAirdrop · {allowlist}倍のAllowlist",
   "home.mintAllowlist.unavailable": "一時的に利用できません。",
-  "home.mintSubscriptions.aboveEligibility": "希望数 {requested} · 受取可能数 {eligible}",
+  "home.mintSubscriptions.aboveEligibility": "希望数 {requested} · 対象資格 {eligible}",
   "home.mintSubscriptions.action.manage": "管理",
   "home.mintSubscriptions.action.setUp": "設定",
   "home.mintSubscriptions.awarenessLabel": "サブスクリプションによるミント",

@@ -7776,7 +7776,7 @@
   "home.mintAllowlist.pill.allowlist": "{phase} · Allowlist ×{allowlist}",
   "home.mintAllowlist.pill.mixed": "{phase} · Airdrop ×{airdrop} · Allowlist ×{allowlist}",
   "home.mintAllowlist.unavailable": "Временно недоступно.",
-  "home.mintSubscriptions.aboveEligibility": "Запрошено {requested} · Доступно {eligible}",
+  "home.mintSubscriptions.aboveEligibility": "Запрошено {requested} · Право на участие ×{eligible}",
   "home.mintSubscriptions.action.manage": "Управление",
   "home.mintSubscriptions.action.setUp": "Настроить",
   "home.mintSubscriptions.awarenessLabel": "Выпуск по подписке",

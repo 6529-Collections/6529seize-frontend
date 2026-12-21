@@ -7776,7 +7776,7 @@
   "home.mintAllowlist.pill.allowlist": "{phase} · 허용 목록 {allowlist}x",
   "home.mintAllowlist.pill.mixed": "{phase} · 에어드롭 {airdrop}x · 허용 목록 {allowlist}x",
   "home.mintAllowlist.unavailable": "일시적으로 사용할 수 없어요.",
-  "home.mintSubscriptions.aboveEligibility": "요청 {requested} · 수령 가능 {eligible}",
+  "home.mintSubscriptions.aboveEligibility": "요청 {requested} · 자격 {eligible}",
   "home.mintSubscriptions.action.manage": "관리",
   "home.mintSubscriptions.action.setUp": "설정",
   "home.mintSubscriptions.awarenessLabel": "구독 민팅",
