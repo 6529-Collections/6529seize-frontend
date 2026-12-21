@@ -21,9 +21,18 @@ function readFiles(repo, revision, paths) {
       },
     });
   assert.equal(git(["cat-file", "-t", revision]).toString().trim(), "commit");
+  // Bound each Git response independently of the number of available locales.
+  const files = new Map();
+  const batchSize = 8;
+  for (let i = 0; i < paths.length; i += batchSize) {
+    readBatch(git, revision, paths.slice(i, i + batchSize), files);
+  }
+  return files;
+}
+
+function readBatch(git, revision, paths, files) {
   const input = paths.map((path) => revision + ":" + path + "\n").join("");
   const pack = git(["cat-file", "--batch"], input);
-  const files = new Map();
   let cursor = 0;
   for (const path of paths) {
     const end = pack.indexOf(10, cursor);
@@ -40,7 +49,6 @@ function readFiles(repo, revision, paths) {
     assert.equal(pack[cursor++], 10);
   }
   assert.equal(cursor, pack.length);
-  return files;
 }
 
 function pinnedFiles(repo, revision, locales) {

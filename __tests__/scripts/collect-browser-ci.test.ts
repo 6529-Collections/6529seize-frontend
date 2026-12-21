@@ -104,6 +104,29 @@ it.each([
   }
 );
 
+it.each([
+  { file: "i18n/locales.ts", required: true, shards: 4 },
+  { file: "i18n/localeDictionaries.ts", required: true, shards: 4 },
+  { file: "i18n/localeDictionaries.ts", required: false, shards: 1 },
+  { file: "i18n/messages/fr-FR.ts", required: true, shards: 1 },
+])(
+  "keeps all related checks for $file (required=$required)",
+  ({ file, required, shards }) => {
+    const outputs = select([file], { jest_changed: { required } });
+    const { include } = JSON.parse(outputs["app_check_matrix"]!);
+    expect(include).toEqual([
+      expect.objectContaining({ lane: "quality", relatedShards: shards }),
+      ...Array.from({ length: shards === 1 ? 0 : shards }, (_, index) =>
+        expect.objectContaining({
+          lane: `jest-related-${index + 1}`,
+          shard: index + 1,
+          relatedShards: shards,
+        })
+      ),
+    ]);
+  }
+);
+
 const NATIVE_COMPETITION_SHARDS = [1, 2, 3, 4].map((shard) => ({
   lane: "playwright-native-competition",
   label: `Native competitions shard ${shard}/4`,
