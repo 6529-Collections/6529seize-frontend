@@ -216,11 +216,13 @@ jobs:
           for (const [name, check] of Object.entries(plan.checks)) {
             write(`${name}_required`, String(Boolean(check.required)));
           }
-          // Shared translation namespaces and large UI changes can reach thousands
+          // Shared translation sources and large UI changes can reach thousands
           // of related suites. Keep direct tests in quality and require every shard.
           const changedSourceFiles = plan.changed_files.filter((file) => /\.[cm]?[jt]sx?$/.test(file));
           const changesSharedTranslations = changedSourceFiles.some(
-            (file) => file.startsWith("i18n/namespaces/")
+            (file) => file === "i18n/locales.ts" ||
+              file === "i18n/localeDictionaries.ts" ||
+              file.startsWith("i18n/namespaces/")
           );
           const splitRelated = plan.checks.jest_changed?.required &&
             (changesSharedTranslations || changedSourceFiles.length >= 100);

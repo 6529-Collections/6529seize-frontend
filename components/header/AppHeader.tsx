@@ -38,6 +38,7 @@ import HeaderActionButtons from "./HeaderActionButtons";
 import NetworkHealthCTA from "./NetworkHealthCTA";
 import { useWaveShareCopyAction } from "@/hooks/waves/useWaveShareCopyAction";
 import { useWaveInformation } from "@/contexts/WaveInformationContext";
+import TranslationNotice from "@/components/i18n/DeferredTranslationNotice";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { getMessageLocale, t } from "@/i18n/messages";
 import { getDirectMessageProfileHref } from "@/helpers/waves/direct-message-profile.helpers";
@@ -640,6 +641,9 @@ export default function AppHeader() {
           <div className="tw-flex-shrink-0">
             <HeaderPageShareButton isCapacitor={isCapacitor} />
           </div>
+        )}
+        {!isCapacitor && onOpenMenu && (
+          <TranslationNotice locale={locale} compact />
         )}
         {!isCreateRoute && !isWavesDirectory && (
           <div className="tw-flex-shrink-0">

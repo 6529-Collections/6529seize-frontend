@@ -13,7 +13,9 @@ context-aware `Back`).
    sidebar also shows the current language. In a mobile browser, open the
    menu from the header first. The native app drawer does not have this control.
 2. Choose a language from the list. Each option shows a flag and the
-   language’s native name.
+   language’s native name. `Automatic` comes first. The list sorts names
+   alphabetically within each writing system. Changing languages moves the
+   checkmark and keeps the list in the same order.
 
 With a keyboard, tab to `Language` and press Enter. Use the arrow keys to
 move through the list and Enter to select. Escape closes the list and
@@ -24,12 +26,22 @@ If the browser can’t save your choice, it applies only in this tab. The
 selector shows no warning. After a reload, the site uses the last saved
 choice it can read or returns to automatic matching.
 
+In languages other than English, select the translation icon at the top
+of the sidebar or mobile header to read the beta notice. Before signing,
+voting or sending funds, check the details in English. The notice lets you
+switch to US English. Press Escape to close it without changing languages.
+
 Choose `Automatic (browser language)` to follow your browser preferences.
 The site uses the first supported match, or US English if none match.
 
 You can choose US or UK English, Spanish, German, French, Brazilian
 Portuguese, Japanese, Korean, Simplified or Traditional Chinese, Russian
 or Turkish.
+
+The list also includes Afrikaans, Azerbaijani, Bengali, Bosnian,
+Catalan, Czech, Danish, Galician, Georgian, Greek, Hindi, Kazakh,
+Latvian, Macedonian, Malay, Malayalam, Marathi, Odia, Punjabi, Romanian,
+Sinhala, Slovak, Telugu and Uzbek.
 
 On pages that support a language choice in the URL, `locale` accepts
 `en-US`, `en-GB`, `fr-FR`, `es-ES` and `de-DE`. These values take priority

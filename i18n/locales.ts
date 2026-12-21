@@ -29,6 +29,30 @@ export const MESSAGE_LOCALES = [
   "ko-KR",
   "tr-TR",
   "ru-RU",
+  "af-ZA",
+  "az-Latn-AZ",
+  "bn-BD",
+  "bs-Latn-BA",
+  "ca-ES",
+  "cs-CZ",
+  "da-DK",
+  "el-GR",
+  "gl-ES",
+  "hi-IN",
+  "ka-GE",
+  "kk-Cyrl-KZ",
+  "lv-LV",
+  "mk-MK",
+  "ml-IN",
+  "mr-IN",
+  "ms-MY",
+  "or-IN",
+  "pa-Guru-IN",
+  "ro-RO",
+  "si-LK",
+  "sk-SK",
+  "te-IN",
+  "uz-Latn-UZ",
 ] as const;
 export type MessageLocale = (typeof MESSAGE_LOCALES)[number];
 export type SupportedLocale = MessageLocale;
@@ -74,14 +98,17 @@ function matchPreference(
 
   try {
     const requested = new Intl.Locale(preference);
-    const { language, region, script } = requested;
+    const { language, region } = requested;
     if (language === "zh") {
       const writingSystem = requested.maximize().script;
       return writingSystem
         ? findExactLocale(`zh-${writingSystem}`, available)
         : undefined;
     }
-    if (script && new Intl.Locale(language).maximize().script !== script)
+    if (
+      new Intl.Locale(language).maximize().script !==
+      requested.maximize().script
+    )
       return undefined;
     if (region) {
       const regional = findExactLocale(`${language}-${region}`, available);
