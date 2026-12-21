@@ -1635,13 +1635,113 @@ for (const width of WIDTHS) {
       await expect(
         page.getByText(/On the list for this identity: 9f3a2c71\./)
       ).toBeVisible();
+      const overview = { name: "Validators", exact: true };
+      const rosette = page
+        .getByRole("region", overview)
+        .locator('img[src="/validator/result-rosette.svg"]');
+      await expect(rosette).toBeVisible();
+      await expect(rosette).toHaveAttribute("alt", "");
+      await rosette.scrollIntoViewIfNeeded();
+      await expect(rosette).toHaveJSProperty("complete", true);
+      expect(
+        await rosette.evaluate((image: HTMLImageElement) => image.naturalWidth)
+      ).toBeGreaterThan(0);
+      await rosette.evaluate((image: HTMLImageElement) => image.decode());
+      const layout = await page
+        .getByRole("region", overview)
+        .evaluate((section) => {
+          const viewport = section.querySelector("table")?.parentElement;
+          const wallet = section.querySelector("dl");
+          const icon = section.querySelector("img");
+          const share = viewport?.querySelector("tbody td");
+          if (!viewport || !wallet || !icon || !share)
+            throw new Error("Missing validator overview");
+          const bounds = viewport.getBoundingClientRect();
+          const details = wallet.getBoundingClientRect();
+          const text = document.createRange();
+          text.selectNodeContents(share);
+          const percentage = text.getBoundingClientRect();
+          return {
+            belowWallet: bounds.top >= details.bottom,
+            leftGap: Math.abs(bounds.left - icon.getBoundingClientRect().left),
+            rightGap: Math.abs(bounds.right - details.right),
+            shareOffset: Math.abs(
+              percentage.x +
+                percentage.width / 2 -
+                (bounds.x + bounds.width / 2)
+            ),
+          };
+        });
+      expect(layout.belowWallet).toBe(true);
+      expect(layout.leftGap).toBeLessThan(1);
+      expect(layout.rightGap).toBeLessThan(1);
+      if (!width.mobile) expect(layout.shareOffset).toBeLessThan(1);
       const awards = page.getByRole("region", { name: "Awards" });
+      for (const section of [page.getByRole("region", overview), awards]) {
+        const table = section.getByRole("table");
+        const viewport = section.getByRole("table").locator("xpath=..");
+        if (width.viewport.width === 320) {
+          await expect(table).toHaveJSProperty("tabIndex", 0);
+          await expect(viewport).toHaveCSS("overflow-x", "auto");
+          await expect(viewport).toHaveCSS("scrollbar-width", "none");
+          await expect(table).toHaveCSS("white-space", "nowrap");
+          await expect(viewport).not.toHaveCSS("mask-image", "none");
+          const initialMask = await viewport.evaluate(
+            (el) => getComputedStyle(el).maskImage
+          );
+          await table.press("ArrowRight");
+          await expect
+            .poll(() => viewport.evaluate((el) => el.scrollLeft))
+            .toBeGreaterThan(0);
+          await expect(viewport).not.toHaveCSS("mask-image", initialMask);
+          await table.press("ArrowLeft");
+          await expect
+            .poll(() => viewport.evaluate((el) => el.scrollLeft))
+            .toBe(0);
+          expect(
+            await section.evaluate((el) => el.scrollWidth - el.clientWidth)
+          ).toBeLessThanOrEqual(1);
+        } else if (!width.mobile) {
+          await expect(table).toHaveJSProperty("tabIndex", -1);
+          await expect(viewport).toHaveCSS("mask-image", "none");
+        }
+      }
+      const awardsTable = awards.getByRole("table", { name: "Awards" });
+      const award = awardsTable.getByRole("cell", { name: "122,050.99" });
+      await expect(award.getByText("Last settled award")).toBeVisible({
+        visible: width.mobile,
+      });
+      const firstRow = awardsTable
+        .getByRole("row")
+        .filter({ hasText: "122,050.99" });
+      await expect(firstRow.getByRole("rowheader")).toContainText("9f3a2c71");
       await expect(awards.getByText("122,050.99")).toBeVisible();
       await expect(awards.getByText("8,508,709.25")).toBeVisible();
       const days = page.getByRole("region", { name: "Days signed and missed" });
       await expect(days.getByText(/Days without records/)).toBeVisible();
       const summary = days.getByText(/Signed 2 · Missed 1/);
+      if (!width.mobile) {
+        await summary.evaluate((element) =>
+          element.scrollIntoView({ block: "center", behavior: "instant" })
+        );
+        await expect(summary).toBeInViewport({ ratio: 1 });
+        await summary.hover();
+        await expect
+          .poll(() =>
+            summary.evaluate((element) => {
+              const row = element.closest("details");
+              if (!row) return false;
+              const highlight = getComputedStyle(row, "::before");
+              return (
+                highlight.content !== "none" &&
+                highlight.backgroundColor !== "rgba(0, 0, 0, 0)"
+              );
+            })
+          )
+          .toBe(true);
+      }
       await summary.press("Enter");
+      await expect(summary).toBeFocused();
       await expect(
         days.getByText("Days missed", { exact: true })
       ).toBeVisible();
