@@ -1,6 +1,6 @@
 "use client";
 
-import TranslationNotice from "@/components/i18n/TranslationNotice";
+import TranslationNotice from "@/components/i18n/DeferredTranslationNotice";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import IconButton from "@/components/utils/button/IconButton";

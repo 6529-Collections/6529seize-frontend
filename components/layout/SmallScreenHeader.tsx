@@ -9,7 +9,7 @@ import EnvironmentBadge from "@/components/common/EnvironmentBadge";
 import { getActiveViewFromUrl } from "@/components/navigation/ViewContext";
 import { getActiveWaveIdFromUrl } from "@/helpers/navigation.helpers";
 import { Bars3Icon } from "@heroicons/react/24/outline";
-import TranslationNotice from "@/components/i18n/TranslationNotice";
+import TranslationNotice from "@/components/i18n/DeferredTranslationNotice";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import Image from "next/image";
