@@ -1,5 +1,6 @@
 import { PULL_TO_REFRESH_TRANSFORM_ROOT_ATTRIBUTE } from "@/helpers/pull-to-refresh.helpers";
 import { EditingDropProvider } from "@/contexts/EditingDropContext";
+import MessagesRouteLoading from "@/components/messages/MessagesRouteLoading";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 
@@ -122,6 +123,7 @@ jest.mock("@/hooks/useDeepLinkNavigation", () => ({
   useDeepLinkNavigation: jest.fn(),
 }));
 jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push: jest.fn() }),
   useParams: () => ({}),
   usePathname: () => usePathname(),
   useSearchParams: () => getSearchParams(),
@@ -253,6 +255,30 @@ describe("AppLayout", () => {
       "0px"
     );
   });
+
+  it.each([
+    ["from=messages", "Back to messages", "/messages"],
+    ["", "Back to encrypted messages", "/messages/encrypted"],
+  ])(
+    "lets people go back while a phone chat loads with %s",
+    (query, label, href) => {
+      mockPhoneWidth = true;
+      getSearchParams.mockReturnValue(new URLSearchParams(query));
+      usePathname.mockReturnValue(`/messages/encrypted/0x${"a".repeat(64)}`);
+      renderWithProvider(
+        <AppLayout>
+          <MessagesRouteLoading encrypted />
+        </AppLayout>
+      );
+
+      expect(screen.getByRole("status")).toHaveTextContent("Loading chat…");
+      expect(screen.getByRole("link", { name: label })).toHaveAttribute(
+        "href",
+        href
+      );
+      expect(screen.queryByTestId("header")).not.toBeInTheDocument();
+    }
+  );
 
   it("keeps the app header on an encrypted chat link when messaging is unavailable", () => {
     mockPhoneWidth = true;

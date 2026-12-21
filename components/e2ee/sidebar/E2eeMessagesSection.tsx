@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId } from "react";
+import { usePhoneNavigationScreen } from "@/contexts/PhoneNavigationScreenContext";
 import {
   getEncryptedConversationIdFromPathname,
   getEncryptedMessagesRoute,
@@ -214,7 +215,8 @@ export function E2eeMessagesSection({
   collapsed = false,
   variant = "web",
 }: E2eeMessagesSectionProps) {
-  const pathname = usePathname();
+  const currentPathname = usePathname();
+  const pathname = usePhoneNavigationScreen()?.pathname ?? currentPathname;
   const phone = usePhoneMessagesLayout();
   const { status, conversations, profileId } = useE2ee();
   const legacyDmsClosed = useLegacyDmClosed();

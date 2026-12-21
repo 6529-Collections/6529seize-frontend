@@ -1,6 +1,5 @@
 "use client";
 
-import StreamRouteLoadingShell from "@/components/brain/my-stream/layout/StreamRouteLoadingShell";
 import MessagesRouteLoading from "../MessagesRouteLoading";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
@@ -93,9 +92,8 @@ function MessagesLayoutContent({ children }: { readonly children: ReactNode }) {
     }
 
     return (
-      <StreamRouteLoadingShell
+      <MessagesRouteLoading
         ariaLabel={t(locale, "webSidebar.account.loading")}
-        variant="messages"
       />
     );
   }, [

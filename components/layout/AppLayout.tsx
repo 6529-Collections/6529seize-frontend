@@ -18,7 +18,13 @@ import {
 } from "../brain/mobile/useWaveNavigationTransition";
 import { useLayout } from "../brain/my-stream/layout/LayoutContext";
 import HeaderPlaceholder from "../header/HeaderPlaceholder";
-import MessagesRouteLoading from "../messages/MessagesRouteLoading";
+import MessagesRouteLoading, {
+  PhoneChatBackHrefContext,
+} from "../messages/MessagesRouteLoading";
+import {
+  E2EE_CHAT_FROM_PARAM,
+  getE2eeChatReturnRoute,
+} from "../e2ee/conversation/e2eeChatOrigin";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
 import { useHeaderContext } from "@/contexts/HeaderContext";
 import { useDeepLinkNavigation } from "@/hooks/useDeepLinkNavigation";
@@ -226,6 +232,14 @@ function AppLayoutContent({ children }: Props) {
     activeContent = <BrainMobileMessages />;
   } else if (activeView === "waves") {
     activeContent = <WavesQuickVoteView />;
+  } else if (chatOwnsPhoneHeader) {
+    activeContent = (
+      <PhoneChatBackHrefContext.Provider
+        value={getE2eeChatReturnRoute(searchParams.get(E2EE_CHAT_FROM_PARAM))}
+      >
+        {children}
+      </PhoneChatBackHrefContext.Provider>
+    );
   } else {
     activeContent = children;
   }
@@ -279,11 +293,7 @@ function AppLayoutContent({ children }: Props) {
     </>
   );
   return phoneRoute ? (
-    <PhoneNavigationStack
-      key={phoneRoute.family}
-      route={phoneRoute}
-      waitForChatHeader={chatOwnsPhoneHeader}
-    >
+    <PhoneNavigationStack key={phoneRoute.family} route={phoneRoute}>
       {page}
     </PhoneNavigationStack>
   ) : (

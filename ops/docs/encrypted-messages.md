@@ -296,6 +296,7 @@ Select **Direct Message** on someone’s profile or profile card to open
 chat** for an existing encrypted conversation or **Start chat** for a new one.
 Opening the composer creates no conversation.
 
+On your phone, you can use the back arrow while a chat loads.
 In the 6529 app, the back arrow to the left of the chat avatar (and a swipe
 to the right) returns to the list you opened the chat from: **Messages** or the
 encrypted messages list. A chat opened another way, such as from a profile or a
