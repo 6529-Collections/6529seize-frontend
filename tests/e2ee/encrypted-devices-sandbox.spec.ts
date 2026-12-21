@@ -104,6 +104,14 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
     await sendMessage(alice.page, "Before your second device.");
     await openConversationFromList(bobPhone.page, "alice");
     await expectMessage(bobPhone.page, "Before your second device.");
+    const inboxTime = bobPhone.page
+      .getByRole("list", { name: "Encrypted chats" })
+      .getByRole("listitem")
+      .filter({ hasText: "Before your second device." })
+      .getByRole("time");
+    await expect(inboxTime).toBeVisible();
+    const beforeDevice = await inboxTime.getAttribute("datetime");
+    expect(beforeDevice).toBeTruthy();
 
     // A second browser with separate storage is a new device: one prompt.
     const bobLaptop = await openE2eeUser(
@@ -145,6 +153,7 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
     await expect(notice(bobPhone.page, "You added a new device:")).toBeVisible({
       timeout: E2EE_SYNC_TIMEOUT_MS,
     });
+    await expect(inboxTime).toHaveAttribute("datetime", beforeDevice!);
     await expect(
       messageRow(bobLaptop.page, "Before your second device.")
     ).toHaveCount(0);

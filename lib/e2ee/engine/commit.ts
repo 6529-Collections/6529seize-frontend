@@ -28,6 +28,7 @@ import type { GroupRuntime } from "./store";
 /** Own commits: persist before submit, merge on 200, discard on 409 (8.7). */
 
 export interface CommitIntent {
+  removeMember?: boolean;
   ops: WasmCommitOps;
   /** device_key -> device record of every KeyPackage being added. */
   claimed: ReadonlyMap<string, ApiE2eeDevice>;
@@ -55,9 +56,11 @@ function verifyAddedLeaves(
 function pendingRecord(
   ctx: EngineContext,
   result: WasmCommitResult,
-  ops: WasmCommitOps
+  intent: CommitIntent
 ): PendingCommitRecord {
+  const { ops } = intent;
   return {
+    ...(intent.removeMember ? { removeMember: true } : {}),
     epoch: result.entry.epoch,
     entryHash: result.entry.entry_hash.toLowerCase(),
     added: result.added,
@@ -140,7 +143,9 @@ export async function finalizeOwnCommit(
   }
   record.rosterCheckNeeded = true;
   await applySummary(ctx, runtime, input.summary);
-  addNotices(ctx, runtime, notices, input.seq, input.serverTs);
+  addNotices(ctx, runtime, notices, input.seq, input.serverTs, {
+    removeMember: input.pending.removeMember === true,
+  });
   // The adder sends the new devices its read state (D175, P60 §5).
   if (record.metadata.kind === "self" && added.length > 0) {
     ctx.readSync?.devicesAdded(
@@ -172,7 +177,7 @@ export async function submitCommit(
     mls.discardPending(g);
     throw new E2eeError("E2EE_DEVICE_MISMATCH");
   }
-  const pending = pendingRecord(ctx, result, intent.ops);
+  const pending = pendingRecord(ctx, result, intent);
   runtime.record.pendingCommit = pending;
   await checkpoint(ctx, { groups: [runtime] });
   try {

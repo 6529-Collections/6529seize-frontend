@@ -1,10 +1,15 @@
 import { historyKey, type HistoryKey } from "../history-order";
 import { loadMessage, recountUnread, trimHistory } from "./history";
-import type { BackupHistory, BackupMessageRecord } from "../backup/format";
+import type {
+  BackupGroupRecord,
+  BackupHistory,
+  BackupMessageRecord,
+} from "../backup/format";
 import type { StoredGroup, StoredMessage } from "../records";
 import { checkpoint, ownDeviceKey, type EngineContext } from "./context";
 import type { ConversationPins } from "./conversation-pins";
 import { newRuntime } from "./groups";
+import { advanceActivity, restoredActivity } from "./inbox-activity";
 import { memberProfileIds, resolveProfiles } from "./setup";
 import type { GroupRuntime } from "./store";
 
@@ -16,6 +21,22 @@ import type { GroupRuntime } from "./store";
 function withoutPending(message: StoredMessage): BackupMessageRecord {
   const { pending: _pending, ...rest } = message;
   return rest;
+}
+
+function backupGroup(record: StoredGroup): BackupGroupRecord {
+  return {
+    g: record.g,
+    metadata: structuredClone(record.metadata),
+    members: record.members.map((member) => ({ ...member })),
+    epoch: record.epoch,
+    epochFp: record.epochFp,
+    createdAt: record.createdAt,
+    joinedAt: record.joinedAt,
+    ...(record.lastActivityAt !== undefined
+      ? { lastActivityAt: record.lastActivityAt }
+      : {}),
+    updatedAt: record.updatedAt,
+  };
 }
 
 export async function backupHistory(
@@ -34,16 +55,7 @@ export async function backupHistory(
     if (withReads && record.readSeq > 0) {
       reads[record.g] = record.readSeq;
     }
-    out.groups.push({
-      g: record.g,
-      metadata: structuredClone(record.metadata),
-      members: record.members.map((member) => ({ ...member })),
-      epoch: record.epoch,
-      epochFp: record.epochFp,
-      createdAt: record.createdAt,
-      joinedAt: record.joinedAt,
-      updatedAt: record.updatedAt,
-    });
+    out.groups.push(backupGroup(record));
     let after: HistoryKey = [0, Number.NEGATIVE_INFINITY, 0, ""];
     for (;;) {
       const rows = await ctx.storage.pageMessages(ctx.profileId, record.g, {
@@ -172,6 +184,10 @@ async function importHistory(
       restoredHere.add(g);
       conversations += 1;
     }
+    advanceActivity(
+      runtime.record,
+      restoredActivity(record.lastActivityAt, restored, ctx.profileId)
+    );
     for (const message of restored) {
       if (await loadMessage(ctx, runtime, message.id)) {
         trimHistory(runtime, ctx.openConversation === g);
