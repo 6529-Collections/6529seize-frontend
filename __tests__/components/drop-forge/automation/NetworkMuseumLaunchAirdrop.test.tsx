@@ -201,7 +201,7 @@ it("restores the completion control after a verified receipt is persisted", asyn
     })
   ).toHaveAttribute("href", `https://etherscan.io/tx/${transactionHash}`);
   fireEvent.click(
-    screen.getByRole("button", { name: "Save Museum completion" })
+    screen.getByRole("button", { name: "Save Network Museum completion" })
   );
   await waitFor(() => {
     expect(saveAction).toHaveBeenCalledWith(
@@ -230,7 +230,7 @@ it("can save a missing completion flag after reloading a verified plan", async (
     screen.getByRole("button", { name: "Airdrop Network Museum ×1" })
   ).toBeDisabled();
   fireEvent.click(
-    screen.getByRole("button", { name: "Save Museum completion" })
+    screen.getByRole("button", { name: "Save Network Museum completion" })
   );
   await waitFor(() => {
     expect(saveAction).toHaveBeenCalledWith(
@@ -254,11 +254,13 @@ it("offers completion retry with a confirmed receipt after an earlier transfer r
   expect(
     screen.getByRole("link", { name: /^View Tx .* on Etherscan/ })
   ).toHaveAttribute("href", `https://etherscan.io/tx/${transactionHash}`);
-  const save = screen.getByRole("button", { name: "Save Museum completion" });
+  const save = screen.getByRole("button", {
+    name: "Save Network Museum completion",
+  });
   fireEvent.click(save);
   await waitFor(() => {
     expect(showErrorToast).toHaveBeenCalledWith(
-      "Saving Museum completion failed. Service unavailable"
+      "Saving Network Museum completion failed. Service unavailable"
     );
     expect(save).toBeEnabled();
   });
@@ -340,7 +342,7 @@ it.each([
       ).toBeVisible();
     if (state === State.Confirmed)
       expect(
-        screen.getByRole("button", { name: "Save Museum completion" })
+        screen.getByRole("button", { name: "Save Network Museum completion" })
       ).toBeEnabled();
     expect(runAirdropWrite).not.toHaveBeenCalled();
   }

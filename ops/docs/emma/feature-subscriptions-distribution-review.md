@@ -106,6 +106,8 @@ The Memes token distribution outputs.
   `thememes.networkmuseum.6529.eth` on Ethereum mainnet once and saves
   the wallet for that claim. If the lookup fails, retry preparation after
   the name resolves. Existing claims keep their saved wallet.
+- If an Epoch 1 claim shows a Network Museum allocation, EMMA blocks Team
+  airdrop uploads and publishing until the allocation mismatch is resolved.
 - `Distribution Photos`:
   - accepts `jpeg`, `jpg`, `png`, `gif`, `webp`.
   - max `500MB` per file.

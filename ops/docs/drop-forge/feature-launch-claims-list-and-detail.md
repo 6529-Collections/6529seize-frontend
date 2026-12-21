@@ -75,10 +75,11 @@ The launch surface combines:
      status in the panel. If an airdrop needs category review, open its
      **Review transaction** entry and record the same hash with the correct
      airdrop category.
+
 6. If metadata has not been published yet, follow the inline `Craft #{id}` link
    and finish the craft workflow first.
 7. If metadata is published, the detail page can briefly show `Checking
-   Onchain` while live claim state loads, then auto-selects a launch tab:
+Onchain` while live claim state loads, then auto-selects a launch tab:
    - `Phase 0 - Initialize Claim` before initialization
    - the first scheduled phase whose end time has not passed after
      initialization
@@ -178,7 +179,9 @@ plan; Launch exposes progress and transaction recovery controls.
   - For a claim with **Airdrop Policy: Network Museum**, Phase 0 shows a
     separate **Network Museum** action for one copy. Launch admins can send it
     after initialization. The recipient is the wallet saved when the claim
-    was created. Later ENS changes apply to future claims.
+    was created. Later ENS changes apply to future claims. The row shows that
+    wallet address. If the airdrop is verified and its completion still needs
+    saving, choose **Save Network Museum completion** to record it.
   - `Phase 0` can expose `Artist Airdrops` and `Team Airdrops` with separate
     address/total summaries.
   - Subscription airdrops can appear per phase with address-count and total
@@ -195,6 +198,8 @@ plan; Launch exposes progress and transaction recovery controls.
     and the hash is missing, use **Register transaction** with the sending
     wallet. After a reload, Launch retries each locally saved hash. If one
     registration fails, that batch stays reserved and the others keep updating.
+    If you entered the wrong hash, check the wallet history and register the
+    correct one. The batch stays reserved while Launch verifies it.
   - If you closed the wallet without sending, dismiss any remaining wallet
     prompts and check the wallet history. Only the sending operator can choose
     **I didn’t submit** and **Confirm and release**. If the wallet activity
