@@ -142,13 +142,18 @@ const awardStyle = {
 
 function Awards({ items }: { readonly items: readonly ValidatorKey[] }) {
   const locale = useBrowserLocale();
+  // Keep the table, row group and cell roles explicit for WebKit when
+  // the phone layout replaces native table display with blocks and grids.
   return (
     <table
       role="table"
       aria-labelledby={`${awardsSectionId}-heading`}
       className="tw-block tw-w-full tw-min-w-max tw-border-collapse tw-text-left tw-text-sm tw-tabular-nums tw-text-iron-300 @2xl:tw-table"
     >
-      <thead className="tw-sr-only @2xl:tw-not-sr-only @2xl:tw-table-header-group">
+      <thead
+        role="rowgroup"
+        className="tw-sr-only @2xl:tw-not-sr-only @2xl:tw-table-header-group"
+      >
         <tr role="row">
           <th role="columnheader" scope="col" className="tw-p-0">
             <span className="tw-sr-only">
@@ -167,7 +172,7 @@ function Awards({ items }: { readonly items: readonly ValidatorKey[] }) {
           ))}
         </tr>
       </thead>
-      <tbody className="tw-block @2xl:tw-table-row-group">
+      <tbody role="rowgroup" className="tw-block @2xl:tw-table-row-group">
         {items.map((item) => (
           <AwardRow key={item.keyId} item={item} />
         ))}
@@ -212,6 +217,7 @@ function AwardRow({ item }: { readonly item: ValidatorKey }) {
       {values ? (
         awardFields.map((field) => (
           <td
+            role="cell"
             key={field}
             className="tw-row-span-2 tw-grid tw-min-w-0 tw-grid-rows-subgrid tw-gap-y-1 tw-p-0 @2xl:tw-table-cell @2xl:tw-py-4 @2xl:tw-pl-8 @2xl:tw-text-right"
           >
@@ -226,6 +232,7 @@ function AwardRow({ item }: { readonly item: ValidatorKey }) {
         ))
       ) : (
         <td
+          role="cell"
           colSpan={awardFields.length}
           className="tw-col-span-2 tw-p-0 @2xl:tw-py-4 @2xl:tw-pl-8 @2xl:tw-text-right"
         >

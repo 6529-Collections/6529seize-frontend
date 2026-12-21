@@ -1721,6 +1721,10 @@ for (const width of WIDTHS) {
       await expect(days.getByText(/Days without records/)).toBeVisible();
       const summary = days.getByText(/Signed 2 · Missed 1/);
       if (!width.mobile) {
+        await summary.evaluate((element) =>
+          element.scrollIntoView({ block: "center", behavior: "instant" })
+        );
+        await expect(summary).toBeInViewport({ ratio: 1 });
         await summary.hover();
         await expect
           .poll(() =>

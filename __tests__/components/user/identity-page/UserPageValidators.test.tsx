@@ -137,6 +137,12 @@ describe("UserPageValidators", () => {
     expect(await screen.findByText("1,000.99")).toBeInTheDocument();
     expect(screen.getByText("1,234,500.00")).toBeInTheDocument();
     const awards = within(screen.getByRole("table", { name: "Awards" }));
+    // Implicit roles in jsdom cannot detect lost semantics in a CSS grid.
+    for (const role of ["rowgroup", "cell"]) {
+      for (const element of awards.getAllByRole(role)) {
+        expect(element).toHaveAttribute("role", role);
+      }
+    }
     expect(awards.getByRole("rowheader", { name: /abcd1234/ })).toBeVisible();
     expect(
       awards.getByRole("rowheader", { name: /abcd5678/ })
