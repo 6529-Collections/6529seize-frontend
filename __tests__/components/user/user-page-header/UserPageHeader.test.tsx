@@ -50,13 +50,15 @@ jest.mock(
   "@/components/user/user-page-header/about/UserPageHeaderAbout",
   () => () => <div data-testid="about" />
 );
-jest.mock(
-  "@/components/user/user-page-header/name/UserPageHeaderName",
-  () =>
-    ({ titleAccessory }: { readonly titleAccessory?: React.ReactNode }) => (
-      <div data-testid="name">{titleAccessory}</div>
-    )
-);
+jest.mock("@/components/user/user-page-header/name/UserPageHeaderName", () => ({
+  __esModule: true,
+  ProfileNetworkHistory: () => null,
+  default: ({
+    titleAccessory,
+  }: {
+    readonly titleAccessory?: React.ReactNode;
+  }) => <div data-testid="name">{titleAccessory}</div>,
+}));
 // The handle links have their own tests; here they mark where they sit.
 jest.mock(
   "@/components/user/identity-page/IdentityHandleLinksLazy",
@@ -691,7 +693,7 @@ describe("UserPageHeader", () => {
     await waitFor(() => expect(block).toHaveBeenCalledTimes(1));
   });
 
-  it("puts the handle links right under the name", () => {
+  it("keeps the owner's handle links directly after the network details", () => {
     render(
       <AuthContext.Provider value={ownProfileAuth}>
         <UserPageHeaderClient
@@ -707,13 +709,14 @@ describe("UserPageHeader", () => {
         />
       </AuthContext.Provider>
     );
-    const names = screen.getAllByTestId("name");
-    const links = screen.getAllByTestId("handle-links");
-    expect(links).toHaveLength(names.length);
-    names.forEach((name, index) => {
-      expect(name.nextElementSibling).toBe(links[index]);
-      expect(links[index]).toHaveAttribute("data-handle", "bob");
-    });
+    const name = screen.getByTestId("name");
+    const links = screen.getByTestId("handle-links");
+    const details = links.previousElementSibling;
+    expect(details).toHaveAttribute("data-header-details");
+    expect(
+      name.compareDocumentPosition(links) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(links).toHaveAttribute("data-handle", "bob");
   });
 
   it("does not render follow or DM actions on your own profile", () => {

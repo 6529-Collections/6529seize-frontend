@@ -25,7 +25,7 @@ export default function ProfileScoreSplit({
     return formatPercent(locale, units / 1000);
   }
   return (
-    <div className="tw-mt-2 tw-min-w-0 tw-border-0 tw-border-b tw-border-solid tw-border-iron-800 tw-pb-2 tw-text-xs">
+    <div className="tw-col-span-full tw-mt-2 tw-min-w-0 tw-border-0 tw-border-b tw-border-solid tw-border-iron-800 tw-pb-2 tw-text-xs">
       {split && (
         <div
           aria-hidden="true"

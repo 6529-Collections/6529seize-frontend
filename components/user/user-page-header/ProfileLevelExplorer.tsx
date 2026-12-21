@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatNumber } from "@/i18n/format";
 import { t } from "@/i18n/messages";
@@ -37,7 +37,7 @@ function StepList({
     : "tw-grid-cols-[4.25rem_minmax(0,1fr)_5rem] sm:tw-grid-cols-[5rem_minmax(0,1fr)_6rem]";
   const fmt = (n: number) => formatInteger(locale, n);
   return (
-    <div className="tw-min-w-0">
+    <>
       <div className="tw-flex tw-min-h-8 tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-2">
         <strong>{t(locale, "identityPage.scale.steps")}</strong>
         <span className="tw-text-xs tw-text-iron-300">
@@ -109,7 +109,7 @@ function StepList({
           );
         })}
       </div>
-    </div>
+    </>
   );
 }
 
@@ -118,12 +118,14 @@ export default function ProfileLevelExplorer({
   level,
   score,
   initial,
+  insight,
   onClose,
 }: {
   readonly id: string;
   readonly level: number;
   readonly score: number;
   readonly initial: number;
+  readonly insight?: ReactNode;
   readonly onClose: () => void;
 }) {
   const locale = useBrowserLocale();
@@ -157,7 +159,10 @@ export default function ProfileLevelExplorer({
         }
       }}
     >
-      <StepList level={level} center={center} pick={pick} onPick={setPick} />
+      <div className="tw-min-w-0">
+        <StepList level={level} center={center} pick={pick} onPick={setPick} />
+        {insight}
+      </div>
       <div className="tw-min-w-0 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-3 lg:tw-border-l lg:tw-border-t-0 lg:tw-pl-10 lg:tw-pt-0">
         <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-2">
           <strong>{t(locale, "identityPage.scale.thresholds")}</strong>

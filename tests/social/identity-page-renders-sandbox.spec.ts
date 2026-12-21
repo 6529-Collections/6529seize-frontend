@@ -613,6 +613,30 @@ for (const width of WIDTHS) {
         // The header is checked once the browser's own reads are in.
         await headerReads;
         await settle(page);
+        if (
+          scenario.name === "northlight-own" ||
+          scenario.name === "quietharbor-seen-by-northlight"
+        ) {
+          const divider = page
+            .getByRole("main")
+            .locator("[data-profile-divider]");
+          if (width.mobile) {
+            await expect(divider).toBeHidden();
+          } else {
+            const rep = page.getByRole("main").locator('[data-raters="rep"]');
+            await expect(rep).toHaveCSS("border-left-width", "1px");
+            const [line, column, stats] = await Promise.all([
+              divider.boundingBox(),
+              rep.boundingBox(),
+              page
+                .getByRole("main")
+                .locator("[data-profile-stats]")
+                .boundingBox(),
+            ]);
+            expect(line!.x).toBeCloseTo(column!.x, 1);
+            expect(column!.x).toBeCloseTo(stats!.x + stats!.width / 2, 1);
+          }
+        }
         if (scenario.name === "northlight-own" && width.mobile) {
           const through = page
             .getByText(/through The Memes #/)
@@ -916,6 +940,124 @@ for (const width of WIDTHS) {
           .toEqual([]);
       });
     }
+
+    test("level details use tooltips only on desktop", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      test.setTimeout(240_000);
+      await page.route("**/*", async (route) => {
+        if (LOCAL_HOSTS.has(new URL(route.request().url()).hostname))
+          await route.fallback();
+        else await route.abort("blockedbyclient");
+      });
+      await routeIdentityPageApi(page, baseURL);
+      await routeIdentityPageGateway(page, [], "fixture");
+      await hideNextDevOverlay(context);
+      await seedSignedOut(context);
+      await page.goto(`/${north.handle}`, { timeout: 180_000 });
+      await settle(page);
+      const scale = page.getByRole("main").locator("[data-profile-level]");
+      const points = "1,298,960 of 3,794,315";
+      const fullProgress = `Progress to Level 135 34.23% · ${points}`;
+      const hint =
+        "Height shows the cost of each step. Colors at Level 134 show TDH and Rep shares of the whole score.";
+      const info = scale.getByRole("button", { name: "Chart view" });
+      const tabs = scale.getByRole("tablist", { name: "Chart view" });
+      const insight = "Each step takes about 4% more points";
+      const comparison = page.getByRole("group", { name: "Compare levels" });
+      const compare = scale.getByRole("button", { name: "Compare levels" });
+      const progress = scale.getByRole("button", {
+        name: "34.23% to 135",
+        exact: true,
+      });
+      const chart = scale.getByRole("slider");
+      await expect(chart).toHaveAccessibleDescription(hint);
+      await expect(scale.getByText("2,495,355 to Level 135")).toBeVisible();
+      if (width.mobile) {
+        await expect(tabs).toHaveCount(0);
+        await expect(
+          scale.getByRole("button", { name: "Per level", pressed: true })
+        ).toBeVisible();
+        await expect(progress).toBeHidden();
+        await expect(info).toBeHidden();
+        await expect(scale.getByText(points)).toBeVisible();
+        await expect(
+          scale.getByText(fullProgress, { exact: true })
+        ).toBeVisible();
+        await expect(scale.getByText(hint)).toBeVisible();
+        await expect(
+          scale.getByRole("button", { name: /Each step takes/ })
+        ).toBeVisible();
+        await compare.click();
+        await expect(comparison).toBeVisible();
+        await expect(comparison.getByText(insight)).toBeHidden();
+        return;
+      }
+
+      await expect(scale.getByText(points)).toBeHidden();
+      await expect(scale.getByText(fullProgress, { exact: true })).toBeHidden();
+      await expect(scale.getByText(hint)).toBeHidden();
+      const tooltip = page.getByRole("tooltip");
+      await progress.hover();
+      await expect(tooltip).toHaveText(fullProgress);
+      await expect(tooltip).toHaveCSS("opacity", "1");
+      await expect(progress).toHaveAccessibleDescription(fullProgress);
+      const triggerBox = await progress.boundingBox();
+      const tooltipBox = await tooltip.boundingBox();
+      expect(tooltipBox!.y).toBeGreaterThanOrEqual(
+        triggerBox!.y + triggerBox!.height
+      );
+      await page.keyboard.press("Escape");
+      await expect(tooltip).toBeHidden();
+      await info.hover();
+      await expect(tooltip).toHaveText(hint);
+      await expect(tooltip).toHaveCSS("opacity", "1");
+      await expect(info).toHaveAccessibleDescription(hint);
+      const perLevel = tabs.getByRole("tab", { name: "Per level" });
+      const total = tabs.getByRole("tab", { name: "Total" });
+      await expect(perLevel).toHaveAttribute("aria-selected", "true");
+      await total.click();
+      await expect(total).toHaveAttribute("aria-selected", "true");
+      await expect(
+        scale.getByRole("tabpanel", { name: "Total" }).getByRole("slider")
+      ).toHaveAccessibleDescription(/Heights show level thresholds/);
+      await info.focus();
+      await expect(tooltip).toContainText("Heights show level thresholds.");
+      await expect(tooltip).toContainText("Level 134 shows the actual score.");
+      await expect(tooltip).toHaveCSS("opacity", "1");
+      await page.keyboard.press("Escape");
+      await expect(tooltip).toBeHidden();
+      await scale
+        .getByRole("button", { name: "Reset chart for Level 134" })
+        .click();
+      await expect(perLevel).toBeFocused();
+      await expect(perLevel).toHaveAttribute("aria-selected", "true");
+      await expect(chart).toHaveAccessibleDescription(hint);
+      await page.keyboard.press("ArrowRight");
+      await expect(total).toBeFocused();
+      await expect(chart).toHaveAccessibleDescription(
+        /Heights show level thresholds/
+      );
+      await page.keyboard.press("ArrowLeft");
+      await expect(perLevel).toBeFocused();
+      await expect(chart).toHaveAccessibleDescription(hint);
+
+      await expect(scale.getByText(insight)).toBeHidden();
+      await compare.click();
+      const summary = comparison.getByText(insight);
+      await expect(comparison.getByText("133 → 134 → 135")).toBeVisible();
+      await expect(summary).toBeVisible();
+      const bounds = await summary.boundingBox();
+      await summary.hover({ position: { x: bounds!.width - 2, y: 8 } });
+      await expect(summary).toBeVisible();
+      await expect(comparison.getByRole("slider")).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(comparison).toBeHidden();
+      await expect(compare).toBeFocused();
+      await expect(scale.getByText(insight)).toBeHidden();
+    });
 
     test("sixteen wallets and a long identity name stay inside the header", async ({
       page,

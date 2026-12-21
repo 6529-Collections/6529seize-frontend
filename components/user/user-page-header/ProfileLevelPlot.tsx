@@ -64,6 +64,8 @@ function annotations(
 }
 
 export function ProfileLevelPlot({
+  desktopLayout,
+  help,
   current,
   score,
   pick,
@@ -73,6 +75,8 @@ export function ProfileLevelPlot({
   valueText,
   onPick,
 }: {
+  readonly desktopLayout: boolean;
+  readonly help: string;
   readonly current: number;
   readonly score: number;
   readonly pick: number;
@@ -102,7 +106,6 @@ export function ProfileLevelPlot({
     return () => observer.disconnect();
   }, []);
   const bars = chartData(width, first, current, total, score);
-  const inView = current >= first && current < first + bars.length;
   const selected = bars[pick - first]!;
   const ticks = axisTicks(bars, width, current, pick);
   function scrub(event: PointerEvent<HTMLDivElement>) {
@@ -242,25 +245,10 @@ export function ProfileLevelPlot({
       />
       <div
         dir="auto"
-        className="tw-pb-1 tw-text-xs tw-text-iron-300"
+        className={`tw-pb-1 tw-text-xs tw-text-iron-300 ${desktopLayout ? "lg:tw-hidden" : ""}`}
         id={id + "help"}
       >
-        {t(
-          locale,
-          total ? "identityPage.scale.totalHint" : "identityPage.scale.stepHint"
-        )}
-        {inView &&
-          total &&
-          " " +
-            t(locale, "identityPage.scale.actual", {
-              level: formatInteger(locale, current),
-            })}
-        {inView &&
-          share !== null &&
-          " " +
-            t(locale, "identityPage.scale.colors", {
-              level: formatInteger(locale, current),
-            })}
+        {help}
       </div>
     </div>
   );

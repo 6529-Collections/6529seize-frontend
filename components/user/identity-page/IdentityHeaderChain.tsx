@@ -144,7 +144,7 @@ export function IdentityNetworkLinks({
   return (
     <div
       data-network-links=""
-      className="tw-mt-1 tw-flex tw-flex-wrap tw-gap-x-4 tw-text-[13px] tw-font-medium tw-leading-6"
+      className="tw-mt-1 tw-flex tw-flex-wrap tw-gap-x-4 tw-text-[13px] tw-font-medium tw-leading-6 lg:tw-min-w-[11rem]"
     >
       {wallets.length > 0 && (
         <Link

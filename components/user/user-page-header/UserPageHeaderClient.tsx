@@ -31,7 +31,9 @@ import ProfilePreferencesButton from "./ProfilePreferencesButton";
 import WebsiteIcon from "../utils/icons/WebsiteIcon";
 import UserPageHeaderAbout from "./about/UserPageHeaderAbout";
 import UserPageHeaderBanner from "./banner/UserPageHeaderBanner";
-import UserPageHeaderName from "./name/UserPageHeaderName";
+import UserPageHeaderName, {
+  ProfileNetworkHistory,
+} from "./name/UserPageHeaderName";
 import UserPageHeaderPfp from "./pfp/UserPageHeaderPfp";
 import UserPageHeaderPfpWrapper from "./pfp/UserPageHeaderPfpWrapper";
 import type { HeaderContent } from "../identity-page/useIdentityContent";
@@ -107,12 +109,9 @@ function ProfileHeaderActionColumn({
 
   let visibilityClass = isApp ? "tw-hidden" : "tw-hidden lg:tw-flex";
   if (followHandle) visibilityClass = "tw-flex";
-  const desktopLayoutClass = isApp
-    ? ""
-    : "lg:tw-col-start-1 lg:tw-row-start-3 lg:tw-items-start lg:tw-justify-self-start lg:tw-pt-3";
   return (
     <div
-      className={`tw-col-start-2 tw-row-start-1 tw-flex-col tw-items-end tw-gap-4 tw-justify-self-end ${desktopLayoutClass} ${visibilityClass}`}
+      className={`tw-col-start-2 tw-row-start-1 tw-flex-col tw-items-end tw-gap-4 tw-justify-self-end ${isApp ? "" : "lg:tw-self-end"} ${visibilityClass}`}
     >
       <div className="tw-flex tw-w-full tw-flex-wrap tw-items-end tw-gap-2 md:tw-w-auto md:tw-justify-end">
         {canManageProfilePreferences ? (
@@ -199,35 +198,39 @@ function ProfileHeaderContent({
   return (
     <div className="tw-relative tw-z-20 tw-bg-black">
       <div
-        className={`tw-relative tw-z-10 tw-px-4 tw-pt-3.5 sm:tw-px-6 md:tw-px-8 ${isApp ? "" : "lg:tw-grid lg:tw-grid-cols-[minmax(0,1fr)_minmax(0,42%)] lg:tw-grid-rows-[auto_auto_auto_1fr_auto] lg:tw-gap-x-5 xl:tw-grid-cols-[minmax(0,1fr)_minmax(0,52%)]"}`}
+        className={`tw-relative tw-z-10 tw-px-4 tw-pt-3.5 sm:tw-px-6 md:tw-px-8 ${isApp ? "" : "lg:tw-grid lg:tw-grid-cols-2 lg:tw-grid-rows-[auto_auto_auto_1fr_auto] lg:tw-gap-x-10 xl:tw-gap-x-16"}`}
       >
         <div
           className={`tw-relative tw-mb-4 tw-grid tw-grid-cols-[auto_minmax(0,1fr)] tw-items-start tw-gap-3 ${isApp ? "" : "lg:tw-contents"}`}
         >
           <div
-            className={`tw-contents ${isApp ? "" : "lg:tw-col-start-1 lg:tw-row-start-1 lg:tw-flex lg:tw-w-full lg:tw-min-w-0 lg:tw-flex-1 lg:tw-flex-row lg:tw-items-start lg:tw-gap-4"}`}
+            data-profile-avatar
+            className={`tw-relative -tw-mt-10 tw-flex-shrink-0 ${isApp ? "" : "lg:-tw-mt-14 lg:tw-justify-self-start"}`}
+          >
+            <UserPageHeaderPfpWrapper
+              profile={profile}
+              canEdit={false}
+              profileLabel={profileLabel}
+            >
+              <UserPageHeaderPfp
+                profile={profile}
+                profileLabel={profileLabel}
+                defaultBanner1={banner1Color}
+                defaultBanner2={banner2Color}
+                content={documentContent.picture}
+              />
+            </UserPageHeaderPfpWrapper>
+          </div>
+
+          <div
+            className={`tw-col-span-2 tw-row-start-2 tw-min-w-0 tw-pb-1 ${isApp ? "" : "lg:tw-contents"}`}
           >
             <div
-              data-profile-avatar
-              className={`tw-relative -tw-mt-10 tw-flex-shrink-0 ${isApp ? "" : "lg:-tw-mt-14"}`}
-            >
-              <UserPageHeaderPfpWrapper
-                profile={profile}
-                canEdit={false}
-                profileLabel={profileLabel}
-              >
-                <UserPageHeaderPfp
-                  profile={profile}
-                  profileLabel={profileLabel}
-                  defaultBanner1={banner1Color}
-                  defaultBanner2={banner2Color}
-                  content={documentContent.picture}
-                />
-              </UserPageHeaderPfpWrapper>
-            </div>
-
-            <div
-              className={`tw-col-span-2 tw-row-start-2 tw-min-w-0 tw-flex-1 tw-pb-1 ${isApp ? "" : "lg:tw-pb-2 lg:tw-pt-1"}`}
+              className={
+                isApp
+                  ? ""
+                  : "lg:tw-col-start-1 lg:tw-row-start-2 lg:tw-min-w-0 lg:tw-pt-4"
+              }
             >
               <UserPageHeaderName
                 profile={profile}
@@ -236,8 +239,7 @@ function ProfileHeaderContent({
                 level={profile.level}
                 showLevel={false}
                 profileEnabledAt={profileEnabledAt}
-                metaAccessory={<ChainSinceLine profile={profile} />}
-                variant="full"
+                variant="summary"
                 titleAccessory={
                   moderationControls.isSuspended ||
                   moderationControls.isBlocked ? (
@@ -252,11 +254,47 @@ function ProfileHeaderContent({
                   ) : undefined
                 }
               />
-              <IdentityNetworkLinks
-                profile={profile}
-                handle={normalizedHandleOrWallet}
-              />
+            </div>
+            <div
+              className={
+                isApp
+                  ? ""
+                  : "lg:tw-col-start-1 lg:tw-row-start-4 lg:tw-min-w-0 lg:tw-self-start lg:tw-pt-3"
+              }
+            >
+              <div
+                className={
+                  isApp
+                    ? ""
+                    : "lg:tw-flex lg:tw-flex-wrap lg:tw-items-baseline lg:tw-gap-x-4 lg:tw-gap-y-1"
+                }
+                data-header-details=""
+              >
+                <ProfileNetworkHistory
+                  profile={profile}
+                  className={`tw-mt-1.5 tw-min-w-0 ${isApp ? "" : "lg:tw-order-last lg:tw-mt-1"}`}
+                >
+                  <ChainSinceLine profile={profile} />
+                </ProfileNetworkHistory>
+                {!isApp && website ? (
+                  <div className="tw-hidden lg:tw-contents">
+                    <HeaderWebsite value={website} />
+                  </div>
+                ) : null}
+                <IdentityNetworkLinks
+                  profile={profile}
+                  handle={normalizedHandleOrWallet}
+                />
+              </div>
               <IdentityHandleLinksLazy profile={profile} />
+              {!isApp && showSubscriptionStatus ? (
+                <div className="tw-hidden lg:tw-mt-2 lg:tw-flex">
+                  <UserPageHeaderSubscriptionStatus
+                    profile={profile}
+                    layout="subtle"
+                  />
+                </div>
+              ) : null}
             </div>
           </div>
 
@@ -271,9 +309,17 @@ function ProfileHeaderContent({
           />
         </div>
 
+        {!isApp && (
+          <div
+            aria-hidden="true"
+            data-profile-divider=""
+            className="tw-pointer-events-none tw-col-span-full tw-row-start-2 tw-row-end-5 tw-ms-[50%] tw-mt-4 tw-hidden tw-w-px tw-justify-self-start tw-bg-iron-800 lg:tw-block"
+          />
+        )}
         <ProfileLevelScale
           key={profile.id ?? normalizedHandleOrWallet}
           profile={profile}
+          desktopLayout={!isApp}
           observed={
             hydrated && observation.enabled
               ? (levelIdentity.data ?? null)
@@ -319,31 +365,21 @@ function ProfileHeaderContent({
         ) : null}
 
         {showAbout ? (
-          <div className="lg:tw-col-start-1 lg:tw-row-start-2 lg:tw-self-start lg:tw-pt-2">
+          <div
+            className={
+              isApp
+                ? "lg:tw-pt-2"
+                : "lg:tw-col-start-1 lg:tw-row-start-3 lg:tw-min-w-0 lg:tw-pt-4"
+            }
+          >
             <UserPageHeaderAbout
               statement={aboutStatement}
               documentText={documentContent.about}
             />
           </div>
         ) : null}
-
-        {!isApp && (website || showSubscriptionStatus) ? (
-          <div
-            className="tw-hidden lg:tw-col-start-1 lg:tw-row-start-4 lg:tw-flex lg:tw-flex-col lg:tw-items-start lg:tw-gap-2 lg:tw-self-start lg:tw-pt-3"
-            data-header-details=""
-          >
-            {website ? <HeaderWebsite value={website} /> : null}
-            {showSubscriptionStatus ? (
-              <UserPageHeaderSubscriptionStatus
-                profile={profile}
-                layout="subtle"
-              />
-            ) : null}
-          </div>
-        ) : null}
-
         <div
-          data-profile-stats=""
+          data-profile-stats={isApp ? "" : "split"}
           className="tw-mt-4 tw-min-w-0 lg:tw-col-span-2 lg:tw-row-start-5"
         >
           <UserPageHeaderStats

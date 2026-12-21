@@ -11,6 +11,7 @@ import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import { levelWindow, levelCost, threshold } from "./profileLevelRange";
 import ProfileLevelExplorer from "./ProfileLevelExplorer";
+import ProfileLevelTooltip from "./ProfileLevelTooltip";
 
 type Outlet = RefObject<HTMLDivElement | null>;
 type Selection = {
@@ -25,7 +26,7 @@ function StepInsight({
   onOpen,
 }: {
   readonly level: number;
-  readonly onOpen: (button: HTMLButtonElement, pick: number) => void;
+  readonly onOpen?: (button: HTMLButtonElement, pick: number) => void;
 }) {
   const locale = useBrowserLocale();
   const [hint, setHint] = useState(false);
@@ -34,17 +35,13 @@ function StepInsight({
   const prior = levelCost(level - 1);
   const next = levelCost(level + 1);
   if (level === 0) return null;
-  const label = t(locale, "identityPage.scale.step", {
-    start: fmt(level - 1),
-    end: fmt(level),
-    count: fmt(current),
-  });
+  const rose = level <= 101 && level > 1 && current > prior;
   function insight() {
     if (level > 101)
       return t(locale, "identityPage.scale.growth", {
         rate: formatPercent(locale, (next - current) / current, 1),
       });
-    if (level > 1 && current > prior)
+    if (rose)
       return t(locale, "identityPage.scale.rose", {
         before: fmt(prior),
         after: fmt(current),
@@ -57,6 +54,28 @@ function StepInsight({
     });
   }
   const text = insight();
+  if (!onOpen) {
+    const middle = rose ? level - 1 : level;
+    return (
+      <p className="tw-mb-0 tw-mt-2 tw-hidden tw-flex-wrap tw-gap-x-3 tw-text-xs tw-leading-5 tw-text-iron-200 lg:tw-flex">
+        <bdi dir="ltr" className="tw-text-iron-300">
+          {t(locale, "identityPage.scale.pair", {
+            start: fmt(middle - 1),
+            end: t(locale, "identityPage.scale.pair", {
+              start: fmt(middle),
+              end: fmt(middle + 1),
+            }),
+          })}
+        </bdi>
+        <span>{text}</span>
+      </p>
+    );
+  }
+  const label = t(locale, "identityPage.scale.step", {
+    start: fmt(level - 1),
+    end: fmt(level),
+    count: fmt(current),
+  });
   return (
     <button
       type="button"
@@ -81,11 +100,13 @@ function LevelRuler({
   level,
   score,
   outlet,
+  desktopLayout,
 }: {
   readonly level: number;
   readonly score: number;
   readonly share: number | null;
   readonly outlet: Outlet | undefined;
+  readonly desktopLayout: boolean;
 }) {
   const locale = useBrowserLocale();
   const [selection, setSelection] = useState<Selection | null>(null);
@@ -96,7 +117,7 @@ function LevelRuler({
     const debt = threshold(1)! - score;
     if (level !== 0 || score >= 0 || !Number.isSafeInteger(debt)) return null;
     return (
-      <span className="tw-text-sm tw-text-iron-100">
+      <span className="tw-col-span-full tw-text-sm tw-text-iron-100">
         {t(locale, "identityPage.scale.gap", {
           count: formatInteger(locale, debt),
           level: formatInteger(locale, 1),
@@ -108,8 +129,33 @@ function LevelRuler({
   const target = threshold(level + 1)!;
   const earned = score - start;
   const step = target - start;
-  const percent = earned / step;
+  const percent = formatPercent(locale, Math.min(0.9999, earned / step), 2);
   const fmt = (n: number) => formatInteger(locale, n);
+  const nextLevel = fmt(level + 1);
+  const points = t(locale, "identityPage.scale.progress", {
+    earned: formatNumber(locale, earned),
+    count: fmt(step),
+  });
+  const progress = tRich(locale, "identityPage.scale.toward", {
+    level: nextLevel,
+    percent: <span key="percent">{percent}</span>,
+    points: <span key="points">{points}</span>,
+  });
+  // Some translations of the gap explicitly say "remaining". The percentage
+  // is earned, so use the chart's directional pair outside English.
+  const compactProgress =
+    locale === "en-US" || locale === "en-GB"
+      ? t(locale, "identityPage.scale.gap", {
+          count: percent,
+          level: nextLevel,
+        }).replace(
+          t(locale, "identityPage.ring.captionLevel", { level: nextLevel }),
+          nextLevel
+        )
+      : t(locale, "identityPage.scale.pair", {
+          start: percent,
+          end: nextLevel,
+        });
   function open(source: HTMLButtonElement, pick: number) {
     sequence.current += 1;
     setSelection({
@@ -130,45 +176,51 @@ function LevelRuler({
       level={level}
       score={score}
       initial={selection.pick}
+      insight={desktopLayout && <StepInsight level={level} />}
       onClose={close}
     />
   );
   const gap = t(locale, "identityPage.scale.gap", {
     count: fmt(range.needed),
-    level: fmt(level + 1),
+    level: nextLevel,
   });
   return (
     <>
-      <ProfileAscent
-        level={level}
-        score={score}
-        gap={gap}
-        share={share}
-        expanded={selection !== null}
-        panel={id}
-        onOpen={open}
-      />
-      <div className="tw-mt-1 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-2 tw-text-xs">
-        <span className="tw-text-iron-200">
-          {tRich(locale, "identityPage.scale.toward", {
-            level: fmt(level + 1),
-            percent: (
-              <span key="percent">
-                {formatPercent(locale, Math.min(0.9999, percent), 2)}
-              </span>
-            ),
-            points: (
-              <span key="points">
-                {t(locale, "identityPage.scale.progress", {
-                  earned: formatNumber(locale, earned),
-                  count: fmt(step),
-                })}
-              </span>
-            ),
-          })}
+      <div
+        className={
+          desktopLayout
+            ? "tw-contents lg:tw-col-span-full lg:tw-block lg:tw-min-w-0"
+            : "tw-contents"
+        }
+      >
+        <ProfileAscent
+          desktopLayout={desktopLayout}
+          level={level}
+          score={score}
+          gap={gap}
+          share={share}
+          expanded={selection !== null}
+          panel={id}
+          onOpen={open}
+        />
+      </div>
+      <div
+        className={`tw-mt-1 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-2 tw-text-xs ${desktopLayout ? "lg:tw-contents" : ""}`}
+      >
+        <span
+          className={`tw-text-iron-200 ${desktopLayout ? "lg:tw-col-start-2 lg:tw-row-start-1" : ""}`}
+        >
+          {desktopLayout && (
+            <ProfileLevelTooltip content={progress} place="bottom">
+              {compactProgress}
+            </ProfileLevelTooltip>
+          )}
+          <span className={desktopLayout ? "lg:tw-hidden" : ""}>
+            {progress}
+          </span>
         </span>
         <button
-          className="tw-min-h-8 tw-border-0 tw-bg-transparent tw-p-0 tw-font-medium tw-text-primary-300 hover:tw-underline focus-visible:tw-outline focus-visible:tw-outline-primary-300"
+          className={`tw-min-h-8 tw-border-0 tw-bg-transparent tw-p-0 tw-font-medium tw-text-primary-300 hover:tw-underline focus-visible:tw-outline focus-visible:tw-outline-primary-300 ${desktopLayout ? "lg:tw-col-start-3 lg:tw-row-start-4 lg:tw-mt-1 lg:tw-justify-self-end" : ""}`}
           type="button"
           aria-expanded={selection !== null}
           aria-controls={selection ? id : undefined}
@@ -185,7 +237,11 @@ function LevelRuler({
           <span aria-hidden="true">{selection ? " ↑" : " ↓"}</span>
         </button>
       </div>
-      <StepInsight level={level} onOpen={open} />
+      <div
+        className={desktopLayout ? "tw-contents lg:tw-hidden" : "tw-contents"}
+      >
+        <StepInsight level={level} onOpen={open} />
+      </div>
       {selection?.host ? createPortal(explorer, selection.host) : explorer}
     </>
   );
@@ -201,7 +257,9 @@ export default function ProfileLevelScale({
   profile,
   observed,
   outlet,
+  desktopLayout = false,
 }: {
+  readonly desktopLayout?: boolean;
   readonly outlet?: Outlet;
   readonly profile: Pick<ApiIdentity, "tdh" | "rep" | "level"> &
     Partial<Pick<ApiIdentity, "chain_id">>;
@@ -233,17 +291,21 @@ export default function ProfileLevelScale({
   if (!Number.isSafeInteger(level) || level < 0) return null;
   return (
     <div
-      className="tw-mb-4 tw-w-full tw-min-w-0 tw-tabular-nums tw-text-iron-50 [overflow-wrap:anywhere] lg:tw-col-start-2 lg:tw-row-span-4 lg:tw-row-start-1 lg:tw-mb-0 lg:tw-self-start lg:tw-justify-self-end lg:tw-pt-1"
+      className={`tw-mb-4 tw-w-full tw-min-w-0 tw-tabular-nums tw-text-iron-50 [overflow-wrap:anywhere] lg:tw-col-start-2 lg:tw-row-span-3 lg:tw-row-start-2 lg:tw-mb-0 lg:tw-self-start lg:tw-justify-self-end ${desktopLayout ? "lg:tw-grid lg:tw-grid-cols-[auto_minmax(0,1fr)_auto] lg:tw-items-baseline lg:tw-gap-x-3 lg:tw-pt-4" : "lg:tw-pt-2"}`}
       data-profile-level=""
     >
-      <div className="tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-3">
+      <div
+        className={`tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-3 ${desktopLayout ? "lg:tw-contents" : ""}`}
+      >
         <strong className="tw-text-xl">
           {t(locale, "identityPage.ring.captionLevel", {
             level: formatInteger(locale, level),
           })}
         </strong>
         {coherent && (
-          <span className="tw-text-xs">
+          <span
+            className={`tw-text-xs ${desktopLayout ? "lg:tw-col-start-3 lg:tw-row-start-1 lg:tw-justify-self-end" : ""}`}
+          >
             {t(locale, "identityPage.scale.score", {
               score: formatNumber(locale, score),
             })}
@@ -255,6 +317,7 @@ export default function ProfileLevelScale({
           <ProfileScoreSplit tdh={tdh} rep={rep} />
           <LevelRuler
             key={level}
+            desktopLayout={desktopLayout}
             level={level}
             score={score}
             outlet={outlet}

@@ -5,7 +5,7 @@ import {
   firstLevel,
   pointAt,
 } from "@/components/user/user-page-header/profileChartModel";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import ProfileLevelScale from "@/components/user/user-page-header/ProfileLevelScale";
 import {
   levelWindow,
@@ -67,6 +67,29 @@ describe("Profile level scale", () => {
       expect(
         screen.queryByRole("slider", { name: "Choose a level" })
       ).toBeNull();
+    }
+  );
+  it.each([
+    [16, "15 → 16 → 17", "Both steps take 5,000 points"],
+    [60, "58 → 59 → 60", "The step rose from 50,000 to 250,000"],
+  ] as const)(
+    "identifies both steps in the desktop comparison at level %i",
+    (level, steps, insight) => {
+      render(
+        <ProfileLevelScale
+          desktopLayout
+          profile={{ level, tdh: threshold(level)!, rep: 0 }}
+        />
+      );
+      fireEvent.click(screen.getByRole("button", { name: /Compare levels/ }));
+      const panel = within(
+        screen.getByRole("group", { name: "Compare levels" })
+      );
+      expect(panel.getByText(steps)).toBeInTheDocument();
+      const summary = panel.getByText(insight);
+      fireEvent.mouseEnter(summary);
+      expect(summary).toHaveTextContent(insight);
+      expect(summary.closest("button")).toBeNull();
     }
   );
   it("allows inspecting one interval directly", () => {
