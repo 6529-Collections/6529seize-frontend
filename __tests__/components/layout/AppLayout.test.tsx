@@ -287,6 +287,29 @@ describe("AppLayout", () => {
     }
   );
 
+  it("keeps the chat and its unsent draft mounted when the phone rotates", () => {
+    mockPhoneWidth = true;
+    mockIsApp = true;
+    usePathname.mockReturnValue(`/messages/encrypted/0x${"a".repeat(64)}`);
+    const chat = () => (
+      <EditingDropProvider>
+        <AppLayout>
+          <textarea aria-label="Message" />
+        </AppLayout>
+      </EditingDropProvider>
+    );
+    const { rerender } = render(chat());
+    const composer = screen.getByRole("textbox");
+    fireEvent.change(composer, { target: { value: "Unsent reply" } });
+
+    for (const phone of [false, true]) {
+      mockPhoneWidth = phone;
+      rerender(chat());
+      expect(screen.getByRole("textbox")).toBe(composer);
+      expect(composer).toHaveValue("Unsent reply");
+    }
+  });
+
   it("keeps the app header on an encrypted chat link when messaging is unavailable", () => {
     mockPhoneWidth = true;
     mockShowWaves = false;

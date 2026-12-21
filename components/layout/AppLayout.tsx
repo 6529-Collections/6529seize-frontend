@@ -240,14 +240,12 @@ function AppLayoutContent({ children }: Props) {
     activeContent = <BrainMobileMessages />;
   } else if (activeView === "waves") {
     activeContent = <WavesQuickVoteView />;
-  } else if (chatOwnsPhoneHeader) {
+  } else {
     activeContent = (
-      <PhoneChatLoadingContext.Provider value={true}>
+      <PhoneChatLoadingContext.Provider value={chatOwnsPhoneHeader}>
         {children}
       </PhoneChatLoadingContext.Provider>
     );
-  } else {
-    activeContent = children;
   }
 
   const page = (
