@@ -1636,12 +1636,22 @@ for (const width of WIDTHS) {
         page.getByText(/On the list for this identity: 9f3a2c71\./)
       ).toBeVisible();
       const awards = page.getByRole("region", { name: "Awards" });
+      const awardsTable = awards.getByRole("table", { name: "Awards" });
+      const award = awardsTable.getByRole("cell", { name: "122,050.99" });
+      await expect(award.getByText("Last settled award")).toBeVisible({
+        visible: width.mobile,
+      });
+      const firstRow = awardsTable
+        .getByRole("row")
+        .filter({ hasText: "122,050.99" });
+      await expect(firstRow.getByRole("rowheader")).toContainText("9f3a2c71");
       await expect(awards.getByText("122,050.99")).toBeVisible();
       await expect(awards.getByText("8,508,709.25")).toBeVisible();
       const days = page.getByRole("region", { name: "Days signed and missed" });
       await expect(days.getByText(/Days without records/)).toBeVisible();
       const summary = days.getByText(/Signed 2 · Missed 1/);
       await summary.press("Enter");
+      await expect(summary).toBeFocused();
       await expect(
         days.getByText("Days missed", { exact: true })
       ).toBeVisible();

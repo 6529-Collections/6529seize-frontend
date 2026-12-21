@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useQuery } from "@tanstack/react-query";
 import { ChainGatewayError } from "@/lib/chain-identity/gateway";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -20,15 +21,40 @@ import {
 import { weekdayDate } from "@/lib/identity-page/weekdayDate";
 import { shortWallet } from "./shortWallet";
 import {
-  IdentityFact,
   IdentitySection,
-  IDENTITY_CARD_CLASS,
+  IDENTITY_CARD_BASE_CLASS,
   ChainReadState,
 } from "./identityPageUi";
 
-const text = "tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300";
-const row =
-  "tw-space-y-3 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-4";
+const text = "tw-m-0 tw-text-sm tw-leading-[22px] tw-text-iron-400";
+const keyText = "tw-m-0 tw-text-sm tw-leading-[22px] tw-text-iron-300";
+const label = "tw-text-xs tw-font-medium tw-text-iron-500";
+const code = "tw-font-semibold tw-tabular-nums tw-text-iron-300";
+
+export function ValidatorSection({
+  id,
+  heading,
+  children,
+  className = "tw-space-y-4",
+}: {
+  readonly id: string;
+  readonly heading: string;
+  readonly children: ReactNode;
+  readonly className?: string;
+}) {
+  return (
+    <IdentitySection
+      id={id}
+      heading={heading}
+      headingClassName="tw-min-h-11 tw-leading-7 tw-tracking-tight"
+    >
+      <div className={`${IDENTITY_CARD_BASE_CLASS} ${className}`}>
+        {children}
+      </div>
+    </IdentitySection>
+  );
+}
+
 type Props = {
   readonly record: ValidatorSnapshot;
   readonly cache: readonly unknown[];
@@ -36,7 +62,48 @@ type Props = {
 };
 type Days = Awaited<ReturnType<typeof readValidatorDays>>;
 
-function Awards({ item }: { readonly item: ValidatorKey }) {
+const awardFields = ["lastAmount", "vesting", "lastDay", "settled"] as const;
+
+function Awards({ items }: { readonly items: readonly ValidatorKey[] }) {
+  const locale = useBrowserLocale();
+  return (
+    <table
+      role="table"
+      aria-labelledby="validator-awards-heading"
+      className="tw-block tw-w-full tw-border-collapse tw-text-left tw-text-sm tw-tabular-nums tw-text-iron-300 @2xl:tw-table"
+    >
+      <thead
+        role="rowgroup"
+        className="tw-sr-only @2xl:tw-not-sr-only @2xl:tw-table-header-group"
+      >
+        <tr role="row">
+          <th role="columnheader" scope="col" className="tw-p-0">
+            <span className="tw-sr-only">
+              {t(locale, "identityPage.validators.code")}
+            </span>
+          </th>
+          {awardFields.map((field) => (
+            <th
+              key={field}
+              role="columnheader"
+              scope="col"
+              className={`${label} tw-pb-2.5 tw-pl-8 tw-text-right tw-align-bottom`}
+            >
+              {t(locale, `identityPage.validators.${field}`)}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody role="rowgroup" className="tw-block @2xl:tw-table-row-group">
+        {items.map((item) => (
+          <AwardRow key={item.keyId} item={item} />
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function AwardRow({ item }: { readonly item: ValidatorKey }) {
   const locale = useBrowserLocale();
   const awards = item.awards;
   const amount = (raw: string) => formatMoney(locale, unitsToDecimal(raw, 18));
@@ -45,36 +112,64 @@ function Awards({ item }: { readonly item: ValidatorKey }) {
     item.status === "dropped"
       ? "identityPage.validators.dropped"
       : "identityPage.validators.inactive";
+  const values = awards && {
+    lastAmount: amount(awards.lastAmount),
+    vesting: amount(awards.vesting),
+    lastDay: date(awards.lastDay),
+    settled: date(awards.settledDay),
+  };
   return (
-    <div className={row}>
-      <h3 className="tw-m-0 tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-text-sm tw-font-medium tw-text-iron-100">
-        <span className="tw-font-mono">{item.code}</span>
-        <span className="tw-text-iron-400">
+    <tr
+      role="row"
+      className="tw-grid tw-grid-cols-2 tw-gap-3 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-py-4 last:tw-pb-0 @2xl:tw-table-row @2xl:tw-py-0"
+    >
+      <th
+        role="rowheader"
+        scope="row"
+        className="tw-col-span-2 tw-p-0 tw-text-left tw-font-normal @2xl:tw-min-w-[5.5rem] @2xl:tw-py-4"
+      >
+        <span className={code}>{item.code}</span>
+        <span className="tw-block tw-text-xs tw-text-iron-500">
           {item.wallet
             ? shortWallet(item.wallet)
             : t(locale, "identityPage.validators.account")}
         </span>
-        {!item.running && <span>{t(locale, status)}</span>}
-      </h3>
-      {awards ? (
-        <dl className="tw-m-0 tw-grid tw-grid-cols-1 tw-gap-3 sm:tw-grid-cols-2">
-          <IdentityFact label={t(locale, "identityPage.validators.lastAmount")}>
-            {amount(awards.lastAmount)}
-          </IdentityFact>
-          <IdentityFact label={t(locale, "identityPage.validators.vesting")}>
-            {amount(awards.vesting)}
-          </IdentityFact>
-          <IdentityFact label={t(locale, "identityPage.validators.lastDay")}>
-            {date(awards.lastDay)}
-          </IdentityFact>
-          <IdentityFact label={t(locale, "identityPage.validators.settled")}>
-            {date(awards.settledDay)}
-          </IdentityFact>
-        </dl>
+        {!item.running && <span className="tw-block">{t(locale, status)}</span>}
+      </th>
+      {values ? (
+        awardFields.map((field) => (
+          <td
+            role="cell"
+            key={field}
+            className="tw-min-w-0 tw-p-0 @2xl:tw-py-4 @2xl:tw-pl-8 @2xl:tw-text-right"
+          >
+            <span
+              aria-hidden="true"
+              className={`${label} tw-mb-1 tw-block @2xl:tw-hidden`}
+            >
+              {t(locale, `identityPage.validators.${field}`)}
+            </span>
+            <span
+              className={
+                field === "lastAmount" || field === "vesting"
+                  ? "tw-font-semibold tw-text-iron-100 @2xl:tw-inline-block @2xl:tw-min-w-[7rem]"
+                  : undefined
+              }
+            >
+              {values[field]}
+            </span>
+          </td>
+        ))
       ) : (
-        <p className={text}>{t(locale, "identityPage.validators.noAward")}</p>
+        <td
+          role="cell"
+          colSpan={awardFields.length}
+          className="tw-col-span-2 tw-p-0 @2xl:tw-py-4 @2xl:tw-pl-8 @2xl:tw-text-right"
+        >
+          <p className={text}>{t(locale, "identityPage.validators.noAward")}</p>
+        </td>
       )}
-    </div>
+    </tr>
   );
 }
 
@@ -91,7 +186,7 @@ function Coverage({ data }: { readonly data: Days }) {
     );
   return (
     <>
-      <p className={text}>
+      <p className={keyText}>
         {t(locale, "identityPage.validators.range", {
           from: date(data.held.from),
           to: date(data.held.to),
@@ -113,32 +208,51 @@ function Coverage({ data }: { readonly data: Days }) {
         </p>
       )}
       <p className={text}>{t(locale, "identityPage.validators.explanation")}</p>
-      {data.keys.map((k) =>
-        k.listed === 0 ? (
-          <p className={`${text} ${row}`} key={k.keyId}>
-            <span className="tw-mr-3 tw-font-mono">{k.code}</span>
-            {t(locale, "identityPage.validators.noList")}
-          </p>
-        ) : (
-          <details className={row} key={k.keyId}>
-            <summary className="tw-min-h-11 tw-cursor-pointer tw-rounded tw-text-sm tw-leading-6 tw-text-iron-100 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400">
-              <span className="tw-mr-3 tw-font-mono">{k.code}</span>
-              {t(locale, "identityPage.validators.record", {
-                signed: formatInteger(locale, k.signed.length),
-                missed: formatInteger(locale, k.missed.length),
-              })}
-            </summary>
-            <dl className="tw-m-0 tw-space-y-3">
-              <IdentityFact label={t(locale, "identityPage.validators.signed")}>
-                {dates(k.signed)}
-              </IdentityFact>
-              <IdentityFact label={t(locale, "identityPage.validators.missed")}>
-                {dates(k.missed)}
-              </IdentityFact>
-            </dl>
-          </details>
-        )
-      )}
+      <div className="tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-white/[0.06] tw-text-sm tw-text-iron-400">
+        {data.keys.map((k) =>
+          k.listed === 0 ? (
+            <p
+              className="tw-m-0 tw-flex tw-min-h-[52px] tw-items-center tw-gap-3 tw-py-1.5"
+              key={k.keyId}
+            >
+              <span className={`${code} tw-shrink-0`}>{k.code}</span>
+              {t(locale, "identityPage.validators.noList")}
+            </p>
+          ) : (
+            <details className="tw-group" key={k.keyId}>
+              <summary className="tw-group/summary -tw-mx-1 tw-flex tw-min-h-[52px] tw-cursor-pointer tw-list-none tw-items-center tw-gap-3 tw-rounded tw-px-1 tw-py-1.5 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-400 [&::-webkit-details-marker]:tw-hidden">
+                <span
+                  className={`${code} tw-shrink-0 desktop-hover:group-hover/summary:tw-text-iron-100`}
+                >
+                  {k.code}
+                </span>
+                {t(locale, "identityPage.validators.record", {
+                  signed: formatInteger(locale, k.signed.length),
+                  missed: formatInteger(locale, k.missed.length),
+                })}
+                <ChevronDownIcon
+                  aria-hidden="true"
+                  className="tw-ml-auto tw-size-4 tw-shrink-0 group-open:tw-rotate-180 desktop-hover:group-hover/summary:tw-text-iron-100 motion-safe:tw-transition-transform"
+                />
+              </summary>
+              <dl className="tw-m-0 tw-space-y-3 tw-pb-4 tw-text-iron-300">
+                <div>
+                  <dt className={label}>
+                    {t(locale, "identityPage.validators.signed")}
+                  </dt>
+                  <dd className="tw-m-0 tw-mt-1">{dates(k.signed)}</dd>
+                </div>
+                <div>
+                  <dt className={label}>
+                    {t(locale, "identityPage.validators.missed")}
+                  </dt>
+                  <dd className="tw-m-0 tw-mt-1">{dates(k.missed)}</dd>
+                </div>
+              </dl>
+            </details>
+          )
+        )}
+      </div>
     </>
   );
 }
@@ -237,81 +351,75 @@ export default function ValidatorDetails({ record, cache, refresh }: Props) {
   );
   return (
     <>
-      <IdentitySection
+      <ValidatorSection
         id="validator-list"
+        className="tw-space-y-2"
         heading={t(locale, "identityPage.validators.roster", {
           date: weekdayDate(locale, record.day * UTC_DAY),
         })}
       >
-        <div className={`${IDENTITY_CARD_CLASS} tw-space-y-2`}>
-          <p className={text}>
-            {t(locale, "identityPage.validators.snapshot", {
-              time: formatUtcDateTime(locale, record.read.time),
-            })}
-          </p>
-          {roster.data && roster.isError && <RefreshWarning />}
-          {roster.data ? (
-            <>
-              <p
-                tabIndex={-1}
-                id="validator-roster-result"
-                className={`${text} tw-scroll-mt-24 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400`}
-              >
-                {roster.data.codes.length
-                  ? t(locale, "identityPage.validators.listed", {
-                      codes: formatList(locale, roster.data.codes),
-                    })
-                  : t(locale, "identityPage.validators.notListed")}
+        <p className={text}>
+          {t(locale, "identityPage.validators.snapshot", {
+            time: formatUtcDateTime(locale, record.read.time),
+          })}
+        </p>
+        {roster.data && roster.isError && <RefreshWarning />}
+        {roster.data ? (
+          <>
+            <p
+              tabIndex={-1}
+              id="validator-roster-result"
+              className={`${keyText} tw-scroll-mt-24 tw-tabular-nums focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400`}
+            >
+              {roster.data.codes.length
+                ? t(locale, "identityPage.validators.listed", {
+                    codes: formatList(locale, roster.data.codes),
+                  })
+                : t(locale, "identityPage.validators.notListed")}
+            </p>
+            {roster.data.kept && (
+              <p className={text}>
+                {t(locale, "identityPage.validators.kept")}
               </p>
-              {roster.data.kept && (
-                <p className={text}>
-                  {t(locale, "identityPage.validators.kept")}
-                </p>
-              )}
-            </>
-          ) : (
-            <ReadStatus
-              error={roster.error}
-              retry={retryRoster}
-              unavailable={t(locale, "identityPage.validators.noRoster")}
-            />
-          )}
-        </div>
-      </IdentitySection>
-      <IdentitySection
+            )}
+          </>
+        ) : (
+          <ReadStatus
+            error={roster.error}
+            retry={retryRoster}
+            unavailable={t(locale, "identityPage.validators.noRoster")}
+          />
+        )}
+      </ValidatorSection>
+      <ValidatorSection
         id="validator-awards"
+        className="tw-space-y-4 tw-@container"
         heading={t(locale, "identityPage.validators.awards")}
       >
-        <div className={`${IDENTITY_CARD_CLASS} tw-space-y-4`}>
-          <p className={text}>{t(locale, "identityPage.validators.units")}</p>
-          {record.keys.map((k) => (
-            <Awards key={k.keyId} item={k} />
-          ))}
-        </div>
-      </IdentitySection>
-      <IdentitySection
+        <p className={text}>{t(locale, "identityPage.validators.units")}</p>
+        <Awards items={record.keys} />
+      </ValidatorSection>
+      <ValidatorSection
         id="validator-days"
         heading={t(locale, "identityPage.validators.days")}
       >
-        <div className={`${IDENTITY_CARD_CLASS} tw-space-y-4`}>
-          {days.data && days.isError && <RefreshWarning />}
-          {days.data ? (
-            <div
-              id="validator-days-result"
-              tabIndex={-1}
-              className="tw-scroll-mt-24 tw-space-y-4 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
-            >
-              <Coverage data={days.data} />
-            </div>
-          ) : (
-            <ReadStatus
-              error={days.error}
-              retry={retryDays}
-              unavailable={t(locale, "identityPage.validators.noDays")}
-            />
-          )}
-        </div>
-      </IdentitySection>
+        {days.data && days.isError && <RefreshWarning />}
+        {days.data ? (
+          <div
+            id="validator-days-result"
+            tabIndex={-1}
+            className="tw-scroll-mt-24 tw-space-y-4 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+          >
+            <Coverage data={days.data} />
+          </div>
+        ) : (
+          <ReadStatus
+            error={days.error}
+            retry={retryDays}
+            unavailable={t(locale, "identityPage.validators.noDays")}
+          />
+        )}
+      </ValidatorSection>
     </>
   );
 }

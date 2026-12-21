@@ -128,6 +128,17 @@ describe("UserPageValidators", () => {
     );
     expect(await screen.findByText("1,000.99")).toBeInTheDocument();
     expect(screen.getByText("1,234,500.00")).toBeInTheDocument();
+    const awards = within(screen.getByRole("table", { name: "Awards" }));
+    expect(awards.getByRole("rowheader")).toHaveTextContent("abcd1234");
+    expect(
+      awards.getAllByRole("columnheader").map((cell) => cell.textContent)
+    ).toEqual([
+      "Validator",
+      "Last settled award",
+      "Still vesting",
+      "Last earned or credited",
+      "Settled through",
+    ]);
     expect(
       await screen.findByText(/no daily signing records/)
     ).toBeInTheDocument();
@@ -199,6 +210,11 @@ describe("UserPageValidators", () => {
       <UserPageValidators profile={apiIdentity("northlight")} />
     );
     const summary = await screen.findByText(/Signed 1/);
+    const awards = within(screen.getByRole("table", { name: "Awards" }));
+    expect(awards.getByRole("rowheader")).toHaveTextContent("ab123456");
+    expect(awards.getByRole("cell")).toHaveTextContent(
+      "No award recorded for this validator."
+    );
     summary.click();
     summary.focus();
     expect(await screen.findByText("None")).toBeVisible();

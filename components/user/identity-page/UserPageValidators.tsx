@@ -13,6 +13,7 @@ import {
 } from "@/lib/identity-page/validatorActivity";
 import ValidatorDetails, {
   RefreshWarning,
+  ValidatorSection,
   useValidatorRetry,
 } from "./ValidatorDetails";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
@@ -23,12 +24,7 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import { useIdentityChainSummary } from "./IdentityHeaderChain";
 import { shortWallet } from "./shortWallet";
-import {
-  ChainReadState,
-  IDENTITY_CARD_CLASS,
-  IdentityFact,
-  IdentitySection,
-} from "./identityPageUi";
+import { ChainReadState } from "./identityPageUi";
 import { identityName } from "./identityName";
 import { readsChain } from "./useIdentityChain";
 
@@ -67,7 +63,7 @@ function validatorsState({
   }
   if (!summary.chainIdentity) {
     return (
-      <p className="tw-m-0 tw-text-sm tw-text-iron-300">
+      <p className="tw-m-0 tw-text-sm tw-leading-[22px] tw-text-iron-300">
         {t(locale, "identityPage.common.notInIdentity", { name })}
       </p>
     );
@@ -100,11 +96,11 @@ function ValidatorList({
       ? "identityPage.validators.count.one"
       : "identityPage.validators.count.other";
   return (
-    <div className="tw-space-y-4">
+    <div className="tw-space-y-5">
       <p
         id="validator-count-result"
         tabIndex={-1}
-        className="tw-m-0 tw-scroll-mt-24 tw-text-base tw-text-iron-200 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+        className="tw-m-0 tw-scroll-mt-24 tw-text-sm tw-font-medium tw-leading-[22px] tw-text-iron-100 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
         data-validator-count={count}
       >
         {count === 0
@@ -113,31 +109,37 @@ function ValidatorList({
       </p>
       {count > 0 ? (
         <>
-          <dl className="tw-m-0">
-            <IdentityFact
-              label={t(locale, "identityPage.validators.standsFor", { name })}
-            >
-              <span className="tw-font-mono">
-                {representative ??
-                  t(locale, "identityPage.validators.noneStandsFor", {
-                    name,
-                  })}
-              </span>
-            </IdentityFact>
+          <dl className="tw-m-0 tw-space-y-1 tw-text-sm">
+            <dt className="tw-font-medium tw-text-iron-400">
+              {t(locale, "identityPage.validators.standsFor", { name })}
+            </dt>
+            <dd className="tw-m-0 tw-font-semibold tw-tabular-nums tw-text-iron-100">
+              {representative ??
+                t(locale, "identityPage.validators.noneStandsFor", { name })}
+            </dd>
           </dl>
-          <table className="tw-w-full tw-border-collapse tw-text-left">
+          <table className="tw-w-full tw-border-collapse tw-text-right tw-text-sm tw-tabular-nums tw-text-iron-300 [overflow-wrap:normal]">
             <caption className="tw-sr-only">
               {t(locale, "identityPage.validators.listLabel", { name })}
             </caption>
             <thead>
-              <tr className="tw-text-[13px] tw-text-iron-400">
-                <th scope="col" className="tw-py-2 tw-pr-3 tw-font-normal">
+              <tr className="tw-text-xs tw-text-iron-500">
+                <th
+                  scope="col"
+                  className="tw-pb-2.5 tw-text-left tw-font-medium"
+                >
                   {t(locale, "identityPage.validators.code")}
                 </th>
-                <th scope="col" className="tw-py-2 tw-pr-3 tw-font-normal">
+                <th
+                  scope="col"
+                  className="tw-w-px tw-whitespace-nowrap tw-pb-2.5 tw-pl-3 tw-text-right tw-font-medium sm:tw-pl-8"
+                >
                   {t(locale, "identityPage.validators.share")}
                 </th>
-                <th scope="col" className="tw-py-2 tw-font-normal">
+                <th
+                  scope="col"
+                  className="tw-pb-2.5 tw-pl-3 tw-text-right tw-font-medium sm:tw-w-px sm:tw-whitespace-nowrap sm:tw-pl-8"
+                >
                   {t(locale, "identityPage.validators.since")}
                 </th>
               </tr>
@@ -146,18 +148,21 @@ function ValidatorList({
               {list.map((validator) => (
                 <tr
                   key={validator.id}
-                  className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-text-sm tw-text-iron-100"
+                  className="tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06]"
                 >
-                  <td className="tw-break-all tw-py-3 tw-pr-3 tw-font-mono">
+                  <th
+                    scope="row"
+                    className="tw-py-4 tw-text-left tw-font-semibold"
+                  >
                     {validator.code}
-                  </td>
-                  <td className="tw-py-3 tw-pr-3">
+                  </th>
+                  <td className="tw-whitespace-nowrap tw-py-4 tw-pl-3 tw-font-semibold tw-text-iron-100 sm:tw-pl-8">
                     {formatNumber(locale, validator.sharePercent / 100, {
                       style: "percent",
                       maximumFractionDigits: 2,
                     })}
                   </td>
-                  <td className="tw-py-3">
+                  <td className="tw-py-4 tw-pl-3 sm:tw-whitespace-nowrap sm:tw-pl-8">
                     {validator.sinceMs === null
                       ? "—"
                       : weekdayDate(locale, validator.sinceMs)}
@@ -175,12 +180,12 @@ function ValidatorList({
 function Overview({ children }: { readonly children: ReactNode }) {
   const locale = useBrowserLocale();
   return (
-    <IdentitySection
+    <ValidatorSection
       id="identity-validators"
       heading={t(locale, "identityPage.validators.heading")}
     >
-      <div className={IDENTITY_CARD_CLASS}>{children}</div>
-    </IdentitySection>
+      {children}
+    </ValidatorSection>
   );
 }
 
@@ -221,7 +226,7 @@ function Activity({
       <>
         {fallback}
         {unsupported(query.error) ? (
-          <p className="tw-text-sm tw-text-iron-300">
+          <p className="tw-m-0 tw-text-sm tw-leading-[22px] tw-text-iron-400">
             {t(locale, "identityPage.validators.unavailable")}
           </p>
         ) : (
@@ -321,7 +326,10 @@ export default function UserPageValidators({
   const safeFallback =
     matches || !readsChain() || !summary.ready ? fallback : null;
   return (
-    <div className="tw-space-y-6" data-identity-tab="validators">
+    <div
+      className="tw-space-y-7 [overflow-wrap:anywhere] sm:tw-space-y-8"
+      data-identity-tab="validators"
+    >
       {summary.ready &&
       readsChain() &&
       principal &&
@@ -335,7 +343,9 @@ export default function UserPageValidators({
       ) : (
         (safeFallback ?? (
           <Overview>
-            <p>{t(locale, "identityPage.validators.unavailable")}</p>
+            <p className="tw-m-0 tw-text-sm tw-leading-[22px] tw-text-iron-400">
+              {t(locale, "identityPage.validators.unavailable")}
+            </p>
           </Overview>
         ))
       )}
