@@ -442,9 +442,15 @@ test.describe("Native and Electron simulated shell read-only coverage @surface @
     await expect(allOpenSea).toHaveCount(isIos ? 0 : 1);
     await expect(etherscan).toHaveCount(0);
     await expect(openSea).toHaveCount(0);
-    await row
-      .getByRole("button", { name: "Show wallet details", exact: true })
-      .click();
+    const chevron = row.getByRole("button", {
+      name: "Show wallet details",
+      exact: true,
+    });
+    if (isCapacitorSimulationProject(testInfo.project.name)) {
+      await chevron.tap();
+    } else {
+      await chevron.click();
+    }
     await expect(
       row.getByRole("button", { name: "Copy full address" })
     ).toBeVisible();
