@@ -3,7 +3,6 @@
 import { BellSlashIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import Link from "next/link";
-import { getEncryptedConversationRouteFromMessages } from "../conversation/e2eeChatOrigin";
 import { useRouter } from "next/navigation";
 import { useId, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/Auth";
@@ -11,6 +10,10 @@ import lift from "@/components/brain/left-sidebar/waves/pinnedRowDrag.module.css
 import { PinIcon } from "@/components/common/icons/PinIcon";
 import IconButton from "@/components/utils/button/IconButton";
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
+import {
+  rememberInboxChatNavigation,
+  returnToMessagesInbox,
+} from "@/helpers/messages-chat-history";
 import { runPhoneConversationEntryTransition } from "@/helpers/waves/wave-navigation-transition";
 import {
   getEncryptedConversationRoute,
@@ -219,15 +222,7 @@ interface E2eeConversationRowProps {
   readonly muted: boolean;
   /** The display time zone for the last-activity time. */
   readonly zone: DisplayTimeZone;
-  /** Rendered on Messages: opened chats return there. */
-  readonly fromMessages: boolean;
-}
-
-function getRowHref(g: string, active: boolean, fromMessages: boolean) {
-  if (active) return getEncryptedMessagesRoute();
-  return fromMessages
-    ? getEncryptedConversationRouteFromMessages(g)
-    : getEncryptedConversationRoute(g);
+  readonly replace: boolean;
 }
 
 function MutedMark({ locale }: { readonly locale: SupportedLocale }) {
@@ -310,7 +305,7 @@ function E2eeConversationRow({
   phone,
   muted,
   zone,
-  fromMessages,
+  replace,
 }: E2eeConversationRowProps) {
   const locale = useBrowserLocale();
   const timestampId = useId();
@@ -320,11 +315,13 @@ function E2eeConversationRow({
   const title = getConversationTitle(locale, conversation, selfProfileId);
   const statusKey = STATUS_KEYS[conversation.status];
   const pinned = conversation.pinned === true;
-  const href = getRowHref(conversation.g, active, fromMessages);
+  const href = active
+    ? getEncryptedMessagesRoute()
+    : getEncryptedConversationRoute(conversation.g);
   const hasUnread =
     !muted && (conversation.unread > 0 || conversation.mentions > 0);
   const rowClass = active
-    ? "tw-bg-iron-900 tw-text-iron-50"
+    ? "tw-bg-iron-900 tw-text-iron-50 before:tw-absolute before:tw-inset-y-3.5 before:tw-left-0 before:tw-w-[3px] before:tw-rounded-r before:tw-bg-primary-400 before:tw-content-['']"
     : "tw-text-iron-200 desktop-hover:group-hover/conversation:tw-bg-iron-900/60";
   const instructionsId = linkProps?.["aria-describedby"];
   const pinButton = engine ? (
@@ -338,12 +335,15 @@ function E2eeConversationRow({
     />
   ) : null;
   const handleNavigate = (event: { preventDefault: () => void }) => {
+    if (active) {
+      event.preventDefault();
+      returnToMessagesInbox(router);
+      return;
+    }
+    rememberInboxChatNavigation(href, replace);
     if (
-      active ||
       !window.matchMedia(PHONE_WAVES_LAYOUT_QUERY).matches ||
-      !["/messages", getEncryptedMessagesRoute()].includes(
-        window.location.pathname
-      )
+      window.location.pathname !== getEncryptedMessagesRoute()
     )
       return;
     event.preventDefault();
@@ -364,6 +364,8 @@ function E2eeConversationRow({
       <Link
         {...linkProps}
         href={href}
+        scroll={false}
+        replace={replace}
         onNavigate={handleNavigate}
         aria-current={active ? "page" : undefined}
         aria-label={
@@ -402,6 +404,8 @@ function E2eeConversationRow({
       <Link
         {...linkProps}
         href={href}
+        scroll={false}
+        replace={replace}
         onNavigate={handleNavigate}
         aria-current={active ? "page" : undefined}
         aria-describedby={
@@ -409,7 +413,9 @@ function E2eeConversationRow({
         }
         className={clsx(
           "tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-3 tw-text-inherit tw-no-underline before:tw-absolute before:tw-inset-0 before:tw-z-[5] before:tw-content-[''] focus-visible:tw-outline-none focus-visible:before:tw-ring-2 focus-visible:before:tw-ring-inset focus-visible:before:tw-ring-primary-400",
-          phone ? "tw-min-h-[68px] tw-py-2.5" : "tw-py-2 before:tw-rounded-lg",
+          phone
+            ? "tw-min-h-[68px] tw-py-2.5"
+            : "tw-min-h-[58px] tw-py-2 before:tw-rounded-lg",
           (isApp || phone) && "active:before:tw-bg-white/[0.08]"
         )}
       >
@@ -485,11 +491,8 @@ interface E2eeConversationListProps {
   readonly selfProfileId: string | null;
   readonly activeGroup?: string | null | undefined;
   readonly collapsed?: boolean | undefined;
-  readonly limit?: number | undefined;
   readonly phone?: boolean | undefined;
   readonly label: string;
-  /** Rendered on Messages: opened chats return there. */
-  readonly fromMessages?: boolean | undefined;
 }
 
 export function E2eeConversationList({
@@ -497,10 +500,8 @@ export function E2eeConversationList({
   selfProfileId,
   activeGroup = null,
   collapsed = false,
-  limit,
   phone = false,
   label,
-  fromMessages = false,
 }: E2eeConversationListProps) {
   const { isCapacitor: isApp } = useCapacitor();
   const muted = useMutedE2eeChats(selfProfileId);
@@ -521,8 +522,7 @@ export function E2eeConversationList({
       );
     }
   );
-  const visible = limit === undefined ? threads : threads.slice(0, limit);
-  const pinKeys = visible.flatMap(({ current, key }) =>
+  const pinKeys = threads.flatMap(({ current, key }) =>
     current.pinned ? [key] : []
   );
   return (
@@ -532,7 +532,7 @@ export function E2eeConversationList({
           aria-label={label}
           className={`tw-m-0 tw-flex tw-list-none tw-flex-col tw-p-0 ${phone ? "" : "tw-gap-0.5"}`}
         >
-          {visible.map((thread) => {
+          {threads.map((thread) => {
             const activeSessions = thread.sessions.filter(
               (session) => session.status === "active"
             );
@@ -574,7 +574,7 @@ export function E2eeConversationList({
                 phone={phone}
                 muted={unmuted.length === 0}
                 zone={zone}
-                fromMessages={fromMessages}
+                replace={activeGroup !== null}
               />
             );
           })}
