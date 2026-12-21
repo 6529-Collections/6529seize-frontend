@@ -104,10 +104,12 @@ describe("captureWaveAuthorPosition", () => {
     expect(
       captureWaveAuthorPosition("wave", reply.firstElementChild)?.serialNo
     ).toBe(42);
-    container.scrollTop = 0;
-    expect(
-      captureWaveAuthorPosition("wave", row.querySelector("span"))
-    ).toBeNull();
+    for (const scrollTop of [0, -40, -48]) {
+      container.scrollTop = scrollTop;
+      expect(
+        captureWaveAuthorPosition("wave", row.querySelector("span"))
+      ).toBeNull();
+    }
   });
 });
 

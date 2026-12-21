@@ -1627,7 +1627,7 @@ for (const width of [375, 390, 768, 1024, 1440]) {
 async function sharedPostFixture(
   page: Page,
   baseURL: string | undefined,
-  spacingMs = 60000
+  spacingMs: 60000 | 3600000 = 60000
 ) {
   // Keep the copied tab as isolated from telemetry as the original fixture.
   await page.route("https://www.googletagmanager.com/gtag/js?**", (route) =>
@@ -1637,29 +1637,21 @@ async function sharedPostFixture(
     route.fulfill({ json: [] })
   );
   await page.route("**/api/open-graph", (route) => route.fulfill({ json: {} }));
+  // Use the server's history for browser requests too, including timestamps
+  // that determine which posts show an author link.
+  const origin = getSandboxApiOrigin(baseURL);
+  const serverFixture = await page.request.post(
+    `${origin}/__composer-sandbox/shared-posts?spacingMs=${spacingMs}`
+  );
+  expect(serverFixture.ok()).toBe(true);
   const response = await page.request.get(
-    `${getSandboxApiOrigin(baseURL)}/api/v2/waves/${WAVE}/drops?limit=50`
+    `${origin}/api/v2/waves/${WAVE}/drops?limit=150`
   );
   expect(response.ok()).toBe(true);
   const feed = (await response.json()) as ApiWaveDropsFeedV2;
-  const template = feed.drops[0];
+  const drops = feed.drops;
+  const template = drops[0];
   if (!template) throw new Error("Missing sandbox drop fixture");
-  const drops = Array.from({ length: 150 }, (_, index) => {
-    const serial = index + 2;
-    return {
-      ...template,
-      id: `00000000-0000-4000-8000-${String(serial + 9000).padStart(12, "0")}`,
-      serial_no: serial,
-      created_at: 1714000000000 + serial * spacingMs,
-      content: `Shared link fixture post ${serial}`,
-    };
-  }).reverse();
-  // Browser routes cannot intercept the server-rendered feed seed. Give the
-  // sandbox server this same history before opening the shared-link page.
-  const serverFixture = await page.request.post(
-    `${getSandboxApiOrigin(baseURL)}/__composer-sandbox/shared-posts`
-  );
-  expect(serverFixture.ok()).toBe(true);
   await page.route("**/api/v2/drops?**", (route) => {
     const ids =
       new URL(route.request().url()).searchParams.get("ids")?.split(",") ?? [];
@@ -1714,7 +1706,7 @@ async function sharedPostFixture(
           ...template,
           id: `00000000-0000-4000-8000-${String(serial + 9000).padStart(12, "0")}`,
           serial_no: serial,
-          created_at: 1714000000000 + serial * 60000,
+          created_at: 1714000000000 + serial * spacingMs,
           content: `Shared link fixture post ${serial}`,
         });
       }
@@ -2032,6 +2024,7 @@ test.describe("Back from a Wave author profile", () => {
       isMobile,
     }, testInfo) => {
       if (native) {
+        // Desktop has browser Back only. The app header exists on phones.
         test.skip(!isMobile, "The app header needs a phone viewport.");
         await installSurfaceSimulation(
           page.context(),

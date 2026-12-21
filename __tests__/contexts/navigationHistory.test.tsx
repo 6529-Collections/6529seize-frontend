@@ -3,6 +3,7 @@ import React from "react";
 import {
   NavigationHistoryProvider,
   useNavigationHistoryContext,
+  useWaveProfileReturn,
 } from "@/contexts/NavigationHistoryContext";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useViewContext } from "@/components/navigation/ViewContext";
@@ -458,8 +459,12 @@ describe("NavigationHistoryContext", () => {
       mockPathname = "/waves/wave-1";
       window.history.replaceState({ framework: "preserved" }, "", mockPathname);
       const { result, rerender } = renderHook(
-        () => useNavigationHistoryContext(),
-        { wrapper }
+        (ready: boolean) => {
+          const history = useNavigationHistoryContext();
+          useWaveProfileReturn("wave-1", ready);
+          return history;
+        },
+        { wrapper, initialProps: false }
       );
       const position = { waveId: "wave-1", serialNo: 23, offset: 80 };
       act(() => result.current.rememberProfileReturn(position));
@@ -474,7 +479,11 @@ describe("NavigationHistoryContext", () => {
         else result.current.goBack();
       });
       expect(result.current.profileReturn).toMatchObject(position);
-      act(() => result.current.clearProfileReturn());
+      mockPathname = "/waves/wave-1";
+      rerender(false);
+      expect(result.current.profileReturn).toMatchObject(position);
+      rerender(true);
+      expect(result.current.profileReturn).toBeNull();
       act(() => {
         window.dispatchEvent(new PopStateEvent("popstate", { state }));
       });

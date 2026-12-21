@@ -74,6 +74,8 @@ const scrollToTarget = ({
   if (offset !== undefined && Math.abs(container.scrollTop - top) < 1) return;
 
   if (typeof container.scrollTo === "function") {
+    // Both the initial return and later layout corrections must land instantly.
+    // Only ordinary serial links use the caller's scroll behavior.
     container.scrollTo({
       behavior: offset === undefined ? behavior : "instant",
       top,
