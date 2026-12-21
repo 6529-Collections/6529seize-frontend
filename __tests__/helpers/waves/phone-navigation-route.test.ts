@@ -19,14 +19,14 @@ it.each([
     "tab=security&from=encrypted-messages",
     null,
     "encrypted-devices",
-    "encrypted",
+    "messages",
   ],
   [
     `/messages/encrypted/0x${"a".repeat(64)}`,
     "",
     null,
     "conversation",
-    "encrypted",
+    "messages",
   ],
   [
     `/messages/encrypted/0x${"a".repeat(64)}`,
@@ -40,7 +40,7 @@ it.each([
     "from=elsewhere",
     null,
     "conversation",
-    "encrypted",
+    "messages",
   ],
 ] as const)(
   "keeps the correct live return screen for %s?%s",
