@@ -1,4 +1,8 @@
 import { act, render } from "@testing-library/react";
+import {
+  commitMessagesNavigation,
+  rememberInboxChatNavigation,
+} from "@/helpers/messages-chat-history";
 import AndroidBackNavigation from "@/components/navigation/AndroidBackNavigation";
 
 let mockPlatform = "android";
@@ -13,6 +17,7 @@ const mockMinimize = jest.fn();
 const mockHideKeyboard = jest.fn();
 const mockGoBack = jest.fn();
 const mockReplace = jest.fn();
+const mockRouterBack = jest.fn();
 const mockExitWave = jest.fn();
 const mockDismissLayer = jest.fn();
 const mockCloseDrop = jest.fn();
@@ -39,7 +44,7 @@ jest.mock("@capacitor/keyboard", () => ({
   Keyboard: { hide: () => mockHideKeyboard() },
 }));
 jest.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: mockReplace }),
+  useRouter: () => ({ back: mockRouterBack, replace: mockReplace }),
 }));
 jest.mock("@/contexts/NavigationHistoryContext", () => ({
   useNavigationHistoryContext: () => mockHistory,
@@ -210,22 +215,42 @@ it("returns Feed to Waves before following history to another section", () => {
   expect(mockMinimize).not.toHaveBeenCalled();
 });
 
-it("returns an encrypted deep link to the encrypted chat list", () => {
-  globalThis.history.replaceState(null, "", "/messages/encrypted/group-a");
+it("returns an encrypted deep link to Messages", () => {
+  globalThis.history.replaceState(
+    null,
+    "",
+    "/messages/encrypted/group-a?from=messages"
+  );
   render(<AndroidBackNavigation />);
   back();
-  expect(mockReplace).toHaveBeenCalledWith("/messages");
+
+  expect(mockReplace).toHaveBeenCalledWith("/messages", { scroll: false });
+  expect(mockRouterBack).not.toHaveBeenCalled();
   expect(mockExitWave).not.toHaveBeenCalled();
 });
 
-it.each([
-  ["/messages/encrypted/group-a?from=messages", "/messages"],
-  ["/preferences?tab=security&from=encrypted-messages", "/messages"],
-])("returns %s to the phone screen that opened it", (path, parent) => {
-  globalThis.history.replaceState(null, "", path);
+it("goes back to the existing inbox after opening a chat from Messages", () => {
+  const chat = `/messages/encrypted/0x${"a".repeat(64)}`;
+  globalThis.history.replaceState(null, "", "/messages");
+  rememberInboxChatNavigation(chat, false);
+  globalThis.history.pushState(null, "", chat);
+  commitMessagesNavigation(chat);
   render(<AndroidBackNavigation />);
   back();
-  expect(mockReplace).toHaveBeenCalledWith(parent);
+
+  expect(mockRouterBack).toHaveBeenCalledTimes(1);
+  expect(mockReplace).not.toHaveBeenCalled();
+});
+
+it("returns device settings to Messages", () => {
+  globalThis.history.replaceState(
+    null,
+    "",
+    "/preferences?tab=security&from=encrypted-messages"
+  );
+  render(<AndroidBackNavigation />);
+  back();
+  expect(mockReplace).toHaveBeenCalledWith("/messages");
   expect(mockGoBack).not.toHaveBeenCalled();
 });
 

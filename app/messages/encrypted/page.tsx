@@ -2,10 +2,9 @@ import { notFound, redirect } from "next/navigation";
 import { getAppMetadata } from "@/components/providers/metadata";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
 import {
-  ENCRYPTED_MESSAGES_WAKE_PARAM,
   getEncryptedMessagesRoute,
-  getEncryptedMessagesWakeRoute,
   type RouteSearchParams,
+  withRouteSearchParams,
 } from "@/helpers/navigation.helpers";
 
 export const metadata = getAppMetadata(
@@ -20,10 +19,7 @@ export default async function EncryptedMessagesPage({
   readonly searchParams: Promise<RouteSearchParams>;
 }) {
   if (!isE2eeEnabled()) notFound();
-  const params = await searchParams;
   redirect(
-    params[ENCRYPTED_MESSAGES_WAKE_PARAM] === undefined
-      ? getEncryptedMessagesRoute()
-      : getEncryptedMessagesWakeRoute()
+    withRouteSearchParams(getEncryptedMessagesRoute(), await searchParams)
   );
 }

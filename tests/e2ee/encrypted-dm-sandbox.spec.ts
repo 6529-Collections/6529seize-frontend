@@ -342,12 +342,23 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await expect(groupLink).toHaveAttribute("aria-current", "page");
     await groupLink.click();
     await expect(page).toHaveURL(/\/messages$/u);
+    // Closing returns to the inbox entry, leaving the chat reachable by Forward.
+    await page.goForward();
+    await expect(groupLink).toHaveAttribute("aria-current", "page");
+    await page.goBack();
+    await expect(page).toHaveURL(/\/messages$/u);
     await bobLink.click();
     await expect(bobLink).toHaveAttribute("aria-current", "page");
     await bobLink.press("Escape");
     await expect(page).toHaveURL(/\/messages$/u);
     expect(await list.evaluate((element) => element.isConnected)).toBe(true);
     await list.dispose();
+
+    // Resizing desktop web does not install the touch-screen header.
+    await page.setViewportSize({ width: 700, height: 900 });
+    await expect(
+      pane.getByRole("button", { name: "New message" })
+    ).toBeVisible();
   });
 
   test("both participants can create and vote in encrypted DM polls", async ({

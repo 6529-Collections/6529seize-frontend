@@ -7,7 +7,12 @@ import { getPhoneNavigationRoute } from "@/helpers/waves/phone-navigation-route"
 import type { CSSProperties, ReactNode } from "react";
 import { Suspense, useCallback, useId, useMemo, useRef } from "react";
 import SkipToMain from "./SkipToMain";
-import { useParams, usePathname, useSearchParams } from "next/navigation";
+import {
+  redirect,
+  useParams,
+  usePathname,
+  useSearchParams,
+} from "next/navigation";
 import { isUserProfilePage } from "../user/layout/userTabs.config";
 import BottomNavigation from "../navigation/BottomNavigation";
 import { getActiveViewFromUrl } from "../navigation/ViewContext";
@@ -31,6 +36,7 @@ import PullToRefresh from "../providers/PullToRefresh";
 import {
   getActiveWaveIdFromUrl,
   getEncryptedConversationIdFromPathname,
+  getEncryptedMessagesRoute,
   hidesMobileBottomNavigation,
 } from "@/helpers/navigation.helpers";
 import { PULL_TO_REFRESH_TRANSFORM_ROOT_ATTRIBUTE } from "@/helpers/pull-to-refresh.helpers";
@@ -223,6 +229,13 @@ function AppLayoutContent({ children }: Props) {
   let activeContent: ReactNode;
 
   if (activeView === "messages") {
+    if (isApp && !phoneRoute && isE2eeEnabled()) {
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete("view");
+      const query = params.toString();
+      const inbox = getEncryptedMessagesRoute();
+      return redirect(query ? `${inbox}?${query}` : inbox);
+    }
     activeContent = <BrainMobileMessages />;
   } else if (activeView === "waves") {
     activeContent = <WavesQuickVoteView />;

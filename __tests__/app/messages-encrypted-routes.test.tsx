@@ -110,6 +110,10 @@ describe("/messages/encrypted routes", () => {
   it.each([
     [{}, "/messages"],
     [{ wake: "1" }, "/messages?wake=1"],
+    [
+      { wake: "1", showRenewal: "true", tag: ["a b", "c"] },
+      "/messages?wake=1&showRenewal=true&tag=a+b&tag=c",
+    ],
   ] as const)(
     "redirects the old inbox with %j to %s",
     async (params, destination) => {

@@ -6,7 +6,6 @@ import {
   MagnifyingGlassIcon,
 } from "@heroicons/react/24/outline";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useId } from "react";
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import { getEncryptedMessagesRoute } from "@/helpers/navigation.helpers";
@@ -41,6 +40,7 @@ interface E2eeConversationHeaderProps {
   readonly onOpenInfo: () => void;
   /** The conversation list this chat returns to. */
   readonly backHref?: string | undefined;
+  readonly onBack: () => void;
 }
 
 export function E2eeConversationHeader({
@@ -52,9 +52,9 @@ export function E2eeConversationHeader({
   onToggleSearch,
   onOpenInfo,
   backHref = getEncryptedMessagesRoute(),
+  onBack,
 }: E2eeConversationHeaderProps) {
   const locale = useBrowserLocale();
-  const router = useRouter();
   const descriptionId = useId();
   const title = getConversationTitle(locale, conversation, selfProfileId);
   const peer = getDmPeer(conversation, selfProfileId);
@@ -126,6 +126,7 @@ export function E2eeConversationHeader({
       <E2eePhoneHeader
         backHref={backHref}
         backLabel={backLabel}
+        onBack={onBack}
         actions={actions}
       >
         <h1 className="tw-m-0 tw-text-base tw-font-semibold tw-leading-tight tw-text-iron-50">
@@ -164,13 +165,12 @@ export function E2eeConversationHeader({
         scroll={false}
         href={backHref}
         onNavigate={(event) => {
-          if (!window.matchMedia(PHONE_WAVES_LAYOUT_QUERY).matches) {
-            return;
-          }
           event.preventDefault();
-          runPhoneChevronBackTransition(backHref, () =>
-            router.replace(backHref, { scroll: false })
-          );
+          if (window.matchMedia(PHONE_WAVES_LAYOUT_QUERY).matches) {
+            runPhoneChevronBackTransition(backHref, onBack);
+          } else {
+            onBack();
+          }
         }}
         aria-label={backLabel}
         className="tw-flex tw-size-9 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-text-iron-300 tw-no-underline hover:tw-bg-iron-900 hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
