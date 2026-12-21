@@ -91,8 +91,12 @@ export async function enroll(
   session: E2eeUserSession,
   options: EnrollmentCardOptions = {}
 ) {
+  await expectEnrollmentCard(session.page, options);
+  await completeEnrollment(session);
+}
+
+export async function completeEnrollment(session: E2eeUserSession) {
   const { page } = session;
-  await expectEnrollmentCard(page, options);
   const before = session.signatureCount();
   await enrollButton(page).click();
   await expect(enrollmentHeading(page)).toHaveCount(0, {
