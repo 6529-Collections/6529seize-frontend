@@ -6,7 +6,7 @@ import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useLongPressInteraction from "@/hooks/useLongPressInteraction";
 import { formatInteger } from "@/i18n/format";
-import { t, tRich } from "@/i18n/messages";
+import { t } from "@/i18n/messages";
 import Link from "next/link";
 import { useEffect, useRef, type ReactNode } from "react";
 
@@ -159,6 +159,10 @@ function ReactionPreview({
   readonly onOpenDetails: () => void;
 }) {
   const locale = useBrowserLocale();
+  const reactionsTitle = t(
+    locale,
+    "waves.dropControls.dropReactions.reactionsTitle"
+  );
 
   if (profiles.length === 0) {
     if (isLoading) {
@@ -167,12 +171,10 @@ function ReactionPreview({
         "waves.dropControls.dropReactions.loadingReactionsStatus"
       );
     }
-    return t(
-      locale,
-      count === 1
-        ? "waves.dropControls.dropReactions.countOne"
-        : "waves.dropControls.dropReactions.countOther",
-      { count: formatInteger(locale, count) }
+    return (
+      <span>
+        {reactionsTitle} · {formatInteger(locale, count)}
+      </span>
     );
   }
 
@@ -185,7 +187,7 @@ function ReactionPreview({
   );
   let profileIndex = 0;
   const names = parts.map(({ type, value }) => {
-    if (type === "literal") return value;
+    if (type !== "element") return value;
     const profile = previewProfiles[profileIndex++];
     if (!profile?.handle) return value;
     return (
@@ -203,7 +205,7 @@ function ReactionPreview({
 
   return (
     <div className="tw-min-w-0">
-      {tRich(locale, "waves.dropControls.dropReactions.by", { names })}
+      {names}
       {moreCount > 0 && (
         <>
           {" "}
@@ -215,19 +217,15 @@ function ReactionPreview({
             }}
             className="tw-cursor-pointer tw-border-0 tw-bg-transparent tw-p-0 tw-text-primary-400 tw-underline hover:tw-text-primary-300"
           >
-            {t(
-              locale,
-              moreCount === 1
-                ? "waves.dropControls.dropReactions.moreOne"
-                : "waves.dropControls.dropReactions.moreOther",
-              { count: formatInteger(locale, moreCount) }
-            )}
+            {t(locale, "notifications.inbox.moreReactions", {
+              count: formatInteger(locale, moreCount),
+            })}
           </button>
         </>
       )}
       {showShortcutHint && (
         <span className="tw-mt-1 tw-block tw-text-xs tw-text-iron-200">
-          {t(locale, "waves.dropControls.dropReactions.keyboardDetailsHint")}
+          <kbd>↓</kbd> {reactionsTitle}
         </span>
       )}
     </div>

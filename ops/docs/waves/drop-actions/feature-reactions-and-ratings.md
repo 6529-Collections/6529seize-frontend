@@ -31,7 +31,7 @@ rolls back if the request fails.
 - Use `Add Reaction` / `Update Reaction` to open the emoji picker.
 - Click or tap a reaction chip to toggle that same reaction.
 - Open reaction details from:
-  - desktop tooltip overflow (`and N others`)
+  - desktop tooltip overflow (**+N more**)
   - Down Arrow on a focused reaction chip
   - long press on a reaction chip on touch devices
 - When rating is visible, set value with `+` / `-` and submit with clap.
@@ -44,7 +44,7 @@ rolls back if the request fails.
    - choosing a new emoji replaces your previous reaction
    - choosing your current emoji removes your reaction
 4. Reaction chips show emoji + count. Desktop tooltip previews up to 3 profiles.
-5. If more profiles reacted, `and N others` opens **Reactions**.
+5. If more profiles reacted, **+N more** opens **Reactions**.
 6. In **Reactions**, pick an emoji on the left and review profile rows on the
    right.
 7. If rating controls are visible, adjust value with `+` / `-` and press clap.
