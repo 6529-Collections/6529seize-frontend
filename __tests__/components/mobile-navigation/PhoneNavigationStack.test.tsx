@@ -38,63 +38,67 @@ beforeEach(() => {
   jest.mocked(useSearchParams).mockReturnValue(new ReadonlyURLSearchParams(""));
 });
 
+function renderStack(family: PhoneNavigationRoute["family"]) {
+  const view = (route: PhoneNavigationRoute) => (
+    <StrictMode>
+      <PhoneNavigationStack route={route}>
+        <p>Conversation</p>
+      </PhoneNavigationStack>
+    </StrictMode>
+  );
+  const root: PhoneNavigationRoute = {
+    screen: family,
+    destination: null,
+    family,
+  };
+  const { container, rerender } = render(view(root));
+  return {
+    container,
+    navigate: (
+      screen: PhoneNavigationRoute["screen"],
+      destination: PhoneNavigationRoute["destination"]
+    ) => rerender(view({ screen, destination, family })),
+    backToRoot: () => rerender(view(root)),
+  };
+}
+
+const focusActiveList = () => {
+  const skip = screen.getByRole("link", { name: "Skip to main content" });
+  const main = screen.getByRole("main");
+  expect(skip).toHaveAttribute("href", `#${main.id}`);
+  fireEvent.click(skip);
+  expect(main).toHaveFocus();
+  return main.id;
+};
+
 it.each([
-  ["waves", "feed"],
-  ["messages", "encrypted"],
+  ["waves", "conversation"],
+  ["messages", "conversation"],
+  ["messages", "encrypted-devices"],
 ] as const)(
-  "retains the same %s and %s lists through StrictMode navigation",
-  (family, nested) => {
-    const view = (route: PhoneNavigationRoute) => (
-      <StrictMode>
-        <PhoneNavigationStack route={route}>
-          <p>Conversation</p>
-        </PhoneNavigationStack>
-      </StrictMode>
-    );
-    const root: PhoneNavigationRoute = {
-      screen: family,
-      destination: null,
-      family,
-    };
-    const { container, rerender } = render(view(root));
+  "retains the same %s list through a StrictMode round trip to %s",
+  (family, detail) => {
+    const { container, navigate, backToRoot } = renderStack(family);
     const list = container.querySelector<HTMLElement>(
       `[data-phone-navigation-screen="${family}"]`
     );
     if (!list) throw new Error("Expected the root list");
-    const focusActiveList = () => {
-      const skip = screen.getByRole("link", { name: "Skip to main content" });
-      const main = screen.getByRole("main");
-      expect(skip).toHaveAttribute("href", `#${main.id}`);
-      fireEvent.click(skip);
-      expect(main).toHaveFocus();
-      return main.id;
-    };
     const rootId = focusActiveList();
     list.scrollTop = 850;
 
     expect(list).not.toHaveClass("tw-overflow-clip");
 
-    rerender(view({ screen: "conversation", destination: family, family }));
+    navigate(detail, family);
     expect(list).toHaveAttribute("aria-hidden", "true");
     expect(list).toHaveAttribute("inert");
     expect(list.isConnected).toBe(true);
     // Only hidden screens are clipped; the open page is not.
     expect(list).toHaveClass("tw-overflow-clip");
     expect(
-      container.querySelector('[data-phone-navigation-screen="conversation"]')
+      container.querySelector(`[data-phone-navigation-screen="${detail}"]`)
     ).not.toHaveClass("tw-overflow-clip");
 
-    rerender(view({ screen: nested, destination: family, family }));
-    const nestedList = container.querySelector(
-      `[data-phone-navigation-screen="${nested}"]`
-    );
-    expect(nestedList).toHaveAttribute("aria-hidden", "false");
-    expect(focusActiveList()).not.toBe(rootId);
-    rerender(view({ screen: "conversation", destination: nested, family }));
-    expect(nestedList).toHaveAttribute("inert");
-    expect(nestedList?.isConnected).toBe(true);
-
-    rerender(view(root));
+    backToRoot();
     expect(list).toHaveAttribute("aria-hidden", "false");
     expect(list).not.toHaveAttribute("inert");
     expect(list).not.toHaveClass("tw-overflow-clip");
@@ -105,6 +109,34 @@ it.each([
     ).toBe(list);
     expect(
       container.querySelectorAll("[data-phone-navigation-screen]")
-    ).toHaveLength(2);
+    ).toHaveLength(1);
   }
 );
+
+it("retains both Waves and its profile feed while a conversation is open", () => {
+  const { container, navigate, backToRoot } = renderStack("waves");
+  const waves = container.querySelector(
+    '[data-phone-navigation-screen="waves"]'
+  );
+  const rootId = focusActiveList();
+  navigate("conversation", "waves");
+  navigate("feed", "waves");
+  const feed = container.querySelector('[data-phone-navigation-screen="feed"]');
+  expect(feed).toHaveAttribute("aria-hidden", "false");
+  expect(focusActiveList()).not.toBe(rootId);
+  navigate("conversation", "feed");
+  expect(feed).toHaveAttribute("inert");
+  expect(feed?.isConnected).toBe(true);
+
+  backToRoot();
+  expect(waves).toHaveAttribute("aria-hidden", "false");
+  expect(
+    container.querySelector('[data-phone-navigation-screen="waves"]')
+  ).toBe(waves);
+  expect(container.querySelector('[data-phone-navigation-screen="feed"]')).toBe(
+    feed
+  );
+  expect(
+    container.querySelectorAll("[data-phone-navigation-screen]")
+  ).toHaveLength(2);
+});

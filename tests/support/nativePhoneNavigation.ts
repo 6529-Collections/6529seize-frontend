@@ -37,7 +37,7 @@ export function sampleNativeNavigation(
           if (top && underlay) {
             const x = top.getBoundingClientRect().x;
             const header = top.querySelector<HTMLElement>(
-              'button[aria-label="Back"], a[aria-label="Back to encrypted messages"], a[aria-label="Back to messages"]'
+              'button[aria-label="Back"], a[aria-label="Back to messages"]'
             );
             const inboxTitle = Array.from(top.querySelectorAll("span")).find(
               (title) => title.textContent === "Messages"

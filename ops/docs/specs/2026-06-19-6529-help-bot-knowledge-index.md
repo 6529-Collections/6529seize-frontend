@@ -43,9 +43,13 @@ includes pin button states, the pin limit, eligibility for top-level wave pins,
 and the thread-header pin control. In Pinned, press and hold the wave name, then
 drag it up or down to reorder.
 
-The encrypted chats record explains how to drag pinned chats in the inbox
-or sidebar, including touch and keyboard gestures. It covers the position of
-new pins, encrypted sync to trusted devices, and encrypted backup.
+The encrypted chats record points to the inbox at `/messages` and explains
+where old `/messages/encrypted` links lead. It covers links that open Create
+Wave or a drop over the desktop inbox, the list beside an open chat and how
+Back returns to the list on phones. It distinguishes loading placeholders,
+device invitations, an empty inbox and retry actions. It also describes
+how to reorder pinned chats with a mouse, touch or keyboard, where new pins
+appear, how pins sync to trusted devices and what encrypted backup saves.
 
 The `waves.discovery` record covers plain-text description previews, retained
 media, visible Worth Checking Out edges and minimum artwork tint, full-height Active

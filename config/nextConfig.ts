@@ -246,13 +246,16 @@ export function sharedConfig(
           destination: "/waves/:wave/decisions/:path*",
           permanent: true,
         },
-        // Devices and encrypted backup moved to Preferences → Devices &
-        // security. A config redirect is a real 308 before rendering; the
-        // page's own redirect would stream as a meta refresh under the
-        // messages loading boundary. Only where encrypted messages exist:
-        // otherwise the page answers 404, as every encrypted route does.
+        // Redirect old inbox and devices links before the loading boundary
+        // streams. Next forwards the push wake query to Messages. Disabled
+        // builds still serve 404 for these routes.
         ...(isE2eeFlagEnabled(publicEnv.NEXT_PUBLIC_E2EE_DM_ENABLED)
           ? [
+              {
+                source: "/messages/encrypted",
+                destination: "/messages",
+                permanent: true,
+              },
               {
                 source: "/messages/encrypted/devices",
                 destination: "/preferences?tab=security",

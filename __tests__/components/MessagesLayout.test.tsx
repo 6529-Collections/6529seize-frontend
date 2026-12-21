@@ -2,6 +2,8 @@ import MessagesLayout from "@/components/messages/layout/MessagesLayout";
 import { render, screen } from "@testing-library/react";
 import React from "react";
 
+jest.mock("next/navigation", () => ({ usePathname: () => "/messages" }));
+
 const mockUseAuthenticatedContent = jest.fn();
 const mockUseCreateModalState = jest.fn();
 const mockUseDeviceInfo = jest.fn();
@@ -171,7 +173,8 @@ it.each(["loading", "measuring"])(
         <div>Private messages</div>
       </MessagesLayout>
     );
-    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveClass("tw-sr-only");
+    expect(screen.queryByText("Loading account")).toBeNull();
     expect(screen.queryByTestId("connect-wallet")).not.toBeInTheDocument();
     expect(screen.queryByText("Private messages")).not.toBeInTheDocument();
   }
