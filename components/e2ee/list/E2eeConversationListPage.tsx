@@ -349,6 +349,12 @@ export function E2eeConversationListPage({
             <LoadingRows />
           </div>
         )}
+        {!starting && compact && status !== "ready" && (
+          // The active pane owns setup and recovery controls.
+          <p className="tw-m-0 tw-px-4 tw-py-6 tw-text-center tw-text-sm tw-text-iron-400">
+            {t(locale, "common.unavailable")}
+          </p>
+        )}
         {!starting && (!compact || status === "ready") && (
           <E2eeRouteGate phoneSetup={phone}>
             {(e2ee) => (

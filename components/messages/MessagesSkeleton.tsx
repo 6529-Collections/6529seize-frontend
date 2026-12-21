@@ -83,10 +83,7 @@ export function MessageDetailSkeleton({
       className="tw-flex tw-h-full tw-min-h-0 tw-min-w-0 tw-flex-1 tw-flex-col tw-overflow-hidden tw-bg-black"
     >
       <output className="tw-sr-only">
-        {t(
-          locale,
-          composing ? "e2ee.new.loading" : "e2ee.conversation.loading"
-        )}
+        {t(locale, composing ? "common.loading" : "e2ee.conversation.loading")}
       </output>
       <div
         aria-hidden="true"

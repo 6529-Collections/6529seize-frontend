@@ -70,13 +70,13 @@ describe("/messages/encrypted routes", () => {
       Loading: MessagesLoading,
       path: "/messages/new",
       kind: "compose",
-      label: "Loading new message form…",
+      label: "Loading…",
     },
     {
       Loading: EncryptedMessagesLoading,
       path: "/messages/encrypted/new",
       kind: "compose",
-      label: "Loading new message form…",
+      label: "Loading…",
     },
     {
       Loading: EncryptedMessagesLoading,

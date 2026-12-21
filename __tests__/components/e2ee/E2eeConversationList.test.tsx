@@ -665,6 +665,32 @@ describe("encrypted conversation list", () => {
     expect(view.container.querySelector("[data-messages-skeleton]")).toBeNull();
   });
 
+  it.each(["needs-enrollment", "enrolling", "load-failed"] as const)(
+    "explains the unavailable compact inbox while the chat handles %s",
+    (status) => {
+      const blocked =
+        status === "load-failed"
+          ? contextFor(null, { availability: "failed" })
+          : contextFor(createFakeE2eeEngine({ status }));
+      const inbox = (value: ReturnType<typeof contextFor>) => (
+        <E2eeTestProvider value={value}>
+          <E2eeConversationListPage compact />
+        </E2eeTestProvider>
+      );
+      const { rerender } = render(inbox(blocked));
+      expect(screen.getByText("Unavailable", { exact: true })).toBeVisible();
+      expect(
+        screen.queryByRole("list", { name: "Encrypted chats" })
+      ).toBeNull();
+
+      rerender(inbox(contextFor(createFakeE2eeEngine({ conversations }))));
+      expect(screen.queryByText("Unavailable", { exact: true })).toBeNull();
+      expect(
+        screen.getByRole("list", { name: "Encrypted chats" })
+      ).toBeVisible();
+    }
+  );
+
   it("shows rows during discovery, then keeps available chats visible as sync continues", () => {
     const engine = createFakeE2eeEngine({
       status: "loading",
