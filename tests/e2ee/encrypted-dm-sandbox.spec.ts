@@ -906,6 +906,10 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     );
     await expectMessage(bob.page, incoming);
     await gotoPath(alice.page, "/messages");
+    const device = await alice.context.newCDPSession(alice.page);
+    await device.send("Emulation.setSafeAreaInsetsOverride", {
+      insets: { bottom: 34, bottomMax: 34 },
+    });
     const nativeRow = alice.page
       .getByRole("list", { name: "Encrypted chats" })
       .getByRole("listitem")
@@ -931,7 +935,9 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       timeBox.y + timeBox.height / 2
     );
     await expectMessage(alice.page, incoming);
-    expectNativeNavigation(await inboxEntryFrames, { encryptedEntry: true });
+    const frames = await inboxEntryFrames;
+    expectNativeNavigation(frames, { encryptedEntry: true });
+    expect(frames.every((frame) => frame.inboxStable)).toBe(true);
     expect(
       await alice.page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth
@@ -948,6 +954,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     expectNativeNavigation(await inboxExitFrames);
     await expect(alice.page).toHaveURL(/\/messages$/u);
     await expect(nativeRow).toBeVisible();
+    await device.detach();
 
     const scan = await e2eeSandboxControls.plaintextScan(baseURL, [
       outgoing,
