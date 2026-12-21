@@ -49,7 +49,9 @@ export function ValidatorSection({
       heading={heading}
       headingClassName="tw-min-h-11 tw-leading-7 tw-tracking-tight"
     >
-      <div className={`${IDENTITY_CARD_BASE_CLASS} ${className}`}>
+      <div
+        className={`${IDENTITY_CARD_BASE_CLASS} tw-px-[min(1rem,8cqw)] ${className}`}
+      >
         {children}
       </div>
     </IdentitySection>

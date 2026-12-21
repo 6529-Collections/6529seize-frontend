@@ -91,113 +91,110 @@ function ValidatorList({
   readonly name: string;
 }) {
   const locale = useBrowserLocale();
-  const valueColumn = "tw-pl-1 @[15rem]:tw-pl-3 @sm:tw-pl-8";
+  const valueColumn = "@[6rem]:tw-pl-1 @[15rem]:tw-pl-3 @sm:tw-pl-8";
+  const shareColumn = `${valueColumn} tw-text-right @[15rem]:tw-whitespace-nowrap @lg:tw-pl-0 @lg:tw-text-center`;
   const count = list.length;
   const countKey =
     count === 1
       ? "identityPage.validators.count.one"
       : "identityPage.validators.count.other";
   return (
-    <div className="tw-@container">
-      <div className="tw-grid tw-items-center tw-gap-5 @[56rem]:tw-grid-cols-[minmax(0,4fr)_minmax(0,5fr)] @[56rem]:tw-gap-12">
-        <div className="tw-grid tw-min-w-0 tw-items-center tw-gap-4 only:tw-col-span-full @[15rem]:tw-grid-cols-[auto_minmax(0,1fr)] @sm:tw-gap-x-6">
-          {count > 0 && (
-            <Image
-              unoptimized
-              src="/validator/result-rosette.svg"
-              width={64}
-              height={64}
-              alt=""
-              className="tw-hidden tw-size-16 @[15rem]:tw-block @sm:tw-row-span-2 @2xl:tw-size-20"
-            />
-          )}
-          <p
-            id="validator-count-result"
-            tabIndex={-1}
-            className="tw-m-0 tw-scroll-mt-24 tw-text-balance tw-text-sm tw-font-medium tw-leading-[1.375rem] tw-tracking-tight tw-text-iron-100 only:tw-col-span-full focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 @sm:tw-text-lg"
-            data-validator-count={count}
-          >
-            {count === 0
-              ? t(locale, "identityPage.validators.none", { name })
-              : t(locale, countKey, {
-                  name,
-                  count: formatInteger(locale, count),
-                })}
-          </p>
-          {count > 0 && (
-            <dl className="tw-col-span-full tw-m-0 tw-space-y-1 tw-text-sm @sm:tw-col-start-2">
-              <dt className="tw-text-pretty tw-text-iron-400">
-                {t(locale, "identityPage.validators.standsFor", { name })}
-              </dt>
-              <dd className="tw-m-0 tw-font-semibold tw-tabular-nums tw-text-iron-100">
-                {representative ??
-                  t(locale, "identityPage.validators.noneStandsFor", { name })}
-              </dd>
-            </dl>
-          )}
-        </div>
+    <div className="tw-space-y-5 tw-@container">
+      <div className="tw-grid tw-items-center tw-gap-4 @[15rem]:tw-grid-cols-[auto_minmax(0,1fr)] @sm:tw-gap-x-6">
         {count > 0 && (
-          <div className="tw-min-w-0 tw-@container">
-            <table className="tw-w-full tw-border-collapse tw-text-right tw-text-sm tw-tabular-nums tw-text-iron-300 @[15rem]:[overflow-wrap:normal]">
-              <caption className="tw-sr-only">
-                {t(locale, "identityPage.validators.listLabel", { name })}
-              </caption>
-              <thead>
-                <tr className="tw-text-xs tw-text-iron-500">
-                  <th
-                    scope="col"
-                    className="tw-pb-2.5 tw-text-left tw-font-medium"
-                  >
-                    {t(locale, "identityPage.validators.code")}
-                  </th>
-                  <th
-                    scope="col"
-                    className={`${valueColumn} tw-pb-2.5 tw-text-right tw-font-medium @[15rem]:tw-w-px @[15rem]:tw-whitespace-nowrap`}
-                  >
-                    {t(locale, "identityPage.validators.share")}
-                  </th>
-                  <th
-                    scope="col"
-                    className={`${valueColumn} tw-pb-2.5 tw-text-right tw-font-medium @sm:tw-w-px @sm:tw-whitespace-nowrap`}
-                  >
-                    {t(locale, "identityPage.validators.since")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((validator) => (
-                  <tr
-                    key={validator.id}
-                    className="tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06]"
-                  >
-                    <th
-                      scope="row"
-                      className="tw-py-4 tw-text-left tw-font-semibold"
-                    >
-                      {validator.code}
-                    </th>
-                    <td
-                      className={`${valueColumn} tw-py-4 tw-font-semibold tw-text-iron-100 @[15rem]:tw-whitespace-nowrap`}
-                    >
-                      {formatNumber(locale, validator.sharePercent / 100, {
-                        style: "percent",
-                        maximumFractionDigits: 2,
-                      })}
-                    </td>
-                    <td
-                      className={`${valueColumn} tw-py-4 @sm:tw-whitespace-nowrap`}
-                    >
-                      {validator.sinceMs === null
-                        ? "—"
-                        : weekdayDate(locale, validator.sinceMs)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Image
+            unoptimized
+            src="/validator/result-rosette.svg"
+            width={64}
+            height={64}
+            alt=""
+            className="tw-hidden tw-size-16 @[15rem]:tw-block @sm:tw-row-span-2 @2xl:tw-size-20"
+          />
+        )}
+        <p
+          id="validator-count-result"
+          tabIndex={-1}
+          className="tw-m-0 tw-scroll-mt-24 tw-text-balance tw-text-sm tw-font-medium tw-leading-[1.375rem] tw-tracking-tight tw-text-iron-100 only:tw-col-span-full focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 @sm:tw-text-lg"
+          data-validator-count={count}
+        >
+          {count === 0
+            ? t(locale, "identityPage.validators.none", { name })
+            : t(locale, countKey, {
+                name,
+                count: formatInteger(locale, count),
+              })}
+        </p>
+        {count > 0 && (
+          <dl className="tw-col-span-full tw-m-0 tw-space-y-1 tw-text-sm @sm:tw-col-start-2">
+            <dt className="tw-text-pretty tw-text-iron-400">
+              {t(locale, "identityPage.validators.standsFor", { name })}
+            </dt>
+            <dd className="tw-m-0 tw-font-semibold tw-tabular-nums tw-text-iron-100">
+              {representative ??
+                t(locale, "identityPage.validators.noneStandsFor", { name })}
+            </dd>
+          </dl>
         )}
       </div>
+      {count > 0 && (
+        <table className="tw-w-full tw-border-collapse tw-text-right tw-text-sm tw-tabular-nums tw-text-iron-300 @[15rem]:[overflow-wrap:normal]">
+          <caption className="tw-sr-only">
+            {t(locale, "identityPage.validators.listLabel", { name })}
+          </caption>
+          <thead>
+            <tr className="tw-text-xs tw-text-iron-500">
+              <th
+                scope="col"
+                className="tw-pb-2.5 tw-text-left tw-font-medium @lg:tw-w-[40%]"
+              >
+                {t(locale, "identityPage.validators.code")}
+              </th>
+              <th
+                scope="col"
+                className={`${shareColumn} tw-pb-2.5 tw-font-medium @[15rem]:tw-w-px @lg:tw-w-1/5`}
+              >
+                {t(locale, "identityPage.validators.share")}
+              </th>
+              <th
+                scope="col"
+                className={`${valueColumn} tw-pb-2.5 tw-text-right tw-font-medium @sm:tw-w-px @sm:tw-whitespace-nowrap @lg:tw-w-[40%]`}
+              >
+                {t(locale, "identityPage.validators.since")}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((validator) => (
+              <tr
+                key={validator.id}
+                className="tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06]"
+              >
+                <th
+                  scope="row"
+                  className="tw-py-4 tw-text-left tw-font-semibold"
+                >
+                  {validator.code}
+                </th>
+                <td
+                  className={`${shareColumn} tw-py-4 tw-font-semibold tw-text-iron-100`}
+                >
+                  {formatNumber(locale, validator.sharePercent / 100, {
+                    style: "percent",
+                    maximumFractionDigits: 2,
+                  })}
+                </td>
+                <td
+                  className={`${valueColumn} tw-py-4 @sm:tw-whitespace-nowrap`}
+                >
+                  {validator.sinceMs === null
+                    ? "—"
+                    : weekdayDate(locale, validator.sinceMs)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </div>
   );
 }
@@ -352,7 +349,7 @@ export default function UserPageValidators({
     matches || !readsChain() || !summary.ready ? fallback : null;
   return (
     <div
-      className="tw-space-y-7 [overflow-wrap:anywhere] sm:tw-space-y-8"
+      className="tw-space-y-7 tw-@container [overflow-wrap:anywhere] sm:tw-space-y-8"
       data-identity-tab="validators"
     >
       {summary.ready &&

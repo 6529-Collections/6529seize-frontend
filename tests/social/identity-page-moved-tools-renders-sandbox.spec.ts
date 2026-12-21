@@ -1635,8 +1635,9 @@ for (const width of WIDTHS) {
       await expect(
         page.getByText(/On the list for this identity: 9f3a2c71\./)
       ).toBeVisible();
+      const overview = { name: "Validators", exact: true };
       const rosette = page
-        .getByRole("region", { name: "Validators", exact: true })
+        .getByRole("region", overview)
         .locator('img[src="/validator/result-rosette.svg"]');
       await expect(rosette).toBeVisible();
       await expect(rosette).toHaveAttribute("alt", "");
@@ -1646,6 +1647,35 @@ for (const width of WIDTHS) {
         await rosette.evaluate((image: HTMLImageElement) => image.naturalWidth)
       ).toBeGreaterThan(0);
       await rosette.evaluate((image: HTMLImageElement) => image.decode());
+      const layout = await page
+        .getByRole("region", overview)
+        .evaluate((section) => {
+          const table = section.querySelector("table");
+          const wallet = section.querySelector("dl");
+          const icon = section.querySelector("img");
+          const share = table?.querySelector("tbody td");
+          if (!table || !wallet || !icon || !share)
+            throw new Error("Missing validator overview");
+          const bounds = table.getBoundingClientRect();
+          const details = wallet.getBoundingClientRect();
+          const text = document.createRange();
+          text.selectNodeContents(share);
+          const percentage = text.getBoundingClientRect();
+          return {
+            belowWallet: bounds.top >= details.bottom,
+            leftGap: Math.abs(bounds.left - icon.getBoundingClientRect().left),
+            rightGap: Math.abs(bounds.right - details.right),
+            shareOffset: Math.abs(
+              percentage.x +
+                percentage.width / 2 -
+                (bounds.x + bounds.width / 2)
+            ),
+          };
+        });
+      expect(layout.belowWallet).toBe(true);
+      expect(layout.leftGap).toBeLessThan(1);
+      expect(layout.rightGap).toBeLessThan(1);
+      if (!width.mobile) expect(layout.shareOffset).toBeLessThan(1);
       const awards = page.getByRole("region", { name: "Awards" });
       const awardsTable = awards.getByRole("table", { name: "Awards" });
       const award = awardsTable.getByRole("cell", { name: "122,050.99" });
