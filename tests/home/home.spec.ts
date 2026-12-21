@@ -8,6 +8,7 @@ import {
 } from "../testHelpers";
 import { devices, type Page, type Route } from "@playwright/test";
 import { buildSync } from "esbuild";
+import path from "node:path";
 import {
   getAppEnvironment,
   isLocalAppEnvironment,
@@ -219,6 +220,47 @@ test.describe("Coming up local decision time", () => {
   });
 });
 
+// Use the website's browser dictionary boundary in these standalone fixtures.
+// Sending every locale in one inline script exceeds Chromium's message limit.
+async function loadLayoutFixture(page: Page, contents: string) {
+  const { outputFiles } = buildSync({
+    stdin: { resolveDir: process.cwd(), contents },
+    alias: {
+      "@/i18n/localeDictionaries": "./i18n/localeDictionaries.browser.ts",
+    },
+    outdir: "home-layout",
+    entryNames: "layout",
+    bundle: true,
+    splitting: true,
+    format: "esm",
+    jsx: "automatic",
+    define: { "process.env.NODE_ENV": '"production"', "process.env": "{}" },
+    write: false,
+  });
+  const assets = new Map(
+    outputFiles.map((file) => [path.basename(file.path), file])
+  );
+  const base = new URL("/__home-layout/", page.url());
+  await page.route(base.href + "*", (route) => {
+    const name = new URL(route.request().url()).pathname.slice(
+      base.pathname.length
+    );
+    const file = assets.get(name);
+    if (!file) return route.abort();
+    return route.fulfill({
+      contentType: name.endsWith(".css") ? "text/css" : "text/javascript",
+      body: Buffer.from(file.contents),
+    });
+  });
+  if (assets.has("layout.css")) {
+    await page.addStyleTag({ url: new URL("layout.css", base).href });
+  }
+  await page.addScriptTag({
+    type: "module",
+    url: new URL("layout.js", base).href,
+  });
+}
+
 test("Subscription Minting stays readable with the reference layout @smoke @medium @large", async ({
   page,
 }, testInfo) => {
@@ -241,10 +283,9 @@ test("Subscription Minting stays readable with the reference layout @smoke @medi
     })
   );
   await page.goto(fixtureUrl);
-  const script = buildSync({
-    stdin: {
-      resolveDir: process.cwd(),
-      contents: `
+  await loadLayoutFixture(
+    page,
+    `
         import { createElement } from 'react';
         import { createRoot } from 'react-dom/client';
         import Row from './components/home/now-minting/MemeSubscriptionAwarenessRow';
@@ -260,20 +301,8 @@ test("Subscription Minting stays readable with the reference layout @smoke @medi
               createElement(Row, { ...props, tooltipLabel: 'Subscription status', profileSubscriptionsHref: '/fixture/subscriptions' })
             )
           ))
-        );`,
-    },
-    outfile: "subscription-layout-fixture.js",
-    bundle: true,
-    format: "iife",
-    jsx: "automatic",
-    define: { "process.env.NODE_ENV": '\"production\"', "process.env": "{}" },
-    write: false,
-  });
-  for (const file of script.outputFiles) {
-    if (file.path.endsWith(".css"))
-      await page.addStyleTag({ content: file.text });
-    else await page.addScriptTag({ content: file.text });
-  }
+        );`
+  );
   await expect(
     page.getByText("Subscription Minting", { exact: true })
   ).toHaveCount(4);
@@ -1661,10 +1690,9 @@ test.describe("Home Page @smoke @medium @large", () => {
       })
     );
     await page.goto(fixtureUrl);
-    const script = buildSync({
-      stdin: {
-        resolveDir: process.cwd(),
-        contents: `
+    await loadLayoutFixture(
+      page,
+      `
           import { createElement } from 'react';
           import { createRoot } from 'react-dom/client';
           import Countdown from './components/home/now-minting/NowMintingCountdownActive';
@@ -1678,15 +1706,8 @@ test.describe("Home Page @smoke @medium @large", () => {
           };
           root.render(createElement(Countdown, { countdown }));
           globalThis.addEventListener('show-home-countdown', () => root.render(createElement(Countdown, { countdown, variant: 'home' })));
-        `,
-      },
-      bundle: true,
-      format: "iife",
-      jsx: "automatic",
-      define: { "process.env.NODE_ENV": '"production"', "process.env": "{}" },
-      write: false,
-    });
-    await page.addScriptTag({ content: script.outputFiles[0]!.text });
+        `
+    );
     const timer = page.getByRole("timer");
     await expect(timer).toHaveText(/^12d : 23h : 59m : \d{2}s$/);
     await expect(timer).toHaveCSS(
@@ -2690,7 +2711,16 @@ test.describe("Sidebar language preference", () => {
     await englishTrigger.focus();
     await page.keyboard.press("Enter");
     await expect(automatic).toBeVisible();
-    await expect(choices.getByRole("option")).toHaveCount(13);
+    await expect(choices.getByRole("option")).toHaveCount(37);
+    await expect(
+      choices.getByRole("option", { name: "हिन्दी", exact: true })
+    ).toHaveAttribute("lang", "hi-IN");
+    await page.keyboard.press("End");
+    const uzbek = choices.getByRole("option", {
+      name: "Oʻzbekcha",
+      exact: true,
+    });
+    await expect(uzbek).toBeInViewport({ ratio: 1 });
     await expect
       .poll(async () => {
         const [button, menu] = await Promise.all([
@@ -2708,6 +2738,19 @@ test.describe("Sidebar language preference", () => {
     );
 
     await englishTrigger.click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    const uzbekTrigger = page.getByRole("button", {
+      name: "Til Oʻzbekcha Beta",
+      exact: true,
+    });
+    await expect(uzbekTrigger).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await expect(
+      page.getByRole("heading", { level: 1, name: "6529 haqida" })
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    await uzbekTrigger.click();
+    await expect(uzbek).toHaveAttribute("aria-selected", "true");
     await choices
       .getByRole("option", { name: "Français", exact: true })
       .click();
@@ -2716,6 +2759,22 @@ test.describe("Sidebar language preference", () => {
 
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(frenchHeading).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    const notice = page.getByRole("button", {
+      name: "Traductions en version bêta",
+      exact: true,
+    });
+    await expect(notice).toBeInViewport({ ratio: 1 });
+    await notice.press("Enter");
+    const warning = page.getByRole("dialog", {
+      name: "Traductions en version bêta",
+    });
+    await expect(warning).toBeVisible();
+    await expect(
+      warning.getByRole("button", { name: "Passer à l’anglais (États-Unis)" })
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(warning).toBeHidden();
+    await expect(notice).toBeFocused();
     if (mobile) {
       const opener = page.getByRole("button", {
         name: "Ouvrir le menu",

@@ -1,5 +1,6 @@
 "use client";
 
+import TranslationNotice from "@/components/i18n/DeferredTranslationNotice";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import IconButton from "@/components/utils/button/IconButton";
@@ -11,10 +12,15 @@ import EnvironmentBadge from "@/components/common/EnvironmentBadge";
 
 interface WebSidebarHeaderProps {
   readonly collapsed: boolean;
+  readonly isMobile?: boolean;
   readonly onToggle: () => void;
 }
 
-function WebSidebarHeader({ collapsed, onToggle }: WebSidebarHeaderProps) {
+function WebSidebarHeader({
+  collapsed,
+  onToggle,
+  isMobile = false,
+}: WebSidebarHeaderProps) {
   const locale = useBrowserLocale();
   return (
     <div className="tw-shrink-0">
@@ -35,7 +41,13 @@ function WebSidebarHeader({ collapsed, onToggle }: WebSidebarHeaderProps) {
           />
           <EnvironmentBadge logoOverlay />
         </Link>
+        {!isMobile && !collapsed && (
+          <div className="tw-mr-4">
+            <TranslationNotice locale={locale} />
+          </div>
+        )}
       </div>
+      {!isMobile && collapsed && <TranslationNotice locale={locale} compact />}
       {/* Position against the full-height WebSidebar, not the logo header. */}
       <IconButton
         type="button"
