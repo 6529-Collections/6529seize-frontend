@@ -58,6 +58,41 @@ export function ValidatorSection({
   );
 }
 
+export function ValidatorTableScroll({
+  sectionId,
+  children,
+}: {
+  readonly sectionId: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div
+      role="group"
+      aria-labelledby={`${sectionId}-heading`}
+      tabIndex={0}
+      className="tw-no-scrollbar tw-overflow-x-auto tw-overscroll-x-contain tw-whitespace-nowrap focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+      onKeyDown={(event) => {
+        const viewport = event.currentTarget;
+        if (
+          event.target !== viewport ||
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          viewport.scrollWidth <= viewport.clientWidth
+        )
+          return;
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+          event.preventDefault();
+          viewport.scrollBy({ left: event.key === "ArrowRight" ? 40 : -40 });
+        }
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
 type Props = {
   readonly record: ValidatorSnapshot;
   readonly cache: readonly unknown[];
@@ -82,7 +117,7 @@ function Awards({ items }: { readonly items: readonly ValidatorKey[] }) {
     <table
       role="table"
       aria-labelledby={`${awardsSectionId}-heading`}
-      className="tw-block tw-w-full tw-border-collapse tw-text-left tw-text-sm tw-tabular-nums tw-text-iron-300 @2xl:tw-table"
+      className="tw-block tw-w-full tw-min-w-max tw-border-collapse tw-text-left tw-text-sm tw-tabular-nums tw-text-iron-300 @2xl:tw-table"
     >
       <thead
         role="rowgroup"
@@ -404,7 +439,9 @@ export default function ValidatorDetails({ record, cache, refresh }: Props) {
         heading={t(locale, "identityPage.validators.awards")}
       >
         <p className={text}>{t(locale, "identityPage.validators.units")}</p>
-        <Awards items={record.keys} />
+        <ValidatorTableScroll sectionId={awardsSectionId}>
+          <Awards items={record.keys} />
+        </ValidatorTableScroll>
       </ValidatorSection>
       <ValidatorSection
         id="validator-days"

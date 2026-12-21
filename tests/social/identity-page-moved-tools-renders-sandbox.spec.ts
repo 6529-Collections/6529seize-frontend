@@ -1650,13 +1650,13 @@ for (const width of WIDTHS) {
       const layout = await page
         .getByRole("region", overview)
         .evaluate((section) => {
-          const table = section.querySelector("table");
+          const viewport = section.querySelector('[role="group"]');
           const wallet = section.querySelector("dl");
           const icon = section.querySelector("img");
-          const share = table?.querySelector("tbody td");
-          if (!table || !wallet || !icon || !share)
+          const share = viewport?.querySelector("tbody td");
+          if (!viewport || !wallet || !icon || !share)
             throw new Error("Missing validator overview");
-          const bounds = table.getBoundingClientRect();
+          const bounds = viewport.getBoundingClientRect();
           const details = wallet.getBoundingClientRect();
           const text = document.createRange();
           text.selectNodeContents(share);
@@ -1677,6 +1677,28 @@ for (const width of WIDTHS) {
       expect(layout.rightGap).toBeLessThan(1);
       if (!width.mobile) expect(layout.shareOffset).toBeLessThan(1);
       const awards = page.getByRole("region", { name: "Awards" });
+      if (width.viewport.width === 320) {
+        for (const section of [page.getByRole("region", overview), awards]) {
+          const viewport = section.getByRole("group");
+          await expect(viewport).toHaveCSS("overflow-x", "auto");
+          await expect(viewport).toHaveCSS("scrollbar-width", "none");
+          await expect(viewport.getByRole("table")).toHaveCSS(
+            "white-space",
+            "nowrap"
+          );
+          await viewport.press("ArrowRight");
+          await expect
+            .poll(() => viewport.evaluate((el) => el.scrollLeft))
+            .toBeGreaterThan(0);
+          await viewport.press("ArrowLeft");
+          await expect
+            .poll(() => viewport.evaluate((el) => el.scrollLeft))
+            .toBe(0);
+          expect(
+            await section.evaluate((el) => el.scrollWidth - el.clientWidth)
+          ).toBeLessThanOrEqual(1);
+        }
+      }
       const awardsTable = awards.getByRole("table", { name: "Awards" });
       const award = awardsTable.getByRole("cell", { name: "122,050.99" });
       await expect(award.getByText("Last settled award")).toBeVisible({

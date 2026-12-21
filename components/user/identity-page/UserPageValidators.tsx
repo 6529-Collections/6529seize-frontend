@@ -15,6 +15,7 @@ import {
 import ValidatorDetails, {
   RefreshWarning,
   ValidatorSection,
+  ValidatorTableScroll,
   useValidatorRetry,
 } from "./ValidatorDetails";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
@@ -30,6 +31,8 @@ import { identityName } from "./identityName";
 import { readsChain } from "./useIdentityChain";
 
 type IdentityChainSummary = ReturnType<typeof useIdentityChainSummary>;
+
+const validatorsSectionId = "identity-validators";
 
 /** What the Validators card says while the chain has no answer, else null. */
 function validatorsState({
@@ -91,8 +94,8 @@ function ValidatorList({
   readonly name: string;
 }) {
   const locale = useBrowserLocale();
-  const valueColumn = "@[6rem]:tw-pl-1 @[15rem]:tw-pl-3 @sm:tw-pl-8";
-  const shareColumn = `${valueColumn} tw-text-right @[15rem]:tw-whitespace-nowrap @lg:tw-pl-0 @lg:tw-text-center`;
+  const valueColumn = "tw-pl-6 @sm:tw-pl-8";
+  const shareColumn = `${valueColumn} tw-text-right @lg:tw-pl-0 @lg:tw-text-center`;
   const count = list.length;
   const countKey =
     count === 1
@@ -137,63 +140,63 @@ function ValidatorList({
         )}
       </div>
       {count > 0 && (
-        <table className="tw-w-full tw-border-collapse tw-text-right tw-text-sm tw-tabular-nums tw-text-iron-300 @[15rem]:[overflow-wrap:normal]">
-          <caption className="tw-sr-only">
-            {t(locale, "identityPage.validators.listLabel", { name })}
-          </caption>
-          <thead>
-            <tr className="tw-text-xs tw-text-iron-500">
-              <th
-                scope="col"
-                className="tw-pb-2.5 tw-text-left tw-font-medium @lg:tw-w-[40%]"
-              >
-                {t(locale, "identityPage.validators.code")}
-              </th>
-              <th
-                scope="col"
-                className={`${shareColumn} tw-pb-2.5 tw-font-medium @[15rem]:tw-w-px @lg:tw-w-1/5`}
-              >
-                {t(locale, "identityPage.validators.share")}
-              </th>
-              <th
-                scope="col"
-                className={`${valueColumn} tw-pb-2.5 tw-text-right tw-font-medium @sm:tw-w-px @sm:tw-whitespace-nowrap @lg:tw-w-[40%]`}
-              >
-                {t(locale, "identityPage.validators.since")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((validator) => (
-              <tr
-                key={validator.id}
-                className="tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06]"
-              >
+        <ValidatorTableScroll sectionId={validatorsSectionId}>
+          <table className="tw-w-full tw-border-collapse tw-text-right tw-text-sm tw-tabular-nums tw-text-iron-300">
+            <caption className="tw-sr-only">
+              {t(locale, "identityPage.validators.listLabel", { name })}
+            </caption>
+            <thead>
+              <tr className="tw-text-xs tw-text-iron-500">
                 <th
-                  scope="row"
-                  className="tw-py-4 tw-text-left tw-font-semibold"
+                  scope="col"
+                  className="tw-pb-2.5 tw-text-left tw-font-medium @lg:tw-w-[40%]"
                 >
-                  {validator.code}
+                  {t(locale, "identityPage.validators.code")}
                 </th>
-                <td
-                  className={`${shareColumn} tw-py-4 tw-font-semibold tw-text-iron-100`}
+                <th
+                  scope="col"
+                  className={`${shareColumn} tw-w-px tw-pb-2.5 tw-font-medium @lg:tw-w-1/5`}
                 >
-                  {formatNumber(locale, validator.sharePercent / 100, {
-                    style: "percent",
-                    maximumFractionDigits: 2,
-                  })}
-                </td>
-                <td
-                  className={`${valueColumn} tw-py-4 @sm:tw-whitespace-nowrap`}
+                  {t(locale, "identityPage.validators.share")}
+                </th>
+                <th
+                  scope="col"
+                  className={`${valueColumn} tw-w-px tw-pb-2.5 tw-text-right tw-font-medium @lg:tw-w-[40%]`}
                 >
-                  {validator.sinceMs === null
-                    ? "—"
-                    : weekdayDate(locale, validator.sinceMs)}
-                </td>
+                  {t(locale, "identityPage.validators.since")}
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {list.map((validator) => (
+                <tr
+                  key={validator.id}
+                  className="tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06]"
+                >
+                  <th
+                    scope="row"
+                    className="tw-py-4 tw-text-left tw-font-semibold"
+                  >
+                    {validator.code}
+                  </th>
+                  <td
+                    className={`${shareColumn} tw-py-4 tw-font-semibold tw-text-iron-100`}
+                  >
+                    {formatNumber(locale, validator.sharePercent / 100, {
+                      style: "percent",
+                      maximumFractionDigits: 2,
+                    })}
+                  </td>
+                  <td className={`${valueColumn} tw-py-4`}>
+                    {validator.sinceMs === null
+                      ? "—"
+                      : weekdayDate(locale, validator.sinceMs)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ValidatorTableScroll>
       )}
     </div>
   );
@@ -203,7 +206,7 @@ function Overview({ children }: { readonly children: ReactNode }) {
   const locale = useBrowserLocale();
   return (
     <ValidatorSection
-      id="identity-validators"
+      id={validatorsSectionId}
       heading={t(locale, "identityPage.validators.heading")}
     >
       {children}
