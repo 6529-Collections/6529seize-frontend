@@ -408,6 +408,34 @@ describe("DesktopUpdatePanel", () => {
     }
   );
 
+  it("keeps a slow failed attempt when the host reports the failure later", async () => {
+    jest.useFakeTimers({ now: Date.parse("2027-01-15T08:07:14.000Z") });
+    try {
+      installAutoHost(STATES.U2);
+      const { rerender } = render(
+        <DesktopUpdatePanel state={parsed("U2")} locale="en-US" />
+      );
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      await user.click(screen.getByRole("button", { name: "Check now" }));
+      await act(async () => jest.advanceTimersByTime(500));
+
+      await act(async () => updater.onUpdateError.mock.calls[0]?.[0]());
+      const time = screen.getByText(/^Last attempt/).getAttribute("datetime");
+      expect(time).toBe("2027-01-15T08:07:14.500Z");
+
+      rerender(<DesktopUpdatePanel state={parsed("U3")} locale="en-US" />);
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Select “Check now” to retry."
+      );
+      expect(screen.getByText(/^Last attempt/)).toHaveAttribute(
+        "datetime",
+        time
+      );
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it.each([
     ["en-US", "Check now", "Select “Check now” to retry."],
     ["en-GB", "Check now", "Select “Check now” to retry."],
@@ -430,6 +458,9 @@ describe("DesktopUpdatePanel", () => {
     "names the check button in %s retry feedback alongside the host's error",
     async (locale, action, retryMessage) => {
       installAutoHost(STATES.U2);
+      jest
+        .spyOn(Date, "now")
+        .mockReturnValue(Date.parse("2027-01-15T08:07:14Z"));
       const { rerender } = render(
         <DesktopUpdatePanel state={parsed("U2")} locale={locale} />
       );

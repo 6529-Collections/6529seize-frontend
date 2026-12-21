@@ -29,6 +29,7 @@ import {
   checkDesktopUpdateNow,
   getLastDesktopManualCheck,
   getServerLastDesktopManualCheck,
+  matchDesktopManualCheck,
   recordDesktopManualCheck,
   setDesktopUpdateSettings,
   subscribeDesktopManualCheck,
@@ -180,12 +181,7 @@ function useUpdateCheck(state: DesktopUpdateState, updating: boolean) {
     void Promise.all([request, waitForUpdateCheckFeedback()]).then(
       ([check]) => {
         const checkedState = latestState.current;
-        // The host can report the check failure after the result event.
-        recordDesktopManualCheck(
-          check.result === "failed" && checkedState.id === "U3"
-            ? { ...check, state: checkedState }
-            : check
-        );
+        recordDesktopManualCheck(check, checkedState);
         setCompleted(
           check.result === "failed"
             ? null
@@ -222,12 +218,15 @@ function UpdateStatusCard({
   );
   const feedCheckedAt =
     state.checkedAt === null ? null : state.checkedAt * 1000;
+  const matchingCheck =
+    manualCheck && matchDesktopManualCheck(manualCheck, state);
   const latestManualCheck =
-    manualCheck &&
-    (manualCheck.state === state ||
-      (manualCheck.result !== "failed" &&
-        (feedCheckedAt === null || manualCheck.completedAt >= feedCheckedAt)))
-      ? manualCheck
+    matchingCheck &&
+    (matchingCheck.result === "failed" ||
+      matchingCheck.state === state ||
+      feedCheckedAt === null ||
+      matchingCheck.completedAt >= feedCheckedAt)
+      ? matchingCheck
       : null;
   const checkedAt = latestManualCheck?.completedAt ?? feedCheckedAt;
   const checkFailed = latestManualCheck?.result === "failed";
