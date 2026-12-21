@@ -1,6 +1,9 @@
 "use client";
 
 import { AuthContext } from "@/components/auth/Auth";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-drop-controls";
 import { useMyStreamActions } from "@/contexts/wave/MyStreamContext";
 import type { DropRateChangeRequest } from "@/entities/IDrop";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
@@ -58,6 +61,7 @@ export default function DropListItemRateGiveSubmit({
   readonly onSuccessfulRateChange: () => void;
   readonly isMobile?: boolean | undefined;
 }) {
+  const locale = useBrowserLocale();
   const auth = useContext(AuthContext);
   const { setToast, connectedProfile, activeProfileProxy } = auth;
   const { hasProfileSession, isSessionActive, requestAuth } =
@@ -114,7 +118,7 @@ export default function DropListItemRateGiveSubmit({
       }
       setToast({
         type: "error",
-        title: "Couldn't submit your rating.",
+        title: t(locale, "waveDropControls.ratingSubmitFailed"),
         description:
           chainIdentityPointer(DEFAULT_LOCALE, error) ??
           chainWriteFailure(DEFAULT_LOCALE, error, "Please try again."),

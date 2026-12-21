@@ -114,7 +114,7 @@ export function DeployContract({
         </div>
       )}
       <div className="tw-mt-4">
-        <StepRunner
+        <StepRunner protectCreation
           steps={steps}
           context={context}
           disabled={!existing && name.trim().length === 0}
@@ -186,7 +186,7 @@ export function DeployEditionsContract({
         {t(locale, "streamSepolia.contract.editionsHelp", { name: oneOfOne.name })}
       </p>
       <div className="tw-mt-4">
-        <StepRunner steps={steps} context={context} startLabel={t(locale, "streamSepolia.contract.editionsStart")} />
+        <StepRunner protectCreation steps={steps} context={context} startLabel={t(locale, "streamSepolia.contract.editionsStart")} />
       </div>
     </section>
   );

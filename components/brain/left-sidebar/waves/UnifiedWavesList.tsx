@@ -146,7 +146,7 @@ const UnifiedWavesList: React.FC<UnifiedWavesListProps> = ({
                 icon={faPlus}
                 className="tw-size-3.5 tw-flex-shrink-0"
               />
-              <span>Create Wave</span>
+              <span>{t(locale, "waves.create.dialog.waveTitle")}</span>
             </Button>
           </div>
         )}

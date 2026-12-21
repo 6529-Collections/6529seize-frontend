@@ -1,3 +1,5 @@
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import {
   ArrowTopRightOnSquareIcon,
   XMarkIcon,
@@ -33,6 +35,9 @@ export default function DistributionSection({
   summariesRefreshNonce: number;
 }>) {
   const locale = useBrowserLocale();
+  const totalLabel = t(locale, "dropForge.distribution.totalLabel");
+  const airdropLabel = t(locale, "dropForge.distribution.airdropLabel");
+  const allowlistLabel = t(locale, "dropForge.distribution.allowlistLabel");
   const [photos, setPhotos] = useState<DistributionPhoto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -350,12 +355,12 @@ export default function DistributionSection({
   return (
     <div>
       <h3 className="tw-mb-3 tw-text-base tw-font-medium tw-text-iron-100">
-        Photos
+        {t(locale, "dropForge.distribution.photosHeading")}
       </h3>
 
       {loading && (
         <p className="tw-mb-0 tw-text-sm tw-text-iron-400">
-          Loading distribution photos…
+          {t(locale, "dropForge.distribution.loadingDistributionPhotos")}
         </p>
       )}
 
@@ -367,7 +372,7 @@ export default function DistributionSection({
 
       {!loading && !error && photos.length === 0 && (
         <p className="tw-mb-0 tw-text-sm tw-text-iron-300">
-          No Distribution photos found
+          {t(locale, "dropForge.distribution.noDistributionPhotosFound")}
         </p>
       )}
 
@@ -430,24 +435,24 @@ export default function DistributionSection({
 
         <div className="tw-space-y-2">
           <h3 className="tw-mb-0 tw-text-base tw-font-medium tw-text-iron-100">
-            Artist and Team
+            {t(locale, "dropForge.distribution.artistAndTeamHeading")}
           </h3>
           <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-3 md:tw-gap-3">
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Artist
+                {t(locale, "dropForge.manualCategory.artist")}
               </p>
               {renderAggregatedAirdropSummaryBox("artist")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Team
+                {t(locale, "dropForge.manualCategory.team")}
               </p>
               {renderAggregatedAirdropSummaryBox("team")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Total
+                {totalLabel}
               </p>
               {renderTeamArtistTotalSummaryBox()}
             </div>
@@ -456,24 +461,24 @@ export default function DistributionSection({
 
         <div className="tw-space-y-2">
           <h3 className="tw-mb-0 tw-text-base tw-font-medium tw-text-iron-100">
-            Phase 0
+            {t(locale, "dropForge.settings.helpPhase0")}
           </h3>
           <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-3 md:tw-gap-3">
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Airdrop
+                {airdropLabel}
               </p>
               {renderPhaseSummaryBox("phase0")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Allowlist
+                {allowlistLabel}
               </p>
               {renderAllowlistSummaryBox("phase0")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Total
+                {totalLabel}
               </p>
               {renderPhaseTotalSummaryBox("phase0")}
             </div>
@@ -482,24 +487,24 @@ export default function DistributionSection({
 
         <div className="tw-space-y-2">
           <h3 className="tw-mb-0 tw-text-base tw-font-medium tw-text-iron-100">
-            Phase 1
+            {t(locale, "dropForge.settings.helpPhase1")}
           </h3>
           <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-3 md:tw-gap-3">
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Airdrop
+                {airdropLabel}
               </p>
               {renderPhaseSummaryBox("phase1")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Allowlist
+                {allowlistLabel}
               </p>
               {renderAllowlistSummaryBox("phase1")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Total
+                {totalLabel}
               </p>
               {renderPhaseTotalSummaryBox("phase1")}
             </div>
@@ -508,24 +513,24 @@ export default function DistributionSection({
 
         <div className="tw-space-y-2">
           <h3 className="tw-mb-0 tw-text-base tw-font-medium tw-text-iron-100">
-            Phase 2
+            {t(locale, "dropForge.settings.helpPhase2")}
           </h3>
           <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-3 md:tw-gap-3">
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Airdrop
+                {airdropLabel}
               </p>
               {renderPhaseSummaryBox("phase2")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Allowlist
+                {allowlistLabel}
               </p>
               {renderAllowlistSummaryBox("phase2")}
             </div>
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Total
+                {totalLabel}
               </p>
               {renderPhaseTotalSummaryBox("phase2")}
             </div>
@@ -534,12 +539,12 @@ export default function DistributionSection({
 
         <div className="tw-space-y-2">
           <h3 className="tw-mb-0 tw-text-base tw-font-medium tw-text-iron-100">
-            Public Phase
+            {t(locale, "dropForge.distribution.publicPhaseHeading")}
           </h3>
           <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-3 md:tw-gap-3">
             <div className="tw-space-y-3">
               <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-                Airdrop
+                {airdropLabel}
               </p>
               {renderPhaseSummaryBox("public")}
             </div>
@@ -559,6 +564,8 @@ function DistributionPhotoLightbox({
   photoFileName: string;
   onClose: () => void;
 }>) {
+  const uiLocale = useBrowserLocale();
+
   useEffect(() => {
     if (!photo) return;
     const previousOverflow = document.body.style.overflow;
@@ -581,7 +588,7 @@ function DistributionPhotoLightbox({
     <div className="tailwind-scope tw-fixed tw-inset-0 tw-z-[1000] tw-flex tw-items-center tw-justify-center">
       <button
         type="button"
-        aria-label="Close photo lightbox"
+        aria-label={t(uiLocale, "dropForge.closePhotoLightboxAction")}
         tabIndex={-1}
         onClick={onClose}
         className="tw-absolute tw-inset-0 tw-border-0 tw-bg-black/85 tw-p-0"
@@ -599,7 +606,9 @@ function DistributionPhotoLightbox({
             href={photo.link}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`Open distribution photo ${photoFileName} in new tab`}
+            aria-label={t(uiLocale, "dropForge.openDistributionPhotoNewTab", {
+              name: `${photoFileName}`,
+            })}
             className="tw-pointer-events-auto tw-inline-flex tw-h-9 tw-w-9 tw-items-center tw-justify-center tw-rounded-md tw-bg-iron-900/90 tw-text-iron-100 tw-no-underline tw-transition-colors hover:tw-bg-iron-800 hover:tw-text-iron-50 focus-visible:tw-outline-none focus-visible:tw-ring-1 focus-visible:tw-ring-iron-500"
           >
             <ArrowTopRightOnSquareIcon className="tw-h-5 tw-w-5" />
@@ -607,7 +616,7 @@ function DistributionPhotoLightbox({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close image preview"
+            aria-label={t(uiLocale, "dropForge.closeImagePreviewAction")}
             className="tw-pointer-events-auto tw-inline-flex tw-h-9 tw-w-9 tw-items-center tw-justify-center tw-rounded-md tw-border-0 tw-bg-iron-900/90 tw-text-iron-100 tw-transition-colors hover:tw-bg-iron-800 hover:tw-text-iron-50 focus-visible:tw-outline-none focus-visible:tw-ring-1 focus-visible:tw-ring-iron-500"
           >
             <XMarkIcon className="tw-h-5 tw-w-5" />

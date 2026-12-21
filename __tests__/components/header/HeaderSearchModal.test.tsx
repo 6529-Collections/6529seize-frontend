@@ -12,10 +12,12 @@ import type {
   HeaderSearchWave,
 } from "@/components/header/header-search/HeaderSearchModalItem";
 import type { SidebarSection } from "@/components/navigation/navTypes";
+import * as dictionaries from "@/i18n/localeDictionaries";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { commonApiFetch } from "@/services/api/common-api";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import React from "react";
 import { DEFAULT_DROP_FORGE_PERMISSIONS } from "../../helpers/dropForgePermissions";
 
@@ -309,11 +311,8 @@ function setup(options: SetupOptions = {}) {
   capacitorMock.mockReturnValue({ isIos: false });
   if (useActualSidebarSections) {
     useSidebarSectionsMock.mockImplementation(
-      (appWalletsSupported: boolean, hideNftPurchasing: boolean) =>
-        actualSidebarHooks.useSidebarSections(
-          appWalletsSupported,
-          hideNftPurchasing
-        )
+      (...args: Parameters<typeof actualSidebarHooks.useSidebarSections>) =>
+        actualSidebarHooks.useSidebarSections(...args)
     );
   } else {
     useSidebarSectionsMock.mockReturnValue(sidebarSections);
@@ -460,9 +459,8 @@ describe("HeaderSearchModal", () => {
       term: "abc",
       enabled: false,
     });
-    expect(
-      screen.getByRole("heading", { name: "Profiles" })
-    ).toBeInTheDocument();
+    const profiles = screen.getByRole("group", { name: "Profiles" });
+    expect(within(profiles).getByText("Profiles")).toBeVisible();
     expect(screen.getAllByTestId("item").length).toBeGreaterThan(0);
     expect(input).toHaveAttribute(
       "aria-controls",
@@ -599,7 +597,8 @@ describe("HeaderSearchModal", () => {
     const input = getSearchInput();
     fireEvent.change(input, { target: { value: "Delegation" } });
 
-    expect(screen.getByRole("heading", { name: "Pages" })).toBeInTheDocument();
+    const pages = screen.getByRole("group", { name: "Pages" });
+    expect(within(pages).getByText("Pages")).toBeVisible();
     const renderedItems = screen
       .getAllByTestId("item")
       .map((element) => element.textContent ?? "");
@@ -681,6 +680,84 @@ describe("HeaderSearchModal", () => {
       ).toHaveAttribute("href", "/desktop");
     }
   );
+
+  const networkPage = {
+    title: "Estado de la red",
+    href: "/network/health",
+    breadcrumbs: ["Acerca de", "Red y reputación"],
+  };
+  it.each([
+    { query: "Estado de la red", ...networkPage },
+    { query: "Network Health", ...networkPage },
+    { query: "Network & Reputation Network Health", ...networkPage },
+    {
+      query: "Notifications",
+      title: "Notificaciones",
+      href: "/notifications",
+      breadcrumbs: ["Cuenta"],
+    },
+    {
+      query: "Join 6529",
+      title: "Unirse a 6529",
+      href: "/join-6529",
+      breadcrumbs: ["Principal"],
+    },
+  ])(
+    "finds a unique localized page for $query",
+    async ({ query, title, href, breadcrumbs }) => {
+      await loadLocaleMessages("es-ES");
+      const languages = jest
+        .spyOn(navigator, "languages", "get")
+        .mockReturnValue(["es-ES"]);
+      try {
+        setup({ selectedCategory: "PAGES", useActualSidebarSections: true });
+        fireEvent.change(screen.getByRole("combobox"), {
+          target: { value: query },
+        });
+        const link = await screen.findByRole("link", { name: title });
+        expect(link).toHaveAttribute("href", href);
+        expect(link.closest('[data-testid="item"]')?.textContent).toContain(
+          `"breadcrumbs":${JSON.stringify(breadcrumbs)}`
+        );
+        expect(screen.queryByRole("link", { name: "Validador" })).toBeNull();
+      } finally {
+        languages.mockRestore();
+      }
+    }
+  );
+
+  it("tags missing Spanish page and group entries with the US fallback", async () => {
+    const getDictionary = dictionaries.getLocaleDictionary;
+    const partial = { ...getDictionary("es-ES") };
+    delete partial["about.contents.pages.networkHealth"];
+    delete partial["about.contents.groups.networkReputation"];
+    const lookup = jest
+      .spyOn(dictionaries, "getLocaleDictionary")
+      .mockImplementation((locale) =>
+        locale === "es-ES" ? partial : getDictionary(locale)
+      );
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["es-ES"]);
+    try {
+      setup({ selectedCategory: "PAGES", useActualSidebarSections: true });
+      fireEvent.change(screen.getByRole("combobox"), {
+        target: { value: "Network Health" },
+      });
+      const link = await screen.findByRole("link", { name: "Network Health" });
+      expect(link).toHaveAttribute("href", "/network/health");
+      const result = link.closest('[data-testid="item"]')?.textContent;
+      expect(result).toContain('"titleLocale":"en-US"');
+      expect(result).toContain('"breadcrumbLocale":"es-ES"');
+      expect(result).toContain('"subsectionLocale":"en-US"');
+      expect(result).toContain(
+        '"breadcrumbs":["Acerca de","Network & Reputation"]'
+      );
+    } finally {
+      languages.mockRestore();
+      lookup.mockRestore();
+    }
+  });
 
   it("keeps Validator out of newcomer search navigation", () => {
     autoFlushDebounce = false;
@@ -1161,13 +1238,32 @@ describe("HeaderSearchModal", () => {
     const input = getSearchInput();
     fireEvent.change(input, { target: { value: "faq" } });
 
-    const headings = await screen.findAllByRole("heading", { level: 3 });
-    expect(headings.map((heading) => heading.textContent)).toEqual([
-      "Pages",
-      "NFTs",
-      "Profiles",
-      "Waves",
-    ]);
+    const listbox = await screen.findByRole("listbox", { name: "all results" });
+    expect(listbox).not.toHaveAttribute("aria-owns");
+    const results = within(listbox);
+    const groups = results.getAllByRole("group");
+    const labels = ["Pages", "NFTs", "Profiles", "Waves"];
+    expect(groups).toHaveLength(labels.length);
+    groups.forEach((group, index) => {
+      const label = labels[index]!;
+      expect(group).toHaveAccessibleName(label);
+      expect(within(group).getByText(label)).toBeVisible();
+      expect(within(group).getAllByTestId("item").length).toBeGreaterThan(0);
+    });
+    expect(results.queryByRole("heading")).not.toBeInTheDocument();
+    expect(results.queryByRole("button")).not.toBeInTheDocument();
+    expect(results.getAllByTestId("item")).toEqual(
+      screen.getAllByTestId("item")
+    );
+
+    const actions = screen.getByRole("group", { name: "View all results" });
+    expect(listbox.previousElementSibling).toBe(actions);
+    const expand = within(actions).getByRole("button", {
+      name: "View all Waves",
+    });
+    expand.focus();
+    fireEvent.click(expand);
+    expect(input).toHaveFocus();
   });
 
   it("requests server-ranked profile results", async () => {

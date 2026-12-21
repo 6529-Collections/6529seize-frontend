@@ -1,3 +1,6 @@
+"use client";
+
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   ArrowDownTrayIcon,
   ArrowRightIcon,
@@ -7,11 +10,11 @@ import Link from "next/link";
 
 import ValidatorFold from "@/components/validator-page/ValidatorFold";
 import { CODE } from "@/components/validator-page/validatorStyles";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import type { MessageLocale } from "@/i18n/locales";
 import { t, tRich, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/ai-download";
 import {
-  AI_FIRST_CHAT,
+  getAiFirstChat,
   getAiGuideSystems,
   type AiGuideSystem,
   type AiGuideSystemKey,
@@ -40,10 +43,8 @@ import AiSystemLogo from "./AiSystemLogo";
 import AiTabs from "./AiTabs";
 import { formatAiFileSize } from "./formatAiFileSize";
 
-// Rendered on the server, in the locale the server renders.
-const LOCALE = DEFAULT_LOCALE;
 const FIRST_MODEL = "qwen3-4b-gguf";
-const FIRST_MODEL_SIZE = "2.5 GB";
+const FIRST_MODEL_BYTES = 2_500_000_000;
 // The name of the page's Keys screen, as the app shows it.
 const KEYS_SCREEN = "Keys";
 
@@ -76,9 +77,11 @@ function initialSystem(platform: VisitorPlatform): AiGuideSystemKey {
 }
 
 function DownloadButtons({
+  locale,
   release,
   system,
 }: {
+  readonly locale: MessageLocale;
   readonly release: AiRelease | undefined;
   readonly system: AiGuideSystem;
 }) {
@@ -97,20 +100,20 @@ function DownloadButtons({
     <div className="tw-mt-5 tw-grid tw-gap-2 sm:tw-flex sm:tw-flex-wrap sm:tw-items-center">
       {buttons.some((button) => button.label) && (
         <span className="tw-text-sm tw-text-iron-400 sm:tw-mr-1">
-          {t(LOCALE, "ai.guide.downloadDeb")}
+          {t(locale, "ai.guide.downloadDeb")}
         </span>
       )}
       {buttons.map(({ installer, label }) => {
-        const size = formatAiFileSize(installer.file.size);
+        const size = formatAiFileSize(installer.file.size, locale);
         const text = label
-          ? t(LOCALE, label)
-          : t(LOCALE, "ai.guide.download", { system: system.label });
+          ? t(locale, label)
+          : t(locale, "ai.guide.download", { system: system.label });
         return (
           <a
             key={installer.kind}
             href={getAiDownloadPath(release, installer.file)}
             className={AI_BUTTON}
-            aria-label={t(LOCALE, "ai.download.button.ariaLabel", {
+            aria-label={t(locale, "ai.download.button.ariaLabel", {
               button: text,
               file: installer.file.name,
             })}
@@ -130,9 +133,11 @@ function DownloadButtons({
 }
 
 function SystemPanel({
+  locale,
   release,
   system,
 }: {
+  readonly locale: MessageLocale;
   readonly release: AiRelease | undefined;
   readonly system: AiGuideSystem;
 }) {
@@ -143,7 +148,7 @@ function SystemPanel({
         className={`${AI_CARD} tw-p-5`}
       >
         <h2 id={`needs-${system.key}`} className={AI_H3}>
-          {t(LOCALE, "ai.guide.needs")}
+          {t(locale, "ai.guide.needs")}
         </h2>
         <ul className="tw-m-0 tw-mt-3 tw-flex tw-list-none tw-flex-col tw-gap-2 tw-p-0">
           {system.needs.map((need) => (
@@ -159,53 +164,56 @@ function SystemPanel({
             </li>
           ))}
         </ul>
-        <DownloadButtons release={release} system={system} />
+        <DownloadButtons locale={locale} release={release} system={system} />
       </section>
 
       <section aria-labelledby={`install-${system.key}`}>
         <h2 id={`install-${system.key}`} className={`tw-mb-5 ${AI_H2}`}>
-          {t(LOCALE, "ai.guide.install")}
+          {t(locale, "ai.guide.install")}
         </h2>
         <AiGuideSteps
+          locale={locale}
           steps={system.steps}
           screenshots={{
             placement: (
               <AiScreenshot
+                locale={locale}
                 slot={AI_SCREENSHOTS.placement}
-                alt={t(LOCALE, "ai.guide.placementShot")}
-                caption={t(LOCALE, "ai.guide.placementCaption")}
+                alt={t(locale, "ai.guide.placementShot")}
+                caption={t(locale, "ai.guide.placementCaption")}
               />
             ),
           }}
         />
         <div className="tw-mt-14">
           <h3 className={`tw-mb-2 ${AI_H3}`}>
-            {t(LOCALE, "ai.guide.openAgain")}
+            {t(locale, "ai.guide.openAgain")}
           </h3>
-          <AiStepBody step={system.openAgain} />
+          <AiStepBody locale={locale} step={system.openAgain} />
         </div>
       </section>
 
       <div className="tw-flex tw-flex-col tw-gap-3">
         {system.more && (
           <ValidatorFold small title={system.more.title}>
-            <AiStepBody step={system.more.step} />
+            <AiStepBody locale={locale} step={system.more.step} />
           </ValidatorFold>
         )}
-        <ValidatorFold small title={t(LOCALE, "ai.guide.troubleshooting")}>
+        <ValidatorFold small title={t(locale, "ai.guide.troubleshooting")}>
           <div className="tw-flex tw-flex-col tw-gap-3">
             <p className={`tw-m-0 ${AI_BODY}`}>
-              {t(LOCALE, "ai.guide.troubleshooting.body")}
+              {t(locale, "ai.guide.troubleshooting.body")}
             </p>
             <AiCodeBlock
+              locale={locale}
               code={system.log.code}
               label={system.log.label}
               what={system.log.code}
             />
           </div>
         </ValidatorFold>
-        <ValidatorFold small title={t(LOCALE, "ai.guide.uninstall")}>
-          <AiStepBody step={system.uninstall} />
+        <ValidatorFold small title={t(locale, "ai.guide.uninstall")}>
+          <AiStepBody locale={locale} step={system.uninstall} />
         </ValidatorFold>
       </div>
     </div>
@@ -224,18 +232,20 @@ export default function AiGuidePage({
   readonly release: AiRelease | undefined;
   readonly platform: VisitorPlatform;
 }) {
-  const systems = getAiGuideSystems(release);
+  const locale = useBrowserLocale();
+  const systems = getAiGuideSystems(release, locale);
   return (
     <AiPageFrame
+      locale={locale}
       current="guide"
-      eyebrow={t(LOCALE, "ai.guide.eyebrow")}
+      eyebrow={t(locale, "ai.guide.eyebrow")}
       version={release?.version}
-      title={t(LOCALE, "ai.guide.title")}
-      lead={t(LOCALE, "ai.guide.lead")}
+      title={t(locale, "ai.guide.title")}
+      lead={t(locale, "ai.guide.lead")}
     >
       <div className="tw-mt-10">
         <AiTabs
-          label={t(LOCALE, "ai.guide.tabs")}
+          label={t(locale, "ai.guide.tabs")}
           initial={initialSystem(platform)}
           listClassName="tw-w-full sm:tw-w-auto"
           panelClassName="tw-mt-8"
@@ -243,34 +253,39 @@ export default function AiGuidePage({
             key: system.key,
             label: system.label,
             icon: <AiSystemLogo src={IMAGES[system.key]} size="sm" />,
-            panel: <SystemPanel release={release} system={system} />,
+            panel: (
+              <SystemPanel locale={locale} release={release} system={system} />
+            ),
           }))}
         />
       </div>
 
       <section aria-labelledby="first-chat" className="tw-mt-16">
         <h2 id="first-chat" className={`tw-mb-5 ${AI_H2}`}>
-          {t(LOCALE, "ai.guide.firstChat")}
+          {t(locale, "ai.guide.firstChat")}
         </h2>
-        <AiGuideSteps steps={AI_FIRST_CHAT} />
+        <AiGuideSteps locale={locale} steps={getAiFirstChat(locale)} />
         <div
           className={`${AI_CARD} tw-mt-6 tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-3 tw-gap-y-1 tw-px-5 tw-py-4`}
         >
           <span className="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-primary-300">
-            {t(LOCALE, "ai.guide.tryFirst.title")}
+            {t(locale, "ai.guide.tryFirst.title")}
           </span>
           <code className="tw-font-mono tw-text-[15px] tw-text-iron-50">
             {FIRST_MODEL}
           </code>
           <span className={AI_MUTED}>
-            {t(LOCALE, "ai.guide.tryFirst.body", { size: FIRST_MODEL_SIZE })}
+            {t(locale, "ai.guide.tryFirst.body", {
+              size: formatAiFileSize(FIRST_MODEL_BYTES, locale) ?? "2.5 GB",
+            })}
           </span>
         </div>
         <div className="tw-mt-6 empty:tw-hidden">
           <AiScreenshot
+            locale={locale}
             slot={AI_SCREENSHOTS.firstChat}
-            alt={t(LOCALE, "ai.guide.chatShot")}
-            caption={t(LOCALE, "ai.guide.chatCaption")}
+            alt={t(locale, "ai.guide.chatShot")}
+            caption={t(locale, "ai.guide.chatCaption")}
           />
         </div>
       </section>
@@ -278,18 +293,18 @@ export default function AiGuidePage({
       <div className="tw-mt-16 tw-flex tw-flex-col tw-gap-6 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-pt-8">
         <section aria-labelledby="validator">
           <h2 id="validator" className={`tw-mb-1 ${AI_H3}`}>
-            {t(LOCALE, "ai.guide.validator.title")}
+            {t(locale, "ai.guide.validator.title")}
           </h2>
           <p className={`tw-m-0 tw-max-w-2xl ${AI_MUTED}`}>
-            {t(LOCALE, "ai.guide.validator.body")}
+            {t(locale, "ai.guide.validator.body")}
           </p>
         </section>
         <section aria-labelledby="other-programs">
           <h2 id="other-programs" className={`tw-mb-1 ${AI_H3}`}>
-            {t(LOCALE, "ai.guide.api.title")}
+            {t(locale, "ai.guide.api.title")}
           </h2>
           <p className={`tw-m-0 tw-max-w-2xl ${AI_MUTED}`}>
-            {tRich(LOCALE, "ai.guide.api.body", {
+            {tRich(locale, "ai.guide.api.body", {
               path: (
                 <code key="path" className={CODE}>
                   /v1
@@ -314,9 +329,9 @@ export default function AiGuidePage({
       >
         <span className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1">
           <span className="tw-text-base tw-font-semibold tw-text-iron-50">
-            {t(LOCALE, "ai.guide.next")}
+            {t(locale, "ai.guide.next")}
           </span>
-          <span className={AI_MUTED}>{t(LOCALE, "ai.guide.nextBody")}</span>
+          <span className={AI_MUTED}>{t(locale, "ai.guide.nextBody")}</span>
         </span>
         <ArrowRightIcon
           aria-hidden="true"
@@ -325,7 +340,7 @@ export default function AiGuidePage({
       </Link>
 
       <div className="tw-mt-10">
-        <AiReportProblem />
+        <AiReportProblem locale={locale} />
       </div>
     </AiPageFrame>
   );

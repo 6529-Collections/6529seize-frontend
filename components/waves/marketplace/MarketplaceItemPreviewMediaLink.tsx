@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-link-previews";
 import Image from "next/image";
 import type { ReactNode } from "react";
 
@@ -33,6 +36,8 @@ export default function MarketplaceItemPreviewMediaLink({
   mediaMimeType,
   resolvedPreviewHref,
 }: MarketplaceItemPreviewMediaLinkProps) {
+  const locale = useBrowserLocale();
+
   const href = resolvedPreviewHref.href;
   const isImage = isImageMimeType(mediaMimeType);
   const isVideo = isVideoMimeType(mediaMimeType);
@@ -47,7 +52,7 @@ export default function MarketplaceItemPreviewMediaLink({
     mediaContent = (
       <Image
         src={mediaUrl}
-        alt="Marketplace item media"
+        alt={t(locale, "waveLinkPreviews.marketplaceItemMedia")}
         width={320}
         height={320}
         unoptimized

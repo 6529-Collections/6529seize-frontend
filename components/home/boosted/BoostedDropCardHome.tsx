@@ -1,5 +1,7 @@
 "use client";
 
+import { formatInteger } from "@/i18n/format";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useTimeAgoShort } from "@/hooks/useDisplayTimeZone";
 import { AuthContext } from "@/components/auth/Auth";
 import BoostIcon from "@/components/common/icons/BoostIcon";
@@ -11,7 +13,6 @@ import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
 import { convertApiDropToExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useDropBoostMutation } from "@/hooks/drops/useDropBoostMutation";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import Image from "next/image";
 import Link from "next/link";
@@ -65,6 +66,7 @@ const OPEN_DROP_BUTTON_CLASSES =
 
 const BoostedDropCardChatBoostButton = memo(
   ({ drop }: { readonly drop: ApiDrop }) => {
+    const locale = useBrowserLocale();
     const { connectedProfile } = useContext(AuthContext);
     const { toggleBoost, isPending } = useDropBoostMutation();
 
@@ -76,8 +78,8 @@ const BoostedDropCardChatBoostButton = memo(
     const isBoosted = drop.context_profile_context?.boosted ?? false;
     const canBoost = !!connectedProfile && !drop.id.startsWith("temp-");
     const chatBoostButtonLabel = isBoosted
-      ? t(DEFAULT_LOCALE, "home.boostedDrop.boosted")
-      : t(DEFAULT_LOCALE, "home.boostedDrop.boost");
+      ? t(locale, "home.boostedDrop.boosted")
+      : t(locale, "home.boostedDrop.boost");
 
     const handleBoostClick = useCallback(
       (event: ReactMouseEvent<HTMLButtonElement>) => {
@@ -111,11 +113,11 @@ const BoostedDropCardChatBoostButton = memo(
         }`}
         aria-label={
           isBoosted
-            ? t(DEFAULT_LOCALE, "home.boostedDrop.removeBoostFromDrop", {
-                author: getBoostedDropAuthorLabel(drop.author.handle),
+            ? t(locale, "home.boostedDrop.removeBoostFromDrop", {
+                author: getBoostedDropAuthorLabel(drop.author.handle, locale),
               })
-            : t(DEFAULT_LOCALE, "home.boostedDrop.boostDrop", {
-                author: getBoostedDropAuthorLabel(drop.author.handle),
+            : t(locale, "home.boostedDrop.boostDrop", {
+                author: getBoostedDropAuthorLabel(drop.author.handle, locale),
               })
         }
       >
@@ -147,6 +149,7 @@ const BoostedDropCardHeader = memo(
     readonly remainingBoosts: number;
     readonly totalBoosts: number;
   }) => {
+    const locale = useBrowserLocale();
     const timeAgoShort = useTimeAgoShort();
     if (isChatVariant) {
       return (
@@ -161,11 +164,11 @@ const BoostedDropCardHeader = memo(
               />
             </span>
             <span className="tw-truncate tw-text-[11px] tw-font-semibold tw-uppercase tw-leading-5 tw-tracking-wide tw-text-iron-300">
-              {t(DEFAULT_LOCALE, "home.boostedDrop.badge")}
+              {t(locale, "home.boostedDrop.badge")}
             </span>
           </div>
           <span className="tw-flex tw-flex-shrink-0 tw-items-center tw-rounded-full tw-border tw-border-solid tw-border-iron-800 tw-bg-black/30 tw-px-2 tw-py-1 tw-text-[11px] tw-font-medium tw-leading-4 tw-text-iron-400">
-            {getBoostedDropBoostLabel(totalBoosts)}
+            {getBoostedDropBoostLabel(totalBoosts, locale)}
           </span>
         </div>
       );
@@ -182,7 +185,7 @@ const BoostedDropCardHeader = memo(
         </div>
         <div
           className={`${PILL_CLASSES} tw-gap-0.5 sm:tw-ml-auto`}
-          aria-label={getBoostedDropBoostLabel(totalBoosts)}
+          aria-label={getBoostedDropBoostLabel(totalBoosts, locale)}
         >
           {Array.from({ length: fireIconsToShow }).map((_, index) => (
             <BoostIcon
@@ -195,7 +198,7 @@ const BoostedDropCardHeader = memo(
           ))}
           {remainingBoosts > 0 && (
             <span className="tw-ml-1 tw-text-[10px] tw-font-bold tw-tabular-nums tw-leading-4 tw-text-iron-50">
-              +{remainingBoosts}
+              +{formatInteger(locale, remainingBoosts)}
             </span>
           )}
         </div>
@@ -221,52 +224,55 @@ const BoostedDropCardFooter = memo(
     readonly waveHref: string;
     readonly waveName: string;
     readonly wavePicture: string | null | undefined;
-  }) => (
-    <div className={FOOTER_CLASSES}>
-      <Link
-        data-home-action="Open artist profile"
-        href={author.handle ? `/${author.handle}` : "#"}
-        onClick={(event) => event.stopPropagation()}
-        className={PROFILE_LINK_CLASSES}
-        aria-label={t(DEFAULT_LOCALE, "home.boostedDrop.viewAuthor", {
-          author: getBoostedDropAuthorLabel(author.handle),
-        })}
-      >
-        <ProfileAvatar
-          pfpUrl={author.pfp}
-          alt=""
-          size={ProfileBadgeSize.SMALL}
-        />
-        <span className="tw-break-words tw-text-sm tw-font-medium tw-text-iron-50">
-          {getBoostedDropAuthorLabel(author.handle)}
-        </span>
-      </Link>
-
-      {isChatVariant ? (
-        <BoostedDropCardChatBoostButton drop={drop} />
-      ) : (
+  }) => {
+    const locale = useBrowserLocale();
+    return (
+      <div className={FOOTER_CLASSES}>
         <Link
-          data-home-action="Open wave"
-          href={waveHref}
+          data-home-action="Open artist profile"
+          href={author.handle ? `/${author.handle}` : "#"}
           onClick={(event) => event.stopPropagation()}
-          className={WAVE_LINK_CLASSES}
+          className={PROFILE_LINK_CLASSES}
+          aria-label={t(locale, "home.boostedDrop.viewAuthor", {
+            author: getBoostedDropAuthorLabel(author.handle, locale),
+          })}
         >
-          <span className="tw-break-words tw-text-[11px] tw-font-medium tw-text-iron-400 tw-transition-colors tw-duration-200 tw-ease-out group-focus-visible/wave:tw-text-white desktop-hover:group-hover/wave:tw-text-white motion-reduce:tw-transition-none">
-            {waveName}
+          <ProfileAvatar
+            pfpUrl={author.pfp}
+            alt=""
+            size={ProfileBadgeSize.SMALL}
+          />
+          <span className="tw-break-words tw-text-sm tw-font-medium tw-text-iron-50">
+            {getBoostedDropAuthorLabel(author.handle, locale)}
           </span>
-          {wavePicture && (
-            <Image
-              src={getScaledImageUri(wavePicture, ImageScale.W_AUTO_H_50)}
-              alt=""
-              width={20}
-              height={20}
-              className="tw-size-5 tw-shrink-0 tw-rounded-full tw-object-cover tw-ring-1 tw-ring-white/10"
-            />
-          )}
         </Link>
-      )}
-    </div>
-  )
+
+        {isChatVariant ? (
+          <BoostedDropCardChatBoostButton drop={drop} />
+        ) : (
+          <Link
+            data-home-action="Open wave"
+            href={waveHref}
+            onClick={(event) => event.stopPropagation()}
+            className={WAVE_LINK_CLASSES}
+          >
+            <span className="tw-break-words tw-text-[11px] tw-font-medium tw-text-iron-400 tw-transition-colors tw-duration-200 tw-ease-out group-focus-visible/wave:tw-text-white desktop-hover:group-hover/wave:tw-text-white motion-reduce:tw-transition-none">
+              {waveName}
+            </span>
+            {wavePicture && (
+              <Image
+                src={getScaledImageUri(wavePicture, ImageScale.W_AUTO_H_50)}
+                alt=""
+                width={20}
+                height={20}
+                className="tw-size-5 tw-shrink-0 tw-rounded-full tw-object-cover tw-ring-1 tw-ring-white/10"
+              />
+            )}
+          </Link>
+        )}
+      </div>
+    );
+  }
 );
 
 BoostedDropCardFooter.displayName = "BoostedDropCardFooter";
@@ -300,12 +306,13 @@ BoostedDropCardOpenButton.displayName = "BoostedDropCardOpenButton";
 
 const BoostedDropCardHome = memo(
   ({ drop, onClick, variant = "home" }: BoostedDropCardHomeProps) => {
+    const locale = useBrowserLocale();
     const part = drop.parts[0];
     const { author, wave, boosts } = drop;
     const fireIconsToShow = Math.min(boosts, MAX_FIRE_ICONS);
     const remainingBoosts = Math.max(boosts - MAX_FIRE_ICONS, 0);
     const isChatVariant = variant === "chat";
-    const openDropLabel = getBoostedDropOpenLabel(author.handle);
+    const openDropLabel = getBoostedDropOpenLabel(author.handle, locale);
     const waveHref = getWaveRoute({
       waveId: wave.id,
       isDirectMessage: false,

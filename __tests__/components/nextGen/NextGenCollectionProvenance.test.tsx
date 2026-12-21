@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import NextGenCollectionProvenance, {
   NextGenCollectionProvenanceRow,
 } from "@/components/nextGen/collections/collectionParts/NextGenCollectionProvenance";
+import { NULL_ADDRESS } from "@/constants/constants";
 import type { NextGenCollection, NextGenLog } from "@/entities/INextgen";
 
 jest.mock("next/image", () => ({
@@ -52,6 +53,23 @@ const log: NextGenLog = {
 function setup(response = { count: 25, page: 1, next: null, data: [log] }) {
   (commonApiFetch as jest.Mock).mockResolvedValue(response);
   return render(<NextGenCollectionProvenance collection={collection} />);
+}
+
+function provenanceRow(entry: NextGenLog) {
+  return (
+    <table>
+      <tbody>
+        <NextGenCollectionProvenanceRow collection={collection} log={entry} />
+      </tbody>
+    </table>
+  );
+}
+
+function expectAddressLink(label: string, display: string, address: string) {
+  const link = screen.getByRole("link", { name: display });
+  expect(link).toHaveAttribute("href", `/${address}`);
+  const term = screen.getByText(label, { selector: "dt" });
+  expect(term.closest("dl")).toContainElement(link);
 }
 
 describe("NextGenCollectionProvenance", () => {
@@ -176,26 +194,41 @@ describe("NextGenCollectionProvenance", () => {
       to_address: "0xto",
       to_display: "To",
     };
-    const { container, rerender } = render(
-      <NextGenCollectionProvenanceRow
-        collection={collection}
-        log={transactionLog}
-      />
-    );
+    const { container, rerender } = render(provenanceRow(transactionLog));
 
     expect(container.querySelector("details")).not.toBeInTheDocument();
-    expect(container).toHaveTextContent("from From");
-    expect(container).toHaveTextContent("to To");
+    expectAddressLink("From", "From", transactionLog.from_address);
+    expectAddressLink("To", "To", transactionLog.to_address);
 
-    rerender(
-      <NextGenCollectionProvenanceRow
-        collection={collection}
-        log={{ ...transactionLog, log: "Metadata updated" }}
-      />
-    );
+    rerender(provenanceRow({ ...transactionLog, log: "Metadata updated" }));
 
     expect(container.querySelector("details")).toBeInTheDocument();
     expect(container).toHaveTextContent("Metadata updated");
+  });
+
+  it("labels Japanese wallet links and omits the mint source", () => {
+    const languages = jest.spyOn(navigator, "languages", "get");
+    languages.mockReturnValue(["ja-JP"]);
+    try {
+      const transfer = {
+        ...log,
+        log: "Coll #5",
+        from_address: "0x1234567890123456789012345678901234567890",
+        from_display: " ",
+        to_address: "0xto",
+        to_display: "Alice",
+      };
+      const { rerender } = render(provenanceRow(transfer));
+      expectAddressLink("差出人", "0x1234...7890", transfer.from_address);
+      expectAddressLink("宛先", "Alice", transfer.to_address);
+
+      rerender(provenanceRow({ ...transfer, from_address: NULL_ADDRESS }));
+      expect(screen.getByText("ミント済み")).toBeInTheDocument();
+      expect(screen.queryByText("差出人")).not.toBeInTheDocument();
+      expectAddressLink("宛先", "Alice", transfer.to_address);
+    } finally {
+      languages.mockRestore();
+    }
   });
 
   it("renders an event without a placeholder separator or empty disclosure", () => {

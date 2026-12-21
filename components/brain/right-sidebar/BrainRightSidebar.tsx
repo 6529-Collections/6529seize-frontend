@@ -35,7 +35,6 @@ import {
   Mode,
   type SidebarTab,
 } from "./BrainRightSidebarTypes";
-import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
 import { WaveInformationPanelContext } from "../mobile/WaveInformationPanelContext";
 import MobileWrapperDialogHeader from "@/components/mobile-wrapper-dialog/MobileWrapperDialogHeader";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -113,52 +112,62 @@ const useBrainRightSidebarState = (
   };
 };
 
-const SidebarLoading = () => (
-  <div role="status" aria-busy="true" className="tw-flex tw-h-full tw-flex-col">
-    <span className="tw-sr-only">
-      {waveRightPanelText("waves.sidebar.rightPanel.loading")}
-    </span>
+const SidebarLoading = () => {
+  const locale = useBrowserLocale();
+  return (
     <div
-      aria-hidden="true"
-      className="tw-flex tw-h-full tw-animate-pulse tw-flex-col motion-reduce:tw-animate-none"
+      role="status"
+      aria-busy="true"
+      className="tw-flex tw-h-full tw-flex-col"
     >
-      <div className="tw-flex tw-gap-2 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/5 tw-px-3 tw-py-3">
-        <div className="tw-h-4 tw-w-14 tw-rounded-full tw-bg-white/[0.08]" />
-        <div className="tw-h-4 tw-w-10 tw-rounded-full tw-bg-white/[0.06]" />
-        <div className="tw-h-4 tw-w-24 tw-rounded-full tw-bg-white/[0.06]" />
-      </div>
-      <div className="tw-flex tw-flex-1 tw-flex-col tw-gap-4 tw-p-4">
-        <div className="tw-flex tw-items-center tw-gap-3">
-          <div className="tw-size-12 tw-rounded-full tw-bg-white/[0.08]" />
-          <div className="tw-flex tw-flex-1 tw-flex-col tw-gap-2">
-            <div className="tw-h-4 tw-w-2/3 tw-rounded-full tw-bg-white/[0.08]" />
-            <div className="tw-h-3 tw-w-1/2 tw-rounded-full tw-bg-white/[0.05]" />
-          </div>
+      <span className="tw-sr-only">
+        {t(locale, "waves.sidebar.rightPanel.loading")}
+      </span>
+      <div
+        aria-hidden="true"
+        className="tw-flex tw-h-full tw-animate-pulse tw-flex-col motion-reduce:tw-animate-none"
+      >
+        <div className="tw-flex tw-gap-2 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/5 tw-px-3 tw-py-3">
+          <div className="tw-h-4 tw-w-14 tw-rounded-full tw-bg-white/[0.08]" />
+          <div className="tw-h-4 tw-w-10 tw-rounded-full tw-bg-white/[0.06]" />
+          <div className="tw-h-4 tw-w-24 tw-rounded-full tw-bg-white/[0.06]" />
         </div>
-        <div className="tw-h-24 tw-rounded-lg tw-bg-white/[0.05]" />
-        <div className="tw-h-16 tw-rounded-lg tw-bg-white/[0.05]" />
+        <div className="tw-flex tw-flex-1 tw-flex-col tw-gap-4 tw-p-4">
+          <div className="tw-flex tw-items-center tw-gap-3">
+            <div className="tw-size-12 tw-rounded-full tw-bg-white/[0.08]" />
+            <div className="tw-flex tw-flex-1 tw-flex-col tw-gap-2">
+              <div className="tw-h-4 tw-w-2/3 tw-rounded-full tw-bg-white/[0.08]" />
+              <div className="tw-h-3 tw-w-1/2 tw-rounded-full tw-bg-white/[0.05]" />
+            </div>
+          </div>
+          <div className="tw-h-24 tw-rounded-lg tw-bg-white/[0.05]" />
+          <div className="tw-h-16 tw-rounded-lg tw-bg-white/[0.05]" />
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
-const SidebarError = ({ retry }: { readonly retry: () => void }) => (
-  <div
-    role="alert"
-    className="tw-flex tw-h-full tw-flex-col tw-items-center tw-justify-center tw-gap-3 tw-p-6 tw-text-center"
-  >
-    <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-      {waveRightPanelText("waves.sidebar.rightPanel.error")}
-    </p>
-    <button
-      type="button"
-      onClick={retry}
-      className="tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-white/[0.06] tw-px-3 tw-py-2 tw-text-sm tw-font-semibold tw-text-iron-100 tw-transition-colors tw-duration-150 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-bg-white/[0.1] motion-reduce:tw-transition-none"
+const SidebarError = ({ retry }: { readonly retry: () => void }) => {
+  const locale = useBrowserLocale();
+  return (
+    <div
+      role="alert"
+      className="tw-flex tw-h-full tw-flex-col tw-items-center tw-justify-center tw-gap-3 tw-p-6 tw-text-center"
     >
-      {waveRightPanelText("waves.sidebar.rightPanel.retry")}
-    </button>
-  </div>
-);
+      <p className="tw-m-0 tw-text-sm tw-text-iron-300">
+        {t(locale, "waves.sidebar.rightPanel.error")}
+      </p>
+      <button
+        type="button"
+        onClick={retry}
+        className="tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-white/[0.06] tw-px-3 tw-py-2 tw-text-sm tw-font-semibold tw-text-iron-100 tw-transition-colors tw-duration-150 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-bg-white/[0.1] motion-reduce:tw-transition-none"
+      >
+        {t(locale, "waves.sidebar.rightPanel.retry")}
+      </button>
+    </div>
+  );
+};
 
 const SidebarContent = ({
   wave,
@@ -424,9 +433,7 @@ const OverlaySidebar = ({
                       ref={closeButtonRef}
                       data-autofocus
                       layout="sidebar-edge"
-                      aria-label={waveRightPanelText(
-                        "waves.sidebar.rightPanel.close"
-                      )}
+                      aria-label={t(locale, "waves.sidebar.rightPanel.close")}
                     >
                       <ChevronDoubleRightIcon
                         aria-hidden="true"
@@ -503,10 +510,12 @@ const BrainRightSidebar: React.FC<BrainRightSidebarProps> = ({
   setActiveTab,
   variant = "overlay",
 }) => {
+  const locale = useBrowserLocale();
+
   const { wave, hasError, mode, setMode, close, retry } =
     useBrainRightSidebarState(waveId, isOpen);
   const prefersReducedMotion = useReducedMotion() ?? false;
-  const panelLabel = waveRightPanelText("waves.sidebar.rightPanel.ariaLabel");
+  const panelLabel = t(locale, "waves.sidebar.rightPanel.ariaLabel");
   const panelTransition = prefersReducedMotion
     ? BRAIN_RIGHT_SIDEBAR_REDUCED_TRANSITION
     : BRAIN_RIGHT_SIDEBAR_ENTER_TRANSITION;

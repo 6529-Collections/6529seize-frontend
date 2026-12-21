@@ -427,7 +427,7 @@ describe("DateCountdown", () => {
 
       // French treats 0 as singular.
       expect(
-        screen.getByText("1 jour, 1 heure, 0 seconde")
+        screen.getByText("1 jour, 1 heure et 0 seconde")
       ).toBeInTheDocument();
       languages.mockRestore();
     });

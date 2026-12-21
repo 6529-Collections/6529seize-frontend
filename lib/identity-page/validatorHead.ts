@@ -1,5 +1,5 @@
 import type { Hex } from "viem";
-import { z } from "zod";
+import * as z from "zod";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { expectedNetworkId } from "@/lib/chain-identity/operation";
 
@@ -7,7 +7,7 @@ const word = z
   .string()
   .regex(/^0x(?!0{64}$)[a-f0-9]{64}$/i)
   .toLowerCase();
-const height = z.number().int().positive().safe();
+const height = z.number().int().positive();
 const stamp = z.object({
   at: z.literal("head"),
   height,

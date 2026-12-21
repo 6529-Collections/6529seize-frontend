@@ -64,6 +64,7 @@ export const cmsPublicationSchema = z
           })
           .strict(),
         types: z.record(
+          z.string(),
           z.array(
             z.object({ name: boundedString, type: boundedString }).strict()
           )
@@ -142,7 +143,7 @@ export async function recoverCmsPublication(
   const core: unknown = JSON.parse(
     new TextDecoder("utf-8", { fatal: true }).decode(contentBytes)
   );
-  const coreRecord = z.record(z.unknown()).parse(core);
+  const coreRecord = z.record(z.string(), z.unknown()).parse(core);
   if ("signatures" in coreRecord || "storage" in coreRecord) {
     throw new CmsRecoveryError(
       "CMS publication content must be the canonical unsigned content core"

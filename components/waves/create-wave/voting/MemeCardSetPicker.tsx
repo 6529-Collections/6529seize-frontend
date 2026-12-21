@@ -1,5 +1,9 @@
 "use client";
 
+import type { SupportedLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-creation-settings";
 import { type ReactNode, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NftPicker } from "@/components/nft-picker";
@@ -17,24 +21,20 @@ import {
 
 const MEMES_CONTRACT_LOWER = MEMES_CONTRACT.toLowerCase();
 
-const VALIDATION_MESSAGES: Partial<
-  Record<CREATE_WAVE_VALIDATION_ERROR, string>
+const FULL_SET_MESSAGE_KEY = "waves.creationSettings.memeCard.validation.full";
+
+const VALIDATION_MESSAGE_KEYS: Partial<
+  Record<CREATE_WAVE_VALIDATION_ERROR, MessageKey>
 > = {
   [CREATE_WAVE_VALIDATION_ERROR.CARD_SET_TDH_VOTING_NFTS_REQUIRED]:
-    "Choose at least one Meme card.",
+    "waves.creationSettings.memeCard.validation.required",
   [CREATE_WAVE_VALIDATION_ERROR.CARD_SET_TDH_VOTING_NFTS_CONTRACT_INVALID]:
-    "Only Meme cards can be used for Meme Card TDH.",
+    "waves.creationSettings.memeCard.validation.contract",
   [CREATE_WAVE_VALIDATION_ERROR.CARD_SET_TDH_VOTING_MEME_COUNT_UNAVAILABLE]:
-    "Meme card count is not loaded yet.",
+    "waves.creationSettings.memeCard.validation.pending",
   [CREATE_WAVE_VALIDATION_ERROR.CARD_SET_TDH_VOTING_FULL_SET_NOT_ALLOWED]:
-    "Selecting all Meme cards is the same as normal TDH. Choose a smaller set.",
+    FULL_SET_MESSAGE_KEY,
 };
-
-const FULL_SET_MESSAGE =
-  "Selecting all Meme cards is the same as normal TDH. Choose a smaller set.";
-const MAX_SELECTED_MESSAGE = "Leave at least one Meme card unselected.";
-const NON_MEME_MESSAGE = "Only Meme cards can be added.";
-const INVALID_MEME_ID_MESSAGE = "Only existing Meme card IDs can be added.";
 
 const isMemeContract = (contract: string): boolean =>
   contract.toLowerCase() === MEMES_CONTRACT_LOWER;
@@ -99,11 +99,13 @@ const useMemeCardSearch = (searchCriteria: string) => {
 };
 
 function MemeCardSearch({
+  locale,
   selectedIds,
   memeCount,
   onAdd,
   onReject,
 }: {
+  readonly locale: SupportedLocale;
   readonly selectedIds: ReadonlySet<number>;
   readonly memeCount: number | null;
   readonly onAdd: (tokenId: number) => void;
@@ -120,7 +122,7 @@ function MemeCardSearch({
 
   const handleSelect = (item: NFTSearchResult) => {
     if (!isMemeContract(item.contract)) {
-      onReject(NON_MEME_MESSAGE);
+      onReject(t(locale, "waves.creationSettings.memeCard.validation.only"));
       return;
     }
     if (
@@ -131,7 +133,7 @@ function MemeCardSearch({
         memeCount,
       })
     ) {
-      onReject(FULL_SET_MESSAGE);
+      onReject(t(locale, FULL_SET_MESSAGE_KEY));
       return;
     }
     onAdd(item.id);
@@ -143,28 +145,29 @@ function MemeCardSearch({
   if (isFetching) {
     searchResultItems = (
       <li className="tw-px-3 tw-py-2 tw-text-sm tw-text-iron-300">
-        Loading...
+        {t(locale, "waves.creationSettings.memeCard.loading")}
       </li>
     );
   } else if (memeResults.length > 0) {
     searchResultItems = memeResults.map((item) => {
       const isSelected = selectedIds.has(item.id);
+      const card = `#${item.id} - ${item.name}`;
       return (
         <li key={`${item.contract}-${item.id}`}>
           <button
             type="button"
             onClick={() => handleSelect(item)}
             className={`tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-3 tw-rounded-lg tw-border-0 tw-px-3 tw-py-2 tw-text-left tw-text-sm focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400 ${getDropdownOptionStateClasses(isSelected)}`}
-            aria-label={`Add The Memes #${item.id}`}
+            aria-label={t(locale, "waves.creationSettings.addMemeCard", {
+              card,
+            })}
           >
-            <span className="tw-truncate">
-              #{item.id} - {item.name}
-            </span>
+            <span className="tw-truncate">{card}</span>
             {isSelected && (
               <span
                 className={`tw-shrink-0 tw-text-xs tw-font-semibold ${DROPDOWN_CHECKMARK_CLASSES}`}
               >
-                Selected
+                {t(locale, "waves.creationSettings.memeCard.selected")}
               </span>
             )}
           </button>
@@ -174,7 +177,7 @@ function MemeCardSearch({
   } else {
     searchResultItems = (
       <li className="tw-px-3 tw-py-2 tw-text-sm tw-text-iron-300">
-        No Meme card results
+        {t(locale, "waves.creationSettings.memeCard.noResults")}
       </li>
     );
   }
@@ -185,7 +188,7 @@ function MemeCardSearch({
         htmlFor="meme-card-set-search"
         className="tw-text-sm tw-font-semibold tw-text-iron-100"
       >
-        Add by search
+        {t(locale, "waves.creationSettings.memeCard.addBySearch")}
       </label>
       <input
         id="meme-card-set-search"
@@ -196,7 +199,10 @@ function MemeCardSearch({
           setIsOpen(true);
         }}
         onFocus={() => setIsOpen(true)}
-        placeholder="Search Meme card name or ID"
+        placeholder={t(
+          locale,
+          "waves.creationSettings.memeCard.searchPlaceholder"
+        )}
         className="tw-h-11 tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-950 tw-px-3 tw-py-2.5 tw-text-base tw-font-medium tw-text-iron-200 tw-caret-primary-400 tw-shadow-inner tw-ring-1 tw-ring-inset tw-ring-white/10 tw-transition tw-duration-300 tw-ease-out placeholder:tw-text-iron-500 focus:tw-border-primary-400 focus:tw-bg-iron-950 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-inset focus:tw-ring-primary-400 desktop-hover:hover:tw-ring-white/15 desktop-hover:hover:focus:tw-ring-primary-400 sm:tw-text-sm"
       />
       {isOpen && searchCriteria.trim().length > 0 && (
@@ -225,6 +231,7 @@ export default function MemeCardSetPicker({
   readonly errors: CREATE_WAVE_VALIDATION_ERROR[];
   readonly onCreditNftsChange: (creditNfts: ApiWaveCreditNft[]) => void;
 }) {
+  const locale = useBrowserLocale();
   const [localError, setLocalError] = useState<string | null>(null);
   const [pickerSyncVersion, setPickerSyncVersion] = useState(0);
 
@@ -288,8 +295,9 @@ export default function MemeCardSetPicker({
           CREATE_WAVE_VALIDATION_ERROR.CARD_SET_TDH_VOTING_MEME_COUNT_UNAVAILABLE ||
         !hasValidMemeCount
     )
-    .map((error) => VALIDATION_MESSAGES[error])
-    .filter((message): message is string => !!message);
+    .map((error) => VALIDATION_MESSAGE_KEYS[error])
+    .filter((key): key is MessageKey => key !== undefined)
+    .map((key) => t(locale, key));
   const displayedMessages = Array.from(
     new Set(
       [localError, ...validationMessages].filter(
@@ -311,7 +319,7 @@ export default function MemeCardSetPicker({
         memeCount,
       })
     ) {
-      rejectPickerChange(FULL_SET_MESSAGE);
+      rejectPickerChange(t(locale, FULL_SET_MESSAGE_KEY));
       return;
     }
     setLocalError(null);
@@ -323,7 +331,9 @@ export default function MemeCardSetPicker({
       (tokenId) => !Number.isInteger(tokenId) || tokenId <= 0
     );
     if (hasInvalidTokenId) {
-      rejectPickerChange(INVALID_MEME_ID_MESSAGE);
+      rejectPickerChange(
+        t(locale, "waves.creationSettings.memeCard.validation.invalid")
+      );
       return false;
     }
     const normalizedTokenIds = getNormalizedMemeTokenIds(tokenIds);
@@ -332,13 +342,17 @@ export default function MemeCardSetPicker({
     }
     const highestExistingMemeCardId = hasValidMemeCount ? memeCount : null;
     if (highestExistingMemeCardId === null) {
-      rejectPickerChange(INVALID_MEME_ID_MESSAGE);
+      rejectPickerChange(
+        t(locale, "waves.creationSettings.memeCard.validation.invalid")
+      );
       return false;
     }
     if (
       normalizedTokenIds.some((tokenId) => tokenId > highestExistingMemeCardId)
     ) {
-      rejectPickerChange(INVALID_MEME_ID_MESSAGE);
+      rejectPickerChange(
+        t(locale, "waves.creationSettings.memeCard.validation.invalid")
+      );
       return false;
     }
     return true;
@@ -354,11 +368,13 @@ export default function MemeCardSetPicker({
       return;
     }
     if (!isMemeContract(change.contractAddress)) {
-      rejectPickerChange(NON_MEME_MESSAGE);
+      rejectPickerChange(
+        t(locale, "waves.creationSettings.memeCard.validation.only")
+      );
       return;
     }
     if (change.allSelected === true) {
-      rejectPickerChange(FULL_SET_MESSAGE);
+      rejectPickerChange(t(locale, FULL_SET_MESSAGE_KEY));
       return;
     }
     const tokenIds: readonly number[] =
@@ -379,26 +395,27 @@ export default function MemeCardSetPicker({
     <section className="tw-col-span-full tw-mt-2 tw-flex tw-flex-col tw-gap-4 tw-rounded-xl tw-border tw-border-solid tw-border-white/5 tw-bg-iron-900/60 tw-p-4">
       <div>
         <p className="tw-mb-0 tw-text-base tw-font-semibold tw-text-iron-50">
-          Meme Card TDH
+          {t(locale, "waves.creationSettings.memeCard.tdhLabel")}
         </p>
         <p className="tw-mb-0 tw-mt-1 tw-text-sm tw-text-iron-400">
-          Select specific Meme cards. Choosing every Meme card is normal TDH.
+          {t(locale, "waves.creationSettings.memeCard.selectionDescription")}
         </p>
       </div>
 
       {isMemeCountLoading && (
         <div className="tw-rounded-lg tw-border tw-border-solid tw-border-white/5 tw-bg-iron-950/40 tw-p-3 tw-text-sm tw-text-iron-300">
-          Loading Meme card count...
+          {t(locale, "waves.creationSettings.memeCard.countLoading")}
         </div>
       )}
 
       {isMemeCountError && (
         <div className="tw-rounded-lg tw-border tw-border-solid tw-border-error/40 tw-bg-error/10 tw-p-3 tw-text-sm tw-text-error">
-          Unable to load Meme card count. You cannot continue until it loads.
+          {t(locale, "waves.creationSettings.memeCard.countLoadError")}
         </div>
       )}
 
       <MemeCardSearch
+        locale={locale}
         selectedIds={selectedIdSet}
         memeCount={memeCount}
         onAdd={addTokenId}
@@ -412,7 +429,10 @@ export default function MemeCardSetPicker({
         allowAll={false}
         allowRanges={true}
         maxSelectedCount={maxSelectedCount}
-        maxSelectedCountMessage={MAX_SELECTED_MESSAGE}
+        maxSelectedCountMessage={t(
+          locale,
+          "waves.creationSettings.memeCard.validation.max"
+        )}
         placeholder="The Memes"
         variant="flat"
         hideSelectionSummaryWhenEmpty

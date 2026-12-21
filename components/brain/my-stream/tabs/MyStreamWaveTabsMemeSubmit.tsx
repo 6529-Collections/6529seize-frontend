@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/wave-stream-controls";
 
 import React, { useMemo } from "react";
 import {
@@ -318,9 +319,7 @@ const MyStreamWaveTabsMemeSubmit: React.FC<MyStreamWaveTabsMemeSubmitProps> = ({
       className={WIDE_SUBMIT_BUTTON_CLASS}
     >
       {activeIcon}
-      <div
-        className="tw-flex tw-min-w-0 tw-items-center tw-gap-2 tw-whitespace-nowrap"
-      >
+      <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-2 tw-whitespace-nowrap">
         {showSplitActiveLabels ? (
           <>
             <span className="xl:tw-hidden">{activeLabelCompact}</span>
@@ -347,7 +346,7 @@ const MyStreamWaveTabsMemeSubmit: React.FC<MyStreamWaveTabsMemeSubmitProps> = ({
         {hasLimitedRemaining && !isEndingVerySoon && (
           <span className="tw-hidden tw-items-center tw-rounded-full tw-border tw-border-white/30 tw-bg-primary-600 tw-px-1.5 tw-py-0.5 tw-text-xs tw-font-medium tw-text-white xl:tw-inline-flex">
             {remainingSubmissionCount === 1
-              ? "Last One!"
+              ? t(locale, "waveStreamControls.lastOneEmphasis")
               : `${remainingSubmissionCount} Left`}
           </span>
         )}

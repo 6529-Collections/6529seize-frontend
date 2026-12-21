@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-results-panel";
 import IconButton from "@/components/utils/button/IconButton";
 
 import { AuthContext } from "@/components/auth/Auth";
@@ -115,6 +118,7 @@ const WaveLeaderboardPriceFilters: React.FC<
   onFiltersCleared,
   trailingActions,
 }) => {
+  const locale = useBrowserLocale();
   const [minPriceInput, setMinPriceInput] = useState(() =>
     toPriceInputValue(minPrice)
   );
@@ -224,9 +228,16 @@ const WaveLeaderboardPriceFilters: React.FC<
           min={0}
           step="any"
           inputMode="decimal"
-          aria-label="Minimum ETH"
-          title="Minimum ETH"
-          placeholder={useLongPlaceholders ? "Minimum ETH" : "Min"}
+          aria-label={t(
+            locale,
+            "waves.resultsPanel.leaderboard.minimumEthLabel"
+          )}
+          title={t(locale, "waves.resultsPanel.leaderboard.minimumEthLabel")}
+          placeholder={
+            useLongPlaceholders
+              ? t(locale, "waves.resultsPanel.leaderboard.minimumEthLabel")
+              : t(locale, "waves.resultsPanel.leaderboard.minPlaceholder")
+          }
           value={minPriceInput}
           onChange={(event) => {
             hasDraftInputEditsRef.current = true;
@@ -249,9 +260,16 @@ const WaveLeaderboardPriceFilters: React.FC<
           min={0}
           step="any"
           inputMode="decimal"
-          aria-label="Maximum ETH"
-          title="Maximum ETH"
-          placeholder={useLongPlaceholders ? "Maximum ETH" : "Max"}
+          aria-label={t(
+            locale,
+            "waves.resultsPanel.leaderboard.maximumEthLabel"
+          )}
+          title={t(locale, "waves.resultsPanel.leaderboard.maximumEthLabel")}
+          placeholder={
+            useLongPlaceholders
+              ? t(locale, "waves.resultsPanel.leaderboard.maximumEthLabel")
+              : t(locale, "waves.resultsPanel.leaderboard.maxPlaceholder")
+          }
           value={maxPriceInput}
           onChange={(event) => {
             hasDraftInputEditsRef.current = true;
@@ -270,8 +288,11 @@ const WaveLeaderboardPriceFilters: React.FC<
         <IconButton
           type="button"
           data-testid="leaderboard-price-clear"
-          aria-label="Clear filters"
-          title="Clear filters"
+          aria-label={t(
+            locale,
+            "waves.resultsPanel.leaderboard.clearFiltersLabel"
+          )}
+          title={t(locale, "waves.resultsPanel.leaderboard.clearFiltersLabel")}
           onClick={() => {
             setMinPriceInput("");
             setMaxPriceInput("");
@@ -299,7 +320,8 @@ function useLeaderboardPriceFilterVisibility(
   const hasActivePriceFilters =
     typeof minPrice === "number" || typeof maxPrice === "number";
   const [isManualFiltersOpen, setIsManualFiltersOpen] = useState(false);
-  const [isActiveFiltersCollapsed, setIsActiveFiltersCollapsed] = useState(false);
+  const [isActiveFiltersCollapsed, setIsActiveFiltersCollapsed] =
+    useState(false);
   const isPriceFiltersOpen = hasActivePriceFilters
     ? !isActiveFiltersCollapsed
     : isManualFiltersOpen;
@@ -446,14 +468,17 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
 
   const isCompactActions = layout.actionMode === "icon";
   const useStackedPhoneLayout = !showAdditionalActionFilter;
-  const { headerClassName, shouldRenderActionsInPriceRow, controlsRowBasisClass } =
-    getHeaderRowLayout({
-      showPriceActions,
-      isPriceFiltersOpen,
-      wrapActions: layout.wrapActions,
-      showAdditionalActions,
-      useStackedPhoneLayout,
-    });
+  const {
+    headerClassName,
+    shouldRenderActionsInPriceRow,
+    controlsRowBasisClass,
+  } = getHeaderRowLayout({
+    showPriceActions,
+    isPriceFiltersOpen,
+    wrapActions: layout.wrapActions,
+    showAdditionalActions,
+    useStackedPhoneLayout,
+  });
   const {
     balanceSubmissionRows,
     compactSubmissionControls,

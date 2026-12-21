@@ -70,7 +70,7 @@ it.each([ApiDropMediaStatus.Failed, ApiDropMediaStatus.Processing])(
         waitForReady: true,
         locale: "fr-FR",
       })
-    ).rejects.toThrow("Le traitement de l'image a echoue.");
+    ).rejects.toThrow("Le traitement de l'image a échoué.");
   }
 );
 

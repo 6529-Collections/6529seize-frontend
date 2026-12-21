@@ -1,5 +1,9 @@
 "use client";
 
+import "@/i18n/namespaces/wave-feedback";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-creation-settings";
 import type { CreateWaveDropsRequiredMetadata } from "@/types/waves.types";
 import CreateWaveDropsMetadataRow from "./CreateWaveDropsMetadataRow";
 import CreateWaveDropsMetadataAddRowButton from "./CreateWaveDropsMetadataAddRowButton";
@@ -7,11 +11,9 @@ import { ApiWaveMetadataType } from "@/generated/models/ApiWaveMetadataType";
 import { CREATE_WAVE_FORM_STYLES } from "../../utils/createWaveFormStyles";
 import { CREATE_WAVE_VALIDATION_ERROR } from "@/helpers/waves/create-wave.validation";
 import {
-  IDENTITY_SUBMISSION_RESERVED_METADATA_ERROR,
+  getReservedIdentityMetadataError,
   isReservedIdentitySubmissionMetadataKey,
 } from "@/helpers/waves/identity-submission-metadata";
-
-const NON_UNIQUE_METADATA_ERROR = "Metadata name must be unique";
 
 export default function CreateWaveDropsMetadata({
   requiredMetadata,
@@ -24,6 +26,7 @@ export default function CreateWaveDropsMetadata({
     requiredMetadata: CreateWaveDropsRequiredMetadata[]
   ) => void;
 }) {
+  const locale = useBrowserLocale();
   const onItemChange = ({
     index,
     key,
@@ -93,11 +96,11 @@ export default function CreateWaveDropsMetadata({
       reservedIdentityMetadataIdxs.includes(index) &&
       haveReservedIdentityMetadata
     ) {
-      return IDENTITY_SUBMISSION_RESERVED_METADATA_ERROR;
+      return getReservedIdentityMetadataError(locale);
     }
 
     if (nonUniqueMetadataIdxs.has(index) && haveNonUniqueMetadata) {
-      return NON_UNIQUE_METADATA_ERROR;
+      return t(locale, "waveFeedback.validation.uniqueMetadataName");
     }
 
     return null;
@@ -106,7 +109,7 @@ export default function CreateWaveDropsMetadata({
   return (
     <div>
       <h3 className={CREATE_WAVE_FORM_STYLES.sectionTitle}>
-        Required metadata
+        {t(locale, "waves.creationSettings.metadata.requiredHeading")}
       </h3>
       <div className="tw-mt-3 tw-grid tw-grid-cols-2 tw-gap-x-4 tw-gap-y-4">
         <div className="tw-col-span-full tw-flex tw-flex-col tw-gap-y-2">
@@ -123,7 +126,7 @@ export default function CreateWaveDropsMetadata({
             ))}
             {requiredMetadata.length === 0 && (
               <div className="tw-py-2 tw-text-sm tw-font-medium tw-italic tw-text-iron-400">
-                No required metadata added
+                {t(locale, "waves.creationSettings.metadata.noneAdded")}
               </div>
             )}
           </div>

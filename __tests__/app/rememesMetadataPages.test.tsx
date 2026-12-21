@@ -1,5 +1,8 @@
 import { generateMetadata as generateRememeDetailMetadata } from "@/app/rememes/[contract]/[id]/page";
-import { generateMetadata as generateRememesAddMetadata } from "@/app/rememes/add/page";
+import ReMemesAddPage, {
+  generateMetadata as generateRememesAddMetadata,
+} from "@/app/rememes/add/page";
+import { render, screen } from "@testing-library/react";
 import { generateMetadata as generateRememesMetadata } from "@/app/rememes/page";
 import { getAppCommonHeaders } from "@/helpers/server.app.helpers";
 import { commonApiFetch } from "@/services/api/common-api";
@@ -35,6 +38,16 @@ const getSocialImage = (metadata: Metadata) => {
   }[];
   return image;
 };
+
+it("preserves the language passed from the ReMemes list to Add", async () => {
+  render(
+    await ReMemesAddPage({ searchParams: Promise.resolve({ locale: "de-DE" }) })
+  );
+  expect(screen.getByTestId("rememe-add").closest("[lang]")).toHaveAttribute(
+    "lang",
+    "de-DE"
+  );
+});
 
 describe("ReMemes metadata", () => {
   beforeEach(() => {

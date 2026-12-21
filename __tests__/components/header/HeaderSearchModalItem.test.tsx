@@ -5,15 +5,12 @@ import HeaderSearchModalItem, {
 } from "@/components/header/header-search/HeaderSearchModalItem";
 import { MEMES_CONTRACT } from "@/constants/constants";
 import type { ApiWave } from "@/generated/models/ApiWave";
+import type { MessageLocale } from "@/i18n/locales";
 import type { SidebarWave } from "@/types/waves.types";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 const useHoverDirty = jest.fn();
-const mockLocale = jest.fn(() => "en-US");
-jest.mock("@/hooks/useBrowserLocale", () => ({
-  useBrowserLocale: () => mockLocale(),
-}));
 
 jest.mock("react-use", () => ({
   useHoverDirty: (...args: any[]) => useHoverDirty(...args),
@@ -30,8 +27,14 @@ jest.mock("@/hooks/useDeviceInfo", () => ({
 
 jest.mock("next/link", () => ({
   __esModule: true,
-  default: ({ href, children, onClick, role }: any) => (
-    <a href={href} onClick={onClick} role={role} data-testid="link">
+  default: ({
+    href,
+    children,
+    onClick,
+    role,
+    lang,
+  }: React.ComponentProps<"a">) => (
+    <a href={href} onClick={onClick} role={role} lang={lang} data-testid="link">
       {children}
     </a>
   ),
@@ -50,7 +53,6 @@ const getProfileTargetRouteMock = jest.fn(() => "/profile-route");
 jest.mock("@/helpers/Helpers", () => ({
   cicToType: (n: number) => `type${n}`,
   formatNumberWithCommas: (n: number) => `formatted-${n}`,
-  formatStatFloor: (n: number) => n,
   getProfileTargetRoute: () => getProfileTargetRouteMock(),
 }));
 
@@ -71,7 +73,6 @@ beforeEach(() => {
     removeListener: jest.fn(),
   });
   jest.clearAllMocks();
-  mockLocale.mockReturnValue("en-US");
 });
 
 const publicWaveScope = { group: null };
@@ -96,6 +97,7 @@ const renderComponent = (
   searchValue: string,
   isSelected: boolean,
   options: {
+    readonly locale?: MessageLocale;
     readonly onWaveSelect?: ((wave: HeaderSearchWave) => void) | undefined;
   } = {}
 ) => {
@@ -111,6 +113,7 @@ const renderComponent = (
     <QueryClientProvider client={queryClient}>
       <HeaderSearchModalItem
         content={content}
+        locale={options.locale ?? "en-US"}
         searchValue={searchValue}
         isSelected={isSelected}
         onHover={onHover}
@@ -146,6 +149,31 @@ describe("HeaderSearchModalItem", () => {
     expect(screen.getByText(/TDH: 10 - Level: 1/i)).toBeInTheDocument();
     fireEvent.click(link);
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("localizes profile statistics and floors TDH before formatting", () => {
+    renderComponent(
+      {
+        profile_id: null,
+        handle: "alice",
+        normalised_handle: "alice",
+        primary_wallet: null,
+        wallet: "0x1",
+        display: "Alice",
+        pfp: null,
+        level: 12,
+        cic_rating: 2,
+        tdh: 12345.9,
+      },
+      "ali",
+      false,
+      { locale: "pt-BR" }
+    );
+
+    expect(screen.getByText("TDH: 12.345 - Nível: 12")).toHaveAttribute(
+      "lang",
+      "pt-BR"
+    );
   });
 
   it("renders nft item with collection path", () => {
@@ -215,12 +243,12 @@ describe("HeaderSearchModalItem", () => {
     ["fr-FR", "par museum"],
     ["es-ES", "por museum"],
     ["de-DE", "von museum"],
-  ])("localizes wave attribution in %s", (locale, attribution) => {
-    mockLocale.mockReturnValue(locale);
+  ] as const)("localizes wave attribution in %s", (locale, attribution) => {
     renderComponent(
       createWaveResult({ author: { handle: "museum" } }),
       "wave",
-      false
+      false,
+      { locale }
     );
     expect(screen.getByTestId("link")).toHaveTextContent(attribution);
   });
@@ -271,6 +299,55 @@ describe("HeaderSearchModalItem", () => {
     expect(isHeaderSearchWaveDirectMessage({} as ApiWave)).toBe(false);
   });
 
+  it("announces the supplied page and breadcrumb languages independently", () => {
+    useHoverDirty.mockReturnValue(false);
+    mockUsePathname.mockReturnValue("/");
+    renderComponent(
+      {
+        type: "PAGE",
+        title: "Estado de la red",
+        href: "/network/health",
+        breadcrumbs: ["Acerca de", "Red y reputación"],
+        titleLocale: "es-ES",
+        breadcrumbLocale: "es-ES",
+      },
+      "",
+      false,
+      { locale: "es-ES" }
+    );
+    const link = screen.getByRole("option");
+    expect(link).toHaveAttribute("href", "/network/health");
+    expect(link).toHaveAttribute("lang", "es-ES");
+    expect(screen.getByText("Acerca de • Red y reputación")).toHaveAttribute(
+      "lang",
+      "es-ES"
+    );
+  });
+
+  it("labels an English fallback inside a translated breadcrumb trail", () => {
+    useHoverDirty.mockReturnValue(false);
+    mockUsePathname.mockReturnValue("/");
+    renderComponent(
+      {
+        type: "PAGE",
+        title: "Craft Claims",
+        href: "/drop-forge/craft",
+        breadcrumbs: ["Acerca de", "Drop Forge"],
+        titleLocale: "en-US",
+        breadcrumbLocale: "es-ES",
+        subsectionLocale: "en-US",
+      },
+      "",
+      false,
+      { locale: "es-ES" }
+    );
+    expect(screen.getByRole("option")).toHaveAttribute("lang", "en-US");
+    const crumb = screen.getByText("Drop Forge");
+    expect(crumb).toHaveAttribute("lang", "en-US");
+    expect(crumb.parentElement).toHaveAttribute("lang", "es-ES");
+    expect(crumb.parentElement).toHaveTextContent("Acerca de • Drop Forge");
+  });
+
   it("renders the page option as its canonical link with breadcrumbs", () => {
     useHoverDirty.mockReturnValue(false);
     mockUsePathname.mockReturnValue("/safe-collecting/faq");
@@ -284,8 +361,9 @@ describe("HeaderSearchModalItem", () => {
       breadcrumbs: ["Tools", "Safe Collecting"],
       icon: PageIcon,
     };
-    renderComponent(page, "delegation", false);
+    renderComponent(page, "delegation", false, { locale: "fr-FR" });
     const link = screen.getByRole("option");
+    expect(link).toHaveAttribute("lang", "en-US");
     expect(link.tagName).toBe("A");
     expect(link.querySelector("a")).toBeNull();
     expect(link).toHaveAttribute("href", "/safe-collecting/faq");

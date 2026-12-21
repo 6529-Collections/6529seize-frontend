@@ -11,8 +11,6 @@
  * Do not edit the class manually.
  */
 
-import { ApiCmsSignatureEnvelope } from '../models/ApiCmsSignatureEnvelope';
-import { ApiCmsStorageLocation } from '../models/ApiCmsStorageLocation';
 import { HttpFile } from '../http/http';
 
 export class ApiCmsPublishedPackage {
@@ -32,11 +30,17 @@ export class ApiCmsPublishedPackage {
     'static_path': string;
     'canonical_url'?: string | null;
     /**
-    * Full portable CMS package. package_hash, payload_hash, schema, storage, and signature must match the sibling request fields.
+    * Full portable CMS package, as the JSON text it is stored as. The publish request sends it as an object (ApiCmsPublishPackageRequest.package_json).
     */
-    'package_json': { [key: string]: any; };
-    'storage': Array<ApiCmsStorageLocation>;
-    'signature': ApiCmsSignatureEnvelope;
+    'package_json': string;
+    /**
+    * The storage locations, as the JSON text they are stored as. The publish request sends them as an array (ApiCmsPublishPackageRequest.storage).
+    */
+    'storage': string;
+    /**
+    * The signature envelope, as the JSON text it is stored as. The publish request sends it as an object (ApiCmsPublishPackageRequest.signature).
+    */
+    'signature': string;
     /**
     * Server-derived publish timestamp in milliseconds since epoch.
     */
@@ -108,19 +112,19 @@ export class ApiCmsPublishedPackage {
         {
             "name": "package_json",
             "baseName": "package_json",
-            "type": "{ [key: string]: any; }",
+            "type": "string",
             "format": ""
         },
         {
             "name": "storage",
             "baseName": "storage",
-            "type": "Array<ApiCmsStorageLocation>",
+            "type": "string",
             "format": ""
         },
         {
             "name": "signature",
             "baseName": "signature",
-            "type": "ApiCmsSignatureEnvelope",
+            "type": "string",
             "format": ""
         },
         {

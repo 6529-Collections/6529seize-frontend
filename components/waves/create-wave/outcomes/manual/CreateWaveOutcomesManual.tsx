@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-creation-settings";
 import { useEffect, useState } from "react";
 import type { CreateWaveOutcomeConfig } from "@/types/waves.types";
 import {
@@ -160,7 +161,7 @@ export default function CreateWaveOutcomesManual({
                   isInputEmptyError
                 )} ${CREATE_WAVE_OUTCOME_FLOATING_LABEL_CLASSES}`}
               >
-                Manual action
+                {t(locale, "waves.creationSettings.creation.manualAction")}
               </label>
             </div>
             {isInputEmptyError && (
@@ -185,7 +186,10 @@ export default function CreateWaveOutcomesManual({
                   />
                 </svg>
                 <div className="tw-text-xs tw-font-medium tw-text-error">
-                  Please enter your manual action
+                  {t(
+                    locale,
+                    "waves.creationSettings.creation.manualActionRequired"
+                  )}
                 </div>
               </div>
             )}
@@ -215,7 +219,10 @@ export default function CreateWaveOutcomesManual({
                     Boolean(positionsError)
                   )} ${CREATE_WAVE_OUTCOME_FLOATING_LABEL_CLASSES}`}
                 >
-                  Winning Positions (e.g. 1-3, 5, 7-9)
+                  {t(
+                    locale,
+                    "waves.creationSettings.winners.winningPositionsLabel"
+                  )}
                 </label>
               </div>
               {positionsError && (

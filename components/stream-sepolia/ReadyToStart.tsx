@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import type { Address } from "viem";
 
 import Button from "@/components/utils/button/Button";
 import { THE_MEMES_GRID_CLASS_NAME } from "@/components/the-memes/theMemesLayout";
@@ -11,6 +12,7 @@ import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 import "@/i18n/namespaces/stream-sepolia-ipfs";
+import { getStreamInstance } from "@/lib/stream/instances";
 import { startCallOf, type PendingStart } from "@/lib/stream/startFile";
 import { publishStartedWork, recoverStart, startFromFile, type LostStart } from "@/lib/stream/startShelf";
 
@@ -25,11 +27,12 @@ import { useStreamWallet, WalletGate } from "./WalletGate";
 const LABEL =
   "tw-m-0 tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500";
 
-type SaleRun = { tokenId?: bigint; busy?: boolean; lost?: LostStart };
+type Published = { account: Address; instance: Address; tokenId: bigint };
+type SaleRun = { tokenId?: bigint; busy?: boolean; lost?: LostStart; published?: Published };
 type Retain = (start: PendingStart, run: SaleRun | null) => void;
 
 export function saleStatus(locale: SupportedLocale, run?: SaleRun): string | null {
-  if (run?.lost) return null;
+  if (run?.lost || run?.published) return null;
   return t(locale, run?.tokenId === undefined ? "streamSepolia.start.status" : "streamSepolia.start.publish");
 }
 
@@ -73,7 +76,7 @@ function useStartSteps(start: PendingStart, retain: Retain): Step<SaleRun>[] {
           ctx.tokenId = await startFromFile(start, io);
           retain(start, { tokenId: ctx.tokenId });
         } catch (error) {
-          if (error instanceof StreamTxError && error.errorName === "outcomeUnknown" && error.hash) {
+          if (error instanceof StreamTxError && ["outcomeUnknown", "creationUnknown", "batchStale"].includes(error.errorName) && error.hash) {
             ctx.lost = { hash: error.hash, account: io.account, target };
           }
           retain(start, ctx.lost ? { lost: ctx.lost } : null);
@@ -131,16 +134,33 @@ function StartSale({ start, retain, run }: SaleProps) {
   const router = useRouter();
   const steps = useStartSteps(start, retain);
   return (
-    <StepRunner
+    <StepRunner protectCreation
       steps={steps}
       context={{ ...run }}
       disabled={!!run?.busy}
       startLabel={t(locale, run?.tokenId === undefined ? "streamSepolia.start.button" : "streamSepolia.start.publish")}
+      onDeferred={(ctx, owner) => {
+        if (ctx.tokenId !== undefined) retain(start, { published: { ...owner, tokenId: ctx.tokenId } });
+      }}
       onFinished={(ctx) => {
         retain(start, null);
         if (ctx.tokenId !== undefined) router.push(workHref({ token: start.token, tokenId: ctx.tokenId }));
       }}
     />
+  );
+}
+
+// A disconnect can unmount the runner before its final refresh completes.
+// Keep only the original owner's read-only destination, never a resend action.
+function PublishedWork({ start, published }: { readonly start: PendingStart; readonly published: Published }) {
+  const locale = useBrowserLocale();
+  const wallet = useStreamWallet();
+  if (!wallet.onSepolia || wallet.address?.toLowerCase() !== published.account.toLowerCase() ||
+    getStreamInstance().addresses.stream !== published.instance) return null;
+  return (
+    <Link href={workHref({ token: start.token, tokenId: published.tokenId })} className="tw-text-primary-300 tw-underline">
+      {t(locale, "streamSepolia.steps.continue")}
+    </Link>
   );
 }
 
@@ -150,6 +170,7 @@ export function SaleAction({ canSend, connectReason, ...props }: SaleProps & {
 }) {
   if (props.run?.lost) return <CheckStart {...props} lost={props.run.lost} />;
   if (!canSend) return connectReason ? <WalletGate reason={connectReason}>{null}</WalletGate> : null;
+  if (props.run?.published) return <PublishedWork start={props.start} published={props.run.published} />;
   return <div className="tw-mt-3"><StartSale {...props} /></div>;
 }
 

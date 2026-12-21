@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-gallery";
 import { apiUrl } from "@/services/api/api-endpoints";
 import { useEffect, useState } from "react";
 import type { ApiNextgenCollectionsPage } from "@/generated/models/ApiNextgenCollectionsPage";
@@ -14,6 +17,7 @@ interface ArtistCollections {
 }
 
 export default function NextGenArtists() {
+  const locale = useBrowserLocale();
   const [artistCollections, setArtistCollections] = useState<
     ArtistCollections[]
   >([]);
@@ -72,7 +76,7 @@ export default function NextGenArtists() {
   return (
     <section className="tw-py-6 sm:tw-py-8">
       <h1 className="tw-m-0 tw-text-2xl tw-font-semibold tw-tracking-tight tw-text-white sm:tw-text-3xl">
-        Artists
+        {t(locale, "nextgen.navigation.artists")}
       </h1>
 
       <div className="tw-mt-6 tw-space-y-4" aria-busy={!artistsLoaded}>
@@ -107,14 +111,14 @@ export default function NextGenArtists() {
             role="alert"
             className="tw-rounded-xl tw-border tw-border-solid tw-border-error/40 tw-bg-error/10 tw-px-6 tw-py-12 tw-text-center tw-text-error"
           >
-            Unable to load artists. Refresh the page to try again.
+            {t(locale, "nextgenGallery.artistsList.loadError")}
           </div>
         )}
 
         {artistsLoaded && !artistsError && artistCollections.length === 0 && (
           <div className="tw-rounded-xl tw-border tw-border-dashed tw-border-iron-700 tw-bg-iron-900/50 tw-px-6 tw-py-12 tw-text-center">
             <h2 className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-200">
-              No artists found
+              {t(locale, "nextgenGallery.artistsList.emptyState")}
             </h2>
           </div>
         )}

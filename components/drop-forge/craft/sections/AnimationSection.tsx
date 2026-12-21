@@ -1,3 +1,6 @@
+import "@/i18n/namespaces/drop-forge";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { PlusIcon } from "@heroicons/react/24/outline";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/Auth";
@@ -47,6 +50,7 @@ function AnimationReplaceControls({
   onCancel: () => void;
   onRemoveAnimation: () => void;
 }>) {
+  const locale = useBrowserLocale();
   if (replaceMode === null) {
     return (
       <>
@@ -63,7 +67,7 @@ function AnimationReplaceControls({
             onClick={onRemoveAnimation}
             className={BTN_DANGER}
           >
-            Remove animation
+            {t(locale, "dropForge.animation.removeAnimationAction")}
           </button>
         )}
       </>
@@ -74,13 +78,13 @@ function AnimationReplaceControls({
     return (
       <div className="tw-flex tw-w-full tw-flex-wrap tw-items-center tw-gap-2 tw-rounded-lg tw-border tw-border-iron-800 tw-bg-iron-800 tw-p-3">
         <button type="button" onClick={onChooseUpload} className={BTN_PRIMARY}>
-          Upload from device
+          {t(locale, "dropForge.animation.uploadFromDeviceAction")}
         </button>
         <button type="button" onClick={onSwitchToLink} className={BTN_SUCCESS}>
-          Paste link
+          {t(locale, "dropForge.animation.pasteLinkAction")}
         </button>
         <button type="button" onClick={onCancel} className={BTN_TERTIARY}>
-          Cancel
+          {t(locale, "common.cancel")}
         </button>
       </div>
     );
@@ -100,6 +104,7 @@ export default function AnimationSection({
   onUpdated: (c: MintingClaim) => void;
   onPendingChange: (dirty: boolean) => void;
 }>) {
+  const locale = useBrowserLocale();
   const { setToast } = useAuth();
   const [pendingAnimation, setPendingAnimation] = useState<
     string | null | undefined
@@ -272,7 +277,7 @@ export default function AnimationSection({
         htmlFor="drop-forge-animation-link"
         className="tw-text-sm tw-text-iron-400"
       >
-        IPFS or Arweave URL (GLB or HTML)
+        {t(locale, "dropForge.animation.animationUrlLabel")}
       </label>
       <input
         id="drop-forge-animation-link"
@@ -292,7 +297,7 @@ export default function AnimationSection({
       )}
       <div className="tw-mt-2 tw-flex tw-flex-wrap tw-gap-2">
         <button type="button" onClick={applyLink} className={BTN_SUCCESS}>
-          Use link
+          {t(locale, "dropForge.animation.useLinkAction")}
         </button>
         <button
           type="button"
@@ -303,7 +308,7 @@ export default function AnimationSection({
           }}
           className={BTN_TERTIARY}
         >
-          Cancel
+          {t(locale, "common.cancel")}
         </button>
       </div>
     </div>
@@ -322,8 +327,7 @@ export default function AnimationSection({
         {showAddFlow && replaceMode === null && (
           <>
             <p className="tw-mb-0 tw-text-sm tw-text-iron-400">
-              Optional. Add a video, GLB, or interactive HTML (IPFS/Arweave
-              link).
+              {t(locale, "dropForge.optionalMediaHint")}
             </p>
             <button
               type="button"
@@ -331,14 +335,14 @@ export default function AnimationSection({
               className={`tw-inline-flex tw-w-fit tw-items-center tw-gap-2 ${BTN_PRIMARY}`}
             >
               <PlusIcon className="tw-h-5 tw-w-5" />
-              Add animation
+              {t(locale, "dropForge.animation.addAnimationAction")}
             </button>
           </>
         )}
         {showAddChoice && (
           <div className="tw-w-full tw-rounded-lg tw-border tw-border-iron-800 tw-bg-iron-900/50 tw-p-4">
             <p className="tw-mb-1 tw-text-sm tw-font-medium tw-text-iron-300">
-              How do you want to add or replace the animation?
+              {t(locale, "dropForge.animation.animationReplaceHeading")}
             </p>
             <div className="tw-mt-3 tw-flex tw-flex-wrap tw-gap-2">
               <button
@@ -346,21 +350,21 @@ export default function AnimationSection({
                 onClick={() => animationInputRef.current?.click()}
                 className={BTN_PRIMARY}
               >
-                Upload from device
+                {t(locale, "dropForge.animation.uploadFromDeviceAction")}
               </button>
               <button
                 type="button"
                 onClick={() => setReplaceMode("link")}
                 className={BTN_SUCCESS}
               >
-                Paste link
+                {t(locale, "dropForge.animation.pasteLinkAction")}
               </button>
               <button
                 type="button"
                 onClick={() => setReplaceMode(null)}
                 className={BTN_DANGER}
               >
-                Cancel
+                {t(locale, "common.cancel")}
               </button>
             </div>
           </div>
@@ -378,12 +382,12 @@ export default function AnimationSection({
             )}
             {animationDisplayUrl && !animationPreviewMimeType && (
               <div className="tw-flex tw-aspect-video tw-w-full tw-items-center tw-justify-center tw-rounded-lg tw-bg-iron-900 tw-text-iron-500 tw-ring-1 tw-ring-iron-800">
-                Link
+                {t(locale, "dropForge.animation.linkOptionLabel")}
               </div>
             )}
             {animationDisplayUrl === null && (
               <p className="tw-mb-0 tw-text-sm tw-text-iron-500">
-                Animation removed
+                {t(locale, "dropForge.animation.animationRemovedStatus")}
               </p>
             )}
             <MediaSourceLinkCard
@@ -430,10 +434,10 @@ export default function AnimationSection({
               {saving ? (
                 <span className="tw-inline-flex tw-items-center tw-gap-2">
                   <CircleLoader size={CircleLoaderSize.SMALL} />
-                  <span>Saving…</span>
+                  <span>{t(locale, "dropForge.settings.saving")}</span>
                 </span>
               ) : (
-                "Save"
+                t(locale, "common.save")
               )}
             </button>
             <button
@@ -448,7 +452,7 @@ export default function AnimationSection({
               }}
               className={`${BTN_DANGER} tw-w-full disabled:tw-opacity-50`}
             >
-              Revert
+              {t(locale, "dropForge.craft.revertAction")}
             </button>
           </div>
         </form>

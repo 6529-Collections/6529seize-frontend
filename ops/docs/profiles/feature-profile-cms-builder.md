@@ -181,6 +181,22 @@ A holdings import does not identify the works an artist created.
   confirm. This removes the active website pointer. Version history and already
   uploaded decentralized content remain available.
 
+## Explore a 3D preview
+
+On a profile website with a 3D preview, select **Load 3D object** or
+**Enter room** if prompted. Once the viewer loads, use the eye buttons to
+look around. For objects, use the hand buttons to pan and the magnifying
+glasses to zoom. To use a button with a keyboard, tab to it and press Enter
+or Space.
+
+To move through a room, focus **Interactive 3D preview**. Use Up and Down
+or W and S to walk, A and D to move sideways, Left and Right to turn, and
+Space to jump.
+
+On screens narrower than 768 pixels, the viewer shows a static preview.
+If the preview is static or fails to load, use **Open source media** for an
+object or the artwork links in a room when available.
+
 ## Edge Cases
 
 - A page still referenced by a link, gallery work, collection record, or the homepage cannot be removed. Choose

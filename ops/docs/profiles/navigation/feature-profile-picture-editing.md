@@ -65,8 +65,8 @@ keep the individual picture editor.
 - Desktop announces Meme loading and offers `Try again` if the list fails.
   In the smaller individual editor, an unavailable list opens with no rows.
 - If an unsupported file type is chosen, users see `Invalid file type`.
-- If a local file exceeds 2MB, the upload panel shows:
-  `File size must be less than 2MB`.
+- The upload panel accepts images up to 2 MB. For a larger file, it shows
+  the size limit in your selected language.
 - The file picker resets after each attempt, so users can select the same file
   again.
 - While saving, action buttons show progress and prevent duplicate submission.

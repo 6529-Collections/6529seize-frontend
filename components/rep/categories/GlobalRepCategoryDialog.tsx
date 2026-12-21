@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/rating-display";
 
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import GlobalRepCategoryDetail from "./GlobalRepCategoryDetail";
@@ -12,9 +15,13 @@ export default function GlobalRepCategoryDialog({
   readonly isOpen: boolean;
   readonly onClose: () => void;
 }) {
+  const locale = useBrowserLocale();
+
   return (
     <MobileWrapperDialog
-      title={category ? `${category} REP` : "REP Category"}
+      title={
+        category ? `${category} REP` : t(locale, "ratingDisplay.repCategory")
+      }
       isOpen={isOpen}
       onClose={onClose}
       tall

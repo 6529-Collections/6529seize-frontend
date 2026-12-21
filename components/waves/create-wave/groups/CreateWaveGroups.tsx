@@ -6,7 +6,7 @@ import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
 import {
   CREATE_WAVE_GROUPS,
-  CREATE_WAVE_SELECT_GROUP_LABELS,
+  getCreateWaveGroupLabel,
 } from "@/helpers/waves/waves.constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -58,6 +58,7 @@ export default function CreateWaveGroups({
   setChatEnabled,
   setDropsAdminCanDelete,
   inlineCreateOff = null,
+  inheritAdmin = false,
 }: {
   readonly waveName: string;
   readonly waveType: ApiWaveType;
@@ -93,6 +94,7 @@ export default function CreateWaveGroups({
    * button shows under that group instead of making one.
    */
   readonly inlineCreateOff?: string | null | undefined;
+  readonly inheritAdmin?: boolean;
 }) {
   const locale = useBrowserLocale();
   const [createTried, setCreateTried] =
@@ -130,7 +132,7 @@ export default function CreateWaveGroups({
       return createTried === groupType ? inlineCreateOff : null;
     }
     return t(locale, "waves.create.groups.validation.outsideView", {
-      groupName: CREATE_WAVE_SELECT_GROUP_LABELS[waveType][groupType],
+      groupName: getCreateWaveGroupLabel(locale, waveType, groupType),
       viewGroupName: t(locale, "waves.create.groups.viewGroupName"),
     });
   }
@@ -198,7 +200,7 @@ export default function CreateWaveGroups({
             group: null,
             groupType: CreateWaveGroupConfigType.CAN_VIEW,
             syncPrivilegeGroups: false,
-            syncMatchingViewGroups: true,
+            syncMatchingViewGroups: inlineCreateOff === null,
           })
         }
         setDropsAdminCanDelete={setDropsAdminCanDelete}
@@ -214,6 +216,7 @@ export default function CreateWaveGroups({
           {customizableGroupTypes.map((groupType) => (
             <CreateWaveGroup
               key={groupType}
+              inheritAdmin={inheritAdmin}
               waveName={waveName}
               groupType={groupType}
               waveType={waveType}

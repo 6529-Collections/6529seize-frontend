@@ -37,6 +37,7 @@ import type {
 } from "@/types/waves.types";
 import CreateWaveFlow from "./CreateWaveFlow";
 import CreateWaveLayout from "./CreateWaveLayout";
+import NetworkWaveAccess from "./groups/NetworkWaveAccess";
 import CreateWaveStepContent from "./CreateWaveStepContent";
 import type { CreateWaveDescriptionHandles } from "./description/CreateWaveDescription";
 import type { CreateWaveDraft } from "@/helpers/waves/create-wave-draft.helpers";
@@ -428,11 +429,17 @@ export default function CreateWave({
             {t(locale, "wavesMove.newWavesClosed")}
           </p>
         )}
-        {creationOnChain && step === CreateWaveStep.GROUPS && (
-          <p className="tw-mb-4 tw-mt-0 tw-text-sm tw-text-iron-400">
-            {t(locale, "chainIdentity.waves.create.groupCreateOff")}
-          </p>
-        )}
+        {creationOnChain &&
+          (step === CreateWaveStep.GROUPS ||
+            step === CreateWaveStep.REVIEW ||
+            step === CreateWaveStep.DESCRIPTION ||
+            isQuickChatOverview) && (
+            <NetworkWaveAccess
+              config={config}
+              subwave={isSubwave}
+              selecting={step === CreateWaveStep.GROUPS || isQuickChatOverview}
+            />
+          )}
         <CreateWaveLayout
           quickChat={quickChat}
           config={config}

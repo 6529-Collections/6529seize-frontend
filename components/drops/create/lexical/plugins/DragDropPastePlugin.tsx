@@ -2,7 +2,7 @@
 
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { DRAG_DROP_PASTE } from "@lexical/rich-text";
-import type { EditorState, RangeSelection } from "lexical";
+import type { EditorState } from "lexical";
 import {
   $addUpdateTag,
   $getSelection,
@@ -14,6 +14,7 @@ import {
   PASTE_COMMAND,
 } from "lexical";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { insertRangeSelectionText } from "./insertRangeSelectionText";
 import { $createImageNode, $isImageNode, ImageNode } from "../nodes/ImageNode";
 import InlineImageViewportPlugin from "./InlineImageViewportPlugin";
 import { multiPartUpload } from "@/components/waves/create-wave/services/multiPartUpload";
@@ -34,7 +35,6 @@ const TEXT_HTML_MIME_TYPE = "text/html";
 const TEXT_PLAIN_MIME_TYPE = "text/plain";
 const DATA_IMAGE_URL_PATTERN =
   /^data:(image\/[a-z0-9.+-]+);base64,([a-z0-9+/=\s]+)$/i;
-const NEWLINE_OR_TAB_REGEX = /(\r?\n|\t)/;
 
 function getFileExtension(mimeType: string): string {
   switch (mimeType.toLowerCase()) {
@@ -164,34 +164,6 @@ function withTimeout<T>(
       globalThis.clearTimeout(timeoutId);
     }
   });
-}
-
-function insertRangeSelectionText(
-  selection: RangeSelection,
-  text: string
-): void {
-  const parts = text.split(NEWLINE_OR_TAB_REGEX);
-  if (parts[parts.length - 1] === "") {
-    parts.pop();
-  }
-
-  for (const part of parts) {
-    if (part === "\n" || part === "\r\n") {
-      selection.insertParagraph();
-      continue;
-    }
-
-    if (part === "\t") {
-      selection.insertText(part);
-      continue;
-    }
-
-    if (part.length === 0) {
-      continue;
-    }
-
-    selection.insertText(part);
-  }
 }
 
 function insertPlainText(text: string): void {

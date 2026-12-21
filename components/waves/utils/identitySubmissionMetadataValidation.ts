@@ -1,6 +1,7 @@
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import {
   isReservedIdentitySubmissionMetadataKey,
-  IDENTITY_SUBMISSION_RESERVED_METADATA_ERROR,
+  getReservedIdentityMetadataError,
 } from "@/helpers/waves/identity-submission-metadata";
 
 type MetadataWithId = {
@@ -9,9 +10,11 @@ type MetadataWithId = {
 };
 
 export const getIdentitySubmissionMetadataErrors = ({
+  locale = DEFAULT_LOCALE,
   isIdentitySubmissionExperience,
   metadata,
 }: {
+  readonly locale?: SupportedLocale | undefined;
   readonly isIdentitySubmissionExperience: boolean;
   readonly metadata: readonly MetadataWithId[];
 }): Record<string, string> => {
@@ -24,7 +27,7 @@ export const getIdentitySubmissionMetadataErrors = ({
       typeof item.key === "string" &&
       isReservedIdentitySubmissionMetadataKey(item.key)
     ) {
-      acc[item.id] = IDENTITY_SUBMISSION_RESERVED_METADATA_ERROR;
+      acc[item.id] = getReservedIdentityMetadataError(locale);
     }
 
     return acc;

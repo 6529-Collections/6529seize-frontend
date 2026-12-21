@@ -1,6 +1,6 @@
 "use client";
 
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
@@ -17,13 +17,14 @@ export function ImageQualityToggle({
   readonly onToggle: () => void;
   readonly isGif?: boolean | undefined;
 }) {
+  const locale = useBrowserLocale();
   const errorId = useId();
   const label = t(
-    DEFAULT_LOCALE,
+    locale,
     showingOriginal ? "drop.media.viewOptimized" : "drop.media.viewOriginal"
   );
   const error = t(
-    DEFAULT_LOCALE,
+    locale,
     isGif ? "drop.media.originalGifFailed" : "drop.media.originalImageFailed"
   );
 

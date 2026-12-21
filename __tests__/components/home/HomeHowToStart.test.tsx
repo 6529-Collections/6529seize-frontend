@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import HomeNewcomerIntro from "@/components/home/newcomer/HomeNewcomerIntro";
 import { getHomepageClick } from "@/components/home/homepageTracking";
 import HomeHowToStart from "@/components/home/newcomer/HomeHowToStart";
@@ -69,36 +70,44 @@ it.each(["en-US", "en-GB", "fr-FR", "es-ES", "de-DE"] as const)(
   (locale) => {
     jest.mocked(useBrowserLocale).mockReturnValue(locale);
     render(<HomeHowToStart />);
-    expect(screen.getByText("Four steps into 6529.")).toBeVisible();
+    expect(screen.getByText(t(locale, "home.start.description"))).toBeVisible();
+    expect(screen.getAllByRole("link")).toHaveLength(5);
     expect(screen.getAllByRole("listitem")).toHaveLength(4);
     expect(
       screen
         .getAllByRole("heading", { level: 3 })
         .map((step) => step.textContent)
     ).toEqual([
-      "Connect wallet",
-      "Create profile",
-      "Join a Wave",
-      "Collect or create",
+      t(locale, "home.newcomer.connectAction"),
+      t(locale, "home.start.profile.title"),
+      t(locale, "home.start.community.title"),
+      t(locale, "home.start.create.title"),
     ]);
     expect(
-      screen.getByRole("link", { name: "Create profile" })
+      screen.getByRole("link", { name: t(locale, "home.start.profile.title") })
     ).toHaveAttribute("href", "/join-6529#join-step-profile");
     expect(
-      screen.queryByRole("link", { name: "Collect or create" })
+      screen.queryByRole("link", { name: t(locale, "home.start.create.title") })
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Hold Meme Cards" })
+      screen.getByRole("link", {
+        name: t(locale, "home.start.create.collectLink"),
+      })
     ).toHaveAttribute("href", "/the-memes");
     expect(
-      screen.getByRole("link", { name: "submit your own art" })
+      screen.getByRole("link", {
+        name: t(locale, "home.start.create.submitLink"),
+      })
     ).toHaveAttribute("href", "/about/apply");
     expect(
       screen
-        .getByRole("heading", { name: "Collect or create" })
+        .getByRole("heading", { name: t(locale, "home.start.create.title") })
         .parentElement?.querySelector("p")
     ).toHaveTextContent(
-      "Hold Meme Cards to earn voting weight, or submit your own art."
+      t(locale, "home.start.create.description", {
+        collect: t(locale, "home.start.create.collectLink"),
+        create: t(locale, "home.start.create.submitLink"),
+      })
     );
     expect(
       screen.queryByRole("link", { name: "Browse The Memes" })
@@ -106,12 +115,13 @@ it.each(["en-US", "en-GB", "fr-FR", "es-ES", "de-DE"] as const)(
     expect(
       screen.queryByRole("link", { name: "Submit your art" })
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Join a Wave" })).toHaveAttribute(
-      "href",
-      "/waves"
-    );
     expect(
-      screen.getByRole("link", { name: "Read the full guide" })
+      screen.getByRole("link", {
+        name: t(locale, "home.start.community.title"),
+      })
+    ).toHaveAttribute("href", "/waves");
+    expect(
+      screen.getByRole("link", { name: t(locale, "home.start.guide") })
     ).toHaveAttribute("href", "/join-6529");
     expect(
       screen.queryByRole("link", {

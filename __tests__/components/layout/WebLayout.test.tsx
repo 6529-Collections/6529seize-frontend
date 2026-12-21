@@ -246,6 +246,23 @@ it("clears a stale mobile startup marker when React mounts on desktop", () => {
   expect(document.documentElement).not.toHaveAttribute("data-small-web-banner");
 });
 
+it("moves focus into the mobile drawer and restores the opener on Escape", () => {
+  render(
+    <WebLayout isSmall>
+      <p>Page content</p>
+    </WebLayout>
+  );
+  const opener = screen.getByRole("button", { name: "Open menu" });
+  opener.focus();
+  fireEvent.click(opener);
+  const toggle = screen.getByRole("button", { name: "Toggle sidebar" });
+  expect(toggle).toHaveFocus();
+  fireEvent.keyDown(toggle, { key: "Escape" });
+  expect(screen.queryByLabelText("Primary sidebar")).not.toBeInTheDocument();
+  expect(opener).toHaveFocus();
+  expect(opener).toHaveAttribute("aria-expanded", "false");
+});
+
 it("adapts chrome and clears its overlay without remounting the editor or SidebarProvider", async () => {
   document.documentElement.setAttribute("data-small-web-startup", "true");
   const transfer = new AbortController();
@@ -332,3 +349,22 @@ it("adapts chrome and clears its overlay without remounting the editor or Sideba
   expect(transfer.signal.aborted).toBe(true);
   expect(mockSetHeaderRef).toHaveBeenLastCalledWith(null);
 });
+
+it.each([false, true])(
+  "skips web navigation without replacing the route fragment (small %s)",
+  (isSmall) => {
+    const before = globalThis.location.href;
+    render(
+      <WebLayout isSmall={isSmall}>
+        <p>Page content</p>
+      </WebLayout>
+    );
+    const skipLink = screen.getByRole("link", { name: "Skip to main content" });
+    const main = screen.getByRole("main");
+    expect(skipLink).toHaveAttribute("href", "#main-content");
+    expect(main).toHaveAttribute("id", "main-content");
+    fireEvent.click(skipLink);
+    expect(main).toHaveFocus();
+    expect(globalThis.location.href).toBe(before);
+  }
+);

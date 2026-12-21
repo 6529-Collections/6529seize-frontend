@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/profile-cms-builder";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import type { SupportedLocale } from "@/i18n/locales";

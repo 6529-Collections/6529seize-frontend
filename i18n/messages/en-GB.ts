@@ -1,10 +1,13 @@
+import sitewideMessages from "@/i18n/catalogs/sitewide/en-GB.json";
+import searchMessages from "@/i18n/catalogs/header-search/en-GB.json";
 import safeCollectingMessages from "@/i18n/messages/safeCollecting.en-GB.json";
 import delegationTapGuideMessages from "@/i18n/messages/delegationTapGuide.en-GB.json";
 import networkTdhConsolidationMessages from "@/i18n/messages/networkTdhConsolidation.en-GB.json";
 import { EN_US_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { EN_SUBMISSION_DISCOVERY_MESSAGES } from "@/i18n/messages/submission-discovery";
 import { EN_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
-import artworkShareMessages from "@/i18n/messages/artworkShare.en-GB.json";
+import artworkShareMessages from "@/i18n/catalogs/artwork-share/en-GB.json";
+import pageShareMessages from "@/i18n/catalogs/page-share/en-GB.json";
 import profileCmsAgentMessages from "@/i18n/messages/profileCmsAgent.en-GB.json";
 import studioTemplateDescriptions from "@/i18n/messages/studioTemplateDescriptions.en-GB.json";
 import profileCmsStudioUploadMessages from "@/i18n/messages/profileCmsStudioUpload.en-GB.json";
@@ -21,7 +24,7 @@ import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import profileCmsStudioMessages from "@/i18n/messages/profileCmsStudio.en-GB.json";
 
 export const EN_GB_MESSAGES = {
-  "desktop.update.checkNow": "Check now",
+  ...sitewideMessages,
   "desktop.update.checking": "Checking",
   "desktop.update.checkFailedRetry": "Select “{action}” to retry.",
   "desktop.update.updating": "Updating",
@@ -69,6 +72,7 @@ export const EN_GB_MESSAGES = {
   "singleDrop.chatLabel": "Drop chat",
   "singleDrop.closeChat": "Close chat",
   ...artworkShareMessages,
+  ...pageShareMessages,
   ...profileCmsStudioMessages,
   ...profileCmsAgentMessages,
   ...studioTemplateDescriptions,
@@ -109,7 +113,7 @@ export const EN_GB_MESSAGES = {
     "This draft could not be loaded into the editor.",
   "profileCms.builder.publish.title": "Publish",
   "profileCms.builder.publish.description":
-    "Save, validate, upload to decentralized storage, sign with your wallet, then publish this package as your primary profile website.",
+    "Save, validate, upload to decentralised storage, sign with your wallet, then publish this package as your primary profile website.",
   "profileCms.builder.publish.publish": "Publish website",
   "profileCms.builder.publish.publishing": "Publishing...",
   "profileCms.builder.publish.retry": "Retry",
@@ -117,7 +121,7 @@ export const EN_GB_MESSAGES = {
   "profileCms.builder.publish.walletRequired":
     "Connect the wallet linked to this profile to sign the publish.",
   "profileCms.builder.publish.safeNotice":
-    "Smart-contract wallet detected. Your wallet must support this signature request. If it cannot, use another authorized wallet for this profile.",
+    "Smart-contract wallet detected. Your wallet must support this signature request. If it cannot, use another authorised wallet for this profile.",
   "profileCms.builder.publish.success":
     "Published. Your profile website is now live at:",
   "profileCms.builder.publish.step.validate": "Save and validate draft",
@@ -131,7 +135,7 @@ export const EN_GB_MESSAGES = {
   "profileCms.builder.publish.error.validateFailed":
     "The server validation request failed.",
   "profileCms.builder.publish.error.uploadFailed":
-    "Uploading the package to decentralized storage failed.",
+    "Uploading the package to decentralised storage failed.",
   "profileCms.builder.publish.error.signatureRejected":
     "The signature request was cancelled in your wallet.",
   "profileCms.builder.publish.error.signatureFailed":
@@ -189,9 +193,7 @@ export const EN_GB_MESSAGES = {
   "navigation.primary.loading.network": "Loading network",
   "navigation.primary.loading.collections": "Loading collections",
   "navigation.primary.loading.notifications": "Loading notifications",
-  "headerSearch.wave.byAuthor": "by {author}",
-  "headerSearch.wave.serial": "Wave #{serial}",
-  "headerSearch.wave.label": "Wave",
+  ...searchMessages,
   "waves.subwaves.accessWarning.title": "Parent wave restrictions apply",
   "waves.subwaves.accessWarning.message":
     "Some members of this group cannot access the parent wave, so they will not be able to open this subwave. You can still use this group.",
@@ -294,12 +296,6 @@ export const EN_GB_MESSAGES = {
   "saveToDevice.shareNamed": "Share {name}",
   "saveToDevice.shareMedia": "Share media",
   "saveToDevice.downloadNamed": "Download {name}",
-  "saveToDevice.savedToGallery": "Saved to your gallery.",
-  "saveToDevice.savedToDownloads": "Saved to Downloads.",
-  "saveToDevice.failed":
-    "Couldn’t save to your phone. Try again, or use Share.",
-  "saveToDevice.denied":
-    "Couldn’t save without storage access. Allow it in your phone’s settings, then try again.",
   "saveToDevice.sharePage": "Share page",
   "saveToDevice.shareAllPages": "Share all pages",
   "saveToDevice.shareResolution": "Share {resolution} image",
@@ -487,7 +483,7 @@ export const EN_GB_MESSAGES = {
   "profileCms.builder.api.profileNotAuthorized":
     "Connect as this profile before using backend builder actions.",
   "profileCms.builder.api.publishRequiresSignedStorage":
-    "Publishing needs the signed decentralized storage flow and is not enabled in this MVP.",
+    "Publishing needs the signed decentralised storage flow and is not enabled in this MVP.",
   "profileCms.builder.api.serverValidationCompleted":
     "Server validation completed.",
   "profileCms.builder.block.body": "Body",

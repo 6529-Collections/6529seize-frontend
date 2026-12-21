@@ -10,6 +10,7 @@ import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { ImageScale } from "@/helpers/image.helpers";
 import type { DropContentPresentation } from "./dropContentPresentation";
 import useLongPressClickSuppression from "@/hooks/useLongPressClickSuppression";
+import { isDropCardSurfaceClick } from "./isDropCardSurfaceClick";
 
 interface WaveDropPartProps {
   readonly drop: ExtendedDrop;
@@ -187,7 +188,12 @@ const WaveDropPart: React.FC<WaveDropPartProps> = memo(
     };
 
     const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-      if (!isInteractive) return;
+      if (
+        !isInteractive ||
+        event.target !== event.currentTarget ||
+        event.defaultPrevented
+      )
+        return;
       const isActivationKey =
         event.key === "Enter" || event.key === " " || event.key === "Space";
 
@@ -206,12 +212,14 @@ const WaveDropPart: React.FC<WaveDropPartProps> = memo(
     return (
       <div
         onClickCapture={handleClickCapture}
-        onClick={handleClick}
+        onClick={(event) => {
+          if (isDropCardSurfaceClick(event)) handleClick(event);
+        }}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchEnd}
-        className={`touch-select-none tw-no-underline ${
+        className={`touch-select-none tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-300 ${
           isInteractive ? "tw-cursor-pointer" : "tw-cursor-default"
         }`}
         role={contentRole}

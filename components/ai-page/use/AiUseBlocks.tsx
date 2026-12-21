@@ -1,7 +1,7 @@
 import { ClockIcon } from "@heroicons/react/20/solid";
 import type { ReactNode } from "react";
 
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/ai-download";
 import type { AiUseBlock } from "@/lib/ai-page/content/use";
@@ -12,9 +12,6 @@ import { aiZoomText } from "../AiScreenshot";
 import InlineText from "../InlineText";
 import AiUseFigure, { AiUsePhoneRow } from "./AiUseFigure";
 
-// Rendered on the server, in the locale the server renders.
-const LOCALE = DEFAULT_LOCALE;
-const ZOOM = aiZoomText();
 /** Output longer than this folds behind "Show output". */
 const OUTPUT_LINES = 10;
 
@@ -50,8 +47,10 @@ function group(blocks: readonly AiUseBlock[]): Entry[] {
 }
 
 function Steps({
+  locale,
   items,
 }: {
+  readonly locale: MessageLocale;
   readonly items: Extract<AiUseBlock, { kind: "steps" }>["items"];
 }) {
   return (
@@ -71,7 +70,7 @@ function Steps({
           </div>
           {item.blocks && (
             <div className="tw-flex tw-flex-col tw-gap-4 sm:tw-pl-11">
-              <AiUseBlocks blocks={item.blocks} />
+              <AiUseBlocks locale={locale} blocks={item.blocks} />
             </div>
           )}
         </li>
@@ -84,11 +83,17 @@ function Steps({
  * What a command printed: quieter than a command, with no bar and no Copy
  * button, and folded behind "Show output" when it runs long.
  */
-function Output({ code }: { readonly code: string }) {
+function Output({
+  locale,
+  code,
+}: {
+  readonly locale: MessageLocale;
+  readonly code: string;
+}) {
   const lines = code.split("\n").length;
   const pre = (
     <pre className="tw-m-0 tw-overflow-x-auto tw-whitespace-pre tw-px-4 tw-py-3 tw-font-mono tw-text-[13px] tw-leading-6 tw-text-iron-400">
-      <span className="tw-sr-only">{t(LOCALE, "ai.use.output")}: </span>
+      <span className="tw-sr-only">{t(locale, "ai.use.output")}: </span>
       {code}
     </pre>
   );
@@ -107,10 +112,10 @@ function Output({ code }: { readonly code: string }) {
           ›
         </span>
         <span className="group-open:tw-hidden">
-          {t(LOCALE, "ai.use.showOutput", { lines: String(lines) })}
+          {t(locale, "ai.use.showOutput", { lines: String(lines) })}
         </span>
         <span className="tw-hidden group-open:tw-inline">
-          {t(LOCALE, "ai.use.hideOutput")}
+          {t(locale, "ai.use.hideOutput")}
         </span>
       </summary>
       {pre}
@@ -118,7 +123,13 @@ function Output({ code }: { readonly code: string }) {
   );
 }
 
-function Block({ block }: { readonly block: AiUseBlock }): ReactNode {
+function Block({
+  locale,
+  block,
+}: {
+  readonly locale: MessageLocale;
+  readonly block: AiUseBlock;
+}): ReactNode {
   switch (block.kind) {
     case "p":
       return (
@@ -135,7 +146,7 @@ function Block({ block }: { readonly block: AiUseBlock }): ReactNode {
           />
           <span>
             <span className="tw-font-semibold tw-text-iron-100">
-              {t(LOCALE, "ai.use.expect")}:{" "}
+              {t(locale, "ai.use.expect")}:{" "}
             </span>
             <InlineText text={block.text} />
           </span>
@@ -148,12 +159,12 @@ function Block({ block }: { readonly block: AiUseBlock }): ReactNode {
         </h3>
       );
     case "steps":
-      return <Steps items={block.items} />;
+      return <Steps locale={locale} items={block.items} />;
     case "code":
       return block.output ? (
-        <Output code={block.code} />
+        <Output locale={locale} code={block.code} />
       ) : (
-        <AiCodeBlock code={block.code} label={block.label} />
+        <AiCodeBlock locale={locale} code={block.code} label={block.label} />
       );
     case "image":
       return (
@@ -161,7 +172,7 @@ function Block({ block }: { readonly block: AiUseBlock }): ReactNode {
           image={block.image}
           alt={block.alt}
           phoneAlt={block.phoneAlt}
-          text={ZOOM}
+          text={aiZoomText(locale)}
         />
       );
     case "list":
@@ -197,8 +208,10 @@ function blockKey(block: AiUseBlock): string {
 
 /** The walk-through's blocks, in order. */
 export default function AiUseBlocks({
+  locale = DEFAULT_LOCALE,
   blocks,
 }: {
+  readonly locale?: MessageLocale | undefined;
   readonly blocks: readonly AiUseBlock[];
 }) {
   return (
@@ -208,10 +221,14 @@ export default function AiUseBlocks({
           <AiUsePhoneRow
             key={entry.images.map((image) => image.image).join(",")}
             images={entry.images}
-            text={ZOOM}
+            text={aiZoomText(locale)}
           />
         ) : (
-          <Block key={blockKey(entry.block)} block={entry.block} />
+          <Block
+            locale={locale}
+            key={blockKey(entry.block)}
+            block={entry.block}
+          />
         )
       )}
     </>

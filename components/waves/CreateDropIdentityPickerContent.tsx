@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-composition";
 import IdentitySearch, {
   IdentitySearchSize,
 } from "@/components/utils/input/identity/IdentitySearch";
@@ -36,6 +39,7 @@ export default function CreateDropIdentityPickerContent({
   autoFocus = true,
   onSelect,
 }: CreateDropIdentityPickerContentProps) {
+  const locale = useBrowserLocale();
   const onSelectionChange = disabled
     ? () => {}
     : (selection: SelectableIdentityOption | null) => {
@@ -55,7 +59,7 @@ export default function CreateDropIdentityPickerContent({
         selectedDisplayValue={selectedIdentity?.label ?? null}
         setIdentity={() => {}}
         onSelectionChange={onSelectionChange}
-        label="Search identity"
+        label={t(locale, "waves.composition.dropComposer.searchIdentity")}
         size={IdentitySearchSize.MD}
         autoFocus={autoFocus}
         clearable={false}
@@ -67,7 +71,10 @@ export default function CreateDropIdentityPickerContent({
 
       {disabled && (
         <p className="tw-mb-0 tw-mt-3 tw-text-xs tw-font-medium tw-text-iron-500">
-          Identity selection is disabled while the drop is submitting.
+          {t(
+            locale,
+            "waves.composition.dropComposer.identitySelectionDisabled"
+          )}
         </p>
       )}
     </>

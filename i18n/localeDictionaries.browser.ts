@@ -2,7 +2,7 @@ import {
   DEFAULT_LOCALE,
   getBrowserLocale,
   normalizeLocale,
-  type SupportedLocale,
+  type MessageLocale,
 } from "@/i18n/locales";
 import type {
   LocaleDictionary,
@@ -28,14 +28,26 @@ const LOCALE_DICTIONARY_LOADERS: Record<
     import("@/i18n/messages/es-ES").then((module) => module.ES_ES_MESSAGES),
   "de-DE": () =>
     import("@/i18n/messages/de-DE").then((module) => module.DE_DE_MESSAGES),
+  "pt-BR": () =>
+    import("@/i18n/messages/pt-BR").then((module) => module.PT_BR_MESSAGES),
+  "ja-JP": () =>
+    import("@/i18n/messages/ja-JP").then((module) => module.JA_JP_MESSAGES),
+  "zh-Hans": () =>
+    import("@/i18n/messages/zh-Hans").then((module) => module.ZH_HANS_MESSAGES),
+  "zh-Hant": () =>
+    import("@/i18n/messages/zh-Hant").then((module) => module.ZH_HANT_MESSAGES),
+  "ko-KR": () =>
+    import("@/i18n/messages/ko-KR").then((module) => module.KO_KR_MESSAGES),
+  "tr-TR": () =>
+    import("@/i18n/messages/tr-TR").then((module) => module.TR_TR_MESSAGES),
+  "ru-RU": () =>
+    import("@/i18n/messages/ru-RU").then((module) => module.RU_RU_MESSAGES),
 };
 
 const loadedDictionaries = new Map<NonDefaultLocale, LocaleDictionary>();
 const pendingLoads = new Map<NonDefaultLocale, Promise<LocaleDictionary>>();
 
-function isNonDefaultLocale(
-  locale: SupportedLocale
-): locale is NonDefaultLocale {
+function isNonDefaultLocale(locale: MessageLocale): locale is NonDefaultLocale {
   return locale !== DEFAULT_LOCALE;
 }
 
@@ -67,7 +79,7 @@ export function loadLocaleDictionary(
   return load;
 }
 
-function startLoad(locale: SupportedLocale): Promise<unknown> | null {
+function startLoad(locale: MessageLocale): Promise<unknown> | null {
   return isNonDefaultLocale(locale)
     ? loadLocaleDictionary(locale).catch(() => undefined)
     : null;
@@ -75,7 +87,7 @@ function startLoad(locale: SupportedLocale): Promise<unknown> | null {
 
 // Start both requests while the page's scripts evaluate, before hydration.
 // `?locale=` pages were server-rendered in that locale and hydrate once it
-// arrives; the browser locale is applied after hydration by useBrowserLocale.
+// arrives. The saved choice or browser locale applies after hydration.
 // Some browser contexts (workers, prerender) have no location.
 const pageLocation = (globalThis as { location?: Location }).location;
 const routeLocale = normalizeLocale(

@@ -8,6 +8,9 @@ import {
   useRef,
   useState,
 } from "react";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-stream-controls";
 import type { CSSProperties } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
@@ -69,6 +72,7 @@ interface UseNotificationsControllerResult {
 
 export const useNotificationsController =
   (): UseNotificationsControllerResult => {
+    const locale = useBrowserLocale();
     const { hideNftPurchasing } = useNftPurchasingVisibility();
     const legacyDmsClosed = useLegacyDmClosed();
     const {
@@ -126,8 +130,8 @@ export const useNotificationsController =
         if (getNotificationErrorDetails(error).isUnauthorized) return;
         setToast({
           type: "error",
-          title: "Couldn't mark notifications as read.",
-          description: "Please try again.",
+          title: t(locale, "waveStreamControls.notificationsMarkReadFailed"),
+          description: t(locale, "waveStreamControls.tryAgainMessage"),
           details: getToastErrorDetails(error),
         });
       },
@@ -220,8 +224,8 @@ export const useNotificationsController =
       onError: (error) => {
         setToast({
           type: "error",
-          title: "Couldn't mark notifications as read.",
-          description: "Please try again.",
+          title: t(locale, "waveStreamControls.notificationsMarkReadFailed"),
+          description: t(locale, "waveStreamControls.tryAgainMessage"),
           details: getToastErrorDetails(error),
         });
       },

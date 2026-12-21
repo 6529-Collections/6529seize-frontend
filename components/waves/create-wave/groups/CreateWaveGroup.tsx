@@ -1,12 +1,18 @@
 "use client";
 
+import { DEFAULT_LOCALE } from "@/i18n/locales";
+import {
+  holderIssue,
+  isNetworkWaveGroup,
+  useNetworkWavePicker,
+} from "./networkWaveGroups";
 import { useQuery } from "@tanstack/react-query";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { WaveGroupsConfig } from "@/types/waves.types";
 import { CreateWaveGroupConfigType } from "@/types/waves.types";
 import {
-  CREATE_WAVE_NONE_GROUP_LABELS,
-  CREATE_WAVE_SELECT_GROUP_LABELS,
+  getCreateWaveDefaultGroupLabel,
+  getCreateWaveGroupLabel,
 } from "@/helpers/waves/waves.constants";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
 import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
@@ -57,6 +63,7 @@ export default function CreateWaveGroup({
   onInlineGroupCreate,
   onMakeWavePublic,
   showMatchWaveAccess = false,
+  inheritAdmin = false,
   onMatchWaveAccess,
   groupsCache,
   groups,
@@ -77,6 +84,7 @@ export default function CreateWaveGroup({
   ) => Promise<ApiGroupDetails | null>;
   readonly onMakeWavePublic?: (() => void) | undefined;
   readonly showMatchWaveAccess?: boolean | undefined;
+  readonly inheritAdmin?: boolean;
   readonly onMatchWaveAccess?: (() => void) | undefined;
   readonly groupsCache: Record<string, ApiGroupDetails>;
   readonly groups: WaveGroupsConfig;
@@ -84,6 +92,7 @@ export default function CreateWaveGroup({
   readonly errorMessage: string | null;
 }) {
   const locale = useBrowserLocale();
+  const networkPicker = useNetworkWavePicker();
   const { connectedProfile } = useAuth();
   const defaultIncludedIdentity =
     getInlineGroupIdentityFromProfile(connectedProfile);
@@ -131,7 +140,7 @@ export default function CreateWaveGroup({
       reportResolution(true);
       try {
         const restoredGroup = await fetchGroupById(savedGroupId, { signal });
-        reportResolution(false);
+        reportResolution(networkPicker && holderIssue(restoredGroup) !== null);
         return restoredGroup;
       } catch (error) {
         reportResolution(true);
@@ -142,6 +151,8 @@ export default function CreateWaveGroup({
     staleTime: 60_000,
   });
   const selectedGroup = cachedSelectedGroup ?? restoredSelectedGroup ?? null;
+  const blocked =
+    networkPicker && selectedGroup ? holderIssue(selectedGroup) : null;
   const selectedGroupIdentityGroupId =
     selectedGroup?.group.identity_group_id ?? null;
   const selectedGroupExcludedIdentityGroupId =
@@ -226,14 +237,30 @@ export default function CreateWaveGroup({
     }
     setChatEnabled(enabled);
   };
+  const networkView =
+    networkPicker && groupType === CreateWaveGroupConfigType.CAN_VIEW;
+  // Clearing a subwave admin selection would restore the parent's admins.
+  // Require an explicit replacement instead of silently granting that access.
+  const allowGroupClear =
+    groupType === CreateWaveGroupConfigType.ADMIN
+      ? !inheritAdmin
+      : !networkView && !blocked;
+  const allowPublic =
+    !networkView ||
+    (selectedGroup !== null &&
+      selectedGroup.id === selectedGroupId &&
+      isNetworkWaveGroup(selectedGroup) &&
+      !hasRestoreError &&
+      !isRestoringCriteria);
   const onSelectedGroupChange = (group: ApiGroupDetails | null) => {
+    if (!group && !allowGroupClear) return;
     onGroupResolutionChange(false);
     onGroupSelect(group);
   };
   const defaultLabel = selectedGroupId
     ? t(locale, "waves.create.groups.selectedGroup")
-    : CREATE_WAVE_NONE_GROUP_LABELS[groupType];
-  const groupLabel = CREATE_WAVE_SELECT_GROUP_LABELS[waveType][groupType];
+    : getCreateWaveDefaultGroupLabel(locale, groupType);
+  const groupLabel = getCreateWaveGroupLabel(locale, waveType, groupType);
   const defaultMembersPreviewTarget =
     groupType === CreateWaveGroupConfigType.ADMIN &&
     selectedGroupId === null &&
@@ -246,15 +273,17 @@ export default function CreateWaveGroup({
       : undefined;
   const suggestedName = buildInlineGroupName({
     waveName,
-    groupLabel,
+    // Saved names include this suffix as data. Do not change it with the viewer's language.
+    groupLabel: getCreateWaveGroupLabel(DEFAULT_LOCALE, waveType, groupType),
     fallbackName: t(locale, "waves.create.groups.defaultGroupName"),
   });
   const labelId = `wave-group-${groupType.toLowerCase()}-label`;
   const errorId = `wave-group-${groupType.toLowerCase()}-error`;
   const restoreErrorId = `wave-group-${groupType.toLowerCase()}-restore-error`;
-  const hasError = Boolean(errorMessage) || hasRestoreError;
+  const message = blocked ? t(locale, blocked) : errorMessage;
+  const hasError = Boolean(message) || hasRestoreError;
   const describedBy = [
-    errorMessage ? errorId : null,
+    message ? errorId : null,
     hasRestoreError ? restoreErrorId : null,
   ]
     .filter((value): value is string => value !== null)
@@ -298,6 +327,7 @@ export default function CreateWaveGroup({
         defaultLabel={defaultLabel}
         disabled={inputDisabled}
         selectedGroup={selectedGroup}
+        allowGroupClear={allowGroupClear}
         selectedGroupIncludedWallets={selectedGroupIncludedWallets}
         selectedGroupExcludedWallets={selectedGroupExcludedWallets}
         membersRoleLabel={groupLabel}
@@ -305,14 +335,17 @@ export default function CreateWaveGroup({
         defaultIncludedIdentity={defaultIncludedIdentity}
         showMakeWavePublic={
           groupType === CreateWaveGroupConfigType.CAN_VIEW &&
-          selectedGroupId !== null
+          selectedGroupId !== null &&
+          allowPublic &&
+          !blocked
         }
         onMakeWavePublic={() => {
+          if (!allowPublic || blocked) return;
           onCriteriaReplacementChange(false);
           onGroupResolutionChange(false);
           onMakeWavePublic?.();
         }}
-        showMatchWaveAccess={showMatchWaveAccess}
+        showMatchWaveAccess={showMatchWaveAccess && !blocked}
         onMatchWaveAccess={() => {
           onCriteriaReplacementChange(false);
           onGroupResolutionChange(false);
@@ -355,13 +388,13 @@ export default function CreateWaveGroup({
           </Button>
         </div>
       ) : null}
-      {errorMessage && (
+      {message && (
         <p
           id={errorId}
           className="tw-m-0 tw-text-sm tw-text-error"
           role="alert"
         >
-          {errorMessage}
+          {message}
         </p>
       )}
     </fieldset>

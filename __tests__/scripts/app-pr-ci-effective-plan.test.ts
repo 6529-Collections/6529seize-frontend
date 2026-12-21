@@ -68,6 +68,11 @@ function executePlan(changedFiles: string[]): EffectivePlan {
 it.each([
   "services/analytics/mixpanelPrivacy.ts",
   "hooks/useWaveFeatureUsage.ts",
+  "components/brain/my-stream/tabs/PublicWaveDialog.tsx",
+  "lib/wave-peer/public-account.ts",
+  "lib/wave-peer/public-panel.ts",
+  "lib/wave-peer/public-enrollment.ts",
+  "tests/support/waveFeaturePeerFixture.tsx",
   "components/brain/left-sidebar/waves/SidebarDiscovery.tsx",
   "components/brain/my-stream/MyStreamWaveDesktopTabs.tsx",
   "components/waves/leaderboard/header/WaveleaderboardSort.tsx",
@@ -685,7 +690,9 @@ function runWorkflowScript(
   const outputPath = path.join(outputDir, "output");
   fs.writeFileSync(outputPath, "");
   try {
-    const result = spawnSync(bash, ["-c", script], {
+    // A long workflow step can exceed the Windows command-line limit.
+    const result = spawnSync(bash, ["-s"], {
+      input: script,
       cwd,
       encoding: "utf8",
       timeout: 20_000,

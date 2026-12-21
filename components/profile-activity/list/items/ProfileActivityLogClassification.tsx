@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-display";
 import { PROFILE_ACTIVITY_BODY } from "@/components/profile-activity/profileActivityTypography";
 import type { ProfileActivityLogClassificationEdit } from "@/entities/IProfile";
 import { CLASSIFICATIONS } from "@/entities/IProfile";
@@ -8,6 +11,8 @@ export default function ProfileActivityLogClassification({
 }: {
   readonly log: ProfileActivityLogClassificationEdit;
 }) {
+  const locale = useBrowserLocale();
+
   const isAdded = !log.contents.old_value;
   return (
     <>
@@ -15,7 +20,7 @@ export default function ProfileActivityLogClassification({
       <span
         className={`tw-whitespace-nowrap tw-text-sm tw-font-medium tw-text-iron-300 lg:tw-text-base ${PROFILE_ACTIVITY_BODY}`}
       >
-        classification
+        {t(locale, "profileDisplay.classification")}
       </span>
       {!isAdded && (
         <>

@@ -1,4 +1,6 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import type { ReactNode } from "react";
@@ -24,12 +26,14 @@ export default function CommonDropdownItemsMobileWrapper({
   readonly onAfterLeave?: (() => void) | undefined;
   readonly children: ReactNode;
 }) {
+  const locale = useBrowserLocale();
+
   return (
     <MobileWrapperDialog
       isOpen={isOpen}
       onClose={() => setOpen(false)}
       title={label}
-      closeLabel="Close panel"
+      closeLabel={t(locale, "interface.closePanelAction")}
       hideOnDesktopHover={hideOnDesktopHover}
       zIndexClassName={zIndexClassName}
       onAfterLeave={onAfterLeave}

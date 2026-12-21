@@ -1,8 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import BoostIcon from "@/components/common/icons/BoostIcon";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { memo } from "react";
 import {
@@ -19,15 +19,19 @@ interface BoostedDropCompactChatItemProps {
 
 const BoostedDropCompactChatItem = memo(
   ({ drop, onClick }: BoostedDropCompactChatItemProps) => {
-    const authorLabel = getBoostedDropCompactAuthorLabel(drop.author.handle);
-    const boostLabel = getBoostedDropBoostLabel(drop.boosts);
+    const locale = useBrowserLocale();
+    const authorLabel = getBoostedDropCompactAuthorLabel(
+      drop.author.handle,
+      locale
+    );
+    const boostLabel = getBoostedDropBoostLabel(drop.boosts, locale);
     const previewText = getBoostedDropCompactPreviewText(drop);
 
     return (
       <button
         type="button"
         onClick={onClick}
-        aria-label={getBoostedDropOpenLabel(drop.author.handle)}
+        aria-label={getBoostedDropOpenLabel(drop.author.handle, locale)}
         data-testid="boosted-drop-compact-chat-item"
         className="tw-group tw-flex tw-min-h-12 tw-w-full tw-min-w-0 tw-items-center tw-gap-2.5 tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-white/5 tw-bg-iron-950/75 tw-px-3 tw-py-2 tw-text-left tw-transition-colors tw-duration-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-border-white/10 desktop-hover:hover:tw-bg-iron-900/85"
       >
@@ -49,7 +53,7 @@ const BoostedDropCompactChatItem = memo(
             }
           >
             <span className="tw-flex-shrink-0 tw-text-[11px] tw-font-semibold tw-uppercase tw-leading-4 tw-tracking-wide tw-text-iron-300">
-              {t(DEFAULT_LOCALE, "home.boostedDrop.badge")}
+              {t(locale, "home.boostedDrop.badge")}
             </span>
             <span className="tw-min-w-0 tw-truncate tw-text-xs tw-font-medium tw-leading-4 tw-text-iron-100">
               {authorLabel}

@@ -225,7 +225,7 @@ export default function MessageSearchResults({
             </p>
             {liveNormalizedQuery ? (
               <p className="tw-m-0 tw-min-w-0 tw-truncate tw-text-xs">
-                <span className="tw-text-iron-600">
+                <span className="tw-text-iron-400">
                   {t(locale, "waves.drops.searchModal.results.queryPrefix")}
                 </span>{" "}
                 <span className="tw-text-iron-300">
@@ -305,7 +305,7 @@ export default function MessageSearchResults({
                       <span className="tw-min-w-0 tw-truncate tw-text-sm tw-font-semibold tw-text-iron-100">
                         {author}
                       </span>
-                      <span className="tw-flex-shrink-0 tw-text-[11px] tw-text-iron-500">
+                      <span className="tw-flex-shrink-0 tw-text-[11px] tw-text-iron-400">
                         {t(locale, "waves.drops.searchModal.result.serial", {
                           serialNo,
                         })}

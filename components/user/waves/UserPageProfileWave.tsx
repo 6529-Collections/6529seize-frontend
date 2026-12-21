@@ -732,6 +732,11 @@ export default function UserPageProfileWave({
 
       {isQuickPostOpen && canManageOwnOfficialWave && profileCuration && (
         <UserPageProfileWaveQuickPostDialog
+          key={JSON.stringify([
+            profileIdentityKey,
+            wave.id,
+            profileCuration.id,
+          ])}
           wave={wave}
           curation={profileCuration}
           isOpen={isQuickPostOpen}

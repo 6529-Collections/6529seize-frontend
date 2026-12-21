@@ -1,4 +1,6 @@
 "use client";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 
 import { buildTooltipId, TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import {
@@ -30,6 +32,8 @@ export default function EnvironmentBadge({
   compact = false,
   logoOverlay = false,
 }: EnvironmentBadgeProps) {
+  const locale = useBrowserLocale();
+
   const browserOrigin = useSyncExternalStore(
     subscribeToBrowserOrigin,
     getBrowserOrigin,
@@ -62,7 +66,10 @@ export default function EnvironmentBadge({
     return (
       <span
         role="img"
-        aria-label={`Environment: ${badge} (${host})`}
+        aria-label={t(locale, "interface.environmentSettingValue", {
+          value: `${badge}`,
+          value2: `${host}`,
+        })}
         className="tw-pointer-events-none tw-absolute tw-left-1/2 tw-top-1/2 tw-flex tw-max-w-[4.75rem] -tw-translate-x-1/2 -tw-translate-y-1/2 tw-select-none tw-flex-col tw-items-center tw-justify-center tw-whitespace-nowrap tw-rounded tw-border tw-border-solid tw-border-[#a17c27] tw-bg-[#191405] tw-px-0.5 tw-py-px tw-font-mono tw-text-[10px] tw-font-semibold tw-leading-[10px] tw-text-amber-200"
       >
         <span className="tw-max-w-full tw-truncate">

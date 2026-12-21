@@ -16,7 +16,8 @@ import { useDropImageGallery } from "@/components/drops/view/part/DropImageGalle
 import { ImageScale } from "@/helpers/image.helpers";
 import useCapacitor from "@/hooks/useCapacitor";
 import { useInView } from "@/hooks/useInView";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import React, { useCallback, useRef, useState } from "react";
 import { useContainedImageBoundsStyle } from "./containedImageBounds";
@@ -42,8 +43,9 @@ const INTRINSIC_IMAGE_RESERVED_ASPECT_RATIO = "16 / 9";
 const INTRINSIC_IMAGE_MAX_HEIGHT = "16rem";
 
 function OriginalImageLoadingIndicator({ isGif }: { readonly isGif: boolean }) {
+  const locale = useBrowserLocale();
   const label = t(
-    DEFAULT_LOCALE,
+    locale,
     isGif ? "drop.media.loadingOriginalGif" : "drop.media.loadingOriginalImage"
   );
   return (
@@ -95,10 +97,10 @@ function getInlineGiphyVideo({
 }
 
 // A caller's description names the media however it renders.
-function getMediaAlt(altOverride: string | undefined) {
+function getMediaAlt(locale: SupportedLocale, altOverride: string | undefined) {
   return {
-    imageAlt: altOverride ?? t(DEFAULT_LOCALE, "drop.media.alt"),
-    videoAlt: altOverride ?? t(DEFAULT_LOCALE, "drop.media.gifAnimationAlt"),
+    imageAlt: altOverride ?? t(locale, "drop.media.alt"),
+    videoAlt: altOverride ?? t(locale, "drop.media.gifAnimationAlt"),
   };
 }
 
@@ -316,7 +318,7 @@ function DropListItemContentMediaImageContent({
   downloadFileName = "image",
   mimeType = "image",
   onRetry,
-  openPreviewLabel = t(DEFAULT_LOCALE, "drop.media.openPreview"),
+  openPreviewLabel,
   maxRetries = 0,
   isCompetitionDrop = false,
   disableModal = false,
@@ -331,7 +333,8 @@ function DropListItemContentMediaImageContent({
   preferGifPoster = false,
   imageLoadingLayout = "inline",
 }: DropListItemContentMediaImageProps & { readonly imageScale: ImageScale }) {
-  const { imageAlt: alt, videoAlt } = getMediaAlt(altOverride);
+  const locale = useBrowserLocale();
+  const { imageAlt: alt, videoAlt } = getMediaAlt(locale, altOverride);
   const [ref, inView] = useInView<HTMLDivElement>();
   const [loaded, setLoaded] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -371,7 +374,7 @@ function DropListItemContentMediaImageContent({
     useMediaActions({
       url: src,
       fallbackFileName: downloadFileName,
-      dialogTitle: t(DEFAULT_LOCALE, "drop.media.saveDialogTitle"),
+      dialogTitle: t(locale, "drop.media.saveDialogTitle"),
       mimeType,
     });
 
@@ -513,7 +516,7 @@ function DropListItemContentMediaImageContent({
               ref={originalImgRef}
               src={resolveIpfsUrlSync(src)}
               alt={t(
-                DEFAULT_LOCALE,
+                locale,
                 isGif
                   ? "drop.media.originalGifAlt"
                   : "drop.media.originalImageAlt"
@@ -595,7 +598,7 @@ function DropListItemContentMediaImageContent({
           )}
           {preferGifPoster && unavailable && !quality.showingOriginal && (
             <output className="tw-pointer-events-none tw-absolute tw-inset-0 tw-flex tw-items-center tw-justify-center tw-bg-iron-900 tw-p-4 tw-text-center tw-text-sm tw-text-iron-400">
-              {t(DEFAULT_LOCALE, "drop.media.previewUnavailable")}
+              {t(locale, "drop.media.previewUnavailable")}
             </output>
           )}
           {unavailable &&
@@ -609,7 +612,7 @@ function DropListItemContentMediaImageContent({
                   size="xs"
                   onClick={manualRetry}
                 >
-                  {t(DEFAULT_LOCALE, "drop.media.retry")}
+                  {t(locale, "drop.media.retry")}
                 </Button>
               </div>
             )}
@@ -617,7 +620,7 @@ function DropListItemContentMediaImageContent({
             <ImageInteractionLayer
               triggerRef={triggerRef}
               boundsStyle={imageActionBoundsStyle}
-              label={openPreviewLabel}
+              label={openPreviewLabel ?? t(locale, "drop.media.openPreview")}
               onClick={handleImageClick}
               actions={
                 <>

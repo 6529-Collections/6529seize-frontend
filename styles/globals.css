@@ -9,6 +9,17 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Finish repeated loading effects once, retaining animationend callbacks. */
+@media (prefers-reduced-motion: reduce) {
+  .tw-animate-spin,
+  .tw-animate-pulse,
+  .tw-animate-bounce,
+  .tw-animate-ping {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
 @property --fade-l {
   syntax: "<length>";
   inherits: false;
@@ -239,7 +250,7 @@
     -ms-user-select: none;
     user-select: none;
   }
-  .tw-unselectable:focus {
+  .tw-unselectable:focus:not(:focus-visible) {
     outline: none !important;
   }
   /* Prevent text selection on touch devices only. body:not([data-fine-pointer])

@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useContext, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence } from "framer-motion";
 import { useWaveInformationPanel } from "@/components/brain/mobile/WaveInformationPanelContext";
@@ -30,6 +37,7 @@ import {
 } from "./buttons/utils/waveGroupCloneRecovery";
 import SubwaveAccessWarningDialog from "@/components/waves/groups/SubwaveAccessWarningDialog";
 import { NetworkGroupContext } from "@/components/groups/assignment/networkGroupContext";
+import { savedNetworkGroupIssue } from "@/components/waves/create-wave/groups/networkWaveGroups";
 import { runChainSettingsWrite } from "../../../saveWaveSettingsOnChain";
 import { useWaveChainSettings } from "../../../useWaveChainSettings";
 import {
@@ -111,22 +119,57 @@ export default function WaveGroupEditButtons({
     readonly group: ApiGroupDetails;
   } | null>(null);
 
+  // A late group lookup must not open a wallet prompt in another
+  // editor, or after this wallet lost access to the original one.
+  const reviewVersion = useRef(0);
+  const chatIsPublic = wave.chat.scope.group === null;
+  useLayoutEffect(
+    () => () => {
+      reviewVersion.current += 1;
+    },
+    [
+      chain.onChain,
+      chain.canSign,
+      chain.signer,
+      chatIsPublic,
+      connectedProfile?.id,
+      panel.isOpen,
+      type,
+      wave.id,
+      wave.chat.enabled,
+      wave.chat.scope.group?.id,
+      wave.chat.replies?.open,
+      wave.visibility.scope.group?.id,
+      wave.wave.admin_group.group?.id,
+      wave.wave.admin_group.group?.name,
+      wave.wave.admin_group.group?.is_hidden,
+      wave.wave.admin_group.group?.is_direct_message,
+    ]
+  );
+
   const changeOnChain = useCallback(
-    async (group: ApiGroupDetails | null): Promise<boolean> => {
+    async (group: ApiGroupDetails | string | null): Promise<boolean> => {
       const roles = chainRolesOf(wave, type);
       if (roles === null) {
         return false;
       }
-      const groupRef = group === null ? null : chainGroupRefOf(group);
-      if (group !== null && groupRef === null) {
-        setToast({
-          type: "error",
-          message: t(locale, "waves.chainSettings.refusal.groupNotOnChain"),
-        });
-        return false;
-      }
       setChainMutating(true);
       try {
+        // Just-created groups have already passed the Network's own creation
+        // rules and may not have reached the site yet.
+        if (group !== null && group !== chainMadeRef.current?.group) {
+          const version = reviewVersion.current;
+          const issue = await savedNetworkGroupIssue(group);
+          if (version !== reviewVersion.current) return false;
+          if (issue) {
+            setToast({ type: "error", message: t(locale, issue) });
+            return false;
+          }
+        }
+        const groupRef =
+          typeof group === "string"
+            ? group
+            : (group?.chain_id ?? group?.id ?? null);
         const sent = await runChainSettingsWrite(
           () => chain.saveGroup(roles, groupRef),
           { setToast, locale }
@@ -386,8 +429,11 @@ export default function WaveGroupEditButtons({
         if (result.reason !== "auth") {
           setToast({
             type: "error",
-            title: "Couldn't create this group.",
-            description: "Please check the group setup and try again.",
+            title: t(locale, "network.groupFilter.createErrorTitle"),
+            description: t(
+              locale,
+              "network.groupFilter.createErrorDescription"
+            ),
             details: result.error,
           });
         }
@@ -403,6 +449,7 @@ export default function WaveGroupEditButtons({
       chain.onChain,
       connectedProfile?.handle,
       createOnChain,
+      locale,
       setToast,
       submitInlineGroup,
     ]
@@ -422,6 +469,11 @@ export default function WaveGroupEditButtons({
         embedded={panel.isInSheet || layerOverConfiguration}
         onClose={handleChangeGroupClose}
         onGroupChange={handleGroupChange}
+        onUseAdminGroup={
+          chain.onChain && chain.canSign && type === WaveGroupType.CHAT
+            ? changeOnChain
+            : undefined
+        }
         onCreateGroup={handleInlineGroupCreate}
         canReplaceGroup={canReplaceGroup}
         onReplaceGroup={handleReplaceGroup}

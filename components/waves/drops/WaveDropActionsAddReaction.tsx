@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import IconButton from "@/components/utils/button/IconButton";
 
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
@@ -31,6 +34,7 @@ const WaveDropActionsAddReaction: React.FC<{
   size = "default",
   updateCurationCache = false,
 }) => {
+  const locale = useBrowserLocale();
   const { react, canReact, hasReactionSession } = useDropReaction(drop, {
     source: "picker",
     onSuccess: onAddReaction,
@@ -117,8 +121,8 @@ const WaveDropActionsAddReaction: React.FC<{
       </svg>
       <span className="tw-text-base tw-font-semibold tw-text-iron-300">
         {drop.context_profile_context?.reaction
-          ? "Update Reaction"
-          : "Add Reaction"}
+          ? t(locale, "waves.dropControls.dropActions.updateReaction")
+          : t(locale, "waves.dropControls.dropActions.addReaction")}
       </span>
     </button>
   );
@@ -128,8 +132,8 @@ const WaveDropActionsAddReaction: React.FC<{
       content={
         <span className="tw-text-xs">
           {drop.context_profile_context?.reaction
-            ? "Update Reaction"
-            : "Add Reaction"}
+            ? t(locale, "waves.dropControls.dropActions.updateReaction")
+            : t(locale, "waves.dropControls.dropActions.addReaction")}
         </span>
       }
       disabled={!canReact || showPicker}
@@ -141,7 +145,7 @@ const WaveDropActionsAddReaction: React.FC<{
         className="picker-button"
         onClick={onReact}
         disabled={!canReact}
-        aria-label="Add reaction to drop"
+        aria-label={t(locale, "waves.drop.actions.reactionPickerLabel")}
       >
         <svg
           className={`${desktopIconSizeClass} tw-flex-shrink-0 tw-transition tw-duration-300 tw-ease-out ${

@@ -1,31 +1,24 @@
-import type { SupportedLocale } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-feedback";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { t, type MessageKey } from "@/i18n/messages";
 import { ApiWaveCreditScope } from "@/generated/models/ApiWaveCreditScope";
 import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { CreateWaveGroupConfigType, CreateWaveStep } from "@/types/waves.types";
 
-export const WAVE_LABELS: Record<ApiWaveType, string> = {
-  [ApiWaveType.Chat]: "Chat",
-  [ApiWaveType.Rank]: "Rank",
-  [ApiWaveType.Approve]: "Approve",
-};
-
-export const WAVE_VOTE_STATS_LABELS = {
-  YOUR_VOTES: "Your votes",
-  TOTAL: "Total",
-};
-
-const WAVE_VOTE_SCOPE_MAX_LABELS: Record<ApiWaveCreditScope, string> = {
-  [ApiWaveCreditScope.Wave]: "Max for wave",
-  [ApiWaveCreditScope.Drop]: "Max per drop",
+export const WAVE_TYPE_LABEL_KEYS: Record<ApiWaveType, MessageKey> = {
+  [ApiWaveType.Chat]: "waves.sidebar.rightPanel.settings.chat",
+  [ApiWaveType.Rank]: "waveFeedback.type.rank",
+  [ApiWaveType.Approve]: "waveFeedback.type.approve",
 };
 
 export const getWaveVoteScopeMaxLabel = (
-  scope?: ApiWaveCreditScope | null
+  scope?: ApiWaveCreditScope | null,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): string =>
-  WAVE_VOTE_SCOPE_MAX_LABELS[scope ?? ApiWaveCreditScope.Wave] ??
-  WAVE_VOTE_SCOPE_MAX_LABELS[ApiWaveCreditScope.Wave];
+  scope === ApiWaveCreditScope.Drop
+    ? t(locale, "waveFeedback.vote.maxDrop")
+    : t(locale, "waveFeedback.vote.maxWave");
 
 // xTDH is retired: XTDH and TDH + XTDH waves count the voter's TDH alone.
 export const WAVE_VOTING_LABELS: Record<ApiWaveCreditType, string> = {
@@ -109,46 +102,17 @@ export const CREATE_WAVE_GROUPS: Record<
   ],
 };
 
-const CREATE_WAVE_STEPS_LABELS: Record<
-  ApiWaveType,
-  Record<CreateWaveStep, string>
-> = {
-  [ApiWaveType.Chat]: {
-    [CreateWaveStep.OVERVIEW]: "Setup",
-    [CreateWaveStep.GROUPS]: "Access",
-    [CreateWaveStep.DATES]: "Schedule",
-    [CreateWaveStep.DROPS]: "Drops",
-    [CreateWaveStep.RULES]: "Guidelines",
-    [CreateWaveStep.VOTING]: "Rating",
-    [CreateWaveStep.APPROVAL]: "Approval",
-    [CreateWaveStep.OUTCOMES]: "Outcomes",
-    [CreateWaveStep.DESCRIPTION]: "Description",
-    [CreateWaveStep.REVIEW]: "Overview",
-  },
-  [ApiWaveType.Rank]: {
-    [CreateWaveStep.OVERVIEW]: "Setup",
-    [CreateWaveStep.GROUPS]: "Access",
-    [CreateWaveStep.DATES]: "Schedule",
-    [CreateWaveStep.DROPS]: "Drops",
-    [CreateWaveStep.RULES]: "Guidelines",
-    [CreateWaveStep.VOTING]: "Voting",
-    [CreateWaveStep.APPROVAL]: "Approval",
-    [CreateWaveStep.OUTCOMES]: "Outcomes",
-    [CreateWaveStep.DESCRIPTION]: "Description",
-    [CreateWaveStep.REVIEW]: "Overview",
-  },
-  [ApiWaveType.Approve]: {
-    [CreateWaveStep.OVERVIEW]: "Setup",
-    [CreateWaveStep.GROUPS]: "Access",
-    [CreateWaveStep.DATES]: "Schedule",
-    [CreateWaveStep.DROPS]: "Drops",
-    [CreateWaveStep.RULES]: "Guidelines",
-    [CreateWaveStep.VOTING]: "Voting",
-    [CreateWaveStep.APPROVAL]: "Approval",
-    [CreateWaveStep.OUTCOMES]: "Outcomes",
-    [CreateWaveStep.DESCRIPTION]: "Description",
-    [CreateWaveStep.REVIEW]: "Overview",
-  },
+const CREATE_WAVE_STEP_KEYS: Record<CreateWaveStep, MessageKey> = {
+  [CreateWaveStep.OVERVIEW]: "waves.create.review.setup",
+  [CreateWaveStep.GROUPS]: "waves.create.groups.title",
+  [CreateWaveStep.DATES]: "waves.create.dates.title",
+  [CreateWaveStep.DROPS]: "waves.create.drops.title",
+  [CreateWaveStep.RULES]: "waves.create.rules.title",
+  [CreateWaveStep.VOTING]: "waves.sidebar.rightPanel.specs.voting",
+  [CreateWaveStep.APPROVAL]: "waveFeedback.type.approval",
+  [CreateWaveStep.OUTCOMES]: "waves.create.outcomes.title",
+  [CreateWaveStep.DESCRIPTION]: "waves.create.description.title",
+  [CreateWaveStep.REVIEW]: "waves.create.review.title",
 };
 
 export const getCreateWaveStepLabel = ({
@@ -160,52 +124,37 @@ export const getCreateWaveStepLabel = ({
   readonly waveType: ApiWaveType;
   readonly locale: SupportedLocale;
 }): string => {
-  if (step === CreateWaveStep.OVERVIEW) {
-    return t(locale, "waves.create.review.setup");
+  if (step === CreateWaveStep.VOTING && waveType === ApiWaveType.Chat) {
+    return t(locale, "waveFeedback.type.rating");
   }
-  if (step === CreateWaveStep.REVIEW) {
-    return t(locale, "waves.create.review.title");
-  }
-  if (step === CreateWaveStep.RULES) {
-    return t(locale, "waves.create.rules.title");
-  }
-  return CREATE_WAVE_STEPS_LABELS[waveType][step];
+  return t(locale, CREATE_WAVE_STEP_KEYS[step]);
 };
 
-export const CREATE_WAVE_SELECT_GROUP_LABELS: Record<
-  ApiWaveType,
-  Record<CreateWaveGroupConfigType, string>
-> = {
-  [ApiWaveType.Chat]: {
-    [CreateWaveGroupConfigType.CAN_VIEW]: "Who can access this wave",
-    [CreateWaveGroupConfigType.CAN_DROP]: "Who can drop",
-    [CreateWaveGroupConfigType.CAN_VOTE]: "Who can rate",
-    [CreateWaveGroupConfigType.CAN_CHAT]: "Who can chat",
-    [CreateWaveGroupConfigType.ADMIN]: "Admins",
-  },
-  [ApiWaveType.Rank]: {
-    [CreateWaveGroupConfigType.CAN_VIEW]: "Who can access this wave",
-    [CreateWaveGroupConfigType.CAN_DROP]: "Who can drop",
-    [CreateWaveGroupConfigType.CAN_VOTE]: "Who can vote",
-    [CreateWaveGroupConfigType.CAN_CHAT]: "Who can chat",
-    [CreateWaveGroupConfigType.ADMIN]: "Admins",
-  },
-  [ApiWaveType.Approve]: {
-    [CreateWaveGroupConfigType.CAN_VIEW]: "Who can access this wave",
-    [CreateWaveGroupConfigType.CAN_DROP]: "Who can drop",
-    [CreateWaveGroupConfigType.CAN_VOTE]: "Who can vote",
-    [CreateWaveGroupConfigType.CAN_CHAT]: "Who can chat",
-    [CreateWaveGroupConfigType.ADMIN]: "Admins",
-  },
+const CREATE_WAVE_GROUP_KEYS: Record<CreateWaveGroupConfigType, MessageKey> = {
+  [CreateWaveGroupConfigType.CAN_VIEW]: "waves.create.groups.viewGroupName",
+  [CreateWaveGroupConfigType.CAN_DROP]: "waveFeedback.access.drop",
+  [CreateWaveGroupConfigType.CAN_VOTE]: "waveFeedback.access.vote",
+  [CreateWaveGroupConfigType.CAN_CHAT]: "waveFeedback.access.chat",
+  [CreateWaveGroupConfigType.ADMIN]: "waves.create.groups.adminGroupName",
 };
 
-export const CREATE_WAVE_NONE_GROUP_LABELS: Record<
-  CreateWaveGroupConfigType,
-  string
-> = {
-  [CreateWaveGroupConfigType.CAN_VIEW]: "Everyone",
-  [CreateWaveGroupConfigType.CAN_DROP]: "Everyone",
-  [CreateWaveGroupConfigType.CAN_VOTE]: "Everyone",
-  [CreateWaveGroupConfigType.CAN_CHAT]: "Everyone",
-  [CreateWaveGroupConfigType.ADMIN]: "Only me",
-};
+export const getCreateWaveGroupLabel = (
+  locale: SupportedLocale,
+  waveType: ApiWaveType,
+  groupType: CreateWaveGroupConfigType
+): string =>
+  groupType === CreateWaveGroupConfigType.CAN_VOTE &&
+  waveType === ApiWaveType.Chat
+    ? t(locale, "waveFeedback.access.rate")
+    : t(locale, CREATE_WAVE_GROUP_KEYS[groupType]);
+
+export const getCreateWaveDefaultGroupLabel = (
+  locale: SupportedLocale,
+  groupType: CreateWaveGroupConfigType
+): string =>
+  groupType === CreateWaveGroupConfigType.ADMIN
+    ? t(locale, "waveFeedback.access.onlyMe")
+    : t(
+        locale,
+        "waves.sidebar.rightPanel.configuration.chat.replies.audience.everyone"
+      );

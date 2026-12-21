@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/profile-cms-builder";
 import AuthLoadingPlaceholder from "@/components/auth/AuthLoadingPlaceholder";
 import { isAuthResolving } from "@/components/auth/authResolution";
 import { useMemo, useRef, useState, type ComponentProps } from "react";
@@ -25,8 +26,9 @@ import {
   getExpectedBuilderEndpoint,
   getActionResultMessage,
 } from "@/components/profile-cms-builder/ProfileCmsBuilderStatusPanels";
-import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t, type MessageKey } from "@/i18n/messages";
 import {
   createCmsBuilderSchemaBundle,
   createCmsBuilderSourcePacket,
@@ -87,7 +89,7 @@ export default function ProfileCmsBuilder(
 type BuilderTab = "editor" | "json" | "agent" | "publish" | "history";
 function ProfileCmsBuilderWorkspace({
   handle,
-  locale = DEFAULT_LOCALE,
+  locale: localeOverride,
   profileId,
 }: {
   readonly handle: string;
@@ -95,12 +97,15 @@ function ProfileCmsBuilderWorkspace({
   readonly profileId?: string | undefined;
   readonly title: string;
 }) {
+  const browserLocale = useBrowserLocale();
+  const locale = localeOverride ?? browserLocale;
   const [state, setState] = useState<CmsBuilderState>(() =>
     createDefaultCmsBuilderState(handle)
   );
   const [activeTab, setActiveTab] = useState<BuilderTab>("editor");
   const [jsonDraft, setJsonDraft] = useState<string | null>(null);
-  const [importError, setImportError] = useState("");
+  const [importErrorKey, setImportErrorKey] = useState<MessageKey | null>(null);
+  const importError = importErrorKey ? t(locale, importErrorKey) : "";
   const [actionResult, setActionResult] =
     useState<ProfileCmsBuilderActionResult | null>(null);
   const [draftId, setDraftId] = useState<string | undefined>(undefined);
@@ -205,7 +210,7 @@ function ProfileCmsBuilderWorkspace({
   };
 
   const importJson = () => {
-    setImportError("");
+    setImportErrorKey(null);
     try {
       const importedPackage = parseCmsPackageCandidateJson(
         jsonDraft ?? packageJson
@@ -219,7 +224,7 @@ function ProfileCmsBuilderWorkspace({
       clearActionResult();
       setActiveTab("editor");
     } catch {
-      setImportError(t(locale, "profileCms.builder.json.importFailed"));
+      setImportErrorKey("profileCms.builder.json.importFailed");
     }
   };
 
@@ -294,7 +299,7 @@ function ProfileCmsBuilderWorkspace({
     if (dirty && !confirmCmsDiscard(locale)) return;
     const version = ++stateVersionRef.current;
     setIsSubmitting(true);
-    setImportError("");
+    setImportErrorKey(null);
     try {
       const record = await getProfileCmsPackageById(id);
       if (version !== stateVersionRef.current) return;
@@ -309,7 +314,7 @@ function ProfileCmsBuilderWorkspace({
       setDirty(false);
       setActionResult(null);
     } catch {
-      setImportError(t(locale, "profileCms.builder.drafts.loadFailed"));
+      setImportErrorKey("profileCms.builder.drafts.loadFailed");
     } finally {
       setIsSubmitting(false);
     }
@@ -374,7 +379,10 @@ function ProfileCmsBuilderWorkspace({
   };
 
   return (
-    <main className="tailwind-scope tw-min-h-[100dvh] tw-bg-iron-950 tw-text-iron-100">
+    <main
+      lang={locale}
+      className="tailwind-scope tw-min-h-[100dvh] tw-bg-iron-950 tw-text-iron-100"
+    >
       <header className="tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-bg-black">
         <div className="tw-mx-auto tw-flex tw-max-w-[1800px] tw-flex-col tw-gap-2 tw-px-3 tw-py-3 sm:tw-gap-4 sm:tw-px-6 sm:tw-py-5 lg:tw-flex-row lg:tw-items-center lg:tw-justify-between lg:tw-px-8">
           <div>

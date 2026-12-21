@@ -1,8 +1,8 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { ABOUT_PAGE_SURFACE_CLASS_NAME } from "@/components/about/AboutLayout";
 import { VALIDATOR_HARDWARE_HREF } from "@/lib/validator-page/content/pageText";
+import ValidatorNavigation from "./ValidatorNavigation";
 
 export type ValidatorSection =
   | "download"
@@ -10,22 +10,6 @@ export type ValidatorSection =
   | "hardware"
   | "known-issues"
   | "releases";
-
-const SECTIONS: readonly {
-  readonly key: ValidatorSection;
-  readonly href: string;
-  readonly label: string;
-}[] = [
-  { key: "download", href: "/validator", label: "Download" },
-  { key: "guide", href: "/validator/guide", label: "Guide" },
-  { key: "hardware", href: VALIDATOR_HARDWARE_HREF, label: "Hardware" },
-  {
-    key: "known-issues",
-    href: "/validator/known-issues",
-    label: "Known issues",
-  },
-  { key: "releases", href: "/validator/releases", label: "Releases" },
-];
 
 export default function ValidatorPageFrame({
   current,
@@ -37,32 +21,15 @@ export default function ValidatorPageFrame({
 }) {
   return (
     <main
+      lang={current ? "en-US" : undefined}
       className={`tailwind-scope ${ABOUT_PAGE_SURFACE_CLASS_NAME} tw-text-iron-300`}
     >
       <div className="tw-mx-auto tw-w-full tw-max-w-4xl tw-px-4 tw-pb-20 tw-pt-6 sm:tw-px-6 sm:tw-pt-10 lg:tw-px-8">
         {current && (
-          <nav aria-label="Validator pages" className="tw-mb-8 sm:tw-mb-10">
-            <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-2 tw-p-0">
-              {SECTIONS.map((section) => {
-                const isCurrent = section.key === current;
-                return (
-                  <li key={section.key}>
-                    <Link
-                      href={section.href}
-                      aria-current={isCurrent ? "page" : undefined}
-                      className={`tw-inline-flex tw-min-h-9 tw-items-center tw-rounded-full tw-border tw-border-solid tw-px-3.5 tw-text-sm tw-font-medium tw-no-underline tw-transition tw-duration-150 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 ${
-                        isCurrent
-                          ? "tw-border-primary-400/60 tw-bg-primary-500/10 tw-text-iron-50"
-                          : "tw-border-white/10 tw-bg-transparent tw-text-iron-400 hover:tw-border-white/20 hover:tw-text-iron-100"
-                      }`}
-                    >
-                      {section.label}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
+          <ValidatorNavigation
+            current={current}
+            hardwareHref={VALIDATOR_HARDWARE_HREF}
+          />
         )}
         {children}
       </div>
@@ -75,7 +42,7 @@ export function ValidatorPageHeader({
   title,
   children,
 }: {
-  readonly eyebrow: string;
+  readonly eyebrow: ReactNode;
   readonly title: string;
   readonly children?: ReactNode;
 }) {

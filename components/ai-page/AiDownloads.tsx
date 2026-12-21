@@ -1,7 +1,7 @@
 import { ArrowDownTrayIcon } from "@heroicons/react/24/outline";
 import type { ReactNode } from "react";
 
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import type { MessageLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/ai-download";
 import type { AiRelease, AiSystem } from "@/lib/ai-page/releaseFeed";
@@ -18,9 +18,6 @@ import AiLinuxTabs from "./AiLinuxTabs";
 import BreakableName from "./BreakableName";
 import AiTrustBadges from "./AiTrustBadges";
 import { formatAiFileSize } from "./formatAiFileSize";
-
-// Rendered on the server, in the locale the server renders.
-const LOCALE = DEFAULT_LOCALE;
 
 const LINUX_VARIANTS: readonly {
   readonly key: string;
@@ -51,16 +48,20 @@ type FileRowSystem = {
  * it, and its needs replace the file's detail line.
  */
 function FileRow({
+  publisher,
+  locale,
   release,
   entry,
   system,
 }: {
+  readonly publisher: string;
+  readonly locale: MessageLocale;
   readonly release: AiRelease;
   readonly entry: AiFileEntry;
   readonly system?: FileRowSystem | undefined;
 }) {
   const { file } = entry;
-  const size = formatAiFileSize(file.size);
+  const size = formatAiFileSize(file.size, locale);
   return (
     <li className="tw-flex tw-flex-col tw-gap-3 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-px-4 tw-py-4 first:tw-border-t-0 sm:tw-flex-row sm:tw-items-center sm:tw-gap-4 sm:tw-px-5">
       <div className="tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-3">
@@ -102,28 +103,28 @@ function FileRow({
             )}
           </p>
           <div className="tw-mt-2 empty:tw-hidden">
-            <AiTrustBadges file={file} />
+            <AiTrustBadges locale={locale} publisher={publisher} file={file} />
           </div>
         </div>
       </div>
       <div className="tw-flex tw-flex-none tw-items-center tw-gap-2">
         <AiCopyButton
           value={file.sha256}
-          text={t(LOCALE, "ai.files.sha256")}
-          copiedText={t(LOCALE, "ai.code.copied")}
-          label={t(LOCALE, "ai.files.sha256.label", { file: file.name })}
-          failedText={t(LOCALE, "ai.code.copyFailed")}
+          text={t(locale, "ai.files.sha256")}
+          copiedText={t(locale, "ai.code.copied")}
+          label={t(locale, "ai.files.sha256.label", { file: file.name })}
+          failedText={t(locale, "ai.code.copyFailed")}
         />
         <span className="tw-sr-only">{file.sha256}</span>
         <a
           href={getAiDownloadPath(release, file)}
           className={`${AI_BUTTON} max-sm:tw-flex-1`}
-          aria-label={t(LOCALE, "ai.files.download.label", {
+          aria-label={t(locale, "ai.files.download.label", {
             file: file.name,
           })}
         >
           <ArrowDownTrayIcon aria-hidden="true" className="tw-size-4" />
-          {t(LOCALE, "ai.files.download.text")}
+          {t(locale, "ai.files.download.text")}
         </a>
       </div>
     </li>
@@ -176,14 +177,18 @@ function SystemCard({
  * has its signature badges and its SHA-256 behind a copy button.
  */
 export default function AiDownloads({
+  publisher,
+  locale,
   release,
   platform,
 }: {
+  readonly publisher: string;
+  readonly locale: MessageLocale;
   readonly release: AiRelease;
   /** The server's guess at the visitor's system, for the Linux switch. */
   readonly platform: VisitorPlatform;
 }) {
-  const { groups } = groupAiReleaseFiles(release);
+  const { groups } = groupAiReleaseFiles(release, locale);
   const entries = (family: string) =>
     groups.find((group) => group.family === family)?.entries ?? [];
   const linux = entries("linux");
@@ -209,12 +214,14 @@ export default function AiDownloads({
           >
             <ul className="tw-m-0 tw-list-none tw-p-0">
               <FileRow
+                locale={locale}
+                publisher={publisher}
                 release={release}
                 entry={entry}
                 system={{
                   id: `${id}-title`,
-                  title: t(LOCALE, `ai.files.family.${family}`),
-                  needs: t(LOCALE, `ai.files.needs.${family}`),
+                  title: t(locale, `ai.files.family.${family}`),
+                  needs: t(locale, `ai.files.needs.${family}`),
                   image: family === "mac" ? "/macos.png" : "/windows.png",
                 }}
               />
@@ -225,22 +232,24 @@ export default function AiDownloads({
       {variants.length > 0 && (
         <SystemCard
           id="downloads-linux"
-          title={t(LOCALE, "ai.files.family.linux")}
-          needs={t(LOCALE, "ai.files.needs.linux")}
+          title={t(locale, "ai.files.family.linux")}
+          needs={t(locale, "ai.files.needs.linux")}
           image="/linux.png"
         >
           <AiLinuxTabs
-            label={t(LOCALE, "ai.files.linux.switch")}
+            label={t(locale, "ai.files.linux.switch")}
             platform={platform}
             listClassName="tw-mx-4 tw-mt-3 sm:tw-mx-5"
             panelClassName="tw-mt-1"
             tabs={variants.map((variant) => ({
               key: variant.key,
-              label: t(LOCALE, variant.label),
+              label: t(locale, variant.label),
               panel: (
                 <ul className="tw-m-0 tw-list-none tw-p-0">
                   {variant.files.map((entry) => (
                     <FileRow
+                      locale={locale}
+                      publisher={publisher}
                       key={entry.file.name}
                       release={release}
                       entry={entry}

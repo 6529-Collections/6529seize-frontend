@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { StrictMode, type ReactNode } from "react";
 import { ReadonlyURLSearchParams, useSearchParams } from "next/navigation";
 import PhoneNavigationStack from "@/components/mobile-navigation/PhoneNavigationStack";
@@ -61,6 +61,15 @@ it.each([
       `[data-phone-navigation-screen="${family}"]`
     );
     if (!list) throw new Error("Expected the root list");
+    const focusActiveList = () => {
+      const skip = screen.getByRole("link", { name: "Skip to main content" });
+      const main = screen.getByRole("main");
+      expect(skip).toHaveAttribute("href", `#${main.id}`);
+      fireEvent.click(skip);
+      expect(main).toHaveFocus();
+      return main.id;
+    };
+    const rootId = focusActiveList();
     list.scrollTop = 850;
 
     expect(list).not.toHaveClass("tw-overflow-clip");
@@ -80,6 +89,7 @@ it.each([
       `[data-phone-navigation-screen="${nested}"]`
     );
     expect(nestedList).toHaveAttribute("aria-hidden", "false");
+    expect(focusActiveList()).not.toBe(rootId);
     rerender(view({ screen: "conversation", destination: nested, family }));
     expect(nestedList).toHaveAttribute("inert");
     expect(nestedList?.isConnected).toBe(true);
@@ -89,6 +99,7 @@ it.each([
     expect(list).not.toHaveAttribute("inert");
     expect(list).not.toHaveClass("tw-overflow-clip");
     expect(list.scrollTop).toBe(850);
+    expect(focusActiveList()).toBe(rootId);
     expect(
       container.querySelector(`[data-phone-navigation-screen="${family}"]`)
     ).toBe(list);

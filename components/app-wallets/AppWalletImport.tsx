@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/browser-wallet-network";
 
 import Button from "@/components/utils/button/Button";
 import { useRef, useState } from "react";
@@ -81,6 +84,8 @@ function useImportedWalletValidation() {
 }
 
 export default function AppWalletImport() {
+  const locale = useBrowserLocale();
+
   const [isMnemonic, setIsMnemonic] = useState(true);
 
   const { appWalletsSupported } = useAppWallets();
@@ -100,10 +105,10 @@ export default function AppWalletImport() {
         href="/tools/app-wallets"
       >
         <FontAwesomeIcon icon={faCircleArrowLeft} height={16} />
-        Back to App Wallets
+        {t(locale, "browserWalletNetwork.backToAppWallets")}
       </Link>
       <h1 className={`${DELEGATION_PAGE_TITLE_CLASS_NAME} tw-mt-5`}>
-        Import App Wallet
+        {t(locale, "browserWalletNetwork.importAppWallet")}
       </h1>
       <div className="tw-mt-6 tw-grid tw-grid-cols-2 tw-gap-3">
         <Button
@@ -137,6 +142,8 @@ export default function AppWalletImport() {
 }
 
 function AppWalletImportMnemonic() {
+  const uiLocale = useBrowserLocale();
+
   const inputRef = useRef<HTMLInputElement>(null);
   const { setToast } = useAuth();
   const [phrase, setPhrase] = useState<string[]>(() =>
@@ -183,7 +190,7 @@ function AppWalletImportMnemonic() {
               autoComplete="off"
               placeholder={`word ${i + 1}`}
               value={w}
-              className="tw-h-11 tw-min-w-0 tw-flex-1 tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm tw-text-iron-100 tw-outline-none placeholder:tw-text-iron-600"
+              className="tw-h-11 tw-min-w-0 tw-flex-1 tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm tw-text-iron-100 tw-outline-none placeholder:tw-text-iron-400"
               onChange={(e) => {
                 const newPhrase = e.target.value;
                 if (/^[a-z]*$/.test(newPhrase)) {
@@ -212,7 +219,7 @@ function AppWalletImportMnemonic() {
           variant="secondary"
           size="md"
         >
-          Clear
+          {t(uiLocale, "browserWalletNetwork.actionClear")}
         </Button>
         <Button
           type="button"
@@ -221,7 +228,7 @@ function AppWalletImportMnemonic() {
           variant="action"
           size="md"
         >
-          Validate
+          {t(uiLocale, "browserWalletNetwork.actionValidate")}
         </Button>
       </div>
       {error && <ValidationError error={error} />}
@@ -233,6 +240,8 @@ function AppWalletImportMnemonic() {
 }
 
 function AppWalletImportPrivateKey() {
+  const uiLocale2 = useBrowserLocale();
+
   const inputRef = useRef<HTMLInputElement>(null);
   const [privateKey, setPrivateKey] = useState("");
   const { isReadonly, error, validatedWallet, resetValidation, validate } =
@@ -278,7 +287,7 @@ function AppWalletImportPrivateKey() {
           variant="secondary"
           size="md"
         >
-          Clear
+          {t(uiLocale2, "browserWalletNetwork.actionClear")}
         </Button>
         <Button
           type="button"
@@ -287,7 +296,7 @@ function AppWalletImportPrivateKey() {
           variant="action"
           size="md"
         >
-          Validate
+          {t(uiLocale2, "browserWalletNetwork.actionValidate")}
         </Button>
       </div>
       {error && <ValidationError error={error} />}
@@ -341,6 +350,8 @@ function ImportWallet(
     mnemonic: string;
   }>
 ) {
+  const uiLocale3 = useBrowserLocale();
+
   const router = useRouter();
   const [showImportModal, setShowImportModal] = useState(false);
 
@@ -366,7 +377,8 @@ function ImportWallet(
         variant="action"
         size="md"
       >
-        <FontAwesomeIcon icon={faPlusCircle} height={16} /> Import Wallet
+        <FontAwesomeIcon icon={faPlusCircle} height={16} />{" "}
+        {t(uiLocale3, "browserWalletNetwork.actionImportWallet")}
       </Button>
     </div>
   );

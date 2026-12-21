@@ -1,3 +1,5 @@
+import { InvalidVotePage, VotePageChanged } from "@/services/api/vote-page";
+import { takeNetworkActivityRecheck } from "@/services/api/activity-display";
 import type {
   Query,
   QueryCacheNotifyEvent,
@@ -5,6 +7,8 @@ import type {
 } from "@tanstack/react-query";
 import { publicEnv } from "@/config/env";
 import { getChainGatewayUrl } from "@/lib/chain-identity/config";
+import { trimRepCategorySources } from "@/services/api/network-display";
+import { QueryKey } from "./query-keys";
 import { isNetworkDisplay } from "./canonicalDisplayQueries";
 
 const SAMPLE_MS = 2_000;
@@ -47,11 +51,48 @@ function headKey(status: Status) {
   ].join(":");
 }
 
+function updateCategorySources(query: QueryCacheNotifyEvent["query"]) {
+  const key: unknown = query.queryKey;
+  if (!Array.isArray(key)) return;
+  const kind: unknown = key[0];
+  const scope: unknown = key[1];
+  if (
+    kind !== QueryKey.REP_CATEGORIES ||
+    scope === null ||
+    typeof scope !== "object" ||
+    !("handleOrWallet" in scope) ||
+    typeof scope.handleOrWallet !== "string" ||
+    !("direction" in scope) ||
+    (scope.direction !== "incoming" && scope.direction !== "outgoing") ||
+    !query.isActive()
+  )
+    return;
+
+  const data: unknown = query.state.data;
+  if (data === null || typeof data !== "object" || !("pages" in data)) return;
+  const pages: unknown = data.pages;
+  if (!Array.isArray(pages) || !pages.length) return;
+  if (
+    pages.every(
+      (page: unknown, index) =>
+        page !== null &&
+        typeof page === "object" &&
+        "page" in page &&
+        page.page === index + 1 &&
+        "next" in page &&
+        page.next === index + 1 < pages.length
+    )
+  )
+    trimRepCategorySources(scope.handleOrWallet, scope.direction, pages.length);
+}
+
 // A denied preview stays hidden. Only a changed stamp, viewer or explicit
 // refresh should retry it. Transient failures still use the normal recovery.
 function retryDisplay(query: Query) {
   const { error, status } = query.state;
   if (status !== "error") return false;
+  if (error instanceof VotePageChanged || error instanceof InvalidVotePage)
+    return false;
   if (
     query.meta?.["sitePreview"] !== true ||
     typeof error !== "object" ||
@@ -85,11 +126,10 @@ export function followCanonicalDisplay(
   // closed. Remember the last stamp observed for each active query.
   const observed = new WeakMap<QueryCacheNotifyEvent["query"], string>();
   const unsubscribe = cache.subscribe((event) => {
-    if (
-      previous !== null &&
-      event.type === "updated" &&
-      event.action.type === "fetch"
-    )
+    if (event.type !== "updated") return;
+    if (event.action.type === "success" && !event.action.manual)
+      updateCategorySources(event.query);
+    if (previous !== null && event.action.type === "fetch")
       observed.set(event.query, previous);
   });
   const paused = () => signal.aborted || document.hidden;
@@ -117,9 +157,15 @@ export function followCanonicalDisplay(
       for (const q of targets) {
         const last = observed.get(q);
         observed.set(q, stamp);
+        const recheck =
+          q.state.fetchStatus === "idle" &&
+          q.state.status === "success" &&
+          takeNetworkActivityRecheck(q);
         if (
+          !recheck &&
           !changed &&
-          (last === stamp || (last === undefined && q.state.status === "error")) &&
+          (last === stamp ||
+            (last === undefined && q.state.status === "error")) &&
           !dirty.has(q) &&
           !retryDisplay(q)
         )

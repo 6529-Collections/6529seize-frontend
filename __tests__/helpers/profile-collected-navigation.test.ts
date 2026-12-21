@@ -46,6 +46,29 @@ describe("profile collected navigation", () => {
     }
   );
 
+  it.each([
+    [CollectedCollectionType.MEMES, "/the-memes/1", "en-US", "en-US"],
+    [CollectedCollectionType.MEMELAB, "/meme-lab/1", "DE-de", "de-DE"],
+    [CollectedCollectionType.MEMES, "/the-memes/1", "ja-JP", null],
+    [CollectedCollectionType.GRADIENTS, "/6529-gradient/1", "en-US", null],
+  ] as const)(
+    "only forwards explicit route locales to translated %s cards",
+    (collection, tokenPath, requested, expected) => {
+      const returnTo = `/Shelby/collected?locale=${requested}`;
+      const href = buildCollectedCardHref({
+        collection,
+        tokenPath,
+        tokenId: 1,
+        returnTo,
+      });
+      const query = new URLSearchParams(href.split("?")[1]);
+      expect(query.get("locale")).toBe(expected);
+      expect(query.get(PROFILE_COLLECTED_RETURN_PARAM)).toBe(
+        `${returnTo}#${getCollectedCardAnchorId({ collection, tokenId: 1 })}`
+      );
+    }
+  );
+
   it("leaves informational Network paths unchanged", () => {
     const returnTo = "/Shelby/collected?collection=network&page=3";
 

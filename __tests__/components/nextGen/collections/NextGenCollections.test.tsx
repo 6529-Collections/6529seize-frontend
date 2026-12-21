@@ -1,6 +1,7 @@
 import NextGenCollections from "@/components/nextGen/collections/NextGenCollections";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { t } from "@/i18n/messages";
 
 const fetchUrl = jest.fn();
 
@@ -91,6 +92,32 @@ it("filters by status and resets page", async () => {
       "https://api.test.6529.io/api/nextgen/collections?page_size=25&page=1"
     )
   );
+});
+
+it("keeps the API status code when a translated filter is selected", async () => {
+  const languages = jest.spyOn(globalThis.navigator, "languages", "get");
+  try {
+    languages.mockReturnValue(["fr-FR"]);
+    fetchUrl.mockResolvedValue({ count: 0, data: [] });
+    render(<NextGenCollections />);
+    const filter = await screen.findByRole("button", {
+      name: t("fr-FR", "nextgenGallery.filterCollectionsByStatus"),
+    });
+    await userEvent.click(filter);
+    const upcoming = t("fr-FR", "nextgenActions.filter.upcoming");
+    expect(upcoming).not.toBe("Upcoming");
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: upcoming })
+    );
+    await waitFor(() =>
+      expect(fetchUrl).toHaveBeenLastCalledWith(
+        expect.stringContaining("&status=UPCOMING")
+      )
+    );
+    expect(filter).toHaveTextContent(upcoming);
+  } finally {
+    languages.mockRestore();
+  }
 });
 
 it("requests next page with pagination", async () => {

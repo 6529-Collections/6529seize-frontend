@@ -22,10 +22,11 @@ export default function RepCategorySearchItem({
     <li className="tw-h-full">
       <button
         type="button"
+        aria-current={isSelected ? "true" : undefined}
         disabled={isDisabled}
         className={`${
           isDisabled ? disabledClasses : nonDisabledClasses
-        } tw-relative tw-flex tw-h-full tw-w-full tw-select-none tw-items-center tw-justify-between tw-rounded-lg tw-border-none tw-px-2 tw-py-2 tw-text-left tw-transition tw-duration-300 tw-ease-out focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400`}
+        } tw-relative tw-flex tw-h-full tw-w-full tw-select-none tw-items-center tw-justify-between tw-rounded-lg tw-border-none tw-px-2 tw-py-2 tw-text-left tw-transition tw-duration-300 tw-ease-out focus:tw-ring-1 focus:tw-ring-primary-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-300 motion-reduce:tw-transition-none`}
         onClick={() => onSelect(category)}
       >
         <div className="tw-w-full tw-truncate">

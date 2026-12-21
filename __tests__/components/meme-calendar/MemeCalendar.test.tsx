@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import MemeCalendar from "@/components/meme-calendar/MemeCalendar";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 
@@ -26,39 +27,67 @@ describe("MemeCalendar controls", () => {
     );
 
     const rangeGroup = screen.getByRole("tablist", {
-      name: "Calendar range",
+      name: t("de-DE", "memeCalendar.grid.zoomGroup"),
     });
     expect(
-      within(rangeGroup).getByRole("tab", { name: "SZN 14" })
+      within(rangeGroup).getByRole("tab", {
+        name: t("de-DE", "memeCalendar.grid.zoom.szn", { value: 14 }),
+      })
     ).toHaveAttribute("aria-selected", "true");
     expect(
-      within(rangeGroup).getByRole("tab", { name: "Year 4" })
+      within(rangeGroup).getByRole("tab", {
+        name: t("de-DE", "memeCalendar.grid.zoom.year", { value: 4 }),
+      })
     ).toHaveAttribute("aria-selected", "false");
 
     expect(
-      screen.getByRole("button", { name: "Previous SZN" })
+      screen.getByRole("button", {
+        name: t("de-DE", "memeCalendar.grid.previous", {
+          division: t("de-DE", "memeCalendar.grid.division.szn"),
+        }),
+      })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Next SZN" })
+      screen.getByRole("button", {
+        name: t("de-DE", "memeCalendar.grid.next", {
+          division: t("de-DE", "memeCalendar.grid.division.szn"),
+        }),
+      })
     ).toBeInTheDocument();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Show calendar guide" })
+      screen.getByRole("button", {
+        name: t("de-DE", "memeCalendar.grid.info.show"),
+      })
     );
 
     expect(
-      screen.getByRole("button", { name: "Hide calendar guide" })
+      screen.getByRole("button", {
+        name: t("de-DE", "memeCalendar.grid.info.hide"),
+      })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("region", { name: "Calendar guide" })
-    ).toHaveTextContent("Minting Days");
+      screen.getByRole("region", {
+        name: t("de-DE", "memeCalendar.grid.info.panelLabel"),
+      })
+    ).toHaveTextContent(t("de-DE", "memeCalendar.grid.info.mintingDays.label"));
 
-    expect(screen.getByRole("button", { name: "Jump to Today" })).toBeEnabled();
-    expect(screen.getByLabelText("Meme #")).toHaveAttribute("type", "number");
     expect(
-      screen.getByRole("button", { name: "Find mint date" })
+      screen.getByRole("button", {
+        name: t("de-DE", "memeCalendar.grid.jumpToday"),
+      })
+    ).toBeEnabled();
+    expect(
+      screen.getByLabelText(t("de-DE", "memeCalendar.grid.memeNumber"))
+    ).toHaveAttribute("type", "number");
+    expect(
+      screen.getByRole("button", {
+        name: t("de-DE", "memeCalendar.grid.controls.findMintDate"),
+      })
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Date")).toHaveAttribute("type", "month");
+    expect(
+      screen.getByLabelText(t("de-DE", "memeCalendar.grid.date"))
+    ).toHaveAttribute("type", "month");
   });
 
   it("formats default SZN grid dates and mint day labels with the active locale", () => {
@@ -73,11 +102,16 @@ describe("MemeCalendar controls", () => {
 
     expect(screen.getByText("Januar 2026")).toBeInTheDocument();
     const mintButton = screen.getByRole("button", {
-      name: /Fr\., 2\. Jan\. 2026: #439 mint/i,
+      name: t("de-DE", "memeCalendar.grid.dayMintAriaLabel", {
+        date: "Fr., 2. Jan. 2026",
+        mint: "#439",
+      }),
     });
     expect(mintButton).toHaveAttribute(
       "data-tooltip-html",
-      expect.stringContaining("Meme #439")
+      expect.stringContaining(
+        t("de-DE", "memeCalendar.grid.tooltip.meme", { mint: "#439" })
+      )
     );
     expect(mintButton).toHaveAttribute(
       "data-tooltip-html",
@@ -89,7 +123,9 @@ describe("MemeCalendar controls", () => {
     );
     expect(mintButton).toHaveAttribute(
       "data-tooltip-html",
-      expect.stringContaining("Open Meme #439")
+      expect.stringContaining(
+        t("de-DE", "memeCalendar.artwork.open", { meme: 439 })
+      )
     );
   });
 
@@ -97,22 +133,45 @@ describe("MemeCalendar controls", () => {
     render(<MemeCalendar displayTz="utc" locale="de-DE" />);
 
     const rangeGroup = screen.getByRole("tablist", {
-      name: "Calendar range",
+      name: t("de-DE", "memeCalendar.grid.zoomGroup"),
     });
-    fireEvent.click(within(rangeGroup).getByRole("tab", { name: "Year 4" }));
+    const seasonTitle = t("de-DE", "memeCalendar.grid.title.szn", {
+      value: 14,
+    });
+    const yearTitle = t("de-DE", "memeCalendar.grid.titleWithGregorianYear", {
+      title: t("de-DE", "memeCalendar.grid.title.year", { value: 4 }),
+      year: "2026",
+    });
+    fireEvent.click(
+      within(rangeGroup).getByRole("tab", {
+        name: t("de-DE", "memeCalendar.grid.zoom.year", { value: 4 }),
+      })
+    );
 
     expect(
       screen.getByRole("button", {
-        name: /Open SZN #14: .+2026 - .+2026; Memes #/i,
+        name: t("de-DE", "memeCalendar.grid.cardAriaLabel", {
+          title: seasonTitle,
+          range: "Jan 2026 - Mär 2026",
+          mints: "Memes #439 - #476",
+        }),
       })
-    ).toHaveTextContent("SZN #14");
+    ).toHaveTextContent(seasonTitle);
 
-    fireEvent.click(within(rangeGroup).getByRole("tab", { name: "Epoch 1" }));
+    fireEvent.click(
+      within(rangeGroup).getByRole("tab", {
+        name: t("de-DE", "memeCalendar.grid.zoom.epoch", { value: 1 }),
+      })
+    );
 
     expect(
       screen.getByRole("button", {
-        name: /Open Year #4 \(2026\): .+2026 - .+2026; Memes #/i,
+        name: t("de-DE", "memeCalendar.grid.cardAriaLabel", {
+          title: yearTitle,
+          range: "Jan 2026 - Dez 2026",
+          mints: "Memes #439 - #594",
+        }),
       })
-    ).toHaveTextContent("Year #4 (2026)");
+    ).toHaveTextContent(yearTitle);
   });
 });

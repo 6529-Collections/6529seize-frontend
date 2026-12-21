@@ -1,5 +1,9 @@
 "use client";
 
+import type { SupportedLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
 import ButtonLink from "@/components/utils/button/ButtonLink";
@@ -104,11 +108,13 @@ function AnimatedProgressBar({
 }
 
 function RepProgressSection({
+  locale,
   hasProfile,
   isError,
   isLoading,
   progress,
 }: {
+  readonly locale: SupportedLocale;
   readonly hasProfile: boolean;
   readonly isError: boolean;
   readonly isLoading: boolean;
@@ -119,7 +125,7 @@ function RepProgressSection({
       <RepStatusCard>
         <span className="tw-flex tw-items-center tw-gap-2">
           <CircleLoader size={CircleLoaderSize.SMALL} />
-          <span>Loading...</span>
+          <span>{t(locale, "waves.streamControls.eligibility.loading")}</span>
         </span>
       </RepStatusCard>
     );
@@ -128,7 +134,7 @@ function RepProgressSection({
   if (isError) {
     return (
       <RepStatusCard title="MemesNominee REP">
-        Could not load MemesNominee REP right now.
+        {t(locale, "waves.streamControls.memesNomineeRep.loadError")}
       </RepStatusCard>
     );
   }
@@ -136,7 +142,7 @@ function RepProgressSection({
   if (!hasProfile || !progress) {
     return (
       <RepStatusCard title="MemesNominee REP">
-        Connect a profile to see your progress toward eligibility.
+        {t(locale, "waves.streamControls.eligibility.connectProfile")}
       </RepStatusCard>
     );
   }
@@ -160,14 +166,14 @@ function RepProgressSection({
         </span>
         <span className="tw-whitespace-nowrap tw-text-sm tw-font-semibold tw-text-iron-200">
           {formattedCurrentRep}
-          <span className="tw-text-xs tw-font-medium tw-text-iron-600">
+          <span className="tw-text-xs tw-font-medium tw-text-iron-350">
             {" / "}
             {formattedRequiredRep}
           </span>
         </span>
       </div>
       <AnimatedProgressBar
-        label="MemesNominee REP progress"
+        label={t(locale, "waves.streamControls.memesNomineeRep.progressLabel")}
         percent={progress.percent}
         valueMax={requiredRep}
         valueNow={cappedCurrentRep}
@@ -185,6 +191,7 @@ export function MainStageNominationPopoverContent({
 }: {
   readonly className?: string;
 } = {}) {
+  const locale = useBrowserLocale();
   const { hasProfile, isError, isLoading, progress } =
     useMemesNomineeProgress();
 
@@ -194,7 +201,7 @@ export function MainStageNominationPopoverContent({
         <div className="tw-mb-2 tw-flex tw-items-center tw-gap-2">
           <PermissionIcon className="tw-h-4 tw-w-4 tw-flex-shrink-0 tw-text-iron-400" />
           <p className="tw-mb-0 tw-mt-0 tw-text-sm tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-100">
-            Unlock submissions
+            {t(locale, "waves.streamControls.eligibility.unlockSubmissions")}
           </p>
         </div>
         <div className="tw-min-w-0">
@@ -207,6 +214,7 @@ export function MainStageNominationPopoverContent({
 
       <div className="tw-mb-5">
         <RepProgressSection
+          locale={locale}
           hasProfile={hasProfile}
           isError={isError}
           isLoading={isLoading}
@@ -220,7 +228,7 @@ export function MainStageNominationPopoverContent({
         size="sm"
         fullWidth
       >
-        Get nominated
+        {t(locale, "waves.streamControls.eligibility.getNominated")}
         <ArrowRightIcon className="tw-h-3.5 tw-w-3.5 tw-flex-shrink-0 tw-opacity-70" />
       </ButtonLink>
     </div>
@@ -232,10 +240,11 @@ export default function MainStageNominationPopover({
   disabled,
   focusOnKeyboardActivation,
 }: MainStageNominationPopoverProps) {
+  const locale = useBrowserLocale();
   return (
     <HoverCard
       content={<MainStageNominationPopoverContent />}
-      ariaLabel="Main Stage submission eligibility"
+      ariaLabel={t(locale, "waves.streamControls.eligibility.mainStageLabel")}
       placement="auto"
       delayShow={150}
       delayHide={0}

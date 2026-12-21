@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/network-browse";
 import CustomTooltip from "@/components/utils/tooltip/CustomTooltip";
 import type { MetricData } from "@/hooks/useCommunityMetrics";
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
@@ -105,6 +108,8 @@ export default function MetricCard({
   sparklineColor,
   sparklineDates,
 }: MetricCardProps) {
+  const locale = useBrowserLocale();
+
   const getCount = (data: MetricData, period: "current" | "previous") =>
     useValueCount ? data[period].valueCount : data[period].eventCount;
 
@@ -131,10 +136,10 @@ export default function MetricCard({
 
       <div className="tw-grid tw-grid-cols-1 tw-items-start tw-gap-4 min-[420px]:tw-grid-cols-[1fr_auto_1fr] min-[420px]:tw-gap-6">
         <StatBlock
-          label="Last 24h"
+          label={t(locale, "networkBrowse.last24Hours")}
           currentValue={getCount(dailyData, "current")}
           previousValue={getCount(dailyData, "previous")}
-          previousLabel="prev day"
+          previousLabel={t(locale, "networkBrowse.previousDayPeriod")}
           changePercent={getChangePercent(dailyData)}
           accentColor={accentColor}
           isPrimary
@@ -142,10 +147,10 @@ export default function MetricCard({
         />
         <div className="tw-hidden tw-h-full tw-w-px tw-bg-iron-700/50 min-[420px]:tw-block" />
         <StatBlock
-          label="Last 7 Days"
+          label={t(locale, "networkBrowse.last7Days")}
           currentValue={getCount(weeklyData, "current")}
           previousValue={getCount(weeklyData, "previous")}
-          previousLabel="prev week"
+          previousLabel={t(locale, "networkBrowse.previousWeekPeriod")}
           changePercent={getChangePercent(weeklyData)}
           accentColor={accentColor}
           suffix={suffix}

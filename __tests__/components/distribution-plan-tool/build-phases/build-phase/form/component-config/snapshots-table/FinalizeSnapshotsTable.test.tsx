@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import FinalizeSnapshotsTable from '@/components/distribution-plan-tool/build-phases/build-phase/form/component-config/snapshots-table/FinalizeSnapshotsTable';
-import { TopHolderType } from '@/components/distribution-plan-tool/build-phases/build-phase/form/BuildPhaseFormConfigModal';
+import { TopHolderType } from '@/components/distribution-plan-tool/build-phases/build-phase/form/BuildPhaseFormConfigModal.types';
 
 jest.mock('@/components/distribution-plan-tool/build-phases/build-phase/form/component-config/snapshots-table/FinalizeSnapshotsTableRow', () => (props: any) => (
   <tr><td>{props.row.snapshot?.name}</td><td>{props.row.excludeSnapshotsText}</td><td>{props.row.topHoldersFilter}</td></tr>

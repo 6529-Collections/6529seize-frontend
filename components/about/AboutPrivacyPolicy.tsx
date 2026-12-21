@@ -8,7 +8,7 @@ import {
 
 export default function AboutPrivacyPolicy() {
   return (
-    <Container fluid horizontalPadding={false}>
+    <Container lang="en-US" fluid horizontalPadding={false}>
       <Row>
         <Col>
           <h1>Privacy Policy</h1>

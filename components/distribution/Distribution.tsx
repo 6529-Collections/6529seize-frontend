@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageLanguage } from "@/components/i18n/LocalizedRoute";
 import Image from "next/image";
 import type { TouchEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -47,7 +48,7 @@ interface DistributionResult {
 export default function DistributionPage(props: Readonly<Props>) {
   const { nftId, contract, isUpcoming } = props;
   const { setTitle } = useTitle();
-  const locale = props.locale ?? DEFAULT_LOCALE;
+  const locale = usePageLanguage(props.locale ?? DEFAULT_LOCALE);
   const [page, setPage] = useState(1);
 
   const [distributionResult, setDistributionResult] =

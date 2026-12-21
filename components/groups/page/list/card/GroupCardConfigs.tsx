@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useState } from "react";
 import { GroupDescriptionType } from "@/entities/IGroup";
 import type { ApiGroupDescription } from "@/generated/models/ApiGroupDescription";
@@ -11,7 +12,6 @@ import { ApiXTdhGrantTargetTokenMode } from "@/generated/models/ApiXTdhGrantTarg
 import { toShortGrantId } from "@/components/groups/page/create/config/xtdh-grant/utils";
 import { getGroupNftOwnershipCardSummary } from "@/helpers/groups/group-nft-ownership";
 import { useGroupCriteriaIdentityLabels } from "@/hooks/useGroupCriteriaIdentityLabels";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import GroupCardConfigsScroller from "./GroupCardConfigsScroller";
 import { getGroupCardIdentityValue } from "./group-card-config-identity";
@@ -64,6 +64,7 @@ export default function GroupCardConfigs({
   readonly group?: ApiGroupDetails | undefined;
   readonly quiet?: boolean | undefined;
 }) {
+  const locale = useBrowserLocale();
   const [nowMs] = useState<number>(() => Date.now());
   const identityLabels = useGroupCriteriaIdentityLabels(group?.group);
 
@@ -177,7 +178,7 @@ export default function GroupCardConfigs({
     return {
       key: GroupDescriptionType.OWNS_NFTS,
       value,
-      tooltip: t(DEFAULT_LOCALE, "groups.nftOwnership.card.tooltip"),
+      tooltip: t(locale, "groups.nftOwnership.card.tooltip"),
     };
   };
 

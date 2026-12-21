@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import { isAuthResolving } from "@/components/auth/authResolution";
 import AuthLoadingPlaceholder from "@/components/auth/AuthLoadingPlaceholder";
 import React, {
@@ -33,6 +36,7 @@ const DirectMessagesList: React.FC<DirectMessagesListProps> = ({
   scrollContainerRef,
   phoneRows = false,
 }) => {
+  const locale = useBrowserLocale();
   const screenActive = usePhoneNavigationScreenActive();
   const { hasValidWalletAuth, connectionState } = useSeizeConnectContext();
   const { connectedProfile, fetchingProfile } = useContext(AuthContext);
@@ -106,7 +110,7 @@ const DirectMessagesList: React.FC<DirectMessagesListProps> = ({
     const placeholderContent = (
       <>
         <h1 className="tw-text-xl tw-font-bold">
-          You need to set up a profile to continue.
+          {t(locale, "waves.streamControls.profileSetup.requiredHeading")}
         </h1>
         <UserSetUpProfileCta />
       </>
@@ -122,7 +126,7 @@ const DirectMessagesList: React.FC<DirectMessagesListProps> = ({
           priority
           loading="eager"
           src="https://d3lqz0a4bldqgf.cloudfront.net/images/scaled_x450/0x33FD426905F149f8376e227d0C9D3340AaD17aF1/279.WEBP"
-          alt="Brain"
+          alt={t(locale, "waveStreamControls.brainLabel")}
           width={304}
           height={450}
           className="tw-h-auto tw-max-w-[30vw] tw-rounded-md tw-shadow-lg md:tw-max-w-[200px]"
@@ -186,7 +190,7 @@ const DirectMessagesList: React.FC<DirectMessagesListProps> = ({
           sortedWaves={list}
           isFetching={isFetching}
           isFetchingNextPage={isFetchingNextPage}
-          emptyMessage="No messages to display"
+          emptyMessage={t(locale, "waves.streamControls.messages.emptyState")}
         />
       </div>
     </div>

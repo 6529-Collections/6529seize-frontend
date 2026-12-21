@@ -9,17 +9,21 @@ const META_IMAGE_KEYS = new Set([
 ]);
 
 export const extractMetaImage = (html: string): string | undefined => {
-  const $ = loadHtmlMetadata(html);
-  const imageContent = $("meta")
-    .toArray()
-    .map((element) => $(element))
-    .find((tag) => {
-      const key = (tag.attr("property") ?? tag.attr("name"))?.toLowerCase();
+  const imageContent = loadHtmlMetadata(html)
+    .find(({ tagName, attributes }) => {
+      if (tagName !== "meta") {
+        return false;
+      }
+      const key = (
+        attributes.get("property") ?? attributes.get("name")
+      )?.toLowerCase();
       return (
-        key !== undefined && META_IMAGE_KEYS.has(key) && !!tag.attr("content")
+        key !== undefined &&
+        META_IMAGE_KEYS.has(key) &&
+        !!attributes.get("content")
       );
     })
-    ?.attr("content")
+    ?.attributes.get("content")
     ?.trim();
   return imageContent && isImageUrl(imageContent) ? imageContent : undefined;
 };

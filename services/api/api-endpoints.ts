@@ -40,6 +40,14 @@ type ApiEndpoint = {
  */
 export const PUBLIC_PRODUCTION_API_BASE = "https://api.6529.io";
 
+// The public Wave relay accepts only single-use Wave tickets. It never
+// receives account sessions. Keep these endpoints paired with the public
+// site's verifier and signer, independently of general API failover.
+export const peerTransport = Object.freeze({
+  view: "https://wave-peer.6529.io/v1/view",
+  relay: "wss://wave-peer.6529.io/v1/relay",
+});
+
 // Partial env mocks in tests can omit API_ENDPOINT. Keep the historical
 // fallback so deriving the WebSocket URL at module load never throws.
 const deriveWebSocketUrl = (baseUrl: string | undefined): string =>

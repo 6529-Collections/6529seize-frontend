@@ -4,12 +4,9 @@ import { useInView } from "@/hooks/useInView";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
-import {
-  WAVE_VOTING_LABELS,
-  WAVE_VOTE_STATS_LABELS,
-} from "@/helpers/waves/waves.constants";
+import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useCompetition } from "@/contexts/CompetitionContext";
-import { useCompetitionResource } from "@/hooks/competitions/useCompetitionQueries";
+import { useDecisionVoters } from "@/hooks/competitions/useDecisionVotes";
 import { getIdentityQueryOptions } from "@/services/api/identity-query";
 import { WaveLeaderboardRightSidebarVoter } from "@/components/waves/leaderboard/sidebar/WaveLeaderboardRightSidebarVoter";
 import type { ApiCompetitionVoter } from "@/generated/models/ApiCompetitionVoter";
@@ -102,7 +99,7 @@ function Voter({
             {formatNumberWithCommas(voter.credit_spent)}
           </span>
           <span className="tw-text-xs tw-leading-5 tw-text-iron-400">
-            {WAVE_VOTING_LABELS[creditType]} {WAVE_VOTE_STATS_LABELS.TOTAL}
+            {WAVE_VOTING_LABELS[creditType]} {t(locale, "waves.myVotes.total")}
           </span>
         </div>
       </div>
@@ -111,18 +108,29 @@ function Voter({
   return <div ref={ref}>{content}</div>;
 }
 export default function CompetitionVoters() {
+  const locale = useBrowserLocale();
   const { competition } = useCompetition();
-  const query = useCompetitionResource(
-    { waveId: competition.wave_id, competitionId: competition.id },
-    "voters"
-  );
-  if (query.isPending) return <CompetitionVotesSkeleton variant="voters" />;
-  if (query.isError)
-    return <CompetitionState error retry={() => void query.refetch()} />;
+  const query = useDecisionVoters({
+    waveId: competition.wave_id,
+    competitionId: competition.id,
+  });
+  if (!query.data)
+    return query.isError ? (
+      <CompetitionState error retry={query.restart} />
+    ) : (
+      <CompetitionVotesSkeleton variant="voters" />
+    );
   const voters = query.data.pages.flatMap((page) => page.data);
+  if (!voters.length && query.isError)
+    return <CompetitionState error retry={query.restart} />;
   const creditType = competition.voting.credit_type as ApiWaveCreditType;
   return (
     <div className="tw-w-full tw-max-w-6xl [&_span.tw-font-semibold.tw-tabular-nums]:!tw-font-semibold">
+      {query.freshness && (
+        <p aria-live="polite" className="tw-mb-3 tw-text-sm tw-text-iron-300">
+          {t(locale, query.freshness)}
+        </p>
+      )}
       {!voters.length && <CompetitionState empty />}
       {voters.map((voter, index) =>
         // Newer APIs embed the voter profile in the page; older responses
@@ -144,7 +152,11 @@ export default function CompetitionVoters() {
         )
       )}
       <div className="tw-pt-4">
-        <CompetitionLoadMore query={query} />
+        {query.isError ? (
+          <CompetitionState error retry={query.restart} />
+        ) : (
+          <CompetitionLoadMore query={query} refreshing={query.isRefetching} />
+        )}
       </div>
     </div>
   );

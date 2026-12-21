@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-display";
 import { AuthContext } from "@/components/auth/Auth";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
@@ -28,6 +31,7 @@ export default function UserPageHeaderEditName({
   readonly onBack?: (() => void) | undefined;
   readonly onClose: () => void;
 }) {
+  const locale = useBrowserLocale();
   const { setToast, requestAuth } = useContext(AuthContext);
   const { onProfileEdit } = useContext(ReactQueryWrapperContext);
   const router = useRouter();
@@ -49,7 +53,7 @@ export default function UserPageHeaderEditName({
     },
     onSuccess: async (updatedProfile) => {
       setToast({
-        message: "Profile updated.",
+        title: t(locale, "user.profileHeader.edit.success"),
         type: "success",
       });
       const newPath = pathname.replace(
@@ -63,8 +67,8 @@ export default function UserPageHeaderEditName({
     onError: (error: unknown) => {
       setToast({
         type: "error",
-        title: "Couldn't update this profile.",
-        description: "Please try again.",
+        title: t(locale, "profileDisplay.controls.updateFailed"),
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });
     },
@@ -137,7 +141,7 @@ export default function UserPageHeaderEditName({
           fullWidth
           className="md:tw-w-auto"
         >
-          Save
+          {t(locale, "common.save")}
         </Button>
         <Button
           variant="ghost"
@@ -147,7 +151,7 @@ export default function UserPageHeaderEditName({
           fullWidth
           className="tw-hidden md:tw-inline-flex md:tw-w-auto"
         >
-          Cancel
+          {t(locale, "common.cancel")}
         </Button>
       </div>
     </form>

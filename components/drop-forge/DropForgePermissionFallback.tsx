@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/drop-forge";
 
 import DropForgeNoPower from "@/components/drop-forge/DropForgeNoPower";
 import type { ComponentType, ReactNode } from "react";
@@ -18,6 +21,8 @@ export function DropForgePermissionFallback({
   titleIcon?: ComponentType<{ className?: string | undefined }> | undefined;
   titleRight?: ReactNode;
 }>) {
+  const locale = useBrowserLocale();
+
   if (!permissionsLoading && hasWallet && hasAccess) return null;
 
   return (
@@ -32,7 +37,9 @@ export function DropForgePermissionFallback({
         {titleRight ?? null}
       </div>
       {permissionsLoading ? (
-        <p className="tw-mb-0 tw-text-iron-400">Checking permissions…</p>
+        <p className="tw-mb-0 tw-text-iron-400">
+          {t(locale, "dropForge.checkingPermissionsStatus")}
+        </p>
       ) : (
         <DropForgeNoPower />
       )}

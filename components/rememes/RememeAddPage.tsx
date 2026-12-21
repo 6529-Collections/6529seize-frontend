@@ -1,5 +1,10 @@
 "use client";
 
+import { usePageLinkOptions } from "@/components/i18n/LocalizedRoute";
+import { getRouteHrefWithLocale } from "@/components/rememes/rememesRouteParams";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t as translateMessage, tRich } from "@/i18n/messages";
+import "@/i18n/namespaces/art-browse";
 import { isWalletConnectionResolving } from "@/components/auth/authResolution";
 import { AuthLoadingBoundary } from "@/components/auth/AuthLoadingPlaceholder";
 import { publicEnv } from "@/config/env";
@@ -83,6 +88,8 @@ async function postRememeSubmission(body: {
 }
 
 export default function RememeAddPage() {
+  const locale = useBrowserLocale();
+  const linkOptions = usePageLinkOptions(locale);
   useSetTitle("Add ReMemes | Collections");
   const { connectedProfile } = useAuth();
   const connection = useSeizeConnectContext();
@@ -334,7 +341,7 @@ export default function RememeAddPage() {
             }
           }}
         >
-          Add Rememe
+          {translateMessage(locale, "artBrowse.rememes.addRememeAction")}
         </Button>
       ) : (
         <Button
@@ -346,7 +353,9 @@ export default function RememeAddPage() {
             seizeConnect();
           }}
         >
-          {seizeConnectOpen ? `Connecting...` : `Connect Wallet`}
+          {seizeConnectOpen
+            ? translateMessage(locale, "artBrowse.connecting")
+            : translateMessage(locale, "artBrowse.connectWallet")}
         </Button>
       )}
     </AuthLoadingBoundary>
@@ -372,8 +381,16 @@ export default function RememeAddPage() {
             </div>
             <div className="tw-pt-1 tw-text-sm tw-text-iron-300">
               <div className="tw-flex tw-flex-wrap tw-gap-x-1">
-                Please use this page to only add ReMemes{" "}
-                <Link href="#requirements">view requirements</Link>
+                {tRich(locale, "artBrowse.rememes.addInstructions", {
+                  requirements: (
+                    <Link key="requirements" href="#requirements">
+                      {translateMessage(
+                        locale,
+                        "artBrowse.rememes.viewRequirementsAction"
+                      )}
+                    </Link>
+                  ),
+                })}
               </div>
             </div>
             <div className="tw-pb-4 tw-pt-8">
@@ -441,7 +458,11 @@ export default function RememeAddPage() {
                 <div className="tw-w-full">
                   <span className="tw-inline-flex tw-items-center tw-gap-2">
                     {signMessage.isPending && "Signing Message"}
-                    {submitting && "Adding Rememe"}
+                    {submitting &&
+                      translateMessage(
+                        locale,
+                        "artBrowse.rememes.addingRememe"
+                      )}
                     <div
                       className={`${styles["loader"]} tw-inline-block tw-animate-spin tw-rounded-full tw-border-solid tw-border-current tw-border-r-transparent`}
                       role="status"
@@ -457,7 +478,10 @@ export default function RememeAddPage() {
                 <div className="tw-w-full">
                   {submissionResult.success ? (
                     <span className="tw-flex tw-items-center tw-gap-2">
-                      Status: Success
+                      {translateMessage(
+                        locale,
+                        "artBrowse.rememes.statusSuccess"
+                      )}
                       <FontAwesomeIcon
                         icon={faCheckCircle}
                         className={styles["verifiedIcon"]}
@@ -465,7 +489,7 @@ export default function RememeAddPage() {
                     </span>
                   ) : (
                     <span className="tw-flex tw-items-center tw-gap-2">
-                      Status: Fail
+                      {translateMessage(locale, "artBrowse.rememes.statusFail")}
                       <FontAwesomeIcon
                         icon={faTimesCircle}
                         className={styles["unverifiedIcon"]}
@@ -486,7 +510,12 @@ export default function RememeAddPage() {
                   <>
                     <div className="tw-pt-3">
                       <div className="tw-w-full">
-                        <u>Rememes Added:</u>
+                        <u>
+                          {translateMessage(
+                            locale,
+                            "artBrowse.rememes.addedCountLabel"
+                          )}
+                        </u>
                       </div>
                       {submissionResult.tokens.map((t) => (
                         <div
@@ -497,11 +526,17 @@ export default function RememeAddPage() {
                           &nbsp;&nbsp;
                           <a
                             className="tw-text-white"
-                            href={`${publicEnv.BASE_ENDPOINT}/rememes/${submissionResult.contract}/${t.id}`}
+                            href={getRouteHrefWithLocale({
+                              href: `${publicEnv.BASE_ENDPOINT}/rememes/${submissionResult.contract ?? addRememe.contract.address}/${t.id}`,
+                              ...linkOptions,
+                            })}
                             target="_blank"
                             rel="noopener noreferrer"
                           >
-                            view
+                            {translateMessage(
+                              locale,
+                              "artBrowse.rememes.viewAction"
+                            )}
                           </a>
                         </div>
                       ))}
@@ -516,7 +551,10 @@ export default function RememeAddPage() {
                             location.reload();
                           }}
                         >
-                          Add Another
+                          {translateMessage(
+                            locale,
+                            "artBrowse.rememes.addAnotherAction"
+                          )}
                         </Button>
                       </div>
                     </div>
@@ -530,7 +568,10 @@ export default function RememeAddPage() {
             >
               <div>
                 <h2 className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-100">
-                  Submission Requirements:
+                  {translateMessage(
+                    locale,
+                    "artBrowse.rememes.submissionRequirementsHeading"
+                  )}
                 </h2>
                 <ol className="tw-mb-0 tw-mt-4 tw-space-y-3 tw-pl-5 tw-text-sm tw-leading-6 tw-text-iron-300">
                   <li>
@@ -539,13 +580,16 @@ export default function RememeAddPage() {
                     but have a TDH &gt; 6,942
                   </li>
                   <li>
-                    You must connect with your Ethereum wallet (from any of your
-                    consolidated addresses)
+                    {translateMessage(
+                      locale,
+                      "artBrowse.connectEthereumWalletConsolidatedAddresses"
+                    )}
                   </li>
                   <li>
-                    The contracts and tokens added must be a ReMeme of one or
-                    more Meme Cards. Please do not submit other contracts or
-                    there may be implications (for you!)
+                    {translateMessage(
+                      locale,
+                      "artBrowse.rememeContractsAndTokensNotice"
+                    )}
                   </li>
                 </ol>
               </div>

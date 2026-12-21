@@ -22,6 +22,7 @@ import { hasPendingInlineImageUploadDrop } from "@/helpers/waves/inline-image-up
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-creation-settings";
 import "@/i18n/namespaces/chain-identity";
 import type { CreateWaveDescriptionHandles } from "../description/CreateWaveDescription";
 import { getCreateWaveDropRequest } from "../services/createWaveDropRequest";
@@ -32,6 +33,7 @@ import {
   WaveAdminGroupError,
 } from "../services/waveGroupService";
 import { getWaveGroupValidationRequest } from "@/helpers/waves/wave-group-validation.helpers";
+import { networkGroupIssue } from "../groups/networkWaveGroups";
 import { validateWaveGroups } from "@/services/api/wave-group-validation-api";
 import { useSubwaveAccessConfirmation } from "@/components/waves/hooks/useSubwaveAccessConfirmation";
 import {
@@ -56,6 +58,8 @@ interface UseCreateWaveSubmissionParams {
    */
   readonly onLeave?: (() => void) | undefined;
 }
+
+const WAVE_CREATION_FAILURE = "competitions.waveCreationFailure";
 
 const getAdminGroupErrorToast = (error: unknown, locale: SupportedLocale) => {
   if (!(error instanceof WaveAdminGroupError)) {
@@ -208,8 +212,8 @@ export function useCreateWaveSubmission({
       if (result.reason !== "auth") {
         setToast({
           type: "error",
-          title: "Couldn't create this group.",
-          description: "Please check the group setup and try again.",
+          title: t(locale, "network.groupFilter.createErrorTitle"),
+          description: t(locale, "network.groupFilter.createErrorDescription"),
           details: result.error,
         });
       }
@@ -217,7 +221,7 @@ export function useCreateWaveSubmission({
     }
 
     setToast({
-      message: "Group created and attached.",
+      title: t(locale, "waves.creationSettings.groups.attached"),
       type: "success",
     });
 
@@ -253,9 +257,18 @@ export function useCreateWaveSubmission({
   const validateRestrictedAccess = async (
     configuredAdminGroupId: string | null
   ): Promise<boolean> => {
-    if (config.groups.canView === null) return true;
     let groupValidation;
     try {
+      const issue = onChain ? await networkGroupIssue(config) : null;
+      if (issue) {
+        setToast({
+          type: "error",
+          title: t(locale, WAVE_CREATION_FAILURE),
+          description: t(locale, issue),
+        });
+        return false;
+      }
+      if (config.groups.canView === null) return true;
       groupValidation = await validateWaveGroups(
         getWaveGroupValidationRequest({
           groups: {
@@ -362,7 +375,7 @@ export function useCreateWaveSubmission({
       if (result.message !== null) {
         setToast({
           type: "error",
-          title: t(locale, "competitions.waveCreationFailure"),
+          title: t(locale, WAVE_CREATION_FAILURE),
           description: result.message,
         });
       }
@@ -478,7 +491,7 @@ export function useCreateWaveSubmission({
     if (onChain && desktopWaveUnavailable(inDesktop)) {
       setToast({
         type: "error",
-        title: t(locale, "competitions.waveCreationFailure"),
+        title: t(locale, WAVE_CREATION_FAILURE),
         description: t(locale, "chainIdentity.waves.create.inDesktop"),
       });
       finishSubmitting();
@@ -545,7 +558,7 @@ export function useCreateWaveSubmission({
       }
       setToast({
         type: "error",
-        title: t(locale, "competitions.waveCreationFailure"),
+        title: t(locale, WAVE_CREATION_FAILURE),
         description: nativeHubRequest.current
           ? t(locale, "competitions.hubRetry")
           : t(locale, "competitions.tryAgain"),

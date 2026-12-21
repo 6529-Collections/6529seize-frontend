@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import React, { useCallback, useEffect, useRef } from "react";
 import { TraitWrapper } from "./TraitWrapper";
 import type { TraitsData } from "../submission/types/TraitsData";
@@ -30,6 +32,7 @@ export const BooleanTrait: React.FC<BooleanTraitProps> = React.memo(
     onBlur,
     readOnly,
   }) => {
+    const locale = useBrowserLocale();
     // Use a ref to track the current value to avoid React re-render cycles
     const valueRef = useRef<boolean>(Boolean(traits[field]));
     // Use ref for UI state
@@ -145,7 +148,7 @@ export const BooleanTrait: React.FC<BooleanTraitProps> = React.memo(
             } hover:tw-brightness-125`}
             type="button"
           >
-            Yes
+            {t(locale, "common.yes")}
           </button>
           <button
             disabled={readOnly}
@@ -158,7 +161,7 @@ export const BooleanTrait: React.FC<BooleanTraitProps> = React.memo(
             } hover:tw-brightness-125`}
             type="button"
           >
-            No
+            {t(locale, "common.no")}
           </button>
         </div>
       </TraitWrapper>

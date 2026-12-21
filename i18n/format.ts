@@ -1,4 +1,8 @@
-import { normalizeLocale, type SupportedLocale } from "@/i18n/locales";
+import {
+  normalizeMessageLocale,
+  type MessageLocale,
+  type SupportedLocale,
+} from "@/i18n/locales";
 
 const SHORT_DATE_FORMAT = {
   day: "numeric",
@@ -72,7 +76,7 @@ function parseCalendarDate(value: string): Date | null {
 }
 
 export function formatNumber(
-  locale: SupportedLocale,
+  locale: MessageLocale,
   value: number | null | undefined,
   options: Intl.NumberFormatOptions = {}
 ): string {
@@ -145,7 +149,7 @@ export function formatDecimalString(
 }
 
 export function formatInteger(
-  locale: SupportedLocale,
+  locale: MessageLocale,
   value: number | null | undefined
 ): string {
   return formatNumber(locale, value, { maximumFractionDigits: 0 });
@@ -158,7 +162,7 @@ export function selectPluralCategory(
   const finiteValue = toFiniteNumber(value);
   return finiteValue === null
     ? "other"
-    : new Intl.PluralRules(normalizeLocale(locale)).select(finiteValue);
+    : new Intl.PluralRules(normalizeMessageLocale(locale)).select(finiteValue);
 }
 
 export function formatPercent(
@@ -271,7 +275,7 @@ export function compareLocalized(
 }
 
 export function formatList(
-  locale: SupportedLocale,
+  locale: MessageLocale,
   values: readonly string[],
   options: Intl.ListFormatOptions = DEFAULT_LIST_FORMAT_OPTIONS
 ): string {

@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 import { fireEvent, render, screen } from "@testing-library/react";
 import MyStreamWavePending from "@/components/brain/my-stream/MyStreamWavePending";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -59,7 +60,9 @@ it.each<SupportedLocale>(["en-US", "en-GB", "fr-FR", "es-ES", "de-DE"])(
     render(<MyStreamWavePending waveId="next" />);
     expect(screen.getByRole("heading")).toHaveTextContent("Next Wave");
     expect(screen.getAllByRole("status")).toHaveLength(1);
-    expect(screen.getByRole("status")).toHaveTextContent("Loading Next Wave…");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      t(locale, "waves.loadingWave", { name: "Next Wave" })
+    );
     expect(screen.queryByRole("tab")).not.toBeInTheDocument();
     expect(screen.getByRole("heading")).toHaveAccessibleName("Next Wave");
     expect(

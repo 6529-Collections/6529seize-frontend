@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/ai-download";
 import type { AiGuideStep } from "@/lib/ai-page/content/guide";
@@ -16,9 +16,11 @@ const RESULT =
  * once it's done, an example of what it prints, and a screenshot.
  */
 function AiStepDetails({
+  locale,
   step,
   screenshot,
 }: {
+  readonly locale: MessageLocale;
   readonly step: AiGuideStep;
   readonly screenshot?: ReactNode;
 }) {
@@ -33,7 +35,12 @@ function AiStepDetails({
   return (
     <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-3">
       {step.code?.map((block) => (
-        <AiCodeBlock key={block.code} code={block.code} label={block.label} />
+        <AiCodeBlock
+          locale={locale}
+          key={block.code}
+          code={block.code}
+          label={block.label}
+        />
       ))}
       {step.result && (
         <p className={RESULT}>
@@ -43,8 +50,9 @@ function AiStepDetails({
       {screenshot}
       {step.example && (
         <AiCodeBlock
+          locale={locale}
           code={step.example}
-          label={t(DEFAULT_LOCALE, "ai.code.example")}
+          label={t(locale, "ai.code.example")}
           copy={false}
         />
       )}
@@ -53,13 +61,19 @@ function AiStepDetails({
 }
 
 /** A step's text, then its details: for a step outside a numbered list. */
-export function AiStepBody({ step }: { readonly step: AiGuideStep }) {
+export function AiStepBody({
+  locale = DEFAULT_LOCALE,
+  step,
+}: {
+  readonly locale?: MessageLocale | undefined;
+  readonly step: AiGuideStep;
+}) {
   return (
     <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-3">
       <p className={`tw-m-0 ${AI_BODY}`}>
         <InlineText text={step.text} />
       </p>
-      <AiStepDetails step={step} />
+      <AiStepDetails locale={locale} step={step} />
     </div>
   );
 }
@@ -70,9 +84,11 @@ export function AiStepBody({ step }: { readonly step: AiGuideStep }) {
  * width on a phone.
  */
 export default function AiGuideSteps({
+  locale = DEFAULT_LOCALE,
   steps,
   screenshots = {},
 }: {
+  readonly locale?: MessageLocale | undefined;
   readonly steps: readonly AiGuideStep[];
   /** Screenshots by the slot name a step asks for. */
   readonly screenshots?: Readonly<Record<string, ReactNode>>;
@@ -94,6 +110,7 @@ export default function AiGuideSteps({
           </div>
           <div className="empty:tw-hidden sm:tw-pl-11">
             <AiStepDetails
+              locale={locale}
               step={step}
               screenshot={
                 step.screenshot ? screenshots[step.screenshot] : undefined
