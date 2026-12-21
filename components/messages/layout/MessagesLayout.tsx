@@ -1,9 +1,9 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import MessagesRouteLoading from "../MessagesRouteLoading";
 import type { ReactNode } from "react";
-import { useMemo } from "react";
+import { createContext, useContext, useMemo } from "react";
 import UserSetUpProfileCta from "../../user/utils/set-up-profile/UserSetUpProfileCta";
 import MessagesDesktop from "../MessagesDesktop";
 import { createNativeOnlyBranch } from "@/components/layout/createNativeOnlyBranch";
@@ -25,8 +25,24 @@ const MessagesMobile = createNativeOnlyBranch(
   }
 );
 
+const MessagesContentReadyContext = createContext(false);
+
+export function MessagesPrivateContent({
+  children,
+}: {
+  readonly children: ReactNode;
+}) {
+  return useContext(MessagesContentReadyContext) ? children : null;
+}
+
 // Main layout content that uses the Layout context
-function MessagesLayoutContent({ children }: { readonly children: ReactNode }) {
+function MessagesLayoutContent({
+  children,
+  allowLegacyWaveRedirect = false,
+}: {
+  readonly children: ReactNode;
+  readonly allowLegacyWaveRedirect?: boolean;
+}) {
   const { contentState, connectedProfile } = useAuthenticatedContent({
     waitForAuth: true,
   });
@@ -102,17 +118,22 @@ function MessagesLayoutContent({ children }: { readonly children: ReactNode }) {
     locale,
   ]);
 
+  const ready = contentState === "ready";
   return (
-    <div className="tailwind-scope tw-flex tw-flex-col tw-bg-black">
-      {content}
-      {contentState === "ready" && !isApp && connectedProfile && (
-        <CreateDirectMessageModal
-          isOpen={isDirectMessageModalOpen}
-          onClose={close}
-          profile={connectedProfile}
-        />
-      )}
-    </div>
+    <MessagesContentReadyContext.Provider value={ready}>
+      <div className="tailwind-scope tw-flex tw-flex-col tw-bg-black">
+        {content}
+        {ready && !isApp && connectedProfile && (
+          <CreateDirectMessageModal
+            isOpen={isDirectMessageModalOpen}
+            onClose={close}
+            profile={connectedProfile}
+          />
+        )}
+        {/* The wave page gates its own DM content. Let its redirect render. */}
+        {!ready && allowLegacyWaveRedirect && children}
+      </div>
+    </MessagesContentReadyContext.Provider>
   );
 }
 
@@ -130,10 +151,12 @@ export function MessagesRouteShell({
   readonly children: ReactNode;
 }) {
   const { wave } = useParams<{ wave?: string }>();
-  // The legacy wave page can redirect signed-out visitors before gating its DM content.
-  return wave === undefined ? (
-    <MessagesLayout>{children}</MessagesLayout>
-  ) : (
-    children
+  const pathname = usePathname();
+  const allowLegacyWaveRedirect =
+    wave !== undefined && /^\/messages\/[^/]+\/?$/.test(pathname);
+  return (
+    <MessagesLayoutContent allowLegacyWaveRedirect={allowLegacyWaveRedirect}>
+      {children}
+    </MessagesLayoutContent>
   );
 }

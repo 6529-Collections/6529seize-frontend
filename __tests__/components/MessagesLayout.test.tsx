@@ -1,11 +1,14 @@
-import MessagesLayout from "@/components/messages/layout/MessagesLayout";
+import MessagesLayout, {
+  MessagesPrivateContent,
+} from "@/components/messages/layout/MessagesLayout";
 import MessagesRouteLayout from "@/app/messages/layout";
 import { render, screen } from "@testing-library/react";
 import React from "react";
 
 const mockUseParams = jest.fn();
+const mockUsePathname = jest.fn();
 jest.mock("next/navigation", () => ({
-  usePathname: () => "/messages",
+  usePathname: () => mockUsePathname(),
   useParams: () => mockUseParams(),
 }));
 
@@ -40,7 +43,10 @@ jest.mock("@/components/waves/create-dm/CreateDirectMessageModal", () => ({
 jest.mock("@/components/messages/MessagesDesktop", () => ({
   __esModule: true,
   default: ({ children }: { readonly children: React.ReactNode }) => (
-    <div data-testid="messages-desktop">{children}</div>
+    <div data-testid="messages-desktop">
+      <button type="button">Inbox control</button>
+      {children}
+    </div>
   ),
 }));
 
@@ -78,6 +84,7 @@ jest.mock("@/components/user/utils/set-up-profile/UserSetUpProfileCta", () => ({
 describe("MessagesLayout", () => {
   beforeEach(() => {
     mockUseParams.mockReturnValue({});
+    mockUsePathname.mockReturnValue("/messages");
     mockUseAuthenticatedContent.mockReturnValue({
       contentState: "not-authenticated",
       connectedProfile: null,
@@ -91,30 +98,66 @@ describe("MessagesLayout", () => {
 
   it("allows a signed-out legacy wave page to resolve its redirect", () => {
     mockUseParams.mockReturnValue({ wave: "public-wave" });
+    mockUsePathname.mockReturnValue("/messages/public-wave");
     render(
       <MessagesRouteLayout>
         <div data-testid="wave-redirect" />
+        <MessagesPrivateContent>
+          <div data-testid="private-messages" />
+        </MessagesPrivateContent>
       </MessagesRouteLayout>
     );
 
     expect(screen.getByTestId("wave-redirect")).toBeInTheDocument();
-    expect(screen.queryByTestId("connect-wallet")).not.toBeInTheDocument();
+    expect(screen.getByTestId("connect-wallet")).toBeInTheDocument();
+    expect(screen.queryByTestId("private-messages")).not.toBeInTheDocument();
   });
 
-  it.each([{}, { group: "encrypted-chat" }])(
-    "keeps the inbox and encrypted routes gated for params %j",
-    (params) => {
-      mockUseParams.mockReturnValue(params);
-      render(
+  it.each([
+    ["/messages", {}],
+    ["/messages/encrypted/encrypted-chat", { group: "encrypted-chat" }],
+    ["/messages/wave/nested", { wave: "wave" }],
+  ])("keeps all children gated on %s", (pathname, params) => {
+    mockUsePathname.mockReturnValue(pathname);
+    mockUseParams.mockReturnValue(params);
+    render(
+      <MessagesRouteLayout>
+        <div data-testid="private-messages" />
+      </MessagesRouteLayout>
+    );
+
+    expect(screen.getByTestId("connect-wallet")).toBeInTheDocument();
+    expect(screen.queryByTestId("private-messages")).not.toBeInTheDocument();
+  });
+
+  it("preserves the signed-in shell from the inbox through legacy chats", () => {
+    mockUseAuthenticatedContent.mockReturnValue({
+      connectedProfile: null,
+      contentState: "ready",
+    });
+    const { rerender } = render(
+      <MessagesRouteLayout>Inbox</MessagesRouteLayout>
+    );
+    const shell = screen.getByTestId("messages-desktop");
+    const control = screen.getByRole("button", { name: "Inbox control" });
+    shell.scrollTop = 120;
+    control.focus();
+
+    for (const wave of ["chat-one", "chat-two"]) {
+      mockUseParams.mockReturnValue({ wave });
+      mockUsePathname.mockReturnValue(`/messages/${wave}`);
+      rerender(
         <MessagesRouteLayout>
-          <div data-testid="private-messages" />
+          <MessagesPrivateContent>{wave}</MessagesPrivateContent>
         </MessagesRouteLayout>
       );
 
-      expect(screen.getByTestId("connect-wallet")).toBeInTheDocument();
-      expect(screen.queryByTestId("private-messages")).not.toBeInTheDocument();
+      expect(screen.getByText(wave)).toBeInTheDocument();
+      expect(screen.getByTestId("messages-desktop")).toBe(shell);
+      expect(shell.scrollTop).toBe(120);
+      expect(control).toHaveFocus();
     }
-  );
+  });
 
   it("renders messages content only when ready", () => {
     mockUseAuthenticatedContent.mockReturnValue({

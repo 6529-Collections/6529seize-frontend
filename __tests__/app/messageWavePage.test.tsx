@@ -24,9 +24,11 @@ jest.mock("@/app/messages/page.client", () => ({
 }));
 
 jest.mock("@/components/messages/layout/MessagesLayout", () => ({
-  __esModule: true,
-  default: ({ children }: { readonly children: React.ReactNode }) =>
-    mockSignedOut ? <div data-testid="connect-wallet" /> : children,
+  MessagesPrivateContent: ({
+    children,
+  }: {
+    readonly children: React.ReactNode;
+  }) => (mockSignedOut ? null : children),
 }));
 
 jest.mock("@/app/waves/waves-page.shared", () => ({
@@ -165,7 +167,6 @@ describe("Message wave page", () => {
     expect(screen.getByTestId("chain-wave-id-redirect")).toHaveTextContent(
       chainId
     );
-    expect(screen.getByTestId("connect-wallet")).toBeInTheDocument();
     expect(
       screen.queryByTestId("messages-page-client")
     ).not.toBeInTheDocument();
