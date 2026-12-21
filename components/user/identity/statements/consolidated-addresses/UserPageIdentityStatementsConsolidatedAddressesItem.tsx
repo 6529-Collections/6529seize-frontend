@@ -26,6 +26,7 @@ import { t } from "@/i18n/messages";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   type MouseEventHandler,
@@ -236,6 +237,7 @@ export default function UserPageIdentityStatementsConsolidatedAddressesItem({
   readonly openDetails?: ReactNode;
 }) {
   const locale = useBrowserLocale();
+  const walletSummaryId = useId();
   const { setToast } = useAuth();
   const ensName = (() => {
     const value = address.display.trim();
@@ -456,16 +458,21 @@ export default function UserPageIdentityStatementsConsolidatedAddressesItem({
       }
     />
   );
+  const toggleLabel = t(
+    locale,
+    isOpen
+      ? "user.profile.identity.statements.collapseAddress"
+      : "user.profile.identity.statements.expandAddress"
+  );
   const toggleProps = {
-    "aria-label": t(
-      locale,
-      isOpen
-        ? "user.profile.identity.statements.collapseAddress"
-        : "user.profile.identity.statements.expandAddress"
-    ),
     "aria-expanded": isOpen,
     "aria-controls": `consolidated-address-panel-${address.wallet}`,
     onClick: onToggleOpen,
+  };
+  const chevronProps = {
+    ...toggleProps,
+    "aria-label": toggleLabel,
+    "aria-describedby": walletSummaryId,
   };
   const chevron = (
     <ChevronDownIcon
@@ -483,23 +490,26 @@ export default function UserPageIdentityStatementsConsolidatedAddressesItem({
           <button
             type="button"
             {...toggleProps}
-            className="tw-min-w-0 tw-flex-1 tw-space-y-1 tw-border-0 tw-bg-transparent tw-p-0 tw-text-left tw-font-normal after:tw-absolute after:-tw-inset-x-3 after:tw-inset-y-0 after:tw-rounded-xl after:tw-content-[''] focus-visible:tw-outline-none focus-visible:after:tw-outline focus-visible:after:tw-outline-2 focus-visible:after:-tw-outline-offset-4 focus-visible:after:tw-outline-primary-400"
+            className="tw-min-w-0 tw-flex-1 tw-border-0 tw-bg-transparent tw-p-0 tw-text-left tw-font-normal after:tw-absolute after:-tw-inset-x-3 after:tw-inset-y-0 after:tw-rounded-xl after:tw-content-[''] focus-visible:tw-outline-none focus-visible:after:tw-outline focus-visible:after:tw-outline-2 focus-visible:after:-tw-outline-offset-4 focus-visible:after:tw-outline-primary-400"
           >
-            {ensName && (
-              <span className="tw-flex tw-min-w-0 tw-items-center tw-gap-2">
-                <span className="tw-truncate tw-text-sm tw-font-semibold tw-text-iron-300 tw-transition-colors desktop-hover:group-hover/wallet:tw-text-iron-100 motion-reduce:tw-transition-none">
-                  {ensName}
+            <span id={walletSummaryId} className="tw-block tw-space-y-1">
+              {ensName && (
+                <span className="tw-flex tw-min-w-0 tw-items-center tw-gap-2">
+                  <span className="tw-truncate tw-text-sm tw-font-semibold tw-text-iron-300 tw-transition-colors desktop-hover:group-hover/wallet:tw-text-iron-100 motion-reduce:tw-transition-none">
+                    {ensName}
+                  </span>
+                  {isPrimary && primaryControl}
                 </span>
-                {isPrimary && primaryControl}
+              )}
+              <span className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-1.5 tw-gap-y-1 tw-text-xs tw-text-iron-500 [overflow-wrap:anywhere]">
+                <span className="tw-tabular-nums">
+                  {address.wallet.slice(0, 6)}…{address.wallet.slice(-4)}
+                </span>
+                {badge ?? null}
+                {!ensName && isPrimary && primaryControl}
               </span>
-            )}
-            <span className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-1.5 tw-gap-y-1 tw-text-xs tw-text-iron-500 [overflow-wrap:anywhere]">
-              <span className="tw-tabular-nums">
-                {address.wallet.slice(0, 6)}…{address.wallet.slice(-4)}
-              </span>
-              {badge ?? null}
-              {!ensName && isPrimary && primaryControl}
             </span>
+            <span className="tw-sr-only">{toggleLabel}</span>
           </button>
           {!isPrimary && primaryControl}
         </div>
@@ -512,7 +522,7 @@ export default function UserPageIdentityStatementsConsolidatedAddressesItem({
 
         <IconButton
           type="button"
-          {...toggleProps}
+          {...chevronProps}
           size={28}
           variant="muted"
           className="tw-relative tw-col-start-2 tw-row-start-1 -tw-my-1 -tw-mr-1.5 tw-touch-manipulation !tw-p-1.5 @xl/wallet:tw-col-start-3 desktop-hover:hover:!tw-bg-transparent lg:tw-hidden"
@@ -585,7 +595,7 @@ export default function UserPageIdentityStatementsConsolidatedAddressesItem({
           </NftPurchasingGate>
           <button
             type="button"
-            {...toggleProps}
+            {...chevronProps}
             className={`${WALLET_ICON_CONTROL} tw-border-0 tw-bg-transparent`}
           >
             {chevron}

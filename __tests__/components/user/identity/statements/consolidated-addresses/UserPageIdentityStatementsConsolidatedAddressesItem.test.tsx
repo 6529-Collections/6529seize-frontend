@@ -23,16 +23,6 @@ jest.mock("@/hooks/useIsTouchDevice", () => ({
   default: () => true,
 }));
 
-jest.mock(
-  "@/components/user/identity/statements/consolidated-addresses/UserPageIdentityStatementsConsolidatedAddressesItemPrimary",
-  () => ({
-    __esModule: true,
-    default: ({ assignPrimary }: any) => (
-      <button onClick={assignPrimary}>Set Primary</button>
-    ),
-  })
-);
-
 jest.mock("wagmi", () => ({
   useWriteContract: () => ({
     writeContract: mockWrite,
@@ -105,14 +95,41 @@ describe("UserPageIdentityStatementsConsolidatedAddressesItem", () => {
     const onToggleOpen = jest.fn();
     renderComponent({ onToggleOpen });
 
-    const expandButtons = screen.getAllByRole("button", {
+    fireEvent.click(
+      screen.getByRole("button", { name: /0x1234…cdef.*Show wallet details/ })
+    );
+    const chevrons = screen.getAllByRole("button", {
       name: "Show wallet details",
     });
-    fireEvent.click(expandButtons[0]!);
-    fireEvent.click(expandButtons[1]!);
-
-    expect(onToggleOpen).toHaveBeenCalledTimes(2);
+    for (const chevron of chevrons) {
+      fireEvent.click(chevron);
+    }
+    expect(onToggleOpen).toHaveBeenCalledTimes(3);
   });
+
+  it.each(["northlight.eth", ""])(
+    "announces the primary wallet with display name '%s'",
+    (display) => {
+      const wallet = "0x1234567890abcdef";
+      renderComponent({
+        address: { wallet, display, tdh: 0 },
+        primaryAddress: wallet,
+      });
+      const rowToggle = screen.getByRole("button", {
+        name: /Primary.*Show wallet details/,
+      });
+      expect(rowToggle).toHaveAccessibleName(/0x1234…cdef/);
+      if (display) {
+        expect(rowToggle).toHaveAccessibleName(/northlight\.eth/);
+      }
+      for (const chevron of screen.getAllByRole("button", {
+        name: "Show wallet details",
+      })) {
+        expect(chevron).toHaveAccessibleDescription(/Primary/);
+        expect(chevron).toHaveAccessibleDescription(/0x1234…cdef/);
+      }
+    }
+  );
 
   it("shows and copies the full address and ENS name without toggling the row", () => {
     const onToggleOpen = jest.fn();
@@ -170,7 +187,7 @@ describe("UserPageIdentityStatementsConsolidatedAddressesItem", () => {
     const onToggleOpen = jest.fn();
     renderComponent({ canEdit: true, onToggleOpen });
 
-    fireEvent.click(screen.getByText("Set Primary"));
+    fireEvent.click(screen.getByRole("button", { name: "Set primary" }));
 
     expect(onToggleOpen).not.toHaveBeenCalled();
     expect(mockWrite).toHaveBeenCalledWith({

@@ -3001,15 +3001,20 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     });
     const wide = await page.evaluate(() => window.innerWidth >= 1024);
     await expect(explorers).toHaveCount(wide ? 2 : 0);
-    const toggles = row.getByRole("button", { name: "Show wallet details" });
-    const chevron = toggles.last();
+    const chevron = row.getByRole("button", {
+      name: "Show wallet details",
+      exact: true,
+    });
+    await expect(chevron).toHaveAccessibleDescription(/Primary/);
     // Check that the row's click target leaves the icon controls accessible.
     for (const control of [...(await explorers.all()), chevron]) {
       await expect(control).toHaveCSS("width", "28px");
       await expect(control).toHaveCSS("height", "28px");
       await control.click({ trial: true });
     }
-    await toggles.first().press("Enter");
+    await row
+      .getByRole("button", { name: /Primary.*Show wallet details/ })
+      .press("Enter");
     await expect(
       row.getByRole("button", { name: "Copy full address" })
     ).toBeVisible();
