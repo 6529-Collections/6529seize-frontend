@@ -2,6 +2,11 @@ import path from "node:path";
 import { waitFor } from "@testing-library/react";
 import type { PublicEnv } from "@/config/env.schema";
 import { sharedConfig } from "@/config/nextConfig";
+import {
+  getBrowserLocale,
+  isSupportedLocale,
+  MESSAGE_LOCALES,
+} from "@/i18n/locales";
 import * as serverDictionaries from "@/i18n/localeDictionaries";
 import * as browserDictionaries from "@/i18n/localeDictionaries.browser";
 
@@ -97,15 +102,19 @@ describe("server locale dictionaries", () => {
 });
 
 describe("browser locale dictionaries", () => {
-  it.each([
-    "pt-BR",
-    "ja-JP",
-    "ko-KR",
-    "ru-RU",
-    "zh-Hans",
-    "zh-Hant",
-    "tr-TR",
-  ] as const)(
+  it.each(["pa-PK", "pa-Arab", "az-IR", "uz-Arab", "kk-Latn"])(
+    "continues to the next browser preference for an unavailable script in %s",
+    (language) => {
+      setBrowserLanguages([language, "fr-CA"]);
+      expect(getBrowserLocale()).toBe("fr-FR");
+    }
+  );
+
+  it.each(
+    MESSAGE_LOCALES.filter(
+      (locale) => locale !== "en-US" && !isSupportedLocale(locale)
+    )
+  )(
     "loads only the preferred %s dictionary without blocking route hydration",
     async (locale) => {
       globalThis.history.replaceState(null, "", `/the-memes?locale=${locale}`);

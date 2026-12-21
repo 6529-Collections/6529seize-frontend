@@ -21816,6 +21816,8 @@
   "waves.subwaves.accessWarning.continue": "仍要繼續",
   "waves.subwaves.accessWarning.message": "此群組的部分成員無法存取上層 Wave，因此他們將無法開啟此子 Wave。你仍可使用此群組。",
   "waves.subwaves.accessWarning.title": "適用上層 Wave 限制",
+  "waves.tabs.scrollLeft": "向左捲動 Wave 的各區段",
+  "waves.tabs.scrollRight": "向右捲動 Wave 的各區段",
   "waves.threadLoadError": "無法載入此討論串。",
   "waves.unableToLoad": "無法載入你的 Wave",
   "waves.vote.choosePositive": "選擇贊成票",

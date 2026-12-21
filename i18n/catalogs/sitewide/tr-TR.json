@@ -21816,6 +21816,8 @@
   "waves.subwaves.accessWarning.continue": "Yine de devam et",
   "waves.subwaves.accessWarning.message": "Bu gruptaki bazı üyeler üst Wave'e erişemez, dolayısıyla bu alt Wave'i açamaz. Bu grubu yine de kullanabilirsiniz.",
   "waves.subwaves.accessWarning.title": "Üst Wave kısıtlamaları geçerli",
+  "waves.tabs.scrollLeft": "Wave bölümlerini sola kaydır",
+  "waves.tabs.scrollRight": "Wave bölümlerini sağa kaydır",
   "waves.threadLoadError": "Bu konu yüklenemedi.",
   "waves.unableToLoad": "Wave'lerin yüklenemedi",
   "waves.vote.choosePositive": "Olumlu oyları seç",

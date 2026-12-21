@@ -19454,6 +19454,8 @@
   "waves.submissionButtonLabel.toastRetry": "Veuillez réessayer.",
   "waves.submissionButtonLabel.toastSaveFailedTitle": "Impossible d’enregistrer ce libellé du bouton de soumission.",
   "waves.submissionButtonLabel.useDefault": "Utiliser la valeur par défaut",
+  "waves.tabs.scrollLeft": "Faire défiler les sections de la wave vers la gauche",
+  "waves.tabs.scrollRight": "Faire défiler les sections de la wave vers la droite",
   "waves.unableToLoad": "Impossible de charger vos Waves",
   "waves.vote.choosePositive": "Choisir des votes positifs",
   "waves.vote.controlsLegend": "Contrôles de vote",

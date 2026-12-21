@@ -31,6 +31,11 @@ You can choose US or UK English, Spanish, German, French, Brazilian
 Portuguese, Japanese, Korean, Simplified or Traditional Chinese, Russian
 or Turkish.
 
+The list also includes Afrikaans, Azerbaijani, Bengali, Bosnian,
+Catalan, Czech, Danish, Galician, Georgian, Greek, Hindi, Kazakh,
+Latvian, Macedonian, Malay, Malayalam, Marathi, Odia, Punjabi, Romanian,
+Sinhala, Slovak, Telugu and Uzbek.
+
 On pages that support a language choice in the URL, `locale` accepts
 `en-US`, `en-GB`, `fr-FR`, `es-ES` and `de-DE`. These values take priority
 for the controls they apply to. For example, if you choose Japanese and

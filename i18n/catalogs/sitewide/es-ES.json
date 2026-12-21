@@ -19454,6 +19454,8 @@
   "waves.submissionButtonLabel.toastRetry": "Inténtalo de nuevo.",
   "waves.submissionButtonLabel.toastSaveFailedTitle": "No se pudo guardar esta etiqueta del botón de envío.",
   "waves.submissionButtonLabel.useDefault": "Usar predeterminada",
+  "waves.tabs.scrollLeft": "Desplazar las secciones de la wave hacia la izquierda",
+  "waves.tabs.scrollRight": "Desplazar las secciones de la wave hacia la derecha",
   "waves.unableToLoad": "No se pueden cargar tus Waves",
   "waves.vote.choosePositive": "Elegir votos positivos",
   "waves.vote.controlsLegend": "Controles de voto",

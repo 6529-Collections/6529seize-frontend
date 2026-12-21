@@ -21816,6 +21816,8 @@
   "waves.subwaves.accessWarning.continue": "このまま続行",
   "waves.subwaves.accessWarning.message": "このグループの一部のメンバーは親Waveにアクセスできないため、このサブWaveを開けません。このグループは引き続き使用できます。",
   "waves.subwaves.accessWarning.title": "親Waveの制限が適用されます",
+  "waves.tabs.scrollLeft": "Waveのセクションを左にスクロール",
+  "waves.tabs.scrollRight": "Waveのセクションを右にスクロール",
   "waves.threadLoadError": "このスレッドを読み込めませんでした。",
   "waves.unableToLoad": "Waveを読み込めませんでした",
   "waves.vote.choosePositive": "賛成票を選択",

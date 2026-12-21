@@ -2690,7 +2690,16 @@ test.describe("Sidebar language preference", () => {
     await englishTrigger.focus();
     await page.keyboard.press("Enter");
     await expect(automatic).toBeVisible();
-    await expect(choices.getByRole("option")).toHaveCount(13);
+    await expect(choices.getByRole("option")).toHaveCount(37);
+    await expect(
+      choices.getByRole("option", { name: "हिन्दी", exact: true })
+    ).toHaveAttribute("lang", "hi-IN");
+    await page.keyboard.press("End");
+    const uzbek = choices.getByRole("option", {
+      name: "Oʻzbekcha",
+      exact: true,
+    });
+    await expect(uzbek).toBeInViewport({ ratio: 1 });
     await expect
       .poll(async () => {
         const [button, menu] = await Promise.all([
@@ -2708,6 +2717,19 @@ test.describe("Sidebar language preference", () => {
     );
 
     await englishTrigger.click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    const uzbekTrigger = page.getByRole("button", {
+      name: "Til Oʻzbekcha Beta",
+      exact: true,
+    });
+    await expect(uzbekTrigger).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await expect(
+      page.getByRole("heading", { level: 1, name: "6529 haqida" })
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    await uzbekTrigger.click();
+    await expect(uzbek).toHaveAttribute("aria-selected", "true");
     await choices
       .getByRole("option", { name: "Français", exact: true })
       .click();

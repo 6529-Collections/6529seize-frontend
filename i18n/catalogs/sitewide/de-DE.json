@@ -19454,6 +19454,8 @@
   "waves.submissionButtonLabel.toastRetry": "Bitte versuche es erneut.",
   "waves.submissionButtonLabel.toastSaveFailedTitle": "Diese Beschriftung der Einreichungsschaltfläche konnte nicht gespeichert werden.",
   "waves.submissionButtonLabel.useDefault": "Standard verwenden",
+  "waves.tabs.scrollLeft": "Wave-Bereiche nach links scrollen",
+  "waves.tabs.scrollRight": "Wave-Bereiche nach rechts scrollen",
   "waves.unableToLoad": "Deine Waves konnten nicht geladen werden",
   "waves.vote.choosePositive": "Positive Stimmen auswählen",
   "waves.vote.controlsLegend": "Abstimmungssteuerung",

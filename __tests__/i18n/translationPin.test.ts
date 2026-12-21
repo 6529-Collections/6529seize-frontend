@@ -28,7 +28,7 @@ const pin = JSON.parse(
   fs.readFileSync(path.join(folder, "translation-lock.json"), "utf8")
 ) as { revision: string };
 
-it("serves the pinned US, UK and ten translated dictionaries without an external checkout", () => {
+it("serves the pinned dictionaries for every language without an external checkout", () => {
   const registry: Record<string, Text> = {};
   for (const locale of MESSAGE_LOCALES) {
     const messages =

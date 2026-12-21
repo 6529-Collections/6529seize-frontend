@@ -21816,6 +21816,8 @@
   "waves.subwaves.accessWarning.continue": "Всё равно продолжить",
   "waves.subwaves.accessWarning.message": "Некоторые участники этой группы не имеют доступа к родительскому Wave, поэтому не смогут открыть этот под-Wave. Вы всё равно можете использовать эту группу.",
   "waves.subwaves.accessWarning.title": "Действуют ограничения родительского Wave",
+  "waves.tabs.scrollLeft": "Прокрутить разделы Wave влево",
+  "waves.tabs.scrollRight": "Прокрутить разделы Wave вправо",
   "waves.threadLoadError": "Не удалось загрузить эту ветку.",
   "waves.unableToLoad": "Не удалось загрузить ваши Waves",
   "waves.vote.choosePositive": "Выбрать положительные голоса",
