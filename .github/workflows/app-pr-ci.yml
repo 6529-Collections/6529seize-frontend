@@ -218,8 +218,12 @@ jobs:
           }
           // Large UI changes can reach thousands of related suites. Keep direct
           // tests in quality and require every related shard in Installed app checks.
+          // The locale registry reaches the whole application even in a small diff.
+          const sharedLocales = plan.changed_files.some((file) =>
+            file === "i18n/locales.ts" || file === "i18n/localeDictionaries.ts"
+          );
           const splitRelated = plan.checks.jest_changed?.required &&
-            plan.changed_files.filter((file) => /\.[cm]?[jt]sx?$/.test(file)).length >= 100;
+            (sharedLocales || plan.changed_files.filter((file) => /\.[cm]?[jt]sx?$/.test(file)).length >= 100);
           const relatedShards = splitRelated ? 4 : 1;
           const appCheckLanes = [
             { lane: "quality", label: "Quality and contracts", runner: defaultRunner, relatedShards },

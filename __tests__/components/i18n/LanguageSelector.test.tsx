@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import LanguageSelector from "@/components/i18n/LanguageSelector";
@@ -61,13 +63,23 @@ it("offers automatic and every supported language with its own name and script",
       .getAllByRole("option")
       .find((item) => item.getAttribute("data-language-option") === locale);
     expect(option).toHaveAttribute("lang", locale);
+    expect(option?.querySelector("svg use")).toHaveAttribute(
+      "href",
+      `/language-flags.svg#${locale}`
+    );
     expect(option).toHaveAccessibleName();
+    expect(
+      option?.querySelector("svg[aria-hidden=true]")?.childElementCount
+    ).toBeGreaterThan(0);
   }
   for (const name of [
     "English (UK)",
     "Português (Brasil)",
     "简体中文",
     "繁體中文",
+    "हिन्दी",
+    "ਪੰਜਾਬੀ",
+    "Oʻzbekcha",
   ]) {
     expect(list.getByRole("option", { name })).toBeVisible();
   }
@@ -256,4 +268,17 @@ it("leaves focus on a different control when the picker mounts", () => {
 
   expect(next).toHaveFocus();
   expect(screen.queryByRole("listbox")).toBeNull();
+});
+
+it("provides a flag drawing for each language in the shared image", () => {
+  const flags = new DOMParser().parseFromString(
+    readFileSync(resolve(process.cwd(), "public/language-flags.svg"), "utf8"),
+    "image/svg+xml"
+  );
+  expect(flags.querySelectorAll("symbol")).toHaveLength(MESSAGE_LOCALES.length);
+  for (const locale of MESSAGE_LOCALES) {
+    const symbol = flags.getElementById(locale);
+    expect(symbol?.getAttribute("viewBox")).toBe("0 0 24 16");
+    expect(symbol?.querySelector("path, circle")).not.toBeNull();
+  }
 });

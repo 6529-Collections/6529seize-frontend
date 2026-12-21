@@ -230,6 +230,7 @@ function WebSidebar({
             data-sidebar-content="true"
           >
             <WebSidebarHeader
+              isMobile={isMobile}
               collapsed={shouldShowCollapsed}
               onToggle={handleToggle}
             />

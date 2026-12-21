@@ -24,12 +24,22 @@ If the browser can’t save your choice, it applies only in this tab. The
 selector shows no warning. After a reload, the site uses the last saved
 choice it can read or returns to automatic matching.
 
+In languages other than English, select the translation icon at the top
+of the sidebar or mobile header to read the beta notice. Before signing,
+voting or sending funds, check the details in English. The notice lets you
+switch to US English. Press Escape to close it without changing languages.
+
 Choose `Automatic (browser language)` to follow your browser preferences.
 The site uses the first supported match, or US English if none match.
 
 You can choose US or UK English, Spanish, German, French, Brazilian
 Portuguese, Japanese, Korean, Simplified or Traditional Chinese, Russian
 or Turkish.
+
+The list also includes Afrikaans, Azerbaijani, Bengali, Bosnian,
+Catalan, Czech, Danish, Galician, Georgian, Greek, Hindi, Kazakh,
+Latvian, Macedonian, Malay, Malayalam, Marathi, Odia, Punjabi, Romanian,
+Sinhala, Slovak, Telugu and Uzbek.
 
 On the Terms of Service, privacy, cookie, copyright, license and dispute
 resolution pages, the original text opens in English. If you use another

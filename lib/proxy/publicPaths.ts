@@ -84,6 +84,7 @@ export const ROOT_PUBLIC_FILES: ReadonlySet<string> = new Set([
   "/intern-no-bg.png",
   "/intern.png",
   "/jump.svg",
+  "/language-flags.svg",
   "/linktree-logo-icon.svg",
   "/linux.png",
   "/llms.txt",
