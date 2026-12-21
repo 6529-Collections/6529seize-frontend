@@ -231,7 +231,7 @@ describe("E2EE engine: groups", () => {
     });
   });
 
-  it("dates a renewed invitation after a restore even if another device joined later", async () => {
+  it("dates a renewed invitation after a restore even if sibling devices changed later", async () => {
     const world = await createWorld();
     const [alice, bob, carol] = await users(world, 3);
     const admin = alice!.primary.engine;
@@ -254,22 +254,31 @@ describe("E2EE engine: groups", () => {
       updatedAt: original,
     });
 
-    // The device opens its Welcome after a later device addition.
+    // Both of the guest's devices were invited. By the time the new one
+    // opens its Welcome, the old one has left and another has joined.
     const api = fresh.options.api;
     const lookup = api.getGroup.bind(api);
+    let invitedDevices = 0;
     const roster = jest
       .spyOn(api, "getGroup")
       .mockImplementationOnce(async (...args) => {
         const current = await lookup(...args);
+        invitedDevices = current.roster.filter(
+          (device) => device.profile_id === guest.profileId
+        ).length;
         return {
           ...current,
-          epoch: current.epoch + 1,
+          epoch: current.epoch + 2,
           roster: [
-            ...current.roster,
+            ...current.roster.filter(
+              (device) =>
+                device.profile_id !== guest.profileId ||
+                device.device_key === args[1]
+            ),
             {
               device_key: "later",
               profile_id: guest.profileId,
-              joined_epoch: current.epoch + 1,
+              joined_epoch: current.epoch + 2,
             },
           ],
         };
@@ -279,6 +288,7 @@ describe("E2EE engine: groups", () => {
     await settle(world);
     expect(roster).toHaveBeenCalledWith(g, expect.any(String));
     roster.mockRestore();
+    expect(invitedDevices).toBe(2);
     const invited = admin.getConversation(g)!.updatedAt;
     expect(invited).toBeGreaterThan(original);
     expect(fresh.engine.getConversation(g)).toMatchObject({

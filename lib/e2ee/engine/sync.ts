@@ -288,30 +288,31 @@ async function welcomeGroup(
 
 /** A Welcome can add another device for a member who already belongs. */
 function isInvitation(
+  ctx: EngineContext,
   group: ApiE2eeGroup | null,
   welcome: ApiE2eeWelcome,
-  profileId: string,
   sender: string | null,
   owners: readonly LeafOwner[]
 ): boolean {
+  const { profileId } = ctx;
   if (!sender || sender === profileId) return false;
-  const ownDevices = owners.filter(
-    (owner) => owner.profileId === profileId
-  ).length;
   // When the roster lookup fails, the Welcome still tells us whether
   // another device of this profile is already present.
   if (!group) {
-    return ownDevices === 1;
+    return owners.filter((owner) => owner.profileId === profileId).length === 1;
   }
-  // The current roster can already contain devices added after this Welcome.
+  // Siblings can join or leave before this device processes its Welcome.
+  // Match the receiving device and look for earlier membership by this profile.
+  const own = ownDeviceKey(ctx);
   const devices = group.roster.filter(
-    (device) =>
-      device.profile_id === profileId && device.joined_epoch <= welcome.epoch
+    (device) => device.profile_id === profileId
   );
   return (
-    devices.length > 0 &&
-    devices.length === ownDevices &&
-    devices.every((device) => device.joined_epoch === welcome.epoch)
+    devices.some(
+      (device) =>
+        device.device_key.toLowerCase() === own &&
+        device.joined_epoch === welcome.epoch
+    ) && devices.every((device) => device.joined_epoch >= welcome.epoch)
   );
 }
 
@@ -433,13 +434,7 @@ async function handleWelcome(
       splitView,
       invitation:
         (group !== null || existing?.record.status !== "restored") &&
-        isInvitation(
-          group,
-          welcome,
-          ctx.profileId,
-          senderProfileId,
-          checks.owners
-        ),
+        isInvitation(ctx, group, welcome, senderProfileId, checks.owners),
       senderProfileId,
     });
     return ack(ctx, welcome);
