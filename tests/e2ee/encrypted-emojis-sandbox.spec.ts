@@ -248,9 +248,24 @@ test.describe("Encrypted emoji picker @medium @local-only @e2ee", () => {
     await expect(reaction).toHaveAttribute("aria-pressed", "true", {
       timeout: E2EE_SYNC_TIMEOUT_MS,
     });
-    await expect(sent.getByRole("button", { name: /:gm:.*1/u })).toBeVisible({
+    const sentReaction = sent.getByRole("button", { name: /:gm:.*1/u });
+    await expect(sentReaction).toBeVisible({
       timeout: E2EE_SYNC_TIMEOUT_MS,
     });
+    if (!testInfo.project.use.isMobile) {
+      const tooltip = alice.page
+        .getByRole("tooltip")
+        .filter({ hasText: "bob" });
+      await sentReaction.hover();
+      await expect(tooltip).toBeVisible();
+      await tooltip.hover();
+      await expect(tooltip).toBeVisible();
+      await alice.page.keyboard.press("Escape");
+      await expect(tooltip).toBeHidden();
+      await sentReaction.focus();
+      await expect(tooltip).toBeVisible();
+      await expect(sentReaction).toHaveAttribute("aria-pressed", "false");
+    }
     await reaction.click();
     await expect(
       received.getByRole("button", { name: /:gm:.*1/u })
