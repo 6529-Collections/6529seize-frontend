@@ -3429,6 +3429,8 @@ const TOKEN_NUMBER_MESSAGE = "Token #{tokenId}";
  */
 export const EN_US_ROOT_MESSAGES = {
   ...interfaceControlsMessages,
+  "waves.tabs.scrollLeft": "Scroll wave sections left",
+  "waves.tabs.scrollRight": "Scroll wave sections right",
   "customSnapshot.addWallets.title": "Add wallets",
   "customSnapshot.addWallets.capacity":
     "Each custom snapshot supports up to {limit} wallets. Larger lists are split automatically.",
