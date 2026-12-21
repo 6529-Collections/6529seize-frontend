@@ -52,7 +52,7 @@ export function ExistingGroupChoices({
             )}
             <span className="tw-min-w-0 tw-break-words">
               {getConversationTitle(locale, group, selfProfileId)}
-              {several && (
+              {several && group.updatedAt > 0 && (
                 <span className="tw-block tw-text-xs tw-text-iron-400">
                   {formatDate(locale, group.updatedAt, {
                     dateStyle: "short",

@@ -3,11 +3,14 @@
  *
  * Integration: real OpenMLS WASM + fake delivery service. Groups.
  */
+import { E2eeApiError } from "@/lib/e2ee/api-errors";
 import {
+  addDevice,
   addUser,
   createWorld,
   notices,
   settle,
+  stopDevice,
   texts,
   type TestUser,
   type World,
@@ -121,8 +124,12 @@ describe("E2EE engine: groups", () => {
     const c = carol!.primary.engine;
     expect(notices(b.getMessages(g))).toEqual(["created"]);
 
+    const created = b.getConversation(g)!.updatedAt;
+    world.clock.advance(1000);
     await a.rename(g, "Renamed");
     await settle(world);
+    const renamed = b.getConversation(g)!.updatedAt;
+    expect(renamed).toBeGreaterThan(created);
     expect(b.getConversation(g)?.name).toBe("Renamed");
     expect(b.getMessages(g).at(-1)?.notice).toMatchObject({
       type: "renamed",
@@ -130,10 +137,14 @@ describe("E2EE engine: groups", () => {
     });
     await expect(b.rename(g, "not admin")).rejects.toThrow("E2EE_NOT_ADMIN");
 
+    world.clock.advance(1000);
     await a.setAdmin(g, "p1", true);
     await settle(world);
     expect(c.getConversation(g)?.admins).toEqual(["p0", "p1"]);
+    const promoted = c.getConversation(g)!.updatedAt;
+    expect(promoted).toBeGreaterThan(renamed);
 
+    world.clock.advance(1000);
     const eligibility = await b.addMembers(g, ["p3"]);
     expect(eligibility).toEqual([{ profileId: "p3", status: "OK" }]);
     await settle(world);
@@ -144,8 +155,16 @@ describe("E2EE engine: groups", () => {
     });
     expect(notices(c.getMessages(g))).toContain("joined");
 
+    const invited = d.getConversation(g)!.updatedAt;
+    expect(invited).toBeGreaterThan(promoted);
+    expect(b.getConversation(g)!.updatedAt).toBe(invited);
+    world.clock.advance(1000);
     await a.removeMember(g, "p2");
     await settle(world);
+    expect(a.getConversation(g)!.updatedAt).toBeGreaterThan(invited);
+    expect(b.getConversation(g)!.updatedAt).toBe(
+      a.getConversation(g)!.updatedAt
+    );
     expect(c.getConversation(g)?.status).toBe("removed");
     expect(
       b
@@ -176,6 +195,195 @@ describe("E2EE engine: groups", () => {
     expect(texts(c.getMessages(g))).toEqual([]);
     expect(texts(d.getMessages(g))).toEqual([]);
   });
+
+  it("discards a pending invitation if membership ends before the roster arrives", async () => {
+    const world = await createWorld();
+    const [alice, bob, carol] = await users(world, 3);
+    const admin = alice!.primary.engine;
+    const guest = carol!.primary;
+    const g = await admin.createConversation({
+      profileIds: [bob!.profileId],
+      kind: "group",
+      name: null,
+    });
+    await settle(world);
+    const saved = async () =>
+      (await guest.storage.listGroups(carol!.profileId)).find((r) => r.g === g);
+    jest
+      .spyOn(guest.options.api, "getGroup")
+      .mockRejectedValueOnce(new Error("offline"));
+    let pendingAt: number | undefined;
+    const log = jest
+      .spyOn(guest.options.api, "getLog")
+      .mockImplementationOnce(async () => {
+        pendingAt = (await saved())?.pendingInvitation?.at;
+        throw new E2eeApiError({
+          status: 404,
+          code: "E2EE_NOT_MEMBER",
+          message: "Membership ended",
+        });
+      });
+    await admin.addMembers(g, [carol!.profileId]);
+    await settle(world);
+    expect(pendingAt).toBe(admin.getConversation(g)!.updatedAt);
+    expect(guest.engine.getConversation(g)).toMatchObject({
+      status: "removed",
+      updatedAt: 0,
+    });
+    const removed = await saved();
+    expect(removed?.status).toBe("removed");
+    expect(removed?.pendingInvitation).toBeUndefined();
+    await guest.engine.sync();
+    expect(log).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([false, true])(
+    "dates an invitation when the roster identifies an unknown device as another member's (delayed roster %s)",
+    async (delayed) => {
+      const world = await createWorld();
+      const [alice, bob, carol] = await users(world, 3);
+      const admin = alice!.primary.engine;
+      const guest = carol!.primary;
+      const g = await admin.createConversation({
+        profileIds: [bob!.profileId],
+        kind: "group",
+        name: null,
+      });
+      await settle(world);
+      const unavailable = bob!.primary.engine.getThisDevice()!.deviceKey;
+      if (delayed) {
+        jest
+          .spyOn(guest.options.api, "getGroup")
+          .mockRejectedValueOnce(new Error("offline"));
+      }
+      const getDevice = guest.options.api.getDevice.bind(guest.options.api);
+      let failedLookups = 0;
+      const lookup = jest
+        .spyOn(guest.options.api, "getDevice")
+        .mockImplementation(async (key, signal) => {
+          if (key === unavailable) {
+            failedLookups += 1;
+            throw new E2eeApiError({ status: 404, message: "Unknown device" });
+          }
+          return getDevice(key, signal);
+        });
+      world.clock.advance(1000);
+      await admin.addMembers(g, [guest.profileId]);
+      const invited = admin.getConversation(g)!.updatedAt;
+      await guest.engine.sync();
+      lookup.mockRestore();
+      expect(failedLookups).toBeGreaterThan(0);
+      expect(guest.engine.getConversation(g)?.updatedAt).toBe(invited);
+    }
+  );
+
+  it("dates a two-device invitation after a roster outage and a new invitation after removal", async () => {
+    const world = await createWorld();
+    const [alice, bob, carol] = await users(world, 3);
+    const admin = alice!.primary.engine;
+    const invitee = carol!.primary.engine;
+    const sibling = await addDevice(world, carol!);
+    const g = await admin.createConversation({
+      profileIds: [bob!.profileId],
+      kind: "group",
+      name: null,
+    });
+    await settle(world);
+    const roster = jest
+      .spyOn(carol!.primary.options.api, "getGroup")
+      .mockRejectedValueOnce(new Error("offline"));
+    world.clock.advance(1000);
+    await admin.addMembers(g, [carol!.profileId]);
+    await settle(world);
+    expect(roster).toHaveBeenCalledWith(g, expect.any(String));
+    roster.mockRestore();
+    const invited = admin.getConversation(g)!.updatedAt;
+    expect(invitee.getConversation(g)?.updatedAt).toBe(invited);
+    expect(sibling.engine.getConversation(g)?.updatedAt).toBe(invited);
+
+    await admin.removeMember(g, carol!.profileId);
+    await settle(world);
+    expect(invitee.getConversation(g)?.status).toBe("removed");
+    world.clock.advance(1000);
+    await admin.addMembers(g, [carol!.profileId]);
+    await settle(world);
+    const reinvited = admin.getConversation(g)!.updatedAt;
+    expect(reinvited).toBeGreaterThan(invited);
+    expect(invitee.getConversation(g)).toMatchObject({
+      status: "active",
+      updatedAt: reinvited,
+    });
+  });
+
+  it.each([true, false])(
+    "dates a renewed invitation after a restore only with evidence for every invited device (sibling present %s)",
+    async (siblingPresent) => {
+      const world = await createWorld();
+      const [alice, bob, carol] = await users(world, 3);
+      const admin = alice!.primary.engine;
+      const guest = carol!;
+      const g = await admin.createConversation({
+        profileIds: [bob!.profileId, guest.profileId],
+        kind: "group",
+        name: null,
+      });
+      await settle(world);
+      const history = await guest.primary.engine.backupHistory();
+      const original = guest.primary.engine.getConversation(g)!.updatedAt;
+      await admin.removeMember(g, guest.profileId);
+      await settle(world);
+      stopDevice(world, guest.primary);
+      const fresh = await addDevice(world, guest);
+      await fresh.engine.importBackupHistory(history);
+      expect(fresh.engine.getConversation(g)).toMatchObject({
+        status: "restored",
+        updatedAt: original,
+      });
+
+      // A later device doesn't change the invitation. If an original device
+      // is missing, its join epoch is unknown and this could be a device add.
+      const api = fresh.options.api;
+      const lookup = api.getGroup.bind(api);
+      let invitedDevices = 0;
+      const roster = jest
+        .spyOn(api, "getGroup")
+        .mockImplementationOnce(async (...args) => {
+          const current = await lookup(...args);
+          invitedDevices = current.roster.filter(
+            (device) => device.profile_id === guest.profileId
+          ).length;
+          return {
+            ...current,
+            epoch: current.epoch + 2,
+            roster: [
+              ...current.roster.filter(
+                (device) =>
+                  siblingPresent ||
+                  device.profile_id !== guest.profileId ||
+                  device.device_key === args[1]
+              ),
+              {
+                device_key: "later",
+                profile_id: guest.profileId,
+                joined_epoch: current.epoch + 2,
+              },
+            ],
+          };
+        });
+      world.clock.advance(1000);
+      await admin.addMembers(g, [guest.profileId]);
+      await settle(world);
+      expect(roster).toHaveBeenCalledWith(g, expect.any(String));
+      roster.mockRestore();
+      expect(invitedDevices).toBe(2);
+      const invited = admin.getConversation(g)!.updatedAt;
+      expect(invited).toBeGreaterThan(original);
+      expect(fresh.engine.getConversation(g)).toMatchObject({
+        status: "active",
+        updatedAt: siblingPresent ? invited : original,
+      });
+    }
+  );
 
   it("removed members cannot read later messages; new members cannot read earlier ones", async () => {
     const world = await createWorld();

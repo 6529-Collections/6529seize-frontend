@@ -68,6 +68,7 @@ export function compareDmSessions(
 
 interface E2eeConversationThread {
   readonly key: string;
+  readonly updatedAt: number;
   readonly current: E2eeConversation;
   readonly sessions: readonly E2eeConversation[];
 }
@@ -96,11 +97,15 @@ export function groupConversationThreads(
     .flatMap(([key, sessions]) => {
       sessions.sort((a, b) => compareDmSessions(a, b, selfProfileId));
       const current = sessions[0];
-      return current ? [{ key, current, sessions }] : [];
+      const updatedAt = sessions.reduce(
+        (at, session) => Math.max(at, session.updatedAt),
+        0
+      );
+      return current ? [{ key, current, sessions, updatedAt }] : [];
     })
     .sort(
       (a, b) =>
-        Math.max(...b.sessions.map((session) => session.updatedAt)) -
-        Math.max(...a.sessions.map((session) => session.updatedAt))
+        b.updatedAt - a.updatedAt ||
+        (a.current.g < b.current.g ? -1 : Number(a.current.g > b.current.g))
     );
 }

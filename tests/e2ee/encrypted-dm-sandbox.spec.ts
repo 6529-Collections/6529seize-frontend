@@ -22,6 +22,7 @@ import {
 } from "../support/e2ee/e2eeSandboxSession";
 import {
   closeChatInfo,
+  completeEnrollment,
   composer,
   conversationListRow,
   enroll,
@@ -606,7 +607,9 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
         .click();
       await expect(empty).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
       await expect(
-        page.getByRole("link", { name: "New message", exact: true })
+        page
+          .getByRole("region", { name: "Messages", exact: true })
+          .getByRole("link", { name: "New message", exact: true })
       ).toHaveAttribute("href", "/messages/new");
     } finally {
       keyPackages.resolve();
@@ -661,6 +664,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
           json: { error: "Fixture RPC unavailable" },
         })
       );
+      await expectEnrollmentCard(phone.page, { app: true });
       const watchForEmptyInbox = await phone.page.evaluateHandle(() => {
         const emptyHeading = "No encrypted chats yet";
         const isEmptyHeading = (heading: Element | null) =>
@@ -694,7 +698,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
           return appeared;
         };
       });
-      await enroll(phone, { app: true });
+      await completeEnrollment(phone);
       const waiting = phone.page.getByRole("status").filter({
         hasText: "Waiting for encrypted chats to sync to this device…",
       });
@@ -722,7 +726,10 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await expect(retry).toHaveCount(0);
       await expect(
         phone.page.getByRole("link", { name: "Check device setup" })
-      ).toHaveAttribute("href", "/preferences?tab=security");
+      ).toHaveAttribute(
+        "href",
+        "/preferences?tab=security&from=encrypted-messages"
+      );
       const checked = phone.page.waitForResponse(
         (response) =>
           response.ok() &&
@@ -743,6 +750,13 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await alice.page.reload();
       await sendMessage(alice.page, "A message after the invitation");
       await expect(conversationListRow(phone.page, "bob")).toBeVisible({
+        timeout: E2EE_SYNC_TIMEOUT_MS,
+      });
+      const datedMessage = phone.page
+        .getByRole("list", { name: "Encrypted chats" })
+        .getByRole("listitem")
+        .filter({ hasText: "A message after the invitation" });
+      await expect(datedMessage.getByRole("time")).toBeVisible({
         timeout: E2EE_SYNC_TIMEOUT_MS,
       });
       await expect(waiting).toBeHidden();

@@ -552,12 +552,18 @@ describe("encrypted conversation list", () => {
         <E2eeConversationListPage />
       </E2eeTestProvider>
     );
-    const getRow = () =>
+    const thread = within(
       within(screen.getByRole("list", { name: "Encrypted chats" })).getByRole(
-        "link"
-      );
+        "listitem"
+      )
+    );
+    const getRow = () => thread.getByRole("link");
     expect(getRow()).toHaveTextContent("5 unread messages");
     expect(getRow()).toHaveTextContent("new incoming history");
+    expect(thread.getByRole("time")).toHaveAttribute(
+      "datetime",
+      new Date(muted.updatedAt).toISOString()
+    );
     expect(getRow()).not.toHaveTextContent("muted history preview");
     expect(getRow()).toHaveAttribute("href", "/messages/encrypted/b");
     act(() =>
@@ -567,6 +573,48 @@ describe("encrypted conversation list", () => {
     );
     expect(getRow()).toHaveTextContent("2 unread messages");
     expect(getRow()).toHaveAttribute("href", "/messages/encrypted/a");
+  });
+
+  it("keeps the sorting instructions on an undated pin", () => {
+    const engine = createFakeE2eeEngine({
+      conversations: [
+        conversation({ g: DM_G, name: "Undated", pinned: true, updatedAt: 0 }),
+        conversation({ name: "Dated", pinned: true }),
+      ],
+    });
+    render(
+      <E2eeTestProvider value={contextFor(engine)}>
+        <E2eeConversationListPage />
+      </E2eeTestProvider>
+    );
+    const pin = screen.getByRole("link", { name: /Undated/ });
+    const instructions = pin.getAttribute("aria-describedby");
+    expect(instructions).toBeTruthy();
+    expect(document.getElementById(instructions!)).toHaveTextContent(/\S/);
+  });
+
+  it("places chats with only device history last without showing a date", () => {
+    const engine = createFakeE2eeEngine({
+      conversations: [
+        conversation({ g: DM_G, name: "Undated", updatedAt: 0 }),
+        conversation({ name: "Dated" }),
+      ],
+    });
+    render(
+      <E2eeTestProvider value={contextFor(engine)}>
+        <E2eeConversationListPage />
+      </E2eeTestProvider>
+    );
+    const rows = within(
+      screen.getByRole("list", { name: "Encrypted chats" })
+    ).getAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent("Dated");
+    expect(within(rows[0]!).getByRole("time")).toBeVisible();
+    expect(rows[1]).toHaveTextContent("Undated");
+    expect(within(rows[1]!).queryByRole("time")).toBeNull();
+    expect(within(rows[1]!).getByRole("link")).not.toHaveAttribute(
+      "aria-describedby"
+    );
   });
 
   it.each(["left", "invalid", "restored"] as const)(
