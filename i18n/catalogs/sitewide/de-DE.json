@@ -14790,7 +14790,7 @@
   "subscriptions.upcoming.showMore": "Mehr anzeigen",
   "subscriptions.upcoming.subscribed": "Abonniert",
   "subscriptions.upcoming.title": "Bevorstehende Drops",
-  "subscriptions.upcoming.visitorRequestAboveEstimate": "Auf Grundlage des aktuellen Bestands werden voraussichtlich {count} von {requested} angefragten Exemplaren per Airdrop zugeteilt.",
+  "subscriptions.upcoming.visitorRequestAboveEstimate": "Auf Grundlage des aktuellen Bestands werden per Airdrop voraussichtlich {count} von insgesamt {requested} zugeteilt.",
   "theMemes.card.metric.ethValue": "{value} ETH",
   "theMemes.card.metric.tdh": "TDH: {value}",
   "theMemes.card.metric.unavailable": "-",

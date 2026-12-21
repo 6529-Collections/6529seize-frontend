@@ -38,13 +38,12 @@ export function ReadOnlySubscriptionQuantity({
 }>) {
   const locale = useBrowserLocale();
   return (
-    <span
-      role="group"
+    <fieldset
       aria-label={t(locale, "subscriptions.upcoming.quantity", {
         title,
         token: formatInteger(locale, tokenId),
       })}
-      className="tw-inline-flex tw-shrink-0 tw-items-center tw-gap-1 tw-whitespace-nowrap tw-text-sm tw-font-normal tw-tabular-nums tw-leading-5 max-md:tw-text-xs max-md:tw-leading-[17px]"
+      className="tw-m-0 tw-inline-flex tw-min-w-0 tw-shrink-0 tw-items-center tw-gap-1 tw-whitespace-nowrap tw-border-0 tw-p-0 tw-text-sm tw-font-normal tw-tabular-nums tw-leading-5 max-md:tw-text-xs max-md:tw-leading-[17px]"
     >
       {requested && (
         <span className="tw-text-iron-400">
@@ -59,6 +58,6 @@ export function ReadOnlySubscriptionQuantity({
           / {formatInteger(locale, limit)}
         </span>
       )}
-    </span>
+    </fieldset>
   );
 }

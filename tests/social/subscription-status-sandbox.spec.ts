@@ -1113,7 +1113,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
             const controls =
               grid.querySelector('[role="switch"]')?.closest("label")
                 ?.parentElement ??
-              grid.querySelector('[role="group"]')?.parentElement;
+              grid.querySelector("fieldset")?.parentElement;
             const dateRect = date.getBoundingClientRect();
             const metadataRect = metadata.getBoundingClientRect();
             const controlRect = controls!.getBoundingClientRect();
@@ -1291,7 +1291,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
               const grid = button.parentElement!;
               const name = grid.querySelector("a")!.getBoundingClientRect();
               const controls = grid
-                .querySelector('[role="group"]')!
+                .querySelector("fieldset")!
                 .parentElement!.getBoundingClientRect();
               const more = button.getBoundingClientRect();
               return {
