@@ -531,12 +531,12 @@ export default function UserPageIdentityStatementsConsolidatedAddressesItem({
           {...chevronProps}
           size={28}
           variant="muted"
-          className="tw-relative tw-col-start-2 tw-row-start-1 -tw-my-1 -tw-mr-1.5 tw-touch-manipulation !tw-p-1.5 @xl/wallet:tw-col-start-3 desktop-hover:hover:!tw-bg-transparent lg:tw-hidden"
+          className="tw-relative tw-col-start-2 tw-row-start-1 -tw-my-1 -tw-mr-1.5 tw-touch-manipulation !tw-p-1.5 @xl/wallet:tw-hidden desktop-hover:hover:!tw-bg-transparent"
         >
           {chevron}
         </IconButton>
 
-        <div className="tw-col-start-2 tw-row-start-1 -tw-my-1 -tw-mr-1.5 tw-hidden tw-items-center tw-gap-1 @xl/wallet:tw-col-start-3 lg:tw-flex">
+        <div className="tw-col-start-3 tw-row-start-1 -tw-my-1 -tw-mr-1.5 tw-hidden tw-items-center tw-gap-1 @xl/wallet:tw-flex">
           <a
             href={`https://etherscan.io/address/${address.wallet}`}
             target="_blank"
@@ -661,7 +661,7 @@ export default function UserPageIdentityStatementsConsolidatedAddressesItem({
               />
             )}
 
-            <div className="tw-grid tw-grid-cols-2 tw-gap-2 lg:tw-hidden">
+            <div className="tw-grid tw-grid-cols-2 tw-gap-2 @xl/wallet:tw-hidden">
               <ButtonLink
                 className="tw-group/explorer"
                 href={`https://etherscan.io/address/${address.wallet}`}

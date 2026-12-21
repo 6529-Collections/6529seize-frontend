@@ -423,6 +423,49 @@ test.describe("Native and Electron simulated shell read-only coverage @surface @
     }
   });
 
+  test("wallet explorer links follow the layout and the app purchasing rules", async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoReady(page, `/${PROFILE_HANDLE}/wallets`);
+    const row = page
+      .getByRole("region", { name: "Wallets", exact: true })
+      .getByRole("listitem")
+      .first();
+    const etherscan = row.getByRole("link", { name: "Open on Etherscan" });
+    const openSea = row.getByRole("link", { name: "Open on OpenSea" });
+    const isIos = testInfo.project.name === "capacitor-ios-sim";
+    const allOpenSea = row.getByRole("link", {
+      name: "Open on OpenSea",
+      includeHidden: true,
+    });
+    await expect(allOpenSea).toHaveCount(isIos ? 0 : 1);
+    await expect(etherscan).toHaveCount(0);
+    await expect(openSea).toHaveCount(0);
+    await row
+      .getByRole("button", { name: "Show wallet details", exact: true })
+      .click();
+    await expect(
+      row.getByRole("button", { name: "Copy full address" })
+    ).toBeVisible();
+    for (const { width, height, inline } of [
+      { width: 390, height: 844, inline: false },
+      { width: 820, height: 1180, inline: true },
+      { width: 1180, height: 820, inline: true },
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect(
+        row.getByRole("button", { name: "Hide wallet details", exact: true })
+      ).toHaveCount(1);
+      await expect(etherscan).toHaveText(inline ? "" : "Etherscan");
+      if (isIos) {
+        await expect(allOpenSea).toHaveCount(0);
+      } else {
+        await expect(openSea).toHaveText(inline ? "" : "OpenSea");
+      }
+    }
+  });
+
   test("public Collected profiles omit personal collecting actions in native shells", async ({
     page,
   }) => {
