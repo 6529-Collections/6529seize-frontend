@@ -436,8 +436,11 @@ appear.
   Their `:name:` shortcodes are preserved in the encrypted message text.
 - In a message's menu, choose a quick reaction or **More reactions** to open
   the full emoji board, including custom emojis. Select an existing reaction
-  to add or remove yours. Emoji choices in encrypted chats do not enter the
-  ordinary chats' frequently-used emoji history.
+  to add or remove yours. On desktop, hover over or focus a reaction to preview
+  who reacted. Press Down Arrow on a focused reaction to open the full
+  **Reactions** list. On a touch screen, press and hold a reaction to open the
+  same list. Emoji choices in encrypted chats do not enter the ordinary chats'
+  frequently-used emoji history.
 - Custom emojis load together as one public collection, independently of the
   messages in a chat. If the collection cannot load, the board keeps standard
   emojis available and offers **Try again**. Custom emojis in messages remain
