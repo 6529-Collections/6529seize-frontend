@@ -9,6 +9,7 @@ import {
   LinkIcon,
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
+import dynamic from "next/dynamic";
 import {
   type KeyboardEvent,
   useEffect,
@@ -16,7 +17,6 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import DesktopUpdatePanel from "@/components/desktop/DesktopUpdatePanel";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { publicEnv } from "@/config/env";
 import { useGlobalRefresh } from "@/contexts/RefreshContext";
@@ -32,8 +32,14 @@ import {
 import {
   checkDesktopUpdates,
   type DesktopUpdateCheckResult,
+  waitForUpdateCheckFeedback,
 } from "@/lib/desktop/checkDesktopUpdates";
 import styles from "./DesktopTitleStrip.module.css";
+
+const DesktopUpdatePanel = dynamic(
+  () => import("@/components/desktop/DesktopUpdatePanel"),
+  { ssr: false }
+);
 
 interface AppInfo {
   readonly version: string | null;
@@ -52,8 +58,6 @@ const UPDATE_CHECK_MESSAGES = {
 } as const;
 
 type UpdateCheckStatus = "idle" | keyof typeof UPDATE_CHECK_MESSAGES;
-
-const UPDATE_CHECK_MIN_VISIBLE_MS = 350;
 
 /** The page's public address (the app itself runs on a local server). */
 const getPublicLink = (): string => {
@@ -189,11 +193,10 @@ function DesktopUpdateCheck() {
     if (!updater || pendingCheck.current) return;
     setUpdateCheckStatus("checking");
 
-    // Cached replies can arrive before the checking state has painted.
-    const visible = new Promise<void>((resolve) => {
-      setTimeout(resolve, UPDATE_CHECK_MIN_VISIBLE_MS);
-    });
-    const check = Promise.all([checkDesktopUpdates(updater), visible]);
+    const check = Promise.all([
+      checkDesktopUpdates(updater),
+      waitForUpdateCheckFeedback(),
+    ]);
     pendingCheck.current = check;
     void check.then(([result]) => {
       if (pendingCheck.current !== check) return;
@@ -369,6 +372,7 @@ export default function DesktopTitleStrip() {
     copied: t(locale, "desktop.titleStrip.linkCopied"),
     failed: t(locale, "desktop.titleStrip.copyFailed"),
   };
+  const dialogVersion = updateState?.running ?? info.version;
   const versionText =
     info.version && environmentLabel
       ? `${info.version} ${environmentLabel}`
@@ -452,7 +456,7 @@ export default function DesktopTitleStrip() {
         </button>
         <button
           type="button"
-          className={styles["button"]}
+          className={clsx(styles["button"], styles["utilityStart"])}
           aria-label={copyLabels[copyStatus]}
           title={copyLabels[copyStatus]}
           {...itemProps(3)}
@@ -485,7 +489,12 @@ export default function DesktopTitleStrip() {
         </button>
         {/* Always in the strip: the host can draw the version into it before
             first paint; otherwise the reported version fades in. */}
-        <span className={styles["version"]}>
+        <span
+          className={clsx(
+            styles["version"],
+            dialogVersion && styles["versionInDialog"]
+          )}
+        >
           <span className="tw-sr-only">
             {t(locale, "desktop.appInfo.version")}{" "}
           </span>
@@ -503,28 +512,40 @@ export default function DesktopTitleStrip() {
         isOpen={showInfo}
         title={t(locale, "desktop.appInfo.title")}
         onClose={() => setShowInfo(false)}
+        maxWidthClass="tw-max-w-[580px]"
       >
         {/* The same side padding as the dialog's header (design system). */}
         <div
           className="tw-flex tw-flex-col tw-px-4 tw-pt-3 sm:tw-px-6"
           data-testid="desktop-app-info-body"
         >
-          <dl className="tw-m-0 tw-grid tw-grid-cols-[auto_1fr] tw-gap-x-4 tw-gap-y-2 tw-pb-4 tw-text-sm">
-            <dt className="tw-text-iron-400">
-              {t(locale, "desktop.appInfo.version")}
-            </dt>
-            <dd className="tw-m-0 tw-text-iron-50">
-              {updateState?.running ?? info.version ?? "-"}
-            </dd>
-            <dt className="tw-text-iron-400">
-              {t(locale, "desktop.appInfo.environment")}
-            </dt>
-            <dd className="tw-m-0 tw-text-iron-50">
-              {info.environment ?? "-"}
-            </dd>
+          <dl className="tw-m-0 tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-5 tw-gap-y-2 tw-pb-4 tw-text-sm">
+            <div className="tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-2">
+              <dt className="tw-text-iron-400">
+                {t(locale, "desktop.appInfo.version")}
+              </dt>
+              <dd className="tw-m-0 tw-text-iron-50">{dialogVersion ?? "-"}</dd>
+            </div>
+            <div className="tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-2">
+              <dt className="tw-text-iron-400">
+                {t(locale, "desktop.appInfo.environment")}
+              </dt>
+              <dd
+                className={clsx(
+                  "tw-m-0",
+                  environmentLabel
+                    ? "tw-font-semibold tw-text-primary-300"
+                    : "tw-text-iron-300"
+                )}
+              >
+                {info.environment ?? "-"}
+              </dd>
+            </div>
           </dl>
           {updateState ? (
-            <DesktopUpdatePanel state={updateState} locale={locale} />
+            showInfo && (
+              <DesktopUpdatePanel state={updateState} locale={locale} />
+            )
           ) : (
             <DesktopUpdateCheck />
           )}

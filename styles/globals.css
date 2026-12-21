@@ -146,6 +146,34 @@
   :root[data-desktop-titlebar="overlay"] body {
     padding-top: var(--desktop-top-inset);
   }
+  /* Keep a single gutter across the wide-layout breakpoint on macOS. */
+  :root[data-desktop-titlebar="overlay"][data-desktop-platform="macos"] {
+    scrollbar-gutter: stable;
+  }
+  :where(:root[data-desktop-titlebar="overlay"][data-desktop-platform="macos"])
+    body {
+    /* Reserve the custom scrollbar's width on short pages too. The body
+       remains the source of viewport overflow, including modal locks. */
+    overflow-y: scroll;
+  }
+  /* The document still scrolls so page anchors and sticky content keep their
+     viewport. Inset the viewport scrollbar's track past the macOS titlebar. */
+  :root[data-desktop-titlebar="overlay"][data-desktop-platform="macos"]::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+    background: var(--desktop-titlebar-background, #000);
+  }
+
+  :root[data-desktop-titlebar="overlay"][data-desktop-platform="macos"]::-webkit-scrollbar-track:vertical {
+    margin-top: var(--desktop-titlebar-height, 0px);
+  }
+
+  :root[data-desktop-titlebar="overlay"][data-desktop-platform="macos"]::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background: #8a8a94;
+    background-clip: padding-box;
+  }
   :root[data-native-keyboard-visible="true"]:not(
       [data-layout-viewport-locked="true"]
     ) {
@@ -331,6 +359,21 @@
     scrollbar-gutter: stable both-edges;
   }
 }
+
+/* The scroll lock's body padding preserves the original gutter width. */
+:root[data-desktop-titlebar="overlay"][data-desktop-platform="macos"]:has(
+    > body[data-seize-body-scrollbar-gap="true"]
+  ) {
+  scrollbar-gutter: auto;
+}
+
+/* Fixed rails use the viewport width, so include the gap now reserved by body padding. */
+:where(:root[data-desktop-titlebar="overlay"][data-desktop-platform="macos"])
+  body[data-seize-body-scrollbar-gap="true"]
+  .layout-root {
+  --scrollbar-compensation: var(--seize-body-scrollbar-gap);
+}
+
 html {
   /* iOS paints the root canvas (default white) wherever the layout viewport
      extends past the body — most visibly when the software keyboard scrolls

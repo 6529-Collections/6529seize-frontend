@@ -1,5 +1,8 @@
 import { getDesktopShellApi, getDesktopUpdater } from "@/helpers/desktop-shell";
-import { checkDesktopUpdates } from "@/lib/desktop/checkDesktopUpdates";
+import {
+  checkDesktopUpdates,
+  type DesktopUpdateCheckResult,
+} from "@/lib/desktop/checkDesktopUpdates";
 import {
   type DesktopUpdateState,
   parseDesktopUpdateState,
@@ -69,6 +72,9 @@ function applyState(value: unknown): void {
   const state = parseDesktopUpdateState(value);
   if (!state) return;
   applied += 1;
+  if (lastManualCheck?.result === "failed") {
+    setLastManualCheck(matchDesktopManualCheck(lastManualCheck, state));
+  }
   setSnapshot({ support: "supported", state });
 }
 
@@ -130,13 +136,78 @@ export const getDesktopAutoUpdate = (): DesktopAutoUpdateSnapshot => snapshot;
 export const getServerDesktopAutoUpdate = (): DesktopAutoUpdateSnapshot =>
   DETECTING;
 
+type ManualUpdateCheck = {
+  readonly completedAt: number;
+  readonly result: DesktopUpdateCheckResult;
+  readonly state: DesktopUpdateState;
+};
+
+let lastManualCheck: ManualUpdateCheck | null = null;
+const manualCheckListeners = new Set<() => void>();
+
+export const getLastDesktopManualCheck = () => lastManualCheck;
+export const getServerLastDesktopManualCheck = () => null;
+export function subscribeDesktopManualCheck(listener: () => void): () => void {
+  manualCheckListeners.add(listener);
+  return () => {
+    manualCheckListeners.delete(listener);
+  };
+}
+
+function setLastManualCheck(check: ManualUpdateCheck | null): void {
+  if (lastManualCheck === check) return;
+  lastManualCheck = check;
+  manualCheckListeners.forEach((listener) => listener());
+}
+
+export function matchDesktopManualCheck(
+  check: ManualUpdateCheck,
+  state: DesktopUpdateState
+): ManualUpdateCheck | null {
+  if (check.result !== "failed") return check;
+  const previous = check.state;
+  if (previous.running !== state.running) return null;
+  if (
+    previous.id === state.id &&
+    previous.version === state.version &&
+    previous.mustUpdate === state.mustUpdate &&
+    previous.checkedAt === state.checkedAt
+  ) {
+    return check;
+  }
+  // The host can report the failure after returning the manual check result.
+  if (
+    state.id === "U3" &&
+    (state.checkedAt === null || state.checkedAt * 1000 <= check.completedAt)
+  ) {
+    return { ...check, state };
+  }
+  return null;
+}
+
+export function recordDesktopManualCheck(
+  check: ManualUpdateCheck,
+  visibleState: DesktopUpdateState
+): void {
+  const currentState = snapshot.support === "supported" ? snapshot.state : null;
+  setLastManualCheck(
+    matchDesktopManualCheck(check, currentState ?? visibleState)
+  );
+}
+
 /**
  * "Check now". Joins a check already in flight (the startup check), since
- * the app broadcasts each answer; the new state arrives as a state event.
+ * the app broadcasts each answer. A cached answer still completes the check.
  */
-export function checkDesktopUpdateNow(): void {
-  const updater = getDesktopUpdater();
-  if (updater) void checkDesktopUpdates(updater);
+export async function checkDesktopUpdateNow(): Promise<DesktopUpdateCheckResult> {
+  let result: DesktopUpdateCheckResult = "failed";
+  try {
+    const updater = getDesktopUpdater();
+    if (updater) result = await checkDesktopUpdates(updater);
+  } catch {
+    // A bridge error still completes this attempt.
+  }
+  return result;
 }
 
 const MAX_REASON = 300;
@@ -239,5 +310,7 @@ export function __resetDesktopAutoUpdateForTests(): void {
   stop = null;
   snapshot = DETECTING;
   startedHere = null;
+  lastManualCheck = null;
+  manualCheckListeners.clear();
   listeners.clear();
 }

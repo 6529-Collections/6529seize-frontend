@@ -36,6 +36,10 @@ const RETRY_LABEL = "Erneut versuchen";
 
 export const DE_DE_MESSAGES = {
   ...sitewideMessages,
+  "desktop.update.checking": "Wird geprüft",
+  "desktop.update.checkFailedRetry":
+    "Wählen Sie „{action}“, um es erneut zu versuchen.",
+  "desktop.update.updating": "Wird aktualisiert",
   "desktop.home.playArtwork": "Kunstwerk abspielen",
   "desktop.home.stopArtwork": "Kunstwerk stoppen",
   "rep.categories.validation.unavailable":

@@ -25,6 +25,9 @@ import profileCmsStudioMessages from "@/i18n/messages/profileCmsStudio.en-GB.jso
 
 export const EN_GB_MESSAGES = {
   ...sitewideMessages,
+  "desktop.update.checking": "Checking",
+  "desktop.update.checkFailedRetry": "Select “{action}” to retry.",
+  "desktop.update.updating": "Updating",
   "desktop.home.playArtwork": "Play artwork",
   "desktop.home.stopArtwork": "Stop artwork",
   "waves.drops.searchModal.result.emoji": "Emoji {shortcode}",
