@@ -32,6 +32,7 @@ rolls back if the request fails.
 - Click or tap a reaction chip to toggle that same reaction.
 - Open reaction details from:
   - desktop tooltip overflow (`and N others`)
+  - Down Arrow on a focused reaction chip
   - long press on a reaction chip on touch devices
 - When rating is visible, set value with `+` / `-` and submit with clap.
 

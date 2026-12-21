@@ -8,7 +8,7 @@ import useLongPressInteraction from "@/hooks/useLongPressInteraction";
 import { formatInteger } from "@/i18n/format";
 import { t, tRich } from "@/i18n/messages";
 import Link from "next/link";
-import { Fragment, useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 export interface ReactionParticipant {
   readonly id: string;
@@ -53,6 +53,7 @@ export default function ReactionChip({
   onTooltipOpenChange,
 }: ReactionChipProps) {
   const suppressClick = useRef(false);
+  const canInspect = canReact || inspectWhenReadOnly;
   const { touchHandlers } = useLongPressInteraction({
     hasTouchScreen: isTouchDevice,
     longPressDuration: 400,
@@ -76,7 +77,8 @@ export default function ReactionChip({
         aria-label={label}
         aria-pressed={selected}
         aria-disabled={!canReact}
-        disabled={!canReact && !inspectWhenReadOnly}
+        aria-keyshortcuts={canInspect ? "ArrowDown" : undefined}
+        disabled={!canInspect}
         data-text-selection-exclude="true"
         {...(!isTouchDevice && { "data-tooltip-id": tooltipId })}
         onClick={(event) => {
@@ -85,6 +87,12 @@ export default function ReactionChip({
             return;
           }
           if (canReact) void onToggle();
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowDown" || !canInspect) return;
+          event.preventDefault();
+          event.stopPropagation();
+          onOpenDetails();
         }}
         onTouchStart={(event) => {
           event.stopPropagation();
@@ -127,6 +135,7 @@ export default function ReactionChip({
               count={count}
               profiles={profiles}
               isLoading={isDetailsLoading}
+              showShortcutHint={canInspect}
               onOpenDetails={onOpenDetails}
             />
           </div>
@@ -140,11 +149,13 @@ function ReactionPreview({
   count,
   profiles,
   isLoading,
+  showShortcutHint,
   onOpenDetails,
 }: {
   readonly count: number;
   readonly profiles: readonly ReactionParticipant[];
   readonly isLoading: boolean;
+  readonly showShortcutHint: boolean;
   readonly onOpenDetails: () => void;
 }) {
   const locale = useBrowserLocale();
@@ -167,29 +178,31 @@ function ReactionPreview({
 
   const previewProfiles = profiles.slice(0, 3);
   const moreCount = count - previewProfiles.length;
-  const names = previewProfiles.map((profile, index) => {
-    const name = profile.name ?? profile.handle ?? profile.id;
+  const parts = new Intl.ListFormat(locale, {
+    type: moreCount > 0 ? "unit" : "conjunction",
+  }).formatToParts(
+    previewProfiles.map(({ name, handle, id }) => name ?? handle ?? id)
+  );
+  let profileIndex = 0;
+  const names = parts.map(({ type, value }) => {
+    if (type === "literal") return value;
+    const profile = previewProfiles[profileIndex++];
+    if (!profile?.handle) return value;
     return (
-      <Fragment key={profile.id}>
-        {index > 0 && ", "}
-        {profile.handle ? (
-          <Link
-            href={`/${profile.handle}`}
-            prefetch={false}
-            className="tw-text-primary-400 tw-no-underline hover:tw-text-primary-300 hover:tw-underline"
-            onClick={(event) => event.stopPropagation()}
-          >
-            {name}
-          </Link>
-        ) : (
-          name
-        )}
-      </Fragment>
+      <Link
+        key={profile.id}
+        href={`/${profile.handle}`}
+        prefetch={false}
+        className="tw-text-primary-400 tw-no-underline hover:tw-text-primary-300 hover:tw-underline"
+        onClick={(event) => event.stopPropagation()}
+      >
+        {value}
+      </Link>
     );
   });
 
   return (
-    <span>
+    <div className="tw-min-w-0">
       {tRich(locale, "waves.dropControls.dropReactions.by", { names })}
       {moreCount > 0 && (
         <>
@@ -212,6 +225,11 @@ function ReactionPreview({
           </button>
         </>
       )}
-    </span>
+      {showShortcutHint && (
+        <span className="tw-mt-1 tw-block tw-text-xs tw-text-iron-200">
+          {t(locale, "waves.dropControls.dropReactions.keyboardDetailsHint")}
+        </span>
+      )}
+    </div>
   );
 }

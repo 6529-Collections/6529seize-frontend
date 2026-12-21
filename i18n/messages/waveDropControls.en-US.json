@@ -23,6 +23,7 @@
   "waves.dropControls.dropReactions.by": "by {names}",
   "waves.dropControls.dropReactions.countOne": "{count} reaction",
   "waves.dropControls.dropReactions.countOther": "{count} reactions",
+  "waves.dropControls.dropReactions.keyboardDetailsHint": "Press Down Arrow to open Reactions",
   "waves.dropControls.dropReactions.loadingReactionsStatus": "Loading reactions...",
   "waves.dropControls.dropReactions.moreOne": "and {count} other",
   "waves.dropControls.dropReactions.moreOther": "and {count} others",

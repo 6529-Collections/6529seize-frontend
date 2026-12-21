@@ -289,6 +289,11 @@ test.describe("Encrypted emoji picker @medium @local-only @e2ee", () => {
       await expect(tooltip).toBeHidden();
       await sentReaction.focus();
       await expect(tooltip).toBeVisible();
+      await sentReaction.press("ArrowDown");
+      const dialog = alice.page.getByRole("dialog", { name: "Reactions" });
+      await expect(dialog.getByRole("link", { name: /bob/u })).toBeVisible();
+      await alice.page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
       await expect(sentReaction).toHaveAttribute("aria-pressed", "false");
       await reaction.click();
     }
