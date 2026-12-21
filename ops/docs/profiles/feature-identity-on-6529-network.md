@@ -29,6 +29,9 @@ that, the page says when changes open.
   left to give. The header lets you change your handle from any tab.
 - **Wallets** (`/{handle}/wallets`). Check balances, get $fake6529 for fees,
   add a wallet, review join requests or leave the identity.
+  **Wallet Checker** appears beside the tab heading when a wallet is available.
+  Under **Each wallet**, open a row to copy the full address or its ENS name.
+  On narrow layouts, open the row to reach its explorer links.
 - **Control** (`/{handle}/control`). Manage this browser's key and follow
   the link to delegations.
 - **Validators** (`/{handle}/validators`). See the validators this identity
