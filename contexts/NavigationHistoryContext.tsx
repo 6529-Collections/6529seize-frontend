@@ -209,6 +209,13 @@ export const NavigationHistoryProvider: React.FC<{
         entry.path !== getWavePathRoute(position.waveId)
       )
         return;
+      // Chat can remove a shared link's serial or divider before the router
+      // observes the clean URL. Replaying that link on app Back would center
+      // the old target instead of restoring the reader's current position.
+      const { pathname: wavePath, search, hash } = window.location;
+      const url = wavePath + search;
+      if (getHistoryRoutePath(url, wavePath) !== entry.path) return;
+      entry.href = getHistoryHref(url, entry.path, hash);
       // Keep the drop in the bounded app stack. Only a visit ID goes into browser history.
       const visit = globalThis.crypto
         .getRandomValues(new Uint32Array(2))
