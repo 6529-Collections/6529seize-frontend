@@ -3,6 +3,7 @@
  *
  * Integration: real OpenMLS WASM + fake delivery service. Groups.
  */
+import { E2eeApiError } from "@/lib/e2ee/api-errors";
 import {
   addDevice,
   addUser,
@@ -195,11 +196,53 @@ describe("E2EE engine: groups", () => {
     expect(texts(d.getMessages(g))).toEqual([]);
   });
 
-  it("dates an invitation during a roster outage and a new invitation after removal", async () => {
+  it("discards a pending invitation if membership ends before the roster arrives", async () => {
+    const world = await createWorld();
+    const [alice, bob, carol] = await users(world, 3);
+    const admin = alice!.primary.engine;
+    const guest = carol!.primary;
+    const g = await admin.createConversation({
+      profileIds: [bob!.profileId],
+      kind: "group",
+      name: null,
+    });
+    await settle(world);
+    const saved = async () =>
+      (await guest.storage.listGroups(carol!.profileId)).find((r) => r.g === g);
+    jest
+      .spyOn(guest.options.api, "getGroup")
+      .mockRejectedValueOnce(new Error("offline"));
+    let pendingAt: number | undefined;
+    const log = jest
+      .spyOn(guest.options.api, "getLog")
+      .mockImplementationOnce(async () => {
+        pendingAt = (await saved())?.pendingInvitation?.at;
+        throw new E2eeApiError({
+          status: 404,
+          code: "E2EE_NOT_MEMBER",
+          message: "Membership ended",
+        });
+      });
+    await admin.addMembers(g, [carol!.profileId]);
+    await settle(world);
+    expect(pendingAt).toBe(admin.getConversation(g)!.updatedAt);
+    expect(guest.engine.getConversation(g)).toMatchObject({
+      status: "removed",
+      updatedAt: 0,
+    });
+    const removed = await saved();
+    expect(removed?.status).toBe("removed");
+    expect(removed?.pendingInvitation).toBeUndefined();
+    await guest.engine.sync();
+    expect(log).toHaveBeenCalledTimes(1);
+  });
+
+  it("dates a two-device invitation after a roster outage and a new invitation after removal", async () => {
     const world = await createWorld();
     const [alice, bob, carol] = await users(world, 3);
     const admin = alice!.primary.engine;
     const invitee = carol!.primary.engine;
+    const sibling = await addDevice(world, carol!);
     const g = await admin.createConversation({
       profileIds: [bob!.profileId],
       kind: "group",
@@ -216,6 +259,7 @@ describe("E2EE engine: groups", () => {
     roster.mockRestore();
     const invited = admin.getConversation(g)!.updatedAt;
     expect(invitee.getConversation(g)?.updatedAt).toBe(invited);
+    expect(sibling.engine.getConversation(g)?.updatedAt).toBe(invited);
 
     await admin.removeMember(g, carol!.profileId);
     await settle(world);

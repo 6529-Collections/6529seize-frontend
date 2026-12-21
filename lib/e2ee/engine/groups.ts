@@ -226,6 +226,7 @@ export function markInvalid(
   splitView: boolean
 ): void {
   runtime.record.status = "invalid";
+  delete runtime.record.pendingInvitation;
   runtime.record.invalidReason = reason;
   runtime.record.splitView = runtime.record.splitView || splitView;
   ctx.store.touch(runtime.record.g);
@@ -242,6 +243,7 @@ export async function markGone(
     ctx.mls.deleteGroup(g);
   }
   runtime.record.status = status;
+  delete runtime.record.pendingInvitation;
   runtime.record.pendingCommit = null;
   runtime.record.delayed = false;
   ctx.store.touch(g);

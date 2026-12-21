@@ -82,6 +82,38 @@ function requestText(server: FakeBackupServer): string {
 }
 
 describe("E2EE encrypted history backup", () => {
+  it("publishes the restored activity date only after the history checkpoint succeeds", async () => {
+    const world = await createWorld();
+    const alice = await addUser(world, "alice");
+    await addUser(world, "bob");
+    const { engine, storage } = alice.primary;
+    const g = await engine.createConversation({
+      profileIds: ["bob"],
+      kind: "dm",
+    });
+    await settle(world);
+    const before = engine.getConversation(g)!.updatedAt;
+    const history = await engine.backupHistory();
+    const restored = history.groups.find((group) => group.g === g)!;
+    world.clock.advance(1000);
+    restored.lastActivityAt = world.clock.now();
+    expect(restored.lastActivityAt).toBeGreaterThan(before);
+    const writes = jest
+      .spyOn(storage, "writeBatch")
+      .mockRejectedValueOnce(new Error("disk full"));
+    await expect(engine.importBackupHistory(history)).rejects.toThrow(
+      "disk full"
+    );
+    writes.mockRestore();
+    expect(engine.getConversation(g)?.updatedAt).toBe(before);
+    expect(
+      (await engine.backupHistory()).groups.find((group) => group.g === g)
+        ?.lastActivityAt
+    ).toBe(before);
+    await engine.importBackupHistory(history);
+    expect(engine.getConversation(g)?.updatedAt).toBe(restored.lastActivityAt);
+  });
+
   it("backs up incrementally, restores onto a fresh device and rejoins through MLS", async () => {
     const world = await createWorld();
     const server = createFakeBackupServer(world.clock.now);
@@ -217,6 +249,9 @@ describe("E2EE encrypted history backup", () => {
     expect(backupB.getSnapshot().phase).toBe("on");
     const lastBeforeRejoin = fresh.engine.getConversation(g)?.lastMessage;
     expect(lastBeforeRejoin).not.toBeNull();
+    const lookup = jest
+      .spyOn(fresh.options.api, "getGroup")
+      .mockRejectedValueOnce(new Error("offline"));
 
     // Bob comes back; his device adds the new device through a normal MLS
     // device add. The restored history stays and new messages arrive.
@@ -228,6 +263,8 @@ describe("E2EE encrypted history backup", () => {
     bobAgain.engine.setOpenConversation(g);
     await settle(world);
     expect(fresh.engine.getConversation(g)?.status).toBe("active");
+    expect(lookup).toHaveBeenCalledWith(g, expect.any(String));
+    lookup.mockRestore();
     expect(fresh.engine.getConversation(g)?.updatedAt).toBe(activity);
     expect(fresh.engine.getConversation(g)?.lastMessage).toEqual(
       lastBeforeRejoin
