@@ -40,7 +40,7 @@ import { E2eeNetworkEvidence } from "./evidence";
 
 export const STAGING_ORIGIN = "https://staging.6529.io";
 const STAGING_API_ORIGIN = "https://api.staging.6529.io";
-export const ENCRYPTED_ROUTE = "/messages/encrypted";
+export const INBOX_ROUTE = "/messages";
 
 /** First visit: route chunks, the 1.7 MB MLS WebAssembly module, key setup. */
 export const FIRST_LOAD_TIMEOUT_MS = 120_000;
@@ -328,15 +328,7 @@ export async function gotoStaging(page: Page, path: string) {
   return await page.goto(path, { waitUntil: "domcontentloaded" });
 }
 
-const ENCRYPTED_ROUTE_TITLE = /Encrypted messages/u;
-const ENCRYPTED_COPY = /encrypted messages/iu;
-
-/**
- * Whether this staging deployment serves the encrypted messages routes. With
- * NEXT_PUBLIC_E2EE_DM_ENABLED off the page 404s; builds without the feature
- * (main, production) resolve the path as an ordinary `/messages/[wave]`
- * thread instead. Only the feature's own page carries its title and copy.
- */
+/** Only enabled builds redirect the old encrypted inbox to Messages. */
 export async function probeEncryptedRoute(
   browser: Browser,
   testInfo: TestInfo
@@ -349,23 +341,17 @@ export async function probeEncryptedRoute(
     await seedStagingAccessCookie(context, STAGING_ORIGIN);
     const page = await context.newPage();
     await installStagingAccessUnlock(page);
-    const response = await gotoStaging(page, ENCRYPTED_ROUTE);
+    const response = await gotoStaging(page, "/messages/encrypted");
     const status = response?.status() ?? null;
+    const redirected = await page
+      .waitForURL((url) => url.pathname === INBOX_ROUTE, { timeout: 20_000 })
+      .then(
+        () => true,
+        () => false
+      );
     const path = new URL(page.url()).pathname;
-    const copy = page.getByText(ENCRYPTED_COPY).first();
-    const looksEncrypted = async () =>
-      ENCRYPTED_ROUTE_TITLE.test(await page.title()) ||
-      (await copy.isVisible().catch(() => false));
-    let found = await looksEncrypted();
-    for (
-      const deadline = Date.now() + 20_000;
-      !found && status === 200 && Date.now() < deadline;
-      found = await looksEncrypted()
-    ) {
-      await page.waitForTimeout(500);
-    }
     return {
-      available: status === 200 && path === ENCRYPTED_ROUTE && found,
+      available: status === 200 && redirected,
       detail: `HTTP ${status ?? "none"}, path ${path}, title "${await page.title()}"`,
     };
   } finally {
@@ -744,7 +730,7 @@ async function expectEnrolledBySignIn(session: StagingE2eeSession) {
     { timeout: UI_TIMEOUT_MS }
   );
   registration.catch(() => undefined);
-  await gotoStaging(page, ENCRYPTED_ROUTE);
+  await gotoStaging(page, INBOX_ROUTE);
   // The engine may have registered before this navigation; the device link
   // and the absent card are the contract, the response is extra evidence.
   await expect(
@@ -799,7 +785,7 @@ async function enrollWithEncryptionOnly(
   signingGrantId: string
 ) {
   const { page, wallet, evidence } = session;
-  await gotoStaging(page, ENCRYPTED_ROUTE);
+  await gotoStaging(page, INBOX_ROUTE);
   const button = page.getByRole("button", {
     name: "Sign to enable Encrypted DMs",
     exact: true,
@@ -840,7 +826,7 @@ async function enrollWithEncryptionOnly(
 /** Prepare an existing Signed Posts permission for the DM-only journey. */
 async function prepareSignedPosts(session: StagingE2eeSession) {
   const { page, wallet, evidence } = session;
-  await gotoStaging(page, ENCRYPTED_ROUTE);
+  await gotoStaging(page, INBOX_ROUTE);
   await expectEnrollmentCard(session);
   // Older builds combine both permissions from this gate instead.
   if (
@@ -891,7 +877,7 @@ async function prepareSignedPosts(session: StagingE2eeSession) {
 /** When both permissions are missing, one sign-in signature grants both. */
 async function enrollWithCombinedTurnOn(session: StagingE2eeSession) {
   const { page, wallet } = session;
-  await gotoStaging(page, ENCRYPTED_ROUTE);
+  await gotoStaging(page, INBOX_ROUTE);
   await expectEnrollmentCard(session);
   const signaturesBefore = wallet.count("personal_sign");
   const typedGrantsBefore = wallet.typedDataSignatures("MlsDeviceGrant").length;

@@ -461,7 +461,7 @@ export async function seedLegacySuiteBrowser(
   await dismissNextDevTools(session.page);
 }
 
-export async function gotoEncrypted(page: Page, path = "/messages/encrypted") {
+export async function gotoEncrypted(page: Page, path = "/messages") {
   await page.goto(path, { waitUntil: "domcontentloaded" });
   await dismissNextDevTools(page);
 }

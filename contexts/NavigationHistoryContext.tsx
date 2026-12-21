@@ -29,6 +29,7 @@ import {
   mainSegment,
   sameMainPath,
 } from "@/helpers/navigation.helpers";
+import { commitMessagesNavigation } from "@/helpers/messages-chat-history";
 import { createNavigationScrollRestoration } from "@/helpers/navigation-scroll-restoration";
 import type { WaveReadingPosition } from "@/helpers/waves/wave-visible-serial.helpers";
 
@@ -484,7 +485,8 @@ function NavigationQuerySync({
   const fullPath = getFullPath(pathname, searchParams);
 
   useEffect(() => {
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-data-to-parent -- This leaf only moves NavigationHistoryProvider's own URL effect inside a Suspense boundary; it must run here, after page effects in the same commit, as the provider's effect did (shellQueryParity.test.tsx).
+    commitMessagesNavigation(pathname);
+    // Keep the URL observation after page effects in the same commit.
     observeUrl(fullPath, pathname);
     // Hash-only navigation does not change usePathname/useSearchParams values.
     const observeFragment = () => {

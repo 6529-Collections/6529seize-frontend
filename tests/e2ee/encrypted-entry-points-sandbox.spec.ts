@@ -15,7 +15,7 @@ import {
   enroll,
   enrollButton,
   enrollmentHeading,
-  ENCRYPTED_ROUTE,
+  INBOX_ROUTE,
   gotoPath,
   pickPerson,
   selectedPerson,
@@ -88,6 +88,47 @@ test.describe("Encrypted chat entry points @medium @local-only @e2ee", () => {
     await closeE2eeUsers(open);
   });
 
+  test("opens legacy wave and drop links over the single Messages inbox", async ({
+    baseURL,
+    browser,
+  }, testInfo) => {
+    const users = await resetE2eeSandbox(baseURL);
+    const alice = await openE2eeUser(browser, testInfo, baseURL, users.alice);
+    sessions = [alice];
+    await enroll(alice);
+    const { page } = alice;
+    const inbox = page.getByRole("region", { name: "Messages", exact: true });
+    const onInbox = (url: URL) => url.pathname === INBOX_ROUTE && !url.search;
+
+    await gotoPath(page, `${INBOX_ROUTE}?create=wave`);
+    await expect(
+      page.getByRole("heading", { name: "Create Wave", exact: true })
+    ).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
+    await page.keyboard.press("Escape");
+    await expectUrlState(page, onInbox);
+    await expect(inbox).toBeVisible();
+
+    const dropId = "unavailable-inbox-drop";
+    await page.route("**/api/v2/drops?**", (route) => {
+      const ids = new URL(route.request().url()).searchParams.get("ids");
+      if (!ids?.split(",").includes(dropId)) return route.fallback();
+      return route.fulfill({
+        status: 404,
+        json: { error: "Drop unavailable" },
+      });
+    });
+    await gotoPath(page, `${INBOX_ROUTE}?drop=${dropId}`);
+    const close = page.getByRole("button", {
+      name: "Close panel",
+      exact: true,
+    });
+    await expect(close).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
+    await expect(inbox).toHaveCount(0);
+    await close.click();
+    await expectUrlState(page, onInbox);
+    await expect(inbox).toBeVisible();
+  });
+
   test("the Messages gear opens privacy settings with independent saves", async ({
     baseURL,
     browser,
@@ -141,7 +182,7 @@ test.describe("Encrypted chat entry points @medium @local-only @e2ee", () => {
       route.fulfill({ json: { id: "dm-criteria", visible: true } })
     );
 
-    await gotoPath(page, ENCRYPTED_ROUTE);
+    await gotoPath(page, INBOX_ROUTE);
     const gear = page.getByRole("link", { name: "Message preferences" });
     await expect(gear).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
     await expect(gear).toHaveAttribute("href", "/preferences?tab=messages");
@@ -354,14 +395,13 @@ test.describe("Encrypted chat entry points @medium @local-only @e2ee", () => {
     // Phones show the list only on Messages itself, not beside an open chat.
     await gotoPath(page, "/messages");
     await expect(
-      page
-        .getByRole("link", {
-          name: /^(Encrypted messages|All encrypted chats)/,
-        })
-        .first()
-    ).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
-    // The messages list keeps only the encrypted section: no unencrypted DM
-    // rows and no "Direct messages" heading for them.
+      page.getByRole("region", { name: "Messages", exact: true })
+    ).toBeVisible({
+      timeout: E2EE_UI_TIMEOUT_MS,
+    });
+    await expect(
+      page.getByRole("link", { name: "All encrypted chats" })
+    ).toHaveCount(0);
     await expect(
       page.getByRole("heading", { name: "Direct messages", exact: true })
     ).toHaveCount(0);
@@ -441,7 +481,7 @@ test.describe("Encrypted chat entry points @medium @local-only @e2ee", () => {
     });
     await expectUrlState(
       page,
-      (url) => url.pathname === `${ENCRYPTED_ROUTE}/${existingChat}`
+      (url) => url.pathname === `${INBOX_ROUTE}/encrypted/${existingChat}`
     );
     const beforeCutoff = new Date(Date.parse(LEGACY_DM_DELETION_AT) - 60_000);
     await page.clock.setFixedTime(beforeCutoff);
@@ -541,7 +581,7 @@ test.describe("Encrypted chat entry points @medium @local-only @e2ee", () => {
     await e2eeSandboxControls.block(baseURL, "dave", "alice");
 
     const { page } = alice;
-    await gotoPath(page, ENCRYPTED_ROUTE);
+    await gotoPath(page, INBOX_ROUTE);
     const entry = page.getByRole("button", {
       name: "New message",
       exact: true,
@@ -598,7 +638,7 @@ test.describe("Encrypted chat entry points @medium @local-only @e2ee", () => {
         false
       );
     }
-    await gotoPath(bob.page, ENCRYPTED_ROUTE);
+    await gotoPath(bob.page, INBOX_ROUTE);
     await expect(bob.page.getByText("No encrypted chats yet")).toBeVisible({
       timeout: E2EE_UI_TIMEOUT_MS,
     });
