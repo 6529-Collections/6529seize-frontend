@@ -127,8 +127,65 @@ describe("E2EE encrypted history backup", () => {
     expect(saved.history?.count).toBe(100);
     expect(saved.lastActivityAt).toBe(at + 1);
     expect(fresh.engine.getConversation(g)?.updatedAt).toBe(at + 1);
-    await fresh.engine.importBackupHistory(history);
+    // A failed row cannot be picked up by an unrelated later checkpoint.
+    const retry = await fresh.engine.importBackupHistory(history);
+    expect(retry.messages).toBe(1);
     expect(fresh.engine.getConversation(g)?.updatedAt).toBe(at + 100);
+  });
+
+  it("keeps a completed chat's backup date if the next chat fails to save", async () => {
+    const world = await createWorld();
+    const alice = await addUser(world, "alice");
+    const bob = await addUser(world, "bob");
+    const engine = alice.primary.engine;
+    const first = await engine.createConversation({
+      profileIds: ["bob"],
+      kind: "group",
+      name: "First",
+    });
+    const second = await engine.createConversation({
+      profileIds: ["bob"],
+      kind: "group",
+      name: "Second",
+    });
+    await settle(world);
+    const history = await engine.backupHistory();
+    const notice = history.messages.find(
+      (row) => row.g === first && row.kind === "notice"
+    )!;
+    const at = notice.serverTs;
+    const groups = [first, second].map(
+      (g) => history.groups.find((row) => row.g === g)!
+    );
+    const messages = groups.flatMap(({ g }) =>
+      Array.from({ length: 100 }, (_, index) => ({
+        ...notice,
+        g,
+        id: `${g}-${index}`,
+        seq: index + 1,
+        serverTs: at + index,
+      }))
+    );
+    // The last reaction is dated only in the group record.
+    groups[0]!.lastActivityAt = at + 200;
+    stopDevice(world, alice.primary);
+    stopDevice(world, bob.primary);
+    const fresh = await addDevice(world, alice);
+    const write = fresh.storage.writeBatch.bind(fresh.storage);
+    const writes = jest
+      .spyOn(fresh.storage, "writeBatch")
+      .mockImplementationOnce(write)
+      .mockRejectedValueOnce(new Error("disk full"));
+    await expect(
+      fresh.engine.importBackupHistory({ groups, messages })
+    ).rejects.toThrow("disk full");
+    writes.mockRestore();
+    const saved = await fresh.storage.listGroups("alice");
+    expect(saved.find((row) => row.g === first)?.lastActivityAt).toBe(at + 200);
+    expect(saved.find((row) => row.g === second)).toBeUndefined();
+    expect(fresh.engine.getConversation(second)).toBeNull();
+    const retry = await fresh.engine.importBackupHistory({ groups, messages });
+    expect(retry).toMatchObject({ conversations: 1, messages: 100 });
   });
 
   it("publishes the restored activity date only after the history checkpoint succeeds", async () => {
