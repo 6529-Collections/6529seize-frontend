@@ -211,7 +211,12 @@ export interface StoredGroup {
   /** Best known date while an earlier local history scan is incomplete. */
   pendingActivityAt?: number;
   /** Check this Welcome against the next roster if the first lookup failed. */
-  pendingInvitation?: { epoch: number; at: number };
+  pendingInvitation?: {
+    epoch: number;
+    at: number;
+    deviceKeys?: string[];
+    unresolvedKeys?: string[];
+  };
   createdAt: number;
   joinedAt: number;
   updatedAt: number;
