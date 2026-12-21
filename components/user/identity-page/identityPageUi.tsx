@@ -6,17 +6,20 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 
 /** A card on the identity page's tabs. */
-export const IDENTITY_CARD_CLASS =
-  "tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-p-4 sm:tw-p-5";
+export const IDENTITY_CARD_BASE_CLASS =
+  "tw-rounded-xl tw-bg-iron-950 tw-p-4 sm:tw-p-5";
+export const IDENTITY_CARD_CLASS = `${IDENTITY_CARD_BASE_CLASS} tw-border tw-border-solid tw-border-iron-800`;
 
 export function IdentitySection({
   id,
   heading,
+  headingClassName = "",
   aside,
   children,
 }: {
   readonly id: string;
   readonly heading: ReactNode;
+  readonly headingClassName?: string;
   readonly aside?: ReactNode;
   readonly children: ReactNode;
 }) {
@@ -25,7 +28,7 @@ export function IdentitySection({
       <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2">
         <h2
           id={`${id}-heading`}
-          className="tw-m-0 tw-flex tw-items-center tw-gap-2 tw-text-lg tw-font-semibold tw-text-iron-100"
+          className={`tw-m-0 tw-flex tw-items-center tw-gap-2 tw-text-lg tw-font-semibold tw-text-iron-100 ${headingClassName}`}
         >
           {heading}
         </h2>
