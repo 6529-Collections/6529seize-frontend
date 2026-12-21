@@ -52,7 +52,6 @@ const lastSeqByGroup = (
 
 /** The server lists items this device has not caught up with. */
 const isBehind = (runtime: GroupRuntime, lastSeq: number): boolean =>
-  runtime.record.pendingInvitation !== undefined ||
   lastSeq > Math.max(runtime.record.cursor, runtime.listedThrough ?? 0);
 
 const swallowNetwork = async (task: Promise<unknown>): Promise<void> => {

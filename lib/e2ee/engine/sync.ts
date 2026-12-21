@@ -317,6 +317,8 @@ function resolveInvitation(
 ): boolean {
   const pending = runtime.record.pendingInvitation;
   if (!pending || group.epoch < pending.epoch) return false;
+  // If the receiving device is already gone, the current roster can't
+  // establish an invitation. Keep the previous inbox date in that case.
   if (isInvitation(ctx, group, pending.epoch)) {
     advanceActivity(runtime.record, pending.at);
   }
