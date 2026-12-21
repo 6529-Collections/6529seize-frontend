@@ -25,6 +25,12 @@ jest.mock("@/hooks/useLanguagePreference", () => ({
 
 const automatic = "Automatic (browser language)";
 
+function optionOrder() {
+  return screen
+    .getAllByRole("option")
+    .map((row) => row.getAttribute("data-language-option"));
+}
+
 beforeEach(() => {
   jest.mocked(useBrowserLocale).mockReturnValue("en-US");
   jest.mocked(useBrowserLocaleLoad).mockReturnValue(null);
@@ -55,6 +61,46 @@ it("offers automatic and every supported language with its own name and script",
   await user.click(button);
   const list = within(await screen.findByRole("listbox"));
   expect(list.getAllByRole("option")).toHaveLength(MESSAGE_LOCALES.length + 1);
+  // The displayed names put Bahasa Melayu under B and Čeština under C.
+  expect(optionOrder()).toEqual([
+    "auto",
+    "af-ZA",
+    "az-Latn-AZ",
+    "ms-MY",
+    "bs-Latn-BA",
+    "ca-ES",
+    "cs-CZ",
+    "da-DK",
+    "de-DE",
+    "en-GB",
+    "en-US",
+    "es-ES",
+    "fr-FR",
+    "gl-ES",
+    "lv-LV",
+    "uz-Latn-UZ",
+    "pt-BR",
+    "ro-RO",
+    "sk-SK",
+    "tr-TR",
+    "el-GR",
+    "kk-Cyrl-KZ",
+    "mk-MK",
+    "ru-RU",
+    "ka-GE",
+    "mr-IN",
+    "hi-IN",
+    "bn-BD",
+    "pa-Guru-IN",
+    "or-IN",
+    "te-IN",
+    "ml-IN",
+    "si-LK",
+    "ko-KR",
+    "ja-JP",
+    "zh-Hans",
+    "zh-Hant",
+  ]);
   expect(list.getByRole("option", { selected: true })).toHaveAccessibleName(
     automatic
   );
@@ -137,7 +183,9 @@ it("reflects a changed preference and translated labels without losing focus", a
   const { rerender } = render(<LanguageSelector />);
   const button = screen.getByRole("button");
   await user.click(button);
-  await user.click(await screen.findByRole("option", { name: "Français" }));
+  const french = await screen.findByRole("option", { name: "Français" });
+  const originalOrder = optionOrder();
+  await user.click(french);
   expect(setLanguagePreference).toHaveBeenCalledWith("fr-FR");
   await waitFor(() => expect(button).toHaveFocus());
   jest.mocked(useLanguagePreference).mockReturnValue("fr-FR");
@@ -152,6 +200,7 @@ it("reflects a changed preference and translated labels without losing focus", a
   expect(
     await screen.findByRole("option", { selected: true })
   ).toHaveAccessibleName("Français");
+  expect(optionOrder()).toEqual(originalOrder);
   expect(
     screen.getByRole("option", {
       name: t("fr-FR", "languageSelector.automatic"),
