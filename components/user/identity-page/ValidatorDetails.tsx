@@ -26,8 +26,8 @@ import {
   ChainReadState,
 } from "./identityPageUi";
 
-const text = "tw-m-0 tw-text-sm tw-leading-[22px] tw-text-iron-400";
-const keyText = "tw-m-0 tw-text-sm tw-leading-[22px] tw-text-iron-300";
+const text = "tw-m-0 tw-text-sm tw-leading-[1.375rem] tw-text-iron-400";
+const keyText = "tw-m-0 tw-text-sm tw-leading-[1.375rem] tw-text-iron-300";
 const label = "tw-text-xs tw-font-medium tw-text-iron-500";
 const code = "tw-font-semibold tw-tabular-nums tw-text-iron-300";
 
@@ -62,6 +62,7 @@ type Props = {
 };
 type Days = Awaited<ReturnType<typeof readValidatorDays>>;
 
+const awardsSectionId = "validator-awards";
 const awardFields = ["lastAmount", "vesting", "lastDay", "settled"] as const;
 
 function Awards({ items }: { readonly items: readonly ValidatorKey[] }) {
@@ -69,7 +70,7 @@ function Awards({ items }: { readonly items: readonly ValidatorKey[] }) {
   return (
     <table
       role="table"
-      aria-labelledby="validator-awards-heading"
+      aria-labelledby={`${awardsSectionId}-heading`}
       className="tw-block tw-w-full tw-border-collapse tw-text-left tw-text-sm tw-tabular-nums tw-text-iron-300 @2xl:tw-table"
     >
       <thead
@@ -208,11 +209,11 @@ function Coverage({ data }: { readonly data: Days }) {
         </p>
       )}
       <p className={text}>{t(locale, "identityPage.validators.explanation")}</p>
-      <div className="tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-white/[0.06] tw-text-sm tw-text-iron-400">
+      <div className="tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-white/[0.06] tw-text-sm tw-text-iron-400 tw-@container">
         {data.keys.map((k) =>
           k.listed === 0 ? (
             <p
-              className="tw-m-0 tw-flex tw-min-h-[52px] tw-items-center tw-gap-3 tw-py-1.5"
+              className="tw-m-0 tw-grid tw-min-h-[52px] tw-items-center tw-gap-x-3 tw-py-1.5 @[15rem]:tw-flex"
               key={k.keyId}
             >
               <span className={`${code} tw-shrink-0`}>{k.code}</span>
@@ -220,7 +221,7 @@ function Coverage({ data }: { readonly data: Days }) {
             </p>
           ) : (
             <details className="tw-group" key={k.keyId}>
-              <summary className="tw-group/summary -tw-mx-1 tw-flex tw-min-h-[52px] tw-cursor-pointer tw-list-none tw-items-center tw-gap-3 tw-rounded tw-px-1 tw-py-1.5 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-400 [&::-webkit-details-marker]:tw-hidden">
+              <summary className="tw-group/summary -tw-mx-1 tw-grid tw-min-h-[52px] tw-cursor-pointer tw-list-none tw-grid-cols-[minmax(0,1fr)_auto] tw-items-center tw-gap-x-3 tw-rounded tw-px-1 tw-py-1.5 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-400 @[15rem]:tw-flex [&::-webkit-details-marker]:tw-hidden">
                 <span
                   className={`${code} tw-shrink-0 desktop-hover:group-hover/summary:tw-text-iron-100`}
                 >
@@ -232,7 +233,7 @@ function Coverage({ data }: { readonly data: Days }) {
                 })}
                 <ChevronDownIcon
                   aria-hidden="true"
-                  className="tw-ml-auto tw-size-4 tw-shrink-0 group-open:tw-rotate-180 desktop-hover:group-hover/summary:tw-text-iron-100 motion-safe:tw-transition-transform"
+                  className="tw-col-start-2 tw-row-span-2 tw-row-start-1 tw-ml-auto tw-size-4 tw-shrink-0 group-open:tw-rotate-180 desktop-hover:group-hover/summary:tw-text-iron-100 motion-safe:tw-transition-transform"
                 />
               </summary>
               <dl className="tw-m-0 tw-space-y-3 tw-pb-4 tw-text-iron-300">
@@ -392,7 +393,7 @@ export default function ValidatorDetails({ record, cache, refresh }: Props) {
         )}
       </ValidatorSection>
       <ValidatorSection
-        id="validator-awards"
+        id={awardsSectionId}
         className="tw-space-y-4 tw-@container"
         heading={t(locale, "identityPage.validators.awards")}
       >

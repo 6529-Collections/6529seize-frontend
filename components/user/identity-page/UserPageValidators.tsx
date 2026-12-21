@@ -63,7 +63,7 @@ function validatorsState({
   }
   if (!summary.chainIdentity) {
     return (
-      <p className="tw-m-0 tw-text-sm tw-leading-[22px] tw-text-iron-300">
+      <p className="tw-m-0 tw-text-sm tw-leading-[1.375rem] tw-text-iron-300">
         {t(locale, "identityPage.common.notInIdentity", { name })}
       </p>
     );
@@ -90,17 +90,18 @@ function ValidatorList({
   readonly name: string;
 }) {
   const locale = useBrowserLocale();
+  const valueColumn = "tw-pl-1 @[15rem]:tw-pl-3 @sm:tw-pl-8";
   const count = list.length;
   const countKey =
     count === 1
       ? "identityPage.validators.count.one"
       : "identityPage.validators.count.other";
   return (
-    <div className="tw-space-y-5">
+    <div className="tw-space-y-5 tw-@container">
       <p
         id="validator-count-result"
         tabIndex={-1}
-        className="tw-m-0 tw-scroll-mt-24 tw-text-sm tw-font-medium tw-leading-[22px] tw-text-iron-100 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+        className="tw-m-0 tw-scroll-mt-24 tw-text-sm tw-font-medium tw-leading-[1.375rem] tw-text-iron-100 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
         data-validator-count={count}
       >
         {count === 0
@@ -118,7 +119,7 @@ function ValidatorList({
                 t(locale, "identityPage.validators.noneStandsFor", { name })}
             </dd>
           </dl>
-          <table className="tw-w-full tw-border-collapse tw-text-right tw-text-sm tw-tabular-nums tw-text-iron-300 [overflow-wrap:normal]">
+          <table className="tw-w-full tw-border-collapse tw-text-right tw-text-sm tw-tabular-nums tw-text-iron-300 @[15rem]:[overflow-wrap:normal]">
             <caption className="tw-sr-only">
               {t(locale, "identityPage.validators.listLabel", { name })}
             </caption>
@@ -132,13 +133,13 @@ function ValidatorList({
                 </th>
                 <th
                   scope="col"
-                  className="tw-w-px tw-whitespace-nowrap tw-pb-2.5 tw-pl-3 tw-text-right tw-font-medium sm:tw-pl-8"
+                  className={`${valueColumn} tw-pb-2.5 tw-text-right tw-font-medium @[15rem]:tw-w-px @[15rem]:tw-whitespace-nowrap`}
                 >
                   {t(locale, "identityPage.validators.share")}
                 </th>
                 <th
                   scope="col"
-                  className="tw-pb-2.5 tw-pl-3 tw-text-right tw-font-medium sm:tw-w-px sm:tw-whitespace-nowrap sm:tw-pl-8"
+                  className={`${valueColumn} tw-pb-2.5 tw-text-right tw-font-medium @sm:tw-w-px @sm:tw-whitespace-nowrap`}
                 >
                   {t(locale, "identityPage.validators.since")}
                 </th>
@@ -156,13 +157,17 @@ function ValidatorList({
                   >
                     {validator.code}
                   </th>
-                  <td className="tw-whitespace-nowrap tw-py-4 tw-pl-3 tw-font-semibold tw-text-iron-100 sm:tw-pl-8">
+                  <td
+                    className={`${valueColumn} tw-py-4 tw-font-semibold tw-text-iron-100 @[15rem]:tw-whitespace-nowrap`}
+                  >
                     {formatNumber(locale, validator.sharePercent / 100, {
                       style: "percent",
                       maximumFractionDigits: 2,
                     })}
                   </td>
-                  <td className="tw-py-4 tw-pl-3 sm:tw-whitespace-nowrap sm:tw-pl-8">
+                  <td
+                    className={`${valueColumn} tw-py-4 @sm:tw-whitespace-nowrap`}
+                  >
                     {validator.sinceMs === null
                       ? "—"
                       : weekdayDate(locale, validator.sinceMs)}
@@ -226,7 +231,7 @@ function Activity({
       <>
         {fallback}
         {unsupported(query.error) ? (
-          <p className="tw-m-0 tw-text-sm tw-leading-[22px] tw-text-iron-400">
+          <p className="tw-m-0 tw-text-sm tw-leading-[1.375rem] tw-text-iron-400">
             {t(locale, "identityPage.validators.unavailable")}
           </p>
         ) : (
@@ -343,7 +348,7 @@ export default function UserPageValidators({
       ) : (
         (safeFallback ?? (
           <Overview>
-            <p className="tw-m-0 tw-text-sm tw-leading-[22px] tw-text-iron-400">
+            <p className="tw-m-0 tw-text-sm tw-leading-[1.375rem] tw-text-iron-400">
               {t(locale, "identityPage.validators.unavailable")}
             </p>
           </Overview>
