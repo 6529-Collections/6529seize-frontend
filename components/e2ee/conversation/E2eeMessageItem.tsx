@@ -212,9 +212,9 @@ function Reactions({
           <li key={reaction}>
             <button
               type="button"
-              disabled={!canAct}
+              aria-disabled={!canAct}
               aria-pressed={mine}
-              onClick={() => onReact(reaction, !mine)}
+              onClick={canAct ? () => onReact(reaction, !mine) : undefined}
               aria-label={t(locale, "e2ee.message.reactionSummary", {
                 reaction,
                 count: formatInteger(locale, profileIds.length),
@@ -224,7 +224,7 @@ function Reactions({
                 "data-tooltip-id": tooltipId,
                 "data-tooltip-content": names,
               })}
-              className={`tw-inline-flex tw-h-7 tw-items-center tw-gap-1 tw-rounded-full tw-border tw-border-solid tw-px-2 tw-text-xs focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 disabled:tw-cursor-default ${
+              className={`tw-inline-flex tw-h-7 tw-items-center tw-gap-1 tw-rounded-full tw-border tw-border-solid tw-px-2 tw-text-xs aria-disabled:tw-cursor-default focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 ${
                 mine
                   ? "tw-text-primary-200 tw-border-primary-400/60 tw-bg-primary-500/15"
                   : "tw-border-iron-700 tw-bg-iron-900 tw-text-iron-200 hover:tw-border-iron-600"
