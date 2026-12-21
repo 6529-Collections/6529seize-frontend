@@ -62,12 +62,18 @@ it("offers automatic and every supported language with its own name and script",
       .find((item) => item.getAttribute("data-language-option") === locale);
     expect(option).toHaveAttribute("lang", locale);
     expect(option).toHaveAccessibleName();
+    expect(
+      option?.querySelector("svg[aria-hidden=true]")?.childElementCount
+    ).toBeGreaterThan(0);
   }
   for (const name of [
     "English (UK)",
     "Português (Brasil)",
     "简体中文",
     "繁體中文",
+    "हिन्दी",
+    "ਪੰਜਾਬੀ",
+    "Oʻzbekcha",
   ]) {
     expect(list.getByRole("option", { name })).toBeVisible();
   }
