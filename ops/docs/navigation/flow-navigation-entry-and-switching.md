@@ -24,6 +24,11 @@ If the browser can’t save your choice, it applies only in this tab. The
 selector shows no warning. After a reload, the site uses the last saved
 choice it can read or returns to automatic matching.
 
+In languages other than English, select the translation icon at the top
+of the sidebar or mobile header to read the beta notice. Before signing,
+voting or sending funds, check the details in English. The notice lets you
+switch to US English. Press Escape to close it without changing languages.
+
 Choose `Automatic (browser language)` to follow your browser preferences.
 The site uses the first supported match, or US English if none match.
 

@@ -2821,6 +2821,22 @@ test.describe("Sidebar language preference", () => {
 
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(frenchHeading).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    const notice = page.getByRole("button", {
+      name: "Traductions en version bêta",
+      exact: true,
+    });
+    await expect(notice).toBeInViewport({ ratio: 1 });
+    await notice.press("Enter");
+    const warning = page.getByRole("dialog", {
+      name: "Traductions en version bêta",
+    });
+    await expect(warning).toBeVisible();
+    await expect(
+      warning.getByRole("button", { name: "Passer à l’anglais (États-Unis)" })
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(warning).toBeHidden();
+    await expect(notice).toBeFocused();
     if (mobile) {
       const opener = page.getByRole("button", {
         name: "Ouvrir le menu",

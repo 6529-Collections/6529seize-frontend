@@ -1,9 +1,14 @@
-import sitewideMessages from "@/i18n/catalogs/sitewide/gl-ES.json";
+import type { LocaleDictionary } from "@/i18n/localeDictionaries";
 import headerSearchMessages from "@/i18n/catalogs/header-search/gl-ES.json";
 import artworkShareMessages from "@/i18n/catalogs/artwork-share/gl-ES.json";
 import pageShareMessages from "@/i18n/catalogs/page-share/gl-ES.json";
 
-export const GL_ES_MESSAGES = {
+// The pin check validates every key and value. Keep the large JSON out of
+// the TypeScript program while retaining a static, per-language bundle edge.
+const sitewideMessages =
+  require("@/i18n/catalogs/sitewide/gl-ES.json") as LocaleDictionary;
+
+export const GL_ES_MESSAGES: LocaleDictionary = {
   ...sitewideMessages,
   ...headerSearchMessages,
   ...artworkShareMessages,

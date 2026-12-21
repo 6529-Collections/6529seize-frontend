@@ -34,6 +34,16 @@ it("serves the pinned dictionaries for every language without an external checko
     const messages =
       locale === "en-US" ? EN_US_MESSAGES : getLocaleDictionary(locale);
     if (!messages) throw new Error("Missing dictionary " + locale);
+    if (locale !== "en-GB") {
+      for (const key of [
+        "languageNotice.title",
+        "languageNotice.warning",
+        "languageNotice.english",
+      ] as const) {
+        expect(messages[key]).toEqual(expect.any(String));
+        expect(messages[key]?.trim()).toBeTruthy();
+      }
+    }
     registry[locale] = messages;
   }
   expect(
