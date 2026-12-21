@@ -11,6 +11,7 @@ import { SIDEBAR_WIDTHS } from "../../constants/sidebar";
 import { useSidebarController } from "../../hooks/useSidebarController";
 import { SidebarProvider, useSidebarState } from "../../hooks/useSidebarState";
 import WebSidebar from "./sidebar/WebSidebar";
+import { MessagesHeaderContext } from "./MessagesHeaderContext";
 import SmallScreenLayoutHeader from "./SmallScreenLayoutHeader";
 import { isSmallWebStartupExpected } from "./smallWebStartup";
 import type { CSSProperties, ReactNode } from "react";
@@ -46,6 +47,8 @@ const WebLayoutContent = ({ children, isSmall = false }: WebLayoutProps) => {
   }, [pathname, isSmall, isPhoneWidth]);
   const showSiteHeader =
     isSmall && !(isPhoneWidth && getWaveIdFromPathname(pathname));
+  const useMessagesHeader =
+    showSiteHeader && isPhoneWidth && pathname === "/messages";
   const smallWebOverflow =
     pathname === "/collect" ||
     pathname === "/the-memes" ||
@@ -99,7 +102,7 @@ const WebLayoutContent = ({ children, isSmall = false }: WebLayoutProps) => {
       <SkipToMain targetId="main-content" />
       <SmallScreenLayoutHeader
         active={showSiteHeader}
-        useMessagesHeader={isPhoneWidth && pathname === "/messages"}
+        useMessagesHeader={useMessagesHeader}
         onMenuToggle={toggleCollapsed}
         isMenuOpen={isOffcanvasOpen}
       />
@@ -128,7 +131,9 @@ const WebLayoutContent = ({ children, isSmall = false }: WebLayoutProps) => {
         data-offcanvas={isOffcanvasOpen}
         data-right-open={isRightSidebarOpen}
       >
-        {children}
+        <MessagesHeaderContext.Provider value={useMessagesHeader}>
+          {children}
+        </MessagesHeaderContext.Provider>
       </main>
     </div>
   );

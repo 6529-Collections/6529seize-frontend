@@ -15,7 +15,9 @@ interface Props {
 const MessagesMobile: React.FC<Props> = ({ children }) => (
   <SidebarProvider>
     <ContentTabProvider>
-      <BrainMobile fallback={<MessagesRouteLoading />}>{children}</BrainMobile>
+      <BrainMobile fallback={<MessagesRouteLoading native />}>
+        {children}
+      </BrainMobile>
     </ContentTabProvider>
   </SidebarProvider>
 );
