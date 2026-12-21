@@ -1691,6 +1691,22 @@ for (const width of WIDTHS) {
       const days = page.getByRole("region", { name: "Days signed and missed" });
       await expect(days.getByText(/Days without records/)).toBeVisible();
       const summary = days.getByText(/Signed 2 · Missed 1/);
+      if (!width.mobile) {
+        await summary.hover();
+        await expect
+          .poll(() =>
+            summary.evaluate((element) => {
+              const row = element.closest("details");
+              if (!row) return false;
+              const highlight = getComputedStyle(row, "::before");
+              return (
+                highlight.content !== "none" &&
+                highlight.backgroundColor !== "rgba(0, 0, 0, 0)"
+              );
+            })
+          )
+          .toBe(true);
+      }
       await summary.press("Enter");
       await expect(summary).toBeFocused();
       await expect(

@@ -223,7 +223,10 @@ function Coverage({ data }: { readonly data: Days }) {
               {t(locale, "identityPage.validators.noList")}
             </p>
           ) : (
-            <details className="tw-group" key={k.keyId}>
+            <details
+              className="tw-group/day tw-relative tw-isolate before:tw-pointer-events-none before:tw-absolute before:tw-inset-x-[max(-12px,-8cqw)] before:tw-inset-y-1 before:tw-z-[-1] before:tw-rounded-lg before:tw-bg-transparent before:tw-transition-colors before:tw-duration-150 before:tw-content-[''] desktop-hover:hover:before:tw-bg-white/[0.035] motion-reduce:before:tw-transition-none"
+              key={k.keyId}
+            >
               <summary className="tw-group/summary -tw-mx-1 tw-grid tw-min-h-[52px] tw-cursor-pointer tw-list-none tw-grid-cols-[minmax(0,1fr)_auto] tw-items-center tw-gap-x-3 tw-rounded tw-px-1 tw-py-1.5 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-400 @[15rem]:tw-flex [&::-webkit-details-marker]:tw-hidden">
                 <span
                   className={`${code} tw-shrink-0 desktop-hover:group-hover/summary:tw-text-iron-100`}
@@ -236,7 +239,7 @@ function Coverage({ data }: { readonly data: Days }) {
                 })}
                 <ChevronDownIcon
                   aria-hidden="true"
-                  className="tw-col-start-2 tw-row-span-2 tw-row-start-1 tw-ml-auto tw-size-4 tw-shrink-0 group-open:tw-rotate-180 desktop-hover:group-hover/summary:tw-text-iron-100 motion-safe:tw-transition-transform"
+                  className="tw-col-start-2 tw-row-span-2 tw-row-start-1 tw-ml-auto tw-size-4 tw-shrink-0 group-open/day:tw-rotate-180 desktop-hover:group-hover/summary:tw-text-iron-100 motion-safe:tw-transition-transform"
                 />
               </summary>
               <dl className="tw-m-0 tw-space-y-3 tw-pb-4 tw-text-iron-300">
