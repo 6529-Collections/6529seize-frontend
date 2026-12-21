@@ -7572,7 +7572,7 @@
   "emma.review.publish": "Опубликовать распределение",
   "emma.review.publishNeedsAirdrops": "Сначала загрузите аирдропы художника или команды",
   "emma.review.publishNeedsFinalization": "Завершите подготовку распределения перед публикацией",
-  "emma.review.publishNeedsNetworkMuseum": "Перед публикацией нужно выделить ровно один экземпляр для Network Museum.",
+  "emma.review.publishNeedsNetworkMuseum": "Для публикации в распределении должен быть выделен ровно один экземпляр для Network Museum.",
   "emma.review.publishNeedsPhotos": "Сначала загрузите фото распределения",
   "emma.review.publishToGithub": "Опубликовать на GitHub",
   "emma.review.published": "Опубликовано",

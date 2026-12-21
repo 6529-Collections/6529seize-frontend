@@ -7572,7 +7572,7 @@
   "emma.review.publish": "發佈發放",
   "emma.review.publishNeedsAirdrops": "請先上傳藝術家或團隊空投",
   "emma.review.publishNeedsFinalization": "請先完成發放準備再發佈",
-  "emma.review.publishNeedsNetworkMuseum": "發布前必須分配剛好一張給 Network Museum。",
+  "emma.review.publishNeedsNetworkMuseum": "發布前，Network Museum 的分配數量必須剛好是一張。",
   "emma.review.publishNeedsPhotos": "請先上傳發放照片",
   "emma.review.publishToGithub": "發佈至 GitHub",
   "emma.review.published": "已發佈",

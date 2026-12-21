@@ -7349,7 +7349,7 @@
   "emma.review.publish": "Publicar distribución",
   "emma.review.publishNeedsAirdrops": "Sube primero los airdrops del artista o del equipo",
   "emma.review.publishNeedsFinalization": "Termina de preparar la distribución antes de publicar",
-  "emma.review.publishNeedsNetworkMuseum": "Asigna exactamente una copia a Network Museum antes de publicar.",
+  "emma.review.publishNeedsNetworkMuseum": "La asignación para Network Museum debe incluir exactamente una copia antes de publicar.",
   "emma.review.publishNeedsPhotos": "Sube primero las fotos de la distribución",
   "emma.review.publishToGithub": "Publicar en GitHub",
   "emma.review.published": "Publicado",

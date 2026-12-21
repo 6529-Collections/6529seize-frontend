@@ -7572,7 +7572,7 @@
   "emma.review.publish": "发布分发",
   "emma.review.publishNeedsAirdrops": "请先上传艺术家或团队空投",
   "emma.review.publishNeedsFinalization": "发布前请先完成分发准备",
-  "emma.review.publishNeedsNetworkMuseum": "发布前必须为 Network Museum 分配且仅分配一张。",
+  "emma.review.publishNeedsNetworkMuseum": "发布前，Network Museum 的分配数量必须恰好为一张。",
   "emma.review.publishNeedsPhotos": "请先上传分发照片",
   "emma.review.publishToGithub": "发布到 GitHub",
   "emma.review.published": "已发布",

@@ -7572,7 +7572,7 @@
   "emma.review.publish": "Dağıtımı yayınla",
   "emma.review.publishNeedsAirdrops": "Önce sanatçı veya ekip hava dağıtımlarını yükle",
   "emma.review.publishNeedsFinalization": "Yayınlamadan önce dağıtımı hazırlamayı tamamla",
-  "emma.review.publishNeedsNetworkMuseum": "Yayımlamadan önce Network Museum’a tam olarak bir kopya ayırmalısın.",
+  "emma.review.publishNeedsNetworkMuseum": "Yayımlamak için Network Museum’a tam olarak bir kopya ayrılmış olmalı.",
   "emma.review.publishNeedsPhotos": "Önce dağıtım fotoğraflarını yükle",
   "emma.review.publishToGithub": "GitHub'a yayınla",
   "emma.review.published": "Yayınlandı",

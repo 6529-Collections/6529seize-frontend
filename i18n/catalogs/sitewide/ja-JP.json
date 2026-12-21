@@ -7572,7 +7572,7 @@
   "emma.review.publish": "配布を公開",
   "emma.review.publishNeedsAirdrops": "先にアーティストまたはチームのエアドロップをアップロードしてください",
   "emma.review.publishNeedsFinalization": "公開する前に配布の準備を完了してください",
-  "emma.review.publishNeedsNetworkMuseum": "公開するには、Network Museum にちょうど一枚を割り当ててください。",
+  "emma.review.publishNeedsNetworkMuseum": "公開するには、Network Museum への割り当てがちょうど一枚である必要があります。",
   "emma.review.publishNeedsPhotos": "先に配布写真をアップロードしてください",
   "emma.review.publishToGithub": "GitHub に公開",
   "emma.review.published": "公開済み",
