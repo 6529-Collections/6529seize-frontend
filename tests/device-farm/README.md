@@ -35,9 +35,12 @@ Node’s test runner runs each `.cjs` suite in order. Playwright collects only
 `tests/**/*.spec.ts`, and Knip ignores `tests/**`.
 
 A smoke test gets one retry. Each attempt has 15 minutes. If a case times
-out, the runner closes its session before the next attempt. An ordinary
-failure keeps the same session. The runner saves a failure screenshot only
-when the last attempt fails. Neither probe retries.
+out, the runner asks Appium to close the session before the next attempt.
+If Appium cannot confirm it closed, the runner logs a warning. In both
+cases, the next attempt uses a fresh session. An ordinary failure keeps
+the same session. The runner takes a failure screenshot only on the last
+failed attempt. If the screenshot times out, the next case also gets a fresh
+session. Neither probe retries.
 
 The package check imports the specs and lists the cases without starting
 Appium. When you add a case, update the count in the workflow and the test
@@ -74,9 +77,10 @@ the workflow and `testspecs/web-ios.yml`.
 
 npm skips overrides when it resolves bundled dependencies. Enable bundling
 after the locked install so Device Farm gets the same versions in the tarball.
-The workflow checks the client, HTML parser and test discovery before it
-uploads the zip. For a manual build, use a fresh directory for each archive
-so a previous tarball cannot enter the bundle. When the subshell exits, it
+The workflow loads WebdriverIO, tests a Cheerio selector and checks all
+four spec files and their case counts before it uploads the zip. For a manual
+build, use a fresh directory for each archive so a previous tarball cannot
+enter the bundle. When the subshell exits, it
 restores the local manifest, then removes the temporary archives and directory.
 If it cannot restore the manifest, it keeps the backup in the temporary directory.
 

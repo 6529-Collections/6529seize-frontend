@@ -24,7 +24,7 @@ function runNode(directory: string, args: string[]) {
     encoding: "utf8",
     timeout: 10_000,
     windowsHide: true,
-    env: { SystemRoot: process.env["SystemRoot"] },
+    env: { NODE_ENV: "test", SystemRoot: process.env["SystemRoot"] },
   });
   if (result.error) throw result.error;
   return { status: result.status, output: result.stdout + result.stderr };
@@ -94,18 +94,26 @@ function exercise(mode: string) {
           const id = ++sessions;
           log("open" + id);
           if (mode === "startup") throw new Error("could not start");
-          return { id, async deleteSession() { log("close" + id); } };
+          return { id, async deleteSession() {
+            log("close" + id);
+            if (id === 1 && mode === "lost") throw new Error("offline");
+            if (id === 1 && mode === "stalled") await new Promise(() => {});
+          } };
         },
         onFailure: mode === "probe" ? undefined : async (driver, label) => {
           log("screenshot-" + label + driver.id);
+          if (mode === "captureTimeout") await new Promise(() => {});
+          if (mode === "screenshot") throw new Error("capture error");
         },
       }, (it) => {
         it("first case", async (driver) => {
           log("try" + driver.id);
-          if (++attempts === 1 && mode === "timeout") {
+          if (++attempts === 1 && ["timeout", "lost", "stalled"].includes(mode)) {
             await new Promise(() => {});
           }
-          if (attempts === 1 || mode === "terminal") throw new Error("failure");
+          if (attempts === 1 || ["terminal", "screenshot", "captureTimeout"].includes(mode)) {
+            throw new Error("original test error");
+          }
         });
         it("next case", async (driver) => { log("next" + driver.id); });
       }, 200);
@@ -117,26 +125,60 @@ function exercise(mode: string) {
       "--test-reporter=spec",
       "fixture.cjs",
     ]);
-    expect(status).toBe(["once", "timeout"].includes(mode) ? 0 : 1);
+    expect(status).toBe(
+      ["once", "timeout", "lost", "stalled"].includes(mode) ? 0 : 1
+    );
+    if (mode === "lost" || mode === "stalled") {
+      expect(output).toContain(
+        "Could not confirm the timed-out session closed"
+      );
+    }
+    if (mode === "screenshot" || mode === "captureTimeout") {
+      expect(output).toContain("Could not save the failure screenshot");
+      expect(output).toContain("original test error");
+    }
     expect(output.match(/event:[\w-]+/g)?.map((item) => item.slice(6))).toEqual(
       expectedEvents[mode]
     );
   });
 }
 
+const retryAfterTimeout = [
+  "open1",
+  "try1",
+  "close1",
+  "open2",
+  "try2",
+  "next2",
+  "close2",
+];
+const finalFailure = [
+  "open1",
+  "try1",
+  "try1",
+  "screenshot-first-case1",
+  "next1",
+  "close1",
+];
 const expectedEvents: Record<string, string[]> = {
   once: ["open1", "try1", "try1", "next1", "close1"],
-  terminal: [
+  terminal: finalFailure,
+  screenshot: finalFailure,
+  captureTimeout: [
     "open1",
     "try1",
     "try1",
     "screenshot-first-case1",
-    "next1",
     "close1",
+    "open2",
+    "next2",
+    "close2",
   ],
   probe: ["open1", "try1", "next1", "close1"],
   startup: ["open1"],
-  timeout: ["open1", "try1", "close1", "open2", "try2", "next2", "close2"],
+  timeout: retryAfterTimeout,
+  lost: retryAfterTimeout,
+  stalled: retryAfterTimeout,
 };
 
 it.each(Object.keys(expectedEvents))(

@@ -28,7 +28,6 @@ function runSuite({ title, start, retry, onFailure }, cases, timeout) {
 
   describe(title, { concurrency: false }, () => {
     let driver;
-    let retiring;
 
     before(getSession);
 
@@ -40,7 +39,6 @@ function runSuite({ title, start, retry, onFailure }, cases, timeout) {
     );
 
     async function getSession() {
-      if (retiring) await retiring;
       if (driver) return driver;
       const pending = Promise.resolve().then(start);
       try {
@@ -55,31 +53,39 @@ function runSuite({ title, start, retry, onFailure }, cases, timeout) {
       }
     }
 
-    async function attempt({ name, run }, last) {
+    async function attempt({ name, run }, last, context) {
       const session = await getSession();
       try {
         await timed(name, () => run(session), timeout);
       } catch (error) {
-        try {
-          if (last && onFailure) {
-            const label = name.replace(/[^a-z0-9]+/gi, "-");
+        let expired = error instanceof DeviceTimeout;
+        if (last && onFailure) {
+          const label = name.replace(/[^a-z0-9]+/gi, "-");
+          try {
             await timed(
               "failure screenshot",
               () => onFailure(session, label),
               timeout
             );
+          } catch (captureError) {
+            expired ||= captureError instanceof DeviceTimeout;
+            context.diagnostic("Could not save the failure screenshot");
           }
-        } finally {
-          if (error instanceof DeviceTimeout) {
-            // A timed-out callback can still issue commands through its driver.
-            // Close that session before any retry or later case starts.
-            driver = undefined;
-            retiring = timed(
+        }
+        if (expired) {
+          // A lost connection can also reject the close request. Wait for it
+          // within the hook budget, then never reuse the old driver.
+          driver = undefined;
+          try {
+            await timed(
               "deleteSession",
               () => session.deleteSession(),
               timeout
             );
-            await retiring;
+          } catch {
+            context.diagnostic(
+              "Could not confirm the timed-out session closed"
+            );
           }
         }
         throw error;
@@ -90,13 +96,13 @@ function runSuite({ title, start, retry, onFailure }, cases, timeout) {
       it(test.name, async (context) => {
         if (retry) {
           try {
-            await attempt(test, false);
+            await attempt(test, false, context);
             return;
           } catch {
             context.diagnostic(`Retrying ${test.name} once`);
           }
         }
-        await attempt(test, true);
+        await attempt(test, true, context);
       });
     }
   });
