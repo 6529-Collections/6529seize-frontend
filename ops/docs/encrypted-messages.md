@@ -428,8 +428,9 @@ appear.
 - In a message's menu, choose a quick reaction or **More reactions** to open
   the full emoji board, including custom emojis. Select an existing reaction
   to add or remove yours. On desktop, hover over a reaction or focus it with
-  the keyboard to see who reacted. Emoji choices in encrypted chats do not
-  enter the ordinary chats' frequently-used emoji history.
+  the keyboard to see who reacted. On a touch screen, press and hold a reaction
+  to open the **Reactions** list. Emoji choices in encrypted chats do not enter
+  the ordinary chats' frequently-used emoji history.
 - Custom emojis load together as one public collection, independently of the
   messages in a chat. If the collection cannot load, the board keeps standard
   emojis available and offers **Try again**. Custom emojis in messages remain
