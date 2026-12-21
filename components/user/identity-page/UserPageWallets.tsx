@@ -31,7 +31,7 @@ import { useManagedWallet } from "./useManagedWallet";
 import WalletShortcuts from "./WalletShortcuts";
 
 const TOTAL_AMOUNT_CLASS =
-  "tw-text-3xl tw-font-semibold tw-leading-none tw-tracking-tight";
+  "tw-text-2xl tw-font-semibold tw-leading-none tw-tracking-tight tw-text-iron-100";
 
 /**
  * "8 NFTs on the 6529 chain, from 2 works · 120 GOLD · 4.5 POOL". A count
@@ -320,7 +320,7 @@ export default function UserPageWallets({
                     {t(locale, "identityPage.wallets.total")}
                   </p>
                   <p
-                    className="tw-m-0 tw-mt-2 tw-tabular-nums tw-text-iron-100 [overflow-wrap:anywhere]"
+                    className="tw-m-0 tw-mt-2 tw-tabular-nums tw-text-iron-300 [overflow-wrap:anywhere]"
                     data-wallets-total=""
                   >
                     {total === null ? (
