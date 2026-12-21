@@ -1,0 +1,130 @@
+name: Verify the standalone Appium test package
+on:
+  push:
+    branches: ['codex/verify-device-bundle-20261221']
+    paths: ['.github/workflows/verify-device-bundle.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    if: github.event.created && github.ref == 'refs/heads/codex/verify-device-bundle-20261221'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    name: Check the offline package on Node ${{ matrix.node }}
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.24.0', '24.24.0']
+    defaults:
+      run:
+        shell: bash
+        working-directory: tests/device-farm
+    steps:
+      - name: Check out the reviewed change
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          ref: '37f4bb91f0e2e2c01aa0bf5c3ae2e9db1fd9a3b9'
+          persist-credentials: false
+          fetch-depth: 2
+          lfs: false
+      - name: Set up Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Check inputs and package the four suites
+        env:
+          VERSION: ${{ matrix.node }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '37f4bb91f0e2e2c01aa0bf5c3ae2e9db1fd9a3b9'
+          test "$(git rev-parse HEAD^)" = '81652b5ece2c5d1ccccc26b175380c49e33db1e2'
+          test "$(git rev-parse 'HEAD^{tree}')" = '1e05ade6617510f9fee0e33f19e71ef16de60a83'
+          test "$(git rev-parse HEAD:.github/workflows/device-farm-qa.yml)" = 'e0852b1e94cfe98f79ad741ae46402254d3422a3'
+          test "$(git rev-parse HEAD:tests/device-farm/package-lock.json)" = '6bd2371e909f2facffc59e514d9eb6e07c2bc2cd'
+          test "$(node --version)" = "v$VERSION"
+          npm --version
+          npm ci --no-audit --no-fund
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { load } from 'cheerio';
+          import { remote } from 'webdriverio';
+          assert.equal(typeof remote, 'function');
+          const $ = load('<main><a href="/one">Tea &amp; toast</a></main>');
+          assert.equal($('main a[href="/one"]').text(), 'Tea & toast');
+          NODE
+          node --input-type=commonjs <<'NODE'
+          const assert = require('node:assert/strict');
+          const { readdirSync } = require('node:fs');
+          const expected = {
+            'e2ee-capabilities.probe.spec.cjs': 1,
+            'legacy-browser-notice.probe.spec.cjs': 1,
+            'native-android.smoke.spec.cjs': 3,
+            'web.smoke.spec.cjs': 7,
+          };
+          const specs = readdirSync('specs').filter(file => file.endsWith('.spec.cjs')).sort();
+          assert.deepEqual(specs, Object.keys(expected));
+          for (const file of specs) {
+            const names = require('./specs/' + file);
+            assert.ok(Array.isArray(names));
+            assert.equal(names.length, expected[file], file);
+            console.log(file, names);
+          }
+          NODE
+          # npm ignores overrides for bundled dependencies during resolution.
+          # Enable bundling after npm ci so the tarball uses the locked versions.
+          stage=$(mktemp -d)
+          cp -p package.json "$stage/package.json"
+          trap 'mv "$stage/package.json" package.json' EXIT
+          npm pkg set bundleDependencies=true --json
+          npm pack --pack-destination "$stage"
+          mkdir -p dist
+          zip -j "$stage/devicefarm-tests.zip" "$stage"/*.tgz
+          mv "$stage/devicefarm-tests.zip" dist/devicefarm-tests.zip
+          unzip -l dist/devicefarm-tests.zip
+      - name: Install the packed suites offline and compare every version
+        run: |
+          set -euo pipefail
+          git diff --quiet HEAD --
+          export SOURCE="$PWD"
+          host=$(mktemp -d)
+          unzip -q dist/devicefarm-tests.zip -d "$host"
+          cd "$host"
+          arch=( *.tgz )
+          test "${#arch[@]}" -eq 1
+          test -f "${arch[0]}"
+          tar -tzf "${arch[0]}" > tree.txt
+          grep -Fx 'package/lib/device-suite.cjs' tree.txt
+          grep -Fx 'package/fixtures/legacy-browser-gate.json' tree.txt
+          printf '%s\n' '{"name":"appium-consumer","version":"1.0.0","private":true}' > package.json
+          npm install --offline --no-fund --no-audit --no-update-notifier --ignore-scripts "./${arch[0]}"
+          cd node_modules/6529-device-farm-tests
+          node <<'NODE'
+          const assert = require("node:assert/strict");
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const source = process.env.SOURCE;
+          const original = require(path.resolve(source,'package-lock.json')).packages;
+          const specDir = fs.readdirSync('specs').sort();
+          assert.equal(specDir.length,4);
+          const expected = [1,1,3,7];
+          const manifest = require('./package.json');
+          assert.equal(Object.keys(manifest.scripts).length,5);
+          for (const name of ['lib/device-suite.cjs','lib/driver.cjs','fixtures/legacy-browser-gate.json',...specDir.map(n=>'specs/'+n)]) {
+            assert.ok(fs.readFileSync(path.resolve(source,name)).equals(fs.readFileSync(name)),name);
+          }
+          for (const [key,entry] of Object.entries(original)) {
+            if (!key) continue;
+            const dest = require(path.resolve(key,'package.json'));
+            assert.equal(dest.version,entry.version,key);
+          }
+          assert.equal(Object.keys(original).length,170);
+          const {remote} = require("webdriverio");
+          assert.equal(typeof remote,'function');
+          assert.equal(require("cheerio").load("<ol><li>test</li></ol>")('ol > li').text(),"test");
+          const totals = specDir.map(n=>require('./specs/'+n).length);
+          assert.deepEqual(totals,expected);
+          console.log("Verified all 169 locked dependencies, 4 suites and 12 cases in the offline package");
+          NODE
