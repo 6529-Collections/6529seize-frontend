@@ -152,7 +152,7 @@ it("sends a single independent Museum copy with a named manual category", () => 
   expect(screen.getByText("Airdrop Policy: Network Museum")).toBeVisible();
   expect(screen.getByText(allocation.wallet)).toHaveClass("tw-break-all");
   expect(
-    screen.queryByRole("button", { name: /airdrop team/i })
+    screen.queryByRole("button", { name: /airdrop to team/i })
   ).not.toBeInTheDocument();
   fireEvent.click(
     screen.getByRole("button", { name: "Airdrop Network Museum ×1" })
@@ -170,7 +170,9 @@ it("sends a single independent Museum copy with a named manual category", () => 
 it("keeps the Team action on an Epoch 1 claim", () => {
   openPhase0(ApiMemesAirdropPolicy.Epoch1);
   expect(screen.getByText("Airdrop Policy: Epoch 1")).toBeVisible();
-  expect(screen.getByRole("button", { name: /airdrop team/i })).toBeEnabled();
+  expect(
+    screen.getByRole("button", { name: /airdrop to team/i })
+  ).toBeEnabled();
   expect(
     screen.queryByRole("button", { name: /airdrop network museum/i })
   ).not.toBeInTheDocument();
@@ -334,7 +336,7 @@ it.each([
       screen.getByRole("button", { name: "Airdrop Network Museum ×1" })
     ).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: /airdrop artist/i })
+      screen.getByRole("button", { name: /airdrop to artist/i })
     ).toBeEnabled();
     if (state === State.Reserved)
       expect(
@@ -360,8 +362,10 @@ it("keeps Artist independent when the saved Museum allocation cannot load", () =
   expect(
     screen.getByRole("button", { name: /airdrop network museum/i })
   ).toBeDisabled();
-  expect(screen.getByRole("button", { name: /airdrop artist/i })).toBeEnabled();
-  expect(screen.queryByRole("button", { name: /airdrop team/i })).toBeNull();
+  expect(
+    screen.getByRole("button", { name: /airdrop to artist/i })
+  ).toBeEnabled();
+  expect(screen.queryByRole("button", { name: /airdrop to team/i })).toBeNull();
 });
 
 const reserved: Reservation = {
