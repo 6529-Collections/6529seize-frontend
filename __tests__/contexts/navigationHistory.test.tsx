@@ -452,6 +452,36 @@ describe("NavigationHistoryContext", () => {
     }
   );
 
+  it.each(["browser", "app"])(
+    "restores only the originating Wave visit on %s Back",
+    (back) => {
+      mockPathname = "/waves/wave-1";
+      window.history.replaceState({ framework: "preserved" }, "", mockPathname);
+      const { result, rerender } = renderHook(
+        () => useNavigationHistoryContext(),
+        { wrapper }
+      );
+      const position = { waveId: "wave-1", serialNo: 23, offset: 80 };
+      act(() => result.current.rememberProfileReturn(position));
+      const state: unknown = window.history.state;
+      expect(state).toMatchObject({ framework: "preserved" });
+      expect(result.current.profileReturn).toBeNull();
+      mockPathname = "/author";
+      rerender();
+      act(() => {
+        if (back === "browser")
+          window.dispatchEvent(new PopStateEvent("popstate", { state }));
+        else result.current.goBack();
+      });
+      expect(result.current.profileReturn).toMatchObject(position);
+      act(() => result.current.clearProfileReturn());
+      act(() => {
+        window.dispatchEvent(new PopStateEvent("popstate", { state }));
+      });
+      expect(result.current.profileReturn).toBeNull();
+    }
+  );
+
   it("does not restore a previous visit when navigating normally between waves", () => {
     mockPathname = "/waves/wave-1";
     const { result, rerender } = renderHook(

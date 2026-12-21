@@ -71,6 +71,7 @@ export default function ParticipationDropHeader({
               <AnonymousAuthorName />
             ) : (
               <Link
+                data-wave-author-link
                 onClick={(e) => e.stopPropagation()}
                 href={`/${authorIdentity}`}
                 className="tw-text-iron-200 tw-no-underline tw-transition tw-duration-300 tw-ease-out hover:tw-text-iron-500"

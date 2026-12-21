@@ -1,5 +1,6 @@
 import {
   captureVisibleWaveDropSerial,
+  captureWaveAuthorPosition,
   DROP_SERIAL_ATTRIBUTE,
   preserveWaveScrollPositionForReload,
   WAVE_DROPS_SCROLL_CONTAINER_ATTRIBUTE,
@@ -70,6 +71,37 @@ function buildContainer({
   document.body.appendChild(container);
   return container;
 }
+
+describe("captureWaveAuthorPosition", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("uses the clicked row and its offset inside the chat, even off center", () => {
+    const container = buildContainer({
+      top: 100,
+      rows: [
+        { serial: "42", top: 145, bottom: 200 },
+        { serial: "43", top: 380, bottom: 430 },
+      ],
+    });
+    const row = container.firstElementChild!;
+    row.innerHTML =
+      "<a data-wave-author-link><span>Author</span></a><a>Other link</a>";
+    expect(
+      captureWaveAuthorPosition("wave", row.querySelector("span"))
+    ).toEqual({
+      waveId: "wave",
+      serialNo: 42,
+      offset: 45,
+    });
+    expect(captureWaveAuthorPosition("wave", row.lastElementChild)).toBeNull();
+    container.scrollTop = 0;
+    expect(
+      captureWaveAuthorPosition("wave", row.querySelector("span"))
+    ).toBeNull();
+  });
+});
 
 describe("captureVisibleWaveDropSerial", () => {
   afterEach(() => {
