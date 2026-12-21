@@ -17,13 +17,16 @@ import { ApiWaveOutcomeSubType } from '../models/ApiWaveOutcomeSubType';
 import { ApiWaveOutcomeType } from '../models/ApiWaveOutcomeType';
 import { HttpFile } from '../http/http';
 
+/**
+* A wave or competition outcome. subtype is required for AUTOMATIC outcomes, credit and amount for CREDIT_DISTRIBUTION, and rep_category for REP credit. A field that does not apply may be left out or null, and a stored configuration can return it as null.
+*/
 export class ApiCreateWaveOutcome {
     'type': ApiWaveOutcomeType;
-    'subtype'?: ApiWaveOutcomeSubType;
+    'subtype'?: ApiWaveOutcomeSubType | null;
     'description': string;
-    'credit'?: ApiWaveOutcomeCredit;
-    'rep_category'?: string;
-    'amount'?: number;
+    'credit'?: ApiWaveOutcomeCredit | null;
+    'rep_category'?: string | null;
+    'amount'?: number | null;
     'distribution'?: Array<ApiCreateWaveOutcomeDistributionItem>;
 
     static readonly discriminator: string | undefined = undefined;
