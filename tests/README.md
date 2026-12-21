@@ -968,10 +968,10 @@ Large-pack ownership:
 
 Real-device evidence (AWS Device Farm):
 
-- `tests/device-farm/` contains Appium smoke suites that run on AWS Device
-  Farm physical devices via `.github/workflows/device-farm-qa.yml`. They are
-  mocha `.cjs` specs in a self-contained npm package, intentionally outside
-  the Playwright `testMatch` and the pnpm workspace.
+- `.github/workflows/device-farm-qa.yml` runs the Appium smoke suites in
+  `tests/device-farm/` on physical devices in AWS Device Farm. These `.cjs`
+  specs use the built-in Node.js test runner. The npm package sits outside
+  the pnpm workspace and Playwright's `testMatch` pattern.
 - These packs provide the `real-device` evidence tier that the Playwright
   Capacitor/Electron simulations explicitly do not: real Android Chrome and
   iOS Safari rendering of the deployed frontend, plus the real Capacitor shell

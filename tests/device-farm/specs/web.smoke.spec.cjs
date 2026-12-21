@@ -17,6 +17,7 @@ const {
   startWebSession,
   targetUrl,
 } = require("../lib/driver.cjs");
+const { deviceSuite } = require("../lib/device-suite.cjs");
 
 const PAGE_LOAD_TIMEOUT_MS = 90000;
 
@@ -36,27 +37,17 @@ const PAGES = [
   { name: "releases-wave", path: PUBLIC_WAVE_PATH, expectBodyText: null },
 ];
 
-describe("6529 mobile web smoke (real device)", function () {
-  let driver;
+const suite = {
+  title: "6529 mobile web smoke (real device)",
+  start: startWebSession,
+  retry: true,
+  onFailure: (driver, label) =>
+    saveScreenshot(driver, `web-failed-${label}`),
+};
 
-  before(async function () {
-    driver = await startWebSession();
-  });
-
-  after(async function () {
-    if (driver) {
-      await driver.deleteSession().catch(() => {});
-    }
-  });
-
-  afterEach(async function () {
-    if (driver && this.currentTest && this.currentTest.state === "failed") {
-      await saveScreenshot(driver, `web-failed-${this.currentTest.title.replace(/[^a-z0-9]+/gi, "-")}`);
-    }
-  });
-
+module.exports = deviceSuite(module, suite, function (it) {
   for (const page of PAGES) {
-    it(`renders ${page.path} without crashing`, async function () {
+    it(`renders ${page.path} without crashing`, async function (driver) {
       await openPage(
         driver,
         new URL(page.path, targetUrl()).toString(),
@@ -75,7 +66,7 @@ describe("6529 mobile web smoke (real device)", function () {
     });
   }
 
-  it("serves the 6529 app shell on the home page", async function () {
+  it("serves the 6529 app shell on the home page", async function (driver) {
     await openPage(driver, targetUrl(), PAGE_LOAD_TIMEOUT_MS);
 
     // The home page's own title mentions 6529; give SPA title effects a
@@ -95,7 +86,7 @@ describe("6529 mobile web smoke (real device)", function () {
     assert.ok(hasNavigationChrome, "home page has no header/nav chrome");
   });
 
-  it("keeps the mobile viewport free of horizontal overflow", async function () {
+  it("keeps the mobile viewport free of horizontal overflow", async function (driver) {
     await openPage(driver, targetUrl(), PAGE_LOAD_TIMEOUT_MS);
 
     const overflowPx = await driver.execute(
@@ -116,7 +107,7 @@ describe("6529 mobile web smoke (real device)", function () {
   // mouse-driven (fine-pointer latch), which silently removes long-press and
   // leaves hover-only menus a finger cannot reach. Read-only: the sheet is
   // opened and dismissed, nothing is posted.
-  it("long-press on a wave message opens the touch action sheet", async function () {
+  it("long-press on a wave message opens the touch action sheet", async function (driver) {
     await openPage(
       driver,
       new URL(PUBLIC_WAVE_PATH, targetUrl()).toString(),

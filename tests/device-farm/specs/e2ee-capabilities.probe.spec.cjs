@@ -34,6 +34,7 @@ const {
   startWebSession,
   targetUrl,
 } = require("../lib/driver.cjs");
+const { deviceSuite } = require("../lib/device-suite.cjs");
 
 const PAGE_LOAD_TIMEOUT_MS = 90000;
 const HYDRATION_SETTLE_MS = 5000;
@@ -598,22 +599,17 @@ function writeArtifact(result) {
   }
 }
 
-describe("E2EE capability probe (real device)", function () {
-  let driver;
-
-  before(async function () {
-    driver = await startWebSession({
+const suite = {
+  title: "E2EE capability probe (real device)",
+  start: () =>
+    startWebSession({
       extraCapabilities: isIos() ? { "appium:showSafariConsoleLog": true } : {},
-    });
-  });
+    }),
+  retry: false,
+};
 
-  after(async function () {
-    if (driver) {
-      await driver.deleteSession().catch(() => {});
-    }
-  });
-
-  it("records E2EE engine capabilities on the signed-out home page", async function () {
+module.exports = deviceSuite(module, suite, function (it) {
+  it("records E2EE engine capabilities on the signed-out home page", async function (driver) {
     const navigation = await openPageWithFallback(
       driver,
       new URL("/", targetUrl()).toString()
