@@ -6,6 +6,7 @@ import {
   getBrowserLocale,
   isSupportedLocale,
   MESSAGE_LOCALES,
+  type MessageLocale,
 } from "@/i18n/locales";
 import * as serverDictionaries from "@/i18n/localeDictionaries";
 import * as browserDictionaries from "@/i18n/localeDictionaries.browser";
@@ -112,7 +113,8 @@ describe("browser locale dictionaries", () => {
 
   it.each(
     MESSAGE_LOCALES.filter(
-      (locale) => locale !== "en-US" && !isSupportedLocale(locale)
+      (locale): locale is Exclude<MessageLocale, "en-US"> =>
+        locale !== "en-US" && !isSupportedLocale(locale)
     )
   )(
     "loads only the preferred %s dictionary without blocking route hydration",

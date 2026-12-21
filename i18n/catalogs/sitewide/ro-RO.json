@@ -11805,7 +11805,7 @@
   "nextgenActions.filter.upcoming": "În curând",
   "nextgenActions.loadingMintOptions": "Se încarcă opțiunile de creare NFT",
   "nextgenActions.loadingProofs": "Se încarcă dovezile din lista de permisiuni",
-  "nextgenActions.mintFor": "Creează NFT pentru",
+  "nextgenActions.mintFor": "Creează NFT în numele",
   "nextgenActions.mintForHelp": "Ajutor pentru {title}",
   "nextgenActions.mintForHint": "Adresa în numele căreia creezi tokenii",
   "nextgenActions.mintTo": "Adresa destinatarului",
