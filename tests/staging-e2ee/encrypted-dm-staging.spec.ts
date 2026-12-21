@@ -755,9 +755,16 @@ test.describe("Encrypted DMs between real users on staging @large @e2ee", () => 
     await row(b).getByRole("button", { name: "Message actions" }).click();
     await b.page.getByRole("menuitem", { name: "More reactions" }).click();
     await choose(b, "gm", ":gm:");
-    await expect(row(a).getByRole("button", { name: /:gm:.*1/u })).toBeVisible({
+    const receivedReaction = row(a).getByRole("button", { name: /:gm:.*1/u });
+    await expect(receivedReaction).toBeVisible({
       timeout: SYNC_TIMEOUT_MS,
     });
+    await receivedReaction.hover();
+    const tooltip = a.page
+      .getByRole("tooltip")
+      .filter({ hasText: b.user.handle });
+    await expect(tooltip).toBeVisible({ timeout: UI_TIMEOUT_MS });
+    await expect(tooltip).not.toContainText("↓ Reactions");
     const reaction = row(b).getByRole("button", { name: /:gm:.*1/u });
     await expect(reaction).toHaveAttribute("aria-pressed", "true");
     await reaction.click();
