@@ -155,6 +155,8 @@ function CopyValueField({
 }) {
   const showCopiedFeedback = isTouchScreen && isCopied;
 
+  // Opaque equivalents of black/25 and white/3 over iron-950 keep the
+  // field independent of the surrounding row.
   return (
     <div>
       <div className="tw-mb-1.5 tw-text-xs tw-font-medium tw-text-iron-500">
@@ -167,7 +169,7 @@ function CopyValueField({
         onPointerDown={onPointerDown}
         onPointerCancel={onPointerCancel}
         {...(!isTouchScreen && { "data-tooltip-id": tooltipId })}
-        className="tw-group/copy tw-relative tw-flex tw-min-h-11 tw-w-full tw-cursor-pointer tw-touch-manipulation tw-items-center tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.06] tw-bg-black/25 tw-py-2 tw-pl-3 tw-pr-11 tw-text-left tw-text-sm tw-font-normal tw-tabular-nums tw-text-iron-300 tw-transition-colors focus:tw-border-white/10 focus:tw-bg-white/[0.03] focus:tw-text-iron-100 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-border-white/10 desktop-hover:hover:tw-bg-white/[0.03] desktop-hover:hover:tw-text-iron-100 lg:tw-min-h-10"
+        className="tw-group/copy tw-relative tw-flex tw-min-h-11 tw-w-full tw-cursor-pointer tw-touch-manipulation tw-items-center tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.06] tw-bg-[#0e0e11] tw-py-2 tw-pl-3 tw-pr-11 tw-text-left tw-text-sm tw-font-normal tw-tabular-nums tw-text-iron-300 tw-transition-colors focus-visible:tw-border-white/10 focus-visible:tw-bg-[#1a1a1d] focus-visible:tw-text-iron-100 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-border-white/10 desktop-hover:hover:tw-bg-[#1a1a1d] desktop-hover:hover:tw-text-iron-100 lg:tw-min-h-10"
       >
         <span
           className={`tw-min-w-0 [overflow-wrap:anywhere] ${
@@ -189,7 +191,7 @@ function CopyValueField({
           className={`tw-pointer-events-none tw-absolute tw-right-2 tw-top-1/2 tw-flex tw-size-7 -tw-translate-y-1/2 tw-items-center tw-justify-center tw-transition-colors [&>svg]:tw-size-3.5 ${
             isCopied
               ? "tw-text-primary-400"
-              : "tw-text-iron-400 group-focus/copy:tw-text-iron-100 desktop-hover:group-hover/copy:tw-text-iron-100"
+              : "tw-text-iron-400 group-focus-visible/copy:tw-text-iron-100 desktop-hover:group-hover/copy:tw-text-iron-100"
           }`}
         >
           <CopyIcon />
@@ -476,7 +478,7 @@ export default function UserPageIdentityStatementsConsolidatedAddressesItem({
   };
   const chevron = (
     <ChevronDownIcon
-      className={`tw-size-4 tw-shrink-0 tw-text-iron-400 tw-transition-[color,transform] tw-duration-200 desktop-hover:group-hover/wallet:tw-text-iron-100 motion-reduce:tw-transition-none ${
+      className={`tw-size-4 tw-shrink-0 tw-text-iron-400 tw-transition-[color,transform] tw-duration-200 desktop-hover:group-hover/wallet-header:tw-text-iron-100 motion-reduce:tw-transition-none ${
         isOpen ? "tw-rotate-180" : ""
       }`}
       aria-hidden="true"
@@ -485,7 +487,7 @@ export default function UserPageIdentityStatementsConsolidatedAddressesItem({
 
   return (
     <li className="tw-border-0">
-      <div className="tw-group/wallet tw-relative tw-grid tw-grid-cols-[minmax(0,1fr)_auto] tw-items-start tw-gap-x-3 tw-gap-y-2 tw-py-4 @xl/wallet:tw-grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_auto] @xl/wallet:tw-items-center @xl/wallet:tw-gap-x-6">
+      <div className="tw-group/wallet-header tw-relative tw-grid tw-grid-cols-[minmax(0,1fr)_auto] tw-items-start tw-gap-x-3 tw-gap-y-2 tw-py-4 @xl/wallet:tw-grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_auto] @xl/wallet:tw-items-center @xl/wallet:tw-gap-x-6">
         <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-2">
           <button
             type="button"
@@ -495,7 +497,7 @@ export default function UserPageIdentityStatementsConsolidatedAddressesItem({
             <span id={walletSummaryId} className="tw-block tw-space-y-1">
               {ensName && (
                 <span className="tw-flex tw-min-w-0 tw-items-center tw-gap-2">
-                  <span className="tw-truncate tw-text-sm tw-font-semibold tw-text-iron-300 tw-transition-colors desktop-hover:group-hover/wallet:tw-text-iron-100 motion-reduce:tw-transition-none">
+                  <span className="tw-truncate tw-text-sm tw-font-semibold tw-text-iron-300 tw-transition-colors desktop-hover:group-hover/wallet-header:tw-text-iron-100 motion-reduce:tw-transition-none">
                     {ensName}
                   </span>
                   {isPrimary && primaryControl}
