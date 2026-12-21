@@ -43,7 +43,9 @@ export async function backupHistory(
       epochFp: record.epochFp,
       createdAt: record.createdAt,
       joinedAt: record.joinedAt,
-      lastActivityAt: record.lastActivityAt ?? 0,
+      ...(record.lastActivityAt !== undefined
+        ? { lastActivityAt: record.lastActivityAt }
+        : {}),
       updatedAt: record.updatedAt,
     });
     let after: HistoryKey = [0, Number.NEGATIVE_INFINITY, 0, ""];

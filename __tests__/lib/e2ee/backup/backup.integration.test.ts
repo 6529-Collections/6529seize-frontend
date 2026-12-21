@@ -139,13 +139,12 @@ describe("E2EE encrypted history backup", () => {
     // Incremental: only what changed is appended; an idle run appends nothing.
     await a.send(g, { text: "secret charlie" });
     await settle(world);
+    const lastMessage = a.getConversation(g)!.lastMessage!;
     world.clock.advance(2000);
-    await a.react(g, a.getConversation(g)!.lastMessage!.id, ":fire:", true);
+    await a.react(g, lastMessage.id, ":fire:", true);
     await settle(world);
     const activity = a.getConversation(g)!.updatedAt;
-    expect(activity).toBeGreaterThan(
-      a.getConversation(g)!.lastMessage!.serverTs
-    );
+    expect(activity).toBeGreaterThan(lastMessage.serverTs);
     await backupA.backupNow();
     expect(server.generations("alice")[0]!.chunk_count).toBe(firstChunks + 1);
     expect(backupA.getSnapshot().counts?.messages).toBe(messagesBackedUp + 1);

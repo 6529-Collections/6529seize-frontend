@@ -1,5 +1,5 @@
 import { historyKey } from "../history-order";
-import type { Payload } from "../payload";
+import { isPollEvent, type Payload } from "../payload";
 import type {
   StoredGroup,
   StoredMessage,
@@ -37,7 +37,10 @@ export function confirmOutboxActivity(
   entry: StoredOutboxItem,
   serverTs: number
 ): void {
-  if (entry.payload.t === "msg" || entry.changedTarget) {
+  // Older queued edits, deletions and reactions didn't store whether
+  // they changed the target. Count their confirmed send. Polls must
+  // wait for ordered application and new explicit no-ops stay ignored.
+  if (!isPollEvent(entry.payload) && entry.changedTarget !== false) {
     payloadActivity(record, entry.payload, serverTs);
   }
 }
@@ -106,8 +109,9 @@ export function restoredActivity(
   messages: readonly Omit<StoredMessage, "pending">[],
   profileId: string
 ): number {
-  if (saved !== undefined) return validTime(saved);
-  let at = 0;
+  // A later segment from an older client can add dated history without
+  // contributing a new saved activity time.
+  let at = validTime(saved ?? 0);
   for (const message of messages) {
     at = Math.max(at, historicalTime(message, profileId));
   }
@@ -135,7 +139,11 @@ export async function recoverActivity(
     return;
   }
   const stop = baseline && last && !last.imported ? last.seq : 0;
-  record.lastActivityAt = await precedingActivity(ctx, record, stop, at);
+  try {
+    record.lastActivityAt = await precedingActivity(ctx, record, stop, at);
+  } catch {
+    // Keep the summary usable and the field absent so the next load retries.
+  }
 }
 
 async function precedingActivity(
@@ -148,13 +156,12 @@ async function precedingActivity(
   let before = tail ? historyKey(tail) : undefined;
   let at = baseline;
   let remaining = record.history?.count ?? 0;
-  while (remaining > 0 && (!before || before[1] > stop + 1)) {
-    const page = await ctx.storage
-      .pageMessages(ctx.profileId, record.g, {
-        ...(before ? { before } : {}),
-        limit: 32,
-      })
-      .catch(() => []);
+  // Several notices can share one sequence, including the one just after stop.
+  while (remaining > 0 && (!before || before[1] > stop)) {
+    const page = await ctx.storage.pageMessages(ctx.profileId, record.g, {
+      ...(before ? { before } : {}),
+      limit: 32,
+    });
     if (!page.length) break;
     before = historyKey(page[0]!);
     for (let index = page.length - 1; index >= 0; index--) {

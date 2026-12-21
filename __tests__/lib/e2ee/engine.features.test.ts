@@ -806,6 +806,7 @@ describe("E2EE engine: features", () => {
     const { storage } = bob.primary;
     const saved = (await storage.listGroups("bob")).find((row) => row.g === g)!;
     expect(saved.updatedAt).toBeGreaterThan(before.updatedAt);
+    expect(saved.lastActivityAt).toBe(before.updatedAt);
     delete saved.lastActivityAt;
     await storage.writeBatch("bob", { groups: [saved] });
     const { engine } = await startDevice(world, "bob", bob.account, {
@@ -819,6 +820,11 @@ describe("E2EE engine: features", () => {
       g,
       lastMessage: { text: "back again" },
     });
+    const refreshed = (await storage.listGroups("bob")).find(
+      (row) => row.g === g
+    )!;
+    expect(refreshed.lastActivityAt).toBe(engine.getConversation(g)?.updatedAt);
+    expect(refreshed.lastActivityAt).toBeGreaterThan(before.updatedAt);
   });
 
   it("self-updates every 14 days and evicts devices idle for 60 days", async () => {

@@ -97,6 +97,32 @@ describe("inbox dates", () => {
     expect(pages).toHaveBeenCalledTimes(2);
     expect(restoredActivity(undefined, rows, "p")).toBe(2);
     expect(restoredActivity(39, rows, "p")).toBe(39);
+    expect(restoredActivity(1, rows, "p")).toBe(2);
+  });
+
+  it("retries a failed read and finds a departure at the same sequence as device cleanup", async () => {
+    const storage = createIndexedDbE2eeStorage(new IDBFactory());
+    const ctx = { storage, profileId: "p" } as EngineContext;
+    await storage.writeBatch("p", {
+      messages: [
+        message(1),
+        { ...notice(2, "left"), id: "notice-0" },
+        { ...notice(2, "device_removed"), id: "notice-1" },
+      ],
+    });
+    const record = {
+      g: "g",
+      metadata: { kind: "group" },
+      history: await storage.historySummary("p", "g", 0),
+    } as StoredGroup;
+    expect(record.history?.tail?.id).toBe("notice-1");
+    jest
+      .spyOn(storage, "pageMessages")
+      .mockRejectedValueOnce(new Error("busy"));
+    await recoverActivity(ctx, record);
+    expect(record.lastActivityAt).toBeUndefined();
+    await recoverActivity(ctx, record);
+    expect(record.lastActivityAt).toBe(2);
   });
 
   it("ignores maintenance, unknown device joins and the time of a history import", () => {
@@ -133,6 +159,15 @@ describe("inbox dates", () => {
     confirmOutboxActivity(record, entry, 10);
     confirmOutboxActivity(record, { ...entry, changedTarget: false }, 13);
     expect(record.lastActivityAt).toBe(10);
+    delete entry.changedTarget;
+    confirmOutboxActivity(record, entry, 15);
+    expect(record.lastActivityAt).toBe(15);
+    confirmOutboxActivity(
+      record,
+      { payload: { t: "poll-vote" } } as StoredOutboxItem,
+      16
+    );
+    expect(record.lastActivityAt).toBe(15);
   });
 });
 

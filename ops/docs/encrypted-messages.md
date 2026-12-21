@@ -112,6 +112,8 @@ reactions, edits, deletions, poll votes and changes people make to the group
 can move a chat up. Safety code changes and device updates stay in the
 timeline and leave the chat's date and position alone. The preview keeps
 showing the latest message. Chats with no known activity date appear last.
+Older chats and backups can lack a reliable date for an edit or reaction.
+In that case, the inbox uses the most recent activity it can date.
 
 Open **Messages** to see all your chats. On desktop, select a chat to move
 the list to the left and open the chat beside it. Choose another chat to switch.
