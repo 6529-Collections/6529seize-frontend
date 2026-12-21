@@ -7,6 +7,9 @@ created: 2026-06-19
 
 # 6529 Help Bot Knowledge Index
 
+The `waves.scroll-unread-controls` record explains how Back returns readers
+to the drop where they opened an author's profile in Wave chat.
+
 The `waves.public-peer-chat` record covers the 6529 Suggestion Box, the
 minimum browser width, compatible Desktop builds, signing in with your own
 profile and what to do when verification stops.

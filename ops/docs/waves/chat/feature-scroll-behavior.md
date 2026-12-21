@@ -6,6 +6,11 @@ Wave chat keeps you on the newest drops while you stay at bottom.
 If you scroll up, it keeps your place and stops forced jumps.
 The message list fades gently at its top edge beneath the header.
 
+When you scroll up in a Wave and open an author's profile from their name,
+use Back to return to the same drop. Chat loads older messages again if needed.
+If you opened the profile from the bottom of the chat, you return to the latest
+messages.
+
 On Apple mobile only, new drops from other people can stay pending until you
 return to bottom. Your own outgoing drops remain in the chat while sending and
 after they are saved, including text-only drops and drops with images.

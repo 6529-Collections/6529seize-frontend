@@ -3,6 +3,7 @@ import React from "react";
 import {
   NavigationHistoryProvider,
   useNavigationHistoryContext,
+  useWaveProfileReturn,
 } from "@/contexts/NavigationHistoryContext";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useViewContext } from "@/components/navigation/ViewContext";
@@ -449,6 +450,69 @@ describe("NavigationHistoryContext", () => {
         rerender();
         expect(result.current.currentWaveView).toEqual(selection);
       }
+    }
+  );
+
+  it.each(["serialNo=20", "divider=20"])(
+    "uses the cleaned Wave URL for app Back before the router catches up with %s",
+    (target) => {
+      mockPathname = "/waves/wave-1";
+      mockSearchParams = new URLSearchParams(`tab=chat&${target}`);
+      const { result, rerender } = renderHook(
+        () => useNavigationHistoryContext(),
+        { wrapper }
+      );
+      // Chat has removed the one-time target, but useSearchParams still has it.
+      window.history.replaceState(null, "", "/waves/wave-1?tab=chat#thread");
+      const position = { waveId: "wave-1", serialNo: 23, offset: 80 };
+      act(() => result.current.rememberProfileReturn(position));
+      mockPathname = "/author";
+      mockSearchParams = new URLSearchParams();
+      window.history.replaceState(null, "", mockPathname);
+      rerender();
+      act(() => result.current.goBack());
+      expect(routerMock.push).toHaveBeenLastCalledWith(
+        "/waves/wave-1?tab=chat#thread"
+      );
+      expect(result.current.profileReturn).toMatchObject(position);
+    }
+  );
+
+  it.each(["browser", "app"])(
+    "restores only the originating Wave visit on %s Back",
+    (back) => {
+      mockPathname = "/waves/wave-1";
+      window.history.replaceState({ framework: "preserved" }, "", mockPathname);
+      const { result, rerender } = renderHook(
+        (ready: boolean) => {
+          const history = useNavigationHistoryContext();
+          useWaveProfileReturn("wave-1", ready);
+          return history;
+        },
+        { wrapper, initialProps: false }
+      );
+      const position = { waveId: "wave-1", serialNo: 23, offset: 80 };
+      act(() => result.current.rememberProfileReturn(position));
+      const state: unknown = window.history.state;
+      expect(state).toMatchObject({ framework: "preserved" });
+      expect(result.current.profileReturn).toBeNull();
+      mockPathname = "/author";
+      rerender();
+      act(() => {
+        if (back === "browser")
+          window.dispatchEvent(new PopStateEvent("popstate", { state }));
+        else result.current.goBack();
+      });
+      expect(result.current.profileReturn).toMatchObject(position);
+      mockPathname = "/waves/wave-1";
+      rerender(false);
+      expect(result.current.profileReturn).toMatchObject(position);
+      rerender(true);
+      expect(result.current.profileReturn).toBeNull();
+      act(() => {
+        window.dispatchEvent(new PopStateEvent("popstate", { state }));
+      });
+      expect(result.current.profileReturn).toBeNull();
     }
   );
 

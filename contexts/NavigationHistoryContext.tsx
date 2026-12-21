@@ -31,6 +31,7 @@ import {
 } from "@/helpers/navigation.helpers";
 import { commitMessagesNavigation } from "@/helpers/messages-chat-history";
 import { createNavigationScrollRestoration } from "@/helpers/navigation-scroll-restoration";
+import type { WaveReadingPosition } from "@/helpers/waves/wave-visible-serial.helpers";
 
 interface WaveViewSelection {
   readonly waveId: string;
@@ -43,6 +44,7 @@ interface StackRoute {
   // Kept separately so filter changes never become extra Back steps.
   href?: string;
   waveView?: WaveViewSelection;
+  profileReturn?: WaveReadingPosition & { readonly visit: string };
 }
 interface StackView {
   type: "view";
@@ -51,6 +53,25 @@ interface StackView {
 
 type StackEntry = StackRoute | StackView;
 
+function takeProfileReturn(entry: StackEntry | undefined) {
+  if (entry?.type !== "route") return null;
+  const position = entry.profileReturn;
+  delete entry.profileReturn;
+  return position ?? null;
+}
+
+function getProfileVisit(state: unknown) {
+  if (
+    state === null ||
+    typeof state !== "object" ||
+    !("waveProfileVisit" in state)
+  )
+    return null;
+  return typeof state.waveProfileVisit === "string"
+    ? state.waveProfileVisit
+    : null;
+}
+
 interface NavigationHistoryContextValue {
   canGoBack: boolean;
   goBack: () => void;
@@ -58,6 +79,9 @@ interface NavigationHistoryContextValue {
   pushView: (view: ViewKey) => void;
   currentWaveView: WaveViewSelection | null;
   rememberWaveView: (selection: WaveViewSelection) => void;
+  rememberProfileReturn: (position: WaveReadingPosition) => void;
+  profileReturn: WaveReadingPosition | null;
+  clearProfileReturn: () => void;
 }
 
 const Context = createContext<NavigationHistoryContextValue | undefined>(
@@ -175,6 +199,57 @@ export const NavigationHistoryProvider: React.FC<{
   const [currentWaveView, setCurrentWaveView] =
     useState<WaveViewSelection | null>(null);
 
+  const [profileReturn, setProfileReturn] =
+    useState<WaveReadingPosition | null>(null);
+  const clearProfileReturn = useCallback(() => setProfileReturn(null), []);
+  const rememberProfileReturn = useCallback(
+    (position: WaveReadingPosition) => {
+      const entry = historyRef.current[index];
+      if (
+        entry?.type !== "route" ||
+        entry.path !== getWavePathRoute(position.waveId)
+      )
+        return;
+      // Chat can remove a shared link's serial or divider before the router
+      // observes the clean URL. Replaying that link on app Back would center
+      // the old target instead of restoring the reader's current position.
+      const { pathname: wavePath, search, hash } = window.location;
+      const url = wavePath + search;
+      if (getHistoryRoutePath(url, wavePath) !== entry.path) return;
+      entry.href = getHistoryHref(url, entry.path, hash);
+      // Keep the drop in the bounded app stack. Only a visit ID goes into browser history.
+      const visit = globalThis.crypto
+        .getRandomValues(new Uint32Array(2))
+        .join("-");
+      entry.profileReturn = { ...position, visit };
+      try {
+        window.history.replaceState(
+          { ...window.history.state, waveProfileVisit: visit },
+          ""
+        );
+      } catch {
+        // The app stack can still restore Back when the browser limits history writes.
+      }
+    },
+    [index]
+  );
+
+  useEffect(() => {
+    const restore = (event: PopStateEvent) => {
+      const visit = getProfileVisit(event.state);
+      const entry =
+        typeof visit === "string"
+          ? historyRef.current.find(
+              (item) =>
+                item.type === "route" && item.profileReturn?.visit === visit
+            )
+          : undefined;
+      setProfileReturn(takeProfileReturn(entry));
+    };
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
+
   const rememberWaveView = useCallback(
     (selection: WaveViewSelection) => {
       const entry = historyRef.current[index];
@@ -242,6 +317,11 @@ export const NavigationHistoryProvider: React.FC<{
       }
 
       const pathKey = getHistoryRoutePath(url, currentPathname);
+      setProfileReturn((position) =>
+        position && pathKey === getWavePathRoute(position.waveId)
+          ? position
+          : null
+      );
       let i = historyRef.current.length - 1;
       while (i >= 0 && historyRef.current[i]?.type === "view") i -= 1;
       const lastRoute = i >= 0 ? historyRef.current[i] : null;
@@ -284,6 +364,7 @@ export const NavigationHistoryProvider: React.FC<{
 
     const target = historyRef.current[targetIndex];
     historyRef.current = historyRef.current.slice(0, targetIndex + 1);
+    setProfileReturn(takeProfileReturn(target));
     setCurrentWaveView(
       target?.type === "route" ? (target.waveView ?? null) : null
     );
@@ -330,6 +411,7 @@ export const NavigationHistoryProvider: React.FC<{
       }
 
       const target = historyRef.current[targetIndex];
+      setProfileReturn(takeProfileReturn(target));
       setCurrentWaveView(
         target?.type === "route" ? (target.waveView ?? null) : null
       );
@@ -349,6 +431,9 @@ export const NavigationHistoryProvider: React.FC<{
       pushView,
       currentWaveView,
       rememberWaveView,
+      rememberProfileReturn,
+      profileReturn,
+      clearProfileReturn,
     }),
     [
       canGoBack,
@@ -357,6 +442,9 @@ export const NavigationHistoryProvider: React.FC<{
       pushView,
       currentWaveView,
       rememberWaveView,
+      rememberProfileReturn,
+      profileReturn,
+      clearProfileReturn,
       information,
     ]
   );
@@ -431,3 +519,19 @@ export const useNavigationHistoryContext =
       );
     return ctx;
   };
+
+export function useWaveProfileReturn(waveId: string | null, ready: boolean) {
+  const navigation = useContext(Context);
+  const position = navigation?.profileReturn;
+  const matching = position?.waveId === waveId ? position : null;
+  const clear = navigation?.clearProfileReturn;
+  // Consume the visit once the mounted chat has queued its target. The reader
+  // may switch tabs or open a new serial link without leaving this route.
+  useEffect(() => {
+    if (matching && ready) clear?.();
+  }, [matching, ready, clear]);
+  return {
+    position: matching,
+    remember: navigation?.rememberProfileReturn,
+  };
+}

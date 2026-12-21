@@ -7918,11 +7918,13 @@
         "unread divider",
         "jump to unread",
         "scroll wave",
-        "serial jump"
+        "serial jump",
+        "back from a profile",
+        "keep my place in a wave"
       ],
       "keywords": ["waves", "scroll", "unread", "jump", "serial", "divider"],
       "facts": [
-        "Wave chat docs cover scroll behavior, unread dividers, unread controls, and serial jump navigation.",
+        "When you scroll up in a Wave and open a profile from the author's name, use Back to return to the same drop. Chat loads older messages again if needed. If you opened the profile from the bottom of the chat, you return to the latest messages.",
         "Unread controls help users return to new content in long wave threads. The unread position stays available when you reload the same visit. Tap or click the X (Dismiss) beside the unread arrow, or swipe the arrow right, to clear it for that visit without moving in the chat. Use Mark as unread to set a new position.",
         "On iPhone and iPad, incoming drops can wait while you read older messages. Your own outgoing drops remain in the chat during sending and after saving, with or without images. Sending does not reveal incoming drops that are still waiting; use the bottom control to reveal them.",
         "Image drops keep their place in the conversation as processing finishes; completing an image does not move its message into older history.",
