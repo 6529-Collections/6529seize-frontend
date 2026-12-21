@@ -149,6 +149,8 @@ export interface LeafActivity {
 }
 
 export interface PendingCommitRecord {
+  /** A member removal requested by the admin on this device. */
+  removeMember?: boolean;
   epoch: number;
   entryHash: string;
   added: WasmLeaf[];
@@ -204,6 +206,8 @@ export interface StoredGroup {
   readSeq: number;
   /** Incremental summary of processed, persisted local history. */
   history?: HistorySummary;
+  /** Last intentional inbox activity. Zero means no known date on this device. */
+  lastActivityAt?: number;
   createdAt: number;
   joinedAt: number;
   updatedAt: number;
@@ -328,6 +332,8 @@ export interface SealedOutboxMessage {
 }
 
 export interface StoredOutboxItem {
+  /** Whether an optimistic edit, deletion or reaction changed the target. */
+  changedTarget?: boolean;
   id: string;
   g: string;
   payload: Payload;

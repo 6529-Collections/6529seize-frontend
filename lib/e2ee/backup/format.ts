@@ -35,6 +35,7 @@ interface BackupMember {
 }
 
 export interface BackupGroupRecord {
+  lastActivityAt?: number;
   g: string;
   metadata: GroupMetadata;
   members: BackupMember[];
@@ -250,6 +251,8 @@ function isGroupRecord(value: unknown): value is BackupGroupRecord {
     isString(value["epochFp"]) &&
     isNumber(value["createdAt"]) &&
     isNumber(value["joinedAt"]) &&
+    (value["lastActivityAt"] === undefined ||
+      isNumber(value["lastActivityAt"])) &&
     isNumber(value["updatedAt"])
   );
 }

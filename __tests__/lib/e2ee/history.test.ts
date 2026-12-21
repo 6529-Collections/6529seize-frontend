@@ -4,13 +4,23 @@ import { createIndexedDbE2eeStorage, E2EE_DB_NAME } from "@/lib/e2ee/storage";
 import { historyKey, emptyHistorySummary } from "@/lib/e2ee/history-order";
 import { newRuntime } from "@/lib/e2ee/engine/groups";
 import {
+  confirmOutboxActivity,
+  inboxTime,
+  recoverActivity,
+  restoredActivity,
+} from "@/lib/e2ee/engine/inbox-activity";
+import {
   cacheMessage,
   historyAround,
   loadHistoryPage,
   updateHistorySummary,
   trimHistory,
 } from "@/lib/e2ee/engine/history";
-import type { StoredGroup, StoredMessage } from "@/lib/e2ee/records";
+import type {
+  StoredGroup,
+  StoredMessage,
+  StoredOutboxItem,
+} from "@/lib/e2ee/records";
 import type { EngineContext } from "@/lib/e2ee/engine/context";
 import { checkpoint } from "@/lib/e2ee/engine/context";
 import { EngineStore } from "@/lib/e2ee/engine/store";
@@ -46,6 +56,84 @@ const message = (
 
 beforeAll(() => {
   globalThis.IDBKeyRange = IDBKeyRange;
+});
+
+describe("inbox dates", () => {
+  function notice(
+    seq: number,
+    type: NonNullable<StoredMessage["notice"]>["type"]
+  ) {
+    return message(seq, {
+      kind: "notice",
+      notice: { type, actorProfileId: "other", targetProfileIds: ["p"] },
+    });
+  }
+
+  it("finds a rename behind paged device notices, then uses the saved time", async () => {
+    const storage = createIndexedDbE2eeStorage(new IDBFactory());
+    const ctx = { storage, profileId: "p" } as EngineContext;
+    const rows = [
+      message(1),
+      notice(2, "renamed"),
+      ...Array.from({ length: 42 }, (_, index) =>
+        notice(index + 3, "device_added")
+      ),
+      notice(45, "safety_code_changed"),
+    ];
+    await storage.writeBatch("p", { messages: rows });
+    const history = await storage.historySummary("p", "g", 0);
+    const record = {
+      g: "g",
+      metadata: { kind: "group" },
+      history,
+      updatedAt: 45,
+    } as StoredGroup;
+    const pages = jest.spyOn(storage, "pageMessages");
+    await recoverActivity(ctx, record);
+    expect(record.lastActivityAt).toBe(2);
+    expect(record.updatedAt).toBe(45);
+    expect(pages).toHaveBeenCalledTimes(2);
+    await recoverActivity(ctx, record);
+    expect(pages).toHaveBeenCalledTimes(2);
+    expect(restoredActivity(undefined, rows, "p")).toBe(2);
+    expect(restoredActivity(39, rows, "p")).toBe(39);
+  });
+
+  it("ignores maintenance, unknown device joins and the time of a history import", () => {
+    const maintenance = [
+      notice(3, "joined"),
+      notice(4, "device_removed"),
+      notice(5, "removed"),
+      notice(6, "safety_code_changed"),
+    ];
+    expect(restoredActivity(undefined, maintenance, "p")).toBe(0);
+    const imported = message(7, {
+      imported: { at: 1 } as NonNullable<StoredMessage["imported"]>,
+    });
+    expect(
+      restoredActivity(undefined, [message(2), ...maintenance, imported], "p")
+    ).toBe(2);
+    expect(restoredActivity(undefined, [imported], "p")).toBe(1);
+    const record = { lastActivityAt: 2 } as StoredGroup;
+    expect(inboxTime(record, { ...imported, pending: true })).toBe(2);
+    expect(inboxTime(record, message(8, { pending: true }))).toBe(8);
+    expect(inboxTime(record, null)).toBe(2);
+    expect(inboxTime(record, message(9, { undecryptable: true }))).toBe(2);
+    expect(inboxTime(record, message(10, { sigOk: false }))).toBe(2);
+    expect(inboxTime(record, message(11, { ts: 9e15 }))).toBe(11);
+  });
+
+  it("counts a confirmed change once and ignores a redundant reaction", () => {
+    const record = { lastActivityAt: 2 } as StoredGroup;
+    const entry = {
+      payload: { t: "react" },
+      changedTarget: true,
+    } as StoredOutboxItem;
+    confirmOutboxActivity(record, entry, 10);
+    confirmOutboxActivity(record, entry, 10);
+    confirmOutboxActivity(record, { ...entry, changedTarget: false }, 13);
+    expect(record.lastActivityAt).toBe(10);
+  });
 });
 
 it("does not double unread or history counts when an atomic write is retried", async () => {

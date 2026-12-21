@@ -5,6 +5,7 @@ import type { StoredGroup, StoredMessage } from "../records";
 import { checkpoint, ownDeviceKey, type EngineContext } from "./context";
 import type { ConversationPins } from "./conversation-pins";
 import { newRuntime } from "./groups";
+import { advanceActivity, restoredActivity } from "./inbox-activity";
 import { memberProfileIds, resolveProfiles } from "./setup";
 import type { GroupRuntime } from "./store";
 
@@ -42,6 +43,7 @@ export async function backupHistory(
       epochFp: record.epochFp,
       createdAt: record.createdAt,
       joinedAt: record.joinedAt,
+      lastActivityAt: record.lastActivityAt ?? 0,
       updatedAt: record.updatedAt,
     });
     let after: HistoryKey = [0, Number.NEGATIVE_INFINITY, 0, ""];
@@ -172,6 +174,10 @@ async function importHistory(
       restoredHere.add(g);
       conversations += 1;
     }
+    advanceActivity(
+      runtime.record,
+      restoredActivity(record.lastActivityAt, restored, ctx.profileId)
+    );
     for (const message of restored) {
       if (await loadMessage(ctx, runtime, message.id)) {
         trimHistory(runtime, ctx.openConversation === g);

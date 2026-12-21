@@ -107,6 +107,12 @@ links and images do not open or load separately. Long previews end with an
 ellipsis. Custom emojis render inline at a compact size, while code keeps emoji
 shortcodes literal.
 
+Below your pins, chats with the most recent activity come first. Messages,
+reactions, edits, deletions, poll votes and changes people make to the group
+can move a chat up. Safety code changes and device updates stay in the
+timeline and leave the chat's date and position alone. The preview keeps
+showing the latest message. Chats with no known activity date appear last.
+
 Open **Messages** to see all your chats. On desktop, select a chat to move
 the list to the left and open the chat beside it. Choose another chat to switch.
 To expand the list again, select the open chat, use the back arrow or select

@@ -274,19 +274,32 @@ async function checkWelcomeMembers(
   return { senderOk, badGrants, owners };
 }
 
-async function commitKeyMatches(
+async function welcomeGroup(
   ctx: EngineContext,
   summary: WasmWelcomeSummary
-): Promise<boolean> {
+): Promise<ApiE2eeGroup | null> {
   try {
-    const group = await ctx.api.getGroup(summary.g, ownDeviceKey(ctx));
-    return (
-      group.epoch !== summary.epoch ||
-      group.commit_key.toLowerCase() === summary.commit_key.toLowerCase()
-    );
+    return await ctx.api.getGroup(summary.g, ownDeviceKey(ctx));
   } catch {
-    return true;
+    return null;
   }
+}
+
+/** A Welcome can add another device for a member who already belongs. */
+function isInvitation(
+  group: ApiE2eeGroup | null,
+  welcome: ApiE2eeWelcome,
+  profileId: string,
+  sender: string | null
+): boolean {
+  if (!group || !sender || sender === profileId) return false;
+  const devices = group.roster.filter(
+    (device) => device.profile_id === profileId
+  );
+  return (
+    devices.length > 0 &&
+    devices.every((device) => device.joined_epoch === welcome.epoch)
+  );
 }
 
 async function acceptJoin(
@@ -296,6 +309,7 @@ async function acceptJoin(
   checks: {
     badGrants: string[];
     splitView: boolean;
+    invitation: boolean;
     senderProfileId: string | null;
   }
 ): Promise<void> {
@@ -311,6 +325,7 @@ async function acceptJoin(
   });
   record.cursor = existing?.record.cursor ?? 0;
   record.readSeq = existing?.record.readSeq ?? 0;
+  record.lastActivityAt = existing?.record.lastActivityAt ?? 0;
   if (existing?.record.history) record.history = existing.record.history;
   record.badGrants = checks.badGrants;
   record.splitView = checks.splitView;
@@ -339,7 +354,8 @@ async function acceptJoin(
       },
     ],
     record.cursor + 1,
-    welcome.created_at
+    welcome.created_at,
+    { deviceJoin: !creation && (!checks.invitation || existing !== undefined) }
   );
   await checkpoint(ctx, { groups: [runtime] });
   ctx.readSync?.joined(runtime);
@@ -394,10 +410,15 @@ async function handleWelcome(
       await checkpoint(ctx);
       return ack(ctx, welcome);
     }
-    const splitView = !(await commitKeyMatches(ctx, staged));
+    const group = await welcomeGroup(ctx, staged);
+    const splitView =
+      group !== null &&
+      group.epoch === staged.epoch &&
+      group.commit_key.toLowerCase() !== staged.commit_key.toLowerCase();
     await acceptJoin(ctx, welcome, staged, {
       badGrants: checks.badGrants,
       splitView,
+      invitation: isInvitation(group, welcome, ctx.profileId, senderProfileId),
       senderProfileId,
     });
     return ack(ctx, welcome);
