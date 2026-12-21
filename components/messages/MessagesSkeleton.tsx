@@ -1,5 +1,10 @@
 "use client";
 
+import { createContext, useContext } from "react";
+import { useRouter } from "next/navigation";
+import { E2eePhoneHeader } from "@/components/e2ee/ui/E2eePhoneHeader";
+import { returnToMessagesInbox } from "@/helpers/messages-chat-history";
+import { getEncryptedMessagesRoute } from "@/helpers/navigation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 
@@ -68,6 +73,26 @@ export function InboxSkeleton() {
 
 type Detail = "chat" | "compose";
 
+// Only the incoming phone chat owns the top bar. The retained inbox loads separately.
+export const PhoneChatLoadingContext = createContext(false);
+
+function PhoneChatLoadingHeader() {
+  const router = useRouter();
+  const locale = useBrowserLocale();
+  return (
+    <E2eePhoneHeader
+      backHref={getEncryptedMessagesRoute()}
+      backLabel={t(locale, "e2ee.conversation.backToMessages")}
+      onBack={() => returnToMessagesInbox(router)}
+    >
+      <div aria-hidden="true" className="tw-flex tw-items-center tw-gap-3">
+        <div className="tw-size-9 tw-rounded-full tw-bg-iron-800" />
+        <div className="tw-h-4 tw-w-32 tw-rounded tw-bg-iron-800" />
+      </div>
+    </E2eePhoneHeader>
+  );
+}
+
 export function MessageDetailSkeleton({
   kind,
   header = true,
@@ -77,6 +102,7 @@ export function MessageDetailSkeleton({
 }) {
   const locale = useBrowserLocale();
   const composing = kind === "compose";
+  const phoneChat = useContext(PhoneChatLoadingContext) && !composing;
   return (
     <div
       data-messages-skeleton={kind}
@@ -85,11 +111,12 @@ export function MessageDetailSkeleton({
       <output className="tw-sr-only">
         {t(locale, composing ? "common.loading" : "e2ee.conversation.loading")}
       </output>
+      {header && phoneChat && <PhoneChatLoadingHeader />}
       <div
         aria-hidden="true"
         className="tw-flex tw-min-h-0 tw-flex-1 tw-flex-col motion-safe:tw-animate-pulse"
       >
-        {header && (
+        {header && !phoneChat && (
           <div className="tw-flex tw-h-[61px] tw-shrink-0 tw-items-center tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-px-4">
             <div className="tw-size-9 tw-rounded-full tw-bg-iron-800" />
             <div className="tw-h-4 tw-w-32 tw-rounded tw-bg-iron-800" />

@@ -1,6 +1,16 @@
 import type { Page } from "@playwright/test";
 import { expect } from "../testHelpers";
 
+interface NavigationFrame {
+  x: number;
+  underlayX: number;
+  headerOffset: number | null;
+  inboxHeaderVisible: boolean;
+  destinationVisible: boolean;
+  dimOpacity: number;
+  inboxStable: boolean;
+}
+
 export function sampleNativeNavigation(
   page: Page,
   destination: string,
@@ -8,33 +18,35 @@ export function sampleNativeNavigation(
 ) {
   return page.evaluate(
     ({ destinationScreen, entering }) =>
-      new Promise<
-        {
-          x: number;
-          underlayX: number;
-          headerOffset: number | null;
-          inboxHeaderVisible: boolean;
-          destinationVisible: boolean;
-          dimOpacity: number;
-        }[]
-      >((resolve, reject) => {
-        const frames: {
-          x: number;
-          underlayX: number;
-          headerOffset: number | null;
-          inboxHeaderVisible: boolean;
-          destinationVisible: boolean;
-          dimOpacity: number;
-        }[] = [];
+      new Promise<NavigationFrame[]>((resolve, reject) => {
+        const frames: NavigationFrame[] = [];
+        const listSelector = `[data-phone-navigation-screen="${destinationScreen}"]`;
+        const measureInbox = (list: HTMLElement | null) => {
+          const title = Array.from(list?.querySelectorAll("span") ?? []).find(
+            (element) => element.textContent?.trim() === "Messages"
+          );
+          const dock = list?.querySelector("[data-mobile-bottom-nav-dock]");
+          const plus = list?.querySelector('a[href="/messages/new"]');
+          if (!list || !title || !dock || !plus?.getClientRects().length)
+            return null;
+          return {
+            titleX:
+              title.getBoundingClientRect().x - list.getBoundingClientRect().x,
+            dockY: dock.getBoundingClientRect().y,
+          };
+        };
+        const checkInbox = entering && destinationScreen === "messages";
+        const initial = checkInbox
+          ? measureInbox(document.querySelector<HTMLElement>(listSelector))
+          : null;
         const deadline = performance.now() + 10000;
         const sample = () => {
           const top = document.querySelector<HTMLElement>(
             '[data-phone-navigation-screen="conversation"]'
           );
-          const underlay = document.querySelector<HTMLElement>(
-            `[data-phone-navigation-screen="${destinationScreen}"]`
-          );
+          const underlay = document.querySelector<HTMLElement>(listSelector);
           if (top && underlay) {
+            const inbox = checkInbox ? measureInbox(underlay) : null;
             const x = top.getBoundingClientRect().x;
             const header = top.querySelector<HTMLElement>(
               'button[aria-label="Back"], a[aria-label="Back to messages"]'
@@ -43,6 +55,12 @@ export function sampleNativeNavigation(
               (title) => title.textContent === "Messages"
             );
             frames.push({
+              inboxStable: Boolean(
+                initial &&
+                inbox &&
+                Math.abs(inbox.titleX - initial.titleX) < 1 &&
+                Math.abs(inbox.dockY - initial.dockY) < 1
+              ),
               x,
               underlayX: underlay.getBoundingClientRect().x,
               headerOffset: header
