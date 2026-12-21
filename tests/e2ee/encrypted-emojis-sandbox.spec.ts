@@ -248,10 +248,55 @@ test.describe("Encrypted emoji picker @medium @local-only @e2ee", () => {
     await expect(reaction).toHaveAttribute("aria-pressed", "true", {
       timeout: E2EE_SYNC_TIMEOUT_MS,
     });
-    await expect(sent.getByRole("button", { name: /:gm:.*1/u })).toBeVisible({
+    const sentReaction = sent.getByRole("button", { name: /:gm:.*1/u });
+    await expect(sentReaction).toBeVisible({
       timeout: E2EE_SYNC_TIMEOUT_MS,
     });
-    await reaction.click();
+    if (testInfo.project.use.isMobile) {
+      await sentReaction.scrollIntoViewIfNeeded();
+      const bounds = await sentReaction.boundingBox();
+      if (!bounds) throw new Error("Reaction chip must be visible");
+      const touch = await alice.context.newCDPSession(alice.page);
+      const dialog = alice.page.getByRole("dialog", { name: "Reactions" });
+      try {
+        await touch.send("Input.dispatchTouchEvent", {
+          type: "touchStart",
+          touchPoints: [
+            { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 },
+          ],
+        });
+        await expect(dialog.getByRole("link", { name: /bob/u })).toBeVisible();
+      } finally {
+        await touch.send("Input.dispatchTouchEvent", {
+          type: "touchEnd",
+          touchPoints: [],
+        });
+        await touch.detach();
+      }
+      await dialog.getByRole("button", { name: "Close", exact: true }).tap();
+      await expect(dialog).toBeHidden();
+      await expect(sentReaction).toHaveAttribute("aria-pressed", "false");
+      await reaction.tap();
+    } else {
+      const tooltip = alice.page
+        .getByRole("tooltip")
+        .filter({ hasText: "bob" });
+      await sentReaction.hover();
+      await expect(tooltip).toBeVisible();
+      await tooltip.hover();
+      await expect(tooltip).toBeVisible();
+      await alice.page.keyboard.press("Escape");
+      await expect(tooltip).toBeHidden();
+      await sentReaction.focus();
+      await expect(tooltip).toBeVisible();
+      await sentReaction.press("ArrowDown");
+      const dialog = alice.page.getByRole("dialog", { name: "Reactions" });
+      await expect(dialog.getByRole("link", { name: /bob/u })).toBeVisible();
+      await alice.page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await expect(sentReaction).toHaveAttribute("aria-pressed", "false");
+      await reaction.click();
+    }
     await expect(
       received.getByRole("button", { name: /:gm:.*1/u })
     ).toHaveCount(0);
