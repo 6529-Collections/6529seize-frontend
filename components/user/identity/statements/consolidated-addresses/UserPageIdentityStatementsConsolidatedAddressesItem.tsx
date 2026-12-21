@@ -487,7 +487,11 @@ export default function UserPageIdentityStatementsConsolidatedAddressesItem({
 
   return (
     <li className="tw-border-0">
-      <div className="tw-group/wallet-header tw-relative tw-grid tw-grid-cols-[minmax(0,1fr)_auto] tw-items-start tw-gap-x-3 tw-gap-y-2 tw-py-4 @xl/wallet:tw-grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_auto] @xl/wallet:tw-items-center @xl/wallet:tw-gap-x-6">
+      <div className="tw-group/wallet-header tw-relative tw-isolate tw-grid tw-grid-cols-[minmax(0,1fr)_auto] tw-items-start tw-gap-x-3 tw-gap-y-2 tw-py-4 @xl/wallet:tw-grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_auto] @xl/wallet:tw-items-center @xl/wallet:tw-gap-x-6">
+        <div
+          aria-hidden="true"
+          className="tw-pointer-events-none tw-absolute -tw-inset-x-3 tw-inset-y-1 -tw-z-10 tw-rounded-lg tw-transition-colors tw-duration-150 desktop-hover:group-hover/wallet-header:tw-bg-white/[0.035] motion-reduce:tw-transition-none"
+        />
         <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-2">
           <button
             type="button"
