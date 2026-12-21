@@ -58,7 +58,7 @@ describe("MemeSubscriptionRow", () => {
   it.each([
     [10, false, "Eligibility x10"],
     [null, true, "Eligibility pending"],
-    [5, true, "Estimated x5"],
+    [5, true, "Estimated airdrop ×5"],
   ] as const)(
     "displays the forecast for this row independently of the saved request",
     (count, estimate, label) => {
@@ -86,6 +86,18 @@ describe("MemeSubscriptionRow", () => {
       expect(screen.getByRole("combobox")).toHaveValue("10");
       if (estimate) {
         expect(screen.getByText("Requested", { exact: true })).toBeVisible();
+      }
+      const quantity = screen.getByRole("combobox");
+      if (estimate && count === 5) {
+        expect(quantity).toHaveAccessibleDescription(
+          "Your request is saved. Based on your current holdings, you’re on track to receive 5 of the 10."
+        );
+        expect(screen.getByRole("option", { name: "10" })).toBeEnabled();
+      } else {
+        expect(quantity).not.toHaveAttribute("aria-describedby");
+        expect(
+          screen.queryByText(/your request is saved/i)
+        ).not.toBeInTheDocument();
       }
       expect(
         screen.queryByText("/ 10", { exact: true })
@@ -202,7 +214,12 @@ describe("MemeSubscriptionRow", () => {
     expect(
       screen.getByRole("group", { name: /subscription quantity/i })
     ).toHaveTextContent("Requested 10");
-    expect(screen.getByText("Estimated x5")).toBeVisible();
+    expect(screen.getByText("Estimated airdrop ×5")).toBeVisible();
+    expect(
+      screen.getByText(
+        "Based on current holdings, the estimated airdrop is 5 of the 10 requested."
+      )
+    ).toBeVisible();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 
@@ -307,10 +324,13 @@ describe("MemeSubscriptionRow", () => {
       />,
       { requestAuth: jest.fn().mockResolvedValue({ success: true }) }
     );
-    expect(screen.getByText("Estimated x11")).toBeVisible();
+    expect(screen.getByText("Estimated airdrop ×11")).toBeVisible();
     const quantity = screen.getByRole("combobox", {
       name: /requested quantity/i,
     });
+    expect(quantity).toHaveAccessibleDescription(
+      "Your request is saved. Based on your current holdings, you’re on track to receive 11 of the 12."
+    );
     expect(quantity).toHaveValue("12");
     const options = screen.getAllByRole("option");
     expect(options).toHaveLength(12);
@@ -328,6 +348,10 @@ describe("MemeSubscriptionRow", () => {
       });
       expect(quantity).toBeEnabled();
       expect(quantity).toHaveValue("11");
+      expect(quantity).not.toHaveAttribute("aria-describedby");
+      expect(
+        screen.queryByText(/your request is saved/i)
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -514,7 +538,7 @@ describe("MemeSubscriptionRow", () => {
       />,
       { requestAuth: jest.fn().mockResolvedValue({ success: true }) }
     );
-    expect(screen.getByText("Estimated x3")).toBeVisible();
+    expect(screen.getByText("Estimated airdrop ×3")).toBeVisible();
     const toggle = screen.getByRole("switch");
     expect(toggle).toBeEnabled();
     fireEvent.click(toggle);
@@ -988,11 +1012,37 @@ describe("Upcoming quantity eligibility changes", () => {
     expect(commonApiPost).not.toHaveBeenCalled();
   });
 
+  it("allows opting out while eligibility is unavailable and blocks opting back in", async () => {
+    jest.mocked(commonApiPost).mockResolvedValue({ subscribed: false });
+    const { rerender } = render(row(10, 7, "default", false, true));
+    const toggle = screen.getByRole("switch");
+    expect(toggle).toBeEnabled();
+    expect(screen.getByRole("combobox")).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
+
+    fireEvent.click(toggle);
+    await waitFor(() => expect(toggle).not.toBeChecked());
+    expect(commonApiPost).toHaveBeenCalledWith({
+      endpoint: "subscriptions/test-key/subscription",
+      body: { contract: "0x123", token_id: 558, subscribed: false },
+    });
+    expect(toggle).toBeDisabled();
+    fireEvent.click(toggle);
+    expect(commonApiPost).toHaveBeenCalledTimes(1);
+
+    rerender(row(10, 7));
+    expect(toggle).toBeEnabled();
+  });
+
   it("uses the compact disabled appearance while saving without dropping focus", async () => {
     const update = createDeferredPromise<{ count: number }>();
     jest.mocked(commonApiPost).mockReturnValue(update.promise);
     render(row(10, 7, "compact"));
-    const selector = screen.getByRole("combobox");
+    const selector = screen.getByRole("combobox", {
+      name: "Select subscription quantity for The Memes #558",
+    });
     act(() => selector.focus());
     fireEvent.change(selector, { target: { value: "9" } });
 

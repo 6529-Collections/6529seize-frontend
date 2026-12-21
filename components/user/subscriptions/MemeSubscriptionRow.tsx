@@ -1,8 +1,8 @@
 "use client";
 
 import "@/i18n/namespaces/profile-display";
-
 import "@/i18n/namespaces/subscription-rollover";
+
 import {
   getDropdownTriggerClasses,
   getEmbeddedDropdownClasses,
@@ -39,6 +39,10 @@ import {
 import { Tooltip } from "react-tooltip";
 import Link from "next/link";
 import MintingTodayLabel from "./MintingTodayLabel";
+import {
+  ReadOnlySubscriptionQuantity,
+  ReadOnlySubscriptionStatus,
+} from "./ReadOnlyMemeSubscription";
 import SubscriptionHeaderLinks, {
   SubscriptionBalanceLabel,
 } from "./SubscriptionHeaderLinks";
@@ -58,24 +62,6 @@ function isOverEligibility(error: unknown): boolean {
     /^Eligibility count for Meme #\d+ is \d+\. You cannot increase the subscription count beyond this limit\.$/.test(
       message
     )
-  );
-}
-
-function ReadOnlySubscriptionStatus({
-  subscribed,
-}: Readonly<{ subscribed: boolean }>) {
-  const locale = useBrowserLocale();
-  return (
-    <span
-      className={`tw-inline-flex tw-items-center tw-whitespace-nowrap tw-text-sm tw-font-normal tw-leading-5 max-md:tw-text-xs max-md:tw-leading-[17px] ${subscribed ? "tw-text-emerald-300" : "tw-text-iron-400"}`}
-    >
-      {t(
-        locale,
-        subscribed
-          ? "subscriptions.upcoming.subscribed"
-          : "subscriptions.upcoming.notSubscribed"
-      )}
-    </span>
   );
 }
 
@@ -115,7 +101,7 @@ export default function MemeSubscriptionRow(
     : props.eligibilityCount;
   const requestLimit = Math.max(props.eligibilityCount, rowEligibility);
   const forecastMessage = props.subscription.eligibility_is_estimate
-    ? "subscriptions.upcoming.estimatedEligibility"
+    ? "subscriptions.upcoming.estimatedAirdrop"
     : "subscriptions.settings.eligibilityBadge";
   const forecastLabel =
     typeof forecastEligibility === "number"
@@ -152,6 +138,14 @@ export default function MemeSubscriptionRow(
       ? savedEdit.count
       : subscribedCount;
   const selectedCount = pendingCount ?? savedCount;
+  const showEstimateExplanation =
+    hasForecast &&
+    props.subscription.eligibility_is_estimate === true &&
+    typeof forecastEligibility === "number" &&
+    savedCount > forecastEligibility &&
+    subscribed &&
+    !props.minting_today;
+  const estimateExplanationId = `${id}-estimate-explanation`;
   const countOptions = useMemo(
     () => Array.from({ length: requestLimit }, (_, i) => i + 1),
     [requestLimit]
@@ -174,9 +168,9 @@ export default function MemeSubscriptionRow(
   const isEditingBlocked = isSubmitting || props.eligibilityBlocked === true;
   const isToggleDisabled =
     props.readonly ||
-    isEditingBlocked ||
+    isSubmitting ||
     props.minting_today ||
-    (!subscribed && requestLimit < 1);
+    (!subscribed && (props.eligibilityBlocked === true || requestLimit < 1));
   const finalWithMetadata = useMemo(() => {
     if (
       !props.first ||
@@ -357,28 +351,13 @@ export default function MemeSubscriptionRow(
 
     if (props.readonly && !isCompact) {
       return (
-        <span
-          role="group"
-          aria-label={t(locale, "subscriptions.upcoming.quantity", {
-            title: props.title,
-            token: formatInteger(locale, props.subscription.token_id),
-          })}
-          className="tw-inline-flex tw-shrink-0 tw-items-center tw-gap-1 tw-whitespace-nowrap tw-text-sm tw-font-normal tw-tabular-nums tw-leading-5 max-md:tw-text-xs max-md:tw-leading-[17px]"
-        >
-          {showRequestedQuantity && (
-            <span className="tw-text-iron-400">
-              {t(locale, "subscriptions.upcoming.requestedQuantity")}{" "}
-            </span>
-          )}
-          <span className="tw-font-normal tw-text-iron-100">
-            {formatInteger(locale, displayedCount)}
-          </span>{" "}
-          {showLimit && (
-            <span className="tw-text-iron-500">
-              / {formatInteger(locale, props.eligibilityCount)}
-            </span>
-          )}
-        </span>
+        <ReadOnlySubscriptionQuantity
+          title={props.title}
+          tokenId={props.subscription.token_id}
+          count={displayedCount}
+          requested={showRequestedQuantity}
+          limit={showLimit ? props.eligibilityCount : undefined}
+        />
       );
     }
 
@@ -407,10 +386,13 @@ export default function MemeSubscriptionRow(
             className={
               isCompact
                 ? SUBSCRIPTION_COUNT_SELECT_CLASS
-                : `${getEmbeddedDropdownClasses({ height: "subscription", y: 0, left: 10, right: 24, text: "meta" })} tw-w-12 tw-rounded-lg aria-disabled:tw-cursor-not-allowed aria-disabled:tw-opacity-40 disabled:tw-opacity-40 [color-scheme:dark]`
+                : `${getEmbeddedDropdownClasses({ height: "subscription", y: 0, left: 10, right: 24, text: "meta" })} tw-w-12 tw-rounded-lg [color-scheme:dark] aria-disabled:tw-cursor-not-allowed aria-disabled:tw-opacity-40 disabled:tw-opacity-40`
             }
             value={displayedCount}
             disabled={isCountSelectDisabled}
+            aria-describedby={
+              showEstimateExplanation ? estimateExplanationId : undefined
+            }
             aria-disabled={isCountSelectBlocked || undefined}
             onFocus={() => setCountFocused(true)}
             onBlur={() => setCountFocused(false)}
@@ -426,6 +408,7 @@ export default function MemeSubscriptionRow(
                   })
                 : t(locale, "subscriptions.upcoming.selectQuantity", {
                     title: props.title,
+                    token: formatInteger(locale, props.subscription.token_id),
                   })
             }
           >
@@ -613,6 +596,20 @@ export default function MemeSubscriptionRow(
       })
     : "";
 
+  const stackMobileOwnerControls = showEstimateExplanation && !props.readonly;
+  const defaultMobileTitlePlacement = props.readonly
+    ? ""
+    : "max-md:tw-col-span-full max-md:@[220px]/drop-row:tw-col-span-1";
+  const mobileTitlePlacement = stackMobileOwnerControls
+    ? "max-md:tw-col-span-full"
+    : defaultMobileTitlePlacement;
+  const mobileControlsLayout = props.readonly
+    ? "max-md:tw-flex-col-reverse max-md:tw-items-end max-md:tw-gap-0 max-md:tw-text-xs max-md:tw-leading-[17px]"
+    : "max-md:tw-col-start-1 max-md:tw-row-start-3 max-md:tw-justify-self-start max-md:@[220px]/drop-row:tw-col-start-2 max-md:@[220px]/drop-row:tw-row-start-1 max-md:@[220px]/drop-row:tw-justify-self-end";
+  const mobileControlsPlacement = stackMobileOwnerControls
+    ? "max-md:tw-col-start-1 max-md:tw-row-start-3 max-md:tw-justify-self-start"
+    : mobileControlsLayout;
+
   return (
     <div className="tw-px-4 tw-py-4 md:tw-px-5 md:tw-py-5">
       <div className="tw-flex tw-min-w-0 tw-flex-row tw-items-start tw-gap-3 md:tw-items-center md:tw-gap-5">
@@ -692,7 +689,7 @@ export default function MemeSubscriptionRow(
             </div>
           )}
           <span
-            className={`tw-col-start-1 tw-row-start-1 tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-1.5 tw-text-[15px] tw-font-medium tw-tabular-nums tw-leading-5 md:tw-row-start-2 md:tw-text-sm md:tw-font-normal md:tw-text-iron-400 ${subscribed ? "tw-text-iron-100" : "tw-text-iron-300"} ${props.readonly ? "" : "max-md:tw-col-span-full max-md:@[220px]/drop-row:tw-col-span-1"}`}
+            className={`tw-col-start-1 tw-row-start-1 tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-1.5 tw-text-[15px] tw-font-medium tw-tabular-nums tw-leading-5 md:tw-row-start-2 md:tw-text-sm md:tw-font-normal md:tw-text-iron-400 ${subscribed ? "tw-text-iron-100" : "tw-text-iron-300"} ${mobileTitlePlacement}`}
           >
             <Link
               href={`/the-memes/${props.subscription.token_id}`}
@@ -718,7 +715,7 @@ export default function MemeSubscriptionRow(
             )}
           </span>
           <div
-            className={`tw-col-start-2 tw-row-start-1 tw-flex tw-shrink-0 tw-items-center tw-justify-end tw-gap-2 tw-self-center tw-justify-self-end md:tw-row-span-2 md:tw-gap-3 ${props.readonly ? "max-md:tw-flex-col-reverse max-md:tw-items-end max-md:tw-gap-0 max-md:tw-text-xs max-md:tw-leading-[17px]" : "max-md:tw-col-start-1 max-md:tw-row-start-3 max-md:tw-justify-self-start max-md:@[220px]/drop-row:tw-col-start-2 max-md:@[220px]/drop-row:tw-row-start-1 max-md:@[220px]/drop-row:tw-justify-self-end"}`}
+            className={`tw-col-start-2 tw-row-start-1 tw-flex tw-shrink-0 tw-items-center tw-justify-end tw-gap-2 tw-self-center tw-justify-self-end md:tw-row-span-2 md:tw-gap-3 ${mobileControlsPlacement}`}
           >
             {!props.readonly &&
               !props.controlsLoading &&
@@ -730,6 +727,23 @@ export default function MemeSubscriptionRow(
               )}
             {controls}
           </div>
+          {showEstimateExplanation && (
+            <p
+              id={estimateExplanationId}
+              className="tw-col-span-full tw-mb-0 tw-mt-1 tw-text-meta tw-font-normal tw-leading-5 tw-text-iron-400"
+            >
+              {t(
+                locale,
+                props.readonly
+                  ? "subscriptions.upcoming.visitorRequestAboveEstimate"
+                  : "subscriptions.upcoming.savedRequestAboveEstimate",
+                {
+                  count: formatInteger(locale, forecastEligibility),
+                  requested: formatInteger(locale, savedCount),
+                }
+              )}
+            </p>
+          )}
           {allocationDetails && props.minting_today && (
             <button
               type="button"

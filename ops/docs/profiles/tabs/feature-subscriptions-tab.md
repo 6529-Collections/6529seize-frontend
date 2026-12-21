@@ -373,8 +373,9 @@ On the web and Android, the tab appears after the page loads.
   - subscribed rows without a separate eligibility badge show selected
     quantity / current eligibility, such as `2 / 2`. During the season
     opening, cards 1–3 show the previous-season eligibility beside the card
-    title. Later cards show a current-season estimate beside the title and
-    label the quantity `Requested`
+    title. Later cards show `Estimated airdrop` beside the title and label
+    the quantity `Requested`. If the saved request exceeds the estimate, the
+    row explains how many of the requested editions the estimate covers
   - the estimate uses complete sets of the current season's released, indexed
     cards. It updates when holdings are refreshed and is pending until the
     first card's holdings are indexed. If card 4 is next and holdings for

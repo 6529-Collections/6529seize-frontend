@@ -390,8 +390,13 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     forecast = 5;
     await loadSubscriptions();
     await expect(
-      upcoming.getByText("Estimated x5", { exact: true })
+      upcoming.getByText("Estimated airdrop ×5", { exact: true })
     ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    const estimateExplanation = upcoming.getByText(
+      "Based on current holdings, the estimated airdrop is 5 of the 10 requested.",
+      { exact: true }
+    );
+    await expect(estimateExplanation).toBeVisible();
     await expect(
       upcoming.getByText("Requested", { exact: true })
     ).toBeVisible();
@@ -401,6 +406,15 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     await expectNoHorizontalOverflow(page);
 
     await page.setViewportSize({ width: 390, height: 900 });
+    await expect(estimateExplanation).toBeVisible();
+    const visitorControls = upcoming
+      .getByRole("group", {
+        name: "Subscription quantity for The Memes #598",
+      })
+      .locator("..");
+    await expect(visitorControls).toBeVisible();
+    await expect(visitorControls).toHaveCSS("flex-direction", "column-reverse");
+    await expectNoHorizontalOverflow(page);
     await page
       .getByRole("button", { name: "Minting settings", exact: true })
       .click();
@@ -413,7 +427,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     forecast = 7;
     await loadSubscriptions();
     await expect(
-      upcoming.getByText("Estimated x7", { exact: true })
+      upcoming.getByText("Estimated airdrop ×7", { exact: true })
     ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     await expect(
       upcoming.getByText("Eligibility x10", { exact: true })
@@ -430,6 +444,10 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
       editionPreference.getByText("Eligibility x5", { exact: true })
     ).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     await expect(editionPreference.getByText(/Card 4 onward/)).toHaveCount(0);
+    const estimateExplanations = upcoming.getByText(
+      /estimated airdrop is|on track to receive/
+    );
+    await expect(estimateExplanations).toHaveCount(0);
     await expect(
       upcoming.getByText("Eligibility x10", { exact: true })
     ).toBeVisible();
@@ -466,6 +484,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
       exact: true,
     });
     await expect(cardFour).toHaveValue("10", { timeout: RESPONSE_TIMEOUT_MS });
+    await expect(estimateExplanations).toHaveCount(0);
     await expect(cardFour.getByRole("option", { name: "10" })).toBeDisabled();
     expect(writes).toEqual([]);
     await expectNoHorizontalOverflow(page);
@@ -1094,7 +1113,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
             const controls =
               grid.querySelector('[role="switch"]')?.closest("label")
                 ?.parentElement ??
-              grid.querySelector('[role="group"]')?.parentElement;
+              grid.querySelector("fieldset")?.parentElement;
             const dateRect = date.getBoundingClientRect();
             const metadataRect = metadata.getBoundingClientRect();
             const controlRect = controls!.getBoundingClientRect();
@@ -1272,7 +1291,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
               const grid = button.parentElement!;
               const name = grid.querySelector("a")!.getBoundingClientRect();
               const controls = grid
-                .querySelector('[role="group"]')!
+                .querySelector("fieldset")!
                 .parentElement!.getBoundingClientRect();
               const more = button.getBoundingClientRect();
               return {
