@@ -71,7 +71,9 @@ export function captureWaveAuthorPosition(
 ): WaveReadingPosition | null {
   if (!(target instanceof Element)) return null;
   const author = target.closest("a[data-wave-author-link]");
-  const row = author?.closest(`[${DROP_SERIAL_ATTRIBUTE}]`);
+  // Expanded replies belong to the parent list row. Only that row has a
+  // drop-<serial> target when the chat reopens with threads collapsed.
+  const row = author?.closest(`[id^="drop-"][${DROP_SERIAL_ATTRIBUTE}]`);
   const container = row?.closest(`[${WAVE_DROPS_SCROLL_CONTAINER_ATTRIBUTE}]`);
   if (
     !row ||

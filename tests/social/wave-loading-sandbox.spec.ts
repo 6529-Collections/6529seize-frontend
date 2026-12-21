@@ -2047,25 +2047,30 @@ test.describe("Back from a Wave author profile", () => {
       });
       await expect(post(20)).toBeInViewport({ timeout: 30000 });
       await expect(page).toHaveURL(new RegExp(`/waves/${WAVE}$`));
-      const chat = page.locator("[data-wave-drops-scroll-container]").first();
-      const row = chat.locator("#drop-20");
-      const author = row.locator("[data-wave-drop-author-name] a").first();
+      const chatRow = (serial: number) =>
+        page
+          .getByRole("region", { name: "Wave chat file upload area" })
+          .locator(`#drop-${serial}`);
+      const row = chatRow(20);
+      const author = row.getByRole("link", { name: "playwright", exact: true });
       await expect(author).toBeInViewport();
-      // Move the reader away from the original link's centered position.
-      await author.focus();
-      await page.keyboard.press("Shift");
-      await chat.evaluate((element) => {
-        element.scrollBy({ top: -60, behavior: "instant" });
+      // Keydown releases the shared link's anchor without scrolling the page.
+      await author.press("Shift");
+      await row.evaluate((element) => {
+        element
+          .closest("[data-wave-drops-scroll-container]")
+          ?.scrollBy({ top: -60, behavior: "instant" });
       });
       await expect(author).toBeInViewport();
       const top = () =>
         row.evaluate((element) => element.getBoundingClientRect().top);
       const before = await top();
-      const profile = await author.getAttribute("href");
-      expect(profile).toBeTruthy();
+      const profile = await author.evaluate(
+        (link) => new URL(link.getAttribute("href")!, document.baseURI).pathname
+      );
       await author.click();
       await expect.poll(() => new URL(page.url()).pathname).toBe(profile);
-      await expect(chat).toBeHidden();
+      await expect(row).toBeHidden();
       if (native) {
         await page.getByRole("button", { name: "Back", exact: true }).click();
       } else {
@@ -2076,7 +2081,7 @@ test.describe("Back from a Wave author profile", () => {
       await expect
         .poll(async () => Math.abs((await top()) - before))
         .toBeLessThan(12);
-      await chat.locator("#drop-21").evaluate((element) => {
+      await chatRow(21).evaluate((element) => {
         (element as HTMLElement).style.minHeight = "900px";
       });
       await expect

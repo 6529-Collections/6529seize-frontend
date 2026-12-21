@@ -86,6 +86,7 @@ describe("captureWaveAuthorPosition", () => {
       ],
     });
     const row = container.firstElementChild!;
+    row.id = "drop-42";
     row.innerHTML =
       "<a data-wave-author-link><span>Author</span></a><a>Other link</a>";
     expect(
@@ -96,6 +97,13 @@ describe("captureWaveAuthorPosition", () => {
       offset: 45,
     });
     expect(captureWaveAuthorPosition("wave", row.lastElementChild)).toBeNull();
+    const reply = document.createElement("li");
+    reply.setAttribute(DROP_SERIAL_ATTRIBUTE, "44");
+    reply.innerHTML = "<a data-wave-author-link>Reply author</a>";
+    row.appendChild(reply);
+    expect(
+      captureWaveAuthorPosition("wave", reply.firstElementChild)?.serialNo
+    ).toBe(42);
     container.scrollTop = 0;
     expect(
       captureWaveAuthorPosition("wave", row.querySelector("span"))

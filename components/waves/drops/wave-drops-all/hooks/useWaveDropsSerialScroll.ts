@@ -471,7 +471,7 @@ export const useWaveDropsSerialScroll = ({
 
   const hasDrops = (waveMessages?.drops.length ?? 0) > 0;
   useEffect(() => {
-    if (request.offset === undefined) return;
+    if (!hasDrops || request.offset === undefined) return;
     const container = scrollContainerRef.current;
     if (!container) return;
     // A reader can move on while the older page is still loading.
@@ -484,7 +484,7 @@ export const useWaveDropsSerialScroll = ({
       });
     }
     return () => controller.abort();
-  }, [cancelSerialScroll, request.offset, scrollContainerRef]);
+  }, [cancelSerialScroll, hasDrops, request.offset, scrollContainerRef]);
 
   useEffect(() => {
     // The target request is synchronized with the committed chat DOM. The
