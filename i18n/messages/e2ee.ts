@@ -259,7 +259,7 @@ export const E2EE_MESSAGES = {
 
   "e2ee.list.subtitle": "End-to-end encrypted chats on this device.",
   "e2ee.list.loading": "Loading encrypted chats…",
-  "e2ee.list.unavailable": "Chat list unavailable",
+  "e2ee.list.waiting": "Waiting for encrypted chats to sync to this device…",
   "e2ee.list.delayed": "Encrypted chats are taking longer to sync",
   "e2ee.list.error": "Couldn’t load encrypted chats.",
   "e2ee.list.awaitingInvitation.title":
@@ -302,7 +302,6 @@ export const E2EE_MESSAGES = {
   "e2ee.list.label": "Encrypted chats",
 
   "e2ee.new.title": "New encrypted chat",
-  "e2ee.new.loading": "Loading new message form…",
   "e2ee.new.description":
     "Choose who to chat with. Only the people in the chat can read it.",
   "e2ee.new.searchLabel": "Search people",

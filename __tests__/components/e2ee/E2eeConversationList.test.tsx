@@ -678,13 +678,13 @@ describe("encrypted conversation list", () => {
         </E2eeTestProvider>
       );
       const { rerender } = render(inbox(blocked));
-      expect(screen.getByText("Chat list unavailable")).toBeVisible();
+      expect(screen.getByText("Unavailable", { exact: true })).toBeVisible();
       expect(
         screen.queryByRole("list", { name: "Encrypted chats" })
       ).toBeNull();
 
       rerender(inbox(contextFor(createFakeE2eeEngine({ conversations }))));
-      expect(screen.queryByText("Chat list unavailable")).toBeNull();
+      expect(screen.queryByText("Unavailable", { exact: true })).toBeNull();
       expect(
         screen.getByRole("list", { name: "Encrypted chats" })
       ).toBeVisible();
