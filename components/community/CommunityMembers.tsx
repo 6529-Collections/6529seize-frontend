@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/network-browse";
 import type { CommunityMembersQuery } from "@/app/network/page";
 import { useAuth } from "@/components/auth/Auth";
 import { NETWORK_PAGE_TITLE_CLASSES } from "@/components/network/networkPageLayoutClasses";
@@ -67,6 +68,7 @@ function NetworkHeaderActionButton({
   readonly label: string;
   readonly onClick: () => void;
 }) {
+  const locale = useBrowserLocale();
   const hasHydrated = useHasHydrated();
   const buttonClassName = [
     "tw-group tw-relative tw-inline-flex tw-items-center tw-justify-center tw-gap-1.5 tw-rounded-lg tw-border-0 tw-text-xs tw-font-semibold tw-transition tw-duration-200 tw-ease-out focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-primary-400/40 focus-visible:tw-ring-primary-400",
@@ -84,7 +86,9 @@ function NetworkHeaderActionButton({
       disabled={!hasHydrated}
       className={buttonClassName}
       onClick={onClick}
-      aria-label={active ? `${label} (active)` : label}
+      aria-label={
+        active ? t(locale, "network.actions.active", { label }) : label
+      }
       aria-haspopup={hasPopup ? "dialog" : undefined}
       aria-expanded={hasPopup ? expanded : undefined}
     >
@@ -417,7 +421,7 @@ export default function CommunityMembers() {
       <div className="tw-flex tw-items-center tw-justify-between tw-gap-2">
         <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-2">
           <h1 className={`${NETWORK_PAGE_TITLE_CLASSES} tw-flex-shrink-0`}>
-            Network
+            {t(locale, "titleContext.routes.network")}
           </h1>
           <div className="tw-flex tw-flex-shrink-0 tw-items-center tw-gap-1 tw-rounded-lg tw-bg-iron-900/75 tw-p-1 tw-shadow-lg tw-shadow-black/30 tw-ring-1 tw-ring-inset tw-ring-white/10">
             <NetworkHeaderActionButton
@@ -455,7 +459,9 @@ export default function CommunityMembers() {
               label={t(locale, "network.actions.openNerd")}
               onClick={goToNerd}
             >
-              <span className="tw-whitespace-nowrap">Nerd view</span>
+              <span className="tw-whitespace-nowrap">
+                {t(locale, "networkBrowse.members.nerdViewLabel")}
+              </span>
               <ChevronRightIcon className="-tw-mr-0.5 tw-h-3.5 tw-w-3.5 tw-flex-shrink-0 tw-text-iron-500 tw-transition tw-duration-200 tw-ease-out group-hover:tw-translate-x-0.5 group-hover:tw-text-iron-200" />
             </NetworkHeaderActionButton>
           </div>
@@ -512,7 +518,7 @@ export default function CommunityMembers() {
       </MobileWrapperDialog>
 
       <MobileWrapperDialog
-        title="Sort"
+        title={t(locale, "rememes.sorting.filterLabel")}
         isOpen={mobileSortOpen}
         onClose={() => setMobileSortOpen(false)}
         noPadding

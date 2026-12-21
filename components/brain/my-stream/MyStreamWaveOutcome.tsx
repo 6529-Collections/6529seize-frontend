@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import type { FC } from "react";
 import { useMemo, useRef } from "react";
 import type { ApiWave } from "@/generated/models/ApiWave";
@@ -14,6 +17,7 @@ interface MyStreamWaveOutcomeProps {
 }
 
 const MyStreamWaveOutcome: FC<MyStreamWaveOutcomeProps> = ({ wave }) => {
+  const locale = useBrowserLocale();
   // Get the pre-calculated style from LayoutContext
   const { outcomeViewStyle } = useLayout();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -58,7 +62,7 @@ const MyStreamWaveOutcome: FC<MyStreamWaveOutcomeProps> = ({ wave }) => {
       )}
       {!isInitialLoading && !errorMessage && !hasOutcomes && !isFetching && (
         <div className="tw-px-[13px] tw-text-sm tw-text-iron-500 sm:tw-px-[21px]">
-          No outcomes to show.
+          {t(locale, "waves.streamControls.outcomes.emptyState")}
         </div>
       )}
       {hasOutcomes && (

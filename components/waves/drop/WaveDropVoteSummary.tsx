@@ -6,10 +6,7 @@ import clsx from "clsx";
 import type { RefObject } from "react";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
 import Button from "@/components/utils/button/Button";
-import {
-  WAVE_VOTING_LABELS,
-  WAVE_VOTE_STATS_LABELS,
-} from "@/helpers/waves/waves.constants";
+import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -114,7 +111,7 @@ export const WaveDropVoteSummary = ({
       {shouldShowUserVote && (
         <div className="tw-flex tw-items-baseline tw-gap-1 tw-border-y-0 tw-border-l tw-border-r-0 tw-border-solid tw-border-white/5 tw-px-4">
           <span className="tw-text-sm tw-font-normal tw-text-iron-500 sm:tw-text-base">
-            {WAVE_VOTE_STATS_LABELS.YOUR_VOTES}:
+            {t(locale, "waves.myVotes.yourVotes")}:
           </span>
           <span
             className={`tw-text-sm tw-font-semibold sm:tw-text-base ${
@@ -140,7 +137,7 @@ export const WaveDropVoteSummary = ({
           size="md"
           className={isBar ? "tw-min-h-11 tw-shrink-0" : undefined}
         >
-          Vote
+          {t(locale, "waves.myVotes.vote")}
         </Button>
       )}
     </div>

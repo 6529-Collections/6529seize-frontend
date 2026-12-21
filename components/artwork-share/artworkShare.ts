@@ -8,7 +8,7 @@ import {
   MEMES_CONTRACT,
   NEXTGEN_CONTRACT,
 } from "@/constants/constants";
-import type { SupportedLocale } from "@/i18n/locales";
+import type { MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
 export interface ArtworkShareDetails {
@@ -46,7 +46,7 @@ export function getArtworkExportUrl(
 
 export function getArtworkCaption(
   artwork: ArtworkShareDetails,
-  locale: SupportedLocale
+  locale: MessageLocale
 ): string {
   const artist = artwork.artist?.trim();
   return t(

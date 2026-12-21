@@ -1,4 +1,9 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/emma";
 export default function DistributionPlanToolPlansNoPlans() {
+  const locale = useBrowserLocale();
+
   return (
     <div className="tw-mt-24 tw-text-center">
       <svg
@@ -15,11 +20,11 @@ export default function DistributionPlanToolPlansNoPlans() {
           strokeLinejoin="round"
         />
       </svg>
-      <p className="tw-mt-2 tw-text-lg tw-text-iron-50 tw-font-medium tw-mb-0">
-        No plan
+      <p className="tw-mb-0 tw-mt-2 tw-text-lg tw-font-medium tw-text-iron-50">
+        {t(locale, "emma.noPlanStatus")}
       </p>
-      <p className="tw-mt-2 tw-text-sm tw-font-light tw-text-iron-400 tw-mb-0">
-        Get started by creating a new distribution plan.
+      <p className="tw-mb-0 tw-mt-2 tw-text-sm tw-font-light tw-text-iron-400">
+        {t(locale, "emma.createDistributionPlanPrompt")}
       </p>
     </div>
   );

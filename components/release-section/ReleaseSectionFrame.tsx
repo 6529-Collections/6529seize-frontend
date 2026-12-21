@@ -3,11 +3,8 @@ import type { ReactNode } from "react";
 
 import { ABOUT_PAGE_SURFACE_CLASS_NAME } from "@/components/about/AboutLayout";
 import { ValidatorPageHeader } from "@/components/validator-page/ValidatorPageFrame";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
-
-// Rendered on the server, in the locale the server renders.
-const LOCALE = DEFAULT_LOCALE;
 
 /** One entry of a release section's menu. */
 export type ReleaseSectionLink<Section extends string> = {
@@ -31,6 +28,7 @@ export type ReleaseSectionPageProps<Section extends string> = {
  * notice, then the page.
  */
 export default function ReleaseSectionFrame<Section extends string>({
+  locale = DEFAULT_LOCALE,
   navLabel,
   links,
   current,
@@ -40,6 +38,7 @@ export default function ReleaseSectionFrame<Section extends string>({
   notice,
   children,
 }: ReleaseSectionPageProps<Section> & {
+  readonly locale?: MessageLocale;
   readonly navLabel: MessageKey;
   readonly links: readonly ReleaseSectionLink<Section>[];
   readonly notice: ReactNode;
@@ -49,7 +48,7 @@ export default function ReleaseSectionFrame<Section extends string>({
       className={`tailwind-scope ${ABOUT_PAGE_SURFACE_CLASS_NAME} tw-text-iron-300`}
     >
       <div className="tw-mx-auto tw-w-full tw-max-w-4xl tw-px-4 tw-pb-20 tw-pt-6 sm:tw-px-6 sm:tw-pt-10 lg:tw-px-8">
-        <nav aria-label={t(LOCALE, navLabel)} className="tw-mb-8 sm:tw-mb-10">
+        <nav aria-label={t(locale, navLabel)} className="tw-mb-8 sm:tw-mb-10">
           <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-2 tw-p-0">
             {links.map((link) => {
               const isCurrent = link.key === current;
@@ -64,7 +63,7 @@ export default function ReleaseSectionFrame<Section extends string>({
                         : "tw-border-white/10 tw-bg-transparent tw-text-iron-400 hover:tw-border-white/20 hover:tw-text-iron-100"
                     }`}
                   >
-                    {t(LOCALE, link.label)}
+                    {t(locale, link.label)}
                   </Link>
                 </li>
               );

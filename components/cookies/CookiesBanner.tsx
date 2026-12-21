@@ -1,4 +1,6 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 
 import { usePathname } from "next/navigation";
 import { useCookieConsent } from "./CookieConsentContext";
@@ -8,6 +10,8 @@ import useDeviceInfo from "@/hooks/useDeviceInfo";
 import useIsMobileDevice from "@/hooks/isMobileDevice";
 
 export default function CookiesBanner() {
+  const locale = useBrowserLocale();
+
   const { isApp, isAppleMobile } = useDeviceInfo();
   const isMobile = useIsMobileDevice();
   const pathname = usePathname() ?? "";
@@ -40,19 +44,23 @@ export default function CookiesBanner() {
           className="tw-border-0 tw-bg-[rgb(34,34,34)] tw-px-2.5 tw-py-[5px] tw-text-white tw-transition-transform tw-duration-300 tw-ease-in-out hover:tw-scale-[1.02] hover:tw-bg-[#208359] hover:tw-text-white"
           onClick={consent}
         >
-          Accept
+          {t(locale, "interface.actionAccept")}
         </button>
         <button
           className="tw-border-0 tw-bg-transparent tw-text-[rgb(34,34,34)] tw-no-underline hover:tw-text-[rgb(100,100,100)]"
           onClick={reject}
         >
-          <span className="tw-text-sm">Reject Non-Essential</span>
+          <span className="tw-text-sm">
+            {t(locale, "interface.actionRejectNonEssential")}
+          </span>
         </button>
         <Link
           className="tw-border-0 tw-bg-transparent tw-text-[rgb(34,34,34)] tw-no-underline hover:tw-text-[rgb(100,100,100)]"
           href="/about/cookie-policy"
         >
-          <span className="tw-text-sm">Learn more</span>
+          <span className="tw-text-sm">
+            {t(locale, "interface.actionLearnMore")}
+          </span>
         </Link>
       </span>
     </div>

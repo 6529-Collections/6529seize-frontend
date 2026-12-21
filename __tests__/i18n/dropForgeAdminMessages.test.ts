@@ -15,6 +15,12 @@ it("keeps airdrop policies and contract admin copy out of the shared dictionary"
   }
 });
 
+// Exercise English fallback with the optional sitewide overlays absent.
+// sitewideMessages.test.ts checks the real overlays against the live registry.
+jest.mock("@/i18n/catalogs/sitewide/fr-FR.json", () => ({}));
+jest.mock("@/i18n/catalogs/sitewide/es-ES.json", () => ({}));
+jest.mock("@/i18n/catalogs/sitewide/de-DE.json", () => ({}));
+
 it.each(SUPPORTED_LOCALES)(
   "keeps admin copy and accessible names available in %s",
   (locale) => {

@@ -201,12 +201,11 @@ const RAW_SHA256_CID = /^0x01551220[0-9a-f]{64}$/;
 /**
  * WAVE_POLICY_REPLACE (0x0502) as the website writes it for a moved wave's
  * settings (`settingsOps.ts`): the wave's own scope, so every field of a
- * decision's scope is zero or absent, the controller stays, and a new wave
- * document under a raw sha2-256 CID. The wave's three groups are signed as
- * they are; the browser page checks, from 6529 Network data, that they and
- * the wave's version are the wave's own and shows what the new document
- * changes before it offers to sign. 6529 Desktop, which reads no chain
- * state, applies the rest.
+ * decision's scope is zero or absent, the controller stays, and the wave
+ * document uses a raw sha2-256 CID. Desktop checks the request shape.
+ * The browser checks the actual wave. It accepts either a document edit
+ * with unchanged groups or the current admin group for chat with the
+ * same document, read group and admin group.
  */
 export function wavePolicyReplace(body: Json): BodyResult {
   const waveId = word(body["waveId"]);

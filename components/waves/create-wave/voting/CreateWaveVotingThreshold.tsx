@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-creation-settings";
 import type { ChangeEvent } from "react";
 import { CheckIcon, ChevronRightIcon } from "@heroicons/react/24/solid";
 import { parsePositiveWholeNumberInput } from "../utils/positiveWholeNumberInput";
@@ -38,6 +41,7 @@ export default function CreateWaveVotingThreshold({
   readonly error: boolean;
   readonly setThreshold: (threshold: number | null) => void;
 }) {
+  const locale = useBrowserLocale();
   const onThresholdChange = (e: ChangeEvent<HTMLInputElement>) => {
     setThreshold(parsePositiveWholeNumberInput(e.target.value));
   };
@@ -50,17 +54,14 @@ export default function CreateWaveVotingThreshold({
   return (
     <VotingSettingBox
       errorId={errorId}
-      errorMessage="Enter an approval threshold greater than 0."
+      errorMessage={t(locale, "waveCreationSettings.approvalThresholdMinError")}
       hasError={error}
       helpId={helpId}
       helpText={
-        <>
-          A drop is approved when its vote score reaches this number. Example:
-          50 means the drop needs a score of 50 to win.
-        </>
+        <>{t(locale, "waveCreationSettings.approvalThresholdExplanation")}</>
       }
       inputId={inputId}
-      label="Approval threshold"
+      label={t(locale, "waves.creationSettings.vote.approvalThresholdLabel")}
     >
       <ApprovalThresholdPreview />
       <input

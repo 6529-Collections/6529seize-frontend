@@ -6,9 +6,11 @@ import { useCreateWaveSubmission } from "@/components/waves/create-wave/hooks/us
 import { getAdminGroupId } from "@/components/waves/create-wave/services/waveGroupService";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
 import { commonApiPost } from "@/services/api/common-api";
+import { fetchGroupById } from "@/services/api/groups-api";
 import { validateWaveGroups } from "@/services/api/wave-group-validation-api";
 import type { CreateWaveConfig } from "@/types/waves.types";
 
+jest.mock("@/services/api/groups-api", () => ({ fetchGroupById: jest.fn() }));
 const mockCreate = jest.fn();
 const mockSubmitGroup = jest.fn();
 const mockRouter = { push: jest.fn(), replace: jest.fn() };
@@ -139,6 +141,87 @@ beforeEach(() => {
 });
 
 describe("Create Wave once new waves are made on the 6529 Network", () => {
+  it.each(["canView", "canChat", "admin"])(
+    "refuses a restored site-only %s before sending any Network request",
+    async (role) => {
+      (fetchGroupById as jest.Mock).mockResolvedValueOnce({
+        id: "members",
+        visible: true,
+        is_private: false,
+        stays_on_site: true,
+      });
+      const { result } = render({
+        config: { ...config, groups: { ...config.groups, [role]: "members" } },
+      });
+      await act(() => result.current.onComplete());
+      expect(mockCreate).not.toHaveBeenCalled();
+      expect(commonApiPost).not.toHaveBeenCalled();
+      expect(setToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: expect.stringContaining("existing Network group"),
+        })
+      );
+      expect(result.current.submitting).toBe(false);
+    }
+  );
+  it.each(["canView", "canChat", "admin"])(
+    "does not submit a saved %s matching 134 identities from NFT ownership and one inclusion",
+    async (role) => {
+      const group = {
+        id: WAVE,
+        chain_id: WAVE,
+        visible: true,
+        stays_on_site: false,
+        is_private: false,
+        group: {
+          owns_nfts: [
+            { name: "MEMES", tokens: ["7"], match_mode: "ALL_TOKENS" },
+          ],
+          identity_group_identities_count: 1,
+        },
+      };
+      (fetchGroupById as jest.Mock).mockResolvedValueOnce(group);
+      const draft = { ...config, groups: { ...config.groups, [role]: WAVE } };
+      const { result } = render({ config: draft });
+      await act(() => result.current.onComplete());
+      expect(setToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: expect.stringContaining("can’t verify current holders"),
+        })
+      );
+      expect(mockCreate).not.toHaveBeenCalled();
+      expect(mockSubmitGroup).not.toHaveBeenCalled();
+      expect(commonApiPost).not.toHaveBeenCalled();
+      expect(draft.groups[role as keyof typeof draft.groups]).toBe(WAVE);
+    }
+  );
+  it("checks matching view and chat groups once and preserves both IDs", async () => {
+    (fetchGroupById as jest.Mock).mockResolvedValueOnce({
+      id: WAVE,
+      chain_id: WAVE,
+      group: { owns_nfts: [] },
+      visible: true,
+      is_private: false,
+      stays_on_site: false,
+    });
+    (validateWaveGroups as jest.Mock).mockResolvedValueOnce({ valid: true });
+    mockCreate.mockResolvedValueOnce({
+      kind: "made",
+      waveId: WAVE,
+      opened: true,
+    });
+    const draft = {
+      ...config,
+      groups: { ...config.groups, canView: WAVE, canChat: WAVE },
+    };
+    const { result } = render({ config: draft });
+    await act(() => result.current.onComplete());
+    expect(fetchGroupById).toHaveBeenCalledTimes(1);
+    expect(mockCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ config: draft })
+    );
+  });
+
   it("does not navigate when the form closed during creation", async () => {
     const { result, unmount } = render();
     mockCreate.mockImplementationOnce(async () => {
@@ -388,7 +471,7 @@ describe("Create Wave once new waves are made on the 6529 Network", () => {
     expect(setToast).toHaveBeenCalledWith({
       type: "error",
       message:
-        "New groups can't be made here for a wave on the 6529 Network yet. Pick an existing group, or leave it empty.",
+        "Choose an existing Network group that matches your access rules. You can’t create a new group here yet.",
     });
   });
 

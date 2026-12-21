@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
@@ -49,6 +51,8 @@ const CARD_STATUS_CONTAINER_CLASS =
   "tw-col-start-2 tw-row-start-1 tw-flex tw-max-w-[7.5rem] tw-flex-col tw-items-end tw-gap-2 sm:tw-max-w-none";
 
 function ClaimCardThumbnail({ claim }: Readonly<{ claim: MintingClaim }>) {
+  const uiLocale = useBrowserLocale();
+
   const animationInfo = claim.animation_url
     ? getDropForgeAnimationInfo(claim)
     : null;
@@ -62,8 +66,12 @@ function ClaimCardThumbnail({ claim }: Readonly<{ claim: MintingClaim }>) {
           src={claim.image_url}
           alt={
             claim.name?.trim()
-              ? `${claim.name} thumbnail`
-              : `Claim #${claim.claim_id} thumbnail`
+              ? t(uiLocale, "dropForge.dropForgeNameThumbnail", {
+                  name: `${claim.name}`,
+                })
+              : t(uiLocale, "dropForge.dropForgeClaimThumbnail", {
+                  value: `${claim.claim_id}`,
+                })
           }
           className="tw-h-full tw-w-full tw-object-cover"
         />
@@ -85,7 +93,7 @@ function ClaimCardThumbnail({ claim }: Readonly<{ claim: MintingClaim }>) {
             kind="captions"
             src="data:text/vtt,WEBVTT"
             srcLang="en"
-            label="English"
+            label={t(uiLocale, "dropForge.englishLanguageLabel")}
           />
         </video>
       ) : (
@@ -114,6 +122,7 @@ interface DropForgeClaimsPageClientProps {
 export default function DropForgeClaimsListPageClient({
   mode = "craft",
 }: Readonly<DropForgeClaimsPageClientProps>) {
+  const locale = useBrowserLocale();
   const { setToast } = useAuth();
   const { hasWallet, permissionsLoading, canAccessCraft, canAccessLaunchPage } =
     useDropForgePermissions();
@@ -203,7 +212,7 @@ export default function DropForgeClaimsListPageClient({
           className="tw-inline-flex tw-w-full tw-items-center tw-justify-center tw-gap-2 tw-text-iron-400 tw-no-underline hover:tw-text-iron-50 sm:tw-w-auto sm:tw-justify-start"
         >
           <ArrowLeftIcon className="tw-h-5 tw-w-5 tw-flex-shrink-0" />
-          Back to Drop Forge
+          {t(locale, "dropForge.craft.backToDropForgeLink")}
         </Link>
         <div className="tw-mt-2 tw-flex tw-flex-col tw-items-center tw-gap-3 sm:tw-flex-row sm:tw-items-start sm:tw-justify-between">
           <h1 className="tw-mb-0 tw-inline-flex tw-w-full tw-flex-wrap tw-items-center tw-justify-center tw-gap-2 tw-text-center tw-text-2xl tw-font-semibold tw-text-iron-50 sm:tw-w-auto sm:tw-justify-start sm:tw-gap-3 sm:tw-text-left sm:tw-text-3xl">
@@ -225,12 +234,16 @@ export default function DropForgeClaimsListPageClient({
         </p>
       )}
 
-      {loading && !data && <p className="tw-text-iron-400">Loading…</p>}
+      {loading && !data && (
+        <p className="tw-text-iron-400">{t(locale, "common.loading")}</p>
+      )}
 
       {data && (
         <>
           {data.claims.length === 0 && !loading ? (
-            <p className="tw-text-iron-400">No claims found</p>
+            <p className="tw-text-iron-400">
+              {t(locale, "dropForge.noClaimsFoundStatus")}
+            </p>
           ) : (
             <div className="tw-flex tw-flex-col tw-gap-4">
               {data.claims.map((claim) => (
@@ -304,7 +317,7 @@ function ClaimCardContent({
         />
         {imageMissing && (
           <span className="tw-text-xs tw-leading-tight tw-text-amber-500/90">
-            *image missing
+            {t(locale, "dropForge.craft.imageMissingStatus")}
           </span>
         )}
       </div>

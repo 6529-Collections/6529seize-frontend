@@ -14,7 +14,7 @@ import {
   getLaunchResearchStatus,
   type getLaunchInlineStatuses,
 } from "@/components/drop-forge/launch/DropForgeInlineStatus";
-import type { ComponentProps, ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 import {
   BTN_METADATA_UPDATE_ACTION,
   BTN_SUBSCRIPTIONS_AIRDROP,
@@ -89,15 +89,19 @@ function DropForgeAirdropSummaryActionRow({
         }
         action={showCompletionToggle ? action : undefined}
         toggleDisabled={isActionToggleDisabled}
-        toggleAriaLabel={`${title} completed`}
+        toggleAriaLabel={t(locale, "dropForge.titleCompletedStatus", {
+          title: `${title}`,
+        })}
         onActionToggle={onActionToggle}
       />
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 lg:tw-grid-cols-[minmax(0,1fr)_auto] lg:tw-items-start lg:tw-gap-x-5">
-        <DropForgeFieldBox label={t(locale, "dropForge.airdropCounts")}>
+        <DropForgeFieldBox
+          label={t(locale, "dropForge.addressCountTotalAirdropsLabel")}
+        >
           <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1">
             <span>
               {loading
-                ? "loading / loading"
+                ? t(locale, "dropForge.loadingPlaceholder")
                 : `${formatInteger(locale, summary.addresses)} / ${formatInteger(locale, summary.totalAirdrops)}`}
             </span>
             {recipient && (
@@ -264,7 +268,7 @@ export function DropForgePhase0AirdropsSection({
       )}
 
       <DropForgeAirdropSummaryActionRow
-        title="Artist Airdrops"
+        title={t(locale, "dropForge.craft.artistAirdropsTitle")}
         category="ARTIST_AIRDROP"
         entries={artistAirdrops}
         inlineStatus={inlineStatuses?.artist}
@@ -333,7 +337,7 @@ export function DropForgePhase0AirdropsSection({
         />
       ) : (
         <DropForgeAirdropSummaryActionRow
-          title="Team Airdrops"
+          title={t(locale, "dropForge.craft.teamAirdropsTitle")}
           category="TEAM_AIRDROP"
           entries={teamAirdrops}
           inlineStatus={inlineStatuses?.team}
@@ -466,14 +470,16 @@ export function DropForgeMetadataUpdateSection({
   isInitialized: boolean;
   onUpdate: () => void;
 }>) {
+  const uiLocale = useBrowserLocale();
+
   return (
     <div className="tw-space-y-4">
       <div className="tw-text-base tw-font-semibold tw-text-white">
-        Metadata Changed
+        {t(uiLocale, "dropForge.metadataChangedStatus")}
       </div>
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 lg:tw-grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:tw-items-start lg:tw-gap-x-5">
         <DropForgeFieldBox
-          label="On-Chain Metadata"
+          label={t(uiLocale, "dropForge.onChainMetadataLabel")}
           contentClassName="tw-text-sm"
         >
           <span className="tw-block tw-max-w-full tw-truncate">
@@ -484,7 +490,7 @@ export function DropForgeMetadataUpdateSection({
           </span>
         </DropForgeFieldBox>
         <DropForgeFieldBox
-          label="Updated Metadata"
+          label={t(uiLocale, "dropForge.updatedMetadataStatus")}
           contentClassName="tw-text-sm"
         >
           <span className="tw-block tw-max-w-full tw-truncate">
@@ -502,7 +508,9 @@ export function DropForgeMetadataUpdateSection({
           onClick={onUpdate}
           className={`${BTN_METADATA_UPDATE_ACTION} lg:tw-self-end`}
         >
-          {claimWritePending ? "Processing..." : "Update On-Chain"}
+          {claimWritePending
+            ? t(uiLocale, "dropForge.processingStatus")
+            : t(uiLocale, "dropForge.updateOnChainAction")}
         </button>
       </div>
     </div>
@@ -541,6 +549,7 @@ export function DropForgeResearchAirdropSection({
 }>) {
   const locale = useBrowserLocale();
   const reservation = useAirdropRow("RESEARCH_AIRDROP");
+  const targetEditionId = useId();
   const isCompleted = researchAction?.completed ?? false;
   const isActionToggleDisabled =
     !isInitialized || claimWritePending || mintingClaimActionPending !== null;
@@ -575,8 +584,10 @@ export function DropForgeResearchAirdropSection({
         </DropForgeFieldBox>
         <DropForgeFieldBox
           label={t(locale, "dropForge.research.targetEditionSize")}
+          htmlFor={targetEditionId}
         >
           <input
+            id={targetEditionId}
             type="number"
             inputMode="numeric"
             min="0"

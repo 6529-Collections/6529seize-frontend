@@ -4,7 +4,8 @@ import MediaThumbnail from "./MediaThumbnail";
 
 interface ContentDisplayProps {
   readonly content: ProcessedContent;
-  readonly onClick?: () => void;
+  readonly onClick?: (() => void) | undefined;
+  readonly actionLabel?: string;
   readonly className?: string | undefined;
   readonly textClassName?: string | undefined;
   readonly shouldClamp?: boolean;
@@ -18,6 +19,7 @@ interface ContentDisplayProps {
 export default function ContentDisplay({
   content,
   onClick,
+  actionLabel,
   className,
   textClassName,
   shouldClamp = true,
@@ -28,7 +30,7 @@ export default function ContentDisplay({
   const containerClasses = [
     "tw-text-iron-400 tw-font-normal tw-text-sm tw-flex tw-items-center tw-gap-1.5",
     onClick
-      ? "tw-cursor-pointer hover:tw-text-iron-400 tw-transition tw-duration-300 tw-ease-out"
+      ? "tw-min-h-6 tw-cursor-pointer tw-rounded tw-border-0 tw-bg-transparent tw-p-0 tw-text-left tw-transition tw-duration-300 tw-ease-out hover:tw-text-iron-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-300"
       : "",
     className ?? "",
   ]
@@ -38,8 +40,8 @@ export default function ContentDisplay({
     .filter(Boolean)
     .join(" ");
 
-  return (
-    <span className={containerClasses} onClick={onClick}>
+  const body = (
+    <>
       <span className={textClasses}>
         {/* Render segments in their original order */}
         {content.segments.map((segment, i) => (
@@ -47,7 +49,7 @@ export default function ContentDisplay({
             key={`segment-${i}`}
             segment={segment}
             index={i}
-            linkify={linkify}
+            linkify={!onClick && linkify}
             linkClassName={linkClassName}
           />
         ))}
@@ -57,6 +59,24 @@ export default function ContentDisplay({
       {content.apiMedia.map((media, i) => (
         <MediaThumbnail key={`api-media-${i}`} media={media} />
       ))}
-    </span>
+    </>
+  );
+
+  if (!onClick) {
+    return <span className={containerClasses}>{body}</span>;
+  }
+
+  return (
+    <button
+      type="button"
+      className={containerClasses}
+      onClick={(event) => {
+        event.stopPropagation();
+        onClick();
+      }}
+    >
+      {actionLabel && <span className="tw-sr-only">{actionLabel}</span>}
+      {body}
+    </button>
   );
 }

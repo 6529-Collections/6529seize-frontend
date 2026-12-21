@@ -5,6 +5,10 @@ import {
   type Route,
 } from "@playwright/test";
 import { blockedRpcResponseBody } from "./blockedRpcResponse";
+import {
+  decideReadonlyRequest,
+  shouldUseReadonlyGuard,
+} from "./readonlyMutationGuard";
 
 export type SandboxRequest = {
   readonly method: string;
@@ -112,6 +116,44 @@ export function useLocalSandboxMutationGuard(
   localTest.afterEach(() => {
     browserMutationGuard?.assertNoBlockedMutations();
     browserMutationGuard = undefined;
+  });
+}
+
+export async function isolateSandboxWalletReads(
+  page: Page,
+  baseURL: string | undefined
+) {
+  assertLocalSandboxBaseURL(baseURL);
+  if (!shouldUseReadonlyGuard(baseURL)) return;
+
+  const isWalletRpc = (url: URL) =>
+    url.origin === "https://rpc.walletconnect.org" &&
+    url.pathname === "/v1/" &&
+    url.searchParams.get("chainId") === "eip155:1";
+
+  await page.route(isWalletRpc, async (route) => {
+    const request = route.request();
+    const method = request.method();
+    const url = request.url();
+    const decision = decideReadonlyRequest({
+      baseURL,
+      method,
+      postData: request.postData(),
+      readonly: true,
+      url,
+    });
+    if (
+      method === "OPTIONS" ||
+      (method === "POST" &&
+        decision.action === "allow" &&
+        decision.reason === "read-only-walletconnect-rpc")
+    ) {
+      await fulfillBlockedExternalWrite(route, new URL(url), method);
+      return;
+    }
+
+    // The context guard must still record and fail unknown or unsafe calls.
+    await route.fallback();
   });
 }
 

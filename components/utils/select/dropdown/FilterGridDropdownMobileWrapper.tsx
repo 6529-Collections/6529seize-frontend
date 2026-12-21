@@ -1,4 +1,6 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import type { ReactNode } from "react";
@@ -16,13 +18,15 @@ export default function FilterGridDropdownMobileWrapper({
   readonly gridColumnClassName: string;
   readonly children: ReactNode;
 }) {
+  const locale = useBrowserLocale();
+
   return (
     <MobileWrapperDialog
       zIndexClassName="tw-z-[1000]"
       isOpen={isOpen}
       onClose={() => setOpen(false)}
       title={label}
-      closeLabel="Close panel"
+      closeLabel={t(locale, "interface.closePanelAction")}
       noPadding
       headerClassName="tw-pt-3"
       titleClassName="tw-text-[17px]"

@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t, tRich } from "@/i18n/messages";
+import "@/i18n/namespaces/nextgen-actions";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { getApiBase } from "@/services/api/api-endpoints";
 import { NULL_ADDRESS } from "@/constants/constants";
@@ -43,6 +46,7 @@ interface Props {
 }
 
 export default function NextGenAdminInitializeBurn(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const account = useSeizeConnectContext();
   const signMessage = useSignMessage();
   const uuid = useRef(uuidv4()).current;
@@ -107,7 +111,7 @@ export default function NextGenAdminInitializeBurn(props: Readonly<Props>) {
     if (signMessage.isSuccess && signMessage.data) {
       const signerAddress = signerAddressRef.current;
       if (!signerAddress) {
-        setUploadError("Error: Connect a wallet before signing");
+        setUploadError(t(locale, "nextgenActions.admin.connectToSign"));
         setLoading(false);
         return;
       }
@@ -155,7 +159,7 @@ export default function NextGenAdminInitializeBurn(props: Readonly<Props>) {
       errors.push("Mint Collection id is required");
     }
     if (status === undefined) {
-      errors.push("Burn Status is required");
+      errors.push(t(locale, "nextgenActions.admin.burnStatusRequired"));
     }
 
     if (errors.length > 0) {
@@ -179,7 +183,7 @@ export default function NextGenAdminInitializeBurn(props: Readonly<Props>) {
     if (valid) {
       const signerAddress = account.address;
       if (!signerAddress) {
-        setUploadError("Error: Connect a wallet before signing");
+        setUploadError(t(locale, "nextgenActions.admin.connectToSign"));
         setLoading(false);
         return;
       }
@@ -247,7 +251,7 @@ export default function NextGenAdminInitializeBurn(props: Readonly<Props>) {
                 }}
               >
                 <option value="" disabled>
-                  Select Collection
+                  {t(locale, "nextgenActions.admin.selectCollection")}
                 </option>
                 {collectionIds.map((id) => (
                   <option key={`burn-collection-id-${id}`} value={id}>
@@ -266,7 +270,7 @@ export default function NextGenAdminInitializeBurn(props: Readonly<Props>) {
                 }}
               >
                 <option value="" disabled>
-                  Select Collection
+                  {t(locale, "nextgenActions.admin.selectCollection")}
                 </option>
                 {collectionIds.map((id) => (
                   <option key={`mint-collection-id-${id}`} value={id}>
@@ -276,7 +280,7 @@ export default function NextGenAdminInitializeBurn(props: Readonly<Props>) {
               </Form.Select>
             </Form.Group>
             <NextGenAdminStatusFormGroup
-              title="Burn Status"
+              title={t(locale, "nextgenActions.admin.burnStatus")}
               status={status}
               setStatus={setStatus}
             />
@@ -286,17 +290,20 @@ export default function NextGenAdminInitializeBurn(props: Readonly<Props>) {
               disabled={submitting || loading}
               onClick={() => syncDB()}
             >
-              Submit
+              {t(locale, "common.submit")}
             </Button>
           </Form>
           {uploadError && <div className="tw-text-error">{uploadError}</div>}
           {loading && !contractWrite.isLoading && (
             <div>
-              Syncing with DB... Sign Message <code>{uuid}</code> in your
-              wallet...
+              {tRich(locale, "nextgenActions.admin.syncSigning", {
+                message: <code key="message">{uuid}</code>,
+              })}
             </div>
           )}
-          {loading && contractWrite.isLoading && <div>Synced with DB.</div>}
+          {loading && contractWrite.isLoading && (
+            <div>{t(locale, "nextgenActions.admin.synced")}</div>
+          )}
           <NextGenContractWriteStatus
             isLoading={contractWrite.isLoading}
             hash={contractWrite.data}

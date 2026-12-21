@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/network-browse";
 import clsx from "clsx";
 import { useState } from "react";
 import styles from "./Leaderboard.module.css";
@@ -46,6 +49,7 @@ interface Props {
 export default function LeaderboardInteractionsComponent(
   props: Readonly<Props>
 ) {
+  const locale = useBrowserLocale();
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<{
     sort: LeaderboardInteractionsSort;
@@ -76,7 +80,7 @@ export default function LeaderboardInteractionsComponent(
   if (leaderboard.length === 0 && !props.isLoading) {
     return (
       <div className={styles["leaderboardEmpty"]}>
-        No results found. Change filters and try again.
+        {t(locale, "networkBrowse.leaderboard.noResults")}
       </div>
     );
   }
@@ -101,7 +105,7 @@ export default function LeaderboardInteractionsComponent(
                 )}
                 colSpan={2}
               >
-                Primary Purchases
+                {t(locale, "networkBrowse.primaryPurchases")}
               </th>
               <th
                 className={clsx(HEADER_CELL_CLASS_NAME, GAP_CELL_CLASS_NAME)}
@@ -113,7 +117,7 @@ export default function LeaderboardInteractionsComponent(
                 )}
                 colSpan={2}
               >
-                Secondary Purchases
+                {t(locale, "networkBrowse.secondaryPurchases")}
               </th>
               <th
                 className={clsx(HEADER_CELL_CLASS_NAME, GAP_CELL_CLASS_NAME)}
@@ -125,7 +129,7 @@ export default function LeaderboardInteractionsComponent(
                 )}
                 colSpan={2}
               >
-                Sales
+                {t(locale, "networkBrowse.sales")}
               </th>
               <th
                 className={clsx(HEADER_CELL_CLASS_NAME, GAP_CELL_CLASS_NAME)}
@@ -137,14 +141,14 @@ export default function LeaderboardInteractionsComponent(
                 )}
                 colSpan={4}
               >
-                Transfers
+                {t(locale, "nftActivity.filters.transfers")}
               </th>
             </tr>
             <tr>
               <th
                 className={clsx(HEADER_CELL_CLASS_NAME, RANK_CELL_CLASS_NAME)}
               >
-                Rank
+                {t(locale, "theMemes.detail.collectors.rank")}
               </th>
               <th
                 className={clsx(
@@ -152,7 +156,7 @@ export default function LeaderboardInteractionsComponent(
                   COLLECTOR_CELL_CLASS_NAME
                 )}
               >
-                <span>Collector</span>
+                <span>{t(locale, "theMemes.detail.collectors.collector")}</span>
                 <span className={styles["totalResults"]}>
                   {props.isLoading && totalResults === 0
                     ? "..."

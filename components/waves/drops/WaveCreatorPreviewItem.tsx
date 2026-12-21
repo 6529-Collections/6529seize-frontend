@@ -1,5 +1,8 @@
 "use client";
+import "@/i18n/namespaces/wave-link-previews";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { useTimeAgoShort } from "@/hooks/useDisplayTimeZone";
 import React from "react";
 import type { ApiWave } from "@/generated/models/ApiWave";
@@ -26,6 +29,7 @@ export const WaveCreatorPreviewItem: React.FC<WaveCreatorPreviewItemProps> = ({
   onSelect,
   variant = "modal",
 }) => {
+  const locale = useBrowserLocale();
   const timeAgoShort = useTimeAgoShort();
   const isDirectMessage = wave.chat.scope.group?.is_direct_message ?? false;
   const waveHref = getWaveRoute({
@@ -58,7 +62,11 @@ export const WaveCreatorPreviewItem: React.FC<WaveCreatorPreviewItemProps> = ({
         {imageSrc ? (
           <Image
             src={imageSrc}
-            alt={wave.name ? `Wave ${wave.name}` : "Wave picture"}
+            alt={
+              wave.name
+                ? t(locale, "waves.namedImage", { name: wave.name })
+                : t(locale, "waves.imageFallback")
+            }
             width={40}
             height={40}
             className="tw-h-full tw-w-full tw-rounded-full tw-object-cover"
@@ -78,7 +86,7 @@ export const WaveCreatorPreviewItem: React.FC<WaveCreatorPreviewItemProps> = ({
         >
           {wave.metrics.latest_drop_timestamp ? (
             <>
-              <span>Last drop: </span>
+              <span>{t(locale, "waveLinkPreviews.lastDropLabel")} </span>
               <span
                 className={variant === "modal" ? "tw-text-iron-300" : undefined}
               >
@@ -86,7 +94,7 @@ export const WaveCreatorPreviewItem: React.FC<WaveCreatorPreviewItemProps> = ({
               </span>
             </>
           ) : (
-            "No drops yet"
+            t(locale, "waves.explore.card.noDropsYet")
           )}
         </div>
       </div>

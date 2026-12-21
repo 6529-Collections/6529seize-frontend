@@ -83,3 +83,20 @@ it("puts the neutral running total last on Identity reductions and names NIC", (
       Node.DOCUMENT_POSITION_FOLLOWING
   ).toBeTruthy();
 });
+
+it.each([
+  ["CIC", "NIC"],
+  [RateMatter.NIC, "NIC"],
+  [RateMatter.REP, "Rep"],
+])("labels %s in Network Activity", (matter, label) => {
+  const log = {
+    ...baseLog,
+    contents: {
+      ...baseLog.contents,
+      rating_matter: matter as RateMatter,
+    },
+  };
+  render(<ProfileActivityLogRate log={log} user={null} />);
+  expect(screen.getByText(label)).toBeInTheDocument();
+  expect(screen.getByText("(total 10)")).toBeInTheDocument();
+});

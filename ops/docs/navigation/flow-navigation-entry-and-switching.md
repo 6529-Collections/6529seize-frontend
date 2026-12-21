@@ -6,6 +6,55 @@ This flow covers how users switch routes across web sidebar navigation, small-
 screen overlay menus, and app-shell controls (bottom tabs, sidebar drawer, and
 context-aware `Back`).
 
+## Choose a display language
+
+1. Open `Language` just above your profile or `Connect Wallet` at the bottom
+   of the left sidebar. Look for a flag with `Beta` underneath. The expanded
+   sidebar also shows the current language. In a mobile browser, open the
+   menu from the header first. The native app drawer does not have this control.
+2. Choose a language from the list. Each option shows a flag and the
+   language’s native name.
+
+With a keyboard, tab to `Language` and press Enter. Use the arrow keys to
+move through the list and Enter to select. Escape closes the list and
+returns focus to the button.
+
+Your choice normally carries over to your next visit in this browser.
+If the browser can’t save your choice, it applies only in this tab. The
+selector shows no warning. After a reload, the site uses the last saved
+choice it can read or returns to automatic matching.
+
+Choose `Automatic (browser language)` to follow your browser preferences.
+The site uses the first supported match, or US English if none match.
+
+You can choose US or UK English, Spanish, German, French, Brazilian
+Portuguese, Japanese, Korean, Simplified or Traditional Chinese, Russian
+or Turkish.
+
+On pages that support a language choice in the URL, `locale` accepts
+`en-US`, `en-GB`, `fr-FR`, `es-ES` and `de-DE`. These values take priority
+for the controls they apply to. For example, if you choose Japanese and
+open an artwork page with `?locale=fr-FR`, the
+[artwork sharing dialog](../media/nft/feature-artwork-sharing.md) uses French
+and header search uses Japanese.
+
+The web sidebar and the About and Tools indexes use your display language
+where translations exist. A link can open an article in English even when
+the link label appears in your preferred language.
+
+Some pages start in English while translations load. If loading fails, the
+previous language or US English can stay on screen. Some labels, articles and
+error messages use English even after loading. Changing the display language
+leaves posts, names, filenames and artwork unchanged.
+
+## Skip navigation with a keyboard
+
+On desktop and small-screen web pages with site navigation, press `Tab` from
+the start of the page to reveal `Skip to main content`. Press `Enter` to
+focus the main area without changing the address or losing a link to a
+section. Press `Tab` again to continue through the content. The native app and
+standalone views use separate layouts.
+
 ## Location in the Site
 
 - Desktop web: fixed left sidebar with the 6529 logo home link, direct rows,

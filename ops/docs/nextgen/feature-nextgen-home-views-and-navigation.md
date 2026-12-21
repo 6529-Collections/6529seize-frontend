@@ -88,15 +88,9 @@ Parent: [NextGen Index](README.md)
 
 - Route/components: `/nextgen`, `/nextgen/about`, and the public NextGen home
   components, especially `NextGenAbout`.
-- Untranslated surface: the home and navigation controls, accessible names,
-  and About section headings are message-backed, but the long-form About body
-  and remaining public NextGen detail copy are still authored directly in
-  English.
-- Current fallback: the new `nextgen.*` source messages resolve through `t()`;
-  `en-GB`, `fr-FR`, `es-ES`, and `de-DE` fall back to `en-US`. The remaining
-  article and detail copy continues to render its source-authored English.
-- User impact: non-source locales receive functional English copy on the
-  remaining surface until reviewed translations and message keys are added.
+- Some NextGen navigation labels and loading errors use your browser
+  language. The About article, parts of the home page, and some token details
+  appear in English.
 - Owner/follow-up: frontend NextGen localization follow-up.
 - Expected remediation path: extract the remaining About article and public
   NextGen detail copy into `nextgen.*` source messages, add reviewed entries to

@@ -8,6 +8,8 @@ type NativeInputProps = Pick<
   | "autoComplete"
   | "aria-invalid"
   | "aria-describedby"
+  | "aria-label"
+  | "aria-labelledby"
   | "spellCheck"
   | "className"
 >;
@@ -42,6 +44,8 @@ export default function CommonInput(props: NumberInputProps | TextInputProps) {
     autoComplete,
     "aria-invalid": ariaInvalid,
     "aria-describedby": ariaDescribedBy,
+    "aria-label": ariaLabel,
+    "aria-labelledby": ariaLabelledBy,
     spellCheck,
     className,
     value,
@@ -118,6 +122,8 @@ export default function CommonInput(props: NumberInputProps | TextInputProps) {
         spellCheck={spellCheck}
         aria-invalid={ariaInvalid}
         aria-describedby={ariaDescribedBy}
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
         placeholder={placeholder}
         value={value}
         min={min}
@@ -131,7 +137,7 @@ export default function CommonInput(props: NumberInputProps | TextInputProps) {
           disabled ? "tw-opacity-40" : ""
         } ${theme === "dark" ? "tw-bg-iron-900" : "tw-bg-iron-800"} ${
           size === "md" ? "tw-py-2.5" : "tw-py-2"
-        } tw-form-input tw-block tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-pr-3 tw-text-base tw-font-normal tw-text-iron-50 tw-caret-primary-400 tw-shadow-sm tw-ring-1 tw-ring-inset tw-ring-iron-700 tw-transition tw-duration-300 tw-ease-out placeholder:tw-text-iron-400 aria-[invalid=true]:tw-ring-error hover:tw-ring-iron-600 hover:aria-[invalid=true]:tw-ring-error focus:tw-bg-transparent focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 focus:aria-[invalid=true]:tw-ring-error sm:tw-leading-6 ${className ?? ""}`}
+        } tw-form-input tw-block tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-pr-3 tw-text-base tw-font-normal tw-text-iron-50 tw-caret-primary-400 tw-shadow-sm tw-ring-1 tw-ring-inset tw-ring-iron-500 tw-transition tw-duration-300 tw-ease-out placeholder:tw-text-iron-400 aria-[invalid=true]:tw-ring-error hover:tw-ring-iron-400 hover:aria-[invalid=true]:tw-ring-error focus:tw-bg-transparent focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 focus:aria-[invalid=true]:tw-ring-error focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 motion-reduce:tw-transition-none sm:tw-leading-6 ${className ?? ""}`}
       />
     </div>
   );

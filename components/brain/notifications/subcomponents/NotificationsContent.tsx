@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import NotificationsLoading from "@/components/notifications/NotificationsLoading";
 import type { ActiveDropState } from "@/types/dropInteractionTypes";
 import type { NotificationDisplayItem } from "@/types/feed.types";
@@ -39,6 +41,7 @@ export default function NotificationsContent({
   setActiveDrop,
   markNotificationIdsAsRead,
 }: NotificationsContentProps): ReactNode {
+  const locale = useBrowserLocale();
   if (isLoadingProfile) {
     return <NotificationsLoading />;
   }
@@ -59,7 +62,7 @@ export default function NotificationsContent({
     return (
       <NotificationsStateMessage
         message={resolvedErrorMessage}
-        action={{ label: "Try again", handler: handleRetry }}
+        action={{ label: t(locale, "common.tryAgain"), handler: handleRetry }}
       />
     );
   }

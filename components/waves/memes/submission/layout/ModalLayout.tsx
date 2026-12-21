@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { motion } from "framer-motion";
 import React from "react";
@@ -36,6 +38,7 @@ const ModalLayout: React.FC<ModalLayoutProps> = ({
   showAmbientBackground = true,
   wrapperClassName = "tw-px-2 sm:tw-px-4 md:tw-px-6 lg:tw-px-0",
 }) => {
+  const locale = useBrowserLocale();
   return (
     <div className={wrapperClassName}>
       <motion.div className="tw-z-50 tw-w-full">
@@ -62,7 +65,7 @@ const ModalLayout: React.FC<ModalLayoutProps> = ({
             <motion.button
               onClick={onCancel}
               className={closeButtonClassName}
-              aria-label="Close modal"
+              aria-label={t(locale, "common.closeModal")}
             >
               <XMarkIcon className={closeIconClassName} />
             </motion.button>

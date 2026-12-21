@@ -28,6 +28,10 @@ export class ApiCompetitionDropVoteSummary {
     'rating_prediction': number;
     'raters_count': number;
     'user_vote': number;
+    /**
+    * Display-only vote for the acting profile at the completed block. Zero means no current vote. Absent or null when unavailable. Use user_vote for the finalized value and voting controls.
+    */
+    'completed_user_vote'?: number | null;
     'rank': number | null;
     'top_raters': Array<ApiDropRater>;
 
@@ -75,6 +79,12 @@ export class ApiCompetitionDropVoteSummary {
         {
             "name": "user_vote",
             "baseName": "user_vote",
+            "type": "number",
+            "format": "int64"
+        },
+        {
+            "name": "completed_user_vote",
+            "baseName": "completed_user_vote",
             "type": "number",
             "format": "int64"
         },

@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import {
   ArrowLeftIcon,
   ArrowTopRightOnSquareIcon,
@@ -19,6 +22,7 @@ export default function DropForgeCraftClaimHeader({
   pageTitle: string;
   dropHref?: string;
 }>) {
+  const locale = useBrowserLocale();
   const { isApp } = useDeviceInfo();
 
   return (
@@ -26,7 +30,7 @@ export default function DropForgeCraftClaimHeader({
       <div className="tw-flex tw-flex-col tw-gap-2 sm:tw-flex-row sm:tw-items-center sm:tw-gap-4">
         <Link href={CRAFT_CLAIMS_LIST_PATH} className={BACK_LINK_CLASS}>
           <ArrowLeftIcon className="tw-h-5 tw-w-5 tw-flex-shrink-0" />
-          Back to Craft list
+          {t(locale, "dropForge.craft.actionBackToCraftList")}
         </Link>
         {dropHref ? (
           <Link
@@ -35,7 +39,7 @@ export default function DropForgeCraftClaimHeader({
             target={isApp ? undefined : "_blank"}
             rel={isApp ? undefined : "noopener noreferrer"}
           >
-            Go to Drop
+            {t(locale, "dropForge.craft.actionGoToDrop")}
             <ArrowTopRightOnSquareIcon className="tw-h-5 tw-w-5 tw-flex-shrink-0" />
           </Link>
         ) : null}

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-art-submission";
 import { competitionPresentationWave } from "@/helpers/competition-presentation.helpers";
 import MemesArtSubmissionModal from "@/components/waves/memes/LazyMemesArtSubmissionModal";
 import Button from "@/components/utils/button/Button";
@@ -8,6 +9,9 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
 import { useWave } from "@/hooks/useWave";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 import { ArrowPathIcon } from "@heroicons/react/24/outline";
 import { useCallback, useMemo, useState, type MouseEvent } from "react";
 import { Tooltip } from "react-tooltip";
@@ -36,11 +40,13 @@ interface MemesArtResubmitActionWithWaveProps {
 }
 
 const getDisabledReason = ({
+  locale,
   canSubmitNow,
   hasReachedLimit,
   isEligible,
   isWithinPeriod,
 }: {
+  readonly locale: SupportedLocale;
   readonly canSubmitNow: boolean;
   readonly hasReachedLimit: boolean;
   readonly isEligible: boolean;
@@ -51,7 +57,7 @@ const getDisabledReason = ({
   }
 
   if (hasReachedLimit) {
-    return "Resubmit creates a new submission before deleting the original, so it is unavailable after reaching the submission limit.";
+    return t(locale, "waves.dropEligibility.resubmitAtLimit");
   }
 
   if (!isWithinPeriod) {
@@ -110,17 +116,20 @@ function MemesArtResubmitActionWithWave({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { canDelete, isAuthor, isWinner } = useDropInteractionRules(drop);
   const { participation } = useWave(wave);
+  const locale = useBrowserLocale();
 
   const isPotentialResubmission = isAuthor && canDelete && !isWinner;
   const disabledReason = useMemo(
     () =>
       getDisabledReason({
+        locale,
         canSubmitNow: participation.canSubmitNow,
         hasReachedLimit: participation.hasReachedLimit,
         isEligible: participation.isEligible,
         isWithinPeriod: participation.isWithinPeriod,
       }),
     [
+      locale,
       participation.canSubmitNow,
       participation.hasReachedLimit,
       participation.isEligible,
@@ -183,7 +192,9 @@ function MemesArtResubmitActionWithWave({
             }`}
           >
             <ArrowPathIcon className="tw-size-5 tw-flex-shrink-0" />
-            <span className="tw-text-base tw-font-semibold">Resubmit</span>
+            <span className="tw-text-base tw-font-semibold">
+              {t(locale, "waves.artSubmission.resubmission.resubmit")}
+            </span>
           </button>
           {disabledReason && (
             <p className="tw-mb-0 tw-mt-2 tw-px-4 tw-text-xs tw-leading-5 tw-text-iron-500">
@@ -209,7 +220,9 @@ function MemesArtResubmitActionWithWave({
             size="md"
           >
             <ArrowPathIcon className="tw-size-4 tw-flex-shrink-0" />
-            <span>Resubmit Drop</span>
+            <span>
+              {t(locale, "waves.artSubmission.resubmission.resubmitDrop")}
+            </span>
           </Button>
           {disabledReason && (
             <p className="tw-mb-0 tw-max-w-xs tw-text-xs tw-leading-5 tw-text-iron-500">
@@ -234,7 +247,10 @@ function MemesArtResubmitActionWithWave({
             ? "tw-cursor-not-allowed tw-text-iron-600"
             : "tw-text-iron-400 desktop-hover:hover:tw-text-primary-300"
         }`}
-        aria-label="Resubmit drop"
+        aria-label={t(
+          locale,
+          "waves.artSubmission.resubmission.resubmitDropLabel"
+        )}
         data-tooltip-id={tooltipId}
       >
         <ArrowPathIcon className="tw-h-4 tw-w-4 tw-flex-shrink-0" />

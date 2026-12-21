@@ -1,5 +1,8 @@
+import { readLanguagePreference } from "@/i18n/languagePreference";
+
 export const DEFAULT_LOCALE = "en-US" as const;
 
+// Explicit route tags stay strict, independently of browser preferences.
 export const SUPPORTED_LOCALES = [
   DEFAULT_LOCALE,
   "en-GB",
@@ -8,53 +11,110 @@ export const SUPPORTED_LOCALES = [
   "de-DE",
 ] as const;
 
-export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
+export type RouteLocale = (typeof SUPPORTED_LOCALES)[number];
 
-const SUPPORTED_LOCALE_BY_KEY = SUPPORTED_LOCALES.reduce<
-  Record<string, SupportedLocale>
->((locales, locale) => {
-  locales[locale.toLowerCase()] = locale;
-  return locales;
-}, {});
+export type MessageLocaleScope =
+  | "headerSearch"
+  | "artworkShare"
+  | "pageShare"
+  | "page";
 
-function getCanonicalSupportedLocale(
-  locale: string | null | undefined
-): SupportedLocale | undefined {
-  return typeof locale === "string"
-    ? SUPPORTED_LOCALE_BY_KEY[locale.toLowerCase()]
-    : undefined;
+// Browser-selected UI and scoped controls share the same dictionaries.
+export const MESSAGE_LOCALES = [
+  ...SUPPORTED_LOCALES,
+  "pt-BR",
+  "ja-JP",
+  "zh-Hans",
+  "zh-Hant",
+  "ko-KR",
+  "tr-TR",
+  "ru-RU",
+] as const;
+export type MessageLocale = (typeof MESSAGE_LOCALES)[number];
+export type SupportedLocale = MessageLocale;
+
+function findExactLocale<T extends string>(
+  locale: string | null | undefined,
+  available: readonly T[]
+): T | undefined {
+  if (typeof locale !== "string") return undefined;
+  const key = locale.toLowerCase();
+  return available.find((candidate) => candidate.toLowerCase() === key);
 }
 
 export function isSupportedLocale(locale: string | null | undefined): boolean {
-  return getCanonicalSupportedLocale(locale) !== undefined;
+  return findExactLocale(locale, SUPPORTED_LOCALES) !== undefined;
+}
+
+export function resolveExplicitLocale(
+  searchParams: Pick<URLSearchParams, "get"> | null | undefined
+): RouteLocale | undefined {
+  return findExactLocale(searchParams?.get("locale"), SUPPORTED_LOCALES);
 }
 
 export function normalizeLocale(
   locale: string | null | undefined
-): SupportedLocale {
-  return getCanonicalSupportedLocale(locale) ?? DEFAULT_LOCALE;
+): RouteLocale {
+  return findExactLocale(locale, SUPPORTED_LOCALES) ?? DEFAULT_LOCALE;
 }
 
-function getPreferredBrowserLanguage(): string | undefined {
-  const browserLanguages: unknown = Reflect.get(
-    globalThis.navigator,
-    "languages"
-  );
-  if (
-    Array.isArray(browserLanguages) &&
-    typeof browserLanguages[0] === "string"
-  ) {
-    return browserLanguages[0];
+export function normalizeMessageLocale(
+  locale: string | null | undefined
+): MessageLocale {
+  return findExactLocale(locale, MESSAGE_LOCALES) ?? DEFAULT_LOCALE;
+}
+
+function matchPreference(
+  preference: unknown,
+  available: readonly MessageLocale[]
+): MessageLocale | undefined {
+  if (typeof preference !== "string") return undefined;
+  const exact = findExactLocale(preference, available);
+  if (exact) return exact;
+
+  try {
+    const requested = new Intl.Locale(preference);
+    const { language, region, script } = requested;
+    if (language === "zh") {
+      const writingSystem = requested.maximize().script;
+      return writingSystem
+        ? findExactLocale(`zh-${writingSystem}`, available)
+        : undefined;
+    }
+    if (script && new Intl.Locale(language).maximize().script !== script)
+      return undefined;
+    if (region) {
+      const regional = findExactLocale(`${language}-${region}`, available);
+      if (regional) return regional;
+    }
+    if (language === "en") return DEFAULT_LOCALE;
+    const choices = available.filter((locale) =>
+      locale.startsWith(`${language}-`)
+    );
+    return choices.length === 1 ? choices[0] : undefined;
+  } catch {
+    // A malformed preference must not hide later valid ones.
+    return undefined;
   }
-
-  const browserLanguage: unknown = Reflect.get(
-    globalThis.navigator,
-    "language"
-  );
-  return typeof browserLanguage === "string" ? browserLanguage : undefined;
 }
 
-/** The browser's first preferred language as a supported locale. Browser only. */
-export function getBrowserLocale(): SupportedLocale {
-  return normalizeLocale(getPreferredBrowserLanguage());
+/** A missing or unrecognized setting follows the browser. */
+export function getLanguagePreference(): MessageLocale | null {
+  return findExactLocale(readLanguagePreference(), MESSAGE_LOCALES) ?? null;
+}
+
+/** Resolve the saved choice before consulting the browser's language order. */
+export function getBrowserLocale(_scope?: MessageLocaleScope): MessageLocale {
+  const selected = getLanguagePreference();
+  if (selected) return selected;
+
+  const browser = (globalThis as { navigator?: Navigator }).navigator;
+  const languages: unknown = browser?.languages;
+  if (Array.isArray(languages)) {
+    for (const preference of languages) {
+      const match = matchPreference(preference, MESSAGE_LOCALES);
+      if (match) return match;
+    }
+  }
+  return matchPreference(browser?.language, MESSAGE_LOCALES) ?? DEFAULT_LOCALE;
 }

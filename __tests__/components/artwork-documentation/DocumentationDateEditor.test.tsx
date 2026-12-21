@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import DocumentationValueEditor from "@/components/artwork-documentation/DocumentationValueEditor";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import type { FieldValue } from "@/lib/artwork-documentation/registry";
 
@@ -76,17 +77,31 @@ describe("date entry guidance", () => {
           ))}
         </>
       );
-      for (const [label, format, value] of [
-        ["Year", "YYYY", "1987"],
-        ["Year and month", "YYYY-MM", "1987-09"],
-        ["Date", "YYYY-MM-DD", "1987-09-11"],
+      for (const [precision, value] of [
+        ["year", "1987"],
+        ["month", "1987-09"],
+        ["day", "1987-09-11"],
       ] as const) {
+        const label = t(
+          locale,
+          `artworkDocumentation.editorial.date.${precision}`
+        );
+        const format = t(
+          locale,
+          `artworkDocumentation.editorial.dateFormat.${precision}`
+        );
+        const guidance = t(
+          locale,
+          "artworkDocumentation.editorial.dateFormatHelp",
+          { format }
+        );
         const input = screen.getByRole("textbox", { name: label });
-        const hint = screen.getByText(`Use the format ${format}.`);
+        expect(input).toHaveAttribute("placeholder", format);
+        const hint = screen.getByText(guidance);
         expect(input).toHaveValue(value);
         expect(hint).toBeVisible();
         expect(input).toHaveAccessibleDescription(
-          `Use the date the work was made. Use the format ${format}.`
+          `Use the date the work was made. ${guidance}`
         );
         expect(input.getAttribute("aria-describedby")?.split(" ")).toContain(
           hint.id

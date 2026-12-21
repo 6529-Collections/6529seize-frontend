@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import React from "react";
 jest.mock("next/link", () => ({
   __esModule: true,
@@ -88,6 +88,13 @@ describe("NotificationIdentityMentioned", () => {
         activeDrop={null}
         onReply={jest.fn()}
       />
+    );
+    expect(screen.getByText("mentioned you")).toHaveTextContent(
+      /^mentioned you$/
+    );
+    expect(screen.getByRole("link", { name: "alice" })).toHaveAttribute(
+      "href",
+      "/alice"
     );
     expect(push).toHaveBeenCalledWith("/waves/wave?serialNo=1");
     expect(push).toHaveBeenCalledWith("/waves/w?serialNo=2");

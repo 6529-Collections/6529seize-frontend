@@ -15,13 +15,8 @@ export default function UserSettingsImgSelectFile({
   readonly imageToShow: string | null;
   readonly setFile: (file: File) => void;
 }) {
-  const { error, shake, dragging, onFileChange, dragHandlers } = useImageUpload(
-    {
-      maxSizeBytes: 2097152,
-      maxSizeLabel: "2MB",
-      setFile,
-    }
-  );
+  const { error, locale, shake, dragging, onFileChange, dragHandlers } =
+    useImageUpload(setFile);
 
   const restingSurfaceClass = compact
     ? "tw-border-white/[0.06] tw-bg-transparent"
@@ -102,6 +97,7 @@ export default function UserSettingsImgSelectFile({
           <p
             id="pfp-upload-error"
             role="alert"
+            lang={locale}
             className={`${compact ? "tw-m-0 tw-basis-full" : "tw-absolute tw-bottom-2 tw-left-0 tw-w-full tw-text-center"} tw-text-xs tw-font-medium tw-text-error`}
           >
             {error}
@@ -116,6 +112,7 @@ export default function UserSettingsImgSelectFile({
             ? "user.profileHeader.edit.uploadPictureFile"
             : "user.profileHeader.edit.uploadPicture"
         )}
+        aria-invalid={error ? true : undefined}
         aria-describedby={error ? "pfp-upload-error" : undefined}
         className="tw-sr-only"
         accept={ACCEPTED_FORMATS_DISPLAY}

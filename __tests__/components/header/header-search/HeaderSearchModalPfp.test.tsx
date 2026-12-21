@@ -16,7 +16,10 @@ describe("HeaderSearchModalPfp", () => {
   it("shows the level while the picture is unresolved", () => {
     mockResolved.data = null;
     render(<HeaderSearchModalPfp level={12} src={CDN_AVATAR_URL} />);
-    expect(screen.getByText("12")).toBeInTheDocument();
+    const level = screen.getByText("12");
+    expect(level).toBeInTheDocument();
+    // The option already includes the level in its visible profile metadata.
+    expect(level).toHaveAttribute("aria-hidden", "true");
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 
@@ -28,5 +31,6 @@ describe("HeaderSearchModalPfp", () => {
     expect(getRequestedImageSrc(screen.getByAltText("alice"))).toContain(
       scaledAvatarPath(ImageScale.W_200_H_200)
     );
+    expect(screen.getByText("12")).toHaveAttribute("aria-hidden", "true");
   });
 });

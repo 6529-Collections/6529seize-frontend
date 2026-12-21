@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-stream-controls";
 import React, { useEffect, useMemo, useRef } from "react";
 import { UserCircleIcon } from "@heroicons/react/24/outline";
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
@@ -27,7 +28,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 import { useCompetitionNavigation } from "@/contexts/CompetitionNavigationContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { t, type MessageKey } from "@/i18n/messages";
 import { isCompetitionSubmissionHistory } from "@/helpers/competition-lifecycle.helpers";
 import { ApiCompetitionType } from "@/generated/models/ApiCompetitionType";
 import { getApproveWaveTabLabelsFromMetadata } from "@/helpers/waves/wave-metadata.helpers";
@@ -130,24 +131,24 @@ const TRAILING_TABS = [
   MyStreamWaveTab.COMPETITIONS,
 ];
 
-const TAB_LABELS: Record<
+const TAB_LABEL_KEYS: Record<
   Exclude<
     MyStreamWaveTab,
     | MyStreamWaveTab.CONFIGURATION
     | MyStreamWaveTab.ABOUT
     | MyStreamWaveTab.COMPETITIONS
   >,
-  string
+  MessageKey
 > = {
-  [MyStreamWaveTab.CHAT]: "Chat",
-  [MyStreamWaveTab.LEADERBOARD]: "Leaderboard",
-  [MyStreamWaveTab.SUBMISSIONS]: "Submissions",
-  [MyStreamWaveTab.SALES]: "Sales",
-  [MyStreamWaveTab.WINNERS]: "Winners",
-  [MyStreamWaveTab.OUTCOME]: "Outcome",
-  [MyStreamWaveTab.MY_VOTES]: "Votes",
-  [MyStreamWaveTab.POLLS]: "Polls",
-  [MyStreamWaveTab.FAQ]: "FAQ",
+  [MyStreamWaveTab.CHAT]: "wave.navigation.chat",
+  [MyStreamWaveTab.LEADERBOARD]: "competitions.leaderboard",
+  [MyStreamWaveTab.SUBMISSIONS]: "competitions.submissions",
+  [MyStreamWaveTab.SALES]: "wave.navigation.sales",
+  [MyStreamWaveTab.WINNERS]: "competitions.decisions",
+  [MyStreamWaveTab.OUTCOME]: "wave.navigation.outcome",
+  [MyStreamWaveTab.MY_VOTES]: "competitions.votes",
+  [MyStreamWaveTab.POLLS]: "wave.navigation.polls",
+  [MyStreamWaveTab.FAQ]: "wave.navigation.faq",
 };
 
 const getTabLabel = ({
@@ -174,16 +175,22 @@ const getTabLabel = ({
     return approveLabels.approved;
   }
 
-  if (tab === MyStreamWaveTab.MY_VOTES) return t(locale, "competitions.votes");
-  return TAB_LABELS[tab];
+  return t(locale, TAB_LABEL_KEYS[tab]);
 };
 
 function ProfileCurationIcon({ tooltipId }: { readonly tooltipId: string }) {
+  const locale = useBrowserLocale();
   return (
     <span
-      aria-label="Profile curation"
+      aria-label={t(
+        locale,
+        "waves.streamControls.profileCuration.accessibleLabel"
+      )}
       data-tooltip-id={tooltipId}
-      data-tooltip-content="Profile curation"
+      data-tooltip-content={t(
+        locale,
+        "waves.streamControls.profileCuration.accessibleLabel"
+      )}
       className="tw-inline-flex tw-size-3.5 tw-flex-shrink-0 tw-items-center tw-justify-center tw-leading-none tw-text-primary-300"
     >
       <UserCircleIcon
@@ -226,6 +233,7 @@ function SortableCurationTabOption({
 }: DesktopTabButtonProps & {
   readonly isSortingDisabled: boolean;
 }) {
+  const locale = useBrowserLocale();
   const {
     attributes,
     isDragging,
@@ -252,9 +260,14 @@ function SortableCurationTabOption({
         ref={setActivatorNodeRef}
         type="button"
         disabled={isSortingDisabled}
-        aria-label={`Drag ${option.label} curation tab`}
+        aria-label={t(locale, "waves.streamControls.dragCurationTab", {
+          label: option.label,
+        })}
         data-tooltip-id={reorderTooltipId}
-        data-tooltip-content="Drag to reorder"
+        data-tooltip-content={t(
+          locale,
+          "waves.streamControls.reorder.dragTooltip"
+        )}
         className="tw-inline-flex tw-h-8 tw-w-4 tw-flex-shrink-0 tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-text-iron-600 tw-transition hover:tw-text-iron-300 disabled:tw-cursor-not-allowed disabled:tw-opacity-40"
         {...attributes}
         {...listeners}

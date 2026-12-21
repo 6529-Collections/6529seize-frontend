@@ -266,11 +266,13 @@ function ActionRow({
       {retryStatus !== undefined && (
         <p className="tw-my-1 tw-text-iron-400">{retryStatus}</p>
       )}
-      <DropForgeTransactionRecovery
-        launch={launch}
-        action={action}
-        onChange={onChange}
-      />
+      {action.hash && action.recovery && (
+        <DropForgeTransactionRecovery
+          launch={launch}
+          action={action}
+          onChange={onChange}
+        />
+      )}
     </li>
   );
 }

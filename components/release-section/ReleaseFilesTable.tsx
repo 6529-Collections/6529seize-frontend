@@ -1,7 +1,9 @@
 import { ArrowDownTrayIcon } from "@heroicons/react/24/outline";
 import type { ReactNode } from "react";
 
-import CopyChecksumButton from "@/components/validator-page/CopyChecksumButton";
+import CopyChecksumButton, {
+  type ChecksumCopyText,
+} from "@/components/validator-page/CopyChecksumButton";
 import { SECONDARY_BUTTON } from "@/components/validator-page/validatorStyles";
 
 const CELL =
@@ -24,6 +26,7 @@ export type ReleaseFileRow = {
   readonly sha256: string;
   /** The copy button's accessible name. */
   readonly copyLabel: string;
+  readonly copyText?: ChecksumCopyText;
   /** The publisher cell, when the table has that column. */
   readonly publisher?: string | undefined;
   /** The download link; without it the row offers no download. */
@@ -139,6 +142,7 @@ export default function ReleaseFilesTable({
                   <CopyChecksumButton
                     value={row.sha256}
                     label={row.copyLabel}
+                    text={row.copyText}
                   />
                 </span>
               ) : (
@@ -154,6 +158,7 @@ export default function ReleaseFilesTable({
                   <CopyChecksumButton
                     value={row.sha256}
                     label={row.copyLabel}
+                    text={row.copyText}
                   />
                 </span>
               )}

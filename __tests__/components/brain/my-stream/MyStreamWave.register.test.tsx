@@ -207,7 +207,8 @@ jest.mock("@/hooks/useWaveHasPolls", () => ({
 }));
 
 jest.mock("@/hooks/useWaveTimers", () => ({
-  useWaveTimers: () => ({
+  useWaveNavigationPhases: () => ({
+    isReady: true,
     voting: { isUpcoming: false, isCompleted: false },
     decisions: { firstDecisionDone: false },
   }),
@@ -418,6 +419,19 @@ describe("MyStreamWave registration", () => {
         expect.objectContaining({ waveId: "wave-1" })
       );
     });
+  });
+
+  it("keeps the desktop leaderboard panel in place while its code loads", async () => {
+    mockActiveContentTab = MyStreamWaveTab.LEADERBOARD;
+    mockAvailableTabs = [MyStreamWaveTab.CHAT, MyStreamWaveTab.LEADERBOARD];
+    renderWave();
+
+    const panel = screen.getByRole("tabpanel");
+    expect(panel).toHaveAttribute("id", "my-stream-wave-tabpanel-leaderboard");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading drops...");
+    expect(panel).toContainElement(await screen.findByTestId("leaderboard"));
+    expect(screen.queryByText("Loading drops...")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("chat")).not.toBeInTheDocument();
   });
 
   it.each([

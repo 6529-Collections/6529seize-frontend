@@ -1,3 +1,4 @@
+import { LocalizedNetworkBrowseLoadingWavesStatus } from "@/components/localized-static/sitewide-ui/network-browse";
 import { getAppMetadata } from "@/components/providers/metadata";
 import { DiscoverWaveExplorer } from "@/components/waves/discovery/DiscoverWaveExplorer";
 import type { Metadata } from "next";
@@ -19,7 +20,9 @@ function DiscoverFallback() {
           />
         ))}
       </div>
-      <span className="tw-sr-only">Loading waves</span>
+      <span className="tw-sr-only">
+        <LocalizedNetworkBrowseLoadingWavesStatus />
+      </span>
     </div>
   );
 }

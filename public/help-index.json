@@ -173,7 +173,7 @@
         "Routine background decision refreshes keep established tabs in place. The Decisions tab updates when refreshed decision data or permissions change, not merely because another request starts.",
         "Creating a wave opens shared chat without creating a decision. The Decisions tab is available to wave administrators for management, and to other viewers only when more than one visible decision is established. Users with decision creation permission open Decisions, then + Decision beside the collection filter pills, to configure a decision afterward.",
         "Wave administrators can create Rank or Approve drafts and publish them. Drafts are visible only to wave administrators. Approve requires a whole-number approval threshold greater than zero. Below 768px, decision setup opens in a bottom sheet with its own title and Close control. The sheet shows save status, a segmented progress line for its available steps, on/off switches and navigation actions at the bottom. Decision on/off settings use matching switches on phones and larger screens. The desktop editor uses Close editor without a duplicate All decisions link. Saved drafts keep Archive inside the phone editor sheet, with the same name-confirmation step. If Next finds incomplete required settings, its validation message stays visible above the phone navigation actions. Closing the sheet uses the same draft-preserving action as Close editor. At 768px and above the editor stays inline. Text preview limit and Image on summary card share one group under Appearance and labels. Decision name is required and marked with an asterisk. Decision type starts with Rank selected, and Description is optional. If Next finds an invalid name, the field is highlighted and focused. The decision setup editor saves changes automatically. Incomplete input is retained on this device; valid drafts sync to the server. Next highlights invalid voting settings. Opening a draft goes directly to the setup wizard with saved settings prefilled. Close editor returns to the decision list and preserves the draft without publishing. The final step has Previous, Close editor and Publish; Publish saves the latest edits before publication. Whole decision means one voting budget across that decision’s entries. Decision guidelines apply to its entries and voting; chat guidelines belong to the shared wave. Published types cannot change. For newer decisions, after the first entry, credit, signing, submission, timing, result and outcome rules are fixed, except Approve threshold and hold duration remain editable; the editor then shows a note at the top and omits the fixed steps, so switching voting to REP or another credit type is no longer possible. Original decisions in older waves retain their existing administration permissions through Edit decision rules in Settings. Their type, identity strategy and outcome definitions stay fixed; credit source, scope and negative-vote rules stay fixed after the first vote, including votes later reset or deleted, and the voting step explains why those controls are disabled. Vote caps may only increase or become unlimited; schedule changes must leave the next result in the future and cannot replace unresolved due results, and winner limits cannot fall below completed results. Participation and voting access groups, title, description and presentation can still be updated while published.",
-        "Each entry creates a dedicated decision drop that belongs to exactly one decision. Chat messages cannot become decision entries, and decision drops cannot be reused in another decision. On the website, only the artist can edit a Memes submission, and only in the first 15 minutes after submitting; every edit is signed and resets the entry's votes. In a wave that moved to the 6529 Network, an entry's author sees Edit on its own page for 15 minutes after first submitting it; the edit is saved on the 6529 Network. Elsewhere, editing is off on 6529.io for now: to change a submission, resubmit it. Other decision submissions cannot be edited here. Delete removes the entry from all decision views and direct entry links. There are no Withdraw or Disqualify actions. Existing drop-deletion permissions apply.",
+        "Each entry creates a dedicated decision drop that belongs to exactly one decision. Chat messages cannot become decision entries, and decision drops cannot be reused in another decision. You cannot edit a Memes submission in a wave that still runs on 6529.io. On the 6529 Network, only the author can edit an eligible entry created there, within 15 minutes of its first submission. An edit resets its votes. Resubmit creates a separate entry and needs a free slot. Other decision submissions cannot be edited here. Delete removes the entry from all decision views and direct entry links. There are no Withdraw or Disqualify actions. Existing drop-deletion permissions apply.",
         "The wave header and tabs stay visible. Every selected published decision renders directly under the single wave tab row. The collection opens from Decisions. + Decision beside the collection filter pills opens setup directly; existing drafts open from their collection cards. The Decisions tab shows a badge counting active and upcoming decisions, hidden at zero; drafts and completed decisions do not count. The collection offers Active and upcoming, Completed, Drafts for administrators, and All. The app and web views below 768px use compact pills with More for remaining filters; wider web views show all available collection filters as compact pills. On phones, + Curation at the end of the wave tab row opens Create curation directly; New subwave is in More wave actions. Wider screens keep both in Create beside the wave tabs. On desktop, mouse opening leaves actions unhighlighted; keyboard opening and arrow keys highlight options for selection. The separate + Decision action appears only in the Decisions collection for users with decision creation permission. Mobile uses a bottom sheet with action labels; selecting an action closes the sheet before its form opens. Decision cards show the start date and any configured end date, using Starts or Ends for future dates and Started or Ended for past dates. Decision views include Leaderboard, Winners, Outcomes, Votes and Settings. Votes has My Votes, All votes and Activity subtabs scoped to the chosen decision. The leaderboard uses the familiar schedule or approval-status bar, list/grid controls, sorting and rich drop cards with the Drop action. Winners use Rank podium/timeline or Approve result cards; Outcomes use expandable reward cards; My votes uses editable rows and reset controls; All votes shows profile rows and vote totals. Profiles load as their rows approach the visible area. If one profile fails, its row keeps the rank and total and shows Profile unavailable with Try again; retry reloads only that profile. Open Settings for an overview with the decision type, status, name, description and guidelines, followed by Participation, Voting and Winners settings cards. Administrators can use Edit decision details on the overview card to edit the name, description and guidelines together in place, then Save changes or Cancel. Original decisions in older waves also offer Edit decision rules when permitted; that editor preserves existing schedule, entry, voting and winner-limit administration and returns to Settings when closed. Administrators can use the gear beside Participation or Voting Access to edit its criteria, including after entries have been submitted. Access changes preserve existing entries, votes, outcomes and result progress. Administrators can expand Appearance and labels below these cards to edit the submission button label, proposal card display, Approve tab labels and configured outcomes in Settings, with Save changes and Cancel in that section. Approve decisions default to Proposals and Approved; custom tab labels apply to that decision. Drafts also have Finish draft setup for unpublished execution settings. Select Chat to return to the conversation. Decision drop cards in shared chat show the decision name beneath the author, linked to that decision, plus the entry’s current total, your vote, rank, and voter count. The voter dropdown shows the entry’s voters and vote history. Voting credit is independent per decision. Voting on a decision drop from shared chat uses that entry’s decision credit type, available budget, and rules. A budget can be shared across that decision or apply per entry. Zero removes a vote; negative values depend on the rules. Winning or deleting an entry releases its active voting spend. Deleted entries and their votes no longer appear in decision views.",
         "Decision winner notifications show a trophy beside Results are in for and the linked decision name, followed by a timestamp. The row wraps long names on mobile and desktop. The name opens the relevant decision or entry. Decision status changes do not create lifecycle notification rows. With WAVE-scoped credit, winning or author deletion of an active submission returns its current allocation and notifies its nonzero voters. 6529.io's edit of an entry in its first 15 minutes is off for now. When it is on, it resets the votes and notifies each other voter, but not the artist. The saved title and returned amount survive deletion; credits are immediately reusable in the same decision. Already-winning deletions, zero votes and admin/system deletions do not create another notice. Returned credits always appear under Reactions; their push follows the Drops - Voted push setting and requires decision support.",
         "Pause results stops winner selection while otherwise eligible entries and votes remain available. In Settings, Pause results and Resume results sit beside Pause history, alongside the other Settings sections. Pausing requires a non-blank reason in the confirmation dialog. Anyone who can view the decision can see each pause’s dates and reason in Pause history, including after resuming. Older pauses without a reason show No reason recorded. Approve may finalize accepted votes after voting closes when a hold or pause finishes. Administrators can permanently stop a published decision in Settings with Archive and stop decision. This closes submissions and voting and stops future winner selection. A result already being decided finishes first. Archive controls have a red border. The confirmation warns that archival is permanent and cannot be undone. Type the full decision name exactly, including capitals, spaces and punctuation, before Confirm becomes available. Closing and reopening the dialog clears the typed name. This applies to drafts, published and completed decisions. Archiving does not ask for a reason. Archive preserves entries, votes, existing winners and awarded outcomes in history. Drafts expose Archive above the setup editor when reopened from Decisions → Drafts. Completed decisions use Settings → Archive. Terminal decisions can be cloned into new drafts but cannot reopen.",
@@ -404,13 +404,14 @@
       ],
       "facts": [
         "Individual Meme, 6529 Gradient, and NextGen pages have a share icon labeled Share artwork in their existing media controls. It appears with the controls over the artwork on Meme and Gradient pages, and in the control strip below the artwork on NextGen pages. It opens an artwork-sharing dialog on desktop, mobile web, and the native app, separate from navigation page sharing.",
+        "Artwork sharing uses your display language. The page URL can override it with en-US, en-GB, fr-FR, es-ES or de-DE. Other page controls can use a different language. Titles, artist names and collection names stay unchanged.",
         "The dialog shows a large preview beside the controls on desktop and above them on mobile. The Image format menu defaults to Feed · 4:5 at 1080x1350. Other formats are Square · 1:1 at 1080x1080, Story · 9:16 at 1080x1920, and Landscape · 1.91:1 at 1200x630. Exports are PNG still images that preserve the artwork proportions and include artwork information and available artist credit.",
-        "Wait for the selected format's preview. On the web, the primary action is Share image when file sharing is supported, with a supporting Download image link; otherwise the primary action is Download image. The native app offers Save or share image through its system share sheet. On supported iOS builds, the share sheet includes Save to Photos for the formatted preview. iOS asks for Photos access on the first attempt. Android app versions that can save to the phone offer Share image and a Download image button that saves the image to the phone's gallery.",
-        "Caption and link starts collapsed. Its adjacent Copy button copies the artwork title, available artist credit, collection, and URL without expanding it. Select Caption and link to inspect or manually copy the full text.",
+        "Wait for the selected format's preview. On the web, the primary action is Share image when file sharing is supported, with a supporting Download image link; otherwise the primary action is Download image. The native app offers Save or share image through its system share sheet. On supported iOS builds, the share sheet includes Save to Photos for the formatted preview. iOS asks for Photos access on the first attempt. Android app versions that can save to the phone offer Share image and a Download image button that saves the image to the phone's gallery. Check the result below the buttons in the dialog's language. If storage access was denied, allow it in the phone's settings and try again.",
+        "Caption and link starts collapsed. Its adjacent Copy caption button copies the artwork title, available artist credit, collection, and URL without expanding it. Select Caption and link to inspect or manually copy the full text. Copy caption and Copy link each show their own confirmation. A screen reader can announce the result.",
         "The Share a link section groups X, Facebook, Farcaster, and More apps when system link sharing is available. X, Facebook, and Farcaster open link-sharing destinations where the user reviews and finishes the post. More apps opens the system share sheet for the artwork link. These link actions do not attach the prepared image.",
         "The copy icon beside the Artwork link field copies the main artwork URL on https://6529.io without the current tab, query filters, or profile-return context. The read-only URL can also be selected and copied manually.",
         "For Instagram, copy the caption, choose a feed or Story format, then save or share the image. Select the saved image in Instagram if needed and paste the caption before publishing. Available share targets depend on the device and installed apps; Instagram and automatic caption insertion are not guaranteed.",
-        "Image preparation failure leaves link and caption actions available and offers Try again. If web image sharing fails or is unavailable, download the image and upload it in the destination app. Native sharing errors allow another attempt. Copy failures select the exact text for manual copying and automatically expand a collapsed caption.",
+        "If image preparation fails, select Try again, change the format or keep using links and captions. When you activate Try again with the keyboard, focus moves to Image format. Screen readers can announce preparation and readiness. If web image sharing fails or is unavailable, download the image and upload it in the destination app. Native sharing errors allow another attempt. If copying the caption fails, it opens automatically. For either a caption or a link, the dialog selects the text for manual copying if focus has stayed in place. If focus has moved, select the text yourself.",
         "Canceling a share sheet is silent. Opening a composer or completing a file handoff does not mean a post was published; users finish publishing in the destination service. The feature does not automatically post, record animation, or replace the artwork viewer's original-media downloads."
       ],
       "canonical_path": "/the-memes/{id}",
@@ -419,6 +420,7 @@
       "tags": ["nft", "share", "memes", "gradients", "nextgen", "social"],
       "source_refs": [
         "components/artwork-share/ArtworkShareButton.tsx",
+        "components/artwork-share/ArtworkShareDialog.tsx",
         "components/the-memes/MemePageArtViewer.tsx",
         "components/nextGen/collections/nextgenToken/NextGenTokenArt.tsx",
         "components/artwork-share/ArtworkShareActions.tsx",
@@ -1152,10 +1154,64 @@
       ]
     },
     {
+      "id": "navigation.language-preferences",
+      "kind": "ui_affordance",
+      "title": "Choose a display language",
+      "aliases": [
+        "change language",
+        "browser language",
+        "site language",
+        "translate 6529",
+        "why is part of the page in English",
+        "language menu",
+        "automatic language"
+      ],
+      "keywords": [
+        "language",
+        "translation",
+        "locale",
+        "browser preferences",
+        "English",
+        "sidebar",
+        "flag"
+      ],
+      "facts": [
+        "Open Language above your profile or Connect Wallet at the bottom of the left sidebar. Look for a flag with Beta underneath. In a mobile browser, open the menu from the header and select Language. The native app drawer does not have this control. Choose a language by its native name beside the flag.",
+        "Tab to Language and press Enter. Use the arrow keys to move through the list and Enter to select. Escape closes the list and returns focus to the button.",
+        "Your choice normally carries over to your next visit in this browser. If the browser can’t save your choice, it applies only in this tab. The selector shows no warning. After a reload, the site uses the last saved choice it can read or returns to automatic matching.",
+        "Choose Automatic (browser language) to follow your browser preferences. The site uses the first supported match, or US English if none match.",
+        "The 12 choices are US and UK English, Spanish, German, French, Brazilian Portuguese, Japanese, Korean, Simplified and Traditional Chinese, Russian and Turkish.",
+        "Where supported, a locale value in the page URL takes priority for specific controls. Only en-US, en-GB, fr-FR, es-ES and de-DE work as page overrides. A translated dialog can differ from the surrounding page.",
+        "Some pages and messages are in English while loading or when no translation exists. A failed download can leave the previous language in place. Changing the display language leaves posts, names, filenames and artwork unchanged.",
+        "The web sidebar and the About and Tools indexes use your display language when a label or description is available. Titles, labels and descriptions can appear in different languages. A linked article can remain in English.",
+        "Drop actions such as Copy link and Edit, image viewer controls and PDF navigation can follow your display language. Original Drop text and filenames stay unchanged."
+      ],
+      "canonical_path": "/",
+      "suppress_source_links": true,
+      "tags": ["navigation", "ui"],
+      "source_refs": [
+        "ops/docs/navigation/flow-navigation-entry-and-switching.md",
+        "i18n/locales.ts",
+        "hooks/useBrowserLocale.ts",
+        "components/providers/DocumentLanguage.tsx",
+        "components/about/AboutIndex.tsx",
+        "components/tools/ToolsIndex.tsx",
+        "ops/docs/waves/drop-actions/feature-content-display.md"
+      ]
+    },
+    {
       "id": "navigation.sidebar",
       "kind": "ui_affordance",
       "title": "Sidebar navigation",
-      "aliases": ["sidebar", "left nav", "app menu", "main menu", "navigation"],
+      "aliases": [
+        "sidebar",
+        "left nav",
+        "app menu",
+        "main menu",
+        "navigation",
+        "skip to main content",
+        "skip navigation"
+      ],
       "keywords": [
         "sidebar",
         "menu",
@@ -1165,6 +1221,7 @@
         "expand"
       ],
       "facts": [
+        "On pages with the standard web navigation, press Tab from the top of the page to show Skip to main content. Press Enter to focus the main area without changing the address. Press Tab again to continue through the page content. Native screens and standalone views do not use this web link.",
         "The sidebar orders primary navigation as NFTs, Museum, Waves, DMs, Join 6529 (Validator for signed-in members with a profile), 6529 AI, and About, with gated Drop Forge after About. The same slot and membership rule apply to desktop collapsed and expanded rails, mobile web, native app menus, and page search. The slot uses the existing navigation styling without a special highlight. While wallet/profile restoration is unresolved, the slot reserves space without showing the wrong action. Validator links to /validator and is not added to public navigation. 6529 AI links to /ai for everyone, signed in or not, in the same styling, is active on every /ai page, and is under Pages in page search.",
         "Museum is a standalone web and app sidebar row linking to the 6529 Network Museum at /museum/network, and stays highlighted on every Museum page; historical /museum gallery routes remain available from the Museum entry point.",
         "Home remains available through the 6529 logo link to /.",
@@ -1194,6 +1251,8 @@
       ],
       "tags": ["navigation", "ui"],
       "source_refs": [
+        "ops/docs/navigation/flow-navigation-entry-and-switching.md",
+        "components/layout/WebLayout.tsx",
         "ops/docs/navigation/feature-sidebar-navigation.md",
         "ops/docs/navigation/feature-app-sidebar-menu.md",
         "ops/docs/navigation/feature-wallet-account-controls.md"
@@ -1226,7 +1285,8 @@
         "The /stream home shows the 1/1 auctions running now. When none is running, it says No auctions running right now and shows the most recent sale. An edition sale closes after its 1/1, so an edition sale still open after its 1/1 has ended is listed on /stream/editions as Edition sale open.",
         "/stream/works lists every work, newest first, and /stream/editions lists the works sold with editions.",
         "Open Approved works waiting for a sale at /stream/developers/tools to review a work before its sale starts. Anyone can start the sale once the work is ready. If the page loses track of a sale start, stay on the page, check Etherscan and use Try again to check the work without sending another start. Once confirmed, choose Publish the work's details. If the sale starts but publishing fails, stay on that page and use Continue to publish the details without starting the sale again. If part of the art is missing on chain, the artist can finish storing it with the same file and details at /stream/developers/tools/create.",
-        "The create page shows how many signatures and transactions remain. If the page loses track of a transaction, check its status in your wallet before trying again.",
+        "The create page shows how many signatures and transactions remain. If it loses track of a transaction, open your wallet activity even if there is no transaction link. Check progress looks for the result without a wallet prompt. Continue can ask you to sign or send the remaining steps. Keep the same account, Stream instance and browser profile. This site saves transaction references locally to block an uncertain repeat. Changing devices or clearing site data loses that protection. Do not submit the same step twice.",
+        "Stream cannot verify a failure more than 64 blocks old, even if your wallet shows it failed. For a manual check, provide the Stream instance, the step, your public wallet address, the approximate time and time zone, and the Sepolia transaction hash if available. Never share a recovery phrase, private key or signature. A manual check does not allow another submission.",
         "If 6529 cannot confirm an IPFS pin, choose Try again on the same page with the same file to reuse the upload. Leaving the page or changing files may require a new upload.",
         "Each work has a page at /stream/works/{token}/{tokenId}, where {token} is the work's contract address. It shows the work's 1/1 auction, its edition sale if it has one, and its on-chain facts.",
         "Stream opens on Sepolia r13 unless you chose another instance in this browser. If a work link offers See it on r12, use that button to switch to r12 and open the work in the developer tools. Choose Back to r13 to return.",
@@ -1259,6 +1319,8 @@
         "components/stream-sepolia/EditionPanel.tsx",
         "components/stream-sepolia/WaitingWorkPage.tsx",
         "components/stream-sepolia/txWait.ts",
+        "components/stream-sepolia/StepRunner.tsx",
+        "components/stream-sepolia/sendCreation.ts",
         "components/stream-sepolia/EditionRaiseAction.tsx",
         "components/stream-sepolia/OneOfOnePanel.tsx",
         "components/stream-sepolia/RefundBanner.tsx",
@@ -1554,6 +1616,7 @@
       "facts": [
         "6529 AI runs open-weights AI models on the person's own computer, and they chat with them in their browser. Its download page is /ai.",
         "Its pages: /ai/guide installs it on a Mac, Windows or Linux and starts a first chat; /ai/models lists every model it knows by section, with what runs in the app today and the GPU memory each needs; /ai/models/pinned lists every model 6529 pins on IPFS for 6529 AI, with each one's folder and manifest CIDs, license, engine and size, and steps to pin the models with Kubo (a conditional license's CIDs come after the visitor accepts it on its row, and for models whose license doesn't apply in some territories the site reads the visitor's country from their network address, offers the license only where it applies, and links to Hugging Face elsewhere); /ai/use walks through real use (chat, pictures, images, speech to text, app keys, the API and the command line); /ai/known-issues lists the known bugs and what isn't tested yet; /ai/releases lists every release in the signed release list, newest first, with each file's SHA-256.",
+        "If the newest release lists NOTES.md on /ai/releases, open it to read the full notes as plain text.",
         "It is an untested test release: every /ai page says so, with a link to Known issues.",
         "Open it from 6529 AI in the primary navigation, after Join 6529 or Validator, from the 6529 AI section of /about/6529-apps, or from page search.",
         "Search engines don't index the /ai pages."
@@ -2142,6 +2205,7 @@
       ],
       "facts": [
         "Search 6529 finds Pages, NFTs, Profiles, Waves, and Messages, with an always-visible result-type selector and a result count tied to the visible query.",
+        "Header search uses your display language. A page locale override for artwork sharing leaves search unchanged. Page names and navigation paths follow the display language. You can still search by English page name. Drop Forge titles and advanced message search use English. Use the arrow keys to move between results. Press Escape to close search.",
         "In Pages, 6529 Desktop and /desktop find the new Desktop test-release download page.",
         "Search 6529 ranks exact, prefix, and substring profile-handle matches before ENS-only matches, then orders each match group by level from highest to lowest.",
         "Wave results in Search 6529 exclude direct-message conversations.",
@@ -2264,6 +2328,7 @@
         "Generating a secure QR does not create an active device. The receiving app registers it when setup completes. Working receiver keys and history are preserved; source history is not copied. Restore encrypted backup for earlier history on a new device.",
         "Connection links expire shortly, work once and should be used only on a device you own. Proxy sessions cannot authorize secure setup. The receiving app clears one-time credentials from the address bar, so reload alone cannot reopen them; open the original link again.",
         "Every connection link names the account it connects. The receiving app shows that full wallet address, refuses a link without a valid address (Missing required parameters), and accepts only a sign-in for that same address. A secure setup link is not shown as text; its field reads Connection ready, and the Mobile QR code or Desktop launch control and the copy icon still carry it.",
+        "Connect Device uses your display language unless the page specifies en-US, en-GB, fr-FR, es-ES or de-DE. If copying a connection link fails, the dialog shows an error that screen readers can announce.",
         "Use Download apps beside the title to open the Apps page. Page sharing is a separate navigation action and never appears in the connection dialog."
       ],
       "canonical_path": "/",
@@ -2383,7 +2448,7 @@
         "When creating or editing a Curation in an existing source Wave on a phone, name presets sit below the input. Tapping a preset fills and focuses the input. Criteria appear above the member count and View members, with Edit criteria alongside. Profile Curation forms keep these permissions under a collapsible Advanced permissions row. Create or Save spans the footer.",
         "Below 768px, Curation options in Wave tabs and Configuration use a bottom sheet with Edit Curation and Delete Curation. The action sheet closes before the editor or deletion confirmation opens. Wider Wave controls keep the dropdown menu.",
         "If the owner has no profile handle, Go to Identity opens /{user} so profile setup can be completed first.",
-        "After guided setup succeeds, Add post opens automatically; if post creation succeeds but Curation membership fails, Retry add reuses the created post.",
+        "After guided setup succeeds, Add post opens automatically; if adding a saved post fails, Retry add uses the original posts without posting again. If no post ID came back, open the saved post in its source Wave and choose Manage Curations.",
         "On mobile web and in the app, Add post opens a sheet with Add post as its heading and to followed by the Curation name on a separate single-line subtitle. Close stays in the header. The same chat composer requests input focus as the sheet opens; posting, success messages, and Retry add work as before.",
         "Owners see Add post as the primary action. Manage separates profile display actions from Curation actions: Hide from profile keeps the Curation, source Wave, and posts, while Delete Curation deletes the Curation but keeps its source Wave and posts.",
         "Manage lists This Curation actions first (Edit Curation, Organize posts and Show on profile when available), then Shown on profile actions (Choose another Curation, Use another source Wave, Hide from profile). Delete Curation is a separate red action at the bottom. Desktop uses the same order; mobile web and app sheets also show action icons. Post actions keep Open original Wave and eligible Edit post above a separate red Remove from Curation action.",
@@ -3545,7 +3610,10 @@
         "purchases"
       ],
       "facts": [
-        "Network activity shows network-level activity such as NFT-related events and metric movement.",
+        "Network activity shows profile edits, proxy changes, and REP and NIC rating updates.",
+        "In the ungrouped feed, public REP and NIC edits can appear when a block completes. A replacement block can change or remove those edits. The feed can fall back to finalized ratings.",
+        "The combined feed shows up to 1,000 entries including site activity. Wave activity still depends on your read access.",
+        "If a refresh leaves a later page empty, use Previous below No Activity Log. Paging buttons are disabled while an earlier page is shown during a page change.",
         "Use /network/activity when users ask where to browse live or recent Network activity.",
         "Profile-specific activity belongs on profile tabs rather than the global Network feed."
       ],
@@ -3622,6 +3690,54 @@
       "tags": ["help-bot", "credits"],
       "source_refs": [
         "ops/docs/specs/2026-06-19-6529-help-bot-knowledge-index.md"
+      ]
+    },
+    {
+      "id": "waves.public-peer-chat",
+      "kind": "workflow",
+      "title": "Public Wave peer chat",
+      "aliases": [
+        "P2P",
+        "peer-to-peer chat",
+        "Join on this device",
+        "leave P2P"
+      ],
+      "keywords": [
+        "waves",
+        "P2P",
+        "peer",
+        "chat",
+        "join",
+        "device",
+        "leave",
+        "relay"
+      ],
+      "facts": [
+        "Open 6529 Suggestion Box on 6529.io in a browser window at least 768 pixels wide or use a compatible 6529 Desktop build. The iOS and Android apps, narrower browser windows and other Waves hide peer chat.",
+        "If you are signed out, wait for Sign in for P2P in the Wave header, then sign in with your own profile. If you already use your own profile, look for P2P. If you use a proxy, switch back to your own profile first.",
+        "Select P2P, then Join on this device and approve the wallet request. Wait for Connected before sending.",
+        "P2P disconnects when the page goes into the background. Returning to the tab does not reconnect it. Select Check again and wait for Connected before sending. The app never resends a message automatically.",
+        "If P2P says this device’s previous connection is no longer active, select Leave to clear the old permission. Wait for confirmation, then select Check again. Select Join on this device if it appears and you want to rejoin.",
+        "Verification pending means the app is checking access. If it shows Disconnected, select Check again when available. If the app asks you to sign in again, do that before reopening peer chat.",
+        "The test has room for 128 devices. Each profile can join on one web device and one Desktop device. Permission lasts up to 24 hours and ends when the test closes.",
+        "Messages are public. Your device signs each message. Peers can see your wallet address and keep copies. The relay holds recent messages temporarily.",
+        "Choose Leave in P2P to stop this device. This keeps your Joined list unchanged. After a session or connection change, check whether you need to join again."
+      ],
+      "canonical_path": "/waves/1853ebd4-d620-42b8-b091-854afd37ed8d",
+      "link_label": "6529 Suggestion Box",
+      "tags": ["waves", "chat"],
+      "source_refs": [
+        "ops/docs/waves/header/feature-wave-header-controls.md",
+        "components/brain/my-stream/tabs/MyStreamWaveTabsDefault.tsx",
+        "components/brain/my-stream/tabs/MyStreamWaveTabsHeader.tsx",
+        "components/brain/my-stream/tabs/PublicWaveEntry.tsx",
+        "components/brain/my-stream/tabs/PublicWaveAction.tsx",
+        "components/brain/my-stream/tabs/useDirectWaveViewer.ts",
+        "lib/wave-peer/public-account.ts",
+        "lib/wave-peer/public-enrollment.ts",
+        "lib/wave-peer/public-panel.ts",
+        "components/brain/my-stream/tabs/PublicWaveDialog.tsx",
+        "lib/wave-peer/public-assignment.ts"
       ]
     },
     {
@@ -3791,7 +3907,7 @@
         "New subwave is hidden in direct messages, inside an existing subwave, while using a profile proxy, when the parent has no reusable admin group, or when the profile cannot administer the parent.",
         "Subwave creation shows Create subwave of the parent wave name in both the modal header and Setup heading. Its first-step labels are Subwave Name, Subwave Profile Picture, and Subwave Type. Saved Drafts is hidden during subwave creation.",
         "A new subwave starts with the parent wave's exact access group. Chat and, for Rank and Approve waves, submission and voting default to that same group. A public parent's subwaves start public. Changing the wave type restores these defaults, but inherited groups are editable and do not have to match the parent's groups.",
-        "When creating a subwave or editing its groups, a group with members outside the parent's audience triggers a warning before saving. Continue anyway saves the chosen group; Go back keeps the form open. Different groups fully covered by the parent's audience need no warning. Members must have access to both the subwave and its parent, even if the subwave itself is public. Parent visibility can change while subwaves exist.",
+        "When creating a subwave or editing its groups, a group with members outside the parent's audience triggers a warning before saving. Continue anyway proceeds with the chosen group. Network subwaves still need to pass the parent access check. Go back keeps the form open. Different groups fully covered by the parent's audience need no warning. Members must have access to both the subwave and its parent, even if the subwave itself is public. Parent visibility can change while subwaves exist.",
         "A new subwave starts with the parent wave's admin group, and the creator can choose a different existing admin group in the Access step before submitting."
       ],
       "canonical_path": "/waves",
@@ -3869,10 +3985,13 @@
         "Standalone wave creation starts with the name and First post, then Review wave opens the final review. Confirm and create creates shared chat. Access, picture and guidelines are in Optional settings. Subwaves retain guided Setup, Access, Guidelines, Description and final Overview.",
         "Create Wave has no Rank or Approve wave type selector. Add decision rules afterward through Decisions, then + Decision. Older saved wave drafts reopen as chat-wave setup while keeping the name, permissions and first post.",
         "Optional sections are named for their contents instead of repeating Advanced settings. They show Customized for non-default values and open automatically when a hidden field needs attention.",
-        "The Access step initially shows one Who can access this wave control. By default, that group can also chat only the creator can administer the wave.",
+        "The Access step initially shows one Who can access this wave control. By default, that group can also chat. Only the creator can administer the wave.",
         "Customize other permissions expands the separate chat, submission, voting, and admin group controls when a wave needs different access rules.",
         "A live summary below the Access controls explains whether chat and submissions use public, shared, or separate group access. With chat disabled, it still explains whether submissions are public or limited to their group. Review or Overview repeats that summary before creation. Decision reviews use the parent Wave's current chat group and enabled state; decision draft settings do not change chat. A private parent chat remains group-restricted when its group ID or name is withheld; without the ID, the summary does not claim the groups match or differ. It describes group access; authentication, profile, submission timing, limits, and signing requirements still apply. Voting access is separate.",
-        "Each Access row offers one Edit action with a pencil icon and no Choose group action. On desktop, Edit opens Identities alongside the rule choices. On smaller screens and touch devices, Edit opens a vertical category list; selecting a category opens its fields, and Back returns to the list without discarding the draft. Explicitly included and excluded identities remain supported, and Next or Review wave stays disabled until the pending replacement is saved or cancelled. Clicking elsewhere in the Create Wave modal keeps the open criteria editor and its draft available; cancelling is not needed to return to the filters. Cancel sits at the far right above the criteria and discards the pending edit. Inside a mobile category, Back and Cancel share one row: Back returns to the categories; Cancel discards the pending edit.",
+        "With chat enabled, removing the admin group on a new top-level Network wave leaves only the creator in charge. On a Network subwave choose a replacement instead of clearing the inherited admin group.",
+        "A Network wave cannot use live NFT holder access yet. Only The Memes, Gradients, Meme Lab and NextGen are in scope. A preview, saved list or explicitly included identity cannot verify ownership after transfers. Preserve the access rule and draft. Leaving access open or restricting only chat allows others to read a top-level wave.",
+        "For a Network wave, choose an existing public Network group under Who can access this wave to limit who can open it on 6529.io. Subwaves require parent access too. A restricted parent and a new subwave must follow the same group's current rules. The app checks each selected access, chat and admin group before upload and signing, even without a parent. Review changed groups before trying again. A fixed or unknown parent group version blocks creation. If the parent switches groups later, review the subwave separately. Its own group controls access if the link fails. To limit only posting in a top-level wave, leave access at Everyone and choose Who can chat under Customize other permissions. Joining adds a subscription without granting group access. Group rules, wave description and media are public. Messages are not encrypted.",
+        "Where inline group creation is available, each Access row offers one Edit action with a pencil icon. On desktop, Edit opens Identities alongside the rule choices. On smaller screens and touch devices, Edit opens a vertical category list; selecting a category opens its fields, and Back returns to the list without discarding the draft. Explicitly included and excluded identities remain supported, and Next or Review wave stays disabled until the pending replacement is saved or cancelled. Clicking elsewhere in the Create Wave modal keeps the open criteria editor and its draft available; cancelling is not needed to return to the filters. Cancel sits at the far right above the criteria and discards the pending edit. Inside a mobile category, Back and Cancel share one row: Back returns to the categories; Cancel discards the pending edit.",
         "The inline criteria editor includes a Hide criteria and members switch. Its tooltip explains that the criteria and member list remain visible to group members but are hidden from everyone else. The switch starts off for a new inline group, preserves the setting copied from the current assignment, and applies the current setting when Save changes is selected.",
         "New groups count TDH alone. If a saved group uses xTDH, choose Count TDH alone for its limit or Remove grant rule for its grant before saving changes.",
         "The inline Identities editor can add either included or excluded identities through profile search, an authenticated EMMA allowlist, or a dragged or selected CSV file. Included and Excluded show Find an identity to include or Find an identity to exclude above the Search identities to include... or Search identities to exclude... input, respectively. Both tabs omit the empty-selection sentence, empty allowlist or file messages, and zero-total line. Included and Excluded omit the duplicate combined identity count and retain the bottom criteria summary; selected-source counts, errors, limits, and creator warnings remain. Neither Included nor Excluded shows No allowlist added. or No CSV file added. when its import sections are empty. On phones and touch tablets, direct identity selection, EMMA, and CSV file appear in distinct stacked sections. The allowlist search and file upload are always visible. Selected source names, imported counts, loading states, errors, retry, and removal remain available. Desktop keeps its existing two-column import layout. Source wallets are normalized and deduplicated, source choices persist while the group remains an unsaved draft, and the latest include or exclude action wins when the same wallet appears on both sides.",
@@ -3881,7 +4000,7 @@
         "A selected saved access group shows its current eligible identity count; View members opens a paginated, searchable member browser without leaving wave creation.",
         "A valid draft exposes View members from its criteria summary; there is no separate Preview matches, Close, or Discard draft action.",
         "Criteria appear in a left-side list on desktop in Create Wave, Configuration access editors, and Network Filter. Create Wave and Network Filter use a vertical category list on smaller screens and touch devices. Select a category to open its fields; the shared Back button returns to the list and restores category focus without discarding changes. Configuration access editors retain a horizontally scrolling row on smaller screens. Keyboard focus brings each option into view. The open desktop criterion has a calm filled background and is announced as current. A check plus an accessible Configured state marks criteria with values independently of which editor is open. Scrolling over an inline access editor scrolls the surrounding Create Wave form.",
-        "Make wave public changes access to Everyone and also changes chat, submission, or voting only when that row still matched access at click time; independently customized rows and Admins remain unchanged.",
+        "When choosing saved Network groups, Make wave public changes only the access row. Chat and Admins stay as selected. A failed group search keeps the selection. Close it and try again. A group that lets everyone in does not restrict access. In the inline group editor, Make wave public also changes matching chat, submission or voting rows to Everyone. Customized rows and Admins stay unchanged.",
         "A chat, submission, or voting row that differs from access offers Match wave access to copy the current access group and resume default synchronization.",
         "Group membership previews use current profile, reputation, and ownership data, so the matching identities can change over time.",
         "If an older saved draft references a group whose criteria are unavailable, the member browser explains that limitation and continues showing any current members it can resolve instead of closing wave creation.",
@@ -4042,6 +4161,7 @@
         "In desktop About, eligible authors and administrators can select the wave name or its hover pencil to open Rename wave. Other viewers see a plain wave name.",
         "On desktop and tablet web, Add REP or Edit REP appears to the left of the conversation header icon buttons. It is also available in the right sidebar's About section, which is the REP entry point on compact web. The action appears for connected non-author, non-proxy profiles and is absent for DMs. A small shield and number beside the desktop wave name opens Wave Score details and Learn more.",
         "Wave Configuration contains wave access, chat availability, links, slow mode, curations, chat history deletion and personal display preferences. Selected decision access, rules, appearance and pauses belong to Settings in the main row.",
+        "All votes and Activity refresh as blocks change. Recent votes can appear later. Votes from a completed block can still change. Activity can combine several edits in one block. If the list changes while loading another page, select Try again to restart at the first page.",
         "Voter lists and vote activity are available in Votes, under All votes and Activity. Both follow the chosen decision; they are absent from the information panel.",
         "On mobile, selecting the wave name opens a dismissible information panel containing About, REP and Configuration. About includes the pinned drop.",
         "On phones the information panel fills the screen and slides in from the right. Use the Back chevron, swipe right, press Escape, or use device Back to return to the original decision, tab, curation and scroll position. The underlying view stays mounted. Vertical gestures scroll the information content; short or cancelled horizontal swipes keep it open. There is no Close icon, drag handle or outside backdrop.",
@@ -4138,7 +4258,7 @@
       ],
       "facts": [
         "A direct link to a new public wave may show its ID, version and latest checked block before the wave opens. A preview includes only names and pictures 6529.io has cleared for display. After a settings change, the wave keeps its published content while the new version is checked. A replacement block can remove these notices. Access still depends on 6529.io.",
-        "In a block · awaiting listing shows Decision submissions the site can share with you in the wave or leaderboard. A replacement block can remove a submission. Once the site lists it, the regular drop replaces the preview. Wait for confirmation before you submit again.",
+        "In a block · awaiting listing counts the previews you can see in the wave or leaderboard. Public rankings can show the score and vote weight for that block. A preview has no rank. A replacement block can remove a submission. Once the site lists it, the regular drop replaces the preview. Wait for confirmation before you submit again.",
         "Votes, entries, polls, wave REP, and wave and decision settings move from 6529.io to the 6529 Network. A notice in each wave and on the waves list says when.",
         "From the freeze until the switch-on, at the times the notice gives, you can't change them. Vote buttons are disabled, submissions show Submissions Paused, poll ballots show results only, the Wave REP dialog can't save, wave and decision settings have no edit controls, and new waves and decisions can't be created. A request sent anyway shows Paused for the move to the 6529 Network.",
         "Chat keeps working: posts, replies, edits and deletions of chat posts without a poll, reactions and direct messages are not affected. Curations, pins, boosts, bookmarks and notification settings are not affected either. Changing a group that a wave, a decision or a curation uses, and editing an entry post, are refused from the freeze; after the switch-on they stay closed on this site, like the rest.",
@@ -4146,7 +4266,7 @@
         "In a wave that moved, managers can create Network polls from chat on 6529.io when enabled. Chat history is deleted one post at a time. Curations stay on 6529.io. Waves, decisions and group names made outside 6529.io show once 6529.io reads them from the 6529 Network.",
         "After the switch-on, in a wave that moved, you remove your own entry by withdrawing it on the 6529 Network: open the delete action in the entry's menu, or Withdraw Entry on the entry's own page, then confirm Withdraw. Your wallet signs the withdrawal, which costs a fee in $fake6529. A winner can't be withdrawn, and deleting someone else's entry stays paused: a wave manager or moderator disqualifies it instead.",
         "Once the 6529 Network takes entry edits, in a wave that moved, you can edit your own entry for 15 minutes after you first submitted it: Edit on the entry's own page opens its form. Your wallet signs the edit, which costs a fee in $fake6529. The new version takes the entry's place and keeps its first submission time; every vote on it is reset, and its voters get those votes back the next time they vote in that decision. The page offers Edit only on your own entry made on the 6529 Network, while it is in the running and inside its 15 minutes. An entry brought over from 6529.io never shows it. Before any wallet prompt, saving reads the entry and its decision on the 6529 Network again. If the entry has left the running or its 15 minutes are over, the form says so and nothing is signed.",
-        "After the switch-on, in a wave that moved, this site lets the wave's controller and the members of its admin group on the 6529 Network rename the wave from its header, and change chat links, slow mode, replies and Admins can delete posts in the wave's Configuration panel. The wallet signs the change, which costs a fee in $fake6529. 6529.io shows it once it has copied the change from the 6529 Network. The wave's groups, chat on or off and picture can't be changed on 6529.io yet.",
+        "After the switch-on, in a wave that moved, this site lets the wave's controller and the members of its admin group on the 6529 Network rename the wave from its header, and change chat links, slow mode, replies and Admins can delete posts in the wave's Configuration panel. The wallet signs the change, which costs a fee in $fake6529. 6529.io shows it once it has copied the change from the 6529 Network. Under Access, the controller and admin group members can change view and chat groups. Only the controller can change the admin group. Turning chat on or off and changing the picture remain unavailable here.",
         "After the switch-on, in a wave that moved, a wave manager pauses and resumes a decision's results, and archives a draft, from the decision's Settings on the 6529 Network. Archiving a published or ended decision needs the wave's controller. Each takes one wallet signature with a fee. Only a published rank decision with scheduled result times can be paused. A new pause asks for no written reason and starts 2 minutes after you confirm, and Pause history shows the pauses the 6529 Network holds. While a result is being counted, or due within a few minutes, Pause and Resume wait, and the page says when the next result is counted. In 6529 Desktop with a browser wallet, from 0.1.0-rc.8, your browser wallet signs them on the browser page, as it does other 6529 Network changes; earlier versions don't send them: use 6529.io in a web browser.",
         "After the switch-on, in a wave that moved, a wave manager or moderator disqualifies someone else's entry in the running from the entry's menu: choose Disqualify, write a reason of up to 500 characters, then confirm. The entry can't win, and its voters get those votes back the next time they vote in that decision. The reason is saved in the 6529 Network's document store, and the network's record keeps only its fingerprint. The page doesn't show the reason to anyone yet: not the entrant, and not the moderator once the dialog closes. An entry can't be disqualified in the last minute before its decision's next result, or while a result is being counted. Your wallet signs the disqualification, which costs a fee in $fake6529. In 6529 Desktop, the browser page signs it from the release that adds disqualifying; earlier versions say to use 6529.io in a web browser.",
         "After the switch-on, Create Wave and New subwave make the wave on the 6529 Network. Your wallet signs it, which costs a fee in $fake6529. The wave can use groups already on the 6529 Network, or none. With chat off, only the admin group can post, so the wave needs an admin group. New groups can't be made in the form yet. The description holds text and media only. A subwave's parent must be on the 6529 Network and managed there by your identity, and a subwave can't have subwaves. The wave opens once 6529.io has copied it, usually within a few minutes. In 6529 Desktop, the browser wallet can sign a new wave or subwave when the app supports it. If the app asks you to continue in your browser, use 6529.io there. For a profile Curation, your wallet signs twice, once for your permission group and once for the public source Wave."
@@ -4602,6 +4722,7 @@
         "Rank/Approve waves expose voting controls such as vote sliders and vote summaries when the user is eligible.",
         "Vote dialogs, mobile sheets and submission cards share a Your vote header with compact Slider / Numeric tabs. Switching modes keeps the entered amount without saving, and the voting panel stays the same height. Full-size dialogs and sheets give the chat-icon Explain vote control its own row, with the reply below it and Vote after the reply. Compact decision submission cards that offer replies keep Explain vote on the left and a small Vote button on the right of one footer row, with the reply above it.",
         "The Vote action includes the signed amount and credit label, such as Vote +250 TDH, including when an explanation is enabled. Positive amounts use green, negative amounts use red and zero uses a neutral style. Full-size dialogs and sheets keep the action full width, including on desktop; submission-card actions remain compact within their footer row.",
+        "A screen reader can announce the formatted vote amount and its unit. The slider track and handle are separate Tab stops that control the same amount. Changing the value does not submit the vote.",
         "Keyboard focus highlights the slider handle; clicking or dragging does not draw a focus box around the whole slider area.",
         "On compact screens, single-submission voting and leaderboard voting open as a bottom sheet. Wider screens use a centered dialog. In the iPhone app, voting sheets and compact artist, participant and My submissions galleries follow the keyboard while the wave behind them keeps its position. This includes compact landscape. Opening an optional reply uses the same motion curve. Dismissing the keyboard preserves the vote amount and reply draft.",
         "Full voting dialogs and sheets open in Slider mode. Decision submission cards also start in Slider; mini cards outside decisions start in Numeric and have no rationale reply control. Full and compact numeric fields share the app font, neutral background and visible keyboard focus, with the credit label beside the amount. Full Numeric panels and compact submission cards in waves and decisions use a bordered field with up/down arrows. Percentage shortcuts appear in full panels; compact cards keep the arrows without the percentage row. The shortcuts use the allowed vote on this drop or decision entry. Negative shortcuts appear only when negative votes are allowed. Enter or Space on a focused step button, a pointer click, or a tap changes the draft once. Releasing or cancelling a held press stops repeated stepping. These controls do not submit the vote.",
@@ -4814,7 +4935,9 @@
         "edit drop group",
         "edit vote group",
         "edit chat access",
-        "edit admin group"
+        "edit admin group",
+        "limit chat to admins after a competition",
+        "use admin group"
       ],
       "keywords": [
         "waves",
@@ -4831,15 +4954,17 @@
       ],
       "facts": [
         "Selecting an access-row gear in Wave Configuration opens the group editor directly without an intermediate context menu.",
+        "Ending a decision does not change chat access. On an open Network wave with chat enabled, use a browser wallet as controller or admin group member. In Configuration, open the Chat access gear and choose Use admin group if the visible admin group differs from the chat group. Confirm the group and sign. Compatible Desktop builds can forward this change to a browser wallet. Check both groups, the reviewed version and the maximum fee. Use 6529.io directly if Desktop cannot confirm the change.",
+        "Starting a new chat post requires wave visibility and membership in the selected group, including for the controller. If nonmembers must not reply either, separately turn off Anyone who can see this wave can reply. Collapsing replies only changes their display. If Admins later changes to another group, review Chat access again.",
+        "The editor checks the saved group before signing. A snapshot of NFT holders cannot enforce live ownership. Keep the restriction in place if current ownership is required.",
         "On desktop and tablets using the narrow information sidebar, Configuration access editing opens in a separate modal on Identities with Save changes and Hide criteria and members in its footer. On phones, it opens on the criteria list. The Identities screen contains Included/Excluded tabs, search, Include me, EMMA, CSV, and the unique identity count, followed by After editing and the privacy toggle. Save changes stays at the bottom. Back returns to the criteria list, where the helper, Visibility shortcut, and Before editing summary remain. Configuration retains its comparison captions; Create Wave uses the simplified Network Filter copy. Wave access editors do not offer Choose group. It preloads the row's rules, included and excluded identities, NFT and grant requirements, and criteria/member privacy setting.",
         "A public access row starts a new criteria draft with the editor's primary wallet explicitly included by default; Include me can be turned off from Identities.",
         "An already restricted row keeps its saved included and excluded identities and does not add the editor automatically.",
         "Included and Excluded use segmented tabs across Create Wave, Edit access, and Network Filter. Saved wallets resolve to profile pictures and handles, with ENS or a shortened wallet address for wallets without profiles. Each saved wallet remains independently removable and is labelled to distinguish multiple wallets belonging to one profile. Long lists show 20 wallets per page. Loading or failed lookups do not block editing or saving; Retry profile lookup retries a failed lookup.",
         "Saving edited criteria creates a separate group and normally updates only the selected access row; it does not mutate the original group or other access rows that use it.",
-        "When Visibility, Drop, Vote, and Chat access are all public, assigning a Visibility group assigns that same group to all four non-admin access rows in one save and leaves Admins unchanged.",
-        "The Visibility cascade does not run when any non-admin access row is already restricted; in that case only Visibility changes and normal containment validation applies.",
+        "When Visibility and Chat access are both public, assigning a Visibility group also assigns it to Chat access. Admins and decision Drop and Vote rules stay unchanged.",
         "Visibility offers Make wave public when it is restricted, with a confirmation explaining that everyone will be able to find and view the wave.",
-        "Drop, Vote, and Chat access offer Use visibility criteria when their effective criteria differ from Visibility; if Visibility is public, the selected access row becomes public after confirmation.",
+        "Chat access offers Use visibility criteria when it differs from Visibility. If Visibility is public, chat becomes public after confirmation. Decision Settings manages Drop and Vote access.",
         "Admins never offers the Use visibility criteria shortcut.",
         "If the existing criteria or identity lists cannot be loaded, the editor shows a retry state instead of substituting empty criteria."
       ],
@@ -4998,11 +5123,16 @@
         "sales",
         "sort",
         "group",
-        "eligibility"
+        "eligibility",
+        "keyboard",
+        "outcome",
+        "rank rewards"
       ],
       "facts": [
         "Wave leaderboard docs cover winners, my votes, top voters, sales, sorting, price filters, results timelines, and drop eligibility states.",
         "Leaderboard availability depends on the wave type and configuration.",
+        "On a standard Leaderboard list card, press Tab until the card has focus, then Enter or Space to open the drop. Screen readers announce Open followed by the drop title or number when available. On proposal cards, use Read full.",
+        "If the compact sidebar leaderboard shows Outcome, tab to the button to see rewards for that rank without opening the drop. Escape closes the details and keeps focus on the button. Press Enter or Space to reopen them. You can also hover over the button or tap it. Tap again to close the details.",
         "Use the selected decision’s main Leaderboard tab to inspect its entries and ranking.",
         "Decision leaderboard cards appear with each page. Background score refreshes keep loaded artwork visible; opening a card loads its full drop.",
         "Non-Memes Grid view and Content only cards show previews for supported NFT marketplace links when no media is uploaded. Content only hides the text summary for those previews. Unsupported links stay readable as text, and unavailable NFT previews show a compact card with the known title or URL-derived marketplace and token identity, the readable original URL, Open link and Copy link. Preview unavailable appears as secondary text. Cached artwork remains visible in its normal card. Shared marketplace previews open and copy the original link. The iOS app hides the price button.",
@@ -5083,7 +5213,7 @@
         "Submitted Memes drops show a marked action and its plan in a separate Additional Action section. Resubmitting restores the saved plan and checkbox; artist bio and commentary remain separate. The marker is an artist commitment and does not confirm approval or delivery.",
         "A saved Additional Action plan shows a loading message while metadata loads. If loading fails, use Retry loading plan; a failed request does not mean no plan exists.",
         "Resubmission waits for the saved submission to load before opening its fields, so saved plans and other metadata are preserved. If loading fails, select Retry loading submission or Close and try later.",
-        "Editing a Memes submission is on only in a wave that moved to the 6529 Network, once the network takes edits. In a wave on 6529.io, The Memes Main Stage included, editing is off for now: to change a submission, resubmit it. In a moved wave, the page offers Edit only on the artist's own entry made on the 6529 Network, while it is in the running and inside the 15 minutes after its first submission, which the 6529 Network counts. An entry brought over from 6529.io never shows it. Edit opens the submission form prefilled on the Artwork step, without accepting the terms again: the form says the artist agreed to them when submitting, and View the terms shows them. If the wave's terms change while the form is open, it returns to the terms with the changes kept. Before any wallet prompt, saving reads the entry and its decision on the 6529 Network again. If the entry has left the running or its 15 minutes are over, the form says so and nothing is signed. If the decision asks new submissions for a signature, the wallet first signs a 6529 message that moves no funds and costs no gas. Then the wallet signs the edit, which costs a fee in $fake6529.",
+        "Editing a Memes submission is on only in a wave that moved to the 6529 Network, once the network takes edits. You cannot edit an entry in a wave that still runs on 6529.io, including The Memes Main Stage. Resubmit Drop needs a free slot. At the submission limit, you cannot resubmit. A new submission starts with zero votes. The original stays live until you choose to delete it after the new submission goes live. In a moved wave, the page offers Edit only on the artist's own entry made on the 6529 Network, while it is in the running and inside the 15 minutes after its first submission, which the 6529 Network counts. An entry brought over from 6529.io never shows it. Edit opens the submission form prefilled on the Artwork step, without accepting the terms again: the form says the artist agreed to them when submitting, and View the terms shows them. If the wave's terms change while the form is open, it returns to the terms with the changes kept. Before any wallet prompt, saving reads the entry and its decision on the 6529 Network again. If the entry has left the running or its 15 minutes are over, the form says so and nothing is signed. If the decision asks new submissions for a signature, the wallet first signs a 6529 message that moves no funds and costs no gas. Then the wallet signs the edit, which costs a fee in $fake6529.",
         "An edit on the 6529 Network resets every vote on the entry, and each voter can use those votes again. The new version takes the entry's place, keeps its first submission time and starts with no votes. When the entry has votes, the artist sees how many voters are affected and confirms before signing. 6529.io's own edit, which is off for now, would also clear the submission's reactions, curations, bookmarks and other people's subscriptions to it, and notify each voter whose vote was reset.",
         "In the Artwork step, Add a proposal card frame (optional) is off by default. Select it and choose Vertical or Horizontal to add a thin animated border with four black-and-white 6529 logos around an image, video, or interactive HTML. It is unavailable for GLB models.",
         "The proposal frame says this is a proposal to do something and the artwork may change. Submitting publishes HTML that embeds the original media and creates a framed still for gallery views. Video and HTML submissions still require a preview image in Additional Information. Select the top-right logo to pause the animation; reduced-motion preferences stop it automatically.",
@@ -6719,7 +6849,8 @@
         "The desktop-web Share dialog places the Browser or App QR target and QR code on the left of wider layouts, with equal-width labeled actions on the right; narrow layouts stack these sections.",
         "Mobile web and the native app open the platform system share sheet directly from the header Share button; they do not open the 6529 Share dialog.",
         "Desktop web uses the Web Share API for the dialog's More action when the secure context, payload support, and document permissions policy allow it; mobile web invokes the Web Share API directly, and the native app invokes Capacitor sharing directly.",
-        "Copy changes to a green Copied state for about 1.5 seconds.",
+        "The Share and Connect Device dialogs use your display language. A page locale of en-US, en-GB, fr-FR, es-ES or de-DE takes priority. The system controls the language of the share sheet.",
+        "Copy changes to a green Copied state for about 1.5 seconds. If copying fails, the dialog stays open and shows an error that screen readers can announce. Select Copy Link to try again or choose another sharing action.",
         "System sharing uses the browser URL at invocation time, including search parameters and the hash; on NextGen token routes it removes the transient profile Collected return context before sharing. Cancellation is silent; desktop runtime unavailability hides More and provides accessible feedback, while direct mobile or native failure shows an error without falling back to Copy.",
         "Desktop web supports page sharing on home, while mobile web and the native app hide it there; all three surfaces hide page sharing on Messages, Notifications, and the Messages query view, while Waves and the Waves query view remain shareable.",
         "When a wave is active in the native app, the general Share page button is hidden and the wave-specific arrow share action remains inside the More menu.",
@@ -7061,7 +7192,8 @@
       "facts": [
         "Open a post's More actions menu (desktop; signed-out visitors use the image button beside Copy link) or long-press a post (touch) and choose Share as image. That post is the first post; select another post to set the last one. Every loaded post between them is included, up to 20 per image.",
         "Next opens the options and a live preview. Times default to UTC; other choices are Time since first post, Hide times, or Another time zone. Choosing the device's own zone shows a warning that the image would reveal it.",
-        "The image never includes the viewer's unread line, badges, profile button, message box, own reaction highlight or the phone status bar. It is made on the device and nothing is uploaded.",
+        "In the preview, choose Back to choosing posts or use the Android app's Back button to keep your selection and change the range. Close clears the selection.",
+        "The image never includes the viewer's unread line, badges, profile button, message box, own reaction highlight or the phone status bar. Your device creates the PNG. The preview can fetch pictures over the network. Creating the image does not send the PNG to 6529. The app you choose for sharing receives the file.",
         "Copy image, Download image and Share (system share sheet on phones) export a 1080-pixel-wide PNG. The app shows one Save or share button instead, which opens the system share sheet to save or share the image. On supported iOS builds, choose Save to Photos in the sheet. Android app versions that can save to the phone show Download image, which saves the image to the phone's gallery, and Share. Copy text copies the posts as text with the same times. Direct messages and private waves get a neutral file name and a reminder that the posts are private.",
         "Images the browser cannot read appear as dark placeholders with a warning; videos and files are noted but not drawn."
       ],
@@ -7312,6 +7444,7 @@
         "On desktop, Grant Rep, Rate NIC and REP contributor lists retain their top alignment about 14% down the viewport. NIC lists start about 10% down, are at most 560px wide and 80% of the viewport height, and scroll inside while the owner footer stays visible. Mobile keeps the draggable bottom sheets and safe-area padding.",
         "The REP categories summary says You assigned: with the same grouped integer format as Total REP, without a plus sign and with a minus sign only for negative values. The summary stays to the left of Grant Rep at every screen size. On mobile and medium screens the pair sits at the right of the category heading; when space is tight, the whole pair wraps below with the same order and an 8px gap. The You assigned summary is plain information with no chevron, click action or hover state. Grant Rep is the only header entry point to the modal, which lists your assigned categories and amounts.",
         "The exact MemesNominee category is marked as counting toward the 50,000 REP submission requirement and is surfaced first when the typed value differs only by capitalization, spacing, punctuation, or Unicode width. Category names use the same light text; only the Counts for submissions badge is green. Active suggestions use a soft grey fill, with a blue outline only when the suggestion itself has keyboard focus. Phones dim the matching typed portion of each suggestion. Guidance appears once directly below the field. Typing a look-alike immediately shows an amber note explaining that it remains a separate category and only exact MemesNominee counts. Exact MemesNominee confirms the requirement in green.",
+        "If Grant Rep asks you to connect your wallet, connect a wallet on your signed-in profile. Scanning the Connect Device QR code alone does not provide a signer for REP on the 6529 Network. Your draft stays in the dialog. You can keep the same category. For a permission error, check which profile you are using. For too many requests, wait. If the save is unconfirmed, check your rating before trying again.",
         "In the Grant Rep and Rate NIC dialogs, type the desired total, including any existing contribution. REP and NIC amount inputs show locale-aware digit grouping while unfocused and plain digits while editing, without changing the saved value. The plus/minus symbols are informational, not buttons. Use Grant Rep or Save to save, or Cancel to leave without saving.",
         "REP category tags open a contributor list inline on desktop or in a draggable bottom sheet on mobile and the native app. The labeled Open category ↗ action opens the global category view; it stays on the left of the Received footer during editing, on desktop and mobile. Eligible members viewing another profile see their pinned You row first in every category they may rate, with their avatar and an amount input. Existing positive or negative amounts prefill; a first contribution starts empty with placeholder 0. On desktop its amount is focused on opening without selecting the digits; mobile keeps the sheet title focused without opening the keyboard. Your two-row block stays above the scrolling raters with a thin divider. Its fixed second row shows Available REP on the left and reserves the right side for the action. Changing an existing amount shows a muted old value and arrow, a new value in emerald when positive, rose when negative or neutral iron at zero, and a compact Save button below the input; a first contribution shows only Grant Rep. The action is about 30px tall, with 12px semibold text and 8px corners. Exceeding your allowance turns Available REP red and disables saving. Typing does not save; Enter saves, Escape restores the old amount, and ✓ Saved replaces the action for about 1.5 seconds. Available REP, the tag amount and header totals refresh. Own Received, signed-out and unauthorized views are read-only. In your own Given category outside proxy mode, edit receiver amounts together as the main way to adjust REP, using the same allowance and save rules as the full receiver list. Typed negative totals are supported; zero removes a rating. Changed Given values retain the footer's Cancel and Save. Enter saves; Escape cancels a draft, then closes the list. Saving refreshes totals, counts and activity. After the full save succeeds, the mobile and native category sheet closes after the brief confirmation in Received, dismisses the keyboard and returns focus to the category tag; the desktop expandable stays open. While REP saves, the header and drag handle stay in place, with Back, Close, Escape and dragging temporarily disabled to avoid a layout jump. A failed or partially saved batch keeps the sheet open with remaining edits available to retry. Category tags keep their order while a panel or sheet is open, so the editor does not jump when totals change. Closing it restores the current ranking by total. Failed edits stay for retry while successful writes are kept.",
         "On desktop, Received and Given REP categories use the same compact tags, arranged side by side and wrapping as needed. The open tag keeps its size and position; an 8px filled bridge joins it to the full-width contributor panel below its row. Tags and panels have subtle fills. Tags have a faint border that strengthens slightly on hover, while the joined panel has no outline. The contributor count appears only in the tag. The Given panel footer shows the current total, an arrow and the proposed total without crossing either amount out. Received keeps Open category in the footer and its editable contribution comparison in the pinned second row. Only one category is open at a time; mobile and native use the existing bottom sheet.",
@@ -7458,6 +7591,7 @@
         "If the first NIC activity page cannot load, the placeholders are replaced by Unable to load activity log. and a Retry button. A failed later page keeps the current entries and paging controls available.",
         "The profile Identity tab includes activity logs for REP and NIC where data is available.",
         "Activity logs show three compact row placeholders while loading and No Activity Log when no entries match.",
+        "Use Previous if a refresh leaves a later page of All or REP activity empty.",
         "Changing the window between mobile and desktop layouts may briefly show activity loading placeholders. While staying on the same profile, each layout keeps its selected filters and current page when returning to it.",
         "Desktop activity logs support matter filters such as All, REP, and NIC plus direction filters such as All, Incoming, and Outgoing.",
         "On mobile web and in the app, the activity-type filter opens a bottom sheet. Selecting or deselecting types keeps it open for multiple changes. Close it with the close button, backdrop, or a downward swipe. Desktop keeps its dropdown.",
@@ -7783,7 +7917,7 @@
       "keywords": ["waves", "scroll", "unread", "jump", "serial", "divider"],
       "facts": [
         "Wave chat docs cover scroll behavior, unread dividers, unread controls, and serial jump navigation.",
-        "Unread controls help users return to new content in long wave threads. The unread position stays available when you reload the same visit. Dismissing the arrow clears it for that visit. Use Mark as unread to set a new position.",
+        "Unread controls help users return to new content in long wave threads. The unread position stays available when you reload the same visit. Tap or click the X (Dismiss) beside the unread arrow, or swipe the arrow right, to clear it for that visit without moving in the chat. Use Mark as unread to set a new position.",
         "On iPhone and iPad, incoming drops can wait while you read older messages. Your own outgoing drops remain in the chat during sending and after saving, with or without images. Sending does not reveal incoming drops that are still waiting; use the bottom control to reveal them.",
         "Image drops keep their place in the conversation as processing finishes; completing an image does not move its message into older history.",
         "Serial jump navigation is separate from page-level browser navigation. Shared serial links load and highlight the selected accessible post. The one-time serialNo and divider parameters clear without reopening chat or jumping to newest messages. Scroll or use the bottom arrow to leave that position.",
@@ -8060,6 +8194,7 @@
         "post"
       ],
       "facts": [
+        "On a published storm, use Previous part or Next part to switch between parts. Press Tab to reach an available arrow, then Enter or Space to activate it. The counter shows the current part.",
         "Select Storm in the compact composer or Break into storm in the expanded composer to open the private Storm draft workspace before writing the first part.",
         "An empty Storm draft shows 0 parts and Write part 1; if valid text or media is already present, selecting Storm saves it as part 1.",
         "The primary action says Add part until at least one valid part is saved, Save changes while editing, and Post storm when a saved Storm has an empty current editor.",
@@ -8071,6 +8206,7 @@
       "related_paths": ["/messages"],
       "tags": ["waves", "composer", "storm", "workflow"],
       "source_refs": [
+        "ops/docs/waves/drop-actions/feature-content-display.md",
         "ops/docs/waves/composer/feature-storm-composer.md",
         "components/waves/CreateDropStormParts.tsx",
         "components/waves/create-drop-content/CreateDropLayout.tsx"
@@ -8201,6 +8337,7 @@
         "rows"
       ],
       "facts": [
+        "In the expanded Drop composer, select Add title to move focus to the optional Drop title field on desktop or mobile.",
         "In Submit drop or standard Drop mode, select the Add metadata code icon beside the input. On compact layouts, open composer actions and select Metadata. The section stays hidden until opened, including when metadata is required.",
         "Use Add field, then fill Field name and Value, such as Medium and Digital. Closing Metadata hides the entire section and retains its fields in the current draft. Reopen it from the icon. Metadata is included when submitting the drop; there is no separate save action.",
         "Required field names are locked and their rows cannot be removed. Optional fields have a trash button. A populated value needs a field name, and missing required values block submission.",
@@ -8213,6 +8350,8 @@
       "tags": ["waves", "composer", "metadata"],
       "source_refs": [
         "ops/docs/waves/composer/feature-metadata-submissions.md",
+        "components/drops/create/full/desktop/CreateDropFullDesktop.tsx",
+        "components/drops/create/full/mobile/CreateDropFullMobile.tsx",
         "ops/docs/waves/memes/README.md"
       ]
     },
@@ -8414,9 +8553,18 @@
       "kind": "ui_affordance",
       "title": "Wave drop image viewer and scaling",
       "aliases": ["image viewer", "open image", "zoom image", "scale image"],
-      "keywords": ["waves", "drop", "image", "viewer", "scaling", "zoom"],
+      "keywords": [
+        "waves",
+        "drop",
+        "image",
+        "viewer",
+        "scaling",
+        "zoom",
+        "pan"
+      ],
       "facts": [
         "A submitted message and its text stay visible while its image processes. Once an image is ready, delayed processing updates do not restore its processing placeholder. Unavailable first-party thread previews retry about every eleven seconds for about a minute, then offer Retry.",
+        "Use Zoom in, Zoom out or Reset zoom in the expanded image viewer. Four pan arrows appear while the image is enlarged. Tab to a button and press Enter or Space.",
         "On a Memes submission's detail view, Preview Image and images in Additional Media open the same zoomable image viewer with download, open-original, and supported fullscreen controls. Desktop hover or keyboard focus reveals inline image actions. Promo Video and supporting videos also offer download and open-original actions; formats such as MOV omit direct browser opening.",
         "Drop images use scaled previews in feeds and the image viewer. The Memes submission artwork view and its popup use responsive quality-100 previews from first-party still artwork uploads. The browser selects a resolution for its display density. On desktop, GIF artwork in the single-submission view tries animated CDN previews first; if they are unavailable, the original GIF animation loads automatically without an HD click, including in its popup. Mobile browsers, tablets, and native mobile apps keep bounded previews and require HD to load the original. Failed high-quality preview requests fall back to existing scaled previews. Feeds, DMs, and supplemental images keep their current scaling. Submission descriptions preserve authored line breaks, blank lines, and spaces as plain text.",
         "GIF previews preserve animation when processing limits allow; a fallback preview may be static. In the expanded viewer, the top-right HD icon offers View original to load the original animation, then View optimized to switch back. HD highlights when the original is selected. While it loads, the optimized image remains visible with a small loader, then switches when the original is ready. View optimized cancels a pending switch. Moving to another image resets the choice. In the Memes submission artwork view, HD is always visible for still images and GIFs in the initial view and popup, including touch devices. HD is the leftmost toolbar action in both views. The quality choice carries between these two views. GIF artwork in submission, leaderboard, participation, and winner cards uses a subtle backdrop filling its reserved media frame with a centered spinner. On every platform in the single-submission view, the same indicator stays visible while the original loads, automatically on desktop or after a manual HD selection on mobile, without a separate Loading original GIF stage. Reduced-motion settings disable the spin and HD remains available. Cards keep existing GIF processing limits and do not load originals automatically. Ordinary thread and DM GIF attachments keep the compact loading placeholder. Still-image and other media loaders are unchanged. Ordinary thread images have no inline HD control or GIF preview badge. If the original fails, the optimized preview returns and the HD button shows a warning icon. Select it to retry; the HD icon returns.",
@@ -8528,10 +8676,13 @@
         "mobile",
         "swipe",
         "reply",
-        "timestamp"
+        "timestamp",
+        "keyboard"
       ],
       "facts": [
         "Wave drop touch menu behavior covers long-press and touch action button entry points.",
+        "On touch layouts, tab to Open drop actions. On eligible messages, submission cards and winner cards without a visible menu button, Drop actions appears on focus. Press Enter or Space to open the same sheet as a long press.",
+        "The chat action sheet shows the timestamp in your display time zone. Focusing Drop actions on a grouped message also reveals its timestamp.",
         "While editing a chat drop in a wave or direct message, pressing and holding inside the editor keeps the edit open and preserves unsaved text. Use normal cursor placement, text selection and paste gestures; the drop actions sheet stays closed. This also applies to the active part of a storm drop.",
         "In the native mobile app on a touchscreen, a short tap on a Memes leaderboard List or artwork Grid card opens the drop, including taps on its media. The List username opens the author's profile, while the List avatar and author badges open the submission; the Grid username opens the submission. A long press still opens the action sheet without also opening the drop on release. Explicit vote, rating, and other action buttons stay independent.",
         "Scrolling gestures, cancelled touches, and touches that stop ongoing scrolling do not open native-app leaderboard cards; tap normally once scrolling settles. Browser views, including mobile browsers, retain their own profile-link and media behavior.",
@@ -8641,11 +8792,13 @@
         "drops",
         "memes",
         "main stage",
-        "minted card"
+        "minted card",
+        "keyboard"
       ],
       "facts": [
         "Winners shows the most recent win first and loads older winners through Load more.",
         "Winner cards appear with each page. Background score refreshes keep loaded artwork visible; opening a winner loads its full drop.",
+        "On standard and Memes winner cards, press Tab until the card has focus, then Enter or Space to open the winning drop. Profile links open separately.",
         "When the winner voter list at result time was not saved, the card shows Voters unavailable instead of zero. Select it for an explanation and open Vote log to inspect any recorded changes. The final score remains visible; current allocations cannot establish the historical voter list.",
         "Availability depends on wave result state and whether the wave has winner outcomes.",
         "Single-result and multi-result waves have different winner display behavior.",
@@ -8726,13 +8879,13 @@
         "Ribbon widths represent complete positive and negative allocation amounts before they offset each other. Each side highlights up to three individual allocations; the striped Others segment combines the remaining amount on that side, not a voter count. If voter-profile details are only partly available, the authoritative side total still renders and the unenriched amount is included in Others.",
         "Hover a ribbon segment to see its voter and exact signed amount; Others shows a combined amount. Tap or click anywhere on the ribbon, or keyboard-focus it, to see the complete breakdown, including very small segments. Largest supporting vote and Largest opposing vote are static summaries and do not open tooltips. Narrow screens show one Largest votes label above a single row of signed highlights; names shorten as needed while amounts remain visible. Escape or tapping outside dismisses the tooltip.",
         "When one direction has no allocations, its sign and largest-voter highlight are hidden. A positive-only ribbon shows no minus sign, and a negative-only ribbon shows no plus sign.",
-        "The current-vote summary shows a compact placeholder during its first request. If it cannot load or the response is unusable, it shows a Retry action without hiding the rest of Top voters. A failed background refresh keeps the last valid summary visible.",
+        "The current-vote summary shows a compact placeholder during its first request. If it cannot load or the response is unusable, it shows a Retry action without hiding the rest of Top voters. A temporary connection failure can leave the last summary visible in the same session.",
         "Current allocation totals are separate from the calculated and projected score in the existing TDH Total strip. Time weighting can make those scores differ from the raw positive-plus-negative net; voting rules and leaderboard ranking are unchanged.",
         "Largest-vote card highlights and single-drop distributions are limited to participatory RANK drops. They are omitted for winners, CHAT and APPROVE waves. An unavailable card highlight or a single-drop retry state does not prove there are no votes or no negative votes.",
-        "An open drop's distribution refreshes after the user edits or resets a vote and when relevant real-time drop or vote updates arrive; closely spaced updates are grouped. Reopening detail can reuse a result for up to 60 seconds unless a vote update requests fresh data. There is no periodic polling, and the summary is not a live activity log.",
+        "An open drop's distribution refreshes after the user edits or resets a vote and when relevant real-time drop or vote updates arrive; closely spaced updates are grouped. Reopening the drop requests a fresh distribution. In open Network rank decisions, the visible distribution, voters and vote log can change at block completion or after a replacement block. If your latest vote differs from your finalized vote, the open entry can show both. Zero means no current vote. The editor uses the finalized amount.",
         "Reactions and content updates preserve the latest available card highlight. The user's own or incoming real-time vote changes clear it until the leaderboard's next normal refresh. Voting does not force the leaderboard to reload or reorder.",
         "Public Decision entry voter lists and vote history can be read without a connected profile, subject to the wave and Decision visibility rules. Legacy wave lists still require a signed-in profile handle.",
-        "If a Decision entry voter or activity panel fails to load, it shows Could not load voters. or Could not load vote log. with Try again. A failed request is not evidence that nobody voted; already loaded rows remain visible after a later request fails.",
+        "If a Decision entry voter or activity panel fails to load, it shows Could not load voters. or Could not load vote log. with Try again. A failed request does not mean nobody voted. Loaded rows can stay visible during a connection failure. A change of account or loss of access clears them.",
         "Top voters are distinct from winners, which are about submitted drops or outcomes."
       ],
       "canonical_path": "/waves",
@@ -9691,6 +9844,7 @@
         "Opening /emma while signed in goes directly to /emma/plans, including with a restored session and no live wallet connection. A connected wallet alone is not a signed-in session.",
         "Signed-out users at /emma see wallet guidance and a Connect wallet or Sign in action. Opening a plan while signed out preserves that plan destination through sign-in.",
         "About EMMA, the question-mark link beside the title on the entry and plans pages, opens /emma/help. This public help page contains the full introduction, Janus link, TDH policy, and Back to EMMA link.",
+        "Tab to an EMMA plan name and press Enter to open it. In Create Custom Snapshot, select Download example CSV file to save a sample. In Build Phases, tab to a group option and press Enter or Space to select it. Use the arrow keys to change the weight for random holders. In the Snapshot list, move with the arrow keys and press Enter to select.",
         "The distribution plan tool helps build mint plans with airdrops, allowlists, and public minting in one or more phases.",
         "An EMMA plan step is encoded in the URL, for example ?step=review. Refreshing or reopening the link restores the requested step if the saved plan is ready for it. Otherwise EMMA opens the first step that needs attention.",
         "In EMMA Review, distribution administrators confirm the token ID and choose Prepare manually or Process and Finalize. This browser remembers the confirmed token for the signed-in profile and plan. Use Change Token ID to update it. The first saved manual action or creation of a background job sets the mode. Reset Subscriptions clears subscriber work and restores both choices while keeping fixed airdrop allocations.",
@@ -9714,6 +9868,7 @@
         "app/emma/help/page.tsx",
         "app/emma/plans/page.tsx",
         "components/distribution-plan-tool/EmmaAuthGate.tsx",
+        "ops/docs/emma/flow-emma-distribution-plan-operations.md",
         "ops/docs/emma/feature-subscriptions-distribution-review.md",
         "components/distribution-plan-tool/create-snapshots/form/CreateSnapshotForm.tsx",
         "components/distribution-plan-tool/create-snapshots/form/CreateSnapshotFormCollections.tsx",
@@ -9854,14 +10009,17 @@
       ],
       "facts": [
         "Block Finder lives at /tools/block-finder.",
-        "It has documented mode and validation rules, loading behavior, result states, and recovery.",
-        "Use this tool when users ask how to find a block from supported lookup inputs."
+        "Select a date and time for a predicted Ethereum block. To search for digit sequences, choose a duration under Select window length and enter comma-separated numbers in Block number includes. None disables this field.",
+        "Press Enter or Space to open the window list. Move with the arrow keys and press Enter to select. Escape closes the list without changing the duration and returns focus to the control.",
+        "Select a result row to open the matching blocks. With the keyboard, press Tab to reach its magnifying glass button, then Enter or Space to open it. The button name includes the digits you entered. Focus starts on Close. Escape closes the dialog and returns focus to the button."
       ],
       "canonical_path": "/tools/block-finder",
       "related_paths": ["/tools/api"],
       "tags": ["tools", "block-finder"],
       "source_refs": [
         "app/tools/block-finder/page.tsx",
+        "components/block-picker/BlockPickerTimeWindowSelect.tsx",
+        "components/block-picker/result/BlockPickerResultTableRow.tsx",
         "ops/docs/api-tool/feature-block-finder.md"
       ]
     },
@@ -10227,11 +10385,17 @@
         "published",
         "page",
         "route",
-        "capitalization"
+        "capitalization",
+        "3D object",
+        "3D room",
+        "camera"
       ],
       "facts": [
         "Published custom profile pages have readable addresses such as /{user}/studio and /{user}/about. The normal 6529 profile stays at /{user}.",
         "Use the profile header Website link or the published website navigation. Existing package paths ending in /index.html remain readable, and archived HTML keeps its file paths.",
+        "On a profile website with a 3D preview, select Load 3D object or Enter room if prompted. Once ready, use the eye buttons to look around. Objects also have hand buttons to pan and magnifiers to zoom. Tab to a button and press Enter or Space.",
+        "Focus Interactive 3D preview in a room to walk with Up and Down or W and S, move sideways with A and D, turn with Left and Right, and jump with Space.",
+        "Below 768 pixels wide, the viewer shows a static preview. If the preview is static or fails to load, use the available source or artwork links.",
         "The studio accepts unique lowercase page addresses made from letters, numbers, and hyphen-separated words, up to 80 characters. Existing profile routes such as brain, cms, collected, identity, and subscriptions are reserved.",
         "Profile handles in custom page links are case-insensitive; existing imported page names after the handle remain case-sensitive. The page must exist in the active publication, not just a draft.",
         "Show in site menu controls the menu link only. Hiding a page from navigation does not make its published address private.",
@@ -12473,8 +12637,8 @@
         "From the 6529 Desktop release that adds entry edits, editing your entry in its first 15 minutes, in a wave that moved to the 6529 Network, goes to the browser page too. The page names the entry and says the new version takes its place and every vote on it is reset. Earlier versions show Continue in your browser.",
         "The 0.1.0-rc.8 release candidate lets your browser wallet sign proxy TDH grants, end them, change their end date and rate with a grant. Check each holder, the amount, scope and UTC end date before granting. When ending grants, check the full list of grant IDs. Either party can shorten a grant. Only the identity that made it can extend it. A proxy rating uses that identity's rating budget. Check the grant ID, target, value and category before signing.",
         "From 6529 Desktop 0.1.0-rc.8, a wave manager's pause, resume or archive of a decision goes to the browser page too. Only a published rank decision with scheduled result times can be paused. The page reads the decision, its wave, your rights in the wave and the decision's pauses on the 6529 Network, and offers Sign only when none of the checks the decision page makes before signing would refuse it; otherwise it says why and offers nothing to sign. Entries and voting continue while results are paused. Past a draft, only the wave's controller can archive a decision, and an archive can't be undone. The browser checks again when you choose Sign in wallet. If the decision changes, review it again on the decision page. After signing, the app sends the archive only if it can confirm the same status and settings version.",
-        "From the 6529 Desktop release that adds them, changing a group in place and disqualifying an entry, in a wave that moved to the 6529 Network, go to the browser page too. For a group change, the page names the group and says that waves that follow it use the new definition from then on. For a disqualification, it names the entry and its wave and says this can't be undone. Making a new group for a wave still needs 6529.io in a web browser, since 6529 Desktop can't change a wave's groups yet.",
-        "Transfers, the added wallet's own signature, a wave's groups or controller, and decision settings are not sent: they show Continue in your browser.",
+        "From the 6529 Desktop release that adds them, changing a group in place and disqualifying an entry, in a wave that moved to the 6529 Network, go to the browser page too. For a group change, the page names the group and says that waves that follow it use the new definition from then on. For a disqualification, it names the entry and its wave and says this can't be undone. To make and assign a new group, open 6529.io in your browser. Desktop can assign only the existing admin group to chat. A saved list cannot confirm current NFT ownership.",
+        "For other group assignments, controller changes, decision settings, transfers or the added wallet's own signature, choose Continue in your browser.",
         "A signature request waits five minutes."
       ],
       "canonical_path": "/about/6529-apps",
@@ -12632,7 +12796,7 @@
         "You choose who holds proxy TDH, how much, what it covers and until when. The TDH stays yours. The identity that holds it can use it only for what you chose, until that date.",
         "A proxy can cover votes in wave decisions, REP, NIC and wave REP, or any mix of them. It can cover every wave decision, or only some waves or decisions.",
         "A proxy that covers votes starts after the next daily TDH update. A proxy for ratings only starts at once.",
-        "A proxy ends on its end date, a UTC day from 2 to 366 days ahead, or sooner if either side ends it. When a proxy for votes you granted ends, your votes count again after the next daily TDH update.",
+        "For a new proxy, choose a UTC end date 3 to 366 TDH days ahead. This leaves time for the TDH day to change while you sign. Either side can end the proxy sooner. If the proxy ends before it takes effect for votes, you get your voting power back at once. For an active voting proxy, you get it back after the next daily TDH update.",
         "Proxy TDH lives on the 6529 Network. Each identity page shows its proxy TDH first in its Proxy tab at /{user}/proxy.",
         "The Proxy tab shows proxy TDH only where the build has a chain gateway. /network/proxy-tdh shows either way."
       ],

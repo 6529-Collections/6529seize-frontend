@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/latest-drop";
 
 import MediaTypeBadge from "@/components/drops/media/MediaTypeBadge";
 import DropListItemContentMedia from "@/components/drops/view/item/content/media/DropListItemContentMedia";
@@ -35,6 +38,8 @@ const formatNextMintDateTime = (date: Date): string => {
 };
 
 export const NextMintCard = ({ drop }: NextMintCardProps) => {
+  const locale = useBrowserLocale();
+
   const { hasTouchScreen } = useDeviceInfo();
   const media = drop.parts[0]?.media[0];
   const isHtml = media?.mime_type === "text/html";
@@ -88,7 +93,9 @@ export const NextMintCard = ({ drop }: NextMintCardProps) => {
               />
             ) : (
               <div className="tw-flex tw-size-full tw-items-center tw-justify-center tw-bg-iron-950">
-                <span className="tw-text-sm tw-text-white/40">No image</span>
+                <span className="tw-text-sm tw-text-iron-400">
+                  {t(locale, "latestDrop.noImage")}
+                </span>
               </div>
             )}
           </div>

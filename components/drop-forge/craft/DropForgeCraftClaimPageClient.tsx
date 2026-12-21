@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import { useCallback, useEffect, useState } from "react";
@@ -112,7 +114,9 @@ export default function DropForgeCraftClaimPageClient({
     return (
       <div className={PAGE_CONTAINER_CLASS}>
         <DropForgeCraftClaimHeader pageTitle={pageTitle} />
-        <p className="tw-mb-0 tw-text-iron-400">Loading…</p>
+        <p className="tw-mb-0 tw-text-iron-400">
+          {t(locale, "common.loading")}
+        </p>
       </div>
     );
   }
@@ -177,7 +181,7 @@ export default function DropForgeCraftClaimPageClient({
 
       <div className="tw-flex tw-flex-col tw-gap-5">
         <DropForgeAccordionSection
-          title="Image"
+          title={t(locale, "dropForge.craft.imageLabel")}
           defaultOpen
           headerRight={
             imageMediaTypeLabel ? (
@@ -196,7 +200,7 @@ export default function DropForgeCraftClaimPageClient({
         </DropForgeAccordionSection>
 
         <DropForgeAccordionSection
-          title="Animation"
+          title={t(locale, "dropForge.craft.animationLabel")}
           defaultOpen={hasAnimation}
           headerRight={
             animationMediaTypeLabel ? (
@@ -215,7 +219,7 @@ export default function DropForgeCraftClaimPageClient({
         </DropForgeAccordionSection>
 
         <DropForgeAccordionSection
-          title="Core Information"
+          title={t(locale, "dropForge.craft.coreInformationTitle")}
           defaultOpen
           headerRight={coreInformationHeaderPills}
           showHeaderRightWhenClosed
@@ -231,7 +235,10 @@ export default function DropForgeCraftClaimPageClient({
           />
         </DropForgeAccordionSection>
 
-        <DropForgeAccordionSection title="Metadata" defaultOpen>
+        <DropForgeAccordionSection
+          title={t(locale, "dropForge.craft.metadataLabel")}
+          defaultOpen
+        >
           <MetadataSection
             claim={claim}
             claimId={claimId}
@@ -255,7 +262,7 @@ export default function DropForgeCraftClaimPageClient({
           />
         </DropForgeAccordionSection>
         <DropForgeAccordionSection
-          title="Distribution"
+          title={t(locale, "dropForge.craft.distributionTitle")}
           defaultOpen={false}
           headerRight={<AirdropPolicyPill policy={claim.airdrop_policy} />}
           showHeaderRightWhenOpen

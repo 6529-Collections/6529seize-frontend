@@ -1,5 +1,8 @@
 "use client";
 
+import "@/i18n/namespaces/wave-results-panel";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { tRich, t } from "@/i18n/messages";
 import IconButton from "@/components/utils/button/IconButton";
 
 import { faInfoCircle } from "@fortawesome/free-solid-svg-icons";
@@ -219,72 +222,84 @@ const ApprovalRulesHelp: FC<ApprovalRulesHelpProps> = ({
   requiresHoldTime,
   thresholdIsSet,
   thresholdLabel,
-}) => (
-  <div className="tw-w-80 tw-max-w-[calc(100vw-2rem)] tw-text-sm tw-leading-5 tw-text-iron-200">
-    <div className="tw-space-y-2">
-      {thresholdIsSet ? (
-        <p className="tw-mb-0">
-          This wave uses {creditNoun}.{" "}
-          {getApprovalThresholdRuleText({
-            creditNoun,
-            holdTimeLabel,
-            isTimeWeighted,
-            requiresHoldTime,
-            thresholdLabel,
-          })}
-        </p>
-      ) : (
-        <p className="tw-mb-0">This wave has no credit threshold set yet.</p>
-      )}
-    </div>
+}) => {
+  const locale = useBrowserLocale();
+  return (
+    <div className="tw-w-80 tw-max-w-[calc(100vw-2rem)] tw-text-sm tw-leading-5 tw-text-iron-200">
+      <div className="tw-space-y-2">
+        {thresholdIsSet ? (
+          <p className="tw-mb-0">
+            This wave uses {creditNoun}.{" "}
+            {getApprovalThresholdRuleText({
+              creditNoun,
+              holdTimeLabel,
+              isTimeWeighted,
+              requiresHoldTime,
+              thresholdLabel,
+            })}
+          </p>
+        ) : (
+          <p className="tw-mb-0">
+            {t(locale, "waves.resultsPanel.approvalHelp.noThreshold")}
+          </p>
+        )}
+      </div>
 
-    <dl className="tw-mb-0 tw-mt-4 tw-space-y-3">
-      <div>
-        <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
-          Credit needed
-        </dt>
-        <dd className="tw-mb-0 tw-mt-1 tw-text-iron-200">
-          How much {creditNoun} a drop must reach before it can be approved.
-        </dd>
-      </div>
-      <div>
-        <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
-          Vote scoring
-        </dt>
-        <dd className="tw-mb-0 tw-mt-1 tw-text-iron-200">
-          {getVoteScoringDescription(isTimeWeighted, scoringDurationLabel)}
-        </dd>
-      </div>
-      <div>
-        <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
-          Hold time
-        </dt>
-        <dd className="tw-mb-0 tw-mt-1 tw-text-iron-200">
-          How long a drop must stay at or above the credit needed. If it falls
-          below, the timer starts again.
-        </dd>
-      </div>
-      <div>
-        <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
-          Approved drops
-        </dt>
-        <dd className="tw-mb-0 tw-mt-1 tw-text-iron-200">
-          How many drops are already approved. If there is a cap, this shows
-          approved / max.
-        </dd>
-      </div>
-      <div>
-        <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
-          Approval window
-        </dt>
-        <dd className="tw-mb-0 tw-mt-1 tw-text-iron-200">
-          Open means drops can still be approved. It closes when the end time
-          passes or the max approvals are reached.
-        </dd>
-      </div>
-    </dl>
-  </div>
-);
+      <dl className="tw-mb-0 tw-mt-4 tw-space-y-3">
+        <div>
+          <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
+            {t(locale, "waves.resultsPanel.approvalHelp.creditNeeded")}
+          </dt>
+          <dd className="tw-mb-0 tw-mt-1 tw-text-iron-200">
+            {tRich<ReactNode>(
+              locale,
+              "waveResultsPanel.dropApprovalThresholdDescription",
+              { value: creditNoun }
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
+            {t(locale, "waves.resultsPanel.approvalHelp.voteScoring")}
+          </dt>
+          <dd className="tw-mb-0 tw-mt-1 tw-text-iron-200">
+            {getVoteScoringDescription(isTimeWeighted, scoringDurationLabel)}
+          </dd>
+        </div>
+        <div>
+          <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
+            {t(locale, "waves.resultsPanel.approvalHelp.holdTime")}
+          </dt>
+          <dd className="tw-mb-0 tw-mt-1 tw-text-iron-200">
+            {t(locale, "waves.resultsPanel.approvalHelp.holdTimeDescription")}
+          </dd>
+        </div>
+        <div>
+          <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
+            {t(locale, "waves.resultsPanel.approvalHelp.approvedDrops")}
+          </dt>
+          <dd className="tw-mb-0 tw-mt-1 tw-text-iron-200">
+            {t(
+              locale,
+              "waves.resultsPanel.approvalHelp.approvedDropsDescription"
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-text-iron-500">
+            {t(locale, "waves.resultsPanel.approvalHelp.approvalWindow")}
+          </dt>
+          <dd className="tw-mb-0 tw-mt-1 tw-text-iron-200">
+            {t(
+              locale,
+              "waves.resultsPanel.approvalHelp.approvalWindowDescription"
+            )}
+          </dd>
+        </div>
+      </dl>
+    </div>
+  );
+};
 
 interface ApprovalRulesButtonProps {
   readonly phone?: boolean | undefined;
@@ -530,6 +545,7 @@ export default function WaveApprovalStatusBar({
   retryApprovalStatus = null,
   wave,
 }: WaveApprovalStatusBarProps) {
+  const locale = useBrowserLocale();
   const { hasTouchScreen, isMobileDevice } = useDeviceInfo();
   const isClientHydrated = useSyncExternalStore(
     subscribeToClientRender,
@@ -626,26 +642,29 @@ export default function WaveApprovalStatusBar({
     <div className="tw-mt-1 tw-flex tw-flex-none tw-items-stretch tw-gap-2 md:tw-mt-2">
       <div
         role="group"
-        aria-label="Approval status"
+        aria-label={t(
+          locale,
+          "waves.resultsPanel.approvalHelp.approvalStatusLabel"
+        )}
         className="tw-min-w-0 tw-flex-1 tw-rounded-xl tw-bg-iron-950 tw-py-3 tw-pl-4 tw-pr-3 max-md:tw-grid max-md:tw-grid-cols-[minmax(0,1fr)_auto] max-md:tw-items-start max-md:tw-gap-x-3 md:tw-rounded-lg md:tw-border md:tw-border-solid md:tw-border-iron-800 md:tw-px-3 md:tw-py-2"
       >
         <div className="tw-flex tw-flex-col tw-gap-y-1 md:tw-flex-row md:tw-flex-wrap md:tw-items-center md:tw-gap-x-3 md:tw-gap-y-1">
           <ApprovalStatusItem
-            label="Credit needed"
+            label={t(locale, "waves.resultsPanel.approvalHelp.creditNeeded")}
             value={thresholdValueLabel}
           />
           <ApprovalStatusItem
-            label="Hold time"
+            label={t(locale, "waves.resultsPanel.approvalHelp.holdTime")}
             value={thresholdMinDurationLabel}
             withSeparator
           />
           <ApprovalStatusItem
-            label="Approved drops"
+            label={t(locale, "waves.resultsPanel.approvalHelp.approvedDrops")}
             value={approvedLabel}
             withSeparator
           />
           <ApprovalStatusItem
-            label="Approval window"
+            label={t(locale, "waves.resultsPanel.approvalHelp.approvalWindow")}
             value={statusLabel}
             valueClassName={statusTextClassName}
             withSeparator
@@ -656,9 +675,11 @@ export default function WaveApprovalStatusBar({
         </div>
         {timeWeightedDurationLabel !== null && (
           <p className="tw-col-span-2 tw-mb-0 tw-mt-3 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-pt-3 tw-text-[13px] tw-font-medium tw-leading-5 tw-text-iron-400 md:tw-mt-2 md:tw-border-iron-800 md:tw-pt-2 md:tw-text-xs">
-            Time-weighted scoring is on: approval uses a{" "}
-            {timeWeightedDurationLabel} average, not the raw votes-given-now{" "}
-            total.
+            {tRich<ReactNode>(
+              locale,
+              "waveResultsPanel.timeWeightedScoringEnabledNotice",
+              { label: timeWeightedDurationLabel }
+            )}
           </p>
         )}
         {errorMessage && (
@@ -673,7 +694,7 @@ export default function WaveApprovalStatusBar({
                 size="xs"
                 className="tw-shrink-0"
               >
-                Try again
+                {t(locale, "common.tryAgain")}
               </Button>
             )}
           </div>

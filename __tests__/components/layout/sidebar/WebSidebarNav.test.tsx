@@ -103,6 +103,14 @@ describe("WebSidebarNav", () => {
     };
   });
 
+  it.each([false, true])(
+    "keeps the language control out of the navigation list (collapsed=%s)",
+    (collapsed) => {
+      render(<WebSidebarNav isCollapsed={collapsed} />);
+      expect(screen.queryByRole("button", { name: /^Language\b/ })).toBeNull();
+    }
+  );
+
   it("shows compact submenu indicators only on expandable items", () => {
     const { rerender } = render(<WebSidebarNav isCollapsed />);
     for (const name of ["NFTs", "About"]) {

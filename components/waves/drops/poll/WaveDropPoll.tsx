@@ -25,6 +25,7 @@ import { useChainWavesWriters } from "@/components/chain-waves/useChainWavesWrit
 import { refreshLinkedPoll } from "@/lib/chain-waves/optimistic";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import {
   fetchDropV2ById,
   voteDropPollV2,
@@ -173,7 +174,8 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
     ],
     queryFn: async ({ signal }) =>
       (await fetchDropV2ById(drop.id, signal)).poll ?? null,
-    enabled: live && nearViewport && !!drop.poll && !drop.id.startsWith("temp-"),
+    enabled:
+      live && nearViewport && !!drop.poll && !drop.id.startsWith("temp-"),
     retry: false,
   });
   // The site controls eligibility. Only replace counts for the same poll.
@@ -288,7 +290,7 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
       }
       setToast({
         type: "error",
-        title: "Couldn't submit your poll vote.",
+        title: t(locale, "waves.streamControls.poll.voteFailed"),
         description:
           chainIdentityPointer(locale, error) ??
           chainWriteFailure(locale, error, "Please try again.", "ballot"),
@@ -534,7 +536,7 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
       onKeyDown={stopPollEventPropagation}
     >
       <PollCardHeader
-        title="Poll"
+        title={t(locale, "waves.composer.actions.poll")}
         status={getPollClosingLabel(poll)}
         open={poll.is_open}
       />
@@ -681,7 +683,7 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
                 size="sm"
                 className="tw-flex-1"
               >
-                Cancel
+                {t(locale, "common.cancel")}
               </Button>
               <Button
                 type="button"
@@ -709,7 +711,7 @@ export default function WaveDropPoll({ drop }: WaveDropPollProps) {
                 variant="secondary"
                 size="xs"
               >
-                Cancel
+                {t(locale, "common.cancel")}
               </Button>
             </div>
           )}

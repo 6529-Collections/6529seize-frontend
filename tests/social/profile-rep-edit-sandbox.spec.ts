@@ -46,10 +46,15 @@ async function expectGrantTransitionFinished(grant: Locator) {
         : Infinity;
     })
     .toBeLessThan(0.1);
+  await expectDialogMotionFinished(grant.getByTestId("grant-rep-layout"));
+}
+
+async function expectDialogMotionFinished(child: Locator) {
   await expect
     .poll(() =>
-      grant.getByTestId("grant-rep-layout").evaluate((layout) => {
-        const panel = layout.closest(".mobile-wrapper-dialog")!;
+      child.evaluate((node) => {
+        const panel = node.closest(".mobile-wrapper-dialog");
+        if (!panel) throw new Error("Missing dialog panel");
         let element: Element | null = panel;
         while (element) {
           if (
@@ -1245,8 +1250,13 @@ test.describe("Profile REP edit dialog @auth @medium @local-only", () => {
     await amount.fill("13");
     await grant.getByRole("button", { name: "Save", exact: true }).click();
     await expect(
+      grant.getByRole("heading", { name: "Couldn't update this REP rating." })
+    ).toBeVisible();
+    await expect(
       grant.getByText("Layout test save error", { exact: true })
     ).toBeVisible();
+    await expect(grant.getByText(/AI filter/)).toHaveCount(0);
+    await expect(search).toHaveAttribute("aria-invalid", "false");
     await expectCompactGrantLayout(grant);
     await grant
       .getByRole("button", { name: "Dismiss error", exact: true })
@@ -4571,19 +4581,38 @@ test.describe("Profile Given rating management @auth @medium @local-only", () =>
         `Sort given ${matter}: Highest total first`
       );
       await expect(personNames).toHaveText(["older-high", "middle"]);
-      // Read both rectangles together so dialog entrance motion cannot skew them.
+      // Rows can be ready while the sheet still slides into the viewport.
+      await expectDialogMotionFinished(sort);
+      await expect(sort).toBeInViewport({ ratio: 1 });
       const arrowGeometry = await sort.evaluate((trigger) => {
         const arrow = trigger.querySelector("svg");
         if (!arrow) throw new Error("Missing sort chevron");
         const field = trigger.getBoundingClientRect();
         const icon = arrow.getBoundingClientRect();
+        const centerX = field.left + field.width / 2;
+        const centerY = field.top + field.height / 2;
+        // Sample the outer pixel centers and midpoint of a 24px target.
+        const offsets = [-11.5, 0, 11.5];
+        const hitTarget = offsets.every((x) =>
+          offsets.every((y) =>
+            trigger.contains(
+              document.elementFromPoint(centerX + x, centerY + y)
+            )
+          )
+        );
         return {
+          width: field.width,
+          height: field.height,
+          hitTarget,
           inset: field.right - icon.right,
           centerOffset: Math.abs(
             field.y + field.height / 2 - icon.y - icon.height / 2
           ),
         };
       });
+      expect(arrowGeometry.width).toBeGreaterThanOrEqual(24);
+      expect(arrowGeometry.height).toBeGreaterThanOrEqual(24);
+      expect(arrowGeometry.hitTarget).toBe(true);
       expect(arrowGeometry.inset).toBeGreaterThanOrEqual(13);
       expect(arrowGeometry.inset).toBeLessThanOrEqual(15);
       expect(arrowGeometry.centerOffset).toBeLessThanOrEqual(1);

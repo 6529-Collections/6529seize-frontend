@@ -255,9 +255,8 @@ wallet, in a safe order.
 
 - These routes submit onchain writes and need wallet confirmation.
 - Final success state depends on transaction confirmation timing.
-- The consolidation instructions and the guided setup use canonical `en-US`
-  messages. Other supported locales currently use English fallback copy; the
-  remaining form labels and validation messages are not fully localized.
+- Consolidation instructions and guided setup can follow your browser
+  preferences. Some form labels and validation messages appear in English.
 - Collection tables, lock controls, edit, and revoke flows are documented in
   [Delegation Collection Management](feature-delegation-collection-management.md).
 

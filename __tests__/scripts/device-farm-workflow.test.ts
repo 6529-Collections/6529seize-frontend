@@ -128,3 +128,119 @@ describe("Device Farm cadence and pack selection", () => {
     expect(result.log).toContain("::warning::Unrecognized schedule cron");
   });
 });
+
+const appleRelease = "node-v22.24.0-darwin-arm64";
+const appleDigest =
+  "3c50870c74752340f1413be9b5005f1b1d71dbbe8e1a890a9425568614a75b5b";
+const iosSpec = YAML.parse(
+  fs.readFileSync("tests/device-farm/testspecs/web-ios.yml", "utf8")
+);
+const iosCommands: string[] = iosSpec.phases.install.commands;
+const selectRuntime = iosCommands.find((step) =>
+  step.includes("managed_node=")
+);
+
+/** Execute the iOS selection script with stand-ins for the host and archive. */
+function selectIosNode(
+  managed: string,
+  overrides: Record<string, string> = {}
+) {
+  if (!selectRuntime) throw new Error("Missing iOS runtime selection step");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "device-farm-node-"));
+  try {
+    const script = String.raw`
+      set -eu
+      export DEVICEFARM_TEST_PACKAGE_PATH="$PWD/test files"
+      export TMPDIR="$PWD"
+      expected_archive="$DEVICEFARM_TEST_PACKAGE_PATH/$EXPECTED_RELEASE.tar.gz"
+      mkdir -p "$DEVICEFARM_TEST_PACKAGE_PATH"
+      touch "$expected_archive"
+      make_node() {
+        mkdir -p "$1"
+        printf '%s\n' '#!/bin/sh' "echo $2" > "$1/node"
+        chmod +x "$1/node"
+      }
+      make_node "$PWD/managed" "$MANAGED"
+      export PATH="$PWD/managed:$PATH"
+      uname() { echo "$PLATFORM"; }
+      shasum() {
+        [[ "$1" == "-a" && "$2" == "256" && "$3" == "$expected_archive" ]] || return 1
+        echo "$RECEIVED  $3"
+      }
+      tar() {
+        [[ "$1" == "-xzf" && "$2" == "$expected_archive" && "$3" == "-C" ]] || return 1
+        [[ "$5" == "$EXPECTED_RELEASE/bin/node" && -d "$4" ]] || return 1
+        make_node "$4/$EXPECTED_RELEASE/bin" "$PACKAGED"
+      }
+      ${selectRuntime}
+      node --version
+    `;
+    const result = spawnSync(bash, ["-c", script], {
+      cwd: root,
+      encoding: "utf8",
+      timeout: 10_000,
+      env: {
+        ...process.env,
+        MANAGED: managed,
+        PACKAGED: "v22.24.0",
+        EXPECTED_RELEASE: appleRelease,
+        RECEIVED: appleDigest,
+        PLATFORM: "Darwin arm64",
+        ...overrides,
+      },
+    });
+    expect(result.error).toBeUndefined();
+    return result;
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
+describe("Device Farm iOS runtime", () => {
+  it("checks the archive before adding it only to Safari uploads", () => {
+    const step = workflow.jobs["web-smoke"].steps.find(
+      (item: { name: string }) => item.name.startsWith("Add the verified Node")
+    );
+    expect(step.if).toBe("matrix.platform == 'ios-safari'");
+    expect(step["working-directory"]).toBe("tests/device-farm/dist");
+    expect(step.run).toContain(appleDigest);
+    expect(step.run).toContain(appleRelease + ".tar.gz");
+    expect(step.run).toContain("https://nodejs.org/dist/v22.24.0/$archive");
+    expect(step.run).toMatch(/set -euo pipefail[\s\S]+sha256sum --check -/);
+    expect(step.run).toMatch(
+      /sha256sum --check -\s+zip -0 -j devicefarm-tests/
+    );
+    expect(iosSpec.ios_test_host).toBe("macos_sequoia");
+    expect(iosCommands).toContain("devicefarm-cli use appium 3");
+    expect(iosCommands.indexOf("devicefarm-cli use appium 3")).toBeLessThan(
+      iosCommands.indexOf(selectRuntime ?? "")
+    );
+    expect(iosCommands).toContainEqual(expect.stringContaining("patch >= 4"));
+  });
+
+  it.each(["v22.23.4", "v22.25.0"])("keeps a supported host %s", (managed) => {
+    const result = selectIosNode(managed, { RECEIVED: "unused" });
+    expect(result.status).toBe(0);
+    expect(result.stdout.trim()).toBe(managed);
+  });
+
+  it.each(["v22.22.0", "v22.23.3"])("updates an older host %s", (managed) => {
+    const result = selectIosNode(managed);
+    expect(result.status).toBe(0);
+    expect(result.stdout.trim()).toBe("v22.24.0");
+  });
+
+  it.each([
+    ["v20.19.0", {}, "Expected a managed Node 22"],
+    ["v22.22.0", { PLATFORM: "Darwin x86_64" }, "Apple Silicon"],
+    ["v22.22.0", { RECEIVED: "bad" }, "checksum mismatch"],
+    ["v22.22.0", { PACKAGED: "v22.23.4" }, "Failed to activate"],
+  ] as const)(
+    "rejects an invalid host or archive %s %j",
+    (version, env, error) => {
+      const result = selectIosNode(version, env);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(error);
+    }
+  );
+});

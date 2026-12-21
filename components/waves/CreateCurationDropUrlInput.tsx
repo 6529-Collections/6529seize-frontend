@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-composition";
 import { forwardRef } from "react";
 
 interface CreateCurationDropUrlInputProps {
@@ -36,6 +39,7 @@ const CreateCurationDropUrlInput = forwardRef<
     },
     ref
   ) => {
+    const locale = useBrowserLocale();
     const inputRingClasses = isInvalid
       ? "tw-ring-red-500 focus:tw-ring-red-500"
       : "tw-ring-iron-700 hover:tw-ring-iron-600 focus:tw-ring-primary-400";
@@ -43,7 +47,7 @@ const CreateCurationDropUrlInput = forwardRef<
     return (
       <div className="tw-flex tw-w-full tw-flex-col">
         <label htmlFor="curation-drop-url-input" className="tw-sr-only">
-          Curation URL
+          {t(locale, "waves.composition.curatedSubmission.curationUrl")}
         </label>
         <input
           ref={ref}
@@ -87,7 +91,7 @@ const CreateCurationDropUrlInput = forwardRef<
         )}
         {canonicalUrl && canonicalUrl !== value.trim() && (
           <p className="tw-text-[11px] tw-text-iron-500">
-            Will submit as: {canonicalUrl}
+            {t(locale, "waveComposition.submissionPreviewLabel")} {canonicalUrl}
           </p>
         )}
       </div>

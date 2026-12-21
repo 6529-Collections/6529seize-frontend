@@ -1,3 +1,4 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { INotificationWaveCreated } from "@/types/feed.types";
@@ -6,7 +7,6 @@ import { UserFollowBtnSize } from "@/components/user/utils/UserFollowBtn";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import NotificationHeader from "../subcomponents/NotificationHeader";
 import NotificationTimestamp from "../subcomponents/NotificationTimestamp";
@@ -17,6 +17,7 @@ export default function NotificationWaveCreated({
 }: {
   readonly notification: INotificationWaveCreated;
 }) {
+  const locale = useBrowserLocale();
   const { isApp } = useDeviceInfo();
   const wave = notification.related_wave;
   const contextWaveId = notification.additional_context.wave_id || undefined;
@@ -31,8 +32,8 @@ export default function NotificationWaveCreated({
     : null;
   const waveName = wave?.name ?? waveId ?? "Unknown wave";
   const notificationCopy = isDirectMessage
-    ? t(DEFAULT_LOCALE, "notifications.waveCreated.dmCopy")
-    : t(DEFAULT_LOCALE, "notifications.waveCreated.normalCopy");
+    ? t(locale, "notifications.waveCreated.dmCopy")
+    : t(locale, "notifications.waveCreated.normalCopy");
   let waveAction: ReactNode = null;
   if (isDirectMessage && waveHref) {
     waveAction = (
@@ -43,7 +44,7 @@ export default function NotificationWaveCreated({
         size="xs"
         className="focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-iron-950"
       >
-        {t(DEFAULT_LOCALE, "notifications.waveCreated.openDm")}
+        {t(locale, "notifications.waveCreated.openDm")}
       </ButtonLink>
     );
   } else if (wave) {
@@ -51,11 +52,8 @@ export default function NotificationWaveCreated({
       <NotificationWaveFollowBtn
         wave={wave}
         size={UserFollowBtnSize.SMALL}
-        followLabel={t(DEFAULT_LOCALE, "notifications.waveCreated.joinWave")}
-        followingLabel={t(
-          DEFAULT_LOCALE,
-          "notifications.waveCreated.joinedWave"
-        )}
+        followLabel={t(locale, "notifications.waveCreated.joinWave")}
+        followingLabel={t(locale, "notifications.waveCreated.joinedWave")}
       />
     );
   }
@@ -70,12 +68,9 @@ export default function NotificationWaveCreated({
             <NotificationsFollowBtn
               profile={notification.related_identity}
               size={UserFollowBtnSize.SMALL}
-              followLabel={t(
-                DEFAULT_LOCALE,
-                "notifications.waveCreated.followCreator"
-              )}
+              followLabel={t(locale, "notifications.waveCreated.followCreator")}
               followingLabel={t(
-                DEFAULT_LOCALE,
+                locale,
                 "notifications.waveCreated.followingCreator"
               )}
             />

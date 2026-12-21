@@ -5,7 +5,9 @@ import { COMPETITION_BUTTON } from "./CompetitionState";
 export function CompetitionLoadMore({
   query,
   label,
+  refreshing = false,
 }: {
+  readonly refreshing?: boolean;
   readonly label?: string;
   readonly query: {
     hasNextPage: boolean;
@@ -19,7 +21,11 @@ export function CompetitionLoadMore({
       type="button"
       className={COMPETITION_BUTTON}
       disabled={query.isFetchingNextPage}
-      onClick={() => void query.fetchNextPage()}
+      aria-disabled={refreshing || undefined}
+      aria-busy={refreshing || undefined}
+      onClick={() => {
+        if (!refreshing) void query.fetchNextPage();
+      }}
     >
       {label ?? t(locale, "competitions.more")}
     </button>

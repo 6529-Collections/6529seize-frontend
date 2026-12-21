@@ -1,5 +1,9 @@
 "use client";
 
+import type { SupportedLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-drop-controls";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { useEmoji } from "@/contexts/EmojiContext";
 import type { ApiDropReaction } from "@/generated/models/ApiDropReaction";
@@ -25,6 +29,7 @@ export default function WaveDropReactionsDetailDialog({
   initialReaction,
   isLoading = false,
 }: WaveDropReactionsDetailDialogProps) {
+  const locale = useBrowserLocale();
   const [selectedReaction, setSelectedReaction] = useState<string>(
     initialReaction ?? reactions[0]?.reaction ?? ""
   );
@@ -41,7 +46,11 @@ export default function WaveDropReactionsDetailDialog({
   );
 
   return (
-    <MobileWrapperDialog title="Reactions" isOpen={isOpen} onClose={onClose}>
+    <MobileWrapperDialog
+      title={t(locale, "waves.dropControls.dropReactions.reactionsTitle")}
+      isOpen={isOpen}
+      onClose={onClose}
+    >
       <div className="tw-flex tw-h-[50vh] tw-max-h-[400px]">
         <ReactionsSidebar
           reactions={reactions}
@@ -49,6 +58,7 @@ export default function WaveDropReactionsDetailDialog({
           onSelectReaction={setSelectedReaction}
         />
         <ProfilesList
+          locale={locale}
           profiles={selectedReactionData?.profiles ?? []}
           isLoading={isLoading}
         />
@@ -125,17 +135,18 @@ function ReactionButton({
       );
     }
 
-    return null;
+    return <span className="tw-sr-only">{emojiId}</span>;
   }, [emojiId, emojiMap, findNativeEmoji]);
 
   return (
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={isSelected}
       className={clsx(
-        "tw-flex tw-cursor-pointer tw-items-center tw-justify-between tw-gap-x-2 tw-rounded-lg tw-border-0 tw-px-2 tw-py-1.5 tw-transition-colors",
+        "tw-flex tw-cursor-pointer tw-items-center tw-justify-between tw-gap-x-2 tw-rounded-lg tw-border-0 tw-px-2 tw-py-1.5 tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 motion-reduce:tw-transition-none",
         isSelected
-          ? "tw-bg-primary-500/20 tw-text-iron-50"
+          ? "tw-bg-primary-500/20 tw-text-iron-50 tw-underline tw-underline-offset-2"
           : "tw-bg-transparent tw-text-iron-300 hover:tw-bg-iron-800"
       )}
     >
@@ -150,16 +161,18 @@ function ReactionButton({
 }
 
 function ProfilesList({
+  locale,
   profiles,
   isLoading,
 }: {
+  readonly locale: SupportedLocale;
   readonly profiles: ApiDropReaction["profiles"];
   readonly isLoading: boolean;
 }) {
   if (isLoading && profiles.length === 0) {
     return (
       <div className="tw-flex-1 tw-overflow-y-auto tw-px-4 tw-py-3 tw-text-sm tw-text-iron-400">
-        Loading reactions...
+        {t(locale, "waves.dropControls.dropReactions.loadingReactionsStatus")}
       </div>
     );
   }

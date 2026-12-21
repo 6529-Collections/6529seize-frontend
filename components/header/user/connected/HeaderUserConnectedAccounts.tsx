@@ -10,8 +10,9 @@ import { getConnectionProfileIndicator } from "@/components/auth/connection-stat
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { DEFAULT_CONNECTED_PROFILE_FALLBACK_PFP } from "@/constants/constants";
 import { formatAddress } from "@/helpers/Helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useIdentity } from "@/hooks/useIdentity";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import type { MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
 interface ConnectedAccountItem {
@@ -22,15 +23,16 @@ interface ConnectedAccountItem {
 }
 
 const MAX_BADGE_COUNT = 99;
-const HEADER_USER_MENU_LOCALE = DEFAULT_LOCALE;
 
 function ConnectedAccountRow({
   account,
+  locale,
   onSelect,
   showActiveState,
   actionsDisabled,
 }: {
   readonly account: ConnectedAccountItem;
+  readonly locale: MessageLocale;
   readonly onSelect: (address: string) => void;
   readonly showActiveState: boolean;
   readonly actionsDisabled: boolean;
@@ -41,6 +43,7 @@ function ConnectedAccountRow({
   });
 
   const connectionIndicator = getConnectionProfileIndicator({
+    locale,
     isAuthenticated: true,
     isConnected: account.isConnected,
   });
@@ -150,7 +153,7 @@ function ConnectedAccountRow({
       onClick={() => onSelect(account.address)}
       disabled={actionsDisabled}
       className={`${rowClassName} tw-cursor-pointer focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400 disabled:tw-cursor-wait disabled:tw-opacity-50`}
-      aria-label={t(HEADER_USER_MENU_LOCALE, "headerUserMenu.switchToProfile", {
+      aria-label={t(locale, "headerUserMenu.switchToProfile", {
         profile: label,
         wallet: walletLabel,
       })}
@@ -175,15 +178,17 @@ export default function HeaderUserConnectedAccounts({
   readonly onSignOutAll: () => void;
   readonly actionsDisabled: boolean;
 }) {
+  const locale = useBrowserLocale();
   if (accounts.length === 0) {
     return null;
   }
 
+  const addProfile = t(locale, "headerUserMenu.addProfile");
   return (
     <div className="tw-flex tw-flex-col tw-gap-y-1">
-      <div className="tw-flex tw-min-h-8 tw-items-center tw-gap-2 tw-pl-3">
+      <div className="tw-flex tw-min-h-8 tw-flex-wrap tw-items-center tw-gap-2 tw-pl-3">
         <p className="tw-m-0 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-500">
-          {t(HEADER_USER_MENU_LOCALE, "headerUserMenu.profiles")}
+          {t(locale, "headerUserMenu.profiles")}
         </p>
         {(canAddAccount || accounts.length > 1) && (
           <div className="tw-ml-auto tw-flex tw-items-center tw-gap-2">
@@ -192,12 +197,9 @@ export default function HeaderUserConnectedAccounts({
                 type="button"
                 onClick={onAddAccount}
                 disabled={actionsDisabled}
-                aria-label={t(
-                  HEADER_USER_MENU_LOCALE,
-                  "headerUserMenu.addProfile"
-                )}
-                title={t(HEADER_USER_MENU_LOCALE, "headerUserMenu.addProfile")}
-                className="tw-inline-flex tw-size-8 tw-items-center tw-justify-center tw-rounded-md tw-border tw-border-solid tw-border-iron-600 tw-bg-iron-800/50 tw-text-lg tw-font-medium tw-leading-none tw-text-iron-300 tw-transition-colors hover:tw-border-primary-400 hover:tw-bg-iron-700 hover:tw-text-primary-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 disabled:tw-cursor-wait disabled:tw-opacity-50"
+                aria-label={addProfile}
+                title={addProfile}
+                className="tw-inline-flex tw-size-8 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-md tw-border tw-border-solid tw-border-iron-600 tw-bg-iron-800/50 tw-text-lg tw-font-medium tw-leading-none tw-text-iron-300 tw-transition-colors hover:tw-border-primary-400 hover:tw-bg-iron-700 hover:tw-text-primary-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 disabled:tw-cursor-wait disabled:tw-opacity-50"
               >
                 <span aria-hidden="true">+</span>
               </button>
@@ -207,9 +209,9 @@ export default function HeaderUserConnectedAccounts({
                 type="button"
                 onClick={onSignOutAll}
                 disabled={actionsDisabled}
-                className="tw-inline-flex tw-h-8 tw-items-center tw-justify-center tw-rounded-md tw-border tw-border-solid tw-border-iron-600 tw-bg-iron-800/50 tw-px-2.5 tw-text-xs tw-font-medium tw-text-iron-300 tw-transition-colors hover:tw-border-primary-400 hover:tw-bg-iron-700 hover:tw-text-primary-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 disabled:tw-cursor-wait disabled:tw-opacity-50"
+                className="tw-inline-flex tw-min-h-8 tw-items-center tw-justify-center tw-break-words tw-rounded-md tw-border tw-border-solid tw-border-iron-600 tw-bg-iron-800/50 tw-px-2.5 tw-text-xs tw-font-medium tw-text-iron-300 tw-transition-colors hover:tw-border-primary-400 hover:tw-bg-iron-700 hover:tw-text-primary-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 disabled:tw-cursor-wait disabled:tw-opacity-50"
               >
-                {t(HEADER_USER_MENU_LOCALE, "headerUserMenu.signOutAll")}
+                {t(locale, "headerUserMenu.signOutAll")}
               </button>
             )}
           </div>
@@ -220,6 +222,7 @@ export default function HeaderUserConnectedAccounts({
           <ConnectedAccountRow
             key={account.address.toLowerCase()}
             account={account}
+            locale={locale}
             onSelect={onSelectAccount}
             showActiveState={accounts.length > 1}
             actionsDisabled={actionsDisabled}

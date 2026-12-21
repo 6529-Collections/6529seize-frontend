@@ -4,7 +4,8 @@ import { CheckIcon } from "@heroicons/react/24/outline";
 import { DROPDOWN_CHECKMARK_CLASSES } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 import type { CompactMenuItem } from "@/components/compact-menu";
 import { useBoostedDropsDisplayPreference } from "@/hooks/useBoostedDropsDisplayPreference";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { MessageLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import {
   BOOSTED_DROPS_DISPLAY_PREFERENCES,
@@ -20,14 +21,16 @@ const BOOSTED_DROPS_DISPLAY_LABEL_KEYS = {
 } as const satisfies Record<BoostedDropsDisplayPreference, MessageKey>;
 
 const getBoostedDropsDisplayPreferenceLabel = (
+  locale: MessageLocale,
   preference: BoostedDropsDisplayPreference
-): string => t(DEFAULT_LOCALE, BOOSTED_DROPS_DISPLAY_LABEL_KEYS[preference]);
+): string => t(locale, BOOSTED_DROPS_DISPLAY_LABEL_KEYS[preference]);
 
 const getBoostedDropsDisplayPreferenceMenuLabel = (
+  locale: MessageLocale,
   preference: BoostedDropsDisplayPreference
 ): string =>
-  t(DEFAULT_LOCALE, "waveChat.boostedDrops.display.menuCurrent", {
-    mode: getBoostedDropsDisplayPreferenceLabel(preference),
+  t(locale, "waveChat.boostedDrops.display.menuCurrent", {
+    mode: getBoostedDropsDisplayPreferenceLabel(locale, preference),
   });
 
 function ExpandedPreview() {
@@ -95,20 +98,22 @@ const BOOSTED_DROPS_DISPLAY_PREVIEWS = {
 } satisfies Record<BoostedDropsDisplayPreference, typeof ExpandedPreview>;
 
 export const getBoostedDropsDisplayPreferenceMenuItems = ({
+  locale,
   preference,
   setPreference,
 }: {
+  readonly locale: MessageLocale;
   readonly preference: BoostedDropsDisplayPreference;
   readonly setPreference: (preference: BoostedDropsDisplayPreference) => void;
 }): CompactMenuItem[] => [
   {
     id: "boosted-drops-display-section",
     kind: "section",
-    label: getBoostedDropsDisplayPreferenceMenuLabel(preference),
+    label: getBoostedDropsDisplayPreferenceMenuLabel(locale, preference),
   },
   ...BOOSTED_DROPS_DISPLAY_PREFERENCES.map((option): CompactMenuItem => {
     const selected = option === preference;
-    const label = getBoostedDropsDisplayPreferenceLabel(option);
+    const label = getBoostedDropsDisplayPreferenceLabel(locale, option);
 
     return {
       id: `boosted-drops-display-${option}`,
@@ -134,6 +139,7 @@ interface BoostedDropsDisplayPreferenceProps {
 export default function BoostedDropsDisplayPreference({
   className,
 }: BoostedDropsDisplayPreferenceProps) {
+  const locale = useBrowserLocale();
   const [preference, setPreference] = useBoostedDropsDisplayPreference();
   const groupName = useId();
   const descriptionId = useId();
@@ -147,18 +153,18 @@ export default function BoostedDropsDisplayPreference({
       aria-describedby={descriptionId}
     >
       <legend className="tw-m-0 tw-text-sm tw-font-medium tw-text-iron-50">
-        {t(DEFAULT_LOCALE, "waveChat.boostedDrops.display.label")}
+        {t(locale, "waveChat.boostedDrops.display.label")}
       </legend>
       <p
         id={descriptionId}
         className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400"
       >
-        {t(DEFAULT_LOCALE, "waveChat.boostedDrops.display.description")}
+        {t(locale, "waveChat.boostedDrops.display.description")}
       </p>
       <div className="tw-grid tw-grid-cols-3 tw-gap-2">
         {BOOSTED_DROPS_DISPLAY_PREFERENCES.map((option) => {
           const selected = preference === option;
-          const label = getBoostedDropsDisplayPreferenceLabel(option);
+          const label = getBoostedDropsDisplayPreferenceLabel(locale, option);
           const Preview = BOOSTED_DROPS_DISPLAY_PREVIEWS[option];
 
           return (

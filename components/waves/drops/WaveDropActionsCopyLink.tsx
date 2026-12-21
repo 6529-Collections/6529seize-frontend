@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import IconButton from "@/components/utils/button/IconButton";
 
 import { useSeizeSettings } from "@/contexts/SeizeSettingsContext";
@@ -23,6 +25,7 @@ const WaveDropActionsCopyLink: React.FC<WaveDropActionsCopyLinkProps> = ({
   onCopy,
   size = "default",
 }) => {
+  const locale = useBrowserLocale();
   const [copied, setCopied] = useState(false);
   const { isMemesWave, isQuorumWave } = useSeizeSettings();
   const myStream = useMyStreamOptional();
@@ -73,9 +76,9 @@ const WaveDropActionsCopyLink: React.FC<WaveDropActionsCopyLinkProps> = ({
   const iconSizeClass = size === "compact" ? "tw-h-4 tw-w-4" : "tw-h-5 tw-w-5";
 
   const getLinkText = () => {
-    if (isDisabled) return "Unavailable";
-    if (copied) return "Copied!";
-    return "Copy link";
+    if (isDisabled) return t(locale, "common.unavailable");
+    if (copied) return t(locale, "waves.drop.actions.copied");
+    return t(locale, "waves.drop.actions.copyLink");
   };
 
   if (isDropdownItem) {
@@ -119,7 +122,7 @@ const WaveDropActionsCopyLink: React.FC<WaveDropActionsCopyLinkProps> = ({
         className="icon"
         onClick={copyToClipboard}
         disabled={isDisabled}
-        aria-label="Copy link"
+        aria-label={t(locale, "waves.drop.actions.copyLink")}
       >
         <svg
           className={`${iconSizeClass} tw-flex-shrink-0 tw-transition tw-duration-300 tw-ease-out`}

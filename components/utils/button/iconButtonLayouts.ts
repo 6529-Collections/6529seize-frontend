@@ -147,7 +147,7 @@ const ROOT_CLASSES: Record<IconButtonLayout, string> = {
   "scroll-filter-left": SCROLL_FILTER_BASE + " tw-justify-start",
   "scroll-filter-right": SCROLL_FILTER_BASE + " tw-justify-end",
   "unread-dismiss":
-    "tw-hidden tw-size-6 tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-indigo-500 tw-p-0 tw-text-white tw-opacity-0 tw-transition-all tw-duration-200 focus-visible:tw-opacity-100 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 desktop-hover:group-hover:tw-opacity-50 desktop-hover:hover:!tw-opacity-100 touch-only:tw-opacity-100 lg:tw-flex",
+    "tw-flex tw-size-8 tw-cursor-pointer tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-primary-500 tw-p-0 tw-text-white hover:tw-bg-primary-600 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300",
   "edit-profile-name":
     EDIT_ICON_COLORS +
     " tw-absolute tw-inset-0 tw-m-0 tw-hidden tw-rounded-md tw-border-none tw-bg-transparent tw-p-0 tw-transition-colors tw-duration-150 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 motion-reduce:tw-transition-none sm:tw-block",

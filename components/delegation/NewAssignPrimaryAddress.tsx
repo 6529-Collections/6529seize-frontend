@@ -1,5 +1,8 @@
 "use client";
+import "@/i18n/namespaces/profile-display";
 
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import AuthLoadingPlaceholder from "@/components/auth/AuthLoadingPlaceholder";
 import { useContext, useEffect, useState } from "react";
 
@@ -48,6 +51,7 @@ interface Props {
 }
 
 export default function NewAssignPrimaryAddress(props: Readonly<Props>) {
+  const locale = useBrowserLocale();
   const {
     address,
     subdelegation,
@@ -57,6 +61,9 @@ export default function NewAssignPrimaryAddress(props: Readonly<Props>) {
     setNewPrimaryAddressQuery,
     onSetToast,
   } = props;
+  const addressLabel = subdelegation
+    ? t(locale, "delegation.register.manager.label")
+    : t(locale, "delegation.register.delegator.label");
   const { connectedProfile, fetchingProfile } = useContext(AuthContext);
 
   const [selectedToAddress, setSelectedToAddress] = useState<string>("");
@@ -177,7 +184,7 @@ export default function NewAssignPrimaryAddress(props: Readonly<Props>) {
         )}
         <DelegationFormRow>
           <DelegationFormLabel
-            title={subdelegation ? `Delegation Manager` : `Delegator`}
+            title={addressLabel}
             tooltip={`Address ${
               subdelegation ? `executing` : `registering`
             } the Primary Address assignment`}
@@ -186,7 +193,7 @@ export default function NewAssignPrimaryAddress(props: Readonly<Props>) {
             <DelegationAddressDisabledInput
               address={address}
               ens={ens}
-              label={subdelegation ? "Delegation Manager" : "Delegator"}
+              label={addressLabel}
             />
           </DelegationFormField>
         </DelegationFormRow>
@@ -241,8 +248,8 @@ export default function NewAssignPrimaryAddress(props: Readonly<Props>) {
       title={`Assign Primary Address${
         subdelegation ? " as Delegation Manager" : ""
       }`}
-      description="Choose the primary wallet used for TDH within an existing consolidation."
-      closeTitle="Primary Address"
+      description={t(locale, "profileDisplay.helpChoosePrimaryWallet")}
+      closeTitle={t(locale, "profileDisplay.primaryAddress")}
       onHide={onHide}
     >
       {fetchingProfile ? (
@@ -250,7 +257,7 @@ export default function NewAssignPrimaryAddress(props: Readonly<Props>) {
       ) : (
         !connectedProfile && (
           <div className="tw-rounded-lg tw-bg-iron-950 tw-p-4 tw-text-base tw-font-semibold tw-text-white">
-            Connect Wallet to continue
+            {t(locale, "profileDisplay.actionConnectWalletToContinue")}
           </div>
         )
       )}

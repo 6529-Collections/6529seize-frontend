@@ -1,3 +1,5 @@
+"use client";
+
 import {
   ArrowDownTrayIcon,
   ArrowPathIcon,
@@ -17,7 +19,8 @@ import {
 } from "@/components/validator-page/validatorStyles";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
 import { formatDate } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { MessageLocale } from "@/i18n/locales";
 import { t, tRich, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/desktop-download";
 import {
@@ -35,18 +38,15 @@ import {
   type DesktopInstaller,
   type DesktopInstallerKind,
 } from "@/lib/desktop-releases/releaseFiles";
-import {
-  getNewestDesktopRelease,
-  type DesktopRelease,
-  type DesktopReleases,
+import type {
+  DesktopRelease,
+  DesktopReleases,
 } from "@/lib/desktop-releases/releases";
 import type { VisitorPlatform } from "@/lib/validator-page/detectSystem";
 import DesktopAllFiles, { DesktopCheckDownload } from "./DesktopAllFiles";
 import DesktopPageFrame from "./DesktopPageFrame";
 import { formatDesktopFileSize } from "./desktopFileWords";
 
-// Rendered on the server, in the locale the server renders.
-const LOCALE = DEFAULT_LOCALE;
 // The list's day, as a calendar date: the same day in every time zone.
 const PUBLISHED_DATE: Intl.DateTimeFormatOptions = {
   year: "numeric",
@@ -131,23 +131,26 @@ function kindsFor(
   }
 }
 
-function summaryOf(installer: DesktopInstaller): string {
+function summaryOf(installer: DesktopInstaller, locale: MessageLocale): string {
   // The universal Mac image runs on Intel Macs too.
   const summary = t(
-    LOCALE,
+    locale,
     installer.kind === "macos" && isUniversalMacFile(installer.file)
       ? "desktopPage.download.summary.macosUniversal"
       : KIND_TEXT[installer.kind].summary
   );
-  const size = formatDesktopFileSize(installer.file.size);
+  const size = formatDesktopFileSize(installer.file.size, locale);
   return size
-    ? t(LOCALE, "desktopPage.download.summaryWithSize", { summary, size })
+    ? t(locale, "desktopPage.download.summaryWithSize", { summary, size })
     : summary;
 }
 
-function buttonLabel(installer: DesktopInstaller): string {
-  return t(LOCALE, "desktopPage.download.button.ariaLabel", {
-    button: t(LOCALE, KIND_TEXT[installer.kind].button),
+function buttonLabel(
+  installer: DesktopInstaller,
+  locale: MessageLocale
+): string {
+  return t(locale, "desktopPage.download.button.ariaLabel", {
+    button: t(locale, KIND_TEXT[installer.kind].button),
     file: installer.file.name,
   });
 }
@@ -182,6 +185,7 @@ function DownloadPanel({
   readonly release: DesktopRelease;
   readonly platform: VisitorPlatform;
 }) {
+  const locale = useBrowserLocale();
   const installers = getDesktopInstallers(release);
   const hasLinux = installers.some((entry) => entry.kind === "linux");
   const kinds = kindsFor(platform, hasLinux);
@@ -191,12 +195,12 @@ function DownloadPanel({
     <div className={`${ABOUT_CARD_CLASS_NAME} tw-p-5 sm:tw-p-6`}>
       {platform.system === "mac" && requiresManualMacUpgrade(release) && (
         <p className={`tw-m-0 tw-mb-4 ${BODY}`}>
-          {t(LOCALE, "desktopPage.download.manualMac")}
+          {t(locale, "desktopPage.download.manualMac")}
         </p>
       )}
       {installers.length === 0 ? (
         <p className={`tw-m-0 ${BODY}`}>
-          {t(LOCALE, "desktopPage.download.noInstallers")}
+          {t(locale, "desktopPage.download.noInstallers")}
         </p>
       ) : (
         <div
@@ -207,13 +211,13 @@ function DownloadPanel({
               <a
                 href={getDesktopDownloadPath(release, installer.file)}
                 className={PRIMARY_BUTTON}
-                aria-label={buttonLabel(installer)}
+                aria-label={buttonLabel(installer, locale)}
               >
                 <ArrowDownTrayIcon aria-hidden="true" className="tw-size-6" />
-                {t(LOCALE, KIND_TEXT[installer.kind].button)}
+                {t(locale, KIND_TEXT[installer.kind].button)}
               </a>
               <p className="tw-m-0 tw-text-center tw-text-sm tw-leading-6 tw-text-iron-400">
-                {summaryOf(installer)}
+                {summaryOf(installer, locale)}
               </p>
             </div>
           ))}
@@ -222,34 +226,34 @@ function DownloadPanel({
       {others.length > 0 && (
         <div className="tw-mt-4 tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-2">
           <span className="tw-text-sm tw-leading-6 tw-text-iron-300">
-            {t(LOCALE, "desktopPage.download.alsoFor")}
+            {t(locale, "desktopPage.download.alsoFor")}
           </span>
           {others.map((installer) => (
             <a
               key={installer.kind}
               href={getDesktopDownloadPath(release, installer.file)}
               className={SECONDARY_BUTTON}
-              aria-label={buttonLabel(installer)}
+              aria-label={buttonLabel(installer, locale)}
             >
               <ArrowDownTrayIcon aria-hidden="true" className="tw-size-4" />
-              {t(LOCALE, KIND_TEXT[installer.kind].button)}
+              {t(locale, KIND_TEXT[installer.kind].button)}
               <span className="tw-font-normal tw-text-iron-400">
-                {formatDesktopFileSize(installer.file.size)}
+                {formatDesktopFileSize(installer.file.size, locale)}
               </span>
             </a>
           ))}
         </div>
       )}
       <dl className="tw-m-0 tw-mt-6 tw-grid tw-grid-cols-1 tw-gap-4 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-pt-5 sm:tw-grid-cols-3">
-        <Fact label={t(LOCALE, "desktopPage.download.facts.version")}>
+        <Fact label={t(locale, "desktopPage.download.facts.version")}>
           <span className="tw-font-mono">{release.version}</span>
         </Fact>
-        <Fact label={t(LOCALE, "desktopPage.download.facts.published")}>
-          {formatDate(LOCALE, release.publishedAt.slice(0, 10), PUBLISHED_DATE)}
+        <Fact label={t(locale, "desktopPage.download.facts.published")}>
+          {formatDate(locale, release.publishedAt.slice(0, 10), PUBLISHED_DATE)}
         </Fact>
-        <Fact label={t(LOCALE, "desktopPage.download.facts.signed")}>
+        <Fact label={t(locale, "desktopPage.download.facts.signed")}>
           {t(
-            LOCALE,
+            locale,
             hasLinux
               ? "desktopPage.download.facts.signedValueWithLinux"
               : "desktopPage.download.facts.signedValue",
@@ -276,23 +280,24 @@ function PlatformNote({
   readonly platform: VisitorPlatform;
   readonly release: DesktopRelease | undefined;
 }) {
+  const locale = useBrowserLocale();
   const hasLinux = hasDesktopInstaller(release, "linux");
   if (platform.system === "other") {
     return (
       <p className={NOTE_CLASS}>
         {t(
-          LOCALE,
+          locale,
           hasLinux
             ? "desktopPage.download.otherSystemWithLinux"
             : "desktopPage.download.otherSystem",
-          { systems: getDesktopSystemsText(release, "full") }
+          { systems: getDesktopSystemsText(release, "full", locale) }
         )}
       </p>
     );
   }
   if (!hasLinux) {
     return (
-      <p className={NOTE_CLASS}>{t(LOCALE, "desktopPage.download.linux")}</p>
+      <p className={NOTE_CLASS}>{t(locale, "desktopPage.download.linux")}</p>
     );
   }
   if (platform.system !== "linux") {
@@ -300,15 +305,15 @@ function PlatformNote({
   }
   if (platform.cpu === "arm64") {
     return (
-      <p className={NOTE_CLASS}>{t(LOCALE, "desktopPage.download.linuxArm")}</p>
+      <p className={NOTE_CLASS}>{t(locale, "desktopPage.download.linuxArm")}</p>
     );
   }
   return (
     <p className={NOTE_CLASS}>
-      {tRich(LOCALE, "desktopPage.download.linuxListed", {
+      {tRich(locale, "desktopPage.download.linuxListed", {
         guide: (
           <Link key="guide" href="/desktop/guide" className={LINK}>
-            {t(LOCALE, "desktopPage.download.guideLink")}
+            {t(locale, "desktopPage.download.guideLink")}
           </Link>
         ),
       })}
@@ -340,15 +345,16 @@ function AboutFacts({
 }: {
   readonly release: DesktopRelease | undefined;
 }) {
+  const locale = useBrowserLocale();
   const hasLinux = hasDesktopInstaller(release, "linux");
   const facts = [
     {
-      label: t(LOCALE, "desktopPage.about.facts.runsOn.label"),
-      value: getDesktopRunsOnText(release),
+      label: t(locale, "desktopPage.about.facts.runsOn.label"),
+      value: getDesktopRunsOnText(release, locale),
     },
     ...ABOUT_FACTS.map((fact) => ({
-      label: t(LOCALE, fact.label),
-      value: t(LOCALE, (hasLinux ? fact.withLinux : undefined) ?? fact.value),
+      label: t(locale, fact.label),
+      value: t(locale, (hasLinux ? fact.withLinux : undefined) ?? fact.value),
     })),
   ];
   return (
@@ -380,25 +386,26 @@ export default function DesktopDownloadPage({
   /** The server's guess at the visitor's system, from the User-Agent. */
   readonly platform: VisitorPlatform;
 }) {
-  const release = getNewestDesktopRelease(releases.releases);
+  const locale = useBrowserLocale();
+  const release = releases.releases[0];
   return (
     <DesktopPageFrame
       current="download"
       eyebrow={
         release
-          ? t(LOCALE, "desktopPage.download.eyebrow.release", {
+          ? t(locale, "desktopPage.download.eyebrow.release", {
               version: release.version,
             })
-          : t(LOCALE, "desktopPage.download.eyebrow.none")
+          : t(locale, "desktopPage.download.eyebrow.none")
       }
-      title={t(LOCALE, "desktopPage.download.title")}
-      lead={t(LOCALE, "desktopPage.download.lead", {
-        systems: getDesktopSystemsText(release, "short"),
+      title={t(locale, "desktopPage.download.title")}
+      lead={t(locale, "desktopPage.download.lead", {
+        systems: getDesktopSystemsText(release, "short", locale),
       })}
     >
       <section
         id="download"
-        aria-label={t(LOCALE, "desktopPage.download.section")}
+        aria-label={t(locale, "desktopPage.download.section")}
         className="tw-mb-14 tw-scroll-mt-24"
       >
         {release ? (
@@ -407,7 +414,7 @@ export default function DesktopDownloadPage({
           <ReleaseSectionEmpty
             tone={releases.state === "error" ? "error" : "info"}
             message={t(
-              LOCALE,
+              locale,
               releases.state === "error"
                 ? "desktopPage.download.unavailable"
                 : "desktopPage.download.notOutYet"
@@ -416,7 +423,7 @@ export default function DesktopDownloadPage({
               releases.state === "error" ? (
                 <Link href="/desktop" className={SECONDARY_BUTTON}>
                   <ArrowPathIcon aria-hidden="true" className="tw-size-4" />
-                  {t(LOCALE, "desktopPage.download.reload")}
+                  {t(locale, "desktopPage.download.reload")}
                 </Link>
               ) : undefined
             }
@@ -428,7 +435,7 @@ export default function DesktopDownloadPage({
       {release && (
         <Section
           id="desktop-check"
-          heading={t(LOCALE, "desktopPage.check.heading")}
+          heading={t(locale, "desktopPage.check.heading")}
         >
           <DesktopCheckDownload release={release} />
         </Section>
@@ -437,7 +444,7 @@ export default function DesktopDownloadPage({
       {release && (
         <Section
           id="all-files-title"
-          heading={t(LOCALE, "desktopPage.files.heading")}
+          heading={t(locale, "desktopPage.files.heading")}
         >
           <DesktopAllFiles release={release} />
         </Section>
@@ -446,11 +453,11 @@ export default function DesktopDownloadPage({
       {release?.notes && (
         <Section
           id="release-notes"
-          heading={t(LOCALE, "desktopPage.download.notes.heading", {
+          heading={t(locale, "desktopPage.download.notes.heading", {
             version: release.version,
           })}
         >
-          <p className={`tw-m-0 tw-whitespace-pre-line ${BODY}`}>
+          <p lang="en-US" className={`tw-m-0 tw-whitespace-pre-line ${BODY}`}>
             {release.notes}
           </p>
         </Section>
@@ -458,34 +465,34 @@ export default function DesktopDownloadPage({
 
       <Section
         id="desktop-about"
-        heading={t(LOCALE, "desktopPage.about.heading")}
+        heading={t(locale, "desktopPage.about.heading")}
       >
         <AboutFacts release={release} />
       </Section>
 
       <Section
         id="desktop-feedback"
-        heading={t(LOCALE, "desktopPage.feedback.heading")}
+        heading={t(locale, "desktopPage.feedback.heading")}
       >
         <div
           className={`${ABOUT_CARD_CLASS_NAME} tw-flex tw-flex-col tw-gap-4 tw-p-5 sm:tw-flex-row sm:tw-items-center sm:tw-justify-between`}
         >
           <p className={`tw-m-0 ${BODY}`}>
-            {t(LOCALE, "desktopPage.feedback.body")}
+            {t(locale, "desktopPage.feedback.body")}
           </p>
           <Link
             href={FEEDBACK_HREF}
             className={`${SECONDARY_BUTTON} tw-flex-none`}
           >
             <ChatBubbleLeftRightIcon aria-hidden="true" className="tw-size-4" />
-            {t(LOCALE, "desktopPage.feedback.wave")}
+            {t(locale, "desktopPage.feedback.wave")}
           </Link>
         </div>
         <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-leading-6 tw-text-iron-400">
-          {tRich(LOCALE, "desktopPage.download.next", {
+          {tRich(locale, "desktopPage.download.next", {
             guide: (
               <Link key="guide" href="/desktop/guide" className={LINK}>
-                {t(LOCALE, "desktopPage.download.guideLink")}
+                {t(locale, "desktopPage.download.guideLink")}
               </Link>
             ),
           })}

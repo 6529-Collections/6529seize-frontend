@@ -162,13 +162,16 @@ function renderMissingProfileState(
   );
 }
 
-function renderLoadingState(variant: WavePickerVariant) {
+function renderLoadingState(
+  variant: WavePickerVariant,
+  locale: SupportedLocale
+) {
   if (variant === DROPDOWN_VARIANT) {
     return (
       <section className="tw-w-full tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-py-2 tw-shadow-2xl">
         <div className="tw-flex tw-items-center tw-gap-3 tw-px-4 tw-py-4 tw-text-meta tw-font-normal tw-text-iron-500">
           <Spinner dimension={14} />
-          <span>Loading waves...</span>
+          <span>{t(locale, "waves.loadingWaves")}</span>
         </div>
       </section>
     );
@@ -178,7 +181,7 @@ function renderLoadingState(variant: WavePickerVariant) {
     return (
       <div className="tw-flex tw-items-center tw-gap-3 tw-px-4 tw-text-meta tw-font-normal tw-text-iron-500 sm:tw-px-6">
         <Spinner dimension={14} />
-        <span>Loading waves...</span>
+        <span>{t(locale, "waves.loadingWaves")}</span>
       </div>
     );
   }
@@ -189,7 +192,9 @@ function renderLoadingState(variant: WavePickerVariant) {
 function renderErrorState({
   onRetry,
   variant,
+  locale,
 }: {
+  readonly locale: SupportedLocale;
   readonly onRetry: () => void;
   readonly variant: WavePickerVariant;
 }) {
@@ -198,7 +203,7 @@ function renderErrorState({
       <section className="tw-w-full tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-py-2 tw-shadow-2xl">
         <div className="tw-space-y-3 tw-px-4 tw-py-4">
           <p className="tw-mb-0 tw-text-sm tw-font-medium tw-text-iron-400">
-            Unable to load your waves
+            {t(locale, "waves.unableToLoad")}
           </p>
           <p className="tw-mb-0 tw-text-meta tw-font-normal tw-text-iron-500">
             There was a temporary problem loading the waves you can use for your
@@ -214,7 +219,7 @@ function renderErrorState({
     return (
       <div className="tw-space-y-3 tw-px-4 sm:tw-px-6">
         <p className="tw-mb-0 tw-text-sm tw-font-medium tw-text-iron-400">
-          Unable to load your waves
+          {t(locale, "waves.unableToLoad")}
         </p>
         <p className="tw-mb-0 tw-text-meta tw-font-normal tw-text-iron-500">
           There was a temporary problem loading the waves you can use for your
@@ -227,7 +232,7 @@ function renderErrorState({
 
   return (
     <InfoPanel
-      title="Unable to load your waves"
+      title={t(locale, "waves.unableToLoad")}
       message="There was a temporary problem loading the waves you can use for your profile."
       actions={<RetryButton isLoading={false} onClick={onRetry} />}
     />
@@ -326,9 +331,9 @@ export default function UserPageProfileWavePickerNonReady({
     case "missing_profile":
       return renderMissingProfileState(variant, profileHref, locale);
     case "loading":
-      return renderLoadingState(variant);
+      return renderLoadingState(variant, locale);
     case "error":
-      return renderErrorState({ onRetry, variant });
+      return renderErrorState({ onRetry, variant, locale });
     case "no_public_waves":
       return renderNoPublicWavesState({
         hasCreatedWaves: state.hasCreatedWaves,

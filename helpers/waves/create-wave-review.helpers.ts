@@ -102,7 +102,7 @@ export function buildCreateWaveReview({
   readonly locale: SupportedLocale;
   readonly parentWaveName?: string | null | undefined;
 }): WaveRules {
-  const rules = buildWaveRules({ config, groupsCache });
+  const rules = buildWaveRules({ config, groupsCache, locale });
   const identityRows: WaveRuleRow[] = [
     {
       id: "name",

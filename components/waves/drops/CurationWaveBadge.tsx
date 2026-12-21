@@ -1,5 +1,8 @@
 "use client";
 
+import "@/i18n/namespaces/wave-sidebar";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import React, {
   useCallback,
   useEffect,
@@ -103,6 +106,7 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
   waveName,
   wavePfp,
 }) => {
+  const locale = useBrowserLocale();
   const { hasTouchScreen } = useDeviceInfo();
   const isMobileLayoutViewport = useIsMobileLayoutViewport();
   const isClientHydrated = useSyncExternalStore(
@@ -153,10 +157,12 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
   const waveImageSrc = normalizedWavePfp
     ? getScaledImageUri(normalizedWavePfp, ImageScale.W_AUTO_H_50)
     : null;
-  const waveLabel = normalizedWaveName ?? "Featured wave";
+  const waveLabel = normalizedWaveName ?? t(locale, "waves.featuredFallback");
   const ariaLabel = normalizedWaveName
-    ? `Open ${normalizedWaveName}`
-    : "Open featured wave";
+    ? t(locale, "waves.sidebar.highlyRatedPreviewOpenAriaLabel.none", {
+        waveName: normalizedWaveName,
+      })
+    : t(locale, "waves.openFeatured");
   const imageSize = IMAGE_SIZE[size];
   const showImage = waveImageSrc !== null && failedImageSrc !== waveImageSrc;
   const imageSrc = showImage ? waveImageSrc : null;
@@ -230,7 +236,7 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
             {previewCard}
           </CurationHoverPreview>
         }
-        ariaLabel={`Wave details for ${waveLabel}`}
+        ariaLabel={t(locale, "waves.waveDetails", { name: waveLabel })}
         placement={hoverLayout?.placement ?? "bottom"}
         alignment="start"
         delayShow={500}
@@ -242,7 +248,7 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
       </HoverCard>
       {usesSheetPreview && (
         <MobileWrapperDialog
-          ariaLabel={`Wave details for ${waveLabel}`}
+          ariaLabel={t(locale, "waves.waveDetails", { name: waveLabel })}
           isOpen={isMobilePreviewOpen}
           onClose={() => setIsMobilePreviewOpen(false)}
           noPadding

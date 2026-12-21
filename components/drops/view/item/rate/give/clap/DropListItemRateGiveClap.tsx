@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-media";
 import { useEffect, useId, useState } from "react";
 import styles from "./Clap.module.css";
 import mojs from "@mojs/core";
@@ -28,6 +31,7 @@ export default function DropListItemRateGiveClap({
   readonly onSubmit: () => void;
   readonly isMobile?: boolean | undefined;
 }) {
+  const locale = useBrowserLocale();
   const descriptionId = useId();
   const positiveRgba = "rgba(39, 174, 96, 1)";
   const negativeRgba = "rgba(192, 57, 43, 1)";
@@ -243,7 +247,7 @@ export default function DropListItemRateGiveClap({
         <button
           disabled={!rate || !canVote}
           id={`clap-${randomID}`}
-          aria-label="Clap for drop"
+          aria-label={t(locale, "dropMedia.clap.forDrop")}
           aria-describedby={description ? descriptionId : undefined}
           className={`${clapClasses} tw-relative tw-z-10 tw-flex tw-flex-shrink-0 tw-items-center tw-justify-center tw-border-none tw-bg-current tw-outline-1 tw-outline-transparent tw-transition tw-duration-300 tw-ease-out ${styles["clap"]}`}
           onClick={(e) => {

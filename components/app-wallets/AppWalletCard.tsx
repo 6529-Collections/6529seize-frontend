@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/browser-wallet-network";
 import Link from "next/link";
 import type { AppWallet } from "./AppWalletsContext";
 import AppWalletAvatar from "./AppWalletAvatar";
@@ -8,6 +11,8 @@ export default function AppWalletCard(
     wallet: AppWallet;
   }>
 ) {
+  const locale = useBrowserLocale();
+
   return (
     <Link
       href={`/tools/app-wallets/${props.wallet.address}`}
@@ -21,7 +26,7 @@ export default function AppWalletCard(
           </span>
           {props.wallet.imported && (
             <span className="tw-block tw-text-xs tw-leading-5 tw-text-iron-500">
-              (imported)
+              {t(locale, "browserWalletNetwork.walletImportedTag")}
             </span>
           )}
         </div>

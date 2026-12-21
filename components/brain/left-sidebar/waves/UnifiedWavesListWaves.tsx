@@ -57,7 +57,6 @@ import {
   validateSidebarWaveDetailed,
 } from "./sidebarWaveListUtils";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
 // Height for empty waves placeholder to maintain consistent layout (matches UnifiedWavesListEmpty)
@@ -68,7 +67,6 @@ const WAVE_ROW_HEIGHT = 62 as const; // Height of each wave row in pixels
 const SUBWAVE_ROW_HEIGHT = 48 as const;
 const COLLAPSING_SUBWAVE_ROW_HEIGHT = 1 as const;
 const VIRTUALIZATION_OVERSCAN = 5 as const; // Number of extra items to render outside viewport
-const SIDEBAR_LOCALE = DEFAULT_LOCALE;
 
 const APP_SECTION_DIVIDER_STYLES = {
   colorClass: "tw-border-iron-800",
@@ -283,20 +281,14 @@ const UnifiedWavesListWaves = forwardRef<
     );
     const virtualizedRows = animatedAllRows;
     let virtualizedAriaLabel = t(
-      SIDEBAR_LOCALE,
+      locale,
       "waves.sidebar.allRecentActivityAriaLabel"
     );
     if (isJoinedFilterActive) {
-      virtualizedAriaLabel = t(
-        SIDEBAR_LOCALE,
-        "waves.sidebar.followingListAriaLabel"
-      );
+      virtualizedAriaLabel = t(locale, "waves.sidebar.followingListAriaLabel");
     }
     if (isDirectMessage) {
-      virtualizedAriaLabel = t(
-        SIDEBAR_LOCALE,
-        "waves.sidebar.directMessagesAriaLabel"
-      );
+      virtualizedAriaLabel = t(locale, "waves.sidebar.directMessagesAriaLabel");
     }
     const shouldShowBottomHeader = !hideHeaders;
     const virtualizedKey = isDirectMessage
@@ -477,7 +469,7 @@ const UnifiedWavesListWaves = forwardRef<
         )}
         {!hideHeaders && isDirectMessage && (
           <SectionHeader
-            label={t(SIDEBAR_LOCALE, "waves.sidebar.allWaves")}
+            label={t(locale, "waves.sidebar.allWaves")}
             paddingClassName="tw-px-4"
           />
         )}
@@ -489,10 +481,7 @@ const UnifiedWavesListWaves = forwardRef<
 
         {announcementRows.length > 0 && (
           <SidebarWaveRowsSection
-            ariaLabel={t(
-              SIDEBAR_LOCALE,
-              "waves.sidebar.announcementWavesAriaLabel"
-            )}
+            ariaLabel={t(locale, "waves.sidebar.announcementWavesAriaLabel")}
             className="tw-flex tw-flex-col"
             getRowHeight={getSidebarRowHeight}
             isRowVisible={(row) =>

@@ -30,7 +30,7 @@ import { formatAddress } from "@/helpers/Helpers";
 import { isPublicNonDirectMessageWave } from "@/helpers/waves/wave.helpers";
 import { isChainId } from "@/helpers/chain-id.helpers";
 import ChainWaveIdRedirect from "@/components/waves/ChainWaveIdRedirect";
-import { DEFAULT_LOCALE, normalizeLocale } from "@/i18n/locales";
+import { DEFAULT_LOCALE, resolveExplicitLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import {
   getWaveRedirectRoute,
@@ -315,7 +315,9 @@ export async function renderWavesPageContent({
   if (publicDrop) {
     publicPreview = {
       drop: publicDrop,
-      locale: normalizeLocale(getFirstSearchParamValue(searchParams, "locale")),
+      locale: resolveExplicitLocale({
+        get: (key) => getFirstSearchParamValue(searchParams, key),
+      }),
     };
   } else if (publicFeed?.ok && publicFeed.items.length > 0) {
     publicPreview = { feed: publicFeed };

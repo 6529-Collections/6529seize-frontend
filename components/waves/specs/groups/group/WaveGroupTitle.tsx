@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
 import { WaveGroupType } from "./WaveGroup.types";
 
@@ -7,6 +7,7 @@ export default function WaveGroupTitle({
 }: {
   readonly type: WaveGroupType;
 }) {
+  const locale = useBrowserLocale();
   const LABELS: Record<WaveGroupType, MessageKey> = {
     [WaveGroupType.VIEW]: "waves.chatSettings.groups.view",
     [WaveGroupType.DROP]: "waves.chatSettings.groups.drop",
@@ -17,7 +18,7 @@ export default function WaveGroupTitle({
   return (
     <div className="tw-flex tw-items-center">
       <span className="tw-font-normal tw-text-iron-500">
-        {t(DEFAULT_LOCALE, LABELS[type])}
+        {t(locale, LABELS[type])}
       </span>
     </div>
   );

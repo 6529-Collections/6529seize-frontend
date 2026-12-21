@@ -269,9 +269,8 @@ Transfer mode is part of the Native collected view (not a separate route).
 - Recovery controls are shown only for a successful response for the current
   page, and disabled while it refreshes. An unfiltered empty collection has
   no redundant `Clear filters` button.
-- Recovery messages use the source-locale dictionary. Other supported locales
-  currently fall back to English for this copy; translation remains follow-up
-  work under the progressive localization standard.
+- Collected recovery messages follow the supported page language, with US
+  English for missing translations.
 - If native collected data fails, the tab falls back to empty-state copy
   (for example `No cards to display`). Empty-state copy is message-backed from
   the source locale and announced as status text for assistive technologies.

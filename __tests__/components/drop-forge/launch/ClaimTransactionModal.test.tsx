@@ -2,6 +2,7 @@ import ClaimTransactionModal from "@/components/drop-forge/launch/ClaimTransacti
 import { render, screen } from "@testing-library/react";
 import { sepolia } from "viem/chains";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { formatDecimalString, formatInteger } from "@/i18n/format";
 
@@ -83,7 +84,10 @@ describe("ClaimTransactionModal", () => {
       />
     );
     expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
-      `Copies: ${formatDecimalString(locale, quantity)} · Recipient wallets: ${formatInteger(locale, 1234)}`
+      t(locale, "dropForge.airdrop.summary", {
+        quantity: formatDecimalString(locale, quantity),
+        wallets: formatInteger(locale, 1234),
+      })
     );
   });
 

@@ -34,6 +34,7 @@ export default function AppSidebarUserInfo({
     initialProfile: null,
   });
   const connectionIndicator = getConnectionProfileIndicator({
+    locale,
     isAuthenticated,
     isConnected,
   });

@@ -9,6 +9,10 @@ const fs = require("node:fs");
 // deployment/agent-file contract lanes continue to own their selected suites.
 const CONTRACTS = [
   {
+    test: "__tests__/i18n/translationPin.test.ts",
+    inputs: [/^i18n\//u, /^scripts\/translations\//u],
+  },
+  {
     test: "__tests__/ops/cloudfrontPageCacheContract.test.ts",
     inputs: [
       /^(?:app|components|config|contexts|helpers|hooks|lib|services|utils)\/.*\.tsx?$/u,
@@ -41,6 +45,10 @@ const CONTRACTS = [
     inputs: [
       /^(?:app|components|config|contexts|helpers|hooks|lib|services|utils|store|wagmiConfig)\/.*\.tsx?$/u,
     ],
+  },
+  {
+    test: "__tests__/scripts/device-farm-runner.test.ts",
+    inputs: [/^tests\/device-farm\//u],
   },
   {
     test: "__tests__/scripts/device-farm-workflow.test.ts",

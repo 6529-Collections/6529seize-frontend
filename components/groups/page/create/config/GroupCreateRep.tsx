@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/group-criteria";
 import {
   GROUP_CREATE_PANEL_STYLES,
   GROUP_CREATE_TITLE_STYLES,
@@ -26,6 +29,7 @@ export default function GroupCreateRep({
   readonly rep: ApiCreateGroupDescription["rep"];
   readonly setRep: (rep: ApiCreateGroupDescription["rep"]) => void;
 }) {
+  const locale = useBrowserLocale();
   const [positiveOnly, setPositiveOnly] = useState(false);
   // A group on the 6529 Network counts REP received, so the giver stays
   // the giver: no choice of direction. REP given, loaded from 6529.io,
@@ -52,7 +56,7 @@ export default function GroupCreateRep({
             <div>
               <p className={GROUP_CREATE_TITLE_STYLES}>Rep</p>
               <p className={GROUP_CREATE_DESCRIPTION_STYLES}>
-                Set the giver, rep category, and minimum rep.
+                {t(locale, "groupCriteria.rep.setDetails")}
               </p>
             </div>
             <PositiveOnlyToggle
@@ -99,7 +103,7 @@ export default function GroupCreateRep({
           <div className="tw-mt-4 lg:tw-mt-5">
             <GroupCreateNumericValue
               value={rep.min}
-              label="Rep at least"
+              label={t(locale, "groupCriteria.rep.minimumLabel")}
               labelId="floating_rep"
               setValue={(value) => setRep({ ...rep, min: value })}
             />

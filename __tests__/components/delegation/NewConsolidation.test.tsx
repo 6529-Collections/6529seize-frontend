@@ -1,3 +1,4 @@
+import { t } from "@/i18n/messages";
 jest.mock("@/hooks/useConsolidationPolicy", () => ({
   useConsolidationPolicy: () => ({
     limits: { maxWallets: 4, ungatedMaxWallets: 3 },
@@ -44,9 +45,6 @@ jest.mock("@/components/delegation/DelegationFormParts", () => {
     DelegationFormOriginalDelegatorFormGroup: (props: any) => (
       <div data-testid="original">{props.subdelegation.originalDelegator}</div>
     ),
-    DelegationAddressDisabledInput: ({ address }: any) => (
-      <input data-testid="disabled-address" value={address} readOnly />
-    ),
     DelegationFormCollectionFormGroup: ({ collection, setCollection }: any) => (
       <select
         data-testid="collection"
@@ -82,7 +80,7 @@ beforeEach(() => {
 
 describe("NewConsolidationComponent", () => {
   it.each(SUPPORTED_LOCALES)(
-    "renders normal instructions with %s fallback",
+    "renders normal instructions with %s translations or fallback",
     (locale) => {
       jest.mocked(useBrowserLocale).mockReturnValue(locale);
       render(<NewConsolidationComponent {...baseProps} />);
@@ -90,24 +88,29 @@ describe("NewConsolidationComponent", () => {
         "Register Consolidation"
       );
       expect(screen.queryByTestId("original")).toBeNull();
+      const addressLabel = t(locale, "delegation.register.delegator.label");
+      expect(screen.getByText(addressLabel)).toBeInTheDocument();
+      expect(
+        screen.getByRole("textbox", { name: addressLabel })
+      ).toBeDisabled();
       expect(
         screen.getByRole("heading", {
-          name: "Every pair of wallets · both directions",
+          name: t(locale, "delegation.consolidation.instructions.title"),
         })
       ).toBeInTheDocument();
       expect(
         screen.getByText(
-          "A consolidation holds up to 4 wallets. Each wallet registers a link to every other wallet, so every wallet signs and needs ETH for gas."
+          t(locale, "delegation.consolidation.instructions.steps", { limit: 4 })
         )
       ).toBeInTheDocument();
       expect(
         screen.getByRole("link", {
-          name: "Use guided setup: one transaction per wallet, in the safe order",
+          name: t(locale, "delegation.consolidation.instructions.guided"),
         })
       ).toHaveAttribute("href", "/safe-collecting/build-consolidation");
       expect(
         screen.getByText(
-          "The link is public. Existing profile data may be combined."
+          t(locale, "delegation.consolidation.instructions.publicLink")
         )
       ).toBeInTheDocument();
       expect(screen.getByTestId("collection")).toHaveValue("0");

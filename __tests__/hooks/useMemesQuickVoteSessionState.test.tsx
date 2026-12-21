@@ -39,22 +39,19 @@ function deferred<T>() {
   });
   return { promise, resolve, reject };
 }
+const primaryKey = getMemesQuickVoteUndiscoveredDropQueryKey({
+  contextProfile: "voter",
+  proxyId: null,
+  sessionId: 0,
+  skip: 0,
+  waveId: "memes",
+});
+
 function setup(seed?: ApiUndiscoveredDrop, updatedAt = Date.now()) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },
   });
-  if (seed)
-    client.setQueryData(
-      getMemesQuickVoteUndiscoveredDropQueryKey({
-        contextProfile: "voter",
-        proxyId: null,
-        sessionId: 0,
-        skip: 0,
-        waveId: "memes",
-      }),
-      seed,
-      { updatedAt }
-    );
+  if (seed) client.setQueryData(primaryKey, seed, { updatedAt });
   const pendingDropIdsRef = { current: [] as string[] };
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -270,7 +267,7 @@ it("shows all done after an empty successful window", async () => {
   expect(result.current.sessionState.hasDiscoveryError).toBe(false);
 });
 
-it("allows a restart request to finish after the old three-second deadline", async () => {
+async function setupPendingRestart() {
   jest.useFakeTimers();
   const slow = deferred<ApiUndiscoveredDrop>();
   let requests = 0;
@@ -282,11 +279,16 @@ it("allows a restart request to finish after the old three-second deadline", asy
         })
       : slow.promise
   );
-  const { result } = setup();
+  const { result, client } = setup();
   await act(async () => {
     await jest.advanceTimersByTimeAsync(1);
   });
   expect(result.current.sessionState.isRestartingRound).toBe(true);
+  return { result, client, slow };
+}
+
+it("allows a restart request to finish after the old three-second deadline", async () => {
+  const { result, slow } = await setupPendingRestart();
   await act(async () => {
     await jest.advanceTimersByTimeAsync(8_500);
   });
@@ -298,6 +300,63 @@ it("allows a restart request to finish after the old three-second deadline", asy
     await jest.advanceTimersByTimeAsync(1_000);
   });
   expect(fetchMock).toHaveBeenCalledTimes(8);
+});
+
+function startFooterRefresh(client: QueryClient) {
+  const footer = deferred<ApiUndiscoveredDrop>();
+  const refresh = client.prefetchQuery({
+    queryKey: primaryKey,
+    queryFn: () => footer.promise,
+  });
+  expect(client.isFetching({ queryKey: primaryKey, exact: true })).toBe(1);
+  return async (id: string) => {
+    footer.resolve(response(id, 2));
+    await refresh;
+  };
+}
+
+it("keeps the restarted candidate when a pending footer refresh finishes late", async () => {
+  const { result, client, slow } = await setupPendingRestart();
+  const finishFooter = startFooterRefresh(client);
+  await act(() => jest.advanceTimersByTimeAsync(300));
+  await act(async () => slow.resolve(response("restarted", 2)));
+  expect(result.current.sessionState.currentDrop?.id).toBe("restarted");
+  await act(() => finishFooter("previous-round"));
+  expect(client.getQueryData(primaryKey)).toEqual(response("restarted", 2));
+});
+
+it("allows a pending footer refresh to finish if the restart times out", async () => {
+  const { result, client, slow } = await setupPendingRestart();
+  const finishFooter = startFooterRefresh(client);
+  await act(() => jest.advanceTimersByTimeAsync(30_000));
+  expect(result.current.sessionState.hasDiscoveryError).toBe(true);
+  await act(() => finishFooter("footer"));
+  await act(async () => slow.resolve(response("expired", 2)));
+  expect(client.getQueryData(primaryKey)).toEqual(response("footer", 2));
+});
+
+it("discards the expired restart and recovers only from fresh discovery", async () => {
+  const { result, client, slow } = await setupPendingRestart();
+  await act(() => jest.advanceTimersByTimeAsync(29_999));
+  expect(fetchMock).toHaveBeenCalledTimes(8);
+  expect(result.current.sessionState.isRestartingRound).toBe(true);
+  const cached = client.getQueryData(primaryKey);
+  await act(() => jest.advanceTimersByTimeAsync(1));
+  expect(result.current.sessionState).toMatchObject({
+    hasDiscoveryError: true,
+    isLoading: false,
+    isRestartingRound: false,
+  });
+  await act(async () => slow.resolve(response("expired", 2)));
+  expect(result.current.sessionState.currentDrop).toBeNull();
+  expect(result.current.sessionState.hasDiscoveryError).toBe(true);
+  expect(client.getQueryData(primaryKey)).toEqual(cached);
+
+  fetchMock.mockResolvedValue(response("fresh", 2));
+  await act(() => result.current.syncUndiscoveredWindow());
+  expect(result.current.sessionState.currentDrop?.id).toBe("fresh");
+  expect(result.current.sessionState.hasDiscoveryError).toBe(false);
+  expect(client.getQueryData(primaryKey)).toEqual(response("fresh", 2));
 });
 
 it("shows all done when the server reports no voting power", async () => {

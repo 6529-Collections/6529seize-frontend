@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-display";
 
 import EnsAddressInput from "@/components/utils/input/ens-address/EnsAddressInput";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
@@ -117,6 +120,8 @@ interface WalletCheckerViewProps {
 }
 
 function WalletCheckerView(props: Readonly<WalletCheckerViewProps>) {
+  const locale = useBrowserLocale();
+
   const hasHydrated = useHasHydrated();
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -128,10 +133,11 @@ function WalletCheckerView(props: Readonly<WalletCheckerViewProps>) {
   return (
     <div className="tw-w-full">
       <header className="tw-mb-10 sm:tw-mb-12">
-        <h1 className={DELEGATION_PAGE_TITLE_CLASS_NAME}>Wallet Checker</h1>
+        <h1 className={DELEGATION_PAGE_TITLE_CLASS_NAME}>
+          {t(locale, "profileDisplay.headingWalletChecker")}
+        </h1>
         <p className={DELEGATION_PAGE_DESCRIPTION_CLASS_NAME}>
-          Check delegation, delegation manager, and consolidation records for a
-          wallet. This is read-only and does not require wallet connection.
+          {t(locale, "profileDisplay.descriptionWalletChecker")}
         </p>
       </header>
 
@@ -142,7 +148,7 @@ function WalletCheckerView(props: Readonly<WalletCheckerViewProps>) {
               htmlFor="wallet-checker-address"
               className="tw-mb-2 tw-block tw-text-sm tw-font-semibold tw-text-iron-200"
             >
-              Wallet address or ENS name
+              {t(locale, "profileDisplay.labelWalletAddressOrEnsName")}
             </label>
             <div className="tw-flex tw-flex-col tw-gap-3 sm:tw-flex-row sm:tw-items-center">
               <EnsAddressInput
@@ -167,7 +173,7 @@ function WalletCheckerView(props: Readonly<WalletCheckerViewProps>) {
                   disabled={!props.walletInputValue.trim()}
                   className="tw-h-11 tw-w-full sm:tw-w-auto"
                 >
-                  Clear
+                  {t(locale, "profileDisplay.actionClear")}
                 </SecondaryButton>
                 <Button
                   type="submit"
@@ -177,7 +183,9 @@ function WalletCheckerView(props: Readonly<WalletCheckerViewProps>) {
                   disabled={props.formDisabled || !hasHydrated}
                   className="tw-w-full sm:tw-w-auto sm:tw-min-w-32"
                 >
-                  {props.checking ? "Checking..." : "Check Wallet"}
+                  {props.checking
+                    ? t(locale, "profileDisplay.statusChecking")
+                    : t(locale, "profileDisplay.actionCheckWallet")}
                 </Button>
               </div>
             </div>
@@ -199,14 +207,17 @@ function WalletCheckerView(props: Readonly<WalletCheckerViewProps>) {
             <div className="tw-flex tw-flex-col tw-gap-4 sm:tw-flex-row sm:tw-items-center sm:tw-justify-between">
               <div className="tw-min-w-0">
                 <p className="tw-mb-1.5 tw-text-[11px] tw-font-semibold tw-uppercase tw-leading-4 tw-tracking-widest tw-text-primary-300">
-                  Viewing wallet
+                  {t(locale, "profileDisplay.statusViewingWallet")}
                 </p>
                 <p className="tw-mb-0 tw-break-all tw-text-base tw-font-medium tw-leading-6 tw-text-iron-100">
                   {props.checkedWalletDisplay}
                 </p>
                 {props.refreshing && (
                   <output className="tw-mb-0 tw-mt-2 tw-block tw-text-sm tw-font-normal tw-text-iron-400">
-                    Refreshing delegation records...
+                    {t(
+                      locale,
+                      "profileDisplay.statusRefreshingDelegationRecords"
+                    )}
                   </output>
                 )}
                 {props.hasRequestError && !props.checking && (
@@ -214,15 +225,17 @@ function WalletCheckerView(props: Readonly<WalletCheckerViewProps>) {
                     className="tw-mb-0 tw-mt-2 tw-text-sm tw-font-medium tw-text-error"
                     role="alert"
                   >
-                    Some delegation records could not be loaded. Try refreshing.
+                    {t(locale, "profileDisplay.errorDelegationRecordsLoad")}
                   </p>
                 )}
                 {props.resultsLoaded &&
                   !props.hasAnyRecords &&
                   !props.hasRequestError && (
                     <p className="tw-mb-0 tw-mt-2 tw-text-sm tw-font-normal tw-leading-6 tw-text-iron-400">
-                      No delegation, delegation manager, or consolidation
-                      records found for this wallet.
+                      {t(
+                        locale,
+                        "profileDisplay.messageNoWalletDelegationRecords"
+                      )}
                     </p>
                   )}
               </div>
@@ -231,7 +244,7 @@ function WalletCheckerView(props: Readonly<WalletCheckerViewProps>) {
                   onClicked={props.onClear}
                   className="tw-w-full sm:tw-w-auto"
                 >
-                  Clear
+                  {t(locale, "profileDisplay.actionClear")}
                 </SecondaryButton>
                 <Button
                   type="button"
@@ -242,7 +255,9 @@ function WalletCheckerView(props: Readonly<WalletCheckerViewProps>) {
                   onClick={props.onRefresh}
                   className="tw-w-full sm:tw-w-auto"
                 >
-                  {props.refreshing ? "Refreshing..." : "Refresh"}
+                  {props.refreshing
+                    ? t(locale, "profileDisplay.statusRefreshing")
+                    : t(locale, "profileDisplay.actionRefresh")}
                 </Button>
               </div>
             </div>

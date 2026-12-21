@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-composition";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { ActiveDropAction } from "@/types/dropInteractionTypes";
 
@@ -14,6 +17,7 @@ export default function CreateDropReplying({
   onCancel,
   disabled,
 }: CreateDropReplyingProps) {
+  const locale = useBrowserLocale();
   const ACTION_LABELS = {
     [ActiveDropAction.REPLY]: "Replying to",
     [ActiveDropAction.QUOTE]: "Quoting",
@@ -35,7 +39,7 @@ export default function CreateDropReplying({
       </span>
       <button
         type="button"
-        aria-label="Cancel reply"
+        aria-label={t(locale, "waves.composition.dropComposer.cancelReply")}
         onClick={onCancel}
         disabled={disabled}
         className={`-tw-mr-2 tw-flex tw-h-8 tw-w-8 tw-items-center tw-justify-center tw-rounded-lg tw-border-0 tw-bg-transparent tw-transition tw-duration-300 tw-ease-out ${

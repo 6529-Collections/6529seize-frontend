@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import { WaveLeaderboardLoadingBar } from "@/components/waves/leaderboard/drops/WaveLeaderboardLoadingBar";
 import { primeMarketplacePreviewCacheFromNftLinks } from "@/components/waves/marketplace/common";
 import MarketplacePreview from "@/components/waves/MarketplacePreview";
@@ -44,6 +47,7 @@ const getSalesErrorMessage = (error: unknown): string | null => {
 };
 
 const MyStreamWaveSales: React.FC<MyStreamWaveSalesProps> = ({ waveId }) => {
+  const locale = useBrowserLocale();
   const { salesViewStyle } = useLayout();
   const queryClient = useQueryClient();
   const {
@@ -104,7 +108,7 @@ const MyStreamWaveSales: React.FC<MyStreamWaveSalesProps> = ({ waveId }) => {
     salesContent = (
       <div className="tw-flex tw-h-full tw-items-center tw-justify-center tw-p-6">
         <p className="tw-text-sm tw-font-medium tw-text-iron-200">
-          Loading sales...
+          {t(locale, "waves.streamControls.sales.loading")}
         </p>
       </div>
     );
@@ -121,7 +125,7 @@ const MyStreamWaveSales: React.FC<MyStreamWaveSalesProps> = ({ waveId }) => {
     salesContent = (
       <div className="tw-flex tw-h-full tw-items-center tw-justify-center tw-p-6">
         <p className="tw-text-sm tw-font-medium tw-text-iron-200">
-          No sales yet.
+          {t(locale, "waves.streamControls.sales.emptyState")}
         </p>
       </div>
     );
@@ -140,7 +144,7 @@ const MyStreamWaveSales: React.FC<MyStreamWaveSalesProps> = ({ waveId }) => {
         ) : (
           <div className="tw-flex tw-h-full tw-items-center tw-justify-center tw-p-6">
             <p className="tw-text-sm tw-font-medium tw-text-iron-200">
-              No sales yet.
+              {t(locale, "waves.streamControls.sales.emptyState")}
             </p>
           </div>
         )}

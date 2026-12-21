@@ -1,3 +1,5 @@
+import sitewideMessages from "@/i18n/catalogs/sitewide/de-DE.json";
+import searchMessages from "@/i18n/catalogs/header-search/de-DE.json";
 import safeCollectingMessages from "@/i18n/messages/safeCollecting.de-DE.json";
 import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.de-DE.json";
 import shareDropsImageMessages from "@/i18n/messages/shareDropsImage.de-DE.json";
@@ -8,7 +10,8 @@ import safeCollectingNetworkMessages from "@/i18n/messages/safeCollectingNetwork
 import { DE_DE_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { DE_SUBMISSION_DISCOVERY_MESSAGES } from "@/i18n/messages/submission-discovery";
 import { DE_DE_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
-import artworkShareMessages from "@/i18n/messages/artworkShare.de-DE.json";
+import artworkShareMessages from "@/i18n/catalogs/artwork-share/de-DE.json";
+import pageShareMessages from "@/i18n/catalogs/page-share/de-DE.json";
 import profileCmsAgentMessages from "@/i18n/messages/profileCmsAgent.de-DE.json";
 import studioTemplateDescriptions from "@/i18n/messages/studioTemplateDescriptions.de-DE.json";
 import profileCmsStudioUploadMessages from "@/i18n/messages/profileCmsStudioUpload.de-DE.json";
@@ -32,6 +35,7 @@ import profileCmsStudioMessages from "@/i18n/messages/profileCmsStudio.de-DE.jso
 const RETRY_LABEL = "Erneut versuchen";
 
 export const DE_DE_MESSAGES = {
+  ...sitewideMessages,
   "desktop.home.playArtwork": "Kunstwerk abspielen",
   "desktop.home.stopArtwork": "Kunstwerk stoppen",
   "rep.categories.validation.unavailable":
@@ -79,6 +83,7 @@ export const DE_DE_MESSAGES = {
   "singleDrop.chatLabel": "Drop-Chat",
   "singleDrop.closeChat": "Chat schließen",
   ...artworkShareMessages,
+  ...pageShareMessages,
   ...profileCmsStudioMessages,
   ...profileCmsAgentMessages,
   ...studioTemplateDescriptions,
@@ -203,9 +208,7 @@ export const DE_DE_MESSAGES = {
   "navigation.primary.loading.collections": "Sammlungen werden geladen",
   "navigation.primary.loading.notifications":
     "Benachrichtigungen werden geladen",
-  "headerSearch.wave.byAuthor": "von {author}",
-  "headerSearch.wave.serial": "Wave Nr. {serial}",
-  "headerSearch.wave.label": "Wave",
+  ...searchMessages,
   "waves.subwaves.accessWarning.title":
     "Die Einschränkungen der übergeordneten Wave gelten",
   "waves.subwaves.accessWarning.message":
@@ -314,12 +317,6 @@ export const DE_DE_MESSAGES = {
   "saveToDevice.shareNamed": "Teilen: {name}",
   "saveToDevice.shareMedia": "Medien teilen",
   "saveToDevice.downloadNamed": "Herunterladen: {name}",
-  "saveToDevice.savedToGallery": "In deiner Galerie gespeichert.",
-  "saveToDevice.savedToDownloads": "In Downloads gespeichert.",
-  "saveToDevice.failed":
-    "Speichern auf deinem Telefon fehlgeschlagen. Versuche es erneut oder nutze Teilen.",
-  "saveToDevice.denied":
-    "Ohne Speicherzugriff kann nichts gespeichert werden. Erlaube ihn in den Einstellungen deines Telefons und versuche es erneut.",
   "saveToDevice.sharePage": "Seite teilen",
   "saveToDevice.shareAllPages": "Alle Seiten teilen",
   "saveToDevice.shareResolution": "Teilen: {resolution}-Bild",
@@ -347,9 +344,9 @@ export const DE_DE_MESSAGES = {
   "media.video.player": "Videoplayer",
   "media.video.playPreview": "Videovorschau abspielen",
   "media.video.position": "{current} von {duration}",
-  "media.video.seek": "Videoposition andern",
+  "media.video.seek": "Videoposition ändern",
   "media.video.unmute": "Videoton einschalten",
-  "media.video.unsupported": "Ihr Browser unterstuetzt das Video-Tag nicht.",
+  "media.video.unsupported": "Dein Browser unterstützt das Video-Tag nicht.",
   "attachment.safety.ariaLabel": "Geprüfter und validierter Anhang",
   "attachment.safety.badge": "Geprüft und validiert",
   "attachment.safety.heading": "Anhangssicherheit",
@@ -488,29 +485,29 @@ export const DE_DE_MESSAGES = {
     "Patch auf diesen Entwurf angewendet.",
   "profileCms.builder.agent.patch.apply": "Auf Entwurf anwenden",
   "profileCms.builder.agent.patch.description":
-    "Fügen Sie einen Agent-Patch ein oder laden Sie ihn hoch, überprüfen Sie den Diff und wenden Sie ihn auf diesen Entwurf an.",
+    "Füge einen Agent-Patch ein oder lade ihn hoch, überprüfe den Diff und wende ihn auf diesen Entwurf an.",
   "profileCms.builder.agent.patch.diff": "Vorgeschlagener Diff",
   "profileCms.builder.agent.patch.fileTooLarge":
-    "Patch-Datei ist zu groß. Fügen Sie einen kleineren JSON-Patch ein.",
+    "Patch-Datei ist zu groß. Füge einen kleineren JSON-Patch ein.",
   "profileCms.builder.agent.patch.label": "Agent-Patch-JSON",
   "profileCms.builder.agent.patch.rejected":
-    "Patch wurde abgelehnt, bevor es den Entwurf ändern konnte.",
+    "Der Patch wurde abgelehnt, bevor er den Entwurf ändern konnte.",
   "profileCms.builder.agent.patch.review": "Patch überprüfen",
   "profileCms.builder.agent.patch.title": "Patch-Überprüfung",
   "profileCms.builder.agent.patch.upload": "Patch hochladen",
   "profileCms.builder.agent.source.description":
-    "Exportieren Sie den Entwurfskontext für lokale Tools und überprüfen Sie die Paketgrenzen.",
+    "Exportiere den Entwurfskontext für lokale Tools und überprüfe die Paketgrenzen.",
   "profileCms.builder.agent.source.title": "Quellpaket",
   "profileCms.builder.api.disabled":
     "Builder-API-Schreibvorgänge sind in dieser Frontend-Umgebung nicht aktiviert.",
   "profileCms.builder.api.draftSaved": "Entwurf gespeichert.",
   "profileCms.builder.api.failed": "Builder-API-Aktion fehlgeschlagen.",
   "profileCms.builder.api.missingDraftId":
-    "Speichern Sie einen Entwurf, bevor Sie eine Veröffentlichung anfordern.",
+    "Speichere einen Entwurf, bevor du eine Veröffentlichung anforderst.",
   "profileCms.builder.api.missingProfileId":
     "Diese Route konnte keine Profil-ID für die Builder-API auflösen.",
   "profileCms.builder.api.profileNotAuthorized":
-    "Verbinden Sie sich mit diesem Profil, bevor Sie Backend-Builder-Aktionen verwenden.",
+    "Verbinde dich mit diesem Profil, bevor du Backend-Builder-Aktionen verwendest.",
   "profileCms.builder.api.publishRequiresSignedStorage":
     "Veröffentlichung erfordert den signierten dezentralisierten Speicherfluss und ist in diesem MVP nicht aktiviert.",
   "profileCms.builder.api.serverValidationCompleted":
@@ -568,16 +565,16 @@ export const DE_DE_MESSAGES = {
   "profileCms.builder.gallery.collections.title": "Hervorgehobene Sammlungen",
   "profileCms.builder.gallery.collections.unfeature": "Hervorhebung entfernen",
   "profileCms.builder.gallery.review.description":
-    "Überprüfen Sie den eingefrorenen Wallet-Snapshot, bevor Sie das generierte Galerie-Paket speichern.",
+    "Überprüfe den eingefrorenen Wallet-Snapshot, bevor du das generierte Galerie-Paket speicherst.",
   "profileCms.builder.gallery.review.empty":
-    "Fordern Sie einen Wallet-Snapshot an, um Assets, Sammlungen, Medienstatus und generierte Vorschau zu überprüfen.",
+    "Fordere einen Wallet-Snapshot an, um Assets, Sammlungen, Medienstatus und generierte Vorschau zu überprüfen.",
   "profileCms.builder.gallery.review.title": "Snapshot-Überprüfung",
   "profileCms.builder.gallery.settings": "Galerieeinstellungen",
   "profileCms.builder.gallery.snapshot.api": "Server-Snapshot",
   "profileCms.builder.gallery.snapshot.signInRequired":
-    "Melden Sie sich an, um einen Wallet-Snapshot anzufordern.",
+    "Melde dich an, um einen Wallet-Snapshot anzufordern.",
   "profileCms.builder.gallery.snapshot.sessionExpired":
-    "Ihre Sitzung konnte nicht bestätigt werden. Melden Sie sich erneut an, um einen Wallet-Snapshot anzufordern.",
+    "Deine Sitzung konnte nicht bestätigt werden. Melde dich erneut an, um einen Wallet-Snapshot anzufordern.",
   "profileCms.builder.gallery.snapshot.failed":
     "Galerie-Snapshot konnte nicht erstellt werden.",
   "profileCms.builder.gallery.snapshot.fixture": "Fixture-Snapshot",
@@ -594,9 +591,9 @@ export const DE_DE_MESSAGES = {
   "profileCms.builder.gallery.summary.visible": "Sichtbare Werke",
   "profileCms.builder.gallery.summary.wallets": "Wallets",
   "profileCms.builder.gallery.wallets.emptyError":
-    "Geben Sie mindestens eine ETH-Adresse oder einen ENS-Namen ein.",
+    "Gib mindestens eine ETH-Adresse oder einen ENS-Namen ein.",
   "profileCms.builder.gallery.wallets.help":
-    "Fügen Sie eine oder mehrere ETH-Adressen oder ENS-Namen ein, getrennt durch Kommas, Leerzeichen oder Zeilenumbrüche.",
+    "Füge eine oder mehrere ETH-Adressen oder ENS-Namen ein, getrennt durch Kommas, Leerzeichen oder Zeilenumbrüche.",
   "profileCms.builder.gallery.wallets.invalidError":
     "Diese Wallet-Einträge benötigen Aufmerksamkeit: {entries}",
   "profileCms.builder.gallery.wallets.label": "Wallets oder ENS-Namen",
@@ -635,7 +632,7 @@ export const DE_DE_MESSAGES = {
   "profileCms.builder.validation.focusField": "Fokusfeld",
   "profileCms.builder.validation.invalid": "Paketkandidat benötigt Änderungen.",
   "profileCms.builder.validation.issueDetail":
-    "Überprüfen Sie dieses Feld vor dem Speichern oder Veröffentlichen.",
+    "Überprüfe dieses Feld vor dem Speichern oder Veröffentlichen.",
   "profileCms.builder.validation.noIssues": "Keine Validierungsprobleme.",
   "profileCms.builder.validation.severity.error": "Fehler",
   "profileCms.builder.validation.severity.warning": "Warnung",
@@ -663,18 +660,18 @@ export const DE_DE_MESSAGES = {
   "profileCms.interactive.exitFullscreen": "Vollbild beenden",
   "profileCms.interactive.fullscreen": "Vollbild",
   "profileCms.interactive.loadError":
-    "Die 3D-Vorschau konnte nicht geladen werden. Verwenden Sie die unten stehenden 2D-Links.",
+    "Die 3D-Vorschau konnte nicht geladen werden. Verwende die unten stehenden 2D-Links.",
   "profileCms.interactive.loadObject": "3D-Objekt laden",
   "profileCms.interactive.loading": "Wird geladen {progress}%",
   "profileCms.interactive.mobileFallback":
     "Diese Mobilansicht verwendet das statische Poster und 2D-Links für ein leichteres, zuverlässigeres Erlebnis.",
   "profileCms.interactive.object.description":
-    "Laden Sie den GLB- oder glTF-Viewer, wenn Sie bereit sind, das Modell zu überprüfen.",
+    "Lade den GLB- oder glTF-Viewer, wenn du bereit bist, das Modell zu überprüfen.",
   "profileCms.interactive.object.title": "3D-Objekt-Vorschau",
   "profileCms.interactive.openFallback": "2D-Alternative öffnen",
   "profileCms.interactive.openSourceMedia": "Quellenmedien öffnen",
   "profileCms.interactive.room.description":
-    "Betreten Sie einen einfachen Ausstellungsraum. Jedes Kunstwerk verlinkt immer noch auf seine kanonische 2D-Detailseite.",
+    "Betritt einen einfachen Ausstellungsraum. Jedes Kunstwerk verlinkt immer noch auf seine kanonische 2D-Detailseite.",
   "profileCms.interactive.room.title": "Raum-Vorschau",
   "profileCms.interactive.roomWorksLabel": "Raumkunstwerke",
   "profileCms.media.captionTrackLabel": "Beschreibung",
@@ -697,15 +694,15 @@ export const DE_DE_MESSAGES = {
   "drop.media.alt": "Drop-Medium",
   "drop.media.processing": "Bild wird verarbeitet",
   "drop.media.loading": "Bild wird geladen",
-  "drop.media.unavailable": "Bild nicht verfuegbar",
+  "drop.media.unavailable": "Bild nicht verfügbar",
   "drop.media.loadFailed": "Bild konnte nicht geladen werden.",
   "drop.media.videoLoadFailed": "Video konnte nicht geladen werden.",
   "drop.media.retry": RETRY_LABEL,
-  "drop.media.openPreview": "Bildvorschau oeffnen",
-  "drop.media.openMedia": "Drop-Medium oeffnen",
+  "drop.media.openPreview": "Bildvorschau öffnen",
+  "drop.media.openMedia": "Drop-Medium öffnen",
   "drop.media.saveDialogTitle": "Bild speichern",
   "drop.media.processingFailed": "Bildverarbeitung fehlgeschlagen.",
-  "drop.media.processingTimedOut": "Zeitlimit fuer Bildverarbeitung erreicht.",
+  "drop.media.processingTimedOut": "Zeitlimit für Bildverarbeitung erreicht.",
   "media.interactive.frameTitle": "Interaktives HTML-Medium",
   "media.interactive.loading": "Interaktives Medium wird geladen",
   "media.interactive.fullscreen": "Vollbild",
@@ -757,10 +754,10 @@ export const DE_DE_MESSAGES = {
   "waves.gifPicker.noResults": "Keine GIFs gefunden.",
   "waves.gifPicker.poweredBy": "Bereitgestellt von {brandName}",
   "waves.gifPicker.poweredByPrefix": "Bereitgestellt von",
-  "waves.gifPicker.status.checking": "GIF-Suche wird geprueft...",
+  "waves.gifPicker.status.checking": "GIF-Suche wird geprüft...",
   "waves.gifPicker.status.ready": "GIF-Suche ist bereit.",
   "waves.gifPicker.unavailable.title":
-    "GIF-Suche ist voruebergehend nicht verfuegbar.",
+    "GIF-Suche ist vorübergehend nicht verfügbar.",
   "waves.gifPicker.unavailable.hint":
     "Du kannst stattdessen eine GIF-Datei hochladen.",
   "common.close": "Schließen",
@@ -1062,7 +1059,7 @@ export const DE_DE_MESSAGES = {
   "waves.create.groups.validation.invalidTitle":
     "Einige Zugriffsgruppen müssen angepasst werden.",
   "waves.create.groups.validation.invalidDescription":
-    "Alle Mitglieder der Einreichungs-, Abstimmungs-, Chat- und Admin-Gruppen müssen auch der Ansichtsgruppe angehören.",
+    "Alle Mitglieder der Drop-, Abstimmungs-, Chat- und Admin-Gruppen müssen auch der Sichtbarkeitsgruppe angehören.",
   "waves.create.dates.title": "Zeitplan",
   "waves.create.dates.description":
     "Prüfe, wann diese Wave startet, die Abstimmung beginnt und Gewinner bekannt gegeben werden.",
@@ -1322,11 +1319,11 @@ export const DE_DE_MESSAGES = {
   "theMemes.card.metric.unique": "Einzigartig: {value}",
   "theMemes.card.metric.uniqueExMuseum": "Einzigartig ohne Museum: {value}",
   "theMemes.card.metric.floorPrice": "Mindestpreis: {value}",
-  "theMemes.card.metric.floorPriceUnavailable": "Mindestpreis: n. v.",
+  "theMemes.card.metric.floorPriceUnavailable": "Mindestpreis: nicht verfügbar",
   "theMemes.card.metric.highestOffer": "Höchstes Angebot: {value}",
-  "theMemes.card.metric.highestOfferUnavailable": "Höchstes Angebot: n. v.",
+  "theMemes.card.metric.highestOfferUnavailable": "Höchstes Angebot: nicht verfügbar",
   "theMemes.card.metric.marketCap": "Marktkapitalisierung: {value}",
-  "theMemes.card.metric.marketCapUnavailable": "Marktkapitalisierung: n. v.",
+  "theMemes.card.metric.marketCapUnavailable": "Marktkapitalisierung: nicht verfügbar",
   "theMemes.card.metric.volume": "Volumen ({volumeType}): {value}",
   "theMemes.sort.age": "Alter",
   "theMemes.sort.editionSize": "Editionsgröße",

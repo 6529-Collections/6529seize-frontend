@@ -11,7 +11,7 @@ import CircleLoader, {
   CircleLoaderSize,
 } from "@/components/distribution-plan-tool/common/CircleLoader";
 import { t, type MessageKey } from "@/i18n/messages";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useOptionalDropContext } from "./DropContext";
 
 function isRenderableMedia(mimeType: string, url: string): boolean {
@@ -64,6 +64,7 @@ const MediaProcessingPlaceholder: React.FC<{
   readonly failed: boolean;
   readonly useImageCopy: boolean;
 }> = ({ failed, useImageCopy }) => {
+  const locale = useBrowserLocale();
   const messageKey = getMediaProcessingPlaceholderMessageKey({
     failed,
     useImageCopy,
@@ -74,7 +75,7 @@ const MediaProcessingPlaceholder: React.FC<{
       <div className="tw-flex tw-flex-col tw-items-center tw-gap-2">
         {!failed && <CircleLoader size={CircleLoaderSize.LARGE} />}
         <span className="tw-text-sm tw-font-medium tw-text-iron-200">
-          {t(DEFAULT_LOCALE, messageKey)}
+          {t(locale, messageKey)}
         </span>
       </div>
     </div>

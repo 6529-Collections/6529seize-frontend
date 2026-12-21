@@ -1,3 +1,6 @@
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-display";
 import type { ReactNode } from "react";
 import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 
@@ -18,13 +21,17 @@ export default function ProfileNameWithAiMarker({
   className = DEFAULT_CLASS_NAME,
   markerClassName,
 }: ProfileNameWithAiMarkerProps) {
+  const locale = useBrowserLocale();
+
   const isAiProfile = classification === ApiProfileClassification.Ai;
 
   return (
     <span className={className}>
       {isAiProfile && (
         <>
-          <span className="tw-sr-only">AI profile </span>
+          <span className="tw-sr-only">
+            {t(locale, "profileDisplay.aiProfile")}{" "}
+          </span>
           <span
             aria-hidden="true"
             className={

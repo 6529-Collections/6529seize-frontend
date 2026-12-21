@@ -13,7 +13,7 @@ const hexKey = z.string().regex(/^0x[0-9a-f]{64}$/);
 export const connectionSetupSchema = z
   .object({
     version: z.literal(1),
-    profileId: z.string().uuid(),
+    profileId: z.guid(),
     privateKey: z.string().max(256),
     mlsState: z.string().max(24000),
     request: z

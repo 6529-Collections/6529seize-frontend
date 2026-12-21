@@ -1194,6 +1194,13 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
     await gotoHomeWithStableArtwork(page);
 
     const { searchButton, searchInput } = await openHeaderSearch(page);
+    const resultTypes = page.getByRole("tablist", { name: "Result type" });
+    await expect(resultTypes).toBeVisible();
+    const allResults = resultTypes.getByRole("tab", {
+      name: /^All/,
+      selected: true,
+    });
+    await expect(allResults).toBeVisible();
     await expect(
       page.getByText(/Start typing to search 6529\.io/)
     ).toBeVisible();
@@ -1202,12 +1209,32 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
     await expect(page.getByText(/1 more character/)).toBeVisible();
 
     await searchInput.fill(GLOBAL_SEARCH_QUERY);
+    // Settling the query must not remove a category tab that gained focus.
+    await allResults.focus();
     const waveScoreResult = page
       .getByRole("option", { name: GLOBAL_SEARCH_RESULT })
       .first();
     await expect(waveScoreResult).toBeVisible({
       timeout: NAVIGATION_TIMEOUT_MS,
     });
+    const searchPanel = page.getByRole("tabpanel", { name: "All results" });
+    await expect(allResults).toBeFocused();
+    await searchInput.focus();
+    const results = searchPanel.getByRole("listbox", { name: "all results" });
+    await expect(results.getByRole("group", { name: "Pages" })).toBeVisible();
+    await expect(results.getByRole("button")).toHaveCount(0);
+    await expect(results.getByRole("heading")).toHaveCount(0);
+    await expect(searchPanel.getByRole("status")).toContainText(
+      /\d+ results? for "wave score"/
+    );
+    const selectedOption = results.getByRole("option", { selected: true });
+    await expect(selectedOption).toBeVisible();
+    await expect(searchInput).toHaveAttribute("aria-activedescendant", /\S/);
+    await expect(selectedOption).toHaveAttribute(
+      "id",
+      (await searchInput.getAttribute("aria-activedescendant")) ?? ""
+    );
+    await expect(searchInput).toBeFocused();
 
     await page.keyboard.press("Escape");
     await expect(searchInput).toBeHidden();

@@ -1,5 +1,7 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/drop-media";
 import { publicEnv } from "@/config/env";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { getFileInfoFromUrl } from "@/helpers/file.helpers";
@@ -492,6 +494,7 @@ function parseCsvPreview(text: string): string[][] {
 }
 
 export function CsvAttachmentPreview({ url }: { readonly url: string }) {
+  const locale = useBrowserLocale();
   const [rows, setRows] = useState<string[][] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -558,7 +561,7 @@ export function CsvAttachmentPreview({ url }: { readonly url: string }) {
   if (!rows) {
     return (
       <div className="tw-rounded-b-lg tw-border tw-border-t-0 tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-p-4 tw-text-sm tw-text-iron-400">
-        Loading CSV...
+        {t(locale, "dropMedia.csv.loading")}
       </div>
     );
   }
@@ -566,7 +569,7 @@ export function CsvAttachmentPreview({ url }: { readonly url: string }) {
   if (!rows.length) {
     return (
       <div className="tw-rounded-b-lg tw-border tw-border-t-0 tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-p-4 tw-text-sm tw-text-iron-400">
-        Empty CSV
+        {t(locale, "dropMedia.csv.empty")}
       </div>
     );
   }

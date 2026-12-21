@@ -1,5 +1,3 @@
-export { DEFAULT_LOCALE as HEADER_SHARE_LOCALE } from "@/i18n/locales";
-
 export enum Mode {
   PAGE_SHARE,
   CONNECT,

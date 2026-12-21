@@ -1,3 +1,5 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-results-panel";
 import React from "react";
 import Button from "@/components/utils/button/Button";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
@@ -26,6 +28,7 @@ export const WaveLeaderboardCurationEmptyState: React.FC<
   ),
   dropRestrictionLink,
 }) => {
+  const locale = useBrowserLocale();
   const showEligibilityHelper =
     !canCreateDrop && Boolean(dropRestrictionMessage);
   const levelPhrase = "Level 10";
@@ -52,7 +55,7 @@ export const WaveLeaderboardCurationEmptyState: React.FC<
   return (
     <div className="tw-flex tw-h-full tw-flex-col tw-items-center tw-justify-center tw-rounded-xl tw-bg-iron-950 tw-p-8 tw-text-center">
       <h3 className="tw-mb-2 tw-text-xl tw-font-medium tw-text-iron-400">
-        No curated drops yet
+        {t(locale, "waves.resultsPanel.empty.dropsHeading")}
       </h3>
       {showEligibilityHelper ? (
         <div className="tw-mt-4 tw-max-w-xl tw-rounded-lg tw-border tw-border-iron-700/70 tw-bg-iron-900/50 tw-p-4">
@@ -73,7 +76,7 @@ export const WaveLeaderboardCurationEmptyState: React.FC<
       ) : (
         <>
           <p className="tw-mb-4 tw-text-iron-500">
-            Be the first to create a curated drop in this wave
+            {t(locale, "waves.resultsPanel.empty.dropsPrompt")}
           </p>
           {onCreateDrop && (
             <Button

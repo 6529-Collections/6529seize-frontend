@@ -11,6 +11,7 @@ import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/React
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import { updateWaveHub } from "@/services/api/wave-hub-api";
 import { multiPartUpload } from "../../create-wave/services/multiPartUpload";
 import CreateWaveImageInput from "../../create-wave/overview/CreateWaveImageInput";
@@ -104,8 +105,11 @@ export default function WaveHeaderPictureEditModal({
         if (isCurrent())
           setToast({
             type: "error",
-            title: "Couldn't update the wave picture.",
-            description: "Please try again.",
+            title: t(
+              locale,
+              "waves.streamControls.waveHeader.pictureUpdateFailed"
+            ),
+            description: t(locale, "common.pleaseTryAgain"),
             details: getToastErrorDetails(error),
           });
         return;

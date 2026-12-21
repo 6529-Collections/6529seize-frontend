@@ -1,4 +1,7 @@
 "use client";
+import { t } from "@/i18n/messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/profile-display";
 
 import type { CommonSelectItem } from "@/components/utils/select/CommonSelect";
 import CommonDropdown from "@/components/utils/select/dropdown/CommonDropdown";
@@ -24,6 +27,8 @@ export default function UserAddressesSelectDropdown({
   readonly onActiveAddress: (address: SelectedType) => void;
   readonly onAddressChange?: (() => void) | undefined;
 }) {
+  const locale = useBrowserLocale();
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const pathname = usePathname();
@@ -91,7 +96,7 @@ export default function UserAddressesSelectDropdown({
   return (
     <CommonDropdown
       items={items}
-      filterLabel="Address"
+      filterLabel={t(locale, "profileDisplay.accountAddress")}
       activeItem={activeItem}
       containerRef={containerRef}
       setSelected={onAddressChange}

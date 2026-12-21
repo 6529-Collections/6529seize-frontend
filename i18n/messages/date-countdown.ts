@@ -102,7 +102,13 @@ const DATE_COUNTDOWN_MESSAGE_VALUES = {
     "{minutes} y {seconds}",
     "{minutes} und {seconds}",
   ],
-  "timeLeft.hoursSeconds": sameInEveryLocale("{hours}, {seconds}"),
+  "timeLeft.hoursSeconds": [
+    "{hours}, {seconds}",
+    "{hours} and {seconds}",
+    "{hours} et {seconds}",
+    "{hours} y {seconds}",
+    "{hours} und {seconds}",
+  ],
   "timeLeft.hoursMinutesSeconds": [
     "{hours}, {minutes} and {seconds}",
     "{hours}, {minutes} and {seconds}",
@@ -110,7 +116,13 @@ const DATE_COUNTDOWN_MESSAGE_VALUES = {
     "{hours}, {minutes} y {seconds}",
     "{hours}, {minutes} und {seconds}",
   ],
-  "timeLeft.daysSeconds": sameInEveryLocale("{days}, {seconds}"),
+  "timeLeft.daysSeconds": [
+    "{days}, {seconds}",
+    "{days} and {seconds}",
+    "{days} et {seconds}",
+    "{days} y {seconds}",
+    "{days} und {seconds}",
+  ],
   "timeLeft.daysMinutesSeconds": [
     "{days}, {minutes} and {seconds}",
     "{days}, {minutes} and {seconds}",
@@ -118,7 +130,13 @@ const DATE_COUNTDOWN_MESSAGE_VALUES = {
     "{days}, {minutes} y {seconds}",
     "{days}, {minutes} und {seconds}",
   ],
-  "timeLeft.daysHoursSeconds": sameInEveryLocale("{days}, {hours}, {seconds}"),
+  "timeLeft.daysHoursSeconds": [
+    "{days}, {hours}, {seconds}",
+    "{days}, {hours} and {seconds}",
+    "{days}, {hours} et {seconds}",
+    "{days}, {hours} y {seconds}",
+    "{days}, {hours} und {seconds}",
+  ],
   "timeLeft.daysHoursMinutesSeconds": [
     "{days}, {hours}, {minutes} and {seconds}",
     "{days}, {hours}, {minutes} and {seconds}",
