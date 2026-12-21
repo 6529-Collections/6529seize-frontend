@@ -9,7 +9,12 @@ import type { StoredGroup, StoredMessage } from "../records";
 import { checkpoint, ownDeviceKey, type EngineContext } from "./context";
 import type { ConversationPins } from "./conversation-pins";
 import { newRuntime } from "./groups";
-import { mergeBackupActivity, restoredActivity } from "./inbox-activity";
+import {
+  inheritActivity,
+  knownActivity,
+  mergeBackupActivity,
+  restoredActivity,
+} from "./inbox-activity";
 import { memberProfileIds, resolveProfiles } from "./setup";
 import type { GroupRuntime } from "./store";
 
@@ -24,8 +29,6 @@ function withoutPending(message: StoredMessage): BackupMessageRecord {
 }
 
 function backupGroup(record: StoredGroup): BackupGroupRecord {
-  const lastActivityAt =
-    record.lastActivityAt ?? record.pendingBackupActivityAt;
   return {
     g: record.g,
     metadata: structuredClone(record.metadata),
@@ -34,7 +37,7 @@ function backupGroup(record: StoredGroup): BackupGroupRecord {
     epochFp: record.epochFp,
     createdAt: record.createdAt,
     joinedAt: record.joinedAt,
-    ...(lastActivityAt !== undefined ? { lastActivityAt } : {}),
+    lastActivityAt: knownActivity(record),
     updatedAt: record.updatedAt,
   };
 }
@@ -164,7 +167,7 @@ async function importHistory(
       seq,
     ])
   );
-  const touched: GroupRuntime[] = [];
+  const touched = new Map<GroupRuntime, number>();
   const restoredHere = new Set<string>();
   let conversations = 0;
   let imported = 0;
@@ -185,11 +188,6 @@ async function importHistory(
       restoredHere.add(g);
       conversations += 1;
     }
-    await mergeBackupActivity(
-      ctx,
-      runtime.record,
-      restoredActivity(record.lastActivityAt, restored, ctx.profileId)
-    );
     for (const message of restored) {
       if (await loadMessage(ctx, runtime, message.id)) {
         trimHistory(runtime, ctx.openConversation === g);
@@ -202,18 +200,40 @@ async function importHistory(
       if (runtime.dirty.size >= 100)
         await checkpoint(ctx, { groups: [runtime], skipWasm: true });
     }
-    touched.push(runtime);
-    ctx.store.touch(g);
+    touched.set(
+      runtime,
+      restoredActivity(record.lastActivityAt, restored, ctx.profileId)
+    );
   }
-  if (touched.length > 0) {
-    await checkpoint(ctx, { groups: touched, skipWasm: true });
-  }
+  await saveRestoredActivity(ctx, touched);
   await applyBackedUpReads(
     ctx,
     new Map([...reads].filter(([g]) => !restoredHere.has(g)))
   );
   await pins.merge({ pins: history.pins ?? [], ranks: history.pinRanks ?? [] });
   return { conversations, messages: imported };
+}
+
+/** A partial batch must not publish the date of rows still to be imported. */
+async function saveRestoredActivity(
+  ctx: EngineContext,
+  touched: ReadonlyMap<GroupRuntime, number>
+): Promise<void> {
+  if (!touched.size) return;
+  const previous = new Map<GroupRuntime, StoredGroup>();
+  try {
+    for (const [runtime, at] of touched) {
+      previous.set(runtime, { ...runtime.record });
+      await mergeBackupActivity(ctx, runtime.record, at);
+    }
+    await checkpoint(ctx, { groups: [...touched.keys()], skipWasm: true });
+  } catch (error) {
+    for (const [runtime, record] of previous) {
+      inheritActivity(runtime.record, record);
+      ctx.store.touch(record.g);
+    }
+    throw error;
+  }
 }
 
 /**

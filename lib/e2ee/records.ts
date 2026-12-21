@@ -208,8 +208,10 @@ export interface StoredGroup {
   history?: HistorySummary;
   /** Last intentional inbox activity. Zero means no known date on this device. */
   lastActivityAt?: number;
-  /** A backup date to keep while local history still needs to be read. */
-  pendingBackupActivityAt?: number;
+  /** Best known date while an earlier local history scan is incomplete. */
+  pendingActivityAt?: number;
+  /** Check this Welcome against the next roster if the first lookup failed. */
+  pendingInvitation?: { epoch: number; at: number };
   createdAt: number;
   joinedAt: number;
   updatedAt: number;

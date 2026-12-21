@@ -34,7 +34,7 @@ import {
   newRuntime,
   profileOfLeaf,
 } from "./groups";
-import { inheritActivity } from "./inbox-activity";
+import { advanceActivity, inheritActivity } from "./inbox-activity";
 import { processLogItem } from "./process";
 import type { GroupRuntime } from "./store";
 import { isValidMetadata } from "./validate";
@@ -137,7 +137,9 @@ export async function catchUpGroup(
     if (!page) {
       return true;
     }
-    const pageChanged = await processPage(ctx, runtime, page.items);
+    const processed = await processPage(ctx, runtime, page.items);
+    const pageChanged =
+      resolveInvitation(ctx, runtime, page.group) || processed;
     changed = changed || pageChanged;
     const next = page.next_after_seq;
     if (next !== null && next > runtime.record.cursor) {
@@ -289,31 +291,37 @@ async function welcomeGroup(
 /** A Welcome can add another device for a member who already belongs. */
 function isInvitation(
   ctx: EngineContext,
-  group: ApiE2eeGroup | null,
-  welcome: ApiE2eeWelcome,
-  sender: string | null,
-  owners: readonly LeafOwner[]
+  group: ApiE2eeGroup,
+  epoch: number
 ): boolean {
-  const { profileId } = ctx;
-  if (!sender || sender === profileId) return false;
-  // When the roster lookup fails, the Welcome still tells us whether
-  // another device of this profile is already present.
-  if (!group) {
-    return owners.filter((owner) => owner.profileId === profileId).length === 1;
-  }
   // Siblings can join or leave before this device processes its Welcome.
   // Match the receiving device and look for earlier membership by this profile.
   const own = ownDeviceKey(ctx);
   const devices = group.roster.filter(
-    (device) => device.profile_id === profileId
+    (device) => device.profile_id === ctx.profileId
   );
   return (
     devices.some(
       (device) =>
-        device.device_key.toLowerCase() === own &&
-        device.joined_epoch === welcome.epoch
-    ) && devices.every((device) => device.joined_epoch >= welcome.epoch)
+        device.device_key.toLowerCase() === own && device.joined_epoch === epoch
+    ) && devices.every((device) => device.joined_epoch >= epoch)
   );
+}
+
+/** Log pages already include the roster. Retry without delaying the Welcome
+ * or requiring a second request just to resolve an inbox date. */
+function resolveInvitation(
+  ctx: EngineContext,
+  runtime: GroupRuntime,
+  group: ApiE2eeGroup
+): boolean {
+  const pending = runtime.record.pendingInvitation;
+  if (!pending || group.epoch < pending.epoch) return false;
+  if (isInvitation(ctx, group, pending.epoch)) {
+    advanceActivity(runtime.record, pending.at);
+  }
+  delete runtime.record.pendingInvitation;
+  return true;
 }
 
 async function acceptJoin(
@@ -323,7 +331,7 @@ async function acceptJoin(
   checks: {
     badGrants: string[];
     splitView: boolean;
-    invitation: boolean;
+    group: ApiE2eeGroup | null;
     senderProfileId: string | null;
   }
 ): Promise<void> {
@@ -357,6 +365,15 @@ async function acceptJoin(
   const creation =
     welcome.epoch === 1 &&
     checks.senderProfileId === summary.metadata.created_by;
+  const peer =
+    checks.senderProfileId !== null && checks.senderProfileId !== ctx.profileId;
+  const roster =
+    checks.group && checks.group.epoch >= welcome.epoch ? checks.group : null;
+  if (!creation && peer && !roster) {
+    record.pendingInvitation = { epoch: welcome.epoch, at: welcome.created_at };
+  }
+  const invitation =
+    peer && roster !== null && isInvitation(ctx, roster, welcome.epoch);
   addNotices(
     ctx,
     runtime,
@@ -369,7 +386,7 @@ async function acceptJoin(
     ],
     record.cursor + 1,
     welcome.created_at,
-    { deviceJoin: !creation && !checks.invitation }
+    { deviceJoin: !creation && !invitation }
   );
   await checkpoint(ctx, { groups: [runtime] });
   ctx.readSync?.joined(runtime);
@@ -432,9 +449,7 @@ async function handleWelcome(
     await acceptJoin(ctx, welcome, staged, {
       badGrants: checks.badGrants,
       splitView,
-      invitation:
-        (group !== null || existing?.record.status !== "restored") &&
-        isInvitation(ctx, group, welcome, senderProfileId, checks.owners),
+      group,
       senderProfileId,
     });
     return ack(ctx, welcome);

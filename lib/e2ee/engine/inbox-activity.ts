@@ -8,25 +8,26 @@ import type {
 } from "../records";
 import type { EngineContext } from "./context";
 
-export function advanceActivity(record: StoredGroup, at: number): void {
-  record.lastActivityAt = Math.max(
-    validActivityTime(record.lastActivityAt),
-    validActivityTime(record.pendingBackupActivityAt),
-    validActivityTime(at)
-  );
-  delete record.pendingBackupActivityAt;
+export function knownActivity(record: StoredGroup): number {
+  return validActivityTime(record.lastActivityAt ?? record.pendingActivityAt);
 }
 
-/** Replacing device state on a rejoin must preserve an unfinished history scan. */
+/** Only a completed scan can mark a legacy history as recovered. */
+export function advanceActivity(record: StoredGroup, at: number): void {
+  const next = Math.max(knownActivity(record), validActivityTime(at));
+  if (record.lastActivityAt === undefined) record.pendingActivityAt = next;
+  else record.lastActivityAt = next;
+}
+
+/** Preserve an unfinished history scan on device rejoin or import rollback. */
 export function inheritActivity(
   record: StoredGroup,
   existing: StoredGroup
 ): void {
   if (existing.lastActivityAt === undefined) delete record.lastActivityAt;
   else record.lastActivityAt = existing.lastActivityAt;
-  if (existing.pendingBackupActivityAt !== undefined) {
-    record.pendingBackupActivityAt = existing.pendingBackupActivityAt;
-  }
+  if (existing.pendingActivityAt === undefined) delete record.pendingActivityAt;
+  else record.pendingActivityAt = existing.pendingActivityAt;
 }
 
 export function payloadActivity(
@@ -81,9 +82,7 @@ export function inboxTime(
   record: StoredGroup,
   last: StoredMessage | null
 ): number {
-  const saved = validActivityTime(
-    record.lastActivityAt ?? record.pendingBackupActivityAt
-  );
+  const saved = knownActivity(record);
   if (
     !last ||
     last.imported ||
@@ -142,14 +141,7 @@ export async function mergeBackupActivity(
   record: StoredGroup,
   at: number
 ): Promise<void> {
-  if (record.lastActivityAt !== undefined) {
-    advanceActivity(record, at);
-    return;
-  }
-  record.pendingBackupActivityAt = Math.max(
-    validActivityTime(record.pendingBackupActivityAt),
-    validActivityTime(at)
-  );
+  advanceActivity(record, at);
   await recoverActivity(ctx, record);
 }
 
@@ -165,20 +157,21 @@ export async function recoverActivity(
   const { last, tail } = record.history ?? {};
   const baseline = last ? historicalTime(last, ctx.profileId) : 0;
   const latest = tail ? historicalTime(tail, ctx.profileId) : 0;
-  let at = Math.max(baseline, latest);
+  let at = Math.max(baseline, latest, knownActivity(record));
   if (record.epoch === 0 && record.metadata.created_by === ctx.profileId) {
     at = Math.max(at, validActivityTime(record.createdAt));
   }
-  if (latest && !tail?.imported) {
-    advanceActivity(record, at);
-    return;
+  if (!latest || tail?.imported) {
+    const stop = baseline && last && !last.imported ? last.seq : 0;
+    try {
+      at = await precedingActivity(ctx, record, stop, at);
+    } catch {
+      record.pendingActivityAt = at;
+      return;
+    }
   }
-  const stop = baseline && last && !last.imported ? last.seq : 0;
-  try {
-    advanceActivity(record, await precedingActivity(ctx, record, stop, at));
-  } catch {
-    // Keep the summary usable and the field absent so the next load retries.
-  }
+  record.lastActivityAt = at;
+  delete record.pendingActivityAt;
 }
 
 async function precedingActivity(

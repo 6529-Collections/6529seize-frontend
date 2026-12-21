@@ -152,17 +152,55 @@ describe("inbox dates", () => {
       await mergeBackupActivity(ctx, record, saved);
       expect(record.lastActivityAt).toBeUndefined();
       const joined = { ...record, lastActivityAt: 0 };
-      delete joined.pendingBackupActivityAt;
+      delete joined.pendingActivityAt;
       inheritActivity(joined, record);
       expect(joined.lastActivityAt).toBeUndefined();
       await recoverActivity(ctx, joined);
       expect(joined.lastActivityAt).toBe(Math.max(2, saved));
-      expect(joined.pendingBackupActivityAt).toBeUndefined();
+      expect(joined.pendingActivityAt).toBeUndefined();
       await mergeBackupActivity(ctx, joined, 1);
       expect(joined.lastActivityAt).toBe(Math.max(2, saved));
       expect(pages).toHaveBeenCalledTimes(3);
     }
   );
+
+  it("keeps local history recoverable when an older message arrives during a read failure", async () => {
+    const storage = createIndexedDbE2eeStorage(new IDBFactory());
+    const ctx = { storage, profileId: "p" } as EngineContext;
+    await storage.writeBatch("p", {
+      messages: [
+        message(20),
+        notice(25, "renamed"),
+        notice(30, "safety_code_changed"),
+      ],
+    });
+    const record = {
+      g: "g",
+      metadata: { kind: "group" },
+      history: await storage.historySummary("p", "g", 0),
+    } as StoredGroup;
+    jest
+      .spyOn(storage, "pageMessages")
+      .mockRejectedValueOnce(new Error("busy"));
+    await recoverActivity(ctx, record);
+    const imported = message(40, {
+      imported: { at: 10 } as NonNullable<StoredMessage["imported"]>,
+    });
+    confirmOutboxActivity(
+      record,
+      {
+        payload: { t: "msg", imp: imported.imported },
+      } as StoredOutboxItem,
+      40
+    );
+    expect(record.lastActivityAt).toBeUndefined();
+    expect(inboxTime(record, imported)).toBe(20);
+    await storage.writeBatch("p", { messages: [imported] });
+    record.history = await storage.historySummary("p", "g", 0);
+    await recoverActivity(ctx, record);
+    expect(record.lastActivityAt).toBe(25);
+    expect(record.pendingActivityAt).toBeUndefined();
+  });
 
   it("ignores maintenance, unknown device joins and the time of a history import", () => {
     const maintenance = [
