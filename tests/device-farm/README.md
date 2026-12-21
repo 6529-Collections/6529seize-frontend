@@ -12,7 +12,8 @@ package and lockfile outside the pnpm workspace. The root
 ## Layout
 
 ```
-lib/driver.cjs                 session helpers; builds capabilities from the
+lib/device-suite.cjs           serial tests, retries and session cleanup
+lib/driver.cjs                 builds session capabilities from the
                                DEVICEFARM_* env vars on the test host
 specs/web.smoke.spec.cjs       mobile web smoke (Android Chrome / iOS Safari)
 specs/native-android.smoke.spec.cjs
@@ -30,8 +31,17 @@ testspecs/*.yml                Device Farm test spec files (run on the Device
                                Farm test host, not in GitHub Actions)
 ```
 
-Mocha runs these `.cjs` specs. Playwright collects only `tests/**/*.spec.ts`,
-and Knip ignores `tests/**`.
+Node’s test runner runs each `.cjs` suite in order. Playwright collects only
+`tests/**/*.spec.ts`, and Knip ignores `tests/**`.
+
+A smoke test gets one retry. Each attempt has 15 minutes. If a case times
+out, the runner closes its session before the next attempt. An ordinary
+failure keeps the same session. The runner saves a failure screenshot only
+when the last attempt fails. Neither probe retries.
+
+The package check imports the specs and lists the cases without starting
+Appium. When you add a case, update the count in the workflow and the test
+that checks the case names.
 
 ## Read-only tests
 

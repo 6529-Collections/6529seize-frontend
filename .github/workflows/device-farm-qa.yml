@@ -178,7 +178,24 @@ jobs:
           const $ = load('<main><a href="/one">Tea &amp; toast</a></main>');
           assert.equal($('main a[href="/one"]').text(), 'Tea & toast');
           NODE
-          node node_modules/mocha/bin/mocha.js --dry-run 'specs/*.spec.cjs'
+          node --input-type=commonjs <<'NODE'
+          const assert = require('node:assert/strict');
+          const { readdirSync } = require('node:fs');
+          const expected = {
+            'e2ee-capabilities.probe.spec.cjs': 1,
+            'legacy-browser-notice.probe.spec.cjs': 1,
+            'native-android.smoke.spec.cjs': 3,
+            'web.smoke.spec.cjs': 7,
+          };
+          const specs = readdirSync('specs').filter(file => file.endsWith('.spec.cjs')).sort();
+          assert.deepEqual(specs, Object.keys(expected));
+          for (const file of specs) {
+            const names = require('./specs/' + file);
+            assert.ok(Array.isArray(names));
+            assert.equal(names.length, expected[file], file);
+            console.log(file, names);
+          }
+          NODE
           # npm ignores overrides for bundled dependencies during resolution.
           # Enable bundling after npm ci so the tarball uses the locked versions.
           stage=$(mktemp -d)
