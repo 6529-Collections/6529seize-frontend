@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/wave-stream-controls";
 
 import React from "react";
 import { E2eeRenewalBanner } from "@/components/e2ee/gate/E2eeRenewalBanner";
@@ -41,10 +42,10 @@ const MessagesView: React.FC = () => {
     content = (
       <div className="tw-flex tw-h-full tw-flex-col tw-items-center tw-justify-center tw-p-8 tw-text-center">
         <h2 className="tw-mb-4 tw-text-xl tw-font-bold tw-text-iron-50">
-          {t(locale, "quickDm.placeholderTitle")}
+          {t(locale, "waveStreamControls.selectConversationTitle")}
         </h2>
         <p className="tw-mb-6 tw-max-w-md tw-text-iron-400">
-          {t(locale, "quickDm.placeholderBody")}
+          {t(locale, "waveStreamControls.chooseConversationInstruction")}
         </p>
 
         <Button onClick={openDirectMessage} variant="primary" size="md">

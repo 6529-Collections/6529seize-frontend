@@ -9,6 +9,7 @@ import { useChatFileDrop } from "@/hooks/useChatFileDrop";
 import { useAuth } from "@/components/auth/Auth";
 import Button from "@/components/utils/button/Button";
 import { getEncryptedMessagesRoute } from "@/helpers/navigation.helpers";
+import { returnToMessagesInbox } from "@/helpers/messages-chat-history";
 import { useE2eeConversation, type UseE2eeResult } from "@/hooks/e2ee/useE2ee";
 import { usePhoneMessagesLayout } from "@/hooks/usePhoneMessagesLayout";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -162,7 +163,7 @@ function ConversationScreen({ g, e2ee }: ConversationScreenProps) {
     onSwipeBack: () => {
       const input = document.activeElement;
       if (input instanceof HTMLElement) input.blur();
-      router.replace(backHref, { scroll: false });
+      returnToMessagesInbox(router);
     },
   });
   const lastSeq = messages.at(-1)?.seq ?? 0;
@@ -279,6 +280,7 @@ function ConversationScreen({ g, e2ee }: ConversationScreenProps) {
         phoneHeader={phone}
         backHref={backHref}
         backLabel={t(locale, "e2ee.conversation.backToMessages")}
+        onBack={() => returnToMessagesInbox(router)}
       >
         {synced ? (
           <E2eeCenteredMessage
@@ -325,6 +327,7 @@ function ConversationScreen({ g, e2ee }: ConversationScreenProps) {
         onToggleSearch={() => setSearchOpen((open) => !open)}
         onOpenInfo={() => setInfoOpen(true)}
         backHref={backHref}
+        onBack={() => returnToMessagesInbox(router)}
       />
       <E2eeDmHistory
         conversation={conversation}
@@ -567,6 +570,7 @@ function ConversationScreen({ g, e2ee }: ConversationScreenProps) {
 
 /** `/messages/encrypted/[group]`: one encrypted chat. */
 export function E2eeConversationView({ g }: { readonly g: string }) {
+  const router = useRouter();
   const locale = useBrowserLocale();
   const phone = usePhoneMessagesLayout();
   const backHref = getEncryptedMessagesRoute();
@@ -579,6 +583,7 @@ export function E2eeConversationView({ g }: { readonly g: string }) {
           phoneHeader={phone}
           backHref={backHref}
           backLabel={t(locale, "e2ee.conversation.backToMessages")}
+          onBack={() => returnToMessagesInbox(router)}
         >
           {content}
         </E2eePageShell>

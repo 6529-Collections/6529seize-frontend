@@ -71,6 +71,15 @@ function renderStack(family: PhoneNavigationRoute["family"]) {
   };
 }
 
+const focusActiveList = () => {
+  const skip = screen.getByRole("link", { name: "Skip to main content" });
+  const main = screen.getByRole("main");
+  expect(skip).toHaveAttribute("href", `#${main.id}`);
+  fireEvent.click(skip);
+  expect(main).toHaveFocus();
+  return main.id;
+};
+
 it.each([
   ["waves", "conversation"],
   ["messages", "conversation"],
@@ -119,6 +128,7 @@ it("retains both Waves and its profile feed while a conversation is open", () =>
   const waves = container.querySelector(
     '[data-phone-navigation-screen="waves"]'
   );
+  const rootId = focusActiveList();
   navigate("conversation", "waves");
   navigate("feed", "waves");
   const feed = container.querySelector('[data-phone-navigation-screen="feed"]');

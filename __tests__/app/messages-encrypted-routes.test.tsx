@@ -7,6 +7,7 @@ import NewEncryptedChatPage from "@/app/messages/encrypted/new/page";
 import EncryptedMessagesPage from "@/app/messages/encrypted/page";
 import { usePathname } from "next/navigation";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
+import type { RouteSearchParams } from "@/helpers/navigation.helpers";
 
 jest.mock("@/config/e2eeEnv", () => ({ isE2eeEnabled: jest.fn() }));
 jest.mock("next/navigation", () => ({
@@ -107,17 +108,18 @@ describe("/messages/encrypted routes", () => {
     ).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
-  it.each([
+  it.each<[RouteSearchParams, string]>([
     [{}, "/messages"],
     [{ wake: "1" }, "/messages?wake=1"],
-  ] as const)(
-    "redirects the old inbox with %j to %s",
-    async (params, destination) => {
-      await expect(
-        EncryptedMessagesPage({ searchParams: Promise.resolve(params) })
-      ).rejects.toThrow(new Error(`NEXT_REDIRECT ${destination}`));
-    }
-  );
+    [
+      { wake: "1", showRenewal: "true", tag: ["a b", "c"] },
+      "/messages?wake=1&showRenewal=true&tag=a+b&tag=c",
+    ],
+  ])("redirects the old inbox with %j to %s", async (params, destination) => {
+    await expect(
+      EncryptedMessagesPage({ searchParams: Promise.resolve(params) })
+    ).rejects.toThrow(new Error(`NEXT_REDIRECT ${destination}`));
+  });
 
   it("accepts only 32-byte hex group handles", async () => {
     const page = await EncryptedConversationPage({

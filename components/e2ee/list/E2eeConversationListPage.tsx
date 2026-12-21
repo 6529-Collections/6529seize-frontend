@@ -6,9 +6,14 @@ import {
   PlusIcon,
 } from "@heroicons/react/24/outline";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
+import {
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { MessagesHeaderContext } from "@/components/layout/MessagesHeaderContext";
 import { InboxRowsSkeleton } from "@/components/messages/MessagesSkeleton";
 import PreferencesGearLink from "@/components/preferences/PreferencesGearLink";
 import { useLayout } from "@/components/brain/my-stream/layout/LayoutContext";
@@ -229,9 +234,8 @@ function InboxHeader({
   const locale = useBrowserLocale();
   const phone = usePhoneMessagesLayout();
   const { openDirectMessage } = useCreateModalState();
-  // On phones the app header already owns the title, menu, search and compose.
-  const narrow = useMediaQuery(PHONE_WAVES_LAYOUT_QUERY);
-  const sharedHeader = narrow || native;
+  const webMessagesHeader = useContext(MessagesHeaderContext);
+  const sharedHeader = webMessagesHeader || native;
   const Heading = compact ? "h2" : "h1";
   const settings = (
     <PreferencesGearLink

@@ -12,7 +12,7 @@ import { isEditableElement } from "@/hooks/nativeKeyboardFocus";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { E2eeConversationListPage } from "@/components/e2ee/list/E2eeConversationListPage";
-import { getEncryptedMessagesRoute } from "@/helpers/navigation.helpers";
+import { returnToMessagesInbox } from "@/helpers/messages-chat-history";
 import { SIDEBAR_MOBILE_BREAKPOINT } from "@/constants/sidebar";
 
 interface Props {
@@ -38,6 +38,7 @@ function useCloseChatOnEscape(enabled: boolean) {
   const close = useEffectEvent((event: KeyboardEvent) => {
     if (
       event.key !== "Escape" ||
+      event.repeat ||
       event.defaultPrevented ||
       event.isComposing ||
       globalThis.innerWidth < SIDEBAR_MOBILE_BREAKPOINT ||
@@ -45,7 +46,7 @@ function useCloseChatOnEscape(enabled: boolean) {
       hasOpenOverlay()
     )
       return;
-    router.replace(getEncryptedMessagesRoute(), { scroll: false });
+    returnToMessagesInbox(router);
   });
   useEffect(() => {
     if (!enabled) return;

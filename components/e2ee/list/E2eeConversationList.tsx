@@ -10,6 +10,10 @@ import lift from "@/components/brain/left-sidebar/waves/pinnedRowDrag.module.css
 import { PinIcon } from "@/components/common/icons/PinIcon";
 import IconButton from "@/components/utils/button/IconButton";
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
+import {
+  rememberInboxChatNavigation,
+  returnToMessagesInbox,
+} from "@/helpers/messages-chat-history";
 import { runPhoneConversationEntryTransition } from "@/helpers/waves/wave-navigation-transition";
 import {
   getEncryptedConversationRoute,
@@ -331,8 +335,13 @@ function E2eeConversationRow({
     />
   ) : null;
   const handleNavigate = (event: { preventDefault: () => void }) => {
+    if (active) {
+      event.preventDefault();
+      returnToMessagesInbox(router);
+      return;
+    }
+    rememberInboxChatNavigation(href, replace);
     if (
-      active ||
       !window.matchMedia(PHONE_WAVES_LAYOUT_QUERY).matches ||
       window.location.pathname !== getEncryptedMessagesRoute()
     )

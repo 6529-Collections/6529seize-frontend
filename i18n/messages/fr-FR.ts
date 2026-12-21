@@ -742,9 +742,6 @@ export const FR_FR_MESSAGES = {
   "quickDm.openButtonUnreadAriaLabel":
     "Ouvrir les messages directs rapides, {count} messages non lus",
   "quickDm.openButtonTitle": "Messages directs",
-  "quickDm.placeholderTitle": "Sélectionner une conversation",
-  "quickDm.placeholderBody":
-    "Choisissez une conversation dans la barre latérale pour lire les messages privés et y répondre.",
   "quickDm.listTitle": "Messages",
   "quickDm.chatTitleFallback": "Messages",
   "quickDm.closeAriaLabel": "Fermer les messages directs rapides",

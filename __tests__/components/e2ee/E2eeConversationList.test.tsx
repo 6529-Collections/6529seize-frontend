@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { E2eeRenewalBanner } from "@/components/e2ee/gate/E2eeRenewalBanner";
 import { E2eeConversationListPage } from "@/components/e2ee/list/E2eeConversationListPage";
 import EncryptedMessagesLoading from "@/app/messages/encrypted/loading";
+import { MessagesHeaderContext } from "@/components/layout/MessagesHeaderContext";
 import MessagesWorkspace from "@/components/messages/MessagesWorkspace";
 import { E2eeMessagesSection } from "@/components/e2ee/sidebar/E2eeMessagesSection";
 import { setE2eeChatMuted } from "@/components/e2ee/e2eeMutedChats";
@@ -792,6 +793,25 @@ describe("encrypted conversation list", () => {
       expect(engine.sync).toHaveBeenCalledWith({ recheckInbox: true });
     }
   );
+
+  it("keeps compose in the inbox until the page shell supplies its own compose button", () => {
+    const context = contextFor(createFakeE2eeEngine({ conversations }));
+    const { rerender } = render(
+      <E2eeTestProvider value={context}>
+        <E2eeConversationListPage />
+      </E2eeTestProvider>
+    );
+    expect(screen.getByRole("button", { name: "New message" })).toBeVisible();
+
+    rerender(
+      <MessagesHeaderContext.Provider value>
+        <E2eeTestProvider value={context}>
+          <E2eeConversationListPage />
+        </E2eeTestProvider>
+      </MessagesHeaderContext.Provider>
+    );
+    expect(screen.queryByRole("button", { name: "New message" })).toBeNull();
+  });
 
   it("shows an empty state with a way to start a chat", () => {
     render(

@@ -5,6 +5,7 @@ import { useNavigationHistoryContext } from "@/contexts/NavigationHistoryContext
 import { useWaveInformation } from "@/contexts/WaveInformationContext";
 import {
   getActiveWaveIdFromUrl,
+  getEncryptedConversationIdFromPathname,
   getEncryptedMessagesRoute,
   isEncryptedDevicesPhoneEntry,
   getHomeRoute,
@@ -13,6 +14,7 @@ import {
   getWaveHomeRoute,
   isEncryptedMessagesPathname,
 } from "@/helpers/navigation.helpers";
+import { returnToMessagesInbox } from "@/helpers/messages-chat-history";
 import { closeDropInCurrentUrl } from "@/helpers/waves/close-drop.helpers";
 import { isProfileWavesFeed } from "@/helpers/waves/profile-feed-navigation";
 import { useNativeKeyboard } from "@/hooks/useNativeKeyboard";
@@ -138,6 +140,12 @@ export default function AndroidBackNavigation() {
     if (waveId || isProfileWavesFeed(url.pathname, url.searchParams)) {
       if (myStream) exitActiveWave(isDirectMessage);
       else router.replace(getWaveHomeRoute({ isDirectMessage, isApp: true }));
+      return;
+    }
+    if (getEncryptedConversationIdFromPathname(url.pathname)) {
+      runPhoneChevronBackTransition(getEncryptedMessagesRoute(), () =>
+        returnToMessagesInbox(router)
+      );
       return;
     }
     const parentRoute = getParentRoute(url);
