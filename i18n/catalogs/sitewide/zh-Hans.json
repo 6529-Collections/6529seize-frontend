@@ -7776,7 +7776,7 @@
   "home.mintAllowlist.pill.allowlist": "{phase} · 白名单 {allowlist}x",
   "home.mintAllowlist.pill.mixed": "{phase} · 空投 {airdrop}x · 白名单 {allowlist}x",
   "home.mintAllowlist.unavailable": "暂时不可用。",
-  "home.mintSubscriptions.aboveEligibility": "已申请 {requested} · 可领取 {eligible}",
+  "home.mintSubscriptions.aboveEligibility": "已申请 {requested} · 符合资格 {eligible}",
   "home.mintSubscriptions.action.manage": "管理",
   "home.mintSubscriptions.action.setUp": "设置",
   "home.mintSubscriptions.awarenessLabel": "订阅铸造",
