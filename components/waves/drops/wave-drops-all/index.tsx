@@ -101,6 +101,7 @@ interface WaveDropsAllProps {
   }) => void;
   readonly activeDrop: ActiveDropState | null;
   readonly initialDrop: number | null;
+  readonly initialOffset?: number | undefined;
   readonly initialThreadReply?: DropReplyThreadTarget | null | undefined;
   readonly dividerSerialNo?: number | null | undefined;
   readonly unreadCount?: number | undefined;
@@ -124,6 +125,7 @@ const WaveDropsAllInner: React.FC<WaveDropsAllInnerProps> = ({
   onReply,
   activeDrop,
   initialDrop,
+  initialOffset,
   initialThreadReply,
   markReadEnabled = true,
   unreadCount,
@@ -255,6 +257,7 @@ const WaveDropsAllInner: React.FC<WaveDropsAllInnerProps> = ({
     waveId,
     dropId,
     initialDrop: initialThreadReply?.parentSerialNo ?? initialDrop,
+    initialOffset,
     replyThreadStore,
     waveMessages,
     fetchNextPage,
