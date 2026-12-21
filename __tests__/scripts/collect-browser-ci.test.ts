@@ -63,20 +63,44 @@ function select(
   });
   return outputs;
 }
+const componentFiles = (count: number) =>
+  Array.from({ length: count }, (_, index) => `components/Card${index}.tsx`);
+
 it.each([
-  { files: 99, required: true, shards: 1 },
-  { files: 100, required: true, shards: 4 },
-  { files: 100, required: false, shards: 1 },
+  {
+    change: "99 components",
+    files: componentFiles(99),
+    required: true,
+    shards: 1,
+  },
+  {
+    change: "100 components",
+    files: componentFiles(100),
+    required: true,
+    shards: 4,
+  },
+  {
+    change: "100 components",
+    files: componentFiles(100),
+    required: false,
+    shards: 1,
+  },
+  {
+    change: "one shared namespace",
+    files: ["i18n/namespaces/drop-forge.ts"],
+    required: true,
+    shards: 4,
+  },
+  {
+    change: "one shared namespace",
+    files: ["i18n/namespaces/drop-forge.ts"],
+    required: false,
+    shards: 1,
+  },
 ])(
-  "keeps quality and selects related Jest shards for $files files, required=$required",
+  "keeps quality and selects related Jest shards for $change, required=$required",
   ({ files, required, shards }) => {
-    const outputs = select(
-      Array.from(
-        { length: files },
-        (_, index) => `components/Card${index}.tsx`
-      ),
-      { jest_changed: { required } }
-    );
+    const outputs = select(files, { jest_changed: { required } });
     const { include } = JSON.parse(outputs["app_check_matrix"]!);
     expect(include).toEqual([
       expect.objectContaining({ lane: "quality", relatedShards: shards }),
