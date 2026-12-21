@@ -511,12 +511,18 @@ export const useNavigationHistoryContext =
     return ctx;
   };
 
-export function useWaveProfileReturn(waveId: string | null) {
+export function useWaveProfileReturn(waveId: string | null, ready: boolean) {
   const navigation = useContext(Context);
   const position = navigation?.profileReturn;
+  const matching = position?.waveId === waveId ? position : null;
+  const clear = navigation?.clearProfileReturn;
+  // Consume the visit once the mounted chat has queued its target. The reader
+  // may switch tabs or open a new serial link without leaving this route.
+  useEffect(() => {
+    if (matching && ready) clear?.();
+  }, [matching, ready, clear]);
   return {
-    position: position?.waveId === waveId ? position : null,
+    position: matching,
     remember: navigation?.rememberProfileReturn,
-    clear: navigation?.clearProfileReturn,
   };
 }

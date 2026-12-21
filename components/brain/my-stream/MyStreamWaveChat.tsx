@@ -262,8 +262,9 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
   const ownsWaveRoute =
     manageWaveRoute &&
     getActiveWaveIdFromUrl({ pathname, searchParams }) === wave.id;
-  const { position, remember, clear } = useWaveProfileReturn(
-    ownsWaveRoute && !isDirectMessage ? wave.id : null
+  const { position, remember } = useWaveProfileReturn(
+    ownsWaveRoute && !isDirectMessage ? wave.id : null,
+    !fetchingProfile && viewMode !== "gallery"
   );
   const returnPosition =
     position && (searchParams.has("serialNo") || searchParams.has("divider"))
@@ -347,8 +348,6 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
       return;
     }
 
-    // The list now owns the queued target, just as it does for one-time links.
-    if (position) clear?.();
     const params = new URLSearchParams(searchParams.toString() || "");
     if (!params.has("serialNo") && !params.has("divider")) {
       return;
@@ -387,10 +386,8 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
       ""
     );
   }, [
-    clear,
     fetchingProfile,
     pathname,
-    position,
     requestedDivider,
     requestedScrollTarget,
     searchParams,
