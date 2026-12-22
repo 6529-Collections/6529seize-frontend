@@ -243,6 +243,30 @@ it("selects every core browser lane when their shared workflow changes", () => {
     ],
   });
 });
+it("runs every smoke shard with a separate report and retains any failure", () => {
+  const job = workflow.jobs["core-playwright-checks"]!;
+  const step = job.steps.find(
+    (item) => item.name === "Run small Playwright smoke pack"
+  )!;
+  expect(step.if).toBe("matrix.lane == 'playwright-smoke'");
+  expect(step.env?.["PLAYWRIGHT_READONLY"]).toBe("1");
+  expect(step).not.toHaveProperty("continue-on-error");
+  expect(
+    step.run
+      ?.trim()
+      .split("\n")
+      .map((line) => line.trim())
+  ).toEqual([
+    "failed=0",
+    "for shard in 1 2 3 4; do",
+    'export PLAYWRIGHT_OUTPUT_DIR="test-results/playwright/smoke-$shard"',
+    'export PLAYWRIGHT_HTML_REPORT_DIR="playwright-report/smoke-$shard"',
+    './bin/6529 run test:e2e:smoke --shard="$shard/4" || failed=1',
+    "done",
+    'exit "$failed"',
+  ]);
+});
+
 it("runs the isolated Collect and market specs on both supported browser viewports", () => {
   const job = workflow.jobs["core-playwright-checks"]!;
   const step = job.steps.find(
@@ -277,7 +301,7 @@ it("partitions the full native competition pack across four uniquely identified 
     (item) => item.name === "Run native competition browser regression pack"
   )!;
   expect(step.run).toBe(
-    './bin/6529 run test:e2e:native-competition-sandbox --shard="$NATIVE_COMPETITION_SHARD" --grep-invert="$NATIVE_SHARED_POST_CASE"'
+    './bin/6529 run test:e2e:native-competition-sandbox --shard="$NATIVE_COMPETITION_SHARD" --grep-invert="$NATIVE_SHARED_POST_CASE|$NATIVE_INTERACTION_SPECS"'
   );
   const sharedPost = job.steps.find(
     (item) =>
@@ -309,6 +333,31 @@ it("partitions the full native competition pack across four uniquely identified 
   expect(upload).toHaveProperty(
     "with.name",
     "app-pr-ci-results-${{ matrix.lane }}${{ matrix.shard && format('-{0}', matrix.shard) || '' }}-${{ github.event.pull_request.number || github.run_id }}"
+  );
+});
+
+it("runs both halves of the excluded interaction specs with independent reports even after a competition failure", () => {
+  const job = workflow.jobs["core-playwright-checks"]!;
+  const main = job.steps.find((step) => step.id === "native_competition")!;
+  const interactions = job.steps.find(
+    (step) => step.env?.["NATIVE_INTERACTION_SHARD"]
+  )!;
+  expect(job.env?.["NATIVE_INTERACTION_SPECS"]).toBe(
+    "(android-back|chat-render-budget|mobile-gestures)-sandbox\\.spec\\.ts"
+  );
+  expect(job.steps.indexOf(interactions)).toBeGreaterThan(
+    job.steps.indexOf(main)
+  );
+  expect(interactions.if).toBe(
+    "matrix.lane == 'playwright-native-competition' && (matrix.shard == '1' || matrix.shard == '2') && (success() || steps.native_competition.outcome == 'failure')"
+  );
+  expect(interactions.env).toMatchObject({
+    NATIVE_INTERACTION_SHARD: "${{ matrix.shard }}/2",
+    PLAYWRIGHT_OUTPUT_DIR: "test-results/playwright/native-interactions",
+    PLAYWRIGHT_HTML_REPORT_DIR: "playwright-report/native-interactions",
+  });
+  expect(interactions.run).toBe(
+    './bin/6529 run test:e2e:native-competition-sandbox --shard="$NATIVE_INTERACTION_SHARD" --grep="$NATIVE_INTERACTION_SPECS" --grep-invert="$NATIVE_SHARED_POST_CASE"'
   );
 });
 
