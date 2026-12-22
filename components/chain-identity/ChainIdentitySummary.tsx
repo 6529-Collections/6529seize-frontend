@@ -1,6 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import ButtonLink from "@/components/utils/button/ButtonLink";
+import ProfileControlSection, {
+  CONTROL_BUTTON_CLASS,
+} from "./ProfileControlSection";
 import type { ReactNode } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
@@ -269,19 +273,43 @@ export function ChainRatingSummary({
 }
 
 /** Delegations and the primary address: on the chain, managed in the Delegation Center. */
-export function ChainDelegationsLink() {
+export function ChainDelegationsLink({
+  profileControl = false,
+}: {
+  readonly profileControl?: boolean;
+}) {
   const locale = useBrowserLocale();
+  const id = "chain-identity-delegations";
+  const heading = t(locale, "chainIdentity.delegations.heading");
+  const body = t(locale, "chainIdentity.delegations.body");
+  const label = t(locale, "chainIdentity.delegations.link");
+  const href = "/safe-collecting";
+  if (profileControl) {
+    return (
+      <ProfileControlSection id={id} heading={heading}>
+        <div className="tw-flex tw-flex-1 tw-flex-col tw-items-start tw-rounded-xl tw-bg-iron-950 tw-px-4 tw-py-5 sm:tw-p-7">
+          <p className="tw-mb-6 tw-mt-0 tw-max-w-[48ch] tw-text-pretty tw-text-sm tw-leading-6 tw-text-iron-300">
+            {body}
+          </p>
+          <ButtonLink
+            href={href}
+            variant="secondary"
+            size="md"
+            className={`tw-mt-auto ${CONTROL_BUTTON_CLASS}`}
+          >
+            {label}
+          </ButtonLink>
+        </div>
+      </ProfileControlSection>
+    );
+  }
   return (
-    <ChainSection
-      id="chain-identity-delegations"
-      heading={t(locale, "chainIdentity.delegations.heading")}
-      body={t(locale, "chainIdentity.delegations.body")}
-    >
+    <ChainSection id={id} heading={heading} body={body}>
       <Link
-        href="/safe-collecting"
+        href={href}
         className="hover:tw-text-primary-200 tw-text-sm tw-font-semibold tw-text-primary-300"
       >
-        {t(locale, "chainIdentity.delegations.link")}
+        {label}
       </Link>
     </ChainSection>
   );
