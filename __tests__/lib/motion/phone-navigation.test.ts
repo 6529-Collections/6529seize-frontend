@@ -1,4 +1,5 @@
-import { animate } from "framer-motion";
+import { animate, spring } from "framer-motion";
+import { CONVERSATION_SPRING } from "@/lib/motion/conversation-spring";
 import { createPhoneNavigationMotion } from "@/lib/motion/phone-navigation";
 import { MOTION_SPRINGS } from "@/lib/motion/springs";
 
@@ -79,6 +80,27 @@ function setupAppChat() {
   return { ...layers, tracks };
 }
 
+it("samples the spatial spring every 8 ms until the chat is within 0.1% of its destination", () => {
+  // Pixel rest thresholds would cut a normalized spring short.
+  const generator = spring({
+    ...MOTION_SPRINGS.spatial.default,
+    restDelta: 0.001,
+    restSpeed: 0.01,
+    keyframes: [0, 1],
+  });
+  const samples = [0];
+  for (let ms = 8; ms <= 1000; ms += 8) {
+    const position = generator.next(ms).value;
+    if (position >= 0.999) {
+      samples.push(1);
+      break;
+    }
+    samples.push(Number(position.toFixed(5)));
+  }
+  expect(CONVERSATION_SPRING.samples).toEqual(samples);
+  expect(CONVERSATION_SPRING.duration).toBe((samples.length - 1) * 8);
+});
+
 it("hands the whole chat slide to the browser and releases all three tracks together", () => {
   const { motion, page, destination, tracks } = setupAppChat();
   expect(animate).not.toHaveBeenCalled();
@@ -87,13 +109,13 @@ it("hands the whole chat slide to the browser and releases all three tracks toge
   expect(timing).toMatchObject({ duration: expect.any(Number), fill: "both" });
   expect(calls[1]![1]).toEqual(timing);
   expect(calls[2]![1]).toEqual(timing);
-  expect(frames.transform).toBeInstanceOf(Array);
-  const translations = frames.transform as string[];
+  expect(frames["transform"]).toBeInstanceOf(Array);
+  const translations = frames["transform"] as string[];
   expect(translations.length).toBeGreaterThan(10);
   expect(translations[0]).toBe("translate3d(400px,0,0)");
   expect(translations.at(-1)).toBe("translate3d(0px,0,0)");
-  expect(calls[1]![0].transform).toHaveLength(translations.length);
-  expect(calls[2]![0].opacity).toHaveLength(translations.length);
+  expect(calls[1]![0]["transform"]).toHaveLength(translations.length);
+  expect(calls[2]![0]["opacity"]).toHaveLength(translations.length);
   expect(motion.canCatch()).toBe(true);
   tracks[0]!.track.onfinish?.();
   for (const { track } of tracks) expect(track.cancel).toHaveBeenCalledTimes(1);

@@ -1066,6 +1066,13 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
         exact: true,
       });
       await devices.tap();
+      await expect(page).toHaveURL(
+        (url) =>
+          url.pathname === "/preferences" &&
+          url.searchParams.get("tab") === "security" &&
+          url.searchParams.get("from") === "encrypted-messages",
+        { timeout: E2EE_UI_TIMEOUT_MS }
+      );
       const devicesTitle = page.getByRole("heading", {
         level: 1,
         name: "Devices & security",

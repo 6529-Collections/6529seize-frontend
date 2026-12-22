@@ -1,6 +1,6 @@
 import type { PhoneNavigationMotion } from "./phone-navigation-registry";
 import { animate } from "framer-motion";
-import { sampleConversationSpring } from "./conversation-spring";
+import { CONVERSATION_SPRING } from "./conversation-spring";
 import { MOTION_SPRINGS } from "./springs";
 
 interface PhoneNavigationLayers {
@@ -56,7 +56,7 @@ function animateMessageEntry(
   { page, destination, dim }: PhoneNavigationLayers,
   width: number
 ) {
-  const { samples, duration } = sampleConversationSpring();
+  const { samples, duration } = CONVERSATION_SPRING;
   const timing = { duration, fill: "both" } as const;
   const slide = (element: HTMLElement, from: number, to: number) =>
     element.animate(

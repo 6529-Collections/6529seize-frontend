@@ -56,6 +56,7 @@ function observeNearViewport(
   subscribers.add(listener);
   return () => {
     if (!subscribers.delete(listener) || subscribers.size) return;
+    if (listeners.get(element) !== subscribers) return;
     listeners.delete(element);
     if (listeners.size) {
       observer.unobserve(element);
