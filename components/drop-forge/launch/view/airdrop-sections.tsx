@@ -167,7 +167,9 @@ export function DropForgePhase0AirdropsSection({
           phase0AirdropsLoading ||
           artistAirdropSummary.totalAirdrops <= 0
         }
-        buttonLabel={`Airdrop Artist x${formatInteger(locale, artistAirdropSummary.totalAirdrops)}`}
+        buttonLabel={t(locale, "dropForge.feedback.airdropArtist", {
+          count: formatInteger(locale, artistAirdropSummary.totalAirdrops),
+        })}
         onClick={() =>
           runAirdropWrite({
             entries: artistAirdrops,
@@ -193,7 +195,9 @@ export function DropForgePhase0AirdropsSection({
           phase0AirdropsLoading ||
           teamAirdropSummary.totalAirdrops <= 0
         }
-        buttonLabel={`Airdrop Team x${formatInteger(locale, teamAirdropSummary.totalAirdrops)}`}
+        buttonLabel={t(locale, "dropForge.feedback.airdropTeam", {
+          count: formatInteger(locale, teamAirdropSummary.totalAirdrops),
+        })}
         onClick={() =>
           runAirdropWrite({
             entries: teamAirdrops,
@@ -251,8 +255,10 @@ export function DropForgeSubscriptionAirdropSections({
           : null;
         const buttonLabel =
           section.airdropCount > 0
-            ? `Airdrop Subscriptions x${formatInteger(locale, section.airdropCount)}`
-            : "Airdrop Subscriptions";
+            ? t(locale, "dropForge.feedback.airdropSubscriptions", {
+                count: formatInteger(locale, section.airdropCount),
+              })
+            : t(locale, "dropForge.feedback.subscriptions");
         return (
           <div key={section.phaseKey} className="tw-space-y-5">
             {section.error ? (

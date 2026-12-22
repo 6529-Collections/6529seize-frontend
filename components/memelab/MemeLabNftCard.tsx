@@ -55,8 +55,8 @@ export default function MemeLabNftCard({
           showThumbnail={true}
         />
       </div>
-      <div className="tw-flex tw-min-w-0 tw-flex-col tw-items-center tw-px-2 tw-pb-4 tw-pt-4 tw-text-center md:tw-px-4">
-        <div className="tw-w-full tw-max-w-full tw-text-center tw-text-md tw-font-semibold tw-leading-snug tw-text-iron-50">
+      <div className="tw-flex tw-min-w-0 tw-flex-col tw-items-center tw-px-2 tw-pb-4 tw-pt-4 tw-text-center max-sm:tw-px-[8px] md:tw-px-4">
+        <div className="tw-w-full tw-max-w-full tw-break-words tw-text-center tw-text-md tw-font-semibold tw-leading-snug tw-text-iron-50">
           {nft.name}
         </div>
         <CollectionCardMetadataRow

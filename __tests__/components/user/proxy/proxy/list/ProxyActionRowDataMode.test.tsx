@@ -81,7 +81,7 @@ test("renders labels and statuses", () => {
   expect(screen.getByTestId("credit")).toBeInTheDocument();
   expect(screen.getByTestId("spent")).toBeInTheDocument();
   expect(screen.getByText("time")).toBeInTheDocument();
-  expect(getTimeAgo).toHaveBeenCalledWith(2);
+  expect(getTimeAgo).toHaveBeenCalledWith(2, "en-US");
 });
 
 test("calls setViewMode on credit and end edits", () => {

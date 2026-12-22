@@ -29,6 +29,7 @@ import AboutPrivacyPolicy from "./AboutPrivacyPolicy";
 import AboutSubscriptions from "./AboutSubscriptions";
 import AboutTech from "./tech/AboutTech";
 import AboutTermsOfService from "./AboutTermsOfService";
+import EULAReferenceArticle from "./EULAReferenceArticle";
 import { AboutContentsDropdown } from "./AboutContentsDropdown";
 import AboutDocumentTitle from "./AboutDocumentTitle";
 import {
@@ -148,7 +149,12 @@ function AboutSectionContent({ section }: { readonly section: AboutSection }) {
     case AboutSection.TECH:
       return <AboutTech />;
     case AboutSection.TERMS_OF_SERVICE:
-      return <AboutTermsOfService />;
+      return (
+        <>
+          <AboutTermsOfService />
+          <EULAReferenceArticle />
+        </>
+      );
     case AboutSection.PRIVACY_POLICY:
       return <AboutPrivacyPolicy />;
     case AboutSection.COOKIE_POLICY:

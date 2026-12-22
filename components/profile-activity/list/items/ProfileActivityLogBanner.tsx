@@ -3,22 +3,18 @@ import type {
   ProfileActivityLogBanner1Edit,
   ProfileActivityLogBanner2Edit,
 } from "@/entities/IProfile";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-display";
 import { ProfileActivityLogType } from "@/types/enums";
 import ProfileActivityLogItemAction from "./utils/ProfileActivityLogItemAction";
-
-const TITLE: Record<
-  ProfileActivityLogType.BANNER_1_EDIT | ProfileActivityLogType.BANNER_2_EDIT,
-  string
-> = {
-  [ProfileActivityLogType.BANNER_1_EDIT]: "Banner 1",
-  [ProfileActivityLogType.BANNER_2_EDIT]: "Banner 2",
-};
 
 export default function ProfileActivityLogBanner({
   log,
 }: {
   readonly log: ProfileActivityLogBanner1Edit | ProfileActivityLogBanner2Edit;
 }) {
+  const locale = useBrowserLocale();
   const isAdded = !log.contents.old_value;
 
   return (
@@ -27,7 +23,12 @@ export default function ProfileActivityLogBanner({
       <span
         className={`tw-whitespace-nowrap tw-text-sm tw-font-medium tw-text-iron-300 lg:tw-text-base ${PROFILE_ACTIVITY_BODY}`}
       >
-        {TITLE[log.type]}
+        {t(
+          locale,
+          log.type === ProfileActivityLogType.BANNER_1_EDIT
+            ? "profileDisplay.activity.typeBanner1"
+            : "profileDisplay.activity.typeBanner2"
+        )}
       </span>
       <span className="tw-inline-flex tw-shrink-0 tw-items-center tw-gap-x-1.5">
         {!isAdded && (

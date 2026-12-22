@@ -1,4 +1,16 @@
 {
+  "ratingDisplay.contributors.allRaters": "All raters",
+  "ratingDisplay.contributors.allReceivers": "All receivers",
+  "ratingDisplay.contributors.categoryRater": "{category} rater",
+  "ratingDisplay.contributors.categoryRaters": "{category} raters",
+  "ratingDisplay.contributors.categoryReceiver": "{category} receiver",
+  "ratingDisplay.contributors.categoryReceivers": "{category} receivers",
+  "ratingDisplay.contributors.moreRatersFailed": "Could not load more raters.",
+  "ratingDisplay.contributors.moreReceiversFailed": "Could not load more receivers.",
+  "ratingDisplay.contributors.noRater": "No rater found.",
+  "ratingDisplay.contributors.noRaters": "No raters found.",
+  "ratingDisplay.contributors.noReceiver": "No receiver found.",
+  "ratingDisplay.contributors.noReceivers": "No receivers found.",
   "identityPage.ratings.finalized": "Some ratings only include changes through the last final block.",
   "identityPage.ratings.recentChanges": "Recent Rep and NIC changes may not appear yet.",
   "ratingDisplay.category.totalRepLabel": "Total REP",
@@ -30,5 +42,12 @@
   "ratingDisplay.globalRepCategoryValueForCategory": "Global REP category {value} for {category}",
   "ratingDisplay.repRatingLoadingValue": "Loading {value}",
   "ratingDisplay.repRatingNameWaveLabel": "{name} wave",
-  "ratingDisplay.repValueProfile": "{value} profile"
+  "ratingDisplay.repValueProfile": "{value} profile",
+  "ratingDisplay.category.overviewTab": "Overview",
+  "ratingDisplay.category.profileScope": "Profile REP",
+  "ratingDisplay.category.loadingTab": "Loading {tab}",
+  "ratingDisplay.category.tableCaption": "Global REP category {tab} for {category}",
+  "ratingDisplay.category.waveImage": "{name} wave",
+  "ratingDisplay.category.profileImage": "{name} profile",
+  "ratingDisplay.category.unknownProfile": "Unknown profile"
 }

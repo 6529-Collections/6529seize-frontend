@@ -20,7 +20,8 @@ import { useElectron } from "@/hooks/useElectron";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { useIdentity } from "@/hooks/useIdentity";
 import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { commonApiPost } from "@/services/api/common-api";
 import {
@@ -36,7 +37,6 @@ import {
   type SetupKeyRef,
 } from "./accept-connection-share";
 
-const ACCEPT_CONNECTION_LOCALE = DEFAULT_LOCALE;
 const SETUP_SECRET_PARAM = "device_setup_key";
 const SHARE_CODE_PARAM = "connection_share_code";
 // Query parameters that carry connection credentials.
@@ -159,7 +159,11 @@ function getConnectionFlow({
   return "legacy-desktop";
 }
 
-function getSharedProfileName(profile: SharedProfile, address: string): string {
+function getSharedProfileName(
+  profile: SharedProfile,
+  address: string,
+  locale: SupportedLocale
+): string {
   if (profile?.handle) {
     return profile.handle;
   }
@@ -169,10 +173,7 @@ function getSharedProfileName(profile: SharedProfile, address: string): string {
   if (address) {
     return `${address.slice(0, 6)}…${address.slice(-4)}`;
   }
-  return t(
-    ACCEPT_CONNECTION_LOCALE,
-    "acceptConnection.sharedConnectionFallback"
-  );
+  return t(locale, "acceptConnection.sharedConnectionFallback");
 }
 
 /** Offers a path Home and announces the message when secure setup failed. */
@@ -180,6 +181,7 @@ function HomeLinkCard({
   message,
   isError = false,
 }: Readonly<{ message: string; isError?: boolean }>) {
+  const locale = useBrowserLocale();
   return (
     <div className="tw-rounded-lg tw-bg-white/5 tw-p-6">
       <p
@@ -193,7 +195,7 @@ function HomeLinkCard({
           href="/"
           className="tw-text-sm tw-font-medium tw-text-emerald-400 hover:tw-underline"
         >
-          {t(ACCEPT_CONNECTION_LOCALE, "acceptConnection.home")}
+          {t(locale, "acceptConnection.home")}
         </Link>
       </p>
     </div>
@@ -201,17 +203,15 @@ function HomeLinkCard({
 }
 
 function ConnectionLimitCard() {
+  const locale = useBrowserLocale();
   return (
     <div className="tw-rounded-lg tw-bg-white/5 tw-p-6">
       <p className="tw-text-base tw-font-semibold tw-text-white">
-        {t(ACCEPT_CONNECTION_LOCALE, "acceptConnection.limit.title")}
+        {t(locale, "acceptConnection.limit.title")}
       </p>
       <p className="tw-mt-3 tw-text-sm tw-text-neutral-300">
-        {t(ACCEPT_CONNECTION_LOCALE, "acceptConnection.limit.message", {
-          maxCount: formatInteger(
-            ACCEPT_CONNECTION_LOCALE,
-            MAX_CONNECTED_PROFILES
-          ),
+        {t(locale, "acceptConnection.limit.message", {
+          maxCount: formatInteger(locale, MAX_CONNECTED_PROFILES),
         })}
       </p>
     </div>
@@ -219,10 +219,11 @@ function ConnectionLimitCard() {
 }
 
 function IncomingDevicePermissions() {
+  const locale = useBrowserLocale();
   return (
     <div className="tw-mt-4 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-3 tw-text-sm">
       <p className="tw-mb-2 tw-mt-0 tw-text-iron-400">
-        {t(ACCEPT_CONNECTION_LOCALE, "acceptConnection.incoming.permissions")}
+        {t(locale, "acceptConnection.incoming.permissions")}
       </p>
       <div className="tw-flex tw-items-center tw-gap-2 tw-font-semibold">
         <FontAwesomeIcon
@@ -230,14 +231,14 @@ function IncomingDevicePermissions() {
           aria-hidden="true"
           className="tw-size-4 tw-text-iron-400"
         />
-        {t(ACCEPT_CONNECTION_LOCALE, "e2ee.enroll.signingSection")}
+        {t(locale, "e2ee.enroll.signingSection")}
       </div>
       <div className="tw-mt-1 tw-flex tw-items-center tw-gap-2 tw-font-semibold">
         <LockClosedIcon
           aria-hidden="true"
           className="tw-size-4 tw-text-iron-400"
         />
-        {t(ACCEPT_CONNECTION_LOCALE, "e2ee.enroll.encryptionSection")}
+        {t(locale, "e2ee.enroll.encryptionSection")}
       </div>
     </div>
   );
@@ -254,12 +255,14 @@ function IncomingConnectionCard({
   address: string;
   includesDeviceSetup: boolean;
 }>) {
-  const profileName = getSharedProfileName(profile, address);
+  const locale = useBrowserLocale();
+  const profileName = getSharedProfileName(profile, address, locale);
+  const profileTdh = profile?.tdh ?? 0;
 
   return (
     <section className="tw-rounded-2xl tw-border tw-border-solid tw-border-white/[0.03] tw-bg-iron-950 tw-p-5">
       <h2 className="tw-mb-4 tw-text-sm tw-font-semibold tw-uppercase tw-tracking-wide tw-text-neutral-400">
-        {t(ACCEPT_CONNECTION_LOCALE, "acceptConnection.incoming.title")}
+        {t(locale, "acceptConnection.incoming.title")}
       </h2>
       {profileLoading ? (
         <div className="tw-flex tw-items-center tw-gap-3 tw-py-2">
@@ -293,16 +296,9 @@ function IncomingConnectionCard({
             </div>
             {profile ? (
               <div className="tw-mt-1 tw-truncate tw-text-sm tw-text-neutral-400">
-                {t(
-                  ACCEPT_CONNECTION_LOCALE,
-                  "acceptConnection.incoming.profileStatsLabel",
-                  {
-                    tdh: formatInteger(
-                      ACCEPT_CONNECTION_LOCALE,
-                      profile.tdh ?? 0
-                    ),
-                  }
-                )}
+                {t(locale, "acceptConnection.incoming.profileStatsLabel", {
+                  tdh: formatInteger(locale, profileTdh),
+                })}
               </div>
             ) : null}
             {/* The whole address, so the account the link connects can be checked. */}
@@ -328,24 +324,19 @@ function CurrentProfileNotice({
   acceptingConnection: boolean;
   shouldShow: boolean;
 }>) {
+  const locale = useBrowserLocale();
   const shouldShowNotice =
     shouldShow && Boolean(connectedAddress) && acceptingConnection === false;
   if (shouldShowNotice) {
     return (
       <p className="tw-text-center tw-text-sm tw-text-neutral-400">
-        {t(ACCEPT_CONNECTION_LOCALE, "acceptConnection.currentProfile.prefix")}
+        {t(locale, "acceptConnection.currentProfile.prefix")}
         {connectedProfile?.handle ? (
           <> @{connectedProfile.handle}</>
         ) : null}{" "}
-        {t(
-          ACCEPT_CONNECTION_LOCALE,
-          "acceptConnection.currentProfile.willStayAvailable"
-        )}
+        {t(locale, "acceptConnection.currentProfile.willStayAvailable")}
         <br />
-        {t(
-          ACCEPT_CONNECTION_LOCALE,
-          "acceptConnection.currentProfile.switchAfterAccepting"
-        )}
+        {t(locale, "acceptConnection.currentProfile.switchAfterAccepting")}
       </p>
     );
   }
@@ -364,6 +355,7 @@ function AcceptConnectionButton({
   onAccept: () => void;
   includesDeviceSetup: boolean;
 }>) {
+  const locale = useBrowserLocale();
   const isDisabled = acceptingConnection || disabled;
   const acceptLabel = includesDeviceSetup
     ? "acceptConnection.action.acceptWithSetup"
@@ -381,11 +373,11 @@ function AcceptConnectionButton({
       >
         {acceptingConnection ? (
           <>
-            {t(ACCEPT_CONNECTION_LOCALE, "acceptConnection.action.processing")}{" "}
+            {t(locale, "acceptConnection.action.processing")}{" "}
             <Spinner dimension={18} />
           </>
         ) : (
-          t(ACCEPT_CONNECTION_LOCALE, acceptLabel)
+          t(locale, acceptLabel)
         )}
       </button>
     </div>
@@ -406,6 +398,7 @@ async function acceptLegacyDesktopConnection({
   address,
   token,
   role,
+  locale,
   setToast,
   seizeAcceptConnection,
   routerPush,
@@ -413,6 +406,7 @@ async function acceptLegacyDesktopConnection({
   readonly address: string;
   readonly token: string;
   readonly role: string | undefined;
+  readonly locale: SupportedLocale;
   readonly setToast: SetToast;
   readonly seizeAcceptConnection: (address: string) => void;
   readonly routerPush: (path: string) => void;
@@ -434,10 +428,7 @@ async function acceptLegacyDesktopConnection({
     areEqualAddresses(redeemResponse.address, address);
   if (hasValidRedeemResponse === false) {
     setToast({
-      message: t(
-        ACCEPT_CONNECTION_LOCALE,
-        "acceptConnection.toast.invalidResponse"
-      ),
+      message: t(locale, "acceptConnection.toast.invalidResponse"),
       type: "error",
     });
     return false;
@@ -445,10 +436,7 @@ async function acceptLegacyDesktopConnection({
 
   if (canStoreAnotherWalletAccount(redeemResponse.address) === false) {
     setToast({
-      message: t(
-        ACCEPT_CONNECTION_LOCALE,
-        "acceptConnection.toast.maxProfiles"
-      ),
+      message: t(locale, "acceptConnection.toast.maxProfiles"),
       type: "error",
     });
     return false;
@@ -462,10 +450,7 @@ async function acceptLegacyDesktopConnection({
   );
   if (didPersistJwt === false) {
     setToast({
-      message: t(
-        ACCEPT_CONNECTION_LOCALE,
-        "acceptConnection.toast.persistFailed"
-      ),
+      message: t(locale, "acceptConnection.toast.persistFailed"),
       type: "error",
     });
     return false;
@@ -501,25 +486,21 @@ function ConnectionSharingContent({
   onAccept: () => void;
   includesDeviceSetup: boolean;
 }>) {
+  const locale = useBrowserLocale();
   if (flow === "pending") {
     return null;
   }
 
   if (flow === "unsupported-native-share") {
     return (
-      <HomeLinkCard
-        message={t(ACCEPT_CONNECTION_LOCALE, "acceptConnection.unsupportedWeb")}
-      />
+      <HomeLinkCard message={t(locale, "acceptConnection.unsupportedWeb")} />
     );
   }
 
   if (flow === "unsupported-legacy-desktop") {
     return (
       <HomeLinkCard
-        message={t(
-          ACCEPT_CONNECTION_LOCALE,
-          "acceptConnection.unsupportedLegacyDesktop"
-        )}
+        message={t(locale, "acceptConnection.unsupportedLegacyDesktop")}
       />
     );
   }
@@ -551,12 +532,7 @@ function ConnectionSharingContent({
   }
 
   return (
-    <HomeLinkCard
-      message={t(
-        ACCEPT_CONNECTION_LOCALE,
-        "acceptConnection.missingParameters"
-      )}
-    />
+    <HomeLinkCard message={t(locale, "acceptConnection.missingParameters")} />
   );
 }
 
@@ -564,6 +540,7 @@ function ConnectionSharingContent({
 function AcceptConnectionSharing(
   props: Readonly<AcceptConnectionSharingProps>
 ) {
+  const locale = useBrowserLocale();
   const router = useRouter();
   const { setToast, connectedProfile } = useAuth();
   const { seizeAcceptConnection, address: connectedAddress } =
@@ -591,7 +568,7 @@ function AcceptConnectionSharing(
     initialProfile: null,
   });
 
-  useSetTitle(t(ACCEPT_CONNECTION_LOCALE, "acceptConnection.title"));
+  useSetTitle(t(locale, "acceptConnection.title"));
 
   /** Opens Home after acceptance unless the current link needs recovery. */
   const acceptConnection = async () => {
@@ -603,6 +580,7 @@ function AcceptConnectionSharing(
           setupSecret: props.setupSecret,
           includesDeviceSetup: props.includesDeviceSetup,
           target: shell === "desktop-app" ? "desktop" : "native",
+          locale,
           setToast,
           seizeAcceptConnection,
         });
@@ -614,10 +592,7 @@ function AcceptConnectionSharing(
         }
         if (outcome === "pending-enrollment") {
           setToast({
-            message: t(
-              ACCEPT_CONNECTION_LOCALE,
-              "e2ee.connectionSetup.pending"
-            ),
+            message: t(locale, "e2ee.connectionSetup.pending"),
             type: "info",
           });
         }
@@ -629,6 +604,7 @@ function AcceptConnectionSharing(
           address,
           token,
           role,
+          locale,
           setToast,
           seizeAcceptConnection,
           routerPush: (path) => router.push(path),
@@ -639,10 +615,7 @@ function AcceptConnectionSharing(
       }
     } catch {
       setToast({
-        message: t(
-          ACCEPT_CONNECTION_LOCALE,
-          "acceptConnection.toast.acceptFailed"
-        ),
+        message: t(locale, "acceptConnection.toast.acceptFailed"),
         type: "error",
       });
       setAcceptingConnection(false);
@@ -650,18 +623,18 @@ function AcceptConnectionSharing(
   };
 
   return (
-    <main className="tw-min-h-[100dvh] tw-bg-black">
+    <div className="tw-min-h-[100dvh] tw-bg-black">
       <div className="tw-mx-auto tw-max-w-2xl tw-px-4 tw-pb-8 tw-pt-12 sm:tw-px-6">
         <header className="tw-mb-8">
           <h1 className="tw-text-2xl tw-font-bold tw-text-white">
-            {t(ACCEPT_CONNECTION_LOCALE, "acceptConnection.title")}
+            {t(locale, "acceptConnection.title")}
           </h1>
         </header>
 
         {failedSetupCode === connectionShareCode ? (
           <HomeLinkCard
             isError
-            message={t(ACCEPT_CONNECTION_LOCALE, "e2ee.connectionSetup.failed")}
+            message={t(locale, "e2ee.connectionSetup.failed")}
           />
         ) : (
           <ConnectionSharingContent
@@ -687,7 +660,7 @@ function AcceptConnectionSharing(
           />
         )}
       </div>
-    </main>
+    </div>
   );
 }
 

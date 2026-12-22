@@ -1,7 +1,7 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/nextgen-gallery";
 import { getUnderlineTabClasses } from "@/components/common/underlineTabStyles";
 
@@ -24,11 +24,24 @@ import NextGenCollectionDetails from "./NextGenCollectionDetails";
 import NextGenCollectionHeader from "./NextGenCollectionHeader";
 import NextGenCollectionSlideshow from "./NextGenCollectionSlideshow";
 
+const VIEW_LABELS = {
+  [NextgenCollectionView.OVERVIEW]: "nextgenGallery.collection.overviewTab",
+  [NextgenCollectionView.ABOUT]: "nextgenGallery.token.aboutHeading",
+  [NextgenCollectionView.PROVENANCE]:
+    "nextgenGallery.provenance.provenanceHeading",
+  [NextgenCollectionView.TOP_TRAIT_SETS]:
+    "nextgenGallery.traitSets.listHeading",
+  [NextgenCollectionView.DISPLAY_CENTER]:
+    "nextgenGallery.displayOptions.centerHeading",
+  [NextgenCollectionView.RARITY]: "nextgenGallery.rarityTable.sectionHeading",
+  [NextgenCollectionView.LISTINGS_AND_OFFERS]: "marketDepth.disclosure",
+} satisfies Record<NextgenCollectionView, MessageKey>;
+
 export function printViewButton(
   currentView: NextgenCollectionView,
   v: NextgenCollectionView,
   setView: (v: NextgenCollectionView) => void,
-  label: string = v
+  label?: string
 ) {
   return (
     <NextGenViewButton
@@ -49,8 +62,9 @@ function NextGenViewButton({
   readonly currentView: NextgenCollectionView;
   readonly view: NextgenCollectionView;
   readonly setView: (view: NextgenCollectionView) => void;
-  readonly label: string;
+  readonly label: string | undefined;
 }) {
+  const locale = useBrowserLocale();
   const hasHydrated = useHasHydrated();
   const isCurrent = v === currentView;
 
@@ -62,7 +76,7 @@ function NextGenViewButton({
       aria-current={isCurrent ? "page" : undefined}
       className={`${getUnderlineTabClasses({ active: isCurrent, size: "sm" })} tw-inline-flex tw-min-h-12 tw-items-center tw-justify-center tw-px-1 tw-py-3 sm:tw-text-base`}
     >
-      {label}
+      {label ?? t(locale, VIEW_LABELS[v])}
     </button>
   );
 }

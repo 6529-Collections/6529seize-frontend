@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useContext, useState } from "react";
 import { AuthContext } from "@/components/auth/Auth";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
@@ -40,15 +41,22 @@ export default function UserPageFollowing({
 }
 
 function OwnProfileFollowing({ identityId }: { readonly identityId: string }) {
+  const locale = useBrowserLocale();
   const [isOpen, setIsOpen] = useState(false);
   const countQuery = useFollowingCount(identityId);
   const query = useFollowingList(identityId, isOpen);
-  const title = getFollowersMessage("followers.following.title");
-  let countLabel = getFollowersMessage("followers.following.loadingCount");
+  const title = getFollowersMessage(locale, "followers.following.title");
+  let countLabel = getFollowersMessage(
+    locale,
+    "followers.following.loadingCount"
+  );
   if (countQuery.isError) {
-    countLabel = getFollowersMessage("followers.following.unavailableCount");
+    countLabel = getFollowersMessage(
+      locale,
+      "followers.following.unavailableCount"
+    );
   } else if (countQuery.data !== undefined) {
-    countLabel = formatUserStatsRowInteger(countQuery.data);
+    countLabel = formatUserStatsRowInteger(countQuery.data, locale);
   }
 
   return (
@@ -61,7 +69,7 @@ function OwnProfileFollowing({ identityId }: { readonly identityId: string }) {
         }}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
-        aria-label={getFollowersMessage("followers.following.open", {
+        aria-label={getFollowersMessage(locale, "followers.following.open", {
           count: countLabel,
         })}
         className="tw-min-h-6 tw-cursor-pointer tw-rounded tw-border-none tw-bg-transparent tw-p-0 tw-transition focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-underline"
@@ -94,13 +102,13 @@ function OwnProfileFollowing({ identityId }: { readonly identityId: string }) {
           </ul>
           {query.isFetching && (
             <output className="tw-block tw-p-4 tw-text-center tw-text-iron-400">
-              {getFollowersMessage("followers.following.loading")}
+              {getFollowersMessage(locale, "followers.following.loading")}
             </output>
           )}
           {query.isError && (
             <div className="tw-p-4 tw-text-center">
               <p role="alert" className="tw-text-iron-300">
-                {getFollowersMessage("followers.following.error")}
+                {getFollowersMessage(locale, "followers.following.error")}
               </p>
               <Button
                 variant="secondary"
@@ -115,13 +123,13 @@ function OwnProfileFollowing({ identityId }: { readonly identityId: string }) {
                   }
                 }}
               >
-                {getFollowersMessage("followers.following.retry")}
+                {getFollowersMessage(locale, "followers.following.retry")}
               </Button>
             </div>
           )}
           {!query.isFetching && !query.isError && query.count === 0 && (
             <p className="tw-p-4 tw-text-center tw-text-iron-400">
-              {getFollowersMessage("followers.following.empty")}
+              {getFollowersMessage(locale, "followers.following.empty")}
             </p>
           )}
           {query.hasNextPage && !query.isError && (
@@ -134,7 +142,7 @@ function OwnProfileFollowing({ identityId }: { readonly identityId: string }) {
                   void query.fetchNextPage({ cancelRefetch: false });
                 }}
               >
-                {getFollowersMessage("followers.following.loadMore")}
+                {getFollowersMessage(locale, "followers.following.loadMore")}
               </Button>
               <CommonIntersectionElement
                 onIntersection={query.onBottomIntersection}

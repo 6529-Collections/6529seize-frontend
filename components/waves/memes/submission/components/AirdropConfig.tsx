@@ -2,7 +2,7 @@
 import { formatInteger } from "@/i18n/format";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-art-submission";
 import React, { useCallback, useMemo, useState } from "react";
 import FormSection from "../ui/FormSection";
@@ -43,13 +43,14 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
 
   const getAddressError = useCallback(
     (entryId: string, address: string): string | null => {
-      if (ensErrorStates[entryId]) return "Could not resolve ENS name";
+      if (ensErrorStates[entryId])
+        return t(locale, "waves.artSubmission.payment.ensError");
       if (!address) return null;
       return validateStrictAddress(address)
         ? null
-        : "Invalid address (0x... 42 chars)";
+        : t(locale, "waves.artSubmission.payment.invalidAddress");
     },
-    [ensErrorStates]
+    [ensErrorStates, locale]
   );
 
   const handleAddEntry = useCallback(() => {
@@ -148,22 +149,34 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
         className={`tw-mb-6 tw-flex tw-items-center tw-justify-between tw-gap-x-4 tw-rounded-lg tw-border-solid tw-px-4 tw-py-3 ${getSummaryBarClasses()}`}
       >
         <span className="tw-text-[13px] tw-font-medium tw-text-iron-400">
-          Total allocated:{" "}
-          <span
-            className={`tw-px-0.5 tw-font-bold ${getTotalTextColorClass()}`}
-          >
-            {totalAllocated}
-          </span>{" "}
-          / {AIRDROP_TOTAL}
+          {tRich<React.ReactNode>(
+            locale,
+            "waves.artSubmission.airdrop.totalAllocated",
+            {
+              allocated: (
+                <span
+                  key="allocated"
+                  className={`tw-px-0.5 tw-font-bold ${getTotalTextColorClass()}`}
+                >
+                  {formatInteger(locale, totalAllocated)}
+                </span>
+              ),
+              total: formatInteger(locale, AIRDROP_TOTAL),
+            }
+          )}
         </span>
         {isOverAllocated && (
           <span className="tw-text-[13px] tw-font-semibold tw-text-red">
-            {Math.abs(remaining)} over limit
+            {t(locale, "waves.artSubmission.airdrop.overLimit", {
+              count: formatInteger(locale, Math.abs(remaining)),
+            })}
           </span>
         )}
         {isUnderAllocated && (
           <span className="tw-text-[13px] tw-font-medium tw-text-iron-400">
-            {remaining} remaining
+            {t(locale, "waves.artSubmission.airdrop.remaining", {
+              count: formatInteger(locale, remaining),
+            })}
           </span>
         )}
         {isExactlyAllocated && (
@@ -193,7 +206,10 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
                 <VerifiedEnsAddressInput
                   variant="dark"
                   value={entry.address}
-                  placeholder="0x... or ENS"
+                  placeholder={t(
+                    locale,
+                    "waves.artSubmission.payment.addressHint"
+                  )}
                   onAddressChange={(addr) => handleAddressChange(index, addr)}
                   onLoadingChange={(loading) =>
                     handleLoadingChange(entry.id, loading)

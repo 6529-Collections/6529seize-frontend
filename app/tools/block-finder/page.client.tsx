@@ -117,8 +117,8 @@ export default function BlockFinderClient() {
   } | null>(null);
 
   useEffect(() => {
-    setTitle("Block Finder | Tools");
-  }, [setTitle]);
+    setTitle(t(locale, "pageMetadata.blockFinder.title"));
+  }, [locale, setTitle]);
 
   const onSubmit = async () => {
     setPredictedBlocks(null);

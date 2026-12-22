@@ -112,6 +112,9 @@ export type ReviewbotUsageResult =
   | {
       readonly status: "unavailable";
       readonly message: string;
+      readonly failure:
+        | { readonly kind: "http"; readonly status: number }
+        | { readonly kind: "invalid" | "load" };
     };
 
 type FetchLike = (
@@ -164,6 +167,7 @@ export async function getReviewbotPublicUsageSummary(
     if (!response.ok) {
       return {
         status: "unavailable",
+        failure: { kind: "http", status: response.status },
         message: `6529bot usage data returned HTTP ${response.status}.`,
       };
     }
@@ -173,6 +177,7 @@ export async function getReviewbotPublicUsageSummary(
     if (!parsed.success) {
       return {
         status: "unavailable",
+        failure: { kind: "invalid" },
         message: "6529bot usage data returned an unexpected shape.",
       };
     }
@@ -184,6 +189,7 @@ export async function getReviewbotPublicUsageSummary(
   } catch {
     return {
       status: "unavailable",
+      failure: { kind: "load" },
       message: "6529bot usage data could not be loaded.",
     };
   } finally {

@@ -137,7 +137,7 @@ export function AnotherToken({
               problem === null ? hintId : `${hintId} ${problemId}`
             }
             aria-invalid={problem === "range" ? true : undefined}
-            className="tw-min-h-11 tw-w-36 tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-px-3 tw-text-base tw-tabular-nums tw-text-iron-50 focus-visible:tw-border-primary-400 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+            className="tw-min-h-11 tw-w-36 tw-max-w-full tw-rounded-md tw-border tw-border-solid tw-border-iron-500 tw-bg-iron-950 tw-px-3 tw-text-base tw-tabular-nums tw-text-iron-50 focus-visible:tw-border-primary-400 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
           />
         </div>
         <button type="submit" disabled={busy} className={QUIET_BUTTON}>

@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/wave-discovery-score";
 import {
   LOCAL_DISPLAY_TIME_ZONE,
   withDisplayTimeZone,
@@ -14,8 +15,13 @@ import {
   getWaveRoute,
 } from "@/helpers/navigation.helpers";
 import { parseSeizeWaveLink } from "@/helpers/SeizeLinkParser";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import {
+  formatInteger as formatLocalizedInteger,
+  formatNumber,
+  formatPercent,
+} from "@/i18n/format";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t, type MessageKey } from "@/i18n/messages";
 import {
   ChartBarIcon,
   FireIcon,
@@ -86,66 +92,57 @@ const DEFAULT_FORMULA: ApiWaveScoreFormula = {
 
 const DEFAULT_QUALITY_GATE_THRESHOLD = 25;
 
-const scoreFormatter = new Intl.NumberFormat(undefined, {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
-});
-
-const integerFormatter = new Intl.NumberFormat(undefined, {
-  maximumFractionDigits: 0,
-});
-
-const compactFormatter = new Intl.NumberFormat(undefined, {
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
-
-const percentFormatter = new Intl.NumberFormat(undefined, {
-  style: "percent",
-  maximumFractionDigits: 0,
-});
-
 const DATE_TIME_FORMAT: Intl.DateTimeFormatOptions = {
   dateStyle: "medium",
   timeStyle: "short",
 };
 
-export const formulaSteps: readonly FormulaStep[] = [
-  {
-    label: "Quality",
-    formula:
-      "(creator x 20%) + (poster levels x 20%) + (diversity x 15%) + (subscriptions x 10%) + (REP x 35%)",
-    description:
-      "The durable trust score for evaluating a new wave. This is where TDH-backed Wave REP has the largest explicit weight.",
-    icon: ShieldCheckIcon,
-    toneClasses: "tw-bg-sky-500/10 tw-text-sky-200 tw-ring-sky-400/25",
-  },
-  {
-    label: "Hotness",
-    formula: "(recent trusted activity x 65%) + (quality x 35%)",
-    description:
-      "The momentum score. Recent level-weighted posting helps, but low-quality waves cannot ride activity alone.",
-    icon: FireIcon,
-    toneClasses: "tw-bg-amber-500/10 tw-text-amber-200 tw-ring-amber-400/25",
-  },
-  {
-    label: "Quality Gate",
-    formula: "clamp(quality / 25, 0, 1)",
-    description:
-      "A low-quality wave gets only partial hotness credit when visibility is calculated.",
-    icon: ChartBarIcon,
-    toneClasses:
-      "tw-bg-emerald-500/10 tw-text-emerald-200 tw-ring-emerald-400/25",
-  },
-  {
-    label: "Visibility",
-    formula: "(quality x 65%) + (gated hotness x 35%)",
-    description:
-      "The final discovery score used for balanced wave ordering and visibility tiers.",
-    icon: SparklesIcon,
-    toneClasses: "tw-bg-violet-500/10 tw-text-violet-200 tw-ring-violet-400/25",
-  },
-];
+export function getFormulaSteps(
+  locale: SupportedLocale
+): readonly FormulaStep[] {
+  const creator = t(locale, "waveDiscoveryScore.labels.creatorFactor");
+  const posters = t(locale, "waveDiscoveryScore.labels.posterLevelsFactor");
+  const diversity = t(locale, "waveDiscoveryScore.labels.diversityFactor");
+  const subscriptions = t(
+    locale,
+    "waveDiscoveryScore.labels.subscriptionsFactor"
+  );
+  const recent = t(locale, "waveDiscoveryScore.labels.recentFactor");
+  const quality = t(locale, "waveDiscoveryScore.labels.qualityFactor");
+  const gated = t(locale, "waveDiscoveryScore.labels.gatedFactor");
+  return [
+    {
+      label: t(locale, "waves.score.summary.quality"),
+      formula: `(${creator} x 20%) + (${posters} x 20%) + (${diversity} x 15%) + (${subscriptions} x 10%) + (REP x 35%)`,
+      description: t(locale, "waveDiscoveryScore.labels.qualityExplanation"),
+      icon: ShieldCheckIcon,
+      toneClasses: "tw-bg-sky-500/10 tw-text-sky-200 tw-ring-sky-400/25",
+    },
+    {
+      label: t(locale, "waves.score.summary.hotness"),
+      formula: `(${recent} x 65%) + (${quality} x 35%)`,
+      description: t(locale, "waveDiscoveryScore.labels.hotnessExplanation"),
+      icon: FireIcon,
+      toneClasses: "tw-bg-amber-500/10 tw-text-amber-200 tw-ring-amber-400/25",
+    },
+    {
+      label: t(locale, "waveDiscoveryScore.labels.qualityGateHeading"),
+      formula: `clamp(${quality} / 25, 0, 1)`,
+      description: t(locale, "waveDiscoveryScore.labels.gateExplanation"),
+      icon: ChartBarIcon,
+      toneClasses:
+        "tw-bg-emerald-500/10 tw-text-emerald-200 tw-ring-emerald-400/25",
+    },
+    {
+      label: t(locale, "waves.discoveryScore.results.visibilityLabel"),
+      formula: `(${quality} x 65%) + (${gated} x 35%)`,
+      description: t(locale, "waveDiscoveryScore.labels.visibilityExplanation"),
+      icon: SparklesIcon,
+      toneClasses:
+        "tw-bg-violet-500/10 tw-text-violet-200 tw-ring-violet-400/25",
+    },
+  ];
+}
 
 export function toNumber(value: unknown, fallback = 0): number {
   const numericValue = Number(value);
@@ -160,8 +157,10 @@ export function roundScore(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-export function formatScore(value: unknown): string {
-  return scoreFormatter.format(roundScore(toNumber(value)));
+export function formatScore(value: unknown, locale: SupportedLocale): string {
+  return formatNumber(locale, roundScore(toNumber(value)), {
+    maximumFractionDigits: 2,
+  });
 }
 
 export function getScoreReconciliationMismatches(
@@ -173,50 +172,64 @@ export function getScoreReconciliationMismatches(
   );
 }
 
-export function formatScoreMismatch({
-  label,
-  apiScore,
-  computedScore,
-}: ScoreReconciliationMismatch): string {
-  return `${label}: API ${formatScore(apiScore)}, computed ${formatScore(
-    computedScore
-  )}`;
+export function formatScoreMismatch(
+  { label, apiScore, computedScore }: ScoreReconciliationMismatch,
+  locale: SupportedLocale
+): string {
+  return t(locale, "waveDiscoveryScore.labels.mismatch", {
+    label,
+    api: formatScore(apiScore, locale),
+    computed: formatScore(computedScore, locale),
+  });
 }
 
-export function formatCompact(value: unknown): string {
+export function formatCompact(value: unknown, locale: SupportedLocale): string {
   const numericValue = toNumber(value);
-  if (numericValue > 0) {
-    return `+${compactFormatter.format(numericValue)}`;
-  }
-  return compactFormatter.format(numericValue);
+  return formatNumber(locale, numericValue, {
+    notation: "compact",
+    maximumFractionDigits: 1,
+    signDisplay: numericValue > 0 ? "always" : "auto",
+  });
 }
 
-export function formatInteger(value: unknown): string {
-  return integerFormatter.format(toNumber(value));
+export function formatInteger(value: unknown, locale: SupportedLocale): string {
+  return formatLocalizedInteger(locale, toNumber(value));
 }
 
-export function formatWeight(value: number): string {
-  return percentFormatter.format(value);
+export function formatWeight(value: number, locale: SupportedLocale): string {
+  return formatPercent(locale, value, 0);
+}
+
+export function formatPenalty(value: number, locale: SupportedLocale): string {
+  return formatPercent(locale, roundScore(toNumber(value)) / 100, 2);
 }
 
 export function formatTimestamp(
   timestamp: unknown,
+  locale: SupportedLocale,
   zone: DisplayTimeZone = LOCAL_DISPLAY_TIME_ZONE
 ): string {
   const numericTimestamp = toNumber(timestamp);
   if (numericTimestamp <= 0) {
-    return "Not calculated yet";
+    return t(locale, "waveDiscoveryScore.labels.uncalculated");
   }
   return new Intl.DateTimeFormat(
-    undefined,
+    locale,
     withDisplayTimeZone(zone, DATE_TIME_FORMAT)
   ).format(new Date(numericTimestamp));
 }
 
-export function formatDaysFromMs(value: unknown): string {
+export function formatDaysFromMs(
+  value: unknown,
+  locale: SupportedLocale
+): string {
   const days = toNumber(value) / (24 * 60 * 60 * 1000);
-  const suffix = days === 1 ? "day" : "days";
-  return `${formatScore(days)} ${suffix}`;
+  return formatNumber(locale, roundScore(days), {
+    style: "unit",
+    unit: "day",
+    unitDisplay: "long",
+    maximumFractionDigits: 2,
+  });
 }
 
 function getOptionalFormula(score: ApiWaveScore): ApiWaveScoreFormula | null {
@@ -294,14 +307,17 @@ export function sanitizeReturnTo(
   }
 }
 
-export function getBackLinkLabel(href: string): string {
+export function getBackLinkLabel(
+  href: string,
+  locale: SupportedLocale
+): string {
   if (href.startsWith("/waves/") || href.startsWith("/messages/")) {
-    return t(DEFAULT_LOCALE, "waveScore.navigation.back.wave");
+    return t(locale, "waveScore.navigation.back.wave");
   }
   if (href !== DEFAULT_BACK_HREF) {
-    return t(DEFAULT_LOCALE, "waveScore.navigation.back.previous");
+    return t(locale, "waveScore.navigation.back.previous");
   }
-  return t(DEFAULT_LOCALE, "waveScore.navigation.back.about");
+  return t(locale, "waveScore.navigation.back.about");
 }
 
 export function scrollElementIntoNearestView(
@@ -381,57 +397,63 @@ export function getWaveHref(wave: ApiWave): string {
   });
 }
 
-export function getErrorMessage(error: unknown): string {
+export type CalculatorError =
+  | { readonly message: string }
+  | { readonly key: MessageKey };
+
+export function getCalculatorError(error: unknown): CalculatorError {
   if (typeof error === "string") {
-    return error;
+    return { message: error };
   }
   if (error instanceof Error) {
-    return error.message;
+    return { message: error.message };
   }
-  return "Could not load that wave.";
+  return { key: "waveDiscoveryScore.labels.loadError" };
 }
 
-export function buildQualityRows(score: ApiWaveScore): CalculationRow[] {
+export function buildQualityRows(
+  score: ApiWaveScore,
+  locale: SupportedLocale
+): CalculationRow[] {
   const formula = getFormula(score);
   const weights = formula.quality_component_weights;
   const components = score.components;
 
   return [
     {
-      label: "Creator score",
-      description: "Creator TDH level, log-scaled up to the raw level cap.",
+      label: t(locale, "waveDiscoveryScore.labels.creatorScore"),
+      description: t(locale, "waveDiscoveryScore.labels.creatorDescription"),
       score: toNumber(components.creator_score),
       weight: toNumber(weights.creator_score),
       tone: "tw-bg-sky-500",
     },
     {
-      label: "Poster level weight",
-      description:
-        "Cumulative posts weighted by the TDH level of the people posting.",
+      label: t(locale, "waveDiscoveryScore.labels.posterLevel"),
+      description: t(locale, "waveDiscoveryScore.labels.posterDescription"),
       score: toNumber(components.level_weighted_participation_score),
       weight: toNumber(weights.level_weighted_participation_score),
       tone: "tw-bg-cyan-400",
     },
     {
-      label: "Trusted diversity",
-      description:
-        "Distinct trusted posters, so one account cannot dominate the score.",
+      label: t(locale, "waveDiscoveryScore.labels.diversity"),
+      description: t(locale, "waveDiscoveryScore.labels.diversityDescription"),
       score: toNumber(components.trusted_diversity_score),
       weight: toNumber(weights.trusted_diversity_score),
       tone: "tw-bg-emerald-400",
     },
     {
-      label: "Trusted subscriptions",
-      description:
-        "Trusted subscribers to the wave, including level-weighted subscription strength.",
+      label: t(locale, "waveDiscoveryScore.labels.subscriptions"),
+      description: t(
+        locale,
+        "waveDiscoveryScore.labels.subscriptionsDescription"
+      ),
       score: toNumber(components.trusted_subscription_score),
       weight: toNumber(weights.trusted_subscription_score),
       tone: "tw-bg-teal-400",
     },
     {
-      label: "Wave REP",
-      description:
-        "TDH-credit REP signal for the wave, signed and log-scaled before weighting.",
+      label: t(locale, "rep.categories.wave.metrics.rep"),
+      description: t(locale, "waveDiscoveryScore.labels.repDescription"),
       score: toNumber(components.wave_rep_component_score),
       weight: toNumber(weights.wave_rep_component_score),
       tone: "tw-bg-fuchsia-400",
@@ -447,15 +469,14 @@ export function calculateWeightedTotal(
 
 export function getRepComponentFormula(
   totalRep: number,
-  maxWaveRep: number
+  maxWaveRep: number,
+  locale: SupportedLocale
 ): string {
   if (totalRep === 0) {
     return "50";
   }
 
-  return `50 + sign(${formatInteger(totalRep)}) x 50 x log10(1 + min(abs(${formatInteger(
-    totalRep
-  )}), ${formatInteger(maxWaveRep)})) / log10(1 + ${formatInteger(
-    maxWaveRep
-  )})`;
+  const total = formatInteger(totalRep, locale);
+  const cap = formatInteger(maxWaveRep, locale);
+  return `50 + sign(${total}) x 50 x log10(1 + min(abs(${total}), ${cap})) / log10(1 + ${cap})`;
 }

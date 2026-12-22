@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/distribution-plan-actions";
 import "@/i18n/namespaces/emma";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -155,20 +156,22 @@ export default function BuildPhaseForm({
       </form>
       <Tooltip
         id="build-phase-form-group-name-tooltip"
-        content="Example: Memes"
+        content={t(locale, "emma.phase.example", { value: "Memes" })}
         place="top"
         style={TOOLTIP_STYLES}
       />
       <Tooltip
         id="build-phase-form-description-tooltip"
-        content="Example: Top 250 Memes collectors (ranked by Set Size)"
+        content={t(locale, "distributionPlanActions.collectorsExample")}
         place="top"
         style={TOOLTIP_STYLES}
       />
       <AllowlistToolCommonModalWrapper
         showModal={isConfigModalOpen}
         onClose={handleConfigModalClose}
-        title={`Configure group "${formValues.name}"`}
+        title={t(locale, "distributionPlanActions.configureGroupNamed", {
+          name: formValues.name,
+        })}
         modalSize={AllowlistToolModalSize.X_LARGE}
         showTitle={false}
       >

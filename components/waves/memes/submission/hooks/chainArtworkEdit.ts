@@ -6,7 +6,7 @@ import { useContext } from "react";
 import type { Hex } from "viem";
 import { ChainEntryEditOpenedOn } from "@/components/chain-waves/ChainEntryEditOpenedOn";
 import { chainEntryEditRoute } from "@/components/chain-waves/chainEntryEditRoute";
-import { EDIT_WORDS } from "@/components/chain-waves/chainEntryEditWords";
+import { entryEditWords } from "@/components/chain-waves/chainEntryEditWords";
 import { chainWriteFailure } from "@/components/chain-waves/chainWavesErrorMessage";
 import {
   invalidateChainEntryQueries,
@@ -234,7 +234,13 @@ export function useChainEditCheck(competition: ApiCompetition | null) {
       return null;
     }
     const route = editChainEntry
-      ? await chainEntryEditRoute(queryClient, editTarget.dropId, signerAddress)
+      ? await chainEntryEditRoute(
+          queryClient,
+          editTarget.dropId,
+          signerAddress,
+          undefined,
+          locale
+        )
       : "imported";
     if (route !== "chain" || !editChainEntry) {
       throw waveMovedRefusal(locale);
@@ -245,7 +251,10 @@ export function useChainEditCheck(competition: ApiCompetition | null) {
     const filledFrom =
       openedOn?.dropId === editTarget.dropId ? openedOn.entryId : null;
     if (filledFrom === null) {
-      throw new ChainOperationError("rejected", EDIT_WORDS.fromEntry);
+      throw new ChainOperationError(
+        "rejected",
+        entryEditWords(locale).fromEntry
+      );
     }
     return filledFrom;
   };

@@ -1,7 +1,7 @@
 import "@/i18n/namespaces/drop-forge";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatInteger } from "@/i18n/format";
+import { formatDate, formatInteger } from "@/i18n/format";
 import CircleLoader, {
   CircleLoaderSize,
 } from "@/components/distribution-plan-tool/common/CircleLoader";
@@ -23,10 +23,7 @@ import {
   DropForgeArweaveLinkValue,
   DropForgeExternalUrlFieldValue,
 } from "@/components/drop-forge/launch/view/common";
-import {
-  formatLocalDateTime,
-  formatScheduledLabel,
-} from "@/components/drop-forge/launch/drop-forge-launch-claim-page-client.helpers";
+import { formatLocalDateTime } from "@/components/drop-forge/launch/drop-forge-launch-claim-page-client.helpers";
 import MediaDisplay from "@/components/drops/view/item/content/media/MediaDisplay";
 import { capitalizeEveryWord } from "@/helpers/Helpers";
 import { formatWeiToEth } from "@/helpers/manifold-display-helpers";
@@ -51,7 +48,7 @@ export function DropForgeLaunchClaimArweaveSection({
 }>) {
   const uiLocale = useBrowserLocale();
 
-  const arweaveStatus = getClaimArweaveSectionStatus(claim);
+  const arweaveStatus = getClaimArweaveSectionStatus(claim, uiLocale);
   const hasArweaveLinks = Boolean(
     claim.image_location || claim.animation_location || claim.metadata_location
   );
@@ -105,6 +102,7 @@ export function DropForgeLaunchClaimTimelineRow({
   mintTimeline: LaunchClaimMintTimeline | null;
   headerStatus: LaunchClaimPrimaryStatus;
 }>) {
+  const locale = useBrowserLocale();
   if (!mintTimeline) {
     return null;
   }
@@ -112,7 +110,11 @@ export function DropForgeLaunchClaimTimelineRow({
   return (
     <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2">
       <p className="tw-mb-0 tw-text-lg tw-font-semibold tw-leading-tight tw-text-iron-100 sm:tw-text-xl">
-        Scheduled for {formatScheduledLabel(mintTimeline.instantUtc)}
+        {t(locale, "dropForge.feedback.scheduled", {
+          date: formatDate(locale, mintTimeline.instantUtc, {
+            dateStyle: "full",
+          }),
+        })}
       </p>
       <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
         {headerStatus && (
@@ -265,10 +267,12 @@ export function DropForgeLaunchClaimDetailsSection({
       headerRight={
         <div className="tw-inline-flex tw-flex-wrap tw-items-center tw-gap-2">
           <span className="tw-inline-flex tw-items-center tw-rounded-full tw-bg-iron-700/30 tw-px-3 tw-py-1 tw-text-xs tw-font-medium tw-text-iron-300 tw-ring-1 tw-ring-inset tw-ring-iron-500/40 sm:tw-text-sm">
-            SZN {getClaimSeason(claim) || "—"}
+            {t(locale, "memeCalendar.grid.zoom.szn", {
+              value: getClaimSeason(claim) || "—",
+            })}
           </span>
           <span className="tw-inline-flex tw-items-center tw-rounded-full tw-bg-iron-700/30 tw-px-3 tw-py-1 tw-text-xs tw-font-medium tw-text-iron-300 tw-ring-1 tw-ring-inset tw-ring-iron-500/40 sm:tw-text-sm">
-            Edition Size{" "}
+            {t(locale, "dropForge.feedback.editionSize")}{" "}
             {typeof claim.edition_size === "number"
               ? formatInteger(locale, claim.edition_size)
               : "—"}

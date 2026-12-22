@@ -1,3 +1,4 @@
+import { selectCountKey } from "@/i18n/count-key";
 import DesktopWalletTransactionGate from "@/components/desktop/DesktopWalletTransactionGate";
 import Image from "next/image";
 import RecipientSelector from "@/components/common/RecipientSelector";
@@ -91,9 +92,10 @@ export function FlowTitle({
         <span>
           {translate(
             locale,
-            txs.length === 1
-              ? "transfer.modal.executing.one"
-              : "transfer.modal.executing.many",
+            selectCountKey(locale, txs.length, {
+              one: "transfer.modal.executing.one",
+              other: "transfer.modal.executing.many",
+            }),
             { count: formatInteger(locale, txs.length) }
           )}
         </span>

@@ -557,8 +557,23 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
   }) => {
     await page.setViewportSize({ width: 390, height: 620 });
     await gotoReady(page, "/network");
-    await openGroupFilters(page);
     const filter = page.getByRole("dialog", { name: "Filter Network" });
+    const opener = page.getByRole("button", { name: "Open group filters" });
+    await expect(opener).toBeEnabled();
+    await opener.press("Enter");
+    await expect(filter).toBeFocused();
+    const surface = page
+      .getByRole("dialog", { name: "Filter Network" })
+      .locator(".mobile-wrapper-dialog > div")
+      .filter({
+        has: page.getByRole("heading", { name: "Filter Network" }),
+      });
+    await expect(surface).toBeInViewport();
+    await expect(surface).toHaveCSS("outline-style", "solid");
+    await expect(surface).toHaveCSS("outline-width", "2px");
+    await page.keyboard.press("Escape");
+    await expect(opener).toBeFocused();
+    await openGroupFilters(page);
     const choices = filter.getByRole("group", { name: "Filter Network" });
     const level = filter.getByRole("spinbutton", { name: "Level at least" });
     await choices.getByRole("button", { name: "Level", exact: true }).click();
@@ -961,7 +976,7 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
 
     if (testInfo.project.name === "web-desktop-chromium") {
       const [logoBox, contractBox] = await Promise.all([
-        page.getByAltText("re-memes").boundingBox(),
+        page.getByAltText("ReMemes", { exact: true }).boundingBox(),
         page.getByLabel("Contract", { exact: true }).boundingBox(),
       ]);
       if (!logoBox || !contractBox) {

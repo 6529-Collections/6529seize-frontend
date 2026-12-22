@@ -10,6 +10,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { API_DOCS_BASE_PATH, API_DOCS_PREVIEW_PORT } from "../docs.config.mjs";
 import { docsDir, installDocsDependencies, repoRoot } from "./pnpm.mjs";
+import { prepareDocsLabels } from "./labels.mjs";
 
 /**
  * Usage: 6529 run api-docs:build (check, install, build into `out/`)
@@ -127,6 +128,7 @@ function copyIntoPublic() {
 if (!skipCheck) runCheck();
 installDocsDependencies({ frozen: true });
 copyBrandFiles();
+prepareDocsLabels(repoRoot, docsDir);
 rmSync(outDir, { recursive: true, force: true });
 runNextBuild();
 verifyExport();

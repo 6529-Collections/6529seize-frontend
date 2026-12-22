@@ -1,6 +1,7 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/wave-stream-controls";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-creation-settings";
 import type { ChangeEvent } from "react";
@@ -12,14 +13,6 @@ import VotingSettingBox, {
 import CreateWaveDropdown from "../utils/CreateWaveDropdown";
 
 type ThresholdTimeUnit = "minutes" | "hours";
-
-const THRESHOLD_TIME_UNIT_OPTIONS = [
-  { value: "minutes", label: "Minutes" },
-  { value: "hours", label: "Hours" },
-] as const satisfies ReadonlyArray<{
-  readonly value: ThresholdTimeUnit;
-  readonly label: string;
-}>;
 
 const MINUTE_IN_MS = 60 * 1000;
 const HOUR_IN_MS = 60 * MINUTE_IN_MS;
@@ -144,11 +137,11 @@ export default function CreateWaveVotingThresholdTime({
       helpId={helpId}
       helpText={
         <>
-          Optional. Leave blank to approve as soon as the threshold is reached.
-          Set a time to require the score to stay at or above the threshold.
-          {usesTimeWeightedScore
-            ? " This hold checks the time-weighted score."
-            : null}
+          {t(locale, "waveStreamControls.actions.optionalThreshold")}{" "}
+          {t(locale, "waveStreamControls.actions.holdThreshold")}
+          {usesTimeWeightedScore ? (
+            <> {t(locale, "waveStreamControls.actions.weightedThreshold")}</>
+          ) : null}
         </>
       }
       inputId={inputId}
@@ -176,7 +169,18 @@ export default function CreateWaveVotingThresholdTime({
         />
         <CreateWaveDropdown
           value={unit}
-          options={THRESHOLD_TIME_UNIT_OPTIONS}
+          options={
+            [
+              {
+                value: "minutes",
+                label: t(locale, "waves.create.voting.timeUnit.minutes"),
+              },
+              {
+                value: "hours",
+                label: t(locale, "waves.create.voting.timeUnit.hours"),
+              },
+            ] as const
+          }
           onChange={onUnitChange}
           ariaLabel={t(
             locale,

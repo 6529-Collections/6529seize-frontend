@@ -33,7 +33,7 @@ import {
 } from "@/lib/chain-waves/gateway";
 import { ChainEntryEditOpenedOn } from "./ChainEntryEditOpenedOn";
 import ChainEntryEditedNote from "./ChainEntryEditedNote";
-import { EDIT_WORDS, editPrompt } from "./chainEntryEditWords";
+import { editPrompt, entryEditWords } from "./chainEntryEditWords";
 import { entryEditFormOf } from "./entryEditForm";
 import { useChainViewer } from "./useChainViewer";
 import { useEntryEditMinutes } from "./useEntryEditMinutes";
@@ -145,13 +145,6 @@ type InSubmitGroup = "yes" | "no" | "reading";
 
 /** What holds Edit back, if anything. */
 type EditHold = Exclude<DropShowsLatest, "yes"> | "notInGroup" | "none";
-
-/** Why Edit waits, in its place. */
-const HELD_WORDS: Partial<Record<EditHold, string>> = {
-  behind: EDIT_WORDS.behind,
-  unread: EDIT_WORDS.unread,
-  notInGroup: EDIT_WORDS.notInGroup,
-};
 
 function editHoldOf(
   showsLatest: DropShowsLatest,
@@ -328,7 +321,8 @@ function ChainEntryEditAction({
     return null;
   }
   const close = () => setOpen(false);
-  const held = HELD_WORDS[hold] ?? null;
+  const words = entryEditWords(locale);
+  const held = hold === "none" || hold === "reading" ? null : words[hold];
   return (
     <div className="tw-mt-6 tw-flex tw-flex-col tw-gap-3 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-6">
       {minutesLeft > 0 && hold === "none" && (
@@ -352,7 +346,7 @@ function ChainEntryEditAction({
             setOpen(true);
           }}
         >
-          {EDIT_WORDS.action}
+          {words.action}
         </Button>
       )}
       {refusal !== null && (

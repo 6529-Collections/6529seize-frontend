@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/group-criteria";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/network-browse";
@@ -18,12 +19,12 @@ export default function GroupCreateDirection({
 
   const items: CommonSelectItem<ApiGroupFilterDirection>[] = [
     {
-      label: `${label} to`,
+      label: t(locale, "groupCriteria.direction.to", { metric: label }),
       value: ApiGroupFilterDirection.Sent,
       key: ApiGroupFilterDirection.Sent,
     },
     {
-      label: `${label} from`,
+      label: t(locale, "groupCriteria.direction.from", { metric: label }),
       value: ApiGroupFilterDirection.Received,
       key: ApiGroupFilterDirection.Received,
     },

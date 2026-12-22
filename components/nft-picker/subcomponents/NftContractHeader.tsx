@@ -1,4 +1,7 @@
 "use client";
+import "@/i18n/namespaces/token-picker";
+import { formatNumber } from "@/i18n/format";
+import { tokenCountForm } from "../utils/tokenMessages";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/art-browse";
@@ -67,11 +70,16 @@ export function NftContractHeader({
             <>
               <span className="tw-text-iron-600">&bull;</span>
               <span>
-                {new Intl.NumberFormat("en-US", {
-                  notation: "compact",
-                  compactDisplay: "short",
-                }).format(Number(contract.totalSupply))}{" "}
-                items
+                {t(
+                  locale,
+                  `tokenPicker.collection.items.${tokenCountForm(locale, Number(contract.totalSupply))}`,
+                  {
+                    count: formatNumber(locale, Number(contract.totalSupply), {
+                      notation: "compact",
+                      compactDisplay: "short",
+                    }),
+                  }
+                )}
               </span>
             </>
           )}
@@ -81,8 +89,8 @@ export function NftContractHeader({
               <>
                 <span className="tw-text-iron-600">&bull;</span>
                 <span>
-                  Floor{" "}
-                  {contract.floorPriceEth.toLocaleString(undefined, {
+                  {t(locale, "tokenPicker.collection.floorLabel")}{" "}
+                  {formatNumber(locale, contract.floorPriceEth, {
                     maximumFractionDigits: 3,
                   })}{" "}
                   ETH

@@ -13,17 +13,20 @@ import {
 import type { OnchainTransactionModalStatus } from "@/components/common/OnchainTransactionModal";
 import { MANIFOLD_LAZY_CLAIM_CONTRACT } from "@/constants/constants";
 import type { MintingClaimsProofItem } from "@/generated/models/MintingClaimsProofItem";
-import { areEqualAddresses, fromGWEI } from "@/helpers/Helpers";
+import { areEqualAddresses } from "@/helpers/Helpers";
 import { Time } from "@/helpers/time";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { ManifoldClaim } from "@/hooks/useManifoldClaim";
 import { ManifoldClaimStatus, ManifoldPhase } from "@/hooks/useManifoldClaim";
-import type { SupportedLocale } from "@/i18n/locales";
+import { formatDecimalString, formatInteger } from "@/i18n/format";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/collection-controls";
 import { getMemesMintingProofsByAddress } from "@/services/api/memes-minting-claims-api";
 import { useSeizeConnectContext } from "../auth/SeizeConnectContext";
 import DotLoader from "../dotLoader/DotLoader";
 import Button from "../utils/button/Button";
+import { getDropButtonLabel, mintErrorLabel } from "./ManifoldMintingDisplay";
 import ManifoldMintingConnect from "./ManifoldMintingConnect";
 import { MintSummaryRow } from "./ManifoldMintingRows";
 import type { MintReceipt } from "./ManifoldMintingSuccess";
@@ -35,6 +38,7 @@ import {
 } from "./ManifoldMintingWidget.utils";
 import { useManifoldMintConnectedAction } from "./useManifoldMintConnectedAction";
 import {
+  formatEther,
   isAddress,
   type Abi,
   type Chain,
@@ -501,22 +505,24 @@ export default function ManifoldMintingWidget(
     });
   };
 
+  function displayCount(count: number) {
+    return locale === DEFAULT_LOCALE
+      ? String(count)
+      : formatInteger(locale, count);
+  }
+
   function getButtonText() {
     if (props.claim.status === ManifoldClaimStatus.ACTIVE) {
-      return <>SEIZE {safeMintCount ? `x${safeMintCount}` : "-"}</>;
+      return (
+        <>SEIZE {safeMintCount ? `x${displayCount(safeMintCount)}` : "-"}</>
+      );
     }
 
-    const startDate = Time.seconds(props.claim.startDate);
-    let dateDisplay = startDate.toIsoDateString();
-    if (props.local_timezone) {
-      dateDisplay = startDate.toLocaleDropDateString().toUpperCase();
-    } else if (startDate.toIsoDateString() === Time.now().toIsoDateString()) {
-      dateDisplay = "TODAY";
-    }
-    const timeDisplay = props.local_timezone
-      ? startDate.toLocaleHMString()
-      : startDate.toIsoTimeStringWithoutSeconds();
-    return `DROPS ${dateDisplay} ${timeDisplay ?? ""}`.trim();
+    return getDropButtonLabel(
+      locale,
+      Time.seconds(props.claim.startDate),
+      props.local_timezone
+    );
   }
 
   function printMintCountDropdown(available: number) {
@@ -529,13 +535,13 @@ export default function ManifoldMintingWidget(
         onChange={(e) => setMintCount(normalizeMintCount(e.target.value))}
       >
         <option value="" disabled>
-          Select
+          {t(locale, "common.select")}
         </option>
         {optionsArray.map((i) => {
           const count = i + 1;
           return (
             <option key={count} value={count}>
-              {count}
+              {displayCount(count)}
             </option>
           );
         })}
@@ -561,6 +567,13 @@ export default function ManifoldMintingWidget(
     return ((props.claim.costWei ?? 0n) + feeWei) * BigInt(safeMintCount);
   };
 
+  function displayMintTotal() {
+    const amount = formatEther(getValue());
+    return locale === DEFAULT_LOCALE
+      ? amount
+      : formatDecimalString(locale, amount);
+  }
+
   function printMint(available?: number) {
     return (
       <div className="tw-pt-3">
@@ -569,15 +582,15 @@ export default function ManifoldMintingWidget(
             htmlFor={mintCountControlId}
             className="tw-text-base tw-font-medium tw-text-white"
           >
-            Mint count
+            {t(locale, "collectionControls.mint.count")}
           </label>
           <div className="tw-flex tw-items-center tw-gap-3">
             {available === undefined
               ? printMintCountInput()
               : printMintCountDropdown(available)}
             {safeMintCount > 0 && (
-              <b className="tw-text-white">
-                {fromGWEI(Number(getValue()))} ETH
+              <b className="tw-min-w-0 tw-text-white [overflow-wrap:anywhere]">
+                {displayMintTotal()} ETH
               </b>
             )}
           </div>
@@ -599,7 +612,9 @@ export default function ManifoldMintingWidget(
           </Button>
         </DesktopWalletTransactionGate>
         {mintError && !hasOnchainTransactionError && (
-          <div className="tw-pt-3 tw-text-base tw-text-red">{mintError}</div>
+          <div className="tw-pt-3 tw-text-base tw-text-red">
+            {mintErrorLabel(locale, mintError)}
+          </div>
         )}
       </div>
     );
@@ -618,12 +633,15 @@ export default function ManifoldMintingWidget(
         <div>
           {merkleProofsMints.length == 0 ? (
             <>
-              Fetching Mints <DotLoader />
+              {t(locale, "collectionControls.mint.fetching")} <DotLoader />
             </>
           ) : (
             <div>
-              {printTable("Minted", minted)}
-              {printTable("Available Mints", unminted)}
+              {printTable(t(locale, "nftActivity.actions.mint"), minted)}
+              {printTable(
+                t(locale, "collectionControls.mint.available"),
+                unminted
+              )}
             </div>
           )}
         </div>
@@ -632,8 +650,8 @@ export default function ManifoldMintingWidget(
     );
   }
 
-  function printTable(title: string, value: string | number) {
-    return <MintSummaryRow title={title} value={value} />;
+  function printTable(title: string, value: number) {
+    return <MintSummaryRow title={title} value={displayCount(value)} />;
   }
 
   function printContent() {
@@ -648,13 +666,13 @@ export default function ManifoldMintingWidget(
     }
 
     if (isError) {
-      return <>Error fetching allowlist data</>;
+      return <>{t(locale, "collectionControls.mint.allowlistError")}</>;
     }
 
     if (fetchingMerkle) {
       return (
         <>
-          Fetching allowlist data <DotLoader />
+          {t(locale, "collectionControls.mint.fetchingAllowlist")} <DotLoader />
         </>
       );
     }
@@ -667,9 +685,12 @@ export default function ManifoldMintingWidget(
           <>
             <div className="tw-mt-2">
               {merkleProofs.length > 0 ? (
-                printTable("Allowlist Spots", merkleProofs.length)
+                printTable(
+                  t(locale, "collectionControls.mint.spots"),
+                  merkleProofs.length
+                )
               ) : (
-                <>No spots in current phase for this address</>
+                <>{t(locale, "collectionControls.mint.none")}</>
               )}
             </div>
             {printProofs()}
@@ -696,19 +717,21 @@ export default function ManifoldMintingWidget(
     };
     const getCopyButtonText = () => {
       if (copyStatus === "copied") {
-        return "Copied!";
+        return t(locale, "collectionControls.mint.diagnosticsCopied");
       }
       if (copyStatus === "failed") {
-        return "Copy Failed";
+        return t(locale, "collectionControls.mint.diagnosticsCopyFailed");
       }
-      return "Copy";
+      return t(locale, "common.copy");
     };
 
     return (
       <div className="tw-pt-3">
         <div className="tw-rounded-lg tw-border tw-border-white/15 tw-bg-white/5 tw-p-3 tw-text-xs tw-text-white/80">
           <div className="tw-flex tw-items-center tw-justify-between tw-gap-2">
-            <b className="tw-text-sm tw-text-white">Mint diagnostics</b>
+            <b className="tw-text-sm tw-text-white">
+              {t(locale, "collectionControls.mint.diagnostics")}
+            </b>
             <button
               type="button"
               onClick={onCopyMintDiagnostics}

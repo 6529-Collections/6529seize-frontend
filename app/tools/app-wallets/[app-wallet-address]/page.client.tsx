@@ -4,20 +4,25 @@ import AppWalletComponent from "@/components/app-wallets/AppWallet";
 import { DELEGATION_PAGE_MAIN_CLASS_NAME } from "@/components/delegation/delegation-ui";
 import { useTitle } from "@/contexts/TitleContext";
 import { formatAddress } from "@/helpers/Helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/browser-wallet-network";
 import { useEffect } from "react";
 
 export default function AppWalletPage(props: { readonly address: string }) {
   const { setTitle } = useTitle();
+  const locale = useBrowserLocale();
 
   const address = props.address;
 
   useEffect(() => {
-    setTitle(`${formatAddress(address)} | App Wallets | 6529.io`);
-  }, [address, setTitle]);
+    const section = t(locale, "browserWalletNetwork.appWalletsHeading");
+    setTitle(`${formatAddress(address)} | ${section} | 6529.io`);
+  }, [address, locale, setTitle]);
 
   return (
-    <main className={DELEGATION_PAGE_MAIN_CLASS_NAME}>
+    <div className={DELEGATION_PAGE_MAIN_CLASS_NAME}>
       <AppWalletComponent address={address} />
-    </main>
+    </div>
   );
 }

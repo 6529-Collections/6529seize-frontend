@@ -3,6 +3,10 @@ import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import type { CmsValidationIssueV1 } from "@/lib/profile-cms/protocol/v1";
 
+const MISSING_REFERENCE = "profileCms.builder.issue.missingReference";
+const UNSAFE_URI = "profileCms.builder.issue.unsafeUri";
+const INVALID_ADDRESS = "profileCms.builder.issue.invalidAddress";
+
 const ISSUE_TEXTS = new Map<string, readonly MessageKey[]>([
   ["navigation.target_missing", ["profileCms.builder.issue.navigationTarget"]],
   [
@@ -64,8 +68,31 @@ const ISSUE_TEXTS = new Map<string, readonly MessageKey[]>([
   ["site.navigation_missing", ["profileCms.builder.issue.siteNavigation"]],
   ["page.route_missing", ["profileCms.builder.issue.pageRoute"]],
   ["source_packet.reference_missing", ["profileCms.builder.issue.pageSource"]],
-  ["page.reference_missing", ["profileCms.builder.issue.pageReference"]],
-  ["asset.reference_missing", ["profileCms.builder.issue.assetReference"]],
+  [
+    "page.reference_missing",
+    ["profileCms.builder.issue.pageReference", MISSING_REFERENCE],
+  ],
+  [
+    "asset.reference_missing",
+    ["profileCms.builder.issue.assetReference", MISSING_REFERENCE],
+  ],
+  ["nft_media_profile.reference_missing", [MISSING_REFERENCE]],
+  ["deep_zoom.reference_missing", [MISSING_REFERENCE]],
+  ["room.reference_missing", [MISSING_REFERENCE]],
+  ["navigation.page_missing", [MISSING_REFERENCE]],
+  ["taxonomy.page_missing", [MISSING_REFERENCE]],
+  ["route.target_unsafe_uri", [UNSAFE_URI]],
+  ["page.canonical_url_unsafe_uri", [UNSAFE_URI]],
+  ["asset.unsafe_uri", [UNSAFE_URI]],
+  ["nft_media_profile.metadata_uri_unsafe", [UNSAFE_URI]],
+  ["deep_zoom.tile_uri_unsafe", [UNSAFE_URI]],
+  ["navigation.unsafe_url", [UNSAFE_URI]],
+  ["storage.unsafe_uri", [UNSAFE_URI]],
+  ["block.unsafe_url", [UNSAFE_URI]],
+  ["signature.signer_invalid", [INVALID_ADDRESS]],
+  ["profile.primary_wallet_invalid", [INVALID_ADDRESS]],
+  ["nft_media_profile.contract_invalid", [INVALID_ADDRESS]],
+  ["nft_media_profile.owner_invalid", [INVALID_ADDRESS]],
 ]);
 
 // Keep protocol output intact. Translate only known diagnostics matching both

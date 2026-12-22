@@ -1,3 +1,6 @@
+import type { SupportedLocale } from "@/i18n/locales";
+import { formatInteger, selectPluralCategory } from "@/i18n/format";
+import { t } from "@/i18n/messages";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
 import { ApiProfileProxyActionType } from "@/generated/models/ApiProfileProxyActionType";
@@ -19,13 +22,24 @@ export function canShowPersonalRepContribution(
 }
 
 export function getContributorLabel(
+  locale: SupportedLocale,
   direction: RepDirection,
-  count: number
+  count: number,
+  intent: "count" | "view" = "count"
 ): string {
-  if (direction === "given") {
-    return count === 1 ? "receiver" : "receivers";
-  }
-  return count === 1 ? "rater" : "raters";
+  const category = selectPluralCategory(locale, count);
+  const suffix = category === "one" || category === "few" ? category : "other";
+  const labels =
+    direction === "given"
+      ? ({ count: "receivers", view: "viewReceivers" } as const)
+      : ({ count: "raters", view: "viewRaters" } as const);
+  return t(
+    locale,
+    `user.profile.rep.contributors.${labels[intent]}.${suffix}`,
+    {
+      count: formatInteger(locale, count),
+    }
+  );
 }
 
 export function getCanEditRep({

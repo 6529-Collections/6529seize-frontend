@@ -1,4 +1,7 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages, t } from "@/i18n/messages";
+import { commonApiFetch } from "@/services/api/common-api";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import PushNotificationSettings from "@/components/header/PushNotificationSettings";
@@ -50,10 +53,10 @@ jest.mock("@/components/notifications/stable-device-id", () => ({
   getStableDeviceId: async () => "test-device",
 }));
 jest.mock("@/services/api/common-api", () => ({
-  commonApiFetch: async () => ({
+  commonApiFetch: jest.fn(async () => ({
     identity_subscribed: true,
     subscription_coverage: true,
-  }),
+  })),
   commonApiPut: jest.fn(),
 }));
 jest.mock("@/components/mobile-wrapper-dialog/MobileWrapperDialog", () => ({
@@ -75,6 +78,34 @@ beforeEach(() => {
   mockStorefront.mockReturnValue({ countryCode: "USA", status: "available" });
 });
 
+it("keeps unsaved toggles and purchase restrictions across a language change", async () => {
+  await loadLocaleMessages("es-ES");
+  const user = userEvent.setup();
+  mockRestricted = true;
+  jest.mocked(commonApiFetch).mockClear();
+  render(<PushNotificationSettings isOpen onClose={jest.fn()} />);
+  const follows = await screen.findByLabelText("New Follows");
+  expect(follows).toBeChecked();
+  await user.click(screen.getByText("New Follows"));
+  expect(follows).not.toBeChecked();
+  try {
+    act(() => saveLanguagePreference("es-ES"));
+    const translated = t("es-ES", "interface.pushNewFollows");
+    expect(screen.getByLabelText(translated)).not.toBeChecked();
+    expect(
+      screen.getByRole("button", {
+        name: t("es-ES", "interface.pushSaveChanges"),
+      })
+    ).toBeEnabled();
+    expect(
+      screen.queryByText(t("es-ES", "interface.pushSubscriptionCoverage"))
+    ).not.toBeInTheDocument();
+    expect(commonApiFetch).toHaveBeenCalledTimes(1);
+  } finally {
+    act(() => saveLanguagePreference(null));
+  }
+});
+
 it.each([true, false])(
   "preserves social settings and hides coverage only when restricted=%s",
   async (restricted) => {
@@ -87,7 +118,7 @@ it.each([true, false])(
   }
 );
 
-it.each([
+it.each<[string | null, string, string]>([
   ["USA", "available", "App Store storefront: USA"],
   ["CYP", "available", "App Store storefront: CYP"],
   [null, "loading", "Reading App Store storefront…"],
@@ -98,8 +129,9 @@ it.each([
   async (countryCode, status, label) => {
     mockStorefront.mockReturnValue({ countryCode, status });
     render(<PushNotificationSettings isOpen onClose={jest.fn()} />);
-    expect(screen.getByRole("status")).toHaveTextContent(label);
+    expect(screen.getByText(label)).toHaveRole("status");
     expect(await screen.findByText("New Follows")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(label);
   }
 );
 

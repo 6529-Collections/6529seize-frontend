@@ -1,4 +1,4 @@
-import { EDIT_WORDS } from "@/components/chain-waves/chainEntryEditWords";
+import type { entryEditWords } from "@/components/chain-waves/chainEntryEditWords";
 import type { SelectableIdentityOption } from "@/components/utils/input/profile-search/getSelectableIdentity";
 import type { CreateDropConfig } from "@/entities/IDrop";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
@@ -120,12 +120,14 @@ export function nomineeOf(drop: ApiDrop): SelectableIdentityOption | null {
  * attached files, which stay either way.
  */
 export function KeptMediaChoice({
+  words,
   kept,
   replacing,
   disabled,
   onReplace,
   onKeep,
 }: {
+  readonly words: ReturnType<typeof entryEditWords>;
   readonly kept: ReturnType<typeof keptEntryParts>;
   readonly replacing: boolean;
   readonly disabled: boolean;
@@ -139,7 +141,7 @@ export function KeptMediaChoice({
     <div className="tw-space-y-2 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-p-3">
       {media.length > 0 && (
         <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-          {replacing ? EDIT_WORDS.mediaReplacing : EDIT_WORDS.mediaKept}
+          {replacing ? words.mediaReplacing : words.mediaKept}
         </p>
       )}
       {(shownMedia.length > 0 || files > 0) && (
@@ -152,13 +154,13 @@ export function KeptMediaChoice({
                 rel="noopener noreferrer"
                 className="tw-text-sm tw-text-primary-400"
               >
-                {EDIT_WORDS.mediaLink(item.mime_type)}
+                {words.mediaLink(item.mime_type)}
               </a>
             </li>
           ))}
           {files > 0 && (
             <li className="tw-text-sm tw-text-iron-400">
-              {EDIT_WORDS.filesKept(files)}
+              {words.filesKept(files)}
             </li>
           )}
         </ul>
@@ -170,7 +172,7 @@ export function KeptMediaChoice({
           disabled={disabled}
           onClick={replacing ? onKeep : onReplace}
         >
-          {replacing ? EDIT_WORDS.keepMedia : EDIT_WORDS.replaceMedia}
+          {replacing ? words.keepMedia : words.replaceMedia}
         </button>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -154,6 +155,18 @@ describe("WaveLeaderboardGalleryItem", () => {
     context_profile_context: { rating: 1 },
     author: { handle: "alice" },
   };
+
+  it("localizes the personal vote label and amount together", () => {
+    render(
+      <RouteLanguageContext.Provider value="de-DE">
+        <WaveLeaderboardGalleryItem
+          drop={{ ...drop, context_profile_context: { rating: -12_345 } }}
+          onDropClick={jest.fn()}
+        />
+      </RouteLanguageContext.Provider>
+    );
+    expect(screen.getByTestId("vote-btn")).toHaveTextContent("Du: -12.345 NIC");
+  });
 
   it("labels anonymous authors even without a profile handle", () => {
     render(

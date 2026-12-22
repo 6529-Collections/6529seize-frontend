@@ -10,7 +10,8 @@ import {
   type Hex,
   type PublicClient,
 } from "viem";
-import type { MessageKey } from "@/i18n/messages";
+import { t, type MessageKey } from "@/i18n/messages";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import type { Eip1193Provider } from "@/lib/provenance-core/governance";
 import { isUserRejection } from "@/lib/provenance-governance/wallet";
 import { REGISTRY_RELEASE } from "@/lib/provenance-deploy/build";
@@ -47,44 +48,52 @@ import {
 import type { LoadedCode } from "./BuildStep";
 import { RECEIPT_TIMEOUT_MINUTES, type SendState } from "./DeployStep";
 import { ownerAcceptable, type ChosenNetwork } from "./model";
-import { errorText, tr, type Async } from "./parts";
+import { errorText, type Async } from "./parts";
 import type { ResultValue } from "./ResultStep";
 
 const RECEIPT_TIMEOUT_MS = RECEIPT_TIMEOUT_MINUTES * 60_000;
 
 /** Why a check failed, in words for the visitor; a wrong chain names both chains. */
-function failure(error: unknown, key: MessageKey): string {
+function failure(
+  locale: SupportedLocale,
+  error: unknown,
+  key: MessageKey
+): string {
   if (error instanceof WrongChainError)
-    return tr("provenance.wizard.network.wrongChain", {
+    return t(locale, "provenance.wizard.network.wrongChain", {
       actual: error.actual,
       expected: error.expected,
     });
-  return tr(key, { reason: errorText(error) });
+  return t(locale, key, { reason: errorText(error) });
 }
 
 /** Runs a check and turns its outcome into an `Async` value for the page. */
 export async function settle<T>(
   work: () => Promise<T>,
-  key: MessageKey
+  key: MessageKey,
+  readLocale: () => SupportedLocale = () => DEFAULT_LOCALE
 ): Promise<Async<T>> {
   try {
     return { status: "done", value: await work() };
   } catch (error) {
-    return { status: "error", message: failure(error, key) };
+    return { status: "error", message: failure(readLocale(), error, key) };
   }
 }
 
 /** The message for a typed owner address, or null when it can be checked on chain. */
-export function ownerInputError(text: string): string | null {
+export function ownerInputError(
+  text: string,
+  locale: SupportedLocale = DEFAULT_LOCALE
+): string | null {
   const trimmed = text.trim();
   if (trimmed === "") return null;
   if (!/^0x[0-9a-fA-F]{40}$/u.test(trimmed))
-    return tr("provenance.wizard.owner.invalid");
+    return t(locale, "provenance.wizard.owner.invalid");
   // Strict mode refuses a mixed-case address whose EIP-55 checksum is wrong.
   if (!isAddress(trimmed, { strict: true }))
-    return tr("provenance.wizard.owner.checksum");
+    return t(locale, "provenance.wizard.owner.checksum");
   if (isAddressEqual(trimmed, zeroAddress))
-    return tr("provenance.wizard.owner.zero");
+    return t(locale, "provenance.wizard.owner.zero");
   return null;
 }
 
@@ -236,10 +245,12 @@ interface DeployInput {
   readonly confirmed: boolean;
 }
 
-function changed(reason: MessageKey): SendState {
+function changed(locale: SupportedLocale, reason: MessageKey): SendState {
   return {
     phase: "failed",
-    message: tr("provenance.wizard.deploy.changed", { reason: tr(reason) }),
+    message: t(locale, "provenance.wizard.deploy.changed", {
+      reason: t(locale, reason),
+    }),
   };
 }
 
@@ -249,17 +260,20 @@ function changed(reason: MessageKey): SendState {
  * account in the wallet or a contract at the address, stops the send. Returns the reason to stop,
  * or null when the send may go ahead.
  */
-async function recheck(input: DeployInput): Promise<SendState | null> {
+async function recheck(
+  input: DeployInput,
+  locale: SupportedLocale
+): Promise<SendState | null> {
   const { client, network, owner, predicted, salt, code } = input;
   if (!network.testnet && !input.confirmed)
-    return changed("provenance.wizard.deploy.changedConfirmations");
+    return changed(locale, "provenance.wizard.deploy.changedConfirmations");
   if (input.cost.gasLimit > MAX_DEPLOY_GAS)
-    return changed("provenance.wizard.deploy.changedGas");
+    return changed(locale, "provenance.wizard.deploy.changedGas");
   const net = await checkNetwork(client, network.chainId);
   if (!net.deployerReady)
     return {
       phase: "failed",
-      message: tr("provenance.wizard.network.noDeployer", {
+      message: t(locale, "provenance.wizard.network.noDeployer", {
         network: network.name,
         address: CREATE2_DEPLOYER,
       }),
@@ -270,20 +284,20 @@ async function recheck(input: DeployInput): Promise<SendState | null> {
   )
     return {
       phase: "failed",
-      message: tr("provenance.wizard.build.mismatch", {
+      message: t(locale, "provenance.wizard.build.mismatch", {
         tag: REGISTRY_RELEASE.tag,
       }),
     };
   const ownerNow = await inspectOwner(client, owner);
   if (!ownerAcceptable(ownerNow, network.testnet, input.contractAck))
-    return changed("provenance.wizard.deploy.changedOwner");
+    return changed(locale, "provenance.wizard.deploy.changedOwner");
   const targetNow = await inspectTarget(client, predicted, owner);
   if (targetNow.kind !== "empty")
-    return changed("provenance.wizard.deploy.changedTarget");
+    return changed(locale, "provenance.wizard.deploy.changedTarget");
   if (!isAddressEqual(input.cost.from, input.wallet))
-    return changed("provenance.wizard.deploy.changedAccount");
+    return changed(locale, "provenance.wizard.deploy.changedAccount");
   if (predictAddress(salt, initCodeHash(code.code, owner)) !== predicted)
-    return changed("provenance.wizard.deploy.changedTarget");
+    return changed(locale, "provenance.wizard.deploy.changedTarget");
   return null;
 }
 
@@ -317,11 +331,12 @@ async function awaitReceipt(
  */
 export async function deployRegistry(
   input: DeployInput,
-  report: (state: SendState) => void
+  report: (state: SendState) => void,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): Promise<SendState> {
   try {
     report({ phase: "checking" });
-    const stop = await recheck(input);
+    const stop = await recheck(input, locale);
     if (stop !== null) return stop;
     await switchWalletChain(
       input.provider,
@@ -341,8 +356,8 @@ export async function deployRegistry(
     return {
       phase: "failed",
       message: isUserRejection(error)
-        ? tr("provenance.wizard.deploy.rejected")
-        : failure(error, "provenance.wizard.deploy.error"),
+        ? t(locale, "provenance.wizard.deploy.rejected")
+        : failure(locale, error, "provenance.wizard.deploy.error"),
     };
   }
 }

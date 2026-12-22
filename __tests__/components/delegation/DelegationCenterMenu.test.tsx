@@ -1,5 +1,7 @@
 import { DelegationCenterSection } from "@/types/enums";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { t } from "@/i18n/messages";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { type ComponentProps, type ReactNode } from "react";
 
 jest.mock("next/image", () => ({
@@ -114,6 +116,43 @@ describe("DelegationCenterMenu links", () => {
     mockIsSafeWallet = false;
     mockIsConnected = true;
     mockShowMoveNotice = false;
+  });
+
+  it("switches menu and disconnected wallet instructions in place", async () => {
+    const { default: Menu } =
+      await import("@/components/delegation/DelegationCenterMenu");
+    mockIsConnected = false;
+    const { rerender } = render(<Menu {...props} />);
+    try {
+      act(() => setLanguagePreference("fr-FR"));
+      const nav = screen.getByRole("navigation", {
+        name: t("fr-FR", "safeCollecting.menuLabel"),
+      });
+      fireEvent.click(
+        within(nav).getByRole("button", {
+          name: t("fr-FR", "profileDisplay.headingWalletChecker"),
+        })
+      );
+      expect(props.setActiveSection).toHaveBeenCalledWith(
+        DelegationCenterSection.CHECKER
+      );
+      rerender(
+        <Menu
+          {...props}
+          section={DelegationCenterSection.REGISTER_DELEGATION}
+        />
+      );
+      expect(
+        screen.getByRole("heading", {
+          name: t("fr-FR", "delegationForms.connect.delegation.title"),
+        })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(t("fr-FR", "delegationForms.connect.delegation.body"))
+      ).toBeInTheDocument();
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
   });
 
   it("shows the NFTDelegation notice under a FAQ article's header, not above the menu", async () => {

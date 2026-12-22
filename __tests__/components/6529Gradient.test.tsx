@@ -1,3 +1,4 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import GradientsComponent from "@/components/6529Gradient/6529Gradient";
 import { TitleProvider } from "@/contexts/TitleContext";
 import { fetchAllPages } from "@/services/6529api";
@@ -72,6 +73,31 @@ const renderComponent = () => {
 };
 
 describe("GradientsComponent", () => {
+  it("localizes sorting controls while retaining the sort query and collection name", async () => {
+    render(
+      <RouteLanguageContext.Provider value="fr-FR">
+        <TitleProvider>
+          <GradientsComponent />
+        </TitleProvider>
+      </RouteLanguageContext.Provider>
+    );
+    expect(
+      screen.getByRole("heading", { name: "6529 Gradient" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("group", { name: "Sens du tri" })
+    ).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Trier par ordre décroissant" })
+    );
+    expect(routerReplace).toHaveBeenLastCalledWith(
+      "/6529-gradient?sort=id&sort_dir=desc",
+      { scroll: false }
+    );
+    const links = await screen.findAllByRole("link", { name: /NFT[12]/ });
+    expect(links[0]).toHaveAttribute("href", "/6529-gradient/2");
+  });
+
   it("fetches and displays NFTs then sorts descending", async () => {
     renderComponent();
 

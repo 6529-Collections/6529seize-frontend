@@ -17,10 +17,10 @@ export default async function Page() {
     : await getInitialHomeDrop();
 
   return (
-    <main className="tailwind-scope tw-min-h-screen tw-bg-black">
+    <div className="tailwind-scope tw-min-h-screen tw-bg-black">
       <JsonLdScript data={buildHomePageJsonLd()} />
       <HomePageContent initialDrop={initialDrop} />
-    </main>
+    </div>
   );
 }
 

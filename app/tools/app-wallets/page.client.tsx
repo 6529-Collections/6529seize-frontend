@@ -8,8 +8,8 @@ export default function AppWallets() {
   useSetTitle("App Wallets | Tools");
 
   return (
-    <main className={DELEGATION_PAGE_MAIN_CLASS_NAME}>
+    <div className={DELEGATION_PAGE_MAIN_CLASS_NAME}>
       <AppWalletsComponent />
-    </main>
+    </div>
   );
 }

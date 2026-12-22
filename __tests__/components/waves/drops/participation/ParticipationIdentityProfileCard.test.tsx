@@ -1,4 +1,5 @@
-import React from "react";
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 import { render, screen } from "@testing-library/react";
 
 import ParticipationIdentityProfileCard from "@/components/waves/drops/participation/ParticipationIdentityProfileCard";
@@ -77,6 +78,32 @@ const buildProfile = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe("ParticipationIdentityProfileCard", () => {
+  it("localizes floored stats and positive rates without changing the address", () => {
+    const profile = {
+      ...buildProfile(),
+      chain_id: null,
+      classification: ApiProfileClassification.Pseudonym,
+      sub_classification: null,
+      profile_wave_id: null,
+      handle: null,
+      primary_address: "0x123456",
+      tdh: 15969.99,
+      tdh_rate: 2345.99,
+      cic: -1234.1,
+      rep: 0,
+    };
+    render(
+      <RouteLanguageContext.Provider value="de-DE">
+        <ParticipationIdentityProfileCard profile={profile} />
+      </RouteLanguageContext.Provider>
+    );
+    expect(screen.getByText("0x123456")).toBeInTheDocument();
+    expect(screen.getByText("15.969")).toBeInTheDocument();
+    expect(screen.getByText("+2.345")).toBeInTheDocument();
+    expect(screen.getByText("-1.235")).toBeInTheDocument();
+    expect(screen.getByText("0")).toBeInTheDocument();
+  });
+
   it("removes the secondary address and keeps richer inline profile content", () => {
     render(
       <ParticipationIdentityProfileCard profile={buildProfile() as any} />
@@ -145,18 +172,9 @@ describe("ParticipationIdentityProfileCard", () => {
       return link as HTMLAnchorElement;
     };
 
-    expect(getStatLink("TDH")).toHaveAttribute(
-      "href",
-      "/simo/collected"
-    );
+    expect(getStatLink("TDH")).toHaveAttribute("href", "/simo/collected");
     expect(screen.queryByRole("link", { name: /xTDH/ })).toBeNull();
-    expect(getStatLink("NIC")).toHaveAttribute(
-      "href",
-      "/simo"
-    );
-    expect(getStatLink("Rep")).toHaveAttribute(
-      "href",
-      "/simo"
-    );
+    expect(getStatLink("NIC")).toHaveAttribute("href", "/simo");
+    expect(getStatLink("Rep")).toHaveAttribute("href", "/simo");
   });
 });

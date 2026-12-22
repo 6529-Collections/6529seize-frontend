@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import type { ReactElement, ReactNode } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
@@ -126,10 +127,10 @@ function OwnControlFacts({ read }: { readonly read: IdentityControlRead }) {
     seniors !== null && walletCount !== null
       ? "identityPage.control.noRulesShort"
       : "identityPage.control.noRules";
-  const autoApproveOn =
-    read.devices === 1
-      ? "identityPage.control.autoApproveOn.one"
-      : "identityPage.control.autoApproveOn.other";
+  const autoApproveOn = selectCountKey(locale, read.devices, {
+    one: "identityPage.control.autoApproveOn.one",
+    other: "identityPage.control.autoApproveOn.other",
+  });
   return (
     <>
       <ControlFact
@@ -176,9 +177,11 @@ function OwnControlFacts({ read }: { readonly read: IdentityControlRead }) {
           >
             {t(
               locale,
-              read.devices === 1
-                ? "identityPage.control.devicesCount.one"
-                : "identityPage.control.devicesCount.other",
+              selectCountKey(locale, read.devices, {
+                one: "identityPage.control.devicesCount.one",
+                other: "identityPage.control.devicesCount.other",
+                few: "identityPage.control.devicesCount.few",
+              }),
               { count: formatInteger(locale, read.devices) }
             )}
           </ControlFact>

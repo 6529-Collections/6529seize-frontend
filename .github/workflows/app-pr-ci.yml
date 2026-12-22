@@ -258,8 +258,7 @@ jobs:
             corePlaywrightLanes.push({ lane: "playwright-smoke", label: "Playwright smoke", runner: defaultRunner });
           }
           if (plan.checks.playwright_native_competition?.required) {
-            // Two shards ran 24-28 minutes against the 30-minute limit; four
-            // leave room for slow runners and retries.
+            // Each parallel job runs two consecutive Playwright shards.
             for (const shard of [1, 2, 3, 4]) {
               corePlaywrightLanes.push({ lane: "playwright-native-competition", label: `Native competitions shard ${shard}/4`, runner: defaultRunner, shard });
             }
@@ -324,10 +323,9 @@ jobs:
               label: "Playwright critical shell",
               runner: defaultRunner,
             });
-            // The profile pages pack is the longest critical-shell step. Two
-            // Playwright shards in parallel jobs leave room for a retry.
-            for (const shard of [1, 2]) {
-              corePlaywrightLanes.push({ lane: "playwright-critical-shell-profile", label: `Critical shell profile pages shard ${shard}/2`, runner: defaultRunner, shard });
+            // Each profile job runs three sequential shards on fresh servers.
+            for (const shard of [1, 2, 3, 4]) {
+              corePlaywrightLanes.push({ lane: "playwright-critical-shell-profile", label: `Critical shell profile pages shard ${shard}/4`, runner: defaultRunner, shard });
             }
           }
           if (plan.checks.playwright_museum.required) {
@@ -434,6 +432,7 @@ jobs:
       # These ephemeral dev servers never reuse their compiler disk cache.
       NEXT_DEV_TURBOPACK_FS_CACHE: "0"
       NATIVE_SHARED_POST_CASE: "shared post loads only its surroundings and fills the rest as the reader scrolls down"
+      NATIVE_INTERACTION_SPECS: '(android-back|chat-render-budget|mobile-gestures)-sandbox\.spec\.ts'
       API_ENDPOINT: "https://api.6529.io"
       WS_ENDPOINT: "wss://ws.6529.io"
       ALLOWLIST_API_ENDPOINT: "https://allowlist-api.6529.io"
@@ -500,8 +499,17 @@ jobs:
         if: matrix.lane == 'playwright-smoke'
         env:
           NEXT_DEV_DIST_DIR: ".next-playwright-smoke"
+          NODE_OPTIONS: "--max-old-space-size=4096"
           PLAYWRIGHT_READONLY: "1"
-        run: ./bin/6529 run test:e2e:smoke
+        # Each invocation retires its dev server before compiling the next group.
+        run: |
+          failed=0
+          for shard in 1 2 3 4; do
+            export PLAYWRIGHT_OUTPUT_DIR="test-results/playwright/smoke-$shard"
+            export PLAYWRIGHT_HTML_REPORT_DIR="playwright-report/smoke-$shard"
+            ./bin/6529 run test:e2e:smoke --shard="$shard/4" || failed=1
+          done
+          exit "$failed"
 
       - name: Run composer mention, image validation, send focus, and reply thread browser checks
         if: matrix.lane == 'playwright-smoke' && needs.plan.outputs.composer_browser_required == 'true'
@@ -539,9 +547,36 @@ jobs:
           NEXT_DEV_TURBOPACK_FS_CACHE: "0"
           PLAYWRIGHT_OUTPUT_DIR: "test-results/playwright/native-competition"
           PLAYWRIGHT_HTML_REPORT_DIR: "playwright-report/native-competition"
-          NATIVE_COMPETITION_SHARD: "${{ matrix.shard }}/4"
-        # The isolated case below uses a fresh fixture server after the shards.
-        run: ./bin/6529 run test:e2e:native-competition-sandbox --shard="$NATIVE_COMPETITION_SHARD" --grep-invert="$NATIVE_SHARED_POST_CASE"
+          # Leave space for native route compilation and Chromium on Linux.
+          NODE_OPTIONS: "--max-old-space-size=3072"
+          MALLOC_ARENA_MAX: "2"
+          RAYON_NUM_THREADS: "2"
+          NATIVE_COMPETITION_JOB: "${{ matrix.shard }}"
+        # Restart the fixture server halfway through each job. Keep both reports
+        # and return the first failure even when the second shard passes.
+        run: |
+          last=$((2 * NATIVE_COMPETITION_JOB))
+          first_failure=0
+          for shard in "$((last - 1))" "$last"; do
+            PLAYWRIGHT_OUTPUT_DIR="$PLAYWRIGHT_OUTPUT_DIR/$shard" \
+            PLAYWRIGHT_HTML_REPORT_DIR="$PLAYWRIGHT_HTML_REPORT_DIR/$shard" \
+              ./bin/6529 run test:e2e:native-competition-sandbox --shard="$shard/8" --grep-invert="$NATIVE_SHARED_POST_CASE|$NATIVE_INTERACTION_SPECS" || {
+                status=$?
+                if (( first_failure == 0 )); then first_failure=$status; fi
+              }
+          done
+          exit "$first_failure"
+
+      - name: Run Android Back, chat render budget and gestures with a fresh fixture server
+        if: >-
+          matrix.lane == 'playwright-native-competition' &&
+          (matrix.shard == '1' || matrix.shard == '2') &&
+          (success() || steps.native_competition.outcome == 'failure')
+        env:
+          PLAYWRIGHT_OUTPUT_DIR: "test-results/playwright/native-interactions"
+          PLAYWRIGHT_HTML_REPORT_DIR: "playwright-report/native-interactions"
+          NATIVE_INTERACTION_SHARD: "${{ matrix.shard }}/2"
+        run: ./bin/6529 run test:e2e:native-competition-sandbox --shard="$NATIVE_INTERACTION_SHARD" --grep="$NATIVE_INTERACTION_SPECS" --grep-invert="$NATIVE_SHARED_POST_CASE"
 
       - name: Run shared-post history with a fresh fixture server
         if: >-
@@ -671,15 +706,27 @@ jobs:
           --project=capacitor-ios-sim --project=capacitor-android-sim
           --grep="Network profile Back" --workers=1
 
-      # Each shard boots its own sandbox server; together they run every
-      # profile pages test once on all four projects.
+      # Restart the profile server before it accumulates a full project's routes.
       - name: Run own-profile Following browser regression pack
         if: matrix.lane == 'playwright-critical-shell-profile'
         env:
           PLAYWRIGHT_OUTPUT_DIR: "test-results/playwright/profile-following"
           PLAYWRIGHT_HTML_REPORT_DIR: "playwright-report/profile-following"
-          PROFILE_FOLLOWING_SHARD: "${{ matrix.shard }}/2"
-        run: ./bin/6529 run test:e2e:profile-following-sandbox --shard="$PROFILE_FOLLOWING_SHARD"
+          # Keep space for the browser and native compiler on profile pages.
+          NODE_OPTIONS: "--max-old-space-size=4096"
+          PROFILE_FOLLOWING_JOB: "${{ matrix.shard }}"
+        run: |
+          last=$((3 * PROFILE_FOLLOWING_JOB))
+          first_failure=0
+          for shard in "$((last - 2))" "$((last - 1))" "$last"; do
+            PLAYWRIGHT_OUTPUT_DIR="$PLAYWRIGHT_OUTPUT_DIR/$shard" \
+            PLAYWRIGHT_HTML_REPORT_DIR="$PLAYWRIGHT_HTML_REPORT_DIR/$shard" \
+              ./bin/6529 run test:e2e:profile-following-sandbox --shard="$shard/12" || {
+                status=$?
+                if (( first_failure == 0 )); then first_failure=$status; fi
+              }
+          done
+          exit "$first_failure"
 
       - name: Run subscription status browser regression pack
         if: matrix.lane == 'playwright-subscription-status'
@@ -753,6 +800,24 @@ jobs:
       ASSETS_FROM_S3: "false"
 
     steps:
+      - name: Reserve temporary memory for hosted Museum checks
+        if: runner.environment == 'github-hosted' && runner.os == 'Linux' && startsWith(matrix.lane, 'playwright-museum-')
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          # Only on disposable GitHub VMs, before any checkout. The compiler
+          # and Chromium can exhaust 16 GiB plus the default 3 GiB of swap.
+          # Keep at least 14 GiB free for the checkout, installs and reports.
+          swap_kib=$(awk '/^SwapTotal:/ {print $2}' /proc/meminfo)
+          free_kib=$(df -Pk / | awk 'NR == 2 {print $4}')
+          if (( swap_kib < 6 * 1024 * 1024 && free_kib >= 18 * 1024 * 1024 )); then
+            file=$(sudo -n mktemp /museum-swap.XXXXXXXX)
+            sudo -n dd if=/dev/zero of="$file" bs=1M count=4096 status=none
+            sudo -n mkswap "$file"
+            sudo -n swapon "$file"
+          fi
+          free -m
+
       - name: Checkout code
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
@@ -1858,11 +1923,29 @@ jobs:
           museum_port=3101
           museum_base_url="http://localhost:${museum_port}"
           museum_server_log="test-results/app-pr-ci/museum-server.log"
+          # Next dev otherwise allows half of host RAM for its JS heap.
+          # At 3 GiB Next restarts during the collection render and drops CSS.
+          # Bound native concurrency separately from the JS heap.
+          MALLOC_ARENA_MAX=2 RAYON_NUM_THREADS=2 \
+          NODE_OPTIONS="--max-old-space-size=4096" \
           NEXT_DEV_DIST_DIR=".next-playwright-${MUSEUM_PROJECT}" \
             BASE_ENDPOINT="$museum_base_url" \
             PORT="$museum_port" \
             setsid bash scripts/museum-ci-dev.sh > "$museum_server_log" 2>&1 &
           museum_server_pid="$!"
+          # Stream aggregate diagnostics while the runner is still available.
+          (
+            while kill -0 "$museum_server_pid" 2>/dev/null; do
+              printf 'Museum gate memory (bytes): '
+              for metric in memory.current memory.peak memory.max; do
+                value="$(cat "/sys/fs/cgroup/$metric" 2>/dev/null || echo unavailable)"
+                printf '%s=%s ' "$metric" "$value"
+              done
+              printf '\n'
+              grep -E '^(MemAvailable|SwapFree|SwapTotal):' /proc/meminfo || true
+              sleep 15
+            done
+          ) &
           cleanup_museum_server() {
             if [ -n "$museum_server_pid" ]; then
               local cleanup_exit=0

@@ -5,8 +5,56 @@ import {
   getDropdownOptionStateClasses,
 } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 import { PROFILE_ACTIVITY_TYPE_TO_TEXT } from "@/entities/IProfile";
-import type { ProfileActivityLogType } from "@/types/enums";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
+import { type MessageKey, t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-display";
+import { ProfileActivityLogType } from "@/types/enums";
 import ProfileActivityLogsIcon from "../icons/ProfileActivityLogsIcon";
+
+const typeMessages = {
+  [ProfileActivityLogType.RATING_EDIT]: "profileDisplay.activity.typeRating",
+  [ProfileActivityLogType.HANDLE_EDIT]: "profileDisplay.activity.typeHandle",
+  [ProfileActivityLogType.CLASSIFICATION_EDIT]:
+    "user.profileHeader.edit.classification",
+  [ProfileActivityLogType.SOCIALS_EDIT]:
+    "profileDisplay.activity.typeSocialMediaAccount",
+  [ProfileActivityLogType.NFT_ACCOUNTS_EDIT]: "profileDisplay.nftAccount",
+  [ProfileActivityLogType.CONTACTS_EDIT]: "profileDisplay.activity.typeContact",
+  [ProfileActivityLogType.SOCIAL_VERIFICATION_POST_EDIT]:
+    "profileDisplay.activity.typeSocialMediaVerificationPost",
+  [ProfileActivityLogType.BANNER_1_EDIT]: "profileDisplay.activity.typeBanner1",
+  [ProfileActivityLogType.BANNER_2_EDIT]: "profileDisplay.activity.typeBanner2",
+  [ProfileActivityLogType.PFP_EDIT]:
+    "profileDisplay.activity.typeProfilePicture",
+  [ProfileActivityLogType.PROFILE_ARCHIVED]:
+    "profileDisplay.activity.typeProfileArchived",
+  [ProfileActivityLogType.GENERAL_CIC_STATEMENT_EDIT]: "profileDisplay.about",
+  [ProfileActivityLogType.PROXY_CREATED]:
+    "profileDisplay.activity.typeProxyCreated",
+  [ProfileActivityLogType.PROXY_ACTION_CREATED]:
+    "profileDisplay.activity.typeProxyActionCreated",
+  [ProfileActivityLogType.PROXY_ACTION_STATE_CHANGED]:
+    "profileDisplay.activity.typeProxyActionStateChanged",
+  [ProfileActivityLogType.PROXY_ACTION_CHANGED]:
+    "profileDisplay.activity.typeProxyActionChanged",
+  [ProfileActivityLogType.DROP_COMMENT]:
+    "profileDisplay.activity.typeDropComment",
+  [ProfileActivityLogType.DROP_RATING_EDIT]:
+    "profileDisplay.activity.typeDropRating",
+  [ProfileActivityLogType.DROP_CREATED]:
+    "profileDisplay.activity.typeDropCreated",
+  [ProfileActivityLogType.PROXY_DROP_RATING_EDIT]:
+    "profileDisplay.activity.typeProxyDropRating",
+} as const satisfies Record<ProfileActivityLogType, MessageKey>;
+
+export function getActivityTypeLabel(
+  locale: SupportedLocale,
+  type: ProfileActivityLogType
+) {
+  if (!Object.hasOwn(PROFILE_ACTIVITY_TYPE_TO_TEXT, type)) return "";
+  return t(locale, typeMessages[type]);
+}
 
 export default function ProfileActivityLogsFilterListItem({
   itemType,
@@ -17,6 +65,7 @@ export default function ProfileActivityLogsFilterListItem({
   readonly selectedItems: ProfileActivityLogType[];
   readonly setSelected: (selected: ProfileActivityLogType) => void;
 }) {
+  const locale = useBrowserLocale();
   const isSelected = selectedItems.includes(itemType);
 
   return (
@@ -31,7 +80,7 @@ export default function ProfileActivityLogsFilterListItem({
           <ProfileActivityLogsIcon logType={itemType} />
         </span>
         <span className="tw-min-w-0 tw-flex-1 tw-truncate tw-text-sm tw-font-medium">
-          {PROFILE_ACTIVITY_TYPE_TO_TEXT[itemType]}
+          {getActivityTypeLabel(locale, itemType)}
         </span>
         <span
           className={`tw-inline-flex tw-h-5 tw-w-5 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-ring-1 tw-ring-inset tw-transition-colors tw-duration-150 motion-reduce:tw-transition-none ${

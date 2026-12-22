@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import {
   withDisplayTimeZone,
@@ -204,9 +205,11 @@ export default function MessageSearchResults({
             aria-live="polite"
             aria-label={t(
               locale,
-              visibleResults.length === 1
-                ? "waves.drops.searchModal.results.status.one"
-                : "waves.drops.searchModal.results.status.other",
+              selectCountKey(locale, visibleResults.length, {
+                one: "waves.drops.searchModal.results.status.one",
+                other: "waves.drops.searchModal.results.status.other",
+                few: "waves.drops.searchModal.results.status.few",
+              }),
               {
                 count: formattedResultCount,
                 query: searchCriteriaLabel,
@@ -217,9 +220,11 @@ export default function MessageSearchResults({
             <p className="tw-m-0 tw-text-xs tw-font-medium tw-text-iron-300">
               {t(
                 locale,
-                visibleResults.length === 1
-                  ? "waves.drops.searchModal.results.count.one"
-                  : "waves.drops.searchModal.results.count.other",
+                selectCountKey(locale, visibleResults.length, {
+                  one: "waves.drops.searchModal.results.count.one",
+                  other: "waves.drops.searchModal.results.count.other",
+                  few: "waves.drops.searchModal.results.count.few",
+                }),
                 { count: formattedResultCount }
               )}
             </p>

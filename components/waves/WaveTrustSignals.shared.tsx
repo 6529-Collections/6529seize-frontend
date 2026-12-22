@@ -285,7 +285,7 @@ const getChipClasses = (
     if (variant === "sidebar") {
       summaryClasses = `${summaryClasses} tw-w-[4.75rem]`;
     } else if (isInlineSidebarVariant(variant)) {
-      summaryClasses = `${summaryClasses} tw-min-w-[2.35rem]`;
+      summaryClasses = `${summaryClasses} tw-min-h-6 tw-min-w-[2.35rem]`;
     }
   }
 
@@ -600,11 +600,9 @@ function WaveScoreSummaryPopoverContent({
           {rows.map((row) => (
             <div
               key={row.label}
-              className="tw-grid tw-grid-cols-[minmax(0,1fr)_auto] tw-items-baseline tw-gap-2.5"
+              className="tw-[overflow-wrap:anywhere] tw-grid tw-grid-cols-[minmax(0,1fr)_minmax(0,auto)] tw-items-baseline tw-gap-2.5"
             >
-              <span className="tw-min-w-0 tw-truncate tw-text-iron-500">
-                {row.label}
-              </span>
+              <span className="tw-min-w-0 tw-text-iron-400">{row.label}</span>
               <span className="tw-text-right tw-font-medium tw-tabular-nums tw-text-iron-200">
                 {row.value}
               </span>

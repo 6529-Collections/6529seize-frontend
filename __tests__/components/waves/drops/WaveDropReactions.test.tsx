@@ -1,5 +1,7 @@
 import WaveDropReactions from "@/components/waves/drops/WaveDropReactions";
 import { useAuth } from "@/components/auth/Auth";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { t } from "@/i18n/messages";
 import { QueryKey as AppQueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { useEmoji } from "@/contexts/EmojiContext";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
@@ -1486,6 +1488,30 @@ describe("WaveDropReactions", () => {
     expect(commonApi.commonApiDelete).not.toHaveBeenCalled();
   });
 
+  it("opens reaction details from the keyboard without changing the selection", async () => {
+    mockUseEmoji.mockReturnValue(
+      createEmojiContextValue([], () => ({ skins: [{ native: "👍" }] }))
+    );
+    const drop = createMockDrop({
+      reactions: [
+        {
+          reaction: ":+1:",
+          profiles: [{ id: "1", handle: "alice" }],
+        },
+      ],
+    }) as unknown as ApiDrop;
+    render(<WaveDropReactions drop={drop} />);
+    const chip = screen.getByRole("button", { name: "👍 1" });
+    expect(chip).toHaveAttribute("aria-keyshortcuts", "ArrowDown");
+    fireEvent.keyDown(chip, { key: "ArrowDown", altKey: true });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.keyDown(chip, { key: "ArrowDown" });
+    expect(await screen.findByText("Reactions")).toBeInTheDocument();
+    expect(chip).toHaveAttribute("aria-pressed", "false");
+    expect(commonApi.commonApiPost).not.toHaveBeenCalled();
+    expect(commonApi.commonApiDelete).not.toHaveBeenCalled();
+  });
+
   it("shows the number of additional reactors in the tooltip", async () => {
     mockUseEmoji.mockReturnValue(
       createEmojiContextValue(
@@ -1499,7 +1525,7 @@ describe("WaveDropReactions", () => {
       )
     );
 
-    const { container } = render(
+    const { container, unmount } = render(
       <WaveDropReactions
         drop={
           createMockDrop({
@@ -1529,6 +1555,22 @@ describe("WaveDropReactions", () => {
       expect(moreButton.closest("body")).toBe(document.body);
       expect(container.contains(moreButton)).toBe(false);
     });
+    try {
+      act(() => saveLanguagePreference("ru-RU"));
+      const translated = t("ru-RU", "waveDropControls.reactions.more.few", {
+        count: "2",
+      });
+      expect(
+        await screen.findByRole("button", { name: translated })
+      ).toHaveAttribute("aria-haspopup", "dialog");
+      expect(screen.getByRole("link", { name: "user2" })).toHaveAttribute(
+        "href",
+        "/user2"
+      );
+    } finally {
+      unmount();
+      saveLanguagePreference(null);
+    }
   });
 
   it("opens the details dialog from the additional reactor count", async () => {

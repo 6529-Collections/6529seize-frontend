@@ -123,6 +123,7 @@ function WebSidebarExpandable({
 
       {!collapsed && (
         <div
+          inert={!expanded}
           className={`tw-grid tw-transition-[grid-template-rows] tw-duration-300 tw-ease-out motion-reduce:tw-transition-none ${
             expanded ? "tw-grid-rows-[1fr]" : "tw-grid-rows-[0fr]"
           }`}

@@ -19,6 +19,7 @@ import {
   type FocusEvent,
   type PointerEvent,
 } from "react";
+import { flushSync } from "react-dom";
 import { ArtworkZoomDialog } from "@/components/museum/catalogue/ArtworkZoomDialog";
 import { QUIET_BUTTON } from "@/components/museum/catalogue/styles";
 import { useVerifiedImage } from "@/components/museum/catalogue/verifiedImage";
@@ -49,7 +50,7 @@ const DWELL_MS = 8000;
  */
 const FRAME_HEIGHT = "max(16rem, calc(100svh - 30rem))";
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
-const ICON_BUTTON = `${QUIET_BUTTON} tw-w-11 tw-px-0`;
+const ICON_BUTTON = `${QUIET_BUTTON} tw-w-11 tw-min-w-0 !tw-px-0`;
 
 type Dispatch = ReactDispatch<ShowAction>;
 
@@ -378,7 +379,7 @@ export function HeroSlideshow({
                 );
               })}
             </div>
-            <div className="tw-mt-3 tw-flex tw-min-h-11 tw-items-center tw-justify-between tw-gap-3">
+            <div className="tw-mt-3 tw-flex tw-min-h-11 tw-flex-wrap tw-items-center tw-justify-between tw-gap-3">
               {shownImage === undefined ? (
                 <span />
               ) : (
@@ -402,7 +403,7 @@ export function HeroSlideshow({
                   caption leaves no gap above it. */}
               <AllWorksLink className="tw-mr-auto sm:tw-hidden" />
               {several ? (
-                <div className="tw-flex tw-items-center tw-gap-2">
+                <div className="tw-ml-auto tw-flex tw-max-w-full tw-items-center tw-gap-2">
                   <button
                     type="button"
                     onClick={() => dispatch({ type: "step", direction: -1 })}
@@ -478,7 +479,8 @@ export function HeroSlideshow({
           previewUrl={shownImage.url}
           previewWidth={shownImage.width}
           onClose={() => {
-            setZoomOpen(false);
+            // The modal makes the page inert until React removes it.
+            flushSync(() => setZoomOpen(false));
             zoomTrigger.current?.focus();
           }}
         />

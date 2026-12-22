@@ -2,10 +2,6 @@ import { render, screen } from "@testing-library/react";
 import UserPageRepModifyModalRaterStats from "@/components/user/rep/modify-rep/UserPageRepModifyModalRaterStats";
 import { AuthContext } from "@/components/auth/Auth";
 
-jest.mock("@/helpers/Helpers", () => ({
-  formatNumberWithCommas: (n: number) => `#${n}`,
-}));
-
 jest.mock("next/link", () => ({
   __esModule: true,
   default: ({ href, children }: any) => <a href={href}>{children}</a>,
@@ -28,8 +24,8 @@ describe("UserPageRepModifyModalRaterStats", () => {
 
   it("shows hero credit when no proxy", () => {
     renderComp({ activeProfileProxy: null }, 10);
-    expect(screen.getByText("#10")).toBeInTheDocument();
-    expect(screen.getByText("+/- #2")).toBeInTheDocument();
+    expect(screen.getByText("10")).toBeInTheDocument();
+    expect(screen.getByText("+/- 2")).toBeInTheDocument();
   });
 
   it("shows proxy info and credit", () => {

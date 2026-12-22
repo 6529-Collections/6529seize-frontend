@@ -710,7 +710,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     );
     const header = page
       .getByRole("main")
-      .last()
+      .locator("[data-profile-shell]")
       .locator('section[aria-labelledby="profile-heading"]');
     const follow = header.getByRole("button", {
       name: /^Follow(?: back|ing)?$/,
@@ -970,8 +970,8 @@ test.describe("Profile editing @auth @medium @local-only", () => {
         await page.setViewportSize({ width, height: 1000 });
         const shell = await page
           .getByRole("main")
+          .locator("[data-profile-shell]")
           .filter({ has: mobileStrip })
-          .last()
           .boundingBox();
         const createdBox = await created.boundingBox();
         const recentBox = await recent.boundingBox();
@@ -3033,11 +3033,11 @@ test.describe("Collected personal actions @auth @medium @local-only", () => {
     if (!mobile) await installCollectedTransferWallet(page);
     const summary = page
       .getByRole("main")
-      .last()
+      .locator("[data-profile-shell]")
       .locator('[data-profile-section="Collection summary"]');
     const filters = page
       .getByRole("main")
-      .last()
+      .locator("[data-profile-shell]")
       .locator('[data-profile-section="Filters"]');
     try {
       await finishHostedWalletInitialization(page, () =>
@@ -3045,14 +3045,14 @@ test.describe("Collected personal actions @auth @medium @local-only", () => {
       );
       const metricRow = page
         .getByRole("main")
-        .last()
+        .locator("[data-profile-shell]")
         .locator('[data-profile-section="Collection summary"]')
         .locator('[data-profile-section-anchor="Collection summary"]')
         .locator(":scope > div");
       await expect(
         page
           .getByRole("main")
-          .last()
+          .locator("[data-profile-shell]")
           .locator('[data-profile-section="Collection summary"]')
           .locator('[data-profile-section-anchor="Collection summary"]')
           .locator(":scope > div > *")
@@ -3107,7 +3107,7 @@ test.describe("Collected personal actions @auth @medium @local-only", () => {
       await expect(
         page
           .getByRole("main")
-          .last()
+          .locator("[data-profile-shell]")
           .locator(`[id="${await hide.getAttribute("aria-controls")}"]`)
       ).toBeVisible();
       await activate(hide);
@@ -3156,11 +3156,14 @@ test.describe("Collected personal actions @auth @medium @local-only", () => {
       if (mobile) {
         const scrollRow = page
           .getByRole("main")
-          .last()
+          .locator("[data-profile-shell]")
           .locator('[data-profile-section="Filters"]')
           .locator('[class*="tw-overflow-x-auto"]');
         const bounds = await scrollRow.boundingBox();
-        const shell = await page.getByRole("main").last().boundingBox();
+        const shell = await page
+          .getByRole("main")
+          .locator("[data-profile-shell]")
+          .boundingBox();
         expect(Math.abs(bounds!.x - shell!.x)).toBeLessThanOrEqual(1);
         expect(
           Math.abs(bounds!.x + bounds!.width - shell!.x - shell!.width)

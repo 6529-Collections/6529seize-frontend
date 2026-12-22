@@ -60,6 +60,8 @@ export default function ComponentConfigNextBtn({
         )}
         {showNextBtn && (
           <button
+            aria-busy={isLoading}
+            aria-label={isLoading ? t(locale, "common.nextStep") : undefined}
             disabled={disabled}
             onClick={onNext}
             type="button"

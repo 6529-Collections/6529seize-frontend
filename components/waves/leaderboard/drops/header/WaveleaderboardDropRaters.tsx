@@ -2,7 +2,7 @@ import React from "react";
 import DropLargestVote from "@/components/waves/drop/DropLargestVote";
 import ApprovalDropVoteSummary from "@/components/waves/drops/ApprovalDropVoteSummary";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressing";
 import ParticipationDropVoteDetailsTrigger from "@/components/waves/drops/participation/ratings/ParticipationDropVoteDetailsTrigger";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
@@ -60,7 +60,7 @@ export const WaveLeaderboardDropRaters: React.FC<
       <div className="tw-flex tw-items-center tw-gap-x-2 tw-text-sm tw-leading-5">
         <div className="tw-relative tw-inline-flex tw-items-center tw-gap-x-1.5">
           <span className={`tw-font-medium ${totalVoteClass}`}>
-            {formatNumberWithCommas(totalVote)}
+            {formatVoteNumber(locale, totalVote)}
           </span>
           <DropVoteProgressing
             current={drop.rating}
@@ -84,7 +84,7 @@ export const WaveLeaderboardDropRaters: React.FC<
               {t(locale, "waves.myVotes.yourVotes")}:{" "}
             </span>
             <span className={`tw-font-medium ${userVoteClass}`}>
-              {formatNumberWithCommas(userVote)} {votingLabel}
+              {formatVoteNumber(locale, userVote)} {votingLabel}
             </span>
           </span>
         </div>

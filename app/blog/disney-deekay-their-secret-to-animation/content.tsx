@@ -19,7 +19,7 @@ export const disneyDeekayMigratedWordPressArticle: MigratedWordPressArticleConte
     },
     publishedAt: "2023-02-23T18:30:32+00:00",
     modifiedAt: "2023-03-16T19:43:46+00:00",
-    readingTime: "16 minutes",
+    readingTimeMinutes: 16,
     heroImage: {
       src: "https://dnclu2fna0b2b.cloudfront.net/wp-content/uploads/2023/02/deekay.jpeg",
       alt: "DeeKay animation artwork used as the article image",

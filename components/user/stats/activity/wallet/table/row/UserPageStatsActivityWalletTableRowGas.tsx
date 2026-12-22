@@ -42,15 +42,15 @@ export default function UserPageStatsActivityWalletTableRowGas({
     <dl className="tw-m-0 tw-grid tw-grid-cols-[auto_auto] tw-gap-x-3 tw-gap-y-1 tw-text-sm tw-font-medium">
       <dt className="tw-text-iron-300">{gasLabel}</dt>
       <dd className="tw-m-0 tw-text-right tw-tabular-nums tw-text-iron-100">
-        {formatNumberWithCommasOrDash(+gas.toFixed(5))}
+        {formatNumberWithCommasOrDash(+gas.toFixed(5), locale)}
       </dd>
       <dt className="tw-text-iron-300">{gasGweiLabel}</dt>
       <dd className="tw-m-0 tw-text-right tw-tabular-nums tw-text-iron-100">
-        {formatNumberWithCommasOrDash(gasGwei)}
+        {formatNumberWithCommasOrDash(gasGwei, locale)}
       </dd>
       <dt className="tw-text-iron-300">{gasPriceLabel}</dt>
       <dd className="tw-m-0 tw-text-right tw-tabular-nums tw-text-iron-100">
-        {formatNumberWithCommasOrDash(+gasPriceGwei.toFixed(2))}
+        {formatNumberWithCommasOrDash(+gasPriceGwei.toFixed(2), locale)}
       </dd>
     </dl>
   );

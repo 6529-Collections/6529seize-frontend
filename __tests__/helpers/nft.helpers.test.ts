@@ -13,6 +13,26 @@ import {
 } from "@/helpers/nft.helpers";
 
 describe("nft.helpers", () => {
+  it("localizes media dimensions without rounding or changing animation preference", () => {
+    const metadata = {
+      animation_details: { width: 1920, height: 1080 },
+      image_details: { width: 1234.5, height: 800 },
+    };
+    expect(getImageDimensionsFromMetadata(metadata, "de-DE")).toBe(
+      "1.234,5 x 800"
+    );
+    expect(getAnimationDimensionsFromMetadata(metadata, "de-DE")).toBe(
+      "1.920 x 1.080"
+    );
+    expect(getDimensionsFromMetadata(metadata, "de-DE")).toBe("1.920 x 1.080");
+    expect(
+      getDimensionsFromMetadata(
+        { ...metadata, animation_details: { width: 0, height: 1080 } },
+        "de-DE"
+      )
+    ).toBe("1.234,5 x 800");
+  });
+
   it("prefers animation format when both media types are present", () => {
     const metadata = {
       animation_details: { format: "MP4", width: 1920, height: 1080 },
@@ -59,7 +79,8 @@ describe("nft.helpers", () => {
     expect(
       getNftMimeType({
         image: "https://example.com/489.gif",
-        animation: "ipfs://bafybeichuu5d3jvkrbhs3wafvpvqexvpnm66rhm2uzt4kxucfjzf3xkf64",
+        animation:
+          "ipfs://bafybeichuu5d3jvkrbhs3wafvpvqexvpnm66rhm2uzt4kxucfjzf3xkf64",
         metadata,
       } as any)
     ).toBe("text/html");

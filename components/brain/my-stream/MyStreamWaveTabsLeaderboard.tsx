@@ -1,4 +1,6 @@
 import React from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { BrainView } from "../mobile/brainMobileViews";
@@ -40,6 +42,7 @@ export function WaveLeaderboardTabOptions({
   readonly activeView: BrainView;
   readonly children: (tabs: readonly LeaderboardTabOption[]) => React.ReactNode;
 }) {
+  const locale = useBrowserLocale();
   const { flat, nativeCompetition } = useCompetitionNavigation();
   const {
     voting: { isCompleted: timerCompleted },
@@ -67,12 +70,14 @@ export function WaveLeaderboardTabOptions({
   if (isApproveWave) {
     primaryLabel = approveLabels.approvals;
   } else if (isCompleted) {
-    primaryLabel = "Submissions";
+    primaryLabel = t(locale, "competitions.submissions");
   } else {
-    primaryLabel = "Leaderboard";
+    primaryLabel = t(locale, "competitions.leaderboard");
   }
   const showWinnersTab = isApproveWave || firstDecisionDone;
-  const winnersLabel = isApproveWave ? approveLabels.approved : "Winners";
+  const winnersLabel = isApproveWave
+    ? approveLabels.approved
+    : t(locale, "competitions.decisions");
 
   return children([
     { view: primaryView, label: primaryLabel, active: isPrimaryActive },

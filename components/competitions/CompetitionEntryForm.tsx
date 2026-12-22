@@ -59,8 +59,8 @@ import {
 } from "@/components/chain-waves/useChainEntryWriters";
 import { CreateDropDraftContext } from "@/components/drops/create/CreateDropDraftContext";
 import {
-  EDIT_WORDS,
   editPrompt,
+  entryEditWords,
 } from "@/components/chain-waves/chainEntryEditWords";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import {
@@ -90,7 +90,10 @@ import {
   nomineeOf,
   type CompetitionEntryEdit,
 } from "./CompetitionEntryEdit";
-import { chainStageLabel } from "./CompetitionEntryChainStage";
+import {
+  chainPendingLabel,
+  chainStageLabel,
+} from "./CompetitionEntryChainStage";
 import { competitionSubmissionReceiptKey } from "@/helpers/competition-submission.helpers";
 import { getStructuredApiErrorCode } from "@/services/api/common-api";
 
@@ -128,6 +131,7 @@ export default function CompetitionEntryForm({
     useAuth();
   const viewer = useCompetitionViewer();
   const locale = useBrowserLocale();
+  const words = entryEditWords(locale);
   // Entries move to the 6529 Network: the form stays, sending waits until
   // they open there at the switch-on.
   const entriesPaused = useWavesWritesPaused("entries");
@@ -332,14 +336,14 @@ export default function CompetitionEntryForm({
       // While entries don't go to the 6529 Network no edit can go out:
       // Save says so rather than doing nothing.
       if (edit && !editChainEntry) {
-        throw new ChainOperationError("rejected", EDIT_WORDS.unavailable);
+        throw new ChainOperationError("rejected", words.unavailable);
       }
       // Kept media never let the words that go out past a drop's size limits.
       if (
         edit &&
         !editWithinDropLimits(snapshot, edit.drop, editorStartWords.current)
       ) {
-        throw new ChainOperationError("rejected", EDIT_WORDS.tooLong);
+        throw new ChainOperationError("rejected", words.tooLong);
       }
       // 6529.io keeps hosting the media, so its upload needs the sign-in.
       if (!(await requestAuth()).success) return;
@@ -559,13 +563,13 @@ export default function CompetitionEntryForm({
       aria-describedby={failureDescription}
     >
       <h2 id="native-entry-heading" className="tw-text-lg tw-text-iron-100">
-        {edit ? EDIT_WORDS.title : t(locale, "competitions.submit")}
+        {edit ? words.title : t(locale, "competitions.submit")}
       </h2>
       {edit && (
         <p className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-300">
           {edit.minutesLeft > 0
             ? editPrompt(locale, edit.minutesLeft)
-            : EDIT_WORDS.closed}
+            : words.closed}
         </p>
       )}
       {competition.participation.anonymous_submissions && (
@@ -588,6 +592,7 @@ export default function CompetitionEntryForm({
       />
       {edit && hasKept && (
         <KeptMediaChoice
+          words={words}
           kept={kept}
           replacing={replaceMedia}
           disabled={busy}
@@ -602,7 +607,7 @@ export default function CompetitionEntryForm({
                 initialDrop: editorStart,
                 onChange: () => undefined,
                 onReady: recordEditorStart,
-                label: EDIT_WORDS.textField,
+                label: words.textField,
                 errorId,
                 invalid: false,
                 autoFocus: false,
@@ -749,7 +754,7 @@ export default function CompetitionEntryForm({
       )}
       {chainPending !== null && (
         <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-300">
-          {chainPending}
+          {chainPendingLabel(locale, chainPending, edit !== undefined)}
         </p>
       )}
       {!canSubmitEntry && (
@@ -772,7 +777,7 @@ export default function CompetitionEntryForm({
           }}
         >
           {busy && t(locale, "competitions.saving")}
-          {!busy && (edit ? EDIT_WORDS.save : t(locale, "competitions.submit"))}
+          {!busy && (edit ? words.save : t(locale, "competitions.submit"))}
         </button>
         <button
           type="button"

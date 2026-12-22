@@ -122,14 +122,13 @@ function PublicMintChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
     const date = new Date(day.start * 1000);
     const dayOfMonth = date.getUTCDate();
     if (dayOfMonth !== 1 && dayOfMonth !== 15) return [];
+    const showYear = dayOfMonth === 1 && date.getUTCMonth() === 0;
     return [
       {
         at: index + 0.5,
-        label: shortDay(
-          day.start,
-          dayOfMonth === 1 && date.getUTCMonth() === 0
-        ),
-        phone: dayOfMonth === 1,
+        label: shortDay(day.start, showYear),
+        ...(showYear ? { compactLabel: shortDay(day.start) } : {}),
+        ...(dayOfMonth === 15 ? { showFrom: "fortnight" as const } : {}),
       },
     ];
   });
@@ -220,10 +219,9 @@ function ReservedChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
   const axis: AxisLabel[] = januaries.map((index) => ({
     at: index,
     label: yearOf(months[index]!.start),
-    phone: true,
   }));
   if ((januaries[0] ?? months.length) >= 4) {
-    axis.unshift({ at: 0, label: yearOf(first.start), phone: true });
+    axis.unshift({ at: 0, label: yearOf(first.start) });
   }
   const heading = t(locale, "museum.squiggle.numbers.mints.reserved.heading");
   return (
@@ -249,7 +247,12 @@ function ReservedChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
           peak: figure(peak.count),
         })}
         columns={columns}
-        axis={axis}
+        axis={axis.map((tick, index) => ({
+          ...tick,
+          ...(index > 0 && index < axis.length - 1
+            ? { showFrom: "secondary" as const }
+            : {}),
+        }))}
       />
       <ChartTable
         name={heading}
@@ -281,7 +284,7 @@ function TypeSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
       ) : (
         <Link
           href={squiggleRoutes.token(type.example.tokenId)}
-          className={`tw-block tw-no-underline ${FOCUS_RING}`}
+          className={`tw-block tw-w-[4.5rem] tw-max-w-full tw-no-underline ${FOCUS_RING}`}
         >
           <SquiggleImage
             hash={type.example.hash}
@@ -311,7 +314,7 @@ function TypeSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
           })}
         </Line>
       </div>
-      <BarList items={items} layout="stacked" valueRoom="7.5rem" />
+      <BarList items={items} layout="stacked" />
       <Note>{t(locale, "museum.squiggle.numbers.types.caption")}</Note>
       <ChartTable
         name={heading}
@@ -361,7 +364,6 @@ function SpectrumSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
           ratio: entry.count / largest,
         }))}
         layout="stacked"
-        valueRoom="7.5rem"
       />
       <ChartTable
         name={heading}
@@ -406,7 +408,6 @@ function TraitGroup<Key>({
           ratio: entry.count / largest,
         }))}
         layout="inline"
-        valueRoom="3.5rem"
       />
       <ChartTable
         name={heading}
@@ -504,9 +505,10 @@ function HueSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
   const axis: AxisLabel[] = [0, 64, 128, 192].map((hue) => ({
     at: hue / HUE_BAND_WIDTH,
     label: String(hue),
-    phone: true,
+    ...(hue === 128 ? { showFrom: "middle" as const } : {}),
+    ...(hue === 64 || hue === 192 ? { showFrom: "secondary" as const } : {}),
   }));
-  axis.push({ at: HUE_BANDS, label: "255", phone: true });
+  axis.push({ at: HUE_BANDS, label: "255" });
   return (
     <RoomSection id="squiggle-numbers-hue" title={heading}>
       <div className="tw-mb-6">
@@ -634,7 +636,6 @@ function PriceChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
           ratio: price.count / largest,
         }))}
         layout="inline"
-        valueRoom="4rem"
       />
       <ChartTable
         name={t(locale, "museum.squiggle.numbers.prices.heading")}

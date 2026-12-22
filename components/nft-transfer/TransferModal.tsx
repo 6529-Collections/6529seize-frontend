@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTransfer } from "./TransferState";
 
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
+import "@/i18n/namespaces/art-browse";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t as translate } from "@/i18n/messages";
 import { ContractType } from "@/types/enums";
@@ -278,9 +279,9 @@ export default function TransferModal({
         {
           id: "init",
           originKey: "init",
-          label: "Client not ready",
+          label: translate(locale, "artBrowse.transferError.client"),
           state: "error",
-          error: "Client not ready. Please reconnect.",
+          error: translate(locale, "artBrowse.transferError.reconnectClient"),
         },
       ]);
       setFlow("submission");
@@ -343,9 +344,9 @@ export default function TransferModal({
         {
           id: "init",
           originKey: "init",
-          label: "Wallet not ready",
+          label: translate(locale, "artBrowse.transferError.wallet"),
           state: "error",
-          error: "Wallet not ready. Please reconnect.",
+          error: translate(locale, "artBrowse.transferError.reconnectWallet"),
         },
       ]);
       return;
@@ -356,9 +357,9 @@ export default function TransferModal({
         {
           id: "init",
           originKey: "init",
-          label: "Invalid destination wallet",
+          label: translate(locale, "artBrowse.transferError.destination"),
           state: "error",
-          error: "Invalid destination wallet. Please choose another wallet.",
+          error: translate(locale, "artBrowse.transferError.chooseWallet"),
         },
       ]);
       return;
@@ -369,9 +370,11 @@ export default function TransferModal({
         {
           id: "init",
           originKey: "init",
-          label: "Wallet not ready",
+          label: translate(locale, "artBrowse.transferError.wallet"),
           state: "error",
-          error: "Wallet does not support writeContract.",
+          error: translate(locale, "artBrowse.transferError.unsupported", {
+            method: "writeContract",
+          }),
         },
       ]);
       return;
@@ -530,6 +533,7 @@ export default function TransferModal({
       }
     }
   }, [
+    locale,
     publicClient,
     address,
     t.selected,

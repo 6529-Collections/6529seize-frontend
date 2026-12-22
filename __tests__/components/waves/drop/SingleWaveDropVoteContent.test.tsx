@@ -22,6 +22,7 @@ jest.mock("@/components/waves/drop/SingleWaveDropVoteSubmit", () => {
     return (
       <div
         data-testid="vote-submit"
+        data-credit-type={props.voteLabel}
         data-has-request-started={String(
           typeof props.onVoteRequestStarted === "function"
         )}
@@ -738,6 +739,45 @@ describe("SingleWaveDropVoteContent", () => {
 
     expect(screen.getByTestId("new-rating")).toHaveTextContent("85");
   });
+
+  it.each([
+    { credit: ApiWaveCreditType.CardSetTdh, label: "Kartenset-TDH" },
+    { credit: ApiWaveCreditType.TdhPlusXtdh, label: "TDH" },
+    { credit: ApiWaveCreditType.Rep, label: "Rep" },
+    { credit: "FUTURE_CREDIT", label: "Stimmen" },
+  ])(
+    "shows $label for $credit throughout the German vote form",
+    ({ credit, label }) => {
+      const languages = jest.spyOn(globalThis.navigator, "languages", "get");
+      try {
+        languages.mockReturnValue(["de-DE"]);
+        const drop = createMockDrop();
+        Object.assign(drop.wave, { voting_credit_type: credit });
+        render(
+          <SingleWaveDropVoteContent
+            drop={drop}
+            size={SingleWaveDropVoteSize.NORMAL}
+          />
+        );
+        expect(screen.getByTestId("slider-credit-type")).toHaveTextContent(
+          label
+        );
+        expect(screen.getByTestId("stats-credit-type")).toHaveTextContent(
+          label
+        );
+        expect(screen.getByTestId("vote-submit")).toHaveAttribute(
+          "data-credit-type",
+          label
+        );
+        fireEvent.click(screen.getByRole("button", { name: "Numerisch" }));
+        expect(screen.getByTestId("input-credit-type")).toHaveTextContent(
+          label
+        );
+      } finally {
+        languages.mockRestore();
+      }
+    }
+  );
 
   it("passes correct vote bounds and label to slider component", () => {
     const drop = createMockDrop({

@@ -13,10 +13,9 @@ import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type { Hex } from "viem";
 import { useAuth } from "@/components/auth/Auth";
-import {
-  chainWriteDetails,
-  chainWriteFailure,
-} from "@/components/chain-waves/chainWavesErrorMessage";
+import "@/i18n/namespaces/chain-identity";
+import { t } from "@/i18n/messages";
+import { senderDetails, senderFailure } from "./chainSenderFeedback";
 import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPointer";
 import {
   invalidateChainEntryQueries,
@@ -48,20 +47,6 @@ const chainEntryDone = (locale: SupportedLocale): AppToastInput => ({
   title: inBlockWords(locale).done,
   description: inBlockWords(locale).entryNote,
 });
-const CHAIN_ENTRY_FAILED = "Couldn't send this entry to the 6529 Network.";
-const CHAIN_ENTRY_IN_FLIGHT =
-  "Your entry is still on its way. Wait for it before you send another.";
-const CHAIN_ENTRY_KEPT = "Nothing was sent. Your entry is still here.";
-const CHAIN_ENTRY_LOST = "Nothing was sent. Your entry is not saved.";
-
-const CHAIN_ENTRY_STAGE_LABEL: Record<
-  Exclude<ChainEntryStage, "in_block" | "waiting">,
-  string
-> = {
-  preparing: "Getting your entry ready.",
-  wallet: "Waiting for your wallet.",
-  sending: "Sending to the 6529 Network.",
-};
 
 /**
  * What the composer shows while an entry is on its way, or held. A poll
@@ -70,7 +55,7 @@ const CHAIN_ENTRY_STAGE_LABEL: Record<
 export function chainEntryStageLabel(
   locale: SupportedLocale,
   stage: ChainEntryStage,
-  preparing: string = CHAIN_ENTRY_STAGE_LABEL.preparing
+  preparing?: string
 ): string {
   if (stage === "in_block") {
     return inBlockWords(locale).stageDone;
@@ -78,7 +63,15 @@ export function chainEntryStageLabel(
   if (stage === "waiting") {
     return inBlockWords(locale).stageWaiting;
   }
-  return stage === "preparing" ? preparing : CHAIN_ENTRY_STAGE_LABEL[stage];
+  if (stage === "preparing") {
+    return preparing ?? t(locale, "chainIdentity.waves.entry.preparing");
+  }
+  return t(
+    locale,
+    stage === "wallet"
+      ? "chainIdentity.waves.vote.stage.wallet"
+      : "chainIdentity.waves.vote.stage.sending"
+  );
 }
 
 type ProcessDropRemoved = (waveId: string, dropId: string) => void;
@@ -144,22 +137,29 @@ function failureToast(
   keepsDraft: boolean
 ): AppToastInput | null {
   if (isUserRejectedSigningError(error)) {
-    return keepsDraft ? null : { message: CHAIN_ENTRY_LOST, type: "warning" };
+    return keepsDraft
+      ? null
+      : {
+          message: t(locale, "chainIdentity.waves.entry.lost"),
+          type: "warning",
+        };
   }
-  const kept = keepsDraft ? CHAIN_ENTRY_KEPT : CHAIN_ENTRY_LOST;
+  const kept = keepsDraft
+    ? t(locale, "chainIdentity.waves.entry.kept")
+    : t(locale, "chainIdentity.waves.entry.lost");
   const keptLine = sent ? "" : kept;
   const pointer = chainIdentityPointer(locale, error);
   const description =
     pointer === null
-      ? [chainWriteFailure(locale, error, "", "entry"), keptLine]
+      ? [senderFailure(locale, error, "entry"), keptLine]
           .filter((line) => line !== "")
           .join(" ")
       : withKept(pointer, keptLine);
   return {
     type: "error",
-    title: CHAIN_ENTRY_FAILED,
+    title: t(locale, "chainIdentity.waves.entry.failed"),
     ...(description === "" ? {} : { description }),
-    details: chainWriteDetails(error),
+    details: senderDetails(locale, error),
   };
 }
 
@@ -258,7 +258,12 @@ function sendEntry(
       } catch (error) {
         if (error instanceof ChainEntryPendingError) {
           // Sent, in no block yet: it may still land, so no retry is offered.
-          succeeded({ message: error.message, type: "warning" });
+          const key = "chainIdentity.waves.entry.pending";
+          const message =
+            error.message === t("en-US", key)
+              ? t(context.locale, key)
+              : error.message;
+          succeeded({ message, type: "warning" });
         } else if (body.onError?.(error) !== true) {
           const toast = failureToast(
             context.locale,
@@ -369,7 +374,7 @@ export function useChainEntrySender({
         const refusal =
           heldRef.current || (!inFlightRef.current && heldEntry !== null)
             ? inBlockWords(locale).held
-            : CHAIN_ENTRY_IN_FLIGHT;
+            : t(locale, "chainIdentity.waves.entry.inFlight");
         takeBackRefusedDrop(
           body,
           new ChainOperationError("rejected", refusal),

@@ -1,6 +1,6 @@
 "use client";
 
-import { getUserProfileHeaderMessage as message } from "../user-page-header/user-page-header.messages";
+import { t } from "@/i18n/messages";
 
 import Image from "next/image";
 import { useImageUpload } from "./useImageUpload";
@@ -42,7 +42,7 @@ export default function UserSettingsImgSelectFile({
           >
             <Image
               src={imageToShow}
-              alt={message("user.profileHeader.edit.picturePreview")}
+              alt={t(locale, "user.profileHeader.edit.picturePreview")}
               fill
               sizes="10rem"
               className="tw-object-contain"
@@ -77,18 +77,19 @@ export default function UserSettingsImgSelectFile({
                 className={`${compact ? "tw-mb-1" : "tw-mb-2"} tw-mt-0 tw-text-sm tw-font-normal tw-text-iron-400`}
               >
                 <span className="tw-font-medium tw-text-white">
-                  {message(
+                  {t(
+                    locale,
                     compact
                       ? "user.profileHeader.edit.uploadPictureFile"
-                      : "user.profileHeader.edit.upload"
+                      : "user.profileHeader.edit.uploadPicture"
                   )}
                 </span>{" "}
-                {message("user.profileHeader.edit.dragDrop")}
+                {t(locale, "user.profileHeader.edit.dragDrop")}
               </p>
               <p
                 className={`${compact ? "tw-m-0" : ""} tw-text-xs tw-font-normal tw-text-iron-400`}
               >
-                {message("user.profileHeader.edit.pictureFormats")}
+                {t(locale, "user.profileHeader.edit.pictureFormats")}
               </p>
             </div>
           </>
@@ -107,7 +108,8 @@ export default function UserSettingsImgSelectFile({
       <input
         id="pfp-upload-input"
         type="file"
-        aria-label={message(
+        aria-label={t(
+          locale,
           compact
             ? "user.profileHeader.edit.uploadPictureFile"
             : "user.profileHeader.edit.uploadPicture"

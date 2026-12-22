@@ -1,3 +1,4 @@
+import { selectCountKey } from "@/i18n/count-key";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { markdownToPlainText } from "@/helpers/waves/waveDescriptionPreview";
 import { formatInteger } from "@/i18n/format";
@@ -21,9 +22,11 @@ export const getBoostedDropBoostLabel = (
 ): string =>
   t(
     locale,
-    boosts === 1
-      ? "home.boostedDrop.boostCount.one"
-      : "home.boostedDrop.boostCount.many",
+    selectCountKey(locale, boosts, {
+      one: "home.boostedDrop.boostCount.one",
+      other: "home.boostedDrop.boostCount.many",
+      few: "home.boostedDrop.boostCount.few",
+    }),
     { count: formatInteger(locale, boosts) }
   );
 

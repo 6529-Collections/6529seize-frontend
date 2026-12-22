@@ -2,6 +2,10 @@
 
 import { CheckIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import type { CSSProperties, MouseEvent } from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger, formatPercent } from "@/i18n/format";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-stream-controls";
 import { getVoteCountLabel } from "./WaveDropPoll.helpers";
 
 interface PollResultOptionProps {
@@ -159,7 +163,7 @@ function PollResultOptionStats({
   readonly isExpanded: boolean;
   readonly isSelected: boolean;
   readonly voteCountLabel: string;
-  readonly percentage: number;
+  readonly percentage: string;
 }) {
   const voteCountClassName = getPollResultVoteCountClassName({
     canShowVoters,
@@ -181,9 +185,9 @@ function PollResultOptionStats({
         </span>
       </span>
       <span
-        className={`tw-w-8 tw-text-right tw-text-xs tw-font-bold tw-transition-colors ${percentageClassName}`}
+        className={`tw-min-w-8 tw-whitespace-nowrap tw-text-right tw-text-xs tw-font-bold tw-transition-colors ${percentageClassName}`}
       >
-        {percentage}%
+        {percentage}
       </span>
       {canShowVoters && (
         <ChevronDownIcon
@@ -224,11 +228,12 @@ export function PollResultOption({
   showSelectionIndicator,
   onToggle,
 }: PollResultOptionProps) {
+  const locale = useBrowserLocale();
   const percentage =
     totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
   const fillScale = Math.max(0, Math.min(100, percentage)) / 100;
   const canShowOptionVoters = canShowVoters && votes > 0;
-  const voteCountLabel = getVoteCountLabel(votes);
+  const voteCountLabel = getVoteCountLabel(votes, locale);
   const handleToggle = (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
     onToggle();
@@ -245,7 +250,20 @@ export function PollResultOption({
   const fillStyle = {
     "--poll-result-fill-scale": fillScale.toString(),
   } as CSSProperties;
-  const selectedAriaLabel = isSelected ? " Your vote." : "";
+  const votersLabel = t(
+    locale,
+    isExpanded
+      ? "waveStreamControls.poll.hideVoters"
+      : "waveStreamControls.poll.viewVoters",
+    {
+      label,
+      votes: voteCountLabel,
+      percentage: formatInteger(locale, percentage),
+    }
+  );
+  const accessibleLabel = isSelected
+    ? `${votersLabel} ${t(locale, "waveStreamControls.poll.yourVote")}`
+    : votersLabel;
 
   const optionContent = (
     <>
@@ -268,7 +286,7 @@ export function PollResultOption({
           isExpanded={isExpanded}
           isSelected={isSelected}
           voteCountLabel={voteCountLabel}
-          percentage={percentage}
+          percentage={formatPercent(locale, percentage / 100, 0)}
         />
       </div>
     </>
@@ -280,7 +298,7 @@ export function PollResultOption({
         <button
           type="button"
           aria-expanded={isExpanded}
-          aria-label={`${isExpanded ? "Hide" : "View"} voters for ${label}. ${voteCountLabel}, ${percentage} percent.${selectedAriaLabel}`}
+          aria-label={accessibleLabel}
           onClick={handleToggle}
           className={optionClassName}
         >

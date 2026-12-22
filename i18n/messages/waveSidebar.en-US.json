@@ -45,5 +45,14 @@
   "waves.sidebar.expandControlCollapseAriaLabel": "Collapse {waveName} subwaves",
   "waves.sidebar.expandControlLoadingAriaLabel": "Loading {waveName} subwaves",
   "waves.sidebar.subwavesToggleLoading": "Loading subwaves",
-  "waves.sidebar.subwavesToggleUnreadDescription": "{count} new in subwaves"
+  "waves.sidebar.subwavesToggleUnreadDescription": "{count} new in subwaves",
+  "waves.sidebar.expandMessagesPanel": "Expand messages panel",
+  "waves.sidebar.expandWavesPanel": "Expand waves panel",
+  "waves.sidebar.directMessage": "Direct Message",
+  "waves.sidebar.subwavesMain": "Main",
+  "waves.sidebar.collapsedUnread.one": "{name}, {count} unread drop",
+  "waves.sidebar.collapsedUnread.other": "{name}, {count} unread drops",
+  "waves.sidebar.collapsedUnreadWithSubwaves.one": "{name}, {count} unread drop, has unread subwaves",
+  "waves.sidebar.collapsedUnreadWithSubwaves.other": "{name}, {count} unread drops, has unread subwaves",
+  "waves.sidebar.collapsedUnreadSubwaves": "{name}, has unread subwaves"
 }

@@ -143,7 +143,7 @@ export default function UserPageSetUpProfile({
     const { success } = await requestAuth();
     if (!success) {
       setToast({
-        message: "Log in to save settings.",
+        message: t(locale, "profileDisplay.controls.logInToSaveSettings"),
         type: "error",
       });
       return;
@@ -196,8 +196,7 @@ export default function UserPageSetUpProfile({
                   onSelect={setPrimaryWallet}
                 />
                 <FieldHelper>
-                  This wallet is shown as your main profile wallet and can be
-                  changed later.
+                  {t(locale, "profileDisplay.settings.mainWalletHint")}
                 </FieldHelper>
               </div>
             )}

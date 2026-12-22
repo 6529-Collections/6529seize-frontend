@@ -1,3 +1,8 @@
+jest.mock("react-tooltip", () => ({
+  Tooltip: ({ children }: { readonly children: React.ReactNode }) => (
+    <>{children}</>
+  ),
+}));
 import LatestActivityRow, {
   printGas,
   printRoyalties,
@@ -12,7 +17,9 @@ import {
   faFire,
   faGasPump,
 } from "@fortawesome/free-solid-svg-icons";
-import { render } from "@testing-library/react";
+import { loadLocaleMessages, t } from "@/i18n/messages";
+import "@/i18n/namespaces/network-browse";
+import { render, screen } from "@testing-library/react";
 
 jest.mock("next/image", () => ({
   __esModule: true,
@@ -33,14 +40,12 @@ jest.mock("@/helpers/Helpers", () => ({
   areEqualAddresses: (a: string, b: string) =>
     a.toLowerCase() === b.toLowerCase(),
   areEqualURLS: (a: string, b: string) => a === b,
-  displayDecimal: (n: number) => String(n),
   getDateDisplay: () => "now",
   isNextgenContract: () => false,
   isGradientsContract: () => false,
   isMemeLabContract: () => false,
   isMemesContract: () => true,
   isNullAddress: (a: string) => a === "0x0",
-  numberWithCommas: (n: number) => String(n),
   getRoyaltyImage: () => "royal.png",
 }));
 
@@ -123,6 +128,37 @@ describe("LatestActivityRow", () => {
     );
 
     expect(container).toHaveTextContent("Transferred from From to To");
+  });
+
+  it("keeps buyer, seller, token and price in a translated purchase", async () => {
+    await loadLocaleMessages("es-ES");
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["es-ES"]);
+    try {
+      const { container } = render(
+        <table>
+          <tbody>
+            <LatestActivityRow tr={{ ...baseTr, value: 1.25 }} />
+          </tbody>
+        </table>
+      );
+      expect(container).toHaveTextContent(
+        t("es-ES", "networkBrowse.activity.bought", {
+          from: "From",
+          to: "To",
+          item: "1x",
+          price: "1,25",
+        })
+      );
+      expect(
+        screen.getByRole("link", {
+          name: t("es-ES", "nftActivity.transactionLink"),
+        })
+      ).toHaveAttribute("href", "https://etherscan.io/tx/tx");
+    } finally {
+      languages.mockRestore();
+    }
   });
 
   it("uses burn icon when to address is null", () => {
@@ -211,4 +247,19 @@ test("prints an NFT identity fallback when requested without metadata", () => {
     </table>
   );
   expect(container.textContent).toContain("The Memes #1");
+});
+
+it("shows localized gas values with the existing Gwei precision and missing marker", async () => {
+  await loadLocaleMessages("de-DE");
+  const languages = jest
+    .spyOn(navigator, "languages", "get")
+    .mockReturnValue(["de-DE"]);
+  try {
+    render(<>{printGas(12.5, 1234.56789, 0)}</>);
+    expect(screen.getByText("12,50")).toBeInTheDocument();
+    expect(screen.getByText("1.234,56789")).toBeInTheDocument();
+    expect(screen.getByText("-")).toBeInTheDocument();
+  } finally {
+    languages.mockRestore();
+  }
 });

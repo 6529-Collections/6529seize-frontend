@@ -1,11 +1,16 @@
 import { AuthContext } from "@/components/auth/Auth";
 import UserPageMentionShortcuts from "@/components/user/mention-shortcuts/UserPageMentionShortcuts";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useMentionAliases } from "@/hooks/useMentionAliases";
 import { searchIdentities } from "@/services/api/identity-search-api";
 import { updateMentionAlias } from "@/services/api/mention-aliases-api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: jest.fn(() => "en-US"),
+}));
 
 jest.mock("@/hooks/useMentionAliases", () => ({
   useMentionAliases: jest.fn(),
@@ -76,6 +81,7 @@ function renderQuickTags({
 
 describe("UserPageMentionShortcuts", () => {
   beforeEach(() => {
+    jest.mocked(useBrowserLocale).mockReturnValue("en-US");
     mockedRefetch.mockReset();
     mockedSearchIdentities.mockResolvedValue([]);
     mockedUseMentionAliases.mockReturnValue({
@@ -138,6 +144,25 @@ describe("UserPageMentionShortcuts", () => {
       isError: false,
       refetch: mockedRefetch,
     } as unknown as ReturnType<typeof useMentionAliases>);
+  });
+
+  it("uses the selected language for visible tag names and preserves lexical order", () => {
+    jest.mocked(useBrowserLocale).mockReturnValue("es-ES");
+    const aliases = ["ñaa", "nzo", "tag2", "tag10"].map((name) =>
+      makeAlias(name, name, [])
+    );
+    mockedUseMentionAliases.mockReturnValue({
+      ...mockedUseMentionAliases(),
+      aliases,
+    });
+    renderQuickTags();
+
+    expect(screen.getAllByText(/^@/).map((tag) => tag.textContent)).toEqual([
+      "@nzo",
+      "@ñaa",
+      "@tag10",
+    ]);
+    expect(aliases[0]?.alias).toBe("ñaa");
   });
 
   it("renders owner-only Quick Tags as a compact Brain section", () => {

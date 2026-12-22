@@ -1,3 +1,6 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-media";
 import { getPreparedDropImagePreview } from "@/services/uploads/prepareDropImage";
 import { getContentType } from "@/services/uploads/mediaUploadMimeType";
 import type { JSX } from "react";
@@ -29,6 +32,7 @@ export default function CreateDropSelectedFilePreview({
 }: {
   readonly file: File;
 }) {
+  const locale = useBrowserLocale();
   const fileType = getFileType(file);
   const previewFile = fileType === FILE_TYPES.UNKNOWN ? null : file;
   const objectUrl = useObjectUrl(previewFile);
@@ -60,7 +64,7 @@ export default function CreateDropSelectedFilePreview({
     [FILE_TYPES.AUDIO]: previewUrl ? (
       <audio className="tw-w-full" controls>
         <source src={previewUrl} type={file.type} />
-        Your browser does not support the audio tag.
+        {t(locale, "dropMedia.audio.previewUnsupported")}
       </audio>
     ) : (
       <></>

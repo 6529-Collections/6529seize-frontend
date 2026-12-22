@@ -13,12 +13,11 @@ import { Spinner } from "@/components/dotLoader/DotLoader";
 import type { SeasonMintRow } from "@/components/meme-calendar/meme-calendar.helpers";
 import { displayedSeasonNumberFromIndex } from "@/components/meme-calendar/meme-calendar.helpers";
 import type { NFTSubscription } from "@/generated/models/NFTSubscription";
-import { formatAddress } from "@/helpers/Helpers";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatUtcDate } from "@/i18n/format";
-import { tRich, t } from "@/i18n/messages";
+import { t } from "@/i18n/messages";
 import {
   commonApiPost,
   getStructuredApiErrorBody,
@@ -34,7 +33,6 @@ import {
   useMemo,
   useState,
   type ReactElement,
-  type ReactNode,
 } from "react";
 import { Tooltip } from "react-tooltip";
 import Link from "next/link";
@@ -43,6 +41,7 @@ import {
   ReadOnlySubscriptionQuantity,
   ReadOnlySubscriptionStatus,
 } from "./ReadOnlyMemeSubscription";
+import SubscriptionAllocationDetails from "./SubscriptionAllocationDetails";
 import SubscriptionHeaderLinks, {
   SubscriptionBalanceLabel,
 } from "./SubscriptionHeaderLinks";
@@ -241,10 +240,18 @@ export default function MemeSubscriptionRow(
       });
       const responseSubscribed = response.subscribed;
       setSubscribed(!!responseSubscribed);
-      const detail = responseSubscribed ? "Subscribed." : "Unsubscribed.";
+      const detail = t(
+        locale,
+        responseSubscribed
+          ? "subscriptions.upcoming.subscribeSuccess"
+          : "subscriptions.upcoming.unsubscribeSuccess"
+      );
       setToast({
         title: detail,
-        description: `${props.title} #${response.token_id}`,
+        description: t(locale, "subscriptions.upcoming.tokenTitle", {
+          title: props.title,
+          token: formatInteger(locale, response.token_id),
+        }),
         type: "success",
       });
       props.refresh();
@@ -261,7 +268,7 @@ export default function MemeSubscriptionRow(
         description: t(locale, "profileDisplay.retryPrompt"),
         details: getToastErrorDetails(
           e,
-          "Could not change token subscription."
+          t(locale, "subscriptions.upcoming.changeError")
         ),
       });
       return;
@@ -305,7 +312,11 @@ export default function MemeSubscriptionRow(
       setSavedEdit({ previousCount: subscribedCount, count: responseCount });
       setToast({
         title: t(locale, "profileDisplay.subscriptionCountUpdated"),
-        description: `${props.title} #${props.subscription.token_id}: ${responseCount}.`,
+        description: t(locale, "subscriptions.upcoming.countUpdatedDetail", {
+          title: props.title,
+          token: formatInteger(locale, props.subscription.token_id),
+          count: formatInteger(locale, responseCount),
+        }),
         type: "success",
       });
       props.refresh();
@@ -326,7 +337,7 @@ export default function MemeSubscriptionRow(
           : t(locale, "profileDisplay.retryPrompt"),
         details: getToastErrorDetails(
           e,
-          "Could not update subscription count."
+          t(locale, "subscriptions.upcoming.countError")
         ),
       });
       return;
@@ -455,6 +466,15 @@ export default function MemeSubscriptionRow(
     );
   };
 
+  const allocationDetails = finalWithMetadata && (
+    <SubscriptionAllocationDetails
+      allocation={finalWithMetadata}
+      locale={locale}
+      compact={isCompact}
+      mintingToday={props.minting_today === true}
+    />
+  );
+
   if (isCompact) {
     const isSubscribedView = !!props.subscribedView;
     return (
@@ -475,7 +495,8 @@ export default function MemeSubscriptionRow(
           </SubscriptionHeaderLinks>
           {isSubscribedView ? (
             <span className="tw-whitespace-nowrap tw-text-sm tw-text-iron-300">
-              {subscribedCount} / {props.eligibilityCount}
+              {formatInteger(locale, subscribedCount)} /{" "}
+              {formatInteger(locale, props.eligibilityCount)}
             </span>
           ) : (
             <div className="tw-flex tw-items-center tw-gap-2">
@@ -493,22 +514,14 @@ export default function MemeSubscriptionRow(
                   "profileDisplay.toggleSubscriptionForTitleValue",
                   {
                     title: `${props.title}`,
-                    value: `${props.subscription.token_id}`,
+                    value: formatInteger(locale, props.subscription.token_id),
                   }
                 )}
               />
             </div>
           )}
         </div>
-        {finalWithMetadata && (
-          <div className="tw-mt-2 tw-pr-2 tw-text-sm tw-text-iron-400">
-            Phase: {finalWithMetadata.phase} - Subscription Position:{" "}
-            {formatInteger(locale, finalWithMetadata.phasePosition)} /{" "}
-            {formatInteger(locale, finalWithMetadata.phaseSubscriptions)} -
-            Airdrop Address: {formatAddress(finalWithMetadata.airdropAddress)} -
-            Subscription Count: x{finalWithMetadata.subscribedCount}
-          </div>
-        )}
+        {allocationDetails}
         {props.minting_today && (
           <div className="tw-mt-2 tw-flex tw-items-center tw-gap-2 tw-text-sm tw-text-iron-400">
             <MintingTodayLabel
@@ -521,30 +534,6 @@ export default function MemeSubscriptionRow(
     );
   }
 
-  const allocationDetails = finalWithMetadata && (
-    <span
-      className={`tw-flex tw-flex-wrap tw-gap-x-5 tw-text-meta tw-font-normal tw-tabular-nums ${props.minting_today ? "tw-flex-col tw-gap-y-1.5 tw-leading-[19px] md:tw-flex-row md:tw-gap-y-0.5" : "tw-gap-y-1"}`}
-    >
-      <span>
-        {t(locale, "profileDisplay.profilePhaseLabel")}{" "}
-        {finalWithMetadata.phase}
-      </span>
-      <span>
-        {tRich<ReactNode>(
-          locale,
-          "profileDisplay.subscriptionPositionValueOfValue",
-          {
-            value: formatInteger(locale, finalWithMetadata.phasePosition),
-            value2: formatInteger(locale, finalWithMetadata.phaseSubscriptions),
-          }
-        )}
-      </span>
-      <span>
-        Airdrop Address: {formatAddress(finalWithMetadata.airdropAddress)}
-      </span>
-      <span>Subscription Count: x{finalWithMetadata.subscribedCount}</span>
-    </span>
-  );
   let controls: ReactElement;
   if (props.controlsLoading) {
     controls = (
@@ -578,7 +567,7 @@ export default function MemeSubscriptionRow(
               "profileDisplay.toggleSubscriptionForTitleValue",
               {
                 title: `${props.title}`,
-                value: `${props.subscription.token_id}`,
+                value: formatInteger(locale, props.subscription.token_id),
               }
             )}
           />
@@ -683,7 +672,12 @@ export default function MemeSubscriptionRow(
                   /
                 </span>
                 <span>
-                  SZN{displayedSeasonNumberFromIndex(props.date.seasonIndex)}
+                  {t(locale, "user.collected.stats.seasonTile.label", {
+                    seasonNumber: formatInteger(
+                      locale,
+                      displayedSeasonNumberFromIndex(props.date.seasonIndex)
+                    ),
+                  })}
                 </span>
               </span>
             </div>
@@ -696,8 +690,10 @@ export default function MemeSubscriptionRow(
               prefetch={false}
               className="tw-whitespace-normal tw-break-words tw-text-inherit tw-no-underline tw-decoration-white/20 tw-underline-offset-[3px] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-underline md:tw-whitespace-nowrap"
             >
-              {props.title} #
-              {formatInteger(locale, props.subscription.token_id)}
+              {t(locale, "subscriptions.upcoming.tokenTitle", {
+                title: props.title,
+                token: formatInteger(locale, props.subscription.token_id),
+              })}
             </Link>
             {hasForecast && (
               <span className="tw-text-meta tw-font-normal tw-text-iron-400">

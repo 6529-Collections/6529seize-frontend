@@ -29,13 +29,13 @@ export default function GroupCreateCIC({
   const personSet = Boolean(cic.user_identity?.trim());
   const showPerson = !networkGroup || personSet;
   const IDENTITY_LABEL: Record<ApiGroupFilterDirection, string> = {
-    [ApiGroupFilterDirection.Received]: "From Identity",
-    [ApiGroupFilterDirection.Sent]: "To Identity",
+    [ApiGroupFilterDirection.Received]: t(locale, "groupCriteria.fromIdentity"),
+    [ApiGroupFilterDirection.Sent]: t(locale, "groupCriteria.toIdentity"),
   };
 
   const identityLabel = cic.direction
     ? IDENTITY_LABEL[cic.direction]
-    : "Identity";
+    : t(locale, "user.profile.tabs.identity");
   return (
     <div className={GROUP_CREATE_PANEL_STYLES}>
       <div className="tw-flex tw-flex-col">

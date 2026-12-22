@@ -3,6 +3,10 @@
 import { isValidEthAddress } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
+import {
+  delegationUseCaseLabel,
+  delegationCollectionLabel,
+} from "./delegation-labels";
 import { t } from "@/i18n/messages";
 import { useId, type ReactNode } from "react";
 import type { DelegationCollection } from "./delegation-constants";
@@ -137,7 +141,9 @@ export default function DelegationRegistrationSummary(
           value={
             collection ? (
               <>
-                <span className="tw-block">{collection.title}</span>
+                <span className="tw-block">
+                  {delegationCollectionLabel(locale, collection.title)}
+                </span>
                 <span className={ADDRESS_VALUE_CLASS_NAME}>
                   {registration.collection}
                 </span>
@@ -152,7 +158,7 @@ export default function DelegationRegistrationSummary(
             useCase
               ? t(locale, "delegation.register.useCase.option", {
                   number: registration.useCase,
-                  name: useCase.display,
+                  name: delegationUseCaseLabel(locale, useCase),
                 })
               : null
           }

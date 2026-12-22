@@ -1,5 +1,7 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
+import type { MessageLocale } from "@/i18n/locales";
 import { useState } from "react";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import { useAuth } from "@/components/auth/Auth";
@@ -84,21 +86,26 @@ function getModeConfig(
 }
 
 function getIdentityTotalMessageKey({
+  locale,
   mode,
   count,
 }: {
   readonly mode: InlineIdentityMode;
+  readonly locale: MessageLocale;
   readonly count: number;
 }): MessageKey {
   if (mode === "included") {
-    return count === 1
-      ? "waves.create.groups.inlineIdentities.sources.total.included.one"
-      : "waves.create.groups.inlineIdentities.sources.total.included.other";
+    return selectCountKey(locale, count, {
+      one: "waves.create.groups.inlineIdentities.sources.total.included.one",
+      other:
+        "waves.create.groups.inlineIdentities.sources.total.included.other",
+    });
   }
 
-  return count === 1
-    ? "waves.create.groups.inlineIdentities.sources.total.excluded.one"
-    : "waves.create.groups.inlineIdentities.sources.total.excluded.other";
+  return selectCountKey(locale, count, {
+    one: "waves.create.groups.inlineIdentities.sources.total.excluded.one",
+    other: "waves.create.groups.inlineIdentities.sources.total.excluded.other",
+  });
 }
 
 function getIdentityLimitMessageKey(mode: InlineIdentityMode): MessageKey {
@@ -360,6 +367,7 @@ export default function CreateWaveInlineGroupIdentities(
   const searchPlaceholder = t(locale, searchPlaceholderKey);
   const isOverIdentityLimit = selectedWallets.length > identityLimit;
   const totalKey = getIdentityTotalMessageKey({
+    locale,
     mode,
     count: selectedWallets.length,
   });

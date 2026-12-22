@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import type { Hex } from "viem";
 import { WagmiContext } from "wagmi";
 import {
-  CHAIN_POLL_PREPARING,
+  chainPollPreparing,
   isChatPollDrop,
   messageNamingPoll,
   pollQuestionOf,
@@ -21,6 +21,8 @@ import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
 import { ApiDropType } from "@/generated/models/ApiDropType";
+import * as localeDictionaries from "@/i18n/localeDictionaries";
+import type { SupportedLocale } from "@/i18n/locales";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { scheduleIndexRefresh } from "@/lib/chain-waves/optimistic";
 import {
@@ -29,6 +31,7 @@ import {
   type ChainPollReceipt,
 } from "@/lib/chain-waves/pollWriters";
 
+let mockLocale: SupportedLocale = "en-US";
 let mockActive = true;
 let mockWriteCheck: "known" | "checking" | "unavailable" = "known";
 const mockSetToast = jest.fn();
@@ -40,7 +43,7 @@ jest.mock("@/components/waves-move/WavesMoveScope", () => ({
   useWavesMoveWriteCheck: () => mockWriteCheck,
 }));
 jest.mock("@/hooks/useBrowserLocale", () => ({
-  useBrowserLocale: () => "en-US",
+  useBrowserLocale: () => mockLocale,
 }));
 jest.mock("@/components/auth/Auth", () => ({
   useAuth: () => ({ setToast: mockSetToast }),
@@ -133,6 +136,7 @@ beforeEach(() => {
   // with none.
   resetChainPollsForTests();
   mockAccount = WALLET;
+  mockLocale = "en-US";
   mockActive = true;
   mockWriteCheck = "known";
   mockInDesktop = false;
@@ -1052,7 +1056,7 @@ describe("useChainPollSender", () => {
   );
 
   it("says its own first line while the poll is made", () => {
-    expect(CHAIN_POLL_PREPARING).toBe("Getting your poll ready.");
+    expect(chainPollPreparing("en-US")).toBe("Getting your poll ready.");
   });
 });
 
@@ -1206,5 +1210,148 @@ describe("a draft whose poll is made but whose message isn't posted", () => {
     });
     expect(first.queueDrop).toHaveBeenCalledTimes(1);
     expect(second.queueDrop).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("localized poll feedback", () => {
+  beforeEach(() => {
+    mockLocale = "de-DE";
+    jest.spyOn(localeDictionaries, "getLocaleDictionary").mockReturnValue({
+      "chainIdentity.waves.poll.refused.desktop":
+        "In 6529 Desktop ist das noch nicht möglich. Nichts wurde signiert.",
+      "chainIdentity.waves.poll.stillHere": "Deine Umfrage ist noch da.",
+      "chainIdentity.waves.poll.kept":
+        "Nichts wurde gesendet. Deine Umfrage ist noch da.",
+      "chainIdentity.waves.poll.failed": "Umfrage fehlgeschlagen.",
+      "chainIdentity.waves.poll.refused.choices":
+        "Wähle {min} bis {max} Optionen.",
+      "chainIdentity.waves.poll.refused.stale":
+        "Die TDH-Aktualisierung lief während der Signatur.",
+      "chainIdentity.action.failedCharged":
+        "Die Gebühr wurde berechnet. {reason}",
+      "chainIdentity.waves.poll.postAgain": "Erneut posten",
+      "wavesMove.pollCountUnverified":
+        "Die Anzahl ist unbestätigt. Nichts wurde signiert.",
+    });
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("interpolates the writer's choice bounds before upload", () => {
+    const request = drop();
+    const refusal = renderHook(() => useChainPollDraftRefusal()).result.current;
+    request.poll?.options.delete("Blue");
+    expect(refusal(request)).toBe("Wähle 2 bis 32 Optionen.");
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])(
+    "states that nothing was signed just once (Desktop %s)",
+    async (desktop) => {
+      mockInDesktop = desktop;
+      const reason = desktop
+        ? "In 6529 Desktop ist das noch nicht möglich. Nichts wurde signiert."
+        : "Die Anzahl ist unbestätigt. Nichts wurde signiert.";
+      if (desktop) {
+        expect(
+          renderHook(() => useChainPollDraftRefusal()).result.current(drop())
+        ).toBe(reason);
+      }
+      write.mockRejectedValueOnce(
+        desktop
+          ? new ChainOperationError(
+              "rejected",
+              "Making a poll doesn't work in 6529 Desktop yet. Nothing was signed. Open this wave on 6529.io in your web browser to do it."
+            )
+          : new ChainOperationError(
+              "rejected",
+              "POLL_COUNT_UNVERIFIED",
+              "POLL_COUNT_UNVERIFIED"
+            )
+      );
+      const { queueDrop, hook } = render();
+      await act(async () => {
+        expect(await hook.result.current.send?.(bodyOf())).toBe(false);
+      });
+      expect(queueDrop).not.toHaveBeenCalled();
+      expect(mockSetToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "error",
+          title: "Umfrage fehlgeschlagen.",
+          description: reason + " Deine Umfrage ist noch da.",
+        })
+      );
+    }
+  );
+
+  it("retains the separate fee warning when a block refuses a signed poll", async () => {
+    write.mockImplementationOnce(
+      async (
+        _config: unknown,
+        _wallet: unknown,
+        input: { readonly onStage: (stage: string) => void }
+      ) => {
+        input.onStage("sending");
+        throw new ChainOperationError(
+          "failed",
+          "Refused in a block.",
+          "STALE_VERSION",
+          {},
+          {
+            status: {
+              status: "failed",
+              final: true,
+              result: { code: 0x1001, name: "STALE_VERSION", detail: 0x80000 },
+            },
+          }
+        );
+      }
+    );
+    const { queueDrop, hook } = render();
+    await act(async () => {
+      expect(await hook.result.current.send?.(bodyOf())).toBe(false);
+    });
+    expect(queueDrop).not.toHaveBeenCalled();
+    expect(mockSetToast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description:
+          "Die Gebühr wurde berechnet. Die TDH-Aktualisierung lief während der Signatur. Deine Umfrage ist noch da.",
+      })
+    );
+  });
+
+  it("keeps the author's poll document and reuses its receipt from Post again", async () => {
+    write.mockResolvedValueOnce(receipt);
+    const { queueDrop, hook } = render();
+    const body = bodyOf();
+    await act(async () => {
+      expect(await hook.result.current.send?.(body)).toBe(true);
+    });
+    expect(write).toHaveBeenCalledWith(
+      { chains: [] },
+      WALLET,
+      expect.objectContaining({
+        scope: WAVE_UUID,
+        waveId: WAVE_UUID,
+        question: "Which one?",
+        options: ["Red", "Blue"],
+        closeTime: CLOSE,
+      })
+    );
+    const queued = queueDrop.mock.calls[0]?.[0] as DropMutationBody;
+    act(() => {
+      queued.onError?.(new Error("Request failed with status 500"));
+    });
+    const offer = mockSetToast.mock.calls.at(-1)?.[0] as AppToastInput;
+    expect(offer.action?.label).toBe("Erneut posten");
+    act(() => {
+      offer.action?.onClick?.();
+    });
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(queueDrop).toHaveBeenCalledTimes(2);
+    expect((queueDrop.mock.calls[1]?.[0] as DropMutationBody).drop).toEqual(
+      messageNamingPoll(body.drop, receipt)
+    );
   });
 });

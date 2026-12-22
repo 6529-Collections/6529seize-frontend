@@ -43,14 +43,14 @@ export function usePageLinkOptions(fallback: SupportedLocale): PageLinkOptions {
 }
 
 interface LocalizedRouteProps {
-  readonly as?: "main" | "div";
+  readonly as?: "div";
   readonly requestedLocale?: string | readonly string[] | null | undefined;
   readonly children: ReactNode;
   readonly className?: string | undefined;
   readonly "data-nft-card-page"?: boolean;
 }
 
-export function LocalizedRoute({ as = "main", ...props }: LocalizedRouteProps) {
+export function LocalizedRoute({ as = "div", ...props }: LocalizedRouteProps) {
   return <LocalizedRouteProvider as={as} {...props} />;
 }
 

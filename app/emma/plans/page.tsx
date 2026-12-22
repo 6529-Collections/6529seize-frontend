@@ -6,6 +6,7 @@ import DistributionPlanToolPlans from "@/components/distribution-plan-tool/plans
 import DistributionPlanToolWrapper from "@/components/distribution-plan-tool/wrapper/DistributionPlanToolWrapper";
 import { getAppMetadata } from "@/components/providers/metadata";
 import type { Metadata } from "next";
+import EmmaPlansDescription from "./EmmaPlansDescription";
 
 export default function DistributionPlanToolPlansPage() {
   return (
@@ -20,7 +21,7 @@ export default function DistributionPlanToolPlansPage() {
               </div>
             </div>
             <p className="tw-m-0 tw-max-w-2xl tw-text-base tw-font-light tw-text-iron-400">
-              {t(DEFAULT_LOCALE, "emma.plansDescription")}
+              <EmmaPlansDescription />
             </p>
           </div>
           <DistributionPlanToolPlans />

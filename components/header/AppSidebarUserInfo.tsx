@@ -84,8 +84,8 @@ export default function AppSidebarUserInfo({
     (shouldShowFallbackPfp ? DEFAULT_CONNECTED_PROFILE_FALLBACK_PFP : null);
   const trimmedHandleOrWallet = handleOrWallet.trim();
   const avatarAltText = trimmedHandleOrWallet
-    ? `${trimmedHandleOrWallet}'s profile picture`
-    : "User's profile picture";
+    ? t(locale, "common.profilePicture", { name: trimmedHandleOrWallet })
+    : t(locale, "interface.userPicture");
 
   const source = activeProfileProxy?.created_by ?? profile;
   const unreadNotificationsCount = address
@@ -100,7 +100,9 @@ export default function AppSidebarUserInfo({
     : "/profile";
   const trimmedProfileLinkLabel = label?.trim() ?? "";
   const profileLinkLabel =
-    trimmedProfileLinkLabel.length > 0 ? trimmedProfileLinkLabel : "user";
+    trimmedProfileLinkLabel.length > 0
+      ? trimmedProfileLinkLabel
+      : t(locale, "interface.sidebarUser");
   const profileLinkClickProps = onNavigate ? { onClick: onNavigate } : {};
 
   const level = source?.level ?? 0;

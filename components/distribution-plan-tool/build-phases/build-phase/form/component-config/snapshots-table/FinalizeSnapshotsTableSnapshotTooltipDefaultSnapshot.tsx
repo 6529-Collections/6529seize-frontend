@@ -1,5 +1,10 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/distribution-plan-actions";
+import "@/i18n/namespaces/emma";
 import { useContext } from "react";
 import { DistributionPlanToolContext } from "@/components/distribution-plan-tool/DistributionPlanToolContext";
 import { AllowlistOperationCode } from "@/components/allowlist-tool/allowlist-tool.types";
@@ -15,6 +20,7 @@ export default function FinalizeSnapshotsTableSnapshotTooltipDefaultSnapshot({
 }: {
   snapshotId: string | null;
 }) {
+  const locale = useBrowserLocale();
   const { tokenPools, operations } = useContext(DistributionPlanToolContext);
   const tokenPool = tokenPools.find((tokenPool) => tokenPool.id === snapshotId);
   const createTokenPoolOperation = operations.find(
@@ -25,36 +31,36 @@ export default function FinalizeSnapshotsTableSnapshotTooltipDefaultSnapshot({
 
   const rows: Row[] = [
     {
-      name: "Name",
+      name: t(locale, "emma.nameLabel"),
       value: tokenPool?.name ?? "",
     },
     {
-      name: "Type",
-      value: "Snapshot",
+      name: t(locale, "emma.plan.typeHeading"),
+      value: t(locale, "emma.phase.snapshot"),
     },
     {
-      name: "Contract number",
+      name: t(locale, "emma.contractNumberLabel"),
       value: createTokenPoolOperation?.params?.["contract"] ?? "",
     },
     {
-      name: "Block number",
+      name: t(locale, "emma.snapshots.blockNumber"),
       value: createTokenPoolOperation?.params?.["blockNo"] ?? "",
     },
     {
-      name: "Token ID(s)",
+      name: t(locale, "emma.snapshots.tokenIds"),
       value: tokenPool?.tokenIds ?? "",
     },
     {
-      name: "Consolidation block number",
+      name: t(locale, "emma.snapshots.consolidationBlock"),
       value: createTokenPoolOperation?.params?.["consolidateBlockNo"] ?? "",
     },
     {
-      name: "Wallets count",
-      value: tokenPool?.walletsCount ?? "",
+      name: t(locale, "distributionPlanActions.walletsCount"),
+      value: tokenPool ? formatInteger(locale, tokenPool.walletsCount) : "",
     },
     {
-      name: "Tokens count",
-      value: tokenPool?.tokensCount ?? "",
+      name: t(locale, "distributionPlanActions.tokensCount"),
+      value: tokenPool ? formatInteger(locale, tokenPool.tokensCount) : "",
     },
   ];
 

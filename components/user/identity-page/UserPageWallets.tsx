@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import type { ReactNode } from "react";
 import type { Hex } from "viem";
 import { useAuth } from "@/components/auth/Auth";
@@ -7,7 +8,11 @@ import UserPageIdentityStatementsConsolidatedAddresses from "@/components/user/i
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { isOwnIdentity } from "@/helpers/ProfileHelpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatDecimalString, formatInteger } from "@/i18n/format";
+import {
+  formatDecimalString,
+  formatInteger,
+  selectPluralCategory,
+} from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
@@ -39,7 +44,8 @@ const TOTAL_AMOUNT_CLASS =
  * from part of the chain says "at least".
  */
 function holdsLine(locale: SupportedLocale, holdings: WalletHoldings): string {
-  const plural = (count: number) => (count === 1 ? "one" : "other");
+  const plural = (count: number) =>
+    selectPluralCategory(locale, count) === "one" ? "one" : "other";
   const part = holdings.partial ? "AtLeast" : "";
   const nftsKey =
     `identityPage.wallets.nfts${part}.${plural(holdings.pieces)}` as const;
@@ -125,9 +131,11 @@ function RunsValidators({ count }: { readonly count: number }) {
     <span data-runs-validators="">
       {t(
         locale,
-        count === 1
-          ? "identityPage.wallets.runs.one"
-          : "identityPage.wallets.runs.other",
+        selectCountKey(locale, count, {
+          one: "identityPage.wallets.runs.one",
+          other: "identityPage.wallets.runs.other",
+          few: "identityPage.wallets.runs.few",
+        }),
         { count: formatInteger(locale, count) }
       )}
     </span>
@@ -143,9 +151,11 @@ function recoveryText(locale: SupportedLocale, rules: WalletRules): string {
   }
   return t(
     locale,
-    rules.contacts === 1
-      ? "identityPage.wallets.recoveryContacts.one"
-      : "identityPage.wallets.recoveryContacts.other",
+    selectCountKey(locale, rules.contacts, {
+      one: "identityPage.wallets.recoveryContacts.one",
+      other: "identityPage.wallets.recoveryContacts.other",
+      few: "identityPage.wallets.recoveryContacts.few",
+    }),
     { count: formatInteger(locale, rules.contacts) }
   );
 }
@@ -342,9 +352,11 @@ export default function UserPageWallets({
         // doesn't apply to an identity on the 6529 chain.
         countLabel={t(
           locale,
-          listed.length === 1
-            ? "identityPage.wallets.count.one"
-            : "identityPage.wallets.count.other",
+          selectCountKey(locale, listed.length, {
+            one: "identityPage.wallets.count.one",
+            other: "identityPage.wallets.count.other",
+            few: "identityPage.wallets.count.few",
+          }),
           { count: formatInteger(locale, listed.length) }
         )}
         walletDetails={(wallet) => {

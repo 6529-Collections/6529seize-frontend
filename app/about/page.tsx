@@ -23,7 +23,7 @@ export const metadata: Metadata = getAppMetadata(
 
 export default function AboutIndexPage() {
   return (
-    <main className={`tailwind-scope ${ABOUT_PAGE_SURFACE_CLASS_NAME}`}>
+    <div className={`tailwind-scope ${ABOUT_PAGE_SURFACE_CLASS_NAME}`}>
       <Container fluid className="tw-pt-4">
         <Row>
           <Col>
@@ -31,6 +31,6 @@ export default function AboutIndexPage() {
           </Col>
         </Row>
       </Container>
-    </main>
+    </div>
   );
 }

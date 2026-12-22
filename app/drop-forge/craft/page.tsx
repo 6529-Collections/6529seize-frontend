@@ -11,9 +11,9 @@ const CRAFT = DROP_FORGE_SECTIONS.CRAFT;
 
 export default function DropForgeCraftPage() {
   return (
-    <main className={styles["main"]}>
+    <div className={styles["main"]}>
       <DropForgeClaimsListPageClient />
-    </main>
+    </div>
   );
 }
 

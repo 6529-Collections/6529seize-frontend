@@ -25,9 +25,8 @@ function nextResult(
   }
 
   // A clear button can share the same wrapper without being a search result.
-  const index = Array.from(buttons).findIndex(
-    (button) => button === event.target
-  );
+  const resultsInOrder: readonly EventTarget[] = Array.from(buttons);
+  const index = resultsInOrder.indexOf(event.target);
   if (index < 0) return null;
   return buttons[index + (movingDown ? 1 : -1)] ?? input;
 }

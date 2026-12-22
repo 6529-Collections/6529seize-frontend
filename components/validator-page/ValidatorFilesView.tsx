@@ -11,6 +11,7 @@ import { fileText } from "./validatorFileText";
 import "@/i18n/namespaces/validator-files";
 import {
   formatFileSize,
+  formatReleaseDate,
   getReleaseDownloadPath,
   type ValidatorFileEntry,
 } from "@/lib/validator-page/releaseFiles";
@@ -37,7 +38,7 @@ function Cell({
 }) {
   return (
     <td
-      className={`${CELL} max-lg:tw-flex max-lg:tw-items-center max-lg:tw-justify-between max-lg:tw-gap-3 ${className}`}
+      className={`${CELL} max-lg:tw-flex max-lg:tw-flex-wrap max-lg:tw-items-center max-lg:tw-justify-between max-lg:tw-gap-3 ${className}`}
     >
       {/* The header row is hidden below 1024 px, so this label names the
           cell there; it is hidden from 1024 px, where the header does. */}
@@ -64,7 +65,7 @@ function Publisher({
   }
   return (
     <span className="tw-flex tw-flex-col max-lg:tw-items-end">
-      <span className="tw-whitespace-nowrap">{publisher}</span>
+      <span className="lg:tw-whitespace-nowrap">{publisher}</span>
       {note && (
         <span className="tw-text-xs tw-text-iron-500">
           {fileText(locale, note)}
@@ -177,10 +178,10 @@ function FileTable({
                 label={sizeLabel}
                 className="tw-whitespace-nowrap tw-text-iron-300"
               >
-                {formatFileSize(entry.file.size) ?? "–"}
+                {formatFileSize(entry.file.size, locale) ?? "–"}
               </Cell>
               <Cell label={sha256Label}>
-                <span className="tw-inline-flex tw-items-center tw-gap-2">
+                <span className="tw-inline-flex tw-flex-wrap tw-items-center tw-gap-2">
                   <code
                     title={entry.file.sha256}
                     className="tw-font-mono tw-text-xs tw-text-iron-200"
@@ -247,7 +248,7 @@ export default function ValidatorFilesView({
         {version}
       </span>
     ),
-    date,
+    date: formatReleaseDate(locale, date),
     commit: (
       <span key="commit" className="tw-font-mono">
         {commit}

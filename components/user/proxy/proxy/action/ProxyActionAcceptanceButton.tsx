@@ -113,7 +113,7 @@ export default function ProxyActionAcceptanceButton({
         profileProxyId: profileProxy.id,
       });
       setToast({
-        message: "Action status updated.",
+        message: t(locale, "profileProxy.statusUpdated"),
         type: "success",
       });
       if (variables.action === AcceptActionRequestActionEnum.Accept) {
@@ -123,8 +123,8 @@ export default function ProxyActionAcceptanceButton({
     onError: (error) => {
       setToast({
         type: "error",
-        title: "Couldn't update this action.",
-        description: "Please try again.",
+        title: t(locale, "profileProxy.updateActionFailed"),
+        description: t(locale, "common.pleaseTryAgain"),
         details: getToastErrorDetails(error),
       });
     },

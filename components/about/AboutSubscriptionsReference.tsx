@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/about-collections";
 import {
   faChevronDown,
   faEarthAmericas,

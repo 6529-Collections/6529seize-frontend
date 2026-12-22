@@ -57,17 +57,16 @@ export default function RepCategorySearchDropdown({
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2 }}
       >
-        <div
+        <output
           id={resultsId ? `${resultsId}-status` : undefined}
-          role="status"
           lang={statusKey ? getMessageLocale(locale, statusKey) : undefined}
         >
           {statusKey && (
-            <div className="tw-break-words tw-px-4 tw-py-2 tw-text-sm tw-font-medium tw-text-white">
+            <span className="tw-block tw-break-words tw-px-4 tw-py-2 tw-text-sm tw-font-medium tw-text-white">
               {t(locale, statusKey)}
-            </div>
+            </span>
           )}
-        </div>
+        </output>
         {categories.length > 0 && (
           <ul className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-px-2">
             {categories.map((category) => (

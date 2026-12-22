@@ -17,6 +17,8 @@ jest.mock("@/utils/error-sanitizer", () => ({
   logErrorSecurely: jest.fn(),
 }));
 
+import * as locales from "@/i18n/locales";
+import { AUTH_SIGNATURE_FAILED_MESSAGE } from "@/services/auth/auth.messages";
 import { createAuthRequestSignIn } from "@/components/auth/authRequestSignIn";
 import { loginWithSessionV2 } from "@/services/auth/session-v2.utils";
 import { logErrorSecurely } from "@/utils/error-sanitizer";
@@ -106,6 +108,78 @@ const swapLines = (message: string, first: string, second: string) =>
 
 describe("sign-in challenge checks on the website", () => {
   const challenge = () => siweSignInChallenge({ address: SIGNER });
+
+  it("keeps the wallet challenge byte-for-byte when the sign-in feedback is localized", async () => {
+    const message = challenge();
+    const { signIn, getSignature, setToast } = createSubject(message);
+    const language = jest
+      .spyOn(locales, "getBrowserLocale")
+      .mockReturnValue("ru-RU");
+    try {
+      getSignature.mockResolvedValueOnce({
+        signature: "",
+        userRejected: true,
+        failureToastShown: false,
+      });
+      await expect(
+        signIn({ signerAddress: SIGNER, role: null })
+      ).resolves.toEqual({ success: false });
+      expect(getSignature).toHaveBeenCalledTimes(1);
+      expect(getSignature).toHaveBeenCalledWith({ message });
+      expect(loginMock).not.toHaveBeenCalled();
+      expect(setToast).toHaveBeenCalledTimes(1);
+      expect(setToast).toHaveBeenCalledWith({
+        type: "error",
+        message: "Аутентификация отменена в вашем кошельке.",
+      });
+    } finally {
+      language.mockRestore();
+    }
+  });
+
+  it("does not ask the wallet to sign an invalid challenge in another locale", async () => {
+    const { signIn, getSignature, setToast } = createSubject("invalid");
+    const language = jest
+      .spyOn(locales, "getBrowserLocale")
+      .mockReturnValue("fr-FR");
+    try {
+      await expect(
+        signIn({ signerAddress: SIGNER, role: null })
+      ).resolves.toEqual({ success: false });
+      expect(getSignature).not.toHaveBeenCalled();
+      expect(loginMock).not.toHaveBeenCalled();
+      expect(setToast).toHaveBeenCalledWith({
+        type: "error",
+        message:
+          "Impossible de vérifier la réponse d’authentification. Réessayez.",
+      });
+    } finally {
+      language.mockRestore();
+    }
+  });
+
+  it("retains the English signature failure text and suppresses duplicate feedback", async () => {
+    const { signIn, getSignature, setToast } = createSubject(challenge());
+    const attempt = { signerAddress: SIGNER, role: null };
+    getSignature.mockResolvedValueOnce({
+      signature: "",
+      userRejected: false,
+      failureToastShown: false,
+    });
+    await expect(signIn(attempt)).resolves.toEqual({ success: false });
+    expect(setToast).toHaveBeenCalledWith({
+      type: "error",
+      message: AUTH_SIGNATURE_FAILED_MESSAGE,
+    });
+    getSignature.mockResolvedValueOnce({
+      signature: "",
+      userRejected: false,
+      failureToastShown: true,
+    });
+    await expect(signIn(attempt)).resolves.toEqual({ success: false });
+    expect(setToast).toHaveBeenCalledTimes(1);
+    expect(loginMock).not.toHaveBeenCalled();
+  });
 
   it("signs the website's challenge for this host and wallet", async () => {
     await expectSigned(challenge());

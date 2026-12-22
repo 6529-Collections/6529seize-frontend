@@ -1,3 +1,4 @@
+import { selectCountKey } from "@/i18n/count-key";
 import type { ApiSubscriptionCoverage } from "@/generated/models/ApiSubscriptionCoverage";
 import { ApiSubscriptionCoverageMode } from "@/generated/models/ApiSubscriptionCoverageMode";
 import { ApiSubscriptionCoverageStatus } from "@/generated/models/ApiSubscriptionCoverageStatus";
@@ -259,9 +260,7 @@ export function getFundedDropsLabel(
 ): string {
   return t(
     locale,
-    count === 1
-      ? "subscriptions.coverage.dropsFunded.one"
-      : "subscriptions.coverage.dropsFunded.many",
+    selectCountKey(locale, count, { one: "subscriptions.coverage.dropsFunded.one", other: "subscriptions.coverage.dropsFunded.many" }),
     { count: formatInteger(locale, count) }
   );
 }

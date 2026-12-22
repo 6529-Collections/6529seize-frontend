@@ -1,5 +1,7 @@
 "use client";
+import "@/i18n/namespaces/delegation-forms";
 import { t } from "@/i18n/messages";
+import type { SupportedLocale } from "@/i18n/locales";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/profile-display";
 
@@ -78,16 +80,17 @@ function getCheckedWalletDisplay(
 }
 
 function getWalletFeedback(
+  locale: SupportedLocale,
   showAddressError: boolean,
   walletInputValue: string
 ) {
   if (showAddressError) {
-    return "Enter a valid Ethereum address or ENS name.";
+    return t(locale, "delegationForms.checker.invalid");
   }
 
   return walletInputValue.trim()
     ? ""
-    : "Enter an Ethereum address or ENS name.";
+    : t(locale, "delegationForms.checker.prompt");
 }
 
 interface WalletCheckerViewProps {
@@ -98,7 +101,6 @@ interface WalletCheckerViewProps {
   checking: boolean;
   formDisabled: boolean;
   showAddressError: boolean;
-  walletFeedback: string;
   hasRequestError: boolean;
   resultsLoaded: boolean;
   hasAnyRecords: boolean;
@@ -155,7 +157,7 @@ function WalletCheckerView(props: Readonly<WalletCheckerViewProps>) {
                 id="wallet-checker-address"
                 disabled={!hasHydrated}
                 autoFocus
-                placeholder="0x... or ENS"
+                placeholder={t(locale, "delegationForms.address.placeholder")}
                 variant="dark"
                 className="tw-flex-1"
                 ariaDescribedBy="wallet-checker-feedback"
@@ -199,7 +201,11 @@ function WalletCheckerView(props: Readonly<WalletCheckerViewProps>) {
               role={props.showAddressError ? "alert" : undefined}
               aria-live={props.showAddressError ? "assertive" : undefined}
             >
-              {props.walletFeedback}
+              {getWalletFeedback(
+                locale,
+                props.showAddressError,
+                props.walletInputValue
+              )}
             </div>
           </section>
         ) : (
@@ -680,8 +686,6 @@ export default function WalletCheckerComponent(
     }
   }
 
-  const walletFeedback = getWalletFeedback(showAddressError, walletInputValue);
-
   return (
     <WalletCheckerView
       fetchedAddress={fetchedAddress}
@@ -691,7 +695,6 @@ export default function WalletCheckerComponent(
       checking={checking}
       formDisabled={formDisabled}
       showAddressError={showAddressError}
-      walletFeedback={walletFeedback}
       hasRequestError={hasRequestError}
       resultsLoaded={resultsLoaded}
       hasAnyRecords={hasAnyRecords}

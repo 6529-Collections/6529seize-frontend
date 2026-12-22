@@ -1,5 +1,6 @@
 import UserPageIdentityStatementsStatement from "@/components/user/identity/statements/utils/UserPageIdentityStatementsStatement";
-import { STATEMENT_TYPE } from "@/helpers/Types";
+import { STATEMENT_GROUP, STATEMENT_TYPE } from "@/helpers/Types";
+import { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -125,6 +126,33 @@ describe("UserPageIdentityStatementsStatement", () => {
         (message) => message.getAttribute("aria-hidden") === "true"
       )
     ).toBe(true);
+  });
+
+  it("keeps the platform link named and the adjacent brand image decorative", () => {
+    const url = "https://oncyber.io/line";
+    render(
+      <UserPageIdentityStatementsStatement
+        statement={{
+          id: "line",
+          profile_id: "profile",
+          statement_group: STATEMENT_GROUP.NFT_ACCOUNTS,
+          statement_type: STATEMENT_TYPE.THE_LINE,
+          statement_comment: null,
+          statement_value: url,
+          crated_at: "2026-01-01",
+        }}
+        profile={new ApiIdentity()}
+        canEdit={false}
+      />
+    );
+    expect(screen.getByRole("link", { name: "Open The Line" })).toHaveAttribute(
+      "href",
+      url
+    );
+    expect(screen.getByAltText("OnCyber")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("img", { name: "OnCyber" })
+    ).not.toBeInTheDocument();
   });
 
   it("shows external link when canOpen is true", () => {

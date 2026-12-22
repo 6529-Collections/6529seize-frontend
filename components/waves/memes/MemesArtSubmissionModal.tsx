@@ -6,7 +6,6 @@ import {
   Dialog,
   DialogBackdrop,
   DialogPanel,
-  DialogTitle,
   Transition,
   TransitionChild,
 } from "@headlessui/react";
@@ -132,6 +131,7 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
   if (sourceDrop && metadataState.status !== "ready") {
     submissionContent = (
       <div className="tw-space-y-4 tw-rounded-xl tw-bg-iron-950 tw-p-6 tw-text-iron-100">
+        <h2 className="tw-sr-only">{dialogTitle}</h2>
         <p className="tw-m-0">{t(locale, metadataMessageKey)}</p>
         {metadataState.status === "error" && (
           <button
@@ -157,6 +157,7 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
     <Transition appear show={isOpen} as={Fragment}>
       <Dialog
         ref={dialogRef}
+        aria-label={dialogTitle}
         className="tailwind-scope tw-fixed tw-inset-0 tw-z-[1020] tw-overflow-hidden"
         onClose={requestClose}
         onKeyDown={preventDeleteNavigation}
@@ -183,7 +184,6 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
                   "var(--native-keyboard-layout-transition-easing, ease-out)",
               }}
             >
-              <DialogTitle className="tw-sr-only">{dialogTitle}</DialogTitle>
               <div className="tw-flex tw-h-full tw-flex-col tw-overflow-hidden">
                 {sourceDrop && (
                   <span

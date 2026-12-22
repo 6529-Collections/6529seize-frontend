@@ -1,5 +1,7 @@
+"use client";
+
 import Link from "next/link";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/provenance-site";
 
@@ -34,9 +36,10 @@ const ITEM =
 export default function ProvenanceNav({
   current,
 }: Readonly<{ current: ProvenanceSection }>) {
+  const locale = useBrowserLocale();
   return (
     <nav
-      aria-label={t(DEFAULT_LOCALE, "provenance.site.nav.label")}
+      aria-label={t(locale, "provenance.site.nav.label")}
       className="tw-border-0 tw-border-b tw-border-solid tw-border-white/10 tw-pb-3"
     >
       <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-1 tw-p-0">
@@ -53,7 +56,7 @@ export default function ProvenanceNav({
                     : "tw-text-iron-300 hover:tw-bg-iron-900 hover:tw-text-iron-50"
                 }`}
               >
-                {t(DEFAULT_LOCALE, item.label)}
+                {t(locale, item.label)}
               </Link>
             </li>
           );

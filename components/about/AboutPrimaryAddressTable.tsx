@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/about-collections";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import Link from "next/link";

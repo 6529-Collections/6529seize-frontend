@@ -1,3 +1,7 @@
+"use client";
+
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { ReactNode } from "react";
 
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
@@ -34,10 +38,11 @@ export default function ProfileAvatar({
   pfpUrl,
   size = ProfileBadgeSize.MEDIUM,
   shape = "rounded",
-  alt = "Profile picture",
+  alt,
   fallbackContent = null,
   imageContent,
 }: ProfileAvatarProps) {
+  const locale = useBrowserLocale();
   let roundedRadius = "tw-rounded-lg";
   if (size === "extra-small") roundedRadius = "tw-rounded";
   if (size === "extra-large") roundedRadius = "tw-rounded-xl";
@@ -59,7 +64,7 @@ export default function ProfileAvatar({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={getScaledImageUri(pfpUrl, ImageScale.W_AUTO_H_50)}
-                    alt={alt}
+                    alt={alt ?? t(locale, "interface.profilePicture")}
                     className="tw-h-full tw-w-full tw-bg-transparent tw-object-cover"
                   />
                 ))

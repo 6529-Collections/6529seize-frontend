@@ -3,7 +3,7 @@
 import { ChainVoteStageDetail } from "@/components/chain-waves/ChainStageDetail";
 import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressing";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import { WAVE_VOTING_LABELS } from "@/helpers/waves/waves.constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -37,7 +37,7 @@ export const SingleWaveDropVotes: React.FC<SingleWaveDropVotesProps> = ({
             isPositive ? "tw-text-emerald-500" : "tw-text-rose-500"
           }`}
         >
-          {formatNumberWithCommas(drop.rating)}
+          {formatVoteNumber(locale, drop.rating)}
         </span>
         <DropVoteProgressing
           current={drop.rating}
@@ -62,7 +62,7 @@ export const SingleWaveDropVotes: React.FC<SingleWaveDropVotesProps> = ({
             >
               <ChainVoteStageDetail dropId={drop.id} amount={userVote}>
                 {isUserVoteNegative && "-"}
-                {formatNumberWithCommas(Math.abs(userVote))}
+                {formatVoteNumber(locale, Math.abs(userVote))}
               </ChainVoteStageDetail>{" "}
               <span className="tw-font-normal tw-text-iron-400">
                 {WAVE_VOTING_LABELS[drop.wave.voting_credit_type]}

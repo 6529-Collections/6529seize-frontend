@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
@@ -152,9 +153,10 @@ export default function UserStatsRow({
   const profileHref = `/${encodeURIComponent(handle.toLowerCase())}`;
   const count = followersCount ?? 0;
   const followerLabel = getUserStatsRowMessage(
-    count === 1
-      ? "user.statsRow.labels.followers.one"
-      : "user.statsRow.labels.followers.other",
+    selectCountKey(locale, count, {
+      one: "user.statsRow.labels.followers.one",
+      other: "user.statsRow.labels.followers.other",
+    }),
     {},
     locale
   );
@@ -278,9 +280,10 @@ export default function UserStatsRow({
         {link}
         <span className="tw-text-xs tw-text-iron-500">
           {getUserStatsRowMessage(
-            raterCount === 1
-              ? "user.statsRow.raters.one"
-              : "user.statsRow.raters.other",
+            selectCountKey(locale, raterCount, {
+              one: "user.statsRow.raters.one",
+              other: "user.statsRow.raters.other",
+            }),
             { count: formatUserStatsRowInteger(raterCount, locale) },
             locale
           )}

@@ -50,8 +50,8 @@ export default function SmallScreenHeader({
       aria-busy={!interactive}
       className="tailwind-scope tw-sticky tw-top-[var(--desktop-top-inset,0px)] tw-z-50 tw-flex-shrink-0 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-bg-black"
     >
-      <div className="tw-flex tw-h-16 tw-items-center tw-justify-between tw-px-5">
-        <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-2">
+      <div className="tw-flex tw-min-h-16 tw-flex-wrap tw-items-center tw-gap-[6px] tw-px-[min(1.25rem,20px)] tw-py-1">
+        <div className="tw-flex tw-max-w-full tw-shrink-0 tw-items-center tw-gap-2">
           <Link href="/" className="tw-flex tw-items-center">
             <Image
               unoptimized
@@ -69,8 +69,8 @@ export default function SmallScreenHeader({
         <div
           className={
             locale === "en-US" || locale === "en-GB"
-              ? "tw-flex tw-items-center tw-gap-3"
-              : "tw-flex tw-items-center tw-gap-0.5 sm:tw-gap-3"
+              ? "tw-ml-auto tw-flex tw-max-w-full tw-flex-wrap tw-items-center tw-justify-end tw-gap-[min(0.75rem,12px)]"
+              : "tw-ml-auto tw-flex tw-max-w-full tw-flex-wrap tw-items-center tw-justify-end tw-gap-0.5 sm:tw-gap-[min(0.75rem,12px)]"
           }
         >
           {isHomeRoute && <NetworkHealthCTA />}

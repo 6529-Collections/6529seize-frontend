@@ -4,7 +4,8 @@ import "@/i18n/namespaces/art-browse";
 import CustomTooltip from "@/components/utils/tooltip/CustomTooltip";
 import type { ApiMintMetrics } from "@/generated/models/ApiMintMetrics";
 import type { ReactNode } from "react";
-import { formatNumberWithCommas } from "../utils/formatNumbers";
+import { formatInteger, selectPluralCategory } from "@/i18n/format";
+import "@/i18n/namespaces/network-browse";
 
 interface MintMetricsCardProps {
   readonly data: ApiMintMetrics[];
@@ -49,17 +50,21 @@ function MintBarChart({ data }: { readonly data: ApiMintMetrics[] }) {
                   </div>
                   <div className="tw-flex tw-items-center tw-gap-1.5">
                     <span className="tw-size-2 tw-rounded-full tw-bg-emerald-500" />
-                    <span>Mints: {formatNumberWithCommas(item.mints)}</span>
+                    <span>
+                      {t(locale, "artBrowse.mints")}:{" "}
+                      {formatInteger(locale, item.mints)}
+                    </span>
                   </div>
                   <div className="tw-flex tw-items-center tw-gap-1.5">
                     <span className="tw-size-2 tw-rounded-full tw-bg-blue-500" />
                     <span>
-                      Subscriptions:{" "}
-                      {formatNumberWithCommas(item.subscriptions)}
+                      {t(locale, "artBrowse.subscriptions")}:{" "}
+                      {formatInteger(locale, item.subscriptions)}
                     </span>
                   </div>
                   <div className="tw-mt-1 tw-border-t tw-border-iron-600 tw-pt-1">
-                    Total: {formatNumberWithCommas(total)}
+                    {t(locale, "networkBrowse.total")}:{" "}
+                    {formatInteger(locale, total)}
                   </div>
                 </div>
               }
@@ -160,7 +165,7 @@ export default function MintMetricsCard({ data, icon }: MintMetricsCardProps) {
                     {t(uiLocale, "artBrowse.mints")}
                   </p>
                   <p className="tw-text-2xl tw-font-bold tw-text-white">
-                    {formatNumberWithCommas(latestMint.mints)}
+                    {formatInteger(uiLocale, latestMint.mints)}
                   </p>
                 </div>
                 <div>
@@ -168,7 +173,7 @@ export default function MintMetricsCard({ data, icon }: MintMetricsCardProps) {
                     {t(uiLocale, "artBrowse.subscriptions")}
                   </p>
                   <p className="tw-text-2xl tw-font-bold tw-text-white">
-                    {formatNumberWithCommas(latestMint.subscriptions)}
+                    {formatInteger(uiLocale, latestMint.subscriptions)}
                   </p>
                 </div>
               </div>
@@ -182,7 +187,13 @@ export default function MintMetricsCard({ data, icon }: MintMetricsCardProps) {
         {/* Bar chart */}
         <div className="tw-min-w-0 tw-flex-1">
           <p className="tw-mb-3 tw-text-xs tw-font-medium tw-uppercase tw-tracking-wider tw-text-emerald-400">
-            Last {data.length} Mints
+            {t(
+              uiLocale,
+              selectPluralCategory(uiLocale, data.length) === "one"
+                ? "networkBrowse.mintMetrics.recent.one"
+                : "networkBrowse.mintMetrics.recent.other",
+              { count: formatInteger(uiLocale, data.length) }
+            )}
           </p>
           <MintBarChart data={data.toReversed()} />
         </div>

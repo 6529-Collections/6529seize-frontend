@@ -33,11 +33,13 @@ export default function CookiesBanner() {
         <Image
           unoptimized
           src="/intern.png"
-          alt="Cookie"
+          alt={t(locale, "interface.cookiesImage")}
           width={isMobile ? 22 : 40}
           height={isMobile ? 22 : 40}
         />
-        <span className="tw-font-bold">seize the cookies of consent</span>
+        <span className="tw-font-bold">
+          {t(locale, "interface.cookiesBanner")}
+        </span>
       </span>
       <span className="tw-flex tw-items-center tw-justify-between tw-gap-4">
         <button

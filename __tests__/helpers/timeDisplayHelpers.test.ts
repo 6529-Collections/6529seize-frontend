@@ -20,6 +20,15 @@ describe("timeDisplayHelpers", () => {
     expect(getTimeAgo(now - 30 * 1000)).toBe("Just now");
   });
 
+  it("uses local grammar for relative time and short units", () => {
+    expect(getTimeAgo(now - 2 * 3_600_000, "ru-RU")).toBe("2 часа назад");
+    expect(getTimeAgo(now - 5 * 3_600_000, "ru-RU")).toBe("5 часов назад");
+    expect(
+      getTimeAgoShort(now - 5 * 60_000, now, false, { locale: "ja-JP" })
+    ).toBe("5 分");
+    expect(getTimeAgo(now, "de-DE")).toBe("jetzt");
+  });
+
   it("preserves short relative-time output", () => {
     expect(getTimeAgoShort(now - 5 * 60 * 1000, now)).toBe("5m");
     expect(getTimeAgoShort(now - 3 * 24 * 60 * 60 * 1000, now, true)).toBe(

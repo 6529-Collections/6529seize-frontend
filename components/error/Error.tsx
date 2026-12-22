@@ -1,7 +1,7 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import Button from "@/components/utils/button/Button";
 import { useTitle } from "@/contexts/TitleContext";
 import {
@@ -12,7 +12,7 @@ import {
 import FontAwesomeSvgIcon from "@/components/common/icons/FontAwesomeSvgIcon";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useCopyToClipboard } from "react-use";
 
 type ErrorComponentProps = {
@@ -32,11 +32,12 @@ export default function ErrorComponent({
   const [isStacktraceExpanded, setIsStacktraceExpanded] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const stacktraceContentId = useId();
+  const detailsRef = useRef<HTMLElement>(null);
   const [, copyToClipboard] = useCopyToClipboard();
 
   useEffect(() => {
-    setTitle("6529 Error");
-  }, [setTitle]);
+    setTitle(t(locale, "interface.errorPageTitle"));
+  }, [locale, setTitle]);
 
   const stackTraceFromQuery = useMemo(() => {
     return searchParams?.get("stack") ?? "";
@@ -57,8 +58,10 @@ export default function ErrorComponent({
     return () => clearTimeout(timer);
   }, [isCopied]);
 
-  const onCopy = () => {
+  const onCopy = (keyboard: boolean) => {
     copyToClipboard(resolvedStackTraceWithDigest);
+    // Copy becomes disabled during feedback. Keep keyboard focus in the trace.
+    if (keyboard) detailsRef.current?.focus();
     setIsCopied(true);
   };
 
@@ -73,7 +76,7 @@ export default function ErrorComponent({
           height="0"
           style={{ height: "auto", width: "100px" }}
           src="/SummerGlasses.svg"
-          alt="SummerGlasses"
+          alt=""
         />
         <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-center tw-gap-2">
           <h3 className="tw-text-2xl tw-font-semibold">
@@ -81,19 +84,22 @@ export default function ErrorComponent({
           </h3>
           <img
             src="/emojis/sgt_grimacing.webp"
-            alt="sgt_grimacing"
+            alt=""
             className="tw-h-8 tw-w-8"
           />
         </div>
         <p className="tw-text-center tw-font-medium tw-text-gray-200 md:tw-text-lg">
-          Looks like something went wrong. Try again or reach out to us at{" "}
-          <a
-            className="tw-text-white tw-underline"
-            href="mailto:support@6529.io"
-          >
-            support@6529.io
-          </a>
-          .
+          {tRich(locale, "interface.errorPageHelp", {
+            support: (
+              <a
+                key="support"
+                className="tw-text-white tw-underline"
+                href="mailto:support@6529.io"
+              >
+                support@6529.io
+              </a>
+            ),
+          })}
         </p>
 
         {onReset && (
@@ -105,7 +111,7 @@ export default function ErrorComponent({
         {(hasStackTrace || digest) && (
           <div className="tw-mt-4 tw-flex tw-w-full tw-max-w-4xl tw-flex-col tw-items-center tw-justify-center tw-gap-2 tw-px-4">
             <div
-              className={`tw-flex tw-w-full tw-items-center tw-gap-2 ${
+              className={`tw-flex tw-w-full tw-flex-wrap tw-items-center tw-gap-2 ${
                 isStacktraceExpanded
                   ? "tw-justify-between"
                   : "tw-justify-center"
@@ -116,7 +122,9 @@ export default function ErrorComponent({
                 onClick={() => setIsStacktraceExpanded((prev) => !prev)}
                 className="tw-flex tw-items-center tw-justify-between tw-gap-2 tw-border-none tw-bg-transparent tw-text-left tw-font-semibold"
                 aria-expanded={isStacktraceExpanded}
-                aria-controls={stacktraceContentId}
+                aria-controls={
+                  isStacktraceExpanded ? stacktraceContentId : undefined
+                }
               >
                 <span>
                   {isStacktraceExpanded
@@ -132,7 +140,7 @@ export default function ErrorComponent({
               {isStacktraceExpanded && (
                 <Button
                   type="button"
-                  onClick={onCopy}
+                  onClick={(event) => onCopy(event.detail === 0)}
                   disabled={isCopied}
                   variant="primary"
                   size="sm"
@@ -145,18 +153,21 @@ export default function ErrorComponent({
               )}
             </div>
             {isStacktraceExpanded && (
-              <div
-                id={stacktraceContentId}
-                className="tw-w-full tw-overflow-hidden motion-safe:tw-animate-fadeIn"
-              >
-                <div className="tw-max-h-[16rem] tw-w-full tw-max-w-full tw-overflow-auto tw-whitespace-pre-wrap tw-break-all tw-rounded-lg tw-bg-black tw-p-4 tw-font-mono tw-text-xs tw-leading-5 tw-text-gray-200">
+              <div className="tw-w-full tw-overflow-hidden motion-safe:tw-animate-fadeIn">
+                <section
+                  ref={detailsRef}
+                  id={stacktraceContentId}
+                  aria-label={t(locale, "globalError.detailsSummary")}
+                  tabIndex={0}
+                  className="tw-max-h-[16rem] tw-w-full tw-max-w-full tw-overflow-auto tw-whitespace-pre-wrap tw-break-all tw-rounded-lg tw-bg-black tw-p-4 tw-font-mono tw-text-xs tw-leading-5 tw-text-gray-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-300"
+                >
                   {digest && (
                     <div className="tw-mb-2">
                       {t(locale, "interface.digestLabel")} {digest}
                     </div>
                   )}
                   {resolvedStackTrace}
-                </div>
+                </section>
               </div>
             )}
           </div>

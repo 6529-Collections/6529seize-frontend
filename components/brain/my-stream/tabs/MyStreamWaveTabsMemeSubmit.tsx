@@ -26,12 +26,11 @@ import {
   getMemesSubmissionDeadlineMessage,
   getMemesSubmissionUrgency,
   MEMES_SUBMISSION_CLOCK_CLASSES,
-  MEMES_SUBMISSION_COMPACT_LABEL,
 } from "../waveDropAction.helpers";
 import type { WaveSubmissionHelpAction } from "@/components/waves/header/WaveSubmissionHelpDialog";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
-import { formatInteger } from "@/i18n/format";
+import { formatInteger, selectPluralCategory } from "@/i18n/format";
 import { getMemesSubmissionHelp } from "./memesSubmissionHelp";
 
 interface MyStreamWaveTabsMemeSubmitProps {
@@ -130,7 +129,18 @@ const MyStreamWaveTabsMemeSubmit: React.FC<MyStreamWaveTabsMemeSubmitProps> = ({
 
   // Get end time for ending soon countdown - must be called before any returns
   const endTimeForCountdown = waveInfo?.participation.endTime ?? null;
-  const endingCountdown = useCountdown(endTimeForCountdown);
+  const closingBadge = useCountdown(endTimeForCountdown, (hours, minutes) => {
+    const minuteCount = formatInteger(locale, minutes);
+    if (hours === 0) {
+      return t(locale, "waveStreamControls.closingMinutes", {
+        minutes: minuteCount,
+      });
+    }
+    return t(locale, "waveStreamControls.closingHoursMinutes", {
+      hours: formatInteger(locale, hours),
+      minutes: minuteCount,
+    });
+  });
 
   const canSubmit = useMemo(
     () => waveInfo?.participation.canSubmitNow ?? false,
@@ -241,15 +251,24 @@ const MyStreamWaveTabsMemeSubmit: React.FC<MyStreamWaveTabsMemeSubmitProps> = ({
   const isEndingHighlyUrgent = urgency === "under-six-hours";
   const isEndingSoon = urgency === "under-day";
 
-  let tooltipText = "Submit your art for The Memes";
+  let tooltipText = t(locale, "waveStreamControls.submitArt");
   if (!canSubmit) {
     tooltipText = t(locale, "waves.dropEligibility.unavailableReason");
   } else if (hasLimitedRemaining) {
-    tooltipText = `You have ${remainingSubmissionCount} submission${
-      remainingSubmissionCount === 1 ? "" : "s"
-    } remaining`;
+    tooltipText = t(
+      locale,
+      selectPluralCategory(locale, remainingSubmissionCount) === "one"
+        ? "waveStreamControls.submissionsRemaining.one"
+        : "waveStreamControls.submissionsRemaining.other",
+      { count: formatInteger(locale, remainingSubmissionCount) }
+    );
   } else if (urgency) {
-    tooltipText = getMemesSubmissionDeadlineMessage(urgency, endTime, zone);
+    tooltipText = getMemesSubmissionDeadlineMessage(
+      urgency,
+      endTime,
+      zone,
+      locale
+    );
   }
   const activeLabelKeys = getActiveLabelKeys({
     canSubmit,
@@ -304,7 +323,7 @@ const MyStreamWaveTabsMemeSubmit: React.FC<MyStreamWaveTabsMemeSubmitProps> = ({
         <span className="tw-hidden @[24rem]/phone-wave-actions:tw-inline-flex">
           {activeIcon}
         </span>
-        <span>{MEMES_SUBMISSION_COMPACT_LABEL}</span>
+        <span>{t(locale, "common.submit")}</span>
       </Button>
     );
   }
@@ -332,13 +351,13 @@ const MyStreamWaveTabsMemeSubmit: React.FC<MyStreamWaveTabsMemeSubmitProps> = ({
         {/* Show appropriate badges based on state */}
         {isEndingVerySoon && (
           <span className="tw-hidden tw-items-center tw-rounded-full tw-border tw-border-white/30 tw-bg-rose-600 tw-px-1.5 tw-py-0.5 tw-text-xs tw-font-medium tw-text-white motion-safe:tw-animate-pulse xl:tw-inline-flex">
-            Closing {endingCountdown}!
+            {closingBadge}
           </span>
         )}
 
         {isEndingHighlyUrgent && !isEndingVerySoon && (
           <span className="tw-hidden tw-items-center tw-rounded-full tw-border tw-border-white/30 tw-bg-amber-700 tw-px-1.5 tw-py-0.5 tw-text-xs tw-font-medium tw-text-white xl:tw-inline-flex">
-            Closing {endingCountdown}
+            {closingBadge}
           </span>
         )}
 
@@ -347,7 +366,9 @@ const MyStreamWaveTabsMemeSubmit: React.FC<MyStreamWaveTabsMemeSubmitProps> = ({
           <span className="tw-hidden tw-items-center tw-rounded-full tw-border tw-border-white/30 tw-bg-primary-600 tw-px-1.5 tw-py-0.5 tw-text-xs tw-font-medium tw-text-white xl:tw-inline-flex">
             {remainingSubmissionCount === 1
               ? t(locale, "waveStreamControls.lastOneEmphasis")
-              : `${remainingSubmissionCount} Left`}
+              : t(locale, "waveStreamControls.submissionsLeft", {
+                  count: formatInteger(locale, remainingSubmissionCount),
+                })}
           </span>
         )}
       </div>

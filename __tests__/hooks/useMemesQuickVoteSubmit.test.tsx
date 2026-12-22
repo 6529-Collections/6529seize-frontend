@@ -1,6 +1,7 @@
 import { createDeferredPromise as deferred } from "@/__tests__/utils/deferredPromise";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useMemesQuickVoteSubmit } from "@/hooks/useMemesQuickVoteSubmit";
 import { commonApiPost } from "@/services/api/common-api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -12,6 +13,9 @@ import { isChainIdentityActive } from "@/lib/chain-identity/active";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { identityOfWallet } from "@/lib/chain-waves/signing";
 
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: jest.fn(() => "en-US"),
+}));
 jest.mock("@/services/api/common-api", () => ({ commonApiPost: jest.fn() }));
 jest.mock("@/components/chain-waves/useChainWavesWriters", () => ({
   useChainWavesWriters: jest.fn(() => null),
@@ -182,6 +186,7 @@ describe("a quick vote sent to the 6529 Network", () => {
     });
 
   afterEach(() => {
+    jest.mocked(useBrowserLocale).mockReturnValue("en-US");
     jest.mocked(useChainWavesWriters).mockReturnValue(null);
     jest.mocked(isChainIdentityActive).mockReturnValue(false);
     jest.restoreAllMocks();
@@ -204,6 +209,26 @@ describe("a quick vote sent to the 6529 Network", () => {
       "vote",
       "This wallet has no identity on the 6529 Network yet."
     );
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("translates both the failure title and the identity link", async () => {
+    jest.mocked(useBrowserLocale).mockReturnValue("fr-FR");
+    jest.mocked(isChainIdentityActive).mockReturnValue(true);
+    chainVote(voteWithoutIdentity);
+    const { result, setToast } = setup();
+    await act(async () => {
+      await result.current.submitVote(movedDrop("first"), 100);
+    });
+    const toast = setToast.mock.calls.at(-1)?.[0] as {
+      readonly title: ReactNode;
+      readonly description: ReactNode;
+    };
+    expect(toast.title).toBe("Impossible d’envoyer votre vote.");
+    render(<p>{toast.description}</p>);
+    expect(
+      screen.getByRole("link", { name: "votre page d’identité" })
+    ).toHaveAttribute("href", "/network/identity");
     expect(post).not.toHaveBeenCalled();
   });
 

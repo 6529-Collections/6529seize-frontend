@@ -1,6 +1,7 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-results-panel";
 import Button from "@/components/utils/button/Button";
@@ -246,14 +247,17 @@ const DropModeGlyphIcon: React.FC<{
   </svg>
 );
 
-const getViewModeLabel = (mode: LeaderboardViewMode): string => {
+const getViewModeLabel = (
+  mode: LeaderboardViewMode,
+  locale: MessageLocale
+): string => {
   if (mode === "list") {
-    return "List view";
+    return t(locale, "waves.resultsPanel.leaderboard.listView");
   }
   if (mode === "grid") {
-    return "Grid view";
+    return t(locale, "waves.resultsPanel.leaderboard.gridView");
   }
-  return "Content only";
+  return t(locale, "waves.resultsPanel.leaderboard.contentOnly");
 };
 
 const getViewModeTabClass = (
@@ -304,7 +308,7 @@ export const HeaderViewModeTabs: React.FC<HeaderViewModeTabsProps> = ({
       className={`tw-box-border tw-flex ${isMainStage ? "tw-h-[38px]" : "tw-h-9 md:tw-h-[38px]"} tw-flex-shrink-0 tw-items-center tw-whitespace-nowrap ${CONNECTED_TAB_LIST_CLASSES} ${isMainStage ? "" : "tw-backdrop-blur"}`}
     >
       {viewModes.map((mode) => {
-        const label = getViewModeLabel(mode);
+        const label = getViewModeLabel(mode, locale);
         return (
           <React.Fragment key={mode}>
             <button

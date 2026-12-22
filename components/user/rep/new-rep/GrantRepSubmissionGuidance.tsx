@@ -1,5 +1,5 @@
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatNumber } from "@/i18n/format";
 import {
   isMemesNomineeLookalike,
   MEMES_NOMINEE_CATEGORY,
@@ -68,7 +68,9 @@ export default function GrantRepSubmissionGuidance({
     showSubmissionSearchHint;
   const submissionHint = t(locale, "rep.categories.grant.submissionHint", {
     category: MEMES_NOMINEE_CATEGORY,
-    amount: formatNumberWithCommas(MEMES_NOMINEE_REQUIRED_REP),
+    amount: formatNumber(locale, MEMES_NOMINEE_REQUIRED_REP, {
+      maximumFractionDigits: 20,
+    }),
   });
   const submissionLookalikeInfo = selectedNonQualifyingLookalike
     ? t(locale, "rep.categories.grant.submissionLookalikeInfo", {

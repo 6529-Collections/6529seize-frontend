@@ -12,6 +12,8 @@ import {
   commonApiPostForm,
 } from "@/services/api/common-api";
 import { act, renderHook } from "@testing-library/react";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { useContext, type ReactNode } from "react";
 
 const mockReplace = jest.fn();
@@ -94,6 +96,26 @@ beforeEach(() => {
   jest.resetAllMocks();
   requestAuth.mockResolvedValue({ success: true });
   fetchApi.mockResolvedValue({ available: true });
+});
+
+it("keeps the edited name and localizes the unavailable-name fallback", async () => {
+  await loadLocaleMessages("es-ES");
+  const { result } = setup();
+  act(() => result.current.updateDraft({ name: "another-name" }));
+  fetchApi.mockResolvedValueOnce({ available: false, message: "" });
+  try {
+    act(() => setLanguagePreference("es-ES"));
+    await act(async () => {
+      expect(await result.current.save()).toBe(false);
+    });
+    expect(result.current.name).toBe("another-name");
+    expect(result.current.error).toBe(
+      "Este nombre de perfil no está disponible."
+    );
+    expect(post).not.toHaveBeenCalled();
+  } finally {
+    act(() => setLanguagePreference(null));
+  }
 });
 
 it("does not save an unchanged or whitespace-only empty About", async () => {

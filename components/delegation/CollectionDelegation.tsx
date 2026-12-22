@@ -8,6 +8,7 @@ import { useChainId, useEnsName } from "wagmi";
 import { DELEGATION_CONTRACT } from "@/constants/constants";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
+import { delegationCollectionLabel } from "./delegation-labels";
 import { t } from "@/i18n/messages";
 import { DelegationCenterSection } from "@/types/enums";
 import Button from "@/components/utils/button/Button";
@@ -245,7 +246,7 @@ export default function CollectionDelegationComponent(props: Readonly<Props>) {
             </span>
             <div className="tw-min-w-0">
               <h1 className={DELEGATION_PAGE_TITLE_CLASS_NAME}>
-                {props.collection.title}
+                {delegationCollectionLabel(locale, props.collection.title)}
               </h1>
               <p
                 className={`${DELEGATION_PAGE_DESCRIPTION_CLASS_NAME} tw-mt-1 sm:tw-mt-2`}
@@ -274,7 +275,10 @@ export default function CollectionDelegationComponent(props: Readonly<Props>) {
                     className="tw-mb-2 tw-mt-0 tw-text-xl tw-font-semibold tw-text-white"
                   >
                     {t(locale, "delegation.collection.connect.title", {
-                      collection: props.collection.title,
+                      collection: delegationCollectionLabel(
+                        locale,
+                        props.collection.title
+                      ),
                     })}
                   </h2>
                   <p className="tw-mb-5 tw-mt-0 tw-text-base tw-leading-6 tw-text-iron-300">

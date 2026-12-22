@@ -1,6 +1,7 @@
 "use client";
 
-import { getUserProfileHeaderMessage as message } from "../user-page-header/user-page-header.messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 
 import { useRef } from "react";
 
@@ -17,6 +18,7 @@ export default function UserSettingsBackground({
   readonly setBgColor1: (color: string) => void;
   readonly setBgColor2: (color: string) => void;
 }) {
+  const locale = useBrowserLocale();
   const bgColor1Ref = useRef<HTMLInputElement>(null);
   const bgColor2Ref = useRef<HTMLInputElement>(null);
 
@@ -47,7 +49,7 @@ export default function UserSettingsBackground({
           htmlFor="bgColor1"
           className={`tw-block tw-cursor-pointer tw-leading-5 ${compact ? "tw-order-2 tw-min-w-0 tw-flex-1 tw-text-xs tw-font-medium tw-text-iron-400 before:tw-absolute before:tw-inset-0 before:tw-cursor-pointer before:tw-content-['']" : "tw-text-sm tw-font-semibold tw-text-iron-300"}`}
         >
-          {message("user.profileHeader.edit.color1")}
+          {t(locale, "user.profileHeader.edit.color1")}
         </label>
         <div
           className={`tw-relative ${compact ? "tw-size-8 tw-shrink-0" : "tw-mt-2"}`}
@@ -94,7 +96,7 @@ export default function UserSettingsBackground({
           htmlFor="bgColor2"
           className={`tw-block tw-cursor-pointer tw-leading-5 ${compact ? "tw-order-2 tw-min-w-0 tw-flex-1 tw-text-xs tw-font-medium tw-text-iron-400 before:tw-absolute before:tw-inset-0 before:tw-cursor-pointer before:tw-content-['']" : "tw-text-sm tw-font-semibold tw-text-iron-300"}`}
         >
-          {message("user.profileHeader.edit.color2")}
+          {t(locale, "user.profileHeader.edit.color2")}
         </label>
         <div
           className={`tw-relative ${compact ? "tw-size-8 tw-shrink-0" : "tw-mt-2"}`}

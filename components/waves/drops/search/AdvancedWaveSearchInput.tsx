@@ -17,7 +17,7 @@ import { fetchWaveSearchAuthors } from "@/services/api/wave-search-authors-api";
 import type { WaveSearchAuthor } from "@/services/api/wave-drops-v2.types";
 import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useQuery } from "@tanstack/react-query";
-import { useState, type RefObject } from "react";
+import { useRef, useState, type RefObject } from "react";
 
 type Suggestion =
   | { kind: "in"; id: string; label: string; wave: ApiWave }
@@ -45,6 +45,7 @@ export default function AdvancedWaveSearchInput({
   readonly readContext: string | null;
 }) {
   const locale = useBrowserLocale();
+  const listboxRef = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -135,6 +136,7 @@ export default function AdvancedWaveSearchInput({
     : `advanced-search-hint-${selectedIndex}`;
   const showSuggestions =
     focused && !dismissed && (pending !== null || query.length === 0);
+  const hasOptions = showSuggestions && optionCount > 0;
   const choose = (suggestion: Suggestion) => {
     if (suggestion.kind === "in") onWaveChange(suggestion.wave);
     else onAuthorChange(suggestion.author);
@@ -217,13 +219,9 @@ export default function AdvancedWaveSearchInput({
           role="combobox"
           aria-label={t(locale, "waves.drops.searchModal.placeholder")}
           aria-autocomplete="list"
-          aria-expanded={showSuggestions}
-          aria-controls={
-            showSuggestions ? "advanced-search-options" : undefined
-          }
-          aria-activedescendant={
-            showSuggestions && optionCount ? activeOptionId : undefined
-          }
+          aria-expanded={hasOptions}
+          aria-controls={hasOptions ? "advanced-search-options" : undefined}
+          aria-activedescendant={hasOptions ? activeOptionId : undefined}
           aria-describedby="advanced-search-help"
           autoComplete="off"
           value={query}
@@ -239,6 +237,10 @@ export default function AdvancedWaveSearchInput({
             setActiveIndex(0);
           }}
           onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing) {
+              event.stopPropagation();
+              return;
+            }
             if (event.key === "Escape" && showSuggestions) {
               event.preventDefault();
               event.stopPropagation();
@@ -249,15 +251,19 @@ export default function AdvancedWaveSearchInput({
               if (author) onAuthorChange(null);
               else if (wave) onWaveChange(null);
             }
-            if (!showSuggestions || !optionCount) return;
+            if (!hasOptions) return;
             if (event.key === "ArrowDown" || event.key === "ArrowUp") {
               event.preventDefault();
-              setActiveIndex(
+              const nextIndex =
                 (selectedIndex +
                   (event.key === "ArrowDown" ? 1 : -1) +
                   optionCount) %
-                  optionCount
-              );
+                optionCount;
+              setActiveIndex(nextIndex);
+              listboxRef.current?.children.item(nextIndex)?.scrollIntoView({
+                block: "nearest",
+                inline: "nearest",
+              });
             }
             if (event.key === "Enter") {
               event.preventDefault();
@@ -292,56 +298,59 @@ export default function AdvancedWaveSearchInput({
       </p>
       {showSuggestions && (
         <div className="tw-absolute tw-left-0 tw-right-0 tw-top-full tw-z-10 tw-mt-2 tw-max-h-64 tw-overflow-y-auto tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-p-2 tw-shadow-xl">
-          <div
-            id="advanced-search-options"
-            role="listbox"
-            onMouseDown={(event) => event.preventDefault()}
-            aria-label={t(locale, "waves.drops.searchModal.advanced.filters")}
-          >
-            {pending
-              ? options.map((option, index) => (
-                  <button
-                    type="button"
-                    role="option"
-                    tabIndex={-1}
-                    aria-selected={selectedIndex === index}
-                    id={`advanced-search-option-${index}`}
-                    key={option.id}
-                    onClick={() => choose(option)}
-                    className={`tw-flex tw-min-h-11 tw-w-full tw-items-center tw-gap-2 tw-rounded-lg tw-border-0 tw-px-3 tw-py-2 tw-text-left tw-text-sm focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-300 ${getDropdownOptionStateClasses(selectedIndex === index)}`}
-                  >
-                    <span className="tw-text-iron-400">
-                      {option.kind === "in" ? "#" : "@"}
-                    </span>
-                    <span className="tw-truncate">{option.label}</span>
-                  </button>
-                ))
-              : filterKinds.map((kind, index) => (
-                  <button
-                    type="button"
-                    role="option"
-                    tabIndex={-1}
-                    aria-selected={selectedIndex === index}
-                    id={`advanced-search-hint-${index}`}
-                    key={kind}
-                    onClick={() => {
-                      startFilter(kind);
-                      inputRef.current?.focus();
-                    }}
-                    className={`tw-flex tw-min-h-11 tw-w-full tw-items-center tw-gap-3 tw-rounded-lg tw-border-0 tw-px-3 tw-py-2 tw-text-left tw-text-sm focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-300 ${getDropdownOptionStateClasses(selectedIndex === index)}`}
-                  >
-                    <span className="tw-w-10 tw-font-semibold tw-text-iron-400">
-                      {SEARCH_OPERATOR_LABELS[kind]}
-                    </span>
-                    {t(
-                      locale,
-                      kind === "from"
-                        ? "waves.drops.searchModal.advanced.from"
-                        : "waves.drops.searchModal.advanced.in"
-                    )}
-                  </button>
-                ))}
-          </div>
+          {hasOptions && (
+            <div
+              ref={listboxRef}
+              id="advanced-search-options"
+              role="listbox"
+              onMouseDown={(event) => event.preventDefault()}
+              aria-label={t(locale, "waves.drops.searchModal.advanced.filters")}
+            >
+              {pending
+                ? options.map((option, index) => (
+                    <button
+                      type="button"
+                      role="option"
+                      tabIndex={-1}
+                      aria-selected={selectedIndex === index}
+                      id={`advanced-search-option-${index}`}
+                      key={option.id}
+                      onClick={() => choose(option)}
+                      className={`tw-flex tw-min-h-11 tw-w-full tw-items-center tw-gap-2 tw-rounded-lg tw-border-0 tw-px-3 tw-py-2 tw-text-left tw-text-sm focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-300 ${getDropdownOptionStateClasses(selectedIndex === index)}`}
+                    >
+                      <span className="tw-text-iron-400">
+                        {option.kind === "in" ? "#" : "@"}
+                      </span>
+                      <span className="tw-truncate">{option.label}</span>
+                    </button>
+                  ))
+                : filterKinds.map((kind, index) => (
+                    <button
+                      type="button"
+                      role="option"
+                      tabIndex={-1}
+                      aria-selected={selectedIndex === index}
+                      id={`advanced-search-hint-${index}`}
+                      key={kind}
+                      onClick={() => {
+                        startFilter(kind);
+                        inputRef.current?.focus();
+                      }}
+                      className={`tw-flex tw-min-h-11 tw-w-full tw-items-center tw-gap-3 tw-rounded-lg tw-border-0 tw-px-3 tw-py-2 tw-text-left tw-text-sm focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-300 ${getDropdownOptionStateClasses(selectedIndex === index)}`}
+                    >
+                      <span className="tw-w-10 tw-font-semibold tw-text-iron-400">
+                        {SEARCH_OPERATOR_LABELS[kind]}
+                      </span>
+                      {t(
+                        locale,
+                        kind === "from"
+                          ? "waves.drops.searchModal.advanced.from"
+                          : "waves.drops.searchModal.advanced.in"
+                      )}
+                    </button>
+                  ))}
+            </div>
+          )}
           {pending && !options.length && (
             <p
               aria-hidden="true"

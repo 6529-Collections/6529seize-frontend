@@ -439,6 +439,123 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
       expect(await pageTop(below)).toBe(before.below);
     }
     await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.evaluate(async () => {
+      document.documentElement.style.fontSize = "200%";
+      await document.fonts.ready;
+    });
+    const fullScreen = show.getByRole("button", {
+      name: "Full screen",
+      exact: true,
+    });
+    await fullScreen.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(fullScreen).toBeFocused();
+    const previous = show.getByRole("button", {
+      name: "Previous work",
+      exact: true,
+    });
+    await previous.focus();
+    for (const name of ["Previous work", "Play the slideshow", "Next work"]) {
+      const button = show.getByRole("button", { name, exact: true });
+      await expect(button).toBeFocused();
+      await expect(button).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press("Tab");
+    }
+  });
+
+  test("keeps the tour and vote results readable with enlarged text", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openMuseumAcceptanceRoute(page, "/museum/network");
+    await page.evaluate(async () => {
+      document.documentElement.style.fontSize = "200%";
+      await document.fonts.ready;
+    });
+    const choices = page.getByRole("group", {
+      name: "Choose a way in",
+      exact: true,
+    });
+    await expect(choices).toBeVisible();
+    const play = page.getByRole("button", {
+      name: "Play the tour",
+      exact: true,
+    });
+    await play.focus();
+    await expect(play).toBeInViewport({ ratio: 1 });
+    const clipped = await choices.getByRole("button").evaluateAll((buttons) =>
+      buttons
+        .filter((button) => {
+          const { left, right } = button.getBoundingClientRect();
+          return left < 0 || right > window.innerWidth;
+        })
+        .map((button) => button.textContent)
+    );
+    expect(clipped).toEqual([]);
+
+    await page.setViewportSize({ width: 820, height: 1000 });
+    const rows = page
+      .getByRole("region", { name: "Latest decisions", exact: true })
+      .getByRole("listitem");
+    await expect(rows.first()).toBeVisible();
+    const collisions = await rows.evaluateAll((items) =>
+      items
+        .filter((item) => {
+          const cells = Array.from(item.children, (cell) =>
+            cell.getBoundingClientRect()
+          );
+          return cells.some(
+            (cell, i) =>
+              cell.left < 0 ||
+              cell.right > window.innerWidth ||
+              cells
+                .slice(i + 1)
+                .some(
+                  (other) =>
+                    other.width > 0 &&
+                    cell.width > 0 &&
+                    cell.right > other.left &&
+                    cell.left < other.right &&
+                    cell.bottom > other.top &&
+                    cell.top < other.bottom
+                )
+          );
+        })
+        .map((item) => item.textContent)
+    );
+    expect(collisions).toEqual([]);
+
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.addStyleTag({
+      content:
+        "main, main * { letter-spacing: .12em !important; word-spacing: .16em !important; line-height: 1.5 !important; }",
+    });
+    const clippedResults = await rows.evaluateAll((items) =>
+      items
+        .filter((item) =>
+          Array.from(item.children).some(
+            (cell) => cell.scrollWidth > cell.clientWidth + 1
+          )
+        )
+        .map((item) => item.textContent)
+    );
+    expect(clippedResults).toEqual([]);
+
+    const figures = page.getByRole("region", { name: "Figures", exact: true });
+    await expect(
+      figures.getByText("Acquisitions", { exact: true })
+    ).toBeVisible();
+    const clippedFigures = await figures.evaluate((section) =>
+      Array.from(section.querySelectorAll("dt, dd"))
+        .filter((cell) => cell.scrollWidth > cell.clientWidth + 1)
+        .map((cell) => cell.textContent)
+    );
+    expect(clippedFigures).toEqual([]);
   });
 
   test("does not play the home page's slideshow under reduced motion", async ({
@@ -758,6 +875,41 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     });
     expect(focusAndTarget.hasVisibleFocus).toBe(true);
     expect(focusAndTarget.height).toBeGreaterThanOrEqual(44);
+
+    await page.evaluate(async () => {
+      document.documentElement.style.fontSize = "200%";
+      await document.fonts.ready;
+      window.scrollTo({ top: 0, behavior: "instant" });
+    });
+    await expectMuseumNavigation(page, { label: null, exact: true });
+    const search = page.getByRole("search");
+    if (page.viewportSize()?.width === DESKTOP_VIEWPORT.width) {
+      await expect(search.getByRole("button")).toBeVisible();
+    }
+    const targets = links
+      .or(search.getByRole("searchbox"))
+      .or(search.getByRole("button"));
+    const collisions = await targets.evaluateAll((controls) => {
+      const boxes = controls.map((control) => control.getBoundingClientRect());
+      return controls.flatMap((control, index) => {
+        const box = boxes[index]!;
+        const center = document.elementFromPoint(
+          box.left + box.width / 2,
+          box.top + box.height / 2
+        );
+        const overlaps = boxes.some(
+          (other) =>
+            other !== box &&
+            other.left < box.right &&
+            other.right > box.left &&
+            other.top < box.bottom &&
+            other.bottom > box.top
+        );
+        if (!overlaps && control.contains(center)) return [];
+        return [control.textContent?.trim() || control.tagName];
+      });
+    });
+    expect(collisions).toEqual([]);
   });
 });
 

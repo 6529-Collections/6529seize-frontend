@@ -1,3 +1,4 @@
+import { formatDecimalString } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/token-picker";
@@ -99,7 +100,7 @@ export function NftSuggestItem({
                     {t(locale, "tokenPicker.collection.floorLabel")}
                   </span>
                   <span className="tw-font-medium tw-text-white">
-                    {formatFloor(suggestion.floorPriceEth)} ETH
+                    {formatFloor(suggestion.floorPriceEth, locale)} ETH
                   </span>
                 </>
               ) : (
@@ -114,7 +115,10 @@ export function NftSuggestItem({
                     {t(locale, "tokenPicker.collection.supplyLabel")}
                   </span>
                   <span className="tw-font-medium tw-text-white">
-                    {suggestion.totalSupply}
+                    {formatDecimalString(
+                      locale,
+                      String(suggestion.totalSupply)
+                    )}
                   </span>
                 </>
               ) : (
