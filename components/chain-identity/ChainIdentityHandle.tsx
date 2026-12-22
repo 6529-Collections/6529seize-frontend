@@ -110,15 +110,14 @@ function answerCopy(
  * days, enough seasoned TDH), and Claim waits for that; an older gateway
  * answers availability alone.
  */
-export default function ChainIdentityHandle({
-  wallet,
-  config,
-  principalId,
-  currentHandle,
-  claim,
-  onChanged,
-  closeButton,
-}: {
+export default function ChainIdentityHandle(props: HandleEditorProps) {
+  // A prepared fee confirmation belongs to the wallet that will sign it.
+  return (
+    <HandleEditor key={`${props.wallet}:${props.principalId}`} {...props} />
+  );
+}
+
+interface HandleEditorProps {
   readonly closeButton?: ReactNode;
   readonly wallet: Hex;
   readonly config: Config;
@@ -127,7 +126,17 @@ export default function ChainIdentityHandle({
   /** The identity's own read of whether it may claim; null: not given. */
   readonly claim: ChainHandleClaim | null;
   readonly onChanged: () => void;
-}) {
+}
+
+function HandleEditor({
+  wallet,
+  config,
+  principalId,
+  currentHandle,
+  claim,
+  onChanged,
+  closeButton,
+}: HandleEditorProps) {
   const locale = useBrowserLocale();
   const [input, setInput] = useState("");
   const [debounced, setDebounced] = useState("");
