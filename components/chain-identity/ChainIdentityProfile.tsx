@@ -1,8 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
@@ -28,23 +27,25 @@ import {
   readCurrentProfile,
 } from "@/lib/chain-identity/profileSave";
 import type { StoredSessionKey } from "@/lib/chain-identity/sessionKey";
+import IdentityFormSelect from "./IdentityFormSelect";
 import NetworkStatementEditor from "./NetworkStatementEditor";
 import { useChainRuleVersion } from "./chainRuleVersion";
 import ProfileFeeRequest, { profileWalletShort } from "./ProfileFeeRequest";
-import ProfileImagePicker from "./ProfileImagePicker";
+import ProfileMediaEditor from "./ProfileMediaEditor";
 import {
   profileCapabilities,
   checkCurrentProfile,
   pinProfile,
 } from "@/lib/identity-content/publication";
-import { parseContentCid } from "@/lib/identity-content/contentCid";
 import ChainActionStatus from "./ChainActionStatus";
-import {
-  CHAIN_HINT_CLASS,
-  CHAIN_INPUT_CLASS,
-  CHAIN_LABEL_CLASS,
-  ChainSection,
-} from "./chainIdentityUi";
+import IdentityFormPanel, {
+  HELP,
+  INPUT,
+  LABEL,
+  ROW,
+  ROW_FIRST,
+  TEXTAREA,
+} from "./IdentityFormPanel";
 import { useChainAction } from "./useChainAction";
 
 function isWebsite(value: string) {
@@ -75,23 +76,7 @@ const LABEL_KEYS = {
   classification: "chainIdentity.profile.classification",
   bio: "chainIdentity.profile.bio",
   website: "chainIdentity.profile.website",
-  avatar: "chainIdentity.profile.avatar",
-  banner1: "chainIdentity.profile.banner1",
-  banner2: "chainIdentity.profile.banner2",
 } as const;
-
-/** The name of each colour's Clear button, for a screen reader. */
-const CLEAR_KEYS = {
-  banner1: "chainIdentity.profile.banner1Clear",
-  banner2: "chainIdentity.profile.banner2Clear",
-} as const;
-
-/** A colour the picker can show: "#1f3a8a". */
-const HEX_COLOR = /^#[0-9a-f]{6}$/i;
-
-/** The colour picker as a round swatch, as 6529.io's settings show it. */
-const COLOR_SWATCH_CLASS =
-  "tw-block tw-size-10 tw-shrink-0 tw-cursor-pointer tw-overflow-hidden tw-rounded-full tw-border-0 tw-bg-transparent tw-p-0 tw-ring-1 tw-ring-iron-700 focus:tw-outline-none focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-50 [&::-moz-color-swatch]:tw-rounded-full [&::-moz-color-swatch]:tw-border-0 [&::-webkit-color-swatch-wrapper]:tw-p-0 [&::-webkit-color-swatch]:tw-rounded-full [&::-webkit-color-swatch]:tw-border-0";
 
 const emptyDraft = (): Draft => ({
   classification: "",
@@ -138,6 +123,7 @@ export default function ChainIdentityProfile(props: EditorProps) {
 }
 
 interface EditorProps {
+  readonly closeButton?: ReactNode;
   readonly wallet: Hex;
   readonly config: Config;
   readonly identity: ChainIdentity;
@@ -154,6 +140,7 @@ function ProfileEditor({
   sessionKey,
   onChanged,
   refreshFeeBalance,
+  closeButton,
 }: EditorProps) {
   const rule = useChainRuleVersion();
   const [attempt, setAttempt] = useState<string | null>(null);
@@ -239,12 +226,6 @@ function ProfileEditor({
   const set = (key: EditedKey, value: string) =>
     setEdits((previous) => ({ ...previous, [key]: value }));
 
-  // Each colour's swatch, so Clear can hand focus to it: the button goes away
-  // once the colour is off.
-  const swatches = useRef<
-    Partial<Record<"banner1" | "banner2", HTMLInputElement | null>>
-  >({});
-
   const start = () => {
     if (disabled) return;
     setWalletSigns(false);
@@ -284,252 +265,171 @@ function ProfileEditor({
     });
   };
 
-  // The banner colours as 6529.io's settings pick them: a swatch that opens
-  // the colour picker, with the hex kept only as the value.
-  const colorField = (key: "banner1" | "banner2") => {
-    const value = draft[key];
-    const hasColor = HEX_COLOR.test(value);
-    const noneId = `chain-profile-${key}-none`;
-    return (
-      <div key={key}>
-        <label htmlFor={`chain-profile-${key}`} className={CHAIN_LABEL_CLASS}>
-          {t(locale, LABEL_KEYS[key])}
-        </label>
-        <div className="tw-flex tw-min-h-10 tw-items-center tw-gap-3">
-          <input
-            ref={(node) => {
-              swatches.current[key] = node;
-            }}
-            id={`chain-profile-${key}`}
-            type="color"
-            className={COLOR_SWATCH_CLASS}
-            value={hasColor ? value.toLowerCase() : "#000000"}
-            aria-describedby={hasColor ? undefined : noneId}
-            disabled={action.busy || !current.data}
-            onChange={(event) => {
-              const picked = event.target.value;
-              // The saved colour picked again is no change: it would cost
-              // a fee for nothing.
-              set(
-                key,
-                picked.toLowerCase() === saved[key].toLowerCase()
-                  ? saved[key]
-                  : picked
-              );
-            }}
-          />
-          {hasColor ? (
-            // A colour set is taken off by saving the field empty.
-            <Button
-              variant="ghost"
-              size="xs"
-              aria-label={t(locale, CLEAR_KEYS[key])}
-              disabled={action.busy || !current.data}
-              onClick={() => {
-                // The swatch then reads "Not set" where the button was.
-                flushSync(() => set(key, ""));
-                swatches.current[key]?.focus();
-              }}
-            >
-              {t(locale, "chainIdentity.profile.colorClear")}
-            </Button>
-          ) : (
-            <span id={noneId} className={CHAIN_HINT_CLASS}>
-              {t(locale, "chainIdentity.profile.colorNone")}
-            </span>
-          )}
-        </div>
-      </div>
-    );
-  };
-
-  const textField = (key: Exclude<EditedKey, "classification" | "bio">) => (
-    <div key={key}>
-      <label htmlFor={`chain-profile-${key}`} className={CHAIN_LABEL_CLASS}>
-        {t(locale, LABEL_KEYS[key])}
-      </label>
-      <input
-        id={`chain-profile-${key}`}
-        className={CHAIN_INPUT_CLASS}
-        value={draft[key]}
-        autoComplete="off"
-        disabled={action.busy || !current.data}
-        onChange={(event) => set(key, event.target.value)}
-      />
-    </div>
-  );
-
   return (
-    <ChainSection
+    <IdentityFormPanel
       id="chain-identity-profile"
       heading={t(locale, "chainIdentity.profile.heading")}
-      body={t(locale, "chainIdentity.profile.body")}
+      closeButton={closeButton}
     >
-      {current.isError && (
-        <p role="alert" className={`${CHAIN_HINT_CLASS} tw-mb-3`}>
-          {t(locale, readErrorKey(current.error))}
-        </p>
-      )}
-      {unreadable && (
-        <p className={`${CHAIN_HINT_CLASS} tw-mb-3`}>
-          {t(locale, "chainIdentity.profile.unreadable")}
-        </p>
-      )}
-      <fieldset className="tw-min-w-0 tw-border-0 tw-p-0" disabled={locked}>
-        <div className="tw-grid tw-gap-4 sm:tw-grid-cols-2">
+      <fieldset
+        className="tw-m-0 tw-min-w-0 tw-border-0 tw-p-0"
+        disabled={locked}
+      >
+        <div className={ROW_FIRST}>
           <div>
-            <label
-              htmlFor="chain-profile-classification"
-              className={CHAIN_LABEL_CLASS}
-            >
-              {t(locale, LABEL_KEYS.classification)}
-            </label>
-            <select
-              id="chain-profile-classification"
-              className={CHAIN_INPUT_CLASS}
-              value={draft.classification}
-              disabled={action.busy || !current.data}
-              onChange={(event) => set("classification", event.target.value)}
-            >
-              <option value="">
-                {t(locale, "chainIdentity.profile.classificationNone")}
-              </option>
-              {Object.values(ApiProfileClassification).map((value) => (
-                <option key={value} value={value}>
-                  {CLASSIFICATIONS[value].title}
-                </option>
-              ))}
-            </select>
-          </div>
-          {textField("website")}
-          {!validWebsite && (
-            <p role="alert" className={CHAIN_HINT_CLASS}>
-              {t(locale, "chainIdentity.profile.badWebsite")}
-            </p>
-          )}
-          <div className="sm:tw-col-span-2">
-            <label htmlFor="chain-profile-bio" className={CHAIN_LABEL_CLASS}>
-              {t(locale, LABEL_KEYS.bio)}
-            </label>
-            <textarea
-              id="chain-profile-bio"
-              className={`${CHAIN_INPUT_CLASS} tw-min-h-24`}
-              value={draft.bio}
-              maxLength={2000}
-              disabled={action.busy || !current.data}
-              onChange={(event) => set("bio", event.target.value)}
-            />
-          </div>
-          <NetworkStatementEditor fields={fields} edit={edit} />
-          <div className="sm:tw-col-span-2">
-            <p className={CHAIN_HINT_CLASS} id="network-media-policy">
-              {t(
-                locale,
-                canUpload
-                  ? "chainIdentity.profile.media"
-                  : "chainIdentity.profile.noMedia"
-              )}
-            </p>
-            {canUpload && (
-              <fieldset
-                disabled={cooling}
-                className="tw-grid tw-min-w-0 tw-gap-3 tw-border-0 tw-p-0 sm:tw-grid-cols-2"
-              >
-                <ProfileImagePicker
-                  field="avatar"
-                  context={context}
-                  onBusy={setUploading}
-                  onStored={(cid) => set("avatar", cid)}
-                />
-                <ProfileImagePicker
-                  field="banner1"
-                  context={context}
-                  onBusy={setUploading}
-                  onStored={(cid) => edit({ banner1: cid, banner2: "" })}
-                />
-              </fieldset>
-            )}
-            {cooling && (
-              <p role="status" className={CHAIN_HINT_CLASS}>
-                {t(locale, "chainIdentity.profile.pause")}
+            <p className={HELP}>{t(locale, "chainIdentity.profile.body")}</p>
+            {current.isError && (
+              <p role="alert" className={`${HELP} tw-mt-3`}>
+                {t(locale, readErrorKey(current.error))}
               </p>
             )}
-            {draft.avatar && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => set("avatar", "")}
-              >
-                {t(locale, "chainIdentity.profile.removePicture")}
-              </Button>
-            )}
-            {parseContentCid(draft.banner1) !== null && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => edit({ banner1: "", banner2: "" })}
-              >
-                {t(locale, "chainIdentity.profile.removeBanner")}
-              </Button>
+            {unreadable && (
+              <p className={`${HELP} tw-mt-3`}>
+                {t(locale, "chainIdentity.profile.unreadable")}
+              </p>
             )}
           </div>
-          {colorField("banner1")}
-          {colorField("banner2")}
-        </div>
-        <div className="tw-mt-4 tw-space-y-3">
-          {(canPin || pin) && (
-            <label className="tw-flex tw-items-start tw-gap-2 tw-text-sm tw-text-iron-200">
+          <div className="tw-grid tw-min-w-0 tw-gap-5 @lg/own:tw-grid-cols-2">
+            <IdentityFormSelect
+              id="chain-profile-classification"
+              label={t(locale, LABEL_KEYS.classification)}
+              value={draft.classification}
+              disabled={locked}
+              onChange={(value) => set("classification", value)}
+              options={[
+                {
+                  value: "",
+                  label: t(locale, "chainIdentity.profile.classificationNone"),
+                },
+                ...Object.values(ApiProfileClassification).map((value) => ({
+                  value,
+                  label: CLASSIFICATIONS[value].title,
+                })),
+              ]}
+            />
+            <div className="tw-min-w-0">
+              <label htmlFor="chain-profile-website" className={LABEL}>
+                {t(locale, LABEL_KEYS.website)}
+              </label>
               <input
-                type="checkbox"
-                checked={pin}
-                onChange={(e) => setPin(e.target.checked)}
+                id="chain-profile-website"
+                className={INPUT}
+                value={draft.website}
+                aria-invalid={!validWebsite}
+                aria-describedby={
+                  validWebsite ? undefined : "chain-profile-website-error"
+                }
+                autoComplete="off"
+                disabled={action.busy || !current.data}
+                onChange={(event) => set("website", event.target.value)}
               />
-              {t(locale, "chainIdentity.profile.pin")}
-            </label>
+              {!validWebsite && (
+                <p
+                  id="chain-profile-website-error"
+                  role="alert"
+                  className={`${HELP} tw-mt-2`}
+                >
+                  {t(locale, "chainIdentity.profile.badWebsite")}
+                </p>
+              )}
+            </div>
+            <div className="@lg/own:tw-col-span-2">
+              <label htmlFor="chain-profile-bio" className={LABEL}>
+                {t(locale, LABEL_KEYS.bio)}
+              </label>
+              <textarea
+                id="chain-profile-bio"
+                className={TEXTAREA}
+                value={draft.bio}
+                maxLength={2000}
+                disabled={action.busy || !current.data}
+                onChange={(event) => set("bio", event.target.value)}
+              />
+            </div>
+          </div>
+        </div>
+        <NetworkStatementEditor fields={fields} edit={edit} disabled={locked} />
+        <ProfileMediaEditor
+          context={context}
+          draft={draft}
+          saved={saved}
+          canUpload={canUpload}
+          locked={locked}
+          cooling={cooling}
+          edit={edit}
+          onBusy={setUploading}
+        />
+        <div className={ROW}>
+          {(canPin || pin) && (
+            <div className="tw-min-w-0 @4xl/own:tw-col-start-2 @4xl/own:tw-row-start-1">
+              <label className="tw-flex tw-max-w-2xl tw-cursor-pointer tw-items-start tw-gap-3 tw-text-sm tw-leading-5 tw-text-iron-200 [overflow-wrap:anywhere]">
+                <input
+                  type="checkbox"
+                  className="tw-form-checkbox tw-m-0 tw-size-5 tw-shrink-0 tw-cursor-pointer tw-rounded tw-border tw-border-solid tw-border-white/20 tw-bg-white/[0.045] tw-text-primary-400 focus:tw-ring-0 focus:tw-ring-offset-0 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 contrast-more:tw-border-iron-500"
+                  checked={pin}
+                  onChange={(e) => setPin(e.target.checked)}
+                />
+                {t(locale, "chainIdentity.profile.pin")}
+              </label>
+            </div>
           )}
-          <p className={CHAIN_HINT_CLASS} id="network-publish-note">
+          <p
+            className={`${HELP} @4xl/own:tw-col-start-1 @4xl/own:tw-row-span-2 @4xl/own:tw-row-start-1`}
+            id="network-publish-note"
+          >
             {t(locale, "chainIdentity.profile.public")}
           </p>
-          <Button
-            aria-describedby="network-publish-note"
-            variant="primary"
-            size="md"
-            disabled={disabled}
-            onClick={start}
-          >
-            {t(locale, "chainIdentity.profile.action")}
-          </Button>
+          <div className="@4xl/own:tw-col-start-2 @4xl/own:tw-row-start-2">
+            <Button
+              aria-describedby="network-publish-note"
+              variant="primary"
+              size="md"
+              className="tw-w-full @lg/own:tw-w-auto"
+              disabled={disabled}
+              onClick={start}
+            >
+              {t(locale, "chainIdentity.profile.action")}
+            </Button>
+          </div>
         </div>
       </fieldset>
-      {refreshFeeBalance &&
-      actor === attempt &&
-      action.state.kind === "failed" &&
-      profileWalletShort(
-        action.state.error,
-        rule,
-        wallet,
-        identity,
-        sessionKey !== null && !walletSigns
-      ) ? (
-        <ProfileFeeRequest
-          config={config}
-          wallet={wallet}
-          disabled={locked}
-          refresh={refreshFeeBalance}
-          onSigning={setRequesting}
-        />
-      ) : (
-        <ChainActionStatus
-          state={action.state}
-          onConfirm={() => void action.confirm()}
-          onCancel={action.cancel}
-          note={
-            walletSigns
-              ? t(locale, "chainIdentity.profile.walletFee")
-              : undefined
-          }
-        />
-      )}
-    </ChainSection>
+      <div
+        className={
+          action.state.kind === "idle"
+            ? undefined
+            : "-tw-mt-3 tw-px-5 tw-pb-6 @xl/own:tw-px-7 @xl/own:tw-pb-7 @4xl/own:tw-pl-[25.75rem]"
+        }
+      >
+        {refreshFeeBalance &&
+        actor === attempt &&
+        action.state.kind === "failed" &&
+        profileWalletShort(
+          action.state.error,
+          rule,
+          wallet,
+          identity,
+          sessionKey !== null && !walletSigns
+        ) ? (
+          <ProfileFeeRequest
+            config={config}
+            wallet={wallet}
+            disabled={locked}
+            refresh={refreshFeeBalance}
+            onSigning={setRequesting}
+          />
+        ) : (
+          <ChainActionStatus
+            state={action.state}
+            onConfirm={() => void action.confirm()}
+            onCancel={action.cancel}
+            note={
+              walletSigns
+                ? t(locale, "chainIdentity.profile.walletFee")
+                : undefined
+            }
+          />
+        )}
+      </div>
+    </IdentityFormPanel>
   );
 }
