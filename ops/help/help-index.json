@@ -8796,12 +8796,27 @@
       "id": "waves.header.share-link",
       "kind": "ui_affordance",
       "title": "Wave link share and copy",
-      "aliases": ["copy wave link", "share wave", "wave link", "copy link"],
-      "keywords": ["waves", "share", "copy", "link", "header"],
+      "aliases": [
+        "copy wave link",
+        "share wave",
+        "wave link",
+        "copy link",
+        "localhost link"
+      ],
+      "keywords": [
+        "waves",
+        "share",
+        "copy",
+        "link",
+        "header",
+        "desktop",
+        "localhost"
+      ],
       "facts": [
         "On desktop and tablet web (768px and above), use the Show right sidebar icon, then About, to share or copy a non-DM wave link.",
         "The labeled Share wave or Copy wave link button is beside Add/Edit REP in About and is available to signed-out viewers and proxy sessions too. Compact web keeps sharing in More wave actions.",
         "In the native app, an active wave keeps sharing in the More menu with an arrow-style share icon instead of showing a second page-share button.",
+        "A wave link from 6529 Desktop whose address starts with http://localhost opens only on the same computer. To share that wave, replace http://localhost and the port number after it with https://6529.io.",
         "General route sharing is covered by the shared share modal record."
       ],
       "canonical_path": "/waves",
