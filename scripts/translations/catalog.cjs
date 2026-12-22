@@ -8,8 +8,9 @@ const catalogs = ["header-search", "artwork-share", "page-share", "sitewide"];
 
 // Read data from one local Git object tree. No checkout, hooks, package
 // installation, executable modules or requests to the remote are needed.
-function readFiles(repo, revision, paths) {
+function readFiles(repo, revision, paths, batchSize = 256) {
   assert.match(revision, /^[a-f0-9]{40}$/u, "Pin a full source commit");
+  assert.ok(Number.isSafeInteger(batchSize) && batchSize > 0);
   const git = (args, input) =>
     execFileSync("git", ["-C", repo, ...args], {
       input,
@@ -21,9 +22,16 @@ function readFiles(repo, revision, paths) {
       },
     });
   assert.equal(git(["cat-file", "-t", revision]).toString().trim(), "commit");
+  const files = new Map();
+  for (let i = 0; i < paths.length; i += batchSize) {
+    readBatch(git, revision, paths.slice(i, i + batchSize), files);
+  }
+  return files;
+}
+
+function readBatch(git, revision, paths, files) {
   const input = paths.map((path) => revision + ":" + path + "\n").join("");
   const pack = git(["cat-file", "--batch"], input);
-  const files = new Map();
   let cursor = 0;
   for (const path of paths) {
     const end = pack.indexOf(10, cursor);
@@ -40,7 +48,6 @@ function readFiles(repo, revision, paths) {
     assert.equal(pack[cursor++], 10);
   }
   assert.equal(cursor, pack.length);
-  return files;
 }
 
 function pinnedFiles(repo, revision, locales) {
@@ -48,7 +55,8 @@ function pinnedFiles(repo, revision, locales) {
   const paths = catalogs.flatMap((domain) =>
     names.map((name) => "catalogs/" + domain + "/" + name + ".json")
   );
-  return readFiles(repo, revision, ["NOTICE", ...paths]);
+  // Locale dictionaries are much larger than individual UI source files.
+  return readFiles(repo, revision, ["NOTICE", ...paths], 8);
 }
 
 function parseCatalog(files, domain, locales) {

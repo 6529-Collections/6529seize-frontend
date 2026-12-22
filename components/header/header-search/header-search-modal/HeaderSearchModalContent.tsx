@@ -36,6 +36,7 @@ import useLocalPreference from "@/hooks/useLocalPreference";
 import type { MessageLocale } from "@/i18n/locales";
 import { getMessageLocale, t } from "@/i18n/messages";
 import { commonApiFetch } from "@/services/api/common-api";
+import { searchIdentities } from "@/services/api/identity-search-api";
 
 import type {
   HeaderSearchModalItemType,
@@ -351,10 +352,7 @@ function ScopedHeaderSearchModal({
   } = useQuery<CommunityMemberMinimal[], Error>({
     queryKey: [QueryKey.PROFILE_SEARCH, trimmedDebouncedValue],
     queryFn: async () =>
-      await commonApiFetch<CommunityMemberMinimal[]>({
-        endpoint: "community-members",
-        params: { param: trimmedDebouncedValue, sort: "level" },
-      }),
+      await searchIdentities({ search: trimmedDebouncedValue }),
     enabled: !isMessagesCategory && shouldSearchDefault,
   });
 

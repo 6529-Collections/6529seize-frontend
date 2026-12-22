@@ -95,14 +95,14 @@ describe("E2eeProvider", () => {
     jest.clearAllMocks();
     globalThis.localStorage.clear();
     isE2eeEnabledMock.mockReturnValue(true);
-    mockPathname.mockReturnValue("/messages");
+    mockPathname.mockReturnValue("/waves");
     mockAuth = { connectedProfile: { id: SELF_ID }, activeProfileProxy: null };
     mockAddress = "0xAbCdEf0000000000000000000000000000000001";
   });
 
   it("renders only children and loads nothing when the flag is off", () => {
     isE2eeEnabledMock.mockReturnValue(false);
-    mockPathname.mockReturnValue("/messages/encrypted");
+    mockPathname.mockReturnValue("/messages");
     const { loadModules } = createLoader();
     render(
       <E2eeProvider loadModules={loadModules}>
@@ -115,7 +115,7 @@ describe("E2eeProvider", () => {
 
   it("stays unavailable without a profile", () => {
     mockAuth = { connectedProfile: null, activeProfileProxy: null };
-    mockPathname.mockReturnValue("/messages/encrypted");
+    mockPathname.mockReturnValue("/messages");
     const { loadModules } = createLoader();
     render(
       <E2eeProvider loadModules={loadModules}>
@@ -131,7 +131,7 @@ describe("E2eeProvider", () => {
       connectedProfile: { id: SELF_ID },
       activeProfileProxy: { id: "proxy" },
     };
-    mockPathname.mockReturnValue("/messages/encrypted");
+    mockPathname.mockReturnValue("/messages");
     const { loadModules } = createLoader();
     render(
       <E2eeProvider loadModules={loadModules}>
@@ -174,7 +174,7 @@ describe("E2eeProvider", () => {
   });
 
   it("loads the engine on an encrypted route with the profile's deps", async () => {
-    mockPathname.mockReturnValue("/messages/encrypted");
+    mockPathname.mockReturnValue("/messages");
     const { loadModules, deps } = createLoader();
     render(
       <E2eeProvider loadModules={loadModules}>
@@ -216,7 +216,7 @@ describe("E2eeProvider", () => {
     await waitFor(() =>
       expect(useE2eeRecoverySync).toHaveBeenLastCalledWith(engines[0], false)
     );
-    mockPathname.mockReturnValue("/messages/encrypted");
+    mockPathname.mockReturnValue("/messages");
     view.rerender(
       <E2eeProvider loadModules={loadModules}>
         <ContextProbe />
@@ -227,7 +227,7 @@ describe("E2eeProvider", () => {
   });
 
   it("disposes the old engine on profile switch and logout", async () => {
-    mockPathname.mockReturnValue("/messages/encrypted");
+    mockPathname.mockReturnValue("/messages");
     const { loadModules, engines, deps, accounts } = createLoader();
     const view = render(
       <E2eeProvider loadModules={loadModules}>
@@ -268,7 +268,7 @@ describe("E2eeProvider", () => {
   });
 
   it("records the enrollment marker once the engine is ready", async () => {
-    mockPathname.mockReturnValue("/messages/encrypted");
+    mockPathname.mockReturnValue("/messages");
     const { loadModules, engines } = createLoader();
     render(
       <E2eeProvider loadModules={loadModules}>
@@ -283,7 +283,7 @@ describe("E2eeProvider", () => {
   });
 
   it("keeps the enrollment marker while a device is stopped on an unconfirmed revocation", async () => {
-    mockPathname.mockReturnValue("/messages/encrypted");
+    mockPathname.mockReturnValue("/messages");
     const { loadModules, engines } = createLoader();
     render(
       <E2eeProvider loadModules={loadModules}>
@@ -307,7 +307,7 @@ describe("E2eeProvider", () => {
   });
 
   it("reports a load failure code", async () => {
-    mockPathname.mockReturnValue("/messages/encrypted");
+    mockPathname.mockReturnValue("/messages");
     const loadModules = jest.fn(async () => {
       throw new Error("chunk failed");
     });
@@ -322,7 +322,7 @@ describe("E2eeProvider", () => {
   });
 
   it("adopts a combined grant arriving after the setup engine has already loaded", async () => {
-    mockPathname.mockReturnValue("/messages/encrypted");
+    mockPathname.mockReturnValue("/messages");
     const { loadModules, engines } = createLoader();
     render(
       <E2eeProvider loadModules={loadModules}>

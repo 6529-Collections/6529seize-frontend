@@ -28,12 +28,22 @@ const pin = JSON.parse(
   fs.readFileSync(path.join(folder, "translation-lock.json"), "utf8")
 ) as { revision: string };
 
-it("serves the pinned US, UK and ten translated dictionaries without an external checkout", () => {
+it("serves the pinned dictionaries for every language without an external checkout", () => {
   const registry: Record<string, Text> = {};
   for (const locale of MESSAGE_LOCALES) {
     const messages =
       locale === "en-US" ? EN_US_MESSAGES : getLocaleDictionary(locale);
     if (!messages) throw new Error("Missing dictionary " + locale);
+    if (locale !== "en-GB") {
+      for (const key of [
+        "languageNotice.title",
+        "languageNotice.warning",
+        "languageNotice.english",
+      ] as const) {
+        expect(messages[key]).toEqual(expect.any(String));
+        expect(messages[key]?.trim()).toBeTruthy();
+      }
+    }
     registry[locale] = messages;
   }
   expect(

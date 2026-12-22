@@ -55,6 +55,24 @@ function checkUiCopy(baseSha, changedFiles) {
     const oldPaths = batch.filter(
       (file) => changed.has(file) && existing.has(file)
     );
+    // blob:none checkouts have the reviewed tree but may lack old source.
+    // A content diff lets Git fetch the exact pairs together from the site's
+    // promisor. Keep the shared catalog reader strictly local and fail closed.
+    if (oldPaths.length) {
+      git(
+        "--no-replace-objects",
+        "--literal-pathspecs",
+        "diff",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--no-renames",
+        "--numstat",
+        base,
+        head,
+        "--",
+        ...oldPaths
+      );
+    }
     const before = oldPaths.length
       ? readFiles(process.cwd(), base, oldPaths)
       : new Map();

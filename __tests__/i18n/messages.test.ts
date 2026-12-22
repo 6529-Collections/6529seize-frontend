@@ -12,6 +12,7 @@ import {
 import { getLocaleDictionary } from "@/i18n/localeDictionaries";
 import {
   DEFAULT_LOCALE,
+  MESSAGE_LOCALES,
   SUPPORTED_LOCALES,
   isSupportedLocale,
   normalizeLocale,
@@ -689,19 +690,7 @@ describe("frontend i18n helpers", () => {
     );
   });
 
-  it.each([
-    "de-DE",
-    "es-ES",
-    "fr-FR",
-    "pt-BR",
-    "en-GB",
-    "zh-Hans",
-    "zh-Hant",
-    "ja-JP",
-    "ko-KR",
-    "tr-TR",
-    "ru-RU",
-  ] as const)(
+  it.each(MESSAGE_LOCALES.filter((locale) => locale !== "en-US"))(
     "preserves the shared search keys and parameters in %s",
     (locale) => {
       const messages = getLocaleDictionary(locale);

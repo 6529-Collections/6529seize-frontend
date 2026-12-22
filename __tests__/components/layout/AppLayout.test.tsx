@@ -1,5 +1,6 @@
 import { PULL_TO_REFRESH_TRANSFORM_ROOT_ATTRIBUTE } from "@/helpers/pull-to-refresh.helpers";
 import { EditingDropProvider } from "@/contexts/EditingDropContext";
+import MessagesRouteLoading from "@/components/messages/MessagesRouteLoading";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 
@@ -7,6 +8,9 @@ const registerRef = jest.fn();
 const setHeaderRef = jest.fn();
 const usePathname = jest.fn();
 const getSearchParams = jest.fn();
+const mockRedirect = jest.fn();
+let mockE2eeEnabled = true;
+let mockIsApp = false;
 const mockPullToRefresh = jest.fn();
 let mockDialogMountCount = 0;
 let mockKeyboardVisible = false;
@@ -87,7 +91,7 @@ jest.mock("@/hooks/useMediaQuery", () => ({
 jest.mock("@/components/auth/Auth", () => ({
   useAuth: () => ({ showWaves: mockShowWaves }),
 }));
-jest.mock("@/config/e2eeEnv", () => ({ isE2eeEnabled: () => true }));
+jest.mock("@/config/e2eeEnv", () => ({ isE2eeEnabled: () => mockE2eeEnabled }));
 jest.mock(
   "@/components/brain/mobile/BrainMobileWaves",
   () =>
@@ -118,10 +122,16 @@ jest.mock("@/components/brain/my-stream/layout/LayoutContext", () => ({
 jest.mock("@/contexts/HeaderContext", () => ({
   useHeaderContext: () => ({ setHeaderRef }),
 }));
+jest.mock("@/hooks/useDeviceInfo", () => ({
+  __esModule: true,
+  default: () => ({ isApp: mockIsApp }),
+}));
 jest.mock("@/hooks/useDeepLinkNavigation", () => ({
   useDeepLinkNavigation: jest.fn(),
 }));
 jest.mock("next/navigation", () => ({
+  useRouter: () => ({ back: jest.fn(), replace: jest.fn() }),
+  redirect: (href: string) => mockRedirect(href),
   useParams: () => ({}),
   usePathname: () => usePathname(),
   useSearchParams: () => getSearchParams(),
@@ -199,6 +209,8 @@ describe("AppLayout", () => {
     mockDialogMountCount = 0;
     mockKeyboardVisible = false;
     mockPhoneWidth = false;
+    mockE2eeEnabled = true;
+    mockIsApp = false;
     mockShowWaves = true;
     mockPullToRefresh.mockClear();
     mockLayoutSpaces = {
@@ -226,6 +238,7 @@ describe("AppLayout", () => {
   it.each(["", "view=waves", "view=messages"])(
     "skips the app header and preserves the current route for %s",
     (query) => {
+      mockE2eeEnabled = false;
       getSearchParams.mockReturnValue(new URLSearchParams(query));
       const location = globalThis.location.href;
       renderWithProvider(<AppLayout>child</AppLayout>);
@@ -252,6 +265,49 @@ describe("AppLayout", () => {
     expect(appWrapper.style.getPropertyValue(headerReserveProperty)).toBe(
       "0px"
     );
+  });
+
+  it.each([true, false])(
+    "keeps Back available while a phone chat loads (inside layout %s)",
+    (insideLayout) => {
+      mockPhoneWidth = true;
+      mockIsApp = true;
+      usePathname.mockReturnValue(`/messages/encrypted/0x${"a".repeat(64)}`);
+      renderWithProvider(
+        <AppLayout>
+          <MessagesRouteLoading native insideLayout={insideLayout} />
+        </AppLayout>
+      );
+
+      expect(screen.getByRole("status")).toHaveTextContent("Loading chat…");
+      expect(
+        screen.getByRole("link", { name: "Back to messages" })
+      ).toHaveAttribute("href", "/messages");
+      expect(screen.queryByTestId("header")).not.toBeInTheDocument();
+    }
+  );
+
+  it("keeps the chat and its unsent draft mounted when the phone rotates", () => {
+    mockPhoneWidth = true;
+    mockIsApp = true;
+    usePathname.mockReturnValue(`/messages/encrypted/0x${"a".repeat(64)}`);
+    const chat = () => (
+      <EditingDropProvider>
+        <AppLayout>
+          <textarea aria-label="Message" />
+        </AppLayout>
+      </EditingDropProvider>
+    );
+    const { rerender } = render(chat());
+    const composer = screen.getByRole("textbox");
+    fireEvent.change(composer, { target: { value: "Unsent reply" } });
+
+    for (const phone of [false, true]) {
+      mockPhoneWidth = phone;
+      rerender(chat());
+      expect(screen.getByRole("textbox")).toBe(composer);
+      expect(composer).toHaveValue("Unsent reply");
+    }
   });
 
   it("keeps the app header on an encrypted chat link when messaging is unavailable", () => {
@@ -444,7 +500,8 @@ describe("AppLayout", () => {
     );
   });
 
-  it("renders waves or messages view based on the view query param", () => {
+  it("renders waves or legacy messages based on the view query param", () => {
+    mockE2eeEnabled = false;
     getSearchParams.mockReturnValue(new URLSearchParams("view=waves"));
     const { container, rerender } = renderWithProvider(
       <AppLayout>child</AppLayout>
@@ -469,6 +526,7 @@ describe("AppLayout", () => {
   });
 
   it("uses root view params for app shell content instead of route children", () => {
+    mockE2eeEnabled = false;
     usePathname.mockReturnValue("/");
     getSearchParams.mockReturnValue(new URLSearchParams("view=waves"));
 
@@ -487,6 +545,22 @@ describe("AppLayout", () => {
     expect(screen.getByTestId("messages")).toBeInTheDocument();
     expect(screen.queryByText("child")).not.toBeInTheDocument();
   });
+
+  it.each(["/", "/waves"])(
+    "opens the encrypted inbox from a legacy Messages link on %s",
+    (path) => {
+      mockIsApp = true;
+      usePathname.mockReturnValue(path);
+      getSearchParams.mockReturnValue(
+        new URLSearchParams("view=messages&wake=1&drop=message")
+      );
+      renderWithProvider(<AppLayout>child</AppLayout>);
+      expect(mockRedirect).toHaveBeenCalledWith(
+        "/messages?wake=1&drop=message"
+      );
+      expect(screen.queryByTestId("messages")).not.toBeInTheDocument();
+    }
+  );
 
   it("loads a persistent quick-vote runtime for the waves view on demand", async () => {
     getSearchParams.mockReturnValue(new URLSearchParams("view=waves"));
@@ -515,6 +589,7 @@ describe("AppLayout", () => {
   });
 
   it("resets the quick-vote runtime when leaving the waves view", async () => {
+    mockE2eeEnabled = false;
     getSearchParams.mockReturnValue(new URLSearchParams("view=waves"));
 
     const { rerender } = renderWithProvider(<AppLayout>child</AppLayout>);

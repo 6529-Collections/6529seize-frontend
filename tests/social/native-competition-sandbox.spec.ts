@@ -10155,16 +10155,16 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     const searchGate = new Promise<void>((resolve) => {
       releaseSearch = resolve;
     });
-    await page.route("**/community-members?**", async (route) => {
+    await page.route("**/identities?**", async (route) => {
       await searchGate;
       return route.fulfill({
         json: [
           {
-            profile_id: "artist-c",
+            id: "artist-c",
             handle: "artistC",
             display: "artistC",
-            wallet: "0x0000000000000000000000000000000000000003",
             primary_wallet: "0x0000000000000000000000000000000000000003",
+            consolidation_key: "0x0000000000000000000000000000000000000003",
             pfp: null,
           },
         ],
@@ -10349,8 +10349,119 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     }
   });
 
+  async function expectCollaboratorLayout(
+    author: Locator,
+    label: Locator,
+    credits: Locator,
+    isMobile: boolean
+  ) {
+    await expect(credits).toBeVisible();
+    const labelBox = (await label.boundingBox())!;
+    const authorBox = (await author.boundingBox())!;
+    expect(labelBox.x).toBeCloseTo(authorBox.x, 0);
+    expect(labelBox.y).toBeGreaterThanOrEqual(authorBox.y + authorBox.height);
+    const creditsBox = (await credits.boundingBox())!;
+    if (isMobile) {
+      expect(creditsBox.y).toBeGreaterThanOrEqual(labelBox.y + labelBox.height);
+    } else {
+      expect(creditsBox.y).toBeCloseTo(labelBox.y, 0);
+    }
+  }
+
+  test("aligns collaborator credits under the artist on Main Stage leaderboard cards", async ({
+    page,
+    isMobile,
+  }, testInfo) => {
+    const sandbox = await installCompetitionApi(page, false, true, MEMES_WAVE);
+    sandbox.onlyCompetition("alpha");
+    await sandbox.legacyPrimary("alpha");
+    const origin = getSandboxApiOrigin(process.env["PLAYWRIGHT_BASE_URL"]);
+    const response = await page.request.get(
+      `${origin}/api/v2/waves/${MEMES_WAVE}/drops`
+    );
+    expect(response.ok()).toBe(true);
+    const fixture = await response.json();
+    const source = fixture.drops[0];
+    const collaborators = ["artistOne", "artistTwo", "artistThree"].map(
+      (handle) => ({
+        id: handle.toLowerCase(),
+        handle,
+        display: handle,
+        pfp: null,
+      })
+    );
+    for (const profile of collaborators) {
+      await page.route(`**/identities/${profile.id}`, (route) =>
+        route.fulfill({
+          json: {
+            ...source.author,
+            ...profile,
+            level: 21,
+            badges: { artist_of_memes: 1 },
+          },
+        })
+      );
+    }
+    const drops = [3, 0, 1, 2].map((count, index) => ({
+      ...source,
+      id: `00000000-0000-4000-8000-00000000960${index}`,
+      title: `Artwork ${index}`,
+      drop_type: ApiDropMainType.Submission,
+      collaborators: collaborators.slice(0, count),
+      submission_context: {
+        status: "ACTIVE",
+        has_metadata: false,
+        voting: {
+          is_open: true,
+          total_votes_given: 100,
+          current_calculated_vote: 100,
+          predicted_final_vote: 100,
+          voters_count: 1,
+          place: index + 1,
+          context_profile_context: { can_vote: false, current: 0 },
+        },
+      },
+    }));
+    await installArtworkCompetitionResources(
+      page,
+      MEMES_WAVE,
+      { ...fixture.wave, id: MEMES_WAVE },
+      () => drops
+    );
+    await page.setViewportSize({ width: isMobile ? 390 : 1680, height: 900 });
+    await page.goto(`/waves/${MEMES_WAVE}/decisions/alpha?tab=leaderboard`);
+    await dismissNextDevTools(page);
+    await page.getByRole("tab", { name: "List view", exact: true }).click();
+    const board = page.getByRole("list", { name: "Leaderboard drops" });
+    const credits = board.getByRole("list", { name: "Collaborators" });
+    await expect(credits).toHaveCount(3);
+    for (const [index, count] of [3, 1, 2].entries()) {
+      const list = credits.nth(index);
+      await expect(list.getByRole("link")).toHaveCount(count);
+      await expect(list.getByText("21", { exact: true })).toHaveCount(count);
+      await expect(list.getByRole("button")).toHaveCount(count);
+    }
+    await expectCollaboratorLayout(
+      board.getByText("playwright", { exact: true }).first(),
+      board.getByText("Collaborators:", { exact: true }).first(),
+      credits.first(),
+      isMobile
+    );
+    const first = credits.first().getByRole("link", { name: "artistOne" });
+    await expect(first).toHaveAttribute("href", "/artistOne");
+    for (const link of await credits.first().getByRole("link").all()) {
+      expect((await link.boundingBox())!.height).toBeLessThanOrEqual(24);
+    }
+    await expectNoHorizontalOverflow(page);
+    await page.screenshot({
+      path: testInfo.outputPath("leaderboard-credits.png"),
+      scale: "css",
+    });
+  });
+
   test("reviews collaborator consent in a modal and displays accepted credit once", async ({
     page,
+    isMobile,
   }, testInfo) => {
     await installCompetitionApi(page);
     const origin = getSandboxApiOrigin(process.env["PLAYWRIGHT_BASE_URL"]);
@@ -10630,17 +10741,18 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     });
     await accept.click();
     await expect(dialog).toHaveCount(0);
+    const credits = page.getByRole("list", { name: "Collaborators", exact: true });
     await expect(
-      page
-        .getByRole("list", { name: "Collaborators", exact: true })
-        .getByRole("link", { name: "playwright", exact: true })
+      credits.getByRole("link", { name: "playwright", exact: true })
     ).toHaveCount(1);
     await expect(review).toHaveCount(0);
-    await expect(
-      page
-        .getByRole("list", { name: "Collaborators", exact: true })
-        .getByText("21", { exact: true })
-    ).toBeVisible();
+    await expect(credits.getByText("21", { exact: true })).toBeVisible();
+    await expectCollaboratorLayout(
+      page.getByRole("link", { name: /^otherArtist/ }).getByText("otherArtist"),
+      page.getByText("Collaborators:", { exact: true }),
+      credits,
+      isMobile
+    );
     await expectNoHorizontalOverflow(page);
     await page.screenshot({
       path: testInfo.outputPath("accepted-collaborator-profile.png"),

@@ -485,9 +485,16 @@ test.describe("Own profile Following sandbox @auth @medium @local-only", () => {
       name: "Open your following list: 101",
     });
     await expect(opener).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: /Open playwright's followers:/ })
-    ).toBeVisible();
+    await expect(followersOpener).toBeVisible();
+    const statTypography = (button: Element) =>
+      Array.from(button.children, (part) => {
+        const { fontSize, fontWeight, lineHeight, color } =
+          getComputedStyle(part);
+        return { fontSize, fontWeight, lineHeight, color };
+      });
+    expect(await opener.evaluate(statTypography)).toEqual(
+      await followersOpener.evaluate(statTypography)
+    );
     await expectNoHorizontalOverflow(page);
     await page.screenshot({
       path: testInfo.outputPath("following-header.png"),

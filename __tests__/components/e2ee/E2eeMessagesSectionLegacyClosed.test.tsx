@@ -63,9 +63,7 @@ describe("E2eeMessagesSection once unencrypted DMs are closed", () => {
     expect(
       screen.queryByRole("heading", { name: "Direct messages" })
     ).toBeNull();
-    expect(
-      screen.getByRole("link", { name: /Encrypted messages/ })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Messages" })).toBeInTheDocument();
   });
 
   it("keeps the unencrypted list's heading while it is still listed", () => {

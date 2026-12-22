@@ -3,10 +3,10 @@
 ## Overview
 
 From the switch-on, identities, handles, profiles, wallets, REP (peer-given
-reputation), NIC and delegations change on the 6529 Network. The switch-on is
-when the 6529 Network starts taking these changes, a day or more after 6529.io
-stops taking them. Open your own identity page and connect one of its wallets.
-Each change follows four steps:
+reputation), NIC (Network Identity Check) and delegations change on the
+6529 Network. The switch-on is when the 6529 Network starts taking these
+changes, a day or more after 6529.io stops taking them. Open your own
+identity page and connect one of its wallets. Each change follows four steps:
 
 1. The site asks 6529's chain gateway for a draft of the transaction.
 2. The site checks the draft.
@@ -25,12 +25,24 @@ that, the page says when changes open.
 ## Location in the Site
 
 - **Identity** (`/{handle}`). Choose **Edit your details**, **Change your
-  handle** or **Claim a handle**. You can also see the REP and NIC you have
-  left to give. The header lets you change your handle from any tab.
+  handle** or **Claim a handle**. The header lets you change your handle
+  from any tab. Look beside the buttons for **REP left to give** and
+  **NIC left to give**. On phones, look below **Signs with**. Select the
+  info button beside the NIC amount to see how Total Days Held (TDH)
+  limits both ratings.
 - **Wallets** (`/{handle}/wallets`). Check balances, get $fake6529 for fees,
   add a wallet, review join requests or leave the identity.
-- **Control** (`/{handle}/control`). Manage this browser's key and follow
-  the link to delegations.
+  **Wallet Checker** appears beside the tab heading when a wallet is available.
+  If your connected wallet belongs to a consolidation on this profile,
+  **Safe Collecting** appears beside **Wallet Checker**. In the app, use
+  **Back** in the header to return from either page.
+  Under **Each wallet**, open a row to copy the full address or its ENS name.
+  On narrow layouts, open the row to reach its explorer links.
+- **Control** (`/{handle}/control`). Check whether the identity has merged.
+  On your own profile, check signing rules and devices, manage the key under
+  **Sign on this browser** and open the Delegation Center under **Delegations**.
+  **Groups** and your identity's **Recovery contacts** appear last, marked
+  **Coming**. Visitors see only the merge status and **Groups**.
 - **Validators** (`/{handle}/validators`). See the validators this identity
   runs, their awards and the daily records the network can show.
 - **History** (`/{handle}/history`). See transactions for the identity and
@@ -90,16 +102,38 @@ profile document and signing in to 6529.io cost nothing.
 
 ### Sharing profile details
 
-Open **Edit your details** on your Identity tab. Add statements to the
-draft or remove them. The editor preserves other fields, including site
-builder records. A document that cannot be verified cannot be replaced
-from this form. Editing your ordinary site profile stays separate.
+On your Identity tab, open **Edit your details** or **Change your handle**.
+Opening one form hides the other. Select **Close** or the highlighted button
+to hide a form. Reopen it to see your draft, local image previews and the
+status of any upload or signature in progress. Switching wallets or
+leaving the Identity tab clears both drafts. If you switch wallets before
+confirming a handle change, enter the handle again and review the fee.
+
+In **Edit your details**, choose a **Classification** or select **Not set**
+to clear it. To add a statement, choose a **Statement type**, enter the
+account or link and select **Add to draft**. On narrow screens, both menus
+open at the bottom of the screen.
+
+The identity picture has its own preview. For the banner, choose **Gradient**
+and set both colors to see the gradient. Choosing either color removes the
+banner image. Where uploads are available, select **Image** and click the
+banner area or use **Choose File**. The image fills the banner area.
+Switching tabs keeps the draft and any image you chose. **Discard preview**
+restores the previous image or the empty space.
+
+Check both previews and remove any unwanted statements.
+The editor preserves other fields, including site builder records. You can
+replace a document only if the editor can verify it. Editing your ordinary
+site profile stays separate.
 
 If the signing wallet lacks `$fake6529`, the editor can show `Get $fake6529`. Check the wallet and sign the free message to request funds for that wallet.
-Keep the editor open to retain your changes and local image previews.
 A request does not guarantee funds. Once a block includes the transfer,
 choose **Save details** again and review the fee. A block can still change
 before it becomes final.
+
+Before you upload an image or pin your profile document to IPFS, sign in
+to 6529.io with the wallet listed under **Signs with** on your Identity tab.
+If you’re acting as a proxy, switch back to your own profile first.
 
 Where uploads are available, choose a PNG, JPEG, WebP or GIF up to 1 MiB.
 The local preview is a still WebP. **Upload picture to IPFS** or **Upload

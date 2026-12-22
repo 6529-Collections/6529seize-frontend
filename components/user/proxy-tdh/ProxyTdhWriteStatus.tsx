@@ -1,5 +1,6 @@
 "use client";
 
+import { WRAP_BUTTON, BLOCK } from "@/components/user/proxy/proxyStyles";
 import { useEffect, useRef } from "react";
 import { formatFake6529 } from "@/components/chain-identity/chainAmount";
 import { shortHex } from "@/components/chain-identity/chainIdentityUi";
@@ -31,6 +32,7 @@ export default function ProxyTdhWriteStatus({
   op,
   state,
   note,
+  inGrant = false,
   onConfirm,
   onCancel,
 }: {
@@ -38,6 +40,7 @@ export default function ProxyTdhWriteStatus({
   readonly op: PtdhWriteOp;
   readonly state: ChainActionState;
   readonly note: readonly string[];
+  readonly inGrant?: boolean;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }) {
@@ -63,29 +66,39 @@ export default function ProxyTdhWriteStatus({
         tabIndex={-1}
         role="group"
         aria-label={t(locale, "proxyTdh.write.review")}
-        className="tw-mt-3 tw-space-y-3 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-p-3 focus:tw-outline focus:tw-outline-primary-400"
+        className={`${BLOCK} tw-col-span-full focus:tw-outline focus:tw-outline-2 focus:tw-outline-primary-400 ${inGrant ? "!tw-mt-0" : ""}`}
       >
-        <div className="tw-space-y-1 tw-break-words [overflow-wrap:anywhere]">
+        <div className="tw-space-y-1.5">
           {note.map((part) => (
             <p
               key={part}
-              className="tw-m-0 tw-text-sm tw-font-medium tw-text-iron-100"
+              className="tw-m-0 tw-max-w-3xl tw-text-sm tw-leading-5 tw-text-iron-300 [overflow-wrap:anywhere] first:tw-font-medium first:tw-text-iron-100"
             >
               {part}
             </p>
           ))}
-          <p className="tw-m-0 tw-text-sm tw-text-iron-200">
+          <p className="tw-m-0 !tw-mt-3 tw-text-meta tw-leading-5 tw-text-iron-400">
             {t(locale, CONFIRM_FEE_COPY[line], {
               amount,
               wallet: shortHex(state.draftPayer?.account ?? ""),
             })}
           </p>
         </div>
-        <div className="tw-flex tw-gap-2">
-          <Button variant="primary" size="sm" onClick={onConfirm}>
+        <div className="tw-mt-4 tw-flex tw-flex-wrap tw-gap-2">
+          <Button
+            className={WRAP_BUTTON}
+            variant="primary"
+            size="sm"
+            onClick={onConfirm}
+          >
             {t(locale, "chainIdentity.action.sign")}
           </Button>
-          <Button variant="secondary" size="sm" onClick={onCancel}>
+          <Button
+            className={WRAP_BUTTON}
+            variant="secondary"
+            size="sm"
+            onClick={onCancel}
+          >
             {t(locale, "chainIdentity.action.cancel")}
           </Button>
         </div>
@@ -94,13 +107,16 @@ export default function ProxyTdhWriteStatus({
   }
   if (state.kind === "failed") {
     return (
-      <p role="alert" className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-error">
+      <p
+        role="alert"
+        className="tw-col-span-full tw-m-0 tw-mt-3 tw-text-sm tw-leading-5 tw-text-error"
+      >
         {ptdhFailureText(locale, state.error)}
       </p>
     );
   }
   return (
-    <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-iron-300">
+    <p className="tw-col-span-full tw-m-0 tw-mt-3 tw-text-sm tw-leading-5 tw-text-iron-300">
       {progressText(locale, op, state)}
     </p>
   );

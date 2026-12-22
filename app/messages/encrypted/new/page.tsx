@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { MessageDetailSkeleton } from "@/components/messages/MessagesSkeleton";
 import E2eeMessagesRoute from "@/components/e2ee/routes/E2eeMessagesRoute";
 import { getAppMetadata } from "@/components/providers/metadata";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
@@ -15,7 +16,7 @@ export default function NewEncryptedChatPage() {
   }
 
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<MessageDetailSkeleton kind="compose" />}>
       <E2eeMessagesRoute view={{ kind: "new" }} />
     </Suspense>
   );

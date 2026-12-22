@@ -1,7 +1,6 @@
 "use client";
 
-import { publicEnv } from "@/config/env";
-import { getWaveRoute } from "@/helpers/navigation.helpers";
+import { getWaveShareUrl } from "@/helpers/waves/wave-share-link.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { isShareCancelError } from "@/utils/error";
@@ -73,27 +72,10 @@ export function useWaveShareCopyAction({
   const [, copyToClipboard] = useCopyToClipboard();
   const [isSharing, setIsSharing] = useState(false);
   const isNativeApp = useMemo(() => Capacitor.isNativePlatform(), []);
-  const relativeRoute = useMemo(
-    () =>
-      getWaveRoute({
-        waveId,
-        isDirectMessage,
-        isApp: false,
-      }),
+  const canonicalWaveUrl = useMemo(
+    () => getWaveShareUrl({ waveId, isDirectMessage }),
     [waveId, isDirectMessage]
   );
-
-  const canonicalWaveUrl = useMemo(() => {
-    if (isNativeApp) {
-      return `${publicEnv.BASE_ENDPOINT}${relativeRoute}`;
-    }
-
-    if (typeof window === "undefined") {
-      return relativeRoute;
-    }
-
-    return `${window.location.origin}${relativeRoute}`;
-  }, [isNativeApp, relativeRoute]);
   const nativeShareSupported = useMemo(
     () => isNativeApp || canUseNativeShare(canonicalWaveUrl),
     [isNativeApp, canonicalWaveUrl]

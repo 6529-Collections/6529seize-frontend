@@ -1,5 +1,5 @@
 import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
-import React from "react";
+import { ActiveDropAction } from "@/types/dropInteractionTypes";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import MemeParticipationDrop from "@/components/memes/drops/MemeParticipationDrop";
@@ -114,9 +114,8 @@ describe("MemeParticipationDrop", () => {
         drop={drop}
         activeDrop={null}
         showReplyAndQuote
-        location={DropLocation.FEED}
+        location={DropLocation.MY_STREAM}
         onReply={jest.fn()}
-        onQuote={jest.fn()}
       />
     );
     expect(screen.getByTestId("modal")).toBeInTheDocument();
@@ -126,9 +125,8 @@ describe("MemeParticipationDrop", () => {
         drop={drop}
         activeDrop={null}
         showReplyAndQuote
-        location={DropLocation.FEED}
+        location={DropLocation.MY_STREAM}
         onReply={jest.fn()}
-        onQuote={jest.fn()}
       />
     );
     expect(screen.getByTestId("mobile")).toBeInTheDocument();
@@ -139,11 +137,10 @@ describe("MemeParticipationDrop", () => {
     const { container } = render(
       <MemeParticipationDrop
         drop={drop}
-        activeDrop={{ drop }}
+        activeDrop={{ drop, action: ActiveDropAction.REPLY, partId: 1 }}
         showReplyAndQuote
-        location={DropLocation.FEED}
+        location={DropLocation.MY_STREAM}
         onReply={jest.fn()}
-        onQuote={jest.fn()}
       />
     );
     expect(
@@ -156,7 +153,7 @@ describe("MemeParticipationDrop", () => {
     const props = {
       activeDrop: null,
       showReplyAndQuote: true,
-      location: DropLocation.FEED,
+      location: DropLocation.MY_STREAM,
       onReply: jest.fn(),
       onDropContentClick: jest.fn(),
     };
@@ -200,7 +197,7 @@ describe("MemeParticipationDrop", () => {
         }}
         activeDrop={null}
         showReplyAndQuote
-        location={DropLocation.FEED}
+        location={DropLocation.MY_STREAM}
         onReply={jest.fn()}
       />
     );
@@ -218,7 +215,7 @@ describe("MemeParticipationDrop", () => {
         drop={drop}
         activeDrop={null}
         showReplyAndQuote
-        location={DropLocation.FEED}
+        location={DropLocation.MY_STREAM}
         onReply={jest.fn()}
         onDropContentClick={onDropContentClick}
       />
@@ -254,9 +251,8 @@ describe("MemeParticipationDrop", () => {
         drop={drop}
         activeDrop={null}
         showReplyAndQuote
-        location={DropLocation.FEED}
+        location={DropLocation.MY_STREAM}
         onReply={jest.fn()}
-        onQuote={jest.fn()}
       />
     );
 
@@ -278,9 +274,8 @@ describe("MemeParticipationDrop", () => {
         drop={drop}
         activeDrop={null}
         showReplyAndQuote
-        location={DropLocation.FEED}
+        location={DropLocation.MY_STREAM}
         onReply={jest.fn()}
-        onQuote={jest.fn()}
       />
     );
 

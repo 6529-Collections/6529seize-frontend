@@ -9,9 +9,9 @@ jest.mock("framer-motion", () => ({
   },
 }));
 
-// Mock API fetch
-jest.mock("@/services/api/common-api", () => ({
-  commonApiFetch: jest.fn(),
+// Mock the identity search
+jest.mock("@/services/api/identity-search-api", () => ({
+  searchIdentities: jest.fn(),
 }));
 
 const useQueryMock = jest.fn();
@@ -38,7 +38,7 @@ jest.mock("@/components/react-query-wrapper/ReactQueryWrapper", () => ({
 // Import after mocks
 import GroupCreateIdentitiesSearchItems from "@/components/groups/page/create/config/identities/select/GroupCreateIdentitiesSearchItems";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
-import { commonApiFetch } from "@/services/api/common-api";
+import { searchIdentities } from "@/services/api/identity-search-api";
 
 const communityData = [{ wallet: "0x1", handle: "alice", display: "Alice" }];
 
@@ -120,14 +120,13 @@ test("query disabled when searchCriteria too short", () => {
   );
 });
 
-test("requests level ordering when configured", async () => {
+test("searches identities that have a profile for the trimmed text", async () => {
   useQueryMock.mockReturnValue({ data: communityData, isFetching: false });
   render(
     <GroupCreateIdentitiesSearchItems
       open={true}
-      searchCriteria="alice"
+      searchCriteria=" alice "
       selectedWallets={[]}
-      sort="level"
       onSelect={jest.fn()}
     />
   );
@@ -135,11 +134,7 @@ test("requests level ordering when configured", async () => {
   expect(useQueryMock).toHaveBeenCalledWith({
     queryKey: [
       QueryKey.PROFILE_SEARCH,
-      {
-        param: "alice",
-        only_profile_owners: "true",
-        sort: "level",
-      },
+      { param: "alice", only_profile_owners: "true" },
     ],
     queryFn: expect.any(Function),
     enabled: true,
@@ -147,13 +142,9 @@ test("requests level ordering when configured", async () => {
 
   const queryOptions = useQueryMock.mock.calls[0]?.[0];
   await queryOptions.queryFn();
-  expect(commonApiFetch).toHaveBeenCalledWith({
-    endpoint: "community-members",
-    params: {
-      param: "alice",
-      only_profile_owners: "true",
-      sort: "level",
-    },
+  expect(searchIdentities).toHaveBeenCalledWith({
+    search: "alice",
+    onlyProfileOwners: true,
   });
 });
 

@@ -149,6 +149,30 @@ describe("LatestDropNextMintSubscribe", () => {
     jest.clearAllMocks();
   });
 
+  it("labels an upcoming request above eligibility in the row and its tooltip", () => {
+    useQueryMock.mockImplementation(({ queryKey }) => {
+      if (
+        queryKey[0] === "mint-subscription-status" &&
+        queryKey[1] === "upcoming"
+      ) {
+        return { data: { subscribed: true, eligibility: 5, count: 7 } };
+      }
+      if (queryKey[0] === "mint-subscription-counts") {
+        return { data: { token_id: 598, count: 5 } };
+      }
+      return { data: undefined };
+    });
+
+    const { container } = renderWithAuth(
+      <LatestDropNextMintSubscribe tokenId={598} />
+    );
+    const label = "Requested 7 · Eligible 5";
+    expect(screen.getByText(label, { selector: "span" })).toBeVisible();
+    expectReadonlySubscriptionToggle(container, label, true);
+    expect(screen.getByText("x5 subscriptions")).toBeVisible();
+    expect(screen.queryByText("x7")).not.toBeInTheDocument();
+  });
+
   it("renders the subscribe section for the connected profile", () => {
     const { container } = renderWithAuth(<LatestDropNextMintSubscribe />);
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { BLOCK, LABEL, INPUT } from "@/components/user/proxy/proxyStyles";
 import { useContext, useState } from "react";
 import CommonInput from "@/components/utils/input/CommonInput";
 import { NUMBER_INPUT_WITHOUT_SPIN_BUTTONS } from "@/components/utils/input/number-input-styles";
@@ -95,6 +96,7 @@ export default function ProfileProxyCreditEdit({
   const creditAmountLabel = t(locale, "user.proxy.creditAmount");
   const input = (
     <CommonInput
+      className={INPUT}
       value={creditAmount.toString()}
       inputType="number"
       onChange={(newV) => setCreditAmount(parseInt(newV ?? "0"))}
@@ -166,10 +168,8 @@ export default function ProfileProxyCreditEdit({
   }
 
   return (
-    <div className="tw-mx-4 tw-my-3 tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-ring-1 tw-ring-inset tw-ring-white/[0.08] md:tw-mx-5 md:tw-px-4 md:tw-py-3.5">
-      <p className="tw-m-0 tw-mb-3 tw-text-[15px] tw-font-medium tw-leading-[22px] tw-text-iron-50">
-        {actionName}
-      </p>
+    <div className={`${BLOCK} tw-mb-5`}>
+      <p className={`${LABEL} tw-mt-0`}>{actionName}</p>
       <div className="tw-items-center tw-gap-x-3 tw-px-0 lg:tw-flex">
         <div className="tw-flex tw-w-full tw-flex-col tw-justify-between tw-gap-x-3 sm:tw-flex-row sm:tw-items-center">
           <div

@@ -128,7 +128,7 @@ to view** in production or **Open 6529 Staging to view** on staging. They disclo
 no sender, chat name or message text. Invitations say **You were added to an
 encrypted chat**. Push throttling is separate from in-app notification creation.
 
-An `e2ee` push opens `/messages/encrypted` for the target connected profile. The
+An `e2ee` push opens `/messages` for the target connected profile. The
 app refreshes the encrypted chat list, where the recipient can choose a chat.
 Without encryption setup the route offers setup. Enabling a new device does not transfer earlier
 history from another device. See [Encrypted messages](../encrypted-messages.md).

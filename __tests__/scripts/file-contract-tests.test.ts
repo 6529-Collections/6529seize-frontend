@@ -23,6 +23,7 @@ const TRANSLATIONS = "__tests__/i18n/translationPin.test.ts";
 const NAMESPACES = "__tests__/i18n/messageNamespaces.test.ts";
 const PAGE_CACHE = "__tests__/ops/cloudfrontPageCacheContract.test.ts";
 const BROWSER_CI = "__tests__/scripts/collect-browser-ci.test.ts";
+const DEVICE_RUNNER = "__tests__/scripts/device-farm-runner.test.ts";
 
 describe("filesystem contract selection", () => {
   it.each([
@@ -45,6 +46,9 @@ describe("filesystem contract selection", () => {
     ["app/.well-known/example/route.ts", PUBLIC_PATHS],
     ["lib/proxy/publicPaths.ts", PUBLIC_PATHS],
     [".github/workflows/app-pr-ci.yml", BROWSER_CI],
+    ["tests/device-farm/lib/device-suite.cjs", DEVICE_RUNNER],
+    ["tests/device-farm/specs/web.smoke.spec.cjs", DEVICE_RUNNER],
+    ["tests/device-farm/fixtures/legacy-browser-gate.json", DEVICE_RUNNER],
     ["lib/museum/onchain/registry.ts", SERVER_CLIENTS],
     ["lib/provenance-core/client.ts", SERVER_CLIENTS],
     ["components/example/Client.tsx", SERVER_CLIENTS],

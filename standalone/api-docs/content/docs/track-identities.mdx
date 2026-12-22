@@ -1,6 +1,6 @@
 ---
 title: Track identities
-description: Find identities, read their standing, rank the community, and follow what an identity does on 6529.io.
+description: Find identities, read their standing, and follow what an identity does on 6529.io.
 ---
 
 The API serves identities, their scores and their activity to anyone, so none
@@ -9,25 +9,33 @@ of these requests needs a sign-in. The scores and logs change as people use
 
 ## 1. Find an identity
 
-Search by handle with `GET /identities`. `handle` needs at least 3 characters
-and matches every handle that contains it:
+Search with `GET /identities`. `search` takes 3 to 100 characters: part of a
+handle or ENS name, or a full wallet address.
 
 ```bash title="Public 6529 API"
-curl -fsS "https://api.6529.io/api/identities?handle=6529&limit=2" \
+curl -fsS "https://api.6529.io/api/identities?search=6529&limit=2" \
   | jq '[.[] | {handle, level, rep, cic}]'
 ```
 
 ```json title="Output"
 [
-  { "handle": "6529Museum", "level": 100, "rep": 51676, "cic": 334916 },
-  { "handle": "6529Research", "level": 100, "rep": 10074, "cic": 131790 }
+  { "handle": "6529Museum", "level": 169, "rep": 51676, "cic": 334916 },
+  { "handle": "6529Research", "level": 154, "rep": 10074, "cic": 131790 }
 ]
 ```
 
-- An exact match comes first, then handles that start with the text, then the
-  rest. Within each, the highest level comes first.
+- An exact handle match comes first, then handles that start with the text,
+  then handles that contain it, then matches by ENS name alone. Within each,
+  the highest level comes first.
+- A full wallet address returns the identity that owns it.
+- A match can be a wallet that has no profile. Its `id` and `handle` are
+  `null`. `only_profile_owners=true` leaves those wallets out.
+- `wave_id`, `group_id`, `classification` and `subclassification` narrow the
+  results. The reference describes each.
 - `limit` is 20 by default and 100 at most.
 - Each item has the same fields as a single identity lookup.
+- Without `search`, the request lists identities that have a profile, from the
+  highest level down.
 
 When you already have a wallet address, an ENS name or a whole handle, look
 the identity up with `GET /identities/{identity_key}`:
@@ -62,8 +70,8 @@ curl -fsS https://api.6529.io/api/identities/6529museum \
 ```json title="Output"
 {
   "handle": "6529Museum",
-  "level": 100,
-  "tdh": 372116737,
+  "level": 169,
+  "tdh": 379478574,
   "rep": 51676,
   "cic": 334916
 }
@@ -77,78 +85,7 @@ curl -fsS https://api.6529.io/api/identities/6529museum \
 
 Reference: [Look up an identity](/reference/identities/get-identity-by-key).
 
-## 3. Rank the community
-
-`GET /community-members/top` lists community members a page at a time, sorted
-by the score you choose:
-
-```bash title="Public 6529 API"
-curl -fsS "https://api.6529.io/api/community-members/top?sort=rep&param=6529&page_size=2" \
-  | jq '{count, next, data: [.data[] | {display, level, rep, cic}]}'
-```
-
-```json title="Output"
-{
-  "count": 637,
-  "next": true,
-  "data": [
-    { "display": "punk6529", "level": 100, "rep": 4952317, "cic": 2818500 },
-    { "display": "6529Pizza", "level": 63, "rep": 2028474, "cic": 62069 }
-  ]
-}
-```
-
-- `sort` is `level` by default. `tdh`, `rep`, `cic` and `xtdh` are among the
-  others; the reference lists them all.
-- `sort_direction` is `DESC` by default, or `ASC`.
-- `param` keeps the members whose handle or primary wallet address contains
-  it, and `group_id` keeps the members of a group.
-- `page_size` is 50 by default and 2000 at most. `page` starts at 1, `next`
-  says whether another page exists, and `count` is the number of members on
-  all pages.
-
-For a search box, `GET /community-members` returns up to 10 close matches by
-handle or ENS name, or the one member a full wallet address belongs to. Text
-shorter than 3 characters returns an empty list.
-
-```bash title="Public 6529 API"
-curl -fsS "https://api.6529.io/api/community-members?param=6529mus" \
-  | jq '.[0] | {handle, level, tdh, cic_rating}'
-```
-
-```json title="Output"
-{ "handle": "6529Museum", "level": 100, "tdh": 372116737, "cic_rating": 334916 }
-```
-
-Here the NIC is in `cic_rating`.
-
-Reference: [List community members](/reference/identities/get-top-community-members),
-[Search community members](/reference/identities/get-community-members).
-
-## 4. Chart daily drops
-
-`GET /identities/{id}/activity` counts the drops an identity posted in public
-waves on each of the last 365 days:
-
-```bash title="Public 6529 API"
-curl -fsS https://api.6529.io/api/identities/punk6529/activity \
-  | jq '{last_date, last_7_days: .date_samples[-7:]}'
-```
-
-```json title="Output"
-{ "last_date": "07.12.2026", "last_7_days": [22, 0, 3, 31, 22, 58, 4] }
-```
-
-- `date_samples` holds 365 counts, oldest first. The last count is for
-  `last_date`, today in UTC, and it grows until the day ends.
-- `last_date` is written as day, month and year.
-- The path takes a handle, ENS name or wallet address, as a lookup does. A key
-  that matches no profile returns HTTP 404.
-- A response can be up to 15 minutes old.
-
-Reference: [Get an identity's daily drops](/reference/identities/get-identity-activity).
-
-## 5. Read the activity log
+## 3. Read the activity log
 
 `GET /profile-logs` lists what identities did on 6529.io, newest first.
 `profile` keeps the actions of one identity:
