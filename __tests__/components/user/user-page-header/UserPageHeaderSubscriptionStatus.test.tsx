@@ -3,9 +3,11 @@ import { useSubscriptionCoverage } from "@/components/user/subscriptions/coverag
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { ApiSubscriptionCoverageMode } from "@/generated/models/ApiSubscriptionCoverageMode";
 import { ApiSubscriptionCoverageStatus } from "@/generated/models/ApiSubscriptionCoverageStatus";
-import { render, screen } from "@testing-library/react";
+import useIsTouchDevice from "@/hooks/useIsTouchDevice";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 jest.mock("@/components/user/subscriptions/coverage/useSubscriptionCoverage");
+jest.mock("@/hooks/useIsTouchDevice");
 jest.mock("@/components/cookies/CookieConsentContext", () => ({
   useCookieConsent: () => ({ country: "US" }),
 }));
@@ -21,6 +23,7 @@ const useSubscriptionCoverageMock =
 
 describe("UserPageHeaderSubscriptionStatus", () => {
   beforeEach(() => {
+    jest.mocked(useIsTouchDevice).mockReturnValue(false);
     useSubscriptionCoverageMock.mockReturnValue({
       data: {
         status: ApiSubscriptionCoverageStatus.RunningLow,
@@ -100,7 +103,7 @@ describe("UserPageHeaderSubscriptionStatus", () => {
     );
   });
 
-  it("renders the subtle presentation without card chrome", () => {
+  function renderButton() {
     render(
       <UserPageHeaderSubscriptionStatus
         profile={
@@ -109,54 +112,114 @@ describe("UserPageHeaderSubscriptionStatus", () => {
             normalised_handle: "sesamenoodles",
           } as ApiIdentity
         }
-        layout="subtle"
+        layout="button"
       />
     );
+    return screen.getByRole("link", { name: /Subscriptions/ });
+  }
 
-    const status = screen.getByText(
+  it("keeps Top up visible and gives the full coverage on keyboard focus", async () => {
+    const link = renderButton();
+    expect(link).toHaveClass("!tw-bg-iron-950", "tw-h-9");
+    expect(link).toHaveAccessibleName("Subscriptions Top up");
+    expect(link).toHaveAttribute(
+      "href",
+      "/sesamenoodles/subscriptions#profile-subscriptions-top-up"
+    );
+    expect(link).not.toHaveTextContent("through");
+    fireEvent.focus(link);
+    const tooltip = await screen.findByRole("tooltip");
+    expect(tooltip).toHaveTextContent(
       "Running low · through The Memes #560, Oct 12, 2026"
     );
-    const statusLink = status.closest("a");
+    expect(link).toHaveAccessibleDescription(tooltip.textContent!);
+  });
 
-    expect(statusLink).not.toHaveClass(
-      "!tw-border-white/10",
-      "!tw-bg-iron-950",
-      "tw-shadow-md"
+  it("keeps the icon and text inside one touch link without opening a tooltip", () => {
+    jest.mocked(useIsTouchDevice).mockReturnValue(true);
+    const link = renderButton();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(link.querySelector("svg")).toBeInTheDocument();
+    expect(link).not.toHaveAttribute("data-tooltip-id");
+    expect(link).toHaveAccessibleDescription(
+      "Running low · through The Memes #560, Oct 12, 2026"
     );
-    expect(screen.getByText("Subscriptions")).toHaveClass("tw-text-iron-500");
-    expect(statusLink).toHaveAttribute(
+    expect(link).toHaveAttribute(
       "href",
       "/sesamenoodles/subscriptions#profile-subscriptions-top-up"
     );
   });
 
-  it("renders the wide-row presentation at full width with a divider", () => {
-    render(
-      <UserPageHeaderSubscriptionStatus
-        profile={
-          {
-            consolidation_key: "profile-key",
-            normalised_handle: "sesamenoodles",
-          } as ApiIdentity
-        }
-        layout="wide-row"
-      />
-    );
+  it.each([
+    [
+      ApiSubscriptionCoverageStatus.Covered,
+      "Subscriptions Covered",
+      "overview",
+      "tw-text-emerald-300",
+    ],
+    [
+      ApiSubscriptionCoverageStatus.EarlyWarning,
+      "Subscriptions Top up",
+      "top-up",
+      "tw-text-amber-200",
+    ],
+    [
+      ApiSubscriptionCoverageStatus.ActionRequired,
+      "Subscriptions Top up",
+      "top-up",
+      "tw-text-red-300",
+    ],
+    [
+      ApiSubscriptionCoverageStatus.NoCurrentEligibility,
+      "Subscriptions No current eligibility",
+      "settings",
+      "tw-text-iron-400",
+    ],
+    [
+      ApiSubscriptionCoverageStatus.NotSetUp,
+      "Subscriptions Set up",
+      "settings",
+      "tw-text-iron-400",
+    ],
+    [
+      ApiSubscriptionCoverageStatus.NoUpcomingSelections,
+      "Subscriptions Choose drops",
+      "upcoming",
+      "tw-text-iron-400",
+    ],
+  ] as const)(
+    "keeps the correct destination for %s",
+    (status, name, section, color) => {
+      useSubscriptionCoverageMock.mockReturnValue({
+        data: {
+          status,
+          fully_funded_drops:
+            status === ApiSubscriptionCoverageStatus.ActionRequired ? 0 : 4,
+          funded_through: null,
+        },
+        isLoading: false,
+      } as ReturnType<typeof useSubscriptionCoverage>);
+      const link = renderButton();
+      expect(link).toHaveAccessibleName(name);
+      expect(link).toHaveAttribute(
+        "href",
+        `/sesamenoodles/subscriptions#profile-subscriptions-${section}`
+      );
+      expect(link.querySelector("svg")).toHaveClass(color);
+    }
+  );
 
-    const status = screen.getByText(
-      "Running low · through The Memes #560, Oct 12, 2026"
-    );
-    const statusLink = status.closest("a");
-
-    expect(status).not.toHaveClass("tw-truncate");
-    expect(status).toHaveClass(
-      "tw-whitespace-normal",
-      "[overflow-wrap:anywhere]"
-    );
-    expect(statusLink).toHaveClass("tw-w-full", "tw-border-t");
-    expect(statusLink).toHaveAttribute(
-      "href",
-      "/sesamenoodles/subscriptions#profile-subscriptions-top-up"
+  it("keeps the link usable and explains unavailable coverage", async () => {
+    useSubscriptionCoverageMock.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+    } as ReturnType<typeof useSubscriptionCoverage>);
+    const link = renderButton();
+    expect(link).toHaveAccessibleName("Subscriptions Coverage unavailable");
+    expect(link).toHaveAttribute("href", "/sesamenoodles/subscriptions");
+    fireEvent.focus(link);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Coverage unavailable"
     );
   });
 

@@ -1,0 +1,58 @@
+.table {
+  @apply tw-mt-2 tw-grid tw-gap-x-3 tw-gap-y-0.5;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+}
+
+.row {
+  @apply tw-col-span-full tw-grid tw-min-w-0 tw-items-center tw-px-2;
+  grid-template-columns: subgrid;
+  @apply tw-min-h-10 tw-rounded-lg tw-border-0 tw-bg-transparent tw-py-1 tw-text-start tw-text-[13px] tw-tabular-nums tw-text-iron-200 focus-visible:tw-z-10 focus-visible:tw-outline focus-visible:tw-outline-primary-300 desktop-hover:hover:tw-bg-white/[0.04] touch-only:tw-min-h-11;
+}
+
+.row[aria-pressed="true"] {
+  @apply tw-bg-white/[0.08] tw-font-semibold tw-text-iron-50;
+}
+
+.row[aria-current="step"] {
+  @apply tw-font-semibold tw-text-emerald-400;
+}
+
+.pair {
+  @apply tw-flex tw-items-center tw-gap-1.5 tw-whitespace-nowrap;
+}
+
+.cost {
+  @apply tw-text-right;
+}
+
+.row[data-tooltip-id] .cost bdi {
+  @apply tw-underline tw-decoration-iron-500 tw-decoration-dotted tw-underline-offset-4;
+}
+
+@container (max-width: 26rem) {
+  .table {
+    @apply tw-gap-x-2;
+  }
+  .row {
+    @apply tw-px-1 tw-text-xs;
+  }
+}
+
+/* Leave space for a readable bar even at the last exact levels. */
+@container (max-width: 23rem) {
+  .table[data-long] {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+  .table[data-long] .cost {
+    @apply tw-col-span-full;
+  }
+}
+
+@container (max-width: 15rem) {
+  .table {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+  .cost {
+    @apply tw-col-span-full;
+  }
+}
