@@ -62,11 +62,13 @@ export function ComingRow({ label }: { readonly label: ReactNode }) {
   const locale = useBrowserLocale();
   return (
     <div
-      className="tw-flex tw-items-center tw-justify-between tw-gap-3 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-3 first:tw-border-t-0"
+      className="tw-flex tw-items-center tw-justify-between tw-gap-4 tw-border-0 tw-py-4"
       data-coming=""
     >
-      <span className="tw-text-sm tw-text-iron-300">{label}</span>
-      <span className="tw-rounded-full tw-bg-iron-900 tw-px-2.5 tw-py-0.5 tw-text-xs tw-font-medium tw-text-iron-300 tw-ring-1 tw-ring-inset tw-ring-iron-700">
+      <span className="tw-min-w-0 tw-text-sm tw-text-iron-300 [overflow-wrap:anywhere]">
+        {label}
+      </span>
+      <span className="tw-inline-flex tw-shrink-0 tw-items-center tw-rounded-md tw-bg-white/[0.06] tw-px-2 tw-py-0.5 tw-text-xs tw-font-medium tw-text-iron-400">
         {t(locale, "identityPage.common.coming")}
       </span>
     </div>

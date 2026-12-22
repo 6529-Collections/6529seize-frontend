@@ -1366,6 +1366,9 @@ async function expectFeeRules(
     timeout: 120_000,
   });
   await expect(card).toContainText(FEE_HINTS[rules].identity);
+  await expect(
+    card.getByRole("heading", { name: "$fake6529 for fees", level: 3 })
+  ).toBeVisible();
 }
 
 /**
@@ -1921,7 +1924,7 @@ for (const width of WIDTHS) {
           await expect(
             page.getByRole("heading", {
               name: "$fake6529 for fees",
-              level: 2,
+              level: 3,
               exact: true,
             })
           ).toBeFocused();

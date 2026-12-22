@@ -3,6 +3,7 @@ import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import UserPageIdentityStatementsStatementsList from "../utils/UserPageIdentityStatementsStatementsList";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-identity-statements";
 
 export default function UserPageIdentityStatementsNFTAccounts({
   statements,

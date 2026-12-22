@@ -5,6 +5,7 @@ import useKeyboardFocusScroll from "@/components/waves/create-wave/hooks/useKeyb
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-identity-statements";
 import { useRef, useState } from "react";
 import { STATEMENT_ADD_VIEW } from "./UserPageIdentityAddStatements.constants";
 import UserPageIdentityAddStatementsViews from "./UserPageIdentityAddStatementsViews";
