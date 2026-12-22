@@ -43,6 +43,10 @@ Catalan, Czech, Danish, Galician, Georgian, Greek, Hindi, Kazakh,
 Latvian, Macedonian, Malay, Malayalam, Marathi, Odia, Punjabi, Romanian,
 Sinhala, Slovak, Telugu and Uzbek.
 
+Other choices are Armenian, Bulgarian, Dutch, Finnish, Hungarian, Indonesian,
+Italian, Polish, Serbian (Cyrillic), Swahili, Swedish, Thai, Ukrainian and
+Vietnamese.
+
 On pages that support a language choice in the URL, `locale` accepts
 `en-US`, `en-GB`, `fr-FR`, `es-ES` and `de-DE`. These values take priority
 for the controls they apply to. For example, if you choose Japanese and

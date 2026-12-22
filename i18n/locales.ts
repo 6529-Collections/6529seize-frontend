@@ -53,6 +53,20 @@ export const MESSAGE_LOCALES = [
   "sk-SK",
   "te-IN",
   "uz-Latn-UZ",
+  "bg-BG",
+  "fi-FI",
+  "hu-HU",
+  "hy-AM",
+  "id-ID",
+  "it-IT",
+  "nl-NL",
+  "pl-PL",
+  "sr-Cyrl-RS",
+  "sv-SE",
+  "sw-KE",
+  "th-TH",
+  "uk-UA",
+  "vi-VN",
 ] as const;
 export type MessageLocale = (typeof MESSAGE_LOCALES)[number];
 export type SupportedLocale = MessageLocale;
