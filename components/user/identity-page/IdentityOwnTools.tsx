@@ -4,7 +4,7 @@ import { useCallback, useEffect } from "react";
 import { useConfig } from "wagmi";
 import ChainIdentityHandle from "@/components/chain-identity/ChainIdentityHandle";
 import ChainIdentityProfile from "@/components/chain-identity/ChainIdentityProfile";
-import { ChainRatingSummary } from "@/components/chain-identity/ChainIdentitySummary";
+import { ChainRatingLine } from "@/components/chain-identity/ChainIdentitySummary";
 import Button from "@/components/utils/button/Button";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -89,31 +89,38 @@ export default function IdentityOwnTools({
         className="tw-mb-4 tw-space-y-4 lg:tw-mb-8"
         data-own-identity-tools=""
       >
-        <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
-          <Button
-            variant={detailsOpen ? OPEN_VARIANT : "secondary"}
-            size="sm"
-            aria-expanded={detailsOpen}
-            aria-controls={detailsOpen ? DETAILS_SECTION : undefined}
-            onClick={() => toggleOwnSection(DETAILS_SECTION)}
-          >
-            {t(locale, "identityPage.own.editDetails")}
-          </Button>
-          <Button
-            variant={handleOpen ? OPEN_VARIANT : "secondary"}
-            size="sm"
-            aria-expanded={handleOpen}
-            aria-controls={handleOpen ? HANDLE_SECTION : undefined}
-            onClick={() => toggleOwnSection(HANDLE_SECTION)}
-          >
-            {t(
-              locale,
-              identity.handle === null
-                ? "identityPage.own.claimHandle"
-                : "identityPage.own.changeHandle"
-            )}
-          </Button>
-          <SigningWallet wallet={wallet} />
+        <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-6 tw-gap-y-2">
+          <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+            <Button
+              variant={detailsOpen ? OPEN_VARIANT : "secondary"}
+              size="sm"
+              aria-expanded={detailsOpen}
+              aria-controls={detailsOpen ? DETAILS_SECTION : undefined}
+              onClick={() => toggleOwnSection(DETAILS_SECTION)}
+            >
+              {t(locale, "identityPage.own.editDetails")}
+            </Button>
+            <Button
+              variant={handleOpen ? OPEN_VARIANT : "secondary"}
+              size="sm"
+              aria-expanded={handleOpen}
+              aria-controls={handleOpen ? HANDLE_SECTION : undefined}
+              onClick={() => toggleOwnSection(HANDLE_SECTION)}
+            >
+              {t(
+                locale,
+                identity.handle === null
+                  ? "identityPage.own.claimHandle"
+                  : "identityPage.own.changeHandle"
+              )}
+            </Button>
+            <SigningWallet wallet={wallet} />
+          </div>
+          <ChainRatingLine
+            locale={locale}
+            identity={identity}
+            given={data.given.data}
+          />
         </div>
         {detailsOpen ? (
           <ChainIdentityProfile
@@ -144,11 +151,6 @@ export default function IdentityOwnTools({
             onChanged={changed}
           />
         ) : null}
-        <ChainRatingSummary
-          locale={locale}
-          identity={identity}
-          given={data.given.data}
-        />
       </div>
     </OwnChainScope>
   );

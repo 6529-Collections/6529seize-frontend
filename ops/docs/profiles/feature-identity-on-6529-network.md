@@ -25,8 +25,10 @@ that, the page says when changes open.
 ## Location in the Site
 
 - **Identity** (`/{handle}`). Choose **Edit your details**, **Change your
-  handle** or **Claim a handle**. You can also see the REP and NIC you have
-  left to give. The header lets you change your handle from any tab.
+  handle** or **Claim a handle**. The header lets you change your handle
+  from any tab. Look beside the buttons for **REP left to give** and
+  **NIC left to give**. On phones, look below **Signs with**. Select the
+  info button beside the NIC amount to see how TDH limits both ratings.
 - **Wallets** (`/{handle}/wallets`). Check balances, get $fake6529 for fees,
   add a wallet, review join requests or leave the identity.
   **Wallet Checker** appears beside the tab heading when a wallet is available.
