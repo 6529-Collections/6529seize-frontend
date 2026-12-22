@@ -257,6 +257,14 @@ it("moves focus into the mobile drawer and restores the opener on Escape", () =>
   fireEvent.click(opener);
   const toggle = screen.getByRole("button", { name: "Toggle sidebar" });
   expect(toggle).toHaveFocus();
+  const language = screen.getByRole("button", { name: /^Language/ });
+  expect(
+    screen.getByRole("button", { name: "Close menu overlay" })
+  ).toHaveAttribute("tabindex", "-1");
+  fireEvent.keyDown(toggle, { key: "Tab", shiftKey: true });
+  expect(language).toHaveFocus();
+  fireEvent.keyDown(language, { key: "Tab" });
+  expect(toggle).toHaveFocus();
   fireEvent.keyDown(toggle, { key: "Escape" });
   expect(screen.queryByLabelText("Primary sidebar")).not.toBeInTheDocument();
   expect(opener).toHaveFocus();
