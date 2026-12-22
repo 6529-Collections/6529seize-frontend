@@ -1272,6 +1272,46 @@ async function expectDetailsFilled(page: Page) {
   return "details_form=filled_from_document";
 }
 
+async function expectRatingLine(page: Page, mobile: boolean) {
+  const line = page
+    .getByRole("region", { name: "REP and NIC", exact: true })
+    .locator("dl#chain-identity-rating");
+  await expect(line).toBeVisible();
+  const values = line.getByRole("definition");
+  await expect(values).toHaveText([
+    "91,201,830 of 91,204,330",
+    "91,203,930 of 91,204,330",
+  ]);
+  const info = values.last().getByRole("button", { name: "REP and NIC" });
+  const tooltip = page.getByRole("tooltip");
+  if (mobile) {
+    const columns = await values.evaluateAll((items) =>
+      items.map((item) => item.getBoundingClientRect().left)
+    );
+    expect(columns[0]).toBe(columns[1]);
+    await info.tap();
+  } else {
+    const wallet = page.getByRole("main").locator("[data-signing-wallet]");
+    const centerY = (item: Locator) =>
+      item.evaluate((element) => {
+        const { top, height } = element.getBoundingClientRect();
+        return top + height / 2;
+      });
+    expect(await centerY(line)).toBeCloseTo(await centerY(wallet), 0);
+    await info.hover();
+    await expect(tooltip).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(tooltip).toHaveCount(0);
+    await page.getByRole("button", { name: "Change your handle" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(info).toBeFocused();
+  }
+  await expect(tooltip).toBeVisible();
+  await expect(info).toHaveAccessibleDescription(/^Your TDH, 91,204,330/);
+  await page.keyboard.press("Escape");
+  await expect(tooltip).toHaveCount(0);
+}
+
 /** The handle form's button, for an identity that has a handle. */
 async function expectChangeHandleButton(page: Page) {
   const section = page
@@ -1974,6 +2014,11 @@ for (const width of WIDTHS) {
         );
         await settleIdentityPage(page);
         const inView = await expectSectionInView(page, redirect.section);
+        if (redirect.section === "chain-identity-rating") {
+          await expect(
+            page.getByRole("region", { name: "REP and NIC", exact: true })
+          ).toBeFocused();
+        }
         if (redirect.section === "chain-identity-fees") {
           await expect(
             page.getByRole("heading", {
@@ -2151,6 +2196,14 @@ for (const width of WIDTHS) {
             .soft(main.getByText(READ_ERROR_LINE), "the line stays")
             .toBeVisible();
         } else if (stay.onChain) {
+          await expect(
+            page
+              .getByRole("main")
+              .locator("#chain-identity-rating")
+              .getByRole("heading", {
+                name: "REP and NIC",
+              })
+          ).toBeVisible({ timeout: 120_000 });
           for (const id of [
             "chain-identity-handle",
             "chain-identity-profile",
@@ -2404,9 +2457,7 @@ for (const width of WIDTHS) {
               await expect(button).toBeVisible({ timeout: 120_000 });
               await expect(button).toHaveAttribute("aria-expanded", "false");
             }
-            await expect(
-              page.getByRole("main").locator('[id="chain-identity-rating"]')
-            ).toBeVisible();
+            await expectRatingLine(page, width.mobile);
             facts.push(
               `rep_left=${await textOf(page, '[id="chain-identity-rating"]')}`
             );

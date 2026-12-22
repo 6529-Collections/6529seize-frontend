@@ -150,6 +150,7 @@ function owner(held = grant) {
   render(
     <QueryClientProvider client={client}>
       <ProxyTdhOwnWrites
+        renderHeader={(trigger) => <header>{trigger}</header>}
         locale="en-US"
         wallet={mockWallet}
         principalId={principal}
@@ -194,6 +195,23 @@ async function reviewGrant(endDay?: number) {
   });
   fireEvent.click(button("Grant proxy TDH"));
 }
+test("the grant review stays usable outside the locked inputs", async () => {
+  await reviewGrant();
+  const sign = await screen.findByRole("button", { name: "Sign with wallet" });
+  expect(screen.getByLabelText("To")).toBeDisabled();
+  expect(button("Close")).toBeDisabled();
+  expect(sign).toBeEnabled();
+  expect(sign.closest("fieldset")).toBeNull();
+  const cancel = button("Cancel");
+  expect(cancel).toBeEnabled();
+  fireEvent.click(cancel);
+  await waitFor(() => expect(button("Close")).toBeEnabled());
+  expect(screen.getByLabelText("To")).toHaveValue("alice");
+  fireEvent.click(button("Close"));
+  expect(button("Grant proxy TDH")).toHaveFocus();
+  expect(mockSign).not.toHaveBeenCalled();
+  expect(submitAndAwait).not.toHaveBeenCalled();
+});
 test("grant rechecks the recipient after review", async () => {
   await reviewGrant();
   await confirmChanged(() =>
