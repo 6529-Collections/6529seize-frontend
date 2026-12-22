@@ -153,6 +153,16 @@ function sideWords(
   });
 }
 
+function statusClass(locale: SupportedLocale, status: string) {
+  if (status === t(locale, "proxyTdh.status.active")) {
+    return "tw-font-medium tw-text-emerald-400";
+  }
+  if (status === t(locale, "proxyTdh.status.pending")) {
+    return "tw-font-medium tw-text-amber-300";
+  }
+  return "";
+}
+
 function GrantRows({
   ended = false,
   locale,
@@ -182,12 +192,7 @@ function GrantRows({
           grant,
           viewerIsGiver && side === "gave"
         );
-        const tone =
-          status === t(locale, "proxyTdh.status.active")
-            ? "tw-font-medium tw-text-emerald-400"
-            : status === t(locale, "proxyTdh.status.pending")
-              ? "tw-font-medium tw-text-amber-300"
-              : "";
+        const tone = statusClass(locale, status);
         return (
           <li
             key={grant.grantId}

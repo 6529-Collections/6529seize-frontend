@@ -528,7 +528,7 @@ function Panel({
         </button>
       </div>
       {children}
-      {review && (
+      {Boolean(review) && (
         <div className="tw-px-5 tw-pb-6 @3xl/proxy:tw-pl-[23.25rem]">
           {review}
         </div>

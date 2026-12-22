@@ -11,6 +11,7 @@ import CommonChangeAnimation from "@/components/utils/animation/CommonChangeAnim
 import { PROFILE_PROXY_AVAILABLE_ACTIONS } from "@/entities/IProxy";
 import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
 import { isRatingProxyAction } from "@/lib/identity-move/editGuard";
+import Image from "next/image";
 import Link from "next/link";
 import Button from "@/components/utils/button/Button";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
@@ -82,7 +83,10 @@ export default function ProxyListItem({
           >
             <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-2">
               {profileProxy.created_by.pfp ? (
-                <img
+                <Image
+                  width={24}
+                  height={24}
+                  unoptimized
                   src={getScaledImageUri(
                     profileProxy.created_by.pfp,
                     ImageScale.W_AUTO_H_50
@@ -123,7 +127,10 @@ export default function ProxyListItem({
             >
               <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-2">
                 {profileProxy.granted_to.pfp ? (
-                  <img
+                  <Image
+                    width={24}
+                    height={24}
+                    unoptimized
                     src={getScaledImageUri(
                       profileProxy.granted_to.pfp,
                       ImageScale.W_AUTO_H_50
