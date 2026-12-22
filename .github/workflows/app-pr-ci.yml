@@ -690,6 +690,8 @@ jobs:
         env:
           PLAYWRIGHT_OUTPUT_DIR: "test-results/playwright/profile-following"
           PLAYWRIGHT_HTML_REPORT_DIR: "playwright-report/profile-following"
+          # Keep space for the browser and native compiler on profile pages.
+          NODE_OPTIONS: "--max-old-space-size=4096"
           PROFILE_FOLLOWING_SHARD: "${{ matrix.shard }}/2"
         run: ./bin/6529 run test:e2e:profile-following-sandbox --shard="$PROFILE_FOLLOWING_SHARD"
 
@@ -1870,11 +1872,26 @@ jobs:
           museum_port=3101
           museum_base_url="http://localhost:${museum_port}"
           museum_server_log="test-results/app-pr-ci/museum-server.log"
+          # Next dev otherwise allows half of host RAM for its JS heap.
+          # Leave headroom for the native compiler and the Museum browser.
+          NODE_OPTIONS="--max-old-space-size=4096" \
           NEXT_DEV_DIST_DIR=".next-playwright-${MUSEUM_PROJECT}" \
             BASE_ENDPOINT="$museum_base_url" \
             PORT="$museum_port" \
             setsid bash scripts/museum-ci-dev.sh > "$museum_server_log" 2>&1 &
           museum_server_pid="$!"
+          # Stream aggregate diagnostics while the runner is still available.
+          (
+            while kill -0 "$museum_server_pid" 2>/dev/null; do
+              printf 'Museum gate memory (bytes): '
+              for metric in memory.current memory.peak memory.max; do
+                value="$(cat "/sys/fs/cgroup/$metric" 2>/dev/null || echo unavailable)"
+                printf '%s=%s ' "$metric" "$value"
+              done
+              printf '\n'
+              sleep 15
+            done
+          ) &
           cleanup_museum_server() {
             if [ -n "$museum_server_pid" ]; then
               local cleanup_exit=0
