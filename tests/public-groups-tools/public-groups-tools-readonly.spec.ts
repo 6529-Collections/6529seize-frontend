@@ -562,9 +562,12 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
     await expect(opener).toBeEnabled();
     await opener.press("Enter");
     await expect(filter).toBeFocused();
-    const surface = filter.locator(".mobile-wrapper-dialog > div").filter({
-      has: page.getByRole("heading", { name: "Filter Network" }),
-    });
+    const surface = page
+      .getByRole("dialog", { name: "Filter Network" })
+      .locator(".mobile-wrapper-dialog > div")
+      .filter({
+        has: page.getByRole("heading", { name: "Filter Network" }),
+      });
     await expect(surface).toBeInViewport();
     await expect(surface).toHaveCSS("outline-style", "solid");
     await expect(surface).toHaveCSS("outline-width", "2px");
