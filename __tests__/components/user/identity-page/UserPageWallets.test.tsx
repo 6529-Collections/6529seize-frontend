@@ -405,7 +405,8 @@ describe("UserPageWallets with the 6529 chain's wallet changes", () => {
       identityBalance: 5_000_000_000_000_000_000n,
       ruleVersion: 3,
     });
-    expect(screen.getByText("12,480.50")).toBeInTheDocument();
+    expect(balances).toContainElement(screen.getByTestId("fees"));
+    expect(screen.getAllByText("12,480.50")).toHaveLength(2);
   });
 
   it("waits for the fee settings before showing $fake6529 for fees", () => {

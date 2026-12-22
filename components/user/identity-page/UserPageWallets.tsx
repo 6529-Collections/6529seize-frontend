@@ -28,6 +28,7 @@ import {
 } from "./useIdentityChain";
 import { OwnWalletTools } from "./OwnTabToolsLazy";
 import { useManagedWallet } from "./useManagedWallet";
+import WalletTag from "@/components/user/identity/statements/consolidated-addresses/WalletTag";
 import WalletShortcuts from "./WalletShortcuts";
 
 const TOTAL_AMOUNT_CLASS =
@@ -121,11 +122,7 @@ function WalletChainDetails({
 function RunsValidators({ count }: { readonly count: number }) {
   const locale = useBrowserLocale();
   return (
-    <span
-      className="tw-inline-flex tw-items-baseline tw-gap-1.5 tw-text-xs tw-text-iron-400"
-      data-runs-validators=""
-    >
-      <span aria-hidden="true">·</span>
+    <span data-runs-validators="">
       {t(
         locale,
         count === 1
@@ -215,18 +212,16 @@ function walletBadge(
   }
   return (
     <>
-      {wallet === input.runner ? (
-        <RunsValidators count={input.validatorCount} />
-      ) : null}
       {tags.map((tag) => (
-        <span
-          key={tag}
-          className="tw-text-xs tw-text-iron-400"
-          data-wallet-tag=""
-        >
-          {tag}
-        </span>
+        <WalletTag key={tag}>
+          <span data-wallet-tag="">{tag}</span>
+        </WalletTag>
       ))}
+      {wallet === input.runner && (
+        <WalletTag>
+          <RunsValidators count={input.validatorCount} />
+        </WalletTag>
+      )}
     </>
   );
 }
@@ -314,7 +309,7 @@ export default function UserPageWallets({
           ),
           total: (
             <div className="tw-space-y-4 tw-rounded-xl tw-bg-iron-950 tw-p-4 sm:tw-p-5">
-              <div className="tw-flex tw-flex-wrap tw-items-end tw-justify-between tw-gap-4">
+              <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-4">
                 <div className="tw-min-w-0 tw-text-sm tw-text-iron-400">
                   <p className="tw-m-0 tw-font-medium">
                     {t(locale, "identityPage.wallets.total")}
