@@ -1257,6 +1257,7 @@ for (const width of WIDTHS) {
       await expect(scale.getByText(fullProgress, { exact: true })).toBeHidden();
       await expect(scale.getByText(hint)).toBeHidden();
       const tooltip = page.getByRole("tooltip");
+      await expect(tooltip).toBeHidden();
       if (width.mobile) await progress.tap();
       else await progress.hover();
       await expect(tooltip).toHaveText(fullProgress);
@@ -1329,6 +1330,7 @@ for (const width of WIDTHS) {
       await expect(chart).toHaveAccessibleDescription(hint);
 
       await expect(scale.getByText(insight)).toBeHidden();
+      await expect(tooltip).toBeHidden();
       await compare.click();
       const selectedStep = comparison.getByRole("button", {
         name: "Level 134 to 135 · +3,794,315",
@@ -1409,6 +1411,7 @@ for (const width of WIDTHS) {
       await expect(comparison).toBeHidden();
       await expect(compare).toBeFocused();
       await expect(scale.getByText(insight)).toBeHidden();
+      await expect(tooltip).toBeHidden();
       await page.setViewportSize({ width: width.viewport.width, height: 320 });
       await compare.press("Enter");
       await expect(picker).toBeFocused();
