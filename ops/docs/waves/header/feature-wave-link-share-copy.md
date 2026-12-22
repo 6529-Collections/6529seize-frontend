@@ -68,6 +68,9 @@ Users can:
   - route has an active non-DM wave
   - platform/browser supports native share
 - If feedback text appears stale, wait for the short timeout or switch waves.
+- A 6529 Desktop build that bundles an older copy of the site copies a wave
+  link that starts with `http://localhost`. Replace `http://localhost` and the
+  port number after it with `https://6529.io` before you send the link.
 
 ## Limitations / Notes
 
