@@ -26,6 +26,7 @@ const MessagesView: React.FC = () => {
 
   const serialisedWaveId = getActiveWaveIdFromUrl({ pathname, searchParams });
 
+  if (!serialisedWaveId && isE2eeEnabled()) return null;
   const showPlaceholder = !serialisedWaveId && !isApp;
 
   let content: React.ReactNode = null;
@@ -46,15 +47,14 @@ const MessagesView: React.FC = () => {
         <p className="tw-mb-6 tw-max-w-md tw-text-iron-400">
           {t(locale, "waveStreamControls.chooseConversationInstruction")}
         </p>
-        {!isE2eeEnabled() && (
-          <Button onClick={openDirectMessage} variant="primary" size="md">
-            <FontAwesomeIcon
-              icon={faPaperPlane}
-              className="tw-size-4 tw-flex-shrink-0"
-            />
-            <span>{t(locale, "quickDm.createDmLabel")}</span>
-          </Button>
-        )}
+
+        <Button onClick={openDirectMessage} variant="primary" size="md">
+          <FontAwesomeIcon
+            icon={faPaperPlane}
+            className="tw-size-4 tw-flex-shrink-0"
+          />
+          <span>{t(locale, "quickDm.createDmLabel")}</span>
+        </Button>
       </div>
     );
   }

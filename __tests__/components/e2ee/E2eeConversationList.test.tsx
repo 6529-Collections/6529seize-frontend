@@ -9,6 +9,9 @@ import {
 import type { ReactNode } from "react";
 import { E2eeRenewalBanner } from "@/components/e2ee/gate/E2eeRenewalBanner";
 import { E2eeConversationListPage } from "@/components/e2ee/list/E2eeConversationListPage";
+import EncryptedMessagesLoading from "@/app/messages/encrypted/loading";
+import { MessagesHeaderContext } from "@/components/layout/MessagesHeaderContext";
+import MessagesWorkspace from "@/components/messages/MessagesWorkspace";
 import { E2eeMessagesSection } from "@/components/e2ee/sidebar/E2eeMessagesSection";
 import { setE2eeChatMuted } from "@/components/e2ee/e2eeMutedChats";
 import { useE2eeUnreadSummary } from "@/hooks/e2ee/useE2ee";
@@ -48,13 +51,14 @@ jest.mock("@/hooks/useCreateModalState", () => ({
   default: () => ({ isApp: false, openDirectMessage: mockOpenComposer }),
 }));
 
+const mockReplace = jest.fn();
 const mockPathname = jest.fn(() => "/messages");
 jest.mock("next/navigation", () => ({
   usePathname: () => mockPathname(),
   useSearchParams: () => mockSearch(),
   useRouter: () => ({
     push: jest.fn(),
-    replace: jest.fn(),
+    replace: mockReplace,
     prefetch: jest.fn(),
   }),
 }));
@@ -84,7 +88,7 @@ describe("encrypted conversation list", () => {
       encryptionRenewal: null,
     });
     mockSearch.mockReturnValue(new URLSearchParams());
-    mockPathname.mockReturnValue("/messages/encrypted");
+    mockPathname.mockReturnValue("/messages");
   });
 
   it("shares a combined renewal dismissal between Waves and Messages", () => {
@@ -160,7 +164,7 @@ describe("encrypted conversation list", () => {
     expect(rows[1]).toHaveTextContent("Message deleted");
     expect(rows[1]).toHaveTextContent("Paused");
     expect(
-      screen.getByRole("heading", { name: "Encrypted messages" })
+      screen.getByRole("heading", { name: "Messages" })
     ).toBeInTheDocument();
     expect(screen.getByText("End-to-end encrypted")).toBeInTheDocument();
   });
@@ -280,38 +284,106 @@ describe("encrypted conversation list", () => {
     expect(realRow).not.toHaveTextContent("bob");
   });
 
-  it("links chats on Messages with their way back, and nowhere else", () => {
-    mockPathname.mockReturnValue("/messages");
-    const engine = createFakeE2eeEngine({ conversations });
-    const view = render(
-      <E2eeTestProvider value={contextFor(engine)}>
-        <E2eeMessagesSection variant="app" />
-      </E2eeTestProvider>
-    );
-    const messagesRow = within(
-      screen.getByRole("list", { name: "Encrypted chats" })
-    ).getByRole("link", { name: /Collectors/ });
-    expect(messagesRow).toHaveAttribute(
-      "href",
-      `/messages/encrypted/${GROUP_G}?from=messages`
-    );
-    view.unmount();
-
-    // The encrypted list page and the side pane beside a chat keep plain links.
-    mockPathname.mockReturnValue(`/messages/encrypted/${DM_G}`);
+  it("keeps a page heading in the native inbox under the shared app header", () => {
     render(
-      <E2eeTestProvider value={contextFor(engine)}>
-        <E2eeMessagesSection />
-        <E2eeConversationListPage />
+      <E2eeTestProvider
+        value={contextFor(createFakeE2eeEngine({ conversations }))}
+      >
+        <E2eeConversationListPage native />
       </E2eeTestProvider>
     );
-    for (const list of screen.getAllByRole("list", {
-      name: "Encrypted chats",
-    })) {
+    const inbox = screen.getByRole("region", { name: "Messages" });
+    expect(
+      within(inbox).getByRole("heading", { name: "Messages", level: 1 })
+    ).toBeInTheDocument();
+  });
+
+  it("moves focus out of the hidden list and back to the same row on narrow screens", () => {
+    const value = contextFor(createFakeE2eeEngine({ conversations }));
+    const workspace = (activeGroup: string | null) => (
+      <E2eeTestProvider value={value}>
+        <MessagesWorkspace activeGroup={activeGroup} composing={false}>
+          {activeGroup}
+        </MessagesWorkspace>
+      </E2eeTestProvider>
+    );
+    const width = globalThis.innerWidth;
+    try {
+      globalThis.innerWidth = 834;
+      const view = render(workspace(null));
+      const row = screen.getByRole("link", { name: /Collectors/ });
+      row.focus();
+      view.rerender(workspace(GROUP_G));
       expect(
-        within(list).getByRole("link", { name: /Collectors/ })
-      ).toHaveAttribute("href", `/messages/encrypted/${GROUP_G}`);
+        screen.getByRole("region", { name: "Encrypted messages" })
+      ).toHaveFocus();
+      view.rerender(workspace(null));
+      expect(row).toHaveFocus();
+    } finally {
+      globalThis.innerWidth = width;
     }
+  });
+
+  it("retains the complete inbox and its scroll position as chats open, switch and close", () => {
+    const chats = Array.from({ length: 14 }, (_, i) =>
+      conversation({
+        g: `0x${(i + 1).toString(16).padStart(64, "0")}`,
+        name: `Thread ${i}`,
+      })
+    );
+    const value = contextFor(createFakeE2eeEngine({ conversations: chats }));
+    const workspace = (activeGroup: string | null) => (
+      <E2eeTestProvider value={value}>
+        <MessagesWorkspace activeGroup={activeGroup} composing={false}>
+          {activeGroup}
+        </MessagesWorkspace>
+      </E2eeTestProvider>
+    );
+    const view = render(workspace(null));
+    const list = screen.getByRole("list", { name: "Encrypted chats" });
+    const scroller = list.closest<HTMLElement>("[data-messages-scroll]")!;
+    scroller.scrollTop = 320;
+    expect(within(list).getAllByRole("link")).toHaveLength(14);
+    expect(screen.queryByText("All encrypted chats")).toBeNull();
+    const selected = within(list).getByRole("link", { name: /Thread 12/ });
+    expect(selected).toHaveAttribute(
+      "href",
+      `/messages/encrypted/${chats[12]!.g}`
+    );
+    view.rerender(workspace(chats[12]!.g));
+    expect(within(list).getByRole("link", { current: "page" })).toHaveAttribute(
+      "href",
+      "/messages"
+    );
+    view.rerender(workspace(chats[10]!.g));
+    expect(
+      within(list).getByRole("link", { current: "page" })
+    ).toHaveTextContent("Thread 10");
+    mockReplace.mockClear();
+    const dialog = document.createElement("dialog");
+    dialog.open = true;
+    document.body.append(dialog);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(mockReplace).not.toHaveBeenCalled();
+    dialog.remove();
+    const drop = document.createElement("div");
+    drop.setAttribute("data-wave-drop-overlay", "");
+    document.body.append(drop);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(mockReplace).not.toHaveBeenCalled();
+    drop.remove();
+    const composer = document.createElement("textarea");
+    document.body.append(composer);
+    composer.focus();
+    fireEvent.keyDown(composer, { key: "Escape" });
+    expect(mockReplace).not.toHaveBeenCalled();
+    composer.remove();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(mockReplace).toHaveBeenCalledWith("/messages", { scroll: false });
+    view.rerender(workspace(null));
+    expect(screen.getByRole("list", { name: "Encrypted chats" })).toBe(list);
+    expect(scroller.scrollTop).toBe(320);
+    expect(within(list).getByRole("link", { name: /Thread 10/ })).toHaveFocus();
   });
 
   it.each([E2eeConversationListPage, E2eeMessagesSection])(
@@ -406,7 +478,7 @@ describe("encrypted conversation list", () => {
     const [inbox, sidebar] = lists;
     for (const [list, href] of [
       [inbox!, `/messages/encrypted/${currentG}`],
-      [sidebar!, "/messages/encrypted"],
+      [sidebar!, "/messages"],
     ] as const) {
       const links = within(list).queryAllByRole("link");
       expect(links).toHaveLength(1);
@@ -480,12 +552,18 @@ describe("encrypted conversation list", () => {
         <E2eeConversationListPage />
       </E2eeTestProvider>
     );
-    const getRow = () =>
+    const thread = within(
       within(screen.getByRole("list", { name: "Encrypted chats" })).getByRole(
-        "link"
-      );
+        "listitem"
+      )
+    );
+    const getRow = () => thread.getByRole("link");
     expect(getRow()).toHaveTextContent("5 unread messages");
     expect(getRow()).toHaveTextContent("new incoming history");
+    expect(thread.getByRole("time")).toHaveAttribute(
+      "datetime",
+      new Date(muted.updatedAt).toISOString()
+    );
     expect(getRow()).not.toHaveTextContent("muted history preview");
     expect(getRow()).toHaveAttribute("href", "/messages/encrypted/b");
     act(() =>
@@ -495,6 +573,48 @@ describe("encrypted conversation list", () => {
     );
     expect(getRow()).toHaveTextContent("2 unread messages");
     expect(getRow()).toHaveAttribute("href", "/messages/encrypted/a");
+  });
+
+  it("keeps the sorting instructions on an undated pin", () => {
+    const engine = createFakeE2eeEngine({
+      conversations: [
+        conversation({ g: DM_G, name: "Undated", pinned: true, updatedAt: 0 }),
+        conversation({ name: "Dated", pinned: true }),
+      ],
+    });
+    render(
+      <E2eeTestProvider value={contextFor(engine)}>
+        <E2eeConversationListPage />
+      </E2eeTestProvider>
+    );
+    const pin = screen.getByRole("link", { name: /Undated/ });
+    const instructions = pin.getAttribute("aria-describedby");
+    expect(instructions).toBeTruthy();
+    expect(document.getElementById(instructions!)).toHaveTextContent(/\S/);
+  });
+
+  it("places chats with only device history last without showing a date", () => {
+    const engine = createFakeE2eeEngine({
+      conversations: [
+        conversation({ g: DM_G, name: "Undated", updatedAt: 0 }),
+        conversation({ name: "Dated" }),
+      ],
+    });
+    render(
+      <E2eeTestProvider value={contextFor(engine)}>
+        <E2eeConversationListPage />
+      </E2eeTestProvider>
+    );
+    const rows = within(
+      screen.getByRole("list", { name: "Encrypted chats" })
+    ).getAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent("Dated");
+    expect(within(rows[0]!).getByRole("time")).toBeVisible();
+    expect(rows[1]).toHaveTextContent("Undated");
+    expect(within(rows[1]!).queryByRole("time")).toBeNull();
+    expect(within(rows[1]!).getByRole("link")).not.toHaveAttribute(
+      "aria-describedby"
+    );
   });
 
   it.each(["left", "invalid", "restored"] as const)(
@@ -564,6 +684,183 @@ describe("encrypted conversation list", () => {
     }
   );
 
+  it("keeps the existing inbox mounted while the selected chat loads", () => {
+    const value = contextFor(createFakeE2eeEngine({ conversations }));
+    const workspace = (group: string | null) => (
+      <E2eeTestProvider value={value}>
+        <MessagesWorkspace activeGroup={group} composing={false}>
+          {group && <EncryptedMessagesLoading />}
+        </MessagesWorkspace>
+      </E2eeTestProvider>
+    );
+    const view = render(workspace(null));
+    const list = screen.getByRole("list", { name: "Encrypted chats" });
+    for (const group of [GROUP_G, DM_G]) {
+      mockPathname.mockReturnValue("/messages/encrypted/" + group);
+      view.rerender(workspace(group));
+      expect(screen.getByRole("list", { name: "Encrypted chats" })).toBe(list);
+      expect(
+        view.container.querySelector(
+          '[data-messages-detail] [data-messages-skeleton="chat"]'
+        )
+      ).toBeInTheDocument();
+      expect(
+        view.container.querySelector('[data-messages-skeleton="rows"]')
+      ).toBeNull();
+    }
+    mockPathname.mockReturnValue("/messages");
+    view.rerender(workspace(null));
+    expect(screen.getByRole("list", { name: "Encrypted chats" })).toBe(list);
+    expect(view.container.querySelector("[data-messages-skeleton]")).toBeNull();
+  });
+
+  it.each(["needs-enrollment", "enrolling", "load-failed"] as const)(
+    "explains the unavailable compact inbox while the chat handles %s",
+    (status) => {
+      const blocked =
+        status === "load-failed"
+          ? contextFor(null, { availability: "failed" })
+          : contextFor(createFakeE2eeEngine({ status }));
+      const inbox = (value: ReturnType<typeof contextFor>) => (
+        <E2eeTestProvider value={value}>
+          <E2eeConversationListPage compact />
+        </E2eeTestProvider>
+      );
+      const { rerender } = render(inbox(blocked));
+      expect(screen.getByText("Unavailable", { exact: true })).toBeVisible();
+      expect(
+        screen.queryByRole("list", { name: "Encrypted chats" })
+      ).toBeNull();
+
+      rerender(inbox(contextFor(createFakeE2eeEngine({ conversations }))));
+      expect(screen.queryByText("Unavailable", { exact: true })).toBeNull();
+      expect(
+        screen.getByRole("list", { name: "Encrypted chats" })
+      ).toBeVisible();
+    }
+  );
+
+  it("shows rows during discovery, then keeps available chats visible as sync continues", () => {
+    const engine = createFakeE2eeEngine({
+      status: "loading",
+      initialSyncStatus: "pending",
+    });
+    const { container } = render(
+      <E2eeTestProvider value={contextFor(engine)}>
+        <E2eeConversationListPage />
+      </E2eeTestProvider>
+    );
+    const skeleton = () =>
+      container.querySelector('[data-messages-skeleton="rows"]');
+    expect(skeleton()).toBeInTheDocument();
+    act(() => engine.update({ status: "ready" }));
+    expect(skeleton()).toBeInTheDocument();
+    expect(screen.getByText("Loading encrypted chats…")).toHaveClass(
+      "tw-sr-only"
+    );
+    act(() => engine.update({ conversations }));
+    const list = screen.getByRole("list", { name: "Encrypted chats" });
+    for (const initialSyncStatus of [
+      "pending",
+      "waiting",
+      "awaiting-invitation",
+      "delayed",
+      "failed",
+      "complete",
+    ] as const) {
+      act(() => engine.update({ initialSyncStatus }));
+      expect(screen.getByRole("list", { name: "Encrypted chats" })).toBe(list);
+      expect(skeleton()).toBeNull();
+      expect(
+        screen.queryByText(
+          /Waiting for encrypted|Loading encrypted|Check device setup|Try again/
+        )
+      ).toBeNull();
+    }
+  });
+
+  it("replaces device setup with loading rows when an invitation enters the queue", () => {
+    const engine = createFakeE2eeEngine({ initialSyncStatus: "waiting" });
+    const { container } = render(
+      <E2eeTestProvider value={contextFor(engine)}>
+        <E2eeConversationListPage />
+      </E2eeTestProvider>
+    );
+    expect(
+      screen.getByRole("link", { name: "Check device setup" })
+    ).toBeVisible();
+
+    act(() => engine.update({ initialSyncStatus: "pending" }));
+    expect(screen.queryByText("Check device setup")).toBeNull();
+    expect(
+      container.querySelector('[data-messages-skeleton="rows"]')
+    ).toBeInTheDocument();
+
+    act(() => engine.update({ conversations }));
+    expect(
+      container.querySelector('[data-messages-skeleton="rows"]')
+    ).toBeNull();
+    expect(screen.getByRole("list", { name: "Encrypted chats" })).toBeVisible();
+  });
+
+  it.each(["waiting", "awaiting-invitation"] as const)(
+    "offers device setup during %s without claiming there are no chats",
+    (initialSyncStatus) => {
+      const engine = createFakeE2eeEngine({ initialSyncStatus });
+      render(
+        <E2eeTestProvider value={contextFor(engine)}>
+          <E2eeConversationListPage />
+        </E2eeTestProvider>
+      );
+      expect(
+        screen.getByRole("link", { name: "Check device setup" })
+      ).toHaveAttribute("href", "/preferences?tab=security");
+      expect(screen.getByRole("button", { name: "Check again" })).toBeVisible();
+      expect(screen.queryByText("No encrypted chats yet")).toBeNull();
+      expect(screen.queryByText(/Waiting for encrypted/)).toBeNull();
+      act(() => engine.update({ conversations }));
+      expect(screen.queryByText("Check device setup")).toBeNull();
+      expect(
+        screen.getByRole("list", { name: "Encrypted chats" })
+      ).toBeVisible();
+    }
+  );
+
+  it.each(["failed", "delayed"] as const)(
+    "offers a retry on an empty %s inbox",
+    async (initialSyncStatus) => {
+      const engine = createFakeE2eeEngine({ initialSyncStatus });
+      render(
+        <E2eeTestProvider value={contextFor(engine)}>
+          <E2eeConversationListPage />
+        </E2eeTestProvider>
+      );
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      });
+      expect(engine.sync).toHaveBeenCalledWith({ recheckInbox: true });
+    }
+  );
+
+  it("keeps compose in the inbox until the page shell supplies its own compose button", () => {
+    const context = contextFor(createFakeE2eeEngine({ conversations }));
+    const { rerender } = render(
+      <E2eeTestProvider value={context}>
+        <E2eeConversationListPage />
+      </E2eeTestProvider>
+    );
+    expect(screen.getByRole("button", { name: "New message" })).toBeVisible();
+
+    rerender(
+      <MessagesHeaderContext.Provider value>
+        <E2eeTestProvider value={context}>
+          <E2eeConversationListPage />
+        </E2eeTestProvider>
+      </MessagesHeaderContext.Provider>
+    );
+    expect(screen.queryByRole("button", { name: "New message" })).toBeNull();
+  });
+
   it("shows an empty state with a way to start a chat", () => {
     render(
       <E2eeTestProvider value={contextFor(createFakeE2eeEngine())}>
@@ -571,8 +868,12 @@ describe("encrypted conversation list", () => {
       </E2eeTestProvider>
     );
     expect(screen.getByText("No encrypted chats yet")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "New message" })).toHaveAttribute(
+      "href",
+      "/messages/new"
+    );
     const compose = screen.getByRole("button", { name: "New message" });
-    expect(compose).toHaveClass("lg:tw-hidden");
+    expect(compose).toBeVisible();
     fireEvent.click(compose);
     expect(mockOpenComposer).toHaveBeenCalledTimes(1);
   });
@@ -594,9 +895,8 @@ describe("E2eeMessagesSection", () => {
         <E2eeMessagesSection />
       </E2eeTestProvider>
     );
-    const entry = screen.getByRole("link", { name: /Encrypted messages/ });
-    expect(entry).toHaveAttribute("href", "/messages/encrypted");
-    expect(entry).toHaveTextContent("End-to-end encrypted chats");
+    const entry = screen.getByRole("link", { name: "Messages" });
+    expect(entry).toHaveAttribute("href", "/messages");
     expect(
       screen.getByRole("heading", { name: "Direct messages" })
     ).toBeInTheDocument();
@@ -613,12 +913,18 @@ describe("E2eeMessagesSection", () => {
           <E2eeMessagesSection collapsed={collapsed} />
         </E2eeTestProvider>
       );
+      if (collapsed) {
+        expect(screen.getByRole("link", { name: "Messages" })).toHaveAttribute(
+          "href",
+          "/messages"
+        );
+      }
       const list = within(
         await screen.findByRole("list", { name: "Encrypted chats" })
       );
       expect(list.getByRole("link", { current: "page" })).toHaveAttribute(
         "href",
-        "/messages/encrypted"
+        "/messages"
       );
       expect(
         list.getByRole("link", { current: false, name: /alice/ })

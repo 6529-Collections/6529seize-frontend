@@ -67,9 +67,21 @@ describe("E2EE engine: direct messages", () => {
     const reply = a.getMessages(g).find((m) => m.text === "hi alice");
     expect(reply).toMatchObject({ senderProfileId: "bob", reply: sent!.id });
 
+    world.clock.advance(1000);
     await a.edit(g, sent!.id, "hello bob (edited)");
+    await settle(world);
+    const editedAt = a.getConversation(g)!.updatedAt;
+    expect(editedAt).toBeGreaterThan(reply!.serverTs);
+    expect(b.getConversation(g)?.updatedAt).toBe(editedAt);
+    world.clock.advance(1000);
     await b.react(g, sent!.id, ":fire:", true);
     await settle(world);
+    const reactedAt = b.getConversation(g)!.updatedAt;
+    expect(reactedAt).toBeGreaterThan(editedAt);
+    expect(a.getConversation(g)).toMatchObject({
+      updatedAt: reactedAt,
+      lastMessage: { id: reply!.id },
+    });
     expect(b.getMessages(g).find((m) => m.id === sent!.id)).toMatchObject({
       text: "hello bob (edited)",
       reactions: { ":fire:": ["bob"] },
@@ -82,10 +94,18 @@ describe("E2EE engine: direct messages", () => {
       "E2EE_NOT_SENDER"
     );
 
+    world.clock.advance(1000);
     await b.react(g, sent!.id, ":fire:", false);
+    await settle(world);
+    const removedReactionAt = a.getConversation(g)!.updatedAt;
+    expect(removedReactionAt).toBeGreaterThan(reactedAt);
+    world.clock.advance(1000);
     await a.remove(g, sent!.id);
     await settle(world);
     for (const engine of [a, b]) {
+      expect(engine.getConversation(g)!.updatedAt).toBeGreaterThan(
+        removedReactionAt
+      );
       const removed = engine.getMessages(g).find((m) => m.id === sent!.id);
       expect(removed).toMatchObject({ deleted: true, text: "", reactions: {} });
     }

@@ -156,7 +156,7 @@
   "profileCms.approved.all": "Tout",
   "profileCms.approved.grid": "Galerie",
   "profileCms.approved.list": "Liste",
-  "profileCms.approved.results": "{count} œuvres",
+  "profileCms.approved.results": "Nombre d’œuvres : {count}",
   "profileCms.approved.noResults": "Aucune œuvre correspondante.",
   "profileCms.approved.clear": "Effacer la recherche",
   "profileCms.approved.contactName": "Votre nom",

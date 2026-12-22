@@ -3,6 +3,7 @@
 import LinkIcon from "@/components/user/utils/icons/LinkIcon";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-identity-statements";
 import { collapseProtocolPrefix } from "../../utils/statement-input.utils";
 
 const INPUT_CLASS_NAME =

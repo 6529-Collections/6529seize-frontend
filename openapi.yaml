@@ -4313,13 +4313,21 @@ paths:
         - Chain Relay
       summary: Create a wallet join request
       description: >-
-        Holds a signed IDENTITY_JOIN draft off-chain so the joining wallet can
-        find it and sign later. Obtain the draft with POST /v1/draft on the 6529
-        Network gateway. Authenticate as the draft's role 0 wallet, which must
-        already belong to the target identity, and include that wallet's
-        signature. The joining wallet is role 4. The relay submits automatically
-        once both signatures are present. Repeating a request for an already
-        submitted join returns its current state.
+        Holds a signed IDENTITY_JOIN draft off-chain so the joining wallet, and
+        any other wallets of the identity listed to also sign, can find it and
+        sign later. Obtain the draft with POST /v1/draft on the 6529 Network
+        gateway, naming the other signers as its cosigners. Authenticate as the
+        draft's role 0 wallet, which must already belong to the target identity,
+        and include that wallet's signature. The joining wallet is role 4; each
+        other wallet that also signs is role 2. Under the identity control rule
+        the relay holds a join only if the network would take it: the role 0
+        wallet and every role 2 wallet are long-standing wallets of the
+        identity, and a join that will wait is refused while the role 0 wallet
+        already has 2 waiting changes or the identity has 32. It checks again
+        just before it submits. The answer's notice says when the join will
+        wait. The relay submits automatically once every listed wallet has
+        signed. Repeating a request for an already submitted join returns its
+        current state.
       operationId: createChainPendingOperation
       security:
         - bearerAuth: []
@@ -4337,7 +4345,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiChainRelayPendingOperation"
         "400":
-          description: Invalid join, signature, membership, or validity window
+          description: >-
+            Invalid join, signature, membership, or validity window; or a join
+            the network would refuse as it stands: WALLET_TOO_NEW (the role 0
+            wallet or a role 2 wallet is not yet long-standing),
+            NOT_IDENTITY_WALLET (the role 0 wallet or a role 2 wallet is not a
+            wallet of the identity), WALLET_HAS_OWN_RULES (a role 2 wallet has
+            its own signing rules, which the relay can't check for a join),
+            TOO_MANY_WAITING_CHANGES, or COSIGNERS_NOT_TAKEN (this relay takes
+            no role 2 signers before the network's identity control rule)
           content:
             application/json:
               schema:
@@ -4352,7 +4368,7 @@ paths:
             exist for the creating wallet (TOO_MANY_PENDING)
         "503":
           description: >-
-            The relay could not check the signer's membership
+            The relay could not read the network to check the join
             (CHAIN_UNAVAILABLE)
           content:
             application/json:
@@ -4390,7 +4406,7 @@ paths:
         - Chain Relay
       summary: Cancel a pending wallet join request
       description: >-
-        The creator or either required signer can cancel an unexpired PENDING
+        The creator or any required signer can cancel an unexpired PENDING
         request. Cancellation clears the signatures held by the relay.
       operationId: cancelChainPendingOperation
       security:
@@ -4420,10 +4436,10 @@ paths:
         - Chain Relay
       summary: Retry submission of a fully signed wallet join
       description: >-
-        The creator or either required signer can retry an unexpired PENDING
-        join using the stored signatures. Retry when both signers have signed
-        and the request is still PENDING after a delivery failure. For a
-        SUBMITTED join, poll its status to settle an unknown outcome.
+        The creator or any required signer can retry an unexpired PENDING join
+        using the stored signatures. Retry when every signer has signed and the
+        request is still PENDING after a delivery failure. For a SUBMITTED join,
+        poll its status to settle an unknown outcome.
       operationId: retryChainPendingOperation
       security:
         - bearerAuth: []
@@ -4454,8 +4470,11 @@ paths:
       description: >-
         Adds the authenticated wallet's signature over the original draft's
         tx_id. The wallet must match the requested signer role. The joining
-        wallet uses role 4. The relay submits the join once both signatures are
-        present and returns its current state.
+        wallet uses role 4. Another wallet of the identity that the join lists
+        to also sign uses role 2, and its place is found by the authenticated
+        wallet. Once every listed wallet has signed, the relay checks the join
+        against the network again and submits it, or records why it did not, and
+        returns its current state.
       operationId: signChainPendingOperation
       security:
         - bearerAuth: []
@@ -4479,7 +4498,9 @@ paths:
         "401":
           description: Wallet authentication required
         "403":
-          description: The requested role belongs to another wallet
+          description: >-
+            The requested role belongs to another wallet, or the wallet is not
+            one the join lists to also sign
         "404":
           description: Join request not found
         "429":
@@ -5722,13 +5743,14 @@ paths:
         - CommunityMembers
       summary: Search community members
       description: >-
-        Finds up to 10 community members, for a search box. A full wallet
-        address returns the member it belongs to. Other text returns the closest
-        matches by handle and ENS name. Text shorter than 3 or longer than 100
-        characters returns an empty list. For up to 100 handle matches with full
-        identity objects, or to filter by wave, group or classification, use GET
-        /identities.
+        Deprecated: use GET /identities with `search`. It matches the same text,
+        returns full identity objects and takes the wave, group and
+        classification filters. This endpoint finds up to 10 community members,
+        for a search box. A full wallet address returns the member it belongs
+        to. Other text returns the closest matches by handle and ENS name. Text
+        shorter than 3 or longer than 100 characters returns an empty list.
       operationId: getCommunityMembers
+      deprecated: true
       security: []
       x-6529-router:
         enabled: true
@@ -13020,9 +13042,7 @@ paths:
         "429":
           description: API rate limit exceeded
         "502":
-          description: >-
-            The published file could not be read in full or the IPFS node
-            returned an unexpected address
+          description: The published file could not be read in full or the IPFS node returned an unexpected address
         "503":
           $ref: "#/components/responses/ApiTemporarilyUnavailable"
   /drop-media/prep:
@@ -13364,8 +13384,8 @@ paths:
         published it at media_url, with a `chat` image's identifying metadata
         removed, then ready; failed comes with media_error. While a completed
         image is processing, the response waits up to 3 seconds for it to be
-        ready or failed, so ask again as soon as a response says processing;
-        an upload not yet completed is answered at once.
+        ready or failed, so ask again as soon as a response says processing; an
+        upload not yet completed is answered at once.
       operationId: getDropMediaUploadStatus
       x-6529-router:
         enabled: true
@@ -13495,8 +13515,8 @@ paths:
       summary: Complete the multipart upload
       description: >-
         Requires the user to be authenticated. Wave pictures are images: like
-        POST /drop-media/multipart-upload/completion, the response waits up to
-        3 seconds for the picture to be processed, then says ready, failed or
+        POST /drop-media/multipart-upload/completion, the response waits up to 3
+        seconds for the picture to be processed, then says ready, failed or
         processing; follow processing with GET
         /drop-media/uploads/{media_upload_id}.
       operationId: completeWaveMultipartUpload
@@ -17106,11 +17126,14 @@ paths:
         - Identities
       summary: Search identities
       description: >-
-        Returns the identities whose handle contains `handle`. An exact match
-        comes first, then handles that start with it, then the rest. Within each
-        group, the highest level comes first. Without `handle`, it lists
-        identities from the highest level down. For a search box that also
-        matches ENS names and full wallet addresses, use GET /community-members.
+        Finds identities. `search` takes a full wallet address, or part of a
+        handle or ENS name. A wallet address returns the identity that owns it.
+        Other text returns the identities whose handle or ENS name contains it:
+        an exact handle match comes first, then handles that start with the
+        text, then handles that contain it, then matches by ENS name alone.
+        Within each group, the highest level comes first. Without `search`, it
+        lists identities that have a profile, from the highest level down. The
+        filters work with and without `search`.
       operationId: searchIdentities
       security:
         - {}
@@ -17122,8 +17145,32 @@ paths:
           import: "@/api/identities/identities.handlers"
           name: handleSearchIdentities
       parameters:
+        - name: search
+          description: >-
+            The text to search for, 3 to 100 characters, in any letter case: a
+            full wallet address, or part of a handle or ENS name. Don't send it
+            together with `handle`.
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 100
+          example: punk
+        - name: only_profile_owners
+          description: >-
+            `true` leaves wallets that have no profile out of the `search`
+            results. `false`, the default, keeps them. Without `search`, the
+            list holds only identities that have a profile.
+          in: query
+          required: false
+          schema:
+            type: boolean
         - name: handle
-          description: Text the handle contains, at least 3 characters, in any letter case.
+          deprecated: true
+          description: >-
+            Deprecated: use `search`. Text the handle contains, at least 3
+            characters, in any letter case. It matches handles only.
           in: query
           required: false
           schema:
@@ -17158,7 +17205,9 @@ paths:
           schema:
             type: string
         - name: ignore_authenticated_user
-          description: "`true` leaves the signed-in identity out of the results."
+          description: >-
+            `true` leaves the signed-in profile out of the results. A caller
+            without a profile gets the full results.
           in: query
           required: false
           schema:
@@ -17188,8 +17237,9 @@ paths:
                   $ref: "#/components/schemas/ApiIdentity"
         "400":
           description: >-
-            A handle shorter than 3 characters, a limit outside 1 to 100, or an
-            invalid classification or subclassification.
+            A `search` shorter than 3 or longer than 100 characters, a `handle`
+            shorter than 3 characters, `search` and `handle` together, a limit
+            outside 1 to 100, or an invalid classification or subclassification.
           content:
             application/json:
               schema:
@@ -17934,6 +17984,8 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiIdentityContentBlock"
+        "401":
+          description: Authentication required
         "403":
           description: Developer access required; proxies are not allowed.
         "503":
@@ -17971,6 +18023,8 @@ paths:
                 $ref: "#/components/schemas/ApiIdentityContentBlock"
         "400":
           description: Not a raw CID, or the reason or note is invalid.
+        "401":
+          description: Authentication required
         "403":
           description: Developer access required; proxies are not allowed.
         "409":
@@ -18012,6 +18066,8 @@ paths:
                 $ref: "#/components/schemas/ApiIdentityContentBlock"
         "400":
           description: Not a raw CID.
+        "401":
+          description: Authentication required
         "403":
           description: Developer access required; proxies are not allowed.
         "404":
@@ -18063,6 +18119,8 @@ paths:
                 $ref: "#/components/schemas/ApiIdentityContentUploadResult"
         "400":
           description: Not base64, empty, or not a profile document.
+        "401":
+          description: Authentication required
         "403":
           description: A profile is required; proxies are not allowed.
         "413":
@@ -18126,6 +18184,8 @@ paths:
           description: >-
             Not base64, empty, not the type it says, unreadable, or still
             carrying metadata (METADATA, with the blocks found).
+        "401":
+          description: Authentication required
         "403":
           description: A profile is required; proxies are not allowed.
         "413":
@@ -27863,9 +27923,10 @@ paths:
                 $ref: "#/components/schemas/SubscriptionCountResponse"
         "400":
           description: >-
-            Not enough balance, NFT already released, or exceeds eligibility. A
-            signed record that does not verify or does not state the request
-            gets INVALID_SIGNED_RECORD, with the reason in `reason`.
+            Not enough balance, NFT already released, or exceeds eligibility
+            (OVER_ELIGIBILITY). A signed record that does not verify or does not
+            state the request gets INVALID_SIGNED_RECORD, with the reason in
+            `reason`.
         "403":
           description: User can only change subscription mode for their own consolidation
         "409":
@@ -33089,21 +33150,29 @@ paths:
         - xTDH
       summary: Get global xTDH stats
       operationId: getGlobalXTdhStats
+      deprecated: true
+      security: []
+      description: >-
+        xTDH is disabled and the global xTDH stats are no longer served. Every
+        request is refused with 423 and code XTDH_DISABLED. The xTDH stats of
+        one identity are still served by GET /xtdh/stats/{identity}.
       responses:
-        "200":
-          description: successful operation
+        "423":
+          description: xTDH is disabled (code XTDH_DISABLED).
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiXTdhGlobalStats"
-        "404":
-          description: Not found
+                $ref: "#/components/schemas/ApiXTdhDisabledError"
   /xtdh/stats/{identity}:
     get:
       tags:
         - xTDH
       summary: Get identities xTDH stats
       operationId: getIdentitiesXTdhStats
+      deprecated: true
+      description: >-
+        Deprecated. xTDH is retired and nothing recalculates it, so this read
+        serves the identity's xTDH stats as they stood at the last run.
       parameters:
         - name: identity
           in: path
@@ -33126,6 +33195,10 @@ paths:
         - xTDH
       summary: Get xTDH grants
       operationId: getXTdhGrants
+      deprecated: true
+      description: >-
+        Deprecated. xTDH is retired and grants can no longer be created or
+        changed, so this read serves the grants as they stood at retirement.
       parameters:
         - name: grantor
           in: query
@@ -33229,7 +33302,8 @@ paths:
       description: >-
         xTDH is disabled, so grants can no longer be created. Every request is
         refused with 423 and code XTDH_DISABLED, before authentication or body
-        validation. xTDH reads keep serving the last figures and grants.
+        validation. The xTDH reads still served keep the last figures and
+        grants.
       requestBody:
         required: false
         content:
@@ -33249,6 +33323,10 @@ paths:
         - xTDH
       summary: Get xTDH grant
       operationId: getXTdhGrant
+      deprecated: true
+      description: >-
+        Deprecated. xTDH is retired and grants can no longer be created or
+        changed, so this read serves the grant as it stood at retirement.
       parameters:
         - name: id
           in: path
@@ -33274,8 +33352,8 @@ paths:
       description: >-
         xTDH is disabled, so grants can no longer be changed or stopped. Every
         request is refused with 423 and code XTDH_DISABLED, before
-        authentication or body validation. xTDH reads keep serving the last
-        figures and grants.
+        authentication or body validation. The xTDH reads still served keep
+        the last figures and grants.
       parameters:
         - name: id
           in: path
@@ -33301,57 +33379,36 @@ paths:
         - xTDH
       summary: Get xTDH grant tokens
       operationId: getXTdhGrantTokens
+      deprecated: true
+      security: []
+      description: >-
+        xTDH is disabled and a grant's tokens are no longer served. Every
+        request is refused with 423 and code XTDH_DISABLED, before
+        authentication. The grant itself is still served by GET
+        /xtdh/grants/{id}.
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
-        - name: sort_direction
-          in: query
-          required: false
-          schema:
-            $ref: "#/components/schemas/ApiPageSortDirection"
-        - name: sort
-          in: query
-          required: false
-          schema:
-            type: string
-            enum:
-              - token
-            default: token
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-            default: 1
-        - name: page_size
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-            maximum: 2000
-            default: 100
       responses:
-        "200":
-          description: successful operation
+        "423":
+          description: xTDH is disabled (code XTDH_DISABLED).
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiXTdhGrantTokensPage"
-        "400":
-          description: Invalid request
+                $ref: "#/components/schemas/ApiXTdhDisabledError"
   /xtdh/collections:
     get:
       tags:
         - xTDH
       summary: Get info about xTDH collections
       operationId: getInfoAboutXTdhCollections
+      deprecated: true
+      description: >-
+        Deprecated. xTDH is retired and nothing recalculates it, so this read
+        serves each collection's xTDH as it stood at the last run.
       parameters:
         - name: identity
           in: query
@@ -33413,6 +33470,10 @@ paths:
         - xTDH
       summary: Get info about xTDH tokens
       operationId: getInfoAboutXTdhTokens
+      deprecated: true
+      description: >-
+        Deprecated. xTDH is retired and nothing recalculates it, so this read
+        serves each token's xTDH as it stood at the last run.
       parameters:
         - name: identity
           in: query
@@ -33482,6 +33543,12 @@ paths:
         - xTDH
       summary: Get info about xTDH contributors
       operationId: getInfoAboutXTdhContributors
+      deprecated: true
+      security: []
+      description: >-
+        xTDH is disabled and a token's xTDH contributors are no longer served.
+        Every request is refused with 423 and code XTDH_DISABLED, before
+        authentication.
       parameters:
         - name: contract
           in: path
@@ -33494,109 +33561,32 @@ paths:
           schema:
             type: number
             format: int64
-        - name: group_by
-          in: query
-          description: Group by grant or grantor (grant when omitted)
-          required: false
-          schema:
-            type: string
-            enum:
-              - grant
-              - grantor
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: number
-            format: int64
-            minimum: 0
-        - name: page_size
-          in: query
-          description: Default is 20
-          required: false
-          schema:
-            type: number
-            format: int64
-            minimum: 1
-            maximum: 100
-        - name: sort
-          in: query
-          description: xtdh when omitted
-          required: false
-          schema:
-            type: string
-            enum:
-              - xtdh
-              - xtdh_rate
-        - name: order
-          in: query
-          description: desc when omitted
-          required: false
-          schema:
-            type: string
-            enum:
-              - asc
-              - desc
       responses:
-        "200":
-          description: successful operation
+        "423":
+          description: xTDH is disabled (code XTDH_DISABLED).
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiXTdhContributionsPage"
+                $ref: "#/components/schemas/ApiXTdhDisabledError"
   /xtdh/grantees:
     get:
       tags:
         - xTDH
       summary: Get info about xTDH grantees
       operationId: getInfoAboutXTdhGrantees
-      parameters:
-        - name: contract
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: number
-            format: int64
-            minimum: 0
-        - name: page_size
-          in: query
-          description: Default is 20
-          required: false
-          schema:
-            type: number
-            format: int64
-            minimum: 1
-            maximum: 100
-        - name: sort
-          in: query
-          description: xtdh when omitted
-          required: false
-          schema:
-            type: string
-            enum:
-              - xtdh
-              - xtdh_rate
-        - name: order
-          in: query
-          description: desc when omitted
-          required: false
-          schema:
-            type: string
-            enum:
-              - asc
-              - desc
+      deprecated: true
+      security: []
+      description: >-
+        xTDH is disabled and the xTDH grantee list is no longer served. Every
+        request is refused with 423 and code XTDH_DISABLED, before
+        authentication.
       responses:
-        "200":
-          description: successful operation
+        "423":
+          description: xTDH is disabled (code XTDH_DISABLED).
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiXTdhGranteesPage"
+                $ref: "#/components/schemas/ApiXTdhDisabledError"
 components:
   responses:
     ApiMembershipEligibilityUnavailable:
@@ -36957,6 +36947,34 @@ components:
             draft
           type: string
           pattern: ^0x[0-9a-fA-F]{64}$
+    ApiChainRelayJoinOutcome:
+      type: object
+      description: >-
+        What became of the join once it is final in a block, read once from the
+        identity's control on the network. Absent when that read failed or said
+        neither.
+      required:
+        - state
+      properties:
+        state:
+          type: string
+          description: >-
+            waiting: the network holds the join as a pending change until dueMs,
+            and any long-standing wallet of the identity can cancel it until
+            then. applied: the joining wallet is a wallet of the identity.
+          enum:
+            - waiting
+            - applied
+        changeId:
+          description: The pending change's id, which a cancel names (waiting only)
+          type: string
+          pattern: ^0x[0-9a-fA-F]{64}$
+        dueMs:
+          type: integer
+          format: int64
+          description: >-
+            When the pending change comes due, in Unix milliseconds (waiting
+            only). It applies then only if it is still valid.
     ApiChainRelayJoinSignature:
       type: object
       additionalProperties: false
@@ -36969,9 +36987,12 @@ components:
           type: integer
           description: >-
             Role 0 is the existing identity wallet. Role 4 is the joining
-            wallet.
+            wallet. Role 2 is another wallet of the identity that also signs;
+            the relay finds its place by the authenticated wallet, or on
+            creation by the wallet that made the signature.
           enum:
             - 0
+            - 2
             - 4
         key_type:
           type: integer
@@ -36991,8 +37012,12 @@ components:
       properties:
         role:
           type: integer
+          description: >-
+            0 for the identity wallet that starts the join, 4 for the joining
+            wallet, 2 for each other wallet of the identity that also signs.
           enum:
             - 0
+            - 2
             - 4
         key_type:
           type: integer
@@ -37132,8 +37157,19 @@ components:
           description: Last update time in Unix milliseconds
         signers:
           type: array
+          description: >-
+            In the network's signature order: the identity wallet (role 0), the
+            joining wallet (role 4), then the other wallets that also sign (role
+            2) in ascending order of address.
+          maxItems: 16
           items:
             $ref: "#/components/schemas/ApiChainRelayPendingSigner"
+        notice:
+          type: string
+          description: >-
+            Only in the answer that creates the join request: plain words saying
+            that the network will hold the join for a wait (memberChangeDelayMs)
+            before it can apply, when the relay expects that.
     ApiChainRelayPendingRequest:
       type: object
       additionalProperties: false
@@ -37182,10 +37218,16 @@ components:
         required:
           type: array
           description: >-
-            The draft's two signers in either order, exactly one for role 0 and
-            one for role 4, with keyType mapped to key_type.
+            The draft's signers, with keyType mapped to key_type: exactly one
+            for role 0 and one for role 4, in either order, and up to 14 for
+            role 2, other wallets of the identity that also sign, listed in
+            ascending order of address, none twice and neither the role 0 nor
+            the role 4 wallet. Under the identity control rule, the role 0
+            wallet and each role 2 wallet must be long-standing wallets of the
+            identity; with a policy in force, each role 2 wallet must be a
+            wallet of the identity.
           minItems: 2
-          maxItems: 2
+          maxItems: 16
           items:
             $ref: "#/components/schemas/ApiChainRelayJoinSigner"
           not:
@@ -37202,9 +37244,11 @@ components:
                         - 4
         signatures:
           type: array
-          description: Signatures collected so far, including the role 0 signature
+          description: >-
+            Signatures collected so far, including the role 0 signature. A role
+            2 signature is matched to the listed wallet that made it.
           minItems: 1
-          maxItems: 4
+          maxItems: 16
           items:
             $ref: "#/components/schemas/ApiChainRelayJoinSignature"
           not:
@@ -37244,13 +37288,19 @@ components:
         code:
           type: string
           nullable: true
-          description: Refusal code or result name when available
+          description: >-
+            Refusal code or result name when available. A refusal by the relay's
+            check just before sending carries the relay's own code (such as
+            WALLET_TOO_NEW, as in the 400 answers) and no tx: nothing reached
+            the network, and no fee was taken.
         checkedAt:
           type: integer
           format: int64
           description: Last settlement check in Unix milliseconds
         tx:
           $ref: "#/components/schemas/ApiChainRelayTransactionStatus"
+        control:
+          $ref: "#/components/schemas/ApiChainRelayJoinOutcome"
     ApiChainRelayPendingSigner:
       type: object
       required:
@@ -37262,8 +37312,12 @@ components:
       properties:
         role:
           type: integer
+          description: >-
+            0 for the identity wallet that starts the join, 4 for the joining
+            wallet, 2 for each other wallet of the identity that also signs.
           enum:
             - 0
+            - 2
             - 4
         key_type:
           type: integer
@@ -37450,8 +37504,12 @@ components:
           description: Unsigned envelope (up to 128 KiB before hex encoding)
         signatures:
           type: array
+          description: >-
+            The signature list in the network's order. A wallet join lists the
+            identity wallet, then the joining wallet, then any other wallets of
+            the identity that also sign, in ascending order of address.
           minItems: 1
-          maxItems: 8
+          maxItems: 16
           items:
             $ref: "#/components/schemas/ApiChainRelaySubmitSignature"
     ApiChangeGroupVisibility:
@@ -44063,6 +44121,11 @@ components:
           maxLength: 8000
     ApiCreateWaveOutcome:
       type: object
+      description: >-
+        A wave or competition outcome. subtype is required for AUTOMATIC
+        outcomes, credit and amount for CREDIT_DISTRIBUTION, and rep_category
+        for REP credit. A field that does not apply may be left out or null,
+        and a stored configuration can return it as null.
       required:
         - type
         - description
@@ -44070,16 +44133,22 @@ components:
         type:
           $ref: "#/components/schemas/ApiWaveOutcomeType"
         subtype:
-          $ref: "#/components/schemas/ApiWaveOutcomeSubType"
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ApiWaveOutcomeSubType"
         description:
           type: string
         credit:
-          $ref: "#/components/schemas/ApiWaveOutcomeCredit"
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ApiWaveOutcomeCredit"
         rep_category:
           type: string
+          nullable: true
         amount:
           type: number
           format: int64
+          nullable: true
         distribution:
           type: array
           items:
@@ -49054,9 +49123,10 @@ components:
           type: integer
           format: int64
           description: >-
-            Start of the first UTC day one of the identity's wallets was a 6529
-            Network validator, in milliseconds since the epoch. Present only
-            while the identity is a validator.
+            Start of the UTC day the identity's validator keys were named on
+            the 6529 Network, in milliseconds since the epoch: the earliest
+            such day among its own account and the wallets the chain binds to
+            it. Present only while the identity is a validator.
     ApiIdentityActivity:
       type: object
       required:
@@ -49292,9 +49362,10 @@ components:
           type: integer
           format: int64
           description: >-
-            Start of the first UTC day one of the identity's wallets was a 6529
-            Network validator, in milliseconds since the epoch. Present only
-            while the identity is a validator.
+            Start of the UTC day the identity's validator keys were named on
+            the 6529 Network, in milliseconds since the epoch: the earliest
+            such day among its own account and the wallets the chain binds to
+            it. Present only while the identity is a validator.
     ApiIdentityOverviewContextProfileContext:
       type: object
       required:
@@ -54688,8 +54759,8 @@ components:
             Legacy entries may omit this field.
         to:
           description: >-
-            New metadata value. May be any JSON value, including null.
-            Legacy entries may omit this field.
+            New metadata value. May be any JSON value, including null. Legacy
+            entries may omit this field.
     ApiNftHistoryDescription:
       type: object
       required:
@@ -55136,7 +55207,12 @@ components:
           type: object
           description: >-
             For ARTIST_ARTWORK_SUBMITTED, follows
-            ApiArtistArtworkNotificationContext.
+            ApiArtistArtworkNotificationContext. For IDENTITY_REP and
+            IDENTITY_NIC, `proxy` (an ApiProfileMin) is the identity that set
+            the rating as the rater's proxy, when it can be named. It's left
+            out when you muted or blocked that identity. Naming it is best
+            effort, so a rating without `proxy` isn't proof that no proxy set
+            it.
     ApiNotificationAdditionalContextV2:
       type: object
       properties:
@@ -55204,6 +55280,15 @@ components:
           format: double
         category:
           type: string
+        proxy:
+          allOf:
+            - $ref: "#/components/schemas/ApiIdentityOverview"
+          description: >-
+            For IDENTITY_REP and IDENTITY_NIC: the identity that set the
+            rating as the rater's proxy, when it can be named. The rater is
+            the identity that granted it proxy TDH. It's left out when you
+            muted or blocked that identity. Naming it is best effort, so a
+            rating without `proxy` isn't proof that no proxy set it.
         vote:
           type: number
           format: double
@@ -57251,9 +57336,10 @@ components:
           type: integer
           format: int64
           description: >-
-            Start of the first UTC day one of the identity's wallets was a 6529
-            Network validator, in milliseconds since the epoch. Present only
-            while the identity is a validator.
+            Start of the UTC day the identity's validator keys were named on
+            the 6529 Network, in milliseconds since the epoch: the earliest
+            such day among its own account and the wallets the chain binds to
+            it. Present only while the identity is a validator.
     ApiProfileMinsPage:
       type: object
       required:
@@ -59227,8 +59313,8 @@ components:
         first_part_upload_url:
           type: string
           description: >-
-            URL that takes part 1 of the file in a PUT for one hour: the URL
-            the part endpoint returns for part_no 1, so a client can skip that
+            URL that takes part 1 of the file in a PUT for one hour: the URL the
+            part endpoint returns for part_no 1, so a client can skip that
             request. Ask the part endpoint for every other part, and for part 1
             again if a PUT to this URL fails. Absent where an endpoint does not
             provide it.
@@ -63352,7 +63438,10 @@ components:
           format: int64
         average_vote:
           type: number
-          format: int64
+          format: double
+          description: >-
+            The mean of the voter's non-zero votes in scope, which need not be
+            a whole number.
     ApiWaveVotersPage:
       type: object
       required:
@@ -63556,7 +63645,9 @@ components:
     ApiXTdhDisabledError:
       type: object
       additionalProperties: false
-      description: The body of a refused xTDH grant write.
+      description: >-
+        The body of a refused xTDH request: a grant write or a retired xTDH
+        read.
       required:
         - error
         - code
@@ -64043,7 +64134,9 @@ components:
           type: boolean
         has_auto_launch_plan:
           type: boolean
-          description: Whether this claim has a saved Drop Forge automatic launch plan. Included on the claims list.
+          description: >-
+            Whether this claim has a saved Drop Forge automatic launch plan.
+            Included on the claims list.
         edition_size:
           type: integer
           format: int32
@@ -64385,6 +64478,21 @@ components:
         subscribed_count:
           type: integer
           format: int64
+        eligibility_count:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+          description: >-
+            Card eligibility shown by the upcoming subscriptions forecast during
+            rollover. Null means no opening card has complete mint and ownership
+            data yet.
+        eligibility_is_estimate:
+          type: boolean
+          description: >-
+            True for estimates and pending counts. Before the closing card is
+            indexed, cards 1–3 of the next season use sets from the closing
+            season so far. Card 4 onward uses indexed opening cards when available.
     PhaseAirdrop:
       type: object
       required:
@@ -64554,6 +64662,30 @@ components:
         subscription_eligibility_count:
           type: integer
           format: int64
+        eligibility_rollover:
+          $ref: "#/components/schemas/ApiSubscriptionEligibilityRollover"
+    ApiSubscriptionEligibilityRollover:
+      type: object
+      description: >-
+        Eligibility context while one of the first three cards of a season is
+        next.
+      required:
+        - next_card_position
+        - current_season_eligibility
+      properties:
+        next_card_position:
+          type: integer
+          minimum: 1
+          maximum: 3
+          description: Position of the next card in the season.
+        current_season_eligibility:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+          description: >-
+            Estimated eligibility for card 4 onward. Null means no opening card
+            has complete mint and ownership data yet.
     SubscriptionLog:
       type: object
       required:

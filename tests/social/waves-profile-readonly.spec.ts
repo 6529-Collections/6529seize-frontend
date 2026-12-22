@@ -2952,7 +2952,10 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       (url) => url.pathname === `/${PROFILE_HANDLE}/wallets`
     );
     await expectProfileShell(page, "Wallets");
-    const walletChecker = page.getByRole("link", { name: "Wallet Checker" });
+    const walletChecker = page
+      .getByRole("heading", { name: "Wallets", level: 2, exact: true })
+      .locator("..")
+      .getByRole("link", { name: "Wallet Checker" });
     await expect(walletChecker).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     await expect(walletChecker).toHaveAttribute(
       "href",
@@ -2983,7 +2986,64 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
         })
       )
       .toBeLessThanOrEqual(2);
+
+    const row = page
+      .getByRole("region", { name: "Wallets", exact: true })
+      .getByRole("listitem")
+      .first();
+    // On the web, OpenSea mounts after hydration even when the row hides
+    // its icons at phone widths. Wait for the toggle to be interactive.
+    await expect(
+      row.getByRole("link", { name: "Open on OpenSea", includeHidden: true })
+    ).toHaveCount(1);
+    const explorers = row.getByRole("link", {
+      name: /^Open on (Etherscan|OpenSea)$/,
+    });
+    // The wallet list switches at 36rem of usable width, after the sidebar and padding.
+    const usesInlineLayout = () =>
+      row.evaluate(
+        (element) =>
+          element.getBoundingClientRect().width >=
+          36 *
+            Number.parseFloat(
+              getComputedStyle(document.documentElement).fontSize
+            )
+      );
+    await expect(explorers).toHaveCount((await usesInlineLayout()) ? 2 : 0);
+    const chevron = row.getByRole("button", {
+      name: "Show wallet details",
+      exact: true,
+    });
+    await expect(chevron).toHaveCount(1);
+    await expect(chevron).toHaveAccessibleDescription(/Primary/);
+    // Check that the row's click target leaves the icon controls accessible.
+    for (const control of [...(await explorers.all()), chevron]) {
+      await expect(control).toHaveCSS("width", "28px");
+      await expect(control).toHaveCSS("height", "28px");
+      await control.click({ trial: true });
+    }
+    await row
+      .getByRole("button", { name: /Primary.*Show wallet details/ })
+      .press("Enter");
+    await expect(
+      row.getByRole("button", { name: "Copy full address" })
+    ).toBeVisible();
+    await expect(explorers).toHaveCount(2);
     await expectNoHorizontalOverflow(page);
+
+    // Keep the wallet open while the same links move between the two layouts.
+    for (const width of [640, 900, 1023]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(
+        row.getByRole("button", { name: "Hide wallet details", exact: true })
+      ).toHaveCount(1);
+      await expect(explorers).toHaveCount(2);
+      const inline = await usesInlineLayout();
+      await expect(explorers).toHaveText(
+        inline ? ["", ""] : ["Etherscan", "OpenSea"]
+      );
+      await expectNoHorizontalOverflow(page);
+    }
   });
 
   test("opens the identity page from an old xTDH tab link", async ({

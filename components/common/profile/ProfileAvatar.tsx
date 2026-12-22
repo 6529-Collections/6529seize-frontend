@@ -13,7 +13,7 @@ export enum ProfileBadgeSize {
   LARGE = "LARGE",
 }
 
-export type ProfileAvatarSize = ProfileBadgeSize | "extra-large";
+export type ProfileAvatarSize = ProfileBadgeSize | "extra-small" | "extra-large";
 
 interface ProfileAvatarProps {
   readonly pfpUrl: string | null | undefined;
@@ -30,6 +30,7 @@ const AVATAR_SIZE_CLASSES: Record<ProfileAvatarSize, string> = {
   [ProfileBadgeSize.SMALL]: "tw-h-7 tw-w-7",
   [ProfileBadgeSize.MEDIUM]: "tw-h-10 tw-w-10",
   [ProfileBadgeSize.LARGE]: "tw-h-12 tw-w-12",
+  "extra-small": "tw-size-[18px]",
   "extra-large": "tw-size-16",
 };
 
@@ -42,8 +43,9 @@ export default function ProfileAvatar({
   imageContent,
 }: ProfileAvatarProps) {
   const locale = useBrowserLocale();
-  const roundedRadius =
-    size === "extra-large" ? "tw-rounded-xl" : "tw-rounded-lg";
+  let roundedRadius = "tw-rounded-lg";
+  if (size === "extra-small") roundedRadius = "tw-rounded";
+  if (size === "extra-large") roundedRadius = "tw-rounded-xl";
   const radiusClass = shape === "circle" ? "tw-rounded-full" : roundedRadius;
   return (
     <div

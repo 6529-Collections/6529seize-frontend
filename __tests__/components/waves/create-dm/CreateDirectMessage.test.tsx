@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 import CreateDirectMessage from "@/components/waves/create-dm/CreateDirectMessage";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
-import { commonApiFetch } from "@/services/api/common-api";
+import { searchIdentities } from "@/services/api/identity-search-api";
 import { createDirectMessageWave } from "@/helpers/waves/waves.helpers";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
 import { LEGACY_DM_DELETION_AT } from "@/components/e2ee/legacy/legacyDmRetention";
@@ -61,6 +61,9 @@ jest.mock("@/services/api/common-api", () => {
     getStructuredApiErrorCode: actual.getStructuredApiErrorCode,
   };
 });
+jest.mock("@/services/api/identity-search-api", () => ({
+  searchIdentities: jest.fn(),
+}));
 jest.mock("@/helpers/waves/waves.helpers", () => ({
   createDirectMessageWave: jest.fn(),
 }));
@@ -115,7 +118,7 @@ beforeEach(() => {
   mockProfileId = "viewer";
   mockSearchParams = new URLSearchParams();
   jest.mocked(isE2eeEnabled).mockReturnValue(false);
-  jest.mocked(commonApiFetch).mockResolvedValue([alice, bob, self]);
+  jest.mocked(searchIdentities).mockResolvedValue([alice, bob, self]);
   jest
     .mocked(createDirectMessageWave)
     .mockResolvedValue({ id: "dm-1" } as Awaited<
@@ -273,7 +276,7 @@ it("keeps results after blur, toggles recipients, and removes the last chip with
   const { input } = setup();
   expect(screen.getByRole("button", { name: "Message" })).toBeDisabled();
   await user.type(input, "al");
-  expect(commonApiFetch).not.toHaveBeenCalled();
+  expect(searchIdentities).not.toHaveBeenCalled();
   await user.type(input, "i");
   const row = await screen.findByRole("button", { name: /alice Level/ });
   fireEvent.blur(input);
@@ -308,11 +311,8 @@ it("preserves self-selection feedback, ranked search, group creation and navigat
     message: "You are already included in this direct message.",
     type: "info",
   });
-  expect(commonApiFetch).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      endpoint: "community-members",
-      params: { param: "ali", only_profile_owners: "true", sort: "level" },
-    })
+  expect(searchIdentities).toHaveBeenLastCalledWith(
+    expect.objectContaining({ search: "ali", onlyProfileOwners: true })
   );
   await user.click(screen.getByRole("button", { name: /alice Level/ }));
   await user.click(screen.getByRole("button", { name: "bob Level 10" }));
@@ -326,7 +326,7 @@ it("preserves self-selection feedback, ranked search, group creation and navigat
 
 it("treats wallet aliases and case variants as the same selected recipient", async () => {
   jest
-    .mocked(commonApiFetch)
+    .mocked(searchIdentities)
     .mockResolvedValue([
       alice,
       person("alice-alias", "0x222", { primary_wallet: "0xabc" }),
@@ -421,7 +421,7 @@ it("prevents duplicate creation and locks recipient editing while submitting", a
 
 it("shows empty and failed search states with retry", async () => {
   jest
-    .mocked(commonApiFetch)
+    .mocked(searchIdentities)
     .mockResolvedValueOnce([])
     .mockRejectedValueOnce(new Error("Unavailable"))
     .mockResolvedValue([alice]);

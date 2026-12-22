@@ -68,11 +68,16 @@ Users can:
   - route has an active non-DM wave
   - platform/browser supports native share
 - If feedback text appears stale, wait for the short timeout or switch waves.
+- A 6529 Desktop build that bundles an older copy of the site copies a wave
+  link that starts with `http://localhost`. Replace `http://localhost` and the
+  port number after it with `https://6529.io` before you send the link.
 
 ## Limitations / Notes
 
 - Feedback labels are temporary UI state and reset automatically.
-- Native app share uses canonical `BASE_ENDPOINT` URLs.
+- Native app and 6529 Desktop share/copy use canonical `BASE_ENDPOINT` URLs.
+  6529 Desktop loads its pages from `http://localhost`, an address that opens
+  only on the same computer.
 - Web share/copy uses the current web origin for generated wave URLs.
 
 ## Related Pages

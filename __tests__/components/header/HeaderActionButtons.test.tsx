@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import Link from "next/link";
 import type { ComponentProps } from "react";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
+import { PhoneNavigationScreenContext } from "@/contexts/PhoneNavigationScreenContext";
+import { ReadonlyURLSearchParams } from "next/navigation";
 
 jest.mock("@/config/e2eeEnv", () => ({ isE2eeEnabled: jest.fn() }));
 
@@ -18,6 +20,7 @@ jest.mock("next/link", () => ({
 }));
 
 jest.mock("next/navigation", () => ({
+  ...jest.requireActual("next/navigation"),
   useRouter: jest.fn(),
   usePathname: jest.fn(() => "/waves"),
   useSearchParams: jest.fn(() => new URLSearchParams()),
@@ -105,6 +108,34 @@ describe("HeaderActionButtons", () => {
       undefined
     );
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("keeps the compose button on the retained inbox while a chat opens", () => {
+    jest.mocked(isE2eeEnabled).mockReturnValue(true);
+    (useDeviceInfo as jest.Mock).mockReturnValue({ isApp: true });
+    (usePn as jest.Mock).mockReturnValue(
+      `/messages/encrypted/0x${"a".repeat(64)}`
+    );
+    (useSp as jest.Mock).mockReturnValue(new URLSearchParams("from=messages"));
+    (useRt as jest.Mock).mockReturnValue({
+      push: jest.fn(),
+      replace: jest.fn(),
+    });
+    render(
+      <PhoneNavigationScreenContext.Provider
+        value={{
+          pathname: "/messages",
+          searchParams: new ReadonlyURLSearchParams(""),
+          active: false,
+        }}
+      >
+        <HeaderActionButtons />
+      </PhoneNavigationScreenContext.Provider>
+    );
+    expect(screen.getByRole("link", { name: "New message" })).toHaveAttribute(
+      "href",
+      "/messages/new"
+    );
   });
 
   it("prefetches the unified composer from the native header", () => {

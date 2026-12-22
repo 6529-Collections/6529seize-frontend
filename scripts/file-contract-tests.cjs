@@ -47,6 +47,10 @@ const CONTRACTS = [
     ],
   },
   {
+    test: "__tests__/scripts/device-farm-runner.test.ts",
+    inputs: [/^tests\/device-farm\//u],
+  },
+  {
     test: "__tests__/scripts/device-farm-workflow.test.ts",
     inputs: [/^\.github\/workflows\/device-farm-qa\.yml$/u],
   },

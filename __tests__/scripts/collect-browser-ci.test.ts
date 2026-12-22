@@ -64,19 +64,22 @@ function select(
   return outputs;
 }
 it.each([
-  { files: 99, required: true, shards: 1 },
-  { files: 100, required: true, shards: 4 },
-  { files: 100, required: false, shards: 1 },
+  { files: 99, namespace: false, required: true, shards: 1 },
+  { files: 100, namespace: false, required: true, shards: 4 },
+  { files: 100, namespace: false, required: false, shards: 1 },
+  { files: 0, namespace: true, required: true, shards: 4 },
+  { files: 0, namespace: true, required: false, shards: 1 },
 ])(
-  "keeps quality and selects related Jest shards for $files files, required=$required",
-  ({ files, required, shards }) => {
-    const outputs = select(
-      Array.from(
-        { length: files },
-        (_, index) => `components/Card${index}.tsx`
-      ),
-      { jest_changed: { required } }
+  "selects related Jest shards for $files UI files, namespace=$namespace, required=$required",
+  ({ files, namespace, required, shards }) => {
+    const changedFiles = Array.from(
+      { length: files },
+      (_, index) => `components/Card${index}.tsx`
     );
+    if (namespace) {
+      changedFiles.push("i18n/namespaces/subscription-rollover.ts");
+    }
+    const outputs = select(changedFiles, { jest_changed: { required } });
     const { include } = JSON.parse(outputs["app_check_matrix"]!);
     expect(include).toEqual([
       expect.objectContaining({ lane: "quality", relatedShards: shards }),
@@ -98,6 +101,29 @@ it.each([
       JEST_SHARDS: "${{ matrix.relatedShards }}",
       JEST_SHARD: "${{ matrix.shard || 0 }}",
     });
+  }
+);
+
+it.each([
+  { file: "i18n/locales.ts", required: true, shards: 4 },
+  { file: "i18n/localeDictionaries.ts", required: true, shards: 4 },
+  { file: "i18n/localeDictionaries.ts", required: false, shards: 1 },
+  { file: "i18n/messages/fr-FR.ts", required: true, shards: 1 },
+])(
+  "keeps all related checks for $file (required=$required)",
+  ({ file, required, shards }) => {
+    const outputs = select([file], { jest_changed: { required } });
+    const { include } = JSON.parse(outputs["app_check_matrix"]!);
+    expect(include).toEqual([
+      expect.objectContaining({ lane: "quality", relatedShards: shards }),
+      ...Array.from({ length: shards === 1 ? 0 : shards }, (_, index) =>
+        expect.objectContaining({
+          lane: `jest-related-${index + 1}`,
+          shard: index + 1,
+          relatedShards: shards,
+        })
+      ),
+    ]);
   }
 );
 
