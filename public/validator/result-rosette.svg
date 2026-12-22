@@ -1,0 +1,109 @@
+<!-- Copyright 2026 The 6529validator Authors. SPDX-License-Identifier: Apache-2.0 -->
+<!-- Static artwork from 6529 Validator 0.31.18, picture.js rosetteSvg, with the dark disk color inlined.
+     Sample result “Moonlit Ledger” (0xdbc6ab248d5fe341027c19ae1a7b604459c10dd2e49f8c803637a6e31b409273). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -32 64 64" aria-hidden="true">
+  <g>
+    <circle r="32.0" fill="#17171b" />
+    <circle r="32.0" fill="oklch(60% 0.05 189)" opacity=".10" />
+    <g>
+      <line x1="0.00" y1="-16.64" x2="0.00" y2="-26.41" stroke="oklch(76.5% 0.085 197.9)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="1.63" y1="-16.56" x2="2.48" y2="-25.18" stroke="oklch(75.5% 0.085 194.7)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="3.25" y1="-16.32" x2="5.04" y2="-25.36" stroke="oklch(76.0% 0.085 196.3)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="4.83" y1="-15.92" x2="6.54" y2="-21.56" stroke="oklch(73.0% 0.085 186.7)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="6.37" y1="-15.37" x2="9.47" y2="-22.86" stroke="oklch(75.0% 0.085 193.1)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="7.84" y1="-14.68" x2="11.93" y2="-22.31" stroke="oklch(75.5% 0.085 194.7)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="9.24" y1="-13.84" x2="11.28" y2="-16.89" stroke="oklch(71.0% 0.085 180.3)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="10.56" y1="-12.86" x2="13.59" y2="-16.56" stroke="oklch(72.0% 0.085 183.5)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="11.77" y1="-11.77" x2="16.71" y2="-16.71" stroke="oklch(74.0% 0.085 189.9)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="12.86" y1="-10.56" x2="20.42" y2="-16.75" stroke="oklch(76.5% 0.085 197.9)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="13.84" y1="-9.24" x2="18.27" y2="-12.21" stroke="oklch(72.5% 0.085 185.1)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="14.68" y1="-7.84" x2="24.27" y2="-12.97" stroke="oklch(77.5% 0.085 201.1)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="15.37" y1="-6.37" x2="24.91" y2="-10.32" stroke="oklch(77.0% 0.085 199.5)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="15.92" y1="-4.83" x2="19.97" y2="-6.06" stroke="oklch(71.5% 0.085 181.9)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="16.32" y1="-3.25" x2="21.01" y2="-4.18" stroke="oklch(72.0% 0.085 183.5)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="16.56" y1="-1.63" x2="19.66" y2="-1.94" stroke="oklch(70.5% 0.085 178.7)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="16.64" y1="0.00" x2="19.20" y2="0.00" stroke="oklch(70.0% 0.085 177.1)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="16.56" y1="1.63" x2="20.21" y2="1.99" stroke="oklch(71.0% 0.085 180.3)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="16.32" y1="3.25" x2="22.64" y2="4.50" stroke="oklch(73.5% 0.085 188.3)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="15.92" y1="4.83" x2="24.74" y2="7.51" stroke="oklch(76.0% 0.085 196.3)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="15.37" y1="6.37" x2="18.25" y2="7.56" stroke="oklch(70.5% 0.085 178.7)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="14.68" y1="7.84" x2="21.34" y2="11.40" stroke="oklch(74.5% 0.085 191.5)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="13.84" y1="9.24" x2="20.58" y2="13.75" stroke="oklch(75.0% 0.085 193.1)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="12.86" y1="10.56" x2="20.84" y2="17.11" stroke="oklch(77.0% 0.085 199.5)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="11.77" y1="11.77" x2="13.97" y2="13.97" stroke="oklch(70.5% 0.085 178.7)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="10.56" y1="12.86" x2="15.70" y2="19.13" stroke="oklch(75.0% 0.085 193.1)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="9.24" y1="13.84" x2="12.82" y2="19.19" stroke="oklch(73.5% 0.085 188.3)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="7.84" y1="14.68" x2="11.93" y2="22.31" stroke="oklch(75.5% 0.085 194.7)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="6.37" y1="15.37" x2="8.62" y2="20.81" stroke="oklch(73.0% 0.085 186.7)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="4.83" y1="15.92" x2="5.57" y2="18.37" stroke="oklch(70.0% 0.085 177.1)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="3.25" y1="16.32" x2="4.18" y2="21.01" stroke="oklch(72.0% 0.085 183.5)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="1.63" y1="16.56" x2="2.10" y2="21.32" stroke="oklch(72.0% 0.085 183.5)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="0.00" y1="16.64" x2="0.00" y2="21.97" stroke="oklch(72.5% 0.085 185.1)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-1.63" y1="16.56" x2="-2.37" y2="24.08" stroke="oklch(74.5% 0.085 191.5)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-3.25" y1="16.32" x2="-5.04" y2="25.36" stroke="oklch(76.0% 0.085 196.3)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-4.83" y1="15.92" x2="-5.73" y2="18.90" stroke="oklch(70.5% 0.085 178.7)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-6.37" y1="15.37" x2="-7.35" y2="17.74" stroke="oklch(70.0% 0.085 177.1)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-7.84" y1="14.68" x2="-12.45" y2="23.29" stroke="oklch(76.5% 0.085 197.9)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-9.24" y1="13.84" x2="-14.67" y2="21.96" stroke="oklch(76.5% 0.085 197.9)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-10.56" y1="12.86" x2="-12.88" y2="15.70" stroke="oklch(71.0% 0.085 180.3)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-11.77" y1="11.77" x2="-19.07" y2="19.07" stroke="oklch(77.0% 0.085 199.5)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-12.86" y1="10.56" x2="-16.56" y2="13.59" stroke="oklch(72.0% 0.085 183.5)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-13.84" y1="9.24" x2="-20.11" y2="13.44" stroke="oklch(74.5% 0.085 191.5)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-14.68" y1="7.84" x2="-24.27" y2="12.97" stroke="oklch(77.5% 0.085 201.1)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-15.37" y1="6.37" x2="-21.84" y2="9.05" stroke="oklch(74.0% 0.085 189.9)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-15.92" y1="4.83" x2="-24.74" y2="7.51" stroke="oklch(76.0% 0.085 196.3)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-16.32" y1="3.25" x2="-23.18" y2="4.61" stroke="oklch(74.0% 0.085 189.9)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-16.56" y1="1.63" x2="-19.11" y2="1.88" stroke="oklch(70.0% 0.085 177.1)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-16.64" y1="0.00" x2="-20.86" y2="0.00" stroke="oklch(71.5% 0.085 181.9)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-16.56" y1="-1.63" x2="-22.42" y2="-2.21" stroke="oklch(73.0% 0.085 186.7)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-16.32" y1="-3.25" x2="-20.46" y2="-4.07" stroke="oklch(71.5% 0.085 181.9)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-15.92" y1="-4.83" x2="-22.09" y2="-6.70" stroke="oklch(73.5% 0.085 188.3)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-15.37" y1="-6.37" x2="-22.86" y2="-9.47" stroke="oklch(75.0% 0.085 193.1)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-14.68" y1="-7.84" x2="-19.87" y2="-10.62" stroke="oklch(73.0% 0.085 186.7)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-13.84" y1="-9.24" x2="-22.42" y2="-14.98" stroke="oklch(77.0% 0.085 199.5)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-12.86" y1="-10.56" x2="-16.13" y2="-13.24" stroke="oklch(71.5% 0.085 181.9)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-11.77" y1="-11.77" x2="-13.97" y2="-13.97" stroke="oklch(70.5% 0.085 178.7)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-10.56" y1="-12.86" x2="-16.05" y2="-19.56" stroke="oklch(75.5% 0.085 194.7)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-9.24" y1="-13.84" x2="-11.90" y2="-17.81" stroke="oklch(72.0% 0.085 183.5)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-7.84" y1="-14.68" x2="-9.05" y2="-16.93" stroke="oklch(70.0% 0.085 177.1)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-6.37" y1="-15.37" x2="-9.26" y2="-22.35" stroke="oklch(74.5% 0.085 191.5)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-4.83" y1="-15.92" x2="-5.90" y2="-19.43" stroke="oklch(71.0% 0.085 180.3)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-3.25" y1="-16.32" x2="-4.50" y2="-22.64" stroke="oklch(73.5% 0.085 188.3)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="-1.63" y1="-16.56" x2="-2.05" y2="-20.76" stroke="oklch(71.5% 0.085 181.9)" stroke-width="1.00" stroke-linecap="round" opacity="0.92" />
+      <line x1="0.63" y1="-6.37" x2="1.28" y2="-12.97" stroke="oklch(82% 0.06 346.2)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="1.86" y1="-6.12" x2="3.66" y2="-12.07" stroke="oklch(82% 0.06 344.6)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="3.02" y1="-5.64" x2="5.69" y2="-10.65" stroke="oklch(82% 0.06 342.5)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="4.06" y1="-4.95" x2="5.94" y2="-7.24" stroke="oklch(82% 0.06 331.9)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="4.95" y1="-4.06" x2="8.87" y2="-7.28" stroke="oklch(82% 0.06 340.1)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="5.64" y1="-3.02" x2="9.30" y2="-4.97" stroke="oklch(82% 0.06 336.5)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="6.12" y1="-1.86" x2="12.63" y2="-3.83" stroke="oklch(82% 0.06 346.9)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="6.37" y1="-0.63" x2="9.90" y2="-0.97" stroke="oklch(82% 0.06 334.2)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="6.37" y1="0.63" x2="8.64" y2="0.85" stroke="oklch(82% 0.06 329.2)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="6.12" y1="1.86" x2="10.65" y2="3.23" stroke="oklch(82% 0.06 338.8)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="5.64" y1="3.02" x2="8.06" y2="4.31" stroke="oklch(82% 0.06 331.0)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="4.95" y1="4.06" x2="9.38" y2="7.70" stroke="oklch(82% 0.06 342.7)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="4.06" y1="4.95" x2="5.81" y2="7.08" stroke="oklch(82% 0.06 331.1)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="3.02" y1="5.64" x2="5.24" y2="9.80" stroke="oklch(82% 0.06 338.7)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="1.86" y1="6.12" x2="3.07" y2="10.11" stroke="oklch(82% 0.06 336.6)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="0.63" y1="6.37" x2="0.98" y2="9.96" stroke="oklch(82% 0.06 334.4)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="-0.63" y1="6.37" x2="-1.02" y2="10.38" stroke="oklch(82% 0.06 336.0)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="-1.86" y1="6.12" x2="-3.63" y2="11.98" stroke="oklch(82% 0.06 344.2)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="-3.02" y1="5.64" x2="-4.20" y2="7.85" stroke="oklch(82% 0.06 330.1)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="-4.06" y1="4.95" x2="-8.16" y2="9.94" stroke="oklch(82% 0.06 345.5)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="-4.95" y1="4.06" x2="-10.22" y2="8.39" stroke="oklch(82% 0.06 346.9)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="-5.64" y1="3.02" x2="-10.44" y2="5.58" stroke="oklch(82% 0.06 341.5)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="-6.12" y1="1.86" x2="-10.96" y2="3.32" stroke="oklch(82% 0.06 340.0)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="-6.37" y1="0.63" x2="-11.16" y2="1.10" stroke="oklch(82% 0.06 339.1)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="-6.37" y1="-0.63" x2="-9.68" y2="-0.95" stroke="oklch(82% 0.06 333.3)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="-6.12" y1="-1.86" x2="-9.32" y2="-2.83" stroke="oklch(82% 0.06 333.4)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="-5.64" y1="-3.02" x2="-10.56" y2="-5.64" stroke="oklch(82% 0.06 342.1)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="-4.95" y1="-4.06" x2="-10.20" y2="-8.37" stroke="oklch(82% 0.06 346.9)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="-4.06" y1="-4.95" x2="-5.83" y2="-7.10" stroke="oklch(82% 0.06 331.2)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="-3.02" y1="-5.64" x2="-4.68" y2="-8.75" stroke="oklch(82% 0.06 334.1)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="-1.86" y1="-6.12" x2="-3.36" y2="-11.07" stroke="oklch(82% 0.06 340.5)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <line x1="-0.63" y1="-6.37" x2="-1.07" y2="-10.90" stroke="oklch(82% 0.06 338.1)" stroke-width="1.00" stroke-linecap="round" opacity="0.9" />
+      <circle r="3.8" fill="oklch(84% 0.06 339)" opacity=".92" />
+      <circle r="31.0" fill="none" stroke="oklch(72% 0.08 189)" stroke-width="0.80" opacity=".3" />
+    </g>
+  </g>
+</svg>

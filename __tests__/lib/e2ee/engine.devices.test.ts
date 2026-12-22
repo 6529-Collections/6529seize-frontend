@@ -41,6 +41,8 @@ describe("E2EE engine: devices", () => {
     });
     await settle(world);
 
+    const lastActivity = bob.primary.engine.getConversation(g)!.updatedAt;
+    world.clock.advance(1000);
     const bobPhone = await addDevice(world, bob);
     expect(bobPhone.engine.getStatus()).toBe("ready");
     await settle(world);
@@ -54,7 +56,12 @@ describe("E2EE engine: devices", () => {
     ).toEqual(bobKeys);
     expect(bobPhone.engine.getConversation(g)).toMatchObject({
       status: "active",
+      updatedAt: 0,
     });
+    expect(bob.primary.engine.getConversation(g)!.updatedAt).toBe(lastActivity);
+    expect(alice.primary.engine.getConversation(g)!.updatedAt).toBe(
+      lastActivity
+    );
     expect(notices(alice.primary.engine.getMessages(g))).toContain(
       "device_added"
     );

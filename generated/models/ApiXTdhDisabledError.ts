@@ -14,7 +14,7 @@
 import { HttpFile } from '../http/http';
 
 /**
-* The body of a refused xTDH grant write.
+* The body of a refused xTDH request: a grant write or a retired xTDH read.
 */
 export class ApiXTdhDisabledError {
     'error': string;

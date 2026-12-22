@@ -5,7 +5,9 @@ import {
   fireEvent,
   waitFor,
 } from "@testing-library/react";
-import ProfileImagePicker from "@/components/chain-identity/ProfileImagePicker";
+import ProfileImagePicker, {
+  useProfileImagePreview,
+} from "@/components/chain-identity/ProfileImagePicker";
 import { prepareImage } from "@/lib/identity-content/prepareImage";
 import { pinImage } from "@/lib/identity-content/publication";
 import type { ChainIdentity } from "@/lib/chain-identity/gateway";
@@ -40,14 +42,19 @@ it("only uploads the latest preview after two out-of-order image reads", async (
     wallet: "0x01",
     locale: "en-US",
   } as const;
-  render(
-    <ProfileImagePicker
-      context={context}
-      field="avatar"
-      onStored={onStored}
-      onBusy={jest.fn()}
-    />
-  );
+  function Picker() {
+    const image = useProfileImagePreview();
+    return (
+      <ProfileImagePicker
+        image={image}
+        context={context}
+        field="avatar"
+        onStored={onStored}
+        onBusy={jest.fn()}
+      />
+    );
+  }
+  render(<Picker />);
   const input = screen.getByLabelText("Identity picture");
   for (const name of ["old.png", "new.png"])
     fireEvent.change(input, { target: { files: [new File([], name)] } });

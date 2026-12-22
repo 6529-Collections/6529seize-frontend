@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
@@ -9,13 +9,21 @@ import {
 } from "@/lib/identity-content/publication";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import Button from "@/components/utils/button/Button";
-import {
-  CHAIN_INPUT_CLASS,
-  CHAIN_LABEL_CLASS,
-  CHAIN_HINT_CLASS,
-} from "./chainIdentityUi";
+import { HELP, LABEL } from "./IdentityFormPanel";
+
+export function useProfileImagePreview() {
+  const [preview, setPreview] = useState<Blob | null>(null);
+  const src = useObjectUrl(preview);
+  return { preview, setPreview, src };
+}
+
+export const fileInputId = (field: "avatar" | "banner1") =>
+  "network-file-" + field;
 
 interface Props {
+  readonly image: ReturnType<typeof useProfileImagePreview>;
+  readonly cooling?: boolean;
+  readonly removeButton?: ReactNode;
   readonly context: PublicationContext;
   readonly field: "avatar" | "banner1";
   readonly onStored: (cid: string) => void;
@@ -23,13 +31,15 @@ interface Props {
 }
 export default function ProfileImagePicker({
   context,
+  image,
   field,
+  cooling,
+  removeButton,
   onStored,
   onBusy,
 }: Props) {
   const { locale } = context;
-  const [preview, setPreview] = useState<Blob | null>(null);
-  const src = useObjectUrl(preview);
+  const { preview, setPreview, src } = image;
   const selection = useRef(0);
   const storing = useRef(false);
   const [message, setMessage] = useState("");
@@ -81,54 +91,60 @@ export default function ProfileImagePicker({
     }
   };
   return (
-    <div className="tw-min-w-0 tw-space-y-2">
-      <label className={CHAIN_LABEL_CLASS} htmlFor={"network-file-" + field}>
+    <div className="tw-min-w-0 [&_button]:tw-max-w-full [&_button]:tw-whitespace-normal">
+      <label className={LABEL} htmlFor={fileInputId(field)}>
         {label}
       </label>
-      <input
-        id={"network-file-" + field}
-        type="file"
-        className={CHAIN_INPUT_CLASS}
-        accept="image/png,image/jpeg,image/webp,image/gif"
-        aria-describedby="network-media-policy"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (file) void select(file);
-        }}
-      />
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-1">
+        <input
+          id={fileInputId(field)}
+          type="file"
+          className="tw-block tw-h-9 tw-w-auto tw-max-w-full tw-cursor-pointer tw-rounded-lg tw-border-0 tw-bg-transparent tw-p-0 tw-text-[0px] [font-family:inherit] file:tw-m-0 file:tw-h-9 file:tw-cursor-pointer file:tw-rounded-lg file:tw-border file:tw-border-solid file:tw-border-white/10 file:tw-bg-white/[0.07] file:tw-px-3 file:tw-text-xs file:tw-font-semibold file:tw-text-iron-100 file:[font-family:inherit] hover:file:tw-border-white/20 hover:file:tw-bg-white/10 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-50"
+          disabled={cooling}
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          aria-describedby="network-media-policy"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) void select(file);
+          }}
+        />
+        {removeButton}
+      </div>
       {src && (
         <>
-          <div
-            className="tw-h-32 tw-rounded-md tw-bg-iron-900 tw-bg-contain tw-bg-center tw-bg-no-repeat"
-            role="img"
-            aria-label={label}
-            style={{ backgroundImage: "url(" + src + ")" }}
-          />
-          <p className={CHAIN_HINT_CLASS}>
+          <p className={`${HELP} tw-mt-3 tw-max-w-2xl`}>
             {t(locale, "chainIdentity.profile.beforeUpload")}
           </p>
-          <Button variant="secondary" size="sm" onClick={() => void upload()}>
-            {t(
-              locale,
-              picture
-                ? "chainIdentity.profile.uploadPicture"
-                : "chainIdentity.profile.uploadBanner"
-            )}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setPreview(null);
-              setMessage("");
-            }}
-          >
-            {t(locale, "chainIdentity.profile.discard")}
-          </Button>
+          <div className="tw-mt-3 tw-flex tw-flex-wrap tw-gap-2">
+            <Button
+              disabled={cooling}
+              variant="secondary"
+              size="sm"
+              onClick={() => void upload()}
+            >
+              {t(
+                locale,
+                picture
+                  ? "chainIdentity.profile.uploadPicture"
+                  : "chainIdentity.profile.uploadBanner"
+              )}
+            </Button>
+            <Button
+              disabled={cooling}
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setPreview(null);
+                setMessage("");
+              }}
+            >
+              {t(locale, "chainIdentity.profile.discard")}
+            </Button>
+          </div>
         </>
       )}
-      <p role="status" className={CHAIN_HINT_CLASS}>
+      <p role="status" className={message ? `${HELP} tw-mt-2` : HELP}>
         {message}
       </p>
     </div>

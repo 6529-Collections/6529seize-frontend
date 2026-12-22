@@ -536,6 +536,9 @@ export default function SubscriptionsReportComponent() {
         <div>
           {upcomingRows.length > 0 ? (
             <>
+              <p className="tw-mb-3 tw-text-sm tw-text-iron-400">
+                {t(locale, "tools.subscriptionsReport.upcomingEstimate")}
+              </p>
               <div className="tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-iron-800/60">
                 <span className="tw-sr-only">
                   {t(locale, "saveToDevice.upcomingMemeCardSubscriptionCounts")}

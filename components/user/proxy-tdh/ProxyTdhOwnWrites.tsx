@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  WRAP_BUTTON,
+  ACTIONS,
+  HELP,
+} from "@/components/user/proxy/proxyStyles";
 import { useQuery } from "@tanstack/react-query";
 import { useState, useRef, useEffect, type ReactNode } from "react";
 import type { Hex } from "viem";
@@ -32,6 +37,7 @@ export default function ProxyTdhOwnWrites({
   principalId,
   wallet,
   lists,
+  renderHeader,
   children,
 }: {
   readonly locale: SupportedLocale;
@@ -42,6 +48,7 @@ export default function ProxyTdhOwnWrites({
     readonly gave: readonly PtdhGrant[];
     readonly holds: readonly PtdhGrant[];
   };
+  readonly renderHeader: (trigger: ReactNode) => ReactNode;
   readonly children: (actionsFor: ProxyTdhRowActionsFor) => ReactNode;
 }) {
   const write = useProxyTdhWrite(principalId);
@@ -68,7 +75,9 @@ export default function ProxyTdhOwnWrites({
         grant.grantee.wallet?.toLowerCase() !== wallet.toLowerCase()
       ) {
         return (
-          <p className="tw-mt-2 tw-text-sm tw-text-iron-300">
+          <p
+            className={`${HELP} ${ACTIONS} [overflow-wrap:anywhere] @[68rem]/proxy:tw-text-right`}
+          >
             {t(locale, "proxyTdh.write.switchWallet", {
               wallet: grant.grantee.wallet ?? "",
             })}
@@ -96,6 +105,7 @@ export default function ProxyTdhOwnWrites({
   return (
     <>
       <ProxyTdhGrantPanel
+        renderHeader={renderHeader}
         locale={locale}
         principalId={principalId}
         wallet={wallet}
@@ -118,6 +128,7 @@ export default function ProxyTdhOwnWrites({
 
 /** The Grant proxy TDH button, and its form once opened. */
 export function ProxyTdhGrantPanel({
+  renderHeader,
   recipient,
   locale,
   principalId,
@@ -127,6 +138,7 @@ export function ProxyTdhGrantPanel({
   readonly locale: SupportedLocale;
   readonly principalId: Hex;
   readonly wallet: Hex;
+  readonly renderHeader?: (trigger: ReactNode) => ReactNode;
   readonly recipient?: ProfileRecipient | undefined;
   readonly write: ProxyTdhWrite;
 }) {
@@ -144,45 +156,51 @@ export function ProxyTdhGrantPanel({
     changed.current = true;
     setOpen(next);
   };
+  const trigger = !open && (
+    <Button
+      className={WRAP_BUTTON}
+      ref={toggle}
+      aria-expanded={open}
+      variant="primary"
+      size="sm"
+      disabled={write.locked}
+      onClick={() => change(true)}
+    >
+      {t(locale, "proxyTdh.grant.open")}
+    </Button>
+  );
   return (
     <div ref={container}>
+      {renderHeader ? renderHeader(trigger) : trigger}
       <ProxyTdhProgress
         locale={locale}
         op={write.target?.op}
         state={write.state}
       />
-      {open ? (
-        <>
-          <ProxyTdhGrantForm
-            key={write.completedGrants}
-            profileRecipient={recipient}
-            locale={locale}
-            principalId={principalId}
-            wallet={wallet}
-            write={write}
-            onClose={() => change(false)}
-          />
-          {write.target?.op === "PTDH_GRANT" && (
-            <ProxyTdhWriteStatus
-              locale={locale}
-              op="PTDH_GRANT"
-              state={write.state}
-              note={write.note}
-              onConfirm={() => void write.confirm()}
-              onCancel={write.cancel}
-            />
-          )}
-        </>
-      ) : (
-        <Button
-          ref={toggle}
-          variant="primary"
-          size="sm"
-          disabled={write.locked}
-          onClick={() => change(true)}
-        >
-          {t(locale, "proxyTdh.grant.open")}
-        </Button>
+      {open && (
+        <ProxyTdhGrantForm
+          key={write.completedGrants}
+          profileRecipient={recipient}
+          locale={locale}
+          principalId={principalId}
+          wallet={wallet}
+          write={write}
+          onClose={() => change(false)}
+          review={
+            write.target?.op === "PTDH_GRANT" &&
+            write.state.kind !== "idle" && (
+              <ProxyTdhWriteStatus
+                locale={locale}
+                inGrant
+                op="PTDH_GRANT"
+                state={write.state}
+                note={write.note}
+                onConfirm={() => void write.confirm()}
+                onCancel={write.cancel}
+              />
+            )
+          }
+        />
       )}
     </div>
   );

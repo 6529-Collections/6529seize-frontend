@@ -81,8 +81,14 @@ describe("E2EE engine: features", () => {
     const poll = b.getMessages(g).find((message) => message.poll);
     expect(poll?.text).toBe("Which drinks?");
     const id = poll!.id;
+    const opened = b.getConversation(g)!.updatedAt;
+    world.clock.advance(1000);
     await b.updatePoll!(g, id, [0, 1]);
     await settle(world);
+    expect(b.getConversation(g)!.updatedAt).toBeGreaterThan(opened);
+    expect(a.getConversation(g)!.updatedAt).toBe(
+      b.getConversation(g)!.updatedAt
+    );
     expect(
       a.getMessages(g).find((message) => message.id === id)?.poll?.ballots
     ).toEqual({ bob: { seq: expect.any(Number), options: [0, 1] } });
@@ -108,9 +114,12 @@ describe("E2EE engine: features", () => {
     } finally {
       removeCloseFault();
     }
+    const voted = a.getConversation(g)!.updatedAt;
+    world.clock.advance(1000);
     await a.updatePoll!(g, id, null);
     await settle(world);
     for (const engine of [a, b, c, bobPhone.engine]) {
+      expect(engine.getConversation(g)!.updatedAt).toBeGreaterThan(voted);
       expect(
         engine.getMessages(g).find((message) => message.id === id)?.poll
       ).toMatchObject({
@@ -762,9 +771,66 @@ describe("E2EE engine: features", () => {
     expect(c.getConversation(fresh)?.status).toBe("active");
   });
 
+  it("keeps the inbox order and dates through local and remote key refreshes", async () => {
+    const { world, a, b, g, bob } = await trio();
+    await a.send(g, { text: "older exchange" });
+    await settle(world);
+    const before = b.getConversation(g)!;
+    world.clock.advance(13 * DAY);
+    const recent = await b.createConversation({
+      profileIds: ["alice"],
+      kind: "dm",
+    });
+    await b.send(recent, { text: "recent exchange" });
+    await settle(world);
+    world.clock.advance(2 * DAY);
+    await settle(world);
+    for (const engine of [a, b]) {
+      expect(engine.getConversations().map((row) => row.g)).toEqual([
+        recent,
+        g,
+      ]);
+      expect(engine.getConversation(g)?.updatedAt).toBe(before.updatedAt);
+      expect(engine.getConversation(g)?.lastMessage?.text).toBe(
+        "older exchange"
+      );
+      expect(engine.getMessages(g).at(-1)?.notice?.type).toBe(
+        "safety_code_changed"
+      );
+    }
+    expect(b.getConversation(g)?.unread).toBe(before.unread);
+    expect(b.getConversation(g)?.safetyCode).not.toBe(before.safetyCode);
+
+    // Simulate a device upgrading after an old client saved the notice's date.
+    stopDevice(world, bob.primary);
+    const { storage } = bob.primary;
+    const saved = (await storage.listGroups("bob")).find((row) => row.g === g)!;
+    expect(saved.updatedAt).toBeGreaterThan(before.updatedAt);
+    expect(saved.lastActivityAt).toBe(before.updatedAt);
+    delete saved.lastActivityAt;
+    await storage.writeBatch("bob", { groups: [saved] });
+    const { engine } = await startDevice(world, "bob", bob.account, {
+      storage,
+    });
+    expect(engine.getConversations().map((row) => row.g)).toEqual([recent, g]);
+    expect(engine.getConversation(g)?.updatedAt).toBe(before.updatedAt);
+    await a.send(g, { text: "back again" });
+    await settle(world);
+    expect(engine.getConversations()[0]).toMatchObject({
+      g,
+      lastMessage: { text: "back again" },
+    });
+    const refreshed = (await storage.listGroups("bob")).find(
+      (row) => row.g === g
+    )!;
+    expect(refreshed.lastActivityAt).toBe(engine.getConversation(g)?.updatedAt);
+    expect(refreshed.lastActivityAt).toBeGreaterThan(before.updatedAt);
+  });
+
   it("self-updates every 14 days and evicts devices idle for 60 days", async () => {
     const { world, a, b, c, g } = await trio();
     const epoch = a.getConversation(g)!.epoch;
+    const activity = a.getConversation(g)!.updatedAt;
     world.clock.advance(15 * DAY);
     await settle(world);
     // Every member self-updated once.
@@ -782,12 +848,15 @@ describe("E2EE engine: features", () => {
       world.clock.advance(13 * DAY);
       await settle(world);
     }
-    expect(
-      a
-        .getConversation(g)!
-        .members.map((m) => m.profileId)
-        .sort()
-    ).toEqual(["alice", "bob"]);
+    for (const engine of [a, b]) {
+      expect(engine.getConversation(g)?.updatedAt).toBe(activity);
+      expect(
+        engine
+          .getConversation(g)!
+          .members.map((m) => m.profileId)
+          .sort()
+      ).toEqual(["alice", "bob"]);
+    }
   });
 
   it("restores from storage after a reload and keeps working", async () => {

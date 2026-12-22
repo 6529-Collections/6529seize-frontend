@@ -134,6 +134,7 @@ export * from '../models/ApiBulkRateSkippedIdentity';
 export * from '../models/ApiBulkRepRequest';
 export * from '../models/ApiBulkRepTarget';
 export * from '../models/ApiChainRelayError';
+export * from '../models/ApiChainRelayJoinOutcome';
 export * from '../models/ApiChainRelayJoinSignature';
 export * from '../models/ApiChainRelayJoinSigner';
 export * from '../models/ApiChainRelayJoinTypedData';
@@ -396,6 +397,7 @@ export * from '../models/ApiCreateProfileCmsWalletGallerySnapshotRequest';
 export * from '../models/ApiCreateWaveConfig';
 export * from '../models/ApiCreateWaveDropRequest';
 export * from '../models/ApiCreateWaveHubRequest';
+export * from '../models/ApiCreateWaveMediaUploadUrlRequest';
 export * from '../models/ApiCreateWaveMetadataRequest';
 export * from '../models/ApiCreateWaveOutcome';
 export * from '../models/ApiCreateWaveOutcomeDistributionItem';
@@ -970,6 +972,7 @@ export * from '../models/ApiSubscriptionCoverageScheduleBasis';
 export * from '../models/ApiSubscriptionCoverageSource';
 export * from '../models/ApiSubscriptionCoverageStatus';
 export * from '../models/ApiSubscriptionCoverageUnknownReason';
+export * from '../models/ApiSubscriptionEligibilityRollover';
 export * from '../models/ApiSubwavesSort';
 export * from '../models/ApiTargetAndSubscriptionActions';
 export * from '../models/ApiTdhBoostRules';
@@ -1054,6 +1057,7 @@ export * from '../models/ApiWaveGroupValidationRequest';
 export * from '../models/ApiWaveGroupValidationResponse';
 export * from '../models/ApiWaveLog';
 export * from '../models/ApiWaveLogsUnavailable';
+export * from '../models/ApiWaveMediaUploadMimeType';
 export * from '../models/ApiWaveMentionSearchResult';
 export * from '../models/ApiWaveMetadata';
 export * from '../models/ApiWaveMetadataType';
@@ -1328,6 +1332,7 @@ import { ApiBulkRateSkippedIdentity } from '../models/ApiBulkRateSkippedIdentity
 import { ApiBulkRepRequest } from '../models/ApiBulkRepRequest';
 import { ApiBulkRepTarget } from '../models/ApiBulkRepTarget';
 import { ApiChainRelayError } from '../models/ApiChainRelayError';
+import { ApiChainRelayJoinOutcome } from '../models/ApiChainRelayJoinOutcome';
 import { ApiChainRelayJoinSignature } from '../models/ApiChainRelayJoinSignature';
 import { ApiChainRelayJoinSigner } from '../models/ApiChainRelayJoinSigner';
 import { ApiChainRelayJoinTypedData } from '../models/ApiChainRelayJoinTypedData';
@@ -1590,6 +1595,7 @@ import { ApiCreateProfileCmsWalletGallerySnapshotRequest } from '../models/ApiCr
 import { ApiCreateWaveConfig          } from '../models/ApiCreateWaveConfig';
 import { ApiCreateWaveDropRequest } from '../models/ApiCreateWaveDropRequest';
 import { ApiCreateWaveHubRequest } from '../models/ApiCreateWaveHubRequest';
+import { ApiCreateWaveMediaUploadUrlRequest    } from '../models/ApiCreateWaveMediaUploadUrlRequest';
 import { ApiCreateWaveMetadataRequest } from '../models/ApiCreateWaveMetadataRequest';
 import { ApiCreateWaveOutcome        } from '../models/ApiCreateWaveOutcome';
 import { ApiCreateWaveOutcomeDistributionItem } from '../models/ApiCreateWaveOutcomeDistributionItem';
@@ -1986,7 +1992,7 @@ import { ApiNftTdhPage } from '../models/ApiNftTdhPage';
 import { ApiNftsPage } from '../models/ApiNftsPage';
 import { ApiNonceResponse } from '../models/ApiNonceResponse';
 import { ApiNotification        } from '../models/ApiNotification';
-import { ApiNotificationAdditionalContextV2                                                  } from '../models/ApiNotificationAdditionalContextV2';
+import { ApiNotificationAdditionalContextV2                                                   } from '../models/ApiNotificationAdditionalContextV2';
 import { ApiNotificationCause } from '../models/ApiNotificationCause';
 import { ApiNotificationDropReactedReactor } from '../models/ApiNotificationDropReactedReactor';
 import { ApiNotificationPollVoteOption } from '../models/ApiNotificationPollVoteOption';
@@ -2164,6 +2170,7 @@ import { ApiSubscriptionCoverageScheduleBasis } from '../models/ApiSubscriptionC
 import { ApiSubscriptionCoverageSource } from '../models/ApiSubscriptionCoverageSource';
 import { ApiSubscriptionCoverageStatus } from '../models/ApiSubscriptionCoverageStatus';
 import { ApiSubscriptionCoverageUnknownReason } from '../models/ApiSubscriptionCoverageUnknownReason';
+import { ApiSubscriptionEligibilityRollover } from '../models/ApiSubscriptionEligibilityRollover';
 import { ApiSubwavesSort } from '../models/ApiSubwavesSort';
 import { ApiTargetAndSubscriptionActions } from '../models/ApiTargetAndSubscriptionActions';
 import { ApiTdhBoostRules } from '../models/ApiTdhBoostRules';
@@ -2248,6 +2255,7 @@ import { ApiWaveGroupValidationRequest } from '../models/ApiWaveGroupValidationR
 import { ApiWaveGroupValidationResponse } from '../models/ApiWaveGroupValidationResponse';
 import { ApiWaveLog } from '../models/ApiWaveLog';
 import { ApiWaveLogsUnavailable , ApiWaveLogsUnavailableCodeEnum    } from '../models/ApiWaveLogsUnavailable';
+import { ApiWaveMediaUploadMimeType } from '../models/ApiWaveMediaUploadMimeType';
 import { ApiWaveMentionSearchResult } from '../models/ApiWaveMentionSearchResult';
 import { ApiWaveMetadata } from '../models/ApiWaveMetadata';
 import { ApiWaveMetadataType } from '../models/ApiWaveMetadataType';
@@ -2448,6 +2456,7 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiAttachmentStatus",
     "ApiAttachmentUploadMimeType",
     "ApiChainRelayErrorOutcomeEnum",
+    "ApiChainRelayJoinOutcomeStateEnum",
     "ApiChainRelayJoinSignatureRoleEnum",
     "ApiChainRelayJoinSignatureKeyTypeEnum",
     "ApiChainRelayJoinSignerRoleEnum",
@@ -2739,6 +2748,7 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiWaveCreditType",
     "ApiWaveGroupRole",
     "ApiWaveLogsUnavailableCodeEnum",
+    "ApiWaveMediaUploadMimeType",
     "ApiWaveMetadataType",
     "ApiWaveOutcomeCredit",
     "ApiWaveOutcomeSubType",
@@ -2899,6 +2909,7 @@ let typeMap: {[index: string]: any} = {
     "ApiBulkRepRequest": ApiBulkRepRequest,
     "ApiBulkRepTarget": ApiBulkRepTarget,
     "ApiChainRelayError": ApiChainRelayError,
+    "ApiChainRelayJoinOutcome": ApiChainRelayJoinOutcome,
     "ApiChainRelayJoinSignature": ApiChainRelayJoinSignature,
     "ApiChainRelayJoinSigner": ApiChainRelayJoinSigner,
     "ApiChainRelayJoinTypedData": ApiChainRelayJoinTypedData,
@@ -3141,6 +3152,7 @@ let typeMap: {[index: string]: any} = {
     "ApiCreateWaveConfig": ApiCreateWaveConfig,
     "ApiCreateWaveDropRequest": ApiCreateWaveDropRequest,
     "ApiCreateWaveHubRequest": ApiCreateWaveHubRequest,
+    "ApiCreateWaveMediaUploadUrlRequest": ApiCreateWaveMediaUploadUrlRequest,
     "ApiCreateWaveMetadataRequest": ApiCreateWaveMetadataRequest,
     "ApiCreateWaveOutcome": ApiCreateWaveOutcome,
     "ApiCreateWaveOutcomeDistributionItem": ApiCreateWaveOutcomeDistributionItem,
@@ -3674,6 +3686,7 @@ let typeMap: {[index: string]: any} = {
     "ApiSubscriptionCoverageNotificationRisk": ApiSubscriptionCoverageNotificationRisk,
     "ApiSubscriptionCoveragePoint": ApiSubscriptionCoveragePoint,
     "ApiSubscriptionCoverageRecommendedTopUp": ApiSubscriptionCoverageRecommendedTopUp,
+    "ApiSubscriptionEligibilityRollover": ApiSubscriptionEligibilityRollover,
     "ApiTargetAndSubscriptionActions": ApiTargetAndSubscriptionActions,
     "ApiTdhBoostRules": ApiTdhBoostRules,
     "ApiTdhEdition": ApiTdhEdition,

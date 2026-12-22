@@ -1,5 +1,6 @@
 "use client";
 
+import { INPUT, LABEL } from "@/components/user/proxy/proxyStyles";
 import IconButton from "@/components/utils/button/IconButton";
 import {
   DROPDOWN_LISTBOX_FOCUS_CLASSES,
@@ -18,7 +19,7 @@ import { useContext, useRef, useState } from "react";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import { useDebounce } from "react-use";
 import { useQuery } from "@tanstack/react-query";
-import { commonApiFetch } from "@/services/api/common-api";
+import { searchIdentities } from "@/services/api/identity-search-api";
 import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
 import { AuthContext } from "@/components/auth/Auth";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
@@ -64,12 +65,9 @@ export default function ProxyCreateTargetSearch({
       },
     ],
     queryFn: async () =>
-      await commonApiFetch<CommunityMemberMinimal[]>({
-        endpoint: "community-members",
-        params: {
-          param: debouncedQuery ?? "",
-          only_profile_owners: "true",
-        },
+      await searchIdentities({
+        search: debouncedQuery,
+        onlyProfileOwners: true,
       }),
     enabled: !!debouncedQuery && debouncedQuery.length >= MIN_SEARCH_LENGTH,
   });
@@ -82,10 +80,7 @@ export default function ProxyCreateTargetSearch({
 
   return (
     <Combobox as="div" value={null} onChange={onTargetSelect}>
-      <Label
-        ref={labelRef}
-        className="tw-mb-2 tw-block tw-scroll-mt-[81px] tw-text-[11px] tw-font-medium tw-uppercase tw-leading-4 tw-tracking-wider tw-text-iron-500"
-      >
+      <Label ref={labelRef} className={`${LABEL} tw-scroll-mt-[81px]`}>
         {t(locale, "user.proxy.assignedTo")}
       </Label>
       {profileProxy ? (
@@ -140,7 +135,7 @@ export default function ProxyCreateTargetSearch({
         <div className="tw-relative tw-w-full lg:tw-max-w-xs">
           <div className="tw-relative">
             <ComboboxInput
-              className="tw-form-input tw-block tw-h-11 tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-950 tw-py-0 tw-pl-11 tw-pr-4 tw-text-base tw-font-normal tw-text-iron-50 tw-caret-primary-400 tw-shadow-none tw-ring-1 tw-ring-inset tw-ring-white/[0.08] tw-transition-shadow tw-duration-200 placeholder:tw-text-iron-500 focus:tw-bg-iron-950 focus:tw-outline-none focus:tw-ring-primary-400 desktop-hover:hover:tw-ring-white/[0.14] lg:tw-text-[15px]"
+              className={`${INPUT} tw-form-input !tw-pl-11 !tw-pr-4 tw-font-normal tw-caret-primary-400`}
               placeholder={t(locale, "user.proxy.searchProfile")}
               autoComplete="off"
               onChange={(event) => setQuery(event.target.value)}

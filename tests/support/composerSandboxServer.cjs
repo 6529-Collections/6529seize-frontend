@@ -88,7 +88,7 @@ let sandboxWaveGuidelinesEnabled = false;
 let sandboxArtistActivityEnabled = false;
 let sandboxValidatorSince = null;
 let sandboxCollectedStatsEnabled = false;
-let sandboxSharedPostsEnabled = false;
+let sandboxSharedPostSpacingMs = 0;
 let sandboxSharedPostFeedEnabled = false;
 let sandboxProfileRepRating = null;
 let sandboxProfileRepPreviewRating = null;
@@ -359,8 +359,7 @@ function identityOverview({
   };
 }
 
-const dmRecipientCommunityMember = {
-  wallet: SANDBOX_DM_RECIPIENT_WALLET,
+const dmRecipientIdentity = {
   primary_wallet: SANDBOX_DM_RECIPIENT_WALLET,
   display: "sandbox-recipient.eth",
   handle: SANDBOX_DM_RECIPIENT_HANDLE,
@@ -2674,7 +2673,8 @@ function handleDiagnostics(method, pathname, url, res) {
   }
 
   if (pathname === "/__composer-sandbox/shared-posts" && method === "POST") {
-    sandboxSharedPostsEnabled = true;
+    sandboxSharedPostSpacingMs =
+      url.searchParams.get("spacingMs") === "3600000" ? 3600000 : 60000;
     return writeJsonResponse(res, { ok: true });
   }
   if (
@@ -2746,7 +2746,7 @@ function handleDiagnostics(method, pathname, url, res) {
     sandboxArtistActivityEnabled = false;
     sandboxValidatorSince = null;
     sandboxCollectedStatsEnabled = false;
-    sandboxSharedPostsEnabled = false;
+    sandboxSharedPostSpacingMs = 0;
     sandboxSharedPostFeedEnabled = false;
     sandboxProfileRepRating = null;
     sandboxCreatedWaveType = "CHAT";
@@ -3189,14 +3189,14 @@ const mockApiPatternReadRoutes = [
   { pattern: /^\/api\/waves\/[^/]+\/curations$/, response: () => [] },
 ];
 
-function handleCommunityMemberRead(pathname, url, res) {
-  if (pathname !== "/api/community-members") {
+function handleIdentitySearchRead(pathname, url, res) {
+  if (pathname !== "/api/identities") {
     return false;
   }
 
-  const query = url.searchParams.get("param") ?? "";
-  const members = query.trim().length >= 3 ? [dmRecipientCommunityMember] : [];
-  return writeJsonResponse(res, members);
+  const query = url.searchParams.get("search") ?? "";
+  const identities = query.trim().length >= 3 ? [dmRecipientIdentity] : [];
+  return writeJsonResponse(res, identities);
 }
 
 function handleTopCommunityMembersRead(pathname, url, res) {
@@ -3377,7 +3377,7 @@ function handleProfileRepFixture(pathname, res) {
 
 function handleSharedPostFeedRead(pathname, url, res) {
   if (
-    !sandboxSharedPostsEnabled ||
+    !sandboxSharedPostSpacingMs ||
     pathname !== `/api/v2/waves/${SANDBOX_WAVE_ID}/drops`
   ) {
     return false;
@@ -3391,7 +3391,7 @@ function handleSharedPostFeedRead(pathname, url, res) {
       ...template,
       id: `00000000-0000-4000-8000-${String(serial + 9000).padStart(12, "0")}`,
       serial_no: serial,
-      created_at: 1714000000000 + serial * 60000,
+      created_at: 1714000000000 + serial * sandboxSharedPostSpacingMs,
       content: `Shared link fixture post ${serial}`,
     };
   }).reverse();
@@ -3452,7 +3452,7 @@ function handleMockApiRead(method, pathname, url, res) {
 
   return (
     handleSharedPostFeedRead(pathname, url, res) ||
-    handleCommunityMemberRead(pathname, url, res) ||
+    handleIdentitySearchRead(pathname, url, res) ||
     handleTopCommunityMembersRead(pathname, url, res) ||
     handleGroupIdentityWalletsRead(pathname, res) ||
     handleGroupRead(pathname, res) ||

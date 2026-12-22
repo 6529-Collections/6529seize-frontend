@@ -9,6 +9,7 @@ import EnvironmentBadge from "@/components/common/EnvironmentBadge";
 import { getActiveViewFromUrl } from "@/components/navigation/ViewContext";
 import { getActiveWaveIdFromUrl } from "@/helpers/navigation.helpers";
 import { Bars3Icon } from "@heroicons/react/24/outline";
+import TranslationNotice from "@/components/i18n/DeferredTranslationNotice";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import Image from "next/image";
@@ -65,13 +66,20 @@ export default function SmallScreenHeader({
           </Link>
           <EnvironmentBadge compact />
         </div>
-        <div className="tw-flex tw-items-center tw-gap-3">
+        <div
+          className={
+            locale === "en-US" || locale === "en-GB"
+              ? "tw-flex tw-items-center tw-gap-3"
+              : "tw-flex tw-items-center tw-gap-0.5 sm:tw-gap-3"
+          }
+        >
           {isHomeRoute && <NetworkHealthCTA />}
           {interactive && (
             <Suspense fallback={null}>
               <SmallScreenPageShareButton />
             </Suspense>
           )}
+          {interactive && <TranslationNotice locale={locale} compact />}
           {interactive ? (
             <HeaderSearchButton wave={null} />
           ) : (

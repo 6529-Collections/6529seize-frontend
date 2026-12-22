@@ -50,13 +50,15 @@ jest.mock(
   "@/components/user/user-page-header/about/UserPageHeaderAbout",
   () => () => <div data-testid="about" />
 );
-jest.mock(
-  "@/components/user/user-page-header/name/UserPageHeaderName",
-  () =>
-    ({ titleAccessory }: { readonly titleAccessory?: React.ReactNode }) => (
-      <div data-testid="name">{titleAccessory}</div>
-    )
-);
+jest.mock("@/components/user/user-page-header/name/UserPageHeaderName", () => ({
+  __esModule: true,
+  ProfileNetworkHistory: () => null,
+  default: ({
+    titleAccessory,
+  }: {
+    readonly titleAccessory?: React.ReactNode;
+  }) => <div data-testid="name">{titleAccessory}</div>,
+}));
 // The handle links have their own tests; here they mark where they sit.
 jest.mock(
   "@/components/user/identity-page/IdentityHandleLinksLazy",
@@ -72,11 +74,9 @@ jest.mock(
 jest.mock(
   "@/components/user/user-page-header/UserPageHeaderSubscriptionStatus",
   () =>
-    ({
-      layout = "card",
-    }: {
-      readonly layout?: "card" | "subtle" | "wide-row";
-    }) => <div data-testid="subscription-status" data-layout={layout} />
+    ({ layout = "card" }: { readonly layout?: "card" | "button" }) => (
+      <div data-testid="subscription-status" data-layout={layout} />
+    )
 );
 jest.mock(
   "@/components/user/user-page-header/ProfileBlockActionMenu",
@@ -691,7 +691,7 @@ describe("UserPageHeader", () => {
     await waitFor(() => expect(block).toHaveBeenCalledTimes(1));
   });
 
-  it("puts the handle links right under the name", () => {
+  it("keeps the owner's handle links directly after the network details", () => {
     render(
       <AuthContext.Provider value={ownProfileAuth}>
         <UserPageHeaderClient
@@ -707,13 +707,14 @@ describe("UserPageHeader", () => {
         />
       </AuthContext.Provider>
     );
-    const names = screen.getAllByTestId("name");
-    const links = screen.getAllByTestId("handle-links");
-    expect(links).toHaveLength(names.length);
-    names.forEach((name, index) => {
-      expect(name.nextElementSibling).toBe(links[index]);
-      expect(links[index]).toHaveAttribute("data-handle", "bob");
-    });
+    const name = screen.getByTestId("name");
+    const links = screen.getByTestId("handle-links");
+    const details = links.previousElementSibling;
+    expect(details).toHaveAttribute("data-header-details");
+    expect(
+      name.compareDocumentPosition(links) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(links).toHaveAttribute("data-handle", "bob");
   });
 
   it("does not render follow or DM actions on your own profile", () => {
@@ -739,20 +740,10 @@ describe("UserPageHeader", () => {
     );
 
     expect(screen.queryByTestId("follow")).not.toBeInTheDocument();
-    const subscriptionStatuses = screen.getAllByTestId("subscription-status");
-    expect(subscriptionStatuses).toHaveLength(2);
-    expect(
-      subscriptionStatuses.filter(
-        (subscriptionStatus) =>
-          subscriptionStatus.dataset["layout"] === "subtle"
-      )
-    ).toHaveLength(1);
-    expect(
-      subscriptionStatuses.filter(
-        (subscriptionStatus) =>
-          subscriptionStatus.dataset["layout"] === "wide-row"
-      )
-    ).toHaveLength(1);
+    expect(screen.getByTestId("subscription-status")).toHaveAttribute(
+      "data-layout",
+      "button"
+    );
     const preferencesButtons = screen.getAllByRole("link", {
       name: "Preferences",
     });
@@ -1067,7 +1058,7 @@ describe("UserPageHeader", () => {
     container.remove();
   });
 
-  it("shows the identity's website in the phone header too", () => {
+  it("shows one website link in the profile details at all web widths", () => {
     (useQuery as jest.Mock).mockImplementation(() => ({
       isFetched: true,
       data: undefined,
@@ -1094,12 +1085,12 @@ describe("UserPageHeader", () => {
         />
       </AuthContext.Provider>
     );
-    const phone = container.querySelector("[data-header-website-phone]");
-    expect(phone).not.toBeNull();
-    // Shown below the wide layout, where the details column is hidden.
-    expect(phone).toHaveClass("lg:tw-hidden");
-    expect(phone).not.toHaveClass("tw-hidden");
-    const link = phone!.querySelector("a[data-header-website]");
+    expect(container.querySelectorAll("a[data-header-website]")).toHaveLength(
+      1
+    );
+    const link = container.querySelector(
+      "[data-header-details] a[data-header-website]"
+    );
     expect(link).toHaveAttribute("href", "https://example.org/bob");
     expect(link).toHaveTextContent("example.org/bob");
     // A long address wraps inside the header: the link keeps to its width,

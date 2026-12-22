@@ -1,5 +1,6 @@
 "use client";
 
+import { HEADING } from "@/components/user/proxy/proxyStyles";
 import { ProxyMode } from "../UserPageProxy";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import ProxyCreateTargetSearch from "./target/ProxyCreateTargetSearch";
@@ -125,9 +126,7 @@ export default function ProxyCreate({
             ></path>
           </svg>
         </IconButton>
-        <h2 className="tw-m-0 tw-text-xl tw-font-semibold tw-text-iron-100">
-          {t(locale, "user.proxy.assign")}
-        </h2>
+        <h2 className={HEADING}>{t(locale, "user.proxy.assign")}</h2>
       </div>
       <ProxyCreateTargetSearch
         profileProxy={newProfileProxy}

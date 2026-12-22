@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { getAddress, type Hex } from "viem";
@@ -66,7 +67,11 @@ jest.mock("@/components/chain-identity/ChainIdentityProfile", () => ({
   __esModule: true,
   default: (props: Record<string, unknown>) => {
     mockDetails = props;
-    return <section id="chain-identity-profile" data-testid="details" />;
+    return (
+      <section id="chain-identity-profile" data-testid="details">
+        {props["closeButton"] as React.ReactNode}
+      </section>
+    );
   },
 }));
 let mockHandle: Record<string, unknown> | null = null;
@@ -74,7 +79,11 @@ jest.mock("@/components/chain-identity/ChainIdentityHandle", () => ({
   __esModule: true,
   default: (props: Record<string, unknown>) => {
     mockHandle = props;
-    return <section id="chain-identity-handle" data-testid="handle" />;
+    return (
+      <section id="chain-identity-handle" data-testid="handle">
+        {props["closeButton"] as React.ReactNode}
+      </section>
+    );
   },
 }));
 
@@ -119,9 +128,79 @@ describe("IdentityOwnTools on the Identity tab", () => {
     // Closed until asked for.
     expect(screen.queryByTestId("details")).not.toBeInTheDocument();
     expect(screen.queryByTestId("handle")).not.toBeInTheDocument();
+    const region = screen.getByRole("region", { name: "REP and NIC" });
     const rating = document.getElementById("chain-identity-rating");
-    expect(rating).not.toBeNull();
-    expect(rating).toHaveTextContent("REP and NIC");
+    expect(rating?.tagName).toBe("DL");
+    expect(region).toContainElement(rating);
+    expect(region.previousElementSibling).toContainElement(details);
+    expect(region.previousElementSibling).toContainElement(handle);
+    expect(screen.queryByRole("heading", { name: "REP and NIC" })).toBeNull();
+    expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual(
+      ["REP left to give", "NIC left to give"]
+    );
+    const values = screen.getAllByRole("definition");
+    expect(values.map((value) => value.textContent)).toEqual([
+      "Not known yet",
+      "Not known yet",
+    ]);
+    const info = screen.getByRole("button", { name: "REP and NIC" });
+    expect(values[1]).toContainElement(info);
+    fireEvent.focus(info);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("REP and NIC");
+    expect(info).toHaveAccessibleDescription(
+      "Your TDH is the most REP you can give across everyone, and the most NIC. Your TDH can't be read right now, so what is left isn't shown. To give REP or NIC, open the person's identity page."
+    );
+    fireEvent.keyDown(info, { key: "Escape" });
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
+  it("updates both amounts and the explanation when the network answers", () => {
+    const data = chainData({
+      ...chainIdentity("northlight"),
+      level: { level: 134, tdh: "36551", tdhDay: 25 },
+    });
+    const read = jest.mocked(useChainIdentityData);
+    read.mockReturnValue({ ...data, given: waiting() } as never);
+    const profile = apiIdentity("northlight");
+    const { rerender } = render(<IdentityOwnTools profile={profile} />);
+    expect(screen.getAllByText("Not known yet")).toHaveLength(2);
+    read.mockReturnValue(data as never);
+    rerender(<IdentityOwnTools profile={profile} />);
+    expect(screen.getAllByText("36,551 of 36,551")).toHaveLength(2);
+    read.mockReturnValue({
+      ...data,
+      given: settled({ rep: 1200n, nic: 400n }),
+    } as never);
+    rerender(<IdentityOwnTools profile={profile} />);
+    const values = screen.getAllByRole("definition");
+    expect(values[0]).toHaveTextContent("35,351 of 36,551");
+    expect(values[1]).toHaveTextContent("36,151 of 36,551");
+    const info = within(values[1]!).getByRole("button", {
+      name: "REP and NIC",
+    });
+    fireEvent.click(info);
+    expect(info).toHaveAccessibleDescription(
+      "Your TDH, 36,551, is the most REP you can give across everyone, and the most NIC. To give REP or NIC, open the person's identity page."
+    );
+    fireEvent.pointerDown(document.body);
+    expect(info).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("keeps the owner's amounts off a profile viewed through a proxy", () => {
+    auth.mockReturnValue({
+      connectedProfile: apiIdentity("northlight"),
+      activeProfileProxy: { id: "proxy" },
+    } as never);
+    const proxy = chainIdentity("quietharbor");
+    jest.mocked(useSeizeConnectContext).mockReturnValue({
+      address: proxy.primary,
+    } as never);
+    jest
+      .mocked(useChainIdentityData)
+      .mockReturnValue(chainData(proxy) as never);
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    expect(document.querySelector("[data-own-tools-connect]")).toBeVisible();
+    expect(document.getElementById("chain-identity-rating")).toBeNull();
   });
 
   it("opens and closes your details with the wallet signed in and this browser's key", () => {
@@ -137,8 +216,23 @@ describe("IdentityOwnTools on the Identity tab", () => {
       sessionKey: null,
     });
     fireEvent.click(button);
-    expect(screen.queryByTestId("details")).not.toBeInTheDocument();
+    expect(screen.getByTestId("details")).not.toBeVisible();
+    expect(button).toHaveAttribute("aria-expanded", "false");
   });
+
+  it.each(["Edit your details", "Change your handle"])(
+    "returns focus to %s when Close hides its form",
+    (name) => {
+      render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+      const toggle = screen.getByRole("button", { name });
+      fireEvent.click(toggle);
+      const close = screen.getByRole("button", { name: "Close" });
+      fireEvent.click(close);
+      expect(close).not.toBeVisible();
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      expect(toggle).toHaveFocus();
+    }
+  );
 
   it("shows an open toggle selected, as a chosen filter is, and a closed one as before", () => {
     render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
@@ -196,6 +290,17 @@ describe("IdentityOwnTools on the Identity tab", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
+  it("focuses the rating region when a link targets the remaining amounts", () => {
+    globalThis.history.replaceState(
+      null,
+      "",
+      "/northlight#chain-identity-rating"
+    );
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    expect(screen.getByRole("region", { name: "REP and NIC" })).toHaveFocus();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
   it("opens the section a link's fragment names and brings it into view", () => {
     globalThis.history.replaceState(
       null,
@@ -214,8 +319,10 @@ describe("IdentityOwnTools on the Identity tab", () => {
 
   it("opens the handle when the header's link asks, on the tab already shown", () => {
     render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit your details" }));
     act(() => openOwnSection(HANDLE_SECTION));
-    expect(screen.getByTestId("handle")).toBeInTheDocument();
+    expect(screen.getByTestId("handle")).toBeVisible();
+    expect(screen.getByTestId("details")).not.toBeVisible();
   });
 
   it("closes what was open once the tab is left", () => {

@@ -238,8 +238,6 @@ function noticeLabel(
       return t(locale, "waves.streamControls.peer.leaveFailed");
     case "notSent":
       return t(locale, "waves.streamControls.peer.notSent");
-    case "uncertain":
-      return t(locale, "waves.streamControls.peer.uncertain");
   }
 }
 
@@ -367,10 +365,18 @@ export default function PublicWaveDialog(props: PublicWaveDialogProps) {
             </p>
           )}
         </div>
-        {notice && (
-          <p role="alert" className="tw-text-sm tw-text-amber-200">
-            {noticeLabel(locale, notice)}
-          </p>
+        {(state.deliveryUncertain || notice) && (
+          <div
+            role="alert"
+            className="tw-space-y-2 tw-text-sm tw-text-amber-200"
+          >
+            {state.deliveryUncertain && (
+              <p className="tw-m-0">
+                {t(locale, "waves.streamControls.peer.uncertain")}
+              </p>
+            )}
+            {notice && <p className="tw-m-0">{noticeLabel(locale, notice)}</p>}
+          </div>
         )}
         {logVisible && (
           <Log posts={state.posts} address={address} checking={checking} />

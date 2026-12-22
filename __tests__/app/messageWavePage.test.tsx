@@ -8,6 +8,7 @@ import {
 
 const mockFetchServerWaveFeedSeed = jest.fn();
 let mockE2eeEnabled = false;
+let mockSignedOut = false;
 
 jest.mock("@/config/e2eeEnv", () => ({
   isE2eeEnabled: () => mockE2eeEnabled,
@@ -20,6 +21,14 @@ jest.mock("next/navigation", () => ({
 jest.mock("@/app/messages/page.client", () => ({
   __esModule: true,
   default: () => <div data-testid="messages-page-client" />,
+}));
+
+jest.mock("@/components/messages/layout/MessagesLayout", () => ({
+  MessagesPrivateContent: ({
+    children,
+  }: {
+    readonly children: React.ReactNode;
+  }) => (mockSignedOut ? null : children),
 }));
 
 jest.mock("@/app/waves/waves-page.shared", () => ({
@@ -53,6 +62,7 @@ describe("Message wave page", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockE2eeEnabled = false;
+    mockSignedOut = false;
     mockFetchServerWaveFeedSeed.mockReturnValue(new Promise(() => {}));
   });
 
@@ -136,9 +146,10 @@ describe("Message wave page", () => {
     expect(mockFetchServerWaveFeedSeed).not.toHaveBeenCalled();
   });
 
-  it("leaves a chain id the server could not load to the client", async () => {
+  it("keeps the client redirect outside the signed-out DM gate", async () => {
     const chainId =
       "0x003e385713024eded2c39c1e3876d18acf6a05de935ea5a44215d1b930b77955";
+    mockSignedOut = true;
     (fetchWaveContext as jest.Mock).mockResolvedValue({
       wave: null,
       headers: {},
@@ -156,7 +167,9 @@ describe("Message wave page", () => {
     expect(screen.getByTestId("chain-wave-id-redirect")).toHaveTextContent(
       chainId
     );
-    expect(screen.getByTestId("messages-page-client")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("messages-page-client")
+    ).not.toBeInTheDocument();
   });
 
   it("renders message content for DM waves", async () => {

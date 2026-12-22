@@ -6,6 +6,7 @@ import type {
   ApiE2eeWelcome,
 } from "../api-types";
 import { MlsError } from "../mls-adapter";
+import type { StoredGroup } from "../records";
 import { E2EE_INITIAL_INBOX_WAIT_MS } from "../types";
 import type { WasmWelcomeSummary } from "../wasm-types";
 import { discardPendingCommit } from "./commit";
@@ -34,6 +35,7 @@ import {
   newRuntime,
   profileOfLeaf,
 } from "./groups";
+import { advanceActivity, inheritActivity } from "./inbox-activity";
 import { processLogItem } from "./process";
 import type { GroupRuntime } from "./store";
 import { isValidMetadata } from "./validate";
@@ -136,7 +138,9 @@ export async function catchUpGroup(
     if (!page) {
       return true;
     }
-    const pageChanged = await processPage(ctx, runtime, page.items);
+    const processed = await processPage(ctx, runtime, page.items);
+    const pageChanged =
+      resolveInvitation(ctx, runtime, page.group) || processed;
     changed = changed || pageChanged;
     const next = page.next_after_seq;
     if (next !== null && next > runtime.record.cursor) {
@@ -274,19 +278,61 @@ async function checkWelcomeMembers(
   return { senderOk, badGrants, owners };
 }
 
-async function commitKeyMatches(
+async function welcomeGroup(
   ctx: EngineContext,
   summary: WasmWelcomeSummary
-): Promise<boolean> {
+): Promise<ApiE2eeGroup | null> {
   try {
-    const group = await ctx.api.getGroup(summary.g, ownDeviceKey(ctx));
-    return (
-      group.epoch !== summary.epoch ||
-      group.commit_key.toLowerCase() === summary.commit_key.toLowerCase()
-    );
+    return await ctx.api.getGroup(summary.g, ownDeviceKey(ctx));
   } catch {
-    return true;
+    return null;
   }
+}
+
+/** A Welcome can add another device for a member who already belongs. */
+function isInvitation(
+  ctx: EngineContext,
+  group: ApiE2eeGroup,
+  invitation: NonNullable<StoredGroup["pendingInvitation"]>
+): boolean {
+  // The server only lists current devices. Every device of ours present in
+  // the Welcome must have joined at that epoch. If one left or rejoined,
+  // we can no longer rule out an automatic device add.
+  const { epoch, deviceKeys, unresolvedKeys } = invitation;
+  if (!deviceKeys) return false;
+  const required = new Set([ownDeviceKey(ctx), ...deviceKeys]);
+  const unresolved = new Set(unresolvedKeys);
+  for (const device of group.roster) {
+    const key = device.device_key.toLowerCase();
+    // Only the inbox date uses this roster. A device with no directory
+    // entry can still be ruled out as ours when it belongs to a peer.
+    if (device.profile_id !== ctx.profileId) {
+      unresolved.delete(key);
+      continue;
+    }
+    if (device.joined_epoch < epoch) return false;
+    if (device.joined_epoch === epoch) {
+      required.delete(key);
+      unresolved.delete(key);
+    }
+  }
+  return required.size === 0 && unresolved.size === 0;
+}
+
+/** Log pages already include the roster. Retry without delaying the Welcome
+ * or requiring a second request just to resolve an inbox date. */
+function resolveInvitation(
+  ctx: EngineContext,
+  runtime: GroupRuntime,
+  group: ApiE2eeGroup
+): boolean {
+  const pending = runtime.record.pendingInvitation;
+  if (!pending || group.epoch < pending.epoch) return false;
+  if (isInvitation(ctx, group, pending)) {
+    advanceActivity(runtime.record, pending.at);
+  }
+  delete runtime.record.pendingInvitation;
+  return true;
 }
 
 async function acceptJoin(
@@ -296,6 +342,7 @@ async function acceptJoin(
   checks: {
     badGrants: string[];
     splitView: boolean;
+    group: ApiE2eeGroup | null;
     senderProfileId: string | null;
   }
 ): Promise<void> {
@@ -311,6 +358,7 @@ async function acceptJoin(
   });
   record.cursor = existing?.record.cursor ?? 0;
   record.readSeq = existing?.record.readSeq ?? 0;
+  if (existing) inheritActivity(record, existing.record);
   if (existing?.record.history) record.history = existing.record.history;
   record.badGrants = checks.badGrants;
   record.splitView = checks.splitView;
@@ -328,6 +376,25 @@ async function acceptJoin(
   const creation =
     welcome.epoch === 1 &&
     checks.senderProfileId === summary.metadata.created_by;
+  const peer =
+    checks.senderProfileId !== null && checks.senderProfileId !== ctx.profileId;
+  const roster =
+    checks.group && checks.group.epoch >= welcome.epoch ? checks.group : null;
+  const evidence = {
+    epoch: welcome.epoch,
+    at: welcome.created_at,
+    deviceKeys: record.members
+      .filter((member) => member.profileId === ctx.profileId)
+      .map((member) => member.deviceKey),
+    unresolvedKeys: record.members
+      .filter((member) => member.profileId === null)
+      .map((member) => member.deviceKey),
+  };
+  if (!creation && peer && !roster) {
+    record.pendingInvitation = evidence;
+  }
+  const invitation =
+    peer && roster !== null && isInvitation(ctx, roster, evidence);
   addNotices(
     ctx,
     runtime,
@@ -339,7 +406,8 @@ async function acceptJoin(
       },
     ],
     record.cursor + 1,
-    welcome.created_at
+    welcome.created_at,
+    { deviceJoin: !creation && !invitation }
   );
   await checkpoint(ctx, { groups: [runtime] });
   ctx.readSync?.joined(runtime);
@@ -394,10 +462,15 @@ async function handleWelcome(
       await checkpoint(ctx);
       return ack(ctx, welcome);
     }
-    const splitView = !(await commitKeyMatches(ctx, staged));
+    const group = await welcomeGroup(ctx, staged);
+    const splitView =
+      group !== null &&
+      group.epoch === staged.epoch &&
+      group.commit_key.toLowerCase() !== staged.commit_key.toLowerCase();
     await acceptJoin(ctx, welcome, staged, {
       badGrants: checks.badGrants,
       splitView,
+      group,
       senderProfileId,
     });
     return ack(ctx, welcome);
