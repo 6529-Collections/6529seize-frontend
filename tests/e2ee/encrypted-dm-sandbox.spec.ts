@@ -970,9 +970,39 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await expect(nativeRow).toBeVisible();
     await device.detach();
 
+    // Let several rows above the viewport shrink from their estimated heights.
+    await nativeRow.tap();
+    await expectMessage(alice.page, incoming);
+    const history = Array.from(
+      { length: 22 },
+      (_, i) => `A message long enough to wrap on this phone. Line ${i + 1}.`
+    );
+    for (const text of history) await sendMessage(alice.page, text);
+    await tapEncryptedBackAndExpectSlide(alice.page);
+    await nativeRow.tap();
+    const latest = messageRow(alice.page, history.at(-1)!);
+    await expect(latest).toBeInViewport({ ratio: 0.9 });
+    const gaps = await latest.evaluate(async (row) => {
+      const element = row.closest("[data-e2ee-scroll]");
+      if (!element) throw new Error("Missing message scroll container");
+      const distances: number[] = [];
+      for (let frame = 0; frame < 20; frame++) {
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => resolve())
+        );
+        distances.push(
+          element.scrollHeight - element.clientHeight - element.scrollTop
+        );
+      }
+      return distances;
+    });
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(1);
+    await expect(latest).toBeInViewport({ ratio: 0.9 });
+
     const scan = await e2eeSandboxControls.plaintextScan(baseURL, [
       outgoing,
       incoming,
+      ...history,
     ]);
     expect(scan.found).toEqual([]);
   });
@@ -1002,7 +1032,13 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await enroll(alice, { app: surface === "Android app" });
       await enroll(bob);
       const title = "An unusually long encrypted group conversation name";
-      await startChat(alice, ["bob"], { kind: "group", name: title });
+      // Two-person groups get their name in Chat info after creation.
+      await startChat(alice, ["bob"], { kind: "group" });
+      const info = await openChatInfo(page);
+      await info.getByLabel("Group name", { exact: true }).fill(title);
+      await info.getByRole("button", { name: "Save name" }).click();
+      await closeChatInfo(page);
+      await expectPhoneChatHeader(page, title);
       await gotoPath(page, "/messages");
       await expect(
         page.getByRole("link", { name: "All encrypted chats" })
@@ -1030,6 +1066,13 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
         exact: true,
       });
       await devices.tap();
+      await expect(page).toHaveURL(
+        (url) =>
+          url.pathname === "/preferences" &&
+          url.searchParams.get("tab") === "security" &&
+          url.searchParams.get("from") === "encrypted-messages",
+        { timeout: E2EE_UI_TIMEOUT_MS }
+      );
       const devicesTitle = page.getByRole("heading", {
         level: 1,
         name: "Devices & security",

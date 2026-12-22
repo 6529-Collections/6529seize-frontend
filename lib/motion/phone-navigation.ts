@@ -1,5 +1,6 @@
 import type { PhoneNavigationMotion } from "./phone-navigation-registry";
 import { animate } from "framer-motion";
+import { CONVERSATION_SPRING } from "./conversation-spring";
 import { MOTION_SPRINGS } from "./springs";
 
 interface PhoneNavigationLayers {
@@ -49,11 +50,35 @@ function applyMotionPreference(
     : "-6px 0 22px rgb(0 0 0 / 0.28)";
 }
 
-/** One compositor position drives the page, its real destination and depth. */
+// Give the browser all three tracks up front. Mounting messages can take
+// several frames, especially when the timeline measures a new batch of rows.
+function animateMessageEntry(
+  { page, destination, dim }: PhoneNavigationLayers,
+  width: number
+) {
+  const { samples, duration } = CONVERSATION_SPRING;
+  const timing = { duration, fill: "both" } as const;
+  const slide = (element: HTMLElement, from: number, to: number) =>
+    element.animate(
+      {
+        transform: samples.map(
+          (p) => `translate3d(${from + (to - from) * p}px,0,0)`
+        ),
+      },
+      timing
+    );
+  return [
+    slide(page, width, 0),
+    slide(destination, 0, -width / 3),
+    dim.animate({ opacity: samples.map((p) => p * 0.12) }, timing),
+  ] as const;
+}
+
 export function createPhoneNavigationMotion(
   getLayers: () => PhoneNavigationLayers | null
 ): PhoneNavigationMotion {
   let animation: ReturnType<typeof animate> | null = null;
+  let entry: ReturnType<typeof animateMessageEntry> | null = null;
   let layers: PhoneNavigationLayers | null = null;
   let position = 0;
   let width = 0;
@@ -70,6 +95,11 @@ export function createPhoneNavigationMotion(
     generation += 1;
     animation?.stop();
     animation = null;
+    if (entry) {
+      entry[0].onfinish = null;
+      for (const track of entry) track.cancel();
+      entry = null;
+    }
   };
 
   const clear = () => {
@@ -134,11 +164,25 @@ export function createPhoneNavigationMotion(
 
   const onMotionPreferenceChange = () => {
     if (!layers) return;
+    if (entry) {
+      stop();
+      clear();
+      return;
+    }
     layers.page.style.removeProperty("opacity");
     applyMotionPreference(layers, reducedMotion());
     paint(position);
   };
   motionPreference.addEventListener("change", onMotionPreferenceChange);
+
+  const catchEntry = () => {
+    if (!entry || !layers) return;
+    // Sample the displayed translation before handing control to Back.
+    const transform = getComputedStyle(layers.page).transform;
+    const x = transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m41;
+    stop();
+    paint(x);
+  };
 
   return {
     transition(direction, navigate) {
@@ -162,15 +206,17 @@ export function createPhoneNavigationMotion(
         navigate();
         return true;
       }
+      catchEntry();
       if (!prepare()) return false;
       entering = false;
       settle(width, 0, navigate);
       return true;
     },
     canCatch() {
-      return animation !== null && position > 0;
+      return (entry !== null || animation !== null) && position > 0;
     },
     begin() {
+      catchEntry();
       stop();
       entering = false;
       if (!prepare()) return null;
@@ -203,6 +249,21 @@ export function createPhoneNavigationMotion(
         restoreFocus.focus({ preventScroll: true });
       if (!animateEntry || !prepare()) return;
       paint(width);
+      if (
+        layers?.page.dataset["phoneNavigationScreen"] === "conversation" &&
+        layers.destination.dataset["phoneNavigationScreen"] === "messages" &&
+        !reducedMotion() &&
+        typeof layers.page.animate === "function"
+      ) {
+        const tracks = animateMessageEntry(layers, width);
+        entry = tracks;
+        tracks[0].onfinish = () => {
+          if (entry !== tracks) return;
+          stop();
+          clear();
+        };
+        return;
+      }
       settle(0, 0, clear);
     },
     dispose() {

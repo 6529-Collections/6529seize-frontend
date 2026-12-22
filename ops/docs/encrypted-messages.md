@@ -311,6 +311,9 @@ Select **Direct Message** on someone’s profile or profile card to open
 chat** for an existing encrypted conversation or **Start chat** for a new one.
 Opening the composer creates no conversation.
 
+When you open a chat from **Messages**, the newest message stays in view
+as earlier messages load. Scroll up to read older messages.
+
 In the 6529 app, tap the back arrow beside the chat avatar or swipe right
 to return to **Messages**. This also works when you open a chat from a
 profile or link. The arrow stays visible on iPad in portrait and landscape.
