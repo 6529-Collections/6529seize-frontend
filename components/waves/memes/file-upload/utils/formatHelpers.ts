@@ -4,6 +4,10 @@
  * Utility functions for handling file formats, extensions, and sizes.
  */
 
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-art-submission";
+import { formatUploadSize } from "./uploadSize";
 import { detectBrowser } from "./browserDetection";
 
 /**
@@ -29,38 +33,40 @@ export const getFileExtension = (
  * @param bytes File size in bytes
  * @returns Formatted size string (e.g., "5.25 MB")
  */
-export const formatFileSize = (bytes: number): string => {
-  if (bytes === 0) return "0 Bytes";
-
-  const k = 1000;
-  const sizes = ["Bytes", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
-};
+export const formatFileSize = (
+  bytes: number,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string => formatUploadSize(locale, bytes);
 
 /**
  * Generate browser-specific feedback for different video formats
  * @param file The file to generate message for
  * @returns User-friendly message about format compatibility
  */
-export const getBrowserSpecificMessage = (file: File): string => {
-  const browser = detectBrowser();
+export const getBrowserSpecificMessage = (
+  file: File,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string => {
+  const detected = detectBrowser();
+  const browser =
+    detected === "Your browser" || detected === "Unknown"
+      ? t(locale, "waves.artSubmission.compatibility.browserName")
+      : detected;
   const extension = getFileExtension(file).toLowerCase();
 
   switch (extension) {
     case "mov":
-      return `${browser} cannot preview QuickTime (.MOV) files. The file will still upload correctly.`;
+      return t(locale, "waves.artSubmission.compatibility.mov", { browser });
     case "mp4":
-      return `This MP4 might be using a codec ${browser} doesn't support (like HEVC/H.265). The file will still upload correctly.`;
+      return t(locale, "waves.artSubmission.compatibility.mp4", { browser });
     case "webm":
-      if (browser === "Safari") {
-        return `Safari has limited support for WebM videos. The file will still upload correctly.`;
+      if (detected === "Safari") {
+        return t(locale, "waves.artSubmission.compatibility.safariWebm");
       }
-      return `This WebM video can't be previewed but will upload correctly.`;
+      return t(locale, "waves.artSubmission.compatibility.webm");
     case "mkv":
-      return `MKV containers aren't supported for preview in most browsers. The file will still upload correctly.`;
+      return t(locale, "waves.artSubmission.compatibility.mkv");
     default:
-      return `This video format can't be previewed in ${browser}, but will still upload correctly.`;
+      return t(locale, "waves.artSubmission.compatibility.video", { browser });
   }
 };

@@ -13,6 +13,7 @@ import {
   type AdditionalDetailsMediaRow,
 } from "@/components/the-memes/MemePageAdditionalDetails";
 import MemePropertiesGrid from "@/components/the-memes/MemePropertiesGrid";
+import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import type { IAttribute, LabNFT } from "@/entities/INFT";
 import { parseNftDescriptionToHtml, printMintDate } from "@/helpers/Helpers";
@@ -159,8 +160,11 @@ function getMemeLabDetailRows(nft: LabNFT, locale: SupportedLocale) {
   const hasAnimation = Boolean(getResolvedAnimationSrc(nft));
   const imageFormat = getImageFileTypeFromMetadata(mediaMetadata);
   const animationFormat = getAnimationFileTypeFromMetadata(mediaMetadata);
-  const imageDimensions = getImageDimensionsFromMetadata(mediaMetadata);
-  const animationDimensions = getAnimationDimensionsFromMetadata(mediaMetadata);
+  const imageDimensions = getImageDimensionsFromMetadata(mediaMetadata, locale);
+  const animationDimensions = getAnimationDimensionsFromMetadata(
+    mediaMetadata,
+    locale
+  );
   const fileType = hasAnimation ? animationFormat : imageFormat;
   const dimensions = hasAnimation ? animationDimensions : imageDimensions;
   const fileMediaKind = hasAnimation
@@ -174,7 +178,10 @@ function getMemeLabDetailRows(nft: LabNFT, locale: SupportedLocale) {
     {
       key: "edition-size",
       label: t(locale, "theMemes.detail.live.edition.editionSize"),
-      value: nft.supply,
+      value:
+        locale === DEFAULT_LOCALE
+          ? nft.supply
+          : formatInteger(locale, nft.supply),
     },
     {
       key: "collection",

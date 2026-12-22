@@ -14,7 +14,7 @@ const STREAM_LINK_CLASS =
 export default function StreamPlaceholder() {
   const locale = useBrowserLocale();
   return (
-    <main className="tailwind-scope tw-min-h-screen tw-bg-[#0D0D0F] tw-px-4 tw-pb-12 tw-pt-10 tw-text-iron-100 sm:tw-px-6 sm:tw-pt-12 lg:tw-px-8">
+    <div className="tailwind-scope tw-min-h-screen tw-bg-[#0D0D0F] tw-px-4 tw-pb-12 tw-pt-10 tw-text-iron-100 sm:tw-px-6 sm:tw-pt-12 lg:tw-px-8">
       <div className="tw-mx-auto tw-max-w-3xl">
         <h1 className="tw-m-0 tw-text-2xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50 sm:tw-text-3xl">
           {t(locale, "stream.placeholder.title")}
@@ -28,6 +28,6 @@ export default function StreamPlaceholder() {
           </a>
         </p>
       </div>
-    </main>
+    </div>
   );
 }

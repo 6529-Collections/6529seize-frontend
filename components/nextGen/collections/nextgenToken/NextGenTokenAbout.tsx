@@ -26,7 +26,11 @@ import {
 } from "@/helpers/Helpers";
 import { formatMintDate } from "@/helpers/mint-date.helpers";
 import { useIdentity } from "@/hooks/useIdentity";
-import { formatNumber, formatInteger } from "@/i18n/format";
+import {
+  formatDecimalString,
+  formatInteger,
+  formatNumber,
+} from "@/i18n/format";
 import { commonApiFetch } from "@/services/api/common-api";
 import { faFire } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -69,6 +73,7 @@ function DetailRow(
 
 export default function NextgenTokenAbout(props: Readonly<Props>) {
   const locale = useBrowserLocale();
+  const notListed = t(locale, "nextgenGallery.collection.notListed");
   const { hideNftPurchasing } = useNftPurchasingVisibility();
   const { connectedProfile } = useAuth();
   const [tdh, setTdh] = useState<number>(0);
@@ -145,8 +150,12 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
           <span className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
             {(props.token.burnt || isNullAddress(props.token.owner)) && (
               <>
+                <span className="tw-sr-only">
+                  {t(locale, "nextgenGallery.labelBurnt")}
+                </span>
                 <FontAwesomeIcon
                   icon={faFire}
+                  aria-hidden="true"
                   className="tw-h-[22px] tw-w-[22px] tw-text-error"
                   data-tooltip-id={`burnt-${props.token.id}`}
                 />
@@ -222,14 +231,17 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                         height={25}
                         src={`/${getRoyaltyImage(openSeaRoyalty / 100)}`}
                         alt={t(locale, "nextgenGallery.percentRoyalty", {
-                          value: `${openSeaRoyalty}`,
+                          value: formatDecimalString(
+                            locale,
+                            String(openSeaRoyalty)
+                          ),
                         })}
                         className="tw-h-6 tw-w-auto"
                       />
                     )}
                   </span>
                 ) : (
-                  "Not listed"
+                  notListed
                 )}
               </Link>
               <Tooltip
@@ -240,13 +252,18 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                 OpenSea:{" "}
                 {listedOnOpenSea
                   ? `${openSeaPrice} ${ETHEREUM_ICON_TEXT}`
-                  : "Not Listed"}
+                  : notListed}
                 {listedOnOpenSea && openSeaRoyalty !== null && (
                   <div>
                     {tRich<ReactNode>(
                       locale,
                       "nextgenGallery.royaltiesPercent",
-                      { value: openSeaRoyalty }
+                      {
+                        value: formatDecimalString(
+                          locale,
+                          String(openSeaRoyalty)
+                        ),
+                      }
                     )}
                   </div>
                 )}
@@ -275,7 +292,7 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                     </span>
                   </span>
                 ) : (
-                  "Not listed"
+                  notListed
                 )}
               </Link>
               <Tooltip
@@ -286,7 +303,7 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                 Blur:{" "}
                 {listedOnBlur
                   ? `${blurPrice} ${ETHEREUM_ICON_TEXT}`
-                  : "Not Listed"}
+                  : notListed}
               </Tooltip>
 
               <Link
@@ -319,14 +336,17 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                         height={25}
                         src={`/${getRoyaltyImage(magicEdenRoyalty / 100)}`}
                         alt={t(locale, "nextgenGallery.percentRoyalty", {
-                          value: `${magicEdenRoyalty}`,
+                          value: formatDecimalString(
+                            locale,
+                            String(magicEdenRoyalty)
+                          ),
                         })}
                         className="tw-h-6 tw-w-auto"
                       />
                     )}
                   </span>
                 ) : (
-                  "Not listed"
+                  notListed
                 )}
               </Link>
               <Tooltip
@@ -337,13 +357,18 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                 Magic Eden:{" "}
                 {listedOnMagicEden
                   ? `${magicEdenPrice} ${ETHEREUM_ICON_TEXT}`
-                  : "Not Listed"}
+                  : notListed}
                 {listedOnMagicEden && magicEdenRoyalty !== null && (
                   <div>
                     {tRich<ReactNode>(
                       locale,
                       "nextgenGallery.royaltiesPercent",
-                      { value: magicEdenRoyalty }
+                      {
+                        value: formatDecimalString(
+                          locale,
+                          String(magicEdenRoyalty)
+                        ),
+                      }
                     )}
                   </div>
                 )}

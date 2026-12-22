@@ -1,4 +1,5 @@
 "use client";
+import { formatInteger, formatDecimalString } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/collection-controls";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -8,14 +9,7 @@ import { LocalizedArtBrowseDistributionPlan } from "@/components/localized-stati
 
 import clsx from "clsx";
 import Link from "next/link";
-import {
-  type ReactNode,
-  type CSSProperties,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Spinner } from "@/components/dotLoader/DotLoader";
 import DropForgeTestnetIndicator from "@/components/drop-forge/DropForgeTestnetIndicator";
 import NowMintingCountdown from "@/components/home/now-minting/NowMintingCountdown";
@@ -38,7 +32,6 @@ import {
   fromGWEI,
   getNameForContract,
   getPathForContract,
-  numberWithCommas,
   parseNftDescriptionToHtml,
 } from "@/helpers/Helpers";
 import { getBannerColorValue } from "@/helpers/profile-banner.helpers";
@@ -60,7 +53,7 @@ import type {
   ManifoldMintMetadata,
 } from "./manifold-mint-metadata";
 import type { Abi, Chain } from "viem";
-import WalletConnectBalance from "@/components/wallet-connect-balance/WalletConnectBalance";
+import StandaloneMintPageTopBar from "./StandaloneMintPageTopBar";
 import ManifoldMemesMintingPhases from "./ManifoldMintingPhases";
 import { MintTimingNote } from "./ManifoldMintingDisplay";
 import { getDateTimeString } from "./ManifoldMinting.utils";
@@ -111,36 +104,6 @@ const STATUS_LABELS = {
   [ManifoldClaimStatus.UPCOMING]: "collectionControls.mint.upcoming",
   [ManifoldClaimStatus.ENDED]: "theMemes.mint.phaseCard.ended",
 } as const;
-
-function StandaloneMintPageTopBar() {
-  const locale = useBrowserLocale();
-
-  return (
-    <div className="tw-flex tw-w-full tw-flex-col tw-items-center tw-gap-4 md:tw-flex-row md:tw-items-center md:tw-justify-between md:tw-gap-6">
-      <div className="tw-flex tw-items-center tw-justify-center tw-gap-3">
-        <img src="/6529.svg" alt="6529" width={28} height={28} />
-        <span className="tw-text-xl tw-font-bold tw-text-white">
-          {t(locale, "artBrowse.memesMintPageTitle")}
-        </span>
-      </div>
-      <div
-        className="tw-flex tw-justify-center md:tw-justify-end"
-        style={
-          {
-            "--apkt-tokens-core-backgroundAccentPrimary": "#3F69FC",
-            "--apkt-tokens-core-backgroundAccentPrimary-base": "#3F69FC",
-            "--apkt-tokens-theme-textInvert": "#FFFFFF",
-            "--apkt-tokens-theme-iconInverse": "#FFFFFF",
-            "--apkt-borderRadius-2": "10px",
-            "--apkt-borderRadius-3": "12px",
-          } as CSSProperties
-        }
-      >
-        <WalletConnectBalance />
-      </div>
-    </div>
-  );
-}
 
 function ArtistInfoStrip({
   handle,
@@ -521,15 +484,18 @@ export default function ManifoldMinting(props: Readonly<Props>) {
                   <span className="tw-flex tw-items-center tw-justify-end tw-gap-1.5">
                     {isManifoldClaimFetching && <Spinner dimension={12} />}
                     <b>
-                      {numberWithCommas(manifoldClaim.total)} /{" "}
-                      {numberWithCommas(manifoldClaim.totalMax)}
+                      {formatInteger(uiLocale, manifoldClaim.total)} /{" "}
+                      {formatInteger(uiLocale, manifoldClaim.totalMax)}
                       {manifoldClaim.remaining > 0 &&
                         manifoldClaim.status !== ManifoldClaimStatus.ENDED && (
                           <>
                             {" "}
                             (
                             {t(uiLocale, "collectionControls.mint.remaining", {
-                              count: manifoldClaim.remaining,
+                              count: formatInteger(
+                                uiLocale,
+                                manifoldClaim.remaining
+                              ),
                             })}
                             )
                           </>
@@ -669,7 +635,10 @@ export default function ManifoldMinting(props: Readonly<Props>) {
                 label={t(uiLocale, "artBrowse.mintPriceLabel")}
                 value={
                   <b>
-                    {fromGWEI(Number(manifoldClaim.costWei ?? 0n)).toFixed(5)}{" "}
+                    {formatDecimalString(
+                      uiLocale,
+                      fromGWEI(Number(manifoldClaim.costWei ?? 0n)).toFixed(5)
+                    )}{" "}
                     {ETHEREUM_ICON_TEXT}
                   </b>
                 }
@@ -680,7 +649,11 @@ export default function ManifoldMinting(props: Readonly<Props>) {
                   <b>
                     {fee ? (
                       <>
-                        {fromGWEI(fee).toFixed(5)} {ETHEREUM_ICON_TEXT}
+                        {formatDecimalString(
+                          uiLocale,
+                          fromGWEI(fee).toFixed(5)
+                        )}{" "}
+                        {ETHEREUM_ICON_TEXT}
                       </>
                     ) : (
                       <>-</>
@@ -692,9 +665,12 @@ export default function ManifoldMinting(props: Readonly<Props>) {
                 label={t(uiLocale, "artBrowse.totalPricePerTokenLabel")}
                 value={
                   <b>
-                    {fromGWEI(
-                      Number(manifoldClaim.costWei ?? 0n) + fee
-                    ).toFixed(5)}{" "}
+                    {formatDecimalString(
+                      uiLocale,
+                      fromGWEI(
+                        Number(manifoldClaim.costWei ?? 0n) + fee
+                      ).toFixed(5)
+                    )}{" "}
                     {ETHEREUM_ICON_TEXT}
                   </b>
                 }
@@ -710,15 +686,18 @@ export default function ManifoldMinting(props: Readonly<Props>) {
                 value={
                   <span className="tw-flex tw-items-center tw-gap-1.5">
                     <b>
-                      {numberWithCommas(manifoldClaim.total)} /{" "}
-                      {numberWithCommas(manifoldClaim.totalMax)}
+                      {formatInteger(uiLocale, manifoldClaim.total)} /{" "}
+                      {formatInteger(uiLocale, manifoldClaim.totalMax)}
                       {manifoldClaim.remaining > 0 &&
                         manifoldClaim.status !== ManifoldClaimStatus.ENDED && (
                           <>
                             {" "}
                             (
                             {t(uiLocale, "collectionControls.mint.remaining", {
-                              count: manifoldClaim.remaining,
+                              count: formatInteger(
+                                uiLocale,
+                                manifoldClaim.remaining
+                              ),
                             })}
                             )
                           </>
@@ -753,12 +732,14 @@ export default function ManifoldMinting(props: Readonly<Props>) {
                   <b>
                     {getDateTimeString(
                       Time.seconds(manifoldClaim.startDate),
-                      isLocalTimezone
+                      isLocalTimezone,
+                      uiLocale
                     )}{" "}
                     -{" "}
                     {getDateTimeString(
                       Time.seconds(manifoldClaim.endDate),
-                      isLocalTimezone
+                      isLocalTimezone,
+                      uiLocale
                     )}
                   </b>
                 }

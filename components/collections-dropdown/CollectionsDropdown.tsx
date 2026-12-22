@@ -15,7 +15,7 @@ import { faCheck } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 type CollectionType =
   | "memes"
@@ -63,6 +63,7 @@ export default function CollectionsDropdown(props: Readonly<Props>) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const buttonId = useId();
   const [isMobile, setIsMobile] = useState(false);
   const activeCollection =
     COLLECTIONS.find((c) => c.id === props.activePage) ?? DEFAULT_COLLECTION;
@@ -91,7 +92,7 @@ export default function CollectionsDropdown(props: Readonly<Props>) {
 
   const chevron = (
     <svg
-      className={`${iconClassNames[variant]} tw-transition-transform tw-duration-200 ${
+      className={`${iconClassNames[variant]} tw-transition-transform tw-duration-200 motion-reduce:tw-transition-none ${
         isOpen ? "tw-rotate-0" : "-tw-rotate-90"
       }`}
       viewBox="0 0 24 24"
@@ -112,12 +113,17 @@ export default function CollectionsDropdown(props: Readonly<Props>) {
   const triggerButton = (
     <button
       ref={buttonRef}
+      id={buttonId}
       type="button"
       aria-haspopup="true"
       aria-expanded={isOpen}
-      {...(isDefaultVariant
-        ? {}
-        : { "aria-label": `Collection: ${activeCollection.name}` })}
+      aria-label={
+        isDefaultVariant
+          ? undefined
+          : t(locale, "artBrowse.collectionSwitcherLabel", {
+              name: activeCollection.name,
+            })
+      }
       onClick={() => setIsOpen(!isOpen)}
       className={triggerClassNames[variant]}
     >
@@ -164,6 +170,7 @@ export default function CollectionsDropdown(props: Readonly<Props>) {
         isOpen={isOpen}
         filterLabel={t(locale, "artBrowse.collection")}
         buttonRef={buttonRef}
+        menuLabelledBy={buttonId}
         setOpen={setIsOpen}
         onIsMobile={setIsMobile}
       >

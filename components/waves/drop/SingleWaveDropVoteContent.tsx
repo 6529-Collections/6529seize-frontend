@@ -3,6 +3,7 @@
 import type { Dispatch, FC, SetStateAction } from "react";
 import { useRef, useState } from "react";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
+import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
 import { ApiWaveCreditScope } from "@/generated/models/ApiWaveCreditScope";
 import {
   type SingleWaveDropVoteMode,
@@ -20,6 +21,7 @@ import { useSingleWaveDropVoteRationale } from "./useSingleWaveDropVoteRationale
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-feedback";
 import { VotePanel } from "@/components/voting/VotePanel";
 import { VoteModeControl } from "@/components/voting/VoteModeControl";
 import { VoteRationaleControl } from "@/components/voting/VoteRationaleControl";
@@ -167,8 +169,12 @@ export const SingleWaveDropVoteContent: FC<SingleWaveDropVoteContentProps> = ({
   const setCurrentVoteMode = voteModeControl.setValue;
   const isSliderMode = currentVoteMode === "slider";
 
+  const creditType = displayDrop.wave.voting_credit_type;
   const voteLabel =
-    WAVE_VOTING_LABELS[displayDrop.wave.voting_credit_type] || "votes";
+    creditType === ApiWaveCreditType.CardSetTdh
+      ? t(locale, "waveFeedback.voting.cardSetTdh")
+      : WAVE_VOTING_LABELS[creditType] ||
+        t(locale, "memes.waveFooter.uncastPower.votesVisible");
   const currentVoteValue = displayDrop.context_profile_context?.rating ?? 0;
   const rationaleVoteTotal = Number.isFinite(submitVoteValue)
     ? submitVoteValue

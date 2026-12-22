@@ -239,7 +239,7 @@ export default function DeployGuideContent({
 }) {
   const locale = useBrowserLocale();
   return (
-    <main className={PAGE}>
+    <div className={PAGE}>
       <ProvenanceNav current="deploy" />
       <header className="tw-flex tw-flex-col tw-gap-4">
         <h1 className={H1}>{t(locale, "provenance.site.guide.heading")}</h1>
@@ -339,6 +339,6 @@ export default function DeployGuideContent({
       <p className={NOTICE}>
         {t(locale, "provenance.site.guide.status", { tag: release.tag })}
       </p>
-    </main>
+    </div>
   );
 }

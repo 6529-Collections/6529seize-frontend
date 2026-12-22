@@ -252,7 +252,7 @@ describe("Subscriptions report page", () => {
         </CookieConsentProvider>
       </AuthContext.Provider>
     );
-    expect(container.querySelector("main")).toBeInTheDocument();
+    expect(container.firstElementChild).toHaveClass("tailwind-scope");
     await waitFor(() => {
       expect(getCardsRemainingUntilEndOf).toHaveBeenCalledWith("szn");
       expect(commonApiFetch).toHaveBeenCalledTimes(4);

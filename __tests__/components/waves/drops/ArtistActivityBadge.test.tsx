@@ -1,4 +1,5 @@
-import React from "react";
+import * as browserLocale from "@/hooks/useBrowserLocale";
+import type { PropsWithChildren } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { ArtistActivityBadge } from "@/components/waves/drops/ArtistActivityBadge";
@@ -14,7 +15,7 @@ jest.mock("@/hooks/useDeviceInfo", () => ({
 }));
 
 jest.mock("react-tooltip", () => ({
-  Tooltip: ({ children, ...props }: any) => (
+  Tooltip: ({ children, ...props }: PropsWithChildren) => (
     <div data-testid="tooltip" {...props}>
       {children}
     </div>
@@ -22,6 +23,27 @@ jest.mock("react-tooltip", () => ({
 }));
 
 describe("ArtistActivityBadge", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("inflects submissions and minted memes independently in the accessible name and tooltip", () => {
+    jest.spyOn(browserLocale, "useBrowserLocale").mockReturnValue("ru-RU");
+    const onBadgeClick = jest.fn();
+    render(
+      <ArtistActivityBadge
+        submissionCount={21}
+        trophyCount={5}
+        onBadgeClick={onBadgeClick}
+      />
+    );
+    const label = "Посмотреть 21 поданную работу и 5 выпущенных мемов";
+    const button = screen.getByRole("button", { name: label });
+    expect(screen.getByTestId("tooltip")).toHaveTextContent(label);
+    fireEvent.click(button);
+    expect(onBadgeClick).toHaveBeenCalledWith("active");
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
   });

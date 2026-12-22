@@ -79,7 +79,7 @@ export default async function NextGenCollectionPage({
     view?.[0] ? `/${view[0]}` : ""
   }`;
   return (
-    <main className={NEXTGEN_PAGE_FRAME_CLASSNAME}>
+    <div className={NEXTGEN_PAGE_FRAME_CLASSNAME}>
       <JsonLdScript
         data={buildNextgenCollectionPageJsonLd({
           collection: resolvedCollection,
@@ -90,6 +90,6 @@ export default async function NextGenCollectionPage({
         collection={resolvedCollection}
         initialView={resolvedView}
       />
-    </main>
+    </div>
   );
 }

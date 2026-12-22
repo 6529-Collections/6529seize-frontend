@@ -410,6 +410,14 @@ function setupMockApiCalls(
 }
 
 describe("MemeLabPageComponent", () => {
+  it("preserves five decimal places in translated ETH prices", async () => {
+    setupMockApiCalls(1, {
+      mint_price: 1234.01234,
+    });
+    renderWithQueryClient(<MemeLabPageComponent nftId="1" locale="de-DE" />);
+    expect(await screen.findByText("1.234,01234")).toBeVisible();
+  });
+
   it("keeps explicit English in Meme Lab navigation", async () => {
     setupMockApiCalls(1, {
       market_data: memeLabMarketData({ has_distribution: true }),

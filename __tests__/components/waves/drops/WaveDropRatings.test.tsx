@@ -1,3 +1,4 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import { fireEvent, render, screen } from "@testing-library/react";
 import WaveDropRatings from "@/components/waves/drops/WaveDropRatings";
 import type { ReactNode } from "react";
@@ -74,6 +75,37 @@ const drop = {
 } as any;
 
 describe("WaveDropRatings", () => {
+  it("updates the total, rater link name and tooltip together when the language changes", () => {
+    const rated = {
+      ...drop,
+      rating: 32_135.25,
+      top_raters: [{ ...drop.top_raters[0], rating: 12_345.5 }],
+    };
+    const ratings = <WaveDropRatings drop={rated} />;
+    const { rerender } = render(
+      <RouteLanguageContext.Provider value="en-US">
+        {ratings}
+      </RouteLanguageContext.Provider>
+    );
+    expect(screen.getByText("32,135.25")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "alice • 12,345.5 Rep" })
+    ).toHaveAttribute("href", "/alice");
+
+    rerender(
+      <RouteLanguageContext.Provider value="de-DE">
+        {ratings}
+      </RouteLanguageContext.Provider>
+    );
+    const label = "alice • 12.345,5 Rep";
+    expect(screen.getByText("32.135,25")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: label })).toHaveAttribute(
+      "title",
+      label
+    );
+    expect(screen.getByText(label)).toBeInTheDocument();
+  });
+
   it("renders vote details while keeping rater profile links separate", () => {
     render(<WaveDropRatings drop={drop} />);
 

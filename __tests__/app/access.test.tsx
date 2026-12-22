@@ -1,6 +1,11 @@
 import { createDeferredPromise } from "@/__tests__/utils/deferredPromise";
+import { generateMetadata as accessMetadata } from "@/app/access/page";
 import AccessPage from "@/app/access/page.client";
+import { generateMetadata as restrictedMetadata } from "@/app/restricted/page";
 import { API_AUTH_COOKIE } from "@/constants/constants";
+import { useSetTitle } from "@/contexts/TitleContext";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages, t } from "@/i18n/messages";
 import {
   redirectToRestrictedAccess,
   resumeAfterApiAccess,
@@ -42,6 +47,25 @@ describe("Access page", () => {
   afterEach(() => {
     globalThis.fetch = originalFetch;
     jest.restoreAllMocks();
+  });
+
+  it("updates the tab title without probing access again or varying shared metadata", async () => {
+    await loadLocaleMessages("ja-JP");
+    render(<AccessPage />);
+    expect(useSetTitle).toHaveBeenLastCalledWith("Access Page");
+    const input = screen.getByLabelText("Team Login");
+    try {
+      act(() => saveLanguagePreference("ja-JP"));
+      expect(useSetTitle).toHaveBeenLastCalledWith("ログインページ");
+      expect(screen.getByLabelText(t("ja-JP", "access.codeInput.label"))).toBe(
+        input
+      );
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect((await accessMetadata()).title).toBe("Access Page");
+      expect((await restrictedMetadata()).title).toBe("Restricted");
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
   });
 
   function submitCode(code = "team-code") {

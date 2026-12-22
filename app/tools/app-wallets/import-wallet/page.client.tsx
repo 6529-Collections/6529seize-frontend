@@ -8,8 +8,8 @@ export default function AppWalletImportPage() {
   useSetTitle("Import App Wallet | Tools");
 
   return (
-    <main className={DELEGATION_PAGE_MAIN_CLASS_NAME}>
+    <div className={DELEGATION_PAGE_MAIN_CLASS_NAME}>
       <AppWalletImport />
-    </main>
+    </div>
   );
 }

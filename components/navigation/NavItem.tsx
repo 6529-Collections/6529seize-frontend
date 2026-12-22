@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
+import { getMessageLocale, t, type MessageKey } from "@/i18n/messages";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -26,6 +29,19 @@ interface Props {
 }
 
 const POINTER_CLICK_SUPPRESSION_MS = 500;
+
+// Keep the route identifiers stable when the displayed language changes.
+const NAV_LABELS: Readonly<Partial<Record<string, MessageKey>>> = {
+  Discovery: "titleContext.routes.discovery",
+  Waves: "navigation.primary.waves",
+  Messages: "quickDm.listTitle",
+  DMs: "navigation.primary.dms",
+  Home: "navigation.primary.home",
+  Network: "titleContext.routes.network",
+  Collections: "nextgen.navigation.collections",
+  Notifications: "navigation.account.notifications",
+  Profile: "headerUserMenu.profile",
+};
 
 const getIconSlotClass = ({
   compact,
@@ -148,7 +164,7 @@ const NavItemLinkContent = ({
       ) : (
         <Image
           src={icon}
-          alt={item.name}
+          alt=""
           width={24}
           height={24}
           unoptimized
@@ -201,7 +217,12 @@ const NavItemContent = ({
   });
   const { getNavHref, recordNavClick } = useViewContext();
 
-  const { name } = item;
+  const locale = useBrowserLocale();
+  const labelKey = Object.hasOwn(NAV_LABELS, item.name)
+    ? NAV_LABELS[item.name]
+    : undefined;
+  const name = labelKey ? t(locale, labelKey) : item.name;
+  const language = labelKey ? getMessageLocale(locale, labelKey) : undefined;
   const { icon } = item;
   const { address, seizeConnect, hasValidWalletAuth } =
     useSeizeConnectContext();
@@ -240,21 +261,34 @@ const NavItemContent = ({
     if (hasValidWalletAuth && notifications) {
       void reconcileProfileDeliveredNotifications();
     }
-    if (haveUnreadNotifications) {
-      const unreadNotificationsCount = notifications?.unread_count ?? 0;
-      setTitle(`(${unreadNotificationsCount}) Notifications | 6529.io`);
-    }
-    if (!haveUnreadNotifications) {
-      setTitle("Notifications | 6529.io");
-    }
+  }, [
+    hasValidWalletAuth,
+    item.name,
+    notifications,
+    reconcileProfileDeliveredNotifications,
+  ]);
+
+  const isNotificationsRoute =
+    item.name === "Notifications" &&
+    item.kind === "route" &&
+    pathname === item.href &&
+    activeView === null;
+  const unreadCount = notifications?.unread_count ?? 0;
+  useEffect(() => {
+    if (!isNotificationsRoute) return;
+    setTitle(
+      haveUnreadNotifications
+        ? t(locale, "interface.notificationsTitleUnread", {
+            count: formatInteger(locale, unreadCount),
+          })
+        : t(locale, "interface.notificationsTitle")
+    );
   }, [
     haveUnreadNotifications,
-    hasValidWalletAuth,
-    notifications,
-    item.name,
-    notifications?.unread_count,
-    reconcileProfileDeliveredNotifications,
+    isNotificationsRoute,
+    locale,
     setTitle,
+    unreadCount,
   ]);
 
   if (item.disabled) {
@@ -262,6 +296,7 @@ const NavItemContent = ({
       <button
         type="button"
         aria-label={name}
+        lang={language}
         aria-disabled="true"
         disabled
         className={getDisabledButtonClassName(variant)}
@@ -276,7 +311,7 @@ const NavItemContent = ({
           ) : (
             <Image
               src={icon}
-              alt={name}
+              alt=""
               width={24}
               height={24}
               unoptimized
@@ -416,6 +451,7 @@ const NavItemContent = ({
     <Link
       href={href}
       aria-label={name}
+      lang={language}
       aria-current={isActive ? "page" : undefined}
       data-pressed={pressed ? "true" : undefined}
       onClick={handleClick}

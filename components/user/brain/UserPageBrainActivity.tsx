@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/profile-display";
@@ -40,7 +41,7 @@ function ActivityCardHeader({
   const locale = useBrowserLocale();
 
   return (
-    <div className="gap-x-4 tw-mb-2 tw-flex tw-flex-col tw-gap-y-2 tw-px-4 sm:tw-flex-row sm:tw-items-center sm:tw-justify-between md:tw-px-5">
+    <div className="tw-mb-2 tw-flex tw-flex-col tw-gap-y-2 tw-px-4 sm:tw-flex-row sm:tw-items-center sm:tw-justify-between md:tw-px-5 gap-x-4">
       <div className="tw-min-w-0">
         <h3
           id="brain-activity-heading"
@@ -53,9 +54,10 @@ function ActivityCardHeader({
         <div className="tw-text-meta/4 tw-font-normal tw-tabular-nums tw-text-iron-500 sm:tw-max-w-none sm:tw-text-right">
           {t(
             locale,
-            totalDrops === 1
-              ? "profileDisplay.activity.singleSummary"
-              : "profileDisplay.activity.summary",
+            selectCountKey(locale, totalDrops, {
+              one: "profileDisplay.activity.singleSummary",
+              other: "profileDisplay.activity.summary",
+            }),
             { count: formatInteger(locale, totalDrops) }
           )}
         </div>

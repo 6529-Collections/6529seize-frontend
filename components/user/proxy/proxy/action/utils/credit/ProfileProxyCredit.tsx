@@ -7,7 +7,7 @@ import IconButton from "@/components/utils/button/IconButton";
 import PencilIcon, {
   PencilIconSize,
 } from "@/components/utils/icons/PencilIcon";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatNumber } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/profile-proxy";
@@ -29,7 +29,9 @@ export default function ProfileProxyCredit({
     <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-1 tw-text-meta tw-leading-5">
       <span className="tw-text-iron-400">{t(locale, "user.proxy.credit")}</span>
       <span className="tw-break-all tw-font-medium tw-tabular-nums tw-text-iron-200">
-        {formatNumberWithCommas(profileProxyAction.credit_amount ?? 0)}
+        {formatNumber(locale, profileProxyAction.credit_amount ?? 0, {
+          maximumFractionDigits: 20,
+        })}
       </span>
       {isOwner && (
         <IconButton

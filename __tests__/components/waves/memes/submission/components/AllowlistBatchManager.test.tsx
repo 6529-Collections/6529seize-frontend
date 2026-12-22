@@ -137,6 +137,6 @@ describe("AllowlistBatchManager", () => {
       />
     );
 
-    expect(screen.getByText("4800/5000 characters.")).toBeInTheDocument();
+    expect(screen.getByText("4,800/5,000 characters.")).toBeInTheDocument();
   });
 });

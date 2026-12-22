@@ -1,3 +1,4 @@
+import { selectCountKey } from "@/i18n/count-key";
 import { useId } from "react";
 import { Tooltip } from "react-tooltip";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
@@ -34,10 +35,10 @@ export default function UserPageSubscriptionsBalance(
     Number.isFinite(legacyBalance)
       ? Math.floor(legacyBalance / MEMES_MINT_PRICE)
       : props.coverage?.mint_capacity;
-  const capacityMessageKey =
-    mintCapacity === 1
-      ? "subscriptions.balance.mintCapacity.one"
-      : "subscriptions.balance.mintCapacity.many";
+  const capacityMessageKey = selectCountKey(locale, mintCapacity, {
+    one: "subscriptions.balance.mintCapacity.one",
+    other: "subscriptions.balance.mintCapacity.many",
+  });
   const capacityLabel =
     mintCapacity === null || mintCapacity === undefined
       ? t(locale, "subscriptions.balance.mintCapacity.unknown")

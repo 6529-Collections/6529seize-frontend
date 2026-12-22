@@ -35,9 +35,9 @@ describe("route content language", () => {
   ])("labels the Meme Lab list for search params %j", async (params, lang) => {
     const page = await MemeLabPage({ searchParams: Promise.resolve(params) });
 
-    render(page);
+    const { container } = render(page);
 
-    expect(screen.getByRole("main")).toHaveAttribute("lang", lang);
+    expect(container.firstElementChild).toHaveAttribute("lang", lang);
     expect(screen.getByTestId("meme-lab")).toBeInTheDocument();
   });
 

@@ -69,8 +69,7 @@ export const useWaveSettingUpdater = (wave: ApiWave) => {
         if (!success) {
           setToast({
             type: "error",
-            message:
-              "Couldn't authenticate. Reconnect your wallet and try again.",
+            message: t(locale, "auth.signIn.reconnectWallet"),
           });
           return;
         }

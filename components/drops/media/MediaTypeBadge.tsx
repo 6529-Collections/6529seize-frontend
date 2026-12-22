@@ -81,10 +81,10 @@ export default function MediaTypeBadge({
         });
   const portalId = useId();
   const tooltipAnchorId = tooltipPortal ? portalId : dropId;
-  const tooltipId = tooltipAnchorId
-    ? `format-badge-${tooltipAnchorId}`
-    : undefined;
-  const shouldRenderTooltip = showTooltip && Boolean(tooltipId);
+  const tooltipId =
+    !showLabel && showTooltip && tooltipAnchorId
+      ? `format-badge-${tooltipAnchorId}`
+      : undefined;
   const { isOpen, setIsOpen, triggerProps } = useControlledTooltip();
   const iconClasses = [
     "tw-flex",
@@ -96,8 +96,14 @@ export default function MediaTypeBadge({
     SIZE_CLASSES[size],
   ];
 
-  if (shouldRenderTooltip) {
-    iconClasses.push("tw-cursor-pointer");
+  if (tooltipId) {
+    iconClasses.push(
+      "tw-cursor-pointer",
+      "focus-visible:tw-outline",
+      "focus-visible:tw-outline-2",
+      "focus-visible:tw-outline-offset-2",
+      "focus-visible:tw-outline-primary-300"
+    );
   }
 
   if (tone === "muted") {
@@ -114,14 +120,16 @@ export default function MediaTypeBadge({
 
   const icon = (
     <div
-      {...(shouldRenderTooltip
+      role={showLabel ? undefined : "img"}
+      aria-label={showLabel ? undefined : label}
+      aria-hidden={showLabel || undefined}
+      {...(tooltipId
         ? {
-            "data-tooltip-id": tooltipId!,
+            "data-tooltip-id": tooltipId,
             "data-tooltip-content": label,
-            "aria-label": label,
             ...triggerProps,
           }
-        : { "aria-label": label })}
+        : {})}
       className={`${iconClasses.join(" ")} ${iconClassName}`.trim()}
       style={{
         color: mediaInfo.styles.text,
@@ -130,6 +138,7 @@ export default function MediaTypeBadge({
       }}
     >
       <svg
+        aria-hidden="true"
         className={ICON_SIZE_CLASSES[size]}
         fill="currentColor"
         viewBox={FORMAT_ICONS[mediaInfo.category].viewBox}
@@ -145,7 +154,7 @@ export default function MediaTypeBadge({
     >
       {icon}
       {showLabel && <span className={labelClassName.trim()}>{label}</span>}
-      {shouldRenderTooltip && tooltipId && (
+      {tooltipId && (
         <TooltipComponent
           id={tooltipId}
           place="top"

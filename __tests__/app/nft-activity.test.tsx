@@ -69,11 +69,13 @@ describe("NFTActivityPage", () => {
     );
   };
 
-  it("renders the main layout structure", () => {
+  it("leaves the main landmark to the layout", () => {
     const { container } = renderComponent();
 
-    expect(container.querySelector("main")).toBeInTheDocument();
-    expect(container.querySelector("main > section")).toBeInTheDocument();
+    expect(screen.queryByRole("main")).not.toBeInTheDocument();
+    expect(
+      container.querySelector(":scope > div > section")
+    ).toBeInTheDocument();
   });
 
   it("renders the LatestActivity component with correct props", () => {
@@ -88,7 +90,7 @@ describe("NFTActivityPage", () => {
   it("applies the activity page spacing", () => {
     const { container } = renderComponent();
 
-    const section = container.querySelector("main > section");
+    const section = container.querySelector(":scope > div > section");
     expect(section).toHaveClass("tw-px-4");
     expect(section).toHaveClass("tw-py-4");
   });
@@ -108,7 +110,7 @@ describe("NFTActivityPage", () => {
   it("renders inside the shared Tailwind page shell", () => {
     const { container } = renderComponent();
 
-    const mainElement = container.querySelector("main");
+    const mainElement = container.firstElementChild;
     expect(mainElement).toHaveClass("tailwind-scope");
     expect(mainElement).toHaveClass("tw-border-iron-800");
   });

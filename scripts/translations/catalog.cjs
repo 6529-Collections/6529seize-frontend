@@ -8,8 +8,9 @@ const catalogs = ["header-search", "artwork-share", "page-share", "sitewide"];
 
 // Read data from one local Git object tree. No checkout, hooks, package
 // installation, executable modules or requests to the remote are needed.
-function readFiles(repo, revision, paths) {
-  assert.match(revision, /^[a-f0-9]{40}$/u, "Pin a full translate commit");
+function readFiles(repo, revision, paths, batchSize = 256) {
+  assert.match(revision, /^[a-f0-9]{40}$/u, "Pin a full source commit");
+  assert.ok(Number.isSafeInteger(batchSize) && batchSize > 0);
   const git = (args, input) =>
     execFileSync("git", ["-C", repo, ...args], {
       input,
@@ -21,9 +22,7 @@ function readFiles(repo, revision, paths) {
       },
     });
   assert.equal(git(["cat-file", "-t", revision]).toString().trim(), "commit");
-  // Bound each Git response independently of the number of available locales.
   const files = new Map();
-  const batchSize = 8;
   for (let i = 0; i < paths.length; i += batchSize) {
     readBatch(git, revision, paths.slice(i, i + batchSize), files);
   }
@@ -56,7 +55,8 @@ function pinnedFiles(repo, revision, locales) {
   const paths = catalogs.flatMap((domain) =>
     names.map((name) => "catalogs/" + domain + "/" + name + ".json")
   );
-  return readFiles(repo, revision, ["NOTICE", ...paths]);
+  // Locale dictionaries are much larger than individual UI source files.
+  return readFiles(repo, revision, ["NOTICE", ...paths], 8);
 }
 
 function parseCatalog(files, domain, locales) {
@@ -97,4 +97,4 @@ function parseCatalog(files, domain, locales) {
   return { byLocale, context, sourceRevision: meta.sourceRevision };
 }
 
-module.exports = { catalogs, pinnedFiles, parseCatalog };
+module.exports = { catalogs, pinnedFiles, parseCatalog, readFiles };

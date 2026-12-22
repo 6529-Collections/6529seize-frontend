@@ -50,7 +50,7 @@ function RepStatusCard({
       <p
         className={
           title
-            ? "tw-mb-0 tw-mt-2 tw-text-pretty tw-text-xs tw-font-medium tw-leading-5 tw-text-iron-500"
+            ? "tw-mb-0 tw-mt-2 tw-text-pretty tw-text-xs tw-font-medium tw-leading-5 tw-text-iron-400"
             : "tw-mb-0 tw-mt-0 tw-text-pretty tw-text-xs tw-font-medium tw-text-iron-400"
         }
       >
@@ -131,9 +131,10 @@ function RepProgressSection({
     );
   }
 
+  const title = t(locale, "waveStreamControls.nomineeRep");
   if (isError) {
     return (
-      <RepStatusCard title="MemesNominee REP">
+      <RepStatusCard title={title}>
         {t(locale, "waves.streamControls.memesNomineeRep.loadError")}
       </RepStatusCard>
     );
@@ -141,7 +142,7 @@ function RepProgressSection({
 
   if (!hasProfile || !progress) {
     return (
-      <RepStatusCard title="MemesNominee REP">
+      <RepStatusCard title={title}>
         {t(locale, "waves.streamControls.eligibility.connectProfile")}
       </RepStatusCard>
     );
@@ -162,11 +163,11 @@ function RepProgressSection({
   return (
     <div className="tw-relative tw-overflow-hidden tw-rounded-lg tw-bg-gradient-to-b tw-from-iron-800/65 tw-to-iron-900/80 tw-p-4 tw-shadow-[inset_0_0_0_1px_rgba(255,255,255,0.04),inset_0_1px_0_rgba(255,255,255,0.035),0_8px_18px_rgba(0,0,0,0.18)]">
       <div className="tw-pointer-events-none tw-absolute tw-inset-0 tw-bg-[radial-gradient(circle_at_86%_0%,rgba(64,106,254,0.14),transparent_44%)]" />
-      <div className="tw-relative tw-z-10 tw-mb-3 tw-flex tw-items-end tw-justify-between tw-gap-4">
+      <div className="tw-relative tw-z-10 tw-mb-3 tw-flex tw-flex-wrap tw-items-end tw-justify-between tw-gap-4">
         <span className="tw-text-xs tw-font-semibold tw-tracking-wider tw-text-iron-400">
-          MemesNominee REP
+          {title}
         </span>
-        <span className="tw-whitespace-nowrap tw-text-sm tw-font-semibold tw-text-iron-200">
+        <span className="tw-[overflow-wrap:anywhere] tw-min-w-0 tw-text-sm tw-font-semibold tw-text-iron-200">
           {formattedCurrentRep}
           <span className="tw-text-xs tw-font-medium tw-text-iron-350">
             {" / "}
@@ -184,7 +185,7 @@ function RepProgressSection({
           required: formattedRequiredRep,
         })}
       />
-      <p className="tw-relative tw-z-10 tw-mb-0 tw-mt-2.5 tw-text-right tw-text-xs tw-font-medium tw-text-iron-500">
+      <p className="tw-relative tw-z-10 tw-mb-0 tw-mt-2.5 tw-text-right tw-text-xs tw-font-medium tw-text-iron-400">
         {progressLabel}
       </p>
     </div>
@@ -201,7 +202,10 @@ export function MainStageNominationPopoverContent({
     useMemesNomineeProgress();
 
   return (
-    <div className={`${className} tw-pt-1`}>
+    <div
+      lang={locale}
+      className={`${className} tw-[overflow-wrap:anywhere] tw-pt-1`}
+    >
       <div className="tw-mb-5 tw-flex tw-flex-col tw-items-start">
         <div className="tw-mb-2 tw-flex tw-items-center tw-gap-2">
           <PermissionIcon className="tw-h-4 tw-w-4 tw-flex-shrink-0 tw-text-iron-400" />
@@ -233,6 +237,7 @@ export function MainStageNominationPopoverContent({
         variant="action"
         size="sm"
         fullWidth
+        className="!tw-whitespace-normal"
       >
         {t(locale, "waves.streamControls.eligibility.getNominated")}
         <ArrowRightIcon className="tw-h-3.5 tw-w-3.5 tw-flex-shrink-0 tw-opacity-70" />

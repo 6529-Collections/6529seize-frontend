@@ -2,9 +2,11 @@ import {
   addProtocol,
   areEqualURLS,
   classNames,
+  displayDecimal,
   enterArtFullScreen,
   formatAddress,
   formatNumberWithCommasOrDash,
+  formatStatFloor,
   getDateFilters,
   getMetadataForUserPage,
   getRandomColorWithSeed,
@@ -331,6 +333,24 @@ jest.mock("@/helpers/Helpers", () => ({
 }));
 
 describe("more helper utilities", () => {
+  test("localizes report values after the existing decimal rounding", () => {
+    expect(displayDecimal(1234.5)).toBe("1,234.50");
+    expect(displayDecimal(1.005)).toBe("1.00");
+    expect(displayDecimal(1.005, "de-DE")).toBe("1,00");
+    expect(displayDecimal(0.00999)).toBe("0.01");
+    expect(displayDecimal(0.000126, "de-DE")).toBe("0,0001");
+    expect(displayDecimal(0, "de-DE")).toBe("-");
+    expect(displayDecimal(-1, "de-DE")).toBe("-");
+  });
+
+  test("preserves the floor and missing stat sentinels in every locale", () => {
+    expect(formatStatFloor(1234.567, 2)).toBe("1,234.56");
+    expect(formatStatFloor(-1234.561, 2, "de-DE")).toBe("-1.234,57");
+    expect(formatStatFloor(0, 0, "de-DE")).toBe("0");
+    expect(formatStatFloor(null, 0, "de-DE")).toBe("-");
+    expect(formatStatFloor(Number.NaN, 0, "de-DE")).toBe("-");
+  });
+
   test("formatNumberWithCommasOrDash returns dash for invalid values", () => {
     expect(formatNumberWithCommasOrDash(0)).toBe("-");
     expect(formatNumberWithCommasOrDash(Number.NaN)).toBe("-");

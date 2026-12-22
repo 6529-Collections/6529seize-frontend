@@ -1,3 +1,4 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import NowMintingDetails from "@/components/home/now-minting/NowMintingDetails";
 import type { LatestMeme } from "@/services/api/memes-latest";
 import { render, screen } from "@testing-library/react";
@@ -144,6 +145,19 @@ describe("NowMintingDetails", () => {
       "667"
     );
     expect(screen.getByTestId("main-stage-submission")).toBeInTheDocument();
+  });
+
+  it("follows the chosen locale for edition dimensions", () => {
+    const nft = {
+      ...baseNft,
+      metadata: { image_details: { width: 1920, height: 1080 } },
+    };
+    render(
+      <RouteLanguageContext.Provider value="de-DE">
+        <NowMintingDetails nft={nft} />
+      </RouteLanguageContext.Provider>
+    );
+    expect(screen.getByText("1.920 x 1.080")).toBeInTheDocument();
   });
 
   it("renders file metadata rows when image metadata is present", () => {

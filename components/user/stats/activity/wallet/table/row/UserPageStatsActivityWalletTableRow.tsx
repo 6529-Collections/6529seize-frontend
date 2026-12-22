@@ -16,7 +16,9 @@ import {
 import type { NextGenCollection } from "@/entities/INextgen";
 import type { Transaction } from "@/entities/ITransaction";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import { formatDecimalString, formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { tRich, type MessageKey } from "@/i18n/messages";
 import {
   areEqualAddresses,
   isGradientsContract,
@@ -26,7 +28,8 @@ import {
 } from "@/helpers/Helpers";
 import { buildTooltipId, TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import ProfileCollectedActivityLink from "@/components/user/collected/ProfileCollectedActivityLink";
-import { useEffect, useState } from "react";
+import Image from "next/image";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { Tooltip } from "react-tooltip";
 import UserPageStatsActivityWalletTableRowGas from "./UserPageStatsActivityWalletTableRowGas";
 import UserPageStatsActivityWalletTableRowIcon from "./UserPageStatsActivityWalletTableRowIcon";
@@ -48,17 +51,24 @@ export enum TransactionType {
   RECEIVED_BURN = "RECEIVED_BURN",
 }
 
-const TYPE_TP_ACTION: Record<TransactionType, string> = {
-  [TransactionType.RECEIVED_AIRDROP]: "received airdrop",
-  [TransactionType.SEIZED]: "seized",
-  [TransactionType.SEIZED_TO]: "seized",
-  [TransactionType.SALE]: "sold",
-  [TransactionType.PURCHASE]: "purchased",
-  [TransactionType.TRANSFER_IN]: "received",
-  [TransactionType.TRANSFER_OUT]: "transferred",
-  [TransactionType.BURNED]: "burned",
-  [TransactionType.RECEIVED_BURN]: "received burn",
-  [TransactionType.AIRDROPPED]: "airdropped",
+const ACTIVITY_KEYS: Record<TransactionType, MessageKey> = {
+  [TransactionType.RECEIVED_AIRDROP]:
+    "user.collected.stats.walletActivity.action.receivedAirdrop",
+  [TransactionType.SEIZED]: "user.collected.stats.walletActivity.action.seized",
+  [TransactionType.SEIZED_TO]:
+    "user.collected.stats.walletActivity.action.seizedTo",
+  [TransactionType.SALE]: "user.collected.stats.walletActivity.action.sold",
+  [TransactionType.PURCHASE]:
+    "user.collected.stats.walletActivity.action.purchased",
+  [TransactionType.TRANSFER_IN]:
+    "user.collected.stats.walletActivity.action.received",
+  [TransactionType.TRANSFER_OUT]:
+    "user.collected.stats.walletActivity.action.transferred",
+  [TransactionType.BURNED]: "user.collected.stats.walletActivity.action.burned",
+  [TransactionType.RECEIVED_BURN]:
+    "user.collected.stats.walletActivity.action.receivedBurn",
+  [TransactionType.AIRDROPPED]:
+    "user.collected.stats.walletActivity.action.airdropped",
 };
 
 const NULL_AND_DEAD_ADDRESSES = [NULL_ADDRESS, NULL_DEAD_ADDRESS].map((w) =>
@@ -313,80 +323,111 @@ export default function UserPageStatsActivityWalletTableRow({
     return true;
   };
 
+  const wallet = (
+    <UserPageStatsActivityWalletTableRowMainAddress
+      key="wallet"
+      transaction={transaction}
+      type={type}
+      profile={profile}
+      locale={locale}
+    />
+  );
+  const imageSrc = getImageSrc();
+  const item = (
+    <Fragment key="item">
+      {transaction.token_count > 1 && (
+        <span className="tw-whitespace-nowrap tw-text-[15px]/6 tw-font-medium tw-tabular-nums tw-text-iron-300">
+          x
+          {locale === DEFAULT_LOCALE
+            ? transaction.token_count
+            : formatInteger(locale, transaction.token_count)}
+        </span>
+      )}
+      <span className="tw-whitespace-nowrap tw-text-[15px]/5 tw-font-medium sm:tw-leading-6">
+        <ProfileCollectedActivityLink
+          activityKey={`wallet-${transaction.from_address}-${transaction.to_address}-${transaction.transaction}-${transaction.token_id}`}
+          className="tw-text-iron-300 tw-transition-colors tw-duration-200 hover:tw-text-iron-100"
+          href={getPath()}
+        >
+          {getLinkContent()}
+        </ProfileCollectedActivityLink>
+      </span>
+      {imageSrc && (
+        <Image
+          unoptimized
+          width={40}
+          height={40}
+          loading="eager"
+          className="tw-ml-1 tw-h-auto tw-max-h-10 tw-w-auto tw-min-w-10 tw-flex-shrink-0 tw-rounded-sm tw-bg-iron-800 tw-object-contain tw-ring-1 tw-ring-white/10"
+          src={imageSrc}
+          alt={nftLite?.name ?? ""}
+        />
+      )}
+    </Fragment>
+  );
+  const counterparty = showAnotherSide ? (
+    <span
+      key="counterparty"
+      className="tw-whitespace-nowrap tw-text-[15px]/5 tw-font-medium tw-text-iron-300 sm:tw-leading-6"
+    >
+      <UserPageStatsActivityWalletTableRowSecondAddress
+        type={type}
+        transaction={transaction}
+        locale={locale}
+      />
+    </span>
+  ) : null;
+  const price = showValue() ? (
+    <span
+      key="price"
+      className="tw-inline-flex tw-items-center tw-gap-x-0.5 tw-whitespace-nowrap tw-text-[15px]/5 tw-font-normal tw-text-iron-300 sm:tw-leading-6"
+    >
+      {tRich<ReactNode>(
+        locale,
+        "user.collected.stats.walletActivity.forAmount",
+        {
+          amount: (
+            <span key="amount" className="tw-inline-flex tw-items-center">
+              <svg
+                className="tw-h-4 tw-w-4"
+                aria-hidden="true"
+                aria-label="ethereum"
+                enableBackground="new 0 0 1920 1920"
+                viewBox="0 0 1920 1920"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path d="m959.8 80.7-539.7 895.6 539.7-245.3z" fill="#8a92b2" />
+                <path d="m959.8 731-539.7 245.3 539.7 319.1z" fill="#62688f" />
+                <path d="m1499.6 976.3-539.8-895.6v650.3z" fill="#62688f" />
+                <path
+                  d="m959.8 1295.4 539.8-319.1-539.8-245.3z"
+                  fill="#454a75"
+                />
+                <path d="m420.1 1078.7 539.7 760.6v-441.7z" fill="#8a92b2" />
+                <path d="m959.8 1397.6v441.7l540.1-760.6z" fill="#62688f" />
+              </svg>
+              <span className="tw-whitespace-nowrap tw-tabular-nums tw-text-iron-300">
+                {formatDecimalString(locale, String(value))}
+              </span>
+            </span>
+          ),
+        }
+      )}
+    </span>
+  ) : null;
+
   return (
     <tr className="tw-flex tw-items-center tw-justify-between">
       <td className="tw-flex-1 tw-py-2.5">
-        <span className="tw-inline-flex tw-items-center tw-gap-x-1">
+        <span className="tw-inline-flex tw-flex-wrap tw-items-center tw-gap-x-1 tw-text-[15px]/5 tw-font-normal tw-text-iron-300 sm:tw-leading-6">
           <UserPageStatsActivityWalletTableRowIcon type={type} />
-          <UserPageStatsActivityWalletTableRowMainAddress
-            transaction={transaction}
-            type={type}
-            profile={profile}
-          />
-          <span className="tw-whitespace-nowrap tw-text-[15px]/5 tw-font-normal tw-text-iron-300 sm:tw-leading-6">
-            {TYPE_TP_ACTION[type]}
-          </span>
-          {transaction.token_count > 1 && (
-            <span className="tw-whitespace-nowrap tw-text-[15px]/6 tw-font-medium tw-tabular-nums tw-text-iron-300">
-              x{transaction.token_count}
-            </span>
-          )}
-          <span className="tw-whitespace-nowrap tw-text-[15px]/5 tw-font-medium sm:tw-leading-6">
-            <ProfileCollectedActivityLink
-              activityKey={`wallet-${transaction.from_address}-${transaction.to_address}-${transaction.transaction}-${transaction.token_id}`}
-              className="tw-text-iron-300 tw-transition-colors tw-duration-200 hover:tw-text-iron-100"
-              href={getPath()}
-            >
-              {getLinkContent()}
-            </ProfileCollectedActivityLink>
-          </span>
-          <img
-            className="tw-ml-1 tw-h-auto tw-max-h-10 tw-w-auto tw-min-w-10 tw-flex-shrink-0 tw-rounded-sm tw-bg-iron-800 tw-object-contain tw-ring-1 tw-ring-white/10"
-            src={getImageSrc()}
-            alt={nftLite?.name ?? ""}
-          />
-          <span className="tw-whitespace-nowrap tw-text-[15px]/5 tw-font-medium tw-text-iron-300 sm:tw-leading-6">
-            {showAnotherSide && (
-              <UserPageStatsActivityWalletTableRowSecondAddress
-                type={type}
-                transaction={transaction}
-              />
-            )}
-          </span>
-          {showValue() && (
-            <span className="tw-inline-flex tw-items-center tw-whitespace-nowrap tw-text-[15px]/5 tw-font-normal tw-text-iron-300 sm:tw-leading-6">
-              for{" "}
-              <span className="tw-ml-0.5 tw-inline-flex tw-items-center">
-                <svg
-                  className="tw-h-4 tw-w-4"
-                  aria-hidden="true"
-                  aria-label="ethereum"
-                  enableBackground="new 0 0 1920 1920"
-                  viewBox="0 0 1920 1920"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    d="m959.8 80.7-539.7 895.6 539.7-245.3z"
-                    fill="#8a92b2"
-                  />
-                  <path
-                    d="m959.8 731-539.7 245.3 539.7 319.1z"
-                    fill="#62688f"
-                  />
-                  <path d="m1499.6 976.3-539.8-895.6v650.3z" fill="#62688f" />
-                  <path
-                    d="m959.8 1295.4 539.8-319.1-539.8-245.3z"
-                    fill="#454a75"
-                  />
-                  <path d="m420.1 1078.7 539.7 760.6v-441.7z" fill="#8a92b2" />
-                  <path d="m959.8 1397.6v441.7l540.1-760.6z" fill="#62688f" />
-                </svg>
-                <span className="tw-whitespace-nowrap tw-tabular-nums tw-text-iron-300">
-                  {value}
-                </span>
-              </span>
-            </span>
-          )}
+          {tRich<ReactNode>(locale, ACTIVITY_KEYS[type], {
+            wallet,
+            item,
+            recipient: counterparty,
+            sender: counterparty,
+            price,
+          })}
         </span>
       </td>
       <td className="tw-h-full tw-px-6 tw-py-2.5 tw-text-right sm:tw-px-4">

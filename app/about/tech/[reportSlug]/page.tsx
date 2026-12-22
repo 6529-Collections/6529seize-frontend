@@ -8,6 +8,7 @@ import { getAppMetadata } from "@/components/providers/metadata";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import styles from "@/styles/Home.module.css";
+import clsx from "clsx";
 import { AboutSection } from "@/types/enums";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -30,7 +31,7 @@ export default async function AboutTechReportRoute(props: Readonly<Props>) {
   }
 
   return (
-    <main className={`${styles["main"]} tailwind-scope`}>
+    <div className={clsx(styles["main"], "tailwind-scope")}>
       <Container fluid className="tw-pt-4">
         <Row>
           <Col>
@@ -47,7 +48,7 @@ export default async function AboutTechReportRoute(props: Readonly<Props>) {
           </Col>
         </Row>
       </Container>
-    </main>
+    </div>
   );
 }
 

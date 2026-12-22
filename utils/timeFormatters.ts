@@ -61,27 +61,18 @@ export function formatCountdown(
   );
 }
 
-/**
- * Format timestamp into verbose countdown display with labels.
- * @param timestampSeconds Future timestamp in SECONDS (Unix timestamp)
- * @returns Formatted string like "2d 3h 4m 5s"
- */
-export function formatCountdownVerbose(timestampSeconds: number): string {
-  const now = Date.now();
-  const targetMs = timestampSeconds * 1000;
-  const diff = Math.max(0, targetMs - now);
-
-  const totalSeconds = Math.floor(diff / 1000);
-  const days = Math.floor(totalSeconds / 86400);
-  const hours = Math.floor((totalSeconds % 86400) / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-
-  const parts: string[] = [];
-  if (days > 0) parts.push(`${days}d`);
-  if (hours > 0) parts.push(`${hours}h`);
-  if (minutes > 0) parts.push(`${minutes}m`);
-  parts.push(`${seconds}s`);
-
-  return parts.join(" : ");
+// Keep the unit independent of its displayed label. Narrow units in the
+// selected language can be several characters or use non-Latin text.
+export function getCountdownUnits(timestampSeconds: number) {
+  const remaining = Math.max(
+    0,
+    Math.floor((timestampSeconds * 1000 - Date.now()) / 1000)
+  );
+  const parts = [
+    { unit: "day", value: Math.floor(remaining / 86400) },
+    { unit: "hour", value: Math.floor((remaining % 86400) / 3600) },
+    { unit: "minute", value: Math.floor((remaining % 3600) / 60) },
+    { unit: "second", value: remaining % 60 },
+  ] as const;
+  return parts.filter(({ unit, value }) => unit === "second" || value > 0);
 }

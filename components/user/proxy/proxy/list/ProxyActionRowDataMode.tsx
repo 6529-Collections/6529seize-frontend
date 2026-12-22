@@ -103,7 +103,7 @@ export default function ProxyActionRowDataMode({
             {t(locale, "user.proxy.start")}
           </span>
           <span className="tw-text-iron-200">
-            {getTimeAgo(action.start_time)}
+            {getTimeAgo(action.start_time, locale)}
           </span>
         </p>
         <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-1">

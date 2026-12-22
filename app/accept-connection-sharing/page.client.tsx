@@ -623,7 +623,7 @@ function AcceptConnectionSharing(
   };
 
   return (
-    <main className="tw-min-h-[100dvh] tw-bg-black">
+    <div className="tw-min-h-[100dvh] tw-bg-black">
       <div className="tw-mx-auto tw-max-w-2xl tw-px-4 tw-pb-8 tw-pt-12 sm:tw-px-6">
         <header className="tw-mb-8">
           <h1 className="tw-text-2xl tw-font-bold tw-text-white">
@@ -660,7 +660,7 @@ function AcceptConnectionSharing(
           />
         )}
       </div>
-    </main>
+    </div>
   );
 }
 

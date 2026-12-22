@@ -1,3 +1,5 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import { fetchUrl } from "@/services/6529api";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import NextGenMint, {
@@ -216,6 +218,22 @@ describe("NextGenMint allowlist loading", () => {
     expect(init.signal.aborted).toBe(true);
   });
 
+  it("localizes the decimal separator without rounding the quoted wei price", () => {
+    jest.mocked(fetchUrl).mockReturnValue(new Promise<never>(jest.fn()));
+    render(
+      <RouteLanguageContext.Provider value="fr-FR">
+        <NextGenMint
+          collection={collection}
+          mint_price={12345678901234567891n}
+          burn_amount={1}
+        />
+      </RouteLanguageContext.Provider>
+    );
+    expect(
+      screen.getByText("Coût de la frappe").nextElementSibling
+    ).toHaveTextContent("12,345678901234567891 ETH");
+  });
+
   it.each([
     [BigInt("12345678901234567891"), "12.345678901234567891 ETH"],
     [BigInt("10000000000000001"), "0.010000000000000001 ETH"],
@@ -224,11 +242,7 @@ describe("NextGenMint allowlist loading", () => {
     const api = require("@/services/6529api");
     (api.fetchUrl as jest.Mock).mockReturnValue(new Promise(() => {}));
     render(
-      <NextGenMint
-        collection={collection}
-        mint_price={price}
-        burn_amount={1}
-      />
+      <NextGenMint collection={collection} mint_price={price} burn_amount={1} />
     );
 
     expect(screen.getByText("Mint Cost").nextElementSibling).toHaveTextContent(

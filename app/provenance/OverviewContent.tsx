@@ -37,7 +37,7 @@ export default function OverviewContent({
 }) {
   const locale = useBrowserLocale();
   return (
-    <main className={PAGE}>
+    <div className={PAGE}>
       <ProvenanceNav current="overview" />
       <header className="tw-flex tw-flex-col tw-gap-4">
         <h1 className={H1}>{t(locale, "provenance.site.overview.heading")}</h1>
@@ -165,6 +165,6 @@ export default function OverviewContent({
           </ExternalLink>
         </p>
       </Section>
-    </main>
+    </div>
   );
 }

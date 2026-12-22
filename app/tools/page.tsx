@@ -22,7 +22,7 @@ export const metadata: Metadata = getAppMetadata({
 
 export default function ToolsIndexPage() {
   return (
-    <main className={clsx(styles["main"], "tailwind-scope")}>
+    <div className={clsx(styles["main"], "tailwind-scope")}>
       <Container fluid className="tw-pt-4">
         <Row>
           <Col>
@@ -30,6 +30,6 @@ export default function ToolsIndexPage() {
           </Col>
         </Row>
       </Container>
-    </main>
+    </div>
   );
 }

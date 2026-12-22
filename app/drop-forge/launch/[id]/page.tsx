@@ -3,6 +3,7 @@ import { DROP_FORGE_TITLE } from "@/components/drop-forge/drop-forge.constants";
 import DropForgeLaunchClaimPageClient from "@/components/drop-forge/launch/DropForgeLaunchClaimPageClient";
 import { getAppMetadata } from "@/components/providers/metadata";
 import styles from "@/styles/Home.module.css";
+import clsx from "clsx";
 import type { Metadata } from "next";
 
 interface Props {
@@ -17,20 +18,20 @@ export default async function DropForgeLaunchClaimPage({
   const claimId = isNumericId ? Number(id) : Number.NaN;
   if (!Number.isSafeInteger(claimId) || claimId < 0) {
     return (
-      <main className={`${styles["main"]} tailwind-scope`}>
+      <div className={clsx(styles["main"], "tailwind-scope")}>
         <div className="tw-px-2 tw-pb-16 tw-pt-2 lg:tw-px-6 lg:tw-pt-8 xl:tw-px-8">
           <p className="tw-text-red-400">
             <LocalizedDropForgeInvalidClaimIdError />
           </p>
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className={`${styles["main"]} tailwind-scope`}>
+    <div className={clsx(styles["main"], "tailwind-scope")}>
       <DropForgeLaunchClaimPageClient claimId={claimId} />
-    </main>
+    </div>
   );
 }
 

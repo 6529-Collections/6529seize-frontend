@@ -104,7 +104,9 @@ const WaveDropAuthorPfp: React.FC<WaveDropAuthorPfpProps> = ({
         data-wave-drop-author-avatar
         href={profileHref}
         prefetch={false}
-        aria-label={`View ${tooltipUser}'s profile`}
+        aria-label={t(locale, "followers.profile.linkAriaLabel", {
+          handle: tooltipUser,
+        })}
         onClick={handleClick}
         className={`${containerClasses} tw-block`}
       >

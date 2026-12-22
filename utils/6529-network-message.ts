@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
 // These matches depend on the API's English wording: the API sends its 6529
@@ -30,5 +30,6 @@ export const isWavesOnChainRefusal = (message: string): boolean =>
   message.toLowerCase().includes(WAVES_ON_CHAIN_WORDING);
 
 /** The site's own line for a change refused because its wave moved. */
-export const getWavesOnChainRefusedMessage = (): string =>
-  t(DEFAULT_LOCALE, "wavesMove.onChainRefused");
+export const getWavesOnChainRefusedMessage = (
+  locale: MessageLocale = DEFAULT_LOCALE
+): string => t(locale, "wavesMove.onChainRefused");

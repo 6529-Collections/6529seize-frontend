@@ -13,12 +13,13 @@ import {
 import type { OnchainTransactionModalStatus } from "@/components/common/OnchainTransactionModal";
 import { MANIFOLD_LAZY_CLAIM_CONTRACT } from "@/constants/constants";
 import type { MintingClaimsProofItem } from "@/generated/models/MintingClaimsProofItem";
-import { areEqualAddresses, fromGWEI } from "@/helpers/Helpers";
+import { areEqualAddresses } from "@/helpers/Helpers";
 import { Time } from "@/helpers/time";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { ManifoldClaim } from "@/hooks/useManifoldClaim";
 import { ManifoldClaimStatus, ManifoldPhase } from "@/hooks/useManifoldClaim";
-import type { SupportedLocale } from "@/i18n/locales";
+import { formatDecimalString, formatInteger } from "@/i18n/format";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/collection-controls";
 import { getMemesMintingProofsByAddress } from "@/services/api/memes-minting-claims-api";
@@ -37,6 +38,7 @@ import {
 } from "./ManifoldMintingWidget.utils";
 import { useManifoldMintConnectedAction } from "./useManifoldMintConnectedAction";
 import {
+  formatEther,
   isAddress,
   type Abi,
   type Chain,
@@ -503,9 +505,17 @@ export default function ManifoldMintingWidget(
     });
   };
 
+  function displayCount(count: number) {
+    return locale === DEFAULT_LOCALE
+      ? String(count)
+      : formatInteger(locale, count);
+  }
+
   function getButtonText() {
     if (props.claim.status === ManifoldClaimStatus.ACTIVE) {
-      return <>SEIZE {safeMintCount ? `x${safeMintCount}` : "-"}</>;
+      return (
+        <>SEIZE {safeMintCount ? `x${displayCount(safeMintCount)}` : "-"}</>
+      );
     }
 
     return getDropButtonLabel(
@@ -531,7 +541,7 @@ export default function ManifoldMintingWidget(
           const count = i + 1;
           return (
             <option key={count} value={count}>
-              {count}
+              {displayCount(count)}
             </option>
           );
         })}
@@ -557,6 +567,13 @@ export default function ManifoldMintingWidget(
     return ((props.claim.costWei ?? 0n) + feeWei) * BigInt(safeMintCount);
   };
 
+  function displayMintTotal() {
+    const amount = formatEther(getValue());
+    return locale === DEFAULT_LOCALE
+      ? amount
+      : formatDecimalString(locale, amount);
+  }
+
   function printMint(available?: number) {
     return (
       <div className="tw-pt-3">
@@ -572,8 +589,8 @@ export default function ManifoldMintingWidget(
               ? printMintCountInput()
               : printMintCountDropdown(available)}
             {safeMintCount > 0 && (
-              <b className="tw-text-white">
-                {fromGWEI(Number(getValue()))} ETH
+              <b className="tw-min-w-0 tw-text-white [overflow-wrap:anywhere]">
+                {displayMintTotal()} ETH
               </b>
             )}
           </div>
@@ -633,8 +650,8 @@ export default function ManifoldMintingWidget(
     );
   }
 
-  function printTable(title: string, value: string | number) {
-    return <MintSummaryRow title={title} value={value} />;
+  function printTable(title: string, value: number) {
+    return <MintSummaryRow title={title} value={displayCount(value)} />;
   }
 
   function printContent() {
@@ -700,19 +717,21 @@ export default function ManifoldMintingWidget(
     };
     const getCopyButtonText = () => {
       if (copyStatus === "copied") {
-        return "Copied!";
+        return t(locale, "collectionControls.mint.diagnosticsCopied");
       }
       if (copyStatus === "failed") {
-        return "Copy Failed";
+        return t(locale, "collectionControls.mint.diagnosticsCopyFailed");
       }
-      return "Copy";
+      return t(locale, "common.copy");
     };
 
     return (
       <div className="tw-pt-3">
         <div className="tw-rounded-lg tw-border tw-border-white/15 tw-bg-white/5 tw-p-3 tw-text-xs tw-text-white/80">
           <div className="tw-flex tw-items-center tw-justify-between tw-gap-2">
-            <b className="tw-text-sm tw-text-white">Mint diagnostics</b>
+            <b className="tw-text-sm tw-text-white">
+              {t(locale, "collectionControls.mint.diagnostics")}
+            </b>
             <button
               type="button"
               onClick={onCopyMintDiagnostics}

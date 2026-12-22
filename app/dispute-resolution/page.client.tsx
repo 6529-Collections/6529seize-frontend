@@ -35,7 +35,7 @@ export default function DisputeResolutionPage() {
   useSetTitle(t(locale, "legal.dispute.documentTitle"));
 
   return (
-    <main
+    <div
       lang={locale}
       className={clsx(styles["main"], CONTENT_PAGE_MAIN_CLASS)}
     >
@@ -71,6 +71,6 @@ export default function DisputeResolutionPage() {
           </Col>
         </Row>
       </Container>
-    </main>
+    </div>
   );
 }

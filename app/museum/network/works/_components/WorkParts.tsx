@@ -199,12 +199,14 @@ export function LinkList({
   );
 }
 
-/** Work cards, two across on a phone, up to four on a wide screen. */
+/** Work cards need room for both the caption and the holding status. */
 export function WorkGrid({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <ul className="tw-m-0 tw-grid tw-list-none tw-grid-cols-2 tw-gap-x-4 tw-gap-y-10 tw-p-0 sm:tw-gap-x-6 md:tw-grid-cols-3 xl:tw-grid-cols-4">
-      {children}
-    </ul>
+    <div className="tw-min-w-0 tw-@container/works">
+      <ul className="tw-m-0 tw-grid tw-list-none tw-grid-cols-1 tw-gap-x-4 tw-gap-y-10 tw-p-0 @[18rem]/works:tw-grid-cols-2 sm:tw-gap-x-6 md:@[30rem]/works:tw-grid-cols-3 xl:@[42rem]/works:tw-grid-cols-4">
+        {children}
+      </ul>
+    </div>
   );
 }
 

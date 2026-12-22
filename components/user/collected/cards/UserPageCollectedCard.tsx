@@ -17,7 +17,7 @@ import {
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Image from "next/image";
 import Link from "next/link";
-import { useId, useState, type ReactNode } from "react";
+import { useCallback, useId, useRef, useState, type ReactNode } from "react";
 import { Tooltip } from "react-tooltip";
 import { COLLECTED_COLLECTIONS_META } from "../filters/user-page-collected-filters.helpers";
 
@@ -63,6 +63,23 @@ export default function UserPageCollectedCard({
     returnTo,
   });
   const tooltipId = useId();
+  const titleId = useId();
+  const numberId = useId();
+  const cardDescription = `${titleId} ${numberId}`;
+  const restoreControlFocus = useRef(false);
+  const primaryControl = useCallback((button: HTMLButtonElement | null) => {
+    if (!button) return;
+    if (
+      restoreControlFocus.current &&
+      document.activeElement === document.body
+    ) {
+      button.focus({ preventScroll: true });
+    }
+    restoreControlFocus.current = false;
+    return () => {
+      restoreControlFocus.current = document.activeElement === button;
+    };
+  }, []);
   const hasMediaBadge = Boolean(mediaBadge);
   const isSelectMode = interactiveMode === "select";
   const canSelect = copiesMax > 0;
@@ -138,21 +155,22 @@ export default function UserPageCollectedCard({
       {isSelectable && (
         <button
           type="button"
-          aria-label={translate(locale, "transfer.card.select")}
+          ref={primaryControl}
+          aria-label={translate(locale, "transfer.card.selectForTransfer")}
+          aria-describedby={cardDescription}
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
             onToggle();
           }}
-          className={[
-            "tw-pointer-events-auto tw-flex tw-border-none",
-            "tw-items-center tw-justify-center",
-            "tw-h-9 tw-w-9 tw-rounded-full",
-            "tw-bg-iron-900/90 hover:tw-bg-primary-500/75",
-            "tw-text-white tw-ring-1 tw-ring-white/30 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-300",
-          ].join(" ")}
+          className="tw-pointer-events-auto tw-absolute tw-inset-0 tw-flex tw-cursor-pointer tw-items-start tw-justify-end tw-rounded-xl tw-border-0 tw-bg-transparent tw-p-2 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-300"
         >
-          <FontAwesomeIcon icon={faPlus} className="tw-size-5" />
+          <span
+            title={translate(locale, "transfer.card.select")}
+            className="tw-flex tw-size-9 tw-items-center tw-justify-center tw-rounded-full tw-bg-iron-900/90 tw-text-white tw-ring-1 tw-ring-white/30 hover:tw-bg-primary-500/75"
+          >
+            <FontAwesomeIcon icon={faPlus} className="tw-size-5" />
+          </span>
         </button>
       )}
 
@@ -178,7 +196,9 @@ export default function UserPageCollectedCard({
                     onDecQty();
                   }
                 }}
+                ref={primaryControl}
                 aria-label={translate(locale, "transfer.quantity.decrease")}
+                aria-describedby={cardDescription}
                 className="tw-flex tw-items-center tw-rounded-full tw-border-none tw-bg-transparent tw-p-0 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-300"
               >
                 <FontAwesomeIcon icon={faMinusCircle} className="tw-size-5" />
@@ -196,6 +216,7 @@ export default function UserPageCollectedCard({
                 }}
                 disabled={qtySelected >= copiesMax}
                 aria-label={translate(locale, "transfer.quantity.increase")}
+                aria-describedby={cardDescription}
                 className="tw-flex tw-items-center tw-rounded-full tw-border-none tw-bg-transparent tw-p-0 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-300 disabled:tw-opacity-50"
               >
                 <FontAwesomeIcon icon={faPlusCircle} className="tw-size-5" />
@@ -204,7 +225,9 @@ export default function UserPageCollectedCard({
           ) : (
             <button
               type="button"
+              ref={primaryControl}
               aria-label={translate(locale, "transfer.card.deselect")}
+              aria-describedby={cardDescription}
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -246,43 +269,13 @@ export default function UserPageCollectedCard({
     return "";
   };
 
-  const handleCardClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (isSelectModeAndCanSelect && !selected) {
-      e.preventDefault();
-      onToggle();
-    }
-  };
-
-  const handleCardKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (
-      isSelectModeAndCanSelect &&
-      !selected &&
-      (e.key === "Enter" || e.key === " ")
-    ) {
-      e.preventDefault();
-      onToggle();
-    }
-  };
-
   const CardBody = (
     <div
-      {...(isSelectModeAndCanSelect && !selected
-        ? {
-            role: "button",
-            tabIndex: 0,
-            "aria-label": translate(locale, "transfer.card.selectForTransfer"),
-            onClick: handleCardClick,
-            onKeyDown: handleCardKeyDown,
-          }
-        : {})}
       className={[
         "tw-group tw-relative",
         "tw-flex tw-flex-col tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-shadow-xl tw-transition-all tw-duration-300 hover:tw-border-white/20",
         getRingClasses(),
         getCursorClasses(),
-        isSelectModeAndCanSelect &&
-          !selected &&
-          "focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-300",
       ]
         .filter(Boolean)
         .join(" ")}
@@ -322,7 +315,10 @@ export default function UserPageCollectedCard({
           className={`tw-flex tw-justify-between tw-gap-x-2 ${hasMediaBadge ? "tw-items-center [&>h3]:tw-min-w-0 [&>h3]:tw-flex-1" : ""}`}
         >
           {mediaBadge}
-          <h3 className="tw-m-0 tw-line-clamp-1 tw-text-sm tw-font-semibold tw-leading-snug tw-text-iron-100 tw-transition-colors group-hover:tw-text-white group-data-[typography=collected]/collected-cards:tw-text-[15px] group-data-[typography=collected]/collected-cards:tw-leading-[19.25px]">
+          <h3
+            id={titleId}
+            className="tw-m-0 tw-line-clamp-1 tw-text-sm tw-font-semibold tw-leading-snug tw-text-iron-100 tw-transition-colors group-hover:tw-text-white group-data-[typography=collected]/collected-cards:tw-text-[15px] group-data-[typography=collected]/collected-cards:tw-leading-[19.25px]"
+          >
             {card.token_name}
           </h3>
           {showSeizedCount && (
@@ -331,7 +327,7 @@ export default function UserPageCollectedCard({
               {hasBalanceMismatch && (
                 <>
                   <span
-                    className="tw-cursor-help tw-text-primary-400"
+                    className="tw-relative tw-z-20 tw-cursor-help tw-text-primary-400"
                     data-tooltip-id={tooltipId}
                   >
                     *
@@ -349,7 +345,10 @@ export default function UserPageCollectedCard({
           )}
         </div>
 
-        <span className="tw-text-meta tw-font-normal tw-leading-[18px] tw-text-iron-500">
+        <span
+          id={numberId}
+          className="tw-text-meta tw-font-normal tw-leading-[18px] tw-text-iron-500"
+        >
           #{card.token_id}
         </span>
 

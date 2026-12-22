@@ -1,4 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { t } from "@/i18n/messages";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AuthContext } from "@/components/auth/Auth";
 import { SubmissionStatus } from "@/hooks/useWave";
@@ -95,6 +97,39 @@ describe("WaveLeaderboardEmptyState", () => {
     expect(screen.getByText("No curated drops yet")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Drop" }));
     expect(onCreateDrop).toHaveBeenCalled();
+  });
+
+  it("keeps the translated curation restriction and network link together", () => {
+    (useWave as jest.Mock).mockReturnValue({
+      isMemesWave: false,
+      isCurationWave: true,
+      participation: {
+        isEligible: false,
+        canSubmitNow: false,
+        hasReachedLimit: false,
+        status: SubmissionStatus.ACTIVE,
+      },
+    });
+    const view = renderWithAuth(
+      <WaveLeaderboardEmptyState wave={wave} onCreateDrop={jest.fn()} />
+    );
+    try {
+      act(() => saveLanguagePreference("de-DE"));
+      expect(
+        screen.getByText(
+          t("de-DE", "waveStreamControls.curationMinimumLevel", { level: "10" })
+        )
+      ).toBeVisible();
+      expect(
+        screen.getByRole("link", {
+          name: t("de-DE", "waveStreamControls.networkLevelsLink"),
+        })
+      ).toHaveAttribute("href", "https://6529.io/network/levels");
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    } finally {
+      view.unmount();
+      saveLanguagePreference(null);
+    }
   });
 
   it("shows Level 10 requirement message for curation waves when not eligible", () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-art-submission";
 import MediaTypeBadge from "@/components/drops/media/MediaTypeBadge";
 import ContentModerationDropActions from "@/components/content-moderation/ContentModerationDropActions";
 import ReportDropModal from "@/components/content-moderation/ReportDropModal";
@@ -178,11 +179,11 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
   const title =
     getNonEmptyText(drop.title) ??
     getMetadataValue(drop, "title") ??
-    "Artwork Title";
+    t(locale, "waves.artSubmission.card.fallbackTitle");
   const description =
     getNonEmptyText(firstPart?.content) ??
     getMetadataValue(drop, "description") ??
-    "This is an artwork submission for The Memes collection.";
+    t(locale, "waves.artSubmission.card.fallbackDescription");
 
   // Get artwork media URL if available
   const artworkMedia = firstPart?.media.at(0);

@@ -1,4 +1,5 @@
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import type { SupportedLocale } from "@/i18n/locales";
+import { formatNumber } from "@/i18n/format";
 
 interface ContributorData {
   readonly profile: {
@@ -12,23 +13,23 @@ interface ContributorData {
 export function buildRepAvatarItems(
   contributors: readonly ContributorData[],
   maxCount: number,
-  options?: { omitHref?: boolean }
+  options: { locale: SupportedLocale; omitHref?: boolean }
 ) {
   return contributors.slice(0, maxCount).map((c) => ({
     key: c.profile.handle ?? c.profile.primary_address,
     pfpUrl: c.profile.pfp ?? null,
-    ...(options?.omitHref
+    ...(options.omitHref
       ? {}
       : { href: `/${c.profile.handle ?? c.profile.primary_address}` }),
     ariaLabel: c.profile.handle ?? c.profile.primary_address,
-    fallback: c.profile.handle
-      ? c.profile.handle.charAt(0).toUpperCase()
-      : "?",
+    fallback: c.profile.handle ? c.profile.handle.charAt(0).toUpperCase() : "?",
     title: c.profile.handle ?? c.profile.primary_address,
     tooltipContent: (
       <span>
         {c.profile.handle ?? c.profile.primary_address} &middot;{" "}
-        {formatNumberWithCommas(c.contribution)}
+        {formatNumber(options.locale, c.contribution, {
+          maximumFractionDigits: 20,
+        })}
       </span>
     ),
   }));

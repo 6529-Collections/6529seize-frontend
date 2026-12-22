@@ -1,4 +1,7 @@
 {
+  "artBrowse.sorting.tokenId": "ID",
+  "artBrowse.gradient.rank": "Rank: {rank}",
+  "artBrowse.collectionSwitcherLabel": "Collection: {name}",
   "artBrowse.details.cardDetailsTitle": "Card details",
   "artBrowse.details.cardSectionName": "Card Details",
   "artBrowse.details.gradientRankLabel": "Gradient Rank",
@@ -49,6 +52,9 @@
   "artBrowse.metadata": "Metadata",
   "artBrowse.mintDate": "Mint Date",
   "artBrowse.mintInfoFetchError": "Error fetching mint information",
+  "artBrowse.standaloneMintLoading": "Loading",
+  "artBrowse.standaloneMintError": "Something went wrong",
+  "artBrowse.standaloneMintEmptyDetail": "We could not load the current mint. Try again later.",
   "artBrowse.mintPriceLabel": "Mint Price",
   "artBrowse.mintStats": "Mint Stats",
   "artBrowse.mintingApproachLabel": "Minting Approach",
@@ -63,6 +69,7 @@
   "artBrowse.retrievingMintInfo": "Retrieving Mint information",
   "artBrowse.selectedNftContract": "Selected NFT contract",
   "artBrowse.startTheShow": "LFG: Start the Show",
+  "artBrowse.lfgSlideAlt": "LFG Slide {number}",
   "artBrowse.statusLabel": "Status",
   "artBrowse.statusOwnsNft": "You own this NFT",
   "artBrowse.subscriptions": "Subscriptions",
@@ -86,5 +93,7 @@
   "artBrowse.transferCopies.one": "Transfer {count} copy",
   "artBrowse.transferCopies.few": "Transfer {count} copies",
   "artBrowse.transferCopies.many": "Transfer {count} copies",
-  "artBrowse.transferCopies.other": "Transfer {count} copies"
+  "artBrowse.transferCopies.other": "Transfer {count} copies",
+  "artBrowse.mint.cardPageTitle": "Mint #{tokenId} | {name} | {collection}",
+  "artBrowse.mint.pageTitle": "Mint | {collection}"
 }

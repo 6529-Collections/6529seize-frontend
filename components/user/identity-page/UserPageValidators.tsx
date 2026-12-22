@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import Image from "next/image";
 import type { ReactElement, ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -95,10 +96,11 @@ function ValidatorList({
   const valueColumn = "tw-pl-6 @sm:tw-pl-8";
   const shareColumn = `${valueColumn} tw-text-right @lg:tw-pl-0 @lg:tw-text-center`;
   const count = list.length;
-  const countKey =
-    count === 1
-      ? "identityPage.validators.count.one"
-      : "identityPage.validators.count.other";
+  const countKey = selectCountKey(locale, count, {
+    one: "identityPage.validators.count.one",
+    other: "identityPage.validators.count.other",
+    few: "identityPage.validators.count.few",
+  });
   return (
     <div className="tw-space-y-5 tw-@container">
       <div className="tw-grid tw-items-center tw-gap-4 @[15rem]:tw-grid-cols-[auto_minmax(0,1fr)] @sm:tw-gap-x-6">

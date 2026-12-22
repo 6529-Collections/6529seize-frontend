@@ -26,7 +26,7 @@ export const metadata: Metadata = getAppMetadata(
 
 export default function WorldTimeZonesPage() {
   return (
-    <main className={clsx(styles["main"], CONTENT_PAGE_MAIN_CLASS)}>
+    <div className={clsx(styles["main"], CONTENT_PAGE_MAIN_CLASS)}>
       <div
         className={clsx(
           CONTENT_PAGE_CONTAINER_CLASS,
@@ -35,6 +35,6 @@ export default function WorldTimeZonesPage() {
       >
         <WorldTimeZonesExplorer />
       </div>
-    </main>
+    </div>
   );
 }

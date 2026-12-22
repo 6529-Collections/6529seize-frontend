@@ -1,3 +1,4 @@
+import { formatActivityTime } from "@/components/latest-activity/formatActivityTime";
 import Pagination from "@/components/pagination/Pagination";
 import { getPillTabClasses } from "@/components/common/pillTabStyles";
 import BodyPortalTooltip from "@/components/utils/tooltip/BodyPortalTooltip";
@@ -8,7 +9,6 @@ import type { SubscriptionTopUp } from "@/generated/models/SubscriptionTopUp";
 import {
   areEqualAddresses,
   formatAddress,
-  getDateDisplay,
   getTransactionLink,
 } from "@/helpers/Helpers";
 import type { Page } from "@/helpers/Types";
@@ -22,7 +22,7 @@ import {
   type ReactNode,
 } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatInteger } from "@/i18n/format";
+import { formatInteger, formatNumber } from "@/i18n/format";
 import { t, tRich } from "@/i18n/messages";
 import { mainnet } from "wagmi/chains";
 import EthereumIcon from "../utils/icons/EthereumIcon";
@@ -273,7 +273,10 @@ function TopUpEntry(
       <div className="tw-grid tw-min-w-0 tw-grid-cols-[minmax(0,1fr)_auto] tw-items-center tw-gap-x-3 tw-gap-y-1 md:tw-grid-cols-[minmax(0,1fr)_auto_auto] md:tw-gap-x-4">
         <span className="tw-col-start-1 tw-row-start-1 tw-flex tw-items-center tw-gap-1.5 tw-whitespace-nowrap tw-text-sm tw-text-emerald-300 md:tw-text-[15px]">
           <b className="tw-font-semibold tw-tabular-nums">
-            + {props.topUp.amount}
+            +{" "}
+            {formatNumber(locale, props.topUp.amount, {
+              maximumFractionDigits: 18,
+            })}
           </b>
           <span className="tw-flex tw-h-4 tw-w-2.5 tw-shrink-0 tw-items-center tw-justify-center tw-text-iron-500">
             <EthereumIcon />
@@ -289,7 +292,11 @@ function TopUpEntry(
           })}
         </p>
         <span className="tw-col-start-2 tw-row-start-2 tw-whitespace-nowrap tw-text-xs tw-font-normal tw-tabular-nums tw-text-iron-500 md:tw-row-span-2 md:tw-row-start-1 md:tw-text-sm">
-          {getDateDisplay(new Date(props.topUp.transaction_date))}
+          {formatActivityTime(
+            locale,
+            new Date(props.topUp.transaction_date).getTime(),
+            "transaction"
+          )}
         </span>
         <div className="tw-col-start-2 tw-row-start-1 tw-justify-self-end md:tw-col-start-3 md:tw-row-span-2">
           <HistoryTransactionLink transaction={props.topUp.hash} />
@@ -304,6 +311,7 @@ function LogEntry(
     log: SubscriptionLog;
   }>
 ) {
+  const locale = useBrowserLocale();
   return (
     <div className={HISTORY_ENTRY_CLASS}>
       <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-2.5 md:tw-flex-row md:tw-items-center md:tw-justify-between md:tw-gap-4">
@@ -325,7 +333,11 @@ function LogEntry(
         </div>
         {props.log.created_at && (
           <span className="tw-whitespace-nowrap tw-pl-4 tw-text-xs tw-font-normal tw-tabular-nums tw-text-iron-500 md:tw-shrink-0 md:tw-pl-0 md:tw-text-sm">
-            {getDateDisplay(new Date(props.log.created_at))}
+            {formatActivityTime(
+              locale,
+              new Date(props.log.created_at).getTime(),
+              "transaction"
+            )}
           </span>
         )}
       </div>
@@ -410,7 +422,11 @@ function RedeemedEntry(
                   key="balance"
                   className="tw-whitespace-nowrap tw-font-medium tw-text-iron-100"
                 >
-                  {props.redeem.balance_after} ETH
+                  {t(locale, "theMemes.detail.activity.volume.ethValue", {
+                    value: formatNumber(locale, props.redeem.balance_after, {
+                      maximumFractionDigits: 18,
+                    }),
+                  })}
                 </span>
               ),
             })}
@@ -418,7 +434,11 @@ function RedeemedEntry(
         </div>
         {transactionDate && (
           <span className="tw-col-start-2 tw-row-start-2 tw-whitespace-nowrap tw-text-xs tw-font-normal tw-tabular-nums tw-text-iron-500 md:tw-row-span-2 md:tw-row-start-1 md:tw-text-sm">
-            {getDateDisplay(new Date(transactionDate))}
+            {formatActivityTime(
+              locale,
+              new Date(transactionDate).getTime(),
+              "transaction"
+            )}
           </span>
         )}
         <div className="tw-col-start-2 tw-row-start-1 tw-justify-self-end md:tw-col-start-3 md:tw-row-span-2">

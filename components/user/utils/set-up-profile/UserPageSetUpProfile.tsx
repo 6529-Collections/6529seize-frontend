@@ -196,8 +196,7 @@ export default function UserPageSetUpProfile({
                   onSelect={setPrimaryWallet}
                 />
                 <FieldHelper>
-                  This wallet is shown as your main profile wallet and can be
-                  changed later.
+                  {t(locale, "profileDisplay.settings.mainWalletHint")}
                 </FieldHelper>
               </div>
             )}

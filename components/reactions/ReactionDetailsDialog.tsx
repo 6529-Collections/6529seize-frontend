@@ -3,6 +3,7 @@
 import type { SupportedLocale } from "@/i18n/locales";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import { formatInteger } from "@/i18n/format";
 import "@/i18n/namespaces/wave-drop-controls";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
@@ -59,7 +60,7 @@ function ReactionDetailsContent({
     reactions.find(({ reaction }) => reaction === selection) ?? reactions[0];
 
   return (
-    <div className="tw-flex tw-h-[50vh] tw-max-h-[400px]">
+    <div lang={locale} className="tw-flex tw-h-[50vh] tw-max-h-[400px]">
       <ReactionsSidebar
         reactions={reactions}
         selectedReaction={selected?.reaction ?? ""}
@@ -114,6 +115,7 @@ function ReactionButton({
   readonly isSelected: boolean;
   readonly onClick: () => void;
 }) {
+  const locale = useBrowserLocale();
   return (
     <button
       type="button"
@@ -129,7 +131,9 @@ function ReactionButton({
       <div className="tw-flex tw-size-6 tw-items-center tw-justify-center">
         {emoji}
       </div>
-      <span className="tw-text-sm tw-font-medium">{count}</span>
+      <span className="tw-[overflow-wrap:anywhere] tw-min-w-0 tw-text-sm tw-font-medium">
+        {formatInteger(locale, count)}
+      </span>
     </button>
   );
 }
@@ -145,9 +149,9 @@ function ProfilesList({
 }) {
   if (isLoading && profiles.length === 0) {
     return (
-      <div className="tw-flex-1 tw-overflow-y-auto tw-px-4 tw-py-3 tw-text-sm tw-text-iron-400">
+      <output className="tw-[overflow-wrap:anywhere] tw-min-w-0 tw-flex-1 tw-overflow-y-auto tw-px-4 tw-py-3 tw-text-sm tw-text-iron-400">
         {t(locale, "waves.dropControls.dropReactions.loadingReactionsStatus")}
-      </div>
+      </output>
     );
   }
 
@@ -200,7 +204,7 @@ function ProfileItem({ profile }: { readonly profile: ReactionParticipant }) {
       <Link
         href={profileLink}
         prefetch={false}
-        className="tw--mx-2 tw-rounded-lg tw-px-2 tw-no-underline tw-transition-colors hover:tw-bg-iron-800"
+        className="tw--mx-2 tw-rounded-lg tw-px-2 tw-no-underline tw-transition-colors hover:tw-bg-iron-800 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-300 motion-reduce:tw-transition-none"
       >
         {content}
       </Link>

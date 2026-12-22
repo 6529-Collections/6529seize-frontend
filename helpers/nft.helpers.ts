@@ -7,7 +7,8 @@ import {
 import type { BaseNFT, NFTLite } from "@/entities/INFT";
 import { getResolvedAnimationSrc } from "@/components/nft-image/utils/animation-source";
 import { getResolvedImageSrc } from "@/components/nft-image/utils/image-source";
-import { numberWithCommas } from "./Helpers";
+import { formatDecimalString } from "@/i18n/format";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 
 interface NFTMediaDetails {
   readonly format?: string | null | undefined;
@@ -94,7 +95,8 @@ const isValidDimension = (
 };
 
 const getMediaDimensions = (
-  details: NFTMediaDetails | null | undefined
+  details: NFTMediaDetails | null | undefined,
+  locale: SupportedLocale
 ): string | null => {
   const width = details?.width;
   const height = details?.height;
@@ -103,7 +105,7 @@ const getMediaDimensions = (
     return null;
   }
 
-  return `${numberWithCommas(width)} x ${numberWithCommas(height)}`;
+  return `${formatDecimalString(locale, width.toString())} x ${formatDecimalString(locale, height.toString())}`;
 };
 
 export function getAnimationFileTypeFromMetadata(
@@ -119,15 +121,23 @@ export function getImageFileTypeFromMetadata(
 }
 
 export function getAnimationDimensionsFromMetadata(
-  metadata: NFTMediaMetadata
+  metadata: NFTMediaMetadata,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): string | null {
-  return getMediaDimensions(parseMediaMetadata(metadata)?.animation_details);
+  return getMediaDimensions(
+    parseMediaMetadata(metadata)?.animation_details,
+    locale
+  );
 }
 
 export function getImageDimensionsFromMetadata(
-  metadata: NFTMediaMetadata
+  metadata: NFTMediaMetadata,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ): string | null {
-  return getMediaDimensions(parseMediaMetadata(metadata)?.image_details);
+  return getMediaDimensions(
+    parseMediaMetadata(metadata)?.image_details,
+    locale
+  );
 }
 
 export function getFileTypeFromMetadata(metadata: NFTMediaMetadata) {
@@ -226,10 +236,13 @@ export function getNftMimeType(
   return null;
 }
 
-export function getDimensionsFromMetadata(metadata: NFTMediaMetadata) {
+export function getDimensionsFromMetadata(
+  metadata: NFTMediaMetadata,
+  locale: SupportedLocale = DEFAULT_LOCALE
+) {
   return (
-    getAnimationDimensionsFromMetadata(metadata) ??
-    getImageDimensionsFromMetadata(metadata)
+    getAnimationDimensionsFromMetadata(metadata, locale) ??
+    getImageDimensionsFromMetadata(metadata, locale)
   );
 }
 

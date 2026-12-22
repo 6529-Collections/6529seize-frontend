@@ -1,4 +1,14 @@
 {
+  "networkBrowse.techReport.back": "Back to Tech",
+  "networkBrowse.techReport.contents": "In This Report",
+  "networkBrowse.techReport.navigation": "Report repositories",
+  "networkBrowse.techReport.source": "The source reports are preserved below and grouped by repository.",
+  "networkBrowse.techReport.view": "View repository",
+  "networkBrowse.tools.closestBlock": "{block} is the closest predicted block to {date}",
+  "networkBrowse.tools.consolidationMapping": "The Consolidation Mapping tool allows anyone to easily upload a CSV file with addresses and balances to receive consolidated addresses in return (from the NFTDelegation contract).",
+  "networkBrowse.tools.delegationMapping": "The Delegation Mapping tool allows anyone to easily upload a CSV file with addresses to receive delegated addresses in return (from the NFTDelegation contract).",
+  "networkBrowse.mintMetrics.recent.one": "Last {count} Mint",
+  "networkBrowse.mintMetrics.recent.other": "Last {count} Mints",
   "networkBrowse.leaderboard.noResults": "No results found. Change filters and try again.",
   "networkBrowse.leaderboard.scrollLeft": "Scroll table left",
   "networkBrowse.leaderboard.scrollRight": "Scroll table right",
@@ -59,6 +69,7 @@
   "networkBrowse.overview": "Overview",
   "networkBrowse.previousDayPeriod": "prev day",
   "networkBrowse.previousWeekPeriod": "prev week",
+  "networkBrowse.metricComparison": "vs {value} {period}",
   "networkBrowse.primaryPurchases": "Primary Purchases",
   "networkBrowse.sales": "Sales",
   "networkBrowse.secondaryPurchases": "Secondary Purchases",
@@ -101,5 +112,6 @@
   "networkBrowse.leaderboard.unboosted": "Unboosted",
   "networkBrowse.leaderboard.value": "Value",
   "networkBrowse.leaderboard.vsNetwork": "vs Network",
-  "networkBrowse.members.tdhRate": "TDH Rate: {rate}"
+  "networkBrowse.members.tdhRate": "TDH Rate: {rate}",
+  "networkBrowse.collectionReportTitle": "{report} - {collection}"
 }

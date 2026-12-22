@@ -40,9 +40,9 @@ export const getMintTitle = (
 export default async function TheMemesMintPage() {
   const nft = await getLatestMeme();
   return (
-    <main className={styles["main"]}>
+    <div className={styles["main"]}>
       <TheMemesMint nft={nft} />
-    </main>
+    </div>
   );
 }
 

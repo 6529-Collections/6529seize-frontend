@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/profile-display";
 
 import { Spinner } from "@/components/dotLoader/DotLoader";
 import Button from "@/components/utils/button/Button";
@@ -62,10 +63,12 @@ function CreateProfileCurationButton({
   );
 }
 
-function renderNotOwnProfileState(variant: WavePickerVariant) {
-  const title = "No featured wave yet";
-  const message =
-    "This profile hasn't selected a featured wave for Curation yet.";
+function renderNotOwnProfileState(
+  variant: WavePickerVariant,
+  locale: SupportedLocale
+) {
+  const title = t(locale, "profileDisplay.settings.noFeaturedWave");
+  const message = t(locale, "profileDisplay.settings.noFeaturedWaveDetails");
 
   if (variant === "panel") {
     return <CurationEmptyPanel title={title} message={message} />;
@@ -78,9 +81,8 @@ function renderNotOwnProfileState(variant: WavePickerVariant) {
   );
 }
 
-function renderProxyMode(variant: WavePickerVariant) {
-  const message =
-    "Switch out of proxy mode to change the featured wave shown in Curation.";
+function renderProxyMode(variant: WavePickerVariant, locale: SupportedLocale) {
+  const message = t(locale, "profileDisplay.settings.exitProxyModeDetails");
 
   if (variant === DROPDOWN_VARIANT) {
     return (
@@ -104,7 +106,12 @@ function renderProxyMode(variant: WavePickerVariant) {
     );
   }
 
-  return <InfoPanel title="Switch out of proxy mode" message={message} />;
+  return (
+    <InfoPanel
+      title={t(locale, "profileDisplay.settings.exitProxyMode")}
+      message={message}
+    />
+  );
 }
 
 function renderMissingProfileState(
@@ -186,7 +193,11 @@ function renderLoadingState(
     );
   }
 
-  return <LoadingPanel label="Loading your waves..." />;
+  return (
+    <LoadingPanel
+      label={t(locale, "profileDisplay.settings.loadingYourWaves")}
+    />
+  );
 }
 
 function renderErrorState({
@@ -206,8 +217,7 @@ function renderErrorState({
             {t(locale, "waves.unableToLoad")}
           </p>
           <p className="tw-mb-0 tw-text-meta tw-font-normal tw-text-iron-500">
-            There was a temporary problem loading the waves you can use for your
-            profile.
+            {t(locale, "profileDisplay.settings.wavesLoadError")}
           </p>
           <RetryButton isLoading={false} onClick={onRetry} />
         </div>
@@ -222,8 +232,7 @@ function renderErrorState({
           {t(locale, "waves.unableToLoad")}
         </p>
         <p className="tw-mb-0 tw-text-meta tw-font-normal tw-text-iron-500">
-          There was a temporary problem loading the waves you can use for your
-          profile.
+          {t(locale, "profileDisplay.settings.wavesLoadError")}
         </p>
         <RetryButton isLoading={false} onClick={onRetry} />
       </div>
@@ -233,7 +242,7 @@ function renderErrorState({
   return (
     <InfoPanel
       title={t(locale, "waves.unableToLoad")}
-      message="There was a temporary problem loading the waves you can use for your profile."
+      message={t(locale, "profileDisplay.settings.wavesLoadError")}
       actions={<RetryButton isLoading={false} onClick={onRetry} />}
     />
   );
@@ -325,9 +334,9 @@ export default function UserPageProfileWavePickerNonReady({
   const locale = useBrowserLocale();
   switch (state.kind) {
     case "not_own_profile":
-      return renderNotOwnProfileState(variant);
+      return renderNotOwnProfileState(variant, locale);
     case "proxy_mode":
-      return renderProxyMode(variant);
+      return renderProxyMode(variant, locale);
     case "missing_profile":
       return renderMissingProfileState(variant, profileHref, locale);
     case "loading":

@@ -2,8 +2,8 @@ import { ReviewbotUsageLoading } from "@/components/reviewbot-usage/ReviewbotUsa
 
 export default function Loading() {
   return (
-    <main className="tw-min-h-screen">
+    <div className="tw-min-h-screen">
       <ReviewbotUsageLoading />
-    </main>
+    </div>
   );
 }

@@ -8,7 +8,8 @@ import Link from "next/link";
 import Image from "next/image";
 import type { DropContentPresentation } from "@/components/waves/drops/dropContentPresentation";
 import { CICType } from "@/entities/IProfile";
-import { cicToType, formatNumberWithCommas } from "@/helpers/Helpers";
+import { cicToType } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
 import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { WaveSmallLeaderboardItemContent } from "./WaveSmallLeaderboardItemContent";
@@ -184,7 +185,7 @@ export const WaveSmallLeaderboardDefaultDrop: React.FC<
                   ></path>
                 </svg>
                 <span className="tw-text-xs tw-font-medium tw-text-iron-400">
-                  {formatNumberWithCommas(drop.rating)}
+                  {formatVoteNumber(locale, drop.rating)}
                 </span>
                 <DropVoteProgressing
                   current={drop.rating}

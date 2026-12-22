@@ -41,7 +41,7 @@ import { useWaveInformation } from "@/contexts/WaveInformationContext";
 import TranslationNotice from "@/components/i18n/DeferredTranslationNotice";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { MessageLocale } from "@/i18n/locales";
-import { getMessageLocale, t } from "@/i18n/messages";
+import { getMessageLocale, t, type MessageKey } from "@/i18n/messages";
 import { getDirectMessageProfileHref } from "@/helpers/waves/direct-message-profile.helpers";
 import {
   getProfileCollectedReturnContext,
@@ -79,11 +79,11 @@ import {
   returnsToProfileWavesFeed,
 } from "@/helpers/waves/profile-feed-navigation";
 
-const COLLECTION_TITLES: Record<string, string> = {
-  "the-memes": "The Memes",
-  "6529-gradient": "6529 Gradient",
-  "meme-lab": "Meme Lab",
-  nextgen: "NextGen",
+const COLLECTION_TITLES: Readonly<Partial<Record<string, MessageKey>>> = {
+  "the-memes": "navigation.nfts.theMemes",
+  "6529-gradient": "navigation.nfts.gradient",
+  "meme-lab": "navigation.nfts.memeLab",
+  nextgen: "navigation.nfts.nextGen",
 };
 
 interface HeaderConnectedAccount {
@@ -111,21 +111,33 @@ const sliceString = (str: string, length: number): string => {
 
 const getCollectionTitle = (
   basePath: string,
-  pageTitle: string
+  pageTitle: string,
+  locale: MessageLocale
 ): string | null => {
-  const prefix = COLLECTION_TITLES[basePath];
+  const prefix = Object.hasOwn(COLLECTION_TITLES, basePath)
+    ? COLLECTION_TITLES[basePath]
+    : undefined;
   if (prefix && !Number.isNaN(Number(pageTitle))) {
-    return `${prefix} #${pageTitle}`;
+    return t(locale, "interface.headerCollectionToken", {
+      collection: t(locale, prefix),
+      tokenId: pageTitle,
+    });
   }
   return null;
 };
 
-const getRememesTitle = (pathSegments: string[]): string | null => {
+const getRememesTitle = (
+  pathSegments: string[],
+  locale: MessageLocale
+): string | null => {
   if (pathSegments[0] !== "rememes") return null;
   const contract = pathSegments[1];
   const tokenId = pathSegments[2];
   if (contract && tokenId) {
-    return `Rememes ${formatAddress(contract)} #${sliceString(tokenId, 10)}`;
+    return t(locale, "interface.headerRememeToken", {
+      contract: formatAddress(contract),
+      tokenId: sliceString(tokenId, 10),
+    });
   }
   return null;
 };
@@ -188,10 +200,10 @@ const getHeaderTitle = ({
     return wave?.name;
   }
 
-  const collectionTitle = getCollectionTitle(basePath, pageTitle);
+  const collectionTitle = getCollectionTitle(basePath, pageTitle, locale);
   if (collectionTitle) return collectionTitle;
 
-  const rememesTitle = getRememesTitle(pathSegments);
+  const rememesTitle = getRememesTitle(pathSegments, locale);
   if (rememesTitle) return rememesTitle;
 
   const dropForgeTitle = getDropForgeTitle(pathSegments, locale);
@@ -533,7 +545,8 @@ export default function AppHeader() {
       >
         <Image
           src={menuAvatarSrc}
-          alt="pfp"
+          alt={t(locale, "interface.profilePicture")}
+          lang={getMessageLocale(locale, "interface.profilePicture")}
           width={40}
           height={40}
           className={`tw-h-full tw-w-full tw-bg-iron-900 ${

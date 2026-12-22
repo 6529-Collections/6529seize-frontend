@@ -410,6 +410,42 @@ test.describe("The Memes Page @smoke @medium @large", () => {
   });
 });
 
+test("slideshow controls stay reachable by keyboard and return focus @smoke", async ({
+  page,
+}) => {
+  await page.route(
+    /\/nfts\/0x33fd426905f149f8376e227d0c9d3340aad17af1\/media(?:\?|$)/i,
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      await route.fulfill({ json: [{ image: "/6529.png", animation: "" }] });
+    }
+  );
+  await page.goto("/the-memes", { waitUntil: "domcontentloaded" });
+  await waitForRouteReady(page);
+  const name = "LFG: Start the Show";
+  const start = page.getByRole("button", { name, exact: true });
+  await start.focus();
+  await start.press("Enter");
+  const viewer = page.getByRole("dialog", { name, exact: true });
+  const close = viewer.getByRole("button", { name: "Close", exact: true });
+  await expect(close).toBeFocused();
+  const pause = viewer.getByRole("button", {
+    name: "Pause slideshow",
+    exact: true,
+  });
+  await expect(pause).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(pause).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(
+    viewer.getByRole("button", { name: "Play slideshow", exact: true })
+  ).toBeFocused();
+  await expectNoHorizontalOverflow(page);
+  await page.keyboard.press("Escape");
+  await expect(viewer).toBeHidden();
+  await expect(start).toBeFocused();
+});
+
 test("a valid distribution has its heading in the initial HTML @smoke", async ({
   page,
 }) => {

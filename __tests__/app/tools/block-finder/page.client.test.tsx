@@ -2,6 +2,11 @@ import BlockFinderClient from "@/app/tools/block-finder/page.client";
 import * as blockFinderHelpers from "@/helpers/block-finder.helpers";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
+let mockLocale = "en-US";
+jest.mock("@/hooks/useBrowserLocale", () => ({
+  useBrowserLocale: () => mockLocale,
+}));
+
 const mockSetToast = jest.fn();
 const mockSetTitle = jest.fn();
 
@@ -61,7 +66,8 @@ jest.mock("@/components/block-picker/BlockPickerTimeWindowSelect", () => ({
       <select
         data-testid="timewindow-select"
         value={props.timeWindow}
-        onChange={(e) => props.setTimeWindow(e.target.value)}>
+        onChange={(e) => props.setTimeWindow(e.target.value)}
+      >
         <option value="NONE">NONE</option>
         <option value="ONE_MINUTE">ONE_MINUTE</option>
       </select>
@@ -91,7 +97,8 @@ jest.mock("@/components/utils/button/PrimaryButton", () => ({
       <button
         data-testid="submit-btn"
         onClick={props.onClicked}
-        disabled={props.disabled}>
+        disabled={props.disabled}
+      >
         {props.children ?? "Submit"}
       </button>
     );
@@ -141,6 +148,7 @@ describe("tools/block-finder/page.client.tsx (client)", () => {
     jest.useFakeTimers().setSystemTime(new Date("2025-09-26T12:00:00+03:00"));
     mockSetToast.mockReset();
     mockSetTitle.mockReset();
+    mockLocale = "en-US";
     global.fetch = jest.fn();
   });
 
@@ -151,6 +159,13 @@ describe("tools/block-finder/page.client.tsx (client)", () => {
   it("sets the page title via TitleContext on mount", () => {
     render(<BlockFinderClient />);
     expect(mockSetTitle).toHaveBeenCalledWith("Block Finder | Tools");
+  });
+
+  it("updates the title when the interface language changes", () => {
+    const { rerender } = render(<BlockFinderClient />);
+    mockLocale = "fr-FR";
+    rerender(<BlockFinderClient />);
+    expect(mockSetTitle).toHaveBeenLastCalledWith("Recherche de bloc | Outils");
   });
 
   it("blocks submission when timeWindow != NONE and no block includes provided", async () => {

@@ -1,6 +1,7 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-art-submission";
+import "@/i18n/namespaces/drop-media";
 import React from "react";
 import type { VideoFallbackPreviewProps } from "../reducers/types";
 import {
@@ -28,6 +29,7 @@ const VideoFallbackPreview: React.FC<VideoFallbackPreviewProps> = ({
       <div className="tw-flex tw-flex-col tw-items-center tw-justify-center tw-w-full tw-h-full">
         <div className="tw-mb-4 tw-text-iron-400">
           <svg
+            aria-hidden="true"
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 24 24"
             fill="currentColor"
@@ -52,16 +54,16 @@ const VideoFallbackPreview: React.FC<VideoFallbackPreviewProps> = ({
 
         <div className="tw-flex tw-gap-2 tw-mb-3">
           <span className="tw-text-xs tw-font-mono tw-bg-iron-800 tw-px-2 tw-py-1 tw-rounded">
-            {getFileExtension(file)}
+            {getFileExtension(file, t(locale, "dropMedia.format.unknown"))}
           </span>
           <span className="tw-text-xs tw-bg-iron-800 tw-px-2 tw-py-1 tw-rounded">
-            {formatFileSize(file.size)}
+            {formatFileSize(file.size, locale)}
           </span>
         </div>
 
         <div className="tw-text-center tw-text-iron-400 tw-text-sm tw-px-4 tw-mt-4">
           <p className="tw-mb-2">
-            {errorMessage ?? getBrowserSpecificMessage(file)}
+            {errorMessage ?? getBrowserSpecificMessage(file, locale)}
           </p>
           <p className="tw-text-amber-400 tw-text-xs tw-mt-1">
             {t(locale, "waves.artSubmission.upload.willStillSucceed")}

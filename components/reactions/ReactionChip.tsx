@@ -27,6 +27,7 @@ interface ReactionChipProps {
   readonly profiles: readonly ReactionParticipant[];
   readonly isDetailsLoading?: boolean;
   readonly tooltipEmoji?: ReactNode;
+  readonly tooltipContent?: ReactNode;
   readonly label?: string;
   readonly className: string;
   readonly children: ReactNode;
@@ -45,6 +46,7 @@ export default function ReactionChip({
   profiles,
   isDetailsLoading = false,
   tooltipEmoji,
+  tooltipContent,
   label,
   className,
   children,
@@ -89,7 +91,15 @@ export default function ReactionChip({
           if (canReact) void onToggle();
         }}
         onKeyDown={(event) => {
-          if (event.key !== "ArrowDown" || !canInspect) return;
+          if (
+            event.key !== "ArrowDown" ||
+            !canInspect ||
+            event.ctrlKey ||
+            event.altKey ||
+            event.metaKey ||
+            event.shiftKey
+          )
+            return;
           event.preventDefault();
           event.stopPropagation();
           onOpenDetails();
@@ -129,14 +139,16 @@ export default function ReactionChip({
           style={{ ...TOOLTIP_STYLES, zIndex: 999, pointerEvents: "auto" }}
           globalCloseEvents={{ escape: true, scroll: true, resize: true }}
         >
-          <div className="tw-flex tw-items-center tw-gap-2">
+          <div className="tw-[overflow-wrap:anywhere] tw-flex tw-items-center tw-gap-2 tw-whitespace-normal">
             {tooltipEmoji}
-            <ReactionPreview
-              count={count}
-              profiles={profiles}
-              isLoading={isDetailsLoading}
-              onOpenDetails={onOpenDetails}
-            />
+            {tooltipContent ?? (
+              <ReactionPreview
+                count={count}
+                profiles={profiles}
+                isLoading={isDetailsLoading}
+                onOpenDetails={onOpenDetails}
+              />
+            )}
           </div>
         </BodyPortalTooltip>
       )}

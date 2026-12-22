@@ -29,9 +29,9 @@ jest.mock("next/link", () => ({
 
 jest.mock("next/image", () => ({
   __esModule: true,
-  default: ({ unoptimized, ...props }: any) => {
+  default: ({ src, alt }: { src: string; alt: string }) => {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img {...props} alt="SummerGlasses" />;
+    return <img src={src} alt={alt} />;
   },
 }));
 
@@ -51,8 +51,9 @@ describe("NotFound", () => {
     ).toBeInTheDocument();
 
     // Images render
-    expect(screen.getByAltText("SummerGlasses")).toBeInTheDocument();
-    expect(screen.getByAltText("sgt_flushed")).toBeInTheDocument();
+    expect(
+      screen.getAllByAltText("").map((img) => img.getAttribute("src"))
+    ).toEqual(["/SummerGlasses.svg", "/emojis/sgt_flushed.webp"]);
   });
 
   it("describes the missing profile or page only once", () => {

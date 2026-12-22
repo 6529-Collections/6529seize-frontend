@@ -19,10 +19,11 @@ import AboutCookiePolicy from "@/components/about/AboutCookiePolicy";
 import AboutCopyright from "@/components/about/AboutCopyright";
 import DisputeResolutionPage from "@/app/dispute-resolution/page.client";
 import AboutLicense from "@/components/about/AboutLicense";
-it("keeps the verbatim policy file limited to the five published clauses", () => {
+it("keeps the verbatim policy file limited to the six published clauses", () => {
   expect(Object.keys(originalClauses).sort()).toEqual([
     "legal.cookies.performance.description",
     "legal.dispute.intro.clause2",
+    "legal.eula.houseRules2.p3",
     "legal.privacy.use.clause5",
     "legal.terms.externalPlatforms.clause2",
     "legal.terms.release.clause2",

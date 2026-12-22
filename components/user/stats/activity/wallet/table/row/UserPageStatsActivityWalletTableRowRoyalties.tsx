@@ -1,5 +1,5 @@
 import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatNumber } from "@/i18n/format";
 import { buildTooltipId, TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { useId } from "react";
@@ -65,8 +65,12 @@ export default function UserPageStatsActivityWalletTableRowRoyalties({
     getWalletActivityMessage(
       "user.collected.stats.walletActivity.royaltiesValue",
       {
-        amount: formatNumberWithCommas(+royalties.toFixed(7)),
-        percentage: formatNumberWithCommas(+(percentage * 100).toFixed(3)),
+        amount: formatNumber(locale, +royalties.toFixed(7), {
+          maximumFractionDigits: 7,
+        }),
+        percentage: formatNumber(locale, +(percentage * 100).toFixed(3), {
+          maximumFractionDigits: 3,
+        }),
       },
       locale
     );

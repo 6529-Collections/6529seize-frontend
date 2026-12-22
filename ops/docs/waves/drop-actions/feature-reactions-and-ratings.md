@@ -30,10 +30,10 @@ rolls back if the request fails.
   Escape, or clicking dismisses them. Touch uses the drop action menu.
 - Use `Add Reaction` / `Update Reaction` to open the emoji picker.
 - Click or tap a reaction chip to toggle that same reaction.
-- Open reaction details from:
-  - desktop tooltip overflow (**+N more**)
-  - Down Arrow on a focused reaction chip
-  - long press on a reaction chip on touch devices
+- To see who reacted, open **Reactions** without changing your reaction.
+  - With a keyboard, focus an enabled reaction chip and press `Down Arrow`.
+  - With a mouse, hover over a chip and select `+N more` if it appears.
+  - On a touchscreen, press and hold a chip.
 - When rating is visible, set value with `+` / `-` and submit with clap.
 
 ## User Journey

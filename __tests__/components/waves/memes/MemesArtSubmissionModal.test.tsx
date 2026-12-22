@@ -222,6 +222,14 @@ describe("MemesArtSubmissionModal", () => {
       />
     );
     expect(screen.queryByTestId("container")).not.toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", {
+      name: "Resubmit Work to The Memes",
+    });
+    expect(
+      within(dialog).getByRole("heading", {
+        name: "Resubmit Work to The Memes",
+      })
+    ).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(
       "Loading the saved submission…"
     );
@@ -363,12 +371,12 @@ describe("MemesArtSubmissionModal", () => {
     expect(
       screen.getByRole("dialog", { name: "Submit Work to The Memes" })
     ).toHaveClass("tw-z-[1020]");
-    expect(
-      within(screen.getByTestId("memes-art-submission-modal-panel")).getByRole(
-        "heading",
-        { level: 2, name: "Submit Work to The Memes" }
-      )
-    ).toBeInTheDocument();
+    const panel = screen.getByTestId("memes-art-submission-modal-panel");
+    const heading = within(panel).getByRole("heading", {
+      name: "Submit Work to The Memes",
+    });
+    expect(heading).toBeVisible();
+    expect(heading).not.toHaveClass("tw-sr-only");
   });
 
   it("uses keyboard-aware mobile viewport height constraints", () => {

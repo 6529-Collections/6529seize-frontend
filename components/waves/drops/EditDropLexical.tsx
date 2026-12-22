@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/wave-stream-controls";
 import "@/i18n/namespaces/wave-creation-settings";
 
 import {
@@ -70,7 +71,7 @@ import type { ApiDropMentionedUser } from "@/generated/models/ApiDropMentionedUs
 import type { ApiMentionedWave } from "@/generated/models/ApiMentionedWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import CreateDropEmojiPicker from "../CreateDropEmojiPicker";
 import {
   addBlankLinePlaceholders,
@@ -388,6 +389,13 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
   const { isApp, isMobileDevice } = useDeviceInfo();
   const locale = useBrowserLocale();
   const isMobileOrApp = isMobileDevice || isApp;
+  const shortcut = (
+    key:
+      | "waveStreamControls.remaining.escapeTo"
+      | "waveStreamControls.remaining.enterTo",
+    action: React.ReactElement
+  ) =>
+    isMobileDevice ? action : tRich<React.ReactNode>(locale, key, { action });
   const normalizedInitialContent = useMemo(
     () => normalizeDropMarkdown(initialContent),
     [initialContent]
@@ -612,26 +620,35 @@ const EditDropLexical: React.FC<EditDropLexicalProps> = ({
 
       {!isApp && (
         <div className="tw-mt-1 tw-flex tw-items-center tw-text-xs tw-text-iron-400">
-          {!isMobileDevice && <>escape to </>}
-          <button
-            onClick={onCancel}
-            className="tw-cursor-pointer tw-rounded-md tw-border-0 tw-bg-transparent tw-px-[3px] tw-font-medium tw-text-primary-400 tw-transition focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 desktop-hover:hover:tw-underline"
-          >
-            {t(locale, "waveCreationSettings.cancelAction")}
-          </button>{" "}
-          {isMobileDevice ? "• " : "• enter to "}
-          <button
-            onClick={handleSave}
-            disabled={isSaveBlockedByLinks || isSaving}
-            title={isSaveBlockedByLinks ? linkRestrictionMessage : undefined}
-            className={`tw-rounded-md tw-border-0 tw-bg-transparent tw-px-[3px] tw-font-medium tw-text-primary-400 tw-transition focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 ${
-              isSaveBlockedByLinks || isSaving
-                ? "tw-cursor-not-allowed tw-opacity-50"
-                : "tw-cursor-pointer desktop-hover:hover:tw-underline"
-            }`}
-          >
-            {t(locale, "waveCreationSettings.saveAction")}
-          </button>
+          {shortcut(
+            "waveStreamControls.remaining.escapeTo",
+            <button
+              key="cancel"
+              type="button"
+              onClick={onCancel}
+              className="tw-cursor-pointer tw-rounded-md tw-border-0 tw-bg-transparent tw-px-[3px] tw-font-medium tw-text-primary-400 tw-transition focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 desktop-hover:hover:tw-underline"
+            >
+              {t(locale, "waveCreationSettings.cancelAction")}
+            </button>
+          )}
+          {" • "}
+          {shortcut(
+            "waveStreamControls.remaining.enterTo",
+            <button
+              key="save"
+              type="button"
+              onClick={handleSave}
+              disabled={isSaveBlockedByLinks || isSaving}
+              title={isSaveBlockedByLinks ? linkRestrictionMessage : undefined}
+              className={`tw-rounded-md tw-border-0 tw-bg-transparent tw-px-[3px] tw-font-medium tw-text-primary-400 tw-transition focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 ${
+                isSaveBlockedByLinks || isSaving
+                  ? "tw-cursor-not-allowed tw-opacity-50"
+                  : "tw-cursor-pointer desktop-hover:hover:tw-underline"
+              }`}
+            >
+              {t(locale, "waveCreationSettings.saveAction")}
+            </button>
+          )}
         </div>
       )}
 

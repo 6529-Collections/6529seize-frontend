@@ -74,13 +74,14 @@ export default async function MuseumNetworkLayout({
       {/*
         Narrow screens: the name on one row, the navigation under it (two
         rows on a phone), ending in Search, so the page has one search control
-        beside the site's own. From lg up: one row with the search box open.
+        beside the site's own. From lg up the search box stays open. It moves
+        below the links when larger type leaves too little room beside them.
       */}
       <header className="tw-relative tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800">
         <div
-          className={`${PAGE_COLUMN} tw-grid tw-grid-cols-1 tw-items-center tw-gap-x-4 tw-py-1 lg:tw-flex lg:tw-justify-between lg:tw-gap-8 lg:tw-py-5`}
+          className={`${PAGE_COLUMN} tw-grid tw-grid-cols-1 tw-items-center tw-gap-x-4 tw-py-1 lg:tw-flex lg:tw-flex-wrap lg:tw-gap-x-8 lg:tw-gap-y-3 lg:tw-py-5`}
         >
-          <div className="tw-contents lg:tw-flex lg:tw-min-w-0 lg:tw-items-center lg:tw-gap-8">
+          <div className="tw-contents lg:tw-flex lg:tw-min-w-0 lg:tw-grow lg:tw-basis-96 lg:tw-flex-wrap lg:tw-items-center lg:tw-gap-x-8">
             <Link
               href={museumRoutes.home}
               prefetch={false}
@@ -88,9 +89,9 @@ export default async function MuseumNetworkLayout({
             >
               {t(DEFAULT_LOCALE, "museum.catalogue.shell.name")}
             </Link>
-            <MuseumNav className="tw-row-start-2 lg:tw-row-auto" />
+            <MuseumNav className="tw-row-start-2 lg:tw-row-auto lg:tw-grow lg:tw-basis-32" />
           </div>
-          <div className="tw-hidden lg:tw-flex">
+          <div className="tw-hidden lg:tw-ml-auto lg:tw-flex lg:tw-max-w-full">
             <SearchBox id="museum-search-header" />
           </div>
         </div>

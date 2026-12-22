@@ -16,11 +16,13 @@ import { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
 import CreateDrop from "@/components/waves/CreateDrop";
 import { DropMode } from "@/components/waves/dropComposer.types";
+import { createMockAuthContext } from "@/__tests__/utils/testContexts";
 import { AuthContext } from "@/components/auth/Auth";
 import {
   QueryKey,
   ReactQueryWrapperContext,
 } from "@/components/react-query-wrapper/ReactQueryWrapper";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
 import { useWave } from "@/hooks/useWave";
 import { commonApiPost } from "@/services/api/common-api";
 import {
@@ -441,6 +443,43 @@ describe("CreateDrop", () => {
     expect(onCancelReplyQuote).not.toHaveBeenCalled();
     act(() => onEscape?.(new KeyboardEvent("keydown", { key: "Escape" })));
     expect(onCancelReplyQuote).toHaveBeenCalledTimes(1);
+  });
+
+  it("localizes an ineligible drop attempt without switching out of chat", async () => {
+    const setToast = jest.fn();
+    const queue = jest.fn();
+    render(
+      <AuthContext.Provider value={createMockAuthContext({ setToast })}>
+        <CreateDrop
+          activeDrop={null}
+          onCancelReplyQuote={jest.fn()}
+          onDropAddedToQueue={queue}
+          wave={{
+            ...wave,
+            participation: { authenticated_user_eligible: false },
+          }}
+          dropId={null}
+          fixedDropMode={DropMode.BOTH}
+          privileges={{ chatRestriction: null, submissionRestriction: null }}
+        />
+      </AuthContext.Provider>
+    );
+    try {
+      act(() => setLanguagePreference("de-DE"));
+      fireEvent.click(screen.getByRole("button", { name: "switch to drop" }));
+      await waitFor(() =>
+        expect(setToast).toHaveBeenCalledWith({
+          type: "error",
+          message:
+            "Du bist nicht berechtigt, in dieser Wave einen Drop einzureichen",
+        })
+      );
+      expect(screen.getByTestId("is-drop-mode")).toHaveTextContent("false");
+      expect(queue).not.toHaveBeenCalled();
+      expect(commonApiPostMock).not.toHaveBeenCalled();
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
   });
 
   it("processes queued drop and calls mutation", async () => {

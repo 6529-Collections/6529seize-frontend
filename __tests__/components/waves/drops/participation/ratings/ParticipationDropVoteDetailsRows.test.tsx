@@ -1,3 +1,4 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
@@ -24,6 +25,31 @@ const identity = {
 } as any;
 
 describe("ParticipationDropVoteDetailsRows", () => {
+  it("shows the exact signed amounts in both the voter list and vote log", () => {
+    render(
+      <RouteLanguageContext.Provider value="de-DE">
+        <ParticipationDropVoteDetailsVoterRow
+          voter={{ voter: identity, vote: -6_789 }}
+          creditType={ApiWaveCreditType.Tdh}
+        />
+        <ParticipationDropVoteDetailsLogRow
+          log={{
+            id: "l1",
+            voter: identity,
+            old_vote: -12_345,
+            new_vote: 9_876,
+            created_at: 1_000_000,
+          }}
+          creditType={ApiWaveCreditType.Tdh}
+        />
+      </RouteLanguageContext.Provider>
+    );
+
+    expect(screen.getByText("-6.789 TDH")).toBeInTheDocument();
+    expect(screen.getByText("-12.345")).toBeInTheDocument();
+    expect(screen.getByText("+9.876 TDH")).toBeInTheDocument();
+  });
+
   it("requests the AUTOx50 derivative for voter avatars", () => {
     render(
       <ParticipationDropVoteDetailsVoterRow

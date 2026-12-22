@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import type { Hex } from "viem";
 import { fetchChainRuleVersion } from "@/components/chain-identity/chainRuleVersion";
 import { chainEntryEditRoute } from "@/components/chain-waves/chainEntryEditRoute";
+import * as localeDictionaries from "@/i18n/localeDictionaries";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { wavesGateway } from "@/lib/chain-waves/gateway";
@@ -139,6 +140,35 @@ describe("chainEntryEditRoute", () => {
       message:
         "The 6529 Network couldn't be read just now. Nothing was signed. Try again.",
     });
+  });
+
+  it("localizes a failed rule read while retaining the abort signal and refusal type", async () => {
+    onChain({ [E]: entry(E) });
+    ruleVersion.mockResolvedValue(null);
+    const message =
+      "Impossible de lire le réseau 6529. Rien n’a été signé. Réessayez.";
+    const dictionary = jest
+      .spyOn(localeDictionaries, "getLocaleDictionary")
+      .mockReturnValue({
+        "chainIdentity.waves.entryEdit.networkUnread": message,
+      });
+    const { signal } = new AbortController();
+    try {
+      await expect(
+        chainEntryEditRoute(new QueryClient(), E, WALLET, signal, "fr-FR")
+      ).rejects.toMatchObject({
+        reason: "rejected",
+        resultName: null,
+        message,
+      });
+      expect(gateway.getDecision).toHaveBeenCalledWith(DECISION, signal);
+      expect(chainGateway.getIdentityByWallet).toHaveBeenCalledWith(
+        WALLET,
+        signal
+      );
+    } finally {
+      dictionary.mockRestore();
+    }
   });
 
   it("says the 6529 Network doesn't take edits yet at a rule version before 17", async () => {

@@ -1,3 +1,5 @@
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
 import ManifoldMintingWidget from "@/components/manifold-minting/ManifoldMintingWidget";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { MEMES_CONTRACT } from "@/constants/constants";
@@ -15,6 +17,12 @@ import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWa
 
 jest.mock("@/hooks/desktop/useIsDesktopBrowserWallet", () => ({
   useIsDesktopBrowserWallet: jest.fn(() => false),
+}));
+
+let mockQuery = "";
+jest.mock("next/navigation", () => ({
+  ...jest.requireActual("next/navigation"),
+  useSearchParams: () => new URLSearchParams(mockQuery),
 }));
 
 jest.mock("wagmi");
@@ -128,6 +136,116 @@ describe("ManifoldMintingWidget", () => {
       data: [{ result: false }],
     });
   });
+
+  it.each([
+    { failure: false, feedback: "Kopiert" },
+    { failure: true, feedback: "Kopierfehler" },
+  ])(
+    "translates mint diagnostics feedback ($feedback) and keeps raw values",
+    async ({ failure, feedback }) => {
+      const user = userEvent.setup();
+      const write = jest.spyOn(navigator.clipboard, "writeText");
+      if (failure) write.mockRejectedValueOnce(new Error("denied"));
+      mockQuery = "mintdebug=1";
+      try {
+        render(<ManifoldMintingWidget {...baseProps} />);
+        expect(screen.getByText("Mint diagnostics")).toBeInTheDocument();
+        act(() => setLanguagePreference("de-DE"));
+        expect(await screen.findByText("Mint-Diagnose")).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Kopieren" }));
+        expect(
+          await screen.findByRole("button", { name: feedback })
+        ).toBeDisabled();
+        expect(write).toHaveBeenCalledTimes(1);
+        const payload = JSON.parse(write.mock.calls[0]?.[0] ?? "{}");
+        expect(payload).toMatchObject({
+          chainId: 1,
+          connectedWallet: "0x1",
+          claimCostWei: "1",
+        });
+        expect(writeContract).not.toHaveBeenCalled();
+      } finally {
+        mockQuery = "";
+        write.mockRestore();
+        act(() => setLanguagePreference(null));
+      }
+    }
+  );
+
+  it.each([
+    ["en-US", "SEIZE x1234", "0.000000000000001234 ETH"],
+    ["de-DE", "SEIZE x1.234", "0,000000000000001234 ETH"],
+  ] as const)(
+    "keeps the mint input and contract quantity numeric in %s",
+    async (locale, label, amount) => {
+      const user = userEvent.setup();
+      render(
+        <RouteLanguageContext.Provider value={locale}>
+          <ManifoldMintingWidget {...baseProps} contract={MEMES_CONTRACT} />
+        </RouteLanguageContext.Provider>
+      );
+      await user.click(screen.getByTestId("connect"));
+      const count = screen.getByRole("spinbutton");
+      await user.clear(count);
+      expect(screen.getByRole("button", { name: "SEIZE -" })).toBeDisabled();
+      await user.type(count, "1234");
+      expect(count).toHaveValue(1234);
+      expect(screen.getByText(amount)).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: label }));
+      expect(writeContract).toHaveBeenCalledWith(
+        expect.objectContaining({
+          value: 1234n,
+          args: [
+            MEMES_CONTRACT,
+            1,
+            1234,
+            [],
+            [],
+            "0x0000000000000000000000000000000000000abc",
+          ],
+        })
+      );
+    }
+  );
+
+  it.each([
+    ["en-US", 0n, 0n, "0 ETH"],
+    ["en-US", 1234500000000000000000n, 0n, "1234.5 ETH"],
+    ["en-US", 1n, 0n, "0.000000000000000001 ETH"],
+    ["de-DE", 0n, 1n, "0,000000000000000001 ETH"],
+    [
+      "en-US",
+      1234567890123456789012345678901234566n,
+      1n,
+      "1234567890123456789.012345678901234567 ETH",
+    ],
+    [
+      "de-DE",
+      1234567890123456789012345678901234566n,
+      1n,
+      "1.234.567.890.123.456.789,012345678901234567 ETH",
+    ],
+  ] as const)(
+    "shows the exact %s cost for %s wei plus %s wei",
+    async (locale, costWei, feeWei, expected) => {
+      const user = userEvent.setup();
+      (useReadContract as jest.Mock).mockReturnValue({ data: feeWei });
+      render(
+        <RouteLanguageContext.Provider value={locale}>
+          <ManifoldMintingWidget
+            {...baseProps}
+            claim={{ ...baseProps.claim, costWei }}
+          />
+        </RouteLanguageContext.Provider>
+      );
+      await user.click(screen.getByTestId("connect"));
+      expect(screen.getByText(expected)).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "SEIZE x1" }));
+      expect(writeContract).toHaveBeenCalledWith(
+        expect.objectContaining({ value: costWei + feeWei })
+      );
+    }
+  );
 
   it("shows mint button after address provided", async () => {
     const user = userEvent.setup();

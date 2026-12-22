@@ -1,6 +1,8 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import type { Distribution } from "@/entities/IDistribution";
+import { formatMintPhaseName } from "@/helpers/manifold-display-helpers";
 import { Time } from "@/helpers/time";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -129,9 +131,11 @@ function getEligibleMintsDetails(
     return {
       text: t(
         locale,
-        allowlist === 1
-          ? "theMemes.mint.phaseEligibility.allowlist.one"
-          : "theMemes.mint.phaseEligibility.allowlist.many",
+        selectCountKey(locale, allowlist, {
+          one: "theMemes.mint.phaseEligibility.allowlist.one",
+          other: "theMemes.mint.phaseEligibility.allowlist.many",
+          few: "theMemes.mint.phaseEligibility.allowlist.few",
+        }),
         params
       ),
       className: ELIGIBLE_CLASS_NAME,
@@ -305,15 +309,6 @@ export default function ManifoldMemesMintingPhases(
   );
 }
 
-function phaseName(locale: SupportedLocale, name: string): string {
-  if (name === "Public Phase")
-    return t(locale, "collectionControls.mint.public");
-  const phase = /^Phase (\d+) \(Allowlist\)$/.exec(name)?.[1];
-  return phase === undefined
-    ? name
-    : t(locale, "collectionControls.mint.allowlistPhase", { number: phase });
-}
-
 function ManifoldMemesMintingPhase(
   props: Readonly<{
     claim: ManifoldClaim;
@@ -351,8 +346,12 @@ function ManifoldMemesMintingPhase(
     endDate = Time.seconds(props.claim.endDate);
   }
 
-  const startDisplay = getDateTimeString(startDate, props.local_timezone);
-  const endDisplay = getDateTimeString(endDate, props.local_timezone);
+  const startDisplay = getDateTimeString(
+    startDate,
+    props.local_timezone,
+    locale
+  );
+  const endDisplay = getDateTimeString(endDate, props.local_timezone, locale);
   const isDropComplete = props.claim.isDropComplete;
   const hasActivePhase = props.claim.status === ManifoldClaimStatus.ACTIVE;
   const isUpcomingClaim = props.claim.status === ManifoldClaimStatus.UPCOMING;
@@ -377,7 +376,7 @@ function ManifoldMemesMintingPhase(
         }`}
       >
         <div className="tw-text-center tw-text-lg tw-font-bold tw-text-white">
-          {phaseName(locale, props.phase.name)}
+          {formatMintPhaseName(locale, props.phase.name)}
         </div>
         <div className="tw-mt-4 tw-flex tw-items-center tw-justify-between tw-gap-3">
           <span className="tw-text-sm tw-font-light tw-text-iron-300">

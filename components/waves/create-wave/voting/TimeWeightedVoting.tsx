@@ -1,6 +1,12 @@
 "use client";
 
 import { useState, useCallback } from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
+import type { MessageLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-creation-settings";
+import { MAX_HOURS, MAX_MINUTES, MIN_MINUTES } from "./types";
 import type { TimeWeightedVotingConfig, TimeUnit } from "./types";
 import {
   convertToMinutes,
@@ -26,6 +32,7 @@ interface TimeWeightedVotingProps {
 }
 
 const getIntervalValidationError = (
+  locale: MessageLocale,
   config: TimeWeightedVotingConfig
 ): string | undefined => {
   if (!config.enabled) {
@@ -37,12 +44,16 @@ const getIntervalValidationError = (
     config.averagingIntervalUnit
   );
 
-  if (valueInMinutes < 5) {
-    return "Must be at least 5 minutes";
+  if (valueInMinutes < MIN_MINUTES) {
+    return t(locale, "waveCreationSettings.voting.averagingMinimum", {
+      minMinutes: formatInteger(locale, MIN_MINUTES),
+    });
   }
 
-  if (valueInMinutes > 24 * 60) {
-    return "Must not exceed 24 hours";
+  if (valueInMinutes > MAX_MINUTES) {
+    return t(locale, "waveCreationSettings.voting.averagingMaximum", {
+      maxHours: formatInteger(locale, MAX_HOURS),
+    });
   }
 
   return undefined;
@@ -60,6 +71,7 @@ export default function TimeWeightedVoting({
   showToggle = true,
   decisionEditor = false,
 }: TimeWeightedVotingProps) {
+  const locale = useBrowserLocale();
   // State for tracking input value during editing
   const [inputValue, setInputValue] = useState<string>(() =>
     config.averagingInterval.toString()
@@ -96,7 +108,7 @@ export default function TimeWeightedVoting({
 
       // Get maximum value for current unit
       const maxValueForUnit =
-        config.averagingIntervalUnit === "minutes" ? 24 * 60 : 24;
+        config.averagingIntervalUnit === "minutes" ? MAX_MINUTES : MAX_HOURS;
 
       // Calculate an appropriate bounded value
       if (numValue <= maxValueForUnit) {
@@ -154,13 +166,17 @@ export default function TimeWeightedVoting({
   );
 
   const intervalErrorMessage =
-    errorMessage ?? getIntervalValidationError(config);
+    errorMessage ?? getIntervalValidationError(locale, config);
   const sectionClassName = showToggle
     ? "tw-mt-6 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/5 tw-pt-6"
     : undefined;
 
   return (
-    <section className={sectionClassName} data-testid="time-weighted-voting">
+    <section
+      lang={locale}
+      className={sectionClassName}
+      data-testid="time-weighted-voting"
+    >
       {showToggle && (
         <TimeWeightedToggle
           decisionEditor={decisionEditor}

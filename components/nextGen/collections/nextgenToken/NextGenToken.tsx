@@ -111,7 +111,9 @@ export default function NextGenTokenPage(props: Readonly<Props>) {
         }
         navigation={
           <nav
-            aria-label={`${props.token.name} sections`}
+            aria-label={t(locale, "nextgenGallery.nameSections", {
+              name: props.token.name,
+            })}
             className="tw-no-scrollbar tw-mb-6 tw-mt-6 tw-overflow-x-auto tw-overflow-y-hidden tw-border-0 tw-border-b tw-border-solid tw-border-white/15"
           >
             <div className="-tw-mb-px tw-inline-flex tw-min-w-max tw-gap-6 sm:tw-gap-8">
@@ -123,8 +125,7 @@ export default function NextGenTokenPage(props: Readonly<Props>) {
               {printViewButton(
                 props.view,
                 NextgenCollectionView.LISTINGS_AND_OFFERS,
-                props.setView,
-                t(locale, "marketDepth.disclosure")
+                props.setView
               )}
               {printViewButton(
                 props.view,
@@ -225,7 +226,7 @@ export default function NextGenTokenPage(props: Readonly<Props>) {
             }
             navigateToToken(props.token.id - 1);
           }}
-          className="tw-inline-flex tw-h-10 tw-w-10 tw-cursor-pointer tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-text-iron-200 tw-transition hover:tw-bg-iron-800 hover:tw-text-white focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-40"
+          className="tw-inline-flex tw-h-10 tw-w-10 tw-cursor-pointer tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-text-iron-200 tw-transition hover:tw-bg-iron-800 hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 disabled:tw-cursor-not-allowed disabled:tw-opacity-40 motion-reduce:tw-transition-none"
         >
           <FontAwesomeIcon
             icon={faChevronLeft}
@@ -264,7 +265,7 @@ export default function NextGenTokenPage(props: Readonly<Props>) {
             }
             navigateToToken(props.token.id + 1);
           }}
-          className="tw-inline-flex tw-h-10 tw-w-10 tw-cursor-pointer tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-text-iron-200 tw-transition hover:tw-bg-iron-800 hover:tw-text-white focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-40"
+          className="tw-inline-flex tw-h-10 tw-w-10 tw-cursor-pointer tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-text-iron-200 tw-transition hover:tw-bg-iron-800 hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 disabled:tw-cursor-not-allowed disabled:tw-opacity-40 motion-reduce:tw-transition-none"
         >
           <FontAwesomeIcon
             icon={faChevronRight}
@@ -312,8 +313,12 @@ export default function NextGenTokenPage(props: Readonly<Props>) {
               </h1>
               {(props.token.burnt || isNullAddress(props.token.owner)) && (
                 <>
+                  <span className="tw-sr-only">
+                    {t(locale, "nextgenGallery.labelBurnt")}
+                  </span>
                   <FontAwesomeIcon
                     icon={faFire}
+                    aria-hidden="true"
                     data-tooltip-id={`burnt-token-${props.token.id}`}
                     className="tw-h-6 tw-w-6 tw-flex-none tw-text-error"
                   />
@@ -321,7 +326,7 @@ export default function NextGenTokenPage(props: Readonly<Props>) {
                     id={`burnt-token-${props.token.id}`}
                     className="!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white"
                   >
-                    Burnt
+                    {t(locale, "nextgenGallery.labelBurnt")}
                   </Tooltip>
                 </>
               )}
@@ -337,7 +342,11 @@ export default function NextGenTokenPage(props: Readonly<Props>) {
           </div>
         </section>
 
-        <section aria-label={`${props.token.name} artwork`}>
+        <section
+          aria-label={t(locale, "nextgenGallery.nextGenNameArtwork", {
+            name: props.token.name,
+          })}
+        >
           <NextGenTokenArt token={props.token} collection={props.collection} />
         </section>
 

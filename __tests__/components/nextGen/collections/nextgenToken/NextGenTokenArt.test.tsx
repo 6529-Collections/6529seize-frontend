@@ -99,6 +99,40 @@ describe("NextGenTokenArt", () => {
     }
   });
 
+  it("announces a localized fullscreen failure without exposing browser details and clears it on retry", async () => {
+    const languages = jest
+      .spyOn(navigator, "languages", "get")
+      .mockReturnValue(["fr-FR"]);
+    const request = jest
+      .fn()
+      .mockRejectedValueOnce(new Error("internal browser details"))
+      .mockResolvedValueOnce(undefined);
+    try {
+      renderComponent();
+      const image = screen.getByTestId("token-image");
+      const panel = image.parentElement;
+      if (!panel) throw new Error("Missing artwork panel");
+      Object.defineProperty(panel, "requestFullscreen", {
+        value: request,
+        configurable: true,
+      });
+      const toggle = screen.getByRole("button", {
+        name: t("fr-FR", "nextgenGallery.token.toggleFullscreen"),
+      });
+      await userEvent.click(toggle);
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent(
+        t("fr-FR", "nextgenGallery.collection.fullscreenError")
+      );
+      expect(alert).not.toHaveTextContent("internal browser details");
+      await userEvent.click(toggle);
+      expect(request).toHaveBeenCalledTimes(2);
+      expect(screen.queryByRole("alert")).toBeNull();
+    } finally {
+      languages.mockRestore();
+    }
+  });
+
   it("opens image link by default", async () => {
     const open = jest.fn();
     const orig = window.open;

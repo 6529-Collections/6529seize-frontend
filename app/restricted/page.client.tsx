@@ -54,7 +54,7 @@ export default function RestrictedPage() {
   }
 
   return (
-    <main className={styles["login"]}>
+    <div className={styles["login"]}>
       {image && (
         <LoginImage
           image={image}
@@ -69,6 +69,6 @@ export default function RestrictedPage() {
           value={message}
         />
       </div>
-    </main>
+    </div>
   );
 }

@@ -1,6 +1,8 @@
 import { COLLECTION_CONTROLS_MESSAGES } from "@/i18n/namespaces/collection-controls";
 import { DISTRIBUTION_PLAN_ACTIONS_MESSAGES } from "@/i18n/namespaces/distribution-plan-actions";
 import { DELEGATION_FORMS_MESSAGES } from "@/i18n/namespaces/delegation-forms";
+import { INTERFACE_FEEDBACK_MESSAGES } from "@/i18n/namespaces/interface-feedback";
+import { LEGAL_EULA_MESSAGES } from "@/i18n/namespaces/legal-eula";
 import { LEGAL_TERMS_MESSAGES } from "@/i18n/namespaces/legal-terms";
 import { LEGAL_PRIVACY_MESSAGES } from "@/i18n/namespaces/legal-privacy";
 import { LEGAL_COOKIES_MESSAGES } from "@/i18n/namespaces/legal-cookies";
@@ -15,6 +17,7 @@ import { ABOUT_COLLECTIONS_MESSAGES } from "@/i18n/namespaces/about-collections"
 import { ABOUT_APPLY_MESSAGES } from "@/i18n/namespaces/about-apply";
 import { ABOUT_DATA_DECENTRALIZATION_MESSAGES } from "@/i18n/namespaces/about-data-decentralization";
 import { ABOUT_CONTACT_MESSAGES } from "@/i18n/namespaces/about-contact";
+import { ARTICLE_MESSAGES } from "@/i18n/namespaces/article";
 import { EN_US_ROOT_MESSAGES } from "@/i18n/messages/en-US";
 import { AI_DOWNLOAD_MESSAGES } from "@/i18n/namespaces/ai-download";
 import { ALLOWLIST_PICKER_MESSAGES } from "@/i18n/namespaces/allowlist-picker";
@@ -61,6 +64,7 @@ import { PROVENANCE_EXPLORER_MESSAGES } from "@/i18n/namespaces/provenance-explo
 import { PROVENANCE_GOVERNANCE_MESSAGES } from "@/i18n/namespaces/provenance-governance";
 import { PROVENANCE_SITE_MESSAGES } from "@/i18n/namespaces/provenance-site";
 import { PROVENANCE_TERMS_MESSAGES } from "@/i18n/namespaces/provenance-terms";
+import { REVIEWBOT_ADMIN_MESSAGES } from "@/i18n/namespaces/reviewbot-admin";
 import { STREAM_MESSAGES } from "@/i18n/namespaces/stream";
 import { STREAM_SEPOLIA_MESSAGES } from "@/i18n/namespaces/stream-sepolia";
 import { STREAM_SEPOLIA_IPFS_MESSAGES } from "@/i18n/namespaces/stream-sepolia-ipfs";
@@ -75,6 +79,7 @@ import { VALIDATOR_AUTHORIZE_MESSAGES } from "@/i18n/namespaces/validator-author
 import { NEXTGEN_ACTIONS_MESSAGES } from "@/i18n/namespaces/nextgen-actions";
 import { COMPOUND_ACTIONS_MESSAGES } from "@/i18n/namespaces/compound-actions";
 import { WAVE_FEEDBACK_MESSAGES } from "@/i18n/namespaces/wave-feedback";
+import { API_DOCS_MESSAGES } from "@/i18n/namespaces/api-docs";
 import { ACCESS_ACTIONS_MESSAGES } from "@/i18n/namespaces/access-actions";
 import { VALIDATOR_GUIDE_MESSAGES } from "@/i18n/namespaces/validator-guide";
 import { VALIDATOR_FILES_MESSAGES } from "@/i18n/namespaces/validator-files";
@@ -106,6 +111,8 @@ export const EN_US_MESSAGES = {
   ...COLLECTION_CONTROLS_MESSAGES,
   ...DISTRIBUTION_PLAN_ACTIONS_MESSAGES,
   ...DELEGATION_FORMS_MESSAGES,
+  ...INTERFACE_FEEDBACK_MESSAGES,
+  ...LEGAL_EULA_MESSAGES,
   ...LEGAL_TERMS_MESSAGES,
   ...LEGAL_PRIVACY_MESSAGES,
   ...LEGAL_COOKIES_MESSAGES,
@@ -120,6 +127,7 @@ export const EN_US_MESSAGES = {
   ...ABOUT_APPLY_MESSAGES,
   ...ABOUT_DATA_DECENTRALIZATION_MESSAGES,
   ...ABOUT_CONTACT_MESSAGES,
+  ...ARTICLE_MESSAGES,
   ...AI_DOWNLOAD_MESSAGES,
   ...ALLOWLIST_PICKER_MESSAGES,
   ...APPROVALS_MESSAGES,
@@ -165,6 +173,7 @@ export const EN_US_MESSAGES = {
   ...PROVENANCE_GOVERNANCE_MESSAGES,
   ...PROVENANCE_SITE_MESSAGES,
   ...PROVENANCE_TERMS_MESSAGES,
+  ...REVIEWBOT_ADMIN_MESSAGES,
   ...STREAM_MESSAGES,
   ...STREAM_SEPOLIA_MESSAGES,
   ...STREAM_SEPOLIA_IPFS_MESSAGES,
@@ -179,6 +188,7 @@ export const EN_US_MESSAGES = {
   ...NEXTGEN_ACTIONS_MESSAGES,
   ...COMPOUND_ACTIONS_MESSAGES,
   ...WAVE_FEEDBACK_MESSAGES,
+  ...API_DOCS_MESSAGES,
   ...ACCESS_ACTIONS_MESSAGES,
   ...VALIDATOR_GUIDE_MESSAGES,
   ...VALIDATOR_FILES_MESSAGES,

@@ -132,7 +132,7 @@ export function ScriptPanel({
                       read ? "tw-border-l-amber-300" : "tw-border-l-transparent"
                     } ${lit ? "tw-bg-primary-500/20 tw-text-iron-50" : ""}`}
                   >
-                    <span className="tw-w-12 tw-shrink-0 tw-select-none tw-pr-4 tw-text-right tw-tabular-nums tw-text-iron-600">
+                    <span className="tw-w-12 tw-shrink-0 tw-select-none tw-pr-4 tw-text-right tw-tabular-nums tw-text-iron-400">
                       {number}
                     </span>
                     <span className="tw-whitespace-pre tw-pr-4">

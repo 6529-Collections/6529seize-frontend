@@ -25,10 +25,8 @@ import {
   ContributorRow,
   LogRow,
   SummaryStat,
-  detailText,
-  formatSignedRep,
-  getContributorCountLabel,
   getRepTextClass,
+  useWaveRepText,
 } from "./WaveRepDetailsComponents";
 
 const CONTRIBUTOR_PAGE_SIZE = 50;
@@ -170,6 +168,8 @@ async function fetchLogPage({
 }
 
 export default function WaveRepDetails({ wave }: WaveRepDetailsProps) {
+  const { locale, detailText, formatSignedRep, getContributorCountLabel } =
+    useWaveRepText();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [categorySearch, setCategorySearch] = useState("");
   const [activeView, setActiveView] = useState<RepDetailView>("contributors");
@@ -229,7 +229,9 @@ export default function WaveRepDetails({ wave }: WaveRepDetailsProps) {
     () => categoriesQuery.data?.pages.flatMap((page) => page.data) ?? [],
     [categoriesQuery.data?.pages]
   );
-  const normalizedCategorySearch = categorySearch.trim().toLowerCase();
+  const normalizedCategorySearch = categorySearch
+    .trim()
+    .toLocaleLowerCase(locale);
   const categoryLoadMoreMessageKey =
     normalizedCategorySearch.length > 0
       ? "waves.rep.details.categories.searchMore"
@@ -239,9 +241,11 @@ export default function WaveRepDetails({ wave }: WaveRepDetailsProps) {
       normalizedCategorySearch.length === 0
         ? categories
         : categories.filter((category) =>
-            category.category.toLowerCase().includes(normalizedCategorySearch)
+            category.category
+              .toLocaleLowerCase(locale)
+              .includes(normalizedCategorySearch)
           ),
-    [categories, normalizedCategorySearch]
+    [categories, locale, normalizedCategorySearch]
   );
   const categoryViewState = getCategoryViewState({
     isLoadingError: categoriesQuery.isLoadingError,

@@ -56,6 +56,11 @@ describe("Static Pages Rendering", () => {
 
     // Be flexible with title - Cloudflare page might have different title format
     expect(document.title).toContain("Email Protection");
+    const title = screen.getByRole("heading", {
+      level: 1,
+      name: "Email Protection",
+    });
+    expect(title.closest("[lang]")).toHaveAttribute("lang", "en-US");
 
     const content = screen.getAllByText(/Email Protection/i);
     expect(content.length).toBeGreaterThan(0);
@@ -172,7 +177,7 @@ describe("Static Pages Rendering", () => {
     it("should maintain consistent document structure across renders", () => {
       const { rerender } = render(<EmailSignatures />);
 
-      const initialMain = document.querySelector("main");
+      const initialMain = document.querySelector("[data-content-source]");
       expect(initialMain).toHaveAttribute(
         "data-content-source",
         "migrated-wordpress"
@@ -180,7 +185,7 @@ describe("Static Pages Rendering", () => {
 
       rerender(<EmailSignatures />);
 
-      expect(document.querySelector("main")).toHaveAttribute(
+      expect(document.querySelector("[data-content-source]")).toHaveAttribute(
         "data-content-source",
         "migrated-wordpress"
       );
