@@ -578,7 +578,7 @@ export default function ChainIdentityWallets({
                 id="chain-identity-join-wallet"
                 className={
                   compact
-                    ? "tw-h-11 tw-w-full tw-min-w-0 tw-rounded-lg tw-border tw-border-solid tw-border-iron-500 tw-bg-black/25 tw-px-3 tw-text-base tw-text-white placeholder:tw-text-iron-500 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 disabled:tw-cursor-not-allowed disabled:tw-text-iron-500 @lg/tools:tw-h-10 @lg/tools:tw-max-w-md @lg/tools:tw-text-sm"
+                    ? "tw-h-11 tw-w-full tw-min-w-0 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.15] tw-bg-black/25 tw-px-3 tw-text-base tw-text-white placeholder:tw-text-iron-500 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 disabled:tw-cursor-not-allowed disabled:tw-text-iron-500 @lg/tools:tw-h-10 @lg/tools:tw-max-w-md @lg/tools:tw-text-sm"
                     : `${CHAIN_INPUT_CLASS} tw-font-mono sm:tw-max-w-md`
                 }
                 value={joining}
