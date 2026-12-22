@@ -1,5 +1,7 @@
 "use client";
 
+import "@/i18n/namespaces/controls-feedback";
+import type { MessageLocale } from "@/i18n/locales";
 import { useContext, useLayoutEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import type { ApiWave } from "@/generated/models/ApiWave";
@@ -19,7 +21,10 @@ import WavePicturePreview from "./WavePicturePreview";
 import { MobilePageDraft } from "@/components/mobile-navigation/MobilePageContext";
 import Button from "@/components/utils/button/Button";
 
-function getPictureUpdateErrorMessage(error: unknown): string {
+function getPictureUpdateErrorMessage(
+  error: unknown,
+  locale: MessageLocale
+): string {
   if (error instanceof Error && error.message) return error.message;
   if (typeof error === "string") return error;
   if (
@@ -29,11 +34,11 @@ function getPictureUpdateErrorMessage(error: unknown): string {
     typeof error.message === "string"
   )
     return error.message;
-  if (error === undefined) return "Failed to update wave picture";
+  if (error === undefined) return t(locale, "controlsFeedback.wave.picture");
   try {
     return JSON.stringify(error);
   } catch {
-    return "Failed to update wave picture";
+    return t(locale, "controlsFeedback.wave.picture");
   }
 }
 
@@ -124,7 +129,7 @@ export default function WaveHeaderPictureEditModal({
         if (!isCurrent()) return;
         setToast({
           type: "error",
-          message: getPictureUpdateErrorMessage(error),
+          message: getPictureUpdateErrorMessage(error, locale),
         });
       }
     } finally {

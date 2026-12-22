@@ -1,5 +1,7 @@
 "use client";
 
+import "@/i18n/namespaces/controls-feedback";
+import type { MessageLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/nextgen-gallery";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { getMessageLocale, t } from "@/i18n/messages";
@@ -54,7 +56,10 @@ function normalizeLogText(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function getCollectionLogSummary(log: CollectionProvenanceLog): string {
+function getCollectionLogSummary(
+  log: CollectionProvenanceLog,
+  locale: MessageLocale
+): string {
   const heading = normalizeLogText(log.heading);
   if (heading) {
     return heading;
@@ -63,11 +68,13 @@ function getCollectionLogSummary(log: CollectionProvenanceLog): string {
   const logText = normalizeLogText(log.log);
   const scriptUpdateMatch = SCRIPT_UPDATE_PATTERN.exec(logText);
   if (scriptUpdateMatch?.[1]) {
-    return `Script at index ${scriptUpdateMatch[1]} Updated`;
+    return t(locale, "controlsFeedback.collection.script", {
+      index: scriptUpdateMatch[1],
+    });
   }
 
   if (logText.length <= MAX_FALLBACK_SUMMARY_LENGTH) {
-    return logText || "Collection updated";
+    return logText || t(locale, "controlsFeedback.collection.updated");
   }
 
   return `${logText.slice(0, MAX_FALLBACK_SUMMARY_LENGTH - 1).trimEnd()}…`;
@@ -395,9 +402,12 @@ export function NextGenCollectionProvenanceRow(
     </span>
   );
 
-  const summary = getCollectionLogSummary(log);
-  const details = getCollectionLogDetails(log, summary);
-  const isScriptUpdate = SCRIPT_UPDATE_PATTERN.test(summary);
+  // Disclosure and script recognition depend on the original event, regardless
+  // of where this language puts the script number.
+  const original = getCollectionLogSummary(log, "en-US");
+  const details = getCollectionLogDetails(log, original);
+  const isScriptUpdate = SCRIPT_UPDATE_PATTERN.test(original);
+  const summary = getCollectionLogSummary(log, uiLocale);
 
   const printCollectionEvent = () => {
     if (isTransaction) {

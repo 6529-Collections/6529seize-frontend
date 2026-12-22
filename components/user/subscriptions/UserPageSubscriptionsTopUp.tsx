@@ -1,5 +1,7 @@
 "use client";
 
+import "@/i18n/namespaces/controls-feedback";
+import type { MessageLocale } from "@/i18n/locales";
 import { selectCountKey } from "@/i18n/count-key";
 import DesktopWalletTransactionGate from "@/components/desktop/DesktopWalletTransactionGate";
 import {
@@ -101,6 +103,7 @@ function getTopUpTransactionErrorMessage(
 }
 
 interface TopUpTransactionModalInput {
+  readonly locale: MessageLocale;
   readonly localError: string;
   readonly sendIsPending: boolean;
   readonly sendErrorMessage: string | undefined;
@@ -139,7 +142,7 @@ function getTopUpTransactionModalMessage(
   input: TopUpTransactionModalInput
 ): string | undefined {
   if (status === "success") {
-    return "Top Up Successful!";
+    return t(input.locale, "controlsFeedback.subscription.success");
   }
   if (status !== "error") {
     return undefined;
@@ -514,6 +517,7 @@ function SubscriptionTopUpForm({
     ? getTopUpTransactionErrorMessage(waitSendTransaction.error)
     : undefined;
   const transactionModal = getTopUpTransactionModalState({
+    locale,
     localError: error,
     sendIsPending: sendTransaction.isPending,
     sendErrorMessage: sendTransactionErrorMessage,
@@ -656,7 +660,7 @@ function SubscriptionTopUpForm({
               aria-label={t(locale, "subscriptions.topUp.customLabel")}
               aria-describedby={selectionDescriptionId}
               value={memeCount}
-              className="tw-pointer-events-auto tw-relative tw-col-start-3 tw-row-span-2 tw-row-start-1 tw-min-h-11 tw-w-24 tw-min-w-0 tw-rounded-lg tw-border tw-border-solid tw-border-iron-600 tw-bg-iron-900 tw-px-3 tw-py-2 tw-text-[15px] tw-font-medium tw-tabular-nums tw-text-iron-100 placeholder:tw-text-iron-500 focus:tw-border-primary-400 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-primary-400/25 sm:tw-w-28 [color-scheme:dark]"
+              className="tw-pointer-events-auto tw-relative tw-col-start-3 tw-row-span-2 tw-row-start-1 tw-min-h-11 tw-w-24 tw-min-w-0 tw-rounded-lg tw-border tw-border-solid tw-border-iron-600 tw-bg-iron-900 tw-px-3 tw-py-2 tw-text-[15px] tw-font-medium tw-tabular-nums tw-text-iron-100 [color-scheme:dark] placeholder:tw-text-iron-500 focus:tw-border-primary-400 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-primary-400/25 sm:tw-w-28"
               onFocus={() => setSelectedOption("other")}
               onChange={(event) => {
                 setError("");

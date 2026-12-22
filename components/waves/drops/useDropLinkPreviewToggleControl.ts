@@ -1,5 +1,8 @@
 "use client";
 
+import "@/i18n/namespaces/controls-feedback";
+import { getBrowserLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 import { useAuth } from "@/components/auth/Auth";
 import { canReplyFromSession } from "@/helpers/waves/drop-reply-eligibility";
 import type { LinkPreviewToggleControl } from "@/components/waves/LinkPreviewContext";
@@ -164,7 +167,9 @@ export function useDropLinkPreviewToggleControl(
       rollbackHandle?.rollback();
       currentSetToast({
         message:
-          typeof error === "string" ? error : "Failed to toggle link preview",
+          typeof error === "string"
+            ? error
+            : t(getBrowserLocale(), "controlsFeedback.wave.link"),
         type: "error",
       });
     } finally {
