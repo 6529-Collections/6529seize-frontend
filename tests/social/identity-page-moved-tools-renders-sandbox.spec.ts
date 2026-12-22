@@ -1214,6 +1214,60 @@ async function expectDetailsFilled(page: Page) {
   await expect(
     editor.getByRole("button", { name: "Upload picture to IPFS" })
   ).toHaveCount(0);
+  const tabs = editor.getByRole("tablist", { name: "Banner" });
+  const gradient = tabs.getByRole("tab", { name: "Gradient" });
+  const banner = tabs.getByRole("tab", { name: "Image" });
+  await expect(gradient).toHaveAttribute("aria-selected", "true");
+  const height = await editor.evaluate((node) => node.clientHeight);
+  await gradient.press("ArrowRight");
+  await expect(banner).toBeFocused();
+  const file = editor
+    .getByRole("tabpanel", { name: "Image" })
+    .getByLabel("Banner image", { exact: true });
+  const imagePreview = editor.getByRole("img", { name: "Banner image" });
+  await expect(file).toBeVisible();
+  await expect(file).toHaveAccessibleName("Banner image");
+  const slotBackground = () =>
+    file.evaluate((input: HTMLInputElement) => {
+      const slot = Array.from(input.labels ?? []).find(
+        (label) => label.getAttribute("aria-hidden") === "true"
+      );
+      return slot && getComputedStyle(slot).backgroundImage;
+    });
+  await expect.poll(slotBackground).toBe("none");
+  expect(await editor.evaluate((node) => node.clientHeight)).toBe(height);
+  const chooser = page.waitForEvent("filechooser");
+  await file.press("Enter");
+  await (
+    await chooser
+  ).setFiles({
+    name: "banner.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(image, "base64"),
+  });
+  const upload = editor.getByRole("button", { name: "Upload banner to IPFS" });
+  await expect(upload).toBeVisible();
+  await expect(imagePreview).toBeVisible();
+  await expect(file).toHaveAccessibleName("Banner image");
+  const preview = await slotBackground();
+  expect(preview).toContain("blob:");
+  await banner.press("ArrowLeft");
+  await expect(gradient).toBeFocused();
+  await expect(upload).toBeHidden();
+  await expect(imagePreview).toBeHidden();
+  await expect(
+    editor.getByLabel("Banner color 2", { exact: true })
+  ).toBeVisible();
+  await banner.click();
+  await expect(upload).toBeVisible();
+  await expect.poll(slotBackground).toBe(preview);
+  await editor.getByRole("button", { name: "Discard preview" }).click();
+  await expect(imagePreview).toHaveCount(0);
+  await expect.poll(slotBackground).toBe("none");
+  await gradient.click();
+  await expect(
+    editor.getByRole("button", { name: "Save details" })
+  ).toBeDisabled();
   expect(writes).toEqual([]);
   return "details_form=filled_from_document";
 }
@@ -2097,9 +2151,16 @@ for (const width of WIDTHS) {
             .soft(main.getByText(READ_ERROR_LINE), "the line stays")
             .toBeVisible();
         } else if (stay.onChain) {
-          await expect(
-            page.getByRole("main").locator('[id="chain-identity-handle"]')
-          ).toBeVisible({ timeout: 120_000 });
+          for (const id of [
+            "chain-identity-handle",
+            "chain-identity-profile",
+          ]) {
+            const panel = page.getByRole("main").locator(`#${id}`);
+            await expect(panel).toBeVisible({ timeout: 120_000 });
+            await expect(
+              panel.getByRole("button", { name: "Close", exact: true })
+            ).toHaveCount(0);
+          }
         } else {
           await expect(
             page.getByRole("heading", { name: "Create your identity" })
@@ -2151,6 +2212,95 @@ for (const width of WIDTHS) {
         );
       });
     }
+
+    test("owner forms keep drafts across closing and switching", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      test.setTimeout(PAGE_TIMEOUT * 2);
+      await watch(page, baseURL, {});
+      await hideNextDevOverlay(context);
+      await seedSession(context, north.primary);
+      await page.goto(`/${north.handle}`, { timeout: PAGE_TIMEOUT });
+      await settleIdentityPage(page);
+      const main = page.getByRole("main");
+      const detailsButton = main.getByRole("button", {
+        name: "Edit your details",
+      });
+      const handleButton = main.getByRole("button", {
+        name: "Change your handle",
+      });
+      const details = main.getByRole("region", {
+        name: "Your details",
+        exact: true,
+      });
+      const handle = main.getByRole("region", { name: "Handle", exact: true });
+      const close = details
+        .or(handle)
+        .getByRole("button", { name: "Close", exact: true });
+      await detailsButton.click();
+      const about = details.getByLabel("About", { exact: true });
+      await expect(about).toHaveValue(NORTH_BIO, { timeout: 60_000 });
+      for (const [label, choice] of [
+        ["Classification", "Organization"],
+        ["Statement type", "GitHub"],
+      ] as const) {
+        const trigger = details.getByLabel(label, { exact: true });
+        if (width.mobile) {
+          await trigger.tap();
+          const sheet = page.getByRole("dialog", { name: label });
+          await expect(sheet.getByRole("menu", { name: label })).toBeVisible();
+        } else {
+          await trigger.press("ArrowDown");
+          await expect(page.getByRole("menu", { name: label })).toBeVisible();
+          await expect(page.getByRole("menuitem").first()).toBeFocused();
+          await page.keyboard.press("Escape");
+          await expect(trigger).toBeFocused();
+          await trigger.click();
+        }
+        const item = page.getByRole("menuitem", { name: choice, exact: true });
+        if (width.mobile) await item.tap();
+        else await item.click();
+        await expect(item).toBeHidden();
+        await expect(trigger).toHaveText(choice);
+        await expect(trigger).toBeFocused();
+      }
+      await about.fill("Draft bio");
+      await close.press("Enter");
+      await expect(detailsButton).toBeFocused();
+      await expect(details).toBeHidden();
+      await detailsButton.press("Space");
+      await expect(
+        details.getByLabel("Classification", { exact: true })
+      ).toHaveText("Organization");
+      await expect(
+        details.getByLabel("Statement type", { exact: true })
+      ).toHaveText("GitHub");
+      await expect(about).toHaveValue("Draft bio");
+      await handleButton.click();
+      await expect(details).toBeHidden();
+      const input = handle.getByLabel("New handle", { exact: true });
+      await input.fill("a!");
+      await expect(input).toHaveAttribute("aria-invalid", "true");
+      await close.click();
+      await expect(handleButton).toBeFocused();
+      await expect(handle).toBeHidden();
+      await detailsButton.click();
+      await expect(about).toHaveValue("Draft bio");
+      await main
+        .getByRole("link", { name: "Change your handle", exact: true })
+        .first()
+        .click();
+      await expect(details).toBeHidden();
+      await expect(handle.getByRole("heading")).toBeFocused();
+      await expect(input).toHaveValue("a!");
+      await handleButton.click();
+      await expect(handle).toBeHidden();
+      await expect(
+        main.getByRole("region", { name: "REP and NIC", exact: true })
+      ).toBeVisible();
+    });
 
     for (const view of PAGES) {
       test(`identity page: ${view.name}`, async ({
