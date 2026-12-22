@@ -33,7 +33,7 @@ it("distinguishes an ended mint from a sellout and respects the next drop settin
   rerender(<NowMintingCountdownStatus type="sold_out" hideNextDrop />);
   expect(screen.getByText("Mint terminé")).toBeVisible();
   expect(
-    screen.getByText("Tous les exemplaires ont été mintés !")
+    screen.getByText("Tous les exemplaires ont été mintés.")
   ).toBeVisible();
   expect(screen.queryByText(/Prochain Drop/u)).not.toBeInTheDocument();
 
