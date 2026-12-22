@@ -27,6 +27,60 @@ const retiredDropGets = new Set([
   "/drops/{dropId}/boosts",
 ]);
 
+// The four xTDH reads that backend #3050 retired. They stay in the contract,
+// deprecated, and document only the 423 XTDH_DISABLED that the routes answer.
+const disabledXTdhGets = new Set([
+  "/xtdh/stats",
+  "/xtdh/grants/{id}/tokens",
+  "/xtdh/tokens/{contract}/{token}/contributors",
+  "/xtdh/grantees",
+]);
+
+// The xTDH reads still served: deprecated, with their Phase 0 contract intact.
+const servedXTdhGets = [
+  "/xtdh/stats/{identity}",
+  "/xtdh/grants",
+  "/xtdh/grants/{id}",
+  "/xtdh/collections",
+  "/xtdh/tokens",
+];
+
+function pathParameterNames(operation: JsonObject): string[] {
+  return ((operation.parameters ?? []) as JsonObject[])
+    .filter((parameter) => parameter.in === "path")
+    .map((parameter) => String(parameter.name))
+    .sort((a, b) => a.localeCompare(b));
+}
+
+function disabledXTdhGetFailures(
+  route: string,
+  accepted: JsonObject,
+  candidate: JsonObject
+): string[] {
+  const failures: string[] = [];
+  if (candidate.operationId !== accepted.operationId) {
+    failures.push(`GET ${route} operationId changed`);
+  }
+  if (candidate.deprecated !== true) {
+    failures.push(`GET ${route} is not deprecated`);
+  }
+  if (
+    pathParameterNames(candidate).join() !== pathParameterNames(accepted).join()
+  ) {
+    failures.push(`GET ${route} path parameters changed`);
+  }
+  const statuses = Object.keys(candidate.responses ?? {});
+  const schemaRef =
+    candidate.responses?.["423"]?.content?.["application/json"]?.schema?.$ref;
+  if (
+    statuses.join() !== "423" ||
+    schemaRef !== "#/components/schemas/ApiXTdhDisabledError"
+  ) {
+    failures.push(`GET ${route} must document only the 423 xTDH refusal`);
+  }
+  return failures;
+}
+
 function readJson(file: string): JsonObject {
   return JSON.parse(fs.readFileSync(path.join(phaseZeroRoot, file), "utf8"));
 }
@@ -41,7 +95,7 @@ function sourceFiles(root: string): string[] {
 }
 
 describe("waves multi-competition Phase 1 frontend contract", () => {
-  it("keeps the active Phase 0 GET operations and excludes retired drop reads", () => {
+  it("keeps the active Phase 0 GET operations and accepts the retired reads", () => {
     const baseline = readJson("public-get-openapi-snapshot.json");
     const current = parse(
       fs.readFileSync(path.join(projectRoot, "openapi.yaml"), "utf8")
@@ -63,6 +117,10 @@ describe("waves multi-competition Phase 1 frontend contract", () => {
         failures.push(`GET ${route} is missing`);
         continue;
       }
+      if (disabledXTdhGets.has(route)) {
+        failures.push(...disabledXTdhGetFailures(route, accepted, candidate));
+        continue;
+      }
       if (candidate.operationId !== accepted.operationId) {
         failures.push(`GET ${route} operationId changed`);
       }
@@ -74,6 +132,26 @@ describe("waves multi-competition Phase 1 frontend contract", () => {
     }
     expect(count).toBe(183);
     expect(failures).toEqual([]);
+  });
+
+  it("marks every xTDH read as deprecated", () => {
+    const baseline = readJson("public-get-openapi-snapshot.json");
+    const current = parse(
+      fs.readFileSync(path.join(projectRoot, "openapi.yaml"), "utf8")
+    ) as JsonObject;
+    const routes = [...disabledXTdhGets, ...servedXTdhGets];
+    for (const route of routes) {
+      expect(baseline.paths[route]?.get).toBeDefined();
+      expect(current.paths?.[route]?.get?.deprecated).toBe(true);
+    }
+    const allXTdhGets = Object.entries(current.paths as JsonObject)
+      .filter(([route, item]) => route.startsWith("/xtdh/") && item.get)
+      .map(([route]) => route)
+      .sort((a, b) => a.localeCompare(b));
+    expect(allXTdhGets).toEqual([...routes].sort((a, b) => a.localeCompare(b)));
+    for (const route of servedXTdhGets) {
+      expect(current.paths[route].get.responses["200"]).toBeDefined();
+    }
   });
 
   it("preserves the old wave/drop discriminators and generated field maps", () => {
