@@ -33394,21 +33394,29 @@ paths:
         - xTDH
       summary: Get global xTDH stats
       operationId: getGlobalXTdhStats
+      deprecated: true
+      security: []
+      description: >-
+        xTDH is disabled and the global xTDH stats are no longer served. Every
+        request is refused with 423 and code XTDH_DISABLED. The xTDH stats of
+        one identity are still served by GET /xtdh/stats/{identity}.
       responses:
-        "200":
-          description: successful operation
+        "423":
+          description: xTDH is disabled (code XTDH_DISABLED).
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiXTdhGlobalStats"
-        "404":
-          description: Not found
+                $ref: "#/components/schemas/ApiXTdhDisabledError"
   /xtdh/stats/{identity}:
     get:
       tags:
         - xTDH
       summary: Get identities xTDH stats
       operationId: getIdentitiesXTdhStats
+      deprecated: true
+      description: >-
+        Deprecated. xTDH is retired and nothing recalculates it, so this read
+        serves the identity's xTDH stats as they stood at the last run.
       parameters:
         - name: identity
           in: path
@@ -33431,6 +33439,10 @@ paths:
         - xTDH
       summary: Get xTDH grants
       operationId: getXTdhGrants
+      deprecated: true
+      description: >-
+        Deprecated. xTDH is retired and grants can no longer be created or
+        changed, so this read serves the grants as they stood at retirement.
       parameters:
         - name: grantor
           in: query
@@ -33534,7 +33546,8 @@ paths:
       description: >-
         xTDH is disabled, so grants can no longer be created. Every request is
         refused with 423 and code XTDH_DISABLED, before authentication or body
-        validation. xTDH reads keep serving the last figures and grants.
+        validation. The xTDH reads still served keep the last figures and
+        grants.
       requestBody:
         required: false
         content:
@@ -33554,6 +33567,10 @@ paths:
         - xTDH
       summary: Get xTDH grant
       operationId: getXTdhGrant
+      deprecated: true
+      description: >-
+        Deprecated. xTDH is retired and grants can no longer be created or
+        changed, so this read serves the grant as it stood at retirement.
       parameters:
         - name: id
           in: path
@@ -33579,8 +33596,8 @@ paths:
       description: >-
         xTDH is disabled, so grants can no longer be changed or stopped. Every
         request is refused with 423 and code XTDH_DISABLED, before
-        authentication or body validation. xTDH reads keep serving the last
-        figures and grants.
+        authentication or body validation. The xTDH reads still served keep
+        the last figures and grants.
       parameters:
         - name: id
           in: path
@@ -33606,57 +33623,36 @@ paths:
         - xTDH
       summary: Get xTDH grant tokens
       operationId: getXTdhGrantTokens
+      deprecated: true
+      security: []
+      description: >-
+        xTDH is disabled and a grant's tokens are no longer served. Every
+        request is refused with 423 and code XTDH_DISABLED, before
+        authentication. The grant itself is still served by GET
+        /xtdh/grants/{id}.
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
-        - name: sort_direction
-          in: query
-          required: false
-          schema:
-            $ref: "#/components/schemas/ApiPageSortDirection"
-        - name: sort
-          in: query
-          required: false
-          schema:
-            type: string
-            enum:
-              - token
-            default: token
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-            default: 1
-        - name: page_size
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-            maximum: 2000
-            default: 100
       responses:
-        "200":
-          description: successful operation
+        "423":
+          description: xTDH is disabled (code XTDH_DISABLED).
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiXTdhGrantTokensPage"
-        "400":
-          description: Invalid request
+                $ref: "#/components/schemas/ApiXTdhDisabledError"
   /xtdh/collections:
     get:
       tags:
         - xTDH
       summary: Get info about xTDH collections
       operationId: getInfoAboutXTdhCollections
+      deprecated: true
+      description: >-
+        Deprecated. xTDH is retired and nothing recalculates it, so this read
+        serves each collection's xTDH as it stood at the last run.
       parameters:
         - name: identity
           in: query
@@ -33718,6 +33714,10 @@ paths:
         - xTDH
       summary: Get info about xTDH tokens
       operationId: getInfoAboutXTdhTokens
+      deprecated: true
+      description: >-
+        Deprecated. xTDH is retired and nothing recalculates it, so this read
+        serves each token's xTDH as it stood at the last run.
       parameters:
         - name: identity
           in: query
@@ -33787,6 +33787,12 @@ paths:
         - xTDH
       summary: Get info about xTDH contributors
       operationId: getInfoAboutXTdhContributors
+      deprecated: true
+      security: []
+      description: >-
+        xTDH is disabled and a token's xTDH contributors are no longer served.
+        Every request is refused with 423 and code XTDH_DISABLED, before
+        authentication.
       parameters:
         - name: contract
           in: path
@@ -33799,109 +33805,32 @@ paths:
           schema:
             type: number
             format: int64
-        - name: group_by
-          in: query
-          description: Group by grant or grantor (grant when omitted)
-          required: false
-          schema:
-            type: string
-            enum:
-              - grant
-              - grantor
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: number
-            format: int64
-            minimum: 0
-        - name: page_size
-          in: query
-          description: Default is 20
-          required: false
-          schema:
-            type: number
-            format: int64
-            minimum: 1
-            maximum: 100
-        - name: sort
-          in: query
-          description: xtdh when omitted
-          required: false
-          schema:
-            type: string
-            enum:
-              - xtdh
-              - xtdh_rate
-        - name: order
-          in: query
-          description: desc when omitted
-          required: false
-          schema:
-            type: string
-            enum:
-              - asc
-              - desc
       responses:
-        "200":
-          description: successful operation
+        "423":
+          description: xTDH is disabled (code XTDH_DISABLED).
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiXTdhContributionsPage"
+                $ref: "#/components/schemas/ApiXTdhDisabledError"
   /xtdh/grantees:
     get:
       tags:
         - xTDH
       summary: Get info about xTDH grantees
       operationId: getInfoAboutXTdhGrantees
-      parameters:
-        - name: contract
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: number
-            format: int64
-            minimum: 0
-        - name: page_size
-          in: query
-          description: Default is 20
-          required: false
-          schema:
-            type: number
-            format: int64
-            minimum: 1
-            maximum: 100
-        - name: sort
-          in: query
-          description: xtdh when omitted
-          required: false
-          schema:
-            type: string
-            enum:
-              - xtdh
-              - xtdh_rate
-        - name: order
-          in: query
-          description: desc when omitted
-          required: false
-          schema:
-            type: string
-            enum:
-              - asc
-              - desc
+      deprecated: true
+      security: []
+      description: >-
+        xTDH is disabled and the xTDH grantee list is no longer served. Every
+        request is refused with 423 and code XTDH_DISABLED, before
+        authentication.
       responses:
-        "200":
-          description: successful operation
+        "423":
+          description: xTDH is disabled (code XTDH_DISABLED).
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiXTdhGranteesPage"
+                $ref: "#/components/schemas/ApiXTdhDisabledError"
 components:
   responses:
     ApiMembershipEligibilityUnavailable:
@@ -63960,7 +63889,9 @@ components:
     ApiXTdhDisabledError:
       type: object
       additionalProperties: false
-      description: The body of a refused xTDH grant write.
+      description: >-
+        The body of a refused xTDH request: a grant write or a retired xTDH
+        read.
       required:
         - error
         - code
