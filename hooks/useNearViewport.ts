@@ -8,9 +8,13 @@ import {
 } from "react";
 
 type VisibilityListener = (visible: boolean) => void;
+interface ObservedTarget {
+  readonly subscribers: Set<VisibilityListener>;
+  visible: boolean;
+}
 interface ViewportObserver {
   readonly observer: IntersectionObserver;
-  readonly listeners: Map<Element, Set<VisibilityListener>>;
+  readonly targets: Map<Element, ObservedTarget>;
 }
 
 // Deliver a viewport's rows together so React can mount them in one batch.
@@ -33,32 +37,38 @@ function observeNearViewport(
   }
   let viewport = margins.get(rootMargin);
   if (!viewport) {
-    const listeners = new Map<Element, Set<VisibilityListener>>();
+    const targets = new Map<Element, ObservedTarget>();
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          listeners
-            .get(entry.target)
-            ?.forEach((notify) => notify(entry.isIntersecting));
+          const target = targets.get(entry.target);
+          if (!target) continue;
+          target.visible = entry.isIntersecting;
+          target.subscribers.forEach((notify) => notify(entry.isIntersecting));
         }
       },
       { root, rootMargin }
     );
-    viewport = { observer, listeners };
+    viewport = { observer, targets };
     margins.set(rootMargin, viewport);
   }
-  const { observer, listeners } = viewport;
-  const subscribers = listeners.get(element) ?? new Set<VisibilityListener>();
-  if (!subscribers.size) {
-    listeners.set(element, subscribers);
+  const { observer, targets } = viewport;
+  const target = targets.get(element) ?? {
+    subscribers: new Set<VisibilityListener>(),
+    visible: false,
+  };
+  if (!target.subscribers.size) {
+    targets.set(element, target);
     observer.observe(element);
   }
-  subscribers.add(listener);
+  target.subscribers.add(listener);
+  // Observing a target twice doesn't deliver a second initial entry.
+  listener(target.visible);
   return () => {
-    if (!subscribers.delete(listener) || subscribers.size) return;
-    if (listeners.get(element) !== subscribers) return;
-    listeners.delete(element);
-    if (listeners.size) {
+    if (!target.subscribers.delete(listener) || target.subscribers.size) return;
+    if (targets.get(element) !== target) return;
+    targets.delete(element);
+    if (targets.size) {
       observer.unobserve(element);
     } else {
       observer.disconnect();

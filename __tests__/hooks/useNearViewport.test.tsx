@@ -117,10 +117,16 @@ it("batches rows by scroll root and stops tracking only the departing row", () =
   expect(a.result.current).toBe(true);
   expect(sameRow.result.current).toBe(true);
   expect(b.result.current).toBe(true);
+  const late = watch(first);
+  expect(observer.observe).toHaveBeenCalledTimes(2);
+  expect(late.result.current).toBe(true);
   a.unmount();
   expect(observer.unobserve).not.toHaveBeenCalled();
   deliver(intersectionEntry(first, false));
   expect(sameRow.result.current).toBe(false);
+  expect(late.result.current).toBe(false);
+  late.unmount();
+  expect(observer.unobserve).not.toHaveBeenCalled();
   sameRow.unmount();
   expect(observer.unobserve).toHaveBeenCalledWith(first);
   expect(observer.disconnect).not.toHaveBeenCalled();
