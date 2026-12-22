@@ -56,7 +56,7 @@ export default function HeaderWebsite({ value }: { readonly value: string }) {
       href={link.href}
       target="_blank"
       rel="noopener noreferrer nofollow"
-      className="tw-inline-flex tw-max-w-full tw-items-center tw-gap-2 tw-text-sm tw-font-medium tw-text-iron-200 tw-no-underline desktop-hover:hover:tw-text-iron-50"
+      className="tw-inline-flex tw-max-w-full tw-items-center tw-gap-2 tw-text-sm tw-font-medium tw-text-iron-200 tw-no-underline tw-underline-offset-[3px] focus-visible:tw-text-iron-50 focus-visible:tw-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 desktop-hover:hover:tw-text-iron-50 desktop-hover:hover:tw-underline"
       title={link.href}
       data-header-website=""
     >
@@ -64,7 +64,9 @@ export default function HeaderWebsite({ value }: { readonly value: string }) {
         <WebsiteIcon />
       </span>
       {/* A long path wraps inside the header rather than widening it. */}
-      <span className="tw-min-w-0 tw-break-all">{link.label}</span>
+      <span className="tw-min-w-0 tw-self-baseline tw-break-all">
+        {link.label}
+      </span>
     </a>
   );
 }
