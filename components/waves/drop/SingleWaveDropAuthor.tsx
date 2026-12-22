@@ -16,13 +16,18 @@ import { isAnonymousAuthor } from "@/helpers/anonymous-author.helpers";
 
 interface SingleWaveDropAuthorProps {
   readonly drop: ApiDrop;
+  readonly pinAvatarLeft?: boolean;
 }
 
 export const SingleWaveDropAuthor: React.FC<SingleWaveDropAuthorProps> = ({
   drop,
+  pinAvatarLeft = false,
 }) => {
   if (isAnonymousAuthor(drop.author)) return <AnonymousDropAuthor />;
   const authorIdentity = drop.author.handle ?? drop.author.primary_address;
+  const avatarPosition = pinAvatarLeft
+    ? "tw-absolute tw-left-0 tw-top-0"
+    : "tw-relative";
   const resolvedPfp = drop.author.pfp
     ? getScaledImageUri(drop.author.pfp, ImageScale.W_AUTO_H_50)
     : null;
@@ -36,8 +41,10 @@ export const SingleWaveDropAuthor: React.FC<SingleWaveDropAuthorProps> = ({
         href={`/${drop.author.handle ?? drop.author.primary_address}`}
         className="tw-flex tw-items-center tw-gap-x-2.5 tw-no-underline"
       >
-        {resolvedPfp ? (
-          <div className="tw-relative tw-h-10 tw-w-10 tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950">
+        <div
+          className={`${avatarPosition} tw-h-10 tw-w-10 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 ${resolvedPfp ? "tw-overflow-hidden tw-bg-iron-950" : "tw-bg-iron-900"}`}
+        >
+          {resolvedPfp && (
             <Image
               src={resolvedPfp}
               alt={avatarAlt}
@@ -45,10 +52,8 @@ export const SingleWaveDropAuthor: React.FC<SingleWaveDropAuthorProps> = ({
               sizes="40px"
               className="tw-size-full tw-object-contain tw-opacity-90"
             />
-          </div>
-        ) : (
-          <div className="tw-h-10 tw-w-10 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900" />
-        )}
+          )}
+        </div>
         <div className="tw-inline-flex tw-items-center tw-gap-x-2">
           <UserProfileTooltipWrapper user={authorIdentity}>
             <span
