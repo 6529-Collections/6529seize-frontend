@@ -8,7 +8,7 @@ import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatNumber } from "@/i18n/format";
 import { t } from "@/i18n/messages";
-import { commonApiFetch } from "@/services/api/common-api";
+import { searchIdentities } from "@/services/api/identity-search-api";
 import { CheckIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -113,15 +113,13 @@ export default function DirectMessageRecipients({
   const search = query.trim();
   const canSearch = search.length >= 3;
   const showResults = canSearch && (!dismissibleResults || resultsOpen);
-  const params = { param: search, only_profile_owners: "true", sort: "level" };
   const { data, isFetching, isError, refetch } = useQuery({
-    queryKey: [QueryKey.PROFILE_SEARCH, params],
+    queryKey: [
+      QueryKey.PROFILE_SEARCH,
+      { param: search, only_profile_owners: "true" },
+    ],
     queryFn: ({ signal }) =>
-      commonApiFetch<CommunityMemberMinimal[]>({
-        endpoint: "community-members",
-        params,
-        signal,
-      }),
+      searchIdentities({ search, onlyProfileOwners: true, signal }),
     enabled: canSearch,
     refetchOnWindowFocus: false,
   });

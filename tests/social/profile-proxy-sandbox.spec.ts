@@ -110,8 +110,7 @@ async function installAssignProxyFixtures(
     })
   );
   await page.route(
-    (url) =>
-      url.origin === api && /^\/api\/community-members\/?$/.test(url.pathname),
+    (url) => url.origin === api && /^\/api\/identities\/?$/.test(url.pathname),
     (route) => route.fulfill({ json: [ASSIGN_TARGET] })
   );
 }
