@@ -1,5 +1,8 @@
 "use client";
 
+import "@/i18n/namespaces/controls-feedback";
+import { getBrowserLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 import { useState, useCallback } from "react";
 import { useAccount, useSignMessage } from "wagmi";
 import { UserRejectedRequestError } from "viem";
@@ -242,14 +245,14 @@ const validateSigningContext = (
 ): void => {
   if (!isConnected) {
     throw new MobileSigningError(
-      "Wallet not connected. Please connect your wallet and try again.",
+      t(getBrowserLocale(), "controlsFeedback.wallet.disconnected"),
       "WALLET_NOT_CONNECTED"
     );
   }
 
   if (!connectedAddress) {
     throw new MobileSigningError(
-      "No wallet address detected. Please reconnect your wallet.",
+      t(getBrowserLocale(), "controlsFeedback.wallet.noAddress"),
       "NO_ADDRESS"
     );
   }
@@ -441,21 +444,21 @@ const getMobileErrorMessage = (error: unknown): string => {
 
   // Common mobile wallet error patterns
   if (message.includes("connection") || message.includes("provider")) {
-    return "Connection issue with your wallet. Please check your connection and try again.";
+    return t(getBrowserLocale(), "controlsFeedback.wallet.connection");
   }
 
   if (message.includes("network") || message.includes("chain")) {
-    return "Network issue detected. Please check your wallet network settings.";
+    return t(getBrowserLocale(), "controlsFeedback.wallet.network");
   }
 
   if (message.includes("timeout") || message.includes("time out")) {
-    return "Request timed out. Please try again with a stable connection.";
+    return t(getBrowserLocale(), "controlsFeedback.wallet.timeout");
   }
 
   if (message.includes("unsupported") || message.includes("not supported")) {
-    return "This operation is not supported by your current wallet app.";
+    return t(getBrowserLocale(), "controlsFeedback.wallet.unsupported");
   }
 
   // Default fallback for mobile
-  return "Signing failed. Please try again or switch to a different wallet app if the issue persists.";
+  return t(getBrowserLocale(), "controlsFeedback.wallet.failed");
 };

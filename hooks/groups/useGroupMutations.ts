@@ -1,3 +1,6 @@
+import "@/i18n/namespaces/controls-feedback";
+import { getBrowserLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 import { useCallback, useRef } from "react";
 import { sha256 } from "js-sha256";
 import { getWalletAddress, getWalletRole } from "@/services/auth/auth.utils";
@@ -156,7 +159,7 @@ export const useGroupMutations = ({
         return {
           ok: false,
           reason: "busy",
-          error: "Another group action is already running.",
+          error: t(getBrowserLocale(), "controlsFeedback.group.busy"),
         };
       }
 
@@ -166,7 +169,7 @@ export const useGroupMutations = ({
           return {
             ok: false,
             reason: "auth",
-            error: "Authentication was cancelled.",
+            error: t(getBrowserLocale(), "controlsFeedback.group.cancelled"),
           };
         }
       }
@@ -215,7 +218,7 @@ export const useGroupMutations = ({
         return {
           ok: false,
           reason: "busy",
-          error: "Another group action is already running.",
+          error: t(getBrowserLocale(), "controlsFeedback.group.busy"),
         };
       }
 
@@ -224,7 +227,7 @@ export const useGroupMutations = ({
         return {
           ok: false,
           reason: "validation",
-          error: "Please name your group.",
+          error: t(getBrowserLocale(), "controlsFeedback.group.name"),
         };
       }
 
@@ -233,7 +236,7 @@ export const useGroupMutations = ({
         return {
           ok: false,
           reason: "validation",
-          error: "Group configuration is invalid.",
+          error: t(getBrowserLocale(), "controlsFeedback.group.configuration"),
           validation,
         };
       }
@@ -245,7 +248,7 @@ export const useGroupMutations = ({
           return {
             ok: false,
             reason: "auth",
-            error: "Authentication was cancelled.",
+            error: t(getBrowserLocale(), "controlsFeedback.group.cancelled"),
           };
         }
 
@@ -328,7 +331,7 @@ export const useGroupMutations = ({
         return {
           ok: false,
           reason: "busy",
-          error: "Another group test is already running.",
+          error: t(getBrowserLocale(), "controlsFeedback.group.testing"),
         };
       }
 
@@ -340,7 +343,7 @@ export const useGroupMutations = ({
         return {
           ok: false,
           reason: "validation",
-          error: "Group configuration is invalid.",
+          error: t(getBrowserLocale(), "controlsFeedback.group.configuration"),
           validation,
         };
       }
@@ -350,7 +353,7 @@ export const useGroupMutations = ({
         return {
           ok: false,
           reason: "auth",
-          error: "Authentication was cancelled.",
+          error: t(getBrowserLocale(), "controlsFeedback.group.cancelled"),
         };
       }
 

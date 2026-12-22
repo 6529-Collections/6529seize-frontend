@@ -1,3 +1,4 @@
+import { CONTROLS_FEEDBACK_MESSAGES } from "@/i18n/namespaces/controls-feedback";
 import { ARTWORK_FEEDBACK_MESSAGES } from "@/i18n/namespaces/artwork-feedback";
 import { DOWNLOAD_FEEDBACK_MESSAGES } from "@/i18n/namespaces/download-feedback";
 import { COLLECTION_CONTROLS_MESSAGES } from "@/i18n/namespaces/collection-controls";
@@ -109,6 +110,7 @@ import { XTDH_RECORD_MESSAGES } from "@/i18n/namespaces/xtdh-record";
  */
 export const EN_US_MESSAGES = {
   ...EN_US_ROOT_MESSAGES,
+  ...CONTROLS_FEEDBACK_MESSAGES,
   ...ARTWORK_FEEDBACK_MESSAGES,
   ...DOWNLOAD_FEEDBACK_MESSAGES,
   ...COLLECTION_CONTROLS_MESSAGES,
