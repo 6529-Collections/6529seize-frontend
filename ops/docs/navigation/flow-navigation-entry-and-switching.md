@@ -43,6 +43,10 @@ Catalan, Czech, Danish, Galician, Georgian, Greek, Hindi, Kazakh,
 Latvian, Macedonian, Malay, Malayalam, Marathi, Odia, Punjabi, Romanian,
 Sinhala, Slovak, Telugu and Uzbek.
 
+Other choices are Armenian, Bulgarian, Dutch, Finnish, Hungarian, Indonesian,
+Italian, Polish, Serbian (Cyrillic), Swahili, Swedish, Thai, Ukrainian and
+Vietnamese.
+
 On the Terms of Service, privacy, cookie, copyright, license and dispute
 resolution pages, the original text opens in English. If you use another
 language and a translation is available, choose `Read translation` below
