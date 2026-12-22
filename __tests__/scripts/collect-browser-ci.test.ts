@@ -300,9 +300,26 @@ it("partitions the full native competition pack across four uniquely identified 
   const step = job.steps.find(
     (item) => item.name === "Run native competition browser regression pack"
   )!;
-  expect(step.run).toBe(
-    './bin/6529 run test:e2e:native-competition-sandbox --shard="$NATIVE_COMPETITION_SHARD" --grep-invert="$NATIVE_SHARED_POST_CASE|$NATIVE_INTERACTION_SPECS"'
-  );
+  expect(step.env?.["NATIVE_COMPETITION_JOB"]).toBe("${{ matrix.shard }}");
+  expect(step).not.toHaveProperty("continue-on-error");
+  expect(
+    step.run
+      ?.trim()
+      .split("\n")
+      .map((line) => line.trim())
+  ).toEqual([
+    "last=$((2 * NATIVE_COMPETITION_JOB))",
+    "first_failure=0",
+    'for shard in "$((last - 1))" "$last"; do',
+    'PLAYWRIGHT_OUTPUT_DIR="$PLAYWRIGHT_OUTPUT_DIR/$shard" \\',
+    'PLAYWRIGHT_HTML_REPORT_DIR="$PLAYWRIGHT_HTML_REPORT_DIR/$shard" \\',
+    `./bin/6529 run test:e2e:native-competition-sandbox --shard="$shard/${2 * NATIVE_COMPETITION_SHARDS.length}" --grep-invert="$NATIVE_SHARED_POST_CASE|$NATIVE_INTERACTION_SPECS" || {`,
+    "status=$?",
+    "if (( first_failure == 0 )); then first_failure=$status; fi",
+    "}",
+    "done",
+    'exit "$first_failure"',
+  ]);
   const sharedPost = job.steps.find(
     (item) =>
       item.name === "Run shared-post history with a fresh fixture server"
@@ -319,10 +336,6 @@ it("partitions the full native competition pack across four uniquely identified 
   );
   expect(job.steps.indexOf(sharedPost)).toBeGreaterThan(
     job.steps.indexOf(step)
-  );
-  // The shard total must match the number of matrix jobs, or tests are lost.
-  expect(step.env?.["NATIVE_COMPETITION_SHARD"]).toBe(
-    `\${{ matrix.shard }}/${NATIVE_COMPETITION_SHARDS.length}`
   );
   // Fresh CI checkouts never reuse Turbopack's dev filesystem cache; its
   // restore can panic and stop the dev server mid-pack.
