@@ -69,7 +69,7 @@ enters a block and when it becomes final.
   - the amount in whole TDH, in the reader's locale, such as `12,000 TDH` in
     US English or `12.000 TDH` in German;
   - `to <holder>` or `from <grantor>`. A known handle links to its identity
-    page, underlined, so color isn't its only mark. Otherwise the row says
+    page. The link uses a heavier font than the surrounding text. Otherwise the row says
     `identity 0x1234…abcd` or
     `wallet 0x1234…abcd`. Proxy TDH that one of the identity's wallets holds
     on its own adds `held by wallet 0x1234…abcd`;

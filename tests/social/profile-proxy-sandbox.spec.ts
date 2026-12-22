@@ -1117,10 +1117,10 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
           url.origin === api && url.pathname.replace(/\/$/, "") === endpoint
         );
       });
-      await rows
+      const trigger = rows
         .getByRole("button", { name: button, exact: true })
-        .first()
-        .click();
+        .first();
+      await trigger.click();
       const update = await request;
       expect(update.method()).toBe("POST");
       expect(update.postDataJSON()).toEqual({ action: button.toUpperCase() });
@@ -1132,10 +1132,18 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
         await expect
           .poll(() => dialog.boundingBox())
           .toEqual({ x: 0, y: 0, ...page.viewportSize() });
-        await dialog
-          .getByRole("button", { name: "Close", exact: true })
-          .click();
+        const close = dialog.getByRole("button", {
+          name: "Close",
+          exact: true,
+        });
+        await expect(close).toBeFocused();
+        await page.keyboard.press("Shift+Tab");
+        await expect(dialog.getByRole("checkbox")).toBeFocused();
+        await page.keyboard.press("Tab");
+        await expect(close).toBeFocused();
+        await close.click();
         await expect(dialog).toHaveCount(0);
+        await expect(trigger).toBeFocused();
       }
     }
   });
