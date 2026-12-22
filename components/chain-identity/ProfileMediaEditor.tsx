@@ -99,6 +99,11 @@ function BannerColor({
   );
 }
 
+// A chosen file has a named preview. Saved and empty backgrounds are decorative.
+function previewAccessibility(src: string | null, label: string) {
+  return src ? { role: "img", "aria-label": label } : { "aria-hidden": true };
+}
+
 const BANNER_STRIP =
   "tw-h-24 tw-rounded-lg tw-bg-iron-900 tw-bg-cover tw-bg-center";
 
@@ -255,13 +260,10 @@ export default function ProfileMediaEditor({
       <div className="tw-min-w-0">
         <div className="tw-flex tw-items-start tw-gap-4">
           <span
-            role={picturePreview.src ? "img" : undefined}
-            aria-label={
-              picturePreview.src
-                ? t(locale, "chainIdentity.profile.picture")
-                : undefined
-            }
-            aria-hidden={!picturePreview.src}
+            {...previewAccessibility(
+              picturePreview.src,
+              t(locale, "chainIdentity.profile.picture")
+            )}
             className="tw-size-16 tw-shrink-0 tw-rounded-lg tw-bg-iron-800 tw-bg-cover tw-bg-center"
             style={{
               backgroundImage: pictureSrc ? `url(${pictureSrc})` : undefined,
@@ -272,12 +274,10 @@ export default function ProfileMediaEditor({
         <div className="tw-mt-7 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-pt-7">
           {active === "image" ? (
             <div
-              role={bannerPreview.src ? "img" : undefined}
-              aria-label={
-                bannerPreview.src
-                  ? t(locale, "chainIdentity.profile.banner")
-                  : undefined
-              }
+              {...previewAccessibility(
+                bannerPreview.src,
+                t(locale, "chainIdentity.profile.banner")
+              )}
             >
               <BannerImageSlot
                 src={bannerSrc}
