@@ -547,6 +547,10 @@ jobs:
           NEXT_DEV_TURBOPACK_FS_CACHE: "0"
           PLAYWRIGHT_OUTPUT_DIR: "test-results/playwright/native-competition"
           PLAYWRIGHT_HTML_REPORT_DIR: "playwright-report/native-competition"
+          # Leave space for native route compilation and Chromium on Linux.
+          NODE_OPTIONS: "--max-old-space-size=3072"
+          MALLOC_ARENA_MAX: "2"
+          RAYON_NUM_THREADS: "2"
           NATIVE_COMPETITION_JOB: "${{ matrix.shard }}"
         # Restart the fixture server halfway through each job. Keep both reports
         # and return the first failure even when the second shard passes.
@@ -1903,7 +1907,8 @@ jobs:
           museum_server_log="test-results/app-pr-ci/museum-server.log"
           # Next dev otherwise allows half of host RAM for its JS heap.
           # Leave headroom for the native compiler and the Museum browser.
-          NODE_OPTIONS="--max-old-space-size=4096" \
+          MALLOC_ARENA_MAX=2 RAYON_NUM_THREADS=2 \
+          NODE_OPTIONS="--max-old-space-size=3072" \
           NEXT_DEV_DIST_DIR=".next-playwright-${MUSEUM_PROJECT}" \
             BASE_ENDPOINT="$museum_base_url" \
             PORT="$museum_port" \
@@ -1918,6 +1923,7 @@ jobs:
                 printf '%s=%s ' "$metric" "$value"
               done
               printf '\n'
+              grep -E '^(MemAvailable|SwapFree|SwapTotal):' /proc/meminfo || true
               sleep 15
             done
           ) &
