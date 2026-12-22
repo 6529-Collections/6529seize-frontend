@@ -97,8 +97,8 @@ export default function NetworkStatementEditor({
             value={group}
             disabled={disabled}
             onChange={setGroup}
-            options={Object.entries(groups).map(([value, label]) => ({
-              value,
+            options={Object.entries(groups).map(([id, label]) => ({
+              value: id,
               label: t(locale, label),
             }))}
           />
