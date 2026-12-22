@@ -61,7 +61,9 @@ test.describe("Waves signed drop local sandbox @auth @medium @local-only", () =>
           .poll(() => heading.evaluate((el) => el.scrollWidth - el.clientWidth))
           .toBeLessThanOrEqual(1);
       } finally {
-        await enlarged.evaluate((el) => el.remove());
+        await enlarged.evaluate((node) => {
+          node.parentNode?.removeChild(node);
+        });
       }
       await composer.fill("Local keyboard layout check.");
 

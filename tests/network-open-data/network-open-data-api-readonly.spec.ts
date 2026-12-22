@@ -59,7 +59,9 @@ test.describe("Network, Open Data, and public API read-only coverage @surface @m
         await nerd.click({ trial: true });
         await expectNoHorizontalOverflow(page);
       } finally {
-        await enlarged.evaluate((element) => element.remove());
+        await enlarged.evaluate((node) => {
+          node.parentNode?.removeChild(node);
+        });
       }
     }
 
