@@ -8395,6 +8395,9 @@
       "aliases": ["wave header", "wave settings", "wave controls", "edit wave"],
       "keywords": ["waves", "header", "controls", "permissions", "settings"],
       "facts": [
+        "In Desktop test builds, sign in as yourself and open More wave actions > Open private peer chat (test) on an enabled wave. The chat has two or three paired devices. Use relays on the same device or a reachable private IPv4 network. Joining or leaving the wave does not change the paired devices. Test messages stay separate from wave posts and submissions. This action is unavailable on 6529.io, in ordinary Desktop builds, in proxy sessions and in direct messages or group chats.",
+        "Use the same relay hosting setting on all devices. With hosting on, guest packages and the founder’s welcome code include private network addresses and public device pins. Share codes only with trusted participants. Compare the full fingerprint, roles and device count independently before confirming. Desktop then adds the paired devices as contacts and runs a relay for them during the test session. If hosting is off or unavailable, add contacts manually under Device and relay contacts.",
+        "With relay contacts saved, Desktop checks for new messages and retries queued messages while the test chat is open and visible. Select Sync now to check immediately.",
         "Wave header controls are documented in the Wave Header area.",
         "Available controls depend on permissions and the current wave state.",
         "Unavailable submission actions use a lock icon. Hover, focus, or select the lock for the existing restriction reason. On phones, choose the available submission action or How to Submit from More wave actions. The Main Stage helper opens the existing nomination and eligibility guidance. On wider screens, submission controls and Add/Edit REP keep their normal placement.",

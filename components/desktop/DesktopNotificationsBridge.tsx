@@ -8,7 +8,7 @@ import { resolveIpfsUrlSync } from "@/components/ipfs/IPFSContext";
 import { useEmoji } from "@/contexts/EmojiContext";
 import type { ApiNotification } from "@/generated/models/ApiNotification";
 import type { ApiNotificationsResponse } from "@/generated/models/ApiNotificationsResponse";
-import { buildDesktopNotification } from "@/helpers/desktop-notification-text";
+import type { buildDesktopNotification } from "@/helpers/desktop-notification-text";
 import {
   getDesktopNotifications,
   getDesktopShellApi,
@@ -347,6 +347,7 @@ export default function DesktopNotificationsBridge() {
   const cursors = useRef(new Map<string, NotificationCursor>());
   // The running poll; aborted on unmount so its results are discarded.
   const pollController = useRef<AbortController | null>(null);
+  const formatterUnavailable = useRef(false);
   // The latest notification click; an earlier one still switching profiles
   // must not navigate over it.
   const navigationRequest = useRef(0);
@@ -470,7 +471,11 @@ export default function DesktopNotificationsBridge() {
   }, [router, switchToTargetProfile]);
 
   const showNotification = useCallback(
-    (account: ConnectedWalletAccount, notification: ApiNotification) => {
+    (
+      account: ConnectedWalletAccount,
+      notification: ApiNotification,
+      formatNotification: typeof buildDesktopNotification
+    ) => {
       const notifications = getDesktopNotifications();
       if (!notifications) return;
       const connected = latest.current.connectedAccounts.find(
@@ -479,7 +484,7 @@ export default function DesktopNotificationsBridge() {
       const profileHandle =
         connected?.profileHandle ?? account.profileHandle ?? null;
       const profileId = connected?.profileId ?? account.profileId ?? null;
-      const content = buildDesktopNotification(
+      const content = formatNotification(
         notification,
         latest.current.emoji,
         latest.current.locale,
@@ -519,6 +524,7 @@ export default function DesktopNotificationsBridge() {
     pollController.current = controller;
     try {
       const accounts = getConnectedWalletAccounts();
+      if (!accounts.length) return;
       const results = await Promise.allSettled(
         accounts.map((account) =>
           withDeadline(
@@ -532,8 +538,24 @@ export default function DesktopNotificationsBridge() {
           )
         )
       );
+      // Only a signed-in Desktop poll needs the message formatter. Keep the
+      // navigation listener synchronous and recheck the session after loading.
+      if (controller.signal.aborted) return;
+      const formatter =
+        await import("@/helpers/desktop-notification-text").catch(() => null);
       // Unmounted meanwhile: show nothing.
       if (controller.signal.aborted) return;
+      if (!formatter) {
+        // Leave every profile's cursor untouched and warn once per outage.
+        if (!formatterUnavailable.current) {
+          formatterUnavailable.current = true;
+          console.warn(
+            "Desktop notification formatter unavailable. Retrying on the next poll."
+          );
+        }
+        return;
+      }
+      formatterUnavailable.current = false;
       // Only profiles still signed in (one may have signed out meanwhile).
       const signedIn = new Set(
         getConnectedWalletAccounts().map((item) => item.address.toLowerCase())
@@ -545,7 +567,11 @@ export default function DesktopNotificationsBridge() {
         const key = account.address.toLowerCase();
         if (!signedIn.has(key) || !result.value) return;
         for (const notification of result.value.show) {
-          showNotification(account, notification);
+          showNotification(
+            account,
+            notification,
+            formatter.buildDesktopNotification
+          );
         }
         cursors.current.set(key, result.value.cursor);
       });

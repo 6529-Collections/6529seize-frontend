@@ -5,14 +5,22 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { SeizeConnectContext } from "@/components/auth/seizeConnectContextValue";
+import type { SeizeConnectContextType } from "@/components/auth/seizeConnectTypes";
 import MyStreamWaveTabsHeader from "@/components/brain/my-stream/tabs/MyStreamWaveTabsHeader";
 import { MyStreamWaveTab } from "@/types/waves.types";
 import type { ReactNode } from "react";
 
 let mockIsRightSidebarOpen = false;
 const mockToggleRightSidebar = jest.fn();
-let mockConnectedProfile: { handle: string } | null = { handle: "alice" };
+let mockConnectedProfile: { handle: string; id?: string } | null = {
+  handle: "alice",
+};
 let mockActiveProfileProxy: { created_by: { handle: string } } | null = null;
+let mockPathname = "/waves/wave-1";
+let mockAddress = "0x" + "A".repeat(40);
+let mockDirect = true;
+let mockAuthenticated = true;
 let mockShowJoinCta = false;
 let mockHeaderWidth = 1040;
 const mockHeaderRef = jest.fn();
@@ -35,7 +43,7 @@ jest.mock("@/components/brain/my-stream/tabs/MyStreamWaveSearch", () => ({
 }));
 
 jest.mock("next/navigation", () => ({
-  usePathname: () => "/waves/wave-1",
+  usePathname: () => mockPathname,
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
   useSearchParams: () => ({
     toString: () => "divider=1",
@@ -45,6 +53,9 @@ jest.mock("next/navigation", () => ({
 jest.mock("@/components/auth/Auth", () => ({
   useAuth: () => ({
     connectedProfile: mockConnectedProfile,
+    isDirectProfileSession: mockDirect,
+    isAuthenticated: mockAuthenticated,
+    fetchingProfile: false,
     activeProfileProxy: mockActiveProfileProxy,
   }),
 }));
@@ -516,4 +527,146 @@ describe("MyStreamWaveTabsHeader", () => {
       /^Validator costs$/
     );
   });
+});
+
+describe("Desktop private peer chat", () => {
+  const pilotId = "d71772ea-4419-4477-8c64-3a79ebd5fc0a";
+  const otherId = "d71772ea-4419-4477-8c64-3a79ebd5fc0b";
+  const pilot = jest.fn();
+  const actionName = "Open private peer chat (test)";
+  const header = (id = pilotId, direct = false) => (
+    <SeizeConnectContext.Provider
+      value={
+        {
+          address: mockAddress,
+          hasValidWalletAuth: mockAuthenticated,
+          isSigningOutAll: false,
+        } as SeizeConnectContextType
+      }
+    >
+      <MyStreamWaveTabsHeader
+        wave={{
+          ...wave,
+          id,
+          chat: { scope: { group: { is_direct_message: direct } } },
+        }}
+        activeContentTab={MyStreamWaveTab.CHAT}
+        isCompact={false}
+        showBackButton={false}
+        headerActionsTooltipId="header-actions"
+        headerClassName="tw-flex"
+        actionsClassName="tw-flex"
+      />
+    </SeizeConnectContext.Provider>
+  );
+  const openActions = () =>
+    fireEvent.click(screen.getByRole("button", { name: "More wave actions" }));
+
+  beforeEach(() => {
+    mockPathname = `/waves/${pilotId}`;
+    mockAddress = "0x" + "A".repeat(40);
+    mockDirect = true;
+    mockAuthenticated = true;
+    mockConnectedProfile = { id: "alice", handle: "alice" };
+    mockActiveProfileProxy = null;
+    pilot.mockReset().mockResolvedValue({ ok: false });
+    Object.defineProperty(window, "api", {
+      configurable: true,
+      value: {
+        openExternal: jest.fn(),
+        wavePilotWaves: [pilotId],
+        wavePilot: pilot,
+      },
+    });
+    Object.defineProperty(window, "nativeAuth", {
+      configurable: true,
+      value: { sessionLogin: jest.fn() },
+    });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(window, "api");
+    Reflect.deleteProperty(window, "nativeAuth");
+  });
+
+  it.each([
+    "web",
+    "proxy",
+    "wrong role",
+    "signed out",
+    "other wave",
+    "messages route",
+    "invalid wallet",
+  ])("does not offer the action for %s", (scenario) => {
+    if (scenario === "web") Reflect.deleteProperty(window, "nativeAuth");
+    if (scenario === "proxy")
+      mockActiveProfileProxy = { created_by: { handle: "bob" } };
+    if (scenario === "wrong role") mockDirect = false;
+    if (scenario === "signed out") mockAuthenticated = false;
+    if (scenario === "invalid wallet") mockAddress = "bad";
+    const id = scenario === "other wave" ? otherId : pilotId;
+    mockPathname =
+      scenario === "messages route" ? `/messages/${id}` : `/waves/${id}`;
+    render(header(id));
+    openActions();
+    expect(screen.queryByText(actionName)).toBeNull();
+    expect(pilot).not.toHaveBeenCalled();
+  });
+
+  it("never opens a pilot for a direct message", () => {
+    render(header(pilotId, true));
+    expect(
+      screen.queryByRole("button", { name: "More wave actions" })
+    ).toBeNull();
+    expect(pilot).not.toHaveBeenCalled();
+  });
+
+  it("keeps the same session when only wallet address casing changes", async () => {
+    const { rerender } = render(header());
+    openActions();
+    fireEvent.click(screen.getByRole("button", { name: actionName }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Private peer chat (test)",
+    });
+    mockAddress = mockAddress.toLowerCase();
+    rerender(header());
+    expect(dialog).toBeInTheDocument();
+    expect(pilot).toHaveBeenCalledTimes(1);
+    expect(pilot).toHaveBeenCalledWith(pilotId, mockAddress, { op: "status" });
+  });
+
+  it.each(["wallet", "wave", "profile", "proxy"])(
+    "requires fresh consent after a %s change",
+    async (change) => {
+      const { rerender } = render(header());
+      openActions();
+      expect(pilot).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: actionName }));
+      await waitFor(() =>
+        expect(pilot).toHaveBeenCalledWith(pilotId, mockAddress.toLowerCase(), {
+          op: "status",
+        })
+      );
+      expect(
+        await screen.findByRole("dialog", { name: "Private peer chat (test)" })
+      ).toBeInTheDocument();
+      const original = mockAddress;
+      const originalProfile = mockConnectedProfile;
+      if (change === "wallet") mockAddress = "0x" + "1".repeat(40);
+      if (change === "profile")
+        mockConnectedProfile = { id: "bob", handle: "bob" };
+      if (change === "wave") mockPathname = `/waves/${otherId}`;
+      if (change === "proxy")
+        mockActiveProfileProxy = { created_by: { handle: "bob" } };
+      rerender(header());
+      expect(screen.queryByText("Private peer chat (test)")).toBeNull();
+      mockAddress = original;
+      mockConnectedProfile = originalProfile;
+      mockPathname = `/waves/${pilotId}`;
+      mockActiveProfileProxy = null;
+      rerender(header());
+      expect(screen.queryByText("Private peer chat (test)")).toBeNull();
+      expect(pilot).toHaveBeenCalledTimes(1);
+    }
+  );
 });

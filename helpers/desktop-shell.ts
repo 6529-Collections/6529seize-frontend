@@ -94,6 +94,22 @@ function getBridge<K extends keyof DesktopBridges>(
 export const getDesktopShellApi = (): DesktopShellApi | null =>
   getBridge("api");
 
+/** A pilot host must explicitly list each eligible Wave. */
+export function getDesktopWavePilot(waveId: string) {
+  const api = getDesktopShellApi();
+  if (
+    typeof api?.wavePilot !== "function" ||
+    !Array.isArray(api.wavePilotWaves) ||
+    !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(
+      waveId
+    ) ||
+    !api.wavePilotWaves.includes(waveId)
+  ) {
+    return null;
+  }
+  return api.wavePilot;
+}
+
 /** Native sign-in bridge; null off the desktop. */
 export const getDesktopNativeAuth = (): DesktopNativeAuth | null =>
   getBridge("nativeAuth");
