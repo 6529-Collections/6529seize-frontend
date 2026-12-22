@@ -120,7 +120,6 @@ export function E2eePeoplePicker({
         placeholder={searchLabel}
         appearance="modal"
         resultsLayout="inline"
-        sort="level"
       />
       {selected.length === 0 ? (
         <p className="tw-m-0 tw-text-sm tw-text-iron-400">

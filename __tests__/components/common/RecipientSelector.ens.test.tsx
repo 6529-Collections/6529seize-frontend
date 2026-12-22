@@ -14,15 +14,32 @@ const otherChecksummed = "0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359";
 const stranger = "0x70997970c51812dc3a010c7d01b50e0d17dc79c8";
 const strangerChecksummed = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8";
 
-const aliceResult = {
-  profile_id: "alice",
+// What GET /identities returns for the search, and the result built from it.
+const aliceIdentity = {
+  id: "alice",
+  chain_id: null,
   handle: "alice",
-  wallet: alice,
+  normalised_handle: "alice",
   primary_wallet: alice,
   display: "alice.eth",
   level: 3,
   tdh: 10,
-} as CommunityMemberMinimal;
+  cic: 1,
+  pfp: null,
+} as ApiIdentity;
+const aliceResult: CommunityMemberMinimal = {
+  profile_id: "alice",
+  chain_id: null,
+  handle: "alice",
+  normalised_handle: "alice",
+  wallet: alice,
+  primary_wallet: alice,
+  display: "alice",
+  level: 3,
+  tdh: 10,
+  cic_rating: 1,
+  pfp: null,
+};
 
 const mockEnsAddress = jest.fn();
 
@@ -86,7 +103,7 @@ async function search(value: string) {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  jest.mocked(commonApiFetch).mockResolvedValue([aliceResult]);
+  jest.mocked(commonApiFetch).mockResolvedValue([aliceIdentity]);
   jest.mocked(useIdentity).mockImplementation(({ handleOrWallet }) => ({
     profile: handleOrWallet
       ? ({
@@ -188,8 +205,33 @@ it("keeps exact address search auto-selection unchanged", async () => {
     name: undefined,
     chainId: 1,
   });
-  expect(onProfile).toHaveBeenCalledWith(aliceResult);
+  expect(commonApiFetch).toHaveBeenCalledWith(
+    expect.objectContaining({
+      endpoint: "identities",
+      params: { search: alice, limit: "10" },
+    })
+  );
+  expect(onProfile).toHaveBeenCalledWith({
+    ...aliceResult,
+    display: "alice.eth",
+  });
   expect(onWallet).toHaveBeenLastCalledWith(alice);
+});
+
+it("auto-selects an exact address that is not the identity's main wallet", async () => {
+  mockEnsAddress.mockReturnValue({
+    data: undefined,
+    isLoading: false,
+    isError: false,
+  });
+  const { onProfile, onWallet } = await search(otherChecksummed);
+
+  expect(onProfile).toHaveBeenCalledWith({
+    ...aliceResult,
+    display: "alice.eth",
+    wallet: other,
+  });
+  expect(onWallet).toHaveBeenLastCalledWith(other);
 });
 
 it("keeps handle search as an explicit pick", async () => {

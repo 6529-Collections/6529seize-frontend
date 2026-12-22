@@ -10086,15 +10086,14 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     const searchGate = new Promise<void>((resolve) => {
       releaseSearch = resolve;
     });
-    await page.route("**/community-members?**", async (route) => {
+    await page.route("**/identities?**", async (route) => {
       await searchGate;
       return route.fulfill({
         json: [
           {
-            profile_id: "artist-c",
+            id: "artist-c",
             handle: "artistC",
             display: "artistC",
-            wallet: "0x0000000000000000000000000000000000000003",
             primary_wallet: "0x0000000000000000000000000000000000000003",
             pfp: null,
           },

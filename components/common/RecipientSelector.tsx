@@ -9,7 +9,7 @@ import { useIdentity } from "@/hooks/useIdentity";
 import { formatInteger, formatNumber } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t as translate } from "@/i18n/messages";
-import { commonApiFetch } from "@/services/api/common-api";
+import { searchIdentities } from "@/services/api/identity-search-api";
 import { faAnglesDown, faAnglesUp } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useQuery } from "@tanstack/react-query";
@@ -528,13 +528,12 @@ export default function RecipientSelector({
     gcTime: 300_000,
     queryFn: async ({ signal }: { signal: AbortSignal }) => {
       try {
-        const arr = await commonApiFetch<CommunityMemberMinimal[]>({
-          endpoint: "community-members",
-          params: { param: debouncedQuery },
+        const arr = await searchIdentities({
+          search: debouncedQuery,
           signal,
         });
 
-        if (arr && arr.length > 0) return arr;
+        if (arr.length > 0) return arr;
 
         const identity = await getUserProfile({
           user: debouncedQuery,

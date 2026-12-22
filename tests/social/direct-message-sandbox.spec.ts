@@ -208,19 +208,19 @@ test.describe("Direct message local sandbox @auth @medium @local-only", () => {
     const isNative = isCapacitorSimulationProject(testInfo.project.name);
     const longHandle = `id-0x${"1234567890".repeat(4)}`;
     const people = ["simo", longHandle, "simon"].map((handle, index) => ({
+      id: `person-${index}`,
+      chain_id: null,
       handle,
       normalised_handle: handle,
-      wallet: `0x${String(index + 1).padStart(40, "0")}`,
-      primary_wallet: null,
-      profile_id: `person-${index}`,
+      primary_wallet: `0x${String(index + 1).padStart(40, "0")}`,
       display: handle,
       pfp: null,
       tdh: index === 0 ? 20200 : 0,
       level: 10,
-      cic_rating: 0,
+      cic: 0,
     }));
-    await page.route("**/community-members?*", async (route) => {
-      const query = new URL(route.request().url()).searchParams.get("param");
+    await page.route("**/identities?*", async (route) => {
+      const query = new URL(route.request().url()).searchParams.get("search");
       await route.fulfill({ json: query === "none" ? [] : people });
     });
     await page.goto(isNative ? "/messages/create" : "/messages?create=dm", {
