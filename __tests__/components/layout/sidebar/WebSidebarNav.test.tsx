@@ -113,8 +113,8 @@ describe("WebSidebarNav", () => {
 
   it("keeps collapsed sections and their nested links out of the focus order", () => {
     render(<WebSidebarNav isCollapsed={false} />);
-    const about = screen.getByRole("button", { name: "About", exact: true });
-    const tdh = screen.getByRole("link", { name: "TDH", exact: true });
+    const about = screen.getByRole("button", { name: "About" });
+    const tdh = screen.getByRole("link", { name: "TDH" });
     expect(tdh.closest("[inert]")).not.toBeNull();
     fireEvent.click(about);
     const network = screen.getByRole("button", {
