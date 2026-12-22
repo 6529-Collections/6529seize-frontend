@@ -85,6 +85,45 @@ it("uses the supplied scroll root", () => {
   unmount();
 });
 
+it("batches rows by scroll root and stops tracking only the departing row", () => {
+  const root = { current: document.createElement("section") };
+  const first = document.createElement("li");
+  const second = document.createElement("li");
+  const observer = {
+    observe: jest.fn(),
+    unobserve: jest.fn(),
+    disconnect: jest.fn(),
+  };
+  const constructor = jest.fn(
+    (_notify: IntersectionObserverCallback) => observer
+  );
+  Object.defineProperty(globalThis, "IntersectionObserver", {
+    configurable: true,
+    writable: true,
+    value: constructor,
+  });
+  const watch = (current: HTMLElement) => {
+    const ref = { current };
+    return renderHook(() => useNearViewport(ref, "600px 0px", root));
+  };
+  const a = watch(first);
+  const b = watch(second);
+  expect(constructor).toHaveBeenCalledTimes(1);
+  const notify = constructor.mock.calls[0]![0];
+  const deliver = (...entries: IntersectionObserverEntry[]) =>
+    act(() => notify(entries, observer as unknown as IntersectionObserver));
+  deliver(intersectionEntry(first, true), intersectionEntry(second, true));
+  expect(a.result.current).toBe(true);
+  expect(b.result.current).toBe(true);
+  a.unmount();
+  expect(observer.unobserve).toHaveBeenCalledWith(first);
+  expect(observer.disconnect).not.toHaveBeenCalled();
+  deliver(intersectionEntry(first, false), intersectionEntry(second, false));
+  expect(b.result.current).toBe(false);
+  b.unmount();
+  expect(observer.disconnect).toHaveBeenCalledTimes(1);
+});
+
 it("keeps server rendering deferred and supports clients without IntersectionObserver", () => {
   Object.defineProperty(globalThis, "IntersectionObserver", {
     configurable: true,

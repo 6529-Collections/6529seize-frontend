@@ -970,9 +970,38 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await expect(nativeRow).toBeVisible();
     await device.detach();
 
+    // Let several rows above the viewport shrink from their estimated heights.
+    await nativeRow.tap();
+    await expectMessage(alice.page, incoming);
+    const history = Array.from(
+      { length: 22 },
+      (_, i) => `A message long enough to wrap on this phone. Line ${i + 1}.`
+    );
+    for (const text of history) await sendMessage(alice.page, text);
+    await tapEncryptedBackAndExpectSlide(alice.page);
+    await nativeRow.tap();
+    const latest = messageRow(alice.page, history.at(-1)!);
+    await expect(latest).toBeInViewport({ ratio: 0.9 });
+    const timeline = alice.page.locator("[data-e2ee-scroll]");
+    const gaps = await timeline.evaluate(async (element) => {
+      const distances: number[] = [];
+      for (let frame = 0; frame < 20; frame++) {
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => resolve())
+        );
+        distances.push(
+          element.scrollHeight - element.clientHeight - element.scrollTop
+        );
+      }
+      return distances;
+    });
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(1);
+    await expect(latest).toBeInViewport({ ratio: 0.9 });
+
     const scan = await e2eeSandboxControls.plaintextScan(baseURL, [
       outgoing,
       incoming,
+      ...history,
     ]);
     expect(scan.found).toEqual([]);
   });

@@ -1,8 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import { runPhoneNavigationMotion } from "@/lib/motion/phone-navigation-registry";
-import { spring } from "framer-motion";
-import { MOTION_SPRINGS } from "@/lib/motion/springs";
+import { sampleConversationSpring } from "@/lib/motion/conversation-spring";
 
 // The app shell acknowledges the committed screen before the browser captures it.
 // This keeps the outgoing list (including its scroll position) visible during the handoff.
@@ -50,19 +49,8 @@ let navigatingWithoutAdditionalMotion = false;
 let swipeHandoffPending = false;
 
 function setConversationSpring(root: HTMLElement) {
-  // Clip the near-invisible spring tail so browser snapshots are released promptly.
-  const generator = spring({
-    ...MOTION_SPRINGS.spatial.default,
-    keyframes: [0, 1],
-  });
-  const samples = [0];
-  let time = 0;
-  do {
-    time += 16;
-    samples.push(Math.min(1, Math.max(0, generator.next(time).value)));
-  } while (samples.at(-1)! < 0.999 && time < 1000);
-  samples[samples.length - 1] = 1;
-  root.style.setProperty("--wave-navigation-duration", `${time}ms`);
+  const { samples, duration } = sampleConversationSpring();
+  root.style.setProperty("--wave-navigation-duration", `${duration}ms`);
   root.style.setProperty(
     "--wave-navigation-easing",
     `linear(${samples.join(",")})`
