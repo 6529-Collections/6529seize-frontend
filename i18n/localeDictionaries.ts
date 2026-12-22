@@ -32,6 +32,20 @@ import type * as SkSKDictionary from "@/i18n/messages/sk-SK";
 import type * as TeINDictionary from "@/i18n/messages/te-IN";
 import type * as TrTRDictionary from "@/i18n/messages/tr-TR";
 import type * as UzLatnUZDictionary from "@/i18n/messages/uz-Latn-UZ";
+import type * as BgBGDictionary from "@/i18n/messages/bg-BG";
+import type * as FiFIDictionary from "@/i18n/messages/fi-FI";
+import type * as HuHUDictionary from "@/i18n/messages/hu-HU";
+import type * as HyAMDictionary from "@/i18n/messages/hy-AM";
+import type * as IdIDDictionary from "@/i18n/messages/id-ID";
+import type * as ItITDictionary from "@/i18n/messages/it-IT";
+import type * as NlNLDictionary from "@/i18n/messages/nl-NL";
+import type * as PlPLDictionary from "@/i18n/messages/pl-PL";
+import type * as SrCyrlRSDictionary from "@/i18n/messages/sr-Cyrl-RS";
+import type * as SvSEDictionary from "@/i18n/messages/sv-SE";
+import type * as SwKEDictionary from "@/i18n/messages/sw-KE";
+import type * as ThTHDictionary from "@/i18n/messages/th-TH";
+import type * as UkUADictionary from "@/i18n/messages/uk-UA";
+import type * as ViVNDictionary from "@/i18n/messages/vi-VN";
 import type * as ZhHansDictionary from "@/i18n/messages/zh-Hans";
 import type * as ZhHantDictionary from "@/i18n/messages/zh-Hant";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
@@ -189,6 +203,62 @@ const LOCALE_DICTIONARIES: Record<NonDefaultLocale, LocaleDictionary> = {
   get "uz-Latn-UZ"() {
     return (require("@/i18n/messages/uz-Latn-UZ") as typeof UzLatnUZDictionary)
       .UZ_LATN_UZ_MESSAGES;
+  },
+  get "bg-BG"() {
+    return (require("@/i18n/messages/bg-BG") as typeof BgBGDictionary)
+      .BG_BG_MESSAGES;
+  },
+  get "fi-FI"() {
+    return (require("@/i18n/messages/fi-FI") as typeof FiFIDictionary)
+      .FI_FI_MESSAGES;
+  },
+  get "hu-HU"() {
+    return (require("@/i18n/messages/hu-HU") as typeof HuHUDictionary)
+      .HU_HU_MESSAGES;
+  },
+  get "hy-AM"() {
+    return (require("@/i18n/messages/hy-AM") as typeof HyAMDictionary)
+      .HY_AM_MESSAGES;
+  },
+  get "id-ID"() {
+    return (require("@/i18n/messages/id-ID") as typeof IdIDDictionary)
+      .ID_ID_MESSAGES;
+  },
+  get "it-IT"() {
+    return (require("@/i18n/messages/it-IT") as typeof ItITDictionary)
+      .IT_IT_MESSAGES;
+  },
+  get "nl-NL"() {
+    return (require("@/i18n/messages/nl-NL") as typeof NlNLDictionary)
+      .NL_NL_MESSAGES;
+  },
+  get "pl-PL"() {
+    return (require("@/i18n/messages/pl-PL") as typeof PlPLDictionary)
+      .PL_PL_MESSAGES;
+  },
+  get "sr-Cyrl-RS"() {
+    return (require("@/i18n/messages/sr-Cyrl-RS") as typeof SrCyrlRSDictionary)
+      .SR_CYRL_RS_MESSAGES;
+  },
+  get "sv-SE"() {
+    return (require("@/i18n/messages/sv-SE") as typeof SvSEDictionary)
+      .SV_SE_MESSAGES;
+  },
+  get "sw-KE"() {
+    return (require("@/i18n/messages/sw-KE") as typeof SwKEDictionary)
+      .SW_KE_MESSAGES;
+  },
+  get "th-TH"() {
+    return (require("@/i18n/messages/th-TH") as typeof ThTHDictionary)
+      .TH_TH_MESSAGES;
+  },
+  get "uk-UA"() {
+    return (require("@/i18n/messages/uk-UA") as typeof UkUADictionary)
+      .UK_UA_MESSAGES;
+  },
+  get "vi-VN"() {
+    return (require("@/i18n/messages/vi-VN") as typeof ViVNDictionary)
+      .VI_VN_MESSAGES;
   },
 };
 
