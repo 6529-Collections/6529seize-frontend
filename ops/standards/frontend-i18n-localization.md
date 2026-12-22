@@ -9,7 +9,7 @@ locale-sensitive values through approved helpers.
 ### Browser and page languages
 
 Use `useBrowserLocale()` for controls that follow browser preferences. The
-36 entries in `MESSAGE_LOCALES` also apply to the document language after
+50 entries in `MESSAGE_LOCALES` also apply to the document language after
 hydration. Use BCP 47 tags.
 
 - The five tags in `SUPPORTED_LOCALES` work in browser preferences and as
@@ -24,7 +24,7 @@ hydration. Use BCP 47 tags.
   continue to its next preference instead of receiving Gurmukhi.
 
 Use `RouteLocale` and `isSupportedLocale` for explicit page choices.
-`MessageLocale` and `SupportedLocale` cover all 36 browser locales.
+`MessageLocale` and `SupportedLocale` cover all 50 browser locales.
 Use `en-GB` for UK English. An unsupported query value cannot select a
 browser-only locale.
 
@@ -221,7 +221,7 @@ available.
 
 For each migrated page or component:
 
-- Verify all 36 browser preferences separately from the five explicit route
+- Verify all 50 browser preferences separately from the five explicit route
   tags. Test delayed dictionary loading, preference changes and a missing
   translation. Check that a page or dialog override leaves the document
   language unchanged. Inspect `lang` on the translated region, any dialog

@@ -293,6 +293,7 @@ test("Subscription Minting stays readable with the reference layout @smoke @medi
           { subscribed: false, subscriptionsCount: 564, profileCoverageSummary: 'Not configured · 0 ETH' },
           { subscribed: true, subscribedCount: 12, subscriptionsCount: 123456789, profileCoverageSummary: 'Ready · 12 mints · 0.78348 ETH' },
           { subscribed: false, subscriptionsCountLoading: true },
+          { subscribed: true, subscribedCount: 7, requestLabel: 'Requested 7 · Eligible 5', subscriptionsCount: 5 },
           { subscribed: true, subscribedCount: 2, subscriptionsCount: 564, profileSubscriptionsActionLabel: 'Choose drops', profileCoverageSummary: 'Manual · 0.18 ETH · 4 drops funded' }
         ];
         createRoot(document.getElementById('subscription-fixture')).render(
@@ -305,7 +306,10 @@ test("Subscription Minting stays readable with the reference layout @smoke @medi
   );
   await expect(
     page.getByText("Subscription Minting", { exact: true })
-  ).toHaveCount(4);
+  ).toHaveCount(5);
+  await expect(
+    page.getByText("Requested 7 · Eligible 5", { exact: true })
+  ).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   for (const width of [320, 360, 375, 390, 430, 640, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -2711,7 +2715,7 @@ test.describe("Sidebar language preference", () => {
     await englishTrigger.focus();
     await page.keyboard.press("Enter");
     await expect(automatic).toBeVisible();
-    await expect(choices.getByRole("option")).toHaveCount(37);
+    await expect(choices.getByRole("option")).toHaveCount(51);
     await expect(
       choices.getByRole("option", { name: "हिन्दी", exact: true })
     ).toHaveAttribute("lang", "hi-IN");
@@ -2720,8 +2724,9 @@ test.describe("Sidebar language preference", () => {
       "Automatic (browser language)"
     );
     await expect(options.nth(1)).toHaveAccessibleName("Afrikaans");
-    await expect(options.nth(9)).toHaveAccessibleName("English (UK)");
-    await expect(options.nth(10)).toHaveAccessibleName("English (US)");
+    await expect(options.nth(3)).toHaveAccessibleName("Bahasa Indonesia");
+    await expect(options.nth(10)).toHaveAccessibleName("English (UK)");
+    await expect(options.nth(11)).toHaveAccessibleName("English (US)");
     await page.keyboard.press("End");
     await expect(options.last()).toHaveAccessibleName("繁體中文");
     await expect(options.last()).toBeInViewport({ ratio: 1 });
@@ -2761,7 +2766,7 @@ test.describe("Sidebar language preference", () => {
     await expectNoHorizontalOverflow(page);
     await uzbekTrigger.click();
     await expect(uzbek).toHaveAttribute("aria-selected", "true");
-    await expect(options.nth(15)).toHaveAccessibleName("Oʻzbekcha");
+    await expect(options.nth(20)).toHaveAccessibleName("Oʻzbekcha");
     await choices
       .getByRole("option", { name: "Français", exact: true })
       .click();

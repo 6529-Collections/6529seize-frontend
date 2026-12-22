@@ -1,10 +1,20 @@
 import { historyKey, type HistoryKey } from "../history-order";
 import { loadMessage, recountUnread, trimHistory } from "./history";
-import type { BackupHistory, BackupMessageRecord } from "../backup/format";
+import type {
+  BackupGroupRecord,
+  BackupHistory,
+  BackupMessageRecord,
+} from "../backup/format";
 import type { StoredGroup, StoredMessage } from "../records";
 import { checkpoint, ownDeviceKey, type EngineContext } from "./context";
 import type { ConversationPins } from "./conversation-pins";
 import { newRuntime } from "./groups";
+import {
+  inheritActivity,
+  knownActivity,
+  mergeBackupActivity,
+  restoredActivity,
+} from "./inbox-activity";
 import { memberProfileIds, resolveProfiles } from "./setup";
 import type { GroupRuntime } from "./store";
 
@@ -16,6 +26,20 @@ import type { GroupRuntime } from "./store";
 function withoutPending(message: StoredMessage): BackupMessageRecord {
   const { pending: _pending, ...rest } = message;
   return rest;
+}
+
+function backupGroup(record: StoredGroup): BackupGroupRecord {
+  return {
+    g: record.g,
+    metadata: structuredClone(record.metadata),
+    members: record.members.map((member) => ({ ...member })),
+    epoch: record.epoch,
+    epochFp: record.epochFp,
+    createdAt: record.createdAt,
+    joinedAt: record.joinedAt,
+    lastActivityAt: knownActivity(record),
+    updatedAt: record.updatedAt,
+  };
 }
 
 export async function backupHistory(
@@ -34,16 +58,7 @@ export async function backupHistory(
     if (withReads && record.readSeq > 0) {
       reads[record.g] = record.readSeq;
     }
-    out.groups.push({
-      g: record.g,
-      metadata: structuredClone(record.metadata),
-      members: record.members.map((member) => ({ ...member })),
-      epoch: record.epoch,
-      epochFp: record.epochFp,
-      createdAt: record.createdAt,
-      joinedAt: record.joinedAt,
-      updatedAt: record.updatedAt,
-    });
+    out.groups.push(backupGroup(record));
     let after: HistoryKey = [0, Number.NEGATIVE_INFINITY, 0, ""];
     for (;;) {
       const rows = await ctx.storage.pageMessages(ctx.profileId, record.g, {
@@ -104,6 +119,7 @@ function restoredGroup(
     createdAt: record.createdAt,
     joinedAt: record.joinedAt,
     updatedAt: record.updatedAt,
+    lastActivityAt: 0,
     pendingCommit: null,
   };
 }
@@ -151,7 +167,7 @@ async function importHistory(
       seq,
     ])
   );
-  const touched: GroupRuntime[] = [];
+  const pending = new Map<GroupRuntime, RestoreBatch>();
   const restoredHere = new Set<string>();
   let conversations = 0;
   let imported = 0;
@@ -168,34 +184,108 @@ async function importHistory(
       // one everything restored counts as read, as before.
       const read = Math.min(reads.get(g) ?? maxSeq, maxSeq);
       runtime = newRuntime(restoredGroup(record, read));
-      ctx.store.groups.set(g, runtime);
       restoredHere.add(g);
       conversations += 1;
     }
-    for (const message of restored) {
-      if (await loadMessage(ctx, runtime, message.id)) {
-        trimHistory(runtime, ctx.openConversation === g);
-        continue;
-      }
-      const stored: StoredMessage = { ...message, g, pending: false };
-      runtime.messages.set(message.id, stored);
-      runtime.dirty.add(message.id);
-      imported += 1;
-      if (runtime.dirty.size >= 100)
-        await checkpoint(ctx, { groups: [runtime], skipWasm: true });
-    }
-    touched.push(runtime);
-    ctx.store.touch(g);
+    imported += await stageRestoredGroup(
+      ctx,
+      pending,
+      runtime,
+      restored,
+      record.lastActivityAt
+    );
   }
-  if (touched.length > 0) {
-    await checkpoint(ctx, { groups: touched, skipWasm: true });
-  }
+  await saveRestoredBatches(ctx, pending);
   await applyBackedUpReads(
     ctx,
     new Map([...reads].filter(([g]) => !restoredHere.has(g)))
   );
   await pins.merge({ pins: history.pins ?? [], ranks: history.pinRanks ?? [] });
   return { conversations, messages: imported };
+}
+
+interface RestoreBatch {
+  rows: Map<string, StoredMessage>;
+  at: number;
+}
+
+const RESTORE_BATCH_SIZE = 100;
+
+/** Defer a full batch until we know if it ends the chat. The final rows
+ * and the backed-up date (which can include reactions) belong together. */
+async function stageRestoredGroup(
+  ctx: EngineContext,
+  pending: Map<GroupRuntime, RestoreBatch>,
+  runtime: GroupRuntime,
+  restored: readonly BackupMessageRecord[],
+  savedAt: number | undefined
+): Promise<number> {
+  const g = runtime.record.g;
+  const rows = new Map<string, StoredMessage>();
+  let added = 0;
+  for (const message of restored) {
+    if (rows.has(message.id)) continue;
+    if (await loadMessage(ctx, runtime, message.id)) {
+      trimHistory(runtime, ctx.openConversation === g);
+      continue;
+    }
+    if (rows.size === RESTORE_BATCH_SIZE) {
+      pending.set(runtime, {
+        rows,
+        at: restoredActivity(undefined, [...rows.values()], ctx.profileId),
+      });
+      await saveRestoredBatches(ctx, pending);
+      rows.clear();
+    }
+    rows.set(message.id, { ...message, g, pending: false });
+    added += 1;
+  }
+  pending.set(runtime, {
+    rows,
+    at: restoredActivity(savedAt, restored, ctx.profileId),
+  });
+  // Small chats still share one write. Finish a multi-batch chat before
+  // attempting another chat that could fail independently.
+  if (added >= RESTORE_BATCH_SIZE) await saveRestoredBatches(ctx, pending);
+  return added;
+}
+
+async function saveRestoredBatches(
+  ctx: EngineContext,
+  pending: Map<GroupRuntime, RestoreBatch>
+): Promise<void> {
+  if (!pending.size) return;
+  const previous = new Map<GroupRuntime, StoredGroup>();
+  try {
+    for (const [runtime, { rows, at }] of pending) {
+      previous.set(runtime, { ...runtime.record });
+      await mergeBackupActivity(ctx, runtime.record, at);
+      for (const [id, message] of rows) {
+        runtime.messages.set(id, message);
+        runtime.dirty.add(id);
+      }
+    }
+    await checkpoint(ctx, { groups: [...pending.keys()], skipWasm: true });
+  } catch (error) {
+    for (const [runtime, record] of previous) {
+      inheritActivity(runtime.record, record);
+      // Only remove rows introduced by this write. Unrelated unsaved local
+      // changes must remain available for the engine's own retry.
+      for (const id of pending.get(runtime)!.rows.keys()) {
+        runtime.dirty.delete(id);
+        runtime.messages.delete(id);
+      }
+      ctx.store.touch(record.g);
+    }
+    throw error;
+  }
+  for (const runtime of pending.keys()) {
+    if (!ctx.store.groups.has(runtime.record.g)) {
+      ctx.store.groups.set(runtime.record.g, runtime);
+      ctx.store.touch(runtime.record.g);
+    }
+  }
+  pending.clear();
 }
 
 /**

@@ -196,4 +196,78 @@
     <circle cx="4.1" cy="2.5" r="1.8" fill="#0099b5" />
     <path stroke="white" stroke-dasharray=".75 .65" d="M8.8 1h4.2M7.4 2.5H13M6 4h7" />
   </symbol>
+  <symbol id="bg-BG" viewBox="0 0 24 16">
+    <path fill="#ffffff" d="M0 0.000h24v5.348H0z"/>
+    <path fill="#00966e" d="M0 5.333h24v5.348H0z"/>
+    <path fill="#d62612" d="M0 10.667h24v5.348H0z"/>
+  </symbol>
+  <symbol id="fi-FI" viewBox="0 0 24 16">
+    <path fill="#ffffff" d="M0 0h24v16H0z"/>
+    <path fill="#002f6c" d="M7 0h3v6.5h14v3H10V16H7V9.5H0v-3h7z"/>
+  </symbol>
+  <symbol id="hu-HU" viewBox="0 0 24 16">
+    <path fill="#ce2939" d="M0 0.000h24v5.348H0z"/>
+    <path fill="#ffffff" d="M0 5.333h24v5.348H0z"/>
+    <path fill="#477050" d="M0 10.667h24v5.348H0z"/>
+  </symbol>
+  <symbol id="hy-AM" viewBox="0 0 24 16">
+    <path fill="#d90012" d="M0 0.000h24v5.348H0z"/>
+    <path fill="#0033a0" d="M0 5.333h24v5.348H0z"/>
+    <path fill="#f2a800" d="M0 10.667h24v5.348H0z"/>
+  </symbol>
+  <symbol id="id-ID" viewBox="0 0 24 16">
+    <path fill="#ff0000" d="M0 0.000h24v8.015H0z"/>
+    <path fill="#ffffff" d="M0 8.000h24v8.015H0z"/>
+  </symbol>
+  <symbol id="it-IT" viewBox="0 0 24 16">
+    <path fill="#009246" d="M0 0h8v16H0z"/>
+    <path fill="white" d="M8 0h8v16H8z"/>
+    <path fill="#ce2b37" d="M16 0h8v16h-8z"/>
+  </symbol>
+  <symbol id="nl-NL" viewBox="0 0 24 16">
+    <path fill="#ae1c28" d="M0 0.000h24v5.348H0z"/>
+    <path fill="#ffffff" d="M0 5.333h24v5.348H0z"/>
+    <path fill="#21468b" d="M0 10.667h24v5.348H0z"/>
+  </symbol>
+  <symbol id="pl-PL" viewBox="0 0 24 16">
+    <path fill="#ffffff" d="M0 0.000h24v8.015H0z"/>
+    <path fill="#dc143c" d="M0 8.000h24v8.015H0z"/>
+  </symbol>
+  <symbol id="sr-Cyrl-RS" viewBox="0 0 24 16">
+    <path fill="#c6363c" d="M0 0.000h24v5.348H0z"/>
+    <path fill="#0c4076" d="M0 5.333h24v5.348H0z"/>
+    <path fill="#ffffff" d="M0 10.667h24v5.348H0z"/>
+    <path fill="#c6363c" stroke="white" stroke-width=".25" d="M5.3 5.4h5.4v3.4Q10.7 11 8 12 5.3 11 5.3 8.8z"/>
+    <path fill="#ffc72c" d="m5.6 3.3 1.5.7.9-1.6.9 1.6 1.5-.7-.5 1.7H6.1z"/>
+    <path fill="white" d="m6 6 1.6.7.4-.9.4.9L10 6v3l-1.5-.7.6 1.8L8 11l-1.1-.9.6-1.8L6 9z"/>
+    <path fill="#c6363c" d="M7.3 7.45h1.4v1.2H7.3z"/>
+  </symbol>
+  <symbol id="sv-SE" viewBox="0 0 24 16">
+    <path fill="#006aa7" d="M0 0h24v16H0z"/>
+    <path fill="#fecc02" d="M7 0h3v6.5h14v3H10V16H7V9.5H0v-3h7z"/>
+  </symbol>
+  <symbol id="sw-KE" viewBox="0 0 24 16">
+    <path d="M0 0h24v16H0z"/>
+    <path fill="#006600" d="M0 11h24v5H0z"/>
+    <path fill="white" d="M0 4.8h24v6.4H0z"/>
+    <path fill="#bb0000" d="M0 5.6h24v4.8H0z"/>
+    <path d="m8.6 2.2 6.8 11.6m0-11.6L8.6 13.8" stroke="white" stroke-width=".5"/>
+    <path d="M12 2Q7 8 12 14Q17 8 12 2"/>
+    <path fill="#bb0000" d="M12 2Q9 8 12 14Q15 8 12 2"/>
+    <path d="M12 2.4v11.2" stroke="white" stroke-width=".46"/>
+    <circle fill="white" cx="12" cy="8" r=".66"/>
+  </symbol>
+  <symbol id="th-TH" viewBox="0 0 24 16">
+    <path fill="#a51931" d="M0 0h24v16H0z"/>
+    <path fill="white" d="M0 2.67h24v10.66H0z"/>
+    <path fill="#2d2a4a" d="M0 5.33h24v5.34H0z"/>
+  </symbol>
+  <symbol id="uk-UA" viewBox="0 0 24 16">
+    <path fill="#0057b7" d="M0 0.000h24v8.015H0z"/>
+    <path fill="#ffd700" d="M0 8.000h24v8.015H0z"/>
+  </symbol>
+  <symbol id="vi-VN" viewBox="0 0 24 16">
+    <path fill="#da251d" d="M0 0h24v16H0z"/>
+    <path fill="#ff0" d="M12 3.2l1.08 3.32h3.48l-2.82 2.05 1.08 3.32L12 9.84l-2.82 2.05 1.08-3.32-2.82-2.05h3.48z"/>
+  </symbol>
 </svg>

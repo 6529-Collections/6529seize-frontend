@@ -1,6 +1,6 @@
 import { profileOfLeaf } from "./member-identity";
-export { profileOfLeaf } from "./member-identity";
 import { cacheMessage } from "./history";
+import { advanceActivity, countsAsActivity } from "./inbox-activity";
 import type {
   LeafActivity,
   StoredGroup,
@@ -12,6 +12,8 @@ import { checkpoint, type EngineContext } from "./context";
 import { collapsibleSafetyNotice, noticeMessage } from "./notices";
 import type { MemberRef } from "./required-changes";
 import { compareMessages, type GroupRuntime } from "./store";
+
+export { profileOfLeaf };
 
 /** Group record helpers shared by sync, commits and membership changes. */
 
@@ -69,6 +71,7 @@ export function newGroupRecord(input: {
     sentSeqs: [],
     readSeq: 0,
     createdAt: input.createdAt,
+    lastActivityAt: summary.epoch === 0 ? input.createdAt : 0,
     joinedAt: input.joinedAt,
     updatedAt: input.now,
     pendingCommit: null,
@@ -171,7 +174,8 @@ export function addNotices(
   runtime: GroupRuntime,
   notices: readonly StoredNotice[],
   seq: number,
-  serverTs: number
+  serverTs: number,
+  options: { removeMember?: boolean; deviceJoin?: boolean } = {}
 ): void {
   // A self group has no timeline (D175, P60).
   if (runtime.record.metadata.kind === "self") {
@@ -206,6 +210,12 @@ export function addNotices(
     runtime.dirty.add(message.id);
   });
   runtime.record.updatedAt = Math.max(runtime.record.updatedAt, serverTs);
+  if (
+    !options.deviceJoin &&
+    notices.some((notice) => countsAsActivity(notice, options.removeMember))
+  ) {
+    advanceActivity(runtime.record, serverTs);
+  }
   ctx.store.touch(runtime.record.g);
 }
 
@@ -216,6 +226,7 @@ export function markInvalid(
   splitView: boolean
 ): void {
   runtime.record.status = "invalid";
+  delete runtime.record.pendingInvitation;
   runtime.record.invalidReason = reason;
   runtime.record.splitView = runtime.record.splitView || splitView;
   ctx.store.touch(runtime.record.g);
@@ -232,6 +243,7 @@ export async function markGone(
     ctx.mls.deleteGroup(g);
   }
   runtime.record.status = status;
+  delete runtime.record.pendingInvitation;
   runtime.record.pendingCommit = null;
   runtime.record.delayed = false;
   ctx.store.touch(g);

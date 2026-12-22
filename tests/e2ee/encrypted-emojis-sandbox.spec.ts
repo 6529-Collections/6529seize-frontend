@@ -283,6 +283,7 @@ test.describe("Encrypted emoji picker @medium @local-only @e2ee", () => {
         .filter({ hasText: "bob" });
       await sentReaction.hover();
       await expect(tooltip).toBeVisible();
+      await expect(tooltip).not.toContainText("↓ Reactions");
       await tooltip.hover();
       await expect(tooltip).toBeVisible();
       await alice.page.keyboard.press("Escape");

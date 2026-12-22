@@ -55,6 +55,20 @@ export const autonyms = {
   "sk-SK": "Slovenčina",
   "te-IN": "తెలుగు",
   "uz-Latn-UZ": "Oʻzbekcha",
+  "bg-BG": "Български",
+  "fi-FI": "Suomi",
+  "hu-HU": "Magyar",
+  "hy-AM": "Հայերեն",
+  "id-ID": "Bahasa Indonesia",
+  "it-IT": "Italiano",
+  "nl-NL": "Nederlands",
+  "pl-PL": "Polski",
+  "sr-Cyrl-RS": "Српски",
+  "sv-SE": "Svenska",
+  "sw-KE": "Kiswahili",
+  "th-TH": "ไทย",
+  "uk-UA": "Українська",
+  "vi-VN": "Tiếng Việt",
 } satisfies Record<MessageLocale, string>;
 
 export interface LanguageSelectorProps {

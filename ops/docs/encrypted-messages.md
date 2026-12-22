@@ -107,6 +107,14 @@ links and images do not open or load separately. Long previews end with an
 ellipsis. Custom emojis render inline at a compact size, while code keeps emoji
 shortcodes literal.
 
+Below your pins, chats with the most recent activity come first. Messages,
+reactions, edits, deletions, poll votes and changes people make to the group
+can move a chat up. Safety code changes and device updates stay in the
+timeline and leave the chat's date and position alone. The preview keeps
+showing the latest message. Chats with no known activity date appear last.
+Older chats and backups can lack a reliable date for an edit or reaction.
+In that case, the inbox uses the most recent activity it can date.
+
 Open **Messages** to see all your chats. On desktop, select a chat to move
 the list to the left and open the chat beside it. Choose another chat to switch.
 To expand the list again, select the open chat, use the back arrow or select
@@ -302,6 +310,9 @@ Select **Direct Message** on someone’s profile or profile card to open
 **New message** with that person already selected. From there, use **Open
 chat** for an existing encrypted conversation or **Start chat** for a new one.
 Opening the composer creates no conversation.
+
+When you open a chat from **Messages**, the newest message stays in view
+as earlier messages load. Scroll up to read older messages.
 
 In the 6529 app, tap the back arrow beside the chat avatar or swipe right
 to return to **Messages**. This also works when you open a chat from a
