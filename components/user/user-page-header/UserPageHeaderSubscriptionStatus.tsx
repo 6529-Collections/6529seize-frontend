@@ -270,7 +270,7 @@ function SubscriptionButton({
         variant="tertiary"
         size="sm"
         aria-description={secondaryLine}
-        data-tooltip-id={touch ? undefined : id}
+        {...(touch ? {} : { "data-tooltip-id": id })}
         className={clsx(
           USER_PAGE_HEADER_SURFACE_CLASS,
           USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS,
