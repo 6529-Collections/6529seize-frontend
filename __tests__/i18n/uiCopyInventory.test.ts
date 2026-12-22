@@ -1,5 +1,5 @@
 const { inventory } =
-  require("../../scripts/translations/inventory-ui-copy.cjs") as {
+  require("../../scripts/translations/ui-copy-routes.cjs") as {
     inventory: (
       files: ReadonlySet<string>,
       read: (file: string) => string,
