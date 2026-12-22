@@ -60,7 +60,8 @@ it("offers automatic and every supported language with its own name and script",
   expect(button).toHaveAccessibleDescription(automatic);
   await user.click(button);
   const list = within(await screen.findByRole("listbox"));
-  expect(list.getAllByRole("option")).toHaveLength(MESSAGE_LOCALES.length + 1);
+  const options = list.getAllByRole("option");
+  expect(options).toHaveLength(MESSAGE_LOCALES.length + 1);
   // The displayed names put Bahasa Melayu under B and Čeština under C.
   expect(optionOrder()).toEqual([
     "auto",
@@ -68,48 +69,68 @@ it("offers automatic and every supported language with its own name and script",
     "az-Latn-AZ",
     "id-ID",
     "ms-MY",
+    "jv-ID",
     "bs-Latn-BA",
     "ca-ES",
     "cs-CZ",
+    "cy-GB",
     "da-DK",
     "de-DE",
+    "et-EE",
     "en-GB",
     "en-US",
     "es-ES",
+    "fil-PH",
     "fr-FR",
     "gl-ES",
+    "hr-HR",
+    "zu-ZA",
+    "is-IS",
     "it-IT",
     "sw-KE",
     "lv-LV",
     "hu-HU",
+    "mt-MT",
     "nl-NL",
+    "nb-NO",
     "uz-Latn-UZ",
     "pl-PL",
     "pt-BR",
     "ro-RO",
+    "sq-AL",
     "sk-SK",
+    "sl-SI",
     "fi-FI",
     "sv-SE",
     "vi-VN",
     "tr-TR",
     "el-GR",
     "bg-BG",
+    "ky-KG",
     "kk-Cyrl-KZ",
     "mk-MK",
+    "mn-Cyrl-MN",
     "ru-RU",
     "sr-Cyrl-RS",
     "uk-UA",
     "ka-GE",
     "hy-AM",
+    "ne-NP",
     "mr-IN",
     "hi-IN",
+    "as-IN",
     "bn-BD",
     "pa-Guru-IN",
+    "gu-IN",
     "or-IN",
+    "ta-IN",
     "te-IN",
+    "kn-IN",
     "ml-IN",
     "si-LK",
     "th-TH",
+    "lo-LA",
+    "my-MM",
     "ko-KR",
     "ja-JP",
     "zh-Hans",
@@ -119,9 +140,9 @@ it("offers automatic and every supported language with its own name and script",
     automatic
   );
   for (const locale of MESSAGE_LOCALES) {
-    const option = list
-      .getAllByRole("option")
-      .find((item) => item.getAttribute("data-language-option") === locale);
+    const option = options.find(
+      (item) => item.getAttribute("data-language-option") === locale
+    );
     expect(option).toHaveAttribute("lang", locale);
     expect(option?.querySelector("svg use")).toHaveAttribute(
       "href",
@@ -140,6 +161,10 @@ it("offers automatic and every supported language with its own name and script",
     "हिन्दी",
     "ਪੰਜਾਬੀ",
     "Oʻzbekcha",
+    "Cymraeg",
+    "Norsk bokmål",
+    "Монгол",
+    "தமிழ்",
   ]) {
     expect(list.getByRole("option", { name })).toBeVisible();
   }

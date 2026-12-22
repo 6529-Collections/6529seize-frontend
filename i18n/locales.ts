@@ -67,6 +67,26 @@ export const MESSAGE_LOCALES = [
   "th-TH",
   "uk-UA",
   "vi-VN",
+  "as-IN",
+  "cy-GB",
+  "et-EE",
+  "fil-PH",
+  "gu-IN",
+  "hr-HR",
+  "is-IS",
+  "jv-ID",
+  "kn-IN",
+  "ky-KG",
+  "lo-LA",
+  "mn-Cyrl-MN",
+  "mt-MT",
+  "my-MM",
+  "nb-NO",
+  "ne-NP",
+  "sl-SI",
+  "sq-AL",
+  "ta-IN",
+  "zu-ZA",
 ] as const;
 export type MessageLocale = (typeof MESSAGE_LOCALES)[number];
 export type SupportedLocale = MessageLocale;
@@ -112,7 +132,9 @@ function matchPreference(
 
   try {
     const requested = new Intl.Locale(preference);
-    const { language, region } = requested;
+    const { region } = requested;
+    // Match generic Norwegian to Bokmål and keep Nynorsk (nn) separate.
+    const language = requested.language === "no" ? "nb" : requested.language;
     if (language === "zh") {
       const writingSystem = requested.maximize().script;
       return writingSystem

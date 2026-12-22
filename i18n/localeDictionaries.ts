@@ -46,6 +46,26 @@ import type * as SwKEDictionary from "@/i18n/messages/sw-KE";
 import type * as ThTHDictionary from "@/i18n/messages/th-TH";
 import type * as UkUADictionary from "@/i18n/messages/uk-UA";
 import type * as ViVNDictionary from "@/i18n/messages/vi-VN";
+import type * as AsINDictionary from "@/i18n/messages/as-IN";
+import type * as CyGBDictionary from "@/i18n/messages/cy-GB";
+import type * as EtEEDictionary from "@/i18n/messages/et-EE";
+import type * as FilPHDictionary from "@/i18n/messages/fil-PH";
+import type * as GuINDictionary from "@/i18n/messages/gu-IN";
+import type * as HrHRDictionary from "@/i18n/messages/hr-HR";
+import type * as IsISDictionary from "@/i18n/messages/is-IS";
+import type * as JvIDDictionary from "@/i18n/messages/jv-ID";
+import type * as KnINDictionary from "@/i18n/messages/kn-IN";
+import type * as KyKGDictionary from "@/i18n/messages/ky-KG";
+import type * as LoLADictionary from "@/i18n/messages/lo-LA";
+import type * as MnCyrlMNDictionary from "@/i18n/messages/mn-Cyrl-MN";
+import type * as MtMTDictionary from "@/i18n/messages/mt-MT";
+import type * as MyMMDictionary from "@/i18n/messages/my-MM";
+import type * as NbNODictionary from "@/i18n/messages/nb-NO";
+import type * as NeNPDictionary from "@/i18n/messages/ne-NP";
+import type * as SlSIDictionary from "@/i18n/messages/sl-SI";
+import type * as SqALDictionary from "@/i18n/messages/sq-AL";
+import type * as TaINDictionary from "@/i18n/messages/ta-IN";
+import type * as ZuZADictionary from "@/i18n/messages/zu-ZA";
 import type * as ZhHansDictionary from "@/i18n/messages/zh-Hans";
 import type * as ZhHantDictionary from "@/i18n/messages/zh-Hant";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
@@ -259,6 +279,86 @@ const LOCALE_DICTIONARIES: Record<NonDefaultLocale, LocaleDictionary> = {
   get "vi-VN"() {
     return (require("@/i18n/messages/vi-VN") as typeof ViVNDictionary)
       .VI_VN_MESSAGES;
+  },
+  get "as-IN"() {
+    return (require("@/i18n/messages/as-IN") as typeof AsINDictionary)
+      .AS_IN_MESSAGES;
+  },
+  get "cy-GB"() {
+    return (require("@/i18n/messages/cy-GB") as typeof CyGBDictionary)
+      .CY_GB_MESSAGES;
+  },
+  get "et-EE"() {
+    return (require("@/i18n/messages/et-EE") as typeof EtEEDictionary)
+      .ET_EE_MESSAGES;
+  },
+  get "fil-PH"() {
+    return (require("@/i18n/messages/fil-PH") as typeof FilPHDictionary)
+      .FIL_PH_MESSAGES;
+  },
+  get "gu-IN"() {
+    return (require("@/i18n/messages/gu-IN") as typeof GuINDictionary)
+      .GU_IN_MESSAGES;
+  },
+  get "hr-HR"() {
+    return (require("@/i18n/messages/hr-HR") as typeof HrHRDictionary)
+      .HR_HR_MESSAGES;
+  },
+  get "is-IS"() {
+    return (require("@/i18n/messages/is-IS") as typeof IsISDictionary)
+      .IS_IS_MESSAGES;
+  },
+  get "jv-ID"() {
+    return (require("@/i18n/messages/jv-ID") as typeof JvIDDictionary)
+      .JV_ID_MESSAGES;
+  },
+  get "kn-IN"() {
+    return (require("@/i18n/messages/kn-IN") as typeof KnINDictionary)
+      .KN_IN_MESSAGES;
+  },
+  get "ky-KG"() {
+    return (require("@/i18n/messages/ky-KG") as typeof KyKGDictionary)
+      .KY_KG_MESSAGES;
+  },
+  get "lo-LA"() {
+    return (require("@/i18n/messages/lo-LA") as typeof LoLADictionary)
+      .LO_LA_MESSAGES;
+  },
+  get "mn-Cyrl-MN"() {
+    return (require("@/i18n/messages/mn-Cyrl-MN") as typeof MnCyrlMNDictionary)
+      .MN_CYRL_MN_MESSAGES;
+  },
+  get "mt-MT"() {
+    return (require("@/i18n/messages/mt-MT") as typeof MtMTDictionary)
+      .MT_MT_MESSAGES;
+  },
+  get "my-MM"() {
+    return (require("@/i18n/messages/my-MM") as typeof MyMMDictionary)
+      .MY_MM_MESSAGES;
+  },
+  get "nb-NO"() {
+    return (require("@/i18n/messages/nb-NO") as typeof NbNODictionary)
+      .NB_NO_MESSAGES;
+  },
+  get "ne-NP"() {
+    return (require("@/i18n/messages/ne-NP") as typeof NeNPDictionary)
+      .NE_NP_MESSAGES;
+  },
+  get "sl-SI"() {
+    return (require("@/i18n/messages/sl-SI") as typeof SlSIDictionary)
+      .SL_SI_MESSAGES;
+  },
+  get "sq-AL"() {
+    return (require("@/i18n/messages/sq-AL") as typeof SqALDictionary)
+      .SQ_AL_MESSAGES;
+  },
+  get "ta-IN"() {
+    return (require("@/i18n/messages/ta-IN") as typeof TaINDictionary)
+      .TA_IN_MESSAGES;
+  },
+  get "zu-ZA"() {
+    return (require("@/i18n/messages/zu-ZA") as typeof ZuZADictionary)
+      .ZU_ZA_MESSAGES;
   },
 };
 

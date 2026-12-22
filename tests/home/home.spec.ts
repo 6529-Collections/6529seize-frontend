@@ -2739,7 +2739,7 @@ test.describe("Sidebar language preference", () => {
     await englishTrigger.focus();
     await page.keyboard.press("Enter");
     await expect(automatic).toBeVisible();
-    await expect(choices.getByRole("option")).toHaveCount(51);
+    await expect(choices.getByRole("option")).toHaveCount(71);
     await expect(
       choices.getByRole("option", { name: "हिन्दी", exact: true })
     ).toHaveAttribute("lang", "hi-IN");
@@ -2749,8 +2749,9 @@ test.describe("Sidebar language preference", () => {
     );
     await expect(options.nth(1)).toHaveAccessibleName("Afrikaans");
     await expect(options.nth(3)).toHaveAccessibleName("Bahasa Indonesia");
-    await expect(options.nth(10)).toHaveAccessibleName("English (UK)");
-    await expect(options.nth(11)).toHaveAccessibleName("English (US)");
+    await expect(options.nth(9)).toHaveAccessibleName("Cymraeg");
+    await expect(options.nth(13)).toHaveAccessibleName("English (UK)");
+    await expect(options.nth(14)).toHaveAccessibleName("English (US)");
     await page.keyboard.press("End");
     await expect(options.last()).toHaveAccessibleName("繁體中文");
     await expect(options.last()).toBeInViewport({ ratio: 1 });
@@ -2790,7 +2791,7 @@ test.describe("Sidebar language preference", () => {
     await expectNoHorizontalOverflow(page);
     await uzbekTrigger.click();
     await expect(uzbek).toHaveAttribute("aria-selected", "true");
-    await expect(options.nth(20)).toHaveAccessibleName("Oʻzbekcha");
+    await expect(options.nth(29)).toHaveAccessibleName("Oʻzbekcha");
     await choices
       .getByRole("option", { name: "Français", exact: true })
       .click();
