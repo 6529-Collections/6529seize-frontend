@@ -10,7 +10,7 @@
   "headerShare.connectModal.newDesktopTitle": "เชื่อมต่อ 6529 Desktop",
   "headerShare.connectModal.desktopTitle": "เชื่อมต่อ 6529 Desktop Classic",
   "headerShare.connectModal.chooseApp": "คุณกำลังเชื่อมต่อแอปใด",
-  "headerShare.connectModal.only": "เชื่อมต่อแบบเท่านั้น",
+  "headerShare.connectModal.only": "เชื่อมต่อเท่านั้น",
   "headerShare.connectModal.secure": "เชื่อมต่อพร้อมการลงนามโพสต์และการเข้ารหัส DM",
   "headerShare.connectModal.as": "เชื่อมต่อในชื่อ {name}",
   "headerShare.connectModal.asSecure": "เชื่อมต่อในชื่อ {name} พร้อมการลงนามโพสต์และการเข้ารหัส DM",

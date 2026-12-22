@@ -6,7 +6,7 @@
   "artworkShare.previewAlt": "Megosztási kép ehhez: {title}",
   "artworkShare.imageDetails": "PNG · {width} × {height}",
   "artworkShare.preparing": "A kép előkészítése…",
-  "artworkShare.exportError": "A képet nem sikerült előkészíteni. A hivatkozást továbbra is megoszthatod, vagy a feliratot bemásolhatod.",
+  "artworkShare.exportError": "A képet nem sikerült előkészíteni. A hivatkozást továbbra is megoszthatod, vagy a feliratot kimásolhatod.",
   "artworkShare.retry": "Újrapróbálás",
   "artworkShare.download": "Kép letöltése",
   "artworkShare.downloadError": "A képet nem sikerült letölteni. Próbáld újra.",

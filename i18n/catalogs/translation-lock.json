@@ -1,10 +1,10 @@
 {
-  "revision": "0330e251294482894c69755375cccb3ba5dd36f9",
+  "revision": "c96f03ee0f8f7073a9cf6ae5676f49257d06fc5e",
   "catalogs": {
-    "header-search": "e1201f5431af76c3465cde9af643df52a77d8a489bd9aca33dbf3beca0037e64",
-    "artwork-share": "e7dc422489bfdab5fd9f79c8f6422d7cb5907f0670774e24e14c8715f51abf62",
-    "page-share": "ee101e6bc1bceb0328337130da6ef3265cadb33ac6af2fd1269bfb590be2da8e",
-    "sitewide": "7653af73345af4c26ab3b5f928f669ea5d5e3961d85d9cda0be4e53b603c55a5"
+    "header-search": "76ef2111b86227b3741dac64a013b003869727283d15882bc3f5bf73dbb9fd84",
+    "artwork-share": "d7a0e323c68e9f0cf75c2fb2e50284dcca137418635c5d6fd440fedbce477562",
+    "page-share": "069d661c55fffbc82b09896f7ff1aa52df80739b318650a9be1e4141323ee824",
+    "sitewide": "ae50f30074c0d161539b8eb73d90e9a8941fd9fe2e11e9ffd65c2a3f21f185a6"
   },
   "locales": {
     "en-US": {
@@ -161,15 +161,15 @@
     },
     "hu-HU": {
       "count": 27272,
-      "sha256": "414dda2ab92995ae2ba98174d3c2e5b8a718b3c9ec8fed7848dcd93afc7fc755"
+      "sha256": "6d96c74bddda8be9f01e8a382909d55fedee23b1974ce85eb8037d87bc4d5444"
     },
     "hy-AM": {
       "count": 27272,
-      "sha256": "5027a0bfb017e8544db9cfe538e788b8f2d837bbfc8bbfa16fea93862fc33f8d"
+      "sha256": "ba621f47929920467607b9529dfcf64966fd1d36b9925f021fd22a87553da046"
     },
     "id-ID": {
       "count": 27272,
-      "sha256": "939b6a245fa47e0c41b4897c8f3adbf5472c9c1b64bd873ce718d3c086aafb1c"
+      "sha256": "5b4b01791a3e5b9ccdcca19f8c54c4543e602ab630b01aacc5986766c0dd0626"
     },
     "it-IT": {
       "count": 27272,
@@ -181,7 +181,7 @@
     },
     "pl-PL": {
       "count": 27272,
-      "sha256": "ffe541ef39c3fda5ff21ca7c7f021a637ba7f27f5ac69d800adc2df86d2b9512"
+      "sha256": "b0ba5a741a74189a5e6707e74374c703a6d43d00d5b5364cdb9ac78b4878470c"
     },
     "sr-Cyrl-RS": {
       "count": 27272,
@@ -197,11 +197,11 @@
     },
     "th-TH": {
       "count": 27272,
-      "sha256": "327019adc5350c12f9f69ab787235acd38a849203f51c7bb0db0078562f77be0"
+      "sha256": "10424e2870542bde8fe24476495a3f60f8802e97629d15ef1b4964d0d8d9848b"
     },
     "uk-UA": {
       "count": 27272,
-      "sha256": "5e8bb7059a787d64a9449135f73406b51afc0ff4eb257b2f340a0a36883b7203"
+      "sha256": "e9eb8b39e60832b3fb7004b4e7a743eafa2d999101b54b3f2c6b09bd5610d964"
     },
     "vi-VN": {
       "count": 27272,
