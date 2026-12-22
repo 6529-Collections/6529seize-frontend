@@ -29,6 +29,7 @@ import {
   readCurrentProfile,
 } from "@/lib/chain-identity/profileSave";
 import type { StoredSessionKey } from "@/lib/chain-identity/sessionKey";
+import IdentityFormSelect from "./IdentityFormSelect";
 import NetworkStatementEditor from "./NetworkStatementEditor";
 import { useChainRuleVersion } from "./chainRuleVersion";
 import ProfileFeeRequest, { profileWalletShort } from "./ProfileFeeRequest";
@@ -49,7 +50,6 @@ import IdentityFormPanel, {
   LABEL,
   ROW,
   ROW_FIRST,
-  SELECT,
   TEXTAREA,
 } from "./IdentityFormPanel";
 import { useChainAction } from "./useChainAction";
@@ -453,27 +453,23 @@ function ProfileEditor({
             )}
           </div>
           <div className="tw-grid tw-min-w-0 tw-gap-5 @lg/own:tw-grid-cols-2">
-            <div className="tw-min-w-0">
-              <label htmlFor="chain-profile-classification" className={LABEL}>
-                {t(locale, LABEL_KEYS.classification)}
-              </label>
-              <select
-                id="chain-profile-classification"
-                className={SELECT}
-                value={draft.classification}
-                disabled={action.busy || !current.data}
-                onChange={(event) => set("classification", event.target.value)}
-              >
-                <option value="">
-                  {t(locale, "chainIdentity.profile.classificationNone")}
-                </option>
-                {Object.values(ApiProfileClassification).map((value) => (
-                  <option key={value} value={value}>
-                    {CLASSIFICATIONS[value].title}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <IdentityFormSelect
+              id="chain-profile-classification"
+              label={t(locale, LABEL_KEYS.classification)}
+              value={draft.classification}
+              disabled={locked}
+              onChange={(value) => set("classification", value)}
+              options={[
+                {
+                  value: "",
+                  label: t(locale, "chainIdentity.profile.classificationNone"),
+                },
+                ...Object.values(ApiProfileClassification).map((value) => ({
+                  value,
+                  label: CLASSIFICATIONS[value].title,
+                })),
+              ]}
+            />
             <div className="tw-min-w-0">
               <label htmlFor="chain-profile-website" className={LABEL}>
                 {t(locale, LABEL_KEYS.website)}
@@ -515,7 +511,7 @@ function ProfileEditor({
             </div>
           </div>
         </div>
-        <NetworkStatementEditor fields={fields} edit={edit} />
+        <NetworkStatementEditor fields={fields} edit={edit} disabled={locked} />
         <div className={ROW}>
           <p className={HELP} id="network-media-policy">
             {t(
@@ -548,7 +544,7 @@ function ProfileEditor({
               <label className="tw-flex tw-max-w-2xl tw-cursor-pointer tw-items-start tw-gap-3 tw-text-sm tw-leading-5 tw-text-iron-200 [overflow-wrap:anywhere]">
                 <input
                   type="checkbox"
-                  className="tw-form-checkbox tw-m-0 tw-size-5 tw-shrink-0 tw-cursor-pointer tw-rounded tw-border tw-border-solid tw-border-white/20 contrast-more:tw-border-iron-500 tw-bg-white/[0.045] tw-text-primary-400 focus:tw-ring-0 focus:tw-ring-offset-0 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+                  className="tw-form-checkbox tw-m-0 tw-size-5 tw-shrink-0 tw-cursor-pointer tw-rounded tw-border tw-border-solid tw-border-white/20 tw-bg-white/[0.045] tw-text-primary-400 focus:tw-ring-0 focus:tw-ring-offset-0 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 contrast-more:tw-border-iron-500"
                   checked={pin}
                   onChange={(e) => setPin(e.target.checked)}
                 />

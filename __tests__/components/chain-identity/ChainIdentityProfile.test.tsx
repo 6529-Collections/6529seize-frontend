@@ -129,6 +129,39 @@ it("sends only the edited field over the current document", async () => {
   });
 });
 
+it("saves the chosen classification and statement type with their network keys", async () => {
+  (readCurrentProfile as jest.Mock).mockResolvedValue({
+    doc: null,
+    unreadable: false,
+  });
+  (prepareProfileReplace as jest.Mock).mockImplementation(
+    () => new Promise(() => undefined)
+  );
+  renderProfile();
+  const classification = screen.getByRole("button", {
+    name: "Classification Not set",
+  });
+  await waitFor(() => expect(classification).toBeEnabled());
+  fireEvent.click(classification);
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Pseudonym" }));
+  expect(classification).toHaveTextContent("Pseudonym");
+  const type = screen.getByRole("button", { name: "Statement type X" });
+  fireEvent.click(type);
+  fireEvent.click(await screen.findByRole("menuitem", { name: "GitHub" }));
+  fireEvent.change(screen.getByLabelText("Account or link"), {
+    target: { value: "tester" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Add to draft" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save details" }));
+  await waitFor(() => expect(prepareProfileReplace).toHaveBeenCalled());
+  const fields = (prepareProfileReplace as jest.Mock).mock.calls[0][1] as Map<
+    string,
+    string
+  >;
+  expect(fields.get("classification")).toBe("PSEUDONYM");
+  expect(fields.get("statement.SOCIAL_MEDIA_ACCOUNT.GITHUB.0")).toBe("tester");
+});
+
 it("picks the banner colours with a colour picker, the hex kept only as its value", async () => {
   (readCurrentProfile as jest.Mock).mockResolvedValue({
     doc: {
@@ -290,6 +323,8 @@ it("says the wallet signs when the fee is above what this browser's key signs on
     )
   ).toBeInTheDocument();
   expect(website).toBeDisabled();
+  expect(screen.getByLabelText("Classification")).toBeDisabled();
+  expect(screen.getByLabelText("Statement type")).toBeDisabled();
   const confirm = screen.getByRole("button", { name: "Sign with wallet" });
   expect(confirm).toBeEnabled();
   const cancel = screen.getByRole("button", { name: "Cancel" });
@@ -297,6 +332,8 @@ it("says the wallet signs when the fee is above what this browser's key signs on
   fireEvent.click(cancel);
   expect(website).toBeEnabled();
   expect(confirm).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Classification")).toBeEnabled();
+  expect(screen.getByLabelText("Statement type")).toBeEnabled();
   fireEvent.click(screen.getByRole("button", { name: "Save details" }));
   fireEvent.click(
     await screen.findByRole("button", { name: "Sign with wallet" })

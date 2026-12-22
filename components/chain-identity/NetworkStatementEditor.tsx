@@ -4,7 +4,8 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { signedDetails } from "@/lib/identity-content/networkStatements";
 import Button from "@/components/utils/button/Button";
-import { HELP, INPUT, LABEL, ROW, SELECT, SUBTITLE } from "./IdentityFormPanel";
+import IdentityFormSelect from "./IdentityFormSelect";
+import { HELP, INPUT, LABEL, ROW, SUBTITLE } from "./IdentityFormPanel";
 
 const groups = {
   "SOCIAL_MEDIA_ACCOUNT.X": "chainIdentity.profile.x",
@@ -13,10 +14,15 @@ const groups = {
   "NFT_ACCOUNTS.LINK": "chainIdentity.profile.nft",
 } as const;
 interface Props {
+  readonly disabled: boolean;
   readonly fields: ReadonlyMap<string, string>;
   readonly edit: (changes: Record<string, string>) => void;
 }
-export default function NetworkStatementEditor({ fields, edit }: Props) {
+export default function NetworkStatementEditor({
+  fields,
+  edit,
+  disabled,
+}: Props) {
   const titleId = useId();
   const locale = useBrowserLocale();
   const [group, setGroup] = useState("SOCIAL_MEDIA_ACCOUNT.X");
@@ -85,22 +91,17 @@ export default function NetworkStatementEditor({ fields, edit }: Props) {
           </ul>
         )}
         <div className="tw-grid tw-content-start tw-items-end tw-gap-x-3 tw-gap-y-5 @lg/own:tw-grid-cols-[10rem_minmax(0,1fr)] @5xl/own:tw-grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)_auto]">
-          <label className="tw-min-w-0">
-            <span className={LABEL}>
-              {t(locale, "chainIdentity.profile.type")}
-            </span>
-            <select
-              className={SELECT}
-              value={group}
-              onChange={(e) => setGroup(e.target.value)}
-            >
-              {Object.entries(groups).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {t(locale, label)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <IdentityFormSelect
+            id={`${titleId}-type`}
+            label={t(locale, "chainIdentity.profile.type")}
+            value={group}
+            disabled={disabled}
+            onChange={setGroup}
+            options={Object.entries(groups).map(([value, label]) => ({
+              value,
+              label: t(locale, label),
+            }))}
+          />
           <label className="tw-min-w-0">
             <span className={LABEL}>
               {t(locale, "chainIdentity.profile.value")}

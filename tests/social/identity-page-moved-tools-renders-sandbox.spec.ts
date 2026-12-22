@@ -2188,11 +2188,41 @@ for (const width of WIDTHS) {
       await detailsButton.click();
       const about = details.getByLabel("About", { exact: true });
       await expect(about).toHaveValue(NORTH_BIO, { timeout: 60_000 });
+      for (const [label, choice] of [
+        ["Classification", "Organization"],
+        ["Statement type", "GitHub"],
+      ] as const) {
+        const trigger = details.getByLabel(label, { exact: true });
+        if (width.mobile) {
+          await trigger.tap();
+          const sheet = page.getByRole("dialog", { name: label });
+          await expect(sheet.getByRole("menu", { name: label })).toBeVisible();
+        } else {
+          await trigger.press("ArrowDown");
+          await expect(page.getByRole("menu", { name: label })).toBeVisible();
+          await expect(page.getByRole("menuitem").first()).toBeFocused();
+          await page.keyboard.press("Escape");
+          await expect(trigger).toBeFocused();
+          await trigger.click();
+        }
+        const item = page.getByRole("menuitem", { name: choice, exact: true });
+        if (width.mobile) await item.tap();
+        else await item.click();
+        await expect(item).toBeHidden();
+        await expect(trigger).toHaveText(choice);
+        await expect(trigger).toBeFocused();
+      }
       await about.fill("Draft bio");
       await close.press("Enter");
       await expect(detailsButton).toBeFocused();
       await expect(details).toBeHidden();
       await detailsButton.press("Space");
+      await expect(
+        details.getByLabel("Classification", { exact: true })
+      ).toHaveText("Organization");
+      await expect(
+        details.getByLabel("Statement type", { exact: true })
+      ).toHaveText("GitHub");
       await expect(about).toHaveValue("Draft bio");
       await handleButton.click();
       await expect(details).toBeHidden();
