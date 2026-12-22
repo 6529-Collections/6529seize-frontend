@@ -35,20 +35,34 @@ const subscribe = (listener: () => void) => {
   };
 };
 
+const FORM_SECTIONS: readonly string[] = [DETAILS_SECTION, HANDLE_SECTION];
+
+function openWith(id: string): ReadonlySet<string> {
+  const open = new Set(state.open);
+  if (FORM_SECTIONS.includes(id)) {
+    for (const form of FORM_SECTIONS) open.delete(form);
+  }
+  return open.add(id);
+}
+
 /** Opens a section and brings it into view once it shows. */
 export function openOwnSection(id: string): void {
-  update({ open: new Set(state.open).add(id), scrollTo: id });
+  update({ open: openWith(id), scrollTo: id });
+}
+
+export function closeOwnSection(id: string): void {
+  const open = new Set(state.open);
+  open.delete(id);
+  update({ open, scrollTo: null });
 }
 
 /** Opens or closes a section where the person is already looking. */
 export function toggleOwnSection(id: string): void {
-  const open = new Set(state.open);
-  if (open.has(id)) {
-    open.delete(id);
+  if (state.open.has(id)) {
+    closeOwnSection(id);
   } else {
-    open.add(id);
+    update({ open: openWith(id), scrollTo: null });
   }
-  update({ open, scrollTo: null });
 }
 
 /** Closes them all, as a fresh page has them. */
