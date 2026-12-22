@@ -71,7 +71,8 @@ export function ChainSection({
       )}
       {walletTools
         ? children
-        : children != null && <div className="tw-mt-4">{children}</div>}
+        : children !== null &&
+          children !== undefined && <div className="tw-mt-4">{children}</div>}
     </section>
   );
 }

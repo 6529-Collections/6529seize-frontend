@@ -815,6 +815,9 @@ describe("under the identity control rule", () => {
     expect(within(rows[0]!).getByText(hint)).toBeInTheDocument();
     expect(leave).toHaveAccessibleDescription(hint);
     expect(screen.getByText("Both wallets sign.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Wallet address")).toHaveAccessibleDescription(
+      /Add only a wallet you control:.*This wallet signs first\./
+    );
     const steps = within(
       screen.getByText("This wallet signs first.").closest("ol")!
     );

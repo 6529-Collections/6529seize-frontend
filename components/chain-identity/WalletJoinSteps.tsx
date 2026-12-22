@@ -15,7 +15,10 @@ export function WalletJoinWarning({
 }) {
   const locale = useBrowserLocale();
   return (
-    <p className="tw-mb-0 tw-mt-2 tw-max-w-[72ch] tw-text-pretty tw-text-xxs tw-text-iron-400">
+    <p
+      id="chain-identity-join-warning"
+      className="tw-mb-0 tw-mt-2 tw-max-w-[72ch] tw-text-pretty tw-text-xxs tw-text-iron-400"
+    >
       {tRich(
         locale,
         underRules
@@ -73,6 +76,8 @@ export function WalletJoinSteps({
     : "@4xl/tools:tw-grid-cols-[auto_minmax(0,1fr)]";
   return (
     <ol
+      id="chain-identity-join-steps"
+      role="list"
       className={`tw-mb-0 tw-mt-5 tw-grid tw-list-none tw-gap-3.5 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-p-0 tw-pt-5 @4xl/tools:tw-gap-8 ${columns}`}
     >
       <Step number={1}>
