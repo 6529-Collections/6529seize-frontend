@@ -27,6 +27,21 @@ it("distinguishes loading from a localized count when profiles are unavailable",
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
 });
 
+it("keeps the English chip count fallback after a failed profile lookup", () => {
+  render(
+    <ReactionTooltipContent
+      {...props}
+      locale="en-US"
+      displayProfiles={[]}
+      total={4}
+      formattedTotal="4"
+      onMoreClick={jest.fn()}
+    />
+  );
+  expect(screen.getByText("Reactions · 4")).toHaveAttribute("lang", "en-US");
+  expect(screen.queryByRole("button")).not.toBeInTheDocument();
+});
+
 it("keeps profile links, missing handles and the grouped remaining count distinct", () => {
   const onMoreClick = jest.fn();
   const profiles = [

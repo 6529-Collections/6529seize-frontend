@@ -61,6 +61,14 @@ export function ReactionTooltipContent({
     const key = isDetailsLoading
       ? "waves.dropControls.dropReactions.loadingReactionsStatus"
       : waveCountKey(locale, "waveDropControls.reactions.total", total);
+    if (!isDetailsLoading && getMessageLocale(locale, key) === "en-US") {
+      const titleKey = "waves.dropControls.dropReactions.reactionsTitle";
+      return (
+        <span lang={getMessageLocale(locale, titleKey)}>
+          {t(locale, titleKey)} · {formatInteger(locale, total)}
+        </span>
+      );
+    }
     return (
       <span lang={getMessageLocale(locale, key)}>
         {t(locale, key, { count: formattedTotal })}
