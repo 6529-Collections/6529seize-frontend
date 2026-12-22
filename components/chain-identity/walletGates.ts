@@ -3,6 +3,7 @@ import { formatUtcDateTime } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
+import "@/i18n/namespaces/identity-signing";
 import {
   MAX_WAITING_PER_IDENTITY,
   MAX_WAITING_PER_WALLET,

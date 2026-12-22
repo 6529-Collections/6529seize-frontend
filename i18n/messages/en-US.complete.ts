@@ -33,6 +33,7 @@ import { E2EE_BACKUP_SETUP_MESSAGES } from "@/i18n/namespaces/e2ee-backup-setup"
 import { EMMA_MESSAGES } from "@/i18n/namespaces/emma";
 import { ENS_ADDRESS_INPUT_MESSAGES } from "@/i18n/namespaces/ens-address-input";
 import { ENTRY_EDIT_MESSAGES } from "@/i18n/namespaces/entry-edit";
+import { IDENTITY_SIGNING_MESSAGES } from "@/i18n/namespaces/identity-signing";
 import { IDENTITY_PAGE_MESSAGES } from "@/i18n/namespaces/identity-page";
 import { LATEST_DROP_MESSAGES } from "@/i18n/namespaces/latest-drop";
 import { MUSEUM_MESSAGES } from "@/i18n/namespaces/museum";
@@ -54,6 +55,7 @@ import { PROFILE_DISPLAY_MESSAGES } from "@/i18n/namespaces/profile-display";
 import { TOKEN_PICKER_MESSAGES } from "@/i18n/namespaces/token-picker";
 import { PROFILE_PROXY_MESSAGES } from "@/i18n/namespaces/profile-proxy";
 import { PROFILE_SETUP_MESSAGES } from "@/i18n/namespaces/profile-setup";
+import { PROFILE_IDENTITY_STATEMENTS_MESSAGES } from "@/i18n/namespaces/profile-identity-statements";
 import { PROXY_TDH_MESSAGES } from "@/i18n/namespaces/proxy-tdh";
 import { PROVENANCE_EXPLORER_MESSAGES } from "@/i18n/namespaces/provenance-explorer";
 import { PROVENANCE_GOVERNANCE_MESSAGES } from "@/i18n/namespaces/provenance-governance";
@@ -136,6 +138,7 @@ export const EN_US_MESSAGES = {
   ...ENS_ADDRESS_INPUT_MESSAGES,
   ...ENTRY_EDIT_MESSAGES,
   ...IDENTITY_PAGE_MESSAGES,
+  ...IDENTITY_SIGNING_MESSAGES,
   ...LATEST_DROP_MESSAGES,
   ...MUSEUM_MESSAGES,
   ...MUSEUM_CATALOGUE_MESSAGES,
@@ -156,6 +159,7 @@ export const EN_US_MESSAGES = {
   ...TOKEN_PICKER_MESSAGES,
   ...PROFILE_PROXY_MESSAGES,
   ...PROFILE_SETUP_MESSAGES,
+  ...PROFILE_IDENTITY_STATEMENTS_MESSAGES,
   ...PROXY_TDH_MESSAGES,
   ...PROVENANCE_EXPLORER_MESSAGES,
   ...PROVENANCE_GOVERNANCE_MESSAGES,

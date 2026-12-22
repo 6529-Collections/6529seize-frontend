@@ -20,6 +20,7 @@ import { useTooltipReposition } from "@/components/utils/tooltip/useTooltipRepos
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-identity-statements";
 
 const subscribeToHydration = () => () => undefined;
 const getClientSnapshot = () => true;

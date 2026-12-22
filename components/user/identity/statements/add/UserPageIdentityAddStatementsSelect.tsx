@@ -8,6 +8,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-identity-statements";
 import { STATEMENT_ADD_VIEW } from "./UserPageIdentityAddStatements.constants";
 
 const STATEMENT_OPTIONS = [

@@ -9,6 +9,7 @@ import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-identity-statements";
 import UserPageIdentityStatementsGuidance from "./UserPageIdentityStatementsGuidance";
 
 export default function UserPageIdentityAddStatementsHeader({

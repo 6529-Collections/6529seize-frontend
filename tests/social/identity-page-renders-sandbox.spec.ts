@@ -728,6 +728,14 @@ for (const width of WIDTHS) {
                   await expect(
                     page.getByRole("main").locator("[data-wallet-shortcuts]")
                   ).toHaveCount(scenario.own && SWITCHES_ON ? 1 : 0);
+                  if (!scenario.own) {
+                    await expect(
+                      page.getByRole("textbox", {
+                        name: "Wallet address",
+                        exact: true,
+                      })
+                    ).toHaveCount(0);
+                  }
                   // Each identity has one wallet that runs validators.
                   if (readsChain) {
                     await expect(
