@@ -227,9 +227,30 @@ it("keeps a chosen image across tabs and saves it in place of both colors", asyn
   const image = screen.getByRole("tab", { name: "Image" });
   expect(screen.getByLabelText("Banner image")).not.toBeVisible();
   fireEvent.click(image);
-  fireEvent.change(screen.getByLabelText("Banner image"), {
-    target: { files: [new File([], "banner.png")] },
+  const input = screen.getByLabelText<HTMLInputElement>("Banner image");
+  expect(input).toHaveAccessibleName("Banner image");
+  const slot = () =>
+    Array.from(input.labels ?? []).find(
+      (label) => label.getAttribute("aria-hidden") === "true"
+    );
+  expect(slot()).toBeVisible();
+  expect(slot()?.style.backgroundImage).toBe("");
+  const choose = () =>
+    fireEvent.change(input, {
+      target: { files: [new File([], "banner.png")] },
+    });
+  choose();
+  const discard = await screen.findByRole("button", {
+    name: "Discard preview",
   });
+  expect(slot()?.style.backgroundImage).toContain("blob:fixture");
+  expect(
+    screen.getByText(/Uploading makes this still image public/)
+  ).toBeVisible();
+  fireEvent.click(discard);
+  expect(slot()?.style.backgroundImage).toBe("");
+  expect(pinImage).not.toHaveBeenCalled();
+  choose();
   const upload = await screen.findByRole("button", {
     name: "Upload banner to IPFS",
   });
@@ -239,15 +260,23 @@ it("keeps a chosen image across tabs and saves it in place of both colors", asyn
   expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
   fireEvent.click(image);
   expect(upload).toBeVisible();
+  expect(slot()?.style.backgroundImage).toContain("blob:fixture");
+  expect(pinImage).not.toHaveBeenCalled();
   jest.mocked(pinImage).mockResolvedValueOnce(bannerCid);
   fireEvent.click(upload);
   expect(image).toBeDisabled();
   expect(gradient).toBeDisabled();
   await screen.findByRole("button", { name: "Remove network banner" });
+  expect(pinImage).toHaveBeenCalledTimes(1);
   fireEvent.click(gradient);
   expect(
     screen.queryAllByRole("button", { name: /Clear banner color/ })
   ).toHaveLength(0);
+  fireEvent.click(image);
+  expect(
+    screen.getByRole("button", { name: "Remove network banner" })
+  ).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Discard preview" })).toBeNull();
   expect(await savedBanner()).toEqual({ banner1: bannerCid, banner2: "" });
 });
 

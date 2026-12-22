@@ -113,8 +113,10 @@ open at the bottom of the screen.
 
 The identity picture has its own preview. For the banner, choose **Gradient**
 and set both colors to see the gradient. Choosing either color removes the
-banner image. Where uploads are available, choose **Image** to select a
-banner image. Switching tabs keeps the draft and any image you chose.
+banner image. Where uploads are available, select **Image** and click the
+banner area or use **Choose File**. The image fills the banner area.
+Switching tabs keeps the draft and any image you chose. **Discard preview**
+restores the previous image or the empty space.
 
 Check both previews and remove any unwanted statements.
 The editor preserves other fields, including site builder records. You can

@@ -1223,14 +1223,29 @@ async function expectDetailsFilled(page: Page) {
   await expect(banner).toBeFocused();
   const file = editor.getByLabel("Banner image", { exact: true });
   await expect(file).toBeVisible();
+  await expect(file).toHaveAccessibleName("Banner image");
+  const slotBackground = () =>
+    file.evaluate((input: HTMLInputElement) => {
+      const slot = Array.from(input.labels ?? []).find(
+        (label) => label.getAttribute("aria-hidden") === "true"
+      );
+      return slot && getComputedStyle(slot).backgroundImage;
+    });
+  expect(await slotBackground()).toBe("none");
   expect(await editor.evaluate((node) => node.clientHeight)).toBe(height);
-  await file.setInputFiles({
+  const chooser = page.waitForEvent("filechooser");
+  await file.press("Enter");
+  await (
+    await chooser
+  ).setFiles({
     name: "banner.png",
     mimeType: "image/png",
     buffer: Buffer.from(image, "base64"),
   });
   const upload = editor.getByRole("button", { name: "Upload banner to IPFS" });
   await expect(upload).toBeVisible();
+  const preview = await slotBackground();
+  expect(preview).toContain("blob:");
   await banner.press("ArrowLeft");
   await expect(gradient).toBeFocused();
   await expect(upload).toBeHidden();
@@ -1239,7 +1254,9 @@ async function expectDetailsFilled(page: Page) {
   ).toBeVisible();
   await banner.click();
   await expect(upload).toBeVisible();
+  expect(await slotBackground()).toBe(preview);
   await editor.getByRole("button", { name: "Discard preview" }).click();
+  expect(await slotBackground()).toBe("none");
   await gradient.click();
   await expect(
     editor.getByRole("button", { name: "Save details" })

@@ -11,7 +11,17 @@ import { ChainOperationError } from "@/lib/chain-identity/operation";
 import Button from "@/components/utils/button/Button";
 import { HELP, LABEL } from "./IdentityFormPanel";
 
+export function useProfileImagePreview() {
+  const [preview, setPreview] = useState<Blob | null>(null);
+  const src = useObjectUrl(preview);
+  return { preview, setPreview, src };
+}
+
+export const fileInputId = (field: "avatar" | "banner1") =>
+  "network-file-" + field;
+
 interface Props {
+  readonly image: ReturnType<typeof useProfileImagePreview>;
   readonly cooling?: boolean;
   readonly removeButton?: ReactNode;
   readonly context: PublicationContext;
@@ -21,6 +31,7 @@ interface Props {
 }
 export default function ProfileImagePicker({
   context,
+  image,
   field,
   cooling,
   removeButton,
@@ -28,8 +39,7 @@ export default function ProfileImagePicker({
   onBusy,
 }: Props) {
   const { locale } = context;
-  const [preview, setPreview] = useState<Blob | null>(null);
-  const src = useObjectUrl(preview);
+  const { preview, setPreview, src } = image;
   const selection = useRef(0);
   const storing = useRef(false);
   const [message, setMessage] = useState("");
@@ -82,12 +92,12 @@ export default function ProfileImagePicker({
   };
   return (
     <div className="tw-min-w-0 [&_button]:tw-max-w-full [&_button]:tw-whitespace-normal">
-      <label className={LABEL} htmlFor={"network-file-" + field}>
+      <label className={LABEL} htmlFor={fileInputId(field)}>
         {label}
       </label>
       <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-1">
         <input
-          id={"network-file-" + field}
+          id={fileInputId(field)}
           type="file"
           className="tw-block tw-h-9 tw-w-auto tw-max-w-full tw-cursor-pointer tw-rounded-lg tw-border-0 tw-bg-transparent tw-p-0 tw-text-[0px] [font-family:inherit] file:tw-m-0 file:tw-h-9 file:tw-cursor-pointer file:tw-rounded-lg file:tw-border file:tw-border-solid file:tw-border-white/10 file:tw-bg-white/[0.07] file:tw-px-3 file:tw-text-xs file:tw-font-semibold file:tw-text-iron-100 file:[font-family:inherit] hover:file:tw-border-white/20 hover:file:tw-bg-white/10 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-50"
           disabled={cooling}
@@ -103,13 +113,7 @@ export default function ProfileImagePicker({
       </div>
       {src && (
         <>
-          <div
-            className="tw-mt-3 tw-h-28 tw-rounded-lg tw-bg-iron-900 tw-bg-contain tw-bg-center tw-bg-no-repeat"
-            role="img"
-            aria-label={label}
-            style={{ backgroundImage: "url(" + src + ")" }}
-          />
-          <p className={`${HELP} tw-mt-2`}>
+          <p className={`${HELP} tw-mt-3 tw-max-w-2xl`}>
             {t(locale, "chainIdentity.profile.beforeUpload")}
           </p>
           <div className="tw-mt-3 tw-flex tw-flex-wrap tw-gap-2">

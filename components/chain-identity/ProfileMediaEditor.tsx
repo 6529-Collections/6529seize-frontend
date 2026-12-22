@@ -1,5 +1,7 @@
 "use client";
 
+import { PhotoIcon } from "@heroicons/react/24/outline";
+import clsx from "clsx";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Button from "@/components/utils/button/Button";
@@ -10,7 +12,10 @@ import "@/i18n/namespaces/chain-identity";
 import { parseContentCid } from "@/lib/identity-content/contentCid";
 import type { PublicationContext } from "@/lib/identity-content/publication";
 import { HELP, LABEL, ROW } from "./IdentityFormPanel";
-import ProfileImagePicker from "./ProfileImagePicker";
+import ProfileImagePicker, {
+  fileInputId,
+  useProfileImagePreview,
+} from "./ProfileImagePicker";
 
 type BannerTab = "gradient" | "image";
 const COLOR_KEYS = {
@@ -52,7 +57,7 @@ function BannerColor({
       <label htmlFor={`chain-profile-${field}`} className={LABEL}>
         {t(locale, COLOR_KEYS[field])}
       </label>
-      <div className="tw-flex tw-items-center tw-gap-1.5">
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-1.5">
         <input
           ref={swatch}
           id={`chain-profile-${field}`}
@@ -74,6 +79,7 @@ function BannerColor({
           <Button
             variant="ghost"
             size="xs"
+            className="!tw-h-auto tw-min-h-8 tw-max-w-full !tw-whitespace-normal"
             aria-label={t(locale, CLEAR_KEYS[field])}
             onClick={() => {
               // The swatch then reads "Not set" where the button was.
@@ -90,6 +96,50 @@ function BannerColor({
         )}
       </div>
     </div>
+  );
+}
+
+const BANNER_STRIP =
+  "tw-h-24 tw-rounded-lg tw-bg-iron-900 tw-bg-cover tw-bg-center";
+
+function BannerImageSlot({
+  src,
+  canUpload,
+  disabled,
+}: {
+  readonly src: string | null;
+  readonly canUpload: boolean;
+  readonly disabled: boolean;
+}) {
+  const backgroundImage = src ? `url(${src})` : undefined;
+  if (!canUpload) {
+    return (
+      <div
+        aria-hidden="true"
+        className={BANNER_STRIP}
+        style={{ backgroundImage }}
+      />
+    );
+  }
+
+  return (
+    <label
+      htmlFor={fileInputId("banner1")}
+      aria-hidden="true"
+      className={clsx(
+        "tw-h-24 tw-rounded-lg",
+        src
+          ? "tw-block tw-bg-cover tw-bg-center"
+          : "tw-flex tw-items-center tw-justify-center tw-border tw-border-dashed tw-border-white/[0.16] tw-bg-white/[0.02] tw-text-iron-500 tw-transition-colors tw-duration-150 motion-reduce:tw-transition-none",
+        disabled ? "tw-cursor-not-allowed tw-opacity-50" : "tw-cursor-pointer",
+        !disabled &&
+          !src &&
+          "desktop-hover:hover:tw-border-white/[0.28] desktop-hover:hover:tw-bg-white/[0.04] desktop-hover:hover:tw-text-iron-300"
+      )}
+      style={{ backgroundImage }}
+    >
+      {!src && <PhotoIcon className="tw-size-6" aria-hidden="true" />}
+    </label>
   );
 }
 
@@ -122,6 +172,13 @@ export default function ProfileMediaEditor({
     parseContentCid(draft.avatar),
     banner
   );
+  const picturePreview = useProfileImagePreview();
+  const bannerPreview = useProfileImagePreview();
+  const pictureSrc =
+    picturePreview.src ?? (picture?.kind === "shown" ? picture.src : null);
+  const bannerSrc =
+    bannerPreview.src ??
+    (bannerImage?.kind === "shown" ? bannerImage.src : null);
   const gradient =
     HEX_COLOR.test(draft.banner1) && HEX_COLOR.test(draft.banner2)
       ? `linear-gradient(45deg, ${draft.banner1}, ${draft.banner2})`
@@ -131,7 +188,7 @@ export default function ProfileMediaEditor({
   // owner chooses a tab, without editing the draft on a tab change.
   const [selected, setSelected] = useState<BannerTab | null>(null);
   const showTabs = canUpload || banner !== null;
-  const initialTab = banner ? "image" : "gradient";
+  const initialTab = parseContentCid(saved.banner1) ? "image" : "gradient";
   const active = showTabs ? (selected ?? initialTab) : "gradient";
   const gradientLabel = t(locale, "chainIdentity.profile.bannerGradient");
   const imageLabel = t(locale, "chainIdentity.profile.bannerImage");
@@ -163,6 +220,7 @@ export default function ProfileMediaEditor({
     return canUpload ? (
       <ProfileImagePicker
         field={field}
+        image={isPicture ? picturePreview : bannerPreview}
         context={context}
         onBusy={onBusy}
         onStored={updateImage}
@@ -197,26 +255,34 @@ export default function ProfileMediaEditor({
       <div className="tw-min-w-0">
         <div className="tw-flex tw-items-start tw-gap-4">
           <span
-            aria-hidden="true"
+            role={picturePreview.src ? "img" : undefined}
+            aria-label={
+              picturePreview.src
+                ? t(locale, "chainIdentity.profile.picture")
+                : undefined
+            }
+            aria-hidden={!picturePreview.src}
             className="tw-size-16 tw-shrink-0 tw-rounded-lg tw-bg-iron-800 tw-bg-cover tw-bg-center"
             style={{
-              backgroundImage:
-                picture?.kind === "shown" ? `url(${picture.src})` : undefined,
+              backgroundImage: pictureSrc ? `url(${pictureSrc})` : undefined,
             }}
           />
           {imageField("avatar")}
         </div>
         <div className="tw-mt-7 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-pt-7">
-          <div
-            aria-hidden="true"
-            className="tw-h-24 tw-rounded-lg tw-bg-iron-900 tw-bg-cover tw-bg-center"
-            style={{
-              backgroundImage:
-                bannerImage?.kind === "shown"
-                  ? `url(${bannerImage.src})`
-                  : gradient,
-            }}
-          />
+          {active === "image" ? (
+            <BannerImageSlot
+              src={bannerSrc}
+              canUpload={canUpload}
+              disabled={locked || cooling}
+            />
+          ) : (
+            <div
+              aria-hidden="true"
+              className={BANNER_STRIP}
+              style={{ backgroundImage: gradient }}
+            />
+          )}
           {showTabs && (
             <div className="tw-mt-4">
               <CommonTabs<BannerTab>
