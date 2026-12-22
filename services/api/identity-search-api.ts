@@ -2,8 +2,8 @@ import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { commonApiFetch } from "@/services/api/common-api";
 
-export const IDENTITY_SEARCH_MIN_LENGTH = 3;
-export const IDENTITY_SEARCH_MAX_LENGTH = 100;
+const IDENTITY_SEARCH_MIN_LENGTH = 3;
+const IDENTITY_SEARCH_MAX_LENGTH = 100;
 const IDENTITY_SEARCH_LIMIT = 10;
 // The API reads any 0x and 40 hex characters as a wallet address, whatever
 // the letter case.
@@ -25,6 +25,20 @@ function toIdentitySearchText(search: string | null | undefined) {
     text.length <= IDENTITY_SEARCH_MAX_LENGTH
     ? text
     : null;
+}
+
+/**
+ * Whether the wallet is one of the identity's own. A wallet search result
+ * carries the searched wallet, and callers pick a recipient by it, so an
+ * identity that does not own the wallet must not get it.
+ */
+function ownsWallet(identity: ApiIdentity, wallet: string): boolean {
+  const ownWallets = [
+    identity.primary_wallet,
+    ...identity.consolidation_key.split("-"),
+    ...(identity.wallets ?? []).map((it) => it.wallet),
+  ];
+  return ownWallets.some((it) => it.toLowerCase() === wallet);
 }
 
 function toSearchResult(
@@ -54,7 +68,8 @@ function toSearchResult(
 /**
  * Finds up to 10 identities for a search box: a full wallet address finds its
  * owner, other text matches handles and ENS names. Text the API would refuse
- * for its length finds nothing and sends no request.
+ * for its length finds nothing and sends no request. A wallet search keeps
+ * only identities that own the wallet.
  */
 export async function searchIdentities({
   search,
@@ -78,8 +93,11 @@ export async function searchIdentities({
     },
     signal,
   });
-  const searchedWallet = WALLET_ADDRESS_PATTERN.test(text)
-    ? text.toLowerCase()
-    : null;
-  return identities.map((identity) => toSearchResult(identity, searchedWallet));
+  if (!WALLET_ADDRESS_PATTERN.test(text)) {
+    return identities.map((identity) => toSearchResult(identity, null));
+  }
+  const searchedWallet = text.toLowerCase();
+  return identities
+    .filter((identity) => ownsWallet(identity, searchedWallet))
+    .map((identity) => toSearchResult(identity, searchedWallet));
 }

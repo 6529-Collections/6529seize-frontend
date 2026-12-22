@@ -1277,6 +1277,7 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
               id: "search-author",
               handle: "alice",
               primary_wallet: localFixtureProfile.primary_address,
+              consolidation_key: localFixtureProfile.primary_address,
               display: "alice",
               level: 0,
               pfp: null,

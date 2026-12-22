@@ -10095,6 +10095,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
             handle: "artistC",
             display: "artistC",
             primary_wallet: "0x0000000000000000000000000000000000000003",
+            consolidation_key: "0x0000000000000000000000000000000000000003",
             pfp: null,
           },
         ],

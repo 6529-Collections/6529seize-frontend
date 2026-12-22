@@ -2,6 +2,7 @@ import RecipientSelector from "@/components/common/RecipientSelector";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useIdentity } from "@/hooks/useIdentity";
+import { getUserProfile } from "@/helpers/server.helpers";
 import { commonApiFetch } from "@/services/api/common-api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react";
@@ -21,6 +22,7 @@ const aliceIdentity = {
   handle: "alice",
   normalised_handle: "alice",
   primary_wallet: alice,
+  consolidation_key: `${alice}-${other}`,
   display: "alice.eth",
   level: 3,
   tdh: 10,
@@ -232,6 +234,36 @@ it("auto-selects an exact address that is not the identity's main wallet", async
     wallet: other,
   });
   expect(onWallet).toHaveBeenLastCalledWith(other);
+});
+
+it("does not select an identity that does not own the searched address", async () => {
+  mockEnsAddress.mockReturnValue({
+    data: undefined,
+    isLoading: false,
+    isError: false,
+  });
+  // The search answers with an identity that has no such wallet, so the
+  // address is looked up on its own.
+  jest.mocked(getUserProfile).mockResolvedValue({
+    id: null,
+    handle: null,
+    normalised_handle: null,
+    primary_wallet: stranger,
+    display: "not-alice.eth",
+    level: 0,
+    tdh: 0,
+    cic: 0,
+    pfp: null,
+  } as ApiIdentity);
+  const { onProfile } = await search(stranger);
+
+  expect(getUserProfile).toHaveBeenCalledWith({ user: stranger, headers: {} });
+  expect(onProfile).toHaveBeenCalledWith(
+    expect.objectContaining({ profile_id: null, wallet: stranger })
+  );
+  expect(onProfile).not.toHaveBeenCalledWith(
+    expect.objectContaining({ profile_id: "alice" })
+  );
 });
 
 it("keeps handle search as an explicit pick", async () => {

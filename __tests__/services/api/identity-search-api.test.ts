@@ -7,6 +7,11 @@ jest.mock("@/services/api/common-api", () => ({
 }));
 
 const WALLET = "0xAbCdEf0123456789aBcDeF0123456789AbCdEf01";
+const MAIN_WALLET = "0x1111111111111111111111111111111111111111";
+// An identity whose wallets are its main wallet and the searched one.
+const OWNS_WALLET = {
+  consolidation_key: `${MAIN_WALLET}-${WALLET.toLowerCase()}`,
+};
 
 function identity(overrides: Partial<ApiIdentity> = {}): ApiIdentity {
   return {
@@ -20,7 +25,8 @@ function identity(overrides: Partial<ApiIdentity> = {}): ApiIdentity {
     level: 42,
     tdh: 1000,
     display: "alice.eth",
-    primary_wallet: "0x1111111111111111111111111111111111111111",
+    primary_wallet: MAIN_WALLET,
+    consolidation_key: MAIN_WALLET,
     ...overrides,
   } as ApiIdentity;
 }
@@ -108,7 +114,10 @@ describe("identity search API", () => {
   it("gives a wallet search the searched wallet and the wallets' names", async () => {
     jest
       .mocked(commonApiFetch)
-      .mockResolvedValue([identity(), identity({ display: "" })]);
+      .mockResolvedValue([
+        identity(OWNS_WALLET),
+        identity({ ...OWNS_WALLET, display: "" }),
+      ]);
 
     const results = await searchIdentities({ search: WALLET });
 
@@ -121,5 +130,30 @@ describe("identity search API", () => {
         { wallet: WALLET.toLowerCase(), display: WALLET.toLowerCase() },
       ]
     );
+  });
+
+  it.each<[string, Partial<ApiIdentity>]>([
+    ["its main wallet", { primary_wallet: WALLET }],
+    ["its consolidation key", OWNS_WALLET],
+    ["its wallet list", { wallets: [{ wallet: WALLET, display: "", tdh: 0 }] }],
+  ])(
+    "keeps a wallet search result that owns the wallet by %s",
+    async (_, own) => {
+      jest.mocked(commonApiFetch).mockResolvedValue([identity(own)]);
+
+      const results = await searchIdentities({ search: WALLET });
+
+      expect(results.map((result) => result.wallet)).toEqual([
+        WALLET.toLowerCase(),
+      ]);
+    }
+  );
+
+  it("leaves out of a wallet search the identities that do not own the wallet", async () => {
+    jest
+      .mocked(commonApiFetch)
+      .mockResolvedValue([identity(), identity({ id: "profile-2" })]);
+
+    await expect(searchIdentities({ search: WALLET })).resolves.toEqual([]);
   });
 });

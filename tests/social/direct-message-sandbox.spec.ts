@@ -213,6 +213,7 @@ test.describe("Direct message local sandbox @auth @medium @local-only", () => {
       handle,
       normalised_handle: handle,
       primary_wallet: `0x${String(index + 1).padStart(40, "0")}`,
+      consolidation_key: `0x${String(index + 1).padStart(40, "0")}`,
       display: handle,
       pfp: null,
       tdh: index === 0 ? 20200 : 0,
