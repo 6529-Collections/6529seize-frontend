@@ -1908,9 +1908,10 @@ jobs:
           museum_base_url="http://localhost:${museum_port}"
           museum_server_log="test-results/app-pr-ci/museum-server.log"
           # Next dev otherwise allows half of host RAM for its JS heap.
-          # Leave headroom for the native compiler and the Museum browser.
+          # At 3 GiB Next restarts during the collection render and drops CSS.
+          # Bound native concurrency separately from the JS heap.
           MALLOC_ARENA_MAX=2 RAYON_NUM_THREADS=2 \
-          NODE_OPTIONS="--max-old-space-size=3072" \
+          NODE_OPTIONS="--max-old-space-size=4096" \
           NEXT_DEV_DIST_DIR=".next-playwright-${MUSEUM_PROJECT}" \
             BASE_ENDPOINT="$museum_base_url" \
             PORT="$museum_port" \
