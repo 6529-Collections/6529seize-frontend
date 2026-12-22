@@ -27,6 +27,7 @@ export default function ProfileHeaderTooltipContent({
         escape: true,
         clickOutsideAnchor: true,
         resize: true,
+        scroll: true,
       }}
       style={{
         ...TOOLTIP_STYLES,

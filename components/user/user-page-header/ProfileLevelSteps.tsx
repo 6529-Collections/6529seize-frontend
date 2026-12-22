@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import { buildTooltipId } from "@/helpers/tooltip.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatNumber, formatPercent } from "@/i18n/format";
@@ -69,6 +70,13 @@ export default function ProfileLevelSteps({
   const fmt = (n: number) => formatInteger(locale, n);
   const first = Math.max(1, Math.min(lastExactLevel - 4, center - 2));
   const nearby = Array.from({ length: 5 }, (_, i) => first + i);
+  const describesStep = (to: number) =>
+    tip !== null && (to === tip.middle || to === tip.middle + 1);
+  const showHeadingTip = tip !== null && !nearby.some(describesStep);
+  const tipProps = {
+    "aria-describedby": `${tipId}-description`,
+    "data-tooltip-id": tipId,
+  };
   const max = Math.max(...nearby.map(levelCost));
   const longCost =
     formatNumber(locale, max, { signDisplay: "always" }).length > 10;
@@ -76,8 +84,18 @@ export default function ProfileLevelSteps({
   return (
     <div className="tw-min-w-0 tw-@container">
       <div className="tw-flex tw-min-h-8 tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-3">
-        <strong className="tw-text-[15px] tw-font-semibold">
+        <strong className="tw-inline-flex tw-items-center tw-gap-1 tw-text-[15px] tw-font-semibold">
           {t(locale, "identityPage.scale.steps")}
+          {showHeadingTip && (
+            <button
+              type="button"
+              aria-label={tip.steps}
+              {...tipProps}
+              className="tw-inline-flex tw-size-6 tw-shrink-0 tw-cursor-help tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-primary-300 touch-only:tw-size-9"
+            >
+              <InformationCircleIcon className="tw-size-4" aria-hidden="true" />
+            </button>
+          )}
         </strong>
         <span className="tw-text-xs tw-text-iron-400">
           {t(locale, "identityPage.scale.units")}
@@ -92,7 +110,6 @@ export default function ProfileLevelSteps({
         {nearby.map((to) => {
           const count = levelCost(to);
           const current = to === level + 1;
-          const showTip = tip && (to === tip.middle || to === tip.middle + 1);
           const pair = { start: fmt(to - 1), end: fmt(to) };
           const label = t(locale, "identityPage.scale.step", {
             ...pair,
@@ -105,12 +122,7 @@ export default function ProfileLevelSteps({
               aria-label={label}
               aria-current={current ? "step" : undefined}
               aria-pressed={pick === to}
-              {...(showTip
-                ? {
-                    "aria-describedby": `${tipId}-description`,
-                    "data-tooltip-id": tipId,
-                  }
-                : {})}
+              {...(describesStep(to) ? tipProps : {})}
               onClick={() => onPick(to)}
               className={styles["row"]}
             >
@@ -145,7 +157,10 @@ export default function ProfileLevelSteps({
               step: tip.steps,
             })}
           </span>
-          <ProfileHeaderTooltipContent id={tipId}>
+          <ProfileHeaderTooltipContent
+            key={showHeadingTip ? "heading" : "rows"}
+            id={tipId}
+          >
             <bdi dir="ltr" className="tw-block tw-font-semibold">
               {tip.steps}
             </bdi>

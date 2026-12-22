@@ -1409,6 +1409,17 @@ for (const width of WIDTHS) {
       await expect(comparison).toBeHidden();
       await expect(compare).toBeFocused();
       await expect(scale.getByText(insight)).toBeHidden();
+      await page.setViewportSize({ width: width.viewport.width, height: 320 });
+      await compare.press("Enter");
+      await expect(picker).toBeFocused();
+      await expect(picker).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press("Escape");
+      await expect(compare).toBeFocused();
+      await progress.scrollIntoViewIfNeeded();
+      await progress.focus();
+      await expect(tooltip).toHaveText(fullProgress);
+      await page.mouse.wheel(0, 200);
+      await expect(tooltip).toBeHidden();
       checkPage();
     });
 

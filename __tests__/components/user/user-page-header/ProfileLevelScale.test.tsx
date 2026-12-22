@@ -105,6 +105,24 @@ describe("Profile level scale", () => {
       expect(tooltip).toHaveTextContent(insight);
     }
   );
+  it("keeps the original step explanation accessible when browsing distant levels", async () => {
+    render(<ProfileLevelScale profile={{ level: 16, tdh: 36512, rep: 422 }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Compare levels" }));
+    fireEvent.change(screen.getByRole("slider", { name: "Choose a level" }), {
+      target: { value: "134" },
+    });
+    const steps = "15 → 16 → 17";
+    const help = await screen.findByRole("button", { name: steps });
+    expect(help).toHaveAccessibleDescription(
+      `Both steps take 5,000 points. ${steps}`
+    );
+    fireEvent.focus(help);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Both steps take 5,000 points"
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Back to Level 16" }));
+    expect(help).not.toBeInTheDocument();
+  });
   it("keeps the score split and progress fixed when exploring other levels", () => {
     const { container, rerender } = render(
       <ProfileLevelScale profile={{ level: 16, tdh: 36512, rep: 422 }} />

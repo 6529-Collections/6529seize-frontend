@@ -22,6 +22,7 @@ function focusPicker(input: HTMLInputElement | null) {
   input
     .closest("[data-level-explorer]")
     ?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  input.scrollIntoView({ block: "nearest", behavior: "instant" });
 }
 
 function LevelDistance({ distance }: { readonly distance: number }) {
@@ -193,7 +194,7 @@ export default function ProfileLevelExplorer({
               max={lastExactLevel}
               value={pick}
               onChange={(event) => choose(event.currentTarget.valueAsNumber)}
-              className="tw-m-0 tw-h-9 tw-w-full tw-min-w-0 tw-cursor-pointer tw-accent-primary-300 focus-visible:tw-outline focus-visible:tw-outline-primary-300 touch-only:tw-h-11"
+              className="tw-m-0 tw-h-9 tw-w-full tw-min-w-0 tw-cursor-pointer tw-scroll-my-4 tw-accent-primary-300 focus-visible:tw-outline focus-visible:tw-outline-primary-300 touch-only:tw-h-11"
             />
             <button
               className={move}

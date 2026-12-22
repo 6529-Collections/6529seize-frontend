@@ -69,8 +69,8 @@ const STATUS_ICON_CLASSES: Record<SubscriptionCoverageTone, string> = {
 const SUBSCRIPTIONS_TITLE_KEY = "subscriptions.coverage.header.title";
 type SubscriptionStatusLayout = "card" | "button";
 
-const BUTTON_SPACE_CLASS =
-  "tw-h-9 tw-w-48 tw-max-w-full tw-rounded-lg touch-only:tw-h-11";
+const BUTTON_WIDTH = "tw-w-[12.5rem] tw-max-w-full";
+const BUTTON_SPACE_CLASS = `${BUTTON_WIDTH} tw-h-9 tw-rounded-lg touch-only:tw-h-11`;
 
 function SubscriptionStatusIcon({
   tone,
@@ -275,7 +275,8 @@ function SubscriptionButton({
           USER_PAGE_HEADER_SURFACE_CLASS,
           USER_PAGE_HEADER_INTERACTIVE_SURFACE_CLASS,
           USER_PAGE_HEADER_TOUCH_TARGET_CLASS,
-          "!tw-h-auto tw-min-h-9 tw-min-w-0 tw-max-w-full !tw-shrink tw-py-1 max-[350px]:!tw-gap-x-1 max-[350px]:!tw-px-2"
+          BUTTON_WIDTH,
+          "!tw-h-auto tw-min-h-9 tw-min-w-0 !tw-shrink tw-py-1 max-[350px]:!tw-gap-x-1 max-[350px]:!tw-px-2"
         )}
       >
         {icon}
