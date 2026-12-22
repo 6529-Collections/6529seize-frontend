@@ -34,6 +34,15 @@ approves removal of eight operational GET records from the retained inventory.
 Three of those records were for routes already retired in
 [backend PR #1965](https://github.com/6529-Collections/6529seize-backend/pull/1965).
 
+[Backend PR #3050](https://github.com/6529-Collections/6529seize-backend/pull/3050)
+retires four xTDH reads that the web app no longer calls: `/xtdh/stats`,
+`/xtdh/grants/{id}/tokens`, `/xtdh/tokens/{contract}/{token}/contributors`
+and `/xtdh/grantees`. Their routes and operations stay. Each answers 423 with
+code `XTDH_DISABLED`, and its operation is deprecated and documents only that
+answer. The five other xTDH reads are deprecated and keep their contract. The
+baseline snapshots are unchanged; the contract tests in both repositories
+accept the four operations in that form only.
+
 ## Machine-Readable Census
 
 The complete contract is split into two checked-in snapshots:
