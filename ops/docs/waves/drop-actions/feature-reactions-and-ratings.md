@@ -32,7 +32,7 @@ rolls back if the request fails.
 - Click or tap a reaction chip to toggle that same reaction.
 - To see who reacted, open **Reactions** without changing your reaction.
   - With a keyboard, focus an enabled reaction chip and press `Down Arrow`.
-  - With a mouse, hover over a chip and select `and N others` if it appears.
+  - With a mouse, hover over a chip and select `+N more` if it appears.
   - On a touchscreen, press and hold a chip.
 - When rating is visible, set value with `+` / `-` and submit with clap.
 
@@ -44,7 +44,7 @@ rolls back if the request fails.
    - choosing a new emoji replaces your previous reaction
    - choosing your current emoji removes your reaction
 4. Reaction chips show emoji + count. Desktop tooltip previews up to 3 profiles.
-5. If more profiles reacted, `and N others` opens **Reactions**.
+5. If more profiles reacted, **+N more** opens **Reactions**.
 6. In **Reactions**, pick an emoji on the left and review profile rows on the
    right.
 7. If rating controls are visible, adjust value with `+` / `-` and press clap.

@@ -6,7 +6,6 @@ import { type FocusEvent, useRef, useState } from "react";
 import { useClickAway, useKeyPressEvent } from "react-use";
 import GroupCreateIdentitiesSearchItems, {
   GROUP_IDENTITY_MIN_SEARCH_LENGTH,
-  type CommunityMemberSearchSort,
   type GroupCreateIdentitiesSearchAppearance,
   type GroupCreateIdentitiesSearchResultsLayout,
 } from "./GroupCreateIdentitiesSearchItems";
@@ -24,7 +23,6 @@ export default function GroupCreateIdentitiesSearch({
   resultsLayout = "popover",
   appearance = "default",
   inputAppearance,
-  sort,
 }: {
   readonly selectedWallets: string[];
   readonly onIdentitySelect: (identity: CommunityMemberMinimal) => void;
@@ -36,7 +34,6 @@ export default function GroupCreateIdentitiesSearch({
   readonly resultsLayout?: GroupCreateIdentitiesSearchResultsLayout | undefined;
   readonly appearance?: GroupCreateIdentitiesSearchAppearance | undefined;
   readonly inputAppearance?: GroupCreateIdentitiesSearchAppearance | undefined;
-  readonly sort?: CommunityMemberSearchSort | undefined;
 }) {
   const locale = useBrowserLocale();
   const isModalInput = (inputAppearance ?? appearance) === "modal";
@@ -125,7 +122,6 @@ export default function GroupCreateIdentitiesSearch({
         selectedWallets={selectedWallets}
         resultsLayout={resultsLayout}
         appearance={appearance}
-        sort={sort}
       />
     </div>
   );

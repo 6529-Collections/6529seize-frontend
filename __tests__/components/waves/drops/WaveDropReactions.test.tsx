@@ -1503,6 +1503,8 @@ describe("WaveDropReactions", () => {
     render(<WaveDropReactions drop={drop} />);
     const chip = screen.getByRole("button", { name: "👍 1" });
     expect(chip).toHaveAttribute("aria-keyshortcuts", "ArrowDown");
+    fireEvent.keyDown(chip, { key: "ArrowDown", altKey: true });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     fireEvent.keyDown(chip, { key: "ArrowDown" });
     expect(await screen.findByText("Reactions")).toBeInTheDocument();
     expect(chip).toHaveAttribute("aria-pressed", "false");
@@ -1510,7 +1512,7 @@ describe("WaveDropReactions", () => {
     expect(commonApi.commonApiDelete).not.toHaveBeenCalled();
   });
 
-  it("shows 'and X more' in tooltip when more than 3 profiles", async () => {
+  it("shows the number of additional reactors in the tooltip", async () => {
     mockUseEmoji.mockReturnValue(
       createEmojiContextValue(
         [
@@ -1548,7 +1550,7 @@ describe("WaveDropReactions", () => {
     fireEvent.mouseEnter(reactionButton);
 
     await waitFor(() => {
-      const moreButton = screen.getByText(/and 2 others/);
+      const moreButton = screen.getByRole("button", { name: "+2 more" });
       expect(moreButton).toBeInTheDocument();
       expect(moreButton.closest("body")).toBe(document.body);
       expect(container.contains(moreButton)).toBe(false);
@@ -1571,7 +1573,7 @@ describe("WaveDropReactions", () => {
     }
   });
 
-  it("opens detail dialog when 'and X more' is clicked", async () => {
+  it("opens the details dialog from the additional reactor count", async () => {
     mockUseEmoji.mockReturnValue(
       createEmojiContextValue(
         [
@@ -1608,13 +1610,13 @@ describe("WaveDropReactions", () => {
     fireEvent.mouseEnter(reactionButton);
 
     await waitFor(() => {
-      const moreButton = screen.getByText(/and 1 other/);
+      const moreButton = screen.getByRole("button", { name: "+1 more" });
       fireEvent.click(moreButton);
     });
 
-    await waitFor(() => {
-      expect(screen.getByText("Reactions")).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByRole("dialog", { name: "Reactions" })
+    ).toBeVisible();
   });
 
   it("adds touch handlers for long press on touch devices", () => {

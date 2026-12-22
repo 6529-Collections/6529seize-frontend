@@ -40,7 +40,7 @@ export default function MemesLeaderboardDropRank({
 
   return (
     <div
-      className={`tw-flex tw-h-10 tw-w-fit tw-flex-shrink-0 tw-items-center ${getRankColorClass(
+      className={`tw-flex tw-h-10 tw-min-w-[34px] tw-flex-shrink-0 tw-items-center ${getRankColorClass(
         normalizedRank
       )}`}
     >

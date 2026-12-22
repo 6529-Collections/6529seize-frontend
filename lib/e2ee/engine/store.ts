@@ -17,6 +17,7 @@ import type {
 } from "../types";
 import type { DeviceDirectory } from "./directory";
 import { displayText, fromImportedPayload } from "./imported";
+import { inboxTime } from "./inbox-activity";
 
 /** In-memory engine state plus immutable snapshots for the UI. */
 
@@ -321,7 +322,10 @@ export class EngineStore {
           list.push(conversation);
         }
       }
-      list.sort((a, b) => b.updatedAt - a.updatedAt);
+      list.sort(
+        (a, b) =>
+          b.updatedAt - a.updatedAt || (a.g < b.g ? -1 : Number(a.g > b.g))
+      );
       this.conversationsCache = list;
     }
     return this.conversationsCache;
@@ -515,7 +519,7 @@ export class EngineStore {
       unread,
       mentions,
       historyError: runtime.historyError === true,
-      updatedAt: Math.max(record.updatedAt, last?.serverTs ?? 0, last?.ts ?? 0),
+      updatedAt: inboxTime(record, last),
     };
   }
 }

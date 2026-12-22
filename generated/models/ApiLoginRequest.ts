@@ -14,8 +14,14 @@
 import { HttpFile } from '../http/http';
 
 export class ApiLoginRequest {
-    'is_safe_wallet': boolean;
-    'client_address': string;
+    /**
+    * Optional; false when left out.
+    */
+    'is_safe_wallet'?: boolean;
+    /**
+    * Optional, and may be null, except for a structured signature, which needs it (400 \"client_address is mandatory in structured signatures\").
+    */
+    'client_address'?: string | null;
     'client_signature': string;
     'server_signature': string;
     'role'?: string;

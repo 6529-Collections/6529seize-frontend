@@ -29,21 +29,21 @@ export class ApiConsolidatedTdhMetrics {
     */
     'consolidation_display'?: string | null;
     /**
-    * The tokens held in the `content` collection, or in all four collections without `content`.
+    * The tokens held in the `content` collection, or in all four collections without `content`. Null with `content=Memes` and `season` when the collector has no record for that season.
     */
-    'balance'?: number;
+    'balance'?: number | null;
     /**
-    * The number of different Meme Cards held.
+    * The number of different Meme Cards held. Null with `content=Memes` and `season` when the collector has no record for that season.
     */
-    'unique_memes'?: number;
+    'unique_memes'?: number | null;
     /**
     * The number of Meme Cards, or of the season\'s cards with `content=Memes` and `season`.
     */
     'unique_memes_total'?: number;
     /**
-    * The number of full sets of every Meme Card held.
+    * The number of full sets of every Meme Card held. Null with `content=Memes` and `season` when the collector has no record for that season.
     */
-    'memes_cards_sets'?: number;
+    'memes_cards_sets'?: number | null;
     /**
     * The collector\'s level.
     */

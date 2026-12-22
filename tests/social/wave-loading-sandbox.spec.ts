@@ -1624,7 +1624,11 @@ for (const width of [375, 390, 768, 1024, 1440]) {
   });
 }
 
-async function sharedPostFixture(page: Page, baseURL: string | undefined) {
+async function sharedPostFixture(
+  page: Page,
+  baseURL: string | undefined,
+  spacingMs: 60000 | 3600000 = 60000
+) {
   // Keep the copied tab as isolated from telemetry as the original fixture.
   await page.route("https://www.googletagmanager.com/gtag/js?**", (route) =>
     route.fulfill({ contentType: "application/javascript", body: "" })
@@ -1633,29 +1637,21 @@ async function sharedPostFixture(page: Page, baseURL: string | undefined) {
     route.fulfill({ json: [] })
   );
   await page.route("**/api/open-graph", (route) => route.fulfill({ json: {} }));
+  // Use the server's history for browser requests too, including timestamps
+  // that determine which posts show an author link.
+  const origin = getSandboxApiOrigin(baseURL);
+  const serverFixture = await page.request.post(
+    `${origin}/__composer-sandbox/shared-posts?spacingMs=${spacingMs}`
+  );
+  expect(serverFixture.ok()).toBe(true);
   const response = await page.request.get(
-    `${getSandboxApiOrigin(baseURL)}/api/v2/waves/${WAVE}/drops?limit=50`
+    `${origin}/api/v2/waves/${WAVE}/drops?limit=150`
   );
   expect(response.ok()).toBe(true);
   const feed = (await response.json()) as ApiWaveDropsFeedV2;
-  const template = feed.drops[0];
+  const drops = feed.drops;
+  const template = drops[0];
   if (!template) throw new Error("Missing sandbox drop fixture");
-  const drops = Array.from({ length: 150 }, (_, index) => {
-    const serial = index + 2;
-    return {
-      ...template,
-      id: `00000000-0000-4000-8000-${String(serial + 9000).padStart(12, "0")}`,
-      serial_no: serial,
-      created_at: 1714000000000 + serial * 60000,
-      content: `Shared link fixture post ${serial}`,
-    };
-  }).reverse();
-  // Browser routes cannot intercept the server-rendered feed seed. Give the
-  // sandbox server this same history before opening the shared-link page.
-  const serverFixture = await page.request.post(
-    `${getSandboxApiOrigin(baseURL)}/__composer-sandbox/shared-posts`
-  );
-  expect(serverFixture.ok()).toBe(true);
   await page.route("**/api/v2/drops?**", (route) => {
     const ids =
       new URL(route.request().url()).searchParams.get("ids")?.split(",") ?? [];
@@ -1710,7 +1706,7 @@ async function sharedPostFixture(page: Page, baseURL: string | undefined) {
           ...template,
           id: `00000000-0000-4000-8000-${String(serial + 9000).padStart(12, "0")}`,
           serial_no: serial,
-          created_at: 1714000000000 + serial * 60000,
+          created_at: 1714000000000 + serial * spacingMs,
           content: `Shared link fixture post ${serial}`,
         });
       }
@@ -2016,6 +2012,84 @@ test("resume preserves an older reading position while loading the latest page",
     .getByRole("button", { name: "Scroll to bottom", exact: true })
     .click();
   await expect(fixture.post(1151)).toBeInViewport();
+});
+
+test.describe("Back from a Wave author profile", () => {
+  test.use({ devRoutes: [`/waves/${WAVE}`, "/playwright"] });
+
+  for (const native of [false, true]) {
+    test(`returns to the older drop with ${native ? "app" : "browser"} Back`, async ({
+      page,
+      baseURL,
+      isMobile,
+    }, testInfo) => {
+      if (native) {
+        // Desktop has browser Back only. The app header exists on phones.
+        test.skip(!isMobile, "The app header needs a phone viewport.");
+        await installSurfaceSimulation(
+          page.context(),
+          "capacitor-ios-sim",
+          baseURL
+        );
+      }
+      await hideNextDevOverlay(page.context());
+      // Separate the posts so each has an author link. Start outside the latest page.
+      const { post } = await sharedPostFixture(page, baseURL, 3600000);
+      await page.goto(`/waves/${WAVE}?serialNo=20`, {
+        waitUntil: "domcontentloaded",
+      });
+      await expect(post(20)).toBeInViewport({ timeout: 30000 });
+      await expect(page).toHaveURL(new RegExp(`/waves/${WAVE}$`));
+      const chatRow = (serial: number) =>
+        page
+          .getByRole("region", { name: "Wave chat file upload area" })
+          .locator(`#drop-${serial}`);
+      const row = chatRow(20);
+      const author = row.getByRole("link", { name: "playwright", exact: true });
+      await expect(author).toBeInViewport();
+      // Keydown releases the shared link's anchor without scrolling the page.
+      await author.press("Shift");
+      await row.evaluate((element) => {
+        element
+          .closest("[data-wave-drops-scroll-container]")
+          ?.scrollBy({ top: -60, behavior: "instant" });
+      });
+      await expect(author).toBeInViewport();
+      const top = () =>
+        row.evaluate((element) => element.getBoundingClientRect().top);
+      const before = await top();
+      const profile = await author.evaluate(
+        (link) => new URL(link.getAttribute("href")!, document.baseURI).pathname
+      );
+      await author.click();
+      await expect.poll(() => new URL(page.url()).pathname).toBe(profile);
+      await expect(row).toBeHidden();
+      if (native) {
+        await page.getByRole("button", { name: "Back", exact: true }).click();
+      } else {
+        await page.goBack();
+      }
+      await expect(page).toHaveURL(new RegExp(`/waves/${WAVE}$`));
+      await expect(author).toBeInViewport({ timeout: 20000 });
+      await expect
+        .poll(async () => Math.abs((await top()) - before))
+        .toBeLessThan(12);
+      await chatRow(21).evaluate((element) => {
+        (element as HTMLElement).style.minHeight = "900px";
+      });
+      await expect
+        .poll(async () => Math.abs((await top()) - before))
+        .toBeLessThan(12);
+      await expect(author).toBeInViewport();
+      await page.screenshot({
+        path: testInfo.outputPath("wave-after-profile.png"),
+      });
+      await page
+        .getByRole("button", { name: "Scroll to bottom", exact: true })
+        .click();
+      await expect(post(151)).toBeInViewport();
+    });
+  }
 });
 
 test("shared post stays in view after URL cleanup and delayed loading", async ({

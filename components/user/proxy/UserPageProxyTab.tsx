@@ -22,7 +22,7 @@ export default function UserPageProxyTab({
   const isOwn = isOwnIdentity(connectedProfile, profile);
   const showsProxyTdh = getChainGatewayUrl() !== null;
   return (
-    <div className="tw-space-y-12">
+    <div className="tw-space-y-8">
       {showsProxyTdh && <UserPageProxyTdh profile={profile} />}
       {isOwn && (
         <UserPageProxy profile={profile} hideWhenEmpty={showsProxyTdh} />

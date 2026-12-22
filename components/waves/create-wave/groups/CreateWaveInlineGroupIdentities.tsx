@@ -469,7 +469,6 @@ export default function CreateWaveInlineGroupIdentities(
           }
           iconClassName="tw-text-iron-500"
           resultsLayout={resultsLayout}
-          sort="level"
         />
         <IdentityControlsRow
           key={`controls-${mode}`}

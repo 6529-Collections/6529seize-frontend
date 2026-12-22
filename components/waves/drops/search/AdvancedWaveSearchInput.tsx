@@ -2,7 +2,6 @@
 
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { getDropdownOptionStateClasses } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
-import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import {
   getPendingSearchFilter,
@@ -12,6 +11,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { t } from "@/i18n/messages";
 import { commonApiFetch } from "@/services/api/common-api";
+import { searchIdentities } from "@/services/api/identity-search-api";
 import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
 import { fetchWaveSearchAuthors } from "@/services/api/wave-search-authors-api";
 import type { WaveSearchAuthor } from "@/services/api/wave-drops-v2.types";
@@ -103,9 +103,8 @@ export default function AdvancedWaveSearchInput({
           author: candidate,
         }));
       }
-      const profiles = await commonApiFetch<CommunityMemberMinimal[]>({
-        endpoint: "community-members",
-        params: { param: debouncedValue, sort: "level", limit: "10" },
+      const profiles = await searchIdentities({
+        search: debouncedValue,
         signal,
       });
       return profiles.flatMap((profile) =>

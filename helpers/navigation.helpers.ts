@@ -76,14 +76,15 @@ const ENCRYPTED_STATIC_SEGMENTS: ReadonlySet<string> = new Set([
 ]);
 const ENCRYPTED_MESSAGES_ROUTE = `/messages/${ENCRYPTED_SEGMENT}`;
 
-export const getEncryptedMessagesRoute = (): string => ENCRYPTED_MESSAGES_ROUTE;
+export const getEncryptedMessagesRoute = (): string =>
+  getMessagesBaseRoute(false);
 
 /** The query a content-free encrypted-message push opens the list with. */
 export const ENCRYPTED_MESSAGES_WAKE_PARAM = "wake";
 
 /** Where an encrypted-message push opens (the list, marked as a wake). */
 export const getEncryptedMessagesWakeRoute = (): string =>
-  `${ENCRYPTED_MESSAGES_ROUTE}?${ENCRYPTED_MESSAGES_WAKE_PARAM}=1`;
+  `${getEncryptedMessagesRoute()}?${ENCRYPTED_MESSAGES_WAKE_PARAM}=1`;
 
 export const getNewEncryptedChatRoute = (): string =>
   `${ENCRYPTED_MESSAGES_ROUTE}/new`;
@@ -110,11 +111,26 @@ export function isEncryptedDevicesPhoneEntry(
 export const getEncryptedConversationRoute = (group: string): string =>
   `${ENCRYPTED_MESSAGES_ROUTE}/${encodeURIComponent(group)}`;
 
+/** Group handles are 32 bytes encoded as 0x-prefixed hex. */
+export function getEncryptedRouteGroup(group: string | undefined) {
+  return group && /^0x[0-9a-f]{64}$/i.test(group) ? group.toLowerCase() : null;
+}
+
 export const isEncryptedMessagesPathname = (
   pathname: string | null | undefined
 ): boolean =>
   pathname === ENCRYPTED_MESSAGES_ROUTE ||
   pathname?.startsWith(`${ENCRYPTED_MESSAGES_ROUTE}/`) === true;
+
+export const isMessagesInboxPathname = (pathname: string): boolean =>
+  pathname === getEncryptedMessagesRoute() ||
+  pathname === `${getEncryptedMessagesRoute()}/`;
+
+/** These routes can display decrypted chat names, including beside the composer. */
+export const canShowEncryptedInbox = (pathname: string): boolean =>
+  isMessagesInboxPathname(pathname) ||
+  isMessageComposePathname(pathname) ||
+  isEncryptedMessagesPathname(pathname);
 
 export const getEncryptedConversationIdFromPathname = (
   pathname: string | null | undefined

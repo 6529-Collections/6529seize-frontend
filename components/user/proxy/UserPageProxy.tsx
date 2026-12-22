@@ -1,5 +1,6 @@
 "use client";
 
+import { HEADING, INTRO } from "@/components/user/proxy/proxyStyles";
 import { AuthContext } from "@/components/auth/Auth";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import CommonChangeAnimation from "@/components/utils/animation/CommonChangeAnimation";
@@ -137,24 +138,16 @@ export default function UserPageProxy({
       aria-labelledby="older-proxies-heading"
       data-testid="older-proxies"
     >
-      <h2
-        id="older-proxies-heading"
-        className="tw-m-0 tw-text-xl tw-font-semibold tw-text-iron-100"
-      >
+      <h2 id="older-proxies-heading" className={HEADING}>
         {t(locale, "user.proxy.older.heading")}
       </h2>
       {showsNone ? (
-        <p
-          data-testid="older-proxies-none"
-          className="tw-mb-0 tw-mt-1.5 tw-text-sm tw-leading-6 tw-text-iron-300"
-        >
+        <p data-testid="older-proxies-none" className={INTRO}>
           {t(locale, "user.proxy.older.none")}
         </p>
       ) : (
         <>
-          <p className="tw-mb-0 tw-mt-1.5 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-300">
-            {t(locale, "user.proxy.older.intro")}
-          </p>
+          <p className={INTRO}>{t(locale, "user.proxy.older.intro")}</p>
           <div className="tailwind-scope">
             <CommonChangeAnimation>{components[mode]}</CommonChangeAnimation>
           </div>

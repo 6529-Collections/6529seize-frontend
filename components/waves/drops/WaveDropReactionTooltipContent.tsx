@@ -30,6 +30,7 @@ function ReactionProfiles({
       <Link
         key={value}
         href={`/${handle}`}
+        prefetch={false}
         className="tw-text-primary-300 tw-underline hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300"
         onClick={(e) => e.stopPropagation()}
       >
@@ -71,11 +72,15 @@ export function ReactionTooltipContent({
     moreCount > 0
       ? "waveDropControls.reactions.profilesWithMore"
       : "waveDropControls.reactions.profiles";
-  const moreKey = waveCountKey(
+  const pluralKey = waveCountKey(
     locale,
     "waveDropControls.reactions.more",
     moreCount
   );
+  const moreKey =
+    getMessageLocale(locale, pluralKey) === "en-US"
+      ? "notifications.inbox.moreReactions"
+      : pluralKey;
   return (
     <span lang={getMessageLocale(locale, key)}>
       {tRich(locale, key, {

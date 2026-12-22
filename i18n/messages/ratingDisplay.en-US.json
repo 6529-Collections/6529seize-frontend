@@ -12,6 +12,7 @@
   "ratingDisplay.contributors.noReceiver": "No receiver found.",
   "ratingDisplay.contributors.noReceivers": "No receivers found.",
   "identityPage.ratings.finalized": "Some ratings only include changes through the last final block.",
+  "identityPage.ratings.recentChanges": "Recent Rep and NIC changes may not appear yet.",
   "ratingDisplay.category.totalRepLabel": "Total REP",
   "ratingDisplay.category.giversLabel": "Givers",
   "ratingDisplay.category.recipientsLabel": "Recipients",

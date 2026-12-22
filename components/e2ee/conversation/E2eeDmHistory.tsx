@@ -93,15 +93,18 @@ export function E2eeDmHistory({
                       : "e2ee.dm.history.saved",
                     {
                       number: formatInteger(locale, index + 1),
-                      date: formatDate(
-                        locale,
-                        session.updatedAt,
-                        withDisplayTimeZoneDate(zone, {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })
-                      ),
+                      date:
+                        session.updatedAt === 0
+                          ? t(locale, "common.unavailable")
+                          : formatDate(
+                              locale,
+                              session.updatedAt,
+                              withDisplayTimeZoneDate(zone, {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              })
+                            ),
                       count: formatInteger(locale, session.unread),
                     }
                   )}

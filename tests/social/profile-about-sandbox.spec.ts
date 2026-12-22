@@ -700,6 +700,7 @@ test.describe("Profile editing @auth @medium @local-only", () => {
 
   test("profile More sits after Follow with standard app navigation", async ({
     page,
+    isMobile,
   }, testInfo) => {
     await hideNextDevOverlay(page.context());
     await seedSession(page);
@@ -729,6 +730,20 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     expect(dmBox!.x + dmBox!.width).toBeLessThanOrEqual(followBox!.x);
     expect(moreBox!.x).toBeGreaterThanOrEqual(followBox!.x + followBox!.width);
     expect(Math.abs(moreBox!.y - followBox!.y)).toBeLessThanOrEqual(1);
+    if (!isMobile) {
+      const [avatar, name, level] = await Promise.all([
+        page.getByRole("main").locator("[data-profile-avatar]").boundingBox(),
+        header.getByRole("heading", { level: 1 }).boundingBox(),
+        page.getByRole("main").locator("[data-profile-level]").boundingBox(),
+      ]);
+      expect(moreBox!.x + moreBox!.width).toBeCloseTo(
+        level!.x + level!.width,
+        0
+      );
+      expect(name!.x).toBeCloseTo(avatar!.x, 0);
+      expect(name!.y).toBeGreaterThanOrEqual(avatar!.y + avatar!.height);
+      expect(followBox!.y + followBox!.height).toBeLessThanOrEqual(name!.y);
+    }
     expect(
       await page.evaluate(
         () => document.querySelectorAll("[data-profile-top-bar]").length
@@ -1800,8 +1815,16 @@ test.describe("Profile editing @auth @medium @local-only", () => {
           throw new Error("Owner header controls must have visible bounds");
         }
         expect(editBox.y + editBox.height).toBeLessThan(headingBox.y);
-        expect(Math.abs(editBox.y - preferencesBox.y)).toBeLessThanOrEqual(4);
-        expect(preferencesBox.x).toBeGreaterThan(editBox.x);
+        if ((page.viewportSize()?.width ?? 0) < 640) {
+          expect(Math.abs(editBox.y - preferencesBox.y)).toBeLessThanOrEqual(4);
+          expect(preferencesBox.x).toBeGreaterThan(editBox.x);
+        } else {
+          await expect(preferences).toHaveText("Preferences");
+          expect(preferencesBox.y).toBeGreaterThan(editBox.y + editBox.height);
+          expect(preferencesBox.y + preferencesBox.height).toBeLessThan(
+            headingBox.y
+          );
+        }
         expect(preferencesBox.x + preferencesBox.width).toBeGreaterThan(
           (page.viewportSize()?.width ?? 0) - 64
         );
@@ -1892,6 +1915,25 @@ test.describe("Profile editing @auth @medium @local-only", () => {
       ).toBeVisible();
       await page.getByRole("button", { name: "See less", exact: true }).click();
       await expect(input).toHaveCount(0);
+    } else {
+      const level = page.getByRole("main").locator("[data-profile-level]");
+      const [name, bio, links, stats, heading, chart] = await Promise.all([
+        page.getByRole("main").locator("#profile-heading").boundingBox(),
+        page.getByRole("main").locator("#profile-about").boundingBox(),
+        page.getByRole("main").locator("[data-network-links]").boundingBox(),
+        page.getByRole("main").locator("[data-profile-stats]").boundingBox(),
+        level.getByText(/^Level \d+$/).boundingBox(),
+        level.boundingBox(),
+      ]);
+      expect(name!.y).toBeCloseTo(heading!.y, 0);
+      expect(bio!.x).toBeCloseTo(name!.x, 0);
+      expect(bio!.y).toBeGreaterThanOrEqual(name!.y + name!.height);
+      expect(links!.y).toBeGreaterThanOrEqual(bio!.y + bio!.height);
+      expect(chart!.x).toBeGreaterThanOrEqual(bio!.x + bio!.width);
+      expect(stats!.x).toBeCloseTo(bio!.x, 0);
+      expect(stats!.y).toBeGreaterThanOrEqual(links!.y + links!.height);
+      expect(stats!.y).toBeGreaterThanOrEqual(chart!.y + chart!.height);
+      expect(stats!.x + stats!.width).toBeCloseTo(chart!.x + chart!.width, 0);
     }
     await openAboutEditor(page);
     await expect(input).toHaveValue(LONG_ABOUT);

@@ -1,3 +1,4 @@
+import { LINE } from "@/components/user/proxy/proxyStyles";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import {
   PROFILE_PROXY_ACTION_HAVE_CREDIT,
@@ -47,26 +48,15 @@ export default function ProxyActionRowDataMode({
   return (
     <div
       data-proxy-action-row
-      className="tw-flex tw-flex-col tw-gap-2 tw-px-4 tw-py-4 md:tw-gap-1 md:tw-px-5"
+      className={`${LINE} tw-grid tw-grid-cols-1 tw-items-center tw-gap-x-8 tw-gap-y-2.5 tw-py-4 @2xl/proxy:tw-grid-cols-[minmax(0,20rem)_minmax(0,1fr)_auto]`}
     >
-      <div className="tw-flex tw-items-center tw-gap-3">
-        <p
-          className={`tw-m-0 tw-min-w-0 tw-flex-1 tw-text-[15px] tw-font-medium tw-leading-[22px] ${isInactive ? "tw-text-iron-400" : "tw-text-iron-50"}`}
-        >
-          {t(locale, `user.proxy.action.${action.action_type}`)}
-        </p>
-        {isSelf && (
-          <div className="tw-ml-auto tw-shrink-0">
-            <ProxyActionAcceptanceButton
-              action={action}
-              profile={profile}
-              profileProxy={profileProxy}
-            />
-          </div>
-        )}
-      </div>
-      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-5 tw-gap-y-1">
-        <div className="tw-flex tw-items-center tw-gap-2 max-md:tw-w-full">
+      <p
+        className={`tw-m-0 tw-min-w-0 tw-text-sm tw-font-medium tw-leading-5 [overflow-wrap:anywhere] ${isInactive ? "tw-text-iron-400" : "tw-text-iron-100"}`}
+      >
+        {t(locale, `user.proxy.action.${action.action_type}`)}
+      </p>
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-5 tw-gap-y-1 tw-text-meta tw-leading-5">
+        <div className="tw-inline-flex tw-w-full tw-flex-wrap tw-items-center tw-gap-2 @2xl/proxy:tw-w-auto @2xl/proxy:tw-min-w-[12.5rem]">
           <ProxyActionRowStatus
             status={grantorStatus}
             statusOwnerProfile={profileProxy.created_by}
@@ -108,16 +98,16 @@ export default function ProxyActionRowDataMode({
             <ProfileProxyCreditSpent profileProxyAction={action} />
           </>
         )}
-        <p className="tw-m-0 tw-flex tw-items-center tw-gap-1 tw-text-[13px] tw-leading-[18px]">
-          <span className="tw-text-iron-500">
+        <p className="tw-m-0 tw-flex tw-flex-wrap tw-items-center tw-gap-1 @[68rem]/proxy:tw-min-w-[9rem]">
+          <span className="tw-text-iron-400">
             {t(locale, "user.proxy.start")}
           </span>
-          <span className="tw-text-iron-300">
+          <span className="tw-text-iron-200">
             {getTimeAgo(action.start_time, locale)}
           </span>
         </p>
-        <div className="tw-flex tw-items-center tw-gap-1 tw-text-[13px] tw-leading-[18px]">
-          <span className="tw-text-iron-500">
+        <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-1">
+          <span className="tw-text-iron-400">
             {t(locale, "user.proxy.end")}
           </span>
           <ProfileProxyEndTime
@@ -129,6 +119,15 @@ export default function ProxyActionRowDataMode({
           />
         </div>
       </div>
+      {isSelf && (
+        <div className="tw-flex tw-flex-wrap tw-gap-2 @2xl/proxy:tw-justify-end">
+          <ProxyActionAcceptanceButton
+            action={action}
+            profile={profile}
+            profileProxy={profileProxy}
+          />
+        </div>
+      )}
     </div>
   );
 }

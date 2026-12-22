@@ -13,6 +13,7 @@ import {
 import {
   getSandboxApiOrigin,
   hideNextDevOverlay,
+  LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
   useLocalSandboxMutationGuard,
 } from "../support/localSandbox";
 
@@ -325,8 +326,11 @@ const SCENARIOS: readonly Scenario[] = [
 const ALL_WIDTHS = [
   { name: "1440", viewport: { width: 1440, height: 900 }, mobile: false },
   { name: "768", viewport: { width: 768, height: 1024 }, mobile: true },
+  { name: "640", viewport: { width: 640, height: 960 }, mobile: true },
+  { name: "639", viewport: { width: 639, height: 960 }, mobile: true },
   { name: "390", viewport: { width: 390, height: 844 }, mobile: true },
   { name: "360", viewport: { width: 360, height: 780 }, mobile: true },
+  { name: "320", viewport: { width: 320, height: 720 }, mobile: true },
 ] as const;
 const WIDTH_NAMES = new Set(
   (process.env["IDENTITY_PAGE_RENDER_WIDTHS"] ?? "1440,390").split(",")
@@ -542,6 +546,60 @@ function writeIndex(line: string) {
   fs.appendFileSync(path.join(RENDER_DIR, "INDEX.txt"), `${line}\n`);
 }
 
+async function monitorProfilePage(
+  page: Page,
+  gateway: GatewayState | undefined
+) {
+  const consoleErrors: string[] = [];
+  const outsideHosts = new Set<string>();
+  // With the gateway, or only its control read, down, its failed
+  // reads are the state shown; the chain answers a read that finds
+  // nothing with a 404.
+  const isExpected = (text: string) =>
+    isSandboxNoise(text) ||
+    /^gateway: .*status of 404/.test(text) ||
+    (gateway === "down" && /status of 503/.test(text)) ||
+    (gateway === "control-down" && /^gateway: .*status of 503/.test(text));
+  page.on("console", (message) => {
+    if (message.type() === "error") {
+      const fromGateway = message.location().url.startsWith(fixture.gateway);
+      consoleErrors.push(
+        `${fromGateway ? "gateway: " : ""}${message.text().slice(0, 1500)}`
+      );
+    }
+  });
+  page.on("pageerror", (error) => {
+    consoleErrors.push(
+      `page error: ${error.message.replaceAll("\n", " ").slice(0, 3000)}`
+    );
+  });
+  await page.route("**/*", async (route) => {
+    const host = new URL(route.request().url()).hostname;
+    if (LOCAL_HOSTS.has(host)) {
+      await route.fallback();
+      return;
+    }
+    outsideHosts.add(host);
+    await route.abort("blockedbyclient");
+  });
+
+  function checkPage() {
+    expect
+      .soft(
+        consoleErrors.filter((error) => !isExpected(error)),
+        "console errors"
+      )
+      .toEqual([]);
+    expect
+      .soft(
+        [...outsideHosts].filter((host) => !WALLET_LIBRARY_HOSTS.has(host)),
+        "requests to outside hosts other than the wallet library's"
+      )
+      .toEqual([]);
+  }
+  return { consoleErrors, outsideHosts, isExpected, checkPage };
+}
+
 for (const width of WIDTHS) {
   test.describe(`at ${width.name}`, () => {
     test.use({
@@ -558,43 +616,10 @@ for (const width of WIDTHS) {
         baseURL,
       }) => {
         test.setTimeout(30 * 60_000);
-        const consoleErrors: string[] = [];
-        const outsideHosts = new Set<string>();
+        const { consoleErrors, outsideHosts, isExpected, checkPage } =
+          await monitorProfilePage(page, scenario.gateway);
         const unknownGatewayPaths: string[] = [];
         const tabFailures: string[] = [];
-        // With the gateway, or only its control read, down, its failed
-        // reads are the state shown; the chain answers a read that finds
-        // nothing with a 404.
-        const isExpected = (text: string) =>
-          isSandboxNoise(text) ||
-          /^gateway: .*status of 404/.test(text) ||
-          (scenario.gateway === "down" && /status of 503/.test(text)) ||
-          (scenario.gateway === "control-down" &&
-            /^gateway: .*status of 503/.test(text));
-        page.on("console", (message) => {
-          if (message.type() === "error") {
-            const fromGateway = message
-              .location()
-              .url.startsWith(fixture.gateway);
-            consoleErrors.push(
-              `${fromGateway ? "gateway: " : ""}${message.text().slice(0, 1500)}`
-            );
-          }
-        });
-        page.on("pageerror", (error) => {
-          consoleErrors.push(
-            `page error: ${error.message.replaceAll("\n", " ").slice(0, 3000)}`
-          );
-        });
-        await page.route("**/*", async (route) => {
-          const host = new URL(route.request().url()).hostname;
-          if (LOCAL_HOSTS.has(host)) {
-            await route.fallback();
-            return;
-          }
-          outsideHosts.add(host);
-          await route.abort("blockedbyclient");
-        });
         await routeIdentityPageApi(page, baseURL);
         await routeIdentityPageGateway(
           page,
@@ -613,18 +638,268 @@ for (const width of WIDTHS) {
         // The header is checked once the browser's own reads are in.
         await headerReads;
         await settle(page);
-        if (scenario.name === "northlight-own" && width.mobile) {
-          const through = page
-            .getByText(/through The Memes #/)
-            .filter({ visible: true });
-          await expect(through).toBeVisible();
-          await expect(through).toHaveCSS("overflow-wrap", "anywhere");
-          const clipped = await through.evaluate(
-            (node) =>
-              node.scrollWidth > node.clientWidth ||
-              node.scrollHeight > node.clientHeight
+        if (
+          scenario.name === "northlight-signed-out" ||
+          scenario.name === "northlight-own"
+        ) {
+          const items = page
+            .getByRole("main")
+            .locator("[data-profile-stats]")
+            .locator(
+              '[data-tdh-day], [data-raters], button[aria-label*="followers" i]'
+            );
+          await expect(items).toHaveCount(4);
+          const boxes = await items.evaluateAll((cells) =>
+            cells.map((cell) => {
+              const { top, left, right } = cell.getBoundingClientRect();
+              const action = cell.querySelector("a") ?? cell;
+              const [value, label] = Array.from(action.children, (node) =>
+                node.getBoundingClientRect()
+              );
+              return {
+                top,
+                left,
+                right,
+                inline:
+                  label!.left >= value!.right && label!.top < value!.bottom,
+                fits: cell.scrollWidth <= cell.clientWidth,
+              };
+            })
           );
-          expect(clipped).toBe(false);
+          for (const box of boxes) {
+            expect(box.inline).toBe(true);
+            expect(box.fits).toBe(true);
+          }
+          for (const start of [0, 2]) {
+            expect(boxes[start + 1]!.top).toBeCloseTo(boxes[start]!.top, 0);
+            expect(boxes[start + 1]!.left).toBeGreaterThanOrEqual(
+              boxes[start]!.right
+            );
+          }
+          // At 639px the smaller side padding leaves room for all four
+          // Northlight stats. At 640px the wider padding wraps the pairs.
+          if (width.viewport.width >= 768 || width.name === "639") {
+            expect(boxes[2]!.top).toBeCloseTo(boxes[0]!.top, 0);
+            expect(boxes[2]!.left).toBeGreaterThanOrEqual(boxes[1]!.right);
+          } else {
+            expect(boxes[2]!.top).toBeGreaterThan(boxes[0]!.top);
+            expect(boxes[3]!.left).toBeCloseTo(boxes[1]!.left, 0);
+          }
+          const nav = page.getByRole("navigation", {
+            name: "Identity sections",
+          });
+          const [headerBox, navBox] = await Promise.all([
+            page
+              .getByRole("main")
+              .locator('section[aria-labelledby="profile-heading"]')
+              .boundingBox(),
+            nav.boundingBox(),
+          ]);
+          expect(
+            navBox!.y - headerBox!.y - headerBox!.height
+          ).toBeGreaterThanOrEqual(15);
+        }
+        if (
+          scenario.name === "northlight-own" ||
+          scenario.name === "quietharbor-seen-by-northlight"
+        ) {
+          const divider = page
+            .getByRole("main")
+            .locator("[data-profile-divider]");
+          if (width.mobile) {
+            await expect(divider).toBeHidden();
+          } else {
+            const rep = page.getByRole("main").locator('[data-raters="rep"]');
+            await expect(rep).toHaveCSS("border-left-width", "1px");
+            const [line, column, stats] = await Promise.all([
+              divider.boundingBox(),
+              rep.boundingBox(),
+              page
+                .getByRole("main")
+                .locator("[data-profile-stats]")
+                .boundingBox(),
+            ]);
+            expect(line!.x).toBeCloseTo(column!.x, 1);
+            expect(column!.x).toBeCloseTo(stats!.x + stats!.width / 2, 1);
+          }
+        }
+        if (scenario.name === "northlight-own") {
+          const main = page.getByRole("main");
+          const details = page
+            .getByRole("main")
+            .locator("[data-header-details]");
+          const website = page
+            .getByRole("main")
+            .locator("[data-header-details]")
+            .locator("a[data-header-website]");
+          await expect(website).toBeVisible();
+          const scale = page.getByRole("main").locator("[data-profile-level]");
+          await expect(scale).toHaveCSS(
+            "border-top-width",
+            width.mobile ? "1px" : "0px"
+          );
+          const stackedSize = width.viewport.width < 640 ? "18px" : "20px";
+          await expect(scale.getByText("Level 134", { exact: true })).toHaveCSS(
+            "font-size",
+            width.mobile ? stackedSize : "24px"
+          );
+          const [name, bio, row, level] = await Promise.all([
+            page.getByRole("main").locator("#profile-heading").boundingBox(),
+            page.getByRole("main").locator("#profile-about").boundingBox(),
+            details.boundingBox(),
+            scale.boundingBox(),
+          ]);
+          expect(bio!.y).toBeGreaterThanOrEqual(name!.y + name!.height);
+          expect(row!.y).toBeGreaterThanOrEqual(bio!.y + bio!.height);
+          if (width.mobile) {
+            expect(level!.y).toBeGreaterThanOrEqual(row!.y + row!.height);
+          }
+          if (width.viewport.width >= 768) {
+            const [site, links, history] = await Promise.all([
+              website.boundingBox(),
+              page
+                .getByRole("main")
+                .locator("[data-header-details]")
+                .locator("[data-network-links]")
+                .boundingBox(),
+              page
+                .getByRole("main")
+                .locator("[data-header-details]")
+                .locator("summary")
+                .boundingBox(),
+            ]);
+            expect(links!.x).toBeGreaterThanOrEqual(site!.x + site!.width);
+            expect(history!.x).toBeGreaterThanOrEqual(links!.x + links!.width);
+            const center = site!.y + site!.height / 2;
+            for (const item of [links!, history!]) {
+              expect(
+                Math.abs(item.y + item.height / 2 - center)
+              ).toBeLessThanOrEqual(2);
+            }
+          }
+          const coverage = main.getByRole("link", {
+            name: "Subscriptions Covered",
+            exact: true,
+          });
+          await expect(coverage).toHaveAttribute(
+            "href",
+            /\/subscriptions#profile-subscriptions-overview$/
+          );
+          const [status, avatar] = await Promise.all([
+            coverage.boundingBox(),
+            page
+              .getByRole("main")
+              .locator("[data-profile-avatar]")
+              .boundingBox(),
+          ]);
+          expect(status!.x).toBeGreaterThan(avatar!.x + avatar!.width);
+          expect(status!.y).toBeLessThan(avatar!.y + avatar!.height);
+          expect(status!.x + status!.width).toBeLessThanOrEqual(
+            width.viewport.width - 16
+          );
+          await expect(
+            coverage.getByText("Covered", { exact: true })
+          ).toBeVisible();
+          const preferences = page.getByRole("link", {
+            name: "Preferences",
+            exact: true,
+          });
+          await expect(preferences).toHaveCount(1);
+          await expect(preferences).toHaveAttribute(
+            "href",
+            "/preferences?from=profile"
+          );
+          const settings = await preferences.boundingBox();
+          if (width.viewport.width >= 640) {
+            await expect(preferences).toHaveText("Preferences");
+            expect(settings!.height).toBe(status!.height);
+            expect(settings!.x).toBeGreaterThan(status!.x + status!.width);
+            expect(settings!.y).toBeCloseTo(status!.y, 0);
+          } else {
+            await expect(preferences).toHaveText("");
+            expect(settings!.y + settings!.height).toBeLessThan(avatar!.y);
+            expect(settings!.x + settings!.width).toBeGreaterThan(
+              width.viewport.width - 64
+            );
+          }
+          const tooltip = page.getByRole("tooltip");
+          if (width.mobile) {
+            expect(status!.width).toBeGreaterThanOrEqual(44);
+            expect(status!.height).toBeGreaterThanOrEqual(44);
+            await expect(coverage).toHaveAccessibleDescription(
+              "Covered · through The Memes #512, Dec 28, 2026"
+            );
+          } else {
+            await coverage.hover();
+            await expect(tooltip).toContainText(
+              "Covered · through The Memes #512, Dec 28, 2026"
+            );
+            await expect(tooltip).toContainText("Manage");
+            await expect(tooltip).toHaveCSS("opacity", "1");
+            await page.keyboard.press("Escape");
+            await expect(tooltip).toBeHidden();
+            await page.mouse.move(1, 1);
+            await coverage.focus();
+            await expect(coverage).toHaveAccessibleDescription(
+              /Covered · through The Memes #512, Dec 28, 2026/
+            );
+            await coverage.blur();
+            await expect(tooltip).toBeHidden();
+          }
+          const needsYou = page
+            .getByRole("main")
+            .locator("[data-identity-needs-you]");
+          await expect(needsYou).toBeVisible({ timeout: 30_000 });
+          await scale.getByRole("button", { name: "Compare levels" }).click();
+          const comparison = main.getByRole("group", {
+            name: "Compare levels",
+          });
+          await expect(comparison).toBeVisible();
+          const [panel, notice] = await Promise.all([
+            comparison.boundingBox(),
+            needsYou.boundingBox(),
+          ]);
+          expect(notice!.y - panel!.y - panel!.height).toBeGreaterThanOrEqual(
+            16
+          );
+          await page.keyboard.press("Escape");
+          await expect(comparison).toBeHidden();
+
+          if (width.mobile) {
+            await main
+              .getByRole("link", { name: "Subscriptions Covered", exact: true })
+              .locator("svg")
+              .tap();
+          } else await coverage.click();
+          await expect(page).toHaveURL(
+            /\/northlight\/subscriptions#profile-subscriptions-overview$/,
+            { timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS }
+          );
+          const overviewTitle = page
+            .getByRole("main")
+            .locator("#profile-subscriptions-overview-title");
+          await expect(overviewTitle).toBeInViewport();
+          await expect(tooltip).toBeHidden();
+
+          // Reusing the same URL after scrolling back up must still reveal the overview.
+          await coverage.scrollIntoViewIfNeeded();
+          if (width.mobile) await coverage.tap();
+          else await coverage.press("Enter");
+          await expect(overviewTitle).toBeFocused();
+          await expect(overviewTitle).toBeInViewport();
+          await expect(tooltip).toBeHidden();
+          if (width.mobile) {
+            const sheet = page.getByRole("dialog", {
+              name: "Minting settings",
+            });
+            await expect(sheet).toHaveCount(0);
+            await main.getByRole("button", { name: "Minting settings" }).tap();
+            await expect(
+              sheet.getByRole("heading", { name: "Minting settings" })
+            ).toBeVisible();
+            await page.keyboard.press("Escape");
+            await expect(sheet).toHaveCount(0);
+          }
         }
         await expectNoErrorScreen(page, consoleErrors);
         expect(await page.evaluate(() => window.innerWidth)).toBe(
@@ -728,6 +1003,14 @@ for (const width of WIDTHS) {
                   await expect(
                     page.getByRole("main").locator("[data-wallet-shortcuts]")
                   ).toHaveCount(scenario.own && SWITCHES_ON ? 1 : 0);
+                  if (!scenario.own) {
+                    await expect(
+                      page.getByRole("textbox", {
+                        name: "Wallet address",
+                        exact: true,
+                      })
+                    ).toHaveCount(0);
+                  }
                   // Each identity has one wallet that runs validators.
                   if (readsChain) {
                     await expect(
@@ -902,20 +1185,246 @@ for (const width of WIDTHS) {
           }
         }
         expect.soft(tabFailures, "tabs that failed").toEqual([]);
-        expect
-          .soft(
-            consoleErrors.filter((error) => !isExpected(error)),
-            "console errors"
-          )
-          .toEqual([]);
-        expect
-          .soft(
-            [...outsideHosts].filter((host) => !WALLET_LIBRARY_HOSTS.has(host)),
-            "requests to outside hosts other than the wallet library's"
-          )
-          .toEqual([]);
+        checkPage();
       });
     }
+
+    test("level details use tooltips and chart tabs at every width", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      test.setTimeout(240_000);
+      const { checkPage } = await monitorProfilePage(page, "fixture");
+      await routeIdentityPageApi(page, baseURL);
+      await routeIdentityPageGateway(page, [], "fixture");
+      await hideNextDevOverlay(context);
+      await seedSignedOut(context);
+      await page.goto(`/${north.handle}`, { timeout: 180_000 });
+      await settle(page);
+      const scale = page.getByRole("main").locator("[data-profile-level]");
+      const points = "1,298,960 of 3,794,315";
+      const fullProgress = `Progress to Level 135 34.23% · ${points}`;
+      const stepHint =
+        "Height shows the cost of each step. Colors at Level 134 show TDH and Rep shares of the whole score.";
+      const hint = `${stepHint} The white dot marks the selected level.`;
+      const info = scale.getByRole("button", { name: "How to read the chart" });
+      const tabs = scale.getByRole("tablist", { name: "Chart view" });
+      const insight = "Each step takes about 4% more points";
+      const comparison = page.getByRole("group", { name: "Compare levels" });
+      const compare = scale.getByRole("button", { name: "Compare levels" });
+      const next = scale.getByRole("button", { name: "Next chart level" });
+      const [nextBox, compareBox] = await Promise.all([
+        next.boundingBox(),
+        compare.boundingBox(),
+      ]);
+      expect(compareBox!.y).toBeGreaterThanOrEqual(
+        nextBox!.y + nextBox!.height
+      );
+      const progress = scale.getByRole("button", {
+        name: "34.23% complete",
+        exact: true,
+      });
+      const chart = scale.getByRole("slider");
+      await expect(chart).toHaveAccessibleDescription(hint);
+      const gap = scale.getByText("2,495,355 points to Level 135");
+      await expect(gap).toBeVisible();
+      await expect(
+        scale.getByRole("button", {
+          name: /Level 134 → 135.*\+3,794,315 points · 98,652,192 total/,
+        })
+      ).toBeVisible();
+      await expect(progress).toBeVisible();
+      await expect(info).toBeVisible();
+      await expect(tabs).toBeVisible();
+      const scaleBox = await scale.boundingBox();
+      const rightEdge = scaleBox!.x + scaleBox!.width;
+      const [gapBox, progressBox, infoBox, tabsBox] = await Promise.all([
+        gap.boundingBox(),
+        progress.boundingBox(),
+        info.boundingBox(),
+        tabs.boundingBox(),
+      ]);
+      expect(progressBox!.y + progressBox!.height / 2).toBeGreaterThanOrEqual(
+        gapBox!.y + gapBox!.height / 2 - 1
+      );
+      expect(infoBox!.x + infoBox!.width).toBeLessThanOrEqual(tabsBox!.x);
+      expect(progressBox!.y + progressBox!.height).toBeLessThanOrEqual(
+        (await chart.boundingBox())!.y
+      );
+      expect(compareBox!.x + compareBox!.width).toBeCloseTo(rightEdge, 0);
+      await expect(scale.getByText(points)).toBeHidden();
+      await expect(scale.getByText(fullProgress, { exact: true })).toBeHidden();
+      await expect(scale.getByText(hint)).toBeHidden();
+      const tooltip = page.getByRole("tooltip");
+      await expect(tooltip).toBeHidden();
+      if (width.mobile) await progress.tap();
+      else await progress.hover();
+      await expect(tooltip).toHaveText(fullProgress);
+      await expect(tooltip).toHaveCSS("opacity", "1");
+      await expect(progress).toHaveAccessibleDescription(fullProgress);
+      const triggerBox = await progress.boundingBox();
+      const tooltipBox = await tooltip.boundingBox();
+      expect(tooltipBox!.y).toBeGreaterThanOrEqual(
+        triggerBox!.y + triggerBox!.height
+      );
+      expect(tooltipBox!.x).toBeGreaterThanOrEqual(0);
+      expect(tooltipBox!.x + tooltipBox!.width).toBeLessThanOrEqual(
+        width.viewport.width
+      );
+      if (width.mobile) await gap.tap();
+      else await page.keyboard.press("Escape");
+      await expect(tooltip).toBeHidden();
+      if (width.mobile) await info.tap();
+      else await info.hover();
+      await expect(tooltip).toHaveText(hint);
+      await expect(tooltip).toHaveCSS("opacity", "1");
+      await expect(info).toHaveAccessibleDescription(hint);
+      const perLevel = tabs.getByRole("tab", { name: "Per level" });
+      const total = tabs.getByRole("tab", { name: "Total" });
+      await expect(perLevel).toHaveAttribute("aria-selected", "true");
+      if (width.mobile) await total.tap();
+      else await total.click();
+      await expect(total).toHaveAttribute("aria-selected", "true");
+      const totalHint = "Height shows the total score required for each level.";
+      await expect(
+        scale.getByRole("tabpanel", { name: "Total" }).getByRole("slider")
+      ).toHaveAccessibleDescription(
+        /Height shows the total score required for each level/
+      );
+      if (width.mobile) await info.tap();
+      else await info.focus();
+      await expect(tooltip).toContainText(totalHint);
+      await expect(tooltip).toContainText(
+        "Level 134 shows the actual score of 96,156,837."
+      );
+      await expect(tooltip).toHaveCSS("opacity", "1");
+      await page.keyboard.press("Escape");
+      await expect(tooltip).toBeHidden();
+      const reset = scale.getByRole("button", {
+        name: "Reset chart for Level 134",
+      });
+      const [resetBox, compareWithReset] = await Promise.all([
+        reset.boundingBox(),
+        compare.boundingBox(),
+      ]);
+      expect(resetBox!.x + resetBox!.width).toBeCloseTo(rightEdge, 0);
+      expect(compareWithReset!.x + compareWithReset!.width).toBeCloseTo(
+        rightEdge,
+        0
+      );
+      expect(compareWithReset!.y).toBeGreaterThanOrEqual(
+        resetBox!.y + resetBox!.height
+      );
+      await reset.click();
+      await expect(perLevel).toBeFocused();
+      await expect(perLevel).toHaveAttribute("aria-selected", "true");
+      await expect(chart).toHaveAccessibleDescription(hint);
+      await page.keyboard.press("ArrowRight");
+      await expect(total).toBeFocused();
+      await expect(chart).toHaveAccessibleDescription(
+        /Height shows the total score required for each level/
+      );
+      await page.keyboard.press("ArrowLeft");
+      await expect(perLevel).toBeFocused();
+      await expect(chart).toHaveAccessibleDescription(hint);
+
+      await expect(scale.getByText(insight)).toBeHidden();
+      await expect(tooltip).toBeHidden();
+      await compare.click();
+      const selectedStep = comparison.getByRole("button", {
+        name: "Level 134 to 135 · +3,794,315",
+        exact: true,
+      });
+      const picker = comparison.getByRole("slider");
+      await expect(
+        scale.getByRole("button", { name: "Close comparison" })
+      ).toBeVisible();
+      await expect(picker).toBeFocused();
+      const costs = comparison.getByText("Points per level", { exact: true });
+      const thresholds = comparison.getByText("Level thresholds", {
+        exact: true,
+      });
+      await expect(costs).toBeVisible();
+      await expect(thresholds).toBeVisible();
+      const costsBox = await costs.boundingBox();
+      const thresholdsBox = await thresholds.boundingBox();
+      if (width.mobile) {
+        expect(thresholdsBox!.y).toBeGreaterThan(
+          costsBox!.y + costsBox!.height
+        );
+      } else {
+        expect(thresholdsBox!.y).toBeCloseTo(costsBox!.y, 0);
+        expect(thresholdsBox!.x).toBeGreaterThan(costsBox!.x + costsBox!.width);
+      }
+      await expect(comparison).toContainText("1,298,960 above this threshold");
+      await expect(comparison).not.toContainText("96,156,837");
+      await expect(comparison).toContainText("+3,648,379 from Level 133");
+      const currentLevel = comparison.getByText(
+        "Level 134 · 94,857,877 TDH + REP",
+        { exact: true }
+      );
+      const difference = comparison.getByText("1,298,960", { exact: true });
+      await expect(currentLevel).toHaveCSS("font-size", "18px");
+      await expect(difference).toHaveCSS("font-size", "16px");
+      await expect(currentLevel).toHaveCSS("font-weight", "600");
+      await expect(difference).toHaveCSS("font-weight", "600");
+      await expect(selectedStep).toHaveAttribute("aria-current", "step");
+      await expect(comparison).toHaveCSS("background-color", "rgb(19, 19, 22)");
+      await expect(comparison).toHaveCSS("border-width", "0px");
+      await page.mouse.move(1, 1);
+      await expect(tooltip).toBeHidden();
+      if (width.mobile) await selectedStep.tap();
+      else await selectedStep.hover();
+      await expect(tooltip).toContainText("133 → 134 → 135");
+      await expect(tooltip).toContainText(insight);
+      await expect(tooltip).toHaveCSS("opacity", "1");
+      if (!width.mobile) await selectedStep.click();
+      await expect(picker).toHaveValue("135");
+      await expect(selectedStep).toHaveAttribute("aria-pressed", "true");
+      await expect(comparison).toContainText("2,495,355 below this threshold");
+      await expect(comparison).toContainText(
+        "Level 135 · 98,652,192 TDH + REP"
+      );
+      await expect(comparison).toContainText("+3,794,315 from Level 134");
+      await expect(selectedStep).not.toContainText("98,652,192");
+      const help = comparison.getByText("How levels work");
+      await expect(comparison.getByText(/Levels through 100/)).toBeVisible();
+      const more = comparison.getByText(/Levels have no upper limit/);
+      await expect(more).toBeHidden();
+      await help.click();
+      await expect(more).toBeVisible();
+      await expect(tooltip).toBeHidden();
+      await help.click();
+      await comparison
+        .getByRole("button", { name: "Back to Level 134" })
+        .click();
+      await expect(picker).toHaveValue("134");
+      await expect(currentLevel).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+      fs.mkdirSync(RENDER_DIR, { recursive: true });
+      await comparison.screenshot({
+        path: path.join(RENDER_DIR, `comparison-northlight-${width.name}.png`),
+        animations: "disabled",
+      });
+      await page.keyboard.press("Escape");
+      await expect(comparison).toBeHidden();
+      await expect(compare).toBeFocused();
+      await expect(scale.getByText(insight)).toBeHidden();
+      await expect(tooltip).toBeHidden();
+      await page.setViewportSize({ width: width.viewport.width, height: 320 });
+      await compare.press("Enter");
+      await expect(picker).toBeFocused();
+      await expect(picker).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press("Escape");
+      await expect(compare).toBeFocused();
+      await progress.scrollIntoViewIfNeeded();
+      await progress.focus();
+      await expect(tooltip).toHaveText(fullProgress);
+      await page.mouse.wheel(0, 200);
+      await expect(tooltip).toBeHidden();
+      checkPage();
+    });
 
     test("sixteen wallets and a long identity name stay inside the header", async ({
       page,
@@ -949,6 +1458,12 @@ for (const width of WIDTHS) {
         .first()
         .evaluate((node) => {
           node.textContent = "northlight".repeat(6);
+        });
+      await page
+        .getByRole("main")
+        .locator("[data-header-website] span:last-child")
+        .evaluate((node) => {
+          node.textContent = "northlight.example/" + "x".repeat(40);
         });
       await expectNoHorizontalOverflow(page);
       const headingBox = await page
@@ -1122,7 +1637,7 @@ test.describe("at 320", () => {
         .locator("[data-profile-level]")
         .locator("[data-level-ruler]")
     ).toHaveCount(0);
-    await expect(scale).not.toContainText("TDH + REP");
+    await expect(scale).not.toContainText(/TDH \+ Rep/i);
     await expect(scale.getByRole("button")).toHaveCount(0);
     await expect(
       page.getByRole("main").locator("[data-profile-stats]")
@@ -1207,7 +1722,7 @@ test.describe("at 320", () => {
           .locator("[data-profile-level]")
           .locator('[data-level-tick="134"]')
       ).toBeVisible();
-      await scale.getByRole("button", { name: "Total", exact: true }).click();
+      await scale.getByRole("tab", { name: "Total", exact: true }).tap();
       await expect(
         page
           .getByRole("main")
@@ -1257,9 +1772,8 @@ test.describe("at 320", () => {
       const explorer = page.getByRole("main").locator("[data-level-explorer]");
       await expect(explorer).toHaveCSS("overflow-wrap", "anywhere");
       const amount = explorer
-        .getByRole("button")
-        .locator("span.tw-text-right")
-        .first();
+        .getByRole("button", { name: /Level 134 to 135/ })
+        .locator("bdi");
       await expect(amount).toHaveCSS("overflow-wrap", "anywhere");
       const slider = explorer.getByRole("slider");
       await expect(slider).toBeFocused();
@@ -1282,6 +1796,25 @@ test.describe("at 320", () => {
         path: path.join(RENDER_DIR, `comparison-${state}-320.png`),
         animations: "disabled",
       });
+      await slider.press("End");
+      await expect(slider).toHaveValue("602");
+      const finalStep = explorer.getByRole("button", {
+        name: /Level 601 to 602/,
+      });
+      await expect(finalStep).toHaveAttribute("aria-pressed", "true");
+      await expectNoHorizontalOverflow(page);
+      const finalCost = explorer
+        .getByRole("button", { name: /Level 601 to 602/ })
+        .locator("bdi");
+      await expect(finalCost).toHaveCount(1);
+      const finalThreshold = page
+        .getByRole("group", { name: "Compare levels" })
+        .locator("strong bdi");
+      for (const cell of [finalCost, finalThreshold]) {
+        expect(
+          await cell.evaluate((node) => node.getBoundingClientRect().height)
+        ).toBeLessThan(24);
+      }
       await page.evaluate(() => {
         document.documentElement.dir = "rtl";
       });
@@ -1717,9 +2250,14 @@ for (const viewer of ["recipient", "visitor"]) {
       });
       await expect(header).toContainText(delta ? "2,818,625" : "2,818,500");
       await expect(detail).toBeVisible({ visible: delta !== 0 });
-      await expect(
-        header.getByText(/through the last final block/)
-      ).toBeVisible({ visible: delta === 0 });
+      const notice = header.getByText(
+        "Recent Rep and NIC changes may not appear yet.",
+        { exact: true }
+      );
+      await expect(notice).toBeVisible({ visible: delta === 0 });
+      if (delta === 0) {
+        await expect(notice).toHaveCSS("color", "rgb(132, 132, 144)");
+      }
       writeIndex(
         `canonical ${viewer} delta=${delta} visible in ${Date.now() - started}ms`
       );

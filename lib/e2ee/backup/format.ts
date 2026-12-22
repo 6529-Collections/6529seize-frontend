@@ -1,4 +1,5 @@
 import { utf8Decode, utf8Encode } from "../bytes";
+import { validActivityTime } from "../history-order";
 import {
   isConversationPin,
   isConversationPinRank,
@@ -35,6 +36,7 @@ interface BackupMember {
 }
 
 export interface BackupGroupRecord {
+  lastActivityAt?: number;
   g: string;
   metadata: GroupMetadata;
   members: BackupMember[];
@@ -250,6 +252,8 @@ function isGroupRecord(value: unknown): value is BackupGroupRecord {
     isString(value["epochFp"]) &&
     isNumber(value["createdAt"]) &&
     isNumber(value["joinedAt"]) &&
+    (value["lastActivityAt"] === undefined ||
+      isNumber(value["lastActivityAt"])) &&
     isNumber(value["updatedAt"])
   );
 }
@@ -393,8 +397,8 @@ export function decodeSegment(json: Uint8Array): BackupSegment {
  * Later segments win: a record seen again is a newer version of it. The
  * order is the verified hash-chain order (chain.ts), so the server cannot
  * reorder, replay or drop segments to bring back an older version. Read
- * positions only move forward, so the highest one per chat wins, whichever
- * device wrote it (P60 §3).
+ * positions and inbox activity only move forward, so the highest per
+ * chat wins, whichever device wrote it (P60 §3).
  */
 export function mergeSegments(
   segments: readonly BackupSegment[]
@@ -405,8 +409,13 @@ export function mergeSegments(
   let pins: Readonly<Record<string, ConversationPin>> = {};
   let pinRanks: PinRankVersions = {};
   for (const segment of segments) {
-    for (const group of segment.groups) {
-      groups.set(group.g.toLowerCase(), group);
+    for (const { lastActivityAt, ...group } of segment.groups) {
+      const key = group.g.toLowerCase();
+      const at = Math.max(
+        groups.get(key)?.lastActivityAt ?? 0,
+        validActivityTime(lastActivityAt)
+      );
+      groups.set(key, at ? { ...group, lastActivityAt: at } : group);
     }
     for (const message of segment.messages) {
       messages.set(messageKey(message.g.toLowerCase(), message.id), message);

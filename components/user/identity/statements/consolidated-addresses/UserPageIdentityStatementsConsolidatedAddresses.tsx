@@ -21,10 +21,11 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-identity-statements";
 import { DelegationCenterSection } from "@/types/enums";
 
 const WALLET_ACTION_CLASSES =
-  "!tw-h-auto tw-min-h-8 tw-min-w-0 tw-max-w-full !tw-whitespace-normal tw-py-1";
+  "!tw-h-auto tw-min-h-8 tw-min-w-0 tw-max-w-full !tw-shrink !tw-whitespace-normal tw-py-1 tw-text-center [overflow-wrap:anywhere]";
 
 /** Returns the primary wallet, falling back to the highest-TDH wallet. */
 function getPrimaryAddress(profile: ApiIdentity): string | null {
@@ -74,6 +75,7 @@ function sortByPrimary(
  */
 export default function UserPageIdentityStatementsConsolidatedAddresses({
   profile,
+  header,
   walletDetails,
   walletBadge,
   walletOpenDetails,
@@ -81,6 +83,10 @@ export default function UserPageIdentityStatementsConsolidatedAddresses({
   countLabel,
 }: {
   readonly profile: ApiIdentity;
+  readonly header?: {
+    readonly title: ReactNode;
+    readonly total: ReactNode;
+  };
   /** Replaces "{name}'s Wallet" as the card's heading. */
   readonly heading?: ReactNode;
   /**
@@ -88,7 +94,7 @@ export default function UserPageIdentityStatementsConsolidatedAddresses({
    * consolidation's limit doesn't apply. Null is as none given.
    */
   readonly countLabel?: ReactNode;
-  /** Under each wallet's row: what it holds on the 6529 chain. */
+  /** Each wallet’s balance and holdings on the 6529 Network. */
   readonly walletDetails?: ((wallet: string) => ReactNode) | undefined;
   /** Beside each wallet's address: what it does, such as running validators. */
   readonly walletBadge?: ((wallet: string) => ReactNode) | undefined;
@@ -146,10 +152,48 @@ export default function UserPageIdentityStatementsConsolidatedAddresses({
       )
     );
 
+  const safeCollecting = (
+    <AnimatePresence mode="wait" initial={false}>
+      {showDelegationCenter && (
+        <ButtonLink
+          href="/safe-collecting"
+          variant="secondary"
+          size="xs"
+          className={WALLET_ACTION_CLASSES}
+        >
+          {t(locale, "user.profile.identity.statements.delegationCenter")}
+        </ButtonLink>
+      )}
+    </AnimatePresence>
+  );
+
+  const walletChecker = primaryAddress && (
+    <ButtonLink
+      href={`/safe-collecting/wallet-checker?address=${primaryAddress}`}
+      variant="secondary"
+      size="xs"
+      className={WALLET_ACTION_CLASSES}
+    >
+      {t(locale, "user.profile.identity.statements.walletChecker")}
+    </ButtonLink>
+  );
+
   return (
     <div>
+      {header && (
+        <div className="tw-mb-7 sm:tw-mb-8">
+          <div className="tw-mb-3 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2">
+            {header.title}
+            <div className="tw-flex tw-min-w-0 tw-max-w-full tw-gap-2">
+              {safeCollecting}
+              {walletChecker}
+            </div>
+          </div>
+          {header.total}
+        </div>
+      )}
       <div className="tw-flex tw-items-center tw-justify-between tw-gap-3">
-        <h3 className="tw-m-0 tw-min-w-0 tw-break-words tw-text-lg tw-font-semibold tw-text-iron-100">
+        <h3 className="tw-m-0 tw-min-w-0 tw-break-words tw-text-lg tw-font-semibold tw-leading-7 tw-tracking-tight tw-text-iron-100">
           {heading ??
             t(locale, "user.profile.identity.statements.walletHeading", {
               name: createPossessionStr(profile.handle ?? null),
@@ -158,7 +202,7 @@ export default function UserPageIdentityStatementsConsolidatedAddresses({
         {walletCount > 0 &&
           ((countLabel !== undefined && countLabel !== null) || !!limits) && (
             <span
-              className="tw-ml-auto tw-shrink-0 tw-whitespace-nowrap tw-text-right tw-text-xs tw-text-iron-400"
+              className="tw-ml-auto tw-shrink-0 tw-whitespace-nowrap tw-text-right tw-text-[13px] tw-text-iron-400"
               data-wallet-count=""
             >
               {countLabel ??
@@ -169,7 +213,7 @@ export default function UserPageIdentityStatementsConsolidatedAddresses({
             </span>
           )}
       </div>
-      <ul className="tw-mb-0 tw-mt-3 tw-list-none tw-space-y-2 tw-pl-0">
+      <ul className="tw-mb-0 tw-mt-3 tw-list-none tw-divide-y tw-divide-solid tw-divide-white/[0.06] tw-rounded-xl tw-bg-iron-950 tw-px-4 tw-py-1 tw-@container/wallet empty:tw-py-0 sm:tw-px-5">
         {sortedByPrimary.map((wallet) => (
           <UserPageIdentityStatementsConsolidatedAddressesItem
             key={wallet.wallet}
@@ -189,35 +233,15 @@ export default function UserPageIdentityStatementsConsolidatedAddresses({
           />
         ))}
       </ul>
-      {(primaryAddress !== null || showDelegationCenter) && (
+      {((!header && (primaryAddress !== null || showDelegationCenter)) ||
+        showAddWallet) && (
         <div className="tw-flex tw-flex-wrap tw-gap-2 tw-pt-4">
-          <div className="tw-flex tw-max-w-full tw-flex-wrap tw-gap-2">
-            {primaryAddress && (
-              <ButtonLink
-                href={`/safe-collecting/wallet-checker?address=${primaryAddress}`}
-                variant="secondary"
-                size="xs"
-                className={WALLET_ACTION_CLASSES}
-              >
-                {t(locale, "user.profile.identity.statements.walletChecker")}
-              </ButtonLink>
-            )}
-            <AnimatePresence mode="wait" initial={false}>
-              {showDelegationCenter && (
-                <ButtonLink
-                  href="/safe-collecting"
-                  variant="secondary"
-                  size="xs"
-                  className={WALLET_ACTION_CLASSES}
-                >
-                  {t(
-                    locale,
-                    "user.profile.identity.statements.delegationCenter"
-                  )}
-                </ButtonLink>
-              )}
-            </AnimatePresence>
-          </div>
+          {!header && (
+            <div className="tw-flex tw-max-w-full tw-flex-wrap tw-gap-2">
+              {walletChecker}
+              {safeCollecting}
+            </div>
+          )}
           {showAddWallet && (
             <ButtonLink
               href={getSafeCollectingSectionPath(

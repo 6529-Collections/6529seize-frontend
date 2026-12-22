@@ -326,7 +326,7 @@ describe("navigation.helpers", () => {
     const group = `0x${"b".repeat(64)}`;
 
     it("builds the encrypted routes", () => {
-      expect(getEncryptedMessagesRoute()).toBe("/messages/encrypted");
+      expect(getEncryptedMessagesRoute()).toBe("/messages");
       expect(getNewEncryptedChatRoute()).toBe("/messages/encrypted/new");
       expect(getEncryptedDevicesRoute()).toBe("/preferences?tab=security");
       expect(getEncryptedConversationRoute(group)).toBe(

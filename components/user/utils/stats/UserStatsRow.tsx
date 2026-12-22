@@ -186,6 +186,139 @@ export default function UserStatsRow({
   const shownStats =
     xtdh === undefined ? stats.filter((stat) => stat.id !== "xtdh") : stats;
 
+  const statItems = shownStats.map((stat) => {
+    const { id, amount, rate } = stat;
+    const value = formatUserStatsRowStatFloor(amount, locale);
+    const showRate = (id === "tdh" || id === "xtdh") && rate > 0;
+    const rateValue = showRate ? formatUserStatsRowStatFloor(rate, locale) : "";
+
+    const raterCount = ratersOf(id, raters);
+    const rateUnder = id === "tdh" && showRate && (!!tdhDay || !!tdhDayNames);
+    const content = (
+      <>
+        <span className={styles["value"]}>{value}</span>{" "}
+        <span className={styles["label"]}>
+          {getUserStatsRowMessage(`user.statsRow.labels.${id}`, {}, locale)}
+        </span>
+        {showRate && !rateUnder && (
+          <>
+            {" "}
+            <span className={rateClasses}>+{rateValue}</span>
+          </>
+        )}
+      </>
+    );
+    const link =
+      stat.path === null ? (
+        <span key={id} className={styles["stat"]}>
+          {content}
+        </span>
+      ) : (
+        <Link
+          key={id}
+          href={`${profileHref}${stat.path}`}
+          aria-label={getUserStatsRowMessage(
+            showRate
+              ? `user.statsRow.links.${stat.id}WithRate`
+              : `user.statsRow.links.${stat.id}`,
+            { handle, value, rate: rateValue },
+            locale
+          )}
+          className={styles["action"]}
+        >
+          {content}
+        </Link>
+      );
+    if (rateUnder) {
+      const change = tdhDay
+        ? getUserStatsRowMessage(
+            "user.statsRow.rateOnDay",
+            { rate: rateValue, day: tdhDay },
+            locale
+          )
+        : `+${rateValue}`;
+      return (
+        <span key={id} className="tw-inline-flex tw-flex-col" data-tdh-day="">
+          {link}
+          {tdhDayNames ? (
+            // The change and the day's room in one cell, the room
+            // unseen and drawn from data attributes, so it isn't
+            // the page's text; tabular digits make any two-digit day
+            // as wide as the room's.
+            <span className="tw-grid">
+              <span
+                className={`${rateClasses} tw-col-start-1 tw-row-start-1 tw-tabular-nums`}
+                data-tdh-day-change=""
+              >
+                {change}
+              </span>
+              <span
+                aria-hidden="true"
+                className={`${rateClasses} tw-invisible tw-col-start-1 tw-row-start-1 tw-tabular-nums`}
+                data-tdh-day-room=""
+              >
+                <TdhDayRoom
+                  rate={rateValue}
+                  names={tdhDayNames}
+                  locale={locale}
+                />
+              </span>
+            </span>
+          ) : (
+            <span className={rateClasses} data-tdh-day-change="">
+              {change}
+            </span>
+          )}
+        </span>
+      );
+    }
+    if (typeof raterCount !== "number") {
+      return link;
+    }
+    return (
+      <span key={id} className="tw-inline-flex tw-flex-col" data-raters={id}>
+        {link}
+        <span className="tw-text-xs tw-text-iron-500">
+          {getUserStatsRowMessage(
+            selectCountKey(locale, raterCount, {
+              one: "user.statsRow.raters.one",
+              other: "user.statsRow.raters.other",
+            }),
+            { count: formatUserStatsRowInteger(raterCount, locale) },
+            locale
+          )}
+        </span>
+      </span>
+    );
+  });
+
+  const followers = onFollowersClick ? (
+    <button
+      type="button"
+      onClick={onFollowersClick}
+      aria-label={getUserStatsRowMessage(
+        "user.statsRow.buttons.followers",
+        followersActionLabel,
+        locale
+      )}
+      className={`tw-cursor-pointer tw-border-none tw-bg-transparent tw-p-0 ${styles["action"] ?? ""}`}
+    >
+      {followersContent}
+    </button>
+  ) : (
+    <Link
+      href={profileHref}
+      aria-label={getUserStatsRowMessage(
+        "user.statsRow.links.followers",
+        followersActionLabel,
+        locale
+      )}
+      className={styles["action"]}
+    >
+      {followersContent}
+    </Link>
+  );
+
   const standardStyle = compact ? styles["compact"] : styles["regular"];
   return (
     <div
@@ -196,152 +329,19 @@ export default function UserStatsRow({
         className={profileHeader ? styles["header"] : standardStyle}
         style={raters ? { alignItems: "baseline" } : undefined}
       >
-        {shownStats.map((stat) => {
-          const { id, amount, rate } = stat;
-          const value = formatUserStatsRowStatFloor(amount, locale);
-          const showRate = (id === "tdh" || id === "xtdh") && rate > 0;
-          const rateValue = showRate
-            ? formatUserStatsRowStatFloor(rate, locale)
-            : "";
-
-          const raterCount = ratersOf(id, raters);
-          const rateUnder =
-            id === "tdh" && showRate && (!!tdhDay || !!tdhDayNames);
-          const content = (
-            <>
-              <span className={styles["value"]}>{value}</span>{" "}
-              <span className={styles["label"]}>
-                {getUserStatsRowMessage(
-                  `user.statsRow.labels.${id}`,
-                  {},
-                  locale
-                )}
-              </span>
-              {showRate && !rateUnder && (
-                <>
-                  {" "}
-                  <span className={rateClasses}>+{rateValue}</span>
-                </>
-              )}
-            </>
-          );
-          const link =
-            stat.path === null ? (
-              <span key={id} className={styles["stat"]}>
-                {content}
-              </span>
-            ) : (
-              <Link
-                key={id}
-                href={`${profileHref}${stat.path}`}
-                aria-label={getUserStatsRowMessage(
-                  showRate
-                    ? `user.statsRow.links.${stat.id}WithRate`
-                    : `user.statsRow.links.${stat.id}`,
-                  { handle, value, rate: rateValue },
-                  locale
-                )}
-                className={styles["action"]}
-              >
-                {content}
-              </Link>
-            );
-          if (rateUnder) {
-            const change = tdhDay
-              ? getUserStatsRowMessage(
-                  "user.statsRow.rateOnDay",
-                  { rate: rateValue, day: tdhDay },
-                  locale
-                )
-              : `+${rateValue}`;
-            return (
-              <span
-                key={id}
-                className="tw-inline-flex tw-flex-col"
-                data-tdh-day=""
-              >
-                {link}
-                {tdhDayNames ? (
-                  // The change and the day's room in one cell, the room
-                  // unseen and drawn from data attributes, so it isn't
-                  // the page's text; tabular digits make any two-digit day
-                  // as wide as the room's.
-                  <span className="tw-grid">
-                    <span
-                      className={`${rateClasses} tw-col-start-1 tw-row-start-1 tw-tabular-nums`}
-                      data-tdh-day-change=""
-                    >
-                      {change}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className={`${rateClasses} tw-invisible tw-col-start-1 tw-row-start-1 tw-tabular-nums`}
-                      data-tdh-day-room=""
-                    >
-                      <TdhDayRoom
-                        rate={rateValue}
-                        names={tdhDayNames}
-                        locale={locale}
-                      />
-                    </span>
-                  </span>
-                ) : (
-                  <span className={rateClasses} data-tdh-day-change="">
-                    {change}
-                  </span>
-                )}
-              </span>
-            );
-          }
-          if (typeof raterCount !== "number") {
-            return link;
-          }
-          return (
-            <span
-              key={id}
-              className="tw-inline-flex tw-flex-col"
-              data-raters={id}
-            >
-              {link}
-              <span className="tw-text-xs tw-text-iron-500">
-                {getUserStatsRowMessage(
-                  selectCountKey(locale, raterCount, {
-                    one: "user.statsRow.raters.one",
-                    other: "user.statsRow.raters.other",
-                  }),
-                  { count: formatUserStatsRowInteger(raterCount, locale) },
-                  locale
-                )}
-              </span>
-            </span>
-          );
-        })}
-
-        {onFollowersClick ? (
-          <button
-            type="button"
-            onClick={onFollowersClick}
-            aria-label={getUserStatsRowMessage(
-              "user.statsRow.buttons.followers",
-              followersActionLabel,
-              locale
-            )}
-            className={`tw-cursor-pointer tw-border-none tw-bg-transparent tw-p-0 ${styles["action"] ?? ""}`}
-          >
-            {followersContent}
-          </button>
+        {profileHeader && xtdh === undefined ? (
+          <>
+            <div className={styles["pair"]}>{statItems.slice(0, 2)}</div>
+            <div className={styles["pair"]}>
+              {statItems.slice(2)}
+              {followers}
+            </div>
+          </>
         ) : (
-          <Link
-            href={profileHref}
-            aria-label={getUserStatsRowMessage(
-              "user.statsRow.links.followers",
-              followersActionLabel,
-              locale
-            )}
-            className={styles["action"]}
-          >
-            {followersContent}
-          </Link>
+          <>
+            {statItems}
+            {followers}
+          </>
         )}
         {followingStat}
       </div>

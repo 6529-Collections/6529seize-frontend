@@ -228,7 +228,9 @@ async function main(args) {
   const actual = loadedDictionaries();
   if (args.length === 1 && mode === "--check") {
     checkLocal(actual);
-    console.log("All 12 locale dictionaries match the translation lock.");
+    console.log(
+      `All ${Object.keys(actual).length} locale dictionaries match the translation lock.`
+    );
     return;
   }
   assert.ok(

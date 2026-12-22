@@ -133,9 +133,10 @@ replace the old anonymous action-navigation assumptions in the public read-only
 profile and native-shell packs.
 
 The same profile pack includes the Proxy list's mocked relationship groups,
-individual action blocks, statuses, compact filters and responsive credit and
-end-time editors. It checks responsive widths on desktop, mobile web and native browser
-simulations. The Assign Proxy flow uses a clock before the identity freeze and a
+action rows grouped by pair, statuses, compact filters and responsive credit
+and end-time editors. It checks focus inside the acceptance dialog and after
+dismissal on desktop, mobile web and native browser simulations.
+The Assign Proxy flow uses a clock before the identity freeze and a
 mock save response to check the desktop form, mobile sheet and dismissal gestures
 without creating or changing real proxies. Proxy component changes
 select this pack through the effective PR CI planner.
@@ -968,10 +969,10 @@ Large-pack ownership:
 
 Real-device evidence (AWS Device Farm):
 
-- `tests/device-farm/` contains Appium smoke suites that run on AWS Device
-  Farm physical devices via `.github/workflows/device-farm-qa.yml`. They are
-  mocha `.cjs` specs in a self-contained npm package, intentionally outside
-  the Playwright `testMatch` and the pnpm workspace.
+- `.github/workflows/device-farm-qa.yml` runs the Appium smoke suites in
+  `tests/device-farm/` on physical devices in AWS Device Farm. These `.cjs`
+  specs use the built-in Node.js test runner. The npm package sits outside
+  the pnpm workspace and Playwright's `testMatch` pattern.
 - These packs provide the `real-device` evidence tier that the Playwright
   Capacitor/Electron simulations explicitly do not: real Android Chrome and
   iOS Safari rendering of the deployed frontend, plus the real Capacitor shell

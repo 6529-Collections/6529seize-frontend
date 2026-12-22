@@ -1302,13 +1302,14 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
     if (local) {
       await installLocalActiveWaveSearchFixture(page);
       await installAdvancedSearchFixture(page);
-      await page.route("**/api/community-members?**", (route) =>
+      await page.route("**/api/identities?**", (route) =>
         fulfillLocalReadOnlyFixture(route, {
           json: [
             {
-              profile_id: "search-author",
+              id: "search-author",
               handle: "alice",
-              wallet: localFixtureProfile.primary_address,
+              primary_wallet: localFixtureProfile.primary_address,
+              consolidation_key: localFixtureProfile.primary_address,
               display: "alice",
               level: 0,
               pfp: null,

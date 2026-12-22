@@ -1,3 +1,8 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
 interface Issue {
   readonly file: string;
   readonly kind: string;
@@ -158,4 +163,85 @@ it("rejects changed copy and duplicate instances without a blanket file allowanc
 
 it("reports unparseable UI sources", () => {
   expect(() => scan("<button>Malformed")).toThrow("components/Example.tsx");
+});
+
+it("checks the merge-base text in a blobless checkout without enabling catalog fetches", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "ui-copy-"));
+  const origin = path.join(root, "source");
+  const checkout = path.join(root, "checkout");
+  const file = "app/posts/[slug]/page.tsx";
+  const env = {
+    ...process.env,
+    GIT_ALLOW_PROTOCOL: "file",
+    GIT_NO_LAZY_FETCH: "0",
+  };
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd: root, env, encoding: "utf8" }).trim();
+  const { readFiles } = require("../../scripts/translations/catalog.cjs") as {
+    readFiles: (
+      repo: string,
+      revision: string,
+      paths: string[]
+    ) => Map<string, string>;
+  };
+  try {
+    git("init", "--quiet", origin);
+    const source = (...args: string[]) => git("-C", origin, ...args);
+    source("config", "user.name", "Contract Test");
+    source("config", "user.email", "contract@example.invalid");
+    source("config", "commit.gpgsign", "false");
+    source("config", "uploadpack.allowFilter", "true");
+    fs.mkdirSync(path.dirname(path.join(origin, file)), { recursive: true });
+    for (const text of ["Old label", "New label"]) {
+      fs.writeFileSync(
+        path.join(origin, file),
+        "<button>" + text + "</button>"
+      );
+      fs.writeFileSync(
+        path.join(origin, "catalog.json"),
+        JSON.stringify({ text })
+      );
+      source("add", ".");
+      source("commit", "--quiet", "-m", text);
+    }
+    const base = source("rev-parse", "HEAD~");
+    git(
+      "clone",
+      "--quiet",
+      "--no-local",
+      "--filter=blob:none",
+      "--",
+      origin,
+      checkout
+    );
+    expect(() => readFiles(checkout, base, [file])).toThrow(
+      "Invalid catalog file"
+    );
+
+    const result = spawnSync(
+      process.execPath,
+      [
+        "-e",
+        "require(process.argv[1]).checkUiCopy(process.argv[2], [process.argv[3]])",
+        require.resolve("../../scripts/translations/check-ui-copy.cjs"),
+        base,
+        file,
+      ],
+      {
+        cwd: checkout,
+        encoding: "utf8",
+        env: { ...env, TSX_TSCONFIG_PATH: path.resolve("tsconfig.json") },
+      }
+    );
+    expect(result.stderr).toContain(file + ':1 text "New label"');
+    expect(result.status).toBe(1);
+    expect(readFiles(checkout, base, [file]).get(file)).toBe(
+      "<button>Old label</button>"
+    );
+    expect(() => readFiles(checkout, base, ["catalog.json"])).toThrow(
+      "Invalid catalog file"
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });

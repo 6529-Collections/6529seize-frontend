@@ -1,7 +1,7 @@
 "use client";
 
 import { selectCountKey } from "@/i18n/count-key";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type {
@@ -15,13 +15,7 @@ import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import { useIdentityChainSummary } from "./IdentityHeaderChain";
-import {
-  ChainReadState,
-  ComingRow,
-  IDENTITY_CARD_CLASS,
-  IdentityFact,
-  IdentitySection,
-} from "./identityPageUi";
+import { ChainReadState, ComingRow, IdentitySection } from "./identityPageUi";
 import { identityName } from "./identityName";
 import { readsChain, useIdentityControl } from "./useIdentityChain";
 import { OwnControlChanges } from "./OwnTabToolsLazy";
@@ -90,6 +84,36 @@ function signingWords(locale: SupportedLocale, rule: SigningRule): string {
   );
 }
 
+function ControlFact({
+  label,
+  children,
+  isSet,
+  message = false,
+}: {
+  readonly label: string;
+  readonly children: ReactNode;
+  readonly isSet: boolean;
+  readonly message?: boolean;
+}) {
+  const tone = isSet
+    ? "tw-font-semibold tw-text-iron-50"
+    : "tw-font-medium tw-text-iron-300";
+  return (
+    <div
+      className={`tw-min-w-0 tw-border-0 tw-py-3.5 [overflow-wrap:anywhere] @2xl/tools:tw-block @2xl/tools:tw-py-0 ${message ? "" : "tw-flex tw-items-baseline tw-justify-between tw-gap-4"}`}
+    >
+      <dt className="tw-min-w-0 tw-max-w-[45%] tw-shrink-0 tw-text-sm tw-text-iron-400 @2xl/tools:tw-max-w-none">
+        {label}
+      </dt>
+      <dd
+        className={`tw-m-0 tw-text-sm tw-tabular-nums @2xl/tools:tw-mt-1.5 @2xl/tools:tw-max-w-none @2xl/tools:tw-text-left ${message ? "tw-mt-1.5" : "tw-min-w-0 tw-max-w-[75%] tw-text-right"} ${tone}`}
+      >
+        {children}
+      </dd>
+    </div>
+  );
+}
+
 /** Your own signing rules, wallets, recovery code, devices and Auto-approve. */
 function OwnControlFacts({ read }: { readonly read: IdentityControlRead }) {
   const locale = useBrowserLocale();
@@ -109,32 +133,48 @@ function OwnControlFacts({ read }: { readonly read: IdentityControlRead }) {
   });
   return (
     <>
-      <IdentityFact label={t(locale, "identityPage.control.signingRules")}>
+      <ControlFact
+        label={t(locale, "identityPage.control.signingRules")}
+        isSet={read.rules !== null}
+      >
         {read.rules
           ? signingWords(locale, read.rules.signing)
           : t(locale, noRulesKey)}
-      </IdentityFact>
+      </ControlFact>
       {seniors !== null && walletCount !== null ? (
-        <IdentityFact label={t(locale, "identityPage.control.wallets")}>
+        <ControlFact
+          label={t(locale, "identityPage.control.wallets")}
+          isSet={seniors > 0}
+        >
           {t(locale, "identityPage.control.seniors", {
             count: formatInteger(locale, seniors),
             total: formatInteger(locale, walletCount),
           })}
-        </IdentityFact>
+        </ControlFact>
       ) : null}
-      <IdentityFact label={t(locale, "identityPage.control.recoveryCode")}>
+      <ControlFact
+        label={t(locale, "identityPage.control.recoveryCode")}
+        isSet={read.rules?.recovery === true}
+      >
         {read.rules?.recovery
           ? t(locale, "identityPage.control.recoverySet")
           : t(locale, "identityPage.control.recoveryNotSet")}
-      </IdentityFact>
+      </ControlFact>
       {read.devices === null || read.autoApprove === null ? (
         // The keys read failed on its own: one line for both rows.
-        <IdentityFact label={t(locale, "identityPage.control.devices")}>
+        <ControlFact
+          label={t(locale, "identityPage.control.devices")}
+          message
+          isSet={false}
+        >
           {t(locale, "identityPage.control.devicesUnread")}
-        </IdentityFact>
+        </ControlFact>
       ) : (
         <>
-          <IdentityFact label={t(locale, "identityPage.control.devices")}>
+          <ControlFact
+            label={t(locale, "identityPage.control.devices")}
+            isSet={read.devices > 0}
+          >
             {t(
               locale,
               selectCountKey(locale, read.devices, {
@@ -144,20 +184,26 @@ function OwnControlFacts({ read }: { readonly read: IdentityControlRead }) {
               }),
               { count: formatInteger(locale, read.devices) }
             )}
-          </IdentityFact>
-          <IdentityFact label={t(locale, "identityPage.control.autoApprove")}>
+          </ControlFact>
+          <ControlFact
+            label={t(locale, "identityPage.control.autoApprove")}
+            isSet={read.autoApprove > 0}
+          >
             {read.autoApprove > 0
               ? t(locale, autoApproveOn, {
                   count: formatInteger(locale, read.autoApprove),
                   total: formatInteger(locale, read.devices),
                 })
               : t(locale, "identityPage.control.autoApproveOff")}
-          </IdentityFact>
+          </ControlFact>
         </>
       )}
-      <IdentityFact label={t(locale, "identityPage.control.waiting")}>
+      <ControlFact
+        label={t(locale, "identityPage.control.waiting")}
+        isSet={(read.control?.pending.length ?? 0) > 0}
+      >
         {formatInteger(locale, read.control?.pending.length ?? 0)}
-      </IdentityFact>
+      </ControlFact>
     </>
   );
 }
@@ -191,41 +237,50 @@ export default function UserPageControl({
   const read = control.data;
 
   return (
-    <div className="tw-space-y-6" data-identity-tab="control">
+    <div
+      className="tw-flex tw-flex-col tw-gap-6 tw-@container/tools md:tw-gap-8"
+      data-identity-tab="control"
+    >
       <IdentitySection
         id="identity-control"
         heading={t(locale, "identityPage.control.heading")}
+        headingClassName="tw-min-h-11 tw-leading-7 tw-tracking-tight"
       >
-        <div className={`${IDENTITY_CARD_CLASS} tw-space-y-4`}>
-          {state ?? (
-            <dl className="tw-m-0 tw-grid tw-gap-4 sm:tw-grid-cols-2">
-              <IdentityFact label={t(locale, "identityPage.control.merged")}>
+        <div className="tw-rounded-xl tw-bg-iron-950 tw-px-4 tw-py-1 @2xl/tools:tw-py-7 sm:tw-px-7">
+          {state ? (
+            <div className="tw-py-3.5 @2xl/tools:tw-py-0">{state}</div>
+          ) : (
+            <dl className="tw-m-0 tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-white/[0.06] @2xl/tools:tw-grid @2xl/tools:tw-grid-cols-3 @2xl/tools:tw-gap-x-8 @2xl/tools:tw-gap-y-7 @2xl/tools:tw-divide-y-0 @4xl/tools:tw-grid-cols-[1.2fr_1fr_1.2fr_0.8fr]">
+              <ControlFact
+                label={t(locale, "identityPage.control.merged")}
+                isSet={Boolean(chainIdentity?.mergedInto)}
+              >
                 {merged}
-              </IdentityFact>
+              </ControlFact>
               {isOwn && read ? <OwnControlFacts read={read} /> : null}
             </dl>
           )}
           {isOwn && !state && control.isPending ? (
-            <ChainReadState state="reading" />
+            <div className="tw-py-3.5 @2xl/tools:tw-py-0">
+              <ChainReadState state="reading" />
+            </div>
           ) : null}
           {isOwn ? (
-            <p className="tw-m-0 tw-text-[13px] tw-leading-5 tw-text-iron-400">
+            <p className="tw-m-0 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-py-3.5 tw-text-meta tw-leading-5 tw-text-iron-400 @2xl/tools:tw-mt-7 @2xl/tools:tw-pb-0 @2xl/tools:tw-pt-5">
               {t(locale, "identityPage.control.readOnly")}
             </p>
           ) : null}
         </div>
-        {isOwn && summary.ready ? (
-          <OwnControlChanges profile={profile} />
-        ) : null}
-        <div className={IDENTITY_CARD_CLASS}>
-          <ComingRow label={t(locale, "identityPage.control.groups")} />
-          {isOwn ? (
-            <ComingRow
-              label={t(locale, "identityPage.control.recoveryContacts")}
-            />
-          ) : null}
-        </div>
       </IdentitySection>
+      {isOwn && summary.ready ? <OwnControlChanges profile={profile} /> : null}
+      <div className="tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-white/[0.06] tw-rounded-xl tw-bg-iron-950 tw-px-4 tw-py-1 sm:tw-px-7">
+        <ComingRow label={t(locale, "identityPage.control.groups")} />
+        {isOwn ? (
+          <ComingRow
+            label={t(locale, "identityPage.control.recoveryContacts")}
+          />
+        ) : null}
+      </div>
     </div>
   );
 }
