@@ -9055,6 +9055,7 @@
         "Criteria-matched bulk REP requires an amount and category; bulk NIC requires an amount. The actions are hidden when criteria are empty, loading, unavailable, or the viewer is signed out.",
         "If active group criteria cannot be loaded, the filter shows a retry state instead of an empty draft.",
         "The leaderboard also has sorting, pagination, profile links, and URL state for browsing identity rankings.",
+        "On a phone, select a card to open the profile. Select its level badge to open the Levels page in a new tab.",
         "Use the Network area when users ask for global profile or identity rankings."
       ],
       "canonical_path": "/network",
