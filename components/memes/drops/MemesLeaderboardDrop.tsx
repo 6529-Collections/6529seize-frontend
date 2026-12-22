@@ -249,7 +249,7 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
               >
                 {/* Artist info section */}
                 <div className="tw-p-4 tw-pb-3">
-                  <div className="tw-flex tw-items-center tw-justify-between tw-gap-4">
+                  <div className="tw-flex tw-items-start tw-justify-between tw-gap-4">
                     <MemesLeaderboardDropArtistInfo
                       drop={drop}
                       isNativeTouch={opensWholeCard}
