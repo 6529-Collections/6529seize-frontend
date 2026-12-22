@@ -365,6 +365,8 @@ it("does not sign or store an invalid website", async () => {
   await waitFor(() => expect(website).toBeEnabled());
   fireEvent.change(website, { target: { value: "javascript:alert(1)" } });
   expect(screen.getByRole("alert")).toHaveTextContent("Enter an http");
+  expect(website).toBeInvalid();
+  expect(website).toHaveAccessibleDescription(/Enter an http/);
   expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
   expect(prepareProfileReplace).not.toHaveBeenCalled();
 });

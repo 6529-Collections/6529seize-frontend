@@ -10,6 +10,7 @@ import Button from "@/components/utils/button/Button";
 import { CLASSIFICATIONS } from "@/entities/IProfile";
 import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { useIdentityImages } from "@/hooks/useIdentityImages";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import {
@@ -37,7 +38,6 @@ import {
   checkCurrentProfile,
   pinProfile,
 } from "@/lib/identity-content/publication";
-import { useIdentityImages } from "@/components/user/identity-page/useIdentityContent";
 import {
   parseContentCid,
   type ContentCid,
@@ -98,7 +98,7 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 /** The colour picker as a round swatch, as 6529.io's settings show it. */
 const COLOR_SWATCH_CLASS =
-  "tw-block tw-size-9 tw-shrink-0 tw-cursor-pointer tw-overflow-hidden tw-rounded-full tw-border-0 tw-bg-transparent tw-p-0 tw-ring-1 tw-ring-inset tw-ring-white/15 focus:tw-outline-none focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-50 [&::-moz-color-swatch]:tw-rounded-full [&::-moz-color-swatch]:tw-border-0 [&::-webkit-color-swatch-wrapper]:tw-p-0 [&::-webkit-color-swatch]:tw-rounded-full [&::-webkit-color-swatch]:tw-border-0";
+  "tw-block tw-size-9 tw-shrink-0 tw-cursor-pointer tw-overflow-hidden tw-rounded-full tw-border-0 tw-bg-transparent tw-p-0 tw-ring-1 tw-ring-inset tw-ring-white/15 contrast-more:tw-outline contrast-more:tw-outline-1 contrast-more:tw-outline-iron-500 contrast-more:focus-visible:tw-outline-primary-400 focus:tw-outline-none focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-50 [&::-moz-color-swatch]:tw-rounded-full [&::-moz-color-swatch]:tw-border-0 [&::-webkit-color-swatch-wrapper]:tw-p-0 [&::-webkit-color-swatch]:tw-rounded-full [&::-webkit-color-swatch]:tw-border-0";
 
 function ProfileMediaPreview({
   draft,
@@ -482,12 +482,20 @@ function ProfileEditor({
                 id="chain-profile-website"
                 className={INPUT}
                 value={draft.website}
+                aria-invalid={!validWebsite}
+                aria-describedby={
+                  validWebsite ? undefined : "chain-profile-website-error"
+                }
                 autoComplete="off"
                 disabled={action.busy || !current.data}
                 onChange={(event) => set("website", event.target.value)}
               />
               {!validWebsite && (
-                <p role="alert" className={`${HELP} tw-mt-2`}>
+                <p
+                  id="chain-profile-website-error"
+                  role="alert"
+                  className={`${HELP} tw-mt-2`}
+                >
                   {t(locale, "chainIdentity.profile.badWebsite")}
                 </p>
               )}
@@ -540,7 +548,7 @@ function ProfileEditor({
               <label className="tw-flex tw-max-w-2xl tw-cursor-pointer tw-items-start tw-gap-3 tw-text-sm tw-leading-5 tw-text-iron-200 [overflow-wrap:anywhere]">
                 <input
                   type="checkbox"
-                  className="tw-form-checkbox tw-m-0 tw-size-5 tw-shrink-0 tw-cursor-pointer tw-rounded tw-border tw-border-solid tw-border-white/20 tw-bg-white/[0.045] tw-text-primary-400 focus:tw-ring-0 focus:tw-ring-offset-0 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+                  className="tw-form-checkbox tw-m-0 tw-size-5 tw-shrink-0 tw-cursor-pointer tw-rounded tw-border tw-border-solid tw-border-white/20 contrast-more:tw-border-iron-500 tw-bg-white/[0.045] tw-text-primary-400 focus:tw-ring-0 focus:tw-ring-offset-0 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
                   checked={pin}
                   onChange={(e) => setPin(e.target.checked)}
                 />

@@ -16,7 +16,7 @@ export const HELP =
 export const LABEL =
   "tw-mb-2 tw-block tw-text-meta tw-font-medium tw-leading-5 tw-text-iron-300";
 const FIELD_BASE =
-  "tw-block tw-w-full tw-rounded-lg tw-border-0 tw-bg-white/[0.04] tw-shadow-none tw-ring-1 tw-ring-inset tw-ring-white/[0.07] [font-family:inherit] tw-text-base sm:tw-text-sm tw-text-iron-100 tw-transition-colors tw-duration-150 placeholder:tw-text-iron-500 hover:tw-ring-white/[0.14] focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 focus-visible:tw-bg-black/40 disabled:tw-cursor-not-allowed disabled:tw-opacity-50";
+  "tw-block tw-w-full tw-rounded-lg tw-border-0 tw-bg-white/[0.04] tw-shadow-none tw-ring-1 tw-ring-inset tw-ring-white/[0.07] [font-family:inherit] tw-text-base sm:tw-text-sm tw-text-iron-100 tw-transition-colors tw-duration-150 placeholder:tw-text-iron-500 hover:tw-ring-white/[0.14] contrast-more:tw-ring-iron-500 contrast-more:hover:tw-ring-iron-400 contrast-more:focus:tw-ring-primary-400 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 focus-visible:tw-bg-black/40 disabled:tw-cursor-not-allowed disabled:tw-opacity-50";
 
 export const INPUT = `${FIELD_BASE} tw-h-11 tw-px-3.5 tw-py-0`;
 export const SELECT = `tw-form-select ${FIELD_BASE} tw-h-11 tw-pl-3.5 tw-pr-10 tw-py-0`;

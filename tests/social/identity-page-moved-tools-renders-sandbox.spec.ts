@@ -2167,16 +2167,21 @@ for (const width of WIDTHS) {
       await seedSession(context, north.primary);
       await page.goto(`/${north.handle}`, { timeout: PAGE_TIMEOUT });
       await settleIdentityPage(page);
-      const tools = page.locator("[data-own-identity-tools]");
-      const detailsButton = tools.getByRole("button", {
+      const main = page.getByRole("main");
+      const detailsButton = main.getByRole("button", {
         name: "Edit your details",
       });
-      const handleButton = tools.getByRole("button", {
+      const handleButton = main.getByRole("button", {
         name: "Change your handle",
       });
-      const details = tools.locator("#chain-identity-profile");
-      const handle = tools.locator("#chain-identity-handle");
-      const close = tools.getByRole("button", { name: "Close", exact: true });
+      const details = main.getByRole("region", {
+        name: "Your details",
+        exact: true,
+      });
+      const handle = main.getByRole("region", { name: "Handle", exact: true });
+      const close = details
+        .or(handle)
+        .getByRole("button", { name: "Close", exact: true });
       await detailsButton.click();
       const about = details.getByLabel("About", { exact: true });
       await expect(about).toHaveValue(NORTH_BIO, { timeout: 60_000 });
@@ -2188,7 +2193,7 @@ for (const width of WIDTHS) {
       await expect(about).toHaveValue("Draft bio");
       await handleButton.click();
       await expect(details).toBeHidden();
-      const input = handle.locator("#chain-identity-handle-input");
+      const input = handle.getByLabel("New handle", { exact: true });
       await input.fill("a!");
       await expect(input).toHaveAttribute("aria-invalid", "true");
       await close.click();
@@ -2196,17 +2201,18 @@ for (const width of WIDTHS) {
       await expect(handle).toBeHidden();
       await detailsButton.click();
       await expect(about).toHaveValue("Draft bio");
-      await page
-        .locator("[data-handle-links]:visible")
+      await main
+        .getByRole("link", { name: "Change your handle", exact: true })
         .first()
-        .getByRole("link", { name: "Change your handle" })
         .click();
       await expect(details).toBeHidden();
       await expect(handle.getByRole("heading")).toBeFocused();
       await expect(input).toHaveValue("a!");
       await handleButton.click();
       await expect(handle).toBeHidden();
-      await expect(tools.locator("#chain-identity-rating")).toBeVisible();
+      await expect(
+        main.getByRole("region", { name: "REP and NIC", exact: true })
+      ).toBeVisible();
     });
 
     for (const view of PAGES) {

@@ -1,22 +1,19 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
-import { useObjectUrl } from "@/hooks/useObjectUrl";
-import { isBlocked, type BlockList } from "@/lib/identity-content/blockList";
-import type { ContentCid } from "@/lib/identity-content/contentCid";
+import {
+  IDENTITY_CONTENT_KEY,
+  useIdentityImages,
+} from "@/hooks/useIdentityImages";
 import {
   headerContentOf,
-  type ContentImageView,
   type DocumentRead,
   type HeaderContent,
   type SiteValues,
 } from "@/lib/identity-content/headerContent";
 import {
-  readBlockedCids,
-  readContentImage,
   readIdentityContent,
   type IdentityContent,
 } from "@/lib/identity-content/profileContent";
@@ -29,34 +26,6 @@ export {
   type HeaderContent,
   type SiteValues,
 } from "@/lib/identity-content/headerContent";
-
-const KEY = [QueryKey.CHAIN_IDENTITY, "identity-content"] as const;
-const BLOCK_LIST_STALE_MS = 5 * 60_000;
-
-function useContentImage(
-  cid: ContentCid | null,
-  blocked: BlockList | undefined
-): ContentImageView {
-  const listed =
-    cid !== null && blocked !== undefined && isBlocked(blocked, cid.digest);
-  const image = useQuery({
-    queryKey: [...KEY, "image", cid?.text ?? null],
-    queryFn: ({ signal }) => readContentImage(cid!, blocked!, signal),
-    // No image is read before the block list, and a blocked CID never is.
-    enabled: cid !== null && blocked !== undefined && !listed,
-    // The provider can resume serving previously missing images.
-    staleTime: BLOCK_LIST_STALE_MS,
-  });
-  const read = blocked === undefined ? undefined : image.data;
-  const src = useObjectUrl(
-    !listed && read?.kind === "shown" ? read.blob : null
-  );
-  if (listed) return { kind: "blocked" };
-  if (read?.kind === "blocked") {
-    return read;
-  }
-  return src === null ? null : { kind: "shown", src };
-}
 
 /**
  * What the identity's profile document gives the header: its content, and
@@ -79,7 +48,7 @@ export function useIdentityContent(
   const profileRecord = chainIdentity?.profile ?? null;
   const read = useQuery({
     queryKey: [
-      ...KEY,
+      ...IDENTITY_CONTENT_KEY,
       "doc",
       chainIdentity?.principalId ?? null,
       profileRecord?.docCid ?? null,
@@ -101,25 +70,6 @@ export function useIdentityContent(
     ready ? (content?.bannerImage ?? null) : null
   );
   return { content, ...images };
-}
-
-export function useIdentityImages(
-  picture: ContentCid | null,
-  bannerImage: ContentCid | null
-) {
-  const needsImages = picture !== null || bannerImage !== null;
-  const blocked = useQuery({
-    queryKey: [...KEY, "blocked"],
-    queryFn: ({ signal }) => readBlockedCids(signal),
-    enabled: needsImages,
-    staleTime: BLOCK_LIST_STALE_MS,
-    refetchInterval: BLOCK_LIST_STALE_MS,
-  });
-  const blockList = needsImages && !blocked.isError ? blocked.data : undefined;
-  return {
-    picture: useContentImage(picture, blockList),
-    bannerImage: useContentImage(bannerImage, blockList),
-  };
 }
 
 export function useHeaderContent(
