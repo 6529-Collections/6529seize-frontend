@@ -19,7 +19,7 @@ import { useContext, useRef, useState } from "react";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import { useDebounce } from "react-use";
 import { useQuery } from "@tanstack/react-query";
-import { commonApiFetch } from "@/services/api/common-api";
+import { searchIdentities } from "@/services/api/identity-search-api";
 import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
 import { AuthContext } from "@/components/auth/Auth";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
@@ -65,12 +65,9 @@ export default function ProxyCreateTargetSearch({
       },
     ],
     queryFn: async () =>
-      await commonApiFetch<CommunityMemberMinimal[]>({
-        endpoint: "community-members",
-        params: {
-          param: debouncedQuery ?? "",
-          only_profile_owners: "true",
-        },
+      await searchIdentities({
+        search: debouncedQuery,
+        onlyProfileOwners: true,
       }),
     enabled: !!debouncedQuery && debouncedQuery.length >= MIN_SEARCH_LENGTH,
   });

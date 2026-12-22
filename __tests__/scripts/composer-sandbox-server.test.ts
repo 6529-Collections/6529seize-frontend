@@ -182,6 +182,26 @@ it.each([
   }
 );
 
+it.each([
+  { search: "sandbox", handles: ["sandbox-recipient"] },
+  { search: "sa", handles: [] },
+])(
+  "answers the identity search for the DM recipient ($search)",
+  async ({ search, handles }) => {
+    const { readApi } = loadSandbox("1");
+    const res = { writeHead: jest.fn(), end: jest.fn() };
+    await readApi(`/api/identities?search=${search}&limit=10`, res);
+    const identities = JSON.parse(res.end.mock.calls[0][0]) as {
+      handle: string;
+      primary_wallet: string;
+    }[];
+    expect(identities.map((identity) => identity.handle)).toEqual(handles);
+    for (const identity of identities) {
+      expect(identity.primary_wallet).toMatch(/^0x[0-9a-fA-F]{40}$/);
+    }
+  }
+);
+
 it("returns the requested Network profile without a default-profile redirect", () => {
   const { readFixture } = loadSandbox("1");
   expect(readFixture("/api/identities/collector-63")).toMatchObject({

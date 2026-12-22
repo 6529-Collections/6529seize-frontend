@@ -1280,11 +1280,15 @@ describe("HeaderSearchModal", () => {
       )?.[0];
     expect(profileQueryOptions).toBeDefined();
 
+    (commonApiFetch as jest.Mock).mockResolvedValueOnce([]);
     await profileQueryOptions?.queryFn();
 
+    // The identity search ranks by level on the server, wallets without a
+    // profile included.
     expect(commonApiFetch).toHaveBeenCalledWith({
-      endpoint: "community-members",
-      params: { param: "gelato", sort: "level" },
+      endpoint: "identities",
+      params: { search: "gelato", limit: "10" },
+      signal: undefined,
     });
   });
 
