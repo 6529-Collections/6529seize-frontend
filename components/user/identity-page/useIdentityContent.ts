@@ -96,10 +96,18 @@ export function useIdentityContent(
   } else if (chainIdentity !== null && profileRecord === null) {
     content = null;
   }
-  const needsImages =
-    ready &&
-    content !== null &&
-    (content.picture !== null || content.bannerImage !== null);
+  const images = useIdentityImages(
+    ready ? (content?.picture ?? null) : null,
+    ready ? (content?.bannerImage ?? null) : null
+  );
+  return { content, ...images };
+}
+
+export function useIdentityImages(
+  picture: ContentCid | null,
+  bannerImage: ContentCid | null
+) {
+  const needsImages = picture !== null || bannerImage !== null;
   const blocked = useQuery({
     queryKey: [...KEY, "blocked"],
     queryFn: ({ signal }) => readBlockedCids(signal),
@@ -109,9 +117,8 @@ export function useIdentityContent(
   });
   const blockList = needsImages && !blocked.isError ? blocked.data : undefined;
   return {
-    content,
-    picture: useContentImage(content?.picture ?? null, blockList),
-    bannerImage: useContentImage(content?.bannerImage ?? null, blockList),
+    picture: useContentImage(picture, blockList),
+    bannerImage: useContentImage(bannerImage, blockList),
   };
 }
 

@@ -251,6 +251,7 @@ it("keeps save off until a field differs from the saved profile: it would still 
 });
 
 it("says the wallet signs when the fee is above what this browser's key signs on its own", async () => {
+  const confirmSign = jest.fn(() => new Promise(() => undefined));
   (readCurrentProfile as jest.Mock).mockResolvedValue({
     doc: {
       principal: identity.principalId,
@@ -269,7 +270,7 @@ it("says the wallet signs when the fee is above what this browser's key signs on
       signing.onWalletFallback?.();
       return {
         draft: { fee: { maxFee: "412500000000000000" } },
-        signer: { keyType: 1, sign: jest.fn() },
+        signer: { keyType: 1, sign: confirmSign },
       };
     }
   );
@@ -288,9 +289,19 @@ it("says the wallet signs when the fee is above what this browser's key signs on
       "Fee: at most 0.4125 $fake6529, from your identity's balance."
     )
   ).toBeInTheDocument();
-  expect(
-    screen.getByRole("button", { name: "Sign with wallet" })
-  ).toBeInTheDocument();
+  expect(website).toBeDisabled();
+  const confirm = screen.getByRole("button", { name: "Sign with wallet" });
+  expect(confirm).toBeEnabled();
+  const cancel = screen.getByRole("button", { name: "Cancel" });
+  expect(cancel).toBeEnabled();
+  fireEvent.click(cancel);
+  expect(website).toBeEnabled();
+  expect(confirm).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Save details" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  );
+  await waitFor(() => expect(confirmSign).toHaveBeenCalledTimes(1));
 });
 
 it("preserves unedited statements and requires separate opt-in to pin", async () => {

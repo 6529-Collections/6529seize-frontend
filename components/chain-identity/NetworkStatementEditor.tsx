@@ -1,14 +1,10 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { signedDetails } from "@/lib/identity-content/networkStatements";
 import Button from "@/components/utils/button/Button";
-import {
-  CHAIN_HINT_CLASS,
-  CHAIN_INPUT_CLASS,
-  CHAIN_LABEL_CLASS,
-} from "./chainIdentityUi";
+import { HELP, INPUT, LABEL, ROW, SELECT, SUBTITLE } from "./IdentityFormPanel";
 
 const groups = {
   "SOCIAL_MEDIA_ACCOUNT.X": "chainIdentity.profile.x",
@@ -21,6 +17,7 @@ interface Props {
   readonly edit: (changes: Record<string, string>) => void;
 }
 export default function NetworkStatementEditor({ fields, edit }: Props) {
+  const titleId = useId();
   const locale = useBrowserLocale();
   const [group, setGroup] = useState("SOCIAL_MEDIA_ACCOUNT.X");
   const [value, setValue] = useState("");
@@ -42,83 +39,105 @@ export default function NetworkStatementEditor({ fields, edit }: Props) {
   };
   const remove = (key: string) => edit({ [key]: "", [key + ".comment"]: "" });
   return (
-    <fieldset className="tw-min-w-0 tw-space-y-3 tw-border-0 tw-p-0 sm:tw-col-span-2">
-      <legend className={CHAIN_LABEL_CLASS}>
-        {t(locale, "chainIdentity.profile.statements")}
-      </legend>
-      <p className={CHAIN_HINT_CLASS}>
-        {t(locale, "chainIdentity.profile.statementHelp")}
-      </p>
-      {rows.map((row) => (
-        <div
-          className="tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-text-sm [overflow-wrap:anywhere]"
-          key={row.key}
-        >
-          <strong>{row.label}</strong>
-          <p className="tw-mb-1 tw-whitespace-pre-wrap">
-            <bdi>{row.value}</bdi>
-          </p>
-          {row.comment && (
-            <p className="tw-mb-1 tw-whitespace-pre-wrap tw-text-iron-300">
-              <bdi>{row.comment}</bdi>
-            </p>
-          )}
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={t(locale, "chainIdentity.profile.removeNamed", {
-              value: row.value,
-            })}
-            onClick={() => remove(row.key)}
-          >
-            {t(locale, "chainIdentity.profile.remove")}
-          </Button>
-        </div>
-      ))}
-      <div className="tw-grid tw-gap-3 sm:tw-grid-cols-2">
-        <label className={CHAIN_LABEL_CLASS}>
-          {t(locale, "chainIdentity.profile.type")}
-          <select
-            className={CHAIN_INPUT_CLASS}
-            value={group}
-            onChange={(e) => setGroup(e.target.value)}
-          >
-            {Object.entries(groups).map(([id, label]) => (
-              <option key={id} value={id}>
-                {t(locale, label)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={CHAIN_LABEL_CLASS}>
-          {t(locale, "chainIdentity.profile.value")}
-          <input
-            className={CHAIN_INPUT_CLASS}
-            autoComplete="off"
-            maxLength={512}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-          />
-        </label>
+    <div role="group" aria-labelledby={titleId} className={ROW}>
+      <div>
+        <h3 id={titleId} className={SUBTITLE}>
+          {t(locale, "chainIdentity.profile.statements")}
+        </h3>
+        <p className={`${HELP} tw-mt-1.5`}>
+          {t(locale, "chainIdentity.profile.statementHelp")}
+        </p>
       </div>
-      <label className={CHAIN_LABEL_CLASS}>
-        {t(locale, "chainIdentity.profile.comment")}
-        <input
-          className={CHAIN_INPUT_CLASS}
-          autoComplete="off"
-          maxLength={512}
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-        />
-      </label>
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={!value.trim()}
-        onClick={insert}
-      >
-        {t(locale, "chainIdentity.profile.add")}
-      </Button>
-    </fieldset>
+      <div className="tw-min-w-0">
+        {rows.length > 0 && (
+          <ul className="tw-m-0 tw-mb-5 tw-list-none tw-p-0">
+            {rows.map((row) => (
+              <li
+                key={row.key}
+                className="tw-flex tw-items-center tw-justify-between tw-gap-4 tw-border-0 tw-border-b tw-border-solid tw-border-white/[0.06] tw-py-3 first:tw-pt-0"
+              >
+                <div className="tw-min-w-0 tw-text-sm tw-leading-5 [overflow-wrap:anywhere]">
+                  <strong className="tw-block tw-text-meta tw-font-medium tw-text-iron-400">
+                    {row.label}
+                  </strong>
+                  <p className="tw-m-0 tw-mt-0.5 tw-whitespace-pre-wrap tw-font-medium tw-text-iron-100">
+                    <bdi>{row.value}</bdi>
+                  </p>
+                  {row.comment && (
+                    <p className="tw-m-0 tw-mt-0.5 tw-whitespace-pre-wrap tw-text-meta tw-text-iron-400">
+                      <bdi>{row.comment}</bdi>
+                    </p>
+                  )}
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="-tw-mr-3"
+                  aria-label={t(locale, "chainIdentity.profile.removeNamed", {
+                    value: row.value,
+                  })}
+                  onClick={() => remove(row.key)}
+                >
+                  {t(locale, "chainIdentity.profile.remove")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="tw-grid tw-content-start tw-items-end tw-gap-x-3 tw-gap-y-5 @lg/own:tw-grid-cols-[10rem_minmax(0,1fr)] @5xl/own:tw-grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)_auto]">
+          <label className="tw-min-w-0">
+            <span className={LABEL}>
+              {t(locale, "chainIdentity.profile.type")}
+            </span>
+            <select
+              className={SELECT}
+              value={group}
+              onChange={(e) => setGroup(e.target.value)}
+            >
+              {Object.entries(groups).map(([id, label]) => (
+                <option key={id} value={id}>
+                  {t(locale, label)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="tw-min-w-0">
+            <span className={LABEL}>
+              {t(locale, "chainIdentity.profile.value")}
+            </span>
+            <input
+              className={INPUT}
+              autoComplete="off"
+              maxLength={512}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+            />
+          </label>
+          <label className="tw-min-w-0 @lg/own:tw-col-span-2 @5xl/own:tw-col-span-1">
+            <span className={LABEL}>
+              {t(locale, "chainIdentity.profile.comment")}
+            </span>
+            <input
+              className={INPUT}
+              autoComplete="off"
+              maxLength={512}
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+            />
+          </label>
+          <div className="tw-flex tw-min-w-0 tw-items-center @lg/own:tw-col-span-2 @5xl/own:tw-col-span-1 @5xl/own:tw-h-11 [&>button]:tw-whitespace-normal">
+            <Button
+              className="tw-max-w-full"
+              variant="secondary"
+              size="sm"
+              disabled={!value.trim()}
+              onClick={insert}
+            >
+              {t(locale, "chainIdentity.profile.add")}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }

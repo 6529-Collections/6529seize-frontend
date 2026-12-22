@@ -2094,9 +2094,16 @@ for (const width of WIDTHS) {
             .soft(main.getByText(READ_ERROR_LINE), "the line stays")
             .toBeVisible();
         } else if (stay.onChain) {
-          await expect(
-            page.getByRole("main").locator('[id="chain-identity-handle"]')
-          ).toBeVisible({ timeout: 120_000 });
+          for (const id of [
+            "chain-identity-handle",
+            "chain-identity-profile",
+          ]) {
+            const panel = page.getByRole("main").locator(`#${id}`);
+            await expect(panel).toBeVisible({ timeout: 120_000 });
+            await expect(
+              panel.getByRole("button", { name: "Close", exact: true })
+            ).toHaveCount(0);
+          }
         } else {
           await expect(
             page.getByRole("heading", { name: "Create your identity" })
@@ -2148,6 +2155,59 @@ for (const width of WIDTHS) {
         );
       });
     }
+
+    test("owner forms keep drafts across closing and switching", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      test.setTimeout(PAGE_TIMEOUT * 2);
+      await watch(page, baseURL, {});
+      await hideNextDevOverlay(context);
+      await seedSession(context, north.primary);
+      await page.goto(`/${north.handle}`, { timeout: PAGE_TIMEOUT });
+      await settleIdentityPage(page);
+      const tools = page.locator("[data-own-identity-tools]");
+      const detailsButton = tools.getByRole("button", {
+        name: "Edit your details",
+      });
+      const handleButton = tools.getByRole("button", {
+        name: "Change your handle",
+      });
+      const details = tools.locator("#chain-identity-profile");
+      const handle = tools.locator("#chain-identity-handle");
+      const close = tools.getByRole("button", { name: "Close", exact: true });
+      await detailsButton.click();
+      const about = details.getByLabel("About", { exact: true });
+      await expect(about).toHaveValue(NORTH_BIO, { timeout: 60_000 });
+      await about.fill("Draft bio");
+      await close.press("Enter");
+      await expect(detailsButton).toBeFocused();
+      await expect(details).toBeHidden();
+      await detailsButton.press("Space");
+      await expect(about).toHaveValue("Draft bio");
+      await handleButton.click();
+      await expect(details).toBeHidden();
+      const input = handle.locator("#chain-identity-handle-input");
+      await input.fill("a!");
+      await expect(input).toHaveAttribute("aria-invalid", "true");
+      await close.click();
+      await expect(handleButton).toBeFocused();
+      await expect(handle).toBeHidden();
+      await detailsButton.click();
+      await expect(about).toHaveValue("Draft bio");
+      await page
+        .locator("[data-handle-links]:visible")
+        .first()
+        .getByRole("link", { name: "Change your handle" })
+        .click();
+      await expect(details).toBeHidden();
+      await expect(handle.getByRole("heading")).toBeFocused();
+      await expect(input).toHaveValue("a!");
+      await handleButton.click();
+      await expect(handle).toBeHidden();
+      await expect(tools.locator("#chain-identity-rating")).toBeVisible();
+    });
 
     for (const view of PAGES) {
       test(`identity page: ${view.name}`, async ({
