@@ -556,11 +556,14 @@ App PR CI:
 false` because CI dev servers always start cold.
 - When the critical-shell check is selected, it runs as five parallel jobs.
   One job runs both route-shell halves and `test:e2e:session-recovery-sandbox`.
-  The other four each start a fresh server for one shard of
-  `test:e2e:profile-following-sandbox` (`--shard=N/4`). Playwright divides
-  tests by count. The four shards currently cover desktop web, mobile web,
-  simulated iOS and simulated Android in that order. A shard can span projects
-  if the counts change.
+  The other four each run three consecutive shards of
+  `test:e2e:profile-following-sandbox` (`--shard=N/12`) on fresh servers.
+  Jobs run shards 1–3, 4–6, 7–9 and 10–12 respectively. Each job runs all
+  three shards and returns the first failure. Results and HTML reports go to
+  `test-results/playwright/profile-following/N` and
+  `playwright-report/profile-following/N`. Playwright divides tests by count.
+  The jobs currently cover desktop web, mobile web, simulated iOS and simulated
+  Android in that order. A job can span projects if the counts change.
 - Four parallel jobs run `test:e2e:native-competition-sandbox`. Each runs two
   consecutive shards of the main group (`--shard=N/8`) on separate fixture
   servers. The pairs are 1–2, 3–4, 5–6 and 7–8. Each job runs both shards
