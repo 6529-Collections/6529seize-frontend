@@ -323,7 +323,7 @@ jobs:
               label: "Playwright critical shell",
               runner: defaultRunner,
             });
-            // Bound each profile server's lifetime to roughly one project's tests.
+            // Each profile job runs three sequential shards on fresh servers.
             for (const shard of [1, 2, 3, 4]) {
               corePlaywrightLanes.push({ lane: "playwright-critical-shell-profile", label: `Critical shell profile pages shard ${shard}/4`, runner: defaultRunner, shard });
             }
@@ -702,8 +702,7 @@ jobs:
           --project=capacitor-ios-sim --project=capacitor-android-sim
           --grep="Network profile Back" --workers=1
 
-      # Each shard boots its own sandbox server; together they run every
-      # profile pages test once on all four projects.
+      # Restart the profile server before it accumulates a full project's routes.
       - name: Run own-profile Following browser regression pack
         if: matrix.lane == 'playwright-critical-shell-profile'
         env:
@@ -711,8 +710,19 @@ jobs:
           PLAYWRIGHT_HTML_REPORT_DIR: "playwright-report/profile-following"
           # Keep space for the browser and native compiler on profile pages.
           NODE_OPTIONS: "--max-old-space-size=4096"
-          PROFILE_FOLLOWING_SHARD: "${{ matrix.shard }}/4"
-        run: ./bin/6529 run test:e2e:profile-following-sandbox --shard="$PROFILE_FOLLOWING_SHARD"
+          PROFILE_FOLLOWING_JOB: "${{ matrix.shard }}"
+        run: |
+          last=$((3 * PROFILE_FOLLOWING_JOB))
+          first_failure=0
+          for shard in "$((last - 2))" "$((last - 1))" "$last"; do
+            PLAYWRIGHT_OUTPUT_DIR="$PLAYWRIGHT_OUTPUT_DIR/$shard" \
+            PLAYWRIGHT_HTML_REPORT_DIR="$PLAYWRIGHT_HTML_REPORT_DIR/$shard" \
+              ./bin/6529 run test:e2e:profile-following-sandbox --shard="$shard/12" || {
+                status=$?
+                if (( first_failure == 0 )); then first_failure=$status; fi
+              }
+          done
+          exit "$first_failure"
 
       - name: Run subscription status browser regression pack
         if: matrix.lane == 'playwright-subscription-status'

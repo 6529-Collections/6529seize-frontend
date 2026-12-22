@@ -410,12 +410,30 @@ it("shards the critical-shell profile pages pack beside the route-shell job", ()
     (item) => item.name === "Run own-profile Following browser regression pack"
   )!;
   expect(profile.if).toBe("matrix.lane == 'playwright-critical-shell-profile'");
-  expect(profile.run).toBe(
-    './bin/6529 run test:e2e:profile-following-sandbox --shard="$PROFILE_FOLLOWING_SHARD"'
-  );
-  expect(profile.env?.["PROFILE_FOLLOWING_SHARD"]).toBe(
-    "${{ matrix.shard }}/4"
-  );
+  expect(profile).not.toHaveProperty("continue-on-error");
+  expect(profile.env).toMatchObject({
+    PROFILE_FOLLOWING_JOB: "${{ matrix.shard }}",
+    PLAYWRIGHT_OUTPUT_DIR: "test-results/playwright/profile-following",
+    PLAYWRIGHT_HTML_REPORT_DIR: "playwright-report/profile-following",
+  });
+  expect(
+    profile.run
+      ?.trim()
+      .split("\n")
+      .map((line) => line.trim())
+  ).toEqual([
+    "last=$((3 * PROFILE_FOLLOWING_JOB))",
+    "first_failure=0",
+    'for shard in "$((last - 2))" "$((last - 1))" "$last"; do',
+    'PLAYWRIGHT_OUTPUT_DIR="$PLAYWRIGHT_OUTPUT_DIR/$shard" \\',
+    'PLAYWRIGHT_HTML_REPORT_DIR="$PLAYWRIGHT_HTML_REPORT_DIR/$shard" \\',
+    './bin/6529 run test:e2e:profile-following-sandbox --shard="$shard/12" || {',
+    "status=$?",
+    "if (( first_failure == 0 )); then first_failure=$status; fi",
+    "}",
+    "done",
+    'exit "$first_failure"',
+  ]);
   expect(profile.env?.["NODE_OPTIONS"]).toBe("--max-old-space-size=4096");
 });
 
