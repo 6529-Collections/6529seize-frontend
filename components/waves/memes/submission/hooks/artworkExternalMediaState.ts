@@ -1,3 +1,5 @@
+import type { MessageKey } from "@/i18n/messages/en-US.complete";
+import "@/i18n/namespaces/artwork-feedback";
 import { stripArweaveGatewayUrlPrefix } from "@/lib/media/arweave-gateways";
 import {
   parseDecentralizedMediaRef,
@@ -13,6 +15,13 @@ import {
   isInteractiveMediaContentIdentifier,
 } from "../constants/security";
 
+// A gateway can send its own diagnostic. Keep it separate from a local
+// message key so the reader can change languages without another request.
+export type LocalMediaError = {
+  readonly key: Extract<MessageKey, `artworkFeedback.media.${string}`>;
+};
+export type MediaError = LocalMediaError | string | null;
+
 export interface ExternalMediaState {
   input: string;
   sanitizedHash: string;
@@ -20,7 +29,7 @@ export interface ExternalMediaState {
   url: string;
   previewUrl: string;
   mimeType: InteractiveMediaMimeType;
-  error: string | null;
+  error: MediaError;
   status: "idle" | "pending" | "valid" | "invalid";
   isValid: boolean;
 }
@@ -91,25 +100,27 @@ const isSafeRelativeGatewayPath = (path: string): boolean => {
 interface ExternalMediaHashValidation {
   readonly sanitizedHash: string;
   readonly hasHash: boolean;
-  readonly error: string | null;
+  readonly error: MediaError;
 }
 
-const getSubpathError = (provider: InteractiveMediaProvider): string => {
+const getSubpathError = (
+  provider: InteractiveMediaProvider
+): LocalMediaError => {
   if (provider === "ipfs") {
-    return "IPFS embeds must reference the root CID without subpaths.";
+    return { key: "artworkFeedback.media.ipfsRoot" };
   }
 
-  return "Arweave embeds must reference the transaction ID without subpaths.";
+  return { key: "artworkFeedback.media.arweaveRoot" };
 };
 
 const getInvalidIdentifierError = (
   provider: InteractiveMediaProvider
-): string => {
+): LocalMediaError => {
   if (provider === "ipfs") {
-    return "Enter a valid IPFS CID (CIDv0 or CIDv1).";
+    return { key: "artworkFeedback.media.ipfsId" };
   }
 
-  return "Enter a valid Arweave transaction ID.";
+  return { key: "artworkFeedback.media.arweaveId" };
 };
 
 const buildExternalMediaHashValidation = (
@@ -128,7 +139,7 @@ const buildExternalMediaHashValidation = (
     return {
       sanitizedHash,
       hasHash,
-      error: "Enter a valid hash or CID.",
+      error: { key: "artworkFeedback.media.invalid" },
     };
   }
 
@@ -136,7 +147,7 @@ const buildExternalMediaHashValidation = (
     return {
       sanitizedHash,
       hasHash,
-      error: "Hashes cannot contain whitespace.",
+      error: { key: "artworkFeedback.media.space" },
     };
   }
 
@@ -144,7 +155,7 @@ const buildExternalMediaHashValidation = (
     return {
       sanitizedHash,
       hasHash,
-      error: "Only relative paths under the gateway origin are allowed.",
+      error: { key: "artworkFeedback.media.origin" },
     };
   }
 
@@ -153,7 +164,7 @@ const buildExternalMediaHashValidation = (
     return {
       sanitizedHash: hashWithoutQuery,
       hasHash,
-      error: "Remove query strings or fragments from the hash.",
+      error: { key: "artworkFeedback.media.query" },
     };
   }
 
@@ -169,7 +180,7 @@ const buildExternalMediaHashValidation = (
     return {
       sanitizedHash,
       hasHash,
-      error: "Remove path traversal segments from the hash.",
+      error: { key: "artworkFeedback.media.path" },
     };
   }
 
@@ -186,7 +197,7 @@ const buildExternalMediaHashValidation = (
 
 const getExternalMediaStatus = (
   hasHash: boolean,
-  error: string | null
+  error: MediaError
 ): ExternalMediaState["status"] => {
   if (!hasHash) {
     return "idle";
@@ -203,7 +214,7 @@ const buildExternalMediaUrls = (
   provider: InteractiveMediaProvider,
   sanitizedHash: string,
   status: ExternalMediaState["status"],
-  error: string | null
+  error: MediaError
 ): Pick<ExternalMediaState, "previewUrl" | "url"> => {
   if (status === "idle" || error) {
     return { previewUrl: "", url: "" };

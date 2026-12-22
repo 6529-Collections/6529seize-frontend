@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/artwork-feedback";
 
 import Button from "@/components/utils/button/Button";
 import SecondaryButton from "@/components/utils/button/SecondaryButton";
@@ -172,12 +173,13 @@ const AdditionalInfoStep: FC<AdditionalInfoStepProps> = ({
     // Only show error if user has typed something invalid
     // Empty fields are handled by submit button being disabled
     if (!address) return undefined;
-    if (!validateStrictAddress(address)) return "Invalid contract address";
+    if (!validateStrictAddress(address))
+      return t(locale, "artworkFeedback.contract");
     return undefined;
   };
 
   const getTokenIdsError = (tokenIds: string) => {
-    return validateTokenIdFormat(tokenIds) ?? undefined;
+    return validateTokenIdFormat(tokenIds, locale) ?? undefined;
   };
 
   const isFormValid = () => {
