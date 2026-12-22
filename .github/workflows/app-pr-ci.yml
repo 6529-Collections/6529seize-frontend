@@ -499,6 +499,7 @@ jobs:
         if: matrix.lane == 'playwright-smoke'
         env:
           NEXT_DEV_DIST_DIR: ".next-playwright-smoke"
+          NODE_OPTIONS: "--max-old-space-size=4096"
           PLAYWRIGHT_READONLY: "1"
         # Each invocation retires its dev server before compiling the next group.
         run: |
