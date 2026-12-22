@@ -1,3 +1,5 @@
+import "@/i18n/namespaces/wave-stream-controls";
+
 // Supported MIME types when creators embed hosted interactive experiences.
 export const ALLOWED_INTERACTIVE_MEDIA_MIME_TYPES = [
   {
