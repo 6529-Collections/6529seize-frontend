@@ -33123,8 +33123,8 @@ paths:
       security: []
       description: >-
         xTDH is disabled and the global xTDH stats are no longer served. Every
-        request is refused with 423 and code XTDH_DISABLED. An identity's own
-        xTDH stats are still served by GET /xtdh/stats/{identity}.
+        request is refused with 423 and code XTDH_DISABLED. The xTDH stats of
+        one identity are still served by GET /xtdh/stats/{identity}.
       responses:
         "423":
           description: xTDH is disabled (code XTDH_DISABLED).
