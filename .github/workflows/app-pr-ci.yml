@@ -502,7 +502,15 @@ jobs:
         env:
           NEXT_DEV_DIST_DIR: ".next-playwright-smoke"
           PLAYWRIGHT_READONLY: "1"
-        run: ./bin/6529 run test:e2e:smoke
+        # Each invocation retires its dev server before compiling the next group.
+        run: |
+          failed=0
+          for shard in 1 2 3 4; do
+            export PLAYWRIGHT_OUTPUT_DIR="test-results/playwright/smoke-$shard"
+            export PLAYWRIGHT_HTML_REPORT_DIR="playwright-report/smoke-$shard"
+            ./bin/6529 run test:e2e:smoke --shard="$shard/4" || failed=1
+          done
+          exit "$failed"
 
       - name: Run composer mention, image validation, send focus, and reply thread browser checks
         if: matrix.lane == 'playwright-smoke' && needs.plan.outputs.composer_browser_required == 'true'

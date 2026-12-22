@@ -7,6 +7,8 @@ import {
   waitForRouteReady,
 } from "../testHelpers";
 
+test.use({ devRoutes: ["/about"] });
+
 test.describe("About Pages @smoke @medium @large", () => {
   test("Desktop version text aligns with the title-strip controls", async ({
     page,

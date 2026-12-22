@@ -13,6 +13,8 @@ import {
   loadingTestArtwork,
 } from "./homeDropFixtures";
 
+test.use({ devRoutes: ["/"] });
+
 test("homepage waits for initial settings and recovers from failed mint status @smoke @medium @large", async ({
   page,
 }) => {

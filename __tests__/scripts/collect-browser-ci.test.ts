@@ -243,6 +243,30 @@ it("selects every core browser lane when their shared workflow changes", () => {
     ],
   });
 });
+it("runs every smoke shard with a separate report and retains any failure", () => {
+  const job = workflow.jobs["core-playwright-checks"]!;
+  const step = job.steps.find(
+    (item) => item.name === "Run small Playwright smoke pack"
+  )!;
+  expect(step.if).toBe("matrix.lane == 'playwright-smoke'");
+  expect(step.env?.["PLAYWRIGHT_READONLY"]).toBe("1");
+  expect(step).not.toHaveProperty("continue-on-error");
+  expect(
+    step.run
+      ?.trim()
+      .split("\n")
+      .map((line) => line.trim())
+  ).toEqual([
+    "failed=0",
+    "for shard in 1 2 3 4; do",
+    'export PLAYWRIGHT_OUTPUT_DIR="test-results/playwright/smoke-$shard"',
+    'export PLAYWRIGHT_HTML_REPORT_DIR="playwright-report/smoke-$shard"',
+    './bin/6529 run test:e2e:smoke --shard="$shard/4" || failed=1',
+    "done",
+    'exit "$failed"',
+  ]);
+});
+
 it("runs the isolated Collect and market specs on both supported browser viewports", () => {
   const job = workflow.jobs["core-playwright-checks"]!;
   const step = job.steps.find(

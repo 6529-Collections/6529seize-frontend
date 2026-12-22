@@ -32,6 +32,8 @@ import {
   loadingTestArtwork,
 } from "./homeDropFixtures";
 
+test.use({ devRoutes: ["/"] });
+
 test("homepage fixture isolates only the artwork document, not other frames @smoke @medium @large", async ({
   page,
 }) => {
@@ -2953,7 +2955,10 @@ test.describe("header share accessibility (ja-JP)", () => {
     const home = header.getByRole("link", { name: "6529Seize", exact: true });
     for (const width of [320, 390]) {
       await test.step(`Mobile header at ${width}px with 200% text`, async () => {
-        await page.setViewportSize({ width, height: width === 320 ? 640 : 844 });
+        await page.setViewportSize({
+          width,
+          height: width === 320 ? 640 : 844,
+        });
         await page.evaluate(async () => {
           document.documentElement.style.fontSize = "200%";
           await document.fonts.ready;
