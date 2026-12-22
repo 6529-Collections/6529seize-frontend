@@ -490,45 +490,36 @@ async function waitForLazyImageFrame(page: Page) {
   );
 }
 
-async function settleImages(page: Page, selector: string) {
+async function settleImages(
+  page: Page,
+  selector: string,
+  navigationName?: string
+) {
   const images = page.locator(selector);
   const expected = new Map<string, { count: number; label: string }>();
   let stableSince = Date.now();
-  // Track the media identity, not its position: a failed managed image can be
-  // replaced by an alert, shifting every subsequent img in the document.
-  const snapshot = () =>
-    images.evaluateAll((elements) => {
-      const counts = new Map<string, number>();
-      return elements.map((element) => {
-        const image = element as HTMLImageElement;
-        const key = `${image.alt} (${image.getAttribute("src") ?? ""})`;
-        const occurrence = (counts.get(key) ?? 0) + 1;
-        counts.set(key, occurrence);
-        return {
-          key,
-          // Keep the full source only as an internal identity. Assertion text
-          // uses alternative text; sanitized URLs are in Browser media state.
-          label: image.alt || "Unnamed image",
-          occurrence,
-          loaded: image.complete && image.naturalWidth > 0,
-          failed: image.complete && image.naturalWidth === 0,
-        };
+  let geometryIssues: string[] = [];
+
+  // A verified blob can replace a placeholder between any two samples.
+  // Retain each occurrence even if a later render removes or reorders it.
+  const remember = (
+    inventory: ReturnType<typeof sampleMuseumImages>["inventory"]
+  ) => {
+    for (const image of inventory) {
+      if (image.occurrence <= (expected.get(image.key)?.count ?? 0)) continue;
+      expected.set(image.key, {
+        count: image.occurrence,
+        label: image.label,
       });
-    });
+      stableSince = Date.now();
+    }
+  };
 
   await expect
     .poll(
       async () => {
-        const inventory = await snapshot();
-        for (const image of inventory) {
-          if (image.occurrence <= (expected.get(image.key)?.count ?? 0))
-            continue;
-          expected.set(image.key, {
-            count: image.occurrence,
-            label: image.label,
-          });
-          stableSince = Date.now();
-        }
+        const { inventory } = await images.evaluateAll(sampleMuseumImages);
+        remember(inventory);
         // Keep the next unresolved lazy image in view until the browser finishes
         // it. A two-frame visit followed by scrolling to the bottom can leave
         // native lazy loading (or a newly selected responsive source) deferred.
@@ -550,7 +541,17 @@ async function settleImages(page: Page, selector: string) {
           }, pending);
           await waitForLazyImageFrame(page);
         }
-        const current = await snapshot();
+        const readyToMeasure =
+          navigationName === undefined || Date.now() - stableSince >= 500;
+        const { inventory: current, issues } =
+          readyToMeasure && navigationName !== undefined
+            ? await page.evaluate(sampleMuseumImages, {
+                selector,
+                navigationName,
+              })
+            : await images.evaluateAll(sampleMuseumImages);
+        remember(current);
+        geometryIssues = issues;
         const problems: string[] = [];
         for (const [key, { count, label }] of expected) {
           const matches = current.filter((image) => image.key === key);
@@ -562,7 +563,7 @@ async function settleImages(page: Page, selector: string) {
               problems.push(`Image still loading: ${label}`);
           }
         }
-        if (Date.now() - stableSince < 500)
+        if (!readyToMeasure || Date.now() - stableSince < 500)
           problems.push("Media inventory is still settling");
         return problems;
       },
@@ -622,6 +623,7 @@ async function settleImages(page: Page, selector: string) {
         { cause: error }
       );
     });
+  return geometryIssues;
 }
 
 export async function expectNoUnresolvedMuseumMedia(
@@ -679,76 +681,107 @@ export async function expectNoUnresolvedMuseumMedia(
  * width check alone would not see content lost at the right edge.
  */
 export async function expectMuseumGeometryAcceptance(page: Page) {
-  await settleImages(page, "main img");
+  const issues = await settleImages(page, "main img", MUSEUM_NAVIGATION_NAME);
   await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
-  const issues = await page.evaluate((navigationName) => {
-    const navigation = [...document.querySelectorAll("nav")].find(
-      (element) => element.getAttribute("aria-label") === navigationName
-    );
-    const root = navigation?.closest(".tailwind-scope") ?? document.body;
-    const viewportWidth = document.documentElement.clientWidth;
-    const visible = (element: Element) => {
-      const style = getComputedStyle(element);
-      const rect = element.getBoundingClientRect();
-      return (
-        style.display !== "none" &&
-        style.visibility !== "hidden" &&
-        rect.width > 1 &&
-        rect.height > 1
-      );
-    };
-    const insideScroller = (element: Element) => {
-      for (
-        let ancestor = element.parentElement;
-        ancestor !== null && ancestor !== root;
-        ancestor = ancestor.parentElement
-      ) {
-        const overflowX = getComputedStyle(ancestor).overflowX;
-        if (overflowX === "auto" || overflowX === "scroll") return true;
-      }
-      return false;
-    };
-    // A closed disclosure's content is not shown, but Chromium still lays
-    // it out inside the summary's box; only the summary is on screen.
-    const insideClosedDetails = (element: Element) => {
-      const details = element.parentElement?.closest("details:not([open])");
-      if (details === null || details === undefined) return false;
-      const summary = details.querySelector(":scope > summary");
-      return summary === null || !summary.contains(element);
-    };
-    const allIssues: string[] = [];
-
-    for (const element of root.querySelectorAll("*")) {
-      if (!visible(element) || insideScroller(element)) continue;
-      if (insideClosedDetails(element)) continue;
-      if (element.closest("dialog, [role=dialog]") !== null) continue;
-      const rect = element.getBoundingClientRect();
-      if (rect.left < -1 || rect.right > viewportWidth + 1) {
-        allIssues.push(
-          `cut off at the viewport edge: ${element.tagName.toLowerCase()} ${Math.round(rect.left)}..${Math.round(rect.right)}`
-        );
-      }
-    }
-
-    for (const image of root.querySelectorAll("img")) {
-      if (!visible(image) || !(image instanceof HTMLImageElement)) continue;
-      if (!image.complete || image.naturalWidth === 0) {
-        allIssues.push(`unresolved image: ${image.alt || "Unnamed image"}`);
-      }
-      const frame = image.closest("figure, [class*='tw-overflow-hidden']");
-      if (frame === null) continue;
-      const imageRect = image.getBoundingClientRect();
-      const frameRect = frame.getBoundingClientRect();
-      if (
-        imageRect.left < frameRect.left - 1 ||
-        imageRect.right > frameRect.right + 1 ||
-        imageRect.top < frameRect.top - 1 ||
-        imageRect.bottom > frameRect.bottom + 1
-      ) {
-        allIssues.push(`image overflows its frame: ${image.alt}`);
-      }
-    }
-    return [...new Set(allIssues)];
-  }, MUSEUM_NAVIGATION_NAME);
   expect(issues, issues.join("\n")).toEqual([]);
+}
+
+// Playwright can resolve a locator before its callback runs. Query the live
+// collection inside the geometry sample so both checks see the same elements.
+function sampleMuseumImages(
+  input: Element[] | { selector: string; navigationName: string }
+) {
+  const elements = Array.isArray(input)
+    ? input
+    : [...document.querySelectorAll(input.selector)];
+  const counts = new Map<string, number>();
+  const inventory = elements.map((element) => {
+    const image = element as HTMLImageElement;
+    const key = `${image.alt} (${image.getAttribute("src") ?? ""})`;
+    const occurrence = (counts.get(key) ?? 0) + 1;
+    counts.set(key, occurrence);
+    return {
+      key,
+      // Keep the full source only as an internal identity. Assertion text
+      // uses alternative text; sanitized URLs are in Browser media state.
+      label: image.alt || "Unnamed image",
+      occurrence,
+      loaded: image.complete && image.naturalWidth > 0,
+      failed: image.complete && image.naturalWidth === 0,
+    };
+  });
+  const allIssues: string[] = [];
+  if (Array.isArray(input) || inventory.some((image) => !image.loaded)) {
+    return { inventory, issues: allIssues };
+  }
+
+  const navigation = [...document.querySelectorAll("nav")].find(
+    (element) => element.getAttribute("aria-label") === input.navigationName
+  );
+  const root = navigation?.closest(".tailwind-scope") ?? document.body;
+  const viewportWidth = document.documentElement.clientWidth;
+  if (document.documentElement.scrollWidth > viewportWidth + 1) {
+    allIssues.push("The document overflows the viewport horizontally");
+  }
+  const visible = (element: Element) => {
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    return (
+      style.display !== "none" &&
+      style.visibility !== "hidden" &&
+      rect.width > 1 &&
+      rect.height > 1
+    );
+  };
+  const insideScroller = (element: Element) => {
+    for (
+      let ancestor = element.parentElement;
+      ancestor !== null && ancestor !== root;
+      ancestor = ancestor.parentElement
+    ) {
+      const overflowX = getComputedStyle(ancestor).overflowX;
+      if (overflowX === "auto" || overflowX === "scroll") return true;
+    }
+    return false;
+  };
+  // A closed disclosure's content is not shown, but Chromium still lays
+  // it out inside the summary's box; only the summary is on screen.
+  const insideClosedDetails = (element: Element) => {
+    const details = element.parentElement?.closest("details:not([open])");
+    if (details === null || details === undefined) return false;
+    const summary = details.querySelector(":scope > summary");
+    return summary === null || !summary.contains(element);
+  };
+
+  for (const element of root.querySelectorAll("*")) {
+    if (!visible(element) || insideScroller(element)) continue;
+    if (insideClosedDetails(element)) continue;
+    if (element.closest("dialog, [role=dialog]") !== null) continue;
+    const rect = element.getBoundingClientRect();
+    if (rect.left < -1 || rect.right > viewportWidth + 1) {
+      allIssues.push(
+        `cut off at the viewport edge: ${element.tagName.toLowerCase()} ${Math.round(rect.left)}..${Math.round(rect.right)}`
+      );
+    }
+  }
+
+  for (const image of root.querySelectorAll("img")) {
+    if (!visible(image) || !(image instanceof HTMLImageElement)) continue;
+    if (!image.complete || image.naturalWidth === 0) {
+      allIssues.push(`unresolved image: ${image.alt || "Unnamed image"}`);
+    }
+    const frame = image.closest("figure, [class*='tw-overflow-hidden']");
+    if (frame === null) continue;
+    const imageRect = image.getBoundingClientRect();
+    const frameRect = frame.getBoundingClientRect();
+    if (
+      imageRect.left < frameRect.left - 1 ||
+      imageRect.right > frameRect.right + 1 ||
+      imageRect.top < frameRect.top - 1 ||
+      imageRect.bottom > frameRect.bottom + 1
+    ) {
+      allIssues.push(`image overflows its frame: ${image.alt}`);
+    }
+  }
+  return { inventory, issues: [...new Set(allIssues)] };
 }
