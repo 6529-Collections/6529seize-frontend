@@ -86,6 +86,7 @@ import { WAVE_COMPOSITION_MESSAGES } from "@/i18n/namespaces/wave-composition";
 import { WAVE_CREATION_SETTINGS_MESSAGES } from "@/i18n/namespaces/wave-creation-settings";
 import { WAVE_DISCOVERY_SCORE_MESSAGES } from "@/i18n/namespaces/wave-discovery-score";
 import { WAVE_DROP_CONTROLS_MESSAGES } from "@/i18n/namespaces/wave-drop-controls";
+import { WAVE_INTERACTIONS_MESSAGES } from "@/i18n/namespaces/wave-interactions";
 import { WAVE_LINK_PREVIEWS_MESSAGES } from "@/i18n/namespaces/wave-link-previews";
 import { WAVE_RESULTS_PANEL_MESSAGES } from "@/i18n/namespaces/wave-results-panel";
 import { WAVE_STREAM_CONTROLS_MESSAGES } from "@/i18n/namespaces/wave-stream-controls";
@@ -193,6 +194,7 @@ export const EN_US_MESSAGES = {
   ...WAVE_CREATION_SETTINGS_MESSAGES,
   ...WAVE_DISCOVERY_SCORE_MESSAGES,
   ...WAVE_DROP_CONTROLS_MESSAGES,
+  ...WAVE_INTERACTIONS_MESSAGES,
   ...WAVE_LINK_PREVIEWS_MESSAGES,
   ...WAVE_RESULTS_PANEL_MESSAGES,
   ...WAVE_STREAM_CONTROLS_MESSAGES,

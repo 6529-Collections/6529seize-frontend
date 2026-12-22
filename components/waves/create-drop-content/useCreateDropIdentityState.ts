@@ -16,8 +16,10 @@ import {
 import type { IdentityPickerPlacement } from "../dropComposer.types";
 import { normalizeIdentityValue } from "./content-helpers";
 import type { ConnectedProfile, ScopedValueState } from "./types";
-
-const SELECT_OTHER_IDENTITY_ERROR = "Select someone else to nominate.";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-composition";
+import "@/i18n/namespaces/wave-interactions";
 
 export const useCreateDropIdentityState = ({
   wave,
@@ -38,6 +40,7 @@ export const useCreateDropIdentityState = ({
   readonly identityPickerPlacement: IdentityPickerPlacement;
   readonly handleDropModeChange: (newIsDropMode: boolean) => void;
 }) => {
+  const locale = useBrowserLocale();
   const [selectedIdentityState, setSelectedIdentityState] =
     useState<ScopedValueState<SelectableIdentityOption | null> | null>(null);
   const [hasAttemptedIdentitySubmitState, setHasAttemptedIdentitySubmitState] =
@@ -46,8 +49,9 @@ export const useCreateDropIdentityState = ({
     useState<ScopedValueState<boolean> | null>(null);
   const [identityPickerAutoOpenState, setIdentityPickerAutoOpenState] =
     useState<ScopedValueState<boolean> | null>(null);
-  const [identityPickerErrorMessageState, setIdentityPickerErrorMessageState] =
-    useState<ScopedValueState<string | null> | null>(null);
+  const [selfNominationErrorScope, setSelfNominationErrorScope] = useState<
+    string | null
+  >(null);
 
   const isIdentitySubmissionExperience =
     submissionExperience === WaveSubmissionExperience.IDENTITY;
@@ -90,9 +94,8 @@ export const useCreateDropIdentityState = ({
       ? identityPickerAutoOpenState.value
       : true;
   const identityPickerErrorMessage =
-    identityPickerErrorMessageState?.scopeKey ===
-    identitySubmissionSessionScopeKey
-      ? identityPickerErrorMessageState.value
+    selfNominationErrorScope === identitySubmissionSessionScopeKey
+      ? t(locale, "competitions.nominateOther")
       : null;
   const isIdentityPickerOpen =
     isIdentityPickerAllowed &&
@@ -112,11 +115,11 @@ export const useCreateDropIdentityState = ({
     ) {
       return viewerSelectableIdentity
         ? null
-        : "We couldn't determine your identity for this submission.";
+        : t(locale, "waveComposition.submissionIdentityUndetermined");
     }
 
     if (!selectedIdentity) {
-      return "Select an identity to nominate.";
+      return t(locale, "waves.interactions.identity.required");
     }
 
     if (
@@ -125,7 +128,7 @@ export const useCreateDropIdentityState = ({
       normalizeIdentityValue(selectedIdentity) ===
         normalizeIdentityValue(viewerSelectableIdentity)
     ) {
-      return SELECT_OTHER_IDENTITY_ERROR;
+      return t(locale, "competitions.nominateOther");
     }
 
     return null;
@@ -133,6 +136,7 @@ export const useCreateDropIdentityState = ({
     identitySubmissionMode,
     isDropMode,
     isIdentitySubmissionExperience,
+    locale,
     selectedIdentity,
     viewerSelectableIdentity,
   ]);
@@ -147,10 +151,7 @@ export const useCreateDropIdentityState = ({
         ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted.OnlyMyself);
 
   const openIdentityPicker = useCallback(() => {
-    setIdentityPickerErrorMessageState({
-      scopeKey: identitySubmissionSessionScopeKey,
-      value: null,
-    });
+    setSelfNominationErrorScope(null);
     setIdentityPickerAutoOpenState({
       scopeKey: identitySubmissionSessionScopeKey,
       value: false,
@@ -174,10 +175,7 @@ export const useCreateDropIdentityState = ({
       scopeKey: identitySubmissionSessionScopeKey,
       value: false,
     });
-    setIdentityPickerErrorMessageState({
-      scopeKey: identitySubmissionSessionScopeKey,
-      value: null,
-    });
+    setSelfNominationErrorScope(null);
     if (!selectedIdentitySelection) {
       handleDropModeChange(false);
     }
@@ -197,10 +195,7 @@ export const useCreateDropIdentityState = ({
       scopeKey: identitySubmissionSessionScopeKey,
       value: false,
     });
-    setIdentityPickerErrorMessageState({
-      scopeKey: identitySubmissionSessionScopeKey,
-      value: null,
-    });
+    setSelfNominationErrorScope(null);
     handleDropModeChange(false);
   }, [handleDropModeChange, identitySubmissionSessionScopeKey]);
 
@@ -212,10 +207,7 @@ export const useCreateDropIdentityState = ({
         normalizeIdentityValue(selection.value) ===
           normalizeIdentityValue(viewerSelectableIdentity)
       ) {
-        setIdentityPickerErrorMessageState({
-          scopeKey: identitySubmissionSessionScopeKey,
-          value: SELECT_OTHER_IDENTITY_ERROR,
-        });
+        setSelfNominationErrorScope(identitySubmissionSessionScopeKey);
         return;
       }
 
@@ -231,10 +223,7 @@ export const useCreateDropIdentityState = ({
         scopeKey: identitySubmissionSessionScopeKey,
         value: false,
       });
-      setIdentityPickerErrorMessageState({
-        scopeKey: identitySubmissionSessionScopeKey,
-        value: null,
-      });
+      setSelfNominationErrorScope(null);
       setIdentityPickerOpenState({
         scopeKey: identitySubmissionSessionScopeKey,
         value: false,
@@ -265,7 +254,7 @@ export const useCreateDropIdentityState = ({
     setSelectedIdentityState(null);
     setHasAttemptedIdentitySubmitState(null);
     setIdentityPickerOpenState(null);
-    setIdentityPickerErrorMessageState(null);
+    setSelfNominationErrorScope(null);
   }, []);
 
   const shouldShowIdentitySubmissionControls =
