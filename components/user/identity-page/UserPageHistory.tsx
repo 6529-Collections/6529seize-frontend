@@ -13,15 +13,17 @@ export default function UserPageHistory({
   readonly initialActivityLogParams: ActivityLogParams;
 }) {
   return (
-    <div className="tw-space-y-6" data-identity-tab="history">
+    <div className="tw-space-y-8 md:tw-space-y-10" data-identity-tab="history">
       <IdentityHistory profile={profile} />
       <div className="tw-hidden lg:tw-block">
         <UserPageCombinedActivityLog
+          headingClassName="tw-m-0 tw-text-lg tw-font-semibold tw-leading-7 tw-tracking-tight tw-text-iron-100"
           initialActivityLogParams={initialActivityLogParams}
         />
       </div>
       <div className="lg:tw-hidden">
         <UserPageCombinedActivityLog
+          headingClassName="tw-m-0 tw-text-lg tw-font-semibold tw-leading-7 tw-tracking-tight tw-text-iron-100"
           initialActivityLogParams={initialActivityLogParams}
           layout="mobile"
         />

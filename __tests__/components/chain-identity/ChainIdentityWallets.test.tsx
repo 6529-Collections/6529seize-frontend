@@ -807,11 +807,25 @@ describe("under the identity control rule", () => {
       expect(address).toHaveClass("tw-whitespace-nowrap");
       expect(address).not.toHaveClass("tw-break-all");
     }
-    expect(rows[0]).not.toHaveTextContent("This wallet");
-    expect(rows[0]).not.toHaveTextContent("Long-standing");
-    // Leave stays on this wallet's own line.
+    expect(rows[0]!.querySelector("[data-wallet-tag]")).toBeNull();
+    const leave = within(rows[0]!).getByRole("button", {
+      name: "Leave this identity",
+    });
+    const hint = "This wallet can leave by signing for itself.";
+    expect(within(rows[0]!).getByText(hint)).toBeInTheDocument();
+    expect(leave).toHaveAccessibleDescription(hint);
+    expect(screen.getByText("Both wallets sign.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Wallet address")).toHaveAccessibleDescription(
+      /Add only a wallet you control:.*This wallet signs first\./
+    );
+    const steps = within(
+      screen.getByText("This wallet signs first.").closest("ol")!
+    );
     expect(
-      within(rows[0]!).getByRole("button", { name: "Leave this identity" })
+      steps.getByRole("link", { name: "your identity on the 6529 Network" })
+    ).toHaveAttribute("href", "/network/identity");
+    expect(
+      screen.getByText("Add only a wallet you control:")
     ).toBeInTheDocument();
   });
 

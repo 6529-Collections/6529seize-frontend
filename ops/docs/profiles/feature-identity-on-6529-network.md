@@ -30,10 +30,16 @@ that, the page says when changes open.
 - **Wallets** (`/{handle}/wallets`). Check balances, get $fake6529 for fees,
   add a wallet, review join requests or leave the identity.
   **Wallet Checker** appears beside the tab heading when a wallet is available.
+  If your connected wallet belongs to a consolidation on this profile,
+  **Safe Collecting** appears beside **Wallet Checker**. In the app, use
+  **Back** in the header to return from either page.
   Under **Each wallet**, open a row to copy the full address or its ENS name.
   On narrow layouts, open the row to reach its explorer links.
-- **Control** (`/{handle}/control`). Manage this browser's key and follow
-  the link to delegations.
+- **Control** (`/{handle}/control`). Check whether the identity has merged.
+  On your own profile, check signing rules and devices, manage the key under
+  **Sign on this browser** and open the Delegation Center under **Delegations**.
+  **Groups** and your identity's **Recovery contacts** appear last, marked
+  **Coming**. Visitors see only the merge status and **Groups**.
 - **Validators** (`/{handle}/validators`). See the validators this identity
   runs, their awards and the daily records the network can show.
 - **History** (`/{handle}/history`). See transactions for the identity and

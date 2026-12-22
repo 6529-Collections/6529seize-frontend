@@ -1,6 +1,7 @@
 import CircleLoader from "@/components/distribution-plan-tool/common/CircleLoader";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-identity-statements";
 import type { MouseEvent } from "react";
 
 export default function UserPageIdentityStatementsConsolidatedAddressesItemPrimary({
