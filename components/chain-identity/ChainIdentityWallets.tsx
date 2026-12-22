@@ -356,6 +356,9 @@ export default function ChainIdentityWallets({
     });
   };
 
+  const addBlockClass = compact
+    ? "tw-mt-3 tw-rounded-xl tw-bg-iron-950 tw-p-4 sm:tw-p-5"
+    : "tw-mt-5 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-4";
   const showSteps = compact && addReads === "in" && addBodyKey !== null;
   const underRules = addBodyKey === "chainIdentity.wallets.addBodyUnderRules";
   const wait =
@@ -482,15 +485,7 @@ export default function ChainIdentityWallets({
         />
       )}
 
-      <div
-        className={
-          addBlockEmpty
-            ? undefined
-            : compact
-              ? "tw-mt-3 tw-rounded-xl tw-bg-iron-950 tw-p-4 sm:tw-p-5"
-              : "tw-mt-5 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-4"
-        }
-      >
+      <div className={addBlockEmpty ? undefined : addBlockClass}>
         {!addBlockEmpty && (
           <h3
             className={

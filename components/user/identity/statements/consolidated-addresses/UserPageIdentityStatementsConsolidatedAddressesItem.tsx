@@ -507,7 +507,7 @@ export default function UserPageIdentityStatementsConsolidatedAddressesItem({
                 </span>
                 {isPrimary && primaryControl}
               </span>
-              {(ensName || badge) && (
+              {(ensName !== null || Boolean(badge)) && (
                 <span className="tw-block tw-overflow-hidden">
                   <span className="-tw-ms-[15px] tw-flex tw-flex-wrap tw-gap-y-0.5 tw-text-xs tw-text-iron-400">
                     {ensName && (
