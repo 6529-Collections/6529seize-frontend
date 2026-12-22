@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import { t, tRich } from "@/i18n/messages";
-import "@/i18n/namespaces/chain-identity";
+import "@/i18n/namespaces/identity-signing";
 import { joinWindow } from "./walletGates";
 
 const EMPHASIS = "tw-font-medium tw-text-iron-100";

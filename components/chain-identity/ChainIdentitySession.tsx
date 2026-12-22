@@ -12,7 +12,7 @@ import { OP_VOTE_SET } from "@/lib/chain-identity/identityOps";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { formatDate } from "@/i18n/format";
 import { t } from "@/i18n/messages";
-import "@/i18n/namespaces/chain-identity";
+import "@/i18n/namespaces/identity-signing";
 import { draftOperation } from "@/lib/chain-identity/operation";
 import { moneyRulesOf } from "@/lib/chain-identity/feePayer";
 import {

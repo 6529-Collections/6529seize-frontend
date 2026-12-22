@@ -21,6 +21,7 @@ import { E2EE_BACKUP_SETUP_MESSAGES } from "@/i18n/namespaces/e2ee-backup-setup"
 import { EMMA_MESSAGES } from "@/i18n/namespaces/emma";
 import { ENS_ADDRESS_INPUT_MESSAGES } from "@/i18n/namespaces/ens-address-input";
 import { ENTRY_EDIT_MESSAGES } from "@/i18n/namespaces/entry-edit";
+import { IDENTITY_SIGNING_MESSAGES } from "@/i18n/namespaces/identity-signing";
 import { IDENTITY_PAGE_MESSAGES } from "@/i18n/namespaces/identity-page";
 import { LATEST_DROP_MESSAGES } from "@/i18n/namespaces/latest-drop";
 import { MUSEUM_MESSAGES } from "@/i18n/namespaces/museum";
@@ -112,6 +113,7 @@ export const EN_US_MESSAGES = {
   ...ENS_ADDRESS_INPUT_MESSAGES,
   ...ENTRY_EDIT_MESSAGES,
   ...IDENTITY_PAGE_MESSAGES,
+  ...IDENTITY_SIGNING_MESSAGES,
   ...LATEST_DROP_MESSAGES,
   ...MUSEUM_MESSAGES,
   ...MUSEUM_CATALOGUE_MESSAGES,

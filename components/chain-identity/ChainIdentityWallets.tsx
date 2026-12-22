@@ -11,6 +11,7 @@ import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
+import "@/i18n/namespaces/identity-signing";
 import { isSenior, joinStart } from "@/lib/chain-identity/controlChanges";
 import { chainGateway, type ChainIdentity } from "@/lib/chain-identity/gateway";
 import { identityRemove } from "@/lib/chain-identity/identityOps";
