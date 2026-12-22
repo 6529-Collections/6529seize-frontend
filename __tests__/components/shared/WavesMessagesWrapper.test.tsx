@@ -82,14 +82,14 @@ jest.mock("@/hooks/useCreateModalState", () => ({
   __esModule: true,
   default: () => ({
     close: jest.fn(),
-    isWaveModalOpen: false,
+    isWaveModalOpen: mockSearchParams.get("create") === "wave",
   }),
 }));
 
 jest.mock("@/hooks/useClosingDropId", () => ({
-  useClosingDropId: () => ({
+  useClosingDropId: (dropId?: string) => ({
     beginClosingDrop: jest.fn(),
-    effectiveDropId: mockEffectiveDropId,
+    effectiveDropId: mockEffectiveDropId ?? dropId,
   }),
 }));
 
@@ -217,6 +217,38 @@ describe("WavesMessagesWrapper", () => {
     );
     expect(mockChildMounted).not.toHaveBeenCalled();
   });
+
+  it.each(["S", "LG"])(
+    "keeps one Messages inbox mounted under Create Wave and drop links (%s)",
+    (breakpoint) => {
+      mockBreakpoint = breakpoint;
+      mockPathname = "/messages";
+      const inbox = () => (
+        <WavesMessagesWrapper defaultPath="/messages" showLeftSidebar={false}>
+          <MainContentProbe />
+        </WavesMessagesWrapper>
+      );
+      mockSearchParams.set("create", "wave");
+      const { rerender } = render(inbox());
+      const list = screen.getByTestId("main-content");
+      expect(screen.queryByTestId("left-sidebar")).not.toBeInTheDocument();
+      expect(screen.getByTestId("create-wave-modal")).toBeInTheDocument();
+
+      mockSearchParams = new URLSearchParams("drop=drop-1");
+      mockUseQuery.mockReturnValue({ data: { id: "drop-1" }, error: null });
+      rerender(inbox());
+      expect(screen.queryByTestId("create-wave-modal")).not.toBeInTheDocument();
+      expect(screen.getByTestId("drop-overlay")).toBeInTheDocument();
+      expect(list.parentElement).toHaveAttribute("inert");
+
+      mockSearchParams.delete("drop");
+      rerender(inbox());
+      expect(screen.queryByTestId("drop-overlay")).not.toBeInTheDocument();
+      expect(screen.getByTestId("main-content")).toBe(list);
+      expect(list.parentElement).not.toHaveAttribute("inert");
+      expect(screen.queryByTestId("left-sidebar")).not.toBeInTheDocument();
+    }
+  );
 
   it("mounts encrypted chat routes as main content on small screens", () => {
     mockBreakpoint = "S";

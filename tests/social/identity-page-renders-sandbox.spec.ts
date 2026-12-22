@@ -546,6 +546,60 @@ function writeIndex(line: string) {
   fs.appendFileSync(path.join(RENDER_DIR, "INDEX.txt"), `${line}\n`);
 }
 
+async function monitorProfilePage(
+  page: Page,
+  gateway: GatewayState | undefined
+) {
+  const consoleErrors: string[] = [];
+  const outsideHosts = new Set<string>();
+  // With the gateway, or only its control read, down, its failed
+  // reads are the state shown; the chain answers a read that finds
+  // nothing with a 404.
+  const isExpected = (text: string) =>
+    isSandboxNoise(text) ||
+    /^gateway: .*status of 404/.test(text) ||
+    (gateway === "down" && /status of 503/.test(text)) ||
+    (gateway === "control-down" && /^gateway: .*status of 503/.test(text));
+  page.on("console", (message) => {
+    if (message.type() === "error") {
+      const fromGateway = message.location().url.startsWith(fixture.gateway);
+      consoleErrors.push(
+        `${fromGateway ? "gateway: " : ""}${message.text().slice(0, 1500)}`
+      );
+    }
+  });
+  page.on("pageerror", (error) => {
+    consoleErrors.push(
+      `page error: ${error.message.replaceAll("\n", " ").slice(0, 3000)}`
+    );
+  });
+  await page.route("**/*", async (route) => {
+    const host = new URL(route.request().url()).hostname;
+    if (LOCAL_HOSTS.has(host)) {
+      await route.fallback();
+      return;
+    }
+    outsideHosts.add(host);
+    await route.abort("blockedbyclient");
+  });
+
+  function checkPage() {
+    expect
+      .soft(
+        consoleErrors.filter((error) => !isExpected(error)),
+        "console errors"
+      )
+      .toEqual([]);
+    expect
+      .soft(
+        [...outsideHosts].filter((host) => !WALLET_LIBRARY_HOSTS.has(host)),
+        "requests to outside hosts other than the wallet library's"
+      )
+      .toEqual([]);
+  }
+  return { consoleErrors, outsideHosts, isExpected, checkPage };
+}
+
 for (const width of WIDTHS) {
   test.describe(`at ${width.name}`, () => {
     test.use({
@@ -562,43 +616,10 @@ for (const width of WIDTHS) {
         baseURL,
       }) => {
         test.setTimeout(30 * 60_000);
-        const consoleErrors: string[] = [];
-        const outsideHosts = new Set<string>();
+        const { consoleErrors, outsideHosts, isExpected, checkPage } =
+          await monitorProfilePage(page, scenario.gateway);
         const unknownGatewayPaths: string[] = [];
         const tabFailures: string[] = [];
-        // With the gateway, or only its control read, down, its failed
-        // reads are the state shown; the chain answers a read that finds
-        // nothing with a 404.
-        const isExpected = (text: string) =>
-          isSandboxNoise(text) ||
-          /^gateway: .*status of 404/.test(text) ||
-          (scenario.gateway === "down" && /status of 503/.test(text)) ||
-          (scenario.gateway === "control-down" &&
-            /^gateway: .*status of 503/.test(text));
-        page.on("console", (message) => {
-          if (message.type() === "error") {
-            const fromGateway = message
-              .location()
-              .url.startsWith(fixture.gateway);
-            consoleErrors.push(
-              `${fromGateway ? "gateway: " : ""}${message.text().slice(0, 1500)}`
-            );
-          }
-        });
-        page.on("pageerror", (error) => {
-          consoleErrors.push(
-            `page error: ${error.message.replaceAll("\n", " ").slice(0, 3000)}`
-          );
-        });
-        await page.route("**/*", async (route) => {
-          const host = new URL(route.request().url()).hostname;
-          if (LOCAL_HOSTS.has(host)) {
-            await route.fallback();
-            return;
-          }
-          outsideHosts.add(host);
-          await route.abort("blockedbyclient");
-        });
         await routeIdentityPageApi(page, baseURL);
         await routeIdentityPageGateway(
           page,
@@ -621,10 +642,12 @@ for (const width of WIDTHS) {
           scenario.name === "northlight-signed-out" ||
           scenario.name === "northlight-own"
         ) {
-          const stats = page.getByRole("main").locator("[data-profile-stats]");
-          const items = stats.locator(
-            '[data-tdh-day], [data-raters], button[aria-label*="followers" i]'
-          );
+          const items = page
+            .getByRole("main")
+            .locator("[data-profile-stats]")
+            .locator(
+              '[data-tdh-day], [data-raters], button[aria-label*="followers" i]'
+            );
           await expect(items).toHaveCount(4);
           const boxes = await items.evaluateAll((cells) =>
             cells.map((cell) => {
@@ -702,10 +725,15 @@ for (const width of WIDTHS) {
         }
         if (scenario.name === "northlight-own") {
           const main = page.getByRole("main");
-          const details = main.locator("[data-header-details]");
-          const website = details.locator("a[data-header-website]");
+          const details = page
+            .getByRole("main")
+            .locator("[data-header-details]");
+          const website = page
+            .getByRole("main")
+            .locator("[data-header-details]")
+            .locator("a[data-header-website]");
           await expect(website).toBeVisible();
-          const scale = main.locator("[data-profile-level]");
+          const scale = page.getByRole("main").locator("[data-profile-level]");
           await expect(scale).toHaveCSS(
             "border-top-width",
             width.mobile ? "1px" : "0px"
@@ -716,8 +744,8 @@ for (const width of WIDTHS) {
             width.mobile ? stackedSize : "24px"
           );
           const [name, bio, row, level] = await Promise.all([
-            main.locator("#profile-heading").boundingBox(),
-            main.locator("#profile-about").boundingBox(),
+            page.getByRole("main").locator("#profile-heading").boundingBox(),
+            page.getByRole("main").locator("#profile-about").boundingBox(),
             details.boundingBox(),
             scale.boundingBox(),
           ]);
@@ -729,8 +757,16 @@ for (const width of WIDTHS) {
           if (width.viewport.width >= 768) {
             const [site, links, history] = await Promise.all([
               website.boundingBox(),
-              details.locator("[data-network-links]").boundingBox(),
-              details.locator("summary").boundingBox(),
+              page
+                .getByRole("main")
+                .locator("[data-header-details]")
+                .locator("[data-network-links]")
+                .boundingBox(),
+              page
+                .getByRole("main")
+                .locator("[data-header-details]")
+                .locator("summary")
+                .boundingBox(),
             ]);
             expect(links!.x).toBeGreaterThanOrEqual(site!.x + site!.width);
             expect(history!.x).toBeGreaterThanOrEqual(links!.x + links!.width);
@@ -751,7 +787,10 @@ for (const width of WIDTHS) {
           );
           const [status, avatar] = await Promise.all([
             coverage.boundingBox(),
-            page.locator("[data-profile-avatar]").boundingBox(),
+            page
+              .getByRole("main")
+              .locator("[data-profile-avatar]")
+              .boundingBox(),
           ]);
           expect(status!.x).toBeGreaterThan(avatar!.x + avatar!.width);
           expect(status!.y).toBeLessThan(avatar!.y + avatar!.height);
@@ -807,7 +846,9 @@ for (const width of WIDTHS) {
             await coverage.blur();
             await expect(tooltip).toBeHidden();
           }
-          const needsYou = main.locator("[data-identity-needs-you]");
+          const needsYou = page
+            .getByRole("main")
+            .locator("[data-identity-needs-you]");
           await expect(needsYou).toBeVisible({ timeout: 30_000 });
           await scale.getByRole("button", { name: "Compare levels" }).click();
           const comparison = main.getByRole("group", {
@@ -824,15 +865,19 @@ for (const width of WIDTHS) {
           await page.keyboard.press("Escape");
           await expect(comparison).toBeHidden();
 
-          if (width.mobile) await coverage.locator("svg").tap();
-          else await coverage.click();
+          if (width.mobile) {
+            await main
+              .getByRole("link", { name: "Subscriptions Covered", exact: true })
+              .locator("svg")
+              .tap();
+          } else await coverage.click();
           await expect(page).toHaveURL(
             /\/northlight\/subscriptions#profile-subscriptions-overview$/,
             { timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS }
           );
-          const overviewTitle = main.locator(
-            "#profile-subscriptions-overview-title"
-          );
+          const overviewTitle = page
+            .getByRole("main")
+            .locator("#profile-subscriptions-overview-title");
           await expect(overviewTitle).toBeInViewport();
           await expect(tooltip).toBeHidden();
 
@@ -958,6 +1003,14 @@ for (const width of WIDTHS) {
                   await expect(
                     page.getByRole("main").locator("[data-wallet-shortcuts]")
                   ).toHaveCount(scenario.own && SWITCHES_ON ? 1 : 0);
+                  if (!scenario.own) {
+                    await expect(
+                      page.getByRole("textbox", {
+                        name: "Wallet address",
+                        exact: true,
+                      })
+                    ).toHaveCount(0);
+                  }
                   // Each identity has one wallet that runs validators.
                   if (readsChain) {
                     await expect(
@@ -1132,18 +1185,7 @@ for (const width of WIDTHS) {
           }
         }
         expect.soft(tabFailures, "tabs that failed").toEqual([]);
-        expect
-          .soft(
-            consoleErrors.filter((error) => !isExpected(error)),
-            "console errors"
-          )
-          .toEqual([]);
-        expect
-          .soft(
-            [...outsideHosts].filter((host) => !WALLET_LIBRARY_HOSTS.has(host)),
-            "requests to outside hosts other than the wallet library's"
-          )
-          .toEqual([]);
+        checkPage();
       });
     }
 
@@ -1153,11 +1195,7 @@ for (const width of WIDTHS) {
       baseURL,
     }) => {
       test.setTimeout(240_000);
-      await page.route("**/*", async (route) => {
-        if (LOCAL_HOSTS.has(new URL(route.request().url()).hostname))
-          await route.fallback();
-        else await route.abort("blockedbyclient");
-      });
+      const { checkPage } = await monitorProfilePage(page, "fixture");
       await routeIdentityPageApi(page, baseURL);
       await routeIdentityPageGateway(page, [], "fixture");
       await hideNextDevOverlay(context);
@@ -1371,6 +1409,7 @@ for (const width of WIDTHS) {
       await expect(comparison).toBeHidden();
       await expect(compare).toBeFocused();
       await expect(scale.getByText(insight)).toBeHidden();
+      checkPage();
     });
 
     test("sixteen wallets and a long identity name stay inside the header", async ({
@@ -1750,11 +1789,14 @@ test.describe("at 320", () => {
       });
       await expect(finalStep).toHaveAttribute("aria-pressed", "true");
       await expectNoHorizontalOverflow(page);
-      await expect(finalStep.locator("bdi")).toHaveCount(1);
-      for (const cell of [
-        finalStep.locator("bdi"),
-        explorer.locator("strong bdi"),
-      ]) {
+      const finalCost = explorer
+        .getByRole("button", { name: /Level 601 to 602/ })
+        .locator("bdi");
+      await expect(finalCost).toHaveCount(1);
+      const finalThreshold = page
+        .getByRole("group", { name: "Compare levels" })
+        .locator("strong bdi");
+      for (const cell of [finalCost, finalThreshold]) {
         expect(
           await cell.evaluate((node) => node.getBoundingClientRect().height)
         ).toBeLessThan(24);

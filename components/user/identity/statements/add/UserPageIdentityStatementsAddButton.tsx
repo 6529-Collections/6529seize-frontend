@@ -8,6 +8,7 @@ import type { ButtonSize } from "@/components/utils/button/buttonStyles";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-identity-statements";
 
 export default function UserPageIdentityStatementsAddButton({
   profile,

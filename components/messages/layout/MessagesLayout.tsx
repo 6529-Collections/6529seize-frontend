@@ -1,9 +1,9 @@
 "use client";
 
-import StreamRouteLoadingShell from "@/components/brain/my-stream/layout/StreamRouteLoadingShell";
+import { useParams, useSelectedLayoutSegments } from "next/navigation";
 import MessagesRouteLoading from "../MessagesRouteLoading";
 import type { ReactNode } from "react";
-import { useMemo } from "react";
+import { createContext, useContext, useMemo } from "react";
 import UserSetUpProfileCta from "../../user/utils/set-up-profile/UserSetUpProfileCta";
 import MessagesDesktop from "../MessagesDesktop";
 import { createNativeOnlyBranch } from "@/components/layout/createNativeOnlyBranch";
@@ -20,13 +20,29 @@ const MessagesMobile = createNativeOnlyBranch(
   () => import("../MessagesMobile"),
   {
     name: "messages shell",
-    loading: () => <MessagesRouteLoading />,
+    loading: () => <MessagesRouteLoading native />,
     webBranch: MessagesDesktop,
   }
 );
 
+const MessagesContentReadyContext = createContext(false);
+
+export function MessagesPrivateContent({
+  children,
+}: {
+  readonly children: ReactNode;
+}) {
+  return useContext(MessagesContentReadyContext) ? children : null;
+}
+
 // Main layout content that uses the Layout context
-function MessagesLayoutContent({ children }: { readonly children: ReactNode }) {
+function MessagesLayoutContent({
+  children,
+  allowLegacyWaveRedirect = false,
+}: {
+  readonly children: ReactNode;
+  readonly allowLegacyWaveRedirect?: boolean;
+}) {
   const { contentState, connectedProfile } = useAuthenticatedContent({
     waitForAuth: true,
   });
@@ -92,12 +108,7 @@ function MessagesLayoutContent({ children }: { readonly children: ReactNode }) {
       );
     }
 
-    return (
-      <StreamRouteLoadingShell
-        ariaLabel={t(locale, "webSidebar.account.loading")}
-        variant="messages"
-      />
-    );
+    return <MessagesRouteLoading native={isApp} />;
   }, [
     contentState,
     connectPrompt,
@@ -107,17 +118,25 @@ function MessagesLayoutContent({ children }: { readonly children: ReactNode }) {
     locale,
   ]);
 
+  const ready = contentState === "ready";
   return (
-    <div className="tailwind-scope tw-flex tw-flex-col tw-bg-black">
-      {content}
-      {contentState === "ready" && !isApp && connectedProfile && (
-        <CreateDirectMessageModal
-          isOpen={isDirectMessageModalOpen}
-          onClose={close}
-          profile={connectedProfile}
-        />
-      )}
-    </div>
+    <MessagesContentReadyContext.Provider value={ready}>
+      <div className="tailwind-scope tw-flex tw-flex-col tw-bg-black">
+        {content}
+        {ready && !isApp && connectedProfile && (
+          <CreateDirectMessageModal
+            isOpen={isDirectMessageModalOpen}
+            onClose={close}
+            profile={connectedProfile}
+          />
+        )}
+        {/* Only confirmed sign-outs need this slot; loading goes directly to
+            the authenticated shell. The wave page gates its own DM content. */}
+        {contentState === "not-authenticated" &&
+          allowLegacyWaveRedirect &&
+          children}
+      </div>
+    </MessagesContentReadyContext.Provider>
   );
 }
 
@@ -127,4 +146,21 @@ export default function MessagesLayout({
   readonly children: ReactNode;
 }) {
   return <MessagesLayoutContent>{children}</MessagesLayoutContent>;
+}
+
+export function MessagesRouteShell({
+  children,
+}: {
+  readonly children: ReactNode;
+}) {
+  const { wave } = useParams<{ wave?: string }>();
+  const segments = useSelectedLayoutSegments();
+  // Only the direct [wave] leaf owns the pre-auth redirect, not subroutes.
+  const allowLegacyWaveRedirect =
+    wave !== undefined && Array.isArray(segments) && segments.length === 1;
+  return (
+    <MessagesLayoutContent allowLegacyWaveRedirect={allowLegacyWaveRedirect}>
+      {children}
+    </MessagesLayoutContent>
+  );
 }

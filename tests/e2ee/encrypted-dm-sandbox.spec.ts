@@ -22,12 +22,13 @@ import {
 } from "../support/e2ee/e2eeSandboxSession";
 import {
   closeChatInfo,
+  completeEnrollment,
   composer,
   conversationListRow,
   enroll,
   enrollButton,
   enrollmentHeading,
-  ENCRYPTED_ROUTE,
+  INBOX_ROUTE,
   expectEnrollmentCard,
   expectMessage,
   gotoPath,
@@ -41,7 +42,6 @@ import {
 } from "../support/e2ee/e2eeUi";
 import {
   e2eeExactMessages,
-  e2eeMessage,
   NO_BACKUP_WARNING_APP,
 } from "../support/e2ee/e2eeCopy";
 
@@ -120,21 +120,21 @@ async function dragEncryptedMessage(
 }
 
 async function tapEncryptedBackAndExpectSlide(page: Page) {
-  const back = page.getByRole("link", { name: "Back to encrypted messages" });
+  const back = page.getByRole("link", { name: "Back to messages" });
   await expect(back).toHaveCount(1);
   await expect(
     page.getByRole("button", { name: /^(Back|Go back)$/u })
   ).toHaveCount(0);
   const retainedInbox = page
     .getByRole("main", { includeHidden: true })
-    .locator('xpath=ancestor::*[@data-phone-navigation-screen="encrypted"]');
+    .locator('xpath=ancestor::*[@data-phone-navigation-screen="messages"]');
   if (await retainedInbox.count()) {
     const underlay = await retainedInbox.elementHandle();
     if (!underlay) throw new Error("Missing retained encrypted inbox");
-    const frames = sampleNativeNavigation(page, ENCRYPTED_ROUTE, false);
+    const frames = sampleNativeNavigation(page, INBOX_ROUTE, false);
     await back.tap();
     expectNativeNavigation(await frames);
-    await expect(page).toHaveURL(new RegExp(`${ENCRYPTED_ROUTE}$`, "u"));
+    await expect(page).toHaveURL(new RegExp(`${INBOX_ROUTE}$`, "u"));
     expect(await underlay.evaluate((element) => element.isConnected)).toBe(
       true
     );
@@ -168,7 +168,7 @@ async function tapEncryptedBackAndExpectSlide(page: Page) {
     };
   });
   await back.tap();
-  await expect(page).toHaveURL(new RegExp(`${ENCRYPTED_ROUTE}$`, "u"));
+  await expect(page).toHaveURL(new RegExp(`${INBOX_ROUTE}$`, "u"));
   await expect(page.locator("html")).toHaveAttribute(
     "data-test-encrypted-back-slide",
     "ready"
@@ -230,7 +230,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     });
     await startChat(alice, ["carol"], { kind: "dm" });
     await page.bringToFront();
-    await gotoPath(page, ENCRYPTED_ROUTE);
+    await gotoPath(page, INBOX_ROUTE);
     const inbox = encryptedInbox(page);
     const links = inbox.getByRole("link");
     const bobLink = conversationListRow(page, "bob");
@@ -299,7 +299,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await expect
       .poll(() => source.evaluate((link) => link.getBoundingClientRect().width))
       .toBeCloseTo(restingWidth, 0);
-    await expect(page).toHaveURL(new RegExp(`${ENCRYPTED_ROUTE}$`, "u"));
+    await expect(page).toHaveURL(new RegExp(`${INBOX_ROUTE}$`, "u"));
     await page.reload();
     await expect(links).toHaveText(expected, {
       timeout: E2EE_UI_TIMEOUT_MS,
@@ -307,6 +307,59 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await inbox.screenshot({
       path: testInfo.outputPath("pinned-encrypted-chats.png"),
     });
+
+    if (mobile) return;
+    const pane = page.getByRole("region", { name: "Messages", exact: true });
+    const list = await inbox.elementHandle();
+    if (!list) throw new Error("Missing Messages inbox");
+    const fullWidth = await pane.evaluate((node) => node.clientWidth);
+    const nestedInbox = await page.evaluateHandle(() => {
+      const selector =
+        '[data-messages-detail] [data-messages-skeleton="inbox"], [data-messages-detail] [data-testid="stream-route-loading-shell"]';
+      let duplicate = false;
+      const observer = new MutationObserver(() => {
+        if (document.querySelector(selector)) duplicate = true;
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+      return () => {
+        observer.disconnect();
+        return duplicate;
+      };
+    });
+    expect(fullWidth).toBeGreaterThan(320);
+    await bobLink.click();
+    await expect(bobLink).toHaveAttribute("aria-current", "page");
+    await expect(pane).toHaveCSS("width", "320px");
+    await groupLink.click();
+    await expect(groupLink).toHaveAttribute("aria-current", "page");
+    await expect(inbox).toHaveCount(1);
+    await expect(groupLink).toBeInViewport();
+    expect(await nestedInbox.evaluate((finish) => finish())).toBe(false);
+    await nestedInbox.dispose();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/messages$/u);
+    await expect(pane).toHaveCSS("width", `${fullWidth}px`);
+    await groupLink.click();
+    await expect(groupLink).toHaveAttribute("aria-current", "page");
+    await groupLink.click();
+    await expect(page).toHaveURL(/\/messages$/u);
+    // Closing returns to the inbox entry, leaving the chat reachable by Forward.
+    await page.goForward();
+    await expect(groupLink).toHaveAttribute("aria-current", "page");
+    await page.goBack();
+    await expect(page).toHaveURL(/\/messages$/u);
+    await bobLink.click();
+    await expect(bobLink).toHaveAttribute("aria-current", "page");
+    await bobLink.press("Escape");
+    await expect(page).toHaveURL(/\/messages$/u);
+    expect(await list.evaluate((element) => element.isConnected)).toBe(true);
+    await list.dispose();
+
+    // Resizing desktop web does not install the touch-screen header.
+    await page.setViewportSize({ width: 700, height: 900 });
+    await expect(
+      pane.getByRole("button", { name: "New message" })
+    ).toBeVisible();
   });
 
   test("both participants can create and vote in encrypted DM polls", async ({
@@ -452,14 +505,6 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       route.fulfill({ status: 400, json: { error: "Fixture RPC unavailable" } })
     );
     await gotoPath(page, "/messages");
-    const setupEntry = page.getByRole("link", {
-      name: /^Encrypted messages\b/u,
-    });
-    await expect(setupEntry).toContainText(
-      e2eeMessage("e2ee.deviceStatus.enableEncryption"),
-      { timeout: E2EE_UI_TIMEOUT_MS }
-    );
-    await setupEntry.tap();
     const setup = page.getByRole("region", {
       name: e2eeExactMessages(
         "e2ee.deviceStatus.enableBoth",
@@ -535,8 +580,13 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       keyPackages.resolve();
 
       await expect(
-        page.getByText("Loading encrypted chats…", { exact: true })
+        page
+          .getByRole("region", { name: "Messages", exact: true })
+          .locator('[data-messages-scroll] [data-messages-skeleton="rows"]')
       ).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
+      await expect(
+        page.getByRole("status").filter({ hasText: "Loading encrypted chats…" })
+      ).toHaveClass(/tw-sr-only/);
       await expect(empty).toHaveCount(0);
       await page.screenshot({
         path: testInfo.outputPath("encrypted-inbox-loading.png"),
@@ -556,6 +606,11 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
         .getByRole("button", { name: "Try again", exact: true })
         .click();
       await expect(empty).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
+      await expect(
+        page
+          .getByRole("region", { name: "Messages", exact: true })
+          .getByRole("link", { name: "New message", exact: true })
+      ).toHaveAttribute("href", "/messages/new");
     } finally {
       keyPackages.resolve();
       firstInbox.resolve();
@@ -609,7 +664,41 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
           json: { error: "Fixture RPC unavailable" },
         })
       );
-      await enroll(phone, { app: true });
+      await expectEnrollmentCard(phone.page, { app: true });
+      const watchForEmptyInbox = await phone.page.evaluateHandle(() => {
+        const emptyHeading = "No encrypted chats yet";
+        const isEmptyHeading = (heading: Element | null) =>
+          heading?.textContent?.trim() === emptyHeading;
+        const matches = (node: Node) => {
+          const element = node instanceof Element ? node : node.parentElement;
+          return (
+            element !== null &&
+            (isEmptyHeading(element.closest("h1, h2")) ||
+              Array.from(element.querySelectorAll("h1, h2")).some(
+                isEmptyHeading
+              ))
+          );
+        };
+        let appeared = matches(document.body);
+        const record = (entries: MutationRecord[]) => {
+          appeared ||= entries.some(
+            ({ addedNodes, target }) =>
+              matches(target) || Array.from(addedNodes).some(matches)
+          );
+        };
+        const observer = new MutationObserver(record);
+        observer.observe(document.body, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+        });
+        return () => {
+          record(observer.takeRecords());
+          observer.disconnect();
+          return appeared;
+        };
+      });
+      await completeEnrollment(phone);
       const waiting = phone.page.getByRole("status").filter({
         hasText: "Waiting for encrypted chats to sync to this device…",
       });
@@ -617,9 +706,6 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
         name: "No encrypted chats yet",
         exact: true,
       });
-      await expect(waiting).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
-      await expect(empty).toHaveCount(0);
-
       const awaitingInvitation = phone.page.getByRole("heading", {
         name: "No encrypted chats available on this device yet",
         exact: true,
@@ -627,7 +713,11 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await expect(awaitingInvitation).toBeVisible({
         timeout: E2EE_UI_TIMEOUT_MS,
       });
-      await expect(waiting).toBeHidden();
+      expect(await watchForEmptyInbox.evaluate((finish) => finish())).toBe(
+        false
+      );
+      await watchForEmptyInbox.dispose();
+      await expect(waiting).toHaveCount(0);
       await expect(empty).toHaveCount(0);
       const retry = phone.page.getByRole("button", {
         name: "Try again",
@@ -636,7 +726,10 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await expect(retry).toHaveCount(0);
       await expect(
         phone.page.getByRole("link", { name: "Check device setup" })
-      ).toHaveAttribute("href", "/preferences?tab=security");
+      ).toHaveAttribute(
+        "href",
+        "/preferences?tab=security&from=encrypted-messages"
+      );
       const checked = phone.page.waitForResponse(
         (response) =>
           response.ok() &&
@@ -657,6 +750,13 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await alice.page.reload();
       await sendMessage(alice.page, "A message after the invitation");
       await expect(conversationListRow(phone.page, "bob")).toBeVisible({
+        timeout: E2EE_SYNC_TIMEOUT_MS,
+      });
+      const datedMessage = phone.page
+        .getByRole("list", { name: "Encrypted chats" })
+        .getByRole("listitem")
+        .filter({ hasText: "A message after the invitation" });
+      await expect(datedMessage.getByRole("time")).toBeVisible({
         timeout: E2EE_SYNC_TIMEOUT_MS,
       });
       await expect(waiting).toBeHidden();
@@ -800,7 +900,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
 
     const releaseBack = await dragEncryptedMessage(alice.page, body, 240);
     await releaseBack();
-    await expect(alice.page).toHaveURL(new RegExp(`${ENCRYPTED_ROUTE}$`, "u"));
+    await expect(alice.page).toHaveURL(new RegExp(`${INBOX_ROUTE}$`, "u"));
     const bobRow = conversationListRow(alice.page, "bob");
     await expect(bobRow).toBeVisible();
     await bobRow.click();
@@ -809,11 +909,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await expect(bobRow).toBeVisible();
     await tapEncryptedBackAndExpectSlide(bob.page);
     await expect(conversationListRow(bob.page, "alice")).toBeVisible();
-    const entryFrames = sampleNativeNavigation(
-      alice.page,
-      ENCRYPTED_ROUTE,
-      true
-    );
+    const entryFrames = sampleNativeNavigation(alice.page, INBOX_ROUTE, true);
     await bobRow.tap();
     expectNativeNavigation(await entryFrames, { encryptedEntry: true });
     await expectMessage(alice.page, incoming);
@@ -824,6 +920,10 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     );
     await expectMessage(bob.page, incoming);
     await gotoPath(alice.page, "/messages");
+    const device = await alice.context.newCDPSession(alice.page);
+    await device.send("Emulation.setSafeAreaInsetsOverride", {
+      insets: { bottom: 34, bottomMax: 34 },
+    });
     const nativeRow = alice.page
       .getByRole("list", { name: "Encrypted chats" })
       .getByRole("listitem")
@@ -849,7 +949,9 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       timeBox.y + timeBox.height / 2
     );
     await expectMessage(alice.page, incoming);
-    expectNativeNavigation(await inboxEntryFrames, { encryptedEntry: true });
+    const frames = await inboxEntryFrames;
+    expectNativeNavigation(frames, { encryptedEntry: true });
+    expect(frames.every((frame) => frame.inboxStable)).toBe(true);
     expect(
       await alice.page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth
@@ -866,6 +968,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     expectNativeNavigation(await inboxExitFrames);
     await expect(alice.page).toHaveURL(/\/messages$/u);
     await expect(nativeRow).toBeVisible();
+    await device.detach();
 
     const scan = await e2eeSandboxControls.plaintextScan(baseURL, [
       outgoing,
@@ -901,10 +1004,13 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       const title = "An unusually long encrypted group conversation name";
       await startChat(alice, ["bob"], { kind: "group", name: title });
       await gotoPath(page, "/messages");
-      await page.getByRole("link", { name: "All encrypted chats" }).tap();
-      const inboxTitle = page.getByRole("heading", {
-        level: 1,
-        name: "Encrypted messages",
+      await expect(
+        page.getByRole("link", { name: "All encrypted chats" })
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole("heading", { name: "Messages", exact: true, level: 1 })
+      ).toHaveCount(1);
+      const inboxTitle = page.getByText("End-to-end encrypted", {
         exact: true,
       });
       await expect(inboxTitle).toBeVisible();
@@ -917,7 +1023,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
           page
             .getByRole("complementary", { name: "Open in 6529 Mobile" })
             .locator("xpath=../header")
-        ).toBeHidden();
+        ).toBeVisible();
       }
       const devices = page.getByRole("link", {
         name: "Devices & security",
@@ -950,7 +1056,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await page.keyboard.press("Escape");
       await expect(items).toHaveCount(0);
       const backToInbox = page.getByRole("link", {
-        name: "Back to encrypted messages",
+        name: "Back to messages",
         exact: true,
       });
       await backToInbox.tap();
@@ -983,9 +1089,6 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await closeChatInfo(page);
       await backToInbox.tap();
       await expect(inboxTitle).toBeVisible();
-      await page
-        .getByRole("link", { name: "Direct messages", exact: true })
-        .tap();
       await expect(page).toHaveURL(/\/messages$/u);
     });
   }
@@ -1112,7 +1215,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await startChat(alice, ["bob"]);
     const chatUrl = alice.page.url();
     const back = alice.page.getByRole("link", {
-      name: "Back to encrypted messages",
+      name: "Back to messages",
     });
 
     for (const viewport of [
@@ -1122,7 +1225,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     ]) {
       await alice.page.setViewportSize(viewport);
       await expect(back).toBeVisible();
-      await expect(back).toHaveAttribute("href", ENCRYPTED_ROUTE);
+      await expect(back).toHaveAttribute("href", INBOX_ROUTE);
       expect(
         await alice.page.evaluate(
           () => document.documentElement.scrollWidth > innerWidth
@@ -1133,9 +1236,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
         fullPage: true,
       });
       await back.click();
-      await expect(alice.page).toHaveURL(
-        new RegExp(`${ENCRYPTED_ROUTE}$`, "u")
-      );
+      await expect(alice.page).toHaveURL(new RegExp(`${INBOX_ROUTE}$`, "u"));
       await openConversationFromList(alice.page, "bob");
       await expect(alice.page).toHaveURL(chatUrl);
     }
@@ -1143,12 +1244,26 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await bob.page.setViewportSize({ width: 1366, height: 1024 });
     await openConversationFromList(bob.page, "alice");
     const webBack = bob.page.getByRole("link", {
-      name: "Back to encrypted messages",
+      name: "Back to messages",
       includeHidden: true,
     });
-    await expect(webBack).toBeHidden();
+    await expect(webBack).toBeVisible();
     await bob.page.setViewportSize({ width: 834, height: 1194 });
     await expect(webBack).toBeVisible();
+    await webBack.click();
+    const row = encryptedInbox(bob.page).getByRole("link", { name: /alice/u });
+    await expect(row).toBeFocused();
+    await row.press("Enter");
+    await expect(webBack).toBeVisible();
+    const detail = bob.page.getByRole("region", {
+      name: "Encrypted messages",
+      exact: true,
+    });
+    await expect
+      .poll(() => detail.evaluate((pane) => pane.matches(":focus-within")))
+      .toBe(true);
+    await webBack.click();
+    await expect(row).toBeFocused();
   });
 
   test("recovers names after a rate-limited profile lookup across reloads", async ({
@@ -1486,7 +1601,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await sendMessage(alice.page, "Picture coming up.");
     await openConversationFromList(bob.page, "alice");
     await expectMessage(bob.page, "Picture coming up.");
-    await gotoPath(bob.page, ENCRYPTED_ROUTE);
+    await gotoPath(bob.page, INBOX_ROUTE);
     const bobRow = conversationListRow(bob.page, "alice");
     await expect(bobRow).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
     await expect(bobRow.getByText(/unread message/u)).toHaveCount(0);
@@ -1557,7 +1672,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
         filename === sentNames[0] ? sentNames[1] : undefined
       );
     }
-    await gotoPath(bob.page, ENCRYPTED_ROUTE);
+    await gotoPath(bob.page, INBOX_ROUTE);
     await expect(conversationListRow(bob.page, "alice")).toBeVisible({
       timeout: E2EE_UI_TIMEOUT_MS,
     });
@@ -1598,12 +1713,11 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await sendMessage(alice.page, "An earlier encrypted message");
     await openConversationFromList(bob.page, "alice");
     await expectMessage(bob.page, "An earlier encrypted message");
-    await gotoPath(alice.page, ENCRYPTED_ROUTE);
+    await gotoPath(alice.page, INBOX_ROUTE);
     const row = conversationListRow(alice.page, "bob");
     const pinName = { name: "Pin bob to top", exact: true };
     const inboxRow = alice.page
       .getByRole("list", { name: "Encrypted chats" })
-      .last()
       .getByRole("listitem")
       .filter({ has: alice.page.getByRole("button", pinName) });
     const pin = inboxRow.getByRole("button", pinName);
@@ -1621,7 +1735,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     }
     await expect(pin).toHaveAttribute("aria-pressed", "true");
     await expectPinBeforeTimestamp(inboxRow);
-    await expect(alice.page).toHaveURL(new RegExp(`${ENCRYPTED_ROUTE}$`, "u"));
+    await expect(alice.page).toHaveURL(new RegExp(`${INBOX_ROUTE}$`, "u"));
     await row.click();
     await expect(alice.page).toHaveURL(oldUrl);
     const settings = await openChatInfo(alice.page);
@@ -1647,7 +1761,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     });
     const freshUrl = alice.page.url();
     await sendMessage(alice.page, "A fresh encrypted message");
-    await gotoPath(alice.page, ENCRYPTED_ROUTE);
+    await gotoPath(alice.page, INBOX_ROUTE);
     await expect(row).toHaveCount(1);
     await expect(row.getByText("Pinned", { exact: true })).toHaveCount(1);
     if (mobile) {
@@ -1661,7 +1775,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await expect(pin).toHaveCSS("opacity", "1");
     }
     await expect(pin).toHaveAttribute("aria-pressed", "false");
-    await expect(alice.page).toHaveURL(new RegExp(`${ENCRYPTED_ROUTE}$`, "u"));
+    await expect(alice.page).toHaveURL(new RegExp(`${INBOX_ROUTE}$`, "u"));
     await row.click();
     await expect(alice.page).toHaveURL(freshUrl);
     const history = alice.page.getByRole("combobox", {

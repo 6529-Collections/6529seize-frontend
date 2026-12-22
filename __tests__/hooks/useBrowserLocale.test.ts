@@ -58,6 +58,10 @@ describe("useBrowserLocale", () => {
     { languages: ["bad_tag", "fr-Cyrl", "de-AT"], expected: "de-DE" },
     { languages: ["en-GB-u-nu-latn"], expected: "en-GB" },
     { languages: ["en-AU", "de-DE"], expected: "en-US" },
+    { languages: ["sr-RS", "fr-FR"], expected: "sr-Cyrl-RS" },
+    { languages: ["sr-Latn-RS", "nl-BE"], expected: "nl-NL" },
+    { languages: ["sw-TZ", "de-DE"], expected: "sw-KE" },
+    { languages: ["hy", "de-DE"], expected: "hy-AM" },
   ])(
     "matches browser preference order in $languages",
     ({ languages, expected }) => {

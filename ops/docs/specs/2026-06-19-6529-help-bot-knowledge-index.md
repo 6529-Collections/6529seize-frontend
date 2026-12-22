@@ -43,9 +43,13 @@ includes pin button states, the pin limit, eligibility for top-level wave pins,
 and the thread-header pin control. In Pinned, press and hold the wave name, then
 drag it up or down to reorder.
 
-The encrypted chats record explains how to drag pinned chats in the inbox
-or sidebar, including touch and keyboard gestures. It covers the position of
-new pins, encrypted sync to trusted devices, and encrypted backup.
+The encrypted chats record points to the inbox at `/messages` and explains
+where old `/messages/encrypted` links lead. It covers links that open Create
+Wave or a drop over the desktop inbox, the list beside an open chat and how
+Back returns to the list on phones. It distinguishes loading placeholders,
+device invitations, an empty inbox and retry actions. It also describes
+how to reorder pinned chats with a mouse, touch or keyboard, where new pins
+appear, how pins sync to trusted devices and what encrypted backup saves.
 
 The `waves.discovery` record covers plain-text description previews, retained
 media, visible Worth Checking Out edges and minimum artwork tint, full-height Active
@@ -114,6 +118,8 @@ notification filters remain effective.
 The `profiles.network-identity` record maps owner actions to the Identity,
 Wallets and Control tabs. It explains when `/network/identity` redirects to
 those tabs and when it stays open to create or join an identity.
+It explains which wallet to use for profile uploads, when to leave a proxy
+account and how to attach an uploaded image to the identity.
 It separates the public History tab's network transactions from the Activity
 Log and explains that past rating changes can differ from current REP.
 It covers read-only Network identities before the site profile is available,
@@ -401,7 +407,12 @@ precedes the first unfunded drop when no funded-through point exists. There are
 no repeated Unfunded tags or duplicate Top up links. This does not change saved
 selection or funding logic. Owners retain emerald switches, quantity pickers and
 mint-day locks. Visitors see non-interactive Subscribed or Not subscribed and
-plain selected / eligible quantities without dropdown arrows or chip backgrounds.
+plain quantities without dropdown arrows or chip backgrounds. The record distinguishes
+saved requests from eligibility and explains the final mint day's preview of
+next season. Automatic updates apply only to open cards. Cards 1–3 use previous-season
+sets, and card 4 onward uses current-season sets. The record also explains
+when card 4 shows an estimate, where to find the assigned mint-day quantity
+and how to retry a failed refresh without changing a saved request.
 
 Minting Today uses the existing matching-token-and-contract artwork, a blue
 label and a pulsing dot; reduced motion keeps the dot static. Missing or failed

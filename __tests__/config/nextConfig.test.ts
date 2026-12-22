@@ -18,22 +18,27 @@ describe("shared Next config", () => {
     });
   });
 
-  it("permanently redirects the former encrypted devices page to Devices & security where encrypted messages exist", async () => {
-    const redirect = {
+  it.each([
+    { source: "/messages/encrypted", destination: "/messages" },
+    {
       source: "/messages/encrypted/devices",
       destination: "/preferences?tab=security",
-      permanent: true,
-    };
-    const enabled = { ...publicEnv, NEXT_PUBLIC_E2EE_DM_ENABLED: "true" };
-    expect(await sharedConfig(enabled, "").redirects?.()).toContainEqual(
-      redirect
-    );
-    // Off: the page answers 404 like every encrypted route.
-    const disabled = { ...publicEnv, NEXT_PUBLIC_E2EE_DM_ENABLED: "false" };
-    expect(await sharedConfig(disabled, "").redirects?.()).not.toContainEqual(
-      redirect
-    );
-  });
+    },
+  ])(
+    "redirects $source only where encrypted messages exist",
+    async ({ source, destination }) => {
+      const redirect = { source, destination, permanent: true };
+      const enabled = { ...publicEnv, NEXT_PUBLIC_E2EE_DM_ENABLED: "true" };
+      expect(await sharedConfig(enabled, "").redirects?.()).toContainEqual(
+        redirect
+      );
+      // Off: the page answers 404 like every encrypted route.
+      const disabled = { ...publicEnv, NEXT_PUBLIC_E2EE_DM_ENABLED: "false" };
+      expect(await sharedConfig(disabled, "").redirects?.()).not.toContainEqual(
+        redirect
+      );
+    }
+  );
 
   it("keeps React Strict Mode disabled by explicit migration policy", () => {
     expect(sharedConfig(publicEnv, "").reactStrictMode).toBe(false);
@@ -50,9 +55,9 @@ describe("shared Next config", () => {
   });
 
   it("leaves out the client router filter, which only the Pages Router reads", () => {
-    expect(
-      sharedConfig(publicEnv, "").experimental?.clientRouterFilter
-    ).toBe(false);
+    expect(sharedConfig(publicEnv, "").experimental?.clientRouterFilter).toBe(
+      false
+    );
   });
 
   it("does not publish production browser source maps by default", () => {

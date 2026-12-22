@@ -19,7 +19,6 @@ import BottomNavigation from "@/components/navigation/BottomNavigation";
 import HeaderPlaceholder from "@/components/header/HeaderPlaceholder";
 import PullToRefresh from "@/components/providers/PullToRefresh";
 import { PhoneNavigationScreenContext } from "@/contexts/PhoneNavigationScreenContext";
-import { getEncryptedMessagesRoute } from "@/helpers/navigation.helpers";
 import {
   isPhoneDetailScreen,
   phoneScreenDepth,
@@ -46,24 +45,12 @@ const MessagesLayout = dynamic(
 const WavesLayout = dynamic(
   () => import("@/components/waves/layout/WavesLayout")
 );
-const EncryptedMessages = dynamic(() =>
-  import("@/components/e2ee/list/E2eeConversationListPage").then(
-    (module) => module.E2eeConversationListPage
-  )
-);
-
 function getListPathname(screen: ListScreen) {
-  if (screen === "encrypted") return getEncryptedMessagesRoute();
   return screen === "messages" ? "/messages" : "/waves";
 }
 
 function ListContent({ screen }: { readonly screen: ListScreen }) {
-  if (screen === "messages" || screen === "encrypted")
-    return (
-      <MessagesLayout>
-        {screen === "encrypted" ? <EncryptedMessages /> : null}
-      </MessagesLayout>
-    );
+  if (screen === "messages") return <MessagesLayout>{null}</MessagesLayout>;
   return <WavesLayout>{null}</WavesLayout>;
 }
 
@@ -140,11 +127,9 @@ function ListPage({
 export default function PhoneNavigationStack({
   route,
   children,
-  waitForChatHeader = false,
 }: {
   readonly route: PhoneNavigationRoute;
   readonly children: ReactNode;
-  readonly waitForChatHeader?: boolean;
 }) {
   const elements = useRef(new Map<Screen, HTMLDivElement>());
   const current = useRef(route);
@@ -182,12 +167,11 @@ export default function PhoneNavigationStack({
     if (previous.current !== route.screen) {
       motion.current?.commit(
         previous.current !== null &&
-          phoneScreenDepth(route.screen) > phoneScreenDepth(previous.current),
-        waitForChatHeader ? "[data-encrypted-phone-header]" : undefined
+          phoneScreenDepth(route.screen) > phoneScreenDepth(previous.current)
       );
       previous.current = route.screen;
     }
-  }, [route, waitForChatHeader]);
+  }, [route]);
 
   return (
     <div
@@ -206,9 +190,9 @@ export default function PhoneNavigationStack({
             data-phone-navigation-screen={screen}
             aria-hidden={!active}
             inert={!active}
-            // A hidden list is clipped to the screen so that nothing in it,
-            // such as a loading skeleton, can make the open page scroll.
-            className={`${active ? "tw-relative" : "tw-invisible tw-absolute tw-inset-0 tw-overflow-clip tw-opacity-0"} tw-bg-[#0d0d0e]`}
+            // The moving list contains its fixed dock. Keep it viewport-sized
+            // even when the incoming page adds safe-area padding.
+            className={`${active ? "tw-relative" : "tw-invisible tw-absolute tw-inset-x-0 tw-top-0 tw-h-[var(--layout-viewport-height,100dvh)] tw-overflow-clip tw-opacity-0"} tw-bg-[#0d0d0e]`}
           >
             <PhoneListLayoutProvider active={active}>
               <ListPage screen={screen} active={active} />

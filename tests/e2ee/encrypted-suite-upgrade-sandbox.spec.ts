@@ -13,7 +13,7 @@ import {
   composer,
   conversationListRow,
   enroll,
-  ENCRYPTED_ROUTE,
+  INBOX_ROUTE,
   expectMessage,
   gotoPath,
   openConversationFromList,
@@ -32,7 +32,7 @@ const READ_ONLY_LABEL = E2EE_MESSAGES["e2ee.list.status.superseded"];
 /** The upgrade card on the encrypted inbox, then exactly one signature. */
 async function upgrade(session: E2eeUserSession) {
   const { page } = session;
-  await gotoPath(page, ENCRYPTED_ROUTE);
+  await gotoPath(page, INBOX_ROUTE);
   await expect(page.getByText(UPGRADE_INTRO)).toBeVisible({
     timeout: E2EE_SYNC_TIMEOUT_MS,
   });
@@ -155,7 +155,7 @@ test.describe("Encrypted DMs: moving to stronger encryption @medium @local-only 
     // Bob gets it in the same thread; both histories stay selectable. Until
     // his device processes the new Welcome, the "alice" entry still opens
     // the read-only session, so wait for it to point at the new one.
-    await gotoPath(bob.page, ENCRYPTED_ROUTE);
+    await gotoPath(bob.page, INBOX_ROUTE);
     const bobRow = conversationListRow(bob.page, "alice");
     await expect(bobRow).toHaveAttribute("href", newPath, {
       timeout: E2EE_SYNC_TIMEOUT_MS,
@@ -180,7 +180,7 @@ test.describe("Encrypted DMs: moving to stronger encryption @medium @local-only 
       .getByRole("link", { name: /alice/u });
     await expect(activeChat).toHaveAttribute("aria-current", "page");
     await activeChat.click();
-    await expect(bob.page).toHaveURL(new RegExp(`${ENCRYPTED_ROUTE}$`, "u"));
+    await expect(bob.page).toHaveURL(new RegExp(`${INBOX_ROUTE}$`, "u"));
     await expect(activeChat).not.toHaveAttribute("aria-current", "page");
     await expect(composer(bob.page)).toHaveCount(0);
 

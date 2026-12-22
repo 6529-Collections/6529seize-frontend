@@ -38,6 +38,7 @@ import HeaderActionButtons from "./HeaderActionButtons";
 import NetworkHealthCTA from "./NetworkHealthCTA";
 import { useWaveShareCopyAction } from "@/hooks/waves/useWaveShareCopyAction";
 import { useWaveInformation } from "@/contexts/WaveInformationContext";
+import TranslationNotice from "@/components/i18n/DeferredTranslationNotice";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { getMessageLocale, t } from "@/i18n/messages";
 import { getDirectMessageProfileHref } from "@/helpers/waves/direct-message-profile.helpers";
@@ -472,6 +473,10 @@ export default function AppHeader() {
       : null;
   const isNativeCollectRoute =
     isCapacitor && (pathname === "/collect" || pathname === "/collect/orders");
+  const isNativeWalletTool =
+    isCapacitor &&
+    (pathname === "/safe-collecting" ||
+      pathname === "/safe-collecting/wallet-checker");
   const profileCollectedReturnContext = isCapacitor
     ? getProfileCollectedTokenReturnContext({
         pathname,
@@ -506,8 +511,8 @@ export default function AppHeader() {
     preferencesProfileReturnTo !== null ||
     profileCollectedReturnContext !== null ||
     collectProfileReturnContext !== null ||
-    (isNativeCollectRoute && canGoBack) ||
-    (isProfilePage && canGoBack);
+    ((isNativeCollectRoute || isNativeWalletTool || isProfilePage) &&
+      canGoBack);
   const pfpImage = (
     <div className="tw-relative tw-h-10 tw-w-10 tw-flex-shrink-0">
       <div
@@ -640,6 +645,9 @@ export default function AppHeader() {
           <div className="tw-flex-shrink-0">
             <HeaderPageShareButton isCapacitor={isCapacitor} />
           </div>
+        )}
+        {!isCapacitor && onOpenMenu && (
+          <TranslationNotice locale={locale} compact />
         )}
         {!isCreateRoute && !isWavesDirectory && (
           <div className="tw-flex-shrink-0">

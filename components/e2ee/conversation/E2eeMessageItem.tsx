@@ -11,7 +11,6 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useSwipeToReply } from "@/hooks/useSwipeToReply";
 import { SwipeReplyHint } from "@/components/waves/drops/SwipeReplyHint";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
-import { formatInteger, formatList } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type {
@@ -43,7 +42,7 @@ import {
   E2eeMessageActionsMenu,
   type E2eeMessageActions,
 } from "./E2eeMessageActionsMenu";
-import { E2eeEmojiText } from "./E2eeEmojiText";
+import E2eeMessageReactions from "./E2eeMessageReactions";
 import { E2eePollCard } from "./E2eePollCard";
 import { E2eeUnsentNotice } from "./E2eeUnsentNotice";
 
@@ -166,72 +165,6 @@ function ReplyPreview({
         {snippet}
       </span>
     </button>
-  );
-}
-
-function Reactions({
-  message,
-  conversation,
-  selfProfileId,
-  canAct,
-  onReact,
-}: {
-  readonly message: E2eeMessage;
-  readonly conversation: E2eeConversation;
-  readonly selfProfileId: string | null;
-  readonly canAct: boolean;
-  readonly onReact: (reaction: string, on: boolean) => void;
-}) {
-  const locale = useBrowserLocale();
-  const entries = Object.entries(message.reactions).filter(
-    ([, profileIds]) => profileIds.length > 0
-  );
-  if (entries.length === 0) {
-    return null;
-  }
-  return (
-    <ul
-      aria-label={t(locale, "e2ee.message.reactions")}
-      className="tw-m-0 tw-mt-1 tw-flex tw-list-none tw-flex-wrap tw-gap-1 tw-p-0"
-    >
-      {entries.map(([reaction, profileIds]) => {
-        const mine =
-          selfProfileId !== null && profileIds.includes(selfProfileId);
-        const names = formatList(
-          locale,
-          profileIds.map((id) =>
-            getMemberName(locale, conversation.members, id, selfProfileId)
-          )
-        );
-        return (
-          <li key={reaction}>
-            <button
-              type="button"
-              disabled={!canAct}
-              aria-pressed={mine}
-              onClick={() => onReact(reaction, !mine)}
-              aria-label={t(locale, "e2ee.message.reactionSummary", {
-                reaction,
-                count: formatInteger(locale, profileIds.length),
-                names,
-              })}
-              className={`tw-inline-flex tw-h-7 tw-items-center tw-gap-1 tw-rounded-full tw-border tw-border-solid tw-px-2 tw-text-xs focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 disabled:tw-cursor-default ${
-                mine
-                  ? "tw-text-primary-200 tw-border-primary-400/60 tw-bg-primary-500/15"
-                  : "tw-border-iron-700 tw-bg-iron-900 tw-text-iron-200 hover:tw-border-iron-600"
-              }`}
-            >
-              <span aria-hidden="true">
-                <E2eeEmojiText text={reaction} />
-              </span>
-              <span aria-hidden="true">
-                {formatInteger(locale, profileIds.length)}
-              </span>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
   );
 }
 
@@ -635,13 +568,17 @@ function E2eeMessageItemComponent({
                 <MessageMarkers message={message} />
               </div>
             ) : null}
-            <Reactions
-              message={message}
-              conversation={conversation}
-              selfProfileId={selfProfileId}
-              canAct={canAct && showActions}
-              onReact={(reaction, on) => actions.onReact(message, reaction, on)}
-            />
+            {Object.keys(message.reactions).length > 0 && (
+              <E2eeMessageReactions
+                message={message}
+                conversation={conversation}
+                selfProfileId={selfProfileId}
+                canAct={canAct && showActions}
+                onReact={(reaction, on) =>
+                  actions.onReact(message, reaction, on)
+                }
+              />
+            )}
           </div>
         </div>
       </div>
