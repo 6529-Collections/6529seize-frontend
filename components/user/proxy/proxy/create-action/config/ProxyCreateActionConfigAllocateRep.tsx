@@ -1,5 +1,6 @@
 "use client";
 
+import { LABEL, INPUT } from "@/components/user/proxy/proxyStyles";
 import { useEffect, useState } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -41,13 +42,14 @@ export default function ProxyCreateActionConfigAllocateRep({
   return (
     <>
       <div className={`${PROXY_CREATE_CONFIG_ROW} tw-min-h-14 tw-py-2`}>
-        <span className="tw-text-[15px] tw-font-medium tw-text-iron-100">
+        <span className={`${LABEL} !tw-mb-0`}>
           {t(locale, "user.proxy.creditAmount")}
         </span>
         <div
           className={`tw-w-36 [&_input]:tw-text-right ${NUMBER_INPUT_WITHOUT_SPIN_BUTTONS}`}
         >
           <CommonInput
+            className={INPUT}
             value={creditAmount.toString()}
             inputType="number"
             onChange={(newV) => setCreditAmount(parseInt(newV ?? "0"))}

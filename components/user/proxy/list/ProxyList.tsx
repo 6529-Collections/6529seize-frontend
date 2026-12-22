@@ -1,5 +1,6 @@
 "use client";
 
+import { CARD, EMPTY } from "@/components/user/proxy/proxyStyles";
 import { ProxyMode } from "../UserPageProxy";
 import { useState } from "react";
 import dynamic from "next/dynamic";
@@ -49,8 +50,8 @@ export default function ProxyList({
   const isPhone = useMediaQuery("(max-width: 767px)");
 
   return (
-    <div className="tailwind-scope tw-space-y-6">
-      <div className="tw-mt-4 tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-3 sm:tw-mt-6">
+    <div className="tailwind-scope">
+      <div className="tw-mt-5 tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-3">
         <ProxyListFilters selected={proxyType} setSelected={setProxyType} />
         {isSelf && !identityEditingPaused && (
           <CommonAnimationOpacity elementClasses="tw-ml-auto tw-shrink-0">
@@ -87,11 +88,11 @@ export default function ProxyList({
       {[ProfileProxyListType.ALL, ProfileProxyListType.RECEIVED].includes(
         proxyType
       ) && (
-        <div>
-          <p className="tw-m-0 tw-mb-5 tw-mt-8 tw-text-base tw-font-semibold tw-text-iron-100">
+        <div className="tw-mt-6">
+          <p className="tw-m-0 tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-300">
             {t(locale, "user.proxy.received")}
           </p>
-          <div className="tw-flex tw-flex-col tw-gap-7">
+          <div className="tw-mt-3 tw-space-y-3">
             {receivedProfileProxies.length ? (
               receivedProfileProxies.map((profileProxy) => (
                 <ProxyListItem
@@ -102,7 +103,7 @@ export default function ProxyList({
                 />
               ))
             ) : (
-              <div className="tw-py-4 tw-text-sm tw-italic tw-text-iron-500">
+              <div className={`${CARD} ${EMPTY}`}>
                 {t(
                   locale,
                   loading ? "user.proxy.loading" : "user.proxy.noReceived"
@@ -115,11 +116,11 @@ export default function ProxyList({
       {[ProfileProxyListType.ALL, ProfileProxyListType.GRANTED].includes(
         proxyType
       ) && (
-        <div>
-          <p className="tw-m-0 tw-mb-5 tw-mt-12 tw-text-base tw-font-semibold tw-text-iron-100">
+        <div className="tw-mt-6">
+          <p className="tw-m-0 tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-300">
             {t(locale, "user.proxy.granted")}
           </p>
-          <div className="tw-flex tw-flex-col tw-gap-7">
+          <div className="tw-mt-3 tw-space-y-3">
             {grantedProfileProxies.length ? (
               grantedProfileProxies.map((profileProxy) => (
                 <ProxyListItem
@@ -130,7 +131,7 @@ export default function ProxyList({
                 />
               ))
             ) : (
-              <div className="tw-py-4 tw-text-sm tw-italic tw-text-iron-500">
+              <div className={`${CARD} ${EMPTY}`}>
                 {t(
                   locale,
                   loading ? "user.proxy.loading" : "user.proxy.noGranted"

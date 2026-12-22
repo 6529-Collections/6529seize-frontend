@@ -18,8 +18,8 @@ credit editing below apply only before the freeze, since `Allocate Rep` and
 `Allocate NIC` were the only types they offered.
 
 `Received proxies` means profiles that let you act for them. `Granted proxies`
-means profiles you let act for you. Each relationship shows the linked grantor
-and receiver above its action blocks.
+means profiles you let act for you. Each pair shares one card. The names at the
+top link to their profiles. Each action has its own row.
 
 Use this page to:
 
@@ -127,9 +127,9 @@ return to your primary profile; that switch also requires signing in.
 
 ## Action Controls and Status
 
-- Each action shows its name and available buttons on the first line, with
-  statuses and details underneath. On phones, statuses have their own line
-  before the details.
+- On wide cards, the action name appears on the left, its statuses and details
+  in the middle and its buttons on the right. On narrow cards, the buttons
+  follow the details.
 - Rejected and revoked actions have muted titles.
 - Statuses read from grantor to receiver, separated by an arrow:
   - grantor side: `Granted` or `Revoked`
@@ -145,7 +145,7 @@ return to your primary profile; that switch also requires signing in.
 - Grantors can edit:
   - credit amount (credit actions only)
   - end time (`No end time` toggle or specific end time)
-- Credit and end-time editors open inside the action's block on desktop and in
+- Credit and end-time editors open in the action row on desktop and in
   a bottom sheet below 1024px on mobile web and in the app. The sheet title is
   the action name. On phones, `Cancel` and `Update` share one row.
   `Cancel` returns to the action details without saving. The end-time unit
