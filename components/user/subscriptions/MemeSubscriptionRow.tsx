@@ -13,7 +13,6 @@ import { Spinner } from "@/components/dotLoader/DotLoader";
 import type { SeasonMintRow } from "@/components/meme-calendar/meme-calendar.helpers";
 import { displayedSeasonNumberFromIndex } from "@/components/meme-calendar/meme-calendar.helpers";
 import type { NFTSubscription } from "@/generated/models/NFTSubscription";
-import { formatAddress } from "@/helpers/Helpers";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -42,6 +41,7 @@ import {
   ReadOnlySubscriptionQuantity,
   ReadOnlySubscriptionStatus,
 } from "./ReadOnlyMemeSubscription";
+import SubscriptionAllocationDetails from "./SubscriptionAllocationDetails";
 import SubscriptionHeaderLinks, {
   SubscriptionBalanceLabel,
 } from "./SubscriptionHeaderLinks";
@@ -466,19 +466,15 @@ export default function MemeSubscriptionRow(
     );
   };
 
-  const allocation = finalWithMetadata && {
-    phase: `${t(locale, "profileDisplay.profilePhaseLabel")} ${finalWithMetadata.phase}`,
-    position: t(locale, "profileDisplay.subscriptionPositionValueOfValue", {
-      value: formatInteger(locale, finalWithMetadata.phasePosition),
-      value2: formatInteger(locale, finalWithMetadata.phaseSubscriptions),
-    }),
-    address: t(locale, "subscriptions.history.redeemedAddress", {
-      address: formatAddress(finalWithMetadata.airdropAddress),
-    }),
-    count: t(locale, "subscriptions.upcoming.countLabel", {
-      count: formatInteger(locale, finalWithMetadata.subscribedCount),
-    }),
-  };
+  const allocationDetails = finalWithMetadata && (
+    <SubscriptionAllocationDetails
+      allocation={finalWithMetadata}
+      locale={locale}
+      compact={isCompact}
+      mintingToday={props.minting_today === true}
+    />
+  );
+
   if (isCompact) {
     const isSubscribedView = !!props.subscribedView;
     return (
@@ -525,12 +521,7 @@ export default function MemeSubscriptionRow(
             </div>
           )}
         </div>
-        {allocation && (
-          <div className="tw-mt-2 tw-pr-2 tw-text-sm tw-text-iron-400">
-            {allocation.phase} - {allocation.position} - {allocation.address} -{" "}
-            {allocation.count}
-          </div>
-        )}
+        {allocationDetails}
         {props.minting_today && (
           <div className="tw-mt-2 tw-flex tw-items-center tw-gap-2 tw-text-sm tw-text-iron-400">
             <MintingTodayLabel
@@ -543,16 +534,6 @@ export default function MemeSubscriptionRow(
     );
   }
 
-  const allocationDetails = allocation && (
-    <span
-      className={`tw-flex tw-flex-wrap tw-gap-x-5 tw-text-meta tw-font-normal tw-tabular-nums ${props.minting_today ? "tw-flex-col tw-gap-y-1.5 tw-leading-[19px] md:tw-flex-row md:tw-gap-y-0.5" : "tw-gap-y-1"}`}
-    >
-      <span>{allocation.phase}</span>
-      <span>{allocation.position}</span>
-      <span>{allocation.address}</span>
-      <span>{allocation.count}</span>
-    </span>
-  );
   let controls: ReactElement;
   if (props.controlsLoading) {
     controls = (
