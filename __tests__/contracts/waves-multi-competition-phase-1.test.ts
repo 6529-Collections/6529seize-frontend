@@ -46,9 +46,9 @@ const servedXTdhGets = [
 ];
 
 function pathParameterNames(operation: JsonObject): string[] {
-  return ((operation.parameters ?? []) as JsonObject[])
-    .filter((parameter) => parameter.in === "path")
-    .map((parameter) => String(parameter.name))
+  return ((operation["parameters"] ?? []) as JsonObject[])
+    .filter((parameter) => parameter["in"] === "path")
+    .map((parameter) => String(parameter["name"]))
     .sort((a, b) => a.localeCompare(b));
 }
 
@@ -58,10 +58,10 @@ function disabledXTdhGetFailures(
   candidate: JsonObject
 ): string[] {
   const failures: string[] = [];
-  if (candidate.operationId !== accepted.operationId) {
+  if (candidate["operationId"] !== accepted["operationId"]) {
     failures.push(`GET ${route} operationId changed`);
   }
-  if (candidate.deprecated !== true) {
+  if (candidate["deprecated"] !== true) {
     failures.push(`GET ${route} is not deprecated`);
   }
   if (
@@ -69,9 +69,10 @@ function disabledXTdhGetFailures(
   ) {
     failures.push(`GET ${route} path parameters changed`);
   }
-  const statuses = Object.keys(candidate.responses ?? {});
+  const responses = candidate["responses"] ?? {};
+  const statuses = Object.keys(responses);
   const schemaRef =
-    candidate.responses?.["423"]?.content?.["application/json"]?.schema?.$ref;
+    responses["423"]?.content?.["application/json"]?.schema?.$ref;
   if (
     statuses.join() !== "423" ||
     schemaRef !== "#/components/schemas/ApiXTdhDisabledError"
@@ -139,18 +140,20 @@ describe("waves multi-competition Phase 1 frontend contract", () => {
     const current = parse(
       fs.readFileSync(path.join(projectRoot, "openapi.yaml"), "utf8")
     ) as JsonObject;
+    const baselinePaths = baseline["paths"];
+    const currentPaths = (current["paths"] ?? {}) as JsonObject;
     const routes = [...disabledXTdhGets, ...servedXTdhGets];
     for (const route of routes) {
-      expect(baseline.paths[route]?.get).toBeDefined();
-      expect(current.paths?.[route]?.get?.deprecated).toBe(true);
+      expect(baselinePaths[route]?.get).toBeDefined();
+      expect(currentPaths[route]?.get?.deprecated).toBe(true);
     }
-    const allXTdhGets = Object.entries(current.paths as JsonObject)
+    const allXTdhGets = Object.entries(currentPaths)
       .filter(([route, item]) => route.startsWith("/xtdh/") && item.get)
       .map(([route]) => route)
       .sort((a, b) => a.localeCompare(b));
     expect(allXTdhGets).toEqual([...routes].sort((a, b) => a.localeCompare(b)));
     for (const route of servedXTdhGets) {
-      expect(current.paths[route].get.responses["200"]).toBeDefined();
+      expect(currentPaths[route]?.get?.responses?.["200"]).toBeDefined();
     }
   });
 
