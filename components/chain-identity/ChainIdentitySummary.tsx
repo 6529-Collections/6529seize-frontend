@@ -299,20 +299,24 @@ function RatingItem({
 export function ChainRatingLine(props: RatingProps) {
   const { heading, body, rep, nic } = ratingSummary(props);
   return (
-    <dl
-      id="chain-identity-rating"
-      className="tw-m-0 tw-grid tw-w-full tw-scroll-mt-24 tw-grid-cols-[fit-content(45%)_minmax(0,1fr)] tw-items-center tw-gap-x-2 tw-gap-y-1 tw-text-meta tw-leading-5 [overflow-wrap:anywhere] sm:tw-flex sm:tw-w-auto sm:tw-flex-wrap sm:tw-gap-x-6"
-    >
-      <RatingItem {...rep} />
-      <RatingItem {...nic}>
-        <GuidanceButton label={heading} inline>
-          <div className="tw-max-h-[calc(100dvh-3rem)] tw-overflow-y-auto tw-font-normal tw-text-iron-300">
-            <div className="tw-font-semibold">{heading}</div>
-            {body}
-          </div>
-        </GuidanceButton>
-      </RatingItem>
-    </dl>
+    <section aria-label={heading} className="tw-w-full tw-min-w-0 sm:tw-w-auto">
+      <dl
+        id="chain-identity-rating"
+        className="tw-m-0 tw-grid tw-w-full tw-scroll-mt-24 tw-grid-cols-[fit-content(45%)_minmax(0,1fr)] tw-items-center tw-gap-x-2 tw-gap-y-1 tw-text-meta tw-leading-5 [overflow-wrap:anywhere] sm:tw-flex sm:tw-w-auto sm:tw-flex-wrap sm:tw-gap-x-6"
+      >
+        <RatingItem {...rep} />
+        <RatingItem {...nic}>
+          <GuidanceButton label={heading} inline>
+            <div className="tw-max-h-[calc(100dvh-3rem)] tw-overflow-y-auto tw-font-normal tw-text-iron-300">
+              <div aria-hidden="true" className="tw-font-semibold">
+                {heading}
+              </div>
+              {body}
+            </div>
+          </GuidanceButton>
+        </RatingItem>
+      </dl>
+    </section>
   );
 }
 

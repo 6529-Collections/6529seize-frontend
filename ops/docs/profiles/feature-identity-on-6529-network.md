@@ -3,10 +3,10 @@
 ## Overview
 
 From the switch-on, identities, handles, profiles, wallets, REP (peer-given
-reputation), NIC and delegations change on the 6529 Network. The switch-on is
-when the 6529 Network starts taking these changes, a day or more after 6529.io
-stops taking them. Open your own identity page and connect one of its wallets.
-Each change follows four steps:
+reputation), NIC (Network Identity Check) and delegations change on the
+6529 Network. The switch-on is when the 6529 Network starts taking these
+changes, a day or more after 6529.io stops taking them. Open your own
+identity page and connect one of its wallets. Each change follows four steps:
 
 1. The site asks 6529's chain gateway for a draft of the transaction.
 2. The site checks the draft.
@@ -28,7 +28,8 @@ that, the page says when changes open.
   handle** or **Claim a handle**. The header lets you change your handle
   from any tab. Look beside the buttons for **REP left to give** and
   **NIC left to give**. On phones, look below **Signs with**. Select the
-  info button beside the NIC amount to see how TDH limits both ratings.
+  info button beside the NIC amount to see how Total Days Held (TDH)
+  limits both ratings.
 - **Wallets** (`/{handle}/wallets`). Check balances, get $fake6529 for fees,
   add a wallet, review join requests or leave the identity.
   **Wallet Checker** appears beside the tab heading when a wallet is available.

@@ -1219,8 +1219,9 @@ async function expectDetailsFilled(page: Page) {
 }
 
 async function expectRatingLine(page: Page, mobile: boolean) {
-  const tools = page.locator("[data-own-identity-tools]");
-  const line = tools.locator("dl#chain-identity-rating");
+  const line = page
+    .getByRole("region", { name: "REP and NIC", exact: true })
+    .locator("dl#chain-identity-rating");
   await expect(line).toBeVisible();
   const values = line.getByRole("definition");
   await expect(values).toHaveText([
@@ -1236,7 +1237,7 @@ async function expectRatingLine(page: Page, mobile: boolean) {
     expect(columns[0]).toBe(columns[1]);
     await info.tap();
   } else {
-    const wallet = tools.locator("[data-signing-wallet]");
+    const wallet = page.getByRole("main").locator("[data-signing-wallet]");
     const centerY = (item: Locator) =>
       item.evaluate((element) => {
         const { top, height } = element.getBoundingClientRect();
@@ -1247,12 +1248,12 @@ async function expectRatingLine(page: Page, mobile: boolean) {
     await expect(tooltip).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(tooltip).toHaveCount(0);
-    await tools.getByRole("button", { name: "Change your handle" }).focus();
+    await page.getByRole("button", { name: "Change your handle" }).focus();
     await page.keyboard.press("Tab");
     await expect(info).toBeFocused();
   }
   await expect(tooltip).toBeVisible();
-  await expect(info).toHaveAccessibleDescription(/Your TDH, 91,204,330/);
+  await expect(info).toHaveAccessibleDescription(/^Your TDH, 91,204,330/);
   await page.keyboard.press("Escape");
   await expect(tooltip).toHaveCount(0);
 }
@@ -2137,9 +2138,12 @@ for (const width of WIDTHS) {
             .toBeVisible();
         } else if (stay.onChain) {
           await expect(
-            page.locator("#chain-identity-rating").getByRole("heading", {
-              name: "REP and NIC",
-            })
+            page
+              .getByRole("main")
+              .locator("#chain-identity-rating")
+              .getByRole("heading", {
+                name: "REP and NIC",
+              })
           ).toBeVisible({ timeout: 120_000 });
           await expect(
             page.getByRole("main").locator('[id="chain-identity-handle"]')

@@ -120,10 +120,12 @@ describe("IdentityOwnTools on the Identity tab", () => {
     // Closed until asked for.
     expect(screen.queryByTestId("details")).not.toBeInTheDocument();
     expect(screen.queryByTestId("handle")).not.toBeInTheDocument();
+    const region = screen.getByRole("region", { name: "REP and NIC" });
     const rating = document.getElementById("chain-identity-rating");
     expect(rating?.tagName).toBe("DL");
-    expect(rating?.previousElementSibling).toContainElement(details);
-    expect(rating?.previousElementSibling).toContainElement(handle);
+    expect(region).toContainElement(rating);
+    expect(region.previousElementSibling).toContainElement(details);
+    expect(region.previousElementSibling).toContainElement(handle);
     expect(screen.queryByRole("heading", { name: "REP and NIC" })).toBeNull();
     expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual(
       ["REP left to give", "NIC left to give"]
@@ -136,8 +138,9 @@ describe("IdentityOwnTools on the Identity tab", () => {
     const info = screen.getByRole("button", { name: "REP and NIC" });
     expect(values[1]).toContainElement(info);
     fireEvent.focus(info);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("REP and NIC");
     expect(info).toHaveAccessibleDescription(
-      "REP and NIC Your TDH is the most REP you can give across everyone, and the most NIC. Your TDH can't be read right now, so what is left isn't shown. To give REP or NIC, open the person's identity page."
+      "Your TDH is the most REP you can give across everyone, and the most NIC. Your TDH can't be read right now, so what is left isn't shown. To give REP or NIC, open the person's identity page."
     );
     fireEvent.keyDown(info, { key: "Escape" });
     expect(screen.queryByRole("tooltip")).toBeNull();
@@ -169,7 +172,7 @@ describe("IdentityOwnTools on the Identity tab", () => {
     });
     fireEvent.click(info);
     expect(info).toHaveAccessibleDescription(
-      "REP and NIC Your TDH, 36,551, is the most REP you can give across everyone, and the most NIC. To give REP or NIC, open the person's identity page."
+      "Your TDH, 36,551, is the most REP you can give across everyone, and the most NIC. To give REP or NIC, open the person's identity page."
     );
     fireEvent.pointerDown(document.body);
     expect(info).toHaveAttribute("aria-expanded", "false");
