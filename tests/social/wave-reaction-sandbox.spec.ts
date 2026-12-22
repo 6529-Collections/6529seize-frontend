@@ -25,6 +25,8 @@ const PREVIEW_TITLE = "Sandbox Preview Title";
 const PREVIEW_DESCRIPTION = "Deterministic local preview served by Playwright.";
 
 test.describe.configure({ mode: "serial" });
+// Compile the Wave route before timing the first reaction on a fresh dev server.
+test.use({ devRoutes: [`/waves/${SANDBOX_WAVE_ID}`] });
 
 test.describe("Wave reaction local sandbox @auth @medium @local-only", () => {
   test.skip(({ hasTouch }) => hasTouch, "Uses desktop hover actions.");
