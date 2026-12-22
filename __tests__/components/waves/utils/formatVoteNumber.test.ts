@@ -9,19 +9,22 @@ describe("Wave vote numbers", () => {
     "uses %s for exact fractional votes and signs",
     (locale) => {
       const amount = 12_345_678.02567;
-      const expected = new Intl.NumberFormat(locale, {
-        minimumFractionDigits: 5,
-        maximumFractionDigits: 5,
-      }).format(amount);
-      expect(formatVoteNumber(locale, amount)).toBe(expected);
+      const precision = { minimumFractionDigits: 5, maximumFractionDigits: 5 };
+      const unsigned = new Intl.NumberFormat(locale, precision);
+      const signed = new Intl.NumberFormat(locale, {
+        ...precision,
+        signDisplay: "exceptZero",
+      });
+      const zero = new Intl.NumberFormat(locale).format(0);
+      expect(formatVoteNumber(locale, amount)).toBe(unsigned.format(amount));
       expect(formatVoteNumber(locale, amount, "exceptZero")).toBe(
-        `+${expected}`
+        signed.format(amount)
       );
       expect(formatVoteNumber(locale, -amount, "exceptZero")).toBe(
-        `-${expected}`
+        signed.format(-amount)
       );
-      expect(formatVoteNumber(locale, -0, "exceptZero")).toBe("0");
-      expect(formatVoteNumber(locale, -0)).toBe("0");
+      expect(formatVoteNumber(locale, -0, "exceptZero")).toBe(zero);
+      expect(formatVoteNumber(locale, -0)).toBe(zero);
     }
   );
 
