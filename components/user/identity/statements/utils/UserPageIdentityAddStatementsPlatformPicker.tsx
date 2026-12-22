@@ -6,6 +6,7 @@ import type { STATEMENT_TYPE } from "@/helpers/Types";
 import useIsTouchDevice from "@/hooks/useIsTouchDevice";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-identity-statements";
 import UserPageIdentityAddStatementsTypeButton, {
   ADD_STATEMENT_PLATFORM_TOOLTIP_ID,
 } from "./UserPageIdentityAddStatementsTypeButton";

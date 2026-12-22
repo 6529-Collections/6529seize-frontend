@@ -21,10 +21,11 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-identity-statements";
 import { DelegationCenterSection } from "@/types/enums";
 
 const WALLET_ACTION_CLASSES =
-  "!tw-h-auto tw-min-h-8 tw-min-w-0 tw-max-w-full !tw-whitespace-normal tw-py-1";
+  "!tw-h-auto tw-min-h-8 tw-min-w-0 tw-max-w-full !tw-shrink !tw-whitespace-normal tw-py-1 tw-text-center [overflow-wrap:anywhere]";
 
 /** Returns the primary wallet, falling back to the highest-TDH wallet. */
 function getPrimaryAddress(profile: ApiIdentity): string | null {
@@ -151,6 +152,21 @@ export default function UserPageIdentityStatementsConsolidatedAddresses({
       )
     );
 
+  const safeCollecting = (
+    <AnimatePresence mode="wait" initial={false}>
+      {showDelegationCenter && (
+        <ButtonLink
+          href="/safe-collecting"
+          variant="secondary"
+          size="xs"
+          className={WALLET_ACTION_CLASSES}
+        >
+          {t(locale, "user.profile.identity.statements.delegationCenter")}
+        </ButtonLink>
+      )}
+    </AnimatePresence>
+  );
+
   const walletChecker = primaryAddress && (
     <ButtonLink
       href={`/safe-collecting/wallet-checker?address=${primaryAddress}`}
@@ -168,7 +184,10 @@ export default function UserPageIdentityStatementsConsolidatedAddresses({
         <div className="tw-mb-7 sm:tw-mb-8">
           <div className="tw-mb-3 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2">
             {header.title}
-            {walletChecker}
+            <div className="tw-flex tw-min-w-0 tw-max-w-full tw-gap-2">
+              {safeCollecting}
+              {walletChecker}
+            </div>
           </div>
           {header.total}
         </div>
@@ -214,28 +233,15 @@ export default function UserPageIdentityStatementsConsolidatedAddresses({
           />
         ))}
       </ul>
-      {((!header && primaryAddress !== null) ||
-        showDelegationCenter ||
+      {((!header && (primaryAddress !== null || showDelegationCenter)) ||
         showAddWallet) && (
         <div className="tw-flex tw-flex-wrap tw-gap-2 tw-pt-4">
-          <div className="tw-flex tw-max-w-full tw-flex-wrap tw-gap-2">
-            {!header && walletChecker}
-            <AnimatePresence mode="wait" initial={false}>
-              {showDelegationCenter && (
-                <ButtonLink
-                  href="/safe-collecting"
-                  variant="secondary"
-                  size="xs"
-                  className={WALLET_ACTION_CLASSES}
-                >
-                  {t(
-                    locale,
-                    "user.profile.identity.statements.delegationCenter"
-                  )}
-                </ButtonLink>
-              )}
-            </AnimatePresence>
-          </div>
+          {!header && (
+            <div className="tw-flex tw-max-w-full tw-flex-wrap tw-gap-2">
+              {walletChecker}
+              {safeCollecting}
+            </div>
+          )}
           {showAddWallet && (
             <ButtonLink
               href={getSafeCollectingSectionPath(

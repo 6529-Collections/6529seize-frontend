@@ -423,6 +423,33 @@ test.describe("Native and Electron simulated shell read-only coverage @surface @
     }
   });
 
+  test("Wallet Checker returns to Wallets from the app header", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      !isCapacitorSimulationProject(testInfo.project.name),
+      "Native app Back contract"
+    );
+    const wallets = `/${PROFILE_HANDLE}/wallets`;
+    await gotoReady(page, wallets);
+    const tab = page.getByRole("region", { name: "Wallets", exact: true });
+    const checker = tab.getByRole("link", {
+      name: "Wallet Checker",
+      exact: true,
+    });
+    await expect(checker).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await checker.tap();
+    await expectUrlState(
+      page,
+      (url) =>
+        url.pathname === "/safe-collecting/wallet-checker" &&
+        url.searchParams.has("address")
+    );
+    await page.getByRole("button", { name: "Back", exact: true }).tap();
+    await expectUrlState(page, (url) => url.pathname === wallets);
+    await expect(tab).toBeVisible();
+  });
+
   test("wallet explorer links follow the layout and the app purchasing rules", async ({
     page,
   }, testInfo) => {

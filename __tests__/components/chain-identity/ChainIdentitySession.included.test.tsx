@@ -9,6 +9,7 @@ import {
 import type { ReactNode } from "react";
 import type { Hex } from "viem";
 import ChainIdentitySession from "@/components/chain-identity/ChainIdentitySession";
+import { canHoldSessionKey } from "@/lib/chain-identity/sessionKey";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { draftOperation, submitAndAwait } from "@/lib/chain-identity/operation";
 import {
@@ -84,7 +85,10 @@ const storedKey = {
 /** Resolves where the followed grant or revoke ends. */
 let settle: (outcome: "final" | "failed" | "lapsed" | null) => void;
 
-const renderSession = (sessionKey: typeof storedKey | null) => {
+const renderSession = (
+  sessionKey: typeof storedKey | null,
+  profileControl = false
+) => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -98,6 +102,7 @@ const renderSession = (sessionKey: typeof storedKey | null) => {
       config={{} as never}
       principalId={PRINCIPAL}
       sessionKey={sessionKey}
+      profileControl={profileControl}
       onChanged={onChanged}
     />,
     { wrapper }
@@ -198,37 +203,41 @@ describe("ChainIdentitySession: done once a block holds the grant", () => {
     expect(promotePendingSessionKey).not.toHaveBeenCalled();
   });
 
-  it("says a new key works once its grant is final, and offers no second key meanwhile", async () => {
-    const pendingKey = {
-      ...storedKey,
-      keyId: KEY_ID,
-      grantTxId: draft.txId,
-      pendingUntilMs: Date.UTC(2026, 11, 7),
-    };
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    render(
-      <QueryClientProvider client={client}>
-        <ChainIdentitySession
-          wallet={WALLET}
-          config={{} as never}
-          principalId={PRINCIPAL}
-          sessionKey={null}
-          pendingKey={pendingKey as never}
-          onChanged={jest.fn()}
-        />
-      </QueryClientProvider>
-    );
-    expect(
-      await screen.findByText(
-        "This browser's new key works once the change is final, in a few minutes."
-      )
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Give this browser a key" })
-    ).not.toBeInTheDocument();
-  });
+  it.each([false, true])(
+    "shows a pending grant without a second key offer (profile Control %s)",
+    async (profileControl) => {
+      const pendingKey = {
+        ...storedKey,
+        keyId: KEY_ID,
+        grantTxId: draft.txId,
+        pendingUntilMs: Date.UTC(2026, 11, 7),
+      };
+      const client = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      render(
+        <QueryClientProvider client={client}>
+          <ChainIdentitySession
+            wallet={WALLET}
+            config={{} as never}
+            principalId={PRINCIPAL}
+            sessionKey={null}
+            pendingKey={pendingKey as never}
+            profileControl={profileControl}
+            onChanged={jest.fn()}
+          />
+        </QueryClientProvider>
+      );
+      expect(
+        await screen.findByText(
+          "This browser's new key works once the change is final, in a few minutes."
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Give this browser a key" })
+      ).not.toBeInTheDocument();
+    }
+  );
 
   it("forgets the key as soon as a block holds the revoke", async () => {
     const onChanged = renderSession(storedKey);
@@ -243,5 +252,46 @@ describe("ChainIdentitySession: done once a block holds the grant", () => {
     expect(
       (forgetSessionKey as jest.Mock).mock.invocationCallOrder[0]
     ).toBeLessThan(onChanged.mock.invocationCallOrder[0]!);
+  });
+});
+
+describe("ChainIdentitySession on the profile Control tab", () => {
+  it("keeps the existing text and asks for confirmation before granting a key", async () => {
+    renderSession(null, true);
+    expect(
+      screen.getByText(
+        "Your wallet signs once to give this browser a key for 30 days."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/^With it, this browser signs your REP and NIC ratings/)
+    ).toBeInTheDocument();
+    await enableKey();
+    expect(
+      await screen.findByRole("button", { name: "Sign with wallet" })
+    ).toBeEnabled();
+    expect(submitAndAwait).not.toHaveBeenCalled();
+  });
+
+  it("shows the expiry and the existing Turn off action with a key", async () => {
+    renderSession(storedKey, true);
+    expect(screen.getByText(/^On until [^.]+\.$/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/^This browser signs your REP and NIC ratings/)
+    ).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Turn off" }));
+    expect(
+      await screen.findByRole("button", { name: "Sign with wallet" })
+    ).toBeEnabled();
+    expect(submitAndAwait).not.toHaveBeenCalled();
+  });
+
+  it("shows only the support message if this browser cannot keep a key", async () => {
+    jest.mocked(canHoldSessionKey).mockResolvedValueOnce(false);
+    renderSession(null, true);
+    expect(
+      await screen.findByText(/This browser can't keep a key safely/)
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });
