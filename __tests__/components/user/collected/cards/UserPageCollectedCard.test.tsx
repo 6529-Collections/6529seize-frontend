@@ -1,6 +1,7 @@
 import UserPageCollectedCard from "@/components/user/collected/cards/UserPageCollectedCard";
 import type { CollectedCard } from "@/entities/IProfile";
 import { CollectedCollectionType } from "@/entities/IProfile";
+import { loadLocaleMessages, t } from "@/i18n/messages";
 import { ContractType } from "@/types/enums";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -129,6 +130,29 @@ describe("UserPageCollectedCard", () => {
     );
     expect(screen.getByText("N/A")).toBeInTheDocument();
     expect(screen.getByText("Rank N/A")).toBeInTheDocument();
+  });
+
+  it("translates unavailable card values and the rank containing them", async () => {
+    const locale = "es-ES";
+    await loadLocaleMessages(locale);
+    render(
+      <UserPageCollectedCard
+        card={{ ...memeCard, collection: CollectedCollectionType.MEMELAB }}
+        contractType={ContractType.ERC1155}
+        showDataRow={true}
+        onToggle={jest.fn()}
+        onIncQty={jest.fn()}
+        onDecQty={jest.fn()}
+        copiesMax={0}
+        locale={locale}
+      />
+    );
+    const rank = t(locale, "theMemes.detail.art.values.notAvailable");
+    expect(rank).not.toBe("N/A");
+    expect(screen.getByText(rank)).toBeInTheDocument();
+    expect(
+      screen.getByText(t(locale, "transfer.card.rank", { rank }))
+    ).toBeInTheDocument();
   });
 
   it("calls onToggle when selection button is clicked in select mode", async () => {
