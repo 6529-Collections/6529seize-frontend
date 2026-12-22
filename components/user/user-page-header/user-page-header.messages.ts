@@ -10,7 +10,7 @@ type UserProfileHeaderMessageKey = Extract<
 
 type MessageParams = Record<string, string | number>;
 
-export function levelPointsKey(locale: MessageLocale, amount: number) {
+function levelPointsKey(locale: MessageLocale, amount: number) {
   const plural = selectPluralCategory(locale, amount);
   const form = plural === "one" || plural === "few" ? plural : "other";
   return `identityPage.scale.points.${form}` as const;
