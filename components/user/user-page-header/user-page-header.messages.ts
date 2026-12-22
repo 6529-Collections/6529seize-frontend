@@ -2,6 +2,7 @@ import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { formatDate, formatUtcDate, selectPluralCategory } from "@/i18n/format";
 import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/identity-page";
 
 type UserProfileHeaderMessageKey = Extract<
   MessageKey,
