@@ -267,6 +267,17 @@ describe("IdentityOwnTools on the Identity tab", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
+  it("focuses the rating region when a link targets the remaining amounts", () => {
+    globalThis.history.replaceState(
+      null,
+      "",
+      "/northlight#chain-identity-rating"
+    );
+    render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    expect(screen.getByRole("region", { name: "REP and NIC" })).toHaveFocus();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
   it("opens the section a link's fragment names and brings it into view", () => {
     globalThis.history.replaceState(
       null,

@@ -1960,6 +1960,11 @@ for (const width of WIDTHS) {
         );
         await settleIdentityPage(page);
         const inView = await expectSectionInView(page, redirect.section);
+        if (redirect.section === "chain-identity-rating") {
+          await expect(
+            page.getByRole("region", { name: "REP and NIC", exact: true })
+          ).toBeFocused();
+        }
         if (redirect.section === "chain-identity-fees") {
           await expect(
             page.getByRole("heading", {

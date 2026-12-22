@@ -299,7 +299,12 @@ function RatingItem({
 export function ChainRatingLine(props: RatingProps) {
   const { heading, body, rep, nic } = ratingSummary(props);
   return (
-    <section aria-label={heading} className="tw-w-full tw-min-w-0 sm:tw-w-auto">
+    <section
+      id="chain-identity-rating-heading"
+      aria-label={heading}
+      tabIndex={-1}
+      className="tw-w-full tw-min-w-0 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 sm:tw-w-auto"
+    >
       <dl
         id="chain-identity-rating"
         className="tw-m-0 tw-grid tw-w-full tw-scroll-mt-24 tw-grid-cols-[fit-content(45%)_minmax(0,1fr)] tw-items-center tw-gap-x-2 tw-gap-y-1 tw-text-meta tw-leading-5 [overflow-wrap:anywhere] sm:tw-flex sm:tw-w-auto sm:tw-flex-wrap sm:tw-gap-x-6"
