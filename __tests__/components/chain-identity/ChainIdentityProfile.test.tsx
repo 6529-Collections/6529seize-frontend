@@ -244,10 +244,13 @@ it("keeps a chosen image across tabs and saves it in place of both colors", asyn
     name: "Discard preview",
   });
   expect(slot()?.style.backgroundImage).toContain("blob:fixture");
+  expect(screen.getByRole("img", { name: "Banner image" })).toBeVisible();
+  expect(input).toHaveAccessibleName("Banner image");
   expect(
     screen.getByText(/Uploading makes this still image public/)
   ).toBeVisible();
   fireEvent.click(discard);
+  expect(screen.queryByRole("img", { name: "Banner image" })).toBeNull();
   expect(slot()?.style.backgroundImage).toBe("");
   expect(pinImage).not.toHaveBeenCalled();
   choose();

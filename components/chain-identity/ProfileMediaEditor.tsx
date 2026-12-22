@@ -271,11 +271,20 @@ export default function ProfileMediaEditor({
         </div>
         <div className="tw-mt-7 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-pt-7">
           {active === "image" ? (
-            <BannerImageSlot
-              src={bannerSrc}
-              canUpload={canUpload}
-              disabled={locked || cooling}
-            />
+            <div
+              role={bannerPreview.src ? "img" : undefined}
+              aria-label={
+                bannerPreview.src
+                  ? t(locale, "chainIdentity.profile.banner")
+                  : undefined
+              }
+            >
+              <BannerImageSlot
+                src={bannerSrc}
+                canUpload={canUpload}
+                disabled={locked || cooling}
+              />
+            </div>
           ) : (
             <div
               aria-hidden="true"

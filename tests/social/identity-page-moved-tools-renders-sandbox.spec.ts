@@ -1221,7 +1221,10 @@ async function expectDetailsFilled(page: Page) {
   const height = await editor.evaluate((node) => node.clientHeight);
   await gradient.press("ArrowRight");
   await expect(banner).toBeFocused();
-  const file = editor.getByLabel("Banner image", { exact: true });
+  const file = editor
+    .getByRole("tabpanel", { name: "Image" })
+    .getByLabel("Banner image", { exact: true });
+  const imagePreview = editor.getByRole("img", { name: "Banner image" });
   await expect(file).toBeVisible();
   await expect(file).toHaveAccessibleName("Banner image");
   const slotBackground = () =>
@@ -1231,7 +1234,7 @@ async function expectDetailsFilled(page: Page) {
       );
       return slot && getComputedStyle(slot).backgroundImage;
     });
-  expect(await slotBackground()).toBe("none");
+  await expect.poll(slotBackground).toBe("none");
   expect(await editor.evaluate((node) => node.clientHeight)).toBe(height);
   const chooser = page.waitForEvent("filechooser");
   await file.press("Enter");
@@ -1244,19 +1247,23 @@ async function expectDetailsFilled(page: Page) {
   });
   const upload = editor.getByRole("button", { name: "Upload banner to IPFS" });
   await expect(upload).toBeVisible();
+  await expect(imagePreview).toBeVisible();
+  await expect(file).toHaveAccessibleName("Banner image");
   const preview = await slotBackground();
   expect(preview).toContain("blob:");
   await banner.press("ArrowLeft");
   await expect(gradient).toBeFocused();
   await expect(upload).toBeHidden();
+  await expect(imagePreview).toBeHidden();
   await expect(
     editor.getByLabel("Banner color 2", { exact: true })
   ).toBeVisible();
   await banner.click();
   await expect(upload).toBeVisible();
-  expect(await slotBackground()).toBe(preview);
+  await expect.poll(slotBackground).toBe(preview);
   await editor.getByRole("button", { name: "Discard preview" }).click();
-  expect(await slotBackground()).toBe("none");
+  await expect(imagePreview).toHaveCount(0);
+  await expect.poll(slotBackground).toBe("none");
   await gradient.click();
   await expect(
     editor.getByRole("button", { name: "Save details" })
