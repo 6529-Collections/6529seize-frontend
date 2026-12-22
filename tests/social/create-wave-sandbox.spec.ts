@@ -34,6 +34,7 @@ const SANDBOX_SCHEDULED_WAVE_DESCRIPTION =
   "Local-only scheduled rank wave description for Playwright.";
 const SANDBOX_SCHEDULED_OUTCOME_TITLE = "Sandbox manual outcome";
 
+test.use({ devRoutes: ["/waves/create", `/waves/${SANDBOX_CREATED_WAVE_ID}`] });
 test.describe.configure({ mode: "serial" });
 
 test.describe("Create wave local sandbox @auth @medium @local-only", () => {
