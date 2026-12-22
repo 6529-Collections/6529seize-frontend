@@ -1197,6 +1197,30 @@ test.describe("Home Page @smoke @medium @large", () => {
       await hero.screenshot({ path: testInfo.outputPath(`hero-${width}.png`) });
       await expectNoHorizontalOverflow(page);
     }
+
+    if (isDesktopWebProject(testInfo.project.name)) {
+      const language = page
+        .getByRole("group", { name: "Primary sidebar" })
+        .getByRole("button", { name: /^Language\b/ });
+      const choices = page.getByRole("listbox");
+      await language.click();
+      await choices
+        .getByRole("option", { name: "English (UK)", exact: true })
+        .click();
+      await expect(heading).toHaveText(
+        "A peer-to-peer protocol for network organisations",
+        { timeout: RESPONSE_TIMEOUT_MS }
+      );
+      await expect(language).toHaveAccessibleName("Language English (UK) Beta");
+      await language.click();
+      await choices
+        .getByRole("option", { name: "English (US)", exact: true })
+        .click();
+      await expect(heading).toHaveText(
+        "A peer-to-peer protocol for network organizations"
+      );
+      await expect(language).toHaveAccessibleName("Language English (US) Beta");
+    }
   });
 
   test("How to start keeps its actions accessible across screen sizes @smoke", async ({

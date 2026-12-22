@@ -1,4 +1,7 @@
 import React from "react";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { getLanguagePreference } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import CreateDropContent from "@/components/waves/CreateDropContent";
@@ -754,6 +757,24 @@ describe("CreateDropContent identity picker flow", () => {
     expect(
       screen.getByText("Select someone else to nominate.")
     ).toBeInTheDocument();
+  });
+
+  it("updates the open picker error when the reader changes language", async () => {
+    const previous = getLanguagePreference();
+    try {
+      renderSubject();
+      await userEvent.click(screen.getByText("select self"));
+      expect(
+        screen.getByText("Select someone else to nominate.")
+      ).toBeVisible();
+      act(() => saveLanguagePreference("fr-FR"));
+      const message = t("fr-FR", "competitions.nominateOther");
+      expect(message).not.toBe("Select someone else to nominate.");
+      expect(screen.getByText(message)).toBeVisible();
+      expect(screen.getByTestId("identity-picker-modal")).toBeVisible();
+    } finally {
+      act(() => saveLanguagePreference(previous));
+    }
   });
 
   it("renders the inline picker instead of the modal when placement is inline", () => {

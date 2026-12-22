@@ -161,6 +161,24 @@ it("rejects changed copy and duplicate instances without a blanket file allowanc
   ]);
 });
 
+it("tracks feedback through constants, branches, spreads and shorthand", () => {
+  const issues = scan(
+    [
+      'const title = "Vote refused";',
+      'const warning = { title, type: "warning" };',
+      'const payload = { ...warning, description: invalid ? "Try again" : detail };',
+      "setToast(ok ? success : payload);",
+      'setToast({ message: "Connect your wallet", type: "error" });',
+      'const unused = { message: "Internal diagnostic" };',
+    ].join("\n")
+  );
+  expect(issues.map((item) => item.text)).toEqual([
+    "Vote refused",
+    "Try again",
+    "Connect your wallet",
+  ]);
+});
+
 it("reports unparseable UI sources", () => {
   expect(() => scan("<button>Malformed")).toThrow("components/Example.tsx");
 });
@@ -244,4 +262,28 @@ it("checks the merge-base text in a blobless checkout without enabling catalog f
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+it("checks the return branches of a local display helper, without following conditions", () => {
+  const issues = scan(
+    [
+      'const label = "internal state";',
+      "const getTitle = (label) => {",
+      '  values.map(() => { return "internal lookup"; });',
+      '  if (label === "post") return "Create a Post";',
+      "  return label;",
+      "};",
+      'const helper = () => valid ? null : "Enter a valid vote.";',
+      'const getToast = () => ({ title: "Sign in again" });',
+      "const heading = <Dialog title={getTitle(mode)} />;",
+      "const warning = helper();",
+      "setToast({ message: warning });",
+      "setToast(getToast());",
+    ].join("\n")
+  );
+  expect(issues.map((issue) => issue.text)).toEqual([
+    "Create a Post",
+    "Enter a valid vote.",
+    "Sign in again",
+  ]);
 });

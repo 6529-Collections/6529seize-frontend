@@ -267,7 +267,9 @@ export function DropForgeLaunchClaimDetailsSection({
       headerRight={
         <div className="tw-inline-flex tw-flex-wrap tw-items-center tw-gap-2">
           <span className="tw-inline-flex tw-items-center tw-rounded-full tw-bg-iron-700/30 tw-px-3 tw-py-1 tw-text-xs tw-font-medium tw-text-iron-300 tw-ring-1 tw-ring-inset tw-ring-iron-500/40 sm:tw-text-sm">
-            SZN {getClaimSeason(claim) || "—"}
+            {t(locale, "memeCalendar.grid.zoom.szn", {
+              value: getClaimSeason(claim) || "—",
+            })}
           </span>
           <span className="tw-inline-flex tw-items-center tw-rounded-full tw-bg-iron-700/30 tw-px-3 tw-py-1 tw-text-xs tw-font-medium tw-text-iron-300 tw-ring-1 tw-ring-inset tw-ring-iron-500/40 sm:tw-text-sm">
             {t(locale, "dropForge.feedback.editionSize")}{" "}

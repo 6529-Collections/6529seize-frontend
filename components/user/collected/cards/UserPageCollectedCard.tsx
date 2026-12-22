@@ -107,7 +107,7 @@ export default function UserPageCollectedCard({
 
   const getTdhDisplay = () => {
     if (card.collection === CollectedCollectionType.MEMELAB) {
-      return "N/A";
+      return translate(locale, "theMemes.detail.art.values.notAvailable");
     } else {
       const tdh = +(card.tdh ?? 0).toFixed(0);
       return tdh ? formatInteger(locale, tdh) : "-";
@@ -116,7 +116,7 @@ export default function UserPageCollectedCard({
 
   const getRankDisplay = () => {
     if (card.collection === CollectedCollectionType.MEMELAB) {
-      return "N/A";
+      return translate(locale, "theMemes.detail.art.values.notAvailable");
     } else {
       const hasTdh =
         typeof card.tdh === "number" &&
@@ -353,7 +353,7 @@ export default function UserPageCollectedCard({
         </span>
 
         {showDataRow && (
-          <div className="tw-mt-1.5 tw-flex tw-items-center tw-justify-between tw-gap-x-2 group-data-[typography=collected]/collected-cards:tw-flex-wrap group-data-[typography=collected]/collected-cards:tw-gap-y-1">
+          <div className="tw-mt-1.5 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-2 tw-gap-y-1">
             <div className="tw-flex tw-items-baseline tw-gap-1.5">
               <span className="tw-text-[13px] tw-font-medium tw-leading-[18px] tw-text-iron-100">
                 {getTdhDisplay()}

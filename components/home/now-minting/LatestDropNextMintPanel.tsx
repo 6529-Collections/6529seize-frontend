@@ -44,8 +44,6 @@ interface LatestDropNextMintPanelProps {
   readonly locale?: SupportedLocale;
 }
 
-const NEXT_MINT_DATE_LOCALE = "en-GB";
-
 const formatDropTimestamp = (
   timestamp: number,
   locale: SupportedLocale
@@ -126,9 +124,7 @@ export default function LatestDropNextMintPanel({
     : null;
   const nextMintDateTime =
     nextMintStart && minuteClock !== null
-      ? formatFullDateTime(nextMintStart, "local", NEXT_MINT_DATE_LOCALE, {
-          hour12: false,
-        })
+      ? formatFullDateTime(nextMintStart, "local", locale, { hour12: false })
       : "—";
   return (
     <div className="tw-relative tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/[0.03] tw-bg-iron-950 tw-shadow-[0_24px_60px_rgba(0,0,0,0.2)] group-data-[home-next-drop]/home-next-drop:tw-border-white/[0.08] group-data-[home-next-drop]/home-next-drop:tw-shadow-none">

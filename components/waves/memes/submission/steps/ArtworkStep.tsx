@@ -1,4 +1,6 @@
 "use client";
+import "@/i18n/namespaces/artwork-feedback";
+import "@/i18n/namespaces/wave-art-submission";
 import { MemeCollaboratorPicker } from "@/components/waves/memes/collaborations/MemeCollaboratorPicker";
 import type { ApiCompetition } from "@/generated/models/ApiCompetition";
 import type { ApiMemeCollaboratorProfile } from "@/generated/models/ApiMemeCollaboratorProfile";
@@ -263,15 +265,15 @@ const ArtworkStep: React.FC<ArtworkStepProps> = ({
       return t(locale, "memes.submission.traits.checking");
     switch (submissionPhase) {
       case "uploading":
-        return "Uploading...";
+        return t(locale, "artworkFeedback.uploading");
       case "processing":
-        return "Processing...";
+        return t(locale, "artworkFeedback.processing");
       case "success":
-        return "✓ Submission Complete";
+        return t(locale, "artworkFeedback.success");
       case "error":
-        return "Try Again";
+        return t(locale, "waves.artSubmission.compatibility.tryAgain");
       default:
-        return "Continue";
+        return t(locale, "artworkFeedback.continue");
     }
   };
 
