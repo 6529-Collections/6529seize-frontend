@@ -11,7 +11,7 @@ import { WaveDropCreate } from "@/components/waves/leaderboard/create/WaveDropCr
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
 import { XMarkIcon } from "@heroicons/react/24/outline";
-import { LazyMotion, domAnimation, m } from "framer-motion";
+import { LazyMotion, domAnimation, m, useReducedMotion } from "framer-motion";
 import { useEffect, useId, useRef, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import useDialogKeyboard from "@/hooks/useDialogKeyboard";
@@ -85,6 +85,7 @@ export function WaveChatSubmitDropModal({
 }: WaveChatSubmitDropModalProps) {
   const locale = useBrowserLocale();
   const canUseDOM = typeof document !== "undefined";
+  const reduceMotion = useReducedMotion();
   const keyboardViewportRef = useDialogKeyboard(isOpen);
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
@@ -186,29 +187,30 @@ export function WaveChatSubmitDropModal({
       <LazyMotion features={domAnimation}>
         <div
           ref={keyboardViewportRef}
-          className="tw-absolute tw-inset-x-0 tw-bottom-0 tw-z-10 tw-flex tw-items-end tw-justify-center tw-pt-[calc(env(safe-area-inset-top,0px)+1rem)] sm:tw-items-center sm:tw-px-4 sm:tw-pb-4"
+          className="tw-absolute tw-inset-x-0 tw-bottom-0 tw-z-10 tw-flex tw-items-end tw-justify-center tw-pt-[calc(env(safe-area-inset-top,0px)+1rem)] motion-reduce:!tw-transition-none sm:tw-items-center sm:tw-px-4 sm:tw-pb-4"
           style={DIALOG_LAYOUT_STYLE}
         >
           <m.div
             ref={panelRef}
-            initial={{ opacity: 0, y: 12, scale: 0.98 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
             className="tw-flex tw-max-h-full tw-w-full tw-max-w-3xl tw-flex-col tw-overflow-hidden tw-rounded-t-2xl tw-border tw-border-b-0 tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-shadow-2xl sm:tw-max-h-[min(90vh,100%)] sm:tw-rounded-xl sm:tw-border-b"
             data-testid="chat-submit-drop-modal-panel"
             tabIndex={-1}
           >
-            <div className="tw-flex tw-flex-shrink-0 tw-items-center tw-justify-between tw-gap-4 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-p-6">
+            <div className="tw-flex tw-max-h-[40dvh] tw-flex-shrink-0 tw-items-start tw-justify-between tw-gap-4 tw-overflow-y-auto tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-p-4 sm:tw-p-6">
               <h2
                 id={titleId}
                 ref={titleRef}
-                className="tw-m-0 tw-text-xl tw-font-semibold tw-text-white"
+                className="tw-m-0 tw-min-w-0 tw-text-xl tw-font-semibold tw-text-white [overflow-wrap:anywhere]"
                 tabIndex={-1}
               >
                 {title}
               </h2>
               <IconButton
                 ref={closeButtonRef}
+                className="tw-sticky tw-top-0"
                 type="button"
                 onClick={onClose}
                 size={36}

@@ -346,7 +346,7 @@ export default function Leaderboard(
           collector != Collector.MEMES &&
           collector != Collector.MEMES_SETS
         }
-        filterLabel="SZN"
+        filterLabel={t(locale, "memeCalendar.periods.seasonShort")}
         items={items}
         activeItem={selectedSeason}
         setSelected={setSelectedSeason}
@@ -363,7 +363,7 @@ export default function Leaderboard(
       <section className={styles["networkHeader"]}>
         <div className={styles["networkTitleBlock"]}>
           <h1 className={NETWORK_PAGE_TITLE_CLASSES}>
-            Network Nerd{" "}
+            {t(locale, "navigation.network.nerd")}{" "}
             {showViewAll && (
               <Link href="/network/nerd">
                 <span className={styles["viewAllLink"]}>

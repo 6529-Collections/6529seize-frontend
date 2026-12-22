@@ -60,10 +60,14 @@ function WebSidebarNavItem({
 }: SidebarPrimaryItemProps) {
   const { hasTouchScreen } = useDeviceInfo();
   const hasHydrated = useHasHydrated();
+  // Only primary navigation can grow. The utility rows occupy fixed grid slots.
+  const rowHeight = collapsed
+    ? "tw-h-[var(--sidebar-row-height,2.875rem)]"
+    : "tw-h-[var(--sidebar-row-height,2.875rem)] [nav_&]:tw-h-auto";
 
   const content = (
     <div
-      className={`tw-flex tw-h-full tw-w-full tw-items-center motion-safe:tw-animate-sidebar-control-in ${
+      className={`tw-flex tw-min-h-[var(--sidebar-row-height,2.875rem)] tw-w-full tw-items-center motion-safe:tw-animate-sidebar-control-in ${
         collapsed ? "" : "tw-gap-x-2"
       }`}
     >
@@ -88,7 +92,9 @@ function WebSidebarNavItem({
       </div>
       <span
         className={`tw-block tw-overflow-hidden tw-whitespace-nowrap tw-transition-all tw-duration-300 motion-reduce:tw-transition-none ${
-          collapsed ? "tw-w-0 tw-opacity-0" : "tw-flex-1 tw-opacity-100"
+          collapsed
+            ? "tw-w-0 tw-opacity-0"
+            : "tw-flex-1 tw-opacity-100 [overflow-wrap:anywhere] [nav_&]:tw-whitespace-normal"
         }`}
       >
         {label}
@@ -118,7 +124,7 @@ function WebSidebarNavItem({
     return (
       <Link
         href={href}
-        className={`tw-touch-action-manipulation tw-block tw-h-[var(--sidebar-row-height,2.875rem)] tw-w-full tw-cursor-pointer tw-rounded-xl tw-border-none tw-px-2 tw-text-base tw-font-medium tw-no-underline tw-transition-colors tw-duration-200 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-iron-500 focus-visible:tw-ring-offset-2 motion-reduce:tw-transition-none ${
+        className={`tw-touch-action-manipulation tw-block ${rowHeight} tw-w-full tw-cursor-pointer tw-rounded-xl tw-border-none tw-px-2 tw-text-base tw-font-medium tw-no-underline tw-transition-colors tw-duration-200 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-iron-500 focus-visible:tw-ring-offset-2 motion-reduce:tw-transition-none ${
           active
             ? "tw-bg-transparent tw-text-white active:tw-text-white desktop-hover:hover:tw-bg-transparent desktop-hover:hover:tw-text-white"
             : "tw-bg-transparent tw-text-iron-400 active:tw-text-white desktop-hover:hover:tw-bg-transparent desktop-hover:hover:tw-text-white"
@@ -140,7 +146,7 @@ function WebSidebarNavItem({
       onPointerLeave={onPointerLeave}
       onKeyDown={onKeyDown}
       onFocus={onFocus}
-      className={`tw-touch-action-manipulation tw-block tw-h-[var(--sidebar-row-height,2.875rem)] tw-w-full tw-cursor-pointer tw-rounded-xl tw-border-none tw-bg-transparent tw-px-2 tw-text-left tw-text-base tw-font-medium tw-no-underline tw-transition-colors tw-duration-200 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-iron-500 focus-visible:tw-ring-offset-2 motion-reduce:tw-transition-none ${
+      className={`tw-touch-action-manipulation tw-block ${rowHeight} tw-w-full tw-cursor-pointer tw-rounded-xl tw-border-none tw-bg-transparent tw-px-2 tw-text-left tw-text-base tw-font-medium tw-no-underline tw-transition-colors tw-duration-200 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-iron-500 focus-visible:tw-ring-offset-2 motion-reduce:tw-transition-none ${
         active
           ? "tw-bg-transparent tw-text-white active:tw-text-white desktop-hover:hover:tw-bg-transparent desktop-hover:hover:tw-text-white"
           : "tw-bg-transparent tw-text-iron-400 active:tw-text-white desktop-hover:hover:tw-bg-transparent desktop-hover:hover:tw-text-white"

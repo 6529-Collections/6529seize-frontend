@@ -1,5 +1,6 @@
 import CommunityMembersMobileCard from "@/components/community/members-table/CommunityMembersMobileCard";
 import type { ApiCommunityMemberOverview } from "@/generated/models/ApiCommunityMemberOverview";
+import { openUrlInNewTab } from "@/helpers/open-url.helpers";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
@@ -10,9 +11,8 @@ jest.mock("next/link", () => ({
     <a href={href}>{children}</a>
   ),
 }));
-jest.mock("@/components/user/utils/level/UserLevel", () => ({
-  __esModule: true,
-  default: () => <div data-testid="level" />,
+jest.mock("@/helpers/open-url.helpers", () => ({
+  openUrlInNewTab: jest.fn(),
 }));
 jest.mock("@/components/user/utils/user-cic-type/UserCICTypeIcon", () => ({
   __esModule: true,
@@ -69,7 +69,9 @@ describe("CommunityMembersMobileCard", () => {
     it("renders level and CIC icon", () => {
       render(<CommunityMembersMobileCard member={baseMember} rank={1} />);
 
-      expect(screen.getByTestId("level")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Level 1" })
+      ).toBeInTheDocument();
       expect(screen.getByTestId("cic-icon")).toBeInTheDocument();
     });
 
@@ -135,14 +137,21 @@ describe("CommunityMembersMobileCard", () => {
   });
 
   describe("keyboard accessibility", () => {
-    it("link can receive focus via keyboard", async () => {
+    it("links the rank and name to the profile and opens levels separately", async () => {
       const user = userEvent.setup();
       render(<CommunityMembersMobileCard member={baseMember} rank={1} />);
 
       await user.tab();
 
-      const link = screen.getByRole("link");
+      const link = screen.getByRole("link", { name: /Alice/ });
       expect(link).toHaveFocus();
+      expect(link).toContainElement(screen.getByText("#1"));
+      const level = screen.getByRole("button", { name: "Level 1" });
+      expect(link).not.toContainElement(level);
+      await user.tab();
+      expect(level).toHaveFocus();
+      await user.keyboard("{Enter}");
+      expect(openUrlInNewTab).toHaveBeenCalledWith("/network/levels");
     });
   });
 });

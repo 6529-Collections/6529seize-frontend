@@ -90,7 +90,10 @@ import {
   nomineeOf,
   type CompetitionEntryEdit,
 } from "./CompetitionEntryEdit";
-import { chainStageLabel } from "./CompetitionEntryChainStage";
+import {
+  chainPendingLabel,
+  chainStageLabel,
+} from "./CompetitionEntryChainStage";
 import { competitionSubmissionReceiptKey } from "@/helpers/competition-submission.helpers";
 import { getStructuredApiErrorCode } from "@/services/api/common-api";
 
@@ -751,7 +754,7 @@ export default function CompetitionEntryForm({
       )}
       {chainPending !== null && (
         <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-300">
-          {chainPending}
+          {chainPendingLabel(locale, chainPending, edit !== undefined)}
         </p>
       )}
       {!canSubmitEntry && (

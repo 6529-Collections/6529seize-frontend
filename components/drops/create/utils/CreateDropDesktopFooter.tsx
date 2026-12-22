@@ -1,3 +1,8 @@
+"use client";
+
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-composition";
 import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
 import PrimaryButton from "@/components/utils/button/PrimaryButton";
 import { CreateDropType } from "../types";
@@ -13,25 +18,22 @@ export default function CreateDropDesktopFooter({
   readonly loading: boolean;
   readonly onDrop: () => void;
 }) {
+  const locale = useBrowserLocale();
   const getText = () => {
     switch (type) {
       case CreateDropType.DROP:
-        return "Drop";
+        return t(locale, "waves.submissionButtonLabel.defaultDrop");
       case CreateDropType.QUOTE:
-        return "Quote";
+        return t(locale, "waves.composition.quoteAction");
       default:
         assertUnreachable(type);
         return "";
     }
   };
   return (
-    <div className="tw-pt-4 tw-border-t tw-border-solid tw-border-x-0 tw-border-b-0 tw-border-iron-700">
-      <div className="tw-gap-x-3 tw-flex tw-justify-end">
-        <PrimaryButton 
-          onClicked={onDrop} 
-          disabled={disabled} 
-          loading={loading}
-        >
+    <div className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-700 tw-pt-4">
+      <div className="tw-flex tw-justify-end tw-gap-x-3">
+        <PrimaryButton onClicked={onDrop} disabled={disabled} loading={loading}>
           {getText()}
         </PrimaryButton>
       </div>

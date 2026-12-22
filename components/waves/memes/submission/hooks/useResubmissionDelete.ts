@@ -25,14 +25,20 @@ import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import {
   chainWriteDetails,
   chainWriteFailure,
+  withdrawalPendingMessage,
 } from "@/components/chain-waves/chainWavesErrorMessage";
 import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPointer";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import type { AppToastInput } from "@/components/utils/toast/AppToast";
+import type { SupportedLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/chain-identity";
 import {
   isChainSubmittedArtwork,
   type SubmittedArtwork,
 } from "./useArtworkSubmissionMutation";
 
+// The private helper returns this canonical status. Translate only the toast.
 const ORIGINAL_WITHDRAWN = "Original submission withdrawn.";
 
 interface UseResubmissionDeleteParams {
@@ -61,12 +67,37 @@ async function withdrawOriginal(
   }
 }
 
+function originalSubmissionNotice(
+  locale: SupportedLocale,
+  withdrawal: string | null
+): AppToastInput {
+  if (withdrawal === null) {
+    return {
+      message: t(locale, "chainIdentity.waves.withdraw.originalDeleted"),
+      type: "warning",
+    };
+  }
+  if (withdrawal === ORIGINAL_WITHDRAWN) {
+    // A block holds the withdrawal. Its block is final later.
+    return {
+      title: t(locale, "chainIdentity.waves.withdraw.originalWithdrawn"),
+      description: inBlockWords(locale).note,
+      type: "warning",
+    };
+  }
+  return {
+    message: withdrawalPendingMessage(locale, withdrawal),
+    type: "warning",
+  };
+}
+
 export function useResubmissionDelete({
   sourceDrop,
   onClose,
   onSourceDropDeleted,
 }: UseResubmissionDeleteParams) {
   const { requestAuth, setToast } = useAuth();
+  const locale = useBrowserLocale();
   const { addOptimisticDrop, invalidateDrops } = useContext(
     ReactQueryWrapperContext
   );
@@ -165,23 +196,14 @@ export function useResubmissionDelete({
     let didClose = false;
 
     try {
-      let message = "Original submission deleted.";
+      let withdrawal: string | null = null;
       if (chainEntries) {
-        message = await withdrawOriginal(chainEntries, sourceDrop.id);
+        withdrawal = await withdrawOriginal(chainEntries, sourceDrop.id);
       } else {
         await deleteDrop({ dropId: sourceDrop.id, waveId: sourceDrop.wave.id });
       }
 
-      // On the 6529 Network a block holds it; its block is final later.
-      setToast(
-        chainEntries && message === ORIGINAL_WITHDRAWN
-          ? {
-              title: message,
-              description: inBlockWords(DEFAULT_LOCALE).note,
-              type: "warning",
-            }
-          : { message, type: "warning" }
-      );
+      setToast(originalSubmissionNotice(locale, withdrawal));
       invalidateDrops();
       if (chainEntries) {
         void invalidateChainEntryQueries(queryClient, sourceDrop.wave.id).catch(
@@ -203,18 +225,16 @@ export function useResubmissionDelete({
         return;
       }
 
-      let message = chainEntries
-        ? "Unable to withdraw the original submission."
-        : "Unable to delete the original submission.";
+      let message = t(
+        locale,
+        chainEntries
+          ? "chainIdentity.waves.withdraw.originalUnavailable"
+          : "chainIdentity.waves.withdraw.deleteUnavailable"
+      );
       if (chainEntries) {
         // The 6529 Network's reason in plain words, and that a refusal from
         // a block still paid its fee.
-        message = chainWriteFailure(
-          DEFAULT_LOCALE,
-          error,
-          message,
-          "withdrawal"
-        );
+        message = chainWriteFailure(locale, error, message, "withdrawal");
       } else if (error instanceof Error) {
         message = error.message;
       } else if (typeof error === "string") {
@@ -227,13 +247,13 @@ export function useResubmissionDelete({
         chainEntries
           ? {
               type: "error",
-              title: "Couldn't withdraw the original submission.",
+              title: t(locale, "chainIdentity.waves.withdraw.originalFailed"),
               description:
-                chainIdentityPointer(DEFAULT_LOCALE, error) ??
+                chainIdentityPointer(locale, error) ??
                 chainWriteFailure(
-                  DEFAULT_LOCALE,
+                  locale,
                   error,
-                  "Please try again.",
+                  t(locale, "common.pleaseTryAgain"),
                   "withdrawal"
                 ),
               details: chainWriteDetails(error),
@@ -248,6 +268,7 @@ export function useResubmissionDelete({
     replacementPending,
     chainEntries,
     queryClient,
+    locale,
     requestAuth,
     setToast,
     invalidateDrops,

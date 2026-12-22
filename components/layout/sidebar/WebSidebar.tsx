@@ -2,6 +2,7 @@
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import { trapTabFocus } from "@/components/utils/modal/focusTrap";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { usePathname } from "next/navigation";
 import {
@@ -111,9 +112,9 @@ function WebSidebar({
     }
   }, [pathname, isMobile, isOverlayActive, isOffcanvasOpen, onCloseOffcanvas]);
 
-  // ESC key closes off-canvas overlay
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if ((!isMobile && !isOverlayActive) || !isOffcanvasOpen) return;
+    if (!isOverlayActive) return;
 
     const { window: browserWindow } = globalThis as typeof globalThis & {
       window?: Window | undefined;
@@ -122,19 +123,29 @@ function WebSidebar({
       return;
     }
 
-    const handleEscapeKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented) {
+    const handleOverlayKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      if (event.key === "Escape") {
         onCloseOffcanvas();
+        return;
+      }
+      // Portaled dialogs and listboxes manage their own keyboard navigation.
+      const panel = scrollContainerRef.current;
+      if (
+        event.key === "Tab" &&
+        event.target instanceof Node &&
+        panel?.contains(event.target)
+      ) {
+        trapTabFocus(event, panel);
       }
     };
 
-    browserWindow.addEventListener("keydown", handleEscapeKey);
-    return () => browserWindow.removeEventListener("keydown", handleEscapeKey);
-  }, [isMobile, isOffcanvasOpen, isOverlayActive, onCloseOffcanvas]);
+    browserWindow.addEventListener("keydown", handleOverlayKey);
+    return () => browserWindow.removeEventListener("keydown", handleOverlayKey);
+  }, [isOverlayActive, onCloseOffcanvas]);
 
   // Sidebar is expanded when offcanvas is open (mobile or narrow desktop)
   const shouldShowCollapsed = isMobile && isOffcanvasOpen ? false : isCollapsed;
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const menuOpener = useRef<{
     readonly button: HTMLButtonElement;
     readonly pathname: string | null;
@@ -203,6 +214,7 @@ function WebSidebar({
               : "tw-fixed tw-inset-0 tw-z-30 tw-border-0 tw-bg-gray-600 tw-bg-opacity-50 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-primary-400"
           }
           onClick={onCloseOffcanvas}
+          tabIndex={-1}
           aria-label={t(locale, "navigation.sidebar.closeOverlay")}
         />
       )}
@@ -215,7 +227,7 @@ function WebSidebar({
         style={isMobile ? undefined : { left: "var(--layout-margin, 0px)" }}
       >
         <div
-          className="tw-group/sidebar tw-group tw-relative tw-z-50 tw-h-full tw-border-0 tw-border-y-0 tw-border-l-0 tw-border-r tw-border-solid tw-border-iron-800 tw-bg-black tw-transition-[width] tw-duration-300 tw-ease-in-out focus:tw-outline-none"
+          className="tw-group/sidebar tw-group tw-relative tw-z-50 tw-h-full tw-border-0 tw-border-y-0 tw-border-l-0 tw-border-r tw-border-solid tw-border-iron-800 tw-bg-black tw-transition-[width] tw-duration-300 tw-ease-in-out focus:tw-outline-none motion-reduce:tw-transition-none"
           style={{
             width: sidebarWidth,
             maxWidth: isMobile ? "calc(100vw - 1.5rem)" : undefined,

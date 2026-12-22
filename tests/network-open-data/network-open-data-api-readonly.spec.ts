@@ -1,6 +1,7 @@
 import type { APIRequestContext } from "@playwright/test";
 
 import { expect, test } from "../testHelpers";
+import { expectNoHorizontalOverflow } from "../support/pageAssertions";
 import {
   gotoReady,
   gotoReadyWithApiResponse,
@@ -29,6 +30,7 @@ async function expectNoStoreJsonError(
 test.describe("Network, Open Data, and public API read-only coverage @surface @medium @large @readonly", () => {
   test("Network route loads sorted public member data", async ({
     page,
+    isMobile,
   }, testInfo) => {
     const response = await gotoReadyWithApiResponse(
       page,
@@ -44,6 +46,22 @@ test.describe("Network, Open Data, and public API read-only coverage @surface @m
 
     const body = (await response.json()) as { data?: unknown };
     expect(Array.isArray(body.data)).toBe(true);
+
+    if (isMobile) {
+      await page.setViewportSize({ width: 320, height: 640 });
+      const sort = page.getByRole("button", { name: /^Open sort options/ });
+      const nerd = page.getByRole("button", { name: "Nerd view" });
+      const enlarged = await page.addStyleTag({
+        content: "main button { font-size: 150% !important; }",
+      });
+      try {
+        await sort.click({ trial: true });
+        await nerd.click({ trial: true });
+        await expectNoHorizontalOverflow(page);
+      } finally {
+        await enlarged.evaluate((element) => element.remove());
+      }
+    }
 
     if (isDesktopWebProject(testInfo.project.name)) {
       await expect(

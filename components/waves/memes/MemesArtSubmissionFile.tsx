@@ -297,8 +297,10 @@ const MemesArtSubmissionFile: React.FC<MemesArtSubmissionFileProps> = ({
     const match = ALLOWED_INTERACTIVE_MEDIA_MIME_TYPES.find(
       (type) => type.value === externalMimeType
     );
-    return match?.label ?? externalMimeType;
-  }, [externalMimeType]);
+    if (!match) return externalMimeType;
+    const label = t(locale, match.labelKey);
+    return match.format ? `${label} (${match.format})` : label;
+  }, [externalMimeType, locale]);
 
   return (
     <div className="tw-flex tw-min-h-0 tw-flex-col lg:tw-h-full">

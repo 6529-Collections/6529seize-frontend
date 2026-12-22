@@ -1,4 +1,6 @@
 import React from "react";
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import { loadLocaleMessages, t } from "@/i18n/messages";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import WaveHeaderPinButton from "@/components/waves/header/WaveHeaderPinButton";
@@ -103,6 +105,25 @@ describe("WaveHeaderPinButton", () => {
       </AuthContext.Provider>
     );
   };
+
+  it("translates the pin name and limit tooltip together", async () => {
+    const locale = "fr-FR";
+    await loadLocaleMessages(locale);
+    mockCanPinWave.mockReturnValue(false);
+    render(
+      <RouteLanguageContext.Provider value={locale}>
+        <AuthContext.Provider value={mockAuth}>
+          <WaveHeaderPinButton waveId="wave-123" />
+        </AuthContext.Provider>
+      </RouteLanguageContext.Provider>
+    );
+    const name = t(locale, "waves.sidebar.pinControl.pinAriaLabel");
+    expect(name).not.toBe("Pin wave");
+    expect(screen.getByRole("button", { name })).toHaveAttribute(
+      "data-tooltip-content",
+      t(locale, "waves.sidebar.pinControl.limitTooltip", { count: "3" })
+    );
+  });
 
   describe("Authentication Checks", () => {
     it("does not render when user is not authenticated", () => {

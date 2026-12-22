@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { usePathname } from "next/navigation";
 import WebSidebarNav from "@/components/layout/sidebar/WebSidebarNav";
 
@@ -110,6 +110,24 @@ describe("WebSidebarNav", () => {
       expect(screen.queryByRole("button", { name: /^Language\b/ })).toBeNull();
     }
   );
+
+  it("keeps collapsed sections and their nested links out of the focus order", () => {
+    render(<WebSidebarNav isCollapsed={false} />);
+    const about = screen.getByRole("button", { name: "About", exact: true });
+    const tdh = screen.getByRole("link", { name: "TDH", exact: true });
+    expect(tdh.closest("[inert]")).not.toBeNull();
+    fireEvent.click(about);
+    const network = screen.getByRole("button", {
+      name: "Network & Reputation",
+    });
+    expect(network.closest("[inert]")).toBeNull();
+    expect(tdh.closest("[inert]")).not.toBeNull();
+    fireEvent.click(network);
+    expect(tdh.closest("[inert]")).toBeNull();
+    fireEvent.click(about);
+    expect(network.closest("[inert]")).not.toBeNull();
+    expect(tdh.closest("[inert]")).not.toBeNull();
+  });
 
   it("shows compact submenu indicators only on expandable items", () => {
     const { rerender } = render(<WebSidebarNav isCollapsed />);

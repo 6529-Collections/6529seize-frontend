@@ -1,3 +1,6 @@
+import { CONTROLS_FEEDBACK_MESSAGES } from "@/i18n/namespaces/controls-feedback";
+import { ARTWORK_FEEDBACK_MESSAGES } from "@/i18n/namespaces/artwork-feedback";
+import { DOWNLOAD_FEEDBACK_MESSAGES } from "@/i18n/namespaces/download-feedback";
 import { COLLECTION_CONTROLS_MESSAGES } from "@/i18n/namespaces/collection-controls";
 import { DISTRIBUTION_PLAN_ACTIONS_MESSAGES } from "@/i18n/namespaces/distribution-plan-actions";
 import { DELEGATION_FORMS_MESSAGES } from "@/i18n/namespaces/delegation-forms";
@@ -65,6 +68,7 @@ import { PROVENANCE_GOVERNANCE_MESSAGES } from "@/i18n/namespaces/provenance-gov
 import { PROVENANCE_SITE_MESSAGES } from "@/i18n/namespaces/provenance-site";
 import { PROVENANCE_TERMS_MESSAGES } from "@/i18n/namespaces/provenance-terms";
 import { REVIEWBOT_ADMIN_MESSAGES } from "@/i18n/namespaces/reviewbot-admin";
+import { QUICK_VOTE_MESSAGES } from "@/i18n/namespaces/quick-vote";
 import { STREAM_MESSAGES } from "@/i18n/namespaces/stream";
 import { STREAM_SEPOLIA_MESSAGES } from "@/i18n/namespaces/stream-sepolia";
 import { STREAM_SEPOLIA_IPFS_MESSAGES } from "@/i18n/namespaces/stream-sepolia-ipfs";
@@ -88,6 +92,7 @@ import { WAVE_COMPOSITION_MESSAGES } from "@/i18n/namespaces/wave-composition";
 import { WAVE_CREATION_SETTINGS_MESSAGES } from "@/i18n/namespaces/wave-creation-settings";
 import { WAVE_DISCOVERY_SCORE_MESSAGES } from "@/i18n/namespaces/wave-discovery-score";
 import { WAVE_DROP_CONTROLS_MESSAGES } from "@/i18n/namespaces/wave-drop-controls";
+import { WAVE_INTERACTIONS_MESSAGES } from "@/i18n/namespaces/wave-interactions";
 import { WAVE_LINK_PREVIEWS_MESSAGES } from "@/i18n/namespaces/wave-link-previews";
 import { WAVE_RESULTS_PANEL_MESSAGES } from "@/i18n/namespaces/wave-results-panel";
 import { WAVE_STREAM_CONTROLS_MESSAGES } from "@/i18n/namespaces/wave-stream-controls";
@@ -108,6 +113,9 @@ import { XTDH_RECORD_MESSAGES } from "@/i18n/namespaces/xtdh-record";
  */
 export const EN_US_MESSAGES = {
   ...EN_US_ROOT_MESSAGES,
+  ...CONTROLS_FEEDBACK_MESSAGES,
+  ...ARTWORK_FEEDBACK_MESSAGES,
+  ...DOWNLOAD_FEEDBACK_MESSAGES,
   ...COLLECTION_CONTROLS_MESSAGES,
   ...DISTRIBUTION_PLAN_ACTIONS_MESSAGES,
   ...DELEGATION_FORMS_MESSAGES,
@@ -174,6 +182,7 @@ export const EN_US_MESSAGES = {
   ...PROVENANCE_SITE_MESSAGES,
   ...PROVENANCE_TERMS_MESSAGES,
   ...REVIEWBOT_ADMIN_MESSAGES,
+  ...QUICK_VOTE_MESSAGES,
   ...STREAM_MESSAGES,
   ...STREAM_SEPOLIA_MESSAGES,
   ...STREAM_SEPOLIA_IPFS_MESSAGES,
@@ -197,6 +206,7 @@ export const EN_US_MESSAGES = {
   ...WAVE_CREATION_SETTINGS_MESSAGES,
   ...WAVE_DISCOVERY_SCORE_MESSAGES,
   ...WAVE_DROP_CONTROLS_MESSAGES,
+  ...WAVE_INTERACTIONS_MESSAGES,
   ...WAVE_LINK_PREVIEWS_MESSAGES,
   ...WAVE_RESULTS_PANEL_MESSAGES,
   ...WAVE_STREAM_CONTROLS_MESSAGES,

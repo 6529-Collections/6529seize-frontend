@@ -1263,6 +1263,30 @@ test.describe("Home Page @smoke @medium @large", () => {
       await hero.screenshot({ path: testInfo.outputPath(`hero-${width}.png`) });
       await expectNoHorizontalOverflow(page);
     }
+
+    if (isDesktopWebProject(testInfo.project.name)) {
+      const language = page
+        .getByRole("group", { name: "Primary sidebar" })
+        .getByRole("button", { name: /^Language\b/ });
+      const choices = page.getByRole("listbox");
+      await language.click();
+      await choices
+        .getByRole("option", { name: "English (UK)", exact: true })
+        .click();
+      await expect(heading).toHaveText(
+        "A peer-to-peer protocol for network organisations",
+        { timeout: RESPONSE_TIMEOUT_MS }
+      );
+      await expect(language).toHaveAccessibleName("Language English (UK) Beta");
+      await language.click();
+      await choices
+        .getByRole("option", { name: "English (US)", exact: true })
+        .click();
+      await expect(heading).toHaveText(
+        "A peer-to-peer protocol for network organizations"
+      );
+      await expect(language).toHaveAccessibleName("Language English (US) Beta");
+    }
   });
 
   test("How to start keeps its actions accessible across screen sizes @smoke", async ({
@@ -2773,7 +2797,7 @@ test.describe("Sidebar language preference", () => {
     await englishTrigger.focus();
     await page.keyboard.press("Enter");
     await expect(automatic).toBeVisible();
-    await expect(choices.getByRole("option")).toHaveCount(51);
+    await expect(choices.getByRole("option")).toHaveCount(71);
     await expect(
       choices.getByRole("option", { name: "हिन्दी", exact: true })
     ).toHaveAttribute("lang", "hi-IN");
@@ -2783,8 +2807,9 @@ test.describe("Sidebar language preference", () => {
     );
     await expect(options.nth(1)).toHaveAccessibleName("Afrikaans");
     await expect(options.nth(3)).toHaveAccessibleName("Bahasa Indonesia");
-    await expect(options.nth(10)).toHaveAccessibleName("English (UK)");
-    await expect(options.nth(11)).toHaveAccessibleName("English (US)");
+    await expect(options.nth(9)).toHaveAccessibleName("Cymraeg");
+    await expect(options.nth(13)).toHaveAccessibleName("English (UK)");
+    await expect(options.nth(14)).toHaveAccessibleName("English (US)");
     await page.keyboard.press("End");
     await expect(options.last()).toHaveAccessibleName("繁體中文");
     await expect(options.last()).toBeInViewport({ ratio: 1 });
@@ -2824,7 +2849,7 @@ test.describe("Sidebar language preference", () => {
     await expectNoHorizontalOverflow(page);
     await uzbekTrigger.click();
     await expect(uzbek).toHaveAttribute("aria-selected", "true");
-    await expect(options.nth(20)).toHaveAccessibleName("Oʻzbekcha");
+    await expect(options.nth(29)).toHaveAccessibleName("Oʻzbekcha");
     await choices
       .getByRole("option", { name: "Français", exact: true })
       .click();

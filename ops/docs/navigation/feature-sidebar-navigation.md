@@ -13,6 +13,8 @@ On web layouts, route switching is sidebar-first.
   is restored. Narrow-screen overlays keep their existing closed default.
 - Narrow desktop web: collapsed icon rail that can open as an overlay panel.
 - Touch small-screen web: header menu button opens the same sidebar as overlay.
+- When the sidebar covers the page, use `Tab` and `Shift+Tab` to cycle through
+  its controls. Press `Escape` to close it and return to the page.
 - While a collapsed-rail submenu flyout is open, the drawer expand handle is
   hidden. It returns when the flyout closes.
 - In collapsed rail mode, flyout submenus keep the same subsection labels and

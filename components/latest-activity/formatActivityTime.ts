@@ -14,7 +14,9 @@ export function formatActivityTime(
 ): string {
   if (!Number.isFinite(timestamp)) return "-";
   if (locale === "en-US" || locale === "en-GB") {
-    if (surface === "transaction") return getDateDisplay(new Date(timestamp));
+    if (surface === "transaction") {
+      return getDateDisplay(new Date(timestamp), locale, now);
+    }
     if (surface === "member")
       return `${getTimeAgoShort(timestamp, now, true)} ago`;
     return getTimeAgo(timestamp);

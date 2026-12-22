@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/controls-feedback";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/profile-display";
@@ -35,7 +36,12 @@ export default function UserAddressesSelectDropdown({
 
   const items: CommonSelectItem<SelectedType, ApiWallet | null>[] = useMemo(
     () => [
-      { label: "All Addresses", value: null, key: "all", childrenProps: null },
+      {
+        label: t(locale, "controlsFeedback.profile.addresses"),
+        value: null,
+        key: "all",
+        childrenProps: null,
+      },
       ...wallets.map((wallet) => ({
         label: formatAddress(wallet.display ?? wallet.wallet),
         value: wallet.wallet.toLowerCase(),
@@ -43,7 +49,7 @@ export default function UserAddressesSelectDropdown({
         childrenProps: wallet,
       })),
     ],
-    [wallets]
+    [wallets, locale]
   );
 
   const getAddressFromQuery = (): string | null => {

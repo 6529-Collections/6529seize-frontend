@@ -6,15 +6,19 @@ const isFocusableElement = (element: HTMLElement): boolean => {
     return false;
   }
 
-  if (element.getAttribute("aria-hidden") === "true") {
+  if (element.closest("[hidden], [inert], [aria-hidden='true']")) {
     return false;
   }
 
-  if (element instanceof HTMLInputElement && element.type === "hidden") {
+  if (element.matches(":disabled, input[type='hidden'], [tabindex='-1']")) {
     return false;
   }
 
-  return !element.hasAttribute("disabled");
+  return (
+    !element.hasAttribute("disabled") &&
+    (!("checkVisibility" in element) ||
+      element.checkVisibility({ visibilityProperty: true }))
+  );
 };
 
 const focusElement = (event: KeyboardEvent, element: HTMLElement): void => {

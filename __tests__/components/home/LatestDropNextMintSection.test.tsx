@@ -1,5 +1,8 @@
 import LatestDropNextMintPanel from "@/components/home/now-minting/LatestDropNextMintPanel";
 import LatestDropNextMintSection from "@/components/home/now-minting/LatestDropNextMintSection";
+import { getMintTimelineDetails } from "@/components/meme-calendar/meme-calendar.helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { MESSAGE_LOCALES } from "@/i18n/locales";
 import type { ApiDropV2View } from "@/services/api/drop-v2-view.types";
 import { render, screen } from "@testing-library/react";
 
@@ -9,7 +12,7 @@ jest.mock("@/hooks/useDeviceInfo", () => ({
 }));
 
 jest.mock("@/hooks/useBrowserLocale", () => ({
-  useBrowserLocale: () => "en-US",
+  useBrowserLocale: jest.fn(() => "en-US"),
 }));
 
 jest.mock("@/components/home/now-minting/LatestDropNextMintSubscribe", () => ({
@@ -116,6 +119,42 @@ it.each([
     expect(column).toHaveAttribute("data-home-artwork-is-image", isImage);
   }
 );
+
+describe("Next Drop mint date", () => {
+  const mint = getMintTimelineDetails(488).instantUtc;
+  const localMintDate = (locale: string) =>
+    new Intl.DateTimeFormat(locale, {
+      weekday: "short",
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(mint);
+
+  afterEach(() => {
+    jest.mocked(useBrowserLocale).mockReturnValue("en-US");
+  });
+
+  it.each(MESSAGE_LOCALES)(
+    "keeps the same local mint instant and 24-hour time when switching to %s",
+    (locale) => {
+      const drop = createDrop(488);
+      const { rerender } = render(<LatestDropNextMintSection drop={drop} />);
+      jest.mocked(useBrowserLocale).mockReturnValue(locale);
+      rerender(<LatestDropNextMintSection drop={drop} />);
+
+      expect(screen.getByText(localMintDate(locale))).toBeInTheDocument();
+    }
+  );
+
+  it("prefers the upcoming Meme page locale over the browser locale", () => {
+    render(<LatestDropNextMintPanel drop={createDrop(488)} locale="de-DE" />);
+
+    expect(screen.getByText(localMintDate("de-DE"))).toBeInTheDocument();
+  });
+});
 
 describe("LatestDropNextMintSection", () => {
   it("links an explicitly mapped next drop to its Meme card", () => {

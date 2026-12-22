@@ -30,6 +30,7 @@ import {
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-drop-controls";
+import "@/i18n/namespaces/wave-interactions";
 import { useWavesPausedReason } from "@/hooks/useWavesMovePhase";
 import { useChainWavesWriters } from "@/components/chain-waves/useChainWavesWriters";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
@@ -155,7 +156,11 @@ const SingleWaveDropVoteSubmit = forwardRef<
           title: t(locale, "waves.dropControls.dropVoting.submitFailed"),
           description:
             chainIdentityPointer(locale, error) ??
-            chainWriteFailure(locale, error, "Please try again."),
+            chainWriteFailure(
+              locale,
+              error,
+              t(locale, "common.pleaseTryAgain")
+            ),
           details: chainWriteDetails(error),
         });
       },
@@ -171,11 +176,11 @@ const SingleWaveDropVoteSubmit = forwardRef<
       }
 
       if (!Number.isFinite(newRating)) {
-        return "Enter a valid vote.";
+        return t(locale, "waves.interactions.vote.invalid");
       }
 
       if (drop.wave.forbid_negative_votes && newRating < 0) {
-        return "Negative votes are not allowed in this wave.";
+        return t(locale, "waves.interactions.vote.negativeForbidden");
       }
 
       return null;
