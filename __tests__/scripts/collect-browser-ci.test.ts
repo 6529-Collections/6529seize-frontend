@@ -372,18 +372,12 @@ it("shards the critical-shell profile pages pack beside the route-shell job", ()
         label: "Playwright critical shell",
         runner: "ubuntu-latest",
       },
-      {
+      ...[1, 2, 3, 4].map((shard) => ({
         lane: "playwright-critical-shell-profile",
-        label: "Critical shell profile pages shard 1/2",
+        label: `Critical shell profile pages shard ${shard}/4`,
         runner: "ubuntu-latest",
-        shard: 1,
-      },
-      {
-        lane: "playwright-critical-shell-profile",
-        label: "Critical shell profile pages shard 2/2",
-        runner: "ubuntu-latest",
-        shard: 2,
-      },
+        shard,
+      })),
     ],
   });
   const job = workflow.jobs["core-playwright-checks"]!;
@@ -407,8 +401,9 @@ it("shards the critical-shell profile pages pack beside the route-shell job", ()
     './bin/6529 run test:e2e:profile-following-sandbox --shard="$PROFILE_FOLLOWING_SHARD"'
   );
   expect(profile.env?.["PROFILE_FOLLOWING_SHARD"]).toBe(
-    "${{ matrix.shard }}/2"
+    "${{ matrix.shard }}/4"
   );
+  expect(profile.env?.["NODE_OPTIONS"]).toBe("--max-old-space-size=4096");
 });
 
 it.each([

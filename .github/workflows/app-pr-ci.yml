@@ -324,10 +324,9 @@ jobs:
               label: "Playwright critical shell",
               runner: defaultRunner,
             });
-            // The profile pages pack is the longest critical-shell step. Two
-            // Playwright shards in parallel jobs leave room for a retry.
-            for (const shard of [1, 2]) {
-              corePlaywrightLanes.push({ lane: "playwright-critical-shell-profile", label: `Critical shell profile pages shard ${shard}/2`, runner: defaultRunner, shard });
+            // Bound each profile server's lifetime to roughly one project's tests.
+            for (const shard of [1, 2, 3, 4]) {
+              corePlaywrightLanes.push({ lane: "playwright-critical-shell-profile", label: `Critical shell profile pages shard ${shard}/4`, runner: defaultRunner, shard });
             }
           }
           if (plan.checks.playwright_museum.required) {
@@ -700,7 +699,7 @@ jobs:
           PLAYWRIGHT_HTML_REPORT_DIR: "playwright-report/profile-following"
           # Keep space for the browser and native compiler on profile pages.
           NODE_OPTIONS: "--max-old-space-size=4096"
-          PROFILE_FOLLOWING_SHARD: "${{ matrix.shard }}/2"
+          PROFILE_FOLLOWING_SHARD: "${{ matrix.shard }}/4"
         run: ./bin/6529 run test:e2e:profile-following-sandbox --shard="$PROFILE_FOLLOWING_SHARD"
 
       - name: Run subscription status browser regression pack
