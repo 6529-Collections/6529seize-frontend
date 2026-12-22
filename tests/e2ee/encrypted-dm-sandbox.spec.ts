@@ -11,6 +11,7 @@ import { ApiNotificationCause } from "../../generated/models/ApiNotificationCaus
 import type { ApiNotificationsResponseV2 } from "../../generated/models/ApiNotificationsResponseV2";
 import { ApiProfileClassification } from "../../generated/models/ApiProfileClassification";
 import { expect, test } from "../testHelpers";
+import { expectUrlState } from "../support/urlState";
 import {
   closeE2eeUsers,
   e2eeSandboxControls,
@@ -1066,7 +1067,8 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
         exact: true,
       });
       await devices.tap();
-      await expect(page).toHaveURL(
+      await expectUrlState(
+        page,
         (url) =>
           url.pathname === "/preferences" &&
           url.searchParams.get("tab") === "security" &&
