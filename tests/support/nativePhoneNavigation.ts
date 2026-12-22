@@ -9,6 +9,8 @@ interface NavigationFrame {
   destinationVisible: boolean;
   dimOpacity: number;
   inboxStable: boolean;
+  chatLoading: boolean;
+  browserSlide: boolean;
 }
 
 export function sampleNativeNavigation(
@@ -55,6 +57,18 @@ export function sampleNativeNavigation(
               (title) => title.textContent === "Messages"
             );
             frames.push({
+              chatLoading: Boolean(
+                top.querySelector('[data-messages-skeleton="chat"]')
+              ),
+              browserSlide: top
+                .getAnimations()
+                .some(
+                  (animation) =>
+                    animation.effect instanceof KeyframeEffect &&
+                    animation.effect
+                      .getKeyframes()
+                      .some((frame) => frame["transform"])
+                ),
               inboxStable: Boolean(
                 initial &&
                 inbox &&
@@ -104,6 +118,13 @@ export function expectNativeNavigation(
     expect(frames.some((frame) => frame.inboxHeaderVisible)).toBe(false);
   const moving = frames.filter((frame) => frame.x > 1 && frame.x < 411);
   expect(moving.length).toBeGreaterThan(0);
+  if (encryptedEntry) {
+    expect(frames.some((frame) => frame.chatLoading)).toBe(false);
+    expect(moving.some((frame) => frame.browserSlide)).toBe(true);
+    const positions = moving.map((frame) => Math.round(frame.x));
+    expect(new Set(positions).size).toBeGreaterThanOrEqual(3);
+    expect(positions).toEqual([...positions].sort((a, b) => b - a));
+  }
   const headerOffset = moving.find(
     (frame) => frame.headerOffset !== null
   )?.headerOffset;
