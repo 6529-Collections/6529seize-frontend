@@ -27,9 +27,10 @@ export default function IdentityFormSelect({
   readonly onChange: (value: string) => void;
   readonly disabled: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [isOpen, setOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
-  const isOpen = open && !disabled;
+  // Unlocking after a fee review must not reopen the previous menu.
+  if (disabled && isOpen) setOpen(false);
   const {
     buttonRef,
     menuId,

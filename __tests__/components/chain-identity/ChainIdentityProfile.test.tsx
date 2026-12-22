@@ -311,6 +311,9 @@ it("says the wallet signs when the fee is above what this browser's key signs on
   const website = await screen.findByLabelText("Website");
   await waitFor(() => expect(website).toHaveValue("https://a.test"));
   fireEvent.change(website, { target: { value: "https://b.test" } });
+  const classification = screen.getByLabelText("Classification");
+  fireEvent.click(classification);
+  expect(classification).toHaveAttribute("aria-expanded", "true");
   fireEvent.click(screen.getByRole("button", { name: "Save details" }));
   expect(
     await screen.findByText(
@@ -323,7 +326,8 @@ it("says the wallet signs when the fee is above what this browser's key signs on
     )
   ).toBeInTheDocument();
   expect(website).toBeDisabled();
-  expect(screen.getByLabelText("Classification")).toBeDisabled();
+  expect(classification).toBeDisabled();
+  expect(classification).toHaveAttribute("aria-expanded", "false");
   expect(screen.getByLabelText("Statement type")).toBeDisabled();
   const confirm = screen.getByRole("button", { name: "Sign with wallet" });
   expect(confirm).toBeEnabled();
@@ -332,7 +336,8 @@ it("says the wallet signs when the fee is above what this browser's key signs on
   fireEvent.click(cancel);
   expect(website).toBeEnabled();
   expect(confirm).not.toBeInTheDocument();
-  expect(screen.getByLabelText("Classification")).toBeEnabled();
+  expect(classification).toBeEnabled();
+  expect(classification).toHaveAttribute("aria-expanded", "false");
   expect(screen.getByLabelText("Statement type")).toBeEnabled();
   fireEvent.click(screen.getByRole("button", { name: "Save details" }));
   fireEvent.click(
