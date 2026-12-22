@@ -48,10 +48,21 @@ The profile header appears on profile routes under `/{user}` and shows:
      for each step. **Total** shows the current score at the highlighted
      level and thresholds for other levels. Both views use the same whole
      score shares when available. **Reset chart** restores the next step
-     in **Per level**. Progress below the chart refers to that next step.
+     in **Per level**. Progress always refers to the next level.
+     Tap, hover over or focus the percentage to see the points earned
+     and the full cost of the step. The information icon explains the
+     selected chart view.
      Select a bar or use the arrows to see the exact cost and threshold.
-     The white dot marks the selected level. Open **Compare levels** to
-     compare individual steps below the stats.
+     The white dot marks the selected level. Open **Compare levels** below
+     the chart. Choose a level with the slider, the plus and minus buttons
+     or a row below the stats. Each row in **Points per level** shows the
+     TDH + REP needed for one step. **Level thresholds** shows the score
+     required for the selected level, the increase from the previous level
+     and how far the profile's score is above or below the threshold. Mint marks
+     the step from the current level. A grey background marks the selection.
+     Tap, hover over or focus a row with an underlined cost to compare two
+     steps. The threshold rules appear below the slider. Open **How levels
+     work** to learn how the two chart views differ.
      Press Escape to return to the summary. The ruler is hidden
      if the figures disagree or cannot be calculated exactly. The assigned
      level stays visible. The level does not show voting power, a rating
@@ -79,14 +90,12 @@ The profile header appears on profile routes under `/{user}` and shows:
      Profile name, Classification, and About statement together. The desktop editor loads when you select `Edit`. If it fails to open, select `Edit` again.
    - smaller layouts keep the circular `Edit profile` action, opening a field
      menu and then the selected editor; no active proxy can edit
-   - `Preferences` remains a distinct owner action for privacy, direct-message,
-     and notification settings; it sits in the right-side action area below the
-     banner on desktop, remains an icon-only action beside `Edit profile` in the
-     banner's top-right corner on smaller layouts, and sits to the
-     right of the identity on smaller fine-pointer layouts
-   - subscription coverage remains a separate status and navigation surface:
-     a subtle row beneath Preferences on desktop layouts, and a full-width
-     subtle row below the identity block on smaller layouts
+   - **Subscriptions** appears to the right of your profile picture when
+     available.
+   - **Preferences** opens privacy, direct message, and notification settings.
+     At 640 pixels and wider, it shares the row with **Subscriptions**.
+     On narrower screens, the **Preferences** icon sits at the top right of
+     the banner.
    - Choose **Follow** to follow a profile. **Follow back** appears when that
      profile already follows you.
    - **Following** shows opposing arrows when you both follow each other.
@@ -147,13 +156,15 @@ also offers a direct shortcut to add or edit an optional About statement.
   the bottom; only the profile picture crosses that boundary.
 - In the app, the standard app header stays above the banner, retaining Search,
   Share page, and the usual Back or account-menu control. There is no separate
-  profile Back overlay. Owner Edit profile and Preferences stay at the banner's
-  top right, above the profile picture.
-- The subscription status can link directly to the relevant settings,
-  upcoming-drops, or top-up section. The complete status row is the link, with
-  its label, current state, and contextual action kept inline when space allows.
-  It remains a full-width contextual row on smaller layouts and can wrap when
-  translated or dynamic content cannot fit.
+  profile Back overlay. **Edit profile** stays at the top right of the banner.
+- **Subscriptions · Covered** means your subscription is funded. Select
+  anywhere on the button, including the checkmark, to go to the subscription
+  overview. It shows the last funded Meme and its date when available.
+  On desktop, hover over the button or focus it with the keyboard to preview
+  those details. On smaller screens, select **Minting settings** on the
+  Subscriptions page to open the settings sheet.
+- **Top up**, **Set up**, or **Choose drops** appears beside **Subscriptions**
+  when you need to act. Select the button to open the corresponding section.
 - `Followers` opens a modal list; it does not navigate to a followers tab.
 - `Following` shows the total number of identities you follow, including rows
   not yet loaded. The list loads when you open it and shows profile images,
@@ -199,8 +210,8 @@ also offers a direct shortcut to add or edit an optional About statement.
 - **New message** shows encrypted-message eligibility and any chat creation
   errors after you open it from a profile.
 - If profile header edits fail, users get a toast or inline error and can retry.
-- If subscription coverage cannot load, the header shows
-  `Coverage unavailable`; owners can still open Subscriptions and recover there.
+- If coverage cannot load, the button shows **Coverage unavailable** with
+  a question mark. You can still open **Subscriptions**.
 - If the profile cannot be resolved, users see the shared not-found screen:
   - [Route Error and Not-Found Screens](../../shared/feature-route-error-and-not-found.md).
 
