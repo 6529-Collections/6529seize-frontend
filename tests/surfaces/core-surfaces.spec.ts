@@ -188,7 +188,9 @@ test.describe("Core app surface coverage @surface @medium @large", () => {
         )
         .toBeLessThanOrEqual(1);
     } finally {
-      await enlarged.evaluate((element) => element.remove());
+      await enlarged.evaluate((node) => {
+        node.parentNode?.removeChild(node);
+      });
     }
     await nav.getByRole("button", { name: "NFTs" }).click();
     await nav
