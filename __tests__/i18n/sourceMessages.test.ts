@@ -177,6 +177,27 @@ describe("browser source messages", () => {
     });
   });
 
+  it("loads the wallet rows and identity statement labels with their feature", () => {
+    jest.isolateModules(() => {
+      jest.requireActual(BROWSER_MODULE);
+      const registry = jest.requireActual<RegistryModule>(
+        "@/i18n/messageRegistry"
+      );
+      const keys = [
+        "user.profile.identity.statements.walletChecker",
+        "user.profile.identity.statements.expandAddress",
+        "user.profile.identity.statements.add.triggerLabel",
+      ] as const;
+      for (const key of keys) {
+        expect(registry.getSourceMessage(key)).toBeUndefined();
+      }
+      jest.requireActual("@/i18n/namespaces/profile-identity-statements");
+      for (const key of keys) {
+        expect(registry.getSourceMessage(key)).toBe(EN_US_MESSAGES[key]);
+      }
+    });
+  });
+
   it("loads the avatar backup row immediately and device settings with their feature", () => {
     jest.isolateModules(() => {
       jest.requireActual(BROWSER_MODULE);

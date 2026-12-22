@@ -21,6 +21,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-identity-statements";
 import { DelegationCenterSection } from "@/types/enums";
 
 const WALLET_ACTION_CLASSES =
