@@ -15,6 +15,7 @@ import { getMessageDomId } from "./E2eeMessageItem";
 export function E2eeViewportRow({
   children,
   scrollRef,
+  nearBottomRef,
   messageId,
   forceVisible = false,
   restoreAnchor,
@@ -24,6 +25,7 @@ export function E2eeViewportRow({
 }: {
   readonly children: ReactNode;
   readonly scrollRef: RefObject<HTMLDivElement | null>;
+  readonly nearBottomRef: RefObject<boolean>;
   readonly messageId: string;
   readonly estimate?: number;
   readonly forceVisible?: boolean;
@@ -46,7 +48,10 @@ export function E2eeViewportRow({
         const delta = value - heightRef.current;
         heightRef.current = value;
         const root = scrollRef.current;
+        // The timeline pins the bottom as rows resize. Applying each row's
+        // correction as well would scroll the newest message out of view.
         if (
+          !nearBottomRef.current &&
           !restoreAnchor() &&
           root &&
           element.getBoundingClientRect().bottom <=
@@ -56,7 +61,7 @@ export function E2eeViewportRow({
         setHeight(value);
       },
     });
-  }, [near, scrollRef, restoreAnchor]);
+  }, [near, scrollRef, nearBottomRef, restoreAnchor]);
   return (
     <li
       ref={ref}

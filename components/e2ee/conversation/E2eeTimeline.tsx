@@ -474,6 +474,7 @@ export function E2eeTimeline({
         position={index + 1}
         setSize={messages.length}
         scrollRef={scrollRef}
+        nearBottomRef={nearBottomRef}
         restoreAnchor={restoreAnchor}
         forceVisible={message.id === jumpToId}
         estimate={message.attachments.length > 0 ? 400 : 96}
