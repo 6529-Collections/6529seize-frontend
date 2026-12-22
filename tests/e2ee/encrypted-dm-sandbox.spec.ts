@@ -982,8 +982,9 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await nativeRow.tap();
     const latest = messageRow(alice.page, history.at(-1)!);
     await expect(latest).toBeInViewport({ ratio: 0.9 });
-    const timeline = alice.page.locator("[data-e2ee-scroll]");
-    const gaps = await timeline.evaluate(async (element) => {
+    const gaps = await latest.evaluate(async (row) => {
+      const element = row.closest("[data-e2ee-scroll]");
+      if (!element) throw new Error("Missing message scroll container");
       const distances: number[] = [];
       for (let frame = 0; frame < 20; frame++) {
         await new Promise<void>((resolve) =>
@@ -1031,7 +1032,13 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await enroll(alice, { app: surface === "Android app" });
       await enroll(bob);
       const title = "An unusually long encrypted group conversation name";
-      await startChat(alice, ["bob"], { kind: "group", name: title });
+      // Two-person groups get their name in Chat info after creation.
+      await startChat(alice, ["bob"], { kind: "group" });
+      const info = await openChatInfo(page);
+      await info.getByLabel("Group name", { exact: true }).fill(title);
+      await info.getByRole("button", { name: "Save name" }).click();
+      await closeChatInfo(page);
+      await expectPhoneChatHeader(page, title);
       await gotoPath(page, "/messages");
       await expect(
         page.getByRole("link", { name: "All encrypted chats" })

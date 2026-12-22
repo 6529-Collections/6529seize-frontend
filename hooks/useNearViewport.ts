@@ -10,7 +10,7 @@ import {
 type VisibilityListener = (visible: boolean) => void;
 interface ViewportObserver {
   readonly observer: IntersectionObserver;
-  readonly listeners: Map<Element, VisibilityListener>;
+  readonly listeners: Map<Element, Set<VisibilityListener>>;
 }
 
 // Deliver a viewport's rows together so React can mount them in one batch.
@@ -33,11 +33,13 @@ function observeNearViewport(
   }
   let viewport = margins.get(rootMargin);
   if (!viewport) {
-    const listeners = new Map<Element, VisibilityListener>();
+    const listeners = new Map<Element, Set<VisibilityListener>>();
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          listeners.get(entry.target)?.(entry.isIntersecting);
+          listeners
+            .get(entry.target)
+            ?.forEach((notify) => notify(entry.isIntersecting));
         }
       },
       { root, rootMargin }
@@ -46,15 +48,20 @@ function observeNearViewport(
     margins.set(rootMargin, viewport);
   }
   const { observer, listeners } = viewport;
-  listeners.set(element, listener);
-  observer.observe(element);
+  const subscribers = listeners.get(element) ?? new Set<VisibilityListener>();
+  if (!subscribers.size) {
+    listeners.set(element, subscribers);
+    observer.observe(element);
+  }
+  subscribers.add(listener);
   return () => {
+    if (!subscribers.delete(listener) || subscribers.size) return;
     listeners.delete(element);
     if (listeners.size) {
       observer.unobserve(element);
     } else {
       observer.disconnect();
-      margins.delete(rootMargin);
+      if (margins.get(rootMargin) === viewport) margins.delete(rootMargin);
     }
   };
 }

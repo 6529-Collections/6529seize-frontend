@@ -107,6 +107,7 @@ it("batches rows by scroll root and stops tracking only the departing row", () =
     return renderHook(() => useNearViewport(ref, "600px 0px", root));
   };
   const a = watch(first);
+  const sameRow = watch(first);
   const b = watch(second);
   expect(constructor).toHaveBeenCalledTimes(1);
   const notify = constructor.mock.calls[0]![0];
@@ -114,8 +115,13 @@ it("batches rows by scroll root and stops tracking only the departing row", () =
     act(() => notify(entries, observer as unknown as IntersectionObserver));
   deliver(intersectionEntry(first, true), intersectionEntry(second, true));
   expect(a.result.current).toBe(true);
+  expect(sameRow.result.current).toBe(true);
   expect(b.result.current).toBe(true);
   a.unmount();
+  expect(observer.unobserve).not.toHaveBeenCalled();
+  deliver(intersectionEntry(first, false));
+  expect(sameRow.result.current).toBe(false);
+  sameRow.unmount();
   expect(observer.unobserve).toHaveBeenCalledWith(first);
   expect(observer.disconnect).not.toHaveBeenCalled();
   deliver(intersectionEntry(first, false), intersectionEntry(second, false));
