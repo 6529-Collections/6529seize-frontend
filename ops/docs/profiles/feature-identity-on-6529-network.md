@@ -102,13 +102,31 @@ profile document and signing in to 6529.io cost nothing.
 
 ### Sharing profile details
 
-Open **Edit your details** on your Identity tab. Add statements to the
-draft or remove them. The editor preserves other fields, including site
-builder records. A document that cannot be verified cannot be replaced
-from this form. Editing your ordinary site profile stays separate.
+On your Identity tab, open **Edit your details** or **Change your handle**.
+Opening one form hides the other. Select **Close** or the highlighted button
+to hide a form. Reopen it to see your draft, local image previews and the
+status of any upload or signature in progress. Switching wallets or
+leaving the Identity tab clears both drafts. If you switch wallets before
+confirming a handle change, enter the handle again and review the fee.
+
+In **Edit your details**, choose a **Classification** or select **Not set**
+to clear it. To add a statement, choose a **Statement type**, enter the
+account or link and select **Add to draft**. On narrow screens, both menus
+open at the bottom of the screen.
+
+The identity picture has its own preview. For the banner, choose **Gradient**
+and set both colors to see the gradient. Choosing either color removes the
+banner image. Where uploads are available, select **Image** and click the
+banner area or use **Choose File**. The image fills the banner area.
+Switching tabs keeps the draft and any image you chose. **Discard preview**
+restores the previous image or the empty space.
+
+Check both previews and remove any unwanted statements.
+The editor preserves other fields, including site builder records. You can
+replace a document only if the editor can verify it. Editing your ordinary
+site profile stays separate.
 
 If the signing wallet lacks `$fake6529`, the editor can show `Get $fake6529`. Check the wallet and sign the free message to request funds for that wallet.
-Keep the editor open to retain your changes and local image previews.
 A request does not guarantee funds. Once a block includes the transfer,
 choose **Save details** again and review the fee. A block can still change
 before it becomes final.

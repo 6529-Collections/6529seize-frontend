@@ -67,7 +67,11 @@ jest.mock("@/components/chain-identity/ChainIdentityProfile", () => ({
   __esModule: true,
   default: (props: Record<string, unknown>) => {
     mockDetails = props;
-    return <section id="chain-identity-profile" data-testid="details" />;
+    return (
+      <section id="chain-identity-profile" data-testid="details">
+        {props["closeButton"] as React.ReactNode}
+      </section>
+    );
   },
 }));
 let mockHandle: Record<string, unknown> | null = null;
@@ -75,7 +79,11 @@ jest.mock("@/components/chain-identity/ChainIdentityHandle", () => ({
   __esModule: true,
   default: (props: Record<string, unknown>) => {
     mockHandle = props;
-    return <section id="chain-identity-handle" data-testid="handle" />;
+    return (
+      <section id="chain-identity-handle" data-testid="handle">
+        {props["closeButton"] as React.ReactNode}
+      </section>
+    );
   },
 }));
 
@@ -208,8 +216,23 @@ describe("IdentityOwnTools on the Identity tab", () => {
       sessionKey: null,
     });
     fireEvent.click(button);
-    expect(screen.queryByTestId("details")).not.toBeInTheDocument();
+    expect(screen.getByTestId("details")).not.toBeVisible();
+    expect(button).toHaveAttribute("aria-expanded", "false");
   });
+
+  it.each(["Edit your details", "Change your handle"])(
+    "returns focus to %s when Close hides its form",
+    (name) => {
+      render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+      const toggle = screen.getByRole("button", { name });
+      fireEvent.click(toggle);
+      const close = screen.getByRole("button", { name: "Close" });
+      fireEvent.click(close);
+      expect(close).not.toBeVisible();
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      expect(toggle).toHaveFocus();
+    }
+  );
 
   it("shows an open toggle selected, as a chosen filter is, and a closed one as before", () => {
     render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
@@ -296,8 +319,10 @@ describe("IdentityOwnTools on the Identity tab", () => {
 
   it("opens the handle when the header's link asks, on the tab already shown", () => {
     render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit your details" }));
     act(() => openOwnSection(HANDLE_SECTION));
-    expect(screen.getByTestId("handle")).toBeInTheDocument();
+    expect(screen.getByTestId("handle")).toBeVisible();
+    expect(screen.getByTestId("details")).not.toBeVisible();
   });
 
   it("closes what was open once the tab is left", () => {

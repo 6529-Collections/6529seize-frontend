@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { XMarkIcon } from "@heroicons/react/24/outline";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useConfig } from "wagmi";
 import ChainIdentityHandle from "@/components/chain-identity/ChainIdentityHandle";
 import ChainIdentityProfile from "@/components/chain-identity/ChainIdentityProfile";
@@ -19,6 +26,7 @@ import {
   walletList,
 } from "./OwnToolsLines";
 import {
+  closeOwnSection,
   closeOwnSections,
   DETAILS_SECTION,
   HANDLE_SECTION,
@@ -37,6 +45,33 @@ const SECTIONS = [
   HANDLE_SECTION,
   "chain-identity-rating",
 ] as const;
+
+function RetainedForm({
+  open,
+  children,
+}: {
+  readonly open: boolean;
+  readonly children: ReactNode;
+}) {
+  const [opened, setOpened] = useState(open);
+  if (open && !opened) setOpened(true);
+  return opened ? <div hidden={!open}>{children}</div> : null;
+}
+
+function CloseButton({ onClose }: { readonly onClose: () => void }) {
+  const close = t(useBrowserLocale(), "identityPage.scale.close");
+  return (
+    <button
+      type="button"
+      onClick={onClose}
+      aria-label={close}
+      title={close}
+      className="-tw-mr-3 tw-inline-flex tw-size-11 tw-shrink-0 tw-cursor-pointer tw-items-center tw-justify-center tw-rounded-lg tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-400 tw-transition-colors tw-duration-150 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 @xl/own:tw-size-9 desktop-hover:hover:tw-text-white motion-reduce:tw-transition-none"
+    >
+      <XMarkIcon className="tw-size-5" aria-hidden="true" />
+    </button>
+  );
+}
 
 /**
  * Your identity's own changes on its Identity tab, as /network/identity
@@ -59,6 +94,8 @@ export default function IdentityOwnTools({
   const { wallet, data, identity, readState, retry, connectTo } =
     useOwnChainTools(profile);
   const open = useOwnSections();
+  const detailsButton = useRef<HTMLButtonElement>(null);
+  const handleButton = useRef<HTMLButtonElement>(null);
   const refresh = data.refresh;
   const changed = useCallback(() => {
     void refresh();
@@ -92,6 +129,7 @@ export default function IdentityOwnTools({
         <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-6 tw-gap-y-2">
           <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
             <Button
+              ref={detailsButton}
               variant={detailsOpen ? OPEN_VARIANT : "secondary"}
               size="sm"
               aria-expanded={detailsOpen}
@@ -101,6 +139,7 @@ export default function IdentityOwnTools({
               {t(locale, "identityPage.own.editDetails")}
             </Button>
             <Button
+              ref={handleButton}
               variant={handleOpen ? OPEN_VARIANT : "secondary"}
               size="sm"
               aria-expanded={handleOpen}
@@ -122,8 +161,16 @@ export default function IdentityOwnTools({
             given={data.given.data}
           />
         </div>
-        {detailsOpen ? (
+        <RetainedForm open={detailsOpen}>
           <ChainIdentityProfile
+            closeButton={
+              <CloseButton
+                onClose={() => {
+                  closeOwnSection(DETAILS_SECTION);
+                  detailsButton.current?.focus({ preventScroll: true });
+                }}
+              />
+            }
             wallet={wallet}
             config={config}
             identity={identity}
@@ -140,9 +187,17 @@ export default function IdentityOwnTools({
             }
             onChanged={changed}
           />
-        ) : null}
-        {handleOpen ? (
+        </RetainedForm>
+        <RetainedForm open={handleOpen}>
           <ChainIdentityHandle
+            closeButton={
+              <CloseButton
+                onClose={() => {
+                  closeOwnSection(HANDLE_SECTION);
+                  handleButton.current?.focus({ preventScroll: true });
+                }}
+              />
+            }
             wallet={wallet}
             config={config}
             principalId={identity.principalId}
@@ -150,7 +205,7 @@ export default function IdentityOwnTools({
             claim={identity.handleClaim ?? null}
             onChanged={changed}
           />
-        ) : null}
+        </RetainedForm>
       </div>
     </OwnChainScope>
   );
