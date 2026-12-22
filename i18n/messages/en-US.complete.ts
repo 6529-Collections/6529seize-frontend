@@ -64,6 +64,7 @@ import { PROVENANCE_SITE_MESSAGES } from "@/i18n/namespaces/provenance-site";
 import { PROVENANCE_TERMS_MESSAGES } from "@/i18n/namespaces/provenance-terms";
 import { PROVENANCE_WIZARD_MESSAGES } from "@/i18n/namespaces/provenance-wizard";
 import { REVIEWBOT_ADMIN_MESSAGES } from "@/i18n/namespaces/reviewbot-admin";
+import { QUICK_VOTE_MESSAGES } from "@/i18n/namespaces/quick-vote";
 import { RATING_DISPLAY_MESSAGES } from "@/i18n/namespaces/rating-display";
 import { SAVE_TO_DEVICE_MESSAGES } from "@/i18n/namespaces/save-to-device";
 import { STREAM_MESSAGES } from "@/i18n/namespaces/stream";
@@ -170,6 +171,7 @@ export const EN_US_MESSAGES = {
   ...PROVENANCE_TERMS_MESSAGES,
   ...PROVENANCE_WIZARD_MESSAGES,
   ...REVIEWBOT_ADMIN_MESSAGES,
+  ...QUICK_VOTE_MESSAGES,
   ...RATING_DISPLAY_MESSAGES,
   ...SAVE_TO_DEVICE_MESSAGES,
   ...STREAM_MESSAGES,
