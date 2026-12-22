@@ -10,6 +10,7 @@ import Button from "@/components/utils/button/Button";
 import useFollowingList, { useFollowingCount } from "@/hooks/useFollowingList";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { formatUserStatsRowInteger } from "../utils/stats/user-stats-row.messages";
+import styles from "../utils/stats/UserStatsRow.module.css";
 
 export default function UserPageFollowing({
   profileId,
@@ -63,10 +64,10 @@ function OwnProfileFollowing({ identityId }: { readonly identityId: string }) {
         aria-label={getFollowersMessage("followers.following.open", {
           count: countLabel,
         })}
-        className="tw-min-h-6 tw-cursor-pointer tw-rounded tw-border-none tw-bg-transparent tw-p-0 tw-text-md tw-transition focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-underline"
+        className="tw-min-h-6 tw-cursor-pointer tw-rounded tw-border-none tw-bg-transparent tw-p-0 tw-transition focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-underline"
       >
-        <span className="tw-font-semibold tw-text-iron-200">{countLabel}</span>{" "}
-        <span className="tw-font-medium tw-text-iron-500">{title}</span>
+        <span className={styles["value"]}>{countLabel}</span>{" "}
+        <span className={styles["label"]}>{title}</span>
       </button>
       <MobileWrapperDialog
         title={title}
