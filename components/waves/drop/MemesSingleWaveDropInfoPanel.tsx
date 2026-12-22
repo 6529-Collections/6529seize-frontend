@@ -12,6 +12,10 @@ import {
 } from "@/helpers/waves/drop.helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/wave-art-submission";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
 import { useWaveRankReward } from "@/hooks/waves/useWaveRankReward";
@@ -71,11 +75,11 @@ export const MemesSingleWaveDropInfoPanel = ({
   const visibleRepTotal = outcomesVisible ? repTotal : 0;
   const visibleManualOutcomes = outcomesVisible ? manualOutcomes : [];
 
-  const title = useMemo(
+  const locale = useBrowserLocale();
+  const artworkTitle = useMemo(
     () =>
       drop.metadata?.find((m) => m.data_key === "title")?.data_value ??
-      drop.title ??
-      "Artwork Title",
+      drop.title,
     [drop.metadata, drop.title]
   );
 
@@ -117,7 +121,10 @@ export const MemesSingleWaveDropInfoPanel = ({
   }, [drop.metadata]);
 
   const fileName = useMemo(() => {
-    let name = title;
+    // Keep the suggested download name stable across language switches.
+    let name =
+      artworkTitle ??
+      t(DEFAULT_LOCALE, "waves.artSubmission.card.fallbackTitle");
     if (wave?.name) {
       name += ` for ${wave.name}`;
     }
@@ -125,7 +132,7 @@ export const MemesSingleWaveDropInfoPanel = ({
       name += ` by @${drop.author.handle}`;
     }
     return name;
-  }, [title, wave?.name, drop.author?.handle]);
+  }, [artworkTitle, wave?.name, drop.author?.handle]);
 
   return (
     <>
@@ -133,7 +140,9 @@ export const MemesSingleWaveDropInfoPanel = ({
         <MemesDropArtworkHero artworkMedia={artworkMedia} />
         <MemesDropSummarySection
           drop={drop}
-          title={title}
+          title={
+            artworkTitle ?? t(locale, "waves.artSubmission.card.fallbackTitle")
+          }
           description={description}
           artworkMimeType={artworkMedia?.mime_type}
           isWinner={isWinner}

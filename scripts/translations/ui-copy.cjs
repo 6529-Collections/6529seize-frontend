@@ -151,8 +151,14 @@ function returnedValues(fn, visit) {
 function localHelper(value, constants) {
   if (!ts.isCallExpression(value) || !ts.isIdentifier(value.expression))
     return undefined;
-  const fn = constants.get(value.expression.text);
-  return fn && (ts.isArrowFunction(fn) || ts.isFunctionExpression(fn))
+  const fn =
+    value.expression.text === "useMemo"
+      ? value.arguments[0]
+      : constants.get(value.expression.text);
+  return fn &&
+    (ts.isArrowFunction(fn) ||
+      ts.isFunctionExpression(fn) ||
+      (ts.isFunctionDeclaration(fn) && fn.body))
     ? fn
     : undefined;
 }
@@ -310,6 +316,8 @@ function scanSource(file, sourceText, dictionary, onModule) {
   function visit(node, scope) {
     const constants =
       ts.isBlock(node) || ts.isFunctionLike(node) ? new Map(scope) : scope;
+    if (ts.isFunctionDeclaration(node) && node.name && node.body)
+      scope.set(node.name.text, node);
     if (ts.isParameter(node) && ts.isIdentifier(node.name))
       constants.delete(node.name.text);
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
