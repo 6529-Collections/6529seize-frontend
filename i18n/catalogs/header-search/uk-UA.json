@@ -22,7 +22,7 @@
   "headerSearch.goBack": "Назад",
   "headerSearch.idle": "Почніть вводити текст, щоб шукати на 6529.io",
   "headerSearch.idleWithCountdown.one": "Почніть вводити текст, щоб шукати на 6529.io (ще {count} символ)",
-  "headerSearch.idleWithCountdown.other": "Почніть вводити текст, щоб шукати на 6529.io (ще {count} символів)",
+  "headerSearch.idleWithCountdown.other": "Почніть вводити текст, щоб шукати на 6529.io (залишилося символів: {count})",
   "headerSearch.inputDescription.site": "Введіть щонайменше {minLength} символів, щоб шукати на 6529.io.",
   "headerSearch.inputDescription.wave": "Введіть щонайменше {minLength} символів, щоб шукати повідомлення в цьому Wave.",
   "headerSearch.inputLabel": "Пошук на 6529",
