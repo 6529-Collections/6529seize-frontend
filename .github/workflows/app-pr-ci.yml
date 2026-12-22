@@ -800,6 +800,24 @@ jobs:
       ASSETS_FROM_S3: "false"
 
     steps:
+      - name: Reserve temporary memory for hosted Museum checks
+        if: runner.environment == 'github-hosted' && runner.os == 'Linux' && startsWith(matrix.lane, 'playwright-museum-')
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          # Only on disposable GitHub VMs, before any checkout. The compiler
+          # and Chromium can exhaust 16 GiB plus the default 3 GiB of swap.
+          # Keep at least 14 GiB free for the checkout, installs and reports.
+          swap_kib=$(awk '/^SwapTotal:/ {print $2}' /proc/meminfo)
+          free_kib=$(df -Pk / | awk 'NR == 2 {print $4}')
+          if (( swap_kib < 6 * 1024 * 1024 && free_kib >= 18 * 1024 * 1024 )); then
+            file=$(sudo -n mktemp /museum-swap.XXXXXXXX)
+            sudo -n dd if=/dev/zero of="$file" bs=1M count=4096 status=none
+            sudo -n mkswap "$file"
+            sudo -n swapon "$file"
+          fi
+          free -m
+
       - name: Checkout code
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
