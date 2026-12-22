@@ -72,7 +72,9 @@ Users can:
 ## Limitations / Notes
 
 - Feedback labels are temporary UI state and reset automatically.
-- Native app share uses canonical `BASE_ENDPOINT` URLs.
+- Native app and 6529 Desktop share/copy use canonical `BASE_ENDPOINT` URLs.
+  6529 Desktop loads its pages from `http://localhost`, an address that opens
+  only on the same computer.
 - Web share/copy uses the current web origin for generated wave URLs.
 
 ## Related Pages
