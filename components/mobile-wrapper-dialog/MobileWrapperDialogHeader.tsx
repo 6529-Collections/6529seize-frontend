@@ -84,7 +84,7 @@ export default function MobileWrapperDialogHeader({
                 ref={titleRef}
                 tabIndex={-1}
                 className={clsx(
-                  "tw-m-0 tw-text-iron-50 focus:tw-outline-none",
+                  "tw-m-0 tw-min-w-0 tw-text-iron-50 [overflow-wrap:anywhere] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400",
                   variant === "minimal"
                     ? "tw-text-xl tw-font-medium tw-tracking-tight"
                     : "tw-text-base tw-font-semibold",
