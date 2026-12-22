@@ -62,6 +62,15 @@ describe("useBrowserLocale", () => {
     { languages: ["sr-Latn-RS", "nl-BE"], expected: "nl-NL" },
     { languages: ["sw-TZ", "de-DE"], expected: "sw-KE" },
     { languages: ["hy", "de-DE"], expected: "hy-AM" },
+    { languages: ["cy", "de-DE"], expected: "cy-GB" },
+    { languages: ["mn", "de-DE"], expected: "mn-Cyrl-MN" },
+    { languages: ["mn-Mong-CN", "et"], expected: "et-EE" },
+    { languages: ["ta-LK", "de-DE"], expected: "ta-IN" },
+    { languages: ["tl-PH", "de-DE"], expected: "fil-PH" },
+    { languages: ["nb", "de-DE"], expected: "nb-NO" },
+    { languages: ["no", "de-DE"], expected: "nb-NO" },
+    { languages: ["no-NO", "de-DE"], expected: "nb-NO" },
+    { languages: ["nn-NO", "de-DE"], expected: "de-DE" },
   ])(
     "matches browser preference order in $languages",
     ({ languages, expected }) => {
