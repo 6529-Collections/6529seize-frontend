@@ -3277,6 +3277,7 @@ const TOKEN_NUMBER_MESSAGE = "Token #{tokenId}";
  * both into the complete dictionary.
  */
 export const EN_US_ROOT_MESSAGES = {
+  "user.profile.identity.statements.copied": "Copied!",
   ...interfaceControlsMessages,
   "languageNotice.title": "Translations are in beta",
   "languageNotice.warning":

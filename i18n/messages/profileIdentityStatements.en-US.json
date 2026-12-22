@@ -64,7 +64,6 @@
   "user.profile.identity.statements.openStatement": "Open",
   "user.profile.identity.statements.copyStatement": "Copy",
   "user.profile.identity.statements.deleteStatement": "Delete",
-  "user.profile.identity.statements.copied": "Copied!",
   "user.profile.identity.statements.socialMediaAccounts": "Social media accounts",
   "user.profile.identity.statements.socialAccountsDisclaimer": "Social accounts are self-declared. 6529 does not connect to social media accounts or verify account ownership or posts.",
   "user.profile.identity.statements.nftAccounts": "NFT accounts",
