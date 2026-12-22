@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import GuidanceButton from "@/components/utils/tooltip/GuidanceButton";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 import ProfileControlSection, {
   CONTROL_BUTTON_CLASS,
@@ -223,19 +224,17 @@ export function ChainIdentityBalances({
 
 const DECIMAL = /^\d+$/;
 
+interface RatingProps {
+  readonly locale: SupportedLocale;
+  readonly identity: ChainIdentity;
+  readonly given: { readonly rep: bigint; readonly nic: bigint } | undefined;
+}
+
 /**
  * REP and NIC left to give: the identity's TDH (its `level.tdh`, the cap the
  * chain checks) less what it has given in each, both from the chain.
  */
-export function ChainRatingSummary({
-  locale,
-  identity,
-  given,
-}: {
-  readonly locale: SupportedLocale;
-  readonly identity: ChainIdentity;
-  readonly given: { readonly rep: bigint; readonly nic: bigint } | undefined;
-}) {
+function ratingSummary({ locale, identity, given }: RatingProps) {
   const raw = identity.level?.tdh;
   const tdh = raw !== undefined && DECIMAL.test(raw) ? BigInt(raw) : null;
   const shown = (value: bigint) => formatInteger(locale, Number(value));
@@ -248,27 +247,81 @@ export function ChainRatingSummary({
       tdh: shown(tdh),
     });
   };
+  return {
+    heading: t(locale, "chainIdentity.rating.heading"),
+    body:
+      tdh === null
+        ? t(locale, "chainIdentity.rating.bodyNoTdh")
+        : t(locale, "chainIdentity.rating.body", { tdh: shown(tdh) }),
+    rep: {
+      label: t(locale, "chainIdentity.rating.rep"),
+      value: left(given?.rep),
+    },
+    nic: {
+      label: t(locale, "chainIdentity.rating.nic"),
+      value: left(given?.nic),
+    },
+  };
+}
+
+export function ChainRatingSummary(props: RatingProps) {
+  const { heading, body, rep, nic } = ratingSummary(props);
   return (
-    <ChainSection
-      id="chain-identity-rating"
-      heading={t(locale, "chainIdentity.rating.heading")}
-      body={
-        tdh === null
-          ? t(locale, "chainIdentity.rating.bodyNoTdh")
-          : t(locale, "chainIdentity.rating.body", { tdh: shown(tdh) })
-      }
-    >
+    <ChainSection id="chain-identity-rating" heading={heading} body={body}>
       <dl className="tw-m-0 tw-grid tw-gap-4 sm:tw-grid-cols-2">
-        <SummaryRow
-          label={t(locale, "chainIdentity.rating.rep")}
-          value={left(given?.rep)}
-        />
-        <SummaryRow
-          label={t(locale, "chainIdentity.rating.nic")}
-          value={left(given?.nic)}
-        />
+        <SummaryRow {...rep} />
+        <SummaryRow {...nic} />
       </dl>
     </ChainSection>
+  );
+}
+
+function RatingItem({
+  label,
+  value,
+  children,
+}: {
+  readonly label: string;
+  readonly value: string;
+  readonly children?: ReactNode;
+}) {
+  return (
+    <div className="tw-contents sm:tw-inline-flex sm:tw-items-center sm:tw-gap-2">
+      <dt className="tw-font-normal tw-text-iron-400">{label}</dt>
+      <dd className="tw-m-0 tw-inline-flex tw-items-center tw-gap-0.5 tw-font-medium tw-text-iron-100">
+        {value}
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+export function ChainRatingLine(props: RatingProps) {
+  const { heading, body, rep, nic } = ratingSummary(props);
+  return (
+    <section
+      id="chain-identity-rating-heading"
+      aria-label={heading}
+      tabIndex={-1}
+      className="tw-w-full tw-min-w-0 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 sm:tw-w-auto"
+    >
+      <dl
+        id="chain-identity-rating"
+        className="tw-m-0 tw-grid tw-w-full tw-scroll-mt-24 tw-grid-cols-[fit-content(45%)_minmax(0,1fr)] tw-items-center tw-gap-x-2 tw-gap-y-1 tw-text-meta tw-leading-5 [overflow-wrap:anywhere] sm:tw-flex sm:tw-w-auto sm:tw-flex-wrap sm:tw-gap-x-6"
+      >
+        <RatingItem {...rep} />
+        <RatingItem {...nic}>
+          <GuidanceButton label={heading} inline>
+            <div className="tw-max-h-[calc(100dvh-3rem)] tw-overflow-y-auto tw-font-normal tw-text-iron-300">
+              <div aria-hidden="true" className="tw-font-semibold">
+                {heading}
+              </div>
+              {body}
+            </div>
+          </GuidanceButton>
+        </RatingItem>
+      </dl>
+    </section>
   );
 }
 

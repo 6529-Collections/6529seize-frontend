@@ -42,7 +42,7 @@ export default function ProxyActionRow({
     );
   };
   const finishClosingEditor = () =>
-    setEditor((current) => current?.open === true ? current : null);
+    setEditor((current) => (current?.open === true ? current : null));
   const setViewMode = (mode: PROXY_ACTION_ROW_VIEW_MODE) => {
     // Keep the editor and its draft mounted across a viewport resize.
     setEditor(
@@ -71,7 +71,7 @@ export default function ProxyActionRow({
     );
 
   return (
-    <div className="tw-overflow-hidden tw-rounded-xl tw-bg-iron-950">
+    <>
       <CommonChangeAnimation key={action.id}>
         {editor && !editor.inSheet ? (
           editorContent
@@ -86,6 +86,6 @@ export default function ProxyActionRow({
         )}
       </CommonChangeAnimation>
       {editor?.inSheet && editorContent}
-    </div>
+    </>
   );
 }

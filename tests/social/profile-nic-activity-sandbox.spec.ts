@@ -464,7 +464,7 @@ test.describe("Profile NIC activity @local-only", () => {
     }
   }
 
-  test("keeps the profile name close to narrow and square pictures", async ({
+  test("keeps the profile name below portrait, square and landscape pictures", async ({
     page,
     baseURL,
   }, testInfo) => {
@@ -508,11 +508,12 @@ test.describe("Profile NIC activity @local-only", () => {
             pictureBox!.width,
             (pictureBox!.height * pictureWidth) / 112
           );
-          const drawnRight =
-            pictureBox!.x + (pictureBox!.width + drawnWidth) / 2;
-          const gap = headingBox!.x - drawnRight;
+          const gap = headingBox!.y - (pictureBox!.y + pictureBox!.height);
           expect(gap).toBeGreaterThanOrEqual(16);
           expect(gap).toBeLessThanOrEqual(24);
+          expect(Math.abs(headingBox!.x - pictureBox!.x)).toBeLessThanOrEqual(
+            4
+          );
           if (pictureWidth === 56) portraitWidths.set(width, drawnWidth);
           if (pictureWidth === 112) {
             expect(drawnWidth).toBeGreaterThan(portraitWidths.get(width)!);
