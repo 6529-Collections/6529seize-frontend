@@ -1815,8 +1815,16 @@ test.describe("Profile editing @auth @medium @local-only", () => {
           throw new Error("Owner header controls must have visible bounds");
         }
         expect(editBox.y + editBox.height).toBeLessThan(headingBox.y);
-        expect(Math.abs(editBox.y - preferencesBox.y)).toBeLessThanOrEqual(4);
-        expect(preferencesBox.x).toBeGreaterThan(editBox.x);
+        if ((page.viewportSize()?.width ?? 0) < 640) {
+          expect(Math.abs(editBox.y - preferencesBox.y)).toBeLessThanOrEqual(4);
+          expect(preferencesBox.x).toBeGreaterThan(editBox.x);
+        } else {
+          await expect(preferences).toHaveText("Preferences");
+          expect(preferencesBox.y).toBeGreaterThan(editBox.y + editBox.height);
+          expect(preferencesBox.y + preferencesBox.height).toBeLessThan(
+            headingBox.y
+          );
+        }
         expect(preferencesBox.x + preferencesBox.width).toBeGreaterThan(
           (page.viewportSize()?.width ?? 0) - 64
         );

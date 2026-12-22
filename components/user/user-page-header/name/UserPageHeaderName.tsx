@@ -8,6 +8,7 @@ import UserCICAndLevel, {
 import UserPageClassificationWrapper from "./classification/UserPageClassificationWrapper";
 import ProfileCurationBadge from "./ProfileCurationBadge";
 import UserPageHeaderNameWrapper from "./UserPageHeaderNameWrapper";
+import details from "../ProfileHeaderDetails.module.css";
 import {
   formatUserProfileHeaderMonthYear,
   formatUserProfileHeaderValidatorSince,
@@ -157,7 +158,9 @@ export default function UserPageHeaderName({
       )}
 
       {showMeta && (
-        <div className="tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-4 tw-gap-y-1.5">
+        <div
+          className={`tw-flex tw-flex-wrap tw-items-baseline tw-gap-y-1.5 ${variant === "summary" ? (details["row"] ?? "") : "tw-gap-x-4"}`}
+        >
           <UserPageClassificationWrapper
             profile={profile}
             canEdit={canEdit}

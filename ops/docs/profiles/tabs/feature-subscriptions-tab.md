@@ -58,11 +58,11 @@ On the web and Android, the tab appears after the page loads.
 
 - Open `/{user}/subscriptions` directly.
 - Open a profile and choose the `Subscriptions` tab.
-- On your own profile, use the profile-header subscription control. It appears
-  beneath Preferences on desktop layouts, and as a full-width subtle row below
-  the identity block on smaller layouts. The current state and contextual
-  action share the row's second line, and the whole row opens the relevant
-  settings, upcoming-drops, or top-up section.
+- On your own profile, select **Subscriptions · Covered** beside your profile
+  picture to go to the subscription overview. The checkmark and text open
+  the same section. Below 1024px, select **Minting settings** on the
+  Subscriptions page to open the settings sheet. If the profile button shows
+  **Top up**, **Set up**, or **Choose drops**, it opens that action directly.
 - On the web and Android, open a subscription top-up notification. It links to
   `Top up` (`/{user}/subscriptions#profile-subscriptions-top-up`).
   Once loaded, the dialog opens and focuses its heading in every owner coverage

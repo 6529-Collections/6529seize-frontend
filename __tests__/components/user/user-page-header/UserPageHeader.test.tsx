@@ -74,11 +74,9 @@ jest.mock(
 jest.mock(
   "@/components/user/user-page-header/UserPageHeaderSubscriptionStatus",
   () =>
-    ({
-      layout = "card",
-    }: {
-      readonly layout?: "card" | "subtle" | "wide-row";
-    }) => <div data-testid="subscription-status" data-layout={layout} />
+    ({ layout = "card" }: { readonly layout?: "card" | "button" }) => (
+      <div data-testid="subscription-status" data-layout={layout} />
+    )
 );
 jest.mock(
   "@/components/user/user-page-header/ProfileBlockActionMenu",
@@ -742,20 +740,10 @@ describe("UserPageHeader", () => {
     );
 
     expect(screen.queryByTestId("follow")).not.toBeInTheDocument();
-    const subscriptionStatuses = screen.getAllByTestId("subscription-status");
-    expect(subscriptionStatuses).toHaveLength(2);
-    expect(
-      subscriptionStatuses.filter(
-        (subscriptionStatus) =>
-          subscriptionStatus.dataset["layout"] === "subtle"
-      )
-    ).toHaveLength(1);
-    expect(
-      subscriptionStatuses.filter(
-        (subscriptionStatus) =>
-          subscriptionStatus.dataset["layout"] === "wide-row"
-      )
-    ).toHaveLength(1);
+    expect(screen.getByTestId("subscription-status")).toHaveAttribute(
+      "data-layout",
+      "button"
+    );
     const preferencesButtons = screen.getAllByRole("link", {
       name: "Preferences",
     });

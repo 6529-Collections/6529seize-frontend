@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from "react";
-import BodyPortalTooltip from "@/components/utils/tooltip/BodyPortalTooltip";
-import { buildTooltipId, TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
+import { buildTooltipId } from "@/helpers/tooltip.helpers";
+import ProfileHeaderTooltipContent from "./ProfileHeaderTooltipContent";
 
 export default function ProfileLevelTooltip({
   children,
@@ -20,26 +20,13 @@ export default function ProfileLevelTooltip({
         type="button"
         aria-label={label}
         data-tooltip-id={id}
-        className="tw-hidden tw-cursor-help tw-border-0 tw-bg-transparent tw-p-0 tw-text-xs tw-tabular-nums tw-text-inherit focus-visible:tw-outline focus-visible:tw-outline-primary-300 lg:tw-inline"
+        className="tw-inline-flex tw-min-h-6 tw-cursor-help tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-xs tw-tabular-nums tw-text-inherit focus-visible:tw-outline focus-visible:tw-outline-primary-300 touch-only:tw-min-h-9 touch-only:tw-min-w-9"
       >
         {children}
       </button>
-      <BodyPortalTooltip
-        id={id}
-        place={place}
-        opacity={1}
-        clickable
-        openEvents={{ mouseenter: true, focus: true, click: true }}
-        closeEvents={{ mouseleave: true, blur: true }}
-        globalCloseEvents={{
-          escape: true,
-          clickOutsideAnchor: true,
-          resize: true,
-        }}
-        style={{ ...TOOLTIP_STYLES, pointerEvents: "auto", maxWidth: "20rem" }}
-      >
+      <ProfileHeaderTooltipContent id={id} place={place}>
         {content}
-      </BodyPortalTooltip>
+      </ProfileHeaderTooltipContent>
     </>
   );
 }

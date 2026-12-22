@@ -1,6 +1,6 @@
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
-import { formatDate, formatUtcDate } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { formatDate, formatUtcDate, selectPluralCategory } from "@/i18n/format";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 
 type UserProfileHeaderMessageKey = Extract<
@@ -9,6 +9,20 @@ type UserProfileHeaderMessageKey = Extract<
 >;
 
 type MessageParams = Record<string, string | number>;
+
+export function levelPointsKey(locale: MessageLocale, amount: number) {
+  const plural = selectPluralCategory(locale, amount);
+  const form = plural === "one" || plural === "few" ? plural : "other";
+  return `identityPage.scale.points.${form}` as const;
+}
+
+export function levelPoints(
+  locale: MessageLocale,
+  amount: number,
+  count: string
+) {
+  return t(locale, levelPointsKey(locale, amount), { count });
+}
 
 const MONTH_YEAR_FORMAT = {
   month: "short",

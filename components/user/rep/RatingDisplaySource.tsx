@@ -34,7 +34,7 @@ export default function RatingDisplaySource({
   const message = desktopHeader
     ? "identityPage.ratings.recentChanges"
     : "identityPage.ratings.finalized";
-  const color = desktopHeader ? "tw-text-iron-500" : "tw-text-iron-300";
+  const color = desktopLayout ? "tw-text-iron-500" : "tw-text-iron-300";
   return (
     <p
       role="status"

@@ -1,8 +1,7 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import CommonTabs from "@/components/utils/select/tabs/CommonTabs";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { formatInteger, formatNumber } from "@/i18n/format";
 import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
@@ -10,25 +9,26 @@ import { levelCost, threshold } from "./profileLevelRange";
 import { count, firstLevel, lastExactLevel } from "./profileChartModel";
 import { ProfileLevelPlot } from "./ProfileLevelPlot";
 import ProfileLevelTooltip from "./ProfileLevelTooltip";
+import { levelPoints } from "./user-page-header.messages";
 
 const control =
   "tw-min-h-9 tw-rounded-md tw-border-0 tw-bg-transparent tw-px-2 tw-text-xs tw-font-semibold tw-text-iron-100 hover:tw-bg-iron-800 focus-visible:tw-outline focus-visible:tw-outline-primary-300 disabled:tw-opacity-50";
 
 export default function ProfileAscent({
-  desktopLayout,
   level,
   score,
   share,
   gap,
+  progress,
   onOpen,
   expanded,
   panel,
 }: {
-  readonly desktopLayout: boolean;
   readonly level: number;
   readonly score: number;
   readonly share: number | null;
   readonly gap: string;
+  readonly progress: ReactNode;
   readonly onOpen: (source: HTMLButtonElement, pick: number) => void;
   readonly expanded: boolean;
   readonly panel: string;
@@ -38,10 +38,8 @@ export default function ProfileAscent({
   const [{ first, pick }, setTarget] = useState(initial);
   const viewControls = useRef<HTMLDivElement>(null);
   const [total, setTotal] = useState(false);
-  const desktopViewport = useMediaQuery("(min-width: 1024px)");
-  const showTabs = desktopLayout && desktopViewport;
   const viewLabel = t(locale, "identityPage.scale.view");
-  const panelId = showTabs ? `${panel}-plot` : undefined;
+  const panelId = `${panel}-plot`;
   const views = [
     {
       key: "per",
@@ -67,18 +65,25 @@ export default function ProfileAscent({
   const help = [
     t(
       locale,
-      total ? "identityPage.scale.totalHint" : "identityPage.scale.stepHint"
+      total
+        ? "identityPage.scale.desktopTotalHint"
+        : "identityPage.scale.stepHint"
     ),
     inView &&
       total &&
-      t(locale, "identityPage.scale.actual", { level: fmt(level) }),
+      t(locale, "identityPage.scale.actualScore", {
+        level: fmt(level),
+        score: fmt(score),
+      }),
     inView &&
       share !== null &&
       t(locale, "identityPage.scale.colors", { level: fmt(level) }),
+    t(locale, "identityPage.scale.selectedLevelHint"),
   ]
     .filter(Boolean)
     .join(" ");
   const amount = levelCost(pick);
+  const signedCost = formatNumber(locale, amount, { signDisplay: "always" });
   const target = fmt(threshold(pick)!);
   const step = t(locale, "identityPage.scale.step", {
     start: fmt(pick - 1),
@@ -111,26 +116,24 @@ export default function ProfileAscent({
   );
   return (
     <>
-      <div className="tw-mt-2 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-2 tw-text-sm tw-font-semibold">
-        <span
-          className={
-            desktopLayout
-              ? "lg:tw-inline-flex lg:tw-items-center lg:tw-gap-1"
-              : ""
-          }
-        >
-          <span className="tw-text-[#72ecd2]">{gap}</span>
-          {desktopLayout && (
-            <ProfileLevelTooltip label={viewLabel} content={help}>
-              <InformationCircleIcon
-                aria-hidden="true"
-                className="tw-block tw-size-6 tw-p-0.5 tw-text-iron-400 hover:tw-text-iron-100"
-              />
-            </ProfileLevelTooltip>
-          )}
-        </span>
-        <div ref={viewControls} className="tw-min-w-0">
-          {showTabs ? (
+      <div className="tw-mt-6 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-1 tw-gap-y-1 tw-pb-1 tw-text-sm tw-font-semibold @[24rem]:tw-gap-2">
+        <div className="tw-contents tw-min-w-0 tw-flex-1 tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-0.5 @[24rem]:tw-flex">
+          <span className="tw-w-full tw-text-[#72ecd2] @[24rem]:tw-w-auto">
+            {gap}
+          </span>
+          {progress}
+        </div>
+        <div className="tw-ms-auto tw-flex tw-min-w-0 tw-items-center tw-gap-1 @[24rem]:tw-gap-2">
+          <ProfileLevelTooltip
+            label={t(locale, "identityPage.scale.chartHelp")}
+            content={help}
+          >
+            <InformationCircleIcon
+              aria-hidden="true"
+              className="tw-block tw-size-6 tw-p-0.5 tw-text-iron-400 hover:tw-text-iron-100"
+            />
+          </ProfileLevelTooltip>
+          <div ref={viewControls} className="tw-min-w-0">
             <CommonTabs
               variant="connected"
               connectedSize="xs"
@@ -140,37 +143,11 @@ export default function ProfileAscent({
               activeItem={total}
               setSelected={setTotal}
             />
-          ) : (
-            <div
-              role="group"
-              aria-label={viewLabel}
-              className="tw-flex tw-rounded-lg tw-bg-iron-900 tw-p-0.5"
-            >
-              {views.map(({ key, value, label }) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={value === total}
-                  onClick={() => setTotal(value)}
-                  className={
-                    control +
-                    " aria-pressed:tw-bg-iron-700 aria-pressed:tw-text-white"
-                  }
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
+          </div>
         </div>
       </div>
-      <div
-        id={panelId}
-        role={showTabs ? "tabpanel" : undefined}
-        aria-label={showTabs ? activeView?.label : undefined}
-      >
+      <div id={panelId} role="tabpanel" aria-label={activeView?.label}>
         <ProfileLevelPlot
-          desktopLayout={desktopLayout}
           help={help}
           current={level}
           score={score}
@@ -199,11 +176,11 @@ export default function ProfileAscent({
                 end: fmt(pick),
               })}
             </bdi>
-            <span>
+            <span className="tw-font-medium tw-text-iron-300">
               {tRich(locale, "identityPage.scale.stepSummary", {
                 cost: (
                   <bdi key="cost">
-                    {formatNumber(locale, amount, { signDisplay: "always" })}
+                    {levelPoints(locale, amount, signedCost)}
                   </bdi>
                 ),
                 threshold: <bdi key="threshold">{target}</bdi>,
@@ -219,7 +196,7 @@ export default function ProfileAscent({
       {(total || pick !== level + 1 || first !== initial.first) && (
         <button
           type="button"
-          className={`${control} ${desktopLayout ? "lg:tw-ms-auto lg:tw-block lg:tw-pe-0" : ""}`}
+          className={`${control} tw-ms-auto tw-mt-1 tw-block tw-font-medium tw-text-iron-300`}
           onClick={() => {
             setTarget(initial);
             setTotal(false);

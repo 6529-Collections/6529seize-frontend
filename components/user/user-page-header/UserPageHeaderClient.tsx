@@ -60,6 +60,7 @@ import {
 } from "../identity-page/useIdentityChain";
 import ProfileLevelScale from "./ProfileLevelScale";
 import HeaderWebsite from "./HeaderWebsite";
+import details from "./ProfileHeaderDetails.module.css";
 import { getUserProfileHeaderDisplayName } from "./user-page-header.messages";
 import { PROFILE_MOBILE_ACTION_CLASS } from "./user-page-header-surface";
 
@@ -108,21 +109,22 @@ function ProfileHeaderActionColumn({
   }
 
   let visibilityClass = isApp ? "tw-hidden" : "tw-hidden lg:tw-flex";
-  if (followHandle) visibilityClass = "tw-flex";
+  if (followHandle || canManageProfilePreferences) visibilityClass = "tw-flex";
   return (
     <div
-      className={`tw-col-start-2 tw-row-start-1 tw-flex-col tw-items-end tw-gap-4 tw-justify-self-end ${isApp ? "" : "lg:tw-self-end"} ${visibilityClass}`}
+      className={`tw-col-start-2 tw-row-start-1 tw-min-w-0 tw-flex-col tw-items-end tw-gap-4 tw-justify-self-end ${isApp ? "" : "lg:tw-self-end"} ${visibilityClass}`}
     >
-      <div className="tw-flex tw-w-full tw-flex-wrap tw-items-end tw-gap-2 md:tw-w-auto md:tw-justify-end">
+      <div className="tw-flex tw-w-full tw-max-w-full tw-flex-wrap tw-items-center tw-gap-2 md:tw-w-auto md:tw-justify-end">
+        {canManageProfilePreferences && (
+          <UserPageHeaderSubscriptionStatus profile={profile} layout="button" />
+        )}
         {canManageProfilePreferences ? (
-          <div
-            className={
-              isApp
-                ? "tw-hidden"
-                : "tw-hidden lg:tw-flex lg:tw-items-center lg:tw-gap-2"
-            }
-          >
-            {editProfileButton}
+          <div className="tw-hidden tw-min-w-0 tw-flex-wrap tw-items-center tw-justify-end tw-gap-2 sm:tw-flex">
+            {!isApp && editProfileButton !== null && (
+              <div className="tw-hidden lg:tw-contents">
+                {editProfileButton}
+              </div>
+            )}
             <ProfilePreferencesButton />
           </div>
         ) : null}
@@ -166,7 +168,6 @@ type ProfileHeaderContentProps = Readonly<{
   documentContent: HeaderContent;
   profileEnabledAt: string | null;
   profileLabel: string;
-  showSubscriptionStatus: boolean;
   websiteAction: WebsiteAction | null;
 }>;
 
@@ -186,7 +187,6 @@ function ProfileHeaderContent({
   profile,
   profileEnabledAt,
   profileLabel,
-  showSubscriptionStatus,
   websiteAction,
 }: ProfileHeaderContentProps) {
   const { showAbout, website } = documentContent;
@@ -226,22 +226,39 @@ function ProfileHeaderContent({
           className={`tw-relative tw-mb-4 tw-grid tw-grid-cols-[auto_minmax(0,1fr)] tw-items-start tw-gap-3 ${isApp ? "" : "lg:tw-contents"}`}
         >
           <div
-            data-profile-avatar
-            className={`tw-relative -tw-mt-10 tw-flex-shrink-0 ${isApp ? "" : "lg:-tw-mt-14 lg:tw-justify-self-start"}`}
+            className={
+              isApp
+                ? "tw-contents"
+                : "tw-contents lg:tw-col-span-full lg:tw-row-start-1 lg:tw-grid lg:tw-grid-cols-[auto_minmax(0,1fr)] lg:tw-items-start lg:tw-gap-x-6"
+            }
           >
-            <UserPageHeaderPfpWrapper
-              profile={profile}
-              canEdit={false}
-              profileLabel={profileLabel}
+            <div
+              data-profile-avatar
+              className={`tw-relative tw-flex-shrink-0 ${isApp ? "-tw-mt-10" : "-tw-mt-14 sm:-tw-mt-[4.5rem] lg:tw-justify-self-start"}`}
             >
-              <UserPageHeaderPfp
+              <UserPageHeaderPfpWrapper
                 profile={profile}
+                canEdit={false}
                 profileLabel={profileLabel}
-                defaultBanner1={banner1Color}
-                defaultBanner2={banner2Color}
-                content={documentContent.picture}
-              />
-            </UserPageHeaderPfpWrapper>
+              >
+                <UserPageHeaderPfp
+                  profile={profile}
+                  profileLabel={profileLabel}
+                  defaultBanner1={banner1Color}
+                  defaultBanner2={banner2Color}
+                  content={documentContent.picture}
+                />
+              </UserPageHeaderPfpWrapper>
+            </div>
+            <ProfileHeaderActionColumn
+              isApp={isApp}
+              editProfileButton={editProfileButton}
+              canManageProfilePreferences={canManageProfilePreferences}
+              followHandle={followHandle}
+              moderationControls={moderationControls}
+              profile={profile}
+              websiteAction={websiteAction}
+            />
           </div>
 
           <div
@@ -286,11 +303,7 @@ function ProfileHeaderContent({
               }
             >
               <div
-                className={
-                  isApp
-                    ? ""
-                    : "tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-4 tw-gap-y-1"
-                }
+                className={`${details["row"] ?? ""} ${isApp ? "" : "tw-flex tw-flex-wrap tw-items-baseline tw-gap-y-1"}`}
                 data-header-details=""
               >
                 {isApp && networkHistory}
@@ -302,26 +315,8 @@ function ProfileHeaderContent({
                 {!isApp && networkHistory}
               </div>
               <IdentityHandleLinksLazy profile={profile} />
-              {!isApp && showSubscriptionStatus ? (
-                <div className="tw-hidden lg:tw-mt-2 lg:tw-flex">
-                  <UserPageHeaderSubscriptionStatus
-                    profile={profile}
-                    layout="subtle"
-                  />
-                </div>
-              ) : null}
             </div>
           </div>
-
-          <ProfileHeaderActionColumn
-            isApp={isApp}
-            editProfileButton={editProfileButton}
-            canManageProfilePreferences={canManageProfilePreferences}
-            followHandle={followHandle}
-            moderationControls={moderationControls}
-            profile={profile}
-            websiteAction={websiteAction}
-          />
         </div>
 
         {!isApp && (
@@ -334,7 +329,6 @@ function ProfileHeaderContent({
         <ProfileLevelScale
           key={profile.id ?? normalizedHandleOrWallet}
           profile={profile}
-          desktopLayout={!isApp}
           observed={
             hydrated && observation.enabled
               ? (levelIdentity.data ?? null)
@@ -364,15 +358,6 @@ function ProfileHeaderContent({
         {isApp && website ? (
           <div className="tw-mb-4" data-header-website-phone="">
             <HeaderWebsite value={website} />
-          </div>
-        ) : null}
-
-        {showSubscriptionStatus ? (
-          <div className={isApp ? "" : PROFILE_MOBILE_ONLY_CLASS}>
-            <UserPageHeaderSubscriptionStatus
-              profile={profile}
-              layout="wide-row"
-            />
           </div>
         ) : null}
 
@@ -583,7 +568,6 @@ export default function UserPageHeaderClient({
     moderatorAccess.data?.moderator === true;
   const canManageProfilePreferences =
     hasHydrated && isMyProfile && !activeProfileProxy;
-  const showSubscriptionStatus = canManageProfilePreferences;
 
   const isProfileBlockMutationPending =
     profileBlockState.isBlocking || profileBlockState.isUnblocking;
@@ -732,7 +716,9 @@ export default function UserPageHeaderClient({
       <div className="tw-flex tw-items-center">
         {mobileEditProfileButton}
         {canManageProfilePreferences ? (
-          <ProfilePreferencesButton iconOnly />
+          <div className="sm:tw-hidden">
+            <ProfilePreferencesButton iconOnly />
+          </div>
         ) : null}
       </div>
     ) : null;
@@ -778,7 +764,6 @@ export default function UserPageHeaderClient({
           profile={profile}
           profileEnabledAt={profileEnabledAt}
           profileLabel={profileLabel}
-          showSubscriptionStatus={showSubscriptionStatus}
           websiteAction={websiteAction}
         />
         <RatingDisplaySource
