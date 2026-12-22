@@ -1,10 +1,14 @@
 // Supported MIME types when creators embed hosted interactive experiences.
 export const ALLOWED_INTERACTIVE_MEDIA_MIME_TYPES = [
-  { value: "text/html", label: "Interactive HTML" },
-  { value: "image/png", label: "Image (PNG)" },
-  { value: "image/jpeg", label: "Image (JPG)" },
-  { value: "video/mp4", label: "Video (MP4)" },
-  { value: "video/webm", label: "Video (WebM)" },
+  {
+    value: "text/html",
+    labelKey: "waveStreamControls.remaining.interactiveHtml",
+    format: null,
+  },
+  { value: "image/png", labelKey: "competitions.media.IMAGE", format: "PNG" },
+  { value: "image/jpeg", labelKey: "competitions.media.IMAGE", format: "JPG" },
+  { value: "video/mp4", labelKey: "competitions.media.VIDEO", format: "MP4" },
+  { value: "video/webm", labelKey: "competitions.media.VIDEO", format: "WebM" },
 ] as const;
 
 export const DEFAULT_INTERACTIVE_MEDIA_MIME_TYPE =

@@ -201,3 +201,19 @@ it("checks the return branches of a local display helper, without following cond
     "Sign in again",
   ]);
 });
+
+it("follows named and memoized labels without mistaking dependencies for UI", () => {
+  const issues = scan(
+    [
+      'function attachment(status) { return status === "idle" ? "Waiting" : null; }',
+      'const hint = useMemo(() => pinned ? "Unpin" : "Pin", [pinned, "hidden"]);',
+      "const status = <span title={hint}>{attachment(state)}</span>;",
+      'function log() { return "Unrelated log"; }',
+    ].join("\n")
+  );
+  expect(issues.map((issue) => issue.text)).toEqual([
+    "Unpin",
+    "Pin",
+    "Waiting",
+  ]);
+});
