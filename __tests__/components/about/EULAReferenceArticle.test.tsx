@@ -14,6 +14,35 @@ import {
 } from "@/i18n/locales";
 import { loadLocaleMessages, t } from "@/i18n/messages";
 
+// Pin the translated units and section designations independently of the catalogs.
+const dollarSuffix = /\b100 \$\s/;
+const usdSuffix = /\b100 USD\b/;
+const liabilityAmounts: Partial<Record<MessageLocale, RegExp>> = {
+  "bs-Latn-BA": usdSuffix,
+  "ca-ES": dollarSuffix,
+  "cs-CZ": dollarSuffix,
+  "fi-FI": dollarSuffix,
+  "fr-FR": dollarSuffix,
+  "hu-HU": dollarSuffix,
+  "ja-JP": /\b100 ドル/,
+  "lv-LV": /\b100 ASV dolāriem\b/,
+  "mk-MK": dollarSuffix,
+  "pl-PL": usdSuffix,
+  "ro-RO": dollarSuffix,
+  "sk-SK": usdSuffix,
+  "sr-Cyrl-RS": usdSuffix,
+  "sv-SE": usdSuffix,
+  "tr-TR": dollarSuffix,
+};
+
+const releaseCitations: Partial<Record<MessageLocale, string>> = {
+  "ca-ES": "secció 1542",
+  "fr-FR": "article 1542",
+  "hu-HU": "1542. szakasza",
+  "ja-JP": "第1542条",
+  "zh-Hant": "第 1542 條",
+};
+
 let mockLocale: MessageLocale = DEFAULT_LOCALE;
 const mockConsent = jest.fn();
 
@@ -165,10 +194,21 @@ it.each(MESSAGE_LOCALES.filter((locale) => !locale.startsWith("en-")))(
     expect(article).toHaveTextContent("6529 Collection LLC");
     expect(article).toHaveTextContent("#28");
     expect(article).toHaveTextContent("#30");
-    expect(article).toHaveTextContent(/(?:\$\s*100|100\s*(?:\$|ドル))/);
-    expect(article).toHaveTextContent(
-      /(?:§\s*1542|article 1542|第\s*1542\s*[条條])/
+    const liability = reader.getByText(
+      t(locale, "legal.terms.liability.clause1"),
+      {
+        selector: "p",
+      }
     );
+    expect(liability).toHaveTextContent(
+      liabilityAmounts[locale] ?? /[\s-]\$100\b/
+    );
+    expect(liability.textContent?.match(/\d+/g)).toEqual(["6529", "100"]);
+    const release = reader.getByText(t(locale, "legal.terms.release.clause2"), {
+      selector: "p",
+    });
+    expect(release).toHaveTextContent(releaseCitations[locale] ?? "§ 1542");
+    expect(release.textContent?.match(/\d+/g)).toEqual(["1542"]);
     expect(article.querySelector("a, form, input, dialog")).toBeNull();
     await user.click(
       reader.getByText(t(locale, "eula.modal.readMintingTerms"))
