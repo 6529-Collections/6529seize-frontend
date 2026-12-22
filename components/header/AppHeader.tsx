@@ -473,6 +473,10 @@ export default function AppHeader() {
       : null;
   const isNativeCollectRoute =
     isCapacitor && (pathname === "/collect" || pathname === "/collect/orders");
+  const isNativeWalletTool =
+    isCapacitor &&
+    (pathname === "/safe-collecting" ||
+      pathname === "/safe-collecting/wallet-checker");
   const profileCollectedReturnContext = isCapacitor
     ? getProfileCollectedTokenReturnContext({
         pathname,
@@ -507,8 +511,8 @@ export default function AppHeader() {
     preferencesProfileReturnTo !== null ||
     profileCollectedReturnContext !== null ||
     collectProfileReturnContext !== null ||
-    (isNativeCollectRoute && canGoBack) ||
-    (isProfilePage && canGoBack);
+    ((isNativeCollectRoute || isNativeWalletTool || isProfilePage) &&
+      canGoBack);
   const pfpImage = (
     <div className="tw-relative tw-h-10 tw-w-10 tw-flex-shrink-0">
       <div

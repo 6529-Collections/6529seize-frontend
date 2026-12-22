@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
-import { t, type MessageKey } from "@/i18n/messages";
+import { t, tRich, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import {
   moneyRulesOf,
@@ -60,6 +61,63 @@ function SummaryRow({
   );
 }
 
+function BalanceRow({
+  label,
+  value,
+  hint,
+  walletTools,
+}: {
+  readonly label: string;
+  readonly value: bigint | null | undefined;
+  readonly hint: string | undefined;
+  readonly walletTools: boolean;
+}) {
+  const locale = useBrowserLocale();
+  const amount =
+    value === null || value === undefined
+      ? null
+      : formatFake6529Money(locale, value);
+  if (!walletTools) {
+    return (
+      <SummaryRow
+        label={label}
+        value={
+          amount === null ? "—" : t(locale, "chainIdentity.amount", { amount })
+        }
+        hint={hint}
+      />
+    );
+  }
+  return (
+    <div className="tw-grid tw-grid-cols-1 tw-gap-y-0.5 tw-border-0 tw-py-4 @xs/tools:tw-grid-cols-[minmax(0,1fr)_auto] @xs/tools:tw-gap-x-4 @lg/tools:tw-gap-x-8">
+      <dt className="tw-text-sm tw-font-medium tw-text-iron-100">{label}</dt>
+      <dd className="tw-m-0 tw-text-sm tw-tabular-nums tw-text-iron-500 [overflow-wrap:anywhere] @lg/tools:tw-row-span-2 @lg/tools:tw-self-center">
+        {amount === null
+          ? "—"
+          : tRich(locale, "chainIdentity.amount", {
+              amount: (
+                <span
+                  key="amount"
+                  className={
+                    value === 0n
+                      ? undefined
+                      : "tw-font-semibold tw-text-iron-100"
+                  }
+                >
+                  {amount}
+                </span>
+              ),
+            })}
+      </dd>
+      {hint && (
+        <dd className="tw-m-0 tw-max-w-[72ch] tw-text-pretty tw-text-xxs tw-text-iron-400 @xs/tools:tw-col-span-2 @lg/tools:tw-col-span-1">
+          {hint}
+        </dd>
+      )}
+    </div>
+  );
+}
+
 /**
  * The identity's handle and ID, what is left on it, and the connected
  * wallet's balance, each with what it pays for under the chain's fee rules.
@@ -72,6 +130,7 @@ export function ChainIdentityBalances({
   showHandle = true,
   showId = true,
   heading,
+  feeActions,
 }: {
   readonly identity: ChainIdentity | null;
   readonly balances:
@@ -87,58 +146,73 @@ export function ChainIdentityBalances({
   readonly showId?: boolean | undefined;
   /** In place of "Identity", where the page names the section itself. */
   readonly heading?: string | undefined;
+  readonly feeActions?: ReactNode;
 }) {
   const locale = useBrowserLocale();
   const rules = moneyRulesOf(ruleVersion);
   const hints = BALANCE_HINTS[rules];
   const hint = (key: MessageKey | null) =>
     key === null ? undefined : t(locale, key);
-  const amount = (value: bigint | null | undefined) =>
-    value === null || value === undefined
-      ? "—"
-      : t(locale, "chainIdentity.amount", {
-          amount: formatFake6529Money(locale, value),
-        });
+  const walletTools = feeActions !== undefined && feeActions !== null;
+  const rows = (
+    <dl
+      className={
+        walletTools
+          ? "tw-m-0 tw-divide-y tw-divide-solid tw-divide-white/[0.06] tw-border-0"
+          : "tw-m-0 tw-grid tw-gap-4 sm:tw-grid-cols-2"
+      }
+    >
+      {identity && (
+        <>
+          {showHandle && (
+            <SummaryRow
+              label={t(locale, "chainIdentity.summary.handle")}
+              value={
+                identity.handle ?? t(locale, "chainIdentity.summary.noHandle")
+              }
+            />
+          )}
+          {showId && (
+            <SummaryRow
+              label={t(locale, "chainIdentity.summary.id")}
+              value={shortHex(identity.principalId)}
+            />
+          )}
+          <BalanceRow
+            walletTools={walletTools}
+            label={t(locale, "chainIdentity.summary.identityBalance")}
+            value={balances?.identity}
+            hint={hint(hints.identity)}
+          />
+        </>
+      )}
+      <BalanceRow
+        walletTools={walletTools}
+        label={t(locale, "chainIdentity.summary.walletBalance")}
+        value={balances?.wallet}
+        hint={hint(
+          // A wallet with no identity has no leftover to mention.
+          !identity && rules !== "identity"
+            ? "chainIdentity.summary.walletNoIdentityHint"
+            : hints.wallet
+        )}
+      />
+    </dl>
+  );
   return (
     <ChainSection
       id="chain-identity-summary"
       heading={heading ?? t(locale, "chainIdentity.summary.heading")}
+      walletTools={walletTools}
     >
-      <dl className="tw-m-0 tw-grid tw-gap-4 sm:tw-grid-cols-2">
-        {identity && (
-          <>
-            {showHandle && (
-              <SummaryRow
-                label={t(locale, "chainIdentity.summary.handle")}
-                value={
-                  identity.handle ?? t(locale, "chainIdentity.summary.noHandle")
-                }
-              />
-            )}
-            {showId && (
-              <SummaryRow
-                label={t(locale, "chainIdentity.summary.id")}
-                value={shortHex(identity.principalId)}
-              />
-            )}
-            <SummaryRow
-              label={t(locale, "chainIdentity.summary.identityBalance")}
-              value={amount(balances?.identity)}
-              hint={hint(hints.identity)}
-            />
-          </>
-        )}
-        <SummaryRow
-          label={t(locale, "chainIdentity.summary.walletBalance")}
-          value={amount(balances?.wallet)}
-          hint={hint(
-            // A wallet with no identity has no leftover to mention.
-            !identity && rules !== "identity"
-              ? "chainIdentity.summary.walletNoIdentityHint"
-              : hints.wallet
-          )}
-        />
-      </dl>
+      {walletTools ? (
+        <div className="tw-mt-3 tw-divide-y tw-divide-solid tw-divide-white/[0.06] tw-rounded-xl tw-bg-iron-950 tw-px-4 tw-py-1 sm:tw-px-5">
+          {rows}
+          {feeActions}
+        </div>
+      ) : (
+        rows
+      )}
     </ChainSection>
   );
 }

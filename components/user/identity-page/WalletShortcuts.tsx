@@ -1,13 +1,13 @@
 "use client";
 
-import Link from "next/link";
+import ButtonLink from "@/components/utils/button/ButtonLink";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import { isTransactionsPageOn } from "@/lib/identity-page/switches";
 
 const SHORTCUT_CLASS =
-  "tw-inline-flex tw-min-h-10 tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-px-4 tw-text-sm tw-font-semibold tw-no-underline tw-transition-colors";
+  "tw-h-auto tw-min-h-10 tw-min-w-0 tw-max-w-full tw-flex-auto !tw-whitespace-normal tw-px-1 tw-py-1 min-[360px]:tw-px-2.5 tw-text-center tw-text-sm [overflow-wrap:anywhere] sm:tw-flex-initial sm:tw-px-4";
 
 /** Send, Claim and "Ask for $fake6529": shortcuts into the Transactions page. */
 export default function WalletShortcuts() {
@@ -18,27 +18,33 @@ export default function WalletShortcuts() {
   return (
     <nav
       aria-label={t(locale, "identityPage.wallets.shortcutsLabel")}
-      className="tw-flex tw-flex-wrap tw-gap-2"
+      className="tw-flex tw-w-full tw-flex-wrap tw-gap-2 sm:tw-w-auto"
       data-wallet-shortcuts=""
     >
-      <Link
+      <ButtonLink
         href="/transactions/send"
-        className={`${SHORTCUT_CLASS} tw-border-white tw-bg-white tw-text-black desktop-hover:hover:tw-bg-iron-200`}
+        variant="primary"
+        size={null}
+        className={SHORTCUT_CLASS}
       >
         {t(locale, "identityPage.wallets.send")}
-      </Link>
-      <Link
+      </ButtonLink>
+      <ButtonLink
         href="/transactions/claim"
-        className={`${SHORTCUT_CLASS} tw-border-iron-700 tw-bg-iron-900 tw-text-iron-100 desktop-hover:hover:tw-bg-iron-800`}
+        variant="secondary"
+        size={null}
+        className={SHORTCUT_CLASS}
       >
         {t(locale, "identityPage.wallets.claim")}
-      </Link>
-      <Link
+      </ButtonLink>
+      <ButtonLink
         href="/transactions/ask"
-        className={`${SHORTCUT_CLASS} tw-border-iron-700 tw-bg-iron-900 tw-text-iron-100 desktop-hover:hover:tw-bg-iron-800`}
+        variant="secondary"
+        size={null}
+        className={SHORTCUT_CLASS}
       >
         {t(locale, "identityPage.wallets.ask")}
-      </Link>
+      </ButtonLink>
     </nav>
   );
 }

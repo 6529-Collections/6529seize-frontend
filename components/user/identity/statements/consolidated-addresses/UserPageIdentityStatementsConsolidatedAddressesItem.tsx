@@ -37,6 +37,7 @@ import {
 import { Tooltip } from "react-tooltip";
 import { useCopyToClipboard } from "react-use";
 import { useWaitForTransactionReceipt, useWriteContract } from "wagmi";
+import WalletTag from "./WalletTag";
 import UserPageIdentityStatementsConsolidatedAddressesItemPrimary from "./UserPageIdentityStatementsConsolidatedAddressesItemPrimary";
 
 const PRIMARY_ERROR_TITLE_KEY =
@@ -252,6 +253,7 @@ export default function UserPageIdentityStatementsConsolidatedAddressesItem({
     return value.endsWith(".eth") ? value : null;
   })();
 
+  const shortAddress = `${address.wallet.slice(0, 6)}…${address.wallet.slice(-4)}`;
   const isPrimary =
     address.wallet.toLowerCase() === primaryAddress?.toLowerCase();
 
@@ -499,21 +501,24 @@ export default function UserPageIdentityStatementsConsolidatedAddressesItem({
             className="tw-min-w-0 tw-flex-1 tw-border-0 tw-bg-transparent tw-p-0 tw-text-left tw-font-normal after:tw-absolute after:-tw-inset-x-3 after:tw-inset-y-0 after:tw-rounded-xl after:tw-content-[''] focus-visible:tw-outline-none focus-visible:after:tw-outline focus-visible:after:tw-outline-2 focus-visible:after:-tw-outline-offset-4 focus-visible:after:tw-outline-primary-400"
           >
             <span id={walletSummaryId} className="tw-block tw-space-y-1">
-              {ensName && (
-                <span className="tw-flex tw-min-w-0 tw-items-center tw-gap-2">
-                  <span className="tw-truncate tw-text-sm tw-font-semibold tw-text-iron-300 tw-transition-colors desktop-hover:group-hover/wallet-header:tw-text-iron-100 motion-reduce:tw-transition-none">
-                    {ensName}
+              <span className="tw-flex tw-min-w-0 tw-items-center tw-gap-2">
+                <span className="tw-truncate tw-text-sm tw-font-medium tw-tabular-nums tw-text-iron-100">
+                  {ensName ?? shortAddress}
+                </span>
+                {isPrimary && primaryControl}
+              </span>
+              {(ensName || badge) && (
+                <span className="tw-block tw-overflow-hidden">
+                  <span className="-tw-ms-[15px] tw-flex tw-flex-wrap tw-gap-y-0.5 tw-text-xs tw-text-iron-400">
+                    {ensName && (
+                      <WalletTag>
+                        <span className="tw-tabular-nums">{shortAddress}</span>
+                      </WalletTag>
+                    )}
+                    {badge}
                   </span>
-                  {isPrimary && primaryControl}
                 </span>
               )}
-              <span className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-1.5 tw-gap-y-1 tw-text-xs tw-text-iron-500 [overflow-wrap:anywhere]">
-                <span className="tw-tabular-nums">
-                  {address.wallet.slice(0, 6)}…{address.wallet.slice(-4)}
-                </span>
-                {badge ?? null}
-                {!ensName && isPrimary && primaryControl}
-              </span>
             </span>
             <span className="tw-sr-only">{toggleLabel}</span>
           </button>
