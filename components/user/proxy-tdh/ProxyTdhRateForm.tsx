@@ -4,10 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useRef, useId, useState } from "react";
 import type { Hex } from "viem";
 import {
-  CHAIN_HINT_CLASS,
-  CHAIN_INPUT_CLASS,
-  CHAIN_LABEL_CLASS,
-} from "@/components/chain-identity/chainIdentityUi";
+  WRAP_BUTTON,
+  CHIP,
+  ROW_FORM,
+  INPUT,
+  LABEL,
+  HELP,
+} from "@/components/user/proxy/proxyStyles";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import Button from "@/components/utils/button/Button";
 import { formatDecimalString } from "@/i18n/format";
@@ -198,7 +201,7 @@ export default function ProxyTdhRateForm({
     : "proxyTdh.rate.review";
   return (
     <form
-      className="tw-mt-3"
+      className={`${ROW_FORM} tw-col-span-full`}
       onSubmit={(event) => {
         event.preventDefault();
         if (write.locked) return;
@@ -215,23 +218,25 @@ export default function ProxyTdhRateForm({
         } else review();
       }}
     >
-      <fieldset
-        className="tw-m-0 tw-min-w-0 tw-space-y-3 tw-border-0 tw-p-0"
-        disabled={write.locked}
+      <p
+        id={`${id}-label`}
+        className="tw-m-0 tw-text-sm tw-font-semibold tw-leading-5 tw-text-iron-100 [overflow-wrap:anywhere]"
       >
-        <legend className={CHAIN_LABEL_CLASS}>
-          {t(locale, "proxyTdh.rate.label", { name })}
-        </legend>
+        {t(locale, "proxyTdh.rate.label", { name })}
+      </p>
+      <fieldset
+        className="tw-m-0 tw-min-w-0 tw-border-0 tw-p-0"
+        disabled={write.locked}
+        aria-labelledby={`${id}-label`}
+      >
         {selection === null ? (
           <>
-            <div className="tw-flex tw-flex-wrap tw-gap-3">
+            <div className="tw-flex tw-flex-wrap tw-gap-2">
               {choices.map((choice) => (
-                <label
-                  key={choice}
-                  className="tw-flex tw-items-center tw-gap-2"
-                >
+                <label key={choice} className={CHIP}>
                   <input
                     type="radio"
+                    className="tw-sr-only"
                     name={id}
                     checked={choice === matter}
                     onChange={() => {
@@ -244,45 +249,51 @@ export default function ProxyTdhRateForm({
                 </label>
               ))}
             </div>
-            <label className={CHAIN_LABEL_CLASS}>
-              {t(
-                locale,
-                matter === "waveRep"
-                  ? "proxyTdh.rate.wave"
-                  : "proxyTdh.rate.handle"
-              )}
-              <input
-                className={CHAIN_INPUT_CLASS}
-                autoComplete="off"
-                spellCheck={false}
-                required
-                ref={focusStep}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-              />
-            </label>
-            {matter !== "nic" && (
-              <label className={CHAIN_LABEL_CLASS}>
-                {t(
-                  locale,
-                  matter === "rep"
-                    ? "proxyTdh.rate.category"
-                    : "proxyTdh.rate.optionalCategory"
-                )}
+            <div className="tw-mt-5 tw-grid tw-gap-5 @3xl/proxy:tw-grid-cols-2">
+              <label className="tw-min-w-0">
+                <span className={LABEL}>
+                  {t(
+                    locale,
+                    matter === "waveRep"
+                      ? "proxyTdh.rate.wave"
+                      : "proxyTdh.rate.handle"
+                  )}
+                </span>
                 <input
-                  className={CHAIN_INPUT_CLASS}
+                  className={INPUT}
                   autoComplete="off"
-                  maxLength={100}
-                  required={matter === "rep"}
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
+                  spellCheck={false}
+                  required
+                  ref={focusStep}
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
                 />
               </label>
-            )}
+              {matter !== "nic" && (
+                <label className="tw-min-w-0">
+                  <span className={LABEL}>
+                    {t(
+                      locale,
+                      matter === "rep"
+                        ? "proxyTdh.rate.category"
+                        : "proxyTdh.rate.optionalCategory"
+                    )}
+                  </span>
+                  <input
+                    className={INPUT}
+                    autoComplete="off"
+                    maxLength={100}
+                    required={matter === "rep"}
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                  />
+                </label>
+              )}
+            </div>
           </>
         ) : (
           <>
-            <p className="tw-m-0 tw-break-all">
+            <p className="tw-m-0 tw-break-all tw-text-sm tw-leading-5 tw-text-iron-200">
               {[
                 t(locale, `proxyTdh.grant.kind.${selection.matter}`),
                 selection.text,
@@ -292,20 +303,27 @@ export default function ProxyTdhRateForm({
                 .join(" · ")}
             </p>
             {result.isFetching && (
-              <p role="status">{t(locale, "proxyTdh.rate.checking")}</p>
+              <p className={`${HELP} tw-mt-2`} role="status">
+                {t(locale, "proxyTdh.rate.checking")}
+              </p>
             )}
             {result.isError && (
-              <p tabIndex={-1} ref={focusStep} role="alert">
+              <p
+                className="tw-m-0 tw-mt-2 tw-text-sm tw-leading-5 tw-text-error"
+                tabIndex={-1}
+                ref={focusStep}
+                role="alert"
+              >
                 {ptdhFailureText(locale, result.error)}
               </p>
             )}
             {shown && (
               <>
-                <label htmlFor={id} className={CHAIN_LABEL_CLASS}>
+                <label htmlFor={id} className={`${LABEL} tw-mt-5`}>
                   {t(locale, "proxyTdh.rate.value")}
                 </label>
                 <input
-                  className={CHAIN_INPUT_CLASS}
+                  className={INPUT}
                   id={id}
                   type="text"
                   maxLength={22}
@@ -315,7 +333,7 @@ export default function ProxyTdhRateForm({
                   aria-invalid={amount !== "" && !valid}
                   aria-describedby={`${id}-hint`}
                 />
-                <p id={`${id}-hint`} className={CHAIN_HINT_CLASS}>
+                <p id={`${id}-hint`} className={`${HELP} tw-mt-2`}>
                   {t(locale, "proxyTdh.rate.range", {
                     current: n(shown.facts.current),
                     min: n(-shown.facts.maxMagnitude),
@@ -331,8 +349,9 @@ export default function ProxyTdhRateForm({
             )}
           </>
         )}
-        <div className="tw-flex tw-flex-wrap tw-gap-2">
+        <div className="tw-mt-5 tw-flex tw-flex-wrap tw-gap-2">
           <Button
+            className={WRAP_BUTTON}
             type="submit"
             variant="primary"
             size="sm"
@@ -345,6 +364,7 @@ export default function ProxyTdhRateForm({
             {t(locale, selection === null ? "proxyTdh.rate.check" : nextAction)}
           </Button>
           <Button
+            className={WRAP_BUTTON}
             variant="secondary"
             size="sm"
             onClick={() => {

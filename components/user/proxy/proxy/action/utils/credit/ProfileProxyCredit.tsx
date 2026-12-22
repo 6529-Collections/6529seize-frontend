@@ -26,8 +26,8 @@ export default function ProfileProxyCredit({
   const isOwner = connectedProfile?.id === profileProxy.created_by.id;
 
   return (
-    <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-1 tw-text-[13px] tw-leading-[18px]">
-      <span className="tw-text-iron-500">{t(locale, "user.proxy.credit")}</span>
+    <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-1 tw-text-meta tw-leading-5">
+      <span className="tw-text-iron-400">{t(locale, "user.proxy.credit")}</span>
       <span className="tw-break-all tw-font-medium tw-tabular-nums tw-text-iron-200">
         {formatNumberWithCommas(profileProxyAction.credit_amount ?? 0)}
       </span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { BLOCK, LABEL } from "@/components/user/proxy/proxyStyles";
 import { useContext, useState } from "react";
 import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
 import type { ApiProfileProxyAction } from "@/generated/models/ApiProfileProxyAction";
@@ -194,10 +195,8 @@ export default function ProfileProxyEndTimeEdit({
   }
 
   return (
-    <div className="tw-mx-4 tw-my-3 tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-ring-1 tw-ring-inset tw-ring-white/[0.08] md:tw-mx-5 md:tw-px-4 md:tw-py-3.5">
-      <p className="tw-m-0 tw-mb-3 tw-text-[15px] tw-font-medium tw-leading-[22px] tw-text-iron-50">
-        {actionName}
-      </p>
+    <div className={`${BLOCK} tw-mb-5`}>
+      <p className={`${LABEL} tw-mt-0`}>{actionName}</p>
       <div className="tw-px-0">
         <div className="tw-flex tw-w-full tw-flex-col tw-gap-x-3 sm:tw-gap-y-4 xl:tw-flex-row xl:tw-items-center xl:tw-justify-between">
           <div className="tw-flex tw-h-full tw-w-full tw-flex-col tw-items-center tw-gap-x-4 tw-gap-y-3 xl:tw-flex-row">
