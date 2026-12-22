@@ -133,9 +133,10 @@ replace the old anonymous action-navigation assumptions in the public read-only
 profile and native-shell packs.
 
 The same profile pack includes the Proxy list's mocked relationship groups,
-individual action blocks, statuses, compact filters and responsive credit and
-end-time editors. It checks responsive widths on desktop, mobile web and native browser
-simulations. The Assign Proxy flow uses a clock before the identity freeze and a
+action rows grouped by pair, statuses, compact filters and responsive credit
+and end-time editors. It checks focus inside the acceptance dialog and after
+dismissal on desktop, mobile web and native browser simulations.
+The Assign Proxy flow uses a clock before the identity freeze and a
 mock save response to check the desktop form, mobile sheet and dismissal gestures
 without creating or changing real proxies. Proxy component changes
 select this pack through the effective PR CI planner.
