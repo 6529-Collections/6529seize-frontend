@@ -128,11 +128,11 @@ export const MemesSingleWaveDropInfoPanel = ({
     if (wave?.name) {
       name += ` for ${wave.name}`;
     }
-    if (drop.author?.handle) {
+    if (drop.author.handle) {
       name += ` by @${drop.author.handle}`;
     }
     return name;
-  }, [artworkTitle, wave?.name, drop.author?.handle]);
+  }, [artworkTitle, wave?.name, drop.author.handle]);
 
   return (
     <>
