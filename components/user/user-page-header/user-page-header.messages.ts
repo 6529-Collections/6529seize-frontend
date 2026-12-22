@@ -11,18 +11,13 @@ type UserProfileHeaderMessageKey = Extract<
 
 type MessageParams = Record<string, string | number>;
 
-function levelPointsKey(locale: MessageLocale, amount: number) {
-  const plural = selectPluralCategory(locale, amount);
-  const form = plural === "one" || plural === "few" ? plural : "other";
-  return `identityPage.scale.points.${form}` as const;
-}
-
 export function levelPoints(
   locale: MessageLocale,
   amount: number,
   count: string
 ) {
-  return t(locale, levelPointsKey(locale, amount), { count });
+  const form = selectPluralCategory(locale, amount);
+  return t(locale, `identityPage.scale.points.${form}`, { count });
 }
 
 const MONTH_YEAR_FORMAT = {
