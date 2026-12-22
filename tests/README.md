@@ -133,7 +133,7 @@ replace the old anonymous action-navigation assumptions in the public read-only
 profile and native-shell packs.
 
 The same profile pack includes the Proxy list's mocked relationship groups,
-individual action blocks, statuses, compact filters and responsive credit and
+action rows grouped in a card for each pair of people, statuses, compact filters and responsive credit and
 end-time editors. It checks responsive widths on desktop, mobile web and native browser
 simulations. The Assign Proxy flow uses a clock before the identity freeze and a
 mock save response to check the desktop form, mobile sheet and dismissal gestures
