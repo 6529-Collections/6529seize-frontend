@@ -1214,6 +1214,36 @@ async function expectDetailsFilled(page: Page) {
   await expect(
     editor.getByRole("button", { name: "Upload picture to IPFS" })
   ).toHaveCount(0);
+  const tabs = editor.getByRole("tablist", { name: "Banner" });
+  const gradient = tabs.getByRole("tab", { name: "Gradient" });
+  const banner = tabs.getByRole("tab", { name: "Image" });
+  await expect(gradient).toHaveAttribute("aria-selected", "true");
+  const height = await editor.evaluate((node) => node.clientHeight);
+  await gradient.press("ArrowRight");
+  await expect(banner).toBeFocused();
+  const file = editor.getByLabel("Banner image", { exact: true });
+  await expect(file).toBeVisible();
+  expect(await editor.evaluate((node) => node.clientHeight)).toBe(height);
+  await file.setInputFiles({
+    name: "banner.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(image, "base64"),
+  });
+  const upload = editor.getByRole("button", { name: "Upload banner to IPFS" });
+  await expect(upload).toBeVisible();
+  await banner.press("ArrowLeft");
+  await expect(gradient).toBeFocused();
+  await expect(upload).toBeHidden();
+  await expect(
+    editor.getByLabel("Banner color 2", { exact: true })
+  ).toBeVisible();
+  await banner.click();
+  await expect(upload).toBeVisible();
+  await editor.getByRole("button", { name: "Discard preview" }).click();
+  await gradient.click();
+  await expect(
+    editor.getByRole("button", { name: "Save details" })
+  ).toBeDisabled();
   expect(writes).toEqual([]);
   return "details_form=filled_from_document";
 }

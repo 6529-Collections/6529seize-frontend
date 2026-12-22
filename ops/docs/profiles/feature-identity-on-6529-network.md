@@ -111,7 +111,12 @@ to clear it. To add a statement, choose a **Statement type**, enter the
 account or link and select **Add to draft**. On narrow screens, both menus
 open at the bottom of the screen.
 
-Check the picture and banner preview and remove any unwanted statements.
+The identity picture has its own preview. For the banner, choose **Gradient**
+and set both colors to see the gradient. Choosing either color removes the
+banner image. Where uploads are available, choose **Image** to select a
+banner image. Switching tabs keeps the draft and any image you chose.
+
+Check both previews and remove any unwanted statements.
 The editor preserves other fields, including site builder records. You can
 replace a document only if the editor can verify it. Editing your ordinary
 site profile stays separate.

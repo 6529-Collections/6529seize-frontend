@@ -7,7 +7,11 @@ import {
 } from "@testing-library/react";
 import { requestDrip } from "@/lib/chain-identity/drip";
 import { profileWalletShort } from "@/components/chain-identity/ProfileFeeRequest";
-import { pinImage } from "@/lib/identity-content/publication";
+import { contentCidOf } from "@/lib/identity-content/contentCid";
+import {
+  pinImage,
+  profileCapabilities,
+} from "@/lib/identity-content/publication";
 import type { Config } from "wagmi";
 import ChainIdentityProfile from "@/components/chain-identity/ChainIdentityProfile";
 import {
@@ -36,7 +40,7 @@ jest.mock("@/lib/chain-identity/profileSave", () => ({
 }));
 
 jest.mock("@/lib/identity-content/publication", () => ({
-  profileCapabilities: async () => ({ images: true, documents: true }),
+  profileCapabilities: jest.fn(async () => ({ images: true, documents: true })),
   checkCurrentProfile: jest.fn(),
   pinProfile: jest.fn(),
   pinImage: jest.fn(),
@@ -160,6 +164,110 @@ it("saves the chosen classification and statement type with their network keys",
   >;
   expect(fields.get("classification")).toBe("PSEUDONYM");
   expect(fields.get("statement.SOCIAL_MEDIA_ACCOUNT.GITHUB.0")).toBe("tester");
+});
+
+const bannerCid = contentCidOf(new Uint8Array([42])).text;
+
+function renderBanner(banner1: string, banner2?: string) {
+  const fields = new Map([["banner1", banner1]]);
+  if (banner2) fields.set("banner2", banner2);
+  (readCurrentProfile as jest.Mock).mockResolvedValue({
+    doc: { principal: identity.principalId, version: 3, prev: "0x", fields },
+    unreadable: false,
+  });
+  (prepareProfileReplace as jest.Mock).mockImplementation(
+    () => new Promise(() => undefined)
+  );
+  renderProfile();
+}
+
+async function savedBanner() {
+  fireEvent.click(screen.getByRole("button", { name: "Save details" }));
+  await waitFor(() => expect(prepareProfileReplace).toHaveBeenCalledTimes(1));
+  return Object.fromEntries(
+    jest.mocked(prepareProfileReplace).mock.calls[0]![1]
+  );
+}
+
+it.each([1, 2])(
+  "replaces a banner image when color %i is picked first",
+  async (slot) => {
+    renderBanner(bannerCid);
+    await screen.findByRole("button", { name: "Remove network banner" });
+    const image = screen.getByRole("tab", { name: "Image", selected: true });
+    const gradient = screen.getByRole("tab", { name: "Gradient" });
+    expect(screen.getByRole("tablist", { name: "Banner" })).toBeVisible();
+    fireEvent.keyDown(image, { key: "ArrowLeft" });
+    expect(gradient).toHaveFocus();
+    expect(screen.getByRole("tabpanel", { name: "Gradient" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(`Banner color ${slot}`), {
+      target: { value: "#112233" },
+    });
+    fireEvent.keyDown(gradient, { key: "ArrowRight" });
+    expect(image).toHaveFocus();
+    expect(
+      screen.queryByRole("button", { name: "Remove network banner" })
+    ).toBeNull();
+    expect(await savedBanner()).toEqual(
+      slot === 1 ? { banner1: "#112233" } : { banner1: "", banner2: "#112233" }
+    );
+  }
+);
+
+it("keeps a chosen image across tabs and saves it in place of both colors", async () => {
+  renderBanner("#112233", "#224466");
+  await waitFor(() =>
+    expect(screen.getByLabelText("Banner color 1")).toHaveValue("#112233")
+  );
+  const gradient = screen.getByRole("tab", {
+    name: "Gradient",
+    selected: true,
+  });
+  const image = screen.getByRole("tab", { name: "Image" });
+  expect(screen.getByLabelText("Banner image")).not.toBeVisible();
+  fireEvent.click(image);
+  fireEvent.change(screen.getByLabelText("Banner image"), {
+    target: { files: [new File([], "banner.png")] },
+  });
+  const upload = await screen.findByRole("button", {
+    name: "Upload banner to IPFS",
+  });
+  fireEvent.click(gradient);
+  expect(upload).not.toBeVisible();
+  expect(screen.getByLabelText("Banner color 2")).toHaveValue("#224466");
+  expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
+  fireEvent.click(image);
+  expect(upload).toBeVisible();
+  jest.mocked(pinImage).mockResolvedValueOnce(bannerCid);
+  fireEvent.click(upload);
+  expect(image).toBeDisabled();
+  expect(gradient).toBeDisabled();
+  await screen.findByRole("button", { name: "Remove network banner" });
+  fireEvent.click(gradient);
+  expect(
+    screen.queryAllByRole("button", { name: /Clear banner color/ })
+  ).toHaveLength(0);
+  expect(await savedBanner()).toEqual({ banner1: bannerCid, banner2: "" });
+});
+
+it("keeps only color controls after removing an image when uploads are unavailable", async () => {
+  jest
+    .mocked(profileCapabilities)
+    .mockResolvedValueOnce({ images: false, documents: true });
+  renderBanner(bannerCid);
+  const remove = await screen.findByRole("button", {
+    name: "Remove network banner",
+  });
+  expect(
+    screen.getByRole("tab", { name: "Image", selected: true })
+  ).toBeVisible();
+  expect(screen.queryByLabelText("Banner image")).toBeNull();
+  fireEvent.click(remove);
+  expect(screen.queryByRole("tablist", { name: "Banner" })).toBeNull();
+  expect(screen.getByLabelText("Banner color 1")).toBeEnabled();
+  expect(screen.getByLabelText("Banner color 2")).toBeEnabled();
+  expect(await savedBanner()).toEqual({ banner1: "" });
 });
 
 it("picks the banner colours with a colour picker, the hex kept only as its value", async () => {
