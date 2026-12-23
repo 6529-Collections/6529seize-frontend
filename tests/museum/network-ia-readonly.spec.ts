@@ -318,6 +318,25 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
       )
       .toBe("de-DE");
     await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+
+    if (page.viewportSize()?.width === MOBILE_VIEWPORT.width) {
+      await openMuseumAcceptanceRoute(page, "/museum/network/search?q=Casey");
+      const query = page.getByRole("searchbox", {
+        name: "Museum durchsuchen",
+        exact: true,
+      });
+      await expect(query).toHaveValue("Casey");
+      await page.evaluate(async () => {
+        document.documentElement.style.fontSize = "200%";
+        await document.fonts.ready;
+      });
+      await expect
+        .poll(() =>
+          query.evaluate((input) => input.scrollWidth - input.clientWidth)
+        )
+        .toBeLessThanOrEqual(1);
+      await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+    }
   });
 
   test("reaches every kind of page within two clicks of the home page", async ({
