@@ -101,7 +101,6 @@ export async function generateMetadata({
     return getAppMetadata(
       {
         title: t(DEFAULT_LOCALE, "profileCms.state.empty.title"),
-        description: t(DEFAULT_LOCALE, "profileCms.state.eyebrow"),
       },
       { robots: { index: false, follow: true } }
     );
