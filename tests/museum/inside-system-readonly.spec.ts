@@ -155,6 +155,35 @@ test.describe("Museum series pages @surface @readonly", () => {
       const initialWidth = page.viewportSize()!.width;
       for (const width of new Set([initialWidth, 320, 640, 820])) {
         await page.setViewportSize({ width, height: 844 });
+        const rooms = page
+          .getByRole("navigation", {
+            name: "Rooms of the Chromie Squiggle exhibition",
+            exact: true,
+          })
+          .getByRole("list");
+        const links = rooms.getByRole("link");
+        await expect(links).toHaveCount(10);
+        expect(
+          await links.evaluateAll(
+            (items) =>
+              items.filter(
+                (item) => item.getAttribute("aria-current") === "page"
+              ).length
+          )
+        ).toBe(1);
+        const clippedRooms = await links.evaluateAll((items) =>
+          items
+            .filter((item) => {
+              const box = item.getBoundingClientRect();
+              return (
+                box.left < -1 ||
+                box.right > document.documentElement.clientWidth + 1 ||
+                item.scrollWidth > item.clientWidth + 1
+              );
+            })
+            .map((item) => item.textContent)
+        );
+        expect(clippedRooms).toEqual([]);
         const layout = await bytes.evaluateAll((cells) => {
           const firstTop = cells[0]!.getBoundingClientRect().top;
           const columns = cells.filter(

@@ -437,14 +437,14 @@ function StepFacts({ facts }: Readonly<{ facts: readonly Fact[] }>) {
 }
 
 /**
- * The pages that record an entry, after a small label. One line of inline
- * items, so a long link wraps on its own instead of taking the label with it.
+ * The pages that record an entry, after a small label. Each link can
+ * take a new line when the label and link no longer fit together.
  */
 function StepLinks({ links }: Readonly<{ links: readonly DisplayLink[] }>) {
   if (links.length === 0) return null;
   return (
-    <p className="tw-m-0 tw-mt-2 tw-text-sm">
-      <span className="tw-mr-5 tw-inline-flex tw-min-h-11 tw-items-center tw-align-middle tw-text-xs tw-font-medium tw-uppercase tw-tracking-wider tw-text-iron-500">
+    <p className="tw-m-0 tw-mt-2 tw-flex tw-flex-wrap tw-items-center tw-gap-x-5 tw-text-sm">
+      <span className="tw-flex tw-min-h-11 tw-min-w-0 tw-max-w-full tw-items-center tw-text-xs tw-font-medium tw-uppercase tw-tracking-wider tw-text-iron-500">
         {museumText(`${KEY}.record`)}
       </span>
       {links.map((link) => (
@@ -452,9 +452,11 @@ function StepLinks({ links }: Readonly<{ links: readonly DisplayLink[] }>) {
           key={link.href}
           href={link.href}
           prefetch={false}
-          className={`tw-mr-5 tw-inline-flex tw-min-h-11 tw-items-center tw-break-words tw-align-middle ${TEXT_LINK}`}
+          className={`tw-flex tw-min-h-11 tw-min-w-0 tw-max-w-full tw-items-center ${TEXT_LINK}`}
         >
-          {link.label}
+          <span className="tw-min-w-0 [overflow-wrap:anywhere]">
+            {link.label}
+          </span>
         </Link>
       ))}
     </p>

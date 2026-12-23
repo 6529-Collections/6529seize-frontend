@@ -10899,7 +10899,7 @@
   "museum.catalogue.home.artistsHeading": "Artistas",
   "museum.catalogue.home.block": "bloque {number}",
   "museum.catalogue.home.checkSignature": "comprobar a sinatura",
-  "museum.catalogue.home.computed": "Extraído de {records} rexistros na cadea, á data do bloque {block}.",
+  "museum.catalogue.home.computed": "Extraído de {records} rexistros na cadea, á data do {block}.",
   "museum.catalogue.home.computedNoBlock": "Extraído de {records} rexistros na cadea.",
   "museum.catalogue.home.count.acquisitions": "Adquisicións",
   "museum.catalogue.home.count.artists": "Artistas",

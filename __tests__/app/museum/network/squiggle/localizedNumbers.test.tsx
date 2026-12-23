@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { SquiggleHub } from "@/app/museum/network/series/_squiggle/hub/SquiggleHub";
 import { RoomShell } from "@/app/museum/network/series/_squiggle/RoomShell";
 import { SquiggleExplorer } from "@/app/museum/network/series/_squiggle/SquiggleExplorer";
@@ -13,12 +12,6 @@ jest.mock("next/navigation", () => ({
   usePathname: () => "/squiggles",
   useSearchParams: () =>
     new URLSearchParams("type=Fuzzy&colour=11&segments=12&names=Day+Zero"),
-}));
-
-jest.mock("@/app/museum/network/series/_squiggle/RoomBarList", () => ({
-  RoomBarList: ({ children }: { readonly children: ReactNode }) => (
-    <ol>{children}</ol>
-  ),
 }));
 
 beforeAll(async () => {

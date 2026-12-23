@@ -64,7 +64,7 @@ function TermLinks({
         </Fragment>
       ))}
       {aat ? (
-        <span className="tw-ml-2 tw-text-xs tw-text-iron-400">
+        <span className="tw-inline-block tw-max-w-full tw-pl-2 tw-text-xs tw-text-iron-400">
           {museumText("museum.catalogue.standards.aat")}
         </span>
       ) : null}

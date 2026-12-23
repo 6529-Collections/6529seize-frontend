@@ -10899,7 +10899,7 @@
   "museum.catalogue.home.artistsHeading": "Artis",
   "museum.catalogue.home.block": "blok {number}",
   "museum.catalogue.home.checkSignature": "semak tandatangan",
-  "museum.catalogue.home.computed": "Dijana daripada {records} rekod dalam rantaian, setakat blok {block}.",
+  "museum.catalogue.home.computed": "Dijana daripada {records} rekod dalam rantaian, setakat {block}.",
   "museum.catalogue.home.computedNoBlock": "Dijana daripada {records} rekod dalam rantaian.",
   "museum.catalogue.home.count.acquisitions": "Perolehan",
   "museum.catalogue.home.count.artists": "Artis",
