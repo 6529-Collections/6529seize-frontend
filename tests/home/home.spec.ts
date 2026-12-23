@@ -695,6 +695,10 @@ test("Coming Up keeps collaborator credits compact and accessible @smoke @medium
       stackRight: stack.getBoundingClientRect().right,
       namesLeft: names.getBoundingClientRect().left,
       overflow: credit.scrollWidth > credit.clientWidth,
+      targets: Array.from(names.querySelectorAll("a"), (target) => {
+        const { width, height } = target.getBoundingClientRect();
+        return { width, height };
+      }),
       firstZ: getComputedStyle(stack.firstElementChild!).zIndex,
       secondZ: getComputedStyle(stack.children[1]!).zIndex,
       nameStyles: Array.from(names.querySelectorAll("a[title]")).map(
@@ -712,6 +716,11 @@ test("Coming Up keeps collaborator credits compact and accessible @smoke @medium
   expect(Number(layout.firstZ)).toBeGreaterThan(Number(layout.secondZ));
   expect(layout.namesLeft).toBeGreaterThan(layout.stackRight);
   expect(layout.overflow).toBe(false);
+  expect(layout.targets).toHaveLength(4);
+  for (const target of layout.targets) {
+    expect(target.width).toBeGreaterThanOrEqual(24);
+    expect(target.height).toBeGreaterThanOrEqual(24);
+  }
   for (const styles of layout.nameStyles) {
     expect(styles).toEqual({ ellipsis: "ellipsis", whiteSpace: "nowrap" });
   }
@@ -2964,7 +2973,12 @@ test.describe("header share accessibility (ja-JP)", () => {
           await document.fonts.ready;
         });
         const buttons = header.getByRole("button");
-        await expect(buttons).toHaveCount(3);
+        const notice = header.getByRole("button", {
+          name: "翻訳はベータ版です",
+          exact: true,
+        });
+        await expect(notice).toHaveAttribute("aria-expanded", "false");
+        await expect(buttons).toHaveCount(4);
         const controls = [home, ...(await buttons.all())];
         for (const target of controls) {
           await expect(target).toBeInViewport({ ratio: 1 });
@@ -2990,6 +3004,10 @@ test.describe("header share accessibility (ja-JP)", () => {
         ).toBe(true);
         await home.focus();
         await page.keyboard.press("Tab");
+        await expect(trigger).toBeFocused();
+        await page.keyboard.press("Tab");
+        await expect(notice).toBeFocused();
+        await page.keyboard.press("Shift+Tab");
         await expect(trigger).toBeFocused();
         await page.keyboard.press("Shift+Tab");
         await expect(home).toBeFocused();

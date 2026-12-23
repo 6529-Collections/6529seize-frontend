@@ -391,6 +391,7 @@ function CommunityCurationsVirtualMasonry({
     positioner,
     render: CommunityCurationsMasonryItem,
     resizeObserver,
+    role: "list",
     scrollTop: viewport.scrollTop,
   }) as ReactElement;
 
