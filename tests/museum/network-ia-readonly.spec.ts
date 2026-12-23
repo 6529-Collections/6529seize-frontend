@@ -317,7 +317,9 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
       document.documentElement.style.fontSize = "200%";
       await document.fonts.ready;
     });
-    const names = page.locator('main a[href^="/museum/network/artists/"]');
+    const names = page
+      .getByRole("main")
+      .locator('a[href^="/museum/network/artists/"]');
     await expect(names.first()).toBeVisible();
     for (const width of [320, 820]) {
       await page.setViewportSize({ width, height: 844 });
@@ -330,9 +332,9 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     }
     await page.setViewportSize(MOBILE_VIEWPORT);
     await openMuseumAcceptanceRoute(page, "/museum/network/acquisitions");
-    const artwork = page.locator(
-      `main a[href="${MUSEUM_SUBJECTS.century.path}"]`
-    );
+    const artwork = page
+      .getByRole("main")
+      .locator(`a[href="${MUSEUM_SUBJECTS.century.path}"]`);
     const play = page.getByRole("button", { name: /^Play .*CENTURY #31/u });
     await expect(play).toBeVisible();
     await expect(artwork).toBeVisible();
@@ -470,7 +472,9 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
         document.documentElement.style.fontSize = "200%";
         await document.fonts.ready;
       });
-      const terms = page.locator('section[aria-labelledby="standards"] dd');
+      const terms = page
+        .getByRole("region", { name: "In museum standards", exact: true })
+        .getByRole("definition");
       await expect(terms.first()).toBeVisible();
       const squeezed = await terms.evaluateAll((items) =>
         items
@@ -1035,9 +1039,17 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
 // A clipped ancestor can mask overflow in page-level geometry checks.
 // Measure the visible text of the summaries and every rendered vote cell.
 async function expectVotesToFit(page: Page) {
-  const section = page.locator('section[aria-labelledby="vote"]');
-  await expect(section.locator("#vote-table")).toBeVisible();
-  await expect(section.locator("dd").first()).toBeVisible();
+  const section = page.getByRole("region", {
+    name: "How the 6529 Network voted",
+    exact: true,
+  });
+  await expect(
+    page
+      .getByRole("region", { name: "How the 6529 Network voted", exact: true })
+      .locator("#vote-table")
+  ).toBeVisible();
+  await expect(section.getByRole("table").first()).toBeVisible();
+  await expect(section.getByRole("definition").first()).toBeVisible();
   await page.evaluate(async () => {
     document.documentElement.style.fontSize = "200%";
     await document.fonts.ready;
@@ -1048,7 +1060,13 @@ async function expectVotesToFit(page: Page) {
     { width: 820, height: 1000 },
   ]) {
     await page.setViewportSize(viewport);
-    const clipped = await section
+    const first = section.getByRole("table").first();
+    const row = first.getByRole("row").nth(1);
+    await expect(row.getByRole("rowheader")).toBeVisible();
+    await expect(row.getByRole("cell")).toHaveCount(2);
+    await expect(first.getByRole("columnheader")).toHaveCount(3);
+    const clipped = await page
+      .getByRole("region", { name: "How the 6529 Network voted", exact: true })
       .locator("dd, th, td")
       .filter({ visible: true })
       .evaluateAll((cells) =>
@@ -1067,7 +1085,8 @@ async function expectVotesToFit(page: Page) {
     expect(clipped).toEqual([]);
     // Check the digits separately. A cast label can wrap to another
     // line, but a TDH amount must remain readable as one number.
-    const splits = await section
+    const splits = await page
+      .getByRole("region", { name: "How the 6529 Network voted", exact: true })
       .locator("tbody td:nth-child(3):visible")
       .evaluateAll((cells) => {
         const broken: string[] = [];
@@ -1138,7 +1157,9 @@ test.describe("Museum catalogue templates at 390 and 1440 px @surface @readonly"
           document.documentElement.style.fontSize = "200%";
           await document.fonts.ready;
         });
-        const field = page.locator("#museum-search-page");
+        const field = page
+          .getByRole("main")
+          .getByRole("searchbox", { name: "Search the Museum", exact: true });
         await expect(field).toHaveValue("Casey");
         await field.press("End");
         const space = await field.evaluate((el) => {

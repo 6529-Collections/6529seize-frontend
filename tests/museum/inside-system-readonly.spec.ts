@@ -64,8 +64,9 @@ async function expectChartLabelsToFit(plot: Locator) {
     ).length;
   });
   expect(collisions).toBe(0);
-  const splitNumbers = await plot.locator("span:visible").evaluateAll((ticks) =>
-    ticks
+  const splitNumbers = await plot.evaluate((container) =>
+    Array.from(container.querySelectorAll("span"))
+      .filter((tick) => tick.offsetWidth > 0)
       .filter((tick) => {
         if (
           tick.childElementCount ||
@@ -144,7 +145,7 @@ test.describe("Museum series pages @surface @readonly", () => {
       // The server renders the radio buttons before the explorer can
       // handle keys. It sets the canvas dimensions on the first client paint.
       await expect(
-        page.locator("main canvas[width], main canvas[height]").first()
+        page.getByRole("main").locator("canvas[width], canvas[height]").first()
       ).toBeVisible();
       await page.evaluate(async () => {
         document.documentElement.style.fontSize = "200%";
