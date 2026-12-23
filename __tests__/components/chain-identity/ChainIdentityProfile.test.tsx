@@ -608,6 +608,7 @@ it.each([
   { final: true, change: "none", notify: true },
   { final: false, change: "document", notify: true },
   { final: false, change: "wallet", notify: false },
+  { final: false, change: "wallet round trip", notify: false },
   { final: false, change: "identity", notify: false },
   { final: false, change: "unmount", notify: false },
 ])(
@@ -681,10 +682,11 @@ it.each([
         })
       );
       expect(about).not.toBeInTheDocument();
-    } else if (change === "wallet") {
+    } else if (change === "wallet" || change === "wallet round trip") {
       view.rerender(
         form(identity, "0x00000000000000000000000000000000000000bb")
       );
+      if (change === "wallet round trip") view.rerender(form(identity));
     } else if (change === "identity") {
       view.rerender(form({ ...identity, principalId: txId }));
     } else if (change === "unmount") {

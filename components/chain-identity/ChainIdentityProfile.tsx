@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
@@ -114,22 +114,23 @@ const readErrorKey = (error: unknown) => {
  */
 export default function ChainIdentityProfile(props: EditorProps) {
   const { identity, wallet } = props;
-  // A refresh can replace the document before the save result arrives.
-  // Only the same wallet on the same identity can finish this editor.
+  // Keep the session across document refreshes. Switching away and back
+  // starts a new session, even if the wallet and identity match again.
   const owner = [wallet, identity.principalId].join(":");
-  const activeOwner = useRef<string | null>(null);
+  const session = useMemo(() => Symbol(owner), [owner]);
+  const activeSession = useRef<symbol | null>(null);
   useLayoutEffect(() => {
-    activeOwner.current = owner;
+    activeSession.current = session;
     return () => {
-      activeOwner.current = null;
+      activeSession.current = null;
     };
-  }, [owner]);
+  }, [session]);
   return (
     <ProfileEditor
       key={[owner, identity.profile?.docCid].join(":")}
       {...props}
       onSaved={(final) => {
-        if (activeOwner.current === owner) props.onSaved?.(final);
+        if (activeSession.current === session) props.onSaved?.(final);
       }}
     />
   );

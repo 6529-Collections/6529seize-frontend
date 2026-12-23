@@ -1802,6 +1802,27 @@ test.describe("Identity editor breakpoint", () => {
     await expect(about).toHaveValue(NORTH_BIO, { timeout: 60_000 });
     await about.fill("Tablet draft");
 
+    const classification = details.getByLabel("Classification", {
+      exact: true,
+    });
+    const floating = page.getByRole("menu", { name: "Classification" });
+    await classification.click();
+    await expect(floating).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(floating).toBeHidden();
+    await expect(classification).toBeFocused();
+    await expect(about).toHaveValue("Tablet draft");
+
+    await classification.click();
+    await expect(floating).toBeVisible();
+    const top = (await classification.boundingBox())!.y;
+    await page.mouse.wheel(0, 90);
+    await expect
+      .poll(async () => (await classification.boundingBox())?.y)
+      .toBeLessThan(top);
+    await expect(floating).toBeHidden();
+    await expect(about).toHaveValue("Tablet draft");
+
     for (const [label, choice] of [
       ["Classification", "Organization"],
       ["Statement type", "GitHub"],

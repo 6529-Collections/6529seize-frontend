@@ -96,9 +96,11 @@ if that covers the full fee. Otherwise the signing wallet pays. When you use
 a browser key, the identity's first wallet covers any fee the identity's
 balance cannot cover in full.
 
-Before a transaction is signed, the page shows the most it can cost, and
-then waits until the 6529 Network has made the change final. Signing the
-profile document and signing in to 6529.io cost nothing.
+Before you sign a transaction, the page shows the most it can cost.
+The page tracks the change until the 6529 Network makes it final.
+With **Save details**, the editor can close sooner, when a block includes
+your update. Signing the profile document and signing in to 6529.io cost
+nothing.
 
 ### Sharing profile details
 

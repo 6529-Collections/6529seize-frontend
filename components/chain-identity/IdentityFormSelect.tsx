@@ -1,7 +1,13 @@
 "use client";
 
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
-import { createContext, useContext, useLayoutEffect, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import CommonDropdownItem from "@/components/utils/select/dropdown/CommonDropdownItem";
 import CommonDropdownItemsDefaultWrapper from "@/components/utils/select/dropdown/CommonDropdownItemsDefaultWrapper";
@@ -93,6 +99,18 @@ export default function IdentityFormSelect({
         ?.focus();
     }
   }, [disabled, page, showingPage]);
+  // The floating menu lives outside the scrolling dialog. Scrolling the
+  // menu itself should leave it open.
+  useEffect(() => {
+    if (editor !== "modal" || !isOpen) return;
+    const onScroll = ({ target }: Event) => {
+      if (target instanceof Element && target.contains(buttonRef.current)) {
+        close();
+      }
+    };
+    document.addEventListener("scroll", onScroll, true);
+    return () => document.removeEventListener("scroll", onScroll, true);
+  }, [editor, isOpen, buttonRef, close]);
   const selected =
     options.find((option) => option.value === value) ?? options[0];
   const choose = (next: string) => {
@@ -130,7 +148,15 @@ export default function IdentityFormSelect({
         aria-expanded={isOpen}
         aria-controls={isOpen && !standaloneSheet ? menuId : undefined}
         onClick={onTriggerClick}
-        onKeyDown={onTriggerKeyDown}
+        onKeyDown={(event) => {
+          if (editor === "modal" && isOpen && event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+            return;
+          }
+          onTriggerKeyDown(event);
+        }}
       >
         <span id={`${id}-value`} className="tw-block tw-truncate">
           {selected?.label}
