@@ -1,6 +1,8 @@
 "use client";
 
 import { getUnderlineTabClasses } from "@/components/common/underlineTabStyles";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { MobileDiscoverWaves } from "./MobileDiscoverWaves";
 import { ActiveWaveVotes } from "./ActiveWaveVotes";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWaveDiscoveryViewer } from "@/hooks/useWaveDiscoveryViewer";
@@ -87,7 +89,7 @@ const isScoreSort = (sort: DiscoverSort): sort is ApiWaveScoreSort => {
   }
 };
 
-function RecommendationsExplorer() {
+function useRecommendations(phone: boolean) {
   const locale = useBrowserLocale();
   const { canUseCollections } = useWaveDiscoveryViewer();
   const router = useRouter();
@@ -156,7 +158,18 @@ function RecommendationsExplorer() {
     [activeFilter, activeSort, pathname, router, searchParams]
   );
 
-  return (
+  const controls = (
+    <DiscoverWaveControls
+      phone={phone}
+      activeFilter={visibleActiveFilter}
+      activeSort={activeSort}
+      scoreFiltersEnabled={activeSortIsScoreSort}
+      onFilterChange={(filter) => updateParams({ filter })}
+      onSortChange={(sort) => updateParams({ sort })}
+    />
+  );
+  const formula = <ScoreFormulaLink returnTo={returnTo} />;
+  const results = (
     <ExploreWavesSection
       headingVariant="page"
       title={title}
@@ -177,18 +190,22 @@ function RecommendationsExplorer() {
       })}
       showEmptyState={true}
       emptyStateLabel={t(locale, "waves.discovery.filter.empty")}
-      headerActions={<ScoreFormulaLink returnTo={returnTo} />}
-      headerControls={
-        <DiscoverWaveControls
-          activeFilter={visibleActiveFilter}
-          activeSort={activeSort}
-          scoreFiltersEnabled={activeSortIsScoreSort}
-          onFilterChange={(filter) => updateParams({ filter })}
-          onSortChange={(sort) => updateParams({ sort })}
-        />
+      headerActions={formula}
+      headerControls={phone ? undefined : controls}
+      renderMobileResults={
+        phone
+          ? (waves) => (
+              <MobileDiscoverWaves
+                waves={waves}
+                title={title}
+                formula={formula}
+              />
+            )
+          : undefined
       }
     />
   );
+  return { controls, results };
 }
 
 const ACTIVE_VOTES_VIEW = "active-votes";
@@ -204,8 +221,10 @@ export function DiscoverWaveExplorer() {
   const router = useRouter();
   const pathname = usePathname();
   const params = normalizeDiscoveryParams(useSearchParams());
-  const panelId = useId();
   const active = params.get("view") === ACTIVE_VOTES_VIEW;
+  const phone = useMediaQuery("(max-width: 639px)");
+  const { controls, results } = useRecommendations(phone);
+  const panelId = useId();
   const views = ["recommendations", ACTIVE_VOTES_VIEW] as const;
   const tabsRef = useRef<(HTMLButtonElement | null)[]>([]);
   const selectView = (view: (typeof views)[number]) => {
@@ -215,45 +234,51 @@ export function DiscoverWaveExplorer() {
   };
   return (
     <>
-      <div
-        role="tablist"
-        aria-label={t(locale, "waves.discovery.label")}
-        className="tw-m-0 tw-flex tw-min-w-0 tw-gap-6 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-px-4 tw-pb-0 tw-pt-2 md:tw-px-6 lg:tw-px-8"
-      >
-        {views.map((view, index) => (
-          <button
-            key={view}
-            type="button"
-            ref={(element) => {
-              tabsRef.current[index] = element;
-            }}
-            id={`${panelId}-${view}-tab`}
-            role="tab"
-            tabIndex={active === (view === ACTIVE_VOTES_VIEW) ? 0 : -1}
-            aria-selected={active === (view === ACTIVE_VOTES_VIEW)}
-            aria-controls={`${panelId}-${view}`}
-            onClick={() => selectView(view)}
-            onKeyDown={(event) => {
-              let next: number;
-              if (event.key === "Home") next = 0;
-              else if (event.key === "End") next = 1;
-              else if (event.key === "ArrowLeft" || event.key === "ArrowRight")
-                next = 1 - index;
-              else return;
-              event.preventDefault();
-              selectView(views[next]!);
-              tabsRef.current[next]?.focus();
-            }}
-            className={`${getUnderlineTabClasses({ active: active === (view === ACTIVE_VOTES_VIEW), size: "sm" })} -tw-mb-px tw-min-h-11 tw-px-0 tw-py-2`}
-          >
-            {t(
-              locale,
-              view === ACTIVE_VOTES_VIEW
-                ? "waves.discovery.activeVotes"
-                : "waves.discovery.recommendations"
-            )}
-          </button>
-        ))}
+      <div className="tw-flex tw-items-center tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-px-4 tw-pt-2 md:tw-px-6 lg:tw-px-8">
+        <div
+          role="tablist"
+          aria-label={t(locale, "waves.discovery.label")}
+          className="tw-m-0 tw-flex tw-min-w-0 tw-gap-6 max-[360px]:tw-gap-3"
+        >
+          {views.map((view, index) => (
+            <button
+              key={view}
+              type="button"
+              ref={(element) => {
+                tabsRef.current[index] = element;
+              }}
+              id={`${panelId}-${view}-tab`}
+              role="tab"
+              tabIndex={active === (view === ACTIVE_VOTES_VIEW) ? 0 : -1}
+              aria-selected={active === (view === ACTIVE_VOTES_VIEW)}
+              aria-controls={`${panelId}-${view}`}
+              onClick={() => selectView(view)}
+              onKeyDown={(event) => {
+                let next: number;
+                if (event.key === "Home") next = 0;
+                else if (event.key === "End") next = 1;
+                else if (
+                  event.key === "ArrowLeft" ||
+                  event.key === "ArrowRight"
+                )
+                  next = 1 - index;
+                else return;
+                event.preventDefault();
+                selectView(views[next]!);
+                tabsRef.current[next]?.focus();
+              }}
+              className={`${getUnderlineTabClasses({ active: active === (view === ACTIVE_VOTES_VIEW), size: "sm" })} -tw-mb-px tw-min-h-11 tw-min-w-0 tw-px-0 tw-py-2 max-sm:tw-whitespace-normal max-sm:tw-break-words`}
+            >
+              {view === ACTIVE_VOTES_VIEW
+                ? t(locale, "waves.discovery.activeVotes")
+                : t(locale, "waves.discovery.recommendations")}
+            </button>
+          ))}
+        </div>
+        {/* Reserve the same trailing space in both views so the tabs never move. */}
+        <div className="-tw-mb-px -tw-mr-1 tw-flex tw-min-w-11 tw-flex-1 tw-justify-end tw-@container/discovery-sort sm:tw-hidden">
+          {phone && !active && controls}
+        </div>
       </div>
       {views.map((view) => (
         <div
@@ -265,7 +290,7 @@ export function DiscoverWaveExplorer() {
           hidden={active !== (view === ACTIVE_VOTES_VIEW)}
         >
           {active === (view === ACTIVE_VOTES_VIEW) &&
-            (active ? <ActiveWaveVotes /> : <RecommendationsExplorer />)}
+            (active ? <ActiveWaveVotes /> : results)}
         </div>
       ))}
     </>
