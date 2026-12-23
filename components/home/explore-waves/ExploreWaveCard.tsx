@@ -8,8 +8,8 @@ import {
   buildProcessedContent,
   type ProcessedContent,
 } from "@/components/waves/drops/media-utils";
-import { getRandomColorWithSeed, getTimeAgoShort } from "@/helpers/Helpers";
-import { getCalendarDayIndex } from "@/helpers/timeDisplayHelpers";
+import { getRandomColorWithSeed } from "@/helpers/Helpers";
+import { getTimeAgoShortParts } from "@/helpers/timeDisplayHelpers";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
 import { markdownToPlainText } from "@/helpers/waves/waveDescriptionPreview";
@@ -47,7 +47,7 @@ interface ExploreWaveMetric {
 }
 
 const METRIC_CHIP_CLASSES =
-  "tw-inline-flex tw-max-w-full tw-cursor-help tw-flex-wrap tw-items-center tw-[overflow-wrap:anywhere]";
+  "tw-inline-flex tw-max-w-full tw-cursor-help tw-flex-wrap tw-items-center [overflow-wrap:anywhere]";
 const METRIC_ICON_CLASSES = "tw-size-3 tw-flex-shrink-0";
 
 const getDropsCountMessageKey = (
@@ -76,22 +76,18 @@ function formatWaveActivity(
   locale: SupportedLocale,
   wave: SidebarWave,
   timeZone: string | undefined,
-  now = Date.now()
+  now: number | undefined
 ): string {
   const timestamp = wave.latestDropTimestamp;
   if (timestamp === null) return t(locale, "waves.explore.card.noDropsYet");
 
-  const timeAgo = getTimeAgoShort(timestamp, now, false, { locale, timeZone });
-  const elapsed = now - timestamp;
-  // A 25-hour day can still have an elapsed-hours label after 24 hours.
-  const includeAgo =
-    elapsed >= 60_000 &&
-    (elapsed < 86_400_000 ||
-      getCalendarDayIndex(timestamp, timeZone) ===
-        getCalendarDayIndex(now, timeZone));
+  const { text: timeAgo, kind } = getTimeAgoShortParts(timestamp, now, false, {
+    locale,
+    timeZone,
+  });
   return t(
     locale,
-    getDropsCountMessageKey(locale, wave.totalDropsCount, includeAgo),
+    getDropsCountMessageKey(locale, wave.totalDropsCount, kind === "duration"),
     {
       count: formatInteger(locale, wave.totalDropsCount),
       timeAgo,
@@ -482,7 +478,7 @@ export function ExploreWaveCard({
           strokeWidth={1.75}
         />
       )}
-      <span className="tw-[overflow-wrap:anywhere]">{activity}</span>
+      <span className="[overflow-wrap:anywhere]">{activity}</span>
     </div>
   );
   return (

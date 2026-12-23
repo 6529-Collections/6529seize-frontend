@@ -2,7 +2,6 @@ import { loadLocaleMessages, t } from "@/i18n/messages";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MobileDiscoverWaves } from "@/components/waves/discovery/MobileDiscoverWaves";
 import { ExploreWaveCard } from "@/components/home/explore-waves/ExploreWaveCard";
-import { getTimeAgoShort } from "@/helpers/Helpers";
 import { setDisplayTimeZoneOverride } from "@/lib/display-time-zone/displayTimeZoneStore";
 import type { ImgHTMLAttributes, ReactNode } from "react";
 import type { SidebarWave } from "@/types/waves.types";
@@ -53,11 +52,6 @@ jest.mock("@/components/waves/drops/ContentDisplay", () => ({
 
 jest.mock("@/helpers/Helpers", () => ({
   getRandomColorWithSeed: jest.fn(() => "#123456"),
-  getTimeAgoShort: jest.fn(
-    jest.requireActual<typeof import("@/helpers/timeDisplayHelpers")>(
-      "@/helpers/timeDisplayHelpers"
-    ).getTimeAgoShort
-  ),
 }));
 
 describe("ExploreWaveCard", () => {
@@ -68,6 +62,7 @@ describe("ExploreWaveCard", () => {
   });
 
   afterEach(() => {
+    act(() => setDisplayTimeZoneOverride(null));
     jest.useRealTimers();
   });
 
@@ -103,17 +98,14 @@ describe("ExploreWaveCard", () => {
       latestDropTimestamp: Date.parse("2026-11-01T07:15:00Z"),
     });
     setDisplayTimeZoneOverride("America/Los_Angeles");
-    try {
-      render(<ExploreWaveCard wave={wave} />);
-      expect(screen.getByText("24h ago · 3 drops")).toBeInTheDocument();
-      act(() => setDisplayTimeZoneOverride("UTC"));
-      expect(screen.getByText("Yesterday · 3 drops")).toBeInTheDocument();
-    } finally {
-      act(() => setDisplayTimeZoneOverride(null));
-    }
+    render(<ExploreWaveCard wave={wave} />);
+    expect(screen.getByText("24h ago · 3 drops")).toBeInTheDocument();
+    act(() => setDisplayTimeZoneOverride("UTC"));
+    expect(screen.getByText("Yesterday · 3 drops")).toBeInTheDocument();
   });
 
   it("uses sidebar wave latest drop time, total drops, and description preview", () => {
+    jest.setSystemTime(181_000);
     render(
       <ExploreWaveCard
         wave={createWave({
@@ -127,9 +119,6 @@ describe("ExploreWaveCard", () => {
       />
     );
 
-    expect(getTimeAgoShort).toHaveBeenCalledWith(2_000, 122_000, false, {
-      locale: "en-US",
-    });
     expect(screen.getByText(/2m ago · 7/i)).toBeInTheDocument();
     expect(screen.getByTestId("content-display")).toBeInTheDocument();
 

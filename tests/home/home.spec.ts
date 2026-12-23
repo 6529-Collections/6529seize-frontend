@@ -1180,64 +1180,71 @@ test.describe("Localized Wave cards", () => {
     await page.setViewportSize({ width: 320, height: 800 });
     await installComingUpFixture(page);
     await installCompletedMintStatus(page);
+    const data = [
+      { name: "Atlas", rep: 2_100_001 },
+      { name: "Orion", rep: 273_456 },
+    ].map(({ name, rep }) => ({
+      id: `wave-scores-${name}`,
+      name,
+      description_drop: { contents: name, media: [] },
+      last_drop_time: Date.now(),
+      total_drops_count: 104472,
+      wave_score: { visibility_score: 97, hotness_score: 99 },
+      wave_rep: { total_rep: rep },
+    }));
     await page.route("**/api/v2/waves?*", (route) =>
       route.fulfill({
-        json: {
-          count: 1,
-          page: 1,
-          next: false,
-          data: [
-            {
-              id: "wave-scores",
-              name: "Atlas",
-              description_drop: { contents: "Atlas", media: [] },
-              last_drop_time: Date.now(),
-              total_drops_count: 104472,
-              wave_score: { visibility_score: 97, hotness_score: 99 },
-              wave_rep: { total_rep: 2100001 },
-            },
-          ],
-        },
+        json: { count: data.length, page: 1, next: false, data },
       })
     );
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    const card = page.getByRole("link", {
+    const atlas = page.getByRole("link", {
       name: /^Wave Atlas ansehen\..*Wave-REP positiv 2\.100\.001$/,
     });
-    await expect(card).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
-    await expect(card.getByText("+2,1 Mio.", { exact: true })).toBeVisible();
+    const orion = page.getByRole("link", {
+      name: /^Wave Orion ansehen\..*Wave-REP positiv 273\.456$/,
+    });
+    await expect(atlas).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await expect(atlas.getByText("+2,1 Mio.", { exact: true })).toBeVisible();
+    await expect(orion.getByText("+273.456", { exact: true })).toBeVisible();
+    await expect(orion.getByText("+273.456", { exact: true })).toHaveCSS(
+      "overflow-wrap",
+      "anywhere"
+    );
     await page.evaluate(async () => {
       document.documentElement.style.fontSize = "200%";
       await document.fonts.ready;
     });
-    const metrics = await card.evaluate((link) => {
-      const bounds = link.getBoundingClientRect();
-      return Array.from(
-        link.querySelectorAll(".explore-wave-card-metrics [aria-label]"),
-        (metric) => {
-          const range = document.createRange();
-          range.selectNodeContents(metric);
-          const rect = range.getBoundingClientRect();
-          return {
-            name: metric.getAttribute("aria-label"),
-            width: rect.width,
-            clearance: Math.min(
-              rect.left - bounds.left,
-              bounds.right - rect.right,
-              rect.top - bounds.top,
-              bounds.bottom - rect.bottom
-            ),
-          };
-        }
-      );
-    });
-    expect(metrics).toHaveLength(3);
-    for (const metric of metrics) {
-      expect(metric.width).toBeGreaterThan(0);
-      expect(
-        metric.clearance,
-        metric.name ?? "Wave score"
-      ).toBeGreaterThanOrEqual(0);
+    for (const card of [atlas, orion]) {
+      const metrics = await card.evaluate((link) => {
+        const bounds = link.getBoundingClientRect();
+        return Array.from(
+          link.querySelectorAll(".explore-wave-card-metrics [aria-label]"),
+          (metric) => {
+            const range = document.createRange();
+            range.selectNodeContents(metric);
+            const rect = range.getBoundingClientRect();
+            return {
+              name: metric.getAttribute("aria-label"),
+              width: rect.width,
+              clearance: Math.min(
+                rect.left - bounds.left,
+                bounds.right - rect.right,
+                rect.top - bounds.top,
+                bounds.bottom - rect.bottom
+              ),
+            };
+          }
+        );
+      });
+      expect(metrics).toHaveLength(3);
+      for (const metric of metrics) {
+        expect(metric.width).toBeGreaterThan(0);
+        expect(
+          metric.clearance,
+          metric.name ?? "Wave score"
+        ).toBeGreaterThanOrEqual(0);
+      }
     }
   });
 });
