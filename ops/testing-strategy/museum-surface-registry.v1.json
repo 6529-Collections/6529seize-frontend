@@ -795,6 +795,10 @@
     {
       "file": "components/museum/catalogue/verifiedImage.ts",
       "surface_ids": ["museum.shell"]
+    },
+    {
+      "file": "components/museum/catalogue/workCaption.ts",
+      "surface_ids": ["museum.shell"]
     }
   ],
   "e2e_specs": [
