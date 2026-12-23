@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/museum-catalogue";
 import { decisionTitle } from "@/components/museum/catalogue/decisionName";
 import { formatInteger, formatList } from "@/i18n/format";
 import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";

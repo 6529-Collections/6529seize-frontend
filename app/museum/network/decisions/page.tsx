@@ -86,7 +86,7 @@ function DecisionFilterForm({
       as="form"
       method="get"
       action={museumRoutes.decisions}
-      labelKey="museum.catalogue.decisions.filter.label"
+      labelName="decisionFilters"
       className="tailwind-scope tw-mb-8 tw-flex tw-flex-col tw-gap-4 sm:tw-flex-row sm:tw-flex-wrap sm:tw-items-end"
     >
       {visible.type ? (

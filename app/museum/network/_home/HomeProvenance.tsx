@@ -202,7 +202,7 @@ export function HomeProvenance({
       {ONCHAIN_MUSEUM_NETWORK.testnet ? (
         <MuseumLabel
           as="dl"
-          labelKey="museum.catalogue.home.statusLabel"
+          labelName="registryStatus"
           className="tw-m-0 tw-mt-10 tw-grid tw-gap-6 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-6 md:tw-grid-cols-2"
         >
           <div>

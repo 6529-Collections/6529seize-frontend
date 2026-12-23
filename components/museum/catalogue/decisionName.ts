@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/museum-catalogue";
 import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 
 import { t } from "@/i18n/messages";

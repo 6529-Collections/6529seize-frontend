@@ -543,7 +543,7 @@ function MuseumMarkdownTable({ children }: { readonly children?: ReactNode }) {
     <div>
       <MuseumLabel
         as="div"
-        labelKey="museum.network.markdown.scrollableTable"
+        labelName="scrollableTable"
         className={`tw-max-w-full tw-overflow-x-auto focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 ${SCROLL_AREA}`}
         role="region"
         tabIndex={0}

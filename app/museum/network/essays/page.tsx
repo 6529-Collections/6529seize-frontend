@@ -114,11 +114,7 @@ function SectionIndex({
 }: Readonly<{ sections: readonly SectionLink[] }>) {
   if (sections.length < 2) return null;
   return (
-    <MuseumLabel
-      as="nav"
-      labelKey="museum.catalogue.work.contents"
-      className="tw-mt-4"
-    >
+    <MuseumLabel as="nav" labelName="contents" className="tw-mt-4">
       <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-items-center tw-gap-x-3 tw-p-0 tw-text-sm">
         {sections.map((section, index) => (
           <li key={section.id} className="tw-flex tw-items-center tw-gap-x-3">

@@ -3,10 +3,7 @@ import {
   museumText,
   museumInteger,
 } from "@/components/museum/catalogue/museumText";
-import {
-  type LabelText,
-  MuseumLabel,
-} from "@/components/museum/catalogue/MuseumLanguage";
+import { MuseumLabel } from "@/components/museum/catalogue/MuseumLanguage";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
@@ -59,17 +56,18 @@ function Code({ children }: Readonly<{ children: ReactNode }>) {
 function ByteStrip({
   bytes,
   lit,
-  label,
+  tokenId,
 }: Readonly<{
   bytes: readonly number[];
   lit: readonly number[];
-  label: LabelText;
+  tokenId: number;
 }>) {
   return (
     <figure className="tw-m-0 tw-@container/bytes">
       <MuseumLabel
         as="ol"
-        {...label}
+        labelName="tokenBytes"
+        labelValues={{ number: tokenId }}
         className="tw-m-0 tw-grid tw-list-none tw-grid-cols-4 tw-gap-1 tw-p-0 @[17rem]/bytes:tw-grid-cols-8 @[34rem]/bytes:tw-grid-cols-[repeat(16,minmax(0,1fr))]"
       >
         {bytes.map((byte, position) => {
@@ -78,7 +76,7 @@ function ByteStrip({
             <MuseumLabel
               as="li"
               key={position}
-              labelKey="museum.squiggle.types.byte"
+              labelName="byte"
               labelValues={{
                 position,
                 value: byte,
@@ -360,9 +358,7 @@ export function TypesRoom({
                     <ByteStrip
                       bytes={first.params.bytes}
                       lit={TYPE_BYTES[type]}
-                      label={museumLabel("museum.squiggle.types.bytesOf", {
-                        number: first.token.tokenId,
-                      })}
+                      tokenId={first.token.tokenId}
                     />
                     <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-500">
                       {museumText("museum.squiggle.types.bytesCaption", {

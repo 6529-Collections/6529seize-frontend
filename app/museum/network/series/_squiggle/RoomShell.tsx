@@ -80,7 +80,7 @@ export function RoomBar({
   return (
     <MuseumLabel
       as="nav"
-      labelKey="museum.squiggle.rooms.navLabel"
+      labelName="roomNavigation"
       className="tw-mb-10 tw-w-full tw-min-w-0 tw-max-w-full tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-pb-4 [contain:inline-size]"
     >
       <RoomBarList
@@ -162,7 +162,7 @@ function RoomPager({
   return (
     <MuseumLabel
       as="nav"
-      labelKey="museum.squiggle.rooms.navLabel"
+      labelName="roomNavigation"
       className="tw-mt-16 tw-flex tw-flex-col tw-gap-3 sm:tw-flex-row"
     >
       {inside

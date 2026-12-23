@@ -223,7 +223,7 @@ function FirstMints({ launch }: Readonly<{ launch: SquiggleLaunch }>) {
     <>
       <MuseumLabel
         as="ol"
-        labelKey="museum.squiggle.day0.firstCaption"
+        labelName="firstCaption"
         className="tw-m-0 tw-list-none tw-p-0 sm:tw-hidden"
       >
         {launch.firstMints.map((mint) => {

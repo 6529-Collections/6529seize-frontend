@@ -128,11 +128,7 @@ export default async function MuseumArtistsPage() {
       />
       <PageHeader title={museumText("museum.catalogue.artists.title")}>
         {groups.length + organizations.length === 0 ? null : (
-          <MuseumLabel
-            as="nav"
-            labelKey="museum.catalogue.artists.letters"
-            className="tw-mt-6"
-          >
+          <MuseumLabel as="nav" labelName="artistLetters" className="tw-mt-6">
             <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-1 tw-p-0">
               {groups.map((group) => (
                 <li key={group.letter}>

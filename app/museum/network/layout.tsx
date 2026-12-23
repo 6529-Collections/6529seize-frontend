@@ -66,7 +66,7 @@ export default async function MuseumNetworkLayout({
       {/* Shown only where the site's rail gives way to the reading column. */}
       <MuseumLabel
         as="nav"
-        labelKey="museum.catalogue.shell.siteNav"
+        labelName="siteNavigation"
         className={`${styles["siteLink"] ?? ""} tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-px-4 tw-py-1`}
       >
         <Link

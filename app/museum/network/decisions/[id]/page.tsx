@@ -119,7 +119,7 @@ function DecisionFacts({
   return (
     <MuseumLabel
       as="div"
-      labelKey="museum.catalogue.decisions.facts"
+      labelName="decisionFacts"
       role="group"
       className="tw-mt-5 tw-flex tw-flex-wrap tw-items-center tw-gap-x-5 tw-gap-y-2 tw-text-sm tw-leading-6"
     >

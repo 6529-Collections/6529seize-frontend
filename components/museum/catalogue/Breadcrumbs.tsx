@@ -58,7 +58,7 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
   return (
     <MuseumLabel
       as="nav"
-      labelKey="museum.catalogue.shell.breadcrumbs.label"
+      labelName="breadcrumbs"
       className="tw-mb-6 tw-min-w-0"
     >
       {/*

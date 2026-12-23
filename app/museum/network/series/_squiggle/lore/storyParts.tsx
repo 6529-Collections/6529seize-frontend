@@ -305,7 +305,7 @@ export function Story({
         {figures.length === 0 ? null : (
           <MuseumLabel
             as="ul"
-            labelKey="museum.squiggle.lore.figures"
+            labelName="figures"
             className={`tw-m-0 tw-grid tw-max-w-md tw-list-none tw-grid-cols-2 tw-gap-4 tw-p-0 lg:tw-col-start-2 lg:tw-row-span-2 lg:tw-row-start-1 lg:tw-max-w-none lg:tw-grid-cols-1 lg:tw-content-start ${
               paired ? "xl:tw-grid-cols-2" : ""
             }`}

@@ -154,12 +154,40 @@ export function useMuseumLabel(text: string | LabelText) {
     : t(locale, text.labelKey, text.labelValues);
 }
 
+// Resolve landmark and link labels in the same client module that registers
+// their dictionaries. Server components describe the role and dynamic values.
+const LABELS = {
+  artistLetters: "museum.catalogue.artists.letters",
+  breadcrumbs: "museum.catalogue.shell.breadcrumbs.label",
+  byte: "museum.squiggle.types.byte",
+  contents: "museum.catalogue.work.contents",
+  decisionFacts: "museum.catalogue.decisions.facts",
+  decisionFilters: "museum.catalogue.decisions.filter.label",
+  figures: "museum.squiggle.lore.figures",
+  firstCaption: "museum.squiggle.day0.firstCaption",
+  nameLink: "museum.squiggle.token.nameLink",
+  neighbours: "museum.squiggle.token.neighbours",
+  recordLines: "museum.catalogue.work.record.lines",
+  registryStatus: "museum.catalogue.home.statusLabel",
+  roomNavigation: "museum.squiggle.rooms.navLabel",
+  scrollableTable: "museum.network.markdown.scrollableTable",
+  siteNavigation: "museum.catalogue.shell.siteNav",
+  tokenBytes: "museum.squiggle.types.bytesOf",
+  traitLink: "museum.squiggle.token.traitLink",
+  workLinks: "museum.catalogue.work.links.label",
+} as const satisfies Record<string, MessageKey>;
+
+type NamedLabel = Readonly<{
+  labelName: keyof typeof LABELS;
+  labelValues?: Readonly<Record<string, string | number>>;
+}>;
+
 export function MuseumLabel({
   as: Tag,
-  labelKey,
+  labelName,
   labelValues,
   ...props
-}: LabelText &
+}: NamedLabel &
   Readonly<{
     as: "nav" | "section" | "dl" | "div" | "ul" | "ol" | "li" | "form";
   }> &
@@ -168,6 +196,7 @@ export function MuseumLabel({
     "className" | "role" | "id" | "children" | "tabIndex" | "action" | "method"
   >) {
   const locale = useBrowserLocale();
+  const labelKey = LABELS[labelName];
   return (
     <Tag
       {...props}
@@ -178,10 +207,11 @@ export function MuseumLabel({
 }
 
 export function MuseumLabelLink({
-  labelKey,
+  labelName,
   labelValues,
   ...props
-}: LabelText & ComponentPropsWithoutRef<typeof Link>) {
+}: NamedLabel & ComponentPropsWithoutRef<typeof Link>) {
   const locale = useBrowserLocale();
+  const labelKey = LABELS[labelName];
   return <Link {...props} aria-label={t(locale, labelKey, labelValues)} />;
 }

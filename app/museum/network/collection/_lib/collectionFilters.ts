@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/museum-catalogue";
 import { compareLocalized } from "@/i18n/format";
 import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";

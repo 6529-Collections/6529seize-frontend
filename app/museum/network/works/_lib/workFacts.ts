@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/museum-catalogue";
 import { museumDate } from "@/components/museum/catalogue/museumDate";
 import { ipfsGatewayUrl } from "@/components/museum/catalogue/explorer";
 import { liveFrameUrl } from "@/components/museum/catalogue/liveFrame";

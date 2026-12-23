@@ -206,7 +206,7 @@ export function RecordBlock({
         {lines.length === 0 ? null : (
           <MuseumLabel
             as="ul"
-            labelKey="museum.catalogue.work.record.lines"
+            labelName="recordLines"
             className="tw-m-0 tw-list-none tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-p-0"
           >
             {lines.map((line, index) => (

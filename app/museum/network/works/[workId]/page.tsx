@@ -727,7 +727,7 @@ export default async function MuseumWorkPage({ params }: WorkRouteProps) {
       {links.length === 0 ? null : (
         <MuseumLabel
           as="nav"
-          labelKey="museum.catalogue.work.links.label"
+          labelName="workLinks"
           className="tw-mb-14 tw-max-w-3xl"
         >
           <dl className="tw-m-0 tw-grid tw-gap-x-6 tw-gap-y-3 sm:tw-grid-cols-[minmax(9rem,12rem)_minmax(0,1fr)]">

@@ -284,7 +284,7 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
         </div>
         <MuseumLabel
           as="nav"
-          labelKey="museum.squiggle.token.neighbours"
+          labelName="neighbours"
           className="tw-flex tw-gap-2"
         >
           {previous === null ? null : (
@@ -419,7 +419,7 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
                       <MuseumLabelLink
                         href={href}
                         className={TALL_LINK}
-                        labelKey="museum.squiggle.token.traitLink"
+                        labelName="traitLink"
                         labelValues={{ value, trait: name }}
                       >
                         <span className="tw-min-w-0">{value}</span>
@@ -448,7 +448,7 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
                     <MuseumLabelLink
                       href={explorerHref({ names: new Set([name]) })}
                       className={`${LIST_LINK} tw-inline-flex tw-min-h-11 tw-items-center`}
-                      labelKey="museum.squiggle.token.nameLink"
+                      labelName="nameLink"
                       labelValues={{
                         name,
                       }}
