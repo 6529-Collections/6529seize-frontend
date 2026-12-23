@@ -65,7 +65,6 @@ export default function DistributionSection({
   const [expandedPhoto, setExpandedPhoto] = useState<DistributionPhoto | null>(
     null
   );
-  const loadingPlaceholder = t(locale, "dropForge.loadingPlaceholder");
 
   const closeExpandedPhoto = useCallback(() => {
     setExpandedPhoto(null);
