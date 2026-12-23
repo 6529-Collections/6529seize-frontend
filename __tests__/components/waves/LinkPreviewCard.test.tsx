@@ -216,8 +216,8 @@ describe("LinkPreviewCard", () => {
     const link = await screen.findByRole("link", { name: "Article" });
     expect(link).toHaveAttribute("href", href);
     expect(link.parentElement).toHaveClass(
-      "[&>a]:tw-min-h-6",
-      "[&>a]:tw-leading-6"
+      "[&>a:not([class*=tw-min-h-])]:tw-min-h-6",
+      "[&>a:not([class*=tw-min-h-])]:tw-leading-6"
     );
   });
 
