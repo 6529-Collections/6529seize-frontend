@@ -1,9 +1,9 @@
 import { museumText } from "@/components/museum/catalogue/museumText";
 import Link from "next/link";
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { RecordProof } from "@/components/museum/catalogue/RecordProof";
 import { TEXT_LINK } from "@/components/museum/catalogue/styles";
-import { type MessageKey } from "@/i18n/messages";
+import type { MessageKey } from "@/i18n/messages";
 import type {
   CatalogueSource,
   RecordProof as Proof,

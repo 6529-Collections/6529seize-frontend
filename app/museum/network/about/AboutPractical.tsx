@@ -8,7 +8,7 @@ import { Fragment } from "react";
 import { registryAddressUrl } from "@/components/museum/catalogue/explorer";
 import { TEXT_LINK } from "@/components/museum/catalogue/styles";
 import { getWavePathRoute } from "@/helpers/navigation.helpers";
-import { type MessageKey } from "@/i18n/messages";
+import type { MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import type { Catalogue } from "@/lib/museum/catalogue/types";
 import { ONCHAIN_MUSEUM_NETWORK } from "@/lib/museum/onchain/constants";

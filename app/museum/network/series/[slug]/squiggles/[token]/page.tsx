@@ -12,7 +12,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import {
   ethereumAddressUrl,

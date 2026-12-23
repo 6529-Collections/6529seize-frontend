@@ -7,7 +7,7 @@ import {
   museumText,
 } from "@/components/museum/catalogue/museumText";
 import Link from "next/link";
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ArtworkViewer } from "@/components/museum/catalogue/ArtworkViewer";
 import { captionDate } from "@/components/museum/catalogue/captionDate";
 import { isoDay } from "@/components/museum/catalogue/museumDate";

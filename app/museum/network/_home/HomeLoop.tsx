@@ -1,6 +1,6 @@
 "use client";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { type MessageLocale } from "@/i18n/locales";
+import type { MessageLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/museum-catalogue";
 import {
   ChevronDownIcon,

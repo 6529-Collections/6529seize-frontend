@@ -1,4 +1,5 @@
 import {
+  museumQuantity,
   museumInteger,
   museumText,
 } from "@/components/museum/catalogue/museumText";
@@ -54,11 +55,10 @@ function Entry({ artist }: Readonly<{ artist: CatalogueArtist }>) {
     artist.nationalityAndDates,
     held === 0
       ? null
-      : museumText(
-          held === 1
-            ? "museum.catalogue.artists.worksCountOne"
-            : "museum.catalogue.artists.worksCount",
-          { count: museumInteger(held) }
+      : museumQuantity(
+          held,
+          "museum.catalogue.artists.worksCountOne",
+          "museum.catalogue.artists.worksCount"
         ),
     coming === 0
       ? null

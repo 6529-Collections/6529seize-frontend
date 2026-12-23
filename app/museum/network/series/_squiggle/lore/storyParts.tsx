@@ -6,7 +6,7 @@ import {
 } from "@/components/museum/catalogue/museumText";
 import { MuseumLabel } from "@/components/museum/catalogue/MuseumLanguage";
 import Link from "next/link";
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   ethereumAddressUrl,
   ethereumTransactionUrl,
@@ -17,7 +17,7 @@ import {
   TEXT_LINK,
 } from "@/components/museum/catalogue/styles";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { type MessageKey } from "@/i18n/messages";
+import type { MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { squiggleRoutes } from "@/lib/museum/squiggle/exhibition";
 import { unixTime } from "@/lib/museum/squiggle/format";

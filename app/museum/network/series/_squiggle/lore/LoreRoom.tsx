@@ -13,7 +13,7 @@ import {
   SCROLL_AREA,
   TEXT_LINK,
 } from "@/components/museum/catalogue/styles";
-import { type MessageKey } from "@/i18n/messages";
+import type { MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { squiggleRoutes } from "@/lib/museum/squiggle/exhibition";
 import { proseCount } from "../numbers/numbersText";

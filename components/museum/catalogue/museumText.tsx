@@ -68,3 +68,11 @@ export function museumDecision(
     />
   );
 }
+
+export function museumQuantity(
+  count: number,
+  one: MessageKey,
+  many: MessageKey
+) {
+  return museumText(count === 1 ? one : many, { count: museumInteger(count) });
+}

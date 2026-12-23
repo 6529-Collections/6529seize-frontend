@@ -1,4 +1,5 @@
 import {
+  museumQuantity,
   museumDecision,
   museumDay,
   museumText,
@@ -201,11 +202,10 @@ function DecisionRow({ decision }: Readonly<{ decision: CatalogueDecision }>) {
     decision.voters === null ||
     decision.voters < 0
       ? null
-      : museumText(
-          decision.voters === 1
-            ? "museum.catalogue.decisions.votersOne"
-            : "museum.catalogue.decisions.voters",
-          { count: museumInteger(decision.voters) }
+      : museumQuantity(
+          decision.voters,
+          "museum.catalogue.decisions.votersOne",
+          "museum.catalogue.decisions.voters"
         );
   const summary = rowSummary(decision);
   return (

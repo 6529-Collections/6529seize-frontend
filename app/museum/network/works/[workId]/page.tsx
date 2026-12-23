@@ -1,5 +1,8 @@
 import { MuseumLabel } from "@/components/museum/catalogue/MuseumLanguage";
-import { museumText } from "@/components/museum/catalogue/museumText";
+import {
+  museumText,
+  museumDecision,
+} from "@/components/museum/catalogue/museumText";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -12,7 +15,6 @@ import {
   type Breadcrumb,
 } from "@/components/museum/catalogue/Breadcrumbs";
 import { Edition, Rights, Token } from "../_components/WorkDetailText";
-import { museumDecision } from "@/components/museum/catalogue/museumText";
 import { JsonLd } from "@/components/museum/catalogue/JsonLd";
 import {
   isGeneratorPage,

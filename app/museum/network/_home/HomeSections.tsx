@@ -1,5 +1,6 @@
 import { MuseumInlineList } from "@/components/museum/catalogue/MuseumLanguage";
 import {
+  museumQuantity,
   museumNames,
   museumDecision,
   museumDay,
@@ -297,11 +298,10 @@ export function HomeDecisions({
               <span className="tw-text-sm tw-tabular-nums tw-text-iron-400 @[42rem]/decisions:tw-text-right">
                 {decision.voters === null
                   ? null
-                  : museumText(
-                      decision.voters === 1
-                        ? "museum.catalogue.home.votersOne"
-                        : "museum.catalogue.home.voters",
-                      { count: museumInteger(decision.voters) }
+                  : museumQuantity(
+                      decision.voters,
+                      "museum.catalogue.home.votersOne",
+                      "museum.catalogue.home.voters"
                     )}
               </span>
             </li>

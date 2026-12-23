@@ -3,7 +3,7 @@ import {
   museumText,
 } from "@/components/museum/catalogue/museumText";
 import { MuseumLabel } from "@/components/museum/catalogue/MuseumLanguage";
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { RecordProof } from "@/components/museum/catalogue/RecordProof";
 import { FOCUS_RING } from "@/components/museum/catalogue/styles";
 

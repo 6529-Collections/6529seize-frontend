@@ -1,5 +1,5 @@
 import {
-  museumInteger,
+  museumQuantity,
   museumDecision,
   museumDay,
   museumText,
@@ -156,11 +156,10 @@ function DecisionFacts({
     decision.voters === null ||
     decision.voters < 0
       ? null
-      : museumText(
-          decision.voters === 1
-            ? "museum.catalogue.decisions.votersOne"
-            : "museum.catalogue.decisions.voters",
-          { count: museumInteger(decision.voters) }
+      : museumQuantity(
+          decision.voters,
+          "museum.catalogue.decisions.votersOne",
+          "museum.catalogue.decisions.voters"
         );
   if (decision.outcome === null && voters === null && decision.wave === null) {
     return null;
