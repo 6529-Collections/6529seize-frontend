@@ -17,6 +17,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import "@/i18n/namespaces/museum-catalogue";
+import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import type {
   CatalogueAnimation,
@@ -161,7 +162,7 @@ function StillLabels({
           className={playing ? `${cell} tw-invisible` : cell}
         >
           {t(locale, "museum.catalogue.work.animation.still", {
-            count: frameCount,
+            count: formatInteger(locale, frameCount),
           })}
         </span>
         {playback === null ? null : (
@@ -173,7 +174,7 @@ function StillLabels({
             }
           >
             {t(locale, "museum.catalogue.work.animation.playing", {
-              size: shownSize(playback),
+              size: formatInteger(locale, shownSize(playback)),
             })}
           </span>
         )}

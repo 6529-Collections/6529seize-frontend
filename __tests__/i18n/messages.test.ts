@@ -578,6 +578,7 @@ describe("frontend i18n helpers", () => {
     expect(formatDecimalString("de-DE", "-0.000000000000000001")).toBe(
       "-0,000000000000000001"
     );
+    expect(formatDecimalString("ne-NP", "+0.0012300")).toBe("+०.००१२३००");
     expect(formatDecimalString("en-US", "+0")).toBe("+0");
     expect(formatDecimalString("en-US", null)).toBe("—");
   });

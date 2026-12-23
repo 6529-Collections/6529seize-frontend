@@ -8,6 +8,7 @@ import {
   monthYear,
   shortDay,
 } from "@/app/museum/network/series/_squiggle/numbers/numbersText";
+import { TypesRoom } from "@/app/museum/network/series/_squiggle/types/TypesRoom";
 import { MuseumTime } from "@/components/museum/catalogue/MuseumLanguage";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { MESSAGE_LOCALES } from "@/i18n/locales";
@@ -48,12 +49,24 @@ describe("Squiggle display values", () => {
     }
   );
 
+  it("spells the trait count only in English", () => {
+    jest.mocked(useBrowserLocale).mockReturnValue("en-US");
+    const { container, rerender } = render(<TypesRoom facts={[]} />);
+    const intro = () => container.querySelector("#names + p")?.textContent;
+    expect(intro()).toContain("thirty-seven");
+    jest.mocked(useBrowserLocale).mockReturnValue("bn-BD");
+    rerender(<TypesRoom facts={[]} />);
+    expect(intro()).toContain("৩৭");
+    expect(intro()).not.toContain("thirty-seven");
+  });
+
   it("keeps the last wei in the price and decimal components", () => {
     jest.mocked(useBrowserLocale).mockReturnValue("de-DE");
     const { container } = render(<SquiggleEther amount={etherFromWei(wei)} />);
     expect(container.textContent).toBe("1.234,000000000000000001");
     expect(etherFromWei(wei, "de-DE")).toBe(container.textContent);
     expect(etherFromWei("1", "fr-FR")).toBe("0,000000000000000001");
+    expect(etherFromWei(wei, "bn-BD")).toBe("১,২৩৪.০০০০০০০০০০০০০০০০০১");
   });
 
   it("keeps minute and second precision separate in a localized UTC clock", () => {

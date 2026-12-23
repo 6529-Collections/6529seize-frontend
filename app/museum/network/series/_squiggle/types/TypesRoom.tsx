@@ -1,4 +1,5 @@
 import {
+  museumCount,
   museumLabel,
   museumText,
   museumInteger,
@@ -320,6 +321,7 @@ export function TypesRoom({
 }: Readonly<{ facts: readonly SquiggleFacts[] }>) {
   const total = facts.length;
   const names = nameGroups(facts);
+  const nameCount = COMMUNITY_GROUPS.flatMap((entry) => entry.traits).length;
   return (
     <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-16">
       <section
@@ -417,9 +419,7 @@ export function TypesRoom({
         </h2>
         <p className={PROSE}>
           {museumText("museum.squiggle.types.namesIntro", {
-            count: proseCount(
-              COMMUNITY_GROUPS.flatMap((entry) => entry.traits).length
-            ),
+            count: museumCount(nameCount, proseCount(nameCount)),
           })}
         </p>
         <NamesList groups={names} total={total} />
