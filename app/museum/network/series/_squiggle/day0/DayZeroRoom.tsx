@@ -4,7 +4,10 @@ import {
   museumText,
   museumInteger,
 } from "@/components/museum/catalogue/museumText";
-import { MuseumLabel } from "@/components/museum/catalogue/MuseumLanguage";
+import {
+  MuseumLabel,
+  MuseumTime,
+} from "@/components/museum/catalogue/MuseumLanguage";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import {
@@ -23,7 +26,6 @@ import {
   etherFromWei,
   shortHex,
   unixIsoDay,
-  unixTime,
 } from "@/lib/museum/squiggle/format";
 import { SQUIGGLE_TYPES } from "@/lib/museum/squiggle/script";
 import type {
@@ -32,10 +34,10 @@ import type {
   SquiggleTokenSet,
 } from "@/lib/museum/squiggle/tokenSet";
 import { proseCount } from "../numbers/numbersText";
+import { SquiggleEther, SquiggleTime } from "../SquiggleValues";
 import { SquiggleImage } from "../SquiggleImage";
 import {
   artistNameKey,
-  clockTime,
   dayZeroEvents,
   dayZeroSquiggles,
   editionNumber,
@@ -66,7 +68,7 @@ function eventText(event: DayZeroEvent) {
       return museumText("museum.squiggle.day0.event.first", {
         ...project,
         number: editionNumber(event.mint.tokenId),
-        price: etherFromWei(event.mint.valueWei),
+        price: <SquiggleEther amount={etherFromWei(event.mint.valueWei)} />,
       });
     case "soldOut":
       return museumText("museum.squiggle.day0.event.soldOut", {
@@ -139,7 +141,7 @@ function Timeline({
             <div className="tw-flex tw-items-start tw-gap-4 sm:tw-gap-6">
               <div className="tw-min-w-0 tw-max-w-2xl tw-flex-1">
                 <p className="tw-m-0 tw-font-mono tw-text-sm tw-tabular-nums tw-text-iron-400">
-                  {unixTime(event.unix)}
+                  <SquiggleTime unix={event.unix} />
                 </p>
                 <p className="tw-m-0 tw-mt-1 tw-text-base tw-leading-7 tw-text-iron-100">
                   {eventText(event)}
@@ -200,7 +202,7 @@ function mintParts(mint: LaunchMint, names: ReadonlyMap<number, string>) {
       log: mint.logIndex,
     }),
     paid: museumText("museum.squiggle.token.ether", {
-      amount: etherFromWei(mint.valueWei),
+      amount: <SquiggleEther amount={etherFromWei(mint.valueWei)} />,
     }),
   };
 }
@@ -235,7 +237,7 @@ function FirstMints({ launch }: Readonly<{ launch: SquiggleLaunch }>) {
             >
               <p className="tw-m-0 tw-flex tw-flex-wrap tw-items-center tw-gap-x-3">
                 <span className="tw-font-mono tw-tabular-nums">
-                  {unixTime(mint.unix)}
+                  <SquiggleTime unix={mint.unix} />
                 </span>
                 <span className="tw-font-medium">
                   {parts.token(
@@ -302,7 +304,7 @@ function FirstMints({ launch }: Readonly<{ launch: SquiggleLaunch }>) {
                   }`}
                 >
                   <td className="tw-py-2 tw-pr-4 tw-font-mono tw-tabular-nums">
-                    {clockTime(mint.unix)}
+                    <SquiggleTime unix={mint.unix} inUtcColumn />
                   </td>
                   <td className="tw-py-2 tw-pr-4 tw-tabular-nums">
                     {parts.position}
@@ -404,7 +406,12 @@ export function DayZeroRoom({
                 Math.min(SHOWN, squiggles.length),
                 proseCount(Math.min(SHOWN, squiggles.length))
               ),
-              price: prices.length === 1 ? etherFromWei(prices[0] ?? "0") : "",
+              price:
+                prices.length === 1 ? (
+                  <SquiggleEther amount={etherFromWei(prices[0] ?? "0")} />
+                ) : (
+                  ""
+                ),
             })}
           </p>
           <p className={`${PROSE} tw-mb-8`}>
@@ -438,7 +445,10 @@ export function DayZeroRoom({
                     />
                   </span>
                   <span className="tw-mt-1 tw-block tw-text-xs tw-tabular-nums tw-text-iron-400 group-hover:tw-text-white">
-                    {`#${token.tokenId} · ${unixTime(token.mint.unix).slice(0, 5)}`}
+                    #{token.tokenId} ·{" "}
+                    <MuseumTime
+                      iso={new Date(token.mint.unix * 1000).toISOString()}
+                    />
                   </span>
                 </Link>
               </li>

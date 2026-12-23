@@ -10,7 +10,7 @@ import { t, type MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { squiggleRoutes } from "@/lib/museum/squiggle/exhibition";
 import { DAY_ZERO_START } from "@/lib/museum/squiggle/facts";
-import { unixTime } from "@/lib/museum/squiggle/format";
+import { SquiggleTime } from "../SquiggleValues";
 import { MUSEUM_WORK_ID } from "../lore/loreModel";
 import {
   CollectionLink,
@@ -110,7 +110,7 @@ export function SnowfroRoom({
             {rich("museum.squiggle.snowfro.origin.chain", {
               token: tokenLink(0),
               date: museumUnixDay(tokens[0].mintUnix),
-              time: unixTime(tokens[0].mintUnix),
+              time: <SquiggleTime unix={tokens[0].mintUnix} />,
             })}
           </p>
         )}
@@ -229,7 +229,7 @@ export function SnowfroRoom({
             {rich("museum.squiggle.snowfro.museums.p1", {
               t9999: tokenLink(9999),
               date: museumUnixDay(tokens[9999].mintUnix),
-              time: unixTime(tokens[9999].mintUnix),
+              time: <SquiggleTime unix={tokens[9999].mintUnix} />,
             })}
           </p>
         )}

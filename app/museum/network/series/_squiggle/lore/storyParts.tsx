@@ -20,7 +20,7 @@ import { DEFAULT_LOCALE } from "@/i18n/locales";
 import type { MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { squiggleRoutes } from "@/lib/museum/squiggle/exhibition";
-import { unixTime } from "@/lib/museum/squiggle/format";
+import { SquiggleTime } from "../SquiggleValues";
 import { SQUIGGLE_CONTRACT } from "@/lib/museum/squiggle/tokenSet";
 import { SquiggleImage } from "../SquiggleImage";
 import type {
@@ -138,7 +138,7 @@ export function pauseSource(pause: PauseFacts): SourceEntry {
       block: museumInteger(pause.block),
     }),
     <>
-      {museumUnixDay(pause.unix)}, {unixTime(pause.unix)}
+      {museumUnixDay(pause.unix)}, <SquiggleTime unix={pause.unix} />
     </>
   );
 }

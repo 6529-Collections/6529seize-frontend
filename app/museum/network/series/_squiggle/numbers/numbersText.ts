@@ -61,7 +61,7 @@ export function ether(
   locale: MessageLocale = DEFAULT_LOCALE
 ): string {
   return t(locale, "museum.squiggle.numbers.ether", {
-    amount: etherFromWei(wei),
+    amount: etherFromWei(wei, locale),
   });
 }
 
@@ -79,6 +79,17 @@ export function shortDay(
   withYear = false,
   locale: MessageLocale = DEFAULT_LOCALE
 ): string {
+  if (locale !== DEFAULT_LOCALE) {
+    return part(
+      unix,
+      {
+        day: "numeric",
+        month: "short",
+        ...(withYear ? { year: "numeric" } : {}),
+      },
+      locale
+    );
+  }
   const values = {
     day: part(unix, { day: "numeric" }, locale),
     month: part(unix, { month: "short" }, locale),
@@ -94,6 +105,9 @@ export function monthYear(
   unix: number,
   locale: MessageLocale = DEFAULT_LOCALE
 ): string {
+  if (locale !== DEFAULT_LOCALE) {
+    return part(unix, { month: "long", year: "numeric" }, locale);
+  }
   return t(locale, "museum.squiggle.numbers.monthYear", {
     month: part(unix, { month: "long" }, locale),
     year: part(unix, { year: "numeric" }, locale),

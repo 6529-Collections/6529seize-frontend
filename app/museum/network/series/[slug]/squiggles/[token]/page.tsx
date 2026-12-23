@@ -33,12 +33,7 @@ import {
   tokenFromSegment,
 } from "@/lib/museum/squiggle/exhibition";
 import { squiggleFacts } from "@/lib/museum/squiggle/facts";
-import {
-  etherFromWei,
-  shortHex,
-  unixDay,
-  unixTime,
-} from "@/lib/museum/squiggle/format";
+import { etherFromWei, shortHex, unixDay } from "@/lib/museum/squiggle/format";
 import { MUSEUM_TOKEN } from "@/lib/museum/squiggle/tokenSet";
 import {
   tokenHoldings,
@@ -50,6 +45,7 @@ import { getSquiggleTokenSet } from "@/lib/museum/squiggle/tokenSet.server";
 import { officialTraitRows } from "@/lib/museum/squiggle/traits";
 import { squiggleViewerUrl } from "@/lib/museum/squiggle/viewer";
 import { explorerHref } from "../../../_squiggle/explorerModel";
+import { SquiggleEther, SquiggleTime } from "../../../_squiggle/SquiggleValues";
 import { LiveSquiggle } from "../../../_squiggle/LiveSquiggle";
 import { roomName, RoomShell } from "../../../_squiggle/RoomShell";
 import {
@@ -337,7 +333,7 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
             </SubHeading>
             <dl className={FACT_GRID}>
               <Row label={museumText("museum.squiggle.token.minted")}>
-                {museumUnixDay(mint.unix)}, {unixTime(mint.unix)}
+                {museumUnixDay(mint.unix)}, <SquiggleTime unix={mint.unix} />
               </Row>
               <Row label={museumText("museum.squiggle.token.transaction")}>
                 <a
@@ -376,7 +372,9 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
               )}
               <Row label={museumText("museum.squiggle.token.paid")}>
                 {museumText("museum.squiggle.token.ether", {
-                  amount: etherFromWei(mint.valueWei),
+                  amount: (
+                    <SquiggleEther amount={etherFromWei(mint.valueWei)} />
+                  ),
                 })}
               </Row>
               <Row label={museumText("museum.squiggle.explorer.phase")}>

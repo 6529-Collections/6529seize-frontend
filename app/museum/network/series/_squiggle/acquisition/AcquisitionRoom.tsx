@@ -20,6 +20,8 @@ import { workCaptionText } from "@/components/museum/catalogue/WorkCard";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/museum-squiggle";
 import type { CatalogueWork } from "@/lib/museum/catalogue/types";
+import { MuseumTime } from "@/components/museum/catalogue/MuseumLanguage";
+import { SquiggleEther } from "../SquiggleValues";
 import { SquiggleImage } from "../SquiggleImage";
 import {
   MUSEUM_SQUIGGLE_HASH,
@@ -73,7 +75,7 @@ function Rich({
 }
 
 function eth(ether: string) {
-  return museumText(`${KEY}.eth`, { amount: ether });
+  return museumText(`${KEY}.eth`, { amount: <SquiggleEther amount={ether} /> });
 }
 
 /** "13:54 UTC" from an ISO time; null for a bare day. */
@@ -82,7 +84,7 @@ function utcTime(value: string | null) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
   return museumText(`${KEY}.time`, {
-    time: date.toISOString().slice(11, 16),
+    time: <MuseumTime iso={date.toISOString()} />,
   });
 }
 
@@ -158,7 +160,7 @@ function contributionSentence(
   switch (when.kind) {
     case "time":
       return museumText(`${KEY}.step.price.contributionTime`, {
-        time: museumText(`${KEY}.time`, { time: when.time }),
+        time: utcTime(contribution.date),
         amount,
       });
     case "sameDay":

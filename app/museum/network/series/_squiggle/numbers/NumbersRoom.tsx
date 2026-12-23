@@ -602,14 +602,14 @@ function priceLine(
   if (prices.length === 1) {
     return t(locale, "museum.squiggle.numbers.prices.one", {
       count: proseCount(count, locale),
-      amount: etherFromWei(first.wei),
+      amount: etherFromWei(first.wei, locale),
     });
   }
   return t(locale, "museum.squiggle.numbers.prices.many", {
     count: proseCount(count, locale),
     prices: proseCount(prices.length, locale),
-    min: etherFromWei(first.wei),
-    max: etherFromWei(last.wei),
+    min: etherFromWei(first.wei, locale),
+    max: etherFromWei(last.wei, locale),
   });
 }
 
@@ -627,7 +627,7 @@ function reservedPriceLine(
       ? t(locale, "museum.squiggle.numbers.prices.reservedFree", { count })
       : t(locale, "museum.squiggle.numbers.prices.reservedOne", {
           count,
-          amount: etherFromWei(first.wei),
+          amount: etherFromWei(first.wei, locale),
         });
   }
   const paid = prices.filter((price) => price.wei !== "0");
@@ -643,15 +643,15 @@ function reservedPriceLine(
     return t(locale, "museum.squiggle.numbers.prices.reservedMany", {
       count,
       paid: proseCount(onlyPaid.count, locale),
-      amount: etherFromWei(onlyPaid.wei),
+      amount: etherFromWei(onlyPaid.wei, locale),
       free: proseCount(free, locale),
     });
   }
   return t(locale, "museum.squiggle.numbers.prices.reservedRange", {
     count,
     prices: proseCount(prices.length, locale),
-    min: etherFromWei(first.wei),
-    max: etherFromWei(last.wei),
+    min: etherFromWei(first.wei, locale),
+    max: etherFromWei(last.wei, locale),
   });
 }
 

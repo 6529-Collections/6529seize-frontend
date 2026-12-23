@@ -483,6 +483,10 @@
       "surface_ids": ["museum.series"]
     },
     {
+      "file": "app/museum/network/series/_squiggle/SquiggleValues.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
       "file": "app/museum/network/series/_squiggle/acquisition/AcquisitionRoom.tsx",
       "surface_ids": ["museum.series"]
     },
