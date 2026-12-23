@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  HEADING,
-  CARD,
-  EMPTY,
-  LINE,
-} from "@/components/user/proxy/proxyStyles";
+import { HEADING, CARD, LINE } from "@/components/user/proxy/proxyStyles";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
@@ -64,7 +59,7 @@ export default function ProxyTdhList({
       </h3>
       <div className={`${CARD} tw-mt-3`}>
         {live.length === 0 ? (
-          <p className={EMPTY}>
+          <p className="tw-m-0 tw-p-5 tw-text-balance tw-text-meta/5 tw-font-normal tw-italic tw-text-iron-500">
             {grants.length === 0 ? empty : t(locale, "proxyTdh.tab.noneActive")}
           </p>
         ) : (

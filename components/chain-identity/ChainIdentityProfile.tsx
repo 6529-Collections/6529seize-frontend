@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
@@ -114,21 +114,36 @@ const readErrorKey = (error: unknown) => {
  */
 export default function ChainIdentityProfile(props: EditorProps) {
   const { identity, wallet } = props;
+  // Keep the session across document refreshes. Switching away and back
+  // starts a new session, even if the wallet and identity match again.
+  const owner = [wallet, identity.principalId].join(":");
+  const session = useMemo(() => Symbol(owner), [owner]);
+  const activeSession = useRef<symbol | null>(null);
+  useLayoutEffect(() => {
+    activeSession.current = session;
+    return () => {
+      activeSession.current = null;
+    };
+  }, [session]);
   return (
     <ProfileEditor
-      key={[wallet, identity.principalId, identity.profile?.docCid].join(":")}
+      key={[owner, identity.profile?.docCid].join(":")}
       {...props}
+      onSaved={(final) => {
+        if (activeSession.current === session) props.onSaved?.(final);
+      }}
     />
   );
 }
 
 interface EditorProps {
-  readonly closeButton?: ReactNode;
+  readonly embedded?: boolean;
   readonly wallet: Hex;
   readonly config: Config;
   readonly identity: ChainIdentity;
   readonly sessionKey: StoredSessionKey | null;
   readonly onChanged: () => void;
+  readonly onSaved?: (final: boolean) => void;
   /** Only the managed wallet on the owner's Identity tab. */
   readonly refreshFeeBalance?: (() => void) | undefined;
 }
@@ -139,8 +154,9 @@ function ProfileEditor({
   identity,
   sessionKey,
   onChanged,
+  onSaved,
   refreshFeeBalance,
-  closeButton,
+  embedded = false,
 }: EditorProps) {
   const rule = useChainRuleVersion();
   const [attempt, setAttempt] = useState<string | null>(null);
@@ -183,14 +199,22 @@ function ProfileEditor({
   // The fee was above what this browser's key signs on its own.
   const [walletSigns, setWalletSigns] = useState(false);
   const draft: Draft = { ...draftOf(current.data?.doc ?? null), ...edits };
+  const status = useRef<HTMLDivElement>(null);
   const action = useChainAction(
-    () => {
+    (_, final) => {
       setEdits({});
       setPin(false);
       onChanged();
+      onSaved?.(final);
     },
     { onMove: onChanged, wallet }
   );
+  const stage = action.state.kind;
+  useEffect(() => {
+    if (embedded && stage !== "idle" && stage !== "done") {
+      status.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [embedded, stage]);
 
   // Saving with nothing changed would still cost a fee. An edit counts as a
   // change the way the save counts it.
@@ -269,7 +293,7 @@ function ProfileEditor({
     <IdentityFormPanel
       id="chain-identity-profile"
       heading={t(locale, "chainIdentity.profile.heading")}
-      closeButton={closeButton}
+      embedded={embedded}
     >
       <fieldset
         className="tw-m-0 tw-min-w-0 tw-border-0 tw-p-0"
@@ -386,6 +410,7 @@ function ProfileEditor({
               size="md"
               className="tw-w-full @lg/own:tw-w-auto"
               disabled={disabled}
+              loading={embedded && action.busy}
               onClick={start}
             >
               {t(locale, "chainIdentity.profile.action")}
@@ -394,6 +419,7 @@ function ProfileEditor({
         </div>
       </fieldset>
       <div
+        ref={status}
         className={
           action.state.kind === "idle"
             ? undefined

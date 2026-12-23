@@ -6,6 +6,7 @@ import type { SubscriptionDetails } from "@/generated/models/SubscriptionDetails
 import { useContext, useEffect, useState } from "react";
 
 import { AuthContext } from "@/components/auth/Auth";
+import ProfileOverviewGlow from "@/components/user/utils/ProfileOverviewGlow";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import SubscriptionTopUpButton from "./coverage/SubscriptionTopUpButton";
 import {
@@ -272,10 +273,7 @@ export default function UserPageSubscriptions(
               aria-labelledby="profile-subscriptions-overview-title"
               className="tw-relative tw-flex tw-scroll-mt-24 tw-flex-col tw-overflow-hidden tw-rounded-xl tw-bg-iron-950 tw-px-[18px] tw-py-5 sm:tw-p-7 lg:tw-flex-1"
             >
-              <div
-                aria-hidden="true"
-                className="tw-pointer-events-none tw-absolute -tw-top-24 tw-right-[5%] tw-size-80 tw-bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.04),transparent_70%)] lg:-tw-top-32 lg:tw-right-[28%] lg:tw-size-[28rem]"
-              />
+              <ProfileOverviewGlow />
               <div className="tw-relative tw-flex tw-min-w-0 tw-flex-1 tw-flex-col">
                 <SubscriptionCoverageSummary
                   coverage={coverageQuery.data}

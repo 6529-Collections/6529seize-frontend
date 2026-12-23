@@ -47,7 +47,11 @@ function openWith(id: string): ReadonlySet<string> {
 
 /** Opens a section and brings it into view once it shows. */
 export function openOwnSection(id: string): void {
-  update({ open: openWith(id), scrollTo: id });
+  // Editors focus their dialog title. Only inline sections scroll the page.
+  update({
+    open: openWith(id),
+    scrollTo: FORM_SECTIONS.includes(id) ? null : id,
+  });
 }
 
 export function closeOwnSection(id: string): void {
