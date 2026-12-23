@@ -3,8 +3,8 @@
 ## Overview
 
 `/discover` shows `Worth Checking Out` first and `Active Votes` second.
-Worth Checking Out remains the default. Both are available without connecting a wallet,
-subject to wave visibility rules.
+The names and positions of both tabs stay the same when you switch views.
+You can browse both tabs without a wallet. Wave visibility rules apply.
 
 ## Active Votes
 
@@ -38,9 +38,8 @@ states are explicit. Select
 ## Worth Checking Out
 
 Open `/discover?view=recommendations&sort=QUALITY` from the sidebar's
-`View all` link in the Worth Checking Out sidebar heading. The existing discovery grid, sort options,
-and score filters remain available. Switching views preserves those
-URL settings. Recommendations focus on waves outside the viewer's followed set.
+`View all` link in the Worth Checking Out sidebar heading. Switching views preserves the
+sort and score filter in the URL. Recommendations focus on waves outside the viewer's followed set.
 Signed-out visitors see the heading `Active discussions`, without following
 language. Signed-in personal views say `Active discussions you are not yet
 following`. The Newest sort uses `Newest waves` for everyone.
@@ -51,13 +50,16 @@ bottom sheet. Selecting a choice closes the sheet. Escape, the close button, or
 the backdrop closes it without changing the sort. Wider content areas show the
 six choices inline.
 
-The same control row includes All, Score 50+, Hot 60+, and REP 60+ threshold
-buttons. Swipe or scroll the row when it does not fit the available width. The
+Below 640px, tap the sliders beside the tabs to sort or select All, Score 50+,
+Hot 60+, or REP 60+. A dot marks an active threshold when space is tight.
+Choosing a threshold updates results immediately. Close the sheet to see them.
+On wider screens, the thresholds appear in the sort row. Swipe or scroll the
+row when it does not fit the available width. The
 scrollbar is hidden, and dark edge fades indicate which side has more controls
 offscreen. Use the edge arrows with a mouse, or swipe the row on touchscreens.
 The fades and arrows disappear when all controls fit.
-Keyboard threshold navigation keeps focus on the selected threshold after the
-sort sheet closes and the URL updates.
+Arrow keys move focus to the selected threshold as the URL updates. Closing
+the sheet returns focus to the sort button.
 Newest and Latest Posts disable score thresholds and reset them to All.
 Sort and threshold choices remain in the URL when switching between discovery
 tabs. Use `Score formula` beside the heading to open the score explanation; on

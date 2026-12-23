@@ -2,21 +2,21 @@
 
 ## Overview
 
-`/discover` renders a dedicated grid of active-wave cards.
+On `/discover`, open the first tab to browse up to 20 Waves in the selected order.
+You can open any card or row to visit that Wave.
 
-- Cards share the same artwork-led design and wave information as the homepage
-  `Tired of bot replies?` section, with artwork that fills rounded cards and fades into a
-  dark image-tinted background behind the text. A subtle edge separates dark artwork
-  from the page, and the tint stays at least as light as the dark Iron card surface.
-  This layout applies at every
-  breakpoint; the homepage retains horizontal cards below `768px`.
-- The dedicated route expands the list to 20 cards.
-- The route requests discovery data with `exclude_followed=true`.
-- There is no `View all` footer because `/discover` is already the expanded
-  surface.
-
-Use this page to verify card loading, routing, and route-specific differences
-from home discovery.
+- Below 640px, the first result has a large cover and
+  an `Open wave` action. Each remaining Wave has a thumbnail and a short preview.
+  In those rows, the time appears in green when the latest drop is less than
+  10 minutes old.
+- When The Memes - Main Stage appears first, the card can also show the latest
+  winning artwork alongside the Wave emblem. Tap the information icon to see
+  the artwork, title and artist. The original cover stays visible if the artwork
+  is unavailable. The description always comes from the Wave.
+- Tap `Scores` beside the heading to show or hide the available metrics on all
+  results. Drop counts and Wave REP totals appear in full.
+- From 640px, the grid uses rounded
+  cards with a dark tint behind the text. Scores appear on each card.
 
 ## Location in the Site
 
@@ -34,7 +34,7 @@ from home discovery.
 
 1. Open `/discover`.
 2. While loading, the route renders discovery skeleton cards.
-3. When data resolves, up to 20 cards render in a responsive grid.
+3. When the list loads, check the Wave names, previews and activity.
 4. Select a wave entry.
 5. The app opens `/waves/{waveId}` for non-DM waves or
    `/messages/{waveId}` for DM waves.
@@ -45,12 +45,12 @@ from home discovery.
 - Open a DM-targeting card to jump into `/messages/{waveId}`.
 - Review the compact preview row when a wave description drop has usable text
   or media content.
-- Read the available labelled metrics: `Score` is the visibility
+- `Score` is the visibility
   score, `Hot` is the hotness score, and `REP` is Wave REP. Visibility and hotness
-  are scores out of 100. REP shows a signed, compact raw total when available;
-  otherwise it shows the Wave REP score out of 100. Screen-reader labels
+  are scores out of 100. REP shows the signed total when available. Grid cards
+  abbreviate that total. If the total is missing, REP shows the score out of 100. Screen-reader labels
   distinguish the raw total from the score.
-- Description text is limited to two lines. Cards keep space for the preview
+- Description text is limited to two lines. Grid cards keep space for the preview
   when it is absent. Drop count and relative activity time sit beneath the name,
   with scores below the preview.
 - Loading cards reuse the shared solid iron wave-card skeleton pattern while
@@ -58,12 +58,9 @@ from home discovery.
 - Artwork retains its color. Desktop hover gently lifts the card and zooms the
   cover; reduced motion disables the animation. The dark tint is sampled once
   per loaded image URL and cached, with an Iron fallback if sampling is unavailable.
-- Sort and score filters use the shared chip style at every screen size:
-  inactive chips have a soft gray fill, transparent border, and no shadow;
-  the selected chip stays light. Compact layouts retain the existing sort sheet.
-- Sort and score-filter groups share one row. When the controls do not fit, the
-  row scrolls horizontally with a hidden scrollbar. Dark edge fades and clickable
-  arrows indicate offscreen controls.
+- Below 640px, tap the sliders button to pick a sort or score threshold in the
+  same sheet. On wider screens, the controls share a row. If the row scrolls,
+  dark edges and arrows show where to find more controls.
 - Use `/discover` as the larger browse surface when home six-card discovery is
   not enough.
 
