@@ -63,7 +63,10 @@ function EssayItem({ entry }: Readonly<{ entry: EssayEntry }>) {
         </p>
       )}
       {entry.summary === null ? null : (
-        <p className="tw-m-0 tw-mt-2 tw-max-w-3xl tw-text-base tw-leading-7 tw-text-iron-300">
+        <p
+          lang="en-US"
+          className="tw-m-0 tw-mt-2 tw-max-w-3xl tw-text-base tw-leading-7 tw-text-iron-300"
+        >
           {entry.summary}
         </p>
       )}

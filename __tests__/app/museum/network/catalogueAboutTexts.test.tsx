@@ -799,6 +799,11 @@ describe("About page from the About statement", () => {
       act(() => saveLanguagePreference("fr-FR"));
       expect(section).toHaveTextContent("Statement words on standards.");
       expect(
+        within(section)
+          .getByText("Statement words on standards.")
+          .closest("[lang]")
+      ).toHaveAttribute("lang", "en-US");
+      expect(
         within(section).getByRole("link", { name: "The Open Museum" })
       ).toBeVisible();
       expect(

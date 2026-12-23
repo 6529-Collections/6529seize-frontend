@@ -157,7 +157,7 @@ function Statement({ statement }: Readonly<{ statement: string | null }>) {
       >
         {museumText("museum.catalogue.decisions.statement")}
       </h2>
-      <div className="tw-mt-4 tw-space-y-4">
+      <div lang="en-US" className="tw-mt-4 tw-space-y-4">
         {paragraphs.map((paragraph, index) => (
           // Paragraphs are the statement's fixed order; they have no other identity.
           <p

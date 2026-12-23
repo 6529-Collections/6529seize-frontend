@@ -2,6 +2,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import tallies from "@/__tests__/fixtures/museum-release3/wave-vote-tallies.json";
 import DecisionPage from "@/app/museum/network/decisions/[id]/page";
 import DecisionsPage from "@/app/museum/network/decisions/page";
+import { MuseumLanguage } from "@/components/museum/catalogue/MuseumLanguage";
 import { saveLanguagePreference } from "@/i18n/languagePreference";
 import { loadLocaleMessages } from "@/i18n/messages";
 import { tallyOf } from "@/lib/museum/catalogue/observations";
@@ -180,6 +181,50 @@ beforeEach(() => {
 });
 
 describe("decision page", () => {
+  it("keeps the English statement and proposal under translated section headings", async () => {
+    await loadLocaleMessages("de-DE");
+    const original = decision({ decidedBy: "network" });
+    const item = {
+      ...original,
+      statement: "We accept this gift.\n\nThe works will stay together.",
+      text: {
+        ...original.text!,
+        markdown:
+          "# Proposal\n\n## A gift for the collection\n\nAccept all seven works.",
+      },
+    };
+    jest.mocked(getCatalogue).mockResolvedValueOnce({
+      status: "ready",
+      catalogue: { ...catalogue(), decisionById: () => item },
+    });
+    render(
+      <MuseumLanguage className="museum">
+        {await DecisionPage({ params: Promise.resolve({ id: "1" }) })}
+      </MuseumLanguage>
+    );
+    try {
+      act(() => saveLanguagePreference("de-DE"));
+      for (const name of ["Die Entscheidung", "Vorschlag"]) {
+        expect(
+          screen.getByRole("heading", { name }).closest("[lang]")
+        ).toHaveAttribute("lang", "de-DE");
+      }
+      for (const text of [
+        "We accept this gift.",
+        "The works will stay together.",
+        "A gift for the collection",
+        "Accept all seven works.",
+      ]) {
+        expect(screen.getByText(text).closest("[lang]")).toHaveAttribute(
+          "lang",
+          "en-US"
+        );
+      }
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
+  });
+
   it("adapts linked subjects and punctuation to the translated word order", async () => {
     await loadLocaleMessages("de-DE");
     const subjects = [
@@ -195,7 +240,7 @@ describe("decision page", () => {
       status: "ready",
       catalogue: { ...catalogue(), decisionById: () => approval },
     });
-    saveLanguagePreference("en-US");
+    act(() => saveLanguagePreference("en-US"));
     try {
       render(await DecisionPage({ params: Promise.resolve({ id: "1" }) }));
       const lead = screen.getByText(/the Museum approved/u);
@@ -847,6 +892,9 @@ describe("corrections and decisions nothing titles", () => {
     expect(rows[0]).toHaveTextContent(
       "The field now carries the hash of the file's bytes."
     );
+    for (const row of rows) {
+      expect(row.querySelector("p")).toHaveAttribute("lang", "en-US");
+    }
   });
 
   it("tells same-named decisions apart by their dates and says what an untitled one decided", async () => {

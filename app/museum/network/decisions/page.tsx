@@ -218,7 +218,10 @@ function DecisionRow({ decision }: Readonly<{ decision: CatalogueDecision }>) {
         {museumDecision(decision)}
       </Link>
       {summary === null ? null : (
-        <p className="tw-m-0 tw-mt-1 tw-max-w-3xl tw-break-words tw-text-sm tw-leading-6 tw-text-iron-300">
+        <p
+          lang="en-US"
+          className="tw-m-0 tw-mt-1 tw-max-w-3xl tw-break-words tw-text-sm tw-leading-6 tw-text-iron-300"
+        >
           {summary}
         </p>
       )}

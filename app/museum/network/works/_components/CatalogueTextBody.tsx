@@ -78,7 +78,10 @@ export function CatalogueTextBody({
   return (
     <div className={`tw-max-w-3xl tw-space-y-4 ${NOTE_REFERENCES}`}>
       {layout.subtitle === null ? null : (
-        <p className="tw-m-0 tw-text-lg tw-leading-8 tw-text-iron-200">
+        <p
+          lang="en-US"
+          className="tw-m-0 tw-text-lg tw-leading-8 tw-text-iron-200"
+        >
           {layout.subtitle}
         </p>
       )}

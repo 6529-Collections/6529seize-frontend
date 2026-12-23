@@ -115,7 +115,10 @@ export default async function EssayPage({ params }: EssayPageProps) {
           title={essay.title}
         >
           {layout.subtitle === null ? null : (
-            <p className="tw-m-0 tw-mt-4 tw-text-lg tw-leading-8 tw-text-iron-200 sm:tw-text-xl sm:tw-leading-9">
+            <p
+              lang="en-US"
+              className="tw-m-0 tw-mt-4 tw-text-lg tw-leading-8 tw-text-iron-200 sm:tw-text-xl sm:tw-leading-9"
+            >
               {plainHeading(layout.subtitle)}
             </p>
           )}

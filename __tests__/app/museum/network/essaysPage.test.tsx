@@ -119,6 +119,10 @@ describe("essays index", () => {
       act(() => saveLanguagePreference("de-DE"));
       expect(study).toHaveAccessibleName("Studie: ACMI");
       expect(study).toHaveAttribute("href", "/museum/network/essays/acmi");
+      expect(screen.getByText("The first sentence of ACMI.")).toHaveAttribute(
+        "lang",
+        "en-US"
+      );
       expect(
         screen.getByRole("link", { name: "Adjacent practice" })
       ).toBeVisible();

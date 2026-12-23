@@ -84,7 +84,10 @@ export function ReadingText({
     <div className="tw-max-w-3xl">
       <div className={`tw-space-y-4 ${NOTE_REFERENCES}`}>
         {subtitle && layout.subtitle !== null ? (
-          <p className="tw-m-0 tw-text-lg tw-leading-8 tw-text-iron-100">
+          <p
+            lang="en-US"
+            className="tw-m-0 tw-text-lg tw-leading-8 tw-text-iron-100"
+          >
             {plainHeading(layout.subtitle)}
           </p>
         ) : null}
