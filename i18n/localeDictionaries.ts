@@ -54,17 +54,11 @@ export function getLocaleDictionary(
     : preferenceDictionaries[locale];
 }
 
-/** Resolves with the dictionary once it can be used. */
+/** A browser-only preference has no pending server load. */
 export function loadLocaleDictionary(
   locale: NonDefaultLocale
-): Promise<LocaleDictionary> {
-  const dictionary = getLocaleDictionary(locale);
-  if (!dictionary) {
-    return Promise.reject(
-      new Error("Browser locale requested during server rendering")
-    );
-  }
-  return Promise.resolve(dictionary);
+): Promise<LocaleDictionary | undefined> {
+  return Promise.resolve(getLocaleDictionary(locale));
 }
 
 /**
