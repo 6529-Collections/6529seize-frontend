@@ -54,10 +54,10 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
     detail.sale.maxCount > 0
       ? Math.min(detail.sale.maxCount, MAX_UNCAPPED_QUANTITY)
       : MAX_UNCAPPED_QUANTITY;
-  const [rawQuantity, setQuantity] = useState(1);
+  const [rawQuantity, setRawQuantity] = useState(1);
   const quantity = Math.min(rawQuantity, maxQuantity);
   useEffect(() => {
-    setQuantity((q) => Math.min(q, maxQuantity));
+    setRawQuantity((q) => Math.min(q, maxQuantity));
   }, [maxQuantity]);
   const quote = useQuery({
     queryKey: [QueryKey.STREAM_SEPOLIA, "quote", detail.saleId.toString(), detail.sale.bidCount, step, quantity],
@@ -142,7 +142,7 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
                 className={STEPPER_BUTTON}
                 disabled={quantity <= 1}
                 aria-label={t(locale, "streamSepolia.ed.fewer")}
-                onClick={() => setQuantity((q) => Math.max(1, Math.min(q, maxQuantity) - 1))}
+                onClick={() => setRawQuantity((q) => Math.max(1, Math.min(q, maxQuantity) - 1))}
               >
                 <span aria-hidden="true">−</span>
               </button>
@@ -154,7 +154,7 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
                 value={quantity}
                 onChange={(event) => {
                   const next = Number.parseInt(event.target.value, 10);
-                  setQuantity(Number.isFinite(next) && next > 0 ? Math.min(next, maxQuantity) : 1);
+                  setRawQuantity(Number.isFinite(next) && next > 0 ? Math.min(next, maxQuantity) : 1);
                 }}
               />
               <button
@@ -162,7 +162,7 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
                 className={STEPPER_BUTTON}
                 disabled={quantity >= maxQuantity}
                 aria-label={t(locale, "streamSepolia.ed.more")}
-                onClick={() => setQuantity((q) => Math.min(maxQuantity, Math.min(q, maxQuantity) + 1))}
+                onClick={() => setRawQuantity((q) => Math.min(maxQuantity, Math.min(q, maxQuantity) + 1))}
               >
                 <span aria-hidden="true">+</span>
               </button>
