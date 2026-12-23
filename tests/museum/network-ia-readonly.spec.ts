@@ -241,6 +241,35 @@ test("settles an offscreen lazy image remounted with the same source @surface @r
   ).toBe("true");
 });
 
+async function expectZoomDialogFits(page: Page) {
+  const dialog = page.getByRole("dialog");
+  const caption = dialog.getByRole("region");
+  const stage = dialog.getByRole("group");
+  await expect(caption).toBeInViewport({ ratio: 1 });
+  await expect(stage).toBeInViewport({ ratio: 1 });
+  const viewport = page.viewportSize();
+  if (viewport === null) throw new Error("Expected a sized viewport");
+  // A squeezed column of single letters can push the entire image off screen.
+  expect((await caption.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(
+    Math.min(320, viewport.width * 0.8)
+  );
+  expect((await stage.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(
+    viewport.height / 2
+  );
+  expect(
+    await caption.evaluate((node) => node.scrollWidth - node.clientWidth)
+  ).toBeLessThanOrEqual(1);
+  const buttons = dialog.getByRole("button");
+  await expect(buttons).toHaveCount(4);
+  for (const button of await buttons.all()) {
+    await expect(button).toBeInViewport({ ratio: 1 });
+    const box = await button.boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
+  await expect(dialog.getByRole("status")).toBeInViewport({ ratio: 1 });
+}
+
 test.describe("Museum catalogue IA @surface @readonly", () => {
   test.skip(
     ({ browserName }) => browserName !== "chromium",
@@ -452,6 +481,24 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     await fullScreen.press("Enter");
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
+    const close = dialog.getByRole("button", { name: "Close", exact: true });
+    await expect(close).toBeFocused();
+    await expectZoomDialogFits(page);
+    await page.keyboard.press("Tab");
+    await expect(dialog.getByRole("group")).toBeFocused();
+    await page.keyboard.press("=");
+    await expect(dialog.getByRole("status")).toHaveText("150%");
+    await page.keyboard.press("Shift+Tab");
+    await expect(close).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(
+      dialog.getByRole("button", { name: "Fit to screen", exact: true })
+    ).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dialog.getByRole("status")).toHaveText("100%");
+    await page.setViewportSize({ width: 820, height: 1000 });
+    await expectZoomDialogFits(page);
+    await page.setViewportSize({ width: 320, height: 640 });
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(fullScreen).toBeFocused();
@@ -913,6 +960,42 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
   });
 });
 
+// A clipped ancestor can mask overflow in page-level geometry checks.
+// Measure the visible text of the summaries and every rendered vote cell.
+async function expectVotesToFit(page: Page) {
+  const section = page.locator('section[aria-labelledby="vote"]');
+  await expect(section.locator("#vote-table")).toBeVisible();
+  await expect(section.locator("dd").first()).toBeVisible();
+  await page.evaluate(async () => {
+    document.documentElement.style.fontSize = "200%";
+    await document.fonts.ready;
+  });
+  for (const viewport of [
+    MOBILE_VIEWPORT,
+    { width: 320, height: 640 },
+    { width: 820, height: 1000 },
+  ]) {
+    await page.setViewportSize(viewport);
+    const clipped = await section
+      .locator("dd, th, td")
+      .filter({ visible: true })
+      .evaluateAll((cells) =>
+        cells
+          .filter((cell) => {
+            const range = document.createRange();
+            range.selectNodeContents(cell);
+            return Array.from(range.getClientRects()).some(
+              (rect) =>
+                rect.width > 0 &&
+                (rect.left < -1 || rect.right > window.innerWidth + 1)
+            );
+          })
+          .map((cell) => cell.textContent)
+      );
+    expect(clipped).toEqual([]);
+  }
+}
+
 test.describe("Museum catalogue templates at 390 and 1440 px @surface @readonly", () => {
   test.setTimeout(180_000);
 
@@ -951,6 +1034,12 @@ test.describe("Museum catalogue templates at 390 and 1440 px @surface @readonly"
         await expectMuseumRecordAtFoot(page);
       }
       await expectNoDeadMuseumLinks(page);
+      if (
+        route.template === "decision" &&
+        page.viewportSize()?.width === MOBILE_VIEWPORT.width
+      ) {
+        await expectVotesToFit(page);
+      }
     });
   }
 

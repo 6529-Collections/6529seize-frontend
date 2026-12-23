@@ -1,21 +1,20 @@
 import { AboutSection } from "@/types/enums";
 
 const FOOTER_LINK_CLASSES =
-  "tw-whitespace-nowrap tw-rounded-sm tw-py-2 tw-text-xs tw-font-medium tw-no-underline tw-transition-colors tw-duration-200 tw-ease-out focus-visible:tw-text-iron-200 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-black desktop-hover:hover:tw-text-iron-200 motion-reduce:tw-transition-none";
+  "tw-min-w-6 tw-max-w-full tw-rounded-sm tw-py-2 tw-text-center tw-text-xs tw-font-medium tw-text-iron-400 tw-no-underline tw-transition-colors tw-duration-200 tw-ease-out [overflow-wrap:anywhere] focus-visible:tw-text-iron-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 desktop-hover:hover:tw-text-iron-200 motion-reduce:tw-transition-none";
 const FOOTER_ROW_CLASSES =
-  "tw-flex tw-flex-wrap tw-items-center tw-justify-center tw-gap-x-5 tw-gap-y-0 tw-px-6 md:tw-gap-x-6 md:tw-gap-y-2 md:tw-px-0";
+  "tw-flex tw-max-w-full tw-flex-wrap tw-items-center tw-justify-center tw-gap-x-5 tw-gap-y-0 sm:tw-px-6 md:tw-gap-x-6 md:tw-gap-y-2 md:tw-px-0";
 
 export default function Footer({
   homeGallery = false,
 }: {
   readonly homeGallery?: boolean;
 }) {
-  const linkClassName = `${FOOTER_LINK_CLASSES} ${homeGallery ? "tw-text-iron-400" : "tw-text-iron-500"}`;
   function printLink(href: string, text: string, newTab: boolean = false) {
     const target = newTab ? "_blank" : "_self";
     return (
       <a
-        className={linkClassName}
+        className={FOOTER_LINK_CLASSES}
         href={href}
         target={target}
         rel={newTab ? "noopener noreferrer" : undefined}
@@ -34,7 +33,7 @@ export default function Footer({
     const target = newTab ? "_blank" : "_self";
     return (
       <a
-        className={linkClassName}
+        className={FOOTER_LINK_CLASSES}
         href={href}
         target={target}
         rel={newTab ? "noopener noreferrer" : undefined}
@@ -55,7 +54,7 @@ export default function Footer({
 
   return (
     <footer
-      className={`${homeGallery ? "tw-gap-y-3 tw-px-4 md:tw-px-8" : "tw-gap-2 tw-px-8"} tailwind-scope tw-flex tw-flex-col tw-items-center tw-justify-center tw-border tw-border-y-0 tw-border-l-0 tw-border-solid tw-border-iron-900 tw-bg-black tw-pb-[calc(1.5rem+env(safe-area-inset-bottom))] tw-pt-8 tw-text-sm tw-leading-[18px] md:tw-pb-8`}
+      className={`${homeGallery ? "tw-gap-y-3 tw-px-4 md:tw-px-8" : "tw-gap-2 tw-px-2 sm:tw-px-8"} tailwind-scope tw-flex tw-flex-col tw-items-center tw-justify-center tw-border tw-border-y-0 tw-border-l-0 tw-border-solid tw-border-iron-900 tw-bg-black tw-pb-[calc(1.5rem+env(safe-area-inset-bottom))] tw-pt-8 tw-text-sm tw-leading-[18px] md:tw-pb-8`}
       id="footer"
     >
       <span className={FOOTER_ROW_CLASSES}>
