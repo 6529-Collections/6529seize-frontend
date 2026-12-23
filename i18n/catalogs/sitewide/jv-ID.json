@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Ora bisa ngrampungake jeneng ENS",
   "dropForge.feedback.resolvePayment": "Ora bisa ngrampungake alamat pambayaran ENS.",
   "dropForge.feedback.scheduled": "Dijadwalake kanggo {date}",
+  "dropForge.feedback.selectAirdropPhase": "Pilih tahap airdrop sadurunge ngirim.",
   "dropForge.feedback.statusAirdropResearch": "Riset Airdrop",
   "dropForge.feedback.statusAirdropResearchHint": "Fase mint wis rampung. Sabanjure yaiku airdrop riset",
   "dropForge.feedback.statusCheckingOnchain": "Mriksa Onchain",

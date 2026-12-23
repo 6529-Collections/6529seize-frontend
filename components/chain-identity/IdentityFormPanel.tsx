@@ -25,14 +25,15 @@ export const TEXTAREA = `${FIELD_BASE} tw-min-h-24 tw-resize-y tw-px-3.5 tw-py-3
 export default function IdentityFormPanel({
   id,
   heading,
-  closeButton,
+  embedded,
   children,
 }: {
   readonly id: string;
   readonly heading: string;
-  readonly closeButton?: ReactNode;
+  readonly embedded?: boolean;
   readonly children: ReactNode;
 }) {
+  if (embedded) return children;
   const titleId = `${id}-heading`;
   return (
     <section id={id} aria-labelledby={titleId} className={PANEL}>
@@ -40,7 +41,6 @@ export default function IdentityFormPanel({
         <h2 id={titleId} tabIndex={-1} className={TITLE}>
           {heading}
         </h2>
-        {closeButton}
       </div>
       {children}
     </section>

@@ -64,7 +64,7 @@ export default function TransferToggle() {
         }
       }}
       variant="primary"
-      size="md"
+      size="sm"
     >
       {t.enabled
         ? translateUi(locale, "artBrowse.exitTransfer")

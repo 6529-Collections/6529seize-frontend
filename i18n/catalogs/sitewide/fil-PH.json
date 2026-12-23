@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Hindi ma-resolve ang pangalan ng ENS",
   "dropForge.feedback.resolvePayment": "Hindi ma-resolve ang ENS ng address ng pagbabayad.",
   "dropForge.feedback.scheduled": "Naka-iskedyul para sa {date}",
+  "dropForge.feedback.selectAirdropPhase": "Pumili ng yugto ng airdrop bago magpadala.",
   "dropForge.feedback.statusAirdropResearch": "Pananaliksik sa Airdrop",
   "dropForge.feedback.statusAirdropResearchHint": "Tapos na ang mga mint phase. Susunod ang research airdrop",
   "dropForge.feedback.statusCheckingOnchain": "Sinusuri ang Onchain",

@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Nu s-a putut rezolva numele ENS",
   "dropForge.feedback.resolvePayment": "Nu s-a putut rezolva adresa de plată prin ENS.",
   "dropForge.feedback.scheduled": "Programat pentru {date}",
+  "dropForge.feedback.selectAirdropPhase": "Alege o fază a airdropului înainte de a trimite.",
   "dropForge.feedback.statusAirdropResearch": "Cercetare airdrop",
   "dropForge.feedback.statusAirdropResearchHint": "Fazele de batere sunt complete. Urmează airdrop-ul de cercetare.",
   "dropForge.feedback.statusCheckingOnchain": "Se verifică on-chain",

@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ບໍ່ສາມາດແກ້ໄຂຊື່ ENS ໄດ້",
   "dropForge.feedback.resolvePayment": "ບໍ່ສາມາດແກ້ໄຂ ENS ຂອງທີ່ຢູ່ການຊຳລະເງິນໄດ້.",
   "dropForge.feedback.scheduled": "ກຳນົດໄວ້ສຳລັບ {date}",
+  "dropForge.feedback.selectAirdropPhase": "ເລືອກໄລຍະການແຈກໂທເຄັນກ່ອນສົ່ງ.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop ການຄົ້ນຄວ້າ",
   "dropForge.feedback.statusAirdropResearchHint": "ໄລຍະ mint ສຳເລັດແລ້ວ. ຕໍ່ໄປແມ່ນ research airdrop",
   "dropForge.feedback.statusCheckingOnchain": "ກຳລັງກວດສອບ Onchain",

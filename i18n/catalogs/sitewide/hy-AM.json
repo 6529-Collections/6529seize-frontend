@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Չհաջողվեց լուծել ENS անունը",
   "dropForge.feedback.resolvePayment": "Չհաջողվեց լուծել վճարման հասցեի ENS-ը",
   "dropForge.feedback.scheduled": "Նախատեսված է {date}-ին",
+  "dropForge.feedback.selectAirdropPhase": "Ուղարկելուց առաջ ընտրեք էյրդրոփի փուլը։",
   "dropForge.feedback.statusAirdropResearch": "Airdrop-ի հետազոտություն",
   "dropForge.feedback.statusAirdropResearchHint": "Գործարկման փուլերը ավարտված են։ Հաջորդը հետազոտական airdrop-ն է",
   "dropForge.feedback.statusCheckingOnchain": "Շղթայական ստուգում",

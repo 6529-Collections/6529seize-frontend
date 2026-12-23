@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Gat ekki leyst ENS-nafn",
   "dropForge.feedback.resolvePayment": "Ekki tókst að leysa ENS greiðslufangið.",
   "dropForge.feedback.scheduled": "Áætlað fyrir {date}",
+  "dropForge.feedback.selectAirdropPhase": "Veldu áfanga úthlutunar áður en þú sendir.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop-rannsókn",
   "dropForge.feedback.statusAirdropResearchHint": "Myntunarfasar eru loknir. Næst kemur rannsóknar-loftdropi",
   "dropForge.feedback.statusCheckingOnchain": "Athugar á keðju",

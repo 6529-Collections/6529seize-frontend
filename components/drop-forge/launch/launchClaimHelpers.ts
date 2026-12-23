@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/drop-forge";
 import { isAddress, type Address, type Hash } from "viem";
 import { getClaimSeason } from "@/components/drop-forge/claimTraitsData";
 import {

@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Không thể phân giải tên ENS",
   "dropForge.feedback.resolvePayment": "Không thể phân giải ENS của địa chỉ thanh toán.",
   "dropForge.feedback.scheduled": "Được lên lịch vào {date}",
+  "dropForge.feedback.selectAirdropPhase": "Chọn một giai đoạn airdrop trước khi gửi.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop nghiên cứu",
   "dropForge.feedback.statusAirdropResearchHint": "Các giai đoạn mint đã hoàn tất. Tiếp theo là airdrop nghiên cứu",
   "dropForge.feedback.statusCheckingOnchain": "Đang kiểm tra onchain",

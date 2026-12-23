@@ -388,8 +388,6 @@
     "__tests__/components/user/proxy/proxy/list/ProxyActionRowDataMode.test.tsx": 1,
     "__tests__/components/user/proxy/proxy/list/ProxyActionRowStatus.test.tsx": 2,
     "__tests__/components/user/rep/UserPageRepWrapper.test.tsx": 2,
-    "__tests__/components/user/settings/UserSettingsClassification.test.tsx": 1,
-    "__tests__/components/user/settings/UserSettingsUsername.test.tsx": 1,
     "__tests__/components/user/stats/activity/distributions/UserPageStatsActivityDistributionsTable.test.tsx": 3,
     "__tests__/components/user/stats/activity/wallet/table/row/UserPageStatsActivityWalletTableRowMainAddress.test.tsx": 1,
     "__tests__/components/user/stats/UserPageStatsCollected.test.tsx": 4,

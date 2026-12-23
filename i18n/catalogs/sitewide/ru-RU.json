@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Не удалось определить имя ENS",
   "dropForge.feedback.resolvePayment": "Не удалось определить ENS платёжного адреса.",
   "dropForge.feedback.scheduled": "Запланировано на {date}",
+  "dropForge.feedback.selectAirdropPhase": "Перед отправкой выберите фазу эйрдропа.",
   "dropForge.feedback.statusAirdropResearch": "Исследовательский аирдроп",
   "dropForge.feedback.statusAirdropResearchHint": "Этапы минта завершены. Дальше — исследовательский аирдроп",
   "dropForge.feedback.statusCheckingOnchain": "Проверка статуса в блокчейне",

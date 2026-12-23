@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS名を解決できませんでした",
   "dropForge.feedback.resolvePayment": "支払いアドレスのENSを解決できませんでした。",
   "dropForge.feedback.scheduled": "{date} に予定",
+  "dropForge.feedback.selectAirdropPhase": "送信する前にエアドロップのフェーズを選択してください。",
   "dropForge.feedback.statusAirdropResearch": "エアドロップリサーチ",
   "dropForge.feedback.statusAirdropResearchHint": "ミントフェーズは完了しました。次はリサーチエアドロップです",
   "dropForge.feedback.statusCheckingOnchain": "オンチェーンを確認中",

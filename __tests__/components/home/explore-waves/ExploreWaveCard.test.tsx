@@ -1,5 +1,6 @@
 import { loadLocaleMessages, t } from "@/i18n/messages";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { MobileDiscoverWaves } from "@/components/waves/discovery/MobileDiscoverWaves";
 import { ExploreWaveCard } from "@/components/home/explore-waves/ExploreWaveCard";
 import { getTimeAgoShort } from "@/helpers/Helpers";
 import type { ImgHTMLAttributes, ReactNode } from "react";
@@ -8,6 +9,12 @@ import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { getWaveCardTint } from "@/components/home/explore-waves/getWaveCardTint";
 
 jest.mock("@/components/home/explore-waves/getWaveCardTint");
+jest.mock("@/contexts/SeizeSettingsContext", () => ({
+  useSeizeSettings: () => ({
+    isLoaded: true,
+    seizeSettings: { memes_wave_id: "main" },
+  }),
+}));
 
 jest.mock("next/link", () => ({
   __esModule: true,
@@ -453,6 +460,131 @@ describe("ExploreWaveCard", () => {
       expect.stringContaining("Wave REP score 76 out of 100")
     );
   });
+});
+
+it("highlights only recent discussion times until the latest drop is ten minutes old", () => {
+  const now = Date.UTC(2026, 11, 23, 12);
+  const minute = 60_000;
+  jest.useFakeTimers({ now });
+  const formatTime = jest.mocked(getTimeAgoShort);
+  formatTime.mockImplementation(
+    jest.requireActual<typeof import("@/helpers/timeDisplayHelpers")>(
+      "@/helpers/timeDisplayHelpers"
+    ).getTimeAgoShort
+  );
+  try {
+    const waves = [
+      0,
+      minute * 2,
+      minute * 10 - 1000,
+      minute * 10,
+      -minute,
+      null,
+      0,
+    ].map((age, index) =>
+      createWave({
+        id: `row-${index}`,
+        name: `Row ${index}`,
+        latestDropTimestamp: age === null ? null : now - age,
+        totalDropsCount: 12345,
+      })
+    );
+    const { container } = render(
+      <MobileDiscoverWaves
+        waves={waves}
+        title="Active discussions"
+        formula={null}
+      />
+    );
+    const highlighted = () =>
+      container.querySelectorAll("time.tw-text-emerald-400");
+    expect(highlighted()).toHaveLength(3);
+    const time = screen.getByText("2m ago");
+    expect(time).toHaveClass("tw-text-emerald-400");
+    expect(time).toHaveAttribute(
+      "datetime",
+      new Date(now - 2 * minute).toISOString()
+    );
+    expect(time.parentElement).toHaveTextContent("2m ago · 12,345 drops");
+    expect(time.parentElement).toHaveClass("tw-text-iron-400");
+    expect(screen.getByText("9m ago")).toBeInTheDocument();
+    expect(
+      screen.getByText("Just now", { selector: "time" })
+    ).toBeInTheDocument();
+    act(() => jest.advanceTimersByTime(1000));
+    expect(screen.queryByText("9m ago")).not.toBeInTheDocument();
+    expect(highlighted()).toHaveLength(2);
+    expect(
+      screen.getByRole("link", { name: /View wave Row 2/ })
+    ).toHaveTextContent("10m ago · 12,345 drops");
+  } finally {
+    formatTime.mockImplementation(() => "2m");
+    jest.useRealTimers();
+  }
+});
+
+it("keeps all Wave links and full counts in mobile recommendations", () => {
+  mockContentDisplay.mockClear();
+  const first = createWave({
+    picture: "https://example.com/cover.jpg",
+    totalDropsCount: 104390,
+    waveRep: { total_rep: 2100001 } as SidebarWave["waveRep"],
+    descriptionDrop: { contents: "The **original** description", media: [] },
+  });
+  const second = createWave({
+    id: "wave-2",
+    name: "Wave Two",
+    latestDropTimestamp: null,
+    descriptionDrop: { contents: "", media: [] },
+  });
+  const list = (waves: SidebarWave[]) => (
+    <MobileDiscoverWaves
+      waves={waves}
+      title="Active discussions"
+      formula={<a href="/network/wave-score">Score formula</a>}
+    />
+  );
+  const { rerender } = render(list([]));
+  expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  rerender(list([first, second]));
+  const hero = screen.getByRole("link", { name: /^Open wave.*Wave One/ });
+  const heading = screen.getByRole("heading", {
+    level: 1,
+    name: "Active discussions",
+  });
+  expect(
+    heading.compareDocumentPosition(hero) & Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy();
+  expect(hero).toHaveAttribute("href", "/waves/wave-1");
+  expect(screen.getByAltText("Wave One cover")).toHaveAttribute(
+    "src",
+    first.picture
+  );
+  expect(hero).toHaveTextContent("104,390 drops");
+  expect(hero).toHaveAccessibleName("Open wave Wave One");
+  expect(hero).toHaveAccessibleDescription(
+    /104,390 drops.*Wave REP positive 2,100,001/
+  );
+  expect(mockContentDisplay).toHaveBeenCalledWith(
+    expect.objectContaining({
+      linkify: false,
+      content: expect.objectContaining({
+        segments: [{ type: "text", content: "The original description" }],
+      }),
+    })
+  );
+  expect(
+    screen.getByRole("link", { name: /View wave Wave Two/ })
+  ).toHaveAttribute("href", "/waves/wave-2");
+  expect(screen.getByRole("link", { name: "Score formula" })).toHaveAttribute(
+    "href",
+    "/network/wave-score"
+  );
+  const scores = screen.getByRole("button", { name: "Scores" });
+  fireEvent.click(scores);
+  expect(hero).toHaveTextContent("+2,100,001");
+  fireEvent.click(scores);
+  expect(hero).not.toHaveTextContent("+2,100,001");
 });
 
 function createWave(overrides: Partial<SidebarWave> = {}): SidebarWave {

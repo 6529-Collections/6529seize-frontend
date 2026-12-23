@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS పేరును పరిష్కరించలేకపోయాం",
   "dropForge.feedback.resolvePayment": "చెల్లింపు చిరునామా ENSను పరిష్కరించలేకపోయాం.",
   "dropForge.feedback.scheduled": "{date}కు షెడ్యూల్ చేయబడింది",
+  "dropForge.feedback.selectAirdropPhase": "పంపే ముందు ఎయిర్‌డ్రాప్ దశను ఎంచుకోండి.",
   "dropForge.feedback.statusAirdropResearch": "ఎయిర్‌డ్రాప్ పరిశోధన",
   "dropForge.feedback.statusAirdropResearchHint": "మింట్ ఫేజ్‌లు పూర్తయ్యాయి. తర్వాత పరిశోధన ఎయిర్‌డ్రాప్ ఉంది",
   "dropForge.feedback.statusCheckingOnchain": "ఆన్‌చైన్ తనిఖీ చేస్తోంది",

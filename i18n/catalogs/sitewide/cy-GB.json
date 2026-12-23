@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Nid oedd modd datrys enw ENS",
   "dropForge.feedback.resolvePayment": "Nid oedd modd datrys ENS y cyfeiriad talu.",
   "dropForge.feedback.scheduled": "Wedi'i drefnu ar gyfer {date}",
+  "dropForge.feedback.selectAirdropPhase": "Dewiswch gam airdrop cyn anfon.",
   "dropForge.feedback.statusAirdropResearch": "Ymchwil Airdrop",
   "dropForge.feedback.statusAirdropResearchHint": "Mae'r camau bathu wedi'u cwblhau. Ymchwil airdrop nesaf",
   "dropForge.feedback.statusCheckingOnchain": "Gwirio Ar Gadwyn",

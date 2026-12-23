@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "无法解析 ENS 名称",
   "dropForge.feedback.resolvePayment": "无法解析支付地址的 ENS。",
   "dropForge.feedback.scheduled": "计划于 {date} 进行",
+  "dropForge.feedback.selectAirdropPhase": "请先选择空投阶段，再发送。",
   "dropForge.feedback.statusAirdropResearch": "空投研究",
   "dropForge.feedback.statusAirdropResearchHint": "铸造阶段已完成。下一步是研究空投",
   "dropForge.feedback.statusCheckingOnchain": "正在检查链上状态",

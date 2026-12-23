@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS ਨਾਮ ਰਿਜ਼ਾਲਵ ਨਹੀਂ ਹੋ ਸਕਿਆ",
   "dropForge.feedback.resolvePayment": "ਭੁਗਤਾਨ ਪਤੇ ਦਾ ENS ਰਿਜ਼ਾਲਵ ਨਹੀਂ ਹੋ ਸਕਿਆ।",
   "dropForge.feedback.scheduled": "{date} ਲਈ ਨਿਰਧਾਰਤ",
+  "dropForge.feedback.selectAirdropPhase": "ਭੇਜਣ ਤੋਂ ਪਹਿਲਾਂ ਏਅਰਡ੍ਰੌਪ ਦਾ ਪੜਾਅ ਚੁਣੋ।",
   "dropForge.feedback.statusAirdropResearch": "ਏਅਰਡ੍ਰੌਪ ਰਿਸਰਚ",
   "dropForge.feedback.statusAirdropResearchHint": "ਮਿੰਟ ਫੇਜ਼ ਪੂਰੇ ਹੋ ਗਏ ਹਨ। ਹੁਣ ਰਿਸਰਚ ਏਅਰਡ੍ਰੌਪ ਹੈ",
   "dropForge.feedback.statusCheckingOnchain": "ਆਨਚੇਨ ਜਾਂਚ ਕੀਤੀ ਜਾ ਰਹੀ ਹੈ",

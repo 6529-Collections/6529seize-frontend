@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS നാമം പരിഹരിക്കാനായില്ല",
   "dropForge.feedback.resolvePayment": "പേയ്മെന്റ് വിലാസത്തിന്റെ ENS പരിഹരിക്കാനായില്ല.",
   "dropForge.feedback.scheduled": "{date}-ന് ഷെഡ്യൂൾ ചെയ്തു",
+  "dropForge.feedback.selectAirdropPhase": "അയയ്ക്കുന്നതിന് മുമ്പ് എയർഡ്രോപ്പിന്റെ ഘട്ടം തിരഞ്ഞെടുക്കുക.",
   "dropForge.feedback.statusAirdropResearch": "എയർഡ്രോപ്പ് ഗവേഷണം",
   "dropForge.feedback.statusAirdropResearchHint": "മിന്റ് ഘട്ടങ്ങൾ പൂർത്തിയായി. അടുത്തത് ഗവേഷണ എയർഡ്രോപ്പ്",
   "dropForge.feedback.statusCheckingOnchain": "ഓൺചെയിൻ പരിശോധിക്കുന്നു",

@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Не можеше да се разреши ENS-името",
   "dropForge.feedback.resolvePayment": "Не можеше да се разреши ENS за адресата за плаќање.",
   "dropForge.feedback.scheduled": "Закажано за {date}",
+  "dropForge.feedback.selectAirdropPhase": "Изберете фаза на аирдроп пред да испратите.",
   "dropForge.feedback.statusAirdropResearch": "Истражувачки airdrop",
   "dropForge.feedback.statusAirdropResearchHint": "Фазите за ковање се завршени. Следен е истражувачкиот аирдроп",
   "dropForge.feedback.statusCheckingOnchain": "Проверка на блокчејнот",

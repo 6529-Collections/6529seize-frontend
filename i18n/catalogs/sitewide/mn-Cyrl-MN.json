@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS нэрийг шийдэж чадсангүй",
   "dropForge.feedback.resolvePayment": "Төлбөрийн хаягийн ENS-ийг шийдэж чадсангүй.",
   "dropForge.feedback.scheduled": "{date}-д товлосон",
+  "dropForge.feedback.selectAirdropPhase": "Илгээхийн өмнө аирдропын үе шатыг сонгоно уу.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop судалгаа",
   "dropForge.feedback.statusAirdropResearchHint": "Mint үе шатууд дууссан. Дараа нь судалгааны airdrop хийгдэнэ",
   "dropForge.feedback.statusCheckingOnchain": "Onchain-ийг шалгаж байна",

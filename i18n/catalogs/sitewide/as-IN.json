@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS নাম সমাধান কৰিব পৰা নগ'ল",
   "dropForge.feedback.resolvePayment": "পেমেণ্ট ঠিকনাৰ ENS সমাধান কৰিব পৰা নগ'ল।",
   "dropForge.feedback.scheduled": "{date}ৰ বাবে নিৰ্ধাৰিত",
+  "dropForge.feedback.selectAirdropPhase": "পঠোৱাৰ আগতে এয়াৰড্ৰপৰ এটা পৰ্যায় বাছক।",
   "dropForge.feedback.statusAirdropResearch": "এয়াৰড্ৰপ গৱেষণা",
   "dropForge.feedback.statusAirdropResearchHint": "মিণ্ট ফেজসমূহ সম্পূৰ্ণ হৈছে। তাৰ পিছত গৱেষণা এয়াৰড্ৰপ।",
   "dropForge.feedback.statusCheckingOnchain": "অনচেইন পৰীক্ষা কৰি আছে",

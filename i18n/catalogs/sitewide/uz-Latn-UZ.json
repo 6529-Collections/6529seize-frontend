@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS nomini aniqlab bo‘lmadi",
   "dropForge.feedback.resolvePayment": "To‘lov manzilining ENSini aniqlab bo‘lmadi.",
   "dropForge.feedback.scheduled": "{date} uchun rejalashtirilgan",
+  "dropForge.feedback.selectAirdropPhase": "Yuborishdan oldin airdrop bosqichini tanlang.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop tadqiqoti",
   "dropForge.feedback.statusAirdropResearchHint": "Mint fazalari tugadi. Keyingi qadam: tadqiqot airdropi",
   "dropForge.feedback.statusCheckingOnchain": "Onchain tekshirilmoqda",

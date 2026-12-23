@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS பெயரைத் தீர்க்க முடியவில்லை",
   "dropForge.feedback.resolvePayment": "கட்டண முகவரியின் ENS பெயரைத் தீர்க்க முடியவில்லை.",
   "dropForge.feedback.scheduled": "{date}க்கு திட்டமிடப்பட்டது",
+  "dropForge.feedback.selectAirdropPhase": "அனுப்புவதற்கு முன் ஏர்டிராப் கட்டத்தைத் தேர்ந்தெடுக்கவும்.",
   "dropForge.feedback.statusAirdropResearch": "ஏர்டிராப் ஆராய்ச்சி",
   "dropForge.feedback.statusAirdropResearchHint": "மிண்ட் கட்டங்கள் முடிந்துவிட்டன. அடுத்து ஆராய்ச்சி ஏர்டிராப்",
   "dropForge.feedback.statusCheckingOnchain": "ஆன்செயினைச் சரிபார்க்கிறது",

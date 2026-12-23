@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS नाम समाधान गर्न सकिएन",
   "dropForge.feedback.resolvePayment": "भुक्तानी ठेगानाको ENS समाधान गर्न सकिएन।",
   "dropForge.feedback.scheduled": "{date} का लागि तय गरिएको छ",
+  "dropForge.feedback.selectAirdropPhase": "पठाउनुअघि एयरड्रपको चरण छान्नुहोस्।",
   "dropForge.feedback.statusAirdropResearch": "एयरड्रप अनुसन्धान",
   "dropForge.feedback.statusAirdropResearchHint": "मिन्ट चरणहरू पूरा भए। अब अनुसन्धान एयरड्रप आउँछ",
   "dropForge.feedback.statusCheckingOnchain": "अन-चेन जाँच गर्दै",

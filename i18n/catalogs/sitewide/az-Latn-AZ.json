@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS adı tapıla bilmədi",
   "dropForge.feedback.resolvePayment": "Ödəniş ünvanının ENS adı tapıla bilmədi.",
   "dropForge.feedback.scheduled": "{date} tarixində planlaşdırılıb",
+  "dropForge.feedback.selectAirdropPhase": "Göndərməzdən əvvəl airdrop mərhələsini seçin.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop Tədqiqatı",
   "dropForge.feedback.statusAirdropResearchHint": "Mint fazaları tamamlanıb. Növbəti olaraq Tədqiqat airdrop-u gəlir",
   "dropForge.feedback.statusCheckingOnchain": "Onchain yoxlanılır",

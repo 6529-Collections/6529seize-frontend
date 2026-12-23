@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Δεν ήταν δυνατή η επίλυση του ονόματος ENS",
   "dropForge.feedback.resolvePayment": "Δεν ήταν δυνατή η επίλυση του ENS της διεύθυνσης πληρωμής",
   "dropForge.feedback.scheduled": "Προγραμματισμένο για {date}",
+  "dropForge.feedback.selectAirdropPhase": "Επιλέξτε φάση airdrop πριν από την αποστολή.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop έρευνας",
   "dropForge.feedback.statusAirdropResearchHint": "Οι φάσεις mint ολοκληρώθηκαν. Ακολουθεί το airdrop έρευνας",
   "dropForge.feedback.statusCheckingOnchain": "Έλεγχος on-chain",

@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Det gick inte att slå upp ENS-namnet",
   "dropForge.feedback.resolvePayment": "Det gick inte att slå upp ENS för betalningsadressen.",
   "dropForge.feedback.scheduled": "Schemalagd för {date}",
+  "dropForge.feedback.selectAirdropPhase": "Välj en airdropfas innan du skickar.",
   "dropForge.feedback.statusAirdropResearch": "Airdropforskning",
   "dropForge.feedback.statusAirdropResearchHint": "Mintfaserna är klara. Nästa steg är airdropforskning",
   "dropForge.feedback.statusCheckingOnchain": "Kontrollerar onchain",

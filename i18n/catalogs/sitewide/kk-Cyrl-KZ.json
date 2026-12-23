@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS атауын анықтау мүмкін болмады",
   "dropForge.feedback.resolvePayment": "Төлем мекенжайының ENS атын анықтау мүмкін болмады.",
   "dropForge.feedback.scheduled": "{date} күніне жоспарланған",
+  "dropForge.feedback.selectAirdropPhase": "Жібермес бұрын аирдроп кезеңін таңдаңыз.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop зерттеуі",
   "dropForge.feedback.statusAirdropResearchHint": "Mint фазалары аяқталды. Келесі — зерттеу airdrop-ы",
   "dropForge.feedback.statusCheckingOnchain": "Onchain тексерілуде",

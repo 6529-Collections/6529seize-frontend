@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS името не можа да бъде разрешено",
   "dropForge.feedback.resolvePayment": "ENS на адреса за плащане не можа да бъде разрешен.",
   "dropForge.feedback.scheduled": "Планирано за {date}",
+  "dropForge.feedback.selectAirdropPhase": "Изберете фаза за еърдропа, преди да изпратите.",
   "dropForge.feedback.statusAirdropResearch": "Въздушно раздаване за проучване",
   "dropForge.feedback.statusAirdropResearchHint": "Фазите за сечене са завършени. Следва въздушно раздаване за проучване",
   "dropForge.feedback.statusCheckingOnchain": "Проверка във веригата",

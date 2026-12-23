@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Kon nie die ENS-naam oplos nie",
   "dropForge.feedback.resolvePayment": "Kon nie die betaaladres se ENS oplos nie.",
   "dropForge.feedback.scheduled": "Geskeduleer vir {date}",
+  "dropForge.feedback.selectAirdropPhase": "Kies 'n airdrop-fase voordat jy stuur.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop-navorsing",
   "dropForge.feedback.statusAirdropResearchHint": "Muntfases is voltooi. Navorsings-airdrop is volgende.",
   "dropForge.feedback.statusCheckingOnchain": "Kontroleer on-chain",

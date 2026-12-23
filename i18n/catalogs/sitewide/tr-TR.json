@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS adı çözümlenemedi",
   "dropForge.feedback.resolvePayment": "Ödeme adresinin ENS'si çözümlenemedi.",
   "dropForge.feedback.scheduled": "{date} için planlandı",
+  "dropForge.feedback.selectAirdropPhase": "Göndermeden önce bir airdrop aşaması seçin.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop Araştırması",
   "dropForge.feedback.statusAirdropResearchHint": "Basım aşamaları tamamlandı. Sıradaki adım Araştırma airdrop'u",
   "dropForge.feedback.statusCheckingOnchain": "Zincir üstü durum denetleniyor",

@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS नाव सोडवता आले नाही",
   "dropForge.feedback.resolvePayment": "पेमेंट पत्त्याचा ENS रिझॉल्व्ह करता आला नाही.",
   "dropForge.feedback.scheduled": "{date} साठी नियोजित",
+  "dropForge.feedback.selectAirdropPhase": "पाठवण्यापूर्वी एअरड्रॉपचा टप्पा निवडा.",
   "dropForge.feedback.statusAirdropResearch": "एअरड्रॉप संशोधन",
   "dropForge.feedback.statusAirdropResearchHint": "मिंट फेज पूर्ण झाले आहेत. पुढे संशोधन एअरड्रॉप आहे",
   "dropForge.feedback.statusCheckingOnchain": "ऑनचेन तपासत आहे",

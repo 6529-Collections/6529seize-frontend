@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Nem sikerült feloldani az ENS-nevet",
   "dropForge.feedback.resolvePayment": "Nem sikerült feloldani a fizetési cím ENS-ét.",
   "dropForge.feedback.scheduled": "Ütemezve: {date}",
+  "dropForge.feedback.selectAirdropPhase": "Küldés előtt válassza ki az airdrop szakaszát.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop-kutatás",
   "dropForge.feedback.statusAirdropResearchHint": "A mintelési fázisok befejeződtek. Következik a kutatási airdrop",
   "dropForge.feedback.statusCheckingOnchain": "On-chain ellenőrzés",

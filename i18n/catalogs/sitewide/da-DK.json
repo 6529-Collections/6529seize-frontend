@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Kunne ikke slå ENS-navnet op",
   "dropForge.feedback.resolvePayment": "Kunne ikke slå ENS-navnet for betalingsadressen op.",
   "dropForge.feedback.scheduled": "Planlagt til {date}",
+  "dropForge.feedback.selectAirdropPhase": "Vælg en airdropfase, før du sender.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop-research",
   "dropForge.feedback.statusAirdropResearchHint": "Mint-faserne er afsluttet. Dernæst kommer research-airdrop",
   "dropForge.feedback.statusCheckingOnchain": "Tjekker onchain",

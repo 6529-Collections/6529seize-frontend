@@ -46,7 +46,7 @@ export function FocusSections({
 }) {
   return (
     <section className="tw-relative tw-isolate tw-mx-auto tw-w-full tw-max-w-[1088px] tw-overflow-hidden tw-px-4 tw-py-12 md:tw-px-6 md:tw-py-16 lg:tw-px-8">
-      <AmbientArtifacts className="tw-opacity-40" locale={locale} />
+      <AmbientArtifacts className="tw-opacity-40" />
       <div className="tw-relative tw-z-10 tw-mb-6 md:tw-mb-7">
         <h2 className={SECTION_HEADING_CLASS}>
           {m(locale, "join6529.focus.heading")}

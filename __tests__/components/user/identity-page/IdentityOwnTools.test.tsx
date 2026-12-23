@@ -67,11 +67,7 @@ jest.mock("@/components/chain-identity/ChainIdentityProfile", () => ({
   __esModule: true,
   default: (props: Record<string, unknown>) => {
     mockDetails = props;
-    return (
-      <section id="chain-identity-profile" data-testid="details">
-        {props["closeButton"] as React.ReactNode}
-      </section>
-    );
+    return <div data-testid="details" />;
   },
 }));
 let mockHandle: Record<string, unknown> | null = null;
@@ -79,15 +75,12 @@ jest.mock("@/components/chain-identity/ChainIdentityHandle", () => ({
   __esModule: true,
   default: (props: Record<string, unknown>) => {
     mockHandle = props;
-    return (
-      <section id="chain-identity-handle" data-testid="handle">
-        {props["closeButton"] as React.ReactNode}
-      </section>
-    );
+    return <div data-testid="handle" />;
   },
 }));
 
 const auth = jest.mocked(useAuth);
+const setToast = jest.fn();
 
 function signedIn(
   who: "northlight" | "quietharbor" | null,
@@ -95,6 +88,7 @@ function signedIn(
 ) {
   auth.mockReturnValue({
     connectedProfile: who ? apiIdentity(who) : null,
+    setToast,
   } as never);
   jest.mocked(useSeizeConnectContext).mockReturnValue({ address } as never);
 }
@@ -125,6 +119,8 @@ describe("IdentityOwnTools on the Identity tab", () => {
     const handle = screen.getByRole("button", { name: "Change your handle" });
     expect(details).toHaveAttribute("aria-expanded", "false");
     expect(handle).toHaveAttribute("aria-expanded", "false");
+    expect(details).toHaveAttribute("aria-haspopup", "dialog");
+    expect(handle).toHaveAttribute("aria-haspopup", "dialog");
     // Closed until asked for.
     expect(screen.queryByTestId("details")).not.toBeInTheDocument();
     expect(screen.queryByTestId("handle")).not.toBeInTheDocument();
@@ -166,7 +162,11 @@ describe("IdentityOwnTools on the Identity tab", () => {
     expect(screen.getAllByText("Not known yet")).toHaveLength(2);
     read.mockReturnValue(data as never);
     rerender(<IdentityOwnTools profile={profile} />);
-    expect(screen.getAllByText("36,551 of 36,551")).toHaveLength(2);
+    const remaining = screen.getAllByRole("definition");
+    expect(remaining).toHaveLength(2);
+    for (const value of remaining) {
+      expect(value).toHaveTextContent(/^36,551 of 36,551$/);
+    }
     read.mockReturnValue({
       ...data,
       given: settled({ rep: 1200n, nic: 400n }),
@@ -203,34 +203,37 @@ describe("IdentityOwnTools on the Identity tab", () => {
     expect(document.getElementById("chain-identity-rating")).toBeNull();
   });
 
-  it("opens and closes your details with the wallet signed in and this browser's key", () => {
+  it("opens and closes your details with the wallet signed in and this browser's key", async () => {
     render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
     const button = screen.getByRole("button", { name: "Edit your details" });
     fireEvent.click(button);
-    expect(screen.getByTestId("details")).toBeInTheDocument();
+    const dialog = await screen.findByRole("dialog", { name: "Your details" });
+    expect(dialog).toContainElement(screen.getByTestId("details"));
     expect(button).toHaveAttribute("aria-expanded", "true");
     expect(button).toHaveAttribute("aria-controls", "chain-identity-profile");
     expect(mockDetails).toMatchObject({
+      embedded: true,
       wallet: north.primary,
       identity: expect.objectContaining({ principalId: north.principalId }),
       sessionKey: null,
     });
-    fireEvent.click(button);
-    expect(screen.getByTestId("details")).not.toBeVisible();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(dialog).not.toBeVisible());
     expect(button).toHaveAttribute("aria-expanded", "false");
   });
 
   it.each(["Edit your details", "Change your handle"])(
     "returns focus to %s when Close hides its form",
-    (name) => {
+    async (name) => {
       render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
       const toggle = screen.getByRole("button", { name });
+      toggle.focus();
       fireEvent.click(toggle);
-      const close = screen.getByRole("button", { name: "Close" });
+      const close = await screen.findByRole("button", { name: "Close" });
       fireEvent.click(close);
-      expect(close).not.toBeVisible();
+      await waitFor(() => expect(close).not.toBeVisible());
       expect(toggle).toHaveAttribute("aria-expanded", "false");
-      expect(toggle).toHaveFocus();
+      await waitFor(() => expect(toggle).toHaveFocus());
     }
   );
 
@@ -255,6 +258,7 @@ describe("IdentityOwnTools on the Identity tab", () => {
     fireEvent.click(screen.getByRole("button", { name: "Change your handle" }));
     expect(screen.getByTestId("handle")).toBeInTheDocument();
     expect(mockHandle).toMatchObject({
+      embedded: true,
       wallet: north.primary,
       principalId: north.principalId,
       currentHandle: "northlight",
@@ -288,7 +292,31 @@ describe("IdentityOwnTools on the Identity tab", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit your details" }));
     act(() => (mockDetails?.["onChanged"] as () => void)());
     expect(refresh).toHaveBeenCalledTimes(1);
+    expect(setToast).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "Your details" })).toBeVisible();
   });
+
+  it.each([true, false])(
+    "closes the details editor and shows the profile toast after a save (final: %s)",
+    async (final) => {
+      render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
+      const toggle = screen.getByRole("button", { name: "Edit your details" });
+      toggle.focus();
+      fireEvent.click(toggle);
+      const dialog = await screen.findByRole("dialog", {
+        name: "Your details",
+      });
+      act(() => (mockDetails?.["onSaved"] as (final: boolean) => void)(final));
+      await waitFor(() => expect(dialog).not.toBeVisible());
+      await waitFor(() => expect(toggle).toHaveFocus());
+      expect(setToast).toHaveBeenCalledTimes(1);
+      expect(setToast).toHaveBeenCalledWith({
+        type: "success",
+        title: "Profile updated.",
+        description: final ? undefined : "Final in a few minutes.",
+      });
+    }
+  );
 
   it("focuses the rating region when a link targets the remaining amounts", () => {
     globalThis.history.replaceState(
@@ -301,7 +329,7 @@ describe("IdentityOwnTools on the Identity tab", () => {
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
-  it("opens the section a link's fragment names and brings it into view", () => {
+  it("opens a linked editor without scrolling the page behind it", async () => {
     globalThis.history.replaceState(
       null,
       "",
@@ -309,20 +337,20 @@ describe("IdentityOwnTools on the Identity tab", () => {
     );
     const scroll = jest.spyOn(Element.prototype, "scrollIntoView");
     render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
-    expect(screen.getByTestId("handle")).toBeInTheDocument();
-    expect(scroll).toHaveBeenCalledTimes(1);
-    expect(scroll.mock.contexts[0]).toBe(
-      document.getElementById("chain-identity-handle")
-    );
+    const dialog = await screen.findByRole("dialog", { name: "Handle" });
+    expect(dialog).toContainElement(screen.getByTestId("handle"));
+    expect(scroll).not.toHaveBeenCalled();
     scroll.mockRestore();
   });
 
-  it("opens the handle when the header's link asks, on the tab already shown", () => {
+  it("opens the handle when the header's link asks, on the tab already shown", async () => {
     render(<IdentityOwnTools profile={apiIdentity("northlight")} />);
     fireEvent.click(screen.getByRole("button", { name: "Edit your details" }));
     act(() => openOwnSection(HANDLE_SECTION));
     expect(screen.getByTestId("handle")).toBeVisible();
-    expect(screen.getByTestId("details")).not.toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByTestId("details")).not.toBeVisible()
+    );
   });
 
   it("closes what was open once the tab is left", () => {

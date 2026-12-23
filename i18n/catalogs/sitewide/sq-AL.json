@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Nuk u arrit të zgjidhet emri ENS",
   "dropForge.feedback.resolvePayment": "Nuk u arrit të zgjidhet adresa e pagesës ENS.",
   "dropForge.feedback.scheduled": "Planifikuar për {date}",
+  "dropForge.feedback.selectAirdropPhase": "Zgjidhni një fazë të airdrop-it përpara se të dërgoni.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop-i i kërkimit",
   "dropForge.feedback.statusAirdropResearchHint": "Fazat e mint-it përfunduan. Pas tyre vjen airdrop-i i kërkimit",
   "dropForge.feedback.statusCheckingOnchain": "Kontroll onchain",

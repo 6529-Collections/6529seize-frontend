@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS नाम हल नहीं हो सका",
   "dropForge.feedback.resolvePayment": "भुगतान पते का ENS हल नहीं हो सका।",
   "dropForge.feedback.scheduled": "{date} के लिए निर्धारित",
+  "dropForge.feedback.selectAirdropPhase": "भेजने से पहले एयरड्रॉप का चरण चुनें।",
   "dropForge.feedback.statusAirdropResearch": "एयरड्रॉप शोध",
   "dropForge.feedback.statusAirdropResearchHint": "मिंट चरण पूरे हो चुके हैं। अगला शोध एयरड्रॉप है",
   "dropForge.feedback.statusCheckingOnchain": "ऑनचेन जाँच हो रही है",

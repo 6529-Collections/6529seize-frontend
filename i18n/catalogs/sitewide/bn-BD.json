@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS নাম রিজলভ করা যায়নি",
   "dropForge.feedback.resolvePayment": "পেমেন্ট ঠিকানার ENS রিজলভ করা যায়নি।",
   "dropForge.feedback.scheduled": "{date}-এর জন্য নির্ধারিত",
+  "dropForge.feedback.selectAirdropPhase": "পাঠানোর আগে এয়ারড্রপের একটি পর্যায় বেছে নিন।",
   "dropForge.feedback.statusAirdropResearch": "এয়ারড্রপ রিসার্চ",
   "dropForge.feedback.statusAirdropResearchHint": "মিন্ট ফেজ সম্পন্ন। এরপর রিসার্চ এয়ারড্রপ আসবে।",
   "dropForge.feedback.statusCheckingOnchain": "অনচেইন যাচাই করা হচ্ছে",

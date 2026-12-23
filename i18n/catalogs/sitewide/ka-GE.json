@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS სახელის ამოხსნა ვერ მოხერხდა",
   "dropForge.feedback.resolvePayment": "გადახდის მისამართის ENS-ის ამოხსნა ვერ მოხერხდა.",
   "dropForge.feedback.scheduled": "დაგეგმილია {date}-ზე",
+  "dropForge.feedback.selectAirdropPhase": "გაგზავნამდე აირჩიეთ აირდროპის ფაზა.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop-ის კვლევა",
   "dropForge.feedback.statusAirdropResearchHint": "Mint-ის ფაზები დასრულებულია. შემდეგია კვლევითი airdrop",
   "dropForge.feedback.statusCheckingOnchain": "ონჩეინის შემოწმება",

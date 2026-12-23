@@ -17,6 +17,8 @@ import {
 } from "../home/homeDropFixtures";
 
 const NAVIGATION_TIMEOUT_MS = 15000;
+const usesMobileDiscovery = (page: Page) =>
+  page.evaluate(() => window.matchMedia("(max-width: 639px)").matches);
 const GLOBAL_SEARCH_QUERY = "wave score";
 const GLOBAL_SEARCH_RESULT = /Wave Score.*Network/i;
 const UNMATCHABLE_WAVE_QUERY = "zzzzzz-wave-e2e-no-match-6529";
@@ -619,7 +621,7 @@ async function getRecentPublicWavePaths(page: Page) {
   return paths;
 }
 
-async function getWaveSearchAction(page: Page, timeout = 5000) {
+async function getWaveActionsTrigger(page: Page) {
   const phone = await page.evaluate(
     (query) => globalThis.matchMedia(query).matches,
     PHONE_WAVES_LAYOUT_QUERY
@@ -628,6 +630,11 @@ async function getWaveSearchAction(page: Page, timeout = 5000) {
     exact: true,
     name: phone ? "More wave actions" : "Search messages in this wave",
   });
+  return { phone, trigger };
+}
+
+async function getWaveSearchAction(page: Page, timeout = 5000) {
+  const { phone, trigger } = await getWaveActionsTrigger(page);
   const hasTrigger = await trigger
     .waitFor({ state: "visible", timeout })
     .then(() => true)
@@ -672,6 +679,102 @@ async function openSearchOnFirstWaveWithSearch(page: Page) {
 }
 
 test.describe("Search and wave-detail read-only coverage @surface @medium @large @readonly", () => {
+  test("discovery keeps Wave order, descriptions, full counts and destinations", async ({
+    page,
+  }, testInfo) => {
+    await installLocalActiveWaveSearchFixture(page);
+    const first = {
+      ...localFixtureWaveOverview,
+      id: OTHER_SEARCH_WAVE_ID,
+      name: "First Wave",
+      creator: localFixtureProfile,
+      is_dm_wave: false,
+      total_drops_count: 104390,
+      description_drop: {
+        contents: "Original **Wave** description",
+        media: [],
+      },
+      wave_score: {
+        visibility_score: 97,
+        hotness_score: 89,
+        rep_sort_score: 77,
+      },
+    };
+    const rowDescription =
+      "Another description long enough to wrap across several lines on a phone while keeping the full Wave text available.";
+    const second = {
+      ...first,
+      name: localFixtureWave.name,
+      id: localFixtureWave.id,
+      description_drop: { contents: rowDescription, media: [] },
+    };
+    let discoverRequests = 0;
+    await page.route("**/api/v2/waves?*", async (route) => {
+      const params = new URL(route.request().url()).searchParams;
+      if (
+        params.get("page_size") === "20" &&
+        params.get("score_sort") === "BALANCED"
+      ) {
+        discoverRequests += 1;
+      }
+      await fulfillLocalReadOnlyFixture(route, {
+        status: 200,
+        json: { page: 1, next: false, count: 2, data: [first, second] },
+      });
+    });
+    await gotoReady(page, "/discover");
+    const waves = page
+      .getByRole("tabpanel")
+      .getByRole("link")
+      .filter({ hasText: /First Wave|Local Search Fixture Wave/ });
+    await expect(waves).toHaveCount(2);
+    await expect(waves.first()).toHaveAttribute("href", "/waves/" + first.id);
+    await expect(waves.last()).toHaveAttribute("href", "/waves/" + second.id);
+    await expect(waves.first()).toContainText("Original Wave description");
+    const preview = waves.last().getByText(rowDescription, { exact: true });
+    await expect(preview).toBeVisible();
+    await expect(waves.first()).toContainText("104,390 drops");
+    const open = waves.first().getByText("Open wave", { exact: true });
+    const scores = page.getByRole("button", { name: "Scores", exact: true });
+    const phone = await usesMobileDiscovery(page);
+    await expect
+      .poll(() =>
+        preview.evaluate((text) => {
+          const block = text.parentElement;
+          if (!block) throw new Error("Missing Wave description");
+          return (
+            block.getBoundingClientRect().height /
+            Number.parseFloat(getComputedStyle(block).lineHeight)
+          );
+        })
+      )
+      .toBeCloseTo(phone ? 1 : 2);
+    if (phone) {
+      await expect(open).toBeVisible();
+      await expect(waves.first()).toHaveAccessibleName(
+        /^Open wave.*First Wave/
+      );
+      await expect(scores).toHaveAttribute("aria-pressed", "false");
+      await scores.click();
+      await expect(scores).toHaveAttribute("aria-pressed", "true");
+    } else {
+      await expect(open).not.toBeAttached();
+      await expect(scores).not.toBeAttached();
+    }
+    for (const card of [waves.first(), waves.last()]) {
+      await expect(card.getByText("97", { exact: true })).toBeVisible();
+    }
+    await expectNoHorizontalOverflow(page);
+
+    expect(discoverRequests).toBe(1);
+    const discussion = waves.last();
+    if (testInfo.project.use.hasTouch) await discussion.tap();
+    else await discussion.click();
+    const { trigger } = await getWaveActionsTrigger(page);
+    await expect(trigger).toBeVisible({ timeout: NAVIGATION_TIMEOUT_MS });
+    await expect(page).toHaveURL(`/waves/${second.id}`);
+  });
+
   test("discovery filters preserve URL state and the compact sort sheet restores focus", async ({
     page,
   }, testInfo) => {
@@ -703,13 +806,40 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
     expect(formulaUrl.searchParams.get("returnTo")).toBe(
       "/discover?filter=SCORE_50"
     );
-    await expect(
-      threshold.getByRole("radio", { name: "Score 50+" })
-    ).toBeChecked();
-
+    const phone = await usesMobileDiscovery(page);
+    const recommendations = page.getByRole("tab", {
+      name: "Worth Checking Out",
+      exact: true,
+    });
+    const votes = page.getByRole("tab", { name: "Active Votes", exact: true });
+    const tabPositions = async () =>
+      Promise.all([recommendations.boundingBox(), votes.boundingBox()]);
+    await expect(recommendations).toHaveText("Worth Checking Out");
     const compactSort = page.getByRole("button", {
       name: /^Wave discovery sort: /,
     });
+    const openThreshold = async (label: string) => {
+      if (phone) {
+        await activate(compactSort);
+        await expect(
+          page.getByRole("heading", { name: "Wave discovery sort" })
+        ).toBeFocused();
+      }
+      const selected = threshold.getByRole("radio", { name: label });
+      await expect(selected).toBeChecked();
+      // Wait for initial focus and the slide animation before sending keys.
+      if (phone) await selected.click({ trial: true });
+      return selected;
+    };
+    const checkThreshold = async (label: string) => {
+      await openThreshold(label);
+      if (phone) {
+        await page.keyboard.press("Escape");
+        await expect(threshold).not.toBeVisible();
+        await expect(compactSort).toBeFocused();
+      }
+    };
+    await checkThreshold("Score 50+");
     if (testInfo.project.use.isMobile) {
       await expect(compactSort).toBeVisible();
     }
@@ -761,6 +891,8 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
       await expect(compactSort).toHaveAccessibleName(
         "Wave discovery sort: Quality"
       );
+      if (phone)
+        await expect(compactSort).toHaveAccessibleDescription("Score 50+");
     } else {
       const sorts = page.getByRole("tablist", {
         name: "Wave discovery sort",
@@ -775,7 +907,8 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
       ).toBeFocused();
     }
     await expect(page).toHaveURL(/filter=SCORE_50&sort=QUALITY/);
-    await threshold.getByRole("radio", { name: "Score 50+" }).press("End");
+    const scoreThreshold = await openThreshold("Score 50+");
+    await scoreThreshold.press("End");
     await expect(
       threshold.getByRole("radio", { name: "REP 60+" })
     ).toBeChecked();
@@ -786,16 +919,28 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
     await expect(
       threshold.getByRole("radio", { name: "REP 60+" })
     ).toBeInViewport({ ratio: 1 });
-    await page.getByRole("tab", { name: "Active Votes", exact: true }).click();
+    if (phone) {
+      await page.keyboard.press("Escape");
+      await expect(
+        page.getByRole("dialog", { name: "Wave discovery sort" })
+      ).not.toBeAttached();
+      await expect(compactSort).toBeFocused();
+      await expect(compactSort).toContainText("REP 60+");
+    }
+    const before = await tabPositions();
+    expect(before[0]).not.toBeNull();
+    expect(before[1]).not.toBeNull();
+    await activate(votes);
     await expect(page).toHaveURL(
       /filter=REP_60&sort=QUALITY&view=active-votes/
     );
-    await page
-      .getByRole("tab", { name: "Worth Checking Out", exact: true })
-      .click();
-    await expect(
-      threshold.getByRole("radio", { name: "REP 60+" })
-    ).toBeChecked();
+    await expect(votes).toHaveAttribute("aria-selected", "true");
+    await expect(recommendations).toHaveText("Worth Checking Out");
+    expect(await tabPositions()).toEqual(before);
+    await activate(recommendations);
+    await expect(recommendations).toHaveAttribute("aria-selected", "true");
+    expect(await tabPositions()).toEqual(before);
+    await checkThreshold("REP 60+");
     await expectNoHorizontalOverflow(page);
 
     const discoverUrl = page.url();
@@ -814,9 +959,7 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
       );
     }
     await expect(page).toHaveURL(discoverUrl);
-    await expect(
-      threshold.getByRole("radio", { name: "REP 60+" })
-    ).toBeChecked();
+    await checkThreshold("REP 60+");
     await expect(formula).toBeVisible();
   });
 

@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS ନାମ ସମାଧାନ କରିପାରିଲା ନାହିଁ",
   "dropForge.feedback.resolvePayment": "ପେମେଣ୍ଟ ଠିକଣାର ENS ସମାଧାନ କରିପାରିଲା ନାହିଁ।",
   "dropForge.feedback.scheduled": "{date} ପାଇଁ ନିର୍ଧାରିତ",
+  "dropForge.feedback.selectAirdropPhase": "ପଠାଇବା ପୂର୍ବରୁ ଏୟାରଡ୍ରପ୍‌ର ଏକ ପର୍ଯ୍ୟାୟ ବାଛନ୍ତୁ।",
   "dropForge.feedback.statusAirdropResearch": "ଏୟାରଡ୍ରପ୍ ଗବେଷଣା",
   "dropForge.feedback.statusAirdropResearchHint": "ମିଣ୍ଟ ଫେଜ୍ ସମାପ୍ତ। ପରବର୍ତ୍ତୀ ହେଉଛି ଗବେଷଣା ଏୟାରଡ୍ରପ୍",
   "dropForge.feedback.statusCheckingOnchain": "ଅନ୍-ଚେନ୍ ଯାଞ୍ଚ ହେଉଛି",

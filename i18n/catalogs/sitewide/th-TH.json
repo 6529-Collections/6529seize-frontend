@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ไม่สามารถแปลงชื่อ ENS ได้",
   "dropForge.feedback.resolvePayment": "ไม่สามารถแปลง ENS ของที่อยู่สำหรับชำระเงินได้",
   "dropForge.feedback.scheduled": "กำหนดไว้สำหรับ {date}",
+  "dropForge.feedback.selectAirdropPhase": "เลือกเฟสแอร์ดรอปก่อนส่ง",
   "dropForge.feedback.statusAirdropResearch": "การแจกจ่ายเพื่อการวิจัย",
   "dropForge.feedback.statusAirdropResearchHint": "เฟสมิ้นต์เสร็จสิ้นแล้ว ขั้นต่อไปคือการแจกจ่ายเพื่อการวิจัย",
   "dropForge.feedback.statusCheckingOnchain": "กำลังตรวจสอบบนเชน",

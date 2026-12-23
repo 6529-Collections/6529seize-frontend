@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Não foi possível resolver o nome ENS",
   "dropForge.feedback.resolvePayment": "Não foi possível resolver o ENS do endereço de pagamento.",
   "dropForge.feedback.scheduled": "Agendado para {date}",
+  "dropForge.feedback.selectAirdropPhase": "Selecione uma fase do airdrop antes de enviar.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop de pesquisa",
   "dropForge.feedback.statusAirdropResearchHint": "As fases de emissão estão concluídas. O airdrop de pesquisa vem a seguir",
   "dropForge.feedback.statusCheckingOnchain": "Verificando on-chain",

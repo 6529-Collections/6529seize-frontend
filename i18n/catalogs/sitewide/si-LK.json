@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS නාමය විසඳිය නොහැකි විය",
   "dropForge.feedback.resolvePayment": "ගෙවීම් ලිපිනයේ ENS නාමය විසඳිය නොහැකි විය.",
   "dropForge.feedback.scheduled": "{date} සඳහා නියමිතයි",
+  "dropForge.feedback.selectAirdropPhase": "යැවීමට පෙර එයාර්ඩ්‍රොප් අදියරක් තෝරන්න.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop Research",
   "dropForge.feedback.statusAirdropResearchHint": "Mint අදියරයන් සම්පූර්ණයි. ඊළඟට Research airdrop.",
   "dropForge.feedback.statusCheckingOnchain": "Onchain පරීක්ෂා කරමින් පවතී",

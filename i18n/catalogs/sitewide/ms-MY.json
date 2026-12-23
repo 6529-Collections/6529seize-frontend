@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Tidak dapat menyelesaikan nama ENS",
   "dropForge.feedback.resolvePayment": "Tidak dapat menyelesaikan alamat pembayaran ENS.",
   "dropForge.feedback.scheduled": "Dijadualkan untuk {date}",
+  "dropForge.feedback.selectAirdropPhase": "Pilih fasa airdrop sebelum menghantar.",
   "dropForge.feedback.statusAirdropResearch": "Penyelidikan Airdrop",
   "dropForge.feedback.statusAirdropResearchHint": "Fasa mint telah selesai. Airdrop penyelidikan ialah langkah seterusnya",
   "dropForge.feedback.statusCheckingOnchain": "Menyemak Onchain",

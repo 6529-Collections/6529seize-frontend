@@ -195,28 +195,6 @@ function ProfileHeaderContent({
   // Observe the stats row's query without initiating another read.
   const observation = chainIdentityOfQuery(walletsOf(profile));
   const levelIdentity = useQuery({ ...observation, enabled: false });
-  const about = showAbout ? (
-    <div
-      className={
-        isApp
-          ? "lg:tw-pt-2"
-          : "tw-pt-4 lg:tw-col-start-1 lg:tw-row-start-3 lg:tw-min-w-0"
-      }
-    >
-      <UserPageHeaderAbout
-        statement={aboutStatement}
-        documentText={documentContent.about}
-      />
-    </div>
-  ) : null;
-  const networkHistory = (
-    <ProfileNetworkHistory
-      profile={profile}
-      className={isApp ? "tw-mt-1.5 tw-min-w-0" : "tw-mt-1 tw-min-w-0"}
-    >
-      <ChainSinceLine profile={profile} />
-    </ProfileNetworkHistory>
-  );
   return (
     <div className="tw-relative tw-z-20 tw-bg-black">
       <div
@@ -294,25 +272,30 @@ function ProfileHeaderContent({
                 }
               />
             </div>
-            {!isApp && about}
-            <div
-              className={
-                isApp
-                  ? ""
-                  : "tw-pt-3 lg:tw-col-start-1 lg:tw-row-start-4 lg:tw-min-w-0 lg:tw-self-start"
-              }
-            >
+            {showAbout && (
+              <div className="tw-pt-4 lg:tw-col-start-1 lg:tw-row-start-3 lg:tw-min-w-0">
+                <UserPageHeaderAbout
+                  statement={aboutStatement}
+                  documentText={documentContent.about}
+                />
+              </div>
+            )}
+            <div className="tw-pt-3 lg:tw-col-start-1 lg:tw-row-start-4 lg:tw-min-w-0 lg:tw-self-start">
               <div
-                className={`${details["row"] ?? ""} ${isApp ? "" : "tw-flex tw-flex-wrap tw-items-baseline tw-gap-y-1"}`}
+                className={`${details["row"] ?? ""} tw-flex tw-flex-wrap tw-items-baseline tw-gap-y-1`}
                 data-header-details=""
               >
-                {isApp && networkHistory}
-                {!isApp && website ? <HeaderWebsite value={website} /> : null}
+                {website ? <HeaderWebsite value={website} /> : null}
                 <IdentityNetworkLinks
                   profile={profile}
                   handle={normalizedHandleOrWallet}
                 />
-                {!isApp && networkHistory}
+                <ProfileNetworkHistory
+                  profile={profile}
+                  className="tw-mt-1 tw-min-w-0"
+                >
+                  <ChainSinceLine profile={profile} />
+                </ProfileNetworkHistory>
               </div>
               <IdentityHandleLinksLazy profile={profile} />
             </div>
@@ -355,13 +338,6 @@ function ProfileHeaderContent({
           </div>
         ) : null}
 
-        {isApp && website ? (
-          <div className="tw-mb-4" data-header-website-phone="">
-            <HeaderWebsite value={website} />
-          </div>
-        ) : null}
-
-        {isApp && about}
         <div
           data-profile-stats={isApp ? "" : "split"}
           className="tw-mt-4 tw-min-w-0 lg:tw-col-span-2 lg:tw-row-start-5"

@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS ಹೆಸರನ್ನು ಪರಿಹರಿಸಲಾಗಲಿಲ್ಲ",
   "dropForge.feedback.resolvePayment": "ಪಾವತಿ ವಿಳಾಸದ ENS ಅನ್ನು ಪರಿಹರಿಸಲಾಗಲಿಲ್ಲ.",
   "dropForge.feedback.scheduled": "{date} ಗೆ ನಿಗದಿಯಾಗಿದೆ",
+  "dropForge.feedback.selectAirdropPhase": "ಕಳುಹಿಸುವ ಮೊದಲು ಏರ್‌ಡ್ರಾಪ್ ಹಂತವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.",
   "dropForge.feedback.statusAirdropResearch": "ಏರ್ಡ್ರಾಪ್ ಸಂಶೋಧನೆ",
   "dropForge.feedback.statusAirdropResearchHint": "ಮಿಂಟ್ ಹಂತಗಳು ಪೂರ್ಣಗೊಂಡಿವೆ. ಮುಂದಿನದು ಸಂಶೋಧನಾ ಏರ್ಡ್ರಾಪ್",
   "dropForge.feedback.statusCheckingOnchain": "ಆನ್‌ಚೈನ್ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ",

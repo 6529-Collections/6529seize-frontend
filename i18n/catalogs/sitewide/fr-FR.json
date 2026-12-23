@@ -6838,6 +6838,7 @@
   "dropForge.feedback.resolveENS": "Impossible de résoudre le nom ENS",
   "dropForge.feedback.resolvePayment": "Impossible de résoudre l’ENS de l’adresse de paiement.",
   "dropForge.feedback.scheduled": "Prévu pour le {date}",
+  "dropForge.feedback.selectAirdropPhase": "Sélectionnez une phase de l’airdrop avant de l’envoyer.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop de recherche",
   "dropForge.feedback.statusAirdropResearchHint": "Les phases de mint sont terminées. L’airdrop de recherche vient ensuite",
   "dropForge.feedback.statusCheckingOnchain": "Vérification onchain",

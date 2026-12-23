@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Imeshindwa kutatua jina la ENS",
   "dropForge.feedback.resolvePayment": "Imeshindwa kutatua ENS ya anwani ya malipo.",
   "dropForge.feedback.scheduled": "Imepangwa kwa tarehe {date}",
+  "dropForge.feedback.selectAirdropPhase": "Chagua awamu ya airdrop kabla ya kutuma.",
   "dropForge.feedback.statusAirdropResearch": "Utafiti wa Airdrop",
   "dropForge.feedback.statusAirdropResearchHint": "Awamu za mint zimekamilika. Utafiti wa airdrop unafuata",
   "dropForge.feedback.statusCheckingOnchain": "Inakagua mnyoroni",

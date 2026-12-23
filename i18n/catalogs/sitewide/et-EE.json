@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS-i nime ei õnnestunud lahendada",
   "dropForge.feedback.resolvePayment": "Makseaadressi ENS-i ei õnnestunud lahendada.",
   "dropForge.feedback.scheduled": "Ajastatud: {date}",
+  "dropForge.feedback.selectAirdropPhase": "Vali enne saatmist airdrop’i etapp.",
   "dropForge.feedback.statusAirdropResearch": "Õhuloosu uurimine",
   "dropForge.feedback.statusAirdropResearchHint": "Vermimisfaasid on lõppenud. Järgmisena tuleb õhuloosu uurimine",
   "dropForge.feedback.statusCheckingOnchain": "Ahelasisese oleku kontrollimine",

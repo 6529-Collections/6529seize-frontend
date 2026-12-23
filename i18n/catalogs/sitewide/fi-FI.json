@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS-nimeä ei voitu selvittää",
   "dropForge.feedback.resolvePayment": "Maksuosoitteen ENS-nimeä ei voitu selvittää.",
   "dropForge.feedback.scheduled": "Ajastettu ajankohdalle {date}",
+  "dropForge.feedback.selectAirdropPhase": "Valitse airdropin vaihe ennen lähettämistä.",
   "dropForge.feedback.statusAirdropResearch": "Ilmaisjakotutkimus",
   "dropForge.feedback.statusAirdropResearchHint": "Minttausvaiheet ovat suoritettu. Seuraavaksi on ilmaisjakotutkimus.",
   "dropForge.feedback.statusCheckingOnchain": "Tarkistetaan onchain-tilaa",

@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS атын чечүү мүмкүн болбоду",
   "dropForge.feedback.resolvePayment": "Төлөм дарегинин ENS'ин чечүү мүмкүн болбоду.",
   "dropForge.feedback.scheduled": "{date} күнү үчүн пландалган",
+  "dropForge.feedback.selectAirdropPhase": "Жөнөтүүдөн мурун аирдроптун баскычын тандаңыз.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop изилдөө",
   "dropForge.feedback.statusAirdropResearchHint": "Mint фазалары бүттү. Кийинкиси — изилдөө airdrop'у",
   "dropForge.feedback.statusCheckingOnchain": "Чынжырды текшерүүдө",

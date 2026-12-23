@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Ma setgħux jiġu riżolti l-isem ENS",
   "dropForge.feedback.resolvePayment": "Ma setgħux jiġu riżolti l-indirizz tal-ħlas ENS.",
   "dropForge.feedback.scheduled": "Ippjanat għal {date}",
+  "dropForge.feedback.selectAirdropPhase": "Agħżel fażi tal-airdrop qabel tibgħat.",
   "dropForge.feedback.statusAirdropResearch": "Riċerka tal-Airdrop",
   "dropForge.feedback.statusAirdropResearchHint": "Il-fażijiet tal-mint tlestew. Imiss l-airdrop tar-riċerka",
   "dropForge.feedback.statusCheckingOnchain": "Qed jiċċekkja Onchain",

@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Не вдалося розпізнати назву ENS",
   "dropForge.feedback.resolvePayment": "Не вдалося розпізнати ENS платіжної адреси.",
   "dropForge.feedback.scheduled": "Заплановано на {date}",
+  "dropForge.feedback.selectAirdropPhase": "Перш ніж надсилати, виберіть фазу ейрдропу.",
   "dropForge.feedback.statusAirdropResearch": "Дослідницький аердроп",
   "dropForge.feedback.statusAirdropResearchHint": "Фази карбування завершено. Далі — дослідницький аердроп",
   "dropForge.feedback.statusCheckingOnchain": "Перевірка в блокчейні",

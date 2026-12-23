@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS નામ ઉકેલી શકાયું નથી",
   "dropForge.feedback.resolvePayment": "ચુકવણી સરનામાનું ENS ઉકેલી શકાયું નથી.",
   "dropForge.feedback.scheduled": "{date} માટે નિર્ધારિત",
+  "dropForge.feedback.selectAirdropPhase": "મોકલતાં પહેલાં એરડ્રોપનો તબક્કો પસંદ કરો.",
   "dropForge.feedback.statusAirdropResearch": "એરડ્રોપ સંશોધન",
   "dropForge.feedback.statusAirdropResearchHint": "મિન્ટ ફેઝ પૂર્ણ થયા છે. હવે સંશોધન એરડ્રોપ બાકી છે",
   "dropForge.feedback.statusCheckingOnchain": "ઓનચેઇન તપાસ ચાલી રહી છે",

@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Nevarēja atrisināt ENS nosaukumu",
   "dropForge.feedback.resolvePayment": "Nevarēja atrisināt maksājuma adreses ENS.",
   "dropForge.feedback.scheduled": "Ieplānots {date}",
+  "dropForge.feedback.selectAirdropPhase": "Pirms nosūtīšanas izvēlies airdrop posmu.",
   "dropForge.feedback.statusAirdropResearch": "Airdrop pētniecība",
   "dropForge.feedback.statusAirdropResearchHint": "Kalšanas fāzes ir pabeigtas. Tālāk ir pētniecības airdrop",
   "dropForge.feedback.statusCheckingOnchain": "Pārbauda ķēdē",

@@ -97,7 +97,7 @@ export function useLaunchAirdropWrites({
         const action = getDropForgeManualAction(manualCategory ?? actionLabel);
         if (action === undefined) {
           setToast({
-            message: "Select an airdrop phase before sending.",
+            message: t(locale, "dropForge.feedback.selectAirdropPhase"),
             type: "error",
           });
           return;

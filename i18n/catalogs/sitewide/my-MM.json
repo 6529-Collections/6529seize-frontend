@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "ENS အမည်ကို မဖြေရှင်းနိုင်ပါ",
   "dropForge.feedback.resolvePayment": "ငွေပေးချေမှု လိပ်စာ ENS ကို မဖြေရှင်းနိုင်ပါ",
   "dropForge.feedback.scheduled": "{date} တွင် စီစဉ်ထားသည်",
+  "dropForge.feedback.selectAirdropPhase": "မပို့မီ တိုကင်ဖြန့်ဝေမှု အဆင့်ကို ရွေးပါ။",
   "dropForge.feedback.statusAirdropResearch": "Airdrop သုတေသန",
   "dropForge.feedback.statusAirdropResearchHint": "Mint phase များ ပြီးဆုံးပါပြီ။ နောက်တစ်ခုမှာ Research airdrop ဖြစ်သည်",
   "dropForge.feedback.statusCheckingOnchain": "Onchain ကို စစ်ဆေးနေသည်",

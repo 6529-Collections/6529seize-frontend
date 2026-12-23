@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Nepodařilo se přeložit název ENS",
   "dropForge.feedback.resolvePayment": "Nepodařilo se přeložit ENS platební adresy.",
   "dropForge.feedback.scheduled": "Naplánováno na {date}",
+  "dropForge.feedback.selectAirdropPhase": "Před odesláním vyberte fázi airdropu.",
   "dropForge.feedback.statusAirdropResearch": "Výzkumný airdrop",
   "dropForge.feedback.statusAirdropResearchHint": "Fáze ražby jsou dokončeny. Následuje výzkumný airdrop",
   "dropForge.feedback.statusCheckingOnchain": "Kontrola on-chain",

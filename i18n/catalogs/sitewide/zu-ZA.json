@@ -7037,6 +7037,7 @@
   "dropForge.feedback.resolveENS": "Akukwazekanga ukuxazulula igama le-ENS",
   "dropForge.feedback.resolvePayment": "Akukwazekanga ukuxazulula ikheli lokukhokha le-ENS.",
   "dropForge.feedback.scheduled": "Kuhlelelwe {date}",
+  "dropForge.feedback.selectAirdropPhase": "Khetha isigaba se-airdrop ngaphambi kokuthumela.",
   "dropForge.feedback.statusAirdropResearch": "Ucwaningo Lwe-Airdrop",
   "dropForge.feedback.statusAirdropResearchHint": "Izigaba zokushaya seziqedile. Ucwaningo lwe-airdrop lulandelayo",
   "dropForge.feedback.statusCheckingOnchain": "Kuyabhekwa i-onchain",
