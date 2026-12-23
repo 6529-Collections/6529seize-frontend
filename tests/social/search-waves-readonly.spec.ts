@@ -17,6 +17,8 @@ import {
 } from "../home/homeDropFixtures";
 
 const NAVIGATION_TIMEOUT_MS = 15000;
+const usesMobileDiscovery = (page: Page) =>
+  page.evaluate(() => window.matchMedia("(max-width: 639px)").matches);
 const GLOBAL_SEARCH_QUERY = "wave score";
 const GLOBAL_SEARCH_RESULT = /Wave Score.*Network/i;
 const UNMATCHABLE_WAVE_QUERY = "zzzzzz-wave-e2e-no-match-6529";
@@ -672,6 +674,68 @@ async function openSearchOnFirstWaveWithSearch(page: Page) {
 }
 
 test.describe("Search and wave-detail read-only coverage @surface @medium @large @readonly", () => {
+  test("discovery keeps Wave order, descriptions, full counts and destinations", async ({
+    page,
+  }) => {
+    const first = {
+      ...localFixtureWaveOverview,
+      name: "First Wave",
+      creator: localFixtureProfile,
+      is_dm_wave: false,
+      total_drops_count: 104390,
+      description_drop: {
+        contents: "Original **Wave** description",
+        media: [],
+      },
+      wave_score: {
+        visibility_score: 97,
+        hotness_score: 89,
+        rep_sort_score: 77,
+      },
+    };
+    const second = {
+      ...first,
+      name: "Second Wave",
+      id: "00000000-0000-4000-8000-000000000530",
+      description_drop: { contents: "Another description", media: [] },
+    };
+    await page.route("**/api/v2/waves?*", async (route) => {
+      await fulfillLocalReadOnlyFixture(route, {
+        status: 200,
+        json: { page: 1, next: false, count: 2, data: [first, second] },
+      });
+    });
+    await gotoReady(page, "/discover");
+    const waves = page
+      .getByRole("tabpanel")
+      .getByRole("link")
+      .filter({ hasText: /First Wave|Second Wave/ });
+    await expect(waves).toHaveCount(2);
+    await expect(waves.first()).toHaveAttribute("href", "/waves/" + first.id);
+    await expect(waves.last()).toHaveAttribute("href", "/waves/" + second.id);
+    await expect(waves.first()).toContainText("Original Wave description");
+    await expect(waves.last()).toContainText("Another description");
+    await expect(waves.first()).toContainText("104,390 drops");
+    const open = waves.first().getByText("Open wave", { exact: true });
+    const scores = page.getByRole("button", { name: "Scores", exact: true });
+    if (await usesMobileDiscovery(page)) {
+      await expect(open).toBeVisible();
+      await expect(waves.first()).toHaveAccessibleName(
+        /^Open wave.*First Wave/
+      );
+      await expect(scores).toHaveAttribute("aria-pressed", "false");
+      await scores.click();
+      await expect(scores).toHaveAttribute("aria-pressed", "true");
+    } else {
+      await expect(open).not.toBeAttached();
+      await expect(scores).not.toBeAttached();
+    }
+    for (const card of [waves.first(), waves.last()]) {
+      await expect(card.getByText("97", { exact: true })).toBeVisible();
+    }
+    await expectNoHorizontalOverflow(page);
+  });
+
   test("discovery filters preserve URL state and the compact sort sheet restores focus", async ({
     page,
   }, testInfo) => {
@@ -703,13 +767,28 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
     expect(formulaUrl.searchParams.get("returnTo")).toBe(
       "/discover?filter=SCORE_50"
     );
-    await expect(
-      threshold.getByRole("radio", { name: "Score 50+" })
-    ).toBeChecked();
-
+    const phone = await usesMobileDiscovery(page);
     const compactSort = page.getByRole("button", {
       name: /^Wave discovery sort: /,
     });
+    const checkThreshold = async (label: string) => {
+      if (phone) {
+        await activate(compactSort);
+        await expect(
+          page.getByRole("heading", { name: "Wave discovery sort" })
+        ).toBeFocused();
+      }
+      const selected = threshold.getByRole("radio", { name: label });
+      await expect(selected).toBeChecked();
+      if (phone) {
+        // Wait for the entering sheet to finish moving before dismissing it.
+        await selected.click({ trial: true });
+        await page.keyboard.press("Escape");
+        await expect(threshold).not.toBeVisible();
+        await expect(compactSort).toBeFocused();
+      }
+    };
+    await checkThreshold("Score 50+");
     if (testInfo.project.use.isMobile) {
       await expect(compactSort).toBeVisible();
     }
@@ -759,7 +838,9 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
       await expect(sheet).not.toBeAttached();
       await expect(compactSort).toBeFocused();
       await expect(compactSort).toHaveAccessibleName(
-        "Wave discovery sort: Quality"
+        phone
+          ? "Wave discovery sort: Quality, Score 50+"
+          : "Wave discovery sort: Quality"
       );
     } else {
       const sorts = page.getByRole("tablist", {
@@ -775,6 +856,7 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
       ).toBeFocused();
     }
     await expect(page).toHaveURL(/filter=SCORE_50&sort=QUALITY/);
+    if (phone) await activate(compactSort);
     await threshold.getByRole("radio", { name: "Score 50+" }).press("End");
     await expect(
       threshold.getByRole("radio", { name: "REP 60+" })
@@ -786,6 +868,11 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
     await expect(
       threshold.getByRole("radio", { name: "REP 60+" })
     ).toBeInViewport({ ratio: 1 });
+    if (phone) {
+      await page.keyboard.press("Escape");
+      await expect(compactSort).toBeFocused();
+      await expect(compactSort).toContainText("REP 60+");
+    }
     await page.getByRole("tab", { name: "Active Votes", exact: true }).click();
     await expect(page).toHaveURL(
       /filter=REP_60&sort=QUALITY&view=active-votes/
@@ -793,9 +880,7 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
     await page
       .getByRole("tab", { name: "Worth Checking Out", exact: true })
       .click();
-    await expect(
-      threshold.getByRole("radio", { name: "REP 60+" })
-    ).toBeChecked();
+    await checkThreshold("REP 60+");
     await expectNoHorizontalOverflow(page);
 
     const discoverUrl = page.url();
@@ -814,9 +899,7 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
       );
     }
     await expect(page).toHaveURL(discoverUrl);
-    await expect(
-      threshold.getByRole("radio", { name: "REP 60+" })
-    ).toBeChecked();
+    await checkThreshold("REP 60+");
     await expect(formula).toBeVisible();
   });
 
@@ -1130,7 +1213,9 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
       ).toBeVisible();
     }
     await expectNoHorizontalOverflow(page);
-    await page.getByRole("tab", { name: "Worth Checking Out" }).click();
+    await page
+      .getByRole("tab", { name: "Worth Checking Out", exact: true })
+      .click();
     await expect(
       page.getByRole("heading", {
         level: 1,

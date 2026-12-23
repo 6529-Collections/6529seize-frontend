@@ -1,5 +1,6 @@
 import { loadLocaleMessages, t } from "@/i18n/messages";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { MobileDiscoverWaves } from "@/components/waves/discovery/MobileDiscoverWaves";
 import { ExploreWaveCard } from "@/components/home/explore-waves/ExploreWaveCard";
 import { getTimeAgoShort } from "@/helpers/Helpers";
 import type { ImgHTMLAttributes, ReactNode } from "react";
@@ -8,6 +9,9 @@ import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { getWaveCardTint } from "@/components/home/explore-waves/getWaveCardTint";
 
 jest.mock("@/components/home/explore-waves/getWaveCardTint");
+jest.mock("@/contexts/SeizeSettingsContext", () => ({
+  useSeizeSettings: () => ({ seizeSettings: { memes_wave_id: "main" } }),
+}));
 
 jest.mock("next/link", () => ({
   __esModule: true,
@@ -453,6 +457,58 @@ describe("ExploreWaveCard", () => {
       expect.stringContaining("Wave REP score 76 out of 100")
     );
   });
+});
+
+it("keeps all Wave links and full counts in mobile recommendations", () => {
+  const first = createWave({
+    picture: "https://example.com/cover.jpg",
+    totalDropsCount: 104390,
+    waveRep: { total_rep: 2100001 } as SidebarWave["waveRep"],
+    descriptionDrop: { contents: "The **original** description", media: [] },
+  });
+  const second = createWave({
+    id: "wave-2",
+    name: "Wave Two",
+    latestDropTimestamp: null,
+    descriptionDrop: { contents: "", media: [] },
+  });
+  const list = (waves: SidebarWave[]) => (
+    <MobileDiscoverWaves
+      waves={waves}
+      title="Active discussions"
+      formula={<a href="/network/wave-score">Score formula</a>}
+    />
+  );
+  const { rerender } = render(list([]));
+  expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  rerender(list([first, second]));
+  const hero = screen.getByRole("link", { name: /^Open wave.*Wave One/ });
+  expect(hero).toHaveAttribute("href", "/waves/wave-1");
+  expect(screen.getByAltText("Wave One cover")).toHaveAttribute(
+    "src",
+    first.picture
+  );
+  expect(hero).toHaveTextContent("104,390 drops");
+  expect(mockContentDisplay).toHaveBeenCalledWith(
+    expect.objectContaining({
+      linkify: false,
+      content: expect.objectContaining({
+        segments: [{ type: "text", content: "The original description" }],
+      }),
+    })
+  );
+  expect(
+    screen.getByRole("link", { name: /View wave Wave Two/ })
+  ).toHaveAttribute("href", "/waves/wave-2");
+  expect(screen.getByRole("link", { name: "Score formula" })).toHaveAttribute(
+    "href",
+    "/network/wave-score"
+  );
+  const scores = screen.getByRole("button", { name: "Scores" });
+  fireEvent.click(scores);
+  expect(hero).toHaveTextContent("+2,100,001");
+  fireEvent.click(scores);
+  expect(hero).not.toHaveTextContent("+2,100,001");
 });
 
 function createWave(overrides: Partial<SidebarWave> = {}): SidebarWave {

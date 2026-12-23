@@ -21,6 +21,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { t } from "@/i18n/messages";
 import {
+  AdjustmentsHorizontalIcon,
   ArrowsUpDownIcon,
   CalculatorIcon,
   CalendarDaysIcon,
@@ -150,12 +151,14 @@ export function ScoreFormulaLink({ returnTo }: { readonly returnTo: string }) {
 }
 
 export function DiscoverWaveControls({
+  phone = false,
   activeFilter,
   activeSort,
   scoreFiltersEnabled,
   onFilterChange,
   onSortChange,
 }: {
+  readonly phone?: boolean;
   readonly activeFilter: DiscoverScoreFilter;
   readonly activeSort: DiscoverSort;
   readonly scoreFiltersEnabled: boolean;
@@ -173,99 +176,144 @@ export function DiscoverWaveControls({
       "waves.discovery.sort.balanced"
   );
 
-  return (
-    <fieldset className="tw-m-0 tw-w-full tw-min-w-0 tw-border-0 tw-p-0 tw-@container/discovery-controls">
-      <legend className="tw-sr-only">
-        {t(locale, "waves.discovery.controls")}
-      </legend>
-      <div className="tw-relative tw-w-full tw-min-w-0">
-        <div
-          ref={scrollerRef}
-          data-discovery-controls-scroll
-          className="tw-no-scrollbar tw-flex tw-scroll-px-12 tw-items-center tw-gap-2 tw-overflow-x-auto tw-p-1 @[56rem]/discovery-controls:tw-justify-between"
-        >
-          <Button
-            variant="dropdown"
-            size="xs"
-            aria-label={t(locale, "waves.discovery.sort.open", {
-              sort: currentLabel,
-            })}
-            aria-haspopup="dialog"
-            aria-expanded={sortOpen}
-            onClick={() => setSortOpen(true)}
-            className="@[56rem]/discovery-controls:tw-hidden motion-reduce:tw-transition-none"
+  const thresholds = (
+    <div
+      role="radiogroup"
+      aria-label={t(locale, "waves.discovery.filter.label")}
+      aria-disabled={!scoreFiltersEnabled}
+      className={`tw-flex tw-shrink-0 tw-items-center tw-gap-1.5 ${phone ? "tw-flex-wrap" : ""}`}
+    >
+      {FILTER_OPTIONS.map((option) => {
+        const selected = activeFilter === option.value;
+        return (
+          <FilterButton
+            key={option.value}
+            selected={selected}
+            role="radio"
+            aria-checked={selected}
+            disabled={!scoreFiltersEnabled}
+            tabIndex={scoreFiltersEnabled && selected ? 0 : -1}
+            data-radio-value={option.value}
+            onClick={() => onFilterChange(option.value)}
+            onKeyDown={(event) =>
+              onRadioKeyDown(
+                event,
+                FILTER_OPTIONS,
+                activeFilter,
+                onFilterChange
+              )
+            }
+            className={
+              phone
+                ? "tw-min-h-11 tw-grow tw-scroll-mx-1 motion-reduce:tw-transition-none max-sm:tw-rounded-full"
+                : "tw-scroll-mx-1 motion-reduce:tw-transition-none"
+            }
           >
-            <ArrowsUpDownIcon className="tw-size-4" aria-hidden="true" />
-            {currentLabel}
-            <ChevronDownIcon className="tw-size-3" aria-hidden="true" />
-          </Button>
-          <div className="tw-hidden tw-shrink-0 @[56rem]/discovery-controls:tw-block">
-            <CommonTabs<DiscoverSort>
-              variant="connected"
-              connectedSize="sm"
-              items={SORT_OPTIONS.map((option) => ({
-                key: option.value,
-                value: option.value,
-                label: t(locale, option.label),
-                icon: <ScoreSortIcon sort={option.value} />,
-              }))}
-              activeItem={activeSort}
-              filterLabel={sortLabel}
-              setSelected={onSortChange}
-              size="sm"
-              fill={false}
+            {t(locale, option.label)}
+          </FilterButton>
+        );
+      })}
+    </div>
+  );
+  const triggerLabel = t(locale, "waves.discovery.sort.open", {
+    sort: currentLabel,
+  });
+  const filterLabel = FILTER_OPTIONS.find(
+    (o) => o.value === activeFilter
+  )?.label;
+  return (
+    <>
+      {phone ? (
+        <button
+          type="button"
+          className="tw-flex tw-min-h-11 tw-min-w-0 tw-max-w-full tw-items-center tw-rounded-full tw-border-0 tw-bg-transparent tw-p-0 tw-text-xs tw-font-medium tw-text-iron-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-300"
+          aria-label={
+            activeFilter !== "ALL" && filterLabel
+              ? [triggerLabel, t(locale, filterLabel)].join(", ")
+              : triggerLabel
+          }
+          aria-haspopup="dialog"
+          aria-expanded={sortOpen}
+          onClick={(event) => {
+            // WebKit can leave the previous control focused after a tap.
+            event.currentTarget.focus({ preventScroll: true });
+            setSortOpen(true);
+          }}
+        >
+          <span className="tw-flex tw-min-h-8 tw-min-w-0 tw-flex-wrap tw-items-center tw-justify-center tw-gap-x-1.5 tw-rounded-full tw-bg-iron-900 tw-px-3 tw-py-1 max-[350px]:tw-px-2">
+            <AdjustmentsHorizontalIcon
+              className="tw-size-4"
+              aria-hidden="true"
+            />
+            <span className="tw-min-w-0 tw-break-words">{currentLabel}</span>
+            {activeFilter !== "ALL" && filterLabel && (
+              <span className="tw-min-w-0 tw-break-words tw-text-primary-300">
+                {t(locale, filterLabel)}
+              </span>
+            )}
+          </span>
+        </button>
+      ) : (
+        <fieldset className="tw-m-0 tw-w-full tw-min-w-0 tw-border-0 tw-p-0 tw-@container/discovery-controls">
+          <legend className="tw-sr-only">
+            {t(locale, "waves.discovery.controls")}
+          </legend>
+          <div className="tw-relative tw-w-full tw-min-w-0">
+            <div
+              ref={scrollerRef}
+              data-discovery-controls-scroll
+              className="tw-no-scrollbar tw-flex tw-scroll-px-12 tw-items-center tw-gap-2 tw-overflow-x-auto tw-p-1 @[56rem]/discovery-controls:tw-justify-between"
+            >
+              <Button
+                variant="dropdown"
+                size="xs"
+                aria-label={triggerLabel}
+                aria-haspopup="dialog"
+                aria-expanded={sortOpen}
+                onClick={() => setSortOpen(true)}
+                className="@[56rem]/discovery-controls:tw-hidden motion-reduce:tw-transition-none"
+              >
+                <ArrowsUpDownIcon className="tw-size-4" aria-hidden="true" />
+                {currentLabel}
+                <ChevronDownIcon className="tw-size-3" aria-hidden="true" />
+              </Button>
+              <div className="tw-hidden tw-shrink-0 @[56rem]/discovery-controls:tw-block">
+                <CommonTabs<DiscoverSort>
+                  variant="connected"
+                  connectedSize="sm"
+                  items={SORT_OPTIONS.map((option) => ({
+                    key: option.value,
+                    value: option.value,
+                    label: t(locale, option.label),
+                    icon: <ScoreSortIcon sort={option.value} />,
+                  }))}
+                  activeItem={activeSort}
+                  filterLabel={sortLabel}
+                  setSelected={onSortChange}
+                  size="sm"
+                  fill={false}
+                />
+              </div>
+              <span
+                aria-hidden="true"
+                className="tw-mx-1 tw-h-5 tw-w-px tw-shrink-0 tw-bg-iron-800 @[56rem]/discovery-controls:tw-hidden"
+              />
+              {thresholds}
+            </div>
+            <MobileTabsScrollControls
+              scrollerRef={scrollerRef}
+              fadeColorClassName="tw-from-black tw-via-black/40"
+              activeControlSelector={
+                '[role="tab"][aria-selected="true"], [role="radio"][aria-checked="true"], button[aria-haspopup="dialog"]'
+              }
+              scrollLabels={{
+                left: t(locale, "user.collected.filters.scrollLeft"),
+                right: t(locale, "user.collected.filters.scrollRight"),
+              }}
             />
           </div>
-          <span
-            aria-hidden="true"
-            className="tw-mx-1 tw-h-5 tw-w-px tw-shrink-0 tw-bg-iron-800 @[56rem]/discovery-controls:tw-hidden"
-          />
-          <div
-            role="radiogroup"
-            aria-label={t(locale, "waves.discovery.filter.label")}
-            aria-disabled={!scoreFiltersEnabled}
-            className="tw-flex tw-shrink-0 tw-items-center tw-gap-1.5"
-          >
-            {FILTER_OPTIONS.map((option) => {
-              const selected = activeFilter === option.value;
-              return (
-                <FilterButton
-                  key={option.value}
-                  selected={selected}
-                  role="radio"
-                  aria-checked={selected}
-                  disabled={!scoreFiltersEnabled}
-                  tabIndex={scoreFiltersEnabled && selected ? 0 : -1}
-                  data-radio-value={option.value}
-                  onClick={() => onFilterChange(option.value)}
-                  onKeyDown={(event) =>
-                    onRadioKeyDown(
-                      event,
-                      FILTER_OPTIONS,
-                      activeFilter,
-                      onFilterChange
-                    )
-                  }
-                  className="tw-scroll-mx-1 motion-reduce:tw-transition-none"
-                >
-                  {t(locale, option.label)}
-                </FilterButton>
-              );
-            })}
-          </div>
-        </div>
-        <MobileTabsScrollControls
-          scrollerRef={scrollerRef}
-          fadeColorClassName="tw-from-black tw-via-black/40"
-          activeControlSelector={
-            '[role="tab"][aria-selected="true"], [role="radio"][aria-checked="true"], button[aria-haspopup="dialog"]'
-          }
-          scrollLabels={{
-            left: t(locale, "user.collected.filters.scrollLeft"),
-            right: t(locale, "user.collected.filters.scrollRight"),
-          }}
-        />
-      </div>
+        </fieldset>
+      )}
       {/* Retain after hydration so exit cleanup cannot reclaim filter focus. */}
       <MobileWrapperDialog
         keepMounted={hasHydrated}
@@ -275,7 +323,7 @@ export function DiscoverWaveControls({
         titleClassName="tw-text-lg tw-font-semibold"
         focusTitleOnOpen
       >
-        <div className="tw-space-y-1 tw-px-4 tw-pt-4 sm:tw-px-6">
+        <div lang={locale} className="tw-space-y-1 tw-px-4 tw-pt-4 sm:tw-px-6">
           {SORT_OPTIONS.map((option) => (
             <button
               key={option.value}
@@ -304,7 +352,15 @@ export function DiscoverWaveControls({
             </button>
           ))}
         </div>
+        {phone && (
+          <div className="tw-px-4 tw-pb-4 tw-pt-3" lang={locale}>
+            <p className="tw-mb-2 tw-text-sm tw-font-semibold tw-text-iron-200">
+              {t(locale, "waves.discovery.filter.label")}
+            </p>
+            {thresholds}
+          </div>
+        )}
       </MobileWrapperDialog>
-    </fieldset>
+    </>
   );
 }

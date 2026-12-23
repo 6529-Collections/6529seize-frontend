@@ -90,17 +90,17 @@ const formatScore = (
 
 const formatRep = (
   locale: SupportedLocale,
-  value: number | null | undefined
+  value: number | null | undefined,
+  fullRep: boolean
 ): string | null => {
   if (value === null || value === undefined || !Number.isFinite(value)) {
     return null;
   }
 
-  if (value > 0) {
-    return `+${formatCompactNumber(locale, value)}`;
-  }
-
-  return formatCompactNumber(locale, value);
+  const formatted = fullRep
+    ? formatInteger(locale, value)
+    : formatCompactNumber(locale, value);
+  return value > 0 ? `+${formatted}` : formatted;
 };
 
 const formatRepAccessibleValue = (
@@ -178,14 +178,15 @@ const getRepAriaLabel = (
 
 const getExploreWaveMetrics = (
   locale: SupportedLocale,
-  wave: SidebarWave
+  wave: SidebarWave,
+  fullRep: boolean
 ): ExploreWaveMetric[] => {
   const visibilityScore = formatScore(locale, wave.waveScore?.visibility_score);
   const hotnessScore = formatScore(locale, wave.waveScore?.hotness_score);
   const repScore =
     wave.waveRep === null
       ? formatScore(locale, wave.waveScore?.rep_sort_score)
-      : formatRep(locale, wave.waveRep.total_rep);
+      : formatRep(locale, wave.waveRep.total_rep, fullRep);
   const metrics: ExploreWaveMetric[] = [];
 
   if (visibilityScore !== null) {
@@ -324,6 +325,66 @@ function getWaveCardClassNames(
   };
 }
 
+export function useExploreWaveDetails(
+  wave: SidebarWave,
+  {
+    isApp = false,
+    fullRep = false,
+  }: { readonly isApp?: boolean; readonly fullRep?: boolean } = {}
+) {
+  const locale = useBrowserLocale();
+  const timeAgoShort = useTimeAgoShort();
+  const waveHref = getWaveRoute({
+    waveId: wave.id,
+    isDirectMessage: wave.isDirectMessage,
+    isApp,
+  });
+
+  const banner1 = getRandomColorWithSeed(wave.id);
+  const banner2 = getRandomColorWithSeed(wave.name);
+  const imageAreaStyle = !wave.picture
+    ? {
+        background: `linear-gradient(135deg, ${banner1} 0%, ${banner2} 100%)`,
+      }
+    : undefined;
+
+  const lastMessageTime = wave.latestDropTimestamp;
+  const hasDrops = lastMessageTime !== null;
+  const formattedDropsCount = formatInteger(locale, wave.totalDropsCount);
+  const timeAgoLabel = hasDrops ? timeAgoShort(lastMessageTime) : "";
+  const shouldAppendAgo = /^\d+[hm]$/.test(timeAgoLabel);
+  const dropsCountLabel = hasDrops
+    ? t(
+        locale,
+        getDropsCountMessageKey(locale, wave.totalDropsCount, shouldAppendAgo),
+        {
+          count: formattedDropsCount,
+          timeAgo: timeAgoLabel,
+        }
+      )
+    : null;
+  const metrics = getExploreWaveMetrics(locale, wave, fullRep);
+  const scoreSummaryLabel = getMetricsSummaryLabel(metrics);
+  const cardAriaLabel =
+    scoreSummaryLabel === null
+      ? t(locale, "waves.explore.card.viewAriaLabel", {
+          waveName: wave.name,
+        })
+      : t(locale, "waves.explore.card.viewWithScoreAriaLabel", {
+          waveName: wave.name,
+          scoreSummary: scoreSummaryLabel,
+        });
+
+  return {
+    waveHref,
+    imageAreaStyle,
+    hasDrops,
+    activity: dropsCountLabel ?? t(locale, "waves.explore.card.noDropsYet"),
+    metrics,
+    cardAriaLabel,
+  };
+}
+
 export function ExploreWaveCard({
   wave,
   headingDetails,
@@ -334,7 +395,6 @@ export function ExploreWaveCard({
   artworkOverlay = false,
 }: ExploreWaveCardProps) {
   const locale = useBrowserLocale();
-  const timeAgoShort = useTimeAgoShort();
   const showArtworkOverlay = artworkOverlay && !compact;
   const imageRef = useRef<HTMLImageElement>(null);
   const detailsRef = useRef<HTMLDivElement>(null);
@@ -386,36 +446,14 @@ export function ExploreWaveCard({
     showArtworkOverlay,
     compact
   );
-  const waveHref = getWaveRoute({
-    waveId: wave.id,
-    isDirectMessage: wave.isDirectMessage,
-    isApp,
-  });
-
-  const banner1 = getRandomColorWithSeed(wave.id);
-  const banner2 = getRandomColorWithSeed(wave.name);
-  const imageAreaStyle = !wave.picture
-    ? {
-        background: `linear-gradient(135deg, ${banner1} 0%, ${banner2} 100%)`,
-      }
-    : undefined;
-
-  const lastMessageTime = wave.latestDropTimestamp;
-  const hasDrops = lastMessageTime !== null;
-  const formattedDropsCount = formatInteger(locale, wave.totalDropsCount);
-  const timeAgoLabel = hasDrops ? timeAgoShort(lastMessageTime) : "";
-  const shouldAppendAgo = /^\d+[hm]$/.test(timeAgoLabel);
-  const dropsCountLabel = hasDrops
-    ? t(
-        locale,
-        getDropsCountMessageKey(locale, wave.totalDropsCount, shouldAppendAgo),
-        {
-          count: formattedDropsCount,
-          timeAgo: timeAgoLabel,
-        }
-      )
-    : null;
-  const metrics = getExploreWaveMetrics(locale, wave);
+  const {
+    waveHref,
+    imageAreaStyle,
+    hasDrops,
+    activity,
+    metrics,
+    cardAriaLabel,
+  } = useExploreWaveDetails(wave, { isApp });
   const activityClassName = showArtworkOverlay
     ? "tw-mt-1.5 tw-font-medium tw-text-iron-400"
     : "tw-mt-2.5 tw-text-iron-500";
@@ -430,22 +468,9 @@ export function ExploreWaveCard({
           strokeWidth={1.75}
         />
       )}
-      <span>
-        {dropsCountLabel ?? t(locale, "waves.explore.card.noDropsYet")}
-      </span>
+      <span>{activity}</span>
     </div>
   );
-  const scoreSummaryLabel = getMetricsSummaryLabel(metrics);
-  const cardAriaLabel =
-    scoreSummaryLabel === null
-      ? t(locale, "waves.explore.card.viewAriaLabel", {
-          waveName: wave.name,
-        })
-      : t(locale, "waves.explore.card.viewWithScoreAriaLabel", {
-          waveName: wave.name,
-          scoreSummary: scoreSummaryLabel,
-        });
-
   return (
     <Link
       data-home-action="Open wave"
@@ -555,7 +580,7 @@ export function ExploreWaveCard({
   );
 }
 
-function ExploreWaveCompactMetrics({
+export function ExploreWaveCompactMetrics({
   metrics,
   compact,
   horizontalOnMobile,
@@ -654,7 +679,7 @@ function MessagePreviewContent({
   );
 }
 
-function getWavePreviewContent(
+export function getWavePreviewContent(
   wave: SidebarWave,
   plainText: boolean
 ): ProcessedContent | null {
