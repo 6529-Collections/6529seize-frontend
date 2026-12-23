@@ -139,6 +139,10 @@ also offers a direct shortcut to add or edit an optional About statement.
   The Profile picture section shows Meme search immediately, separated from
   file upload with `or`. You can type while Memes load; loading and retry states
   remain available.
+- Press `Escape` in the Classification options to close the list and return
+  focus to Classification. Your profile editor stays open.
+- If the profile name check fails, select `Retry` to check the same name
+  again. Your draft stays in the editor.
 - Smaller layouts keep the circular `Edit profile` button in the banner.
   Choose a field in its icon menu to open that editor; use `Back` to return.
   These editors use the same compact field styling as desktop. The picture
