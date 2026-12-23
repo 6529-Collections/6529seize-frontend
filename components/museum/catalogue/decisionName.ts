@@ -1,7 +1,7 @@
 import "@/i18n/namespaces/museum-catalogue";
 import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 
-import { t } from "@/i18n/messages";
+import { t, type MessageKey } from "@/i18n/messages";
 import type {
   CatalogueDecision,
   CatalogueLink,
@@ -52,7 +52,7 @@ export function decisionKindName(
 export function decisionKindParts(
   decision: NamedDecision,
   locale: MessageLocale
-) {
+): Readonly<{ key: MessageKey | null; title: string }> {
   const title = decisionTitle(decision, locale);
   const bare = title.replace(DECISION_LABEL, "");
   const key =
