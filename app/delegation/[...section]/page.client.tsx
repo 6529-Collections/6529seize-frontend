@@ -1,5 +1,7 @@
 "use client";
 
+import "@/i18n/namespaces/safe-collecting-network";
+
 import DelegationCenterMenu from "@/components/delegation/DelegationCenterMenu";
 import {
   getSafeCollectingArticlePath,

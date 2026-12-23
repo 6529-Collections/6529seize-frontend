@@ -312,7 +312,9 @@ export default function WorldTimeZonesExplorer() {
         <p className="tw-m-0 tw-mb-2 tw-text-label tw-font-semibold tw-uppercase tw-text-iron-400">
           {t(locale, "tools.timeZones.eyebrow")}
         </p>
-        <h1 className={ABOUT_PAGE_TITLE_CLASS_NAME}>
+        <h1
+          className={`${ABOUT_PAGE_TITLE_CLASS_NAME} [overflow-wrap:anywhere]`}
+        >
           {t(locale, "tools.timeZones.title")}
         </h1>
         <p

@@ -180,7 +180,7 @@ export default function AiPageFrame({
               </>
             )}
           </p>
-          <h1 className="tw-m-0 tw-text-balance tw-text-4xl tw-font-semibold tw-leading-tight tw-tracking-[-0.03em] tw-text-iron-50 md:tw-text-5xl">
+          <h1 className="tw-m-0 tw-text-balance tw-text-4xl tw-font-semibold tw-leading-tight tw-tracking-[-0.03em] tw-text-iron-50 [overflow-wrap:anywhere] md:tw-text-5xl">
             {title}
           </h1>
           {lead && (
