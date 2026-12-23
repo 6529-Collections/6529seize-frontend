@@ -141,6 +141,8 @@ export default function LayoutWrapper({
   // layout mounts, leaving native content sized without its header.
   const isWaitingForNativeLayout =
     isApp && !isNativeLayoutReady && !nativeLayoutFailed;
+  // Discover waits for its first visible layout so the hidden web tree never mounts a second set of controls.
+  const deferDiscover = isWaitingForNativeLayout && pathname === "/discover";
   const isSmallLayout =
     !isWaitingForNativeLayout &&
     (hasTouchScreen || isMobileDevice) &&
@@ -164,7 +166,7 @@ export default function LayoutWrapper({
             FallbackComponent={LayoutErrorFallback}
             resetKeys={[pathname, refreshKey]}
           >
-            {children}
+            {!deferDiscover && children}
             <FooterWrapper />
           </ErrorBoundary>
         </LayoutComponent>

@@ -21,6 +21,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
+import { DiscoverResultsSkeleton } from "./DiscoverSkeleton";
 import { MainStageArtwork } from "./MainStageArtwork";
 
 const MINUTE_MS = 60_000;
@@ -67,13 +68,7 @@ export function MobileDiscoverWaves({
     return (
       <>
         <h1 className="tw-sr-only">{title}</h1>
-        <div aria-hidden="true" className="tw-space-y-5">
-          <div className="tw-h-[calc(clamp(8rem,40vw,14rem)_+_12rem)] tw-rounded-xl tw-bg-iron-950" />
-          <div className="tw-h-6 tw-w-1/2 tw-rounded-lg tw-bg-iron-950" />
-          {[0, 1, 2].map((index) => (
-            <div key={index} className="tw-h-16 tw-rounded-lg tw-bg-iron-950" />
-          ))}
-        </div>
+        <DiscoverResultsSkeleton />
       </>
     );
   return (
@@ -180,7 +175,7 @@ function MobileWaveCard({
       linkify={false}
       shouldClamp={false}
       className="tw-flex tw-min-w-0 tw-items-start tw-gap-1 tw-overflow-hidden"
-      textClassName={`tw-line-clamp-2 tw-min-w-0 tw-break-words tw-text-[13px] tw-leading-[18px] ${featured ? "tw-text-iron-300" : "tw-text-iron-300/80"}`}
+      textClassName={`tw-min-w-0 tw-break-words tw-text-[13px] tw-leading-[18px] ${featured ? "tw-line-clamp-2 tw-text-iron-300" : "tw-line-clamp-1 tw-text-iron-300/80"}`}
     />
   );
   const details = scores && metrics.length > 0 && (
@@ -234,8 +229,11 @@ function MobileWaveCard({
         className="tw-absolute tw-inset-x-0 tw-top-0 tw-h-[clamp(12rem,60vw,21rem)]"
         style={imageAreaStyle}
       >
-        {cover}
-        {!wave.isDirectMessage && <MainStageArtwork wave={wave} />}
+        {wave.isDirectMessage ? (
+          cover
+        ) : (
+          <MainStageArtwork wave={wave} fallback={cover} />
+        )}
       </div>
       <Link
         data-home-action="Open wave"
