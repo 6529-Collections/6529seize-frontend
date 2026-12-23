@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -56,6 +56,9 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
       : MAX_UNCAPPED_QUANTITY;
   const [rawQuantity, setQuantity] = useState(1);
   const quantity = Math.min(rawQuantity, maxQuantity);
+  useEffect(() => {
+    setQuantity((q) => Math.min(q, maxQuantity));
+  }, [maxQuantity]);
   const quote = useQuery({
     queryKey: [QueryKey.STREAM_SEPOLIA, "quote", detail.saleId.toString(), detail.sale.bidCount, step, quantity],
     queryFn: () => quoteEditionBid(detail.auctionAddress, detail.saleId, step, quantity),

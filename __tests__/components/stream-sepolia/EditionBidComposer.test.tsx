@@ -202,7 +202,7 @@ describe("BidComposer quantity bounds", () => {
     expect(moreButton).toBeDisabled();
   });
 
-  it("clamps an existing quantity if maxCount shrinks on rerender", () => {
+  it("clamps an existing quantity if maxCount shrinks on rerender and does not resurface it if maxCount later increases", () => {
     const { rerenderDetail } = renderComposer(makeDetail(10));
 
     const qtyInput = screen.getByLabelText("Editions") as HTMLInputElement;
@@ -215,5 +215,9 @@ describe("BidComposer quantity bounds", () => {
     rerenderDetail(makeDetail(3));
     expect(qtyInput.value).toBe("3");
     expect(moreButton).toBeDisabled();
+
+    rerenderDetail(makeDetail(10));
+    expect(qtyInput.value).toBe("3");
+    expect(moreButton).toBeEnabled();
   });
 });
