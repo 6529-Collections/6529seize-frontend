@@ -22,6 +22,13 @@ const PROGRESS_CIRCUMFERENCE = 2 * Math.PI * PROGRESS_RADIUS;
 const PROGRESS_ANIMATION_DURATION = "1.2s";
 const PROGRESS_ANIMATION_KEY_SPLINES = "0.22 1 0.36 1";
 
+function startProgressAnimation(
+  animation: (SVGElement & { beginElement?: () => void }) | null
+) {
+  // The server-rendered SVG timeline can already be past the entry duration.
+  animation?.beginElement?.();
+}
+
 const PROGRESS_COLOR_TRANSITION_STYLE = {
   transition: "color 300ms ease",
 };
@@ -184,6 +191,8 @@ export function CollectedStatsSeasonTile({
             >
               {hasHydrated && progressAnimation && (
                 <animate
+                  ref={startProgressAnimation}
+                  begin="indefinite"
                   attributeName="stroke-dashoffset"
                   from={progressAnimation.from}
                   to={progressAnimation.to}
