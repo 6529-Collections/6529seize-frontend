@@ -1,4 +1,5 @@
 "use client";
+import type { ArtworkCaption } from "./workCaption";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import {
@@ -220,7 +221,7 @@ export function AnimatedArtwork({
 }: Readonly<{
   image: CatalogueImage;
   /** "Artist, Title, date", for the full-screen view's name. */
-  caption: string;
+  caption: ArtworkCaption;
   copyright: string | null;
   animation: CatalogueAnimation;
 }>) {

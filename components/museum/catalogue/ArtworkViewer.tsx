@@ -1,4 +1,5 @@
 "use client";
+import type { ArtworkCaption } from "./workCaption";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { ArrowsPointingOutIcon } from "@heroicons/react/24/outline";
 import { useRef, useState, type ReactElement, type ReactNode } from "react";
@@ -12,7 +13,7 @@ import { useVerifiedImage, type VerifiedImageState } from "./verifiedImage";
 interface ArtworkViewerProps {
   readonly image: CatalogueImage;
   /** Caption text for the dialog's accessible name: "Artist, Title, date". */
-  readonly caption: string;
+  readonly caption: ArtworkCaption;
   /** The work's copyright line, set under the full-screen caption. */
   readonly copyright?: string | null;
   /** `hero` fills the page width; `card` is a thumbnail. */
@@ -150,7 +151,7 @@ function HeroViewer({
   children,
 }: Readonly<{
   image: CatalogueImage;
-  caption: string;
+  caption: ArtworkCaption;
   copyright: string | null;
   priority: boolean;
   stage: ReactElement | null;

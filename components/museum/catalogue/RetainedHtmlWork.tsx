@@ -1,4 +1,5 @@
 "use client";
+import { formatWorkCaption, type ArtworkCaption } from "./workCaption";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { ArrowsPointingOutIcon } from "@heroicons/react/24/outline";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -128,7 +129,7 @@ async function fetchRetained(target: IpfsTarget): Promise<Fetched> {
 export function RetainedHtmlWork({
   cid,
   path,
-  caption,
+  caption: sourceCaption,
   aspectRatio = null,
 }: Readonly<{
   /** The work's CID on IPFS, from its recorded Pinata address. */
@@ -136,10 +137,11 @@ export function RetainedHtmlWork({
   /** The entry document's path below the CID; "" for none. */
   path: string;
   /** "Artist, Title, date", for the frame's accessible name. */
-  caption: string;
+  caption: ArtworkCaption;
   aspectRatio?: number | null;
 }>) {
   const locale = useBrowserLocale();
+  const caption = formatWorkCaption(sourceCaption, locale);
 
   const frame = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<RetainedState>({ kind: "pending" });

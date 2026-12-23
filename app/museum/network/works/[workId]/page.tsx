@@ -518,7 +518,10 @@ function workBreadcrumbs(work: CatalogueWork): Breadcrumb[] {
 function StillBelow({
   work,
   caption,
-}: Readonly<{ work: CatalogueWork; caption: string }>) {
+}: Readonly<{
+  work: CatalogueWork;
+  caption: ReturnType<typeof workCaptionText>;
+}>) {
   if (work.image === null) return null;
   return (
     <figure className="tw-m-0 tw-mx-auto tw-mt-10 tw-w-full tw-max-w-md">

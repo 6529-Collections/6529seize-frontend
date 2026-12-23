@@ -24,6 +24,7 @@ import {
   Row,
   shortAddress,
   SMALL_CAPS,
+  StoryTitle,
 } from "./loopParts";
 import { othersArrived, WAY_KEYS } from "./loopText";
 
@@ -637,8 +638,7 @@ export function DoorsVisual({
                 position="tw-object-center"
               />
               <p className="tw-m-0 tw-line-clamp-2 tw-text-[0.6875rem] tw-text-iron-300 sm:tw-text-xs">
-                {story.artists === "" ? null : <>{story.artists}, </>}
-                <i>{story.title}</i>
+                <StoryTitle story={story} />
               </p>
             </div>
           )}
@@ -653,8 +653,7 @@ export function DoorsVisual({
               position="tw-object-center"
             />
             <p className="tw-m-0 tw-line-clamp-2 tw-text-[0.6875rem] sm:tw-text-xs">
-              {story.artists === "" ? null : <>{story.artists}, </>}
-              <i>{story.title}</i>
+              <StoryTitle story={story} />
               {story.date === null ? null : <>, {story.date}</>}
             </p>
           </div>

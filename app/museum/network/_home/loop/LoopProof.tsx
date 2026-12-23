@@ -1,5 +1,6 @@
 "use client";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { decisionName } from "@/components/museum/catalogue/decisionName";
 import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/museum-catalogue";
 import Link from "next/link";
@@ -237,7 +238,9 @@ function decisionProof(
       label: "museum.catalogue.home.loop.proof.decision",
       value: (
         <>
-          <ProofLink href={decision.href}>{decision.name}</ProofLink>
+          <ProofLink href={decision.href}>
+            {decisionName(decision, locale)}
+          </ProofLink>
           {decision.wave === null ? null : (
             <>
               {" · "}

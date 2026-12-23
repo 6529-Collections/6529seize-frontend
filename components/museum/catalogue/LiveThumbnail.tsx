@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { formatWorkCaption, type ArtworkCaption } from "./workCaption";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { t } from "@/i18n/messages";
@@ -57,9 +59,10 @@ const CONTROL = `tw-pointer-events-auto tw-inline-flex tw-cursor-pointer tw-item
  */
 export function LiveThumbnail({
   src,
-  caption,
-}: Readonly<{ src: string; caption: string }>) {
+  caption: sourceCaption,
+}: Readonly<{ src: string; caption: ArtworkCaption }>) {
   const locale = useBrowserLocale();
+  const caption = formatWorkCaption(sourceCaption, locale);
 
   const [inView, setInView] = useState(false);
   const [choice, setChoice] = useState<"play" | "pause" | null>(null);
@@ -131,5 +134,21 @@ export function LiveThumbnail({
         </button>
       )}
     </div>
+  );
+}
+
+/** Caption-only name for a link overlaying a thumbnail without visible text. */
+export function ThumbnailLink({
+  href,
+  caption,
+}: Readonly<{ href: string; caption: ArtworkCaption }>) {
+  const locale = useBrowserLocale();
+  return (
+    <Link
+      href={href}
+      prefetch={false}
+      aria-label={formatWorkCaption(caption, locale)}
+      className="tw-absolute tw-inset-0 tw-z-10 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-primary-400"
+    />
   );
 }

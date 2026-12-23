@@ -1,8 +1,12 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import {
+  workCaptionText,
   WorkCard,
   WorkThumbnailLink,
 } from "@/components/museum/catalogue/WorkCard";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
+import { ArtworkViewer } from "@/components/museum/catalogue/ArtworkViewer";
 import type { CatalogueWork } from "@/lib/museum/catalogue/types";
 
 jest.mock("@/components/museum/catalogue/verifiedImage", () => ({
@@ -39,6 +43,43 @@ const work = {
     aspectRatio: 1,
   },
 } as unknown as CatalogueWork;
+
+afterEach(() => {
+  act(() => saveLanguagePreference(null));
+});
+
+it("keeps catalogue names, title and date intact in localized thumbnail and full-screen captions", async () => {
+  await loadLocaleMessages("de-DE");
+  saveLanguagePreference("en-US");
+  const pair = {
+    ...work,
+    artists: [
+      ...work.artists,
+      { label: "Ada", href: "/museum/network/artists/ada" },
+    ],
+  };
+  if (pair.image === null) throw new Error("The caption test needs an image");
+  render(
+    <>
+      <WorkThumbnailLink work={pair} />
+      <ArtworkViewer
+        size="hero"
+        image={pair.image}
+        caption={workCaptionText(pair)}
+      />
+    </>
+  );
+  const thumbnail = screen.getByRole("link", {
+    name: "Vera Molnár and Ada, Themes and Variations #210, 2023",
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
+  act(() => saveLanguagePreference("de-DE"));
+  const caption = "Vera Molnár und Ada, Themes and Variations #210, 2023";
+  expect(thumbnail).toHaveAccessibleName(caption);
+  expect(
+    screen.getByRole("dialog", { name: caption + ", Vollbild" })
+  ).toHaveTextContent(caption);
+});
 
 describe("WorkCard", () => {
   it("lays the work's link over the whole card, image included", () => {

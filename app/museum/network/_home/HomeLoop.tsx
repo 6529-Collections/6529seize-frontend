@@ -713,7 +713,9 @@ export function HomeLoop({
                         : "tw-text-iron-300 hover:tw-text-iron-100"
                     }`}
                   >
-                    <span className="tw-w-3 tw-tabular-nums">{number}</span>
+                    <span className="tw-w-3 tw-tabular-nums">
+                      {formatInteger(locale, number)}
+                    </span>
                     {stationName(number, locale)}
                   </button>
                 </li>

@@ -1,4 +1,5 @@
 "use client";
+import { formatWorkCaption, type ArtworkCaption } from "./workCaption";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { ArrowsPointingOutIcon } from "@heroicons/react/24/outline";
 import { useId, useRef, useState } from "react";
@@ -10,7 +11,7 @@ interface LiveWorkProps {
   /** The page to frame, already checked with `liveFrameUrl` (./liveFrame). */
   readonly src: string;
   /** "Artist, Title, date", for the frame's accessible name. */
-  readonly caption: string;
+  readonly caption: ArtworkCaption;
   /**
    * `generator`: a generative work running live, linked as "Generator page".
    * `html`: an HTML work such as a book, linked as "Full page".
@@ -31,12 +32,13 @@ interface LiveWorkProps {
  */
 export function LiveWork({
   src,
-  caption,
+  caption: sourceCaption,
   kind = "generator",
   aspectRatio = null,
   instructions = null,
 }: LiveWorkProps) {
   const locale = useBrowserLocale();
+  const caption = formatWorkCaption(sourceCaption, locale);
 
   const frame = useRef<HTMLDivElement>(null);
   const instructionsId = useId();

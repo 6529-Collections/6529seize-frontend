@@ -1,4 +1,5 @@
 "use client";
+import { formatWorkCaption, type ArtworkCaption } from "./workCaption";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { ArrowsPointingOutIcon } from "@heroicons/react/24/outline";
 import { useRef, useState } from "react";
@@ -32,18 +33,19 @@ function sourceType(mediaType: string | null): string | undefined {
 export function PlayableVideo({
   src,
   mediaType,
-  caption,
+  caption: sourceCaption,
   poster,
 }: Readonly<{
   /** The video: an allowed media host, or the Museum's IPFS gateway. */
   src: string;
   mediaType: string | null;
   /** "Artist, Title, date", for the video's accessible name. */
-  caption: string;
+  caption: ArtworkCaption;
   /** The work's still, for the poster frame and the proportions. */
   poster: CatalogueImage | null;
 }>) {
   const locale = useBrowserLocale();
+  const caption = formatWorkCaption(sourceCaption, locale);
 
   const frame = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);

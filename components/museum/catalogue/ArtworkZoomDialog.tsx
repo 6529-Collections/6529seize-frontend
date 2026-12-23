@@ -1,4 +1,5 @@
 "use client";
+import { formatWorkCaption, type ArtworkCaption } from "./workCaption";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   ArrowsPointingInIcon,
@@ -85,14 +86,14 @@ function distance(
  */
 export function ArtworkZoomDialog({
   image,
-  caption,
+  caption: sourceCaption,
   copyright = null,
   previewUrl,
   previewWidth,
   onClose,
 }: Readonly<{
   image: CatalogueImage;
-  caption: string;
+  caption: ArtworkCaption;
   /** The work's copyright line, in smaller type under the caption. */
   copyright?: string | null;
   previewUrl: string;
@@ -100,6 +101,7 @@ export function ArtworkZoomDialog({
   onClose: () => void;
 }>) {
   const locale = useBrowserLocale();
+  const caption = formatWorkCaption(sourceCaption, locale);
 
   const dialog = useRef<HTMLDialogElement>(null);
   const stage = useRef<HTMLDivElement>(null);

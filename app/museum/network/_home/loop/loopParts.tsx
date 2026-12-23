@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRef, type CSSProperties, type ReactNode } from "react";
 import { shortenValue } from "@/components/museum/catalogue/explorer";
 import { useVerifiedImage } from "@/components/museum/catalogue/verifiedImage";
-import { formatDecimalString } from "@/i18n/format";
+import { formatDecimalString, formatList } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import { weiToEther } from "../homeModel";
 import styles from "@/styles/MuseumHomeTour.module.css";
@@ -143,13 +143,24 @@ export function LoopImage({
   );
 }
 
+export function StoryTitle({ story }: Readonly<{ story: LoopStory }>) {
+  const locale = useBrowserLocale();
+  return (
+    <>
+      {story.artists.length === 0 ? null : (
+        <>{formatList(locale, story.artists)}, </>
+      )}
+      <i>{story.title}</i>
+    </>
+  );
+}
+
 export function Caption({ story }: Readonly<{ story: LoopStory }>) {
   return (
     <div className="tw-flex tw-flex-col tw-gap-0.5 tw-text-sm tw-leading-6">
       <p className="tw-m-0 tw-text-iron-300">
         <Link href={story.href} className={CAPTION_LINK}>
-          {story.artists === "" ? null : <>{story.artists}, </>}
-          <i>{story.title}</i>
+          <StoryTitle story={story} />
           {story.date === null ? null : <>, {story.date}</>}
         </Link>
       </p>

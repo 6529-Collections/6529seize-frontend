@@ -77,7 +77,7 @@ function chosenLine(
   locale: MessageLocale = DEFAULT_LOCALE
 ): string {
   const { chosen } = story;
-  const date = museumDate(chosen.decision.date);
+  const date = museumDate(chosen.decision.date, locale);
   if (chosen.kind === "program") {
     return t(locale, "museum.catalogue.home.loop.s2.program", {
       program: story.acquisition.label,
