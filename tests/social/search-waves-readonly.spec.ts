@@ -621,7 +621,7 @@ async function getRecentPublicWavePaths(page: Page) {
   return paths;
 }
 
-async function getWaveSearchAction(page: Page, timeout = 5000) {
+async function getWaveActionsTrigger(page: Page) {
   const phone = await page.evaluate(
     (query) => globalThis.matchMedia(query).matches,
     PHONE_WAVES_LAYOUT_QUERY
@@ -630,6 +630,11 @@ async function getWaveSearchAction(page: Page, timeout = 5000) {
     exact: true,
     name: phone ? "More wave actions" : "Search messages in this wave",
   });
+  return { phone, trigger };
+}
+
+async function getWaveSearchAction(page: Page, timeout = 5000) {
+  const { phone, trigger } = await getWaveActionsTrigger(page);
   const hasTrigger = await trigger
     .waitFor({ state: "visible", timeout })
     .then(() => true)
@@ -676,9 +681,11 @@ async function openSearchOnFirstWaveWithSearch(page: Page) {
 test.describe("Search and wave-detail read-only coverage @surface @medium @large @readonly", () => {
   test("discovery keeps Wave order, descriptions, full counts and destinations", async ({
     page,
-  }) => {
+  }, testInfo) => {
+    await installLocalActiveWaveSearchFixture(page);
     const first = {
       ...localFixtureWaveOverview,
+      id: OTHER_SEARCH_WAVE_ID,
       name: "First Wave",
       creator: localFixtureProfile,
       is_dm_wave: false,
@@ -695,8 +702,8 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
     };
     const second = {
       ...first,
-      name: "Second Wave",
-      id: "00000000-0000-4000-8000-000000000530",
+      name: localFixtureWave.name,
+      id: localFixtureWave.id,
       description_drop: { contents: "Another description", media: [] },
     };
     await page.route("**/api/v2/waves?*", async (route) => {
@@ -709,7 +716,7 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
     const waves = page
       .getByRole("tabpanel")
       .getByRole("link")
-      .filter({ hasText: /First Wave|Second Wave/ });
+      .filter({ hasText: /First Wave|Local Search Fixture Wave/ });
     await expect(waves).toHaveCount(2);
     await expect(waves.first()).toHaveAttribute("href", "/waves/" + first.id);
     await expect(waves.last()).toHaveAttribute("href", "/waves/" + second.id);
@@ -734,6 +741,13 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
       await expect(card.getByText("97", { exact: true })).toBeVisible();
     }
     await expectNoHorizontalOverflow(page);
+
+    const discussion = waves.last();
+    if (testInfo.project.use.hasTouch) await discussion.tap();
+    else await discussion.click();
+    const { trigger } = await getWaveActionsTrigger(page);
+    await expect(trigger).toBeVisible({ timeout: NAVIGATION_TIMEOUT_MS });
+    await expect(page).toHaveURL(`/waves/${second.id}`);
   });
 
   test("discovery filters preserve URL state and the compact sort sheet restores focus", async ({
@@ -889,6 +903,8 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
       await expect(compactSort).toContainText("REP 60+");
     }
     const before = await tabPositions();
+    expect(before[0]).not.toBeNull();
+    expect(before[1]).not.toBeNull();
     await activate(votes);
     await expect(page).toHaveURL(
       /filter=REP_60&sort=QUALITY&view=active-votes/
