@@ -98,6 +98,7 @@ function MobileWaveCard({
   const cover = wave.picture && (
     <Image
       fill
+      loading={featured ? "eager" : "lazy"}
       sizes={featured ? "100vw" : "68px"}
       src={getScaledImageUri(wave.picture, ImageScale.AUTOx450)}
       alt={t(locale, "waves.explore.card.coverAlt", { waveName: wave.name })}

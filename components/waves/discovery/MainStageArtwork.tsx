@@ -67,6 +67,7 @@ function WinnerImage({
     <>
       <Image
         src={src}
+        loading="eager"
         fill
         alt=""
         sizes="100vw"

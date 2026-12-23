@@ -497,6 +497,10 @@ it("keeps all Wave links and full counts in mobile recommendations", () => {
     first.picture
   );
   expect(hero).toHaveTextContent("104,390 drops");
+  expect(hero).toHaveAccessibleName("Open wave Wave One");
+  expect(hero).toHaveAccessibleDescription(
+    /104,390 drops.*Wave REP positive 2,100,001/
+  );
   expect(mockContentDisplay).toHaveBeenCalledWith(
     expect.objectContaining({
       linkify: false,

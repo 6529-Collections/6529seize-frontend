@@ -771,7 +771,7 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
     const compactSort = page.getByRole("button", {
       name: /^Wave discovery sort: /,
     });
-    const checkThreshold = async (label: string) => {
+    const openThreshold = async (label: string) => {
       if (phone) {
         await activate(compactSort);
         await expect(
@@ -780,9 +780,13 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
       }
       const selected = threshold.getByRole("radio", { name: label });
       await expect(selected).toBeChecked();
+      // Wait for initial focus and the slide animation before sending keys.
+      if (phone) await selected.click({ trial: true });
+      return selected;
+    };
+    const checkThreshold = async (label: string) => {
+      await openThreshold(label);
       if (phone) {
-        // Wait for the entering sheet to finish moving before dismissing it.
-        await selected.click({ trial: true });
         await page.keyboard.press("Escape");
         await expect(threshold).not.toBeVisible();
         await expect(compactSort).toBeFocused();
@@ -856,8 +860,8 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
       ).toBeFocused();
     }
     await expect(page).toHaveURL(/filter=SCORE_50&sort=QUALITY/);
-    if (phone) await activate(compactSort);
-    await threshold.getByRole("radio", { name: "Score 50+" }).press("End");
+    const scoreThreshold = await openThreshold("Score 50+");
+    await scoreThreshold.press("End");
     await expect(
       threshold.getByRole("radio", { name: "REP 60+" })
     ).toBeChecked();
