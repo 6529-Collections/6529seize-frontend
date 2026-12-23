@@ -1909,6 +1909,14 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     await expect(input).toHaveCount(0);
     await expect(page.getByText(LONG_ABOUT, { exact: true })).toBeVisible();
     if (isMobile) {
+      const main = page.getByRole("main");
+      const [bio, links, level] = await Promise.all([
+        main.locator("#profile-about").boundingBox(),
+        main.locator("[data-header-details]").boundingBox(),
+        main.locator("[data-profile-level]").boundingBox(),
+      ]);
+      expect(links!.y).toBeGreaterThanOrEqual(bio!.y + bio!.height);
+      expect(level!.y).toBeGreaterThanOrEqual(links!.y + links!.height);
       await page.getByRole("button", { name: "See more", exact: true }).click();
       await expect(
         page.getByRole("button", { name: "See less", exact: true })

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect, expectNoHorizontalOverflow, test } from "../testHelpers";
+import { routeAppKitHostedReads } from "../support/appKitHostedReads";
 import {
   IDENTITY_PAGE_DOCUMENT,
   IDENTITY_PAGE_FIXTURE as fixture,
@@ -1611,6 +1612,7 @@ test.describe("at 320", () => {
       }
       await route.abort("blockedbyclient");
     });
+    await routeAppKitHostedReads(page);
     await routeIdentityPageApi(page, baseURL);
     await routeIdentityPageGateway(page, [], state);
     await hideNextDevOverlay(context);
@@ -1620,6 +1622,55 @@ test.describe("at 320", () => {
     await settle(page);
     return page.getByRole("main").locator("[data-profile-level]");
   }
+
+  test("profile details stay together without a validator link", async ({
+    page,
+    context,
+    baseURL,
+  }, testInfo) => {
+    const level = await visitProfile(page, context, baseURL, "no-validators");
+    const main = page.getByRole("main");
+    const bio = main.locator("#profile-about");
+    const details = main.locator("[data-header-details]");
+    const website = details.locator("a[data-header-website]");
+    const wallets = details.locator("[data-network-links] a");
+    const history = details.locator("summary");
+    await expect(website).toBeVisible();
+    await expect(wallets).toHaveText(/3 wallets/);
+    await expect(history).toBeVisible();
+    await expect(bio).toBeVisible();
+    await expect(main.locator("a[data-header-website]")).toHaveCount(1);
+    await expect(level).toBeVisible();
+    for (const width of [320, 390, 568, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expectNoHorizontalOverflow(page);
+      const [about, row, scale, site, wallet, summary] = await Promise.all(
+        [bio, details, level, website, wallets, history].map((item) =>
+          item.boundingBox()
+        )
+      );
+      expect(row!.y).toBeGreaterThanOrEqual(about!.y + about!.height);
+      if (width < 1024 || testInfo.project.name.startsWith("capacitor")) {
+        expect(scale!.y).toBeGreaterThanOrEqual(row!.y + row!.height);
+      }
+      if (width >= 768) {
+        expect(wallet!.y).toBeCloseTo(summary!.y, 0);
+        expect(summary!.x - wallet!.x - wallet!.width).toBeCloseTo(
+          wallet!.x - site!.x - site!.width,
+          0
+        );
+      }
+      await main
+        .locator("section[aria-labelledby=profile-heading]")
+        .screenshot({
+          path: testInfo.outputPath(`profile-${width}.png`),
+          animations: "disabled",
+        });
+    }
+    await history.click();
+    await expect(main.locator("[data-chain-since]")).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+  });
 
   test("a different REP in the same level hides only the comparison", async ({
     page,
