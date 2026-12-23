@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "Tetapan notifikasi",
   "waves.openDrop": "Buka Drop",
   "waves.openFeatured": "Buka wave pilihan",
+  "waves.openNumberedDrop": "Buka Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "Kad sosial Wave {waveName}",
   "waves.pageMetadata.privateDescription": "Terokai Wave ini.",
   "waves.pageMetadata.publicDescription": "Terokai {waveName}, Wave awam.",

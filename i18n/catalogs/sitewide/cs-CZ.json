@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "Nastavení upozornění",
   "waves.openDrop": "Otevřít Drop",
   "waves.openFeatured": "Otevřít doporučenou Wave",
+  "waves.openNumberedDrop": "Otevřít Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "Sociální karta Wave {waveName}",
   "waves.pageMetadata.privateDescription": "Prozkoumejte tuto Wave.",
   "waves.pageMetadata.publicDescription": "Prozkoumejte {waveName}, veřejnou Wave.",

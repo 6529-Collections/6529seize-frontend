@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "Varselinnstillinger",
   "waves.openDrop": "Åpne Drop",
   "waves.openFeatured": "Åpne fremhevet Wave",
+  "waves.openNumberedDrop": "Åpne Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "Sosialt kort for Wave-en {waveName}",
   "waves.pageMetadata.privateDescription": "Utforsk denne Wave-en.",
   "waves.pageMetadata.publicDescription": "Utforsk {waveName}, en offentlig Wave.",

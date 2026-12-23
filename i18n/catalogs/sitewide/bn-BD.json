@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "বিজ্ঞপ্তি সেটিংস",
   "waves.openDrop": "Drop খুলুন",
   "waves.openFeatured": "ফিচার্ড Wave খুলুন",
+  "waves.openNumberedDrop": "Drop #{number} খুলুন",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave সোশ্যাল কার্ড",
   "waves.pageMetadata.privateDescription": "এই Wave অন্বেষণ করুন।",
   "waves.pageMetadata.publicDescription": "{waveName} অন্বেষণ করুন, একটি পাবলিক Wave।",

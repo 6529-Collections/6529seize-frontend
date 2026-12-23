@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "Configurações de notificação",
   "waves.openDrop": "Abrir postagem",
   "waves.openFeatured": "Abrir Wave em destaque",
+  "waves.openNumberedDrop": "Abrir postagem #{number}",
   "waves.pageMetadata.ogImageAlt": "Cartão social da Wave {waveName}",
   "waves.pageMetadata.privateDescription": "Explorar esta Wave.",
   "waves.pageMetadata.publicDescription": "Explorar {waveName}, uma Wave pública.",

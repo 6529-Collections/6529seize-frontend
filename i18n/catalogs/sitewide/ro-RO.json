@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "Setări de notificare",
   "waves.openDrop": "Deschide Drop",
   "waves.openFeatured": "Deschide Wave-ul recomandat",
+  "waves.openNumberedDrop": "Deschide Dropul #{number}",
   "waves.pageMetadata.ogImageAlt": "Card social pentru Wave-ul {waveName}",
   "waves.pageMetadata.privateDescription": "Explorează acest Wave.",
   "waves.pageMetadata.publicDescription": "Explorează {waveName}, un Wave public.",

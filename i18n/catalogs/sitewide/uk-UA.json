@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "Налаштування сповіщень",
   "waves.openDrop": "Відкрити Drop",
   "waves.openFeatured": "Відкрити рекомендовану Wave",
+  "waves.openNumberedDrop": "Відкрити Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "Соціальна картка Wave {waveName}",
   "waves.pageMetadata.privateDescription": "Огляньте цю Wave.",
   "waves.pageMetadata.publicDescription": "Огляньте {waveName} — публічну Wave.",

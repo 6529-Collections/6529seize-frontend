@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "Bildiriş parametrləri",
   "waves.openDrop": "Drop-u aç",
   "waves.openFeatured": "Seçilmiş Wave-i aç",
+  "waves.openNumberedDrop": "{number} nömrəli Drop-u aç",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave sosial kartı",
   "waves.pageMetadata.privateDescription": "Bu Wave-i kəşf et.",
   "waves.pageMetadata.publicDescription": "{waveName} — ictimai Wave-i kəşf edin.",

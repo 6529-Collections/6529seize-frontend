@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "Ескерту параметрлері",
   "waves.openDrop": "Drop ашу",
   "waves.openFeatured": "Таңдаулы Wave ашу",
+  "waves.openNumberedDrop": "Drop #{number} ашу",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave әлеуметтік картасы",
   "waves.pageMetadata.privateDescription": "Осы Wave-ты қараңыз.",
   "waves.pageMetadata.publicDescription": "{waveName} — жария Wave-ты қараңыз.",

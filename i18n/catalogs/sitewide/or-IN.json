@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "ବିଜ୍ଞପ୍ତି ସେଟିଂସ୍",
   "waves.openDrop": "Drop ଖୋଲନ୍ତୁ",
   "waves.openFeatured": "ଫିଚର୍ଡ Wave ଖୋଲନ୍ତୁ",
+  "waves.openNumberedDrop": "Drop #{number} ଖୋଲନ୍ତୁ",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave ସୋସିଆଲ୍ କାର୍ଡ",
   "waves.pageMetadata.privateDescription": "ଏହି Wave ଅନୁସନ୍ଧାନ କରନ୍ତୁ।",
   "waves.pageMetadata.publicDescription": "{waveName}, ଏକ ସାର୍ବଜନୀନ Wave ଅନୁସନ୍ଧାନ କରନ୍ତୁ।",

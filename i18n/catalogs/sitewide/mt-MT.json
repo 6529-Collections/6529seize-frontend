@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "Settings tan-notifiki",
   "waves.openDrop": "Iftaħ id-Drop",
   "waves.openFeatured": "Iftaħ il-Wave fil-qosor",
+  "waves.openNumberedDrop": "Iftaħ id-Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "Karta soċjali tal-Wave {waveName}",
   "waves.pageMetadata.privateDescription": "Esplora dan il-Wave.",
   "waves.pageMetadata.publicDescription": "Esplora {waveName}, Wave pubbliku.",

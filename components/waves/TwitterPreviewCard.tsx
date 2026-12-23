@@ -14,7 +14,7 @@ import Button from "@/components/utils/button/Button";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 import XIcon from "@/components/user/utils/icons/XIcon";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t, tRich } from "@/i18n/messages";
+import { getMessageLocale, t, tRich } from "@/i18n/messages";
 import type { TweetPreview, TweetPreviewMedia } from "@/lib/twitter";
 import { parseTweetUrl } from "@/lib/twitter/url";
 import { useTwitterPreview } from "@/hooks/useTwitterPreview";
@@ -237,7 +237,8 @@ function AuthorAvatar({
       target="_blank"
       rel="noopener noreferrer nofollow"
       onClick={stopCardEvent}
-      className="tw-flex-shrink-0 tw-text-inherit tw-no-underline"
+      aria-label={authorName}
+      className="tw-flex-shrink-0 tw-rounded-full tw-text-inherit tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
     >
       {profileImageUrl ? (
         <img
@@ -293,17 +294,22 @@ function TweetAuthorBlock({
 }
 
 function TweetHeader({
+  fallbackLanguage,
   authorHref,
   authorName,
   preview,
 }: {
+  readonly fallbackLanguage: string | undefined;
   readonly authorHref: string;
   readonly authorName: string;
   readonly preview: TweetPreview;
 }) {
   return (
     <div className="tw-flex tw-items-center tw-justify-between tw-gap-x-3">
-      <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-3">
+      <div
+        lang={fallbackLanguage}
+        className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-3"
+      >
         <AuthorAvatar
           authorHref={authorHref}
           authorName={authorName}
@@ -671,10 +677,10 @@ export default function TwitterPreviewCard({
 
   const preview =
     state.type === "ready" ? state.preview : fallbackPreview(href, tweetId);
-  const authorName =
-    preview.authorName ??
-    preview.authorHandle ??
-    (state.type === "ready" ? t(locale, "waves.linkPreview.x.post") : " ");
+  const suppliedName = [preview.authorName, preview.authorHandle]
+    .map((name) => name?.trim())
+    .find(Boolean);
+  const authorName = suppliedName ?? t(locale, "waves.linkPreview.x.post");
   const authorHref =
     preview.authorUrl ??
     (preview.authorHandle ? `https://x.com/${preview.authorHandle}` : href);
@@ -724,6 +730,11 @@ export default function TwitterPreviewCard({
         />
 
         <TweetHeader
+          fallbackLanguage={
+            suppliedName
+              ? undefined
+              : getMessageLocale(locale, "waves.linkPreview.x.post")
+          }
           authorHref={authorHref}
           authorName={authorName}
           preview={preview}

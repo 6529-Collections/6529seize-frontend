@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "Pengaturan notifikasi",
   "waves.openDrop": "Buka Drop",
   "waves.openFeatured": "Buka Wave unggulan",
+  "waves.openNumberedDrop": "Buka Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "Kartu sosial wave {waveName}",
   "waves.pageMetadata.privateDescription": "Jelajahi Wave ini.",
   "waves.pageMetadata.publicDescription": "Jelajahi {waveName}, sebuah Wave publik.",

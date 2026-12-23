@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "Izilungiselelo zezaziso",
   "waves.openDrop": "Vula i-Drop",
   "waves.openFeatured": "Vula i-Wave efakiwe",
+  "waves.openNumberedDrop": "Vula i-Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "Ikhadi lomphakathi le-Wave {waveName}",
   "waves.pageMetadata.privateDescription": "Hlola le Wave.",
   "waves.pageMetadata.publicDescription": "Hlola i-{waveName}, i-Wave yomphakathi.",

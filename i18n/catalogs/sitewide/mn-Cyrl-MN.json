@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "Мэдэгдлийн тохиргоо",
   "waves.openDrop": "Drop нээх",
   "waves.openFeatured": "Онцлох Wave нээх",
+  "waves.openNumberedDrop": "{number} дугаартай Drop-ийг нээх",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave-ийн нийгмийн карт",
   "waves.pageMetadata.privateDescription": "Энэ Wave-ийг судлаарай.",
   "waves.pageMetadata.publicDescription": "{waveName} буюу нийтийн Wave-ийг судлаарай.",

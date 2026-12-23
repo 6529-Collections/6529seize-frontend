@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "Ծանուցումների կարգավորումներ",
   "waves.openDrop": "Բացել Drop-ը",
   "waves.openFeatured": "Բացել ընտրված Wave-ը",
+  "waves.openNumberedDrop": "Բացել Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave-ի սոցիալական քարտ",
   "waves.pageMetadata.privateDescription": "Ուսումնասիրեք այս Wave-ը։",
   "waves.pageMetadata.publicDescription": "Ուսումնասիրեք {waveName}-ը՝ հանրային Wave։",

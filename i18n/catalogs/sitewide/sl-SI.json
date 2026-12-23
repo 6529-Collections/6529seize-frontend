@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "Nastavitve obvestil",
   "waves.openDrop": "Odpri Drop",
   "waves.openFeatured": "Odpri izpostavljeni Wave",
+  "waves.openNumberedDrop": "Odpri Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "Družbena kartica za Wave {waveName}",
   "waves.pageMetadata.privateDescription": "Razišči ta Wave.",
   "waves.pageMetadata.publicDescription": "Razišči {waveName}, javni Wave.",

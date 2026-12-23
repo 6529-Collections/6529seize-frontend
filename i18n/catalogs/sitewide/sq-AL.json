@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "Cilësimet e njoftimeve",
   "waves.openDrop": "Hap Drop",
   "waves.openFeatured": "Hap Wave të veçuar",
+  "waves.openNumberedDrop": "Hap Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "Kartela sociale e Wave {waveName}",
   "waves.pageMetadata.privateDescription": "Eksploro këtë Wave.",
   "waves.pageMetadata.publicDescription": "Eksploro {waveName}, një Wave publik.",
