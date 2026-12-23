@@ -5,7 +5,7 @@
 On `/discover`, open the first tab to browse up to 20 Waves in the selected order.
 You can open any card or row to visit that Wave.
 
-- Below 640px, the tab is called `Waves`. The first result has a large cover and
+- Below 640px, the first result has a large cover and
   an `Open wave` action. Each remaining Wave has a thumbnail and a short preview.
 - When The Memes - Main Stage appears first, the card can also show the latest
   winning artwork alongside the Wave emblem. Tap the information icon to see
@@ -13,7 +13,7 @@ You can open any card or row to visit that Wave.
   is unavailable. The description always comes from the Wave.
 - Tap `Scores` beside the heading to show or hide the available metrics on all
   results. Drop counts and Wave REP totals appear in full.
-- From 640px, the tab is called `Worth Checking Out`. The grid uses rounded
+- From 640px, the grid uses rounded
   cards with a dark tint behind the text. Scores appear on each card.
 
 ## Location in the Site
@@ -56,7 +56,7 @@ You can open any card or row to visit that Wave.
 - Artwork retains its color. Desktop hover gently lifts the card and zooms the
   cover; reduced motion disables the animation. The dark tint is sampled once
   per loaded image URL and cached, with an Iron fallback if sampling is unavailable.
-- Below 640px, tap the current sort to pick a sort or score threshold in the
+- Below 640px, tap the sliders button to pick a sort or score threshold in the
   same sheet. On wider screens, the controls share a row. If the row scrolls,
   dark edges and arrows show where to find more controls.
 - Use `/discover` as the larger browse surface when home six-card discovery is

@@ -768,6 +768,14 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
       "/discover?filter=SCORE_50"
     );
     const phone = await usesMobileDiscovery(page);
+    const recommendations = page.getByRole("tab", {
+      name: "Worth Checking Out",
+      exact: true,
+    });
+    const votes = page.getByRole("tab", { name: "Active Votes", exact: true });
+    const tabPositions = async () =>
+      Promise.all([recommendations.boundingBox(), votes.boundingBox()]);
+    await expect(recommendations).toHaveText("Worth Checking Out");
     const compactSort = page.getByRole("button", {
       name: /^Wave discovery sort: /,
     });
@@ -874,19 +882,23 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
     ).toBeInViewport({ ratio: 1 });
     if (phone) {
       await page.keyboard.press("Escape");
+      await expect(
+        page.getByRole("dialog", { name: "Wave discovery sort" })
+      ).not.toBeAttached();
       await expect(compactSort).toBeFocused();
       await expect(compactSort).toContainText("REP 60+");
     }
-    await page.getByRole("tab", { name: "Active Votes", exact: true }).click();
+    const before = await tabPositions();
+    await activate(votes);
     await expect(page).toHaveURL(
       /filter=REP_60&sort=QUALITY&view=active-votes/
     );
-    await page
-      .getByRole("tab", {
-        name: phone ? "Waves Worth Checking Out" : "Worth Checking Out",
-        exact: true,
-      })
-      .click();
+    await expect(votes).toHaveAttribute("aria-selected", "true");
+    await expect(recommendations).toHaveText("Worth Checking Out");
+    expect(await tabPositions()).toEqual(before);
+    await activate(recommendations);
+    await expect(recommendations).toHaveAttribute("aria-selected", "true");
+    expect(await tabPositions()).toEqual(before);
     await checkThreshold("REP 60+");
     await expectNoHorizontalOverflow(page);
 

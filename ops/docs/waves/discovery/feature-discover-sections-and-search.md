@@ -3,8 +3,8 @@
 ## Overview
 
 `/discover` shows `Worth Checking Out` first and `Active Votes` second.
-On screens below 640px, the default recommendations view labels the first tab
-`Waves`. You can browse both tabs without a wallet. Wave visibility rules apply.
+The names and positions of both tabs stay the same when you switch views.
+You can browse both tabs without a wallet. Wave visibility rules apply.
 
 ## Active Votes
 
@@ -50,7 +50,8 @@ bottom sheet. Selecting a choice closes the sheet. Escape, the close button, or
 the backdrop closes it without changing the sort. Wider content areas show the
 six choices inline.
 
-Below 640px, the sort sheet also includes All, Score 50+, Hot 60+, and REP 60+.
+Below 640px, tap the sliders beside the tabs to sort or select All, Score 50+,
+Hot 60+, or REP 60+. A dot marks an active threshold when space is tight.
 Choosing a threshold updates results immediately. Close the sheet to see them.
 On wider screens, the thresholds appear in the sort row. Swipe or scroll the
 row when it does not fit the available width. The

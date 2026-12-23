@@ -227,7 +227,7 @@ export function DiscoverWaveControls({
       {phone ? (
         <button
           type="button"
-          className="tw-flex tw-min-h-11 tw-min-w-0 tw-max-w-full tw-items-center tw-rounded-full tw-border-0 tw-bg-transparent tw-p-0 tw-text-xs tw-font-medium tw-text-iron-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-300"
+          className="tw-flex tw-min-h-11 tw-min-w-11 tw-max-w-full tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-transparent tw-p-0 tw-text-xs tw-font-medium tw-text-iron-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-300"
           aria-label={triggerLabel}
           aria-describedby={
             activeFilter !== "ALL" && filterLabel ? filterId : undefined
@@ -240,19 +240,27 @@ export function DiscoverWaveControls({
             setSortOpen(true);
           }}
         >
-          <span className="tw-flex tw-min-h-8 tw-min-w-0 tw-flex-wrap tw-items-center tw-justify-center tw-gap-x-1.5 tw-rounded-full tw-bg-iron-900 tw-px-3 tw-py-1 max-[350px]:tw-px-2">
+          <span className="tw-relative tw-flex tw-min-h-8 tw-min-w-0 tw-items-center tw-gap-1 tw-rounded-full tw-bg-iron-900 tw-px-2 tw-py-1">
             <AdjustmentsHorizontalIcon
-              className="tw-size-4"
+              className="tw-size-4 tw-shrink-0"
               aria-hidden="true"
             />
-            <span className="tw-min-w-0 tw-break-words">{currentLabel}</span>
+            <span className="tw-hidden tw-truncate @[6.25rem]/discovery-sort:tw-block">
+              {currentLabel}
+            </span>
             {activeFilter !== "ALL" && filterLabel && (
-              <span
-                id={filterId}
-                className="tw-min-w-0 tw-break-words tw-text-primary-300"
-              >
-                {t(locale, filterLabel)}
-              </span>
+              <>
+                <span
+                  aria-hidden="true"
+                  className="tw-absolute tw-right-0 tw-top-0 tw-size-2 tw-rounded-full tw-bg-primary-300 @[11rem]/discovery-sort:tw-hidden"
+                />
+                <span
+                  id={filterId}
+                  className="tw-sr-only tw-shrink-0 tw-text-primary-300 @[11rem]/discovery-sort:tw-not-sr-only"
+                >
+                  {t(locale, filterLabel)}
+                </span>
+              </>
             )}
           </span>
         </button>

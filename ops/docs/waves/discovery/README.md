@@ -18,7 +18,7 @@ surfaces.
 ## Query Coverage
 
 - `/discover` keeps your sort and score threshold in the URL. Below 640px,
-  tap the current sort in `Waves` to see both controls.
+  tap the sliders beside `Worth Checking Out` and `Active Votes` to see both controls.
 - The route requests wave-discovery data with backend filtering; current wave
   and direct-message query behavior stays documented in
   [Waves Index](../README.md).
