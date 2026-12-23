@@ -7,14 +7,18 @@ import {
 } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 import { CLASSIFICATIONS } from "@/entities/IProfile";
 import type { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
+import type { KeyboardEventHandler } from "react";
+
 export default function UserSettingsClassificationItem({
   classification,
   selected,
   onClassification,
+  onKeyDown,
 }: {
   readonly selected: ApiProfileClassification | null;
   readonly classification: ApiProfileClassification;
   readonly onClassification: (classification: ApiProfileClassification) => void;
+  readonly onKeyDown?: KeyboardEventHandler<HTMLButtonElement>;
 }) {
   const isActive = classification === selected;
 
@@ -22,6 +26,8 @@ export default function UserSettingsClassificationItem({
     <li>
       <button
         type="button"
+        aria-current={isActive ? "true" : undefined}
+        onKeyDown={onKeyDown}
         onClick={() => onClassification(classification)}
         className={`tw-flex tw-w-full tw-cursor-pointer tw-select-none tw-items-center tw-justify-between tw-rounded-lg tw-border-0 tw-p-2.5 tw-text-left tw-transition-colors tw-duration-150 focus:tw-outline-none focus-visible:tw-bg-iron-800 focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-primary-400 ${DROPDOWN_OPTION_ACTIVE_CLASSES} ${isActive ? DROPDOWN_SELECTED_OPTION_CLASSES : "tw-bg-transparent tw-text-iron-200"}`}
       >
