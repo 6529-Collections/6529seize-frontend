@@ -85,7 +85,7 @@ describe("CommunityMembersTableRow", () => {
     expect(screen.getByText("2h ago")).toBeInTheDocument();
   });
 
-  it("renders address member with correct href", () => {
+  it("links to address members without dimming their level text", () => {
     const member = {
       ...baseMember,
       detail_view_key: "0xabc",
@@ -100,5 +100,7 @@ describe("CommunityMembersTableRow", () => {
     );
     const link = screen.getByRole("link");
     expect(link).toHaveAttribute("href", "/0xabc");
+    const levelCell = screen.getByTestId("level").closest("td");
+    expect(levelCell).not.toHaveClass("tw-opacity-50");
   });
 });

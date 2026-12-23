@@ -77,11 +77,7 @@ export default function CommunityMembersTableRow({
           </div>
         </div>
       </td>
-      <td
-        className={`${TABLE_CELL_CLASS_NAME} tw-text-center ${
-          isNotProfile ? "tw-opacity-50" : ""
-        }`}
-      >
+      <td className={`${TABLE_CELL_CLASS_NAME} tw-text-center`}>
         <UserCICAndLevel
           level={member.level}
           size={UserCICAndLevelSize.MEDIUM}

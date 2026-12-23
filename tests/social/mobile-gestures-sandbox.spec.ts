@@ -36,6 +36,12 @@ useLocalSandboxMutationGuard(
   "Requires the local mock API."
 );
 
+function profileFeedList(feed: Locator) {
+  return feed
+    .getByRole("list")
+    .filter({ has: feed.page().getByRole("article") });
+}
+
 interface TouchOffset {
   readonly x: number;
   readonly y: number;
@@ -1042,13 +1048,16 @@ for (const platform of ["ios", "android"] as const) {
         exact: false,
       });
       const surface = page.getByTestId("wave-swipe-surface");
-      const grid = page.getByRole("grid");
-      await expect(grid).toBeVisible();
+      const list = profileFeedList(feed);
+      await expect(list).toBeVisible();
       await feed.evaluate((element) => element.scrollTo({ top: 800 }));
       await expect(post).toBeVisible();
+      await expect(
+        list.getByRole("listitem").filter({ has: post })
+      ).toBeVisible();
       await post.tap({ trial: true });
       await expect(post).toBeInViewport();
-      await expect(grid).toHaveCSS("pointer-events", "auto");
+      await expect(list).toHaveCSS("pointer-events", "auto");
       await expect(page).toHaveURL(/\/waves\?view=profile-feed$/);
       await expect
         .poll(() => feed.evaluate((element) => element.scrollTop))
@@ -1075,7 +1084,7 @@ for (const platform of ["ios", "android"] as const) {
         await expect(page.locator("html")).not.toHaveAttribute(
           "data-wave-navigation-transition"
         );
-        await expect(grid).toHaveCSS("pointer-events", "auto");
+        await expect(list).toHaveCSS("pointer-events", "auto");
         const tapTarget =
           method === "wave-link"
             ? page
@@ -1248,7 +1257,8 @@ for (const platform of ["ios", "android"] as const) {
       });
       await waitForRouteReady(page);
       const feed = page.getByTestId("wave-swipe-surface").locator("section");
-      await expect(page.getByRole("grid")).toBeVisible();
+      const list = profileFeedList(feed);
+      await expect(list).toBeVisible();
       await feed.evaluate((element) => element.scrollTo({ top: 1600 }));
       const post = page.getByText("Compact feed post 10.", { exact: true });
       await expect(post).toBeVisible();
@@ -1257,10 +1267,7 @@ for (const platform of ["ios", "android"] as const) {
         await expect(page.locator("html")).not.toHaveAttribute(
           "data-wave-navigation-transition"
         );
-        await expect(page.getByRole("grid")).toHaveCSS(
-          "pointer-events",
-          "auto"
-        );
+        await expect(list).toHaveCSS("pointer-events", "auto");
         await post.tap({ trial: true });
         const readingPosition = await feed.evaluate(
           (element) => element.scrollTop
@@ -1332,7 +1339,7 @@ for (const platform of ["ios", "android"] as const) {
             exact: true,
           }),
         });
-      await expect(page.getByRole("grid")).toBeVisible();
+      await expect(profileFeedList(feed)).toBeVisible();
       await expect(
         page.getByText("Profile feed gesture fixture 1.", { exact: false })
       ).toBeVisible();
