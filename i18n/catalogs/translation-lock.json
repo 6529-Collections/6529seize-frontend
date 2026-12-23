@@ -1,10 +1,10 @@
 {
-  "revision": "a9ebef85e342aba7e75f0a9aef95b3ef5475d8e7",
+  "revision": "50272a5810338cc72ab007ec561b87f1b7d5d894",
   "catalogs": {
-    "header-search": "3527e363937f99a751ca5e7fbe2655aeea63966682507a2b1fd271f968e53325",
-    "artwork-share": "c01184ffa829fa817cd83047521483bcd8a0803cbd33f20a46d11d0abdaa0a7a",
-    "page-share": "e90765e54aa36886e8d553637f948837af47c3b21ac10dc8d4045d23bcf1d21e",
-    "sitewide": "00ba13a24bef69b2dbf06a1b3f399cc6cdf378c05c84af9dabca0d34c56e0b4d"
+    "header-search": "254c6d2afa92c318adaa3c0bf035cc1b446790259509d77e58e3fd5f745aa26d",
+    "artwork-share": "d90a78780c9aff8aa7b683e66c64d9c00a81723990d9ba8ebba7b54088fa4916",
+    "page-share": "2f752e64b1760d42a51c104aee15c5b15545b74f57638c4610dc08223da3fe2c",
+    "sitewide": "38f1d29b83789ae88ef41148c9d36fb5caa9de44341924a1df9c3d6b4f844b58"
   },
   "locales": {
     "en-US": {
@@ -286,6 +286,10 @@
     "zu-ZA": {
       "count": 25208,
       "sha256": "097d8e82bc82238f1c37432be0cd41fba52cd865b0be885061eda1dcaa7c11e3"
+    },
+    "fa-IR": {
+      "count": 25208,
+      "sha256": "ef336ba176ce3d4541f11c7de079c09a785f58cc24e710130645789ccdfa754b"
     }
   }
 }
