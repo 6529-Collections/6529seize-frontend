@@ -454,14 +454,19 @@ describe("the vote, voter by voter", () => {
       "526,707cast 4,195,555",
       "27 August 2026, 15:50",
     ]);
-    // From a tablet's width the cast line keeps its word and figure on one
-    // line, in a TDH column wide enough for an eight-digit cast.
+    // The cast value stays on its own line and can reflow within the
+    // TDH column. At doubled text fixed rem widths left no room for names.
     expect(within(late).getByText("cast 4,195,555")).toHaveClass(
-      "sm:tw-whitespace-nowrap"
+      "tw-block",
+      "tw-whitespace-normal"
     );
-    expect(table.querySelectorAll("col")[2]).toHaveClass(
-      "tw-w-[7.5rem]",
-      "sm:tw-w-[8.5rem]"
+    const columns = table.querySelectorAll("col");
+    expect(columns[1]).toHaveClass("tw-w-[28%]", "sm:tw-w-[20%]");
+    expect(columns[2]).toHaveClass("tw-w-[38%]", "sm:tw-w-[26%]");
+    expect(columns[3]).toHaveClass(
+      "tw-hidden",
+      "sm:tw-table-column",
+      "sm:tw-w-[30%]"
     );
     // 25 votes: nothing folds away.
     expect(section.querySelector("details")).toBeNull();

@@ -17,7 +17,8 @@ const locale = DEFAULT_LOCALE;
 const VOTES_SHOWN = 25;
 
 const NOTE = "tw-m-0 tw-mt-4 tw-text-base tw-leading-7 tw-text-iron-300";
-const CELL = "tw-px-2 tw-py-2 tw-align-top sm:tw-px-3";
+const CELL =
+  "tw-px-[min(0.5rem,1.5vw)] tw-py-2 tw-align-top sm:tw-px-[min(0.75rem,1.5vw)]";
 const NUMBER_CELL = `${CELL} tw-text-right tw-tabular-nums`;
 const HEADING_CELL = "tw-font-semibold tw-text-iron-100";
 /** Under a phone's width the last vote time moves under the voter's name. */
@@ -163,16 +164,16 @@ function VoterLink({ vote }: Readonly<{ vote: CatalogueVote }>) {
 
 /**
  * The columns every vote table shares, so the rows under the disclosure
- * line up with those above it: voter, vote, TDH and, from a tablet's width,
- * the last vote time.
+ * line up with those above it. Reserve a share for the voter at every
+ * text size. Fixed rem widths could consume the entire row at 200%.
  */
 function VoteColumns() {
   return (
     <colgroup>
       <col />
-      <col className="tw-w-24" />
-      <col className="tw-w-[7.5rem] sm:tw-w-[8.5rem]" />
-      <col className="tw-hidden tw-w-48 sm:tw-table-column" />
+      <col className="tw-w-[28%] sm:tw-w-[20%]" />
+      <col className="tw-w-[38%] sm:tw-w-[26%]" />
+      <col className="tw-hidden sm:tw-table-column sm:tw-w-[30%]" />
     </colgroup>
   );
 }
@@ -200,18 +201,14 @@ function VoteRow({
       <td className={NUMBER_CELL}>
         {formatInteger(locale, vote.counted)}
         {cast ? (
-          <span className={`tw-block sm:tw-whitespace-nowrap ${SECOND_LINE}`}>
+          <span className={`tw-block tw-whitespace-normal ${SECOND_LINE}`}>
             {t(locale, "museum.catalogue.decisions.vote.cast", {
               amount: formatInteger(locale, vote.cast),
             })}
           </span>
         ) : null}
       </td>
-      <td
-        className={`${CELL} ${WIDE_CELL} tw-whitespace-nowrap tw-text-iron-300`}
-      >
-        {stamp}
-      </td>
+      <td className={`${CELL} ${WIDE_CELL} tw-text-iron-300`}>{stamp}</td>
     </tr>
   );
 }
@@ -304,7 +301,10 @@ function VoteFacts({
       className={`tw-m-0 tw-flex tw-flex-wrap tw-items-baseline tw-gap-y-1 ${prominent ? "tw-gap-x-8" : "tw-mt-2 tw-gap-x-6"}`}
     >
       {facts.map((fact) => (
-        <div key={fact.label} className="tw-flex tw-items-baseline tw-gap-2">
+        <div
+          key={fact.label}
+          className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-baseline tw-gap-x-2"
+        >
           <dt className="tw-text-sm tw-text-iron-400">{fact.label}</dt>
           <dd
             className={
