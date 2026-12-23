@@ -345,6 +345,10 @@ test.describe("About Pages @smoke @medium @large", () => {
       await expect(note).toBeVisible();
       await expectNoHorizontalOverflow(page);
       await note.click();
+      await expect(page).toHaveURL(/\/about\/tech\/wallet-authentication\/?$/);
+      await expect(
+        main.getByRole("heading", { level: 1, name: "ウォレット認証の更新" })
+      ).toBeVisible();
       await expect(page).toHaveTitle("ウォレット認証の更新");
       await expect(main.getByRole("article")).toHaveAttribute("lang", "ja-JP");
       await expect(
