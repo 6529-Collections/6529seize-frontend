@@ -3,6 +3,7 @@
 import "@/i18n/namespaces/wave-discovery-score";
 import {
   ExploreWaveCompactMetrics,
+  RECENT_DROP_MS,
   getWavePreviewContent,
   useExploreWaveDetails,
 } from "@/components/home/explore-waves/ExploreWaveCard";
@@ -10,6 +11,7 @@ import { getButtonClasses } from "@/components/utils/button/buttonStyles";
 import ContentDisplay from "@/components/waves/drops/ContentDisplay";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { useVisibleInterval } from "@/hooks/usePageVisibility";
 import { t } from "@/i18n/messages";
 import type { SidebarWave } from "@/types/waves.types";
 import {
@@ -21,6 +23,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 import { MainStageArtwork } from "./MainStageArtwork";
+
+const MINUTE_MS = 60_000;
 
 export function MobileDiscoverWaves({
   waves,
@@ -69,12 +73,37 @@ export function MobileDiscoverWaves({
         </button>
         {formula}
       </div>
-      <div className="tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-white/10">
-        {rest.map((wave) => (
-          <MobileWaveCard key={wave.id} wave={wave} scores={scores} />
-        ))}
-      </div>
+      <MobileDiscussionRows waves={rest} scores={scores} />
     </>
+  );
+}
+
+function MobileDiscussionRows({
+  waves,
+  scores,
+}: {
+  readonly waves: readonly SidebarWave[];
+  readonly scores: boolean;
+}) {
+  const [now, setNow] = useState(() => Date.now());
+  const nextTick = waves.reduce((delay, wave) => {
+    if (wave.latestDropTimestamp === null) return delay;
+    const remaining = wave.latestDropTimestamp + RECENT_DROP_MS - now;
+    return remaining > 0 ? Math.min(delay, remaining) : delay;
+  }, MINUTE_MS);
+  useVisibleInterval(() => setNow(Date.now()), waves.length ? nextTick : null);
+
+  return (
+    <div className="tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-white/10">
+      {waves.map((wave) => (
+        <MobileWaveCard
+          key={wave.id}
+          wave={wave}
+          scores={scores}
+          highlightRecentAt={now}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -82,14 +111,16 @@ function MobileWaveCard({
   wave,
   featured = false,
   scores,
+  highlightRecentAt,
 }: {
   readonly wave: SidebarWave;
   readonly featured?: boolean;
   readonly scores: boolean;
+  readonly highlightRecentAt?: number;
 }) {
   const locale = useBrowserLocale();
   const { waveHref, activity, metrics, cardAriaLabel, imageAreaStyle } =
-    useExploreWaveDetails(wave, { fullRep: true });
+    useExploreWaveDetails(wave, { fullRep: true, highlightRecentAt });
   const preview = getWavePreviewContent(wave, true);
   const infoId = useId();
   const activityId = useId();

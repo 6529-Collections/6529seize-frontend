@@ -7,6 +7,8 @@ You can open any card or row to visit that Wave.
 
 - Below 640px, the first result has a large cover and
   an `Open wave` action. Each remaining Wave has a thumbnail and a short preview.
+  In those rows, the time appears in green when the latest drop is less than
+  10 minutes old.
 - When The Memes - Main Stage appears first, the card can also show the latest
   winning artwork alongside the Wave emblem. Tap the information icon to see
   the artwork, title and artist. The original cover stays visible if the artwork

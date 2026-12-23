@@ -459,6 +459,59 @@ describe("ExploreWaveCard", () => {
   });
 });
 
+it("highlights only recent discussion times until the latest drop is ten minutes old", () => {
+  const now = Date.UTC(2026, 11, 23, 12);
+  const minute = 60_000;
+  jest.useFakeTimers({ now });
+  try {
+    const waves = [
+      0,
+      minute * 2,
+      minute * 10 - 1000,
+      minute * 10,
+      -minute,
+      null,
+      0,
+    ].map((age, index) =>
+      createWave({
+        id: `row-${index}`,
+        name: `Row ${index}`,
+        latestDropTimestamp: age === null ? null : now - age,
+        totalDropsCount: 12345,
+      })
+    );
+    const { container } = render(
+      <MobileDiscoverWaves
+        waves={waves}
+        title="Active discussions"
+        formula={null}
+      />
+    );
+    const highlighted = () =>
+      container.querySelectorAll("time.tw-text-emerald-400");
+    expect(highlighted()).toHaveLength(3);
+    const time = screen.getByText("2m ago");
+    expect(time).toHaveClass("tw-text-emerald-400");
+    expect(time).toHaveAttribute(
+      "datetime",
+      new Date(now - 2 * minute).toISOString()
+    );
+    expect(time.parentElement).toHaveTextContent("2m ago · 12,345 drops");
+    expect(time.parentElement).toHaveClass("tw-text-iron-400");
+    expect(screen.getByText("9m ago")).toBeInTheDocument();
+    expect(screen.getByText("now")).toBeInTheDocument();
+    act(() => jest.advanceTimersByTime(1000));
+    expect(screen.queryByText("9m ago")).not.toBeInTheDocument();
+    expect(highlighted()).toHaveLength(2);
+    expect(getTimeAgoShort).toHaveBeenCalledWith(
+      now - 10 * minute + 1000,
+      now + 1000
+    );
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
 it("keeps all Wave links and full counts in mobile recommendations", () => {
   mockContentDisplay.mockClear();
   const first = createWave({
