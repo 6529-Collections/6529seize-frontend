@@ -1825,12 +1825,34 @@ test.describe("Identity editor breakpoint", () => {
       const sheet = page.getByRole("dialog", { name: label, exact: true });
       await expect(sheet.getByRole("button", { name: "Back" })).toBeVisible();
       await expect(about).toBeHidden();
-      await expect(
-        sheet.getByRole("menuitem", { name: choice, exact: true })
-      ).toHaveAttribute("aria-current", "true");
+      const current = sheet.getByRole("menuitem", {
+        name: choice,
+        exact: true,
+      });
+      await expect(current).toHaveAttribute("aria-current", "true");
+      await expect(current).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(trigger).toBeFocused();
+
+      await page.keyboard.press("ArrowDown");
+      const items = sheet.getByRole("menuitem");
+      await expect(items.first()).toBeFocused();
+      await page.keyboard.press("ArrowDown");
+      await expect(items.nth(1)).toBeFocused();
+      const selected = await items.nth(1).innerText();
+      await page.keyboard.press("Enter");
+      await expect(trigger).toBeFocused();
+      await expect(trigger).toHaveText(selected);
+      await page.keyboard.press("ArrowUp");
+      await expect(items.last()).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(trigger).toBeFocused();
+      await page.keyboard.press("Space");
+      await expect(items.first()).toBeFocused();
 
       await page.setViewportSize({ width: 768, height: 980 });
       await expect(trigger).toBeFocused();
+      await expect(trigger).toHaveText(selected);
       await expect(about).toHaveValue("Tablet draft");
     }
   });

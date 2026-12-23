@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
@@ -114,10 +114,23 @@ const readErrorKey = (error: unknown) => {
  */
 export default function ChainIdentityProfile(props: EditorProps) {
   const { identity, wallet } = props;
+  // A refresh can replace the document before the save result arrives.
+  // Only the same wallet on the same identity can finish this editor.
+  const owner = [wallet, identity.principalId].join(":");
+  const activeOwner = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    activeOwner.current = owner;
+    return () => {
+      activeOwner.current = null;
+    };
+  }, [owner]);
   return (
     <ProfileEditor
-      key={[wallet, identity.principalId, identity.profile?.docCid].join(":")}
+      key={[owner, identity.profile?.docCid].join(":")}
       {...props}
+      onSaved={(final) => {
+        if (activeOwner.current === owner) props.onSaved?.(final);
+      }}
     />
   );
 }
@@ -191,8 +204,7 @@ function ProfileEditor({
       setEdits({});
       setPin(false);
       onChanged();
-      // A late save from another wallet must not close the current editor.
-      if (status.current) onSaved?.(final);
+      onSaved?.(final);
     },
     { onMove: onChanged, wallet }
   );

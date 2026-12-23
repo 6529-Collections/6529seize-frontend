@@ -51,13 +51,13 @@ export default function IdentityFormSelect({
     editor === "modal"
       ? CommonDropdownItemsDefaultWrapper
       : CommonDropdownItemsWrapper;
-  const [dropdownOpen, setOpen] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileDropdown, setMobileDropdown] = useState(false);
-  const isMobile = editor === null ? mobileDropdown : page !== null;
+  const standaloneSheet = editor === null && mobileDropdown;
   const showingPage = page?.active?.trigger.id === id;
   const isOpen = page ? showingPage : dropdownOpen;
   // Unlocking after a fee review must not reopen the previous menu.
-  if ((disabled || page) && dropdownOpen) setOpen(false);
+  if ((disabled || page) && dropdownOpen) setDropdownOpen(false);
   // A background read can lock the fieldset. Its portalled menu sits outside it.
   useLayoutEffect(() => {
     if (disabled && showingPage) page.show(null);
@@ -71,10 +71,28 @@ export default function IdentityFormSelect({
     onItemKeyDown,
   } = useDropdownMenuFocus({
     isOpen,
-    isMobile,
-    setOpen,
+    isMobile: standaloneSheet,
+    setOpen(open): void {
+      if (!page) {
+        setDropdownOpen(open);
+        return;
+      }
+      const trigger = buttonRef.current;
+      page.show(open && trigger ? { title: label, trigger } : null);
+    },
     hasItemChildren: false,
   });
+  useLayoutEffect(() => {
+    if (
+      showingPage &&
+      !disabled &&
+      !page.target.contains(document.activeElement)
+    ) {
+      page.target
+        .querySelector<HTMLButtonElement>('[aria-current="true"]')
+        ?.focus();
+    }
+  }, [disabled, page, showingPage]);
   const selected =
     options.find((option) => option.value === value) ?? options[0];
   const choose = (next: string) => {
@@ -90,9 +108,9 @@ export default function IdentityFormSelect({
       totalItems={options.length}
       activeItem={selected?.value ?? value}
       ariaCurrent={option === selected || undefined}
-      isMobile={isMobile}
+      isMobile={standaloneSheet || !!page}
       setSelected={choose}
-      onKeyDown={isMobile ? undefined : onItemKeyDown}
+      onKeyDown={standaloneSheet ? undefined : onItemKeyDown}
     />
   ));
 
@@ -108,15 +126,10 @@ export default function IdentityFormSelect({
         disabled={disabled}
         className={SELECT}
         aria-labelledby={`${id}-label ${id}-value`}
-        aria-haspopup={isMobile && !page ? "dialog" : "menu"}
+        aria-haspopup={standaloneSheet ? "dialog" : "menu"}
         aria-expanded={isOpen}
-        aria-controls={isOpen && (!isMobile || page) ? menuId : undefined}
-        onClick={
-          page
-            ? (event) =>
-                page.show({ title: label, trigger: event.currentTarget })
-            : onTriggerClick
-        }
+        aria-controls={isOpen && !standaloneSheet ? menuId : undefined}
+        onClick={onTriggerClick}
         onKeyDown={onTriggerKeyDown}
       >
         <span id={`${id}-value`} className="tw-block tw-truncate">
@@ -147,7 +160,7 @@ export default function IdentityFormSelect({
           menuId={menuId}
           menuLabelledBy={`${id}-label`}
           filterLabel={label}
-          setOpen={setOpen}
+          setOpen={setDropdownOpen}
           onIsMobile={setMobileDropdown}
         >
           {items}

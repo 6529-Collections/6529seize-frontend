@@ -108,7 +108,7 @@ function IdentityEditorDialog({
       fixedHeight={!!picker}
       noPadding
       scrollableContent={false}
-      focusTitleOnOpen
+      focusTitleOnOpen={!picker}
       keepMounted
       maxWidthClass="md:tw-max-w-2xl"
       zIndexClassName="tw-z-[998]"

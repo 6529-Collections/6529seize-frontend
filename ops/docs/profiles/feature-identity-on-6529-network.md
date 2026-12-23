@@ -155,8 +155,9 @@ Once you review the fee and confirm, a second signature updates the
 network pointer. A permitted browser key can sign these actions.
 Stored copies can remain public if you cancel or replace the document.
 
-On the Identity tab, the editor stays open while you review the fee and
-sign. When a block includes your update, the editor closes and you see
+After you select **Save details** on the Identity tab, the editor stays
+open while you review the fee and sign. When a block includes your
+update, the editor closes and you see
 “Profile updated.” The message tells you if the block still awaits
 confirmation. If saving fails, the editor shows the error and keeps
 your draft.

@@ -604,9 +604,15 @@ const refreshBalance = jest.fn();
 const txId = `0x${"f1".repeat(32)}` as const;
 const owner = { ...identity, wallets: [WALLET], anchor: WALLET };
 
-it.each([true, false])(
-  "reports a save only after fee review, signing and successful inclusion (final: %s)",
-  async (final) => {
+it.each([
+  { final: true, change: "none", notify: true },
+  { final: false, change: "document", notify: true },
+  { final: false, change: "wallet", notify: false },
+  { final: false, change: "identity", notify: false },
+  { final: false, change: "unmount", notify: false },
+])(
+  "reports an included save only to the same owner after fee review and signing ($change)",
+  async ({ final, change, notify }) => {
     const onChanged = jest.fn();
     const onSaved = jest.fn();
     const sign = jest
@@ -622,17 +628,18 @@ it.each([true, false])(
       draft: { txId, fee: { maxFee: "1000000000000" } },
       signer: { keyType: 1, sign },
     });
-    render(
+    const form = (profile: ChainIdentity, wallet: `0x${string}` = WALLET) => (
       <ChainIdentityProfile
         embedded
-        wallet={WALLET}
+        wallet={wallet}
         config={{} as Config}
-        identity={identity}
+        identity={profile}
         sessionKey={null}
         onChanged={onChanged}
         onSaved={onSaved}
       />
     );
+    const view = render(form(identity));
     const about = screen.getByLabelText("About");
     await waitFor(() => expect(about).toBeEnabled());
     fireEvent.change(about, { target: { value: "New bio" } });
@@ -666,11 +673,28 @@ it.each([true, false])(
     expect(sign).toHaveBeenCalledTimes(2);
     expect(submitAndAwait).toHaveBeenCalledTimes(1);
     expect(onSaved).not.toHaveBeenCalled();
+    if (change === "document") {
+      view.rerender(
+        form({
+          ...identity,
+          profile: { docCid: txId, version: 4, updatedHeight: 71 },
+        })
+      );
+      expect(about).not.toBeInTheDocument();
+    } else if (change === "wallet") {
+      view.rerender(
+        form(identity, "0x00000000000000000000000000000000000000bb")
+      );
+    } else if (change === "identity") {
+      view.rerender(form({ ...identity, principalId: txId }));
+    } else if (change === "unmount") {
+      view.unmount();
+    }
     await act(async () =>
       included.resolve({ status: "in_block", final, height: 7 })
     );
-    expect(onSaved).toHaveBeenCalledTimes(1);
-    expect(onSaved).toHaveBeenCalledWith(final);
+    expect(onSaved).toHaveBeenCalledTimes(notify ? 1 : 0);
+    if (notify) expect(onSaved).toHaveBeenCalledWith(final);
     expect(onChanged).toHaveBeenCalledTimes(1);
   }
 );
