@@ -10,6 +10,7 @@ import {
 import {
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
   type KeyboardEvent,
@@ -19,13 +20,17 @@ import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-catalogue";
 import type { CatalogueImage } from "@/lib/museum/catalogue/types";
-import { QUIET_BUTTON } from "./styles";
+import { FOCUS_RING, QUIET_BUTTON, SCROLL_AREA } from "./styles";
 import { useVerifiedImage } from "./verifiedImage";
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 8;
 const STEP = 1.5;
 const PAN_STEP = 48;
+
+// Keep four touch targets and the enlarged percentage in one row at 320px.
+const ICON_BUTTON = `${QUIET_BUTTON} !tw-min-h-[44px] tw-w-[44px] tw-shrink-0 !tw-px-0`;
+const ICON = "tw-size-5 tw-max-h-[28px] tw-max-w-[28px] tw-shrink-0";
 
 interface View {
   readonly scale: number;
@@ -104,6 +109,8 @@ export function ArtworkZoomDialog({
   const caption = formatWorkCaption(sourceCaption, locale);
 
   const dialog = useRef<HTMLDialogElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const captionId = useId();
   const stage = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const [view, setView] = useState<View>(FIT);
@@ -126,6 +133,8 @@ export function ArtworkZoomDialog({
     } else {
       element.setAttribute("open", "");
     }
+    // The caption can also receive focus. Open on the dismissal action.
+    closeButton.current?.focus();
     return () => {
       if (typeof element.close === "function" && element.open) element.close();
     };
@@ -263,34 +272,40 @@ export function ArtworkZoomDialog({
       }}
       className="tailwind-scope tw-fixed tw-inset-0 tw-m-0 tw-flex tw-h-dvh tw-max-h-none tw-w-full tw-max-w-none tw-flex-col tw-border-0 tw-bg-black tw-p-0 tw-text-iron-100 backdrop:tw-bg-black"
     >
-      <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-px-3 tw-py-2 sm:tw-px-4">
-        {/* On a phone the caption takes its own row and wraps, never cut short. */}
-        <div className="tw-w-full tw-min-w-0 sm:tw-w-auto sm:tw-flex-1">
-          <p className="tw-m-0 tw-break-words tw-text-sm tw-leading-5 tw-text-iron-300">
+      <div className="tw-flex tw-shrink-0 tw-flex-wrap tw-items-center tw-justify-between tw-gap-[8px] tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-p-[8px] sm:tw-px-[12px]">
+        {/* A text-relative basis moves controls below a crowded caption.
+            Scroll only the credits, keeping the artwork and controls in view. */}
+        <div
+          role="region"
+          aria-labelledby={captionId}
+          tabIndex={0}
+          className={`tw-[overflow-wrap:anywhere] tw-max-h-[28dvh] tw-min-w-0 tw-flex-[1_1_24rem] tw-overflow-y-auto tw-overscroll-contain ${SCROLL_AREA} ${FOCUS_RING}`}
+        >
+          <p
+            id={captionId}
+            className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-300"
+          >
             {caption}
           </p>
           {copyright === null || copyright === "" ? null : (
-            <p className="tw-m-0 tw-mt-0.5 tw-break-words tw-text-xs tw-leading-5 tw-text-iron-400">
+            <p className="tw-m-0 tw-mt-0.5 tw-text-xs tw-leading-5 tw-text-iron-400">
               {copyright}
             </p>
           )}
         </div>
-        <div className="tw-ml-auto tw-flex tw-items-center tw-gap-2">
+        <div className="tw-ml-auto tw-flex tw-w-full tw-min-w-0 tw-max-w-full tw-items-center tw-gap-[4px] sm:tw-w-auto sm:tw-gap-[8px]">
           <button
             type="button"
             onClick={() => zoomBy(1 / STEP)}
             disabled={view.scale <= MIN_SCALE}
             aria-label={t(locale, "museum.catalogue.shell.viewer.zoomOut")}
-            className={`${QUIET_BUTTON} tw-w-11 tw-px-0`}
+            className={ICON_BUTTON}
           >
-            <MagnifyingGlassMinusIcon
-              aria-hidden="true"
-              className="tw-size-5"
-            />
+            <MagnifyingGlassMinusIcon aria-hidden="true" className={ICON} />
           </button>
           <output
             aria-live="polite"
-            className="tw-min-w-[3.5rem] tw-text-center tw-text-sm tw-tabular-nums tw-text-iron-300"
+            className="tw-[overflow-wrap:anywhere] tw-min-w-0 tw-flex-1 tw-text-center tw-text-sm tw-tabular-nums tw-text-iron-300 sm:tw-min-w-[3.5rem] sm:tw-flex-none"
           >
             {t(locale, "museum.catalogue.shell.viewer.zoomLevel", {
               percent: formatInteger(locale, Math.round(view.scale * 100)),
@@ -301,28 +316,29 @@ export function ArtworkZoomDialog({
             onClick={() => zoomBy(STEP)}
             disabled={view.scale >= MAX_SCALE}
             aria-label={t(locale, "museum.catalogue.shell.viewer.zoomIn")}
-            className={`${QUIET_BUTTON} tw-w-11 tw-px-0`}
+            className={ICON_BUTTON}
           >
-            <MagnifyingGlassPlusIcon aria-hidden="true" className="tw-size-5" />
+            <MagnifyingGlassPlusIcon aria-hidden="true" className={ICON} />
           </button>
           <button
             type="button"
             onClick={() => setView(FIT)}
             disabled={view.scale <= MIN_SCALE}
             aria-label={t(locale, "museum.catalogue.shell.viewer.reset")}
-            className={`${QUIET_BUTTON} tw-w-11 tw-px-0`}
+            className={ICON_BUTTON}
           >
-            <ArrowsPointingInIcon aria-hidden="true" className="tw-size-5" />
+            <ArrowsPointingInIcon aria-hidden="true" className={ICON} />
           </button>
           <button
             type="button"
-            // The dialog opens on its close control, so Escape and Enter both leave.
-            autoFocus
+            ref={closeButton}
             onClick={onClose}
-            className={QUIET_BUTTON}
+            className={`${QUIET_BUTTON} !tw-min-h-[44px] tw-w-[44px] tw-min-w-0 tw-shrink-0 !tw-px-0 sm:tw-w-auto sm:tw-shrink sm:!tw-px-[12px]`}
           >
-            <XMarkIcon aria-hidden="true" className="tw-size-5" />
-            {t(locale, "museum.catalogue.shell.viewer.close")}
+            <XMarkIcon aria-hidden="true" className={ICON} />
+            <span className="sm:tw-[overflow-wrap:anywhere] tw-sr-only sm:tw-not-sr-only sm:tw-min-w-0">
+              {t(locale, "museum.catalogue.shell.viewer.close")}
+            </span>
           </button>
         </div>
       </div>
