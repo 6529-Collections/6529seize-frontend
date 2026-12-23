@@ -237,7 +237,8 @@ function AuthorAvatar({
       target="_blank"
       rel="noopener noreferrer nofollow"
       onClick={stopCardEvent}
-      className="tw-flex-shrink-0 tw-text-inherit tw-no-underline"
+      aria-label={authorName}
+      className="tw-flex-shrink-0 tw-rounded-full tw-text-inherit tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
     >
       {profileImageUrl ? (
         <img
@@ -672,9 +673,9 @@ export default function TwitterPreviewCard({
   const preview =
     state.type === "ready" ? state.preview : fallbackPreview(href, tweetId);
   const authorName =
-    preview.authorName ??
-    preview.authorHandle ??
-    (state.type === "ready" ? t(locale, "waves.linkPreview.x.post") : " ");
+    preview.authorName?.trim() ||
+    preview.authorHandle?.trim() ||
+    t(locale, "waves.linkPreview.x.post");
   const authorHref =
     preview.authorUrl ??
     (preview.authorHandle ? `https://x.com/${preview.authorHandle}` : href);

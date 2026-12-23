@@ -1,5 +1,17 @@
 import { render, screen } from "@testing-library/react";
-import { MessageMarkdown } from "@/components/markdown/MessageMarkdown";
+import {
+  MarkdownParagraph,
+  MessageMarkdown,
+} from "@/components/markdown/MessageMarkdown";
+
+it("gives a standalone link a full line target without breaking inline text", () => {
+  const link = <a href="/waves">Waves</a>;
+  const { rerender } = render(<MarkdownParagraph>{link}</MarkdownParagraph>);
+  const target = "[&>a:only-child]:tw-min-h-6";
+  expect(screen.getByRole("link").parentElement).toHaveClass(target);
+  rerender(<MarkdownParagraph>Read {link} today.</MarkdownParagraph>);
+  expect(screen.getByRole("link").parentElement).not.toHaveClass(target);
+});
 
 it("enforces private links and images even when public renderers are supplied", () => {
   const anchor = jest.fn(() => <iframe title="embed" />);
