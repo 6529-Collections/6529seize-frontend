@@ -308,6 +308,58 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     }
   });
 
+  test("keeps artist names and reduced-motion artwork links usable at narrow widths", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openMuseumAcceptanceRoute(page, "/museum/network/artists");
+    await page.evaluate(async () => {
+      document.documentElement.style.fontSize = "200%";
+      await document.fonts.ready;
+    });
+    const names = page.locator('main a[href^="/museum/network/artists/"]');
+    await expect(names.first()).toBeVisible();
+    for (const width of [320, 820]) {
+      await page.setViewportSize({ width, height: 844 });
+      const clipped = await names.evaluateAll((links) =>
+        links
+          .filter((link) => link.scrollWidth > link.clientWidth + 1)
+          .map((link) => link.textContent)
+      );
+      expect(clipped).toEqual([]);
+    }
+    await page.setViewportSize(MOBILE_VIEWPORT);
+    await openMuseumAcceptanceRoute(page, "/museum/network/acquisitions");
+    const artwork = page.locator(
+      `main a[href="${MUSEUM_SUBJECTS.century.path}"]`
+    );
+    const play = page.getByRole("button", { name: /^Play .*CENTURY #31/u });
+    await expect(play).toBeVisible();
+    await expect(artwork).toBeVisible();
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const size of ["100%", "200%"]) {
+        await page.evaluate(async (fontSize) => {
+          document.documentElement.style.fontSize = fontSize;
+          await document.fonts.ready;
+        }, size);
+        await play.scrollIntoViewIfNeeded();
+        const linkBox = await artwork.boundingBox();
+        const controlBox = await play.boundingBox();
+        if (!linkBox || !controlBox)
+          throw new Error("Missing thumbnail bounds");
+        expect(controlBox.y - linkBox.y).toBeGreaterThanOrEqual(24);
+        expect(controlBox.width).toBeGreaterThanOrEqual(24);
+        expect(controlBox.height).toBeGreaterThanOrEqual(24);
+        await artwork.click({
+          trial: true,
+          position: { x: linkBox.width / 2, y: 12 },
+        });
+        await play.click({ trial: true });
+      }
+    }
+  });
+
   test("reaches every kind of page within two clicks of the home page", async ({
     page,
   }) => {
