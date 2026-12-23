@@ -2,7 +2,7 @@
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
-import { t, tRich } from "@/i18n/messages";
+import { getMessageLocale, t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/network-browse";
 import type { ReactNode } from "react";
 
@@ -11,6 +11,7 @@ const copy = {
   source: "networkBrowse.techReport.source",
   contents: "networkBrowse.techReport.contents",
   view: "networkBrowse.techReport.view",
+  prsCovered: "about.tech.index.prsCovered",
   total: "about.tech.report.total",
   repos: "about.tech.report.repos",
   daily: "about.tech.report.daily",
@@ -19,7 +20,11 @@ const copy = {
 
 export function ReportLabel({ name }: Readonly<{ name: keyof typeof copy }>) {
   const locale = useBrowserLocale();
-  return <span lang={locale}>{t(locale, copy[name])}</span>;
+  return (
+    <span lang={getMessageLocale(locale, copy[name])}>
+      {t(locale, copy[name])}
+    </span>
+  );
 }
 export function ReportCount({
   value,

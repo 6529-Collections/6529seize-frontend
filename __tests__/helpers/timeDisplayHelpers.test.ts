@@ -1,6 +1,7 @@
 import {
   getTimeAgo,
   getTimeAgoShort,
+  getTimeAgoShortParts,
   getTimeUntil,
 } from "@/helpers/timeDisplayHelpers";
 
@@ -27,6 +28,15 @@ describe("timeDisplayHelpers", () => {
       getTimeAgoShort(now - 5 * 60_000, now, false, { locale: "ja-JP" })
     ).toBe("5 分");
     expect(getTimeAgo(now, "de-DE")).toBe("jetzt");
+  });
+
+  it.each<[number, string, string]>([
+    [0, "now", "Just now"],
+    [60_000, "duration", "1m"],
+    [3_600_000, "duration", "1h"],
+    [86_400_000, "calendar", "Yesterday"],
+  ])("identifies the short label for %i ms elapsed", (age, kind, text) => {
+    expect(getTimeAgoShortParts(now - age, now)).toEqual({ kind, text });
   });
 
   it("preserves short relative-time output", () => {

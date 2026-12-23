@@ -8,10 +8,10 @@ fallback dictionaries.
 
 | Record                                                              | Current source evidence                                                                                                       |
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| [About contents/navigation](about-contents-navigation.md)           | The About route, contents dropdown, Tech reports, and wallet-auth page still resolve with `DEFAULT_LOCALE`                    |
+| [About contents/navigation](about-contents-navigation.md)           | Source reports and some static metadata remain in English                                                                   |
 | [About The Memes](about-memes.md)                                   | `AboutMemes` still resolves `about.memes.*` through `DEFAULT_LOCALE`                                                          |
 | [About Cookie Policy](about-cookie-policy.md) | Table labels, the RUM rows and the RUM sampling and consent paragraph use `about.cookiePolicy.*` messages with `en-US` fallback; the rest of the page is hard-coded English |
-| [About minting](about-minting.md)                                   | `AboutMinting` still uses `DEFAULT_LOCALE`, with canonical body copy remaining in source-locale English                       |
+| [About minting](about-minting.md)                                   | The guide follows the selected language. Verify narrow layouts and purchase restrictions when updating it.                  |
 | [Artist artwork alerts](artist-artwork-alerts.md) | Profile menu states, feedback, notification rows and filter copy fall back to `en-US` outside the source locale |
 | [Content moderation](content-moderation.md)                         | Moderation actions, tombstones, preferences, queue, and composer feedback currently fall back to the reviewed `en-US` messages |
 | [Public contract review](public-contract-review.md)                 | The shell, feedback composer, ledger, and immutable editorial snapshots currently use the source-locale fallback              |

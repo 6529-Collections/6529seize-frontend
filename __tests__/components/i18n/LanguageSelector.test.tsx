@@ -144,6 +144,7 @@ it("offers automatic and every supported language with its own name and script",
       (item) => item.getAttribute("data-language-option") === locale
     );
     expect(option).toHaveAttribute("lang", locale);
+    expect(option?.querySelector("bdi")).toHaveAttribute("dir", "ltr");
     expect(option?.querySelector("svg use")).toHaveAttribute(
       "href",
       `/language-flags.svg#${locale}`

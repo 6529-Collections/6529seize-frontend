@@ -2,13 +2,14 @@
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
-import { useTimeAgoShort } from "@/hooks/useDisplayTimeZone";
+import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import ContentDisplay from "@/components/waves/drops/ContentDisplay";
 import {
   buildProcessedContent,
   type ProcessedContent,
 } from "@/components/waves/drops/media-utils";
 import { getRandomColorWithSeed } from "@/helpers/Helpers";
+import { getTimeAgoShortParts } from "@/helpers/timeDisplayHelpers";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
 import { markdownToPlainText } from "@/helpers/waves/waveDescriptionPreview";
@@ -46,7 +47,7 @@ interface ExploreWaveMetric {
 }
 
 const METRIC_CHIP_CLASSES =
-  "tw-inline-flex tw-cursor-help tw-items-center tw-whitespace-nowrap";
+  "tw-inline-flex tw-max-w-full tw-cursor-help tw-flex-wrap tw-items-center [overflow-wrap:anywhere]";
 const METRIC_ICON_CLASSES = "tw-size-3 tw-flex-shrink-0";
 
 const getDropsCountMessageKey = (
@@ -70,6 +71,29 @@ const getDropsCountMessageKey = (
     ? "waves.explore.card.dropsCount.one"
     : "waves.explore.card.dropsCount.other";
 };
+
+function formatWaveActivity(
+  locale: SupportedLocale,
+  wave: SidebarWave,
+  timeZone: string | undefined,
+  now: number | undefined
+): string {
+  const timestamp = wave.latestDropTimestamp;
+  if (timestamp === null) return t(locale, "waves.explore.card.noDropsYet");
+
+  const { text: timeAgo, kind } = getTimeAgoShortParts(timestamp, now, false, {
+    locale,
+    timeZone,
+  });
+  return t(
+    locale,
+    getDropsCountMessageKey(locale, wave.totalDropsCount, kind === "duration"),
+    {
+      count: formatInteger(locale, wave.totalDropsCount),
+      timeAgo,
+    }
+  );
+}
 
 const formatScore = (
   locale: SupportedLocale,
@@ -307,7 +331,7 @@ function getWaveCardClassNames(
     ? "tw-w-1/3 tw-self-stretch md:tw-absolute md:tw-inset-0 md:tw-h-full md:tw-w-full"
     : "tw-h-44 tw-rounded-t-lg sm:tw-h-48 lg:tw-h-44 xl:tw-h-48";
   const contentPaddingClassName = horizontalOnMobile
-    ? "tw-px-4 tw-py-3.5 md:tw-flex-none md:tw-px-[22px] md:tw-pb-5 md:tw-pt-16 md:tw-bg-[image:linear-gradient(to_top,rgb(var(--card-tint,19_19_22))_0%,rgb(var(--card-tint,19_19_22))_calc(100%_-_60px),rgb(var(--card-tint,19_19_22)/0.8)_calc(100%_-_34px),transparent_100%)]"
+    ? "tw-px-[min(1rem,16px)] tw-py-3.5 md:tw-flex-none md:tw-px-[22px] md:tw-pb-5 md:tw-pt-16 md:tw-bg-[image:linear-gradient(to_top,rgb(var(--card-tint,19_19_22))_0%,rgb(var(--card-tint,19_19_22))_calc(100%_-_60px),rgb(var(--card-tint,19_19_22)/0.8)_calc(100%_-_34px),transparent_100%)]"
     : "tw-px-4 tw-pb-4 tw-pt-2";
   return {
     cardInteractionClassName,
@@ -333,7 +357,7 @@ export function useExploreWaveDetails(
   } = {}
 ) {
   const locale = useBrowserLocale();
-  const timeAgoShort = useTimeAgoShort();
+  const { timeZone } = useDisplayTimeZone();
   const waveHref = getWaveRoute({
     waveId: wave.id,
     isDirectMessage: wave.isDirectMessage,
@@ -348,23 +372,7 @@ export function useExploreWaveDetails(
       }
     : undefined;
 
-  const timestamp = wave.latestDropTimestamp;
-  let activity = t(locale, "waves.explore.card.noDropsYet");
-  if (timestamp !== null) {
-    const timeAgo =
-      activityNow === undefined
-        ? timeAgoShort(timestamp)
-        : timeAgoShort(timestamp, activityNow);
-    const includeAgo = /^\d+[hm]$/.test(timeAgo);
-    activity = t(
-      locale,
-      getDropsCountMessageKey(locale, wave.totalDropsCount, includeAgo),
-      {
-        count: formatInteger(locale, wave.totalDropsCount),
-        timeAgo,
-      }
-    );
-  }
+  const activity = formatWaveActivity(locale, wave, timeZone, activityNow);
   const metrics = getExploreWaveMetrics(locale, wave, fullRep);
   const scoreSummaryLabel = getMetricsSummaryLabel(metrics);
   const cardAriaLabel =
@@ -380,7 +388,7 @@ export function useExploreWaveDetails(
   return {
     waveHref,
     imageAreaStyle,
-    hasDrops: timestamp !== null,
+    hasDrops: wave.latestDropTimestamp !== null,
     activity,
     metrics,
     cardAriaLabel,
@@ -470,7 +478,7 @@ export function ExploreWaveCard({
           strokeWidth={1.75}
         />
       )}
-      <span>{activity}</span>
+      <span className="[overflow-wrap:anywhere]">{activity}</span>
     </div>
   );
   return (
@@ -483,7 +491,7 @@ export function ExploreWaveCard({
     >
       {compact && (
         <div
-          className="tw-relative tw-w-20 tw-shrink-0 tw-self-stretch tw-overflow-hidden tw-bg-iron-900 sm:tw-w-24"
+          className="tw-relative tw-w-20 tw-max-w-[96px] tw-shrink-0 tw-self-stretch tw-overflow-hidden tw-bg-iron-900 sm:tw-w-24"
           style={imageAreaStyle}
         >
           {wave.picture && (

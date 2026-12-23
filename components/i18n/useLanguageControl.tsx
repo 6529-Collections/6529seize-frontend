@@ -7,6 +7,7 @@ import {
 } from "@/hooks/useBrowserLocale";
 import { useLanguagePreference } from "@/hooks/useLanguagePreference";
 import type { MessageLocale } from "@/i18n/locales";
+import { textDirection } from "@/i18n/direction";
 import { getMessageLocale, t } from "@/i18n/messages";
 import {
   ArrowPathIcon,
@@ -152,13 +153,14 @@ export function useLanguageControl(
   const triggerProps = {
     "data-language-selector": "",
     lang: labelLanguage,
+    dir: textDirection(labelLanguage),
     "aria-labelledby": `${id}-label ${id}-language ${id}-beta`,
     "aria-describedby":
       hasStatus || preference === null ? description : undefined,
     title,
     className: clsx(
       "tw-group/language tw-rounded-lg tw-border-0 tw-bg-transparent hover:tw-bg-iron-900 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-[-2px] focus-visible:tw-outline-primary-400",
-      "tw-relative tw-flex tw-w-full tw-min-w-0 tw-items-center tw-text-left",
+      "tw-relative tw-flex tw-w-full tw-min-w-0 tw-items-center tw-text-start",
       compact
         ? "tw-h-full tw-min-h-6 tw-justify-center tw-p-0"
         : "tw-min-h-11 tw-gap-2 tw-px-2 tw-py-1"
@@ -180,7 +182,7 @@ export function useLanguageControl(
       </span>
       {compact && hasStatus && (
         <span
-          className="tw-absolute tw-right-0 tw-top-0 tw-rounded-full tw-bg-iron-900"
+          className="tw-absolute tw-end-0 tw-top-0 tw-rounded-full tw-bg-iron-900"
           aria-hidden="true"
         >
           {failed ? (
@@ -200,6 +202,7 @@ export function useLanguageControl(
         <span
           id={`${id}-language`}
           lang={locale}
+          dir={textDirection(locale)}
           className="tw-block tw-break-words tw-text-sm tw-font-semibold tw-text-iron-50"
         >
           {autonyms[locale]}
@@ -234,7 +237,9 @@ export function useLanguageControl(
         )}
         {!opening && load && (
           <>
-            <span lang={load.target}>{autonyms[load.target]}</span>
+            <bdi lang={load.target} dir={textDirection(load.target)}>
+              {autonyms[load.target]}
+            </bdi>
             {" · "}
             <span lang={getMessageLocale(locale, statusKey)}>
               {t(locale, statusKey)}
