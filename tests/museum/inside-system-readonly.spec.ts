@@ -64,6 +64,21 @@ async function expectChartLabelsToFit(plot: Locator) {
     ).length;
   });
   expect(collisions).toBe(0);
+  const splitNumbers = await plot.locator("span:visible").evaluateAll((ticks) =>
+    ticks
+      .filter((tick) => {
+        if (
+          tick.childElementCount ||
+          !/^\d[\d,]*$/u.test(tick.textContent ?? "")
+        )
+          return false;
+        const range = document.createRange();
+        range.selectNodeContents(tick);
+        return range.getClientRects().length > 1;
+      })
+      .map((tick) => tick.textContent)
+  );
+  expect(splitNumbers).toEqual([]);
 }
 
 async function withDiagnostics(page: Page, run: () => Promise<void>) {
@@ -126,6 +141,11 @@ test.describe("Museum series pages @surface @readonly", () => {
         .getByRole("radiogroup", { name: "The hash's thirty-two bytes" })
         .getByRole("radio");
       await expect(bytes).toHaveCount(32);
+      // The server renders the radio buttons before the explorer can
+      // handle keys. It sets the canvas dimensions on the first client paint.
+      await expect(
+        page.locator("main canvas[width], main canvas[height]").first()
+      ).toBeVisible();
       await page.evaluate(async () => {
         document.documentElement.style.fontSize = "200%";
         await document.fonts.ready;
@@ -208,6 +228,29 @@ test.describe("Museum series pages @surface @readonly", () => {
           page,
           `${seriesPath("chromie-squiggle")}/squiggles/6529`
         );
+        const neighbours = page
+          .getByRole("navigation", {
+            name: "Neighbouring Squiggles",
+            exact: true,
+          })
+          .locator('a[rel="prev"], a[rel="next"]');
+        await expect(neighbours).toHaveCount(2);
+        const split = await neighbours.evaluateAll((links) =>
+          links
+            .filter((link) => {
+              const digits = Array.from(link.childNodes).find(
+                (node) =>
+                  node.nodeType === Node.TEXT_NODE &&
+                  node.textContent?.includes("#")
+              );
+              if (!digits) return true;
+              const range = document.createRange();
+              range.selectNodeContents(digits);
+              return range.getClientRects().length !== 1;
+            })
+            .map((link) => link.textContent)
+        );
+        expect(split).toEqual([]);
         const mint = page
           .getByRole("region", { name: "Mint", exact: true })
           .getByRole("definition");

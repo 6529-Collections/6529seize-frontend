@@ -30,11 +30,11 @@ const HEADING =
 const SUBHEADING =
   "tw-m-0 tw-mb-2 tw-break-words tw-text-sm tw-font-medium tw-text-iron-400";
 /**
- * Label and value side by side at every width; from sm up, the Record
- * block's grid, so the two sections' values start at one edge.
+ * Use the Record columns when they fit. At large text sizes, place each
+ * term below its label before the label can crowd out the value.
  */
 const GRID =
-  "tw-m-0 tw-grid tw-grid-cols-[minmax(0,7rem)_minmax(0,1fr)] tw-gap-x-4 tw-gap-y-1 tw-text-sm tw-leading-6 sm:tw-grid-cols-[minmax(7rem,9rem)_minmax(0,1fr)] sm:tw-gap-x-6 sm:tw-gap-y-2";
+  "tw-m-0 tw-grid tw-grid-cols-1 tw-gap-x-6 tw-gap-y-3 tw-text-sm tw-leading-6 @[24rem]/terms:tw-grid-cols-[minmax(7rem,9rem)_minmax(0,1fr)] @[24rem]/terms:tw-gap-y-2";
 
 const AAT_ROWS = new Set<CatalogueStandardsRow["key"]>([
   "objectType",
@@ -79,13 +79,13 @@ function Authorities({
   if (rows.length === 0 && date === null) return null;
   const readable = date === null ? null : readableEdtf(date);
   return (
-    <div className="tw-min-w-0">
+    <div className="tw-min-w-0 tw-@container/terms">
       <h3 className={SUBHEADING}>
         {t(locale, "museum.catalogue.standards.authorities.heading")}
       </h3>
       <dl className={GRID}>
         {rows.map((row) => (
-          <div key={row.key} className="tw-contents">
+          <div key={row.key} className="tw-min-w-0 @[24rem]/terms:tw-contents">
             <dt className="tw-text-iron-400">
               {t(locale, `museum.catalogue.standards.row.${row.key}`)}
             </dt>
@@ -95,7 +95,7 @@ function Authorities({
           </div>
         ))}
         {date === null ? null : (
-          <div className="tw-contents">
+          <div className="tw-min-w-0 @[24rem]/terms:tw-contents">
             <dt className="tw-text-iron-400">
               {t(locale, "museum.catalogue.standards.row.date")}
             </dt>

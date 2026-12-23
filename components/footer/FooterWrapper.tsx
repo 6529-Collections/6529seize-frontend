@@ -23,5 +23,9 @@ export default function FooterWrapper() {
     (path) => pathname === path || pathname?.startsWith(`${path}/`)
   );
 
-  return <Footer homeGallery={pathname === "/"} lightLinks={explained} />;
+  const museum =
+    pathname === "/museum/network" || pathname?.startsWith("/museum/network/");
+  return (
+    <Footer homeGallery={pathname === "/"} lightLinks={explained || museum} />
+  );
 }
