@@ -6,13 +6,14 @@ On `/discover`, open the first tab to browse up to 20 Waves in the selected orde
 You can open any card or row to visit that Wave.
 
 - Below 640px, the first result has a large cover and
-  an `Open wave` action. Each remaining Wave has a thumbnail and a short preview.
+  an `Open wave` action. Each remaining Wave has a thumbnail and a one-line description preview.
   In those rows, the time appears in green when the latest drop is less than
   10 minutes old.
 - When The Memes - Main Stage appears first, the card can also show the latest
   winning artwork alongside the Wave emblem. Tap the information icon to see
-  the artwork, title and artist. The original cover stays visible if the artwork
-  is unavailable. The description always comes from the Wave.
+  the artwork, title and artist. The card reserves space while the artwork
+  loads. If the artwork is unavailable, the card shows the original Wave cover.
+  The description always comes from the Wave.
 - Tap `Scores` beside the heading to show or hide the available metrics on all
   results. Drop counts and Wave REP totals appear in full.
 - From 640px, the grid uses rounded
@@ -50,11 +51,11 @@ You can open any card or row to visit that Wave.
   are scores out of 100. REP shows the signed total when available. Grid cards
   abbreviate that total. If the total is missing, REP shows the score out of 100. Screen-reader labels
   distinguish the raw total from the score.
-- Description text is limited to two lines. Grid cards keep space for the preview
-  when it is absent. Drop count and relative activity time sit beneath the name,
-  with scores below the preview.
-- Loading cards reuse the shared solid iron wave-card skeleton pattern while
-  reserving the Discover card height.
+- The first card and wider grid cards show up to two lines of description.
+  Grid cards keep space for the preview when it is absent. Drop count and
+  relative activity time sit beneath the name, with scores below the preview.
+- Below 640px, loading placeholders match the large first card and the rows
+  below it. On wider screens, the placeholders form a grid.
 - Artwork retains its color. Desktop hover gently lifts the card and zooms the
   cover; reduced motion disables the animation. The dark tint is sampled once
   per loaded image URL and cached, with an Iron fallback if sampling is unavailable.

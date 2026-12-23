@@ -1,6 +1,8 @@
 "use client";
 
 import { getUnderlineTabClasses } from "@/components/common/underlineTabStyles";
+import { DiscoverFallback } from "./DiscoverSkeleton";
+import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { MobileDiscoverWaves } from "./MobileDiscoverWaves";
 import { ActiveWaveVotes } from "./ActiveWaveVotes";
@@ -217,6 +219,11 @@ function normalizeDiscoveryParams(
 }
 
 export function DiscoverWaveExplorer() {
+  // Mount one set of controls once the browser can resolve the viewport.
+  return useHasHydrated() ? <DiscoverViews /> : <DiscoverFallback />;
+}
+
+function DiscoverViews() {
   const locale = useBrowserLocale();
   const router = useRouter();
   const pathname = usePathname();
