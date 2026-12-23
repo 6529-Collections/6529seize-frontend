@@ -10,7 +10,10 @@ import { getWaveCardTint } from "@/components/home/explore-waves/getWaveCardTint
 
 jest.mock("@/components/home/explore-waves/getWaveCardTint");
 jest.mock("@/contexts/SeizeSettingsContext", () => ({
-  useSeizeSettings: () => ({ seizeSettings: { memes_wave_id: "main" } }),
+  useSeizeSettings: () => ({
+    isLoaded: true,
+    seizeSettings: { memes_wave_id: "main" },
+  }),
 }));
 
 jest.mock("next/link", () => ({
