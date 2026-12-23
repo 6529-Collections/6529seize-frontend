@@ -1,10 +1,10 @@
 {
-  "revision": "23dbb3c53a99ac00615735fc07dc1e865d28987f",
+  "revision": "a7101fd19adb5bf303b6c1271d348bf42afb405b",
   "catalogs": {
     "header-search": "3527e363937f99a751ca5e7fbe2655aeea63966682507a2b1fd271f968e53325",
     "artwork-share": "c01184ffa829fa817cd83047521483bcd8a0803cbd33f20a46d11d0abdaa0a7a",
     "page-share": "e90765e54aa36886e8d553637f948837af47c3b21ac10dc8d4045d23bcf1d21e",
-    "sitewide": "0c35a9902749321f53e0386febe7d011d3633a4549c08565839185c3b3f62aa1"
+    "sitewide": "23a1f130d87c4c474c7fa924e348f3e64f24d50e92336a18d0cd27ff8dce6db7"
   },
   "locales": {
     "en-US": {
@@ -25,7 +25,7 @@
     },
     "de-DE": {
       "count": 28925,
-      "sha256": "6ad8b5131483c931cf58c9fc0b48363101b01363622140480082dd36b74b13e2"
+      "sha256": "6e6f7db4690e2d4afd89df6cc68ed4613b7fe93d1912828db72e47cd6c03f3a4"
     },
     "pt-BR": {
       "count": 28925,
