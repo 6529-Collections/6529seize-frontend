@@ -15,6 +15,13 @@ import type { PhaseAirdrop } from "@/generated/models/PhaseAirdrop";
 import { MEMES_MANIFOLD_PROXY_ABI } from "@/abis/abis";
 import { getErrorMessage } from "./drop-forge-launch-claim-page-client.helpers";
 
+type AirdropActionLabel =
+  | "Airdrop Artist"
+  | "Airdrop Team"
+  | "Airdrop Network Museum"
+  | "Airdrop Subscriptions"
+  | "Airdrop to Research";
+
 type Params = Pick<
   UseLaunchClaimWritesParams,
   | "isInitialized"
@@ -53,12 +60,7 @@ export function useLaunchAirdropWrites({
       manualCategory,
     }: {
       entries: Array<Partial<PhaseAirdrop>> | null;
-      actionLabel:
-        | "Airdrop Artist"
-        | "Airdrop Team"
-        | "Airdrop Network Museum"
-        | "Airdrop Subscriptions"
-        | "Airdrop to Research";
+      actionLabel: AirdropActionLabel;
       mintingClaimAction?: string | null;
       manualCategory?: string;
     }) => {
