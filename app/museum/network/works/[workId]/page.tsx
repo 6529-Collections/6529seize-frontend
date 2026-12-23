@@ -218,7 +218,7 @@ function EvidenceNote({
   ));
   return (
     <p className="tw-m-0 tw-mt-3 tw-max-w-3xl tw-break-words tw-text-sm tw-leading-6 tw-text-iron-400">
-      {museumText(messageKey, { basis: note.text })}
+      {museumText(messageKey, { basis: <span lang="en-US">{note.text}</span> })}
       {note.sources.length === 0 ? null : (
         <>
           {" "}
@@ -407,7 +407,9 @@ function rightsFact(work: CatalogueWork): Fact | null {
         ) : null}
         {hasCopyright ? <span>{work.copyright}</span> : null}
         {terms === "" ? null : (
-          <span className="tw-max-w-3xl tw-text-iron-300">{terms}</span>
+          <span lang="en-US" className="tw-max-w-3xl tw-text-iron-300">
+            {terms}
+          </span>
         )}
         {unnamed ? (
           <span className="tw-text-iron-300">
