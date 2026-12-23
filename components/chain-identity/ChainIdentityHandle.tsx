@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useDebounce } from "react-use";
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
@@ -118,7 +118,7 @@ export default function ChainIdentityHandle(props: HandleEditorProps) {
 }
 
 interface HandleEditorProps {
-  readonly closeButton?: ReactNode;
+  readonly embedded?: boolean;
   readonly wallet: Hex;
   readonly config: Config;
   readonly principalId: Hex;
@@ -135,7 +135,7 @@ function HandleEditor({
   currentHandle,
   claim,
   onChanged,
-  closeButton,
+  embedded = false,
 }: HandleEditorProps) {
   const locale = useBrowserLocale();
   const [input, setInput] = useState("");
@@ -206,7 +206,7 @@ function HandleEditor({
     <IdentityFormPanel
       id="chain-identity-handle"
       heading={t(locale, "chainIdentity.handle.heading")}
-      closeButton={closeButton}
+      embedded={embedded}
     >
       <div className={ROW_FIRST}>
         <p className={HELP}>

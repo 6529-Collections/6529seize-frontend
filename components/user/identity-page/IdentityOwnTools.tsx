@@ -1,22 +1,31 @@
 "use client";
 
-import { XMarkIcon } from "@heroicons/react/24/outline";
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import { useConfig } from "wagmi";
+import { useAuth } from "@/components/auth/Auth";
 import ChainIdentityHandle from "@/components/chain-identity/ChainIdentityHandle";
 import ChainIdentityProfile from "@/components/chain-identity/ChainIdentityProfile";
 import { ChainRatingLine } from "@/components/chain-identity/ChainIdentitySummary";
+import {
+  IdentityPickerContext,
+  type IdentityPicker,
+} from "@/components/chain-identity/IdentityFormSelect";
+import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import Button from "@/components/utils/button/Button";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import useIsMdViewportOrUnknown from "@/hooks/useIsMdViewportOrUnknown";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/chain-identity";
 import "@/i18n/namespaces/identity-page";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { identityName } from "./identityName";
 import OwnChainScope from "./OwnChainScope";
 import {
@@ -46,30 +55,81 @@ const SECTIONS = [
   "chain-identity-rating",
 ] as const;
 
-function RetainedForm({
+function IdentityEditorDialog({
+  id,
+  title,
   open,
   children,
 }: {
+  readonly id: string;
+  readonly title: string;
   readonly open: boolean;
   readonly children: ReactNode;
 }) {
+  // Start the form's reads on first open, then keep the draft until tab exit.
   const [opened, setOpened] = useState(open);
   if (open && !opened) setOpened(true);
-  return opened ? <div hidden={!open}>{children}</div> : null;
-}
-
-function CloseButton({ onClose }: { readonly onClose: () => void }) {
-  const close = t(useBrowserLocale(), "identityPage.scale.close");
+  // MobileWrapperDialog's tabletModal centers at Tailwind's md breakpoint.
+  const isSheet = useIsMdViewportOrUnknown() === false;
+  const [target, setTarget] = useState<HTMLDivElement | null>(null);
+  const [picker, setPicker] = useState<IdentityPicker | null>(null);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const pickerView = useMemo(
+    () =>
+      isSheet && target ? { target, active: picker, show: setPicker } : "modal",
+    [isSheet, target, picker]
+  );
+  if (picker && (!open || !isSheet)) setPicker(null);
+  useEffect(() => {
+    if (picker || !open) {
+      trigger.current = picker?.trigger ?? null;
+      return;
+    }
+    // The shared header focuses the new title when views change.
+    if (!trigger.current) return;
+    const frame = globalThis.requestAnimationFrame(() => {
+      trigger.current?.focus({ preventScroll: true });
+      trigger.current = null;
+    });
+    return () => globalThis.cancelAnimationFrame(frame);
+  }, [open, picker]);
+  if (!opened) return null;
+  const back = picker ? () => setPicker(null) : undefined;
   return (
-    <button
-      type="button"
-      onClick={onClose}
-      aria-label={close}
-      title={close}
-      className="-tw-mr-3 tw-inline-flex tw-size-11 tw-shrink-0 tw-cursor-pointer tw-items-center tw-justify-center tw-rounded-lg tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-400 tw-transition-colors tw-duration-150 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 @xl/own:tw-size-9 desktop-hover:hover:tw-text-white motion-reduce:tw-transition-none"
+    <MobileWrapperDialog
+      id={id}
+      title={picker?.title ?? title}
+      isOpen={open}
+      onClose={() => closeOwnSection(id)}
+      onBack={back}
+      onEscape={back}
+      tabletModal
+      tall
+      fixedHeight={!!picker}
+      noPadding
+      scrollableContent={false}
+      focusTitleOnOpen
+      keepMounted
+      maxWidthClass="md:tw-max-w-2xl"
+      zIndexClassName="tw-z-[998]"
+      surfaceClassName="tw-@container/own tw-bg-iron-950"
+      headerClassName="!tw-px-5 tw-pb-2 tw-pt-2 @xl/own:!tw-px-7 md:tw-pt-5"
+      titleClassName="!tw-text-lg !tw-font-semibold"
     >
-      <XMarkIcon className="tw-size-5" aria-hidden="true" />
-    </button>
+      <IdentityPickerContext.Provider value={pickerView}>
+        <div
+          hidden={!!picker}
+          className="tw-min-h-0 tw-scroll-py-3 tw-overflow-y-auto tw-overscroll-contain tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 desktop-hover:hover:tw-scrollbar-thumb-iron-300"
+        >
+          {children}
+        </div>
+        <div
+          ref={setTarget}
+          hidden={!picker}
+          className="tw-min-h-0 tw-overflow-y-auto tw-overscroll-contain"
+        />
+      </IdentityPickerContext.Provider>
+    </MobileWrapperDialog>
   );
 }
 
@@ -90,12 +150,11 @@ export default function IdentityOwnTools({
   readonly profile: ApiIdentity;
 }) {
   const locale = useBrowserLocale();
+  const { setToast } = useAuth();
   const config = useConfig();
   const { wallet, data, identity, readState, retry, connectTo } =
     useOwnChainTools(profile);
   const open = useOwnSections();
-  const detailsButton = useRef<HTMLButtonElement>(null);
-  const handleButton = useRef<HTMLButtonElement>(null);
   const refresh = data.refresh;
   const changed = useCallback(() => {
     void refresh();
@@ -123,36 +182,38 @@ export default function IdentityOwnTools({
   return (
     <OwnChainScope ruleVersion={data.ruleVersion}>
       <div
-        className="tw-mb-4 tw-space-y-4 lg:tw-mb-8"
+        className="tw-mb-6 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-900 tw-pb-5 tw-@container/owner lg:tw-mb-8 lg:tw-border-b-0 lg:tw-pb-0"
         data-own-identity-tools=""
       >
-        <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-6 tw-gap-y-2">
-          <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
-            <Button
-              ref={detailsButton}
-              variant={detailsOpen ? OPEN_VARIANT : "secondary"}
-              size="sm"
-              aria-expanded={detailsOpen}
-              aria-controls={detailsOpen ? DETAILS_SECTION : undefined}
-              onClick={() => toggleOwnSection(DETAILS_SECTION)}
-            >
-              {t(locale, "identityPage.own.editDetails")}
-            </Button>
-            <Button
-              ref={handleButton}
-              variant={handleOpen ? OPEN_VARIANT : "secondary"}
-              size="sm"
-              aria-expanded={handleOpen}
-              aria-controls={handleOpen ? HANDLE_SECTION : undefined}
-              onClick={() => toggleOwnSection(HANDLE_SECTION)}
-            >
-              {t(
-                locale,
-                identity.handle === null
-                  ? "identityPage.own.claimHandle"
-                  : "identityPage.own.changeHandle"
-              )}
-            </Button>
+        <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-6 tw-gap-y-4">
+          <div className="tw-flex tw-min-w-0 tw-flex-[1_1_18rem] tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-2">
+            <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-2 [&>button]:tw-grow [&>button]:tw-px-2 @[18rem]/owner:[&>button]:tw-px-3">
+              <Button
+                aria-haspopup="dialog"
+                variant={detailsOpen ? OPEN_VARIANT : "secondary"}
+                size="sm"
+                aria-expanded={detailsOpen}
+                aria-controls={detailsOpen ? DETAILS_SECTION : undefined}
+                onClick={() => toggleOwnSection(DETAILS_SECTION)}
+              >
+                {t(locale, "identityPage.own.editDetails")}
+              </Button>
+              <Button
+                aria-haspopup="dialog"
+                variant={handleOpen ? OPEN_VARIANT : "secondary"}
+                size="sm"
+                aria-expanded={handleOpen}
+                aria-controls={handleOpen ? HANDLE_SECTION : undefined}
+                onClick={() => toggleOwnSection(HANDLE_SECTION)}
+              >
+                {t(
+                  locale,
+                  identity.handle === null
+                    ? "identityPage.own.claimHandle"
+                    : "identityPage.own.changeHandle"
+                )}
+              </Button>
+            </div>
             <SigningWallet wallet={wallet} />
           </div>
           <ChainRatingLine
@@ -161,16 +222,13 @@ export default function IdentityOwnTools({
             given={data.given.data}
           />
         </div>
-        <RetainedForm open={detailsOpen}>
+        <IdentityEditorDialog
+          id={DETAILS_SECTION}
+          title={t(locale, "chainIdentity.profile.heading")}
+          open={detailsOpen}
+        >
           <ChainIdentityProfile
-            closeButton={
-              <CloseButton
-                onClose={() => {
-                  closeOwnSection(DETAILS_SECTION);
-                  detailsButton.current?.focus({ preventScroll: true });
-                }}
-              />
-            }
+            embedded
             wallet={wallet}
             config={config}
             identity={identity}
@@ -186,18 +244,23 @@ export default function IdentityOwnTools({
                 : undefined
             }
             onChanged={changed}
+            onSaved={(final) => {
+              closeOwnSection(DETAILS_SECTION);
+              setToast({
+                type: "success",
+                title: t(locale, "user.profileHeader.edit.success"),
+                description: final ? undefined : inBlockWords(locale).note,
+              });
+            }}
           />
-        </RetainedForm>
-        <RetainedForm open={handleOpen}>
+        </IdentityEditorDialog>
+        <IdentityEditorDialog
+          id={HANDLE_SECTION}
+          title={t(locale, "chainIdentity.handle.heading")}
+          open={handleOpen}
+        >
           <ChainIdentityHandle
-            closeButton={
-              <CloseButton
-                onClose={() => {
-                  closeOwnSection(HANDLE_SECTION);
-                  handleButton.current?.focus({ preventScroll: true });
-                }}
-              />
-            }
+            embedded
             wallet={wallet}
             config={config}
             principalId={identity.principalId}
@@ -205,7 +268,7 @@ export default function IdentityOwnTools({
             claim={identity.handleClaim ?? null}
             onChanged={changed}
           />
-        </RetainedForm>
+        </IdentityEditorDialog>
       </div>
     </OwnChainScope>
   );

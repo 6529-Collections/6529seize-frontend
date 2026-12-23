@@ -234,7 +234,10 @@ interface RatingProps {
  * REP and NIC left to give: the identity's TDH (its `level.tdh`, the cap the
  * chain checks) less what it has given in each, both from the chain.
  */
-function ratingSummary({ locale, identity, given }: RatingProps) {
+function ratingSummary<T>(
+  { locale, identity, given }: RatingProps,
+  formatLeft: (amounts: { left: string; tdh: string }) => T
+) {
   const raw = identity.level?.tdh;
   const tdh = raw !== undefined && DECIMAL.test(raw) ? BigInt(raw) : null;
   const shown = (value: bigint) => formatInteger(locale, Number(value));
@@ -242,7 +245,7 @@ function ratingSummary({ locale, identity, given }: RatingProps) {
     if (tdh === null || spent === undefined) {
       return t(locale, "chainIdentity.rating.unknown");
     }
-    return t(locale, "chainIdentity.rating.left", {
+    return formatLeft({
       left: shown(tdh > spent ? tdh - spent : 0n),
       tdh: shown(tdh),
     });
@@ -265,7 +268,9 @@ function ratingSummary({ locale, identity, given }: RatingProps) {
 }
 
 export function ChainRatingSummary(props: RatingProps) {
-  const { heading, body, rep, nic } = ratingSummary(props);
+  const { heading, body, rep, nic } = ratingSummary(props, (amounts) =>
+    t(props.locale, "chainIdentity.rating.left", amounts)
+  );
   return (
     <ChainSection id="chain-identity-rating" heading={heading} body={body}>
       <dl className="tw-m-0 tw-grid tw-gap-4 sm:tw-grid-cols-2">
@@ -282,14 +287,14 @@ function RatingItem({
   children,
 }: {
   readonly label: string;
-  readonly value: string;
+  readonly value: ReactNode;
   readonly children?: ReactNode;
 }) {
   return (
-    <div className="tw-contents sm:tw-inline-flex sm:tw-items-center sm:tw-gap-2">
+    <div className="tw-contents">
       <dt className="tw-font-normal tw-text-iron-400">{label}</dt>
-      <dd className="tw-m-0 tw-inline-flex tw-items-center tw-gap-0.5 tw-font-medium tw-text-iron-100">
-        {value}
+      <dd className="tw-m-0 tw-flex tw-min-w-0 tw-items-center tw-tabular-nums tw-text-iron-400">
+        <span>{value}</span>
         {children}
       </dd>
     </div>
@@ -297,17 +302,26 @@ function RatingItem({
 }
 
 export function ChainRatingLine(props: RatingProps) {
-  const { heading, body, rep, nic } = ratingSummary(props);
+  const { heading, body, rep, nic } = ratingSummary(props, ({ left, tdh }) =>
+    tRich(props.locale, "chainIdentity.rating.left", {
+      left: (
+        <span key="left" className="tw-font-medium tw-text-iron-100">
+          {left}
+        </span>
+      ),
+      tdh,
+    })
+  );
   return (
     <section
       id="chain-identity-rating-heading"
       aria-label={heading}
       tabIndex={-1}
-      className="tw-w-full tw-min-w-0 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 sm:tw-w-auto"
+      className="tw-min-w-0 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
     >
       <dl
         id="chain-identity-rating"
-        className="tw-m-0 tw-grid tw-w-full tw-scroll-mt-24 tw-grid-cols-[fit-content(45%)_minmax(0,1fr)] tw-items-center tw-gap-x-2 tw-gap-y-1 tw-text-meta tw-leading-5 [overflow-wrap:anywhere] sm:tw-flex sm:tw-w-auto sm:tw-flex-wrap sm:tw-gap-x-6"
+        className="tw-m-0 tw-grid tw-scroll-mt-24 tw-grid-cols-1 tw-items-center tw-gap-x-1.5 tw-text-xs tw-leading-5 [overflow-wrap:anywhere] @[17.75rem]/owner:tw-grid-cols-[fit-content(45%)_minmax(0,1fr)] @[17.75rem]/owner:tw-gap-y-1 @[20rem]/owner:tw-gap-x-3 lg:tw-text-meta"
       >
         <RatingItem {...rep} />
         <RatingItem {...nic}>

@@ -1629,17 +1629,24 @@ test.describe("at 320", () => {
     baseURL,
   }, testInfo) => {
     const level = await visitProfile(page, context, baseURL, "no-validators");
-    const main = page.getByRole("main");
-    const bio = main.locator("#profile-about");
-    const details = main.locator("[data-header-details]");
-    const website = details.locator("a[data-header-website]");
-    const wallets = details.locator("[data-network-links] a");
-    const history = details.locator("summary");
+    const bio = page.getByRole("main").locator("#profile-about");
+    const details = page.getByRole("main").locator("[data-header-details]");
+    const website = page
+      .getByRole("main")
+      .locator("[data-header-details] a[data-header-website]");
+    const wallets = page
+      .getByRole("main")
+      .locator("[data-header-details] [data-network-links] a");
+    const history = page
+      .getByRole("main")
+      .locator("[data-header-details] summary");
     await expect(website).toBeVisible();
     await expect(wallets).toHaveText(/3 wallets/);
     await expect(history).toBeVisible();
     await expect(bio).toBeVisible();
-    await expect(main.locator("a[data-header-website]")).toHaveCount(1);
+    await expect(
+      page.getByRole("main").locator("a[data-header-website]")
+    ).toHaveCount(1);
     await expect(level).toBeVisible();
     for (const width of [320, 390, 568, 768, 1280]) {
       await page.setViewportSize({ width, height: 900 });
@@ -1660,7 +1667,8 @@ test.describe("at 320", () => {
           0
         );
       }
-      await main
+      await page
+        .getByRole("main")
         .locator("section[aria-labelledby=profile-heading]")
         .screenshot({
           path: testInfo.outputPath(`profile-${width}.png`),
@@ -1668,7 +1676,9 @@ test.describe("at 320", () => {
         });
     }
     await history.click();
-    await expect(main.locator("[data-chain-since]")).toBeVisible();
+    await expect(
+      page.getByRole("main").locator("[data-chain-since]")
+    ).toBeVisible();
     await expectNoHorizontalOverflow(page);
   });
 

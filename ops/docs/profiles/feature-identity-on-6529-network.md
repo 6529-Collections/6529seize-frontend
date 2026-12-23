@@ -102,17 +102,21 @@ profile document and signing in to 6529.io cost nothing.
 
 ### Sharing profile details
 
-On your Identity tab, open **Edit your details** or **Change your handle**.
-Opening one form hides the other. Select **Close** or the highlighted button
-to hide a form. Reopen it to see your draft, local image previews and the
-status of any upload or signature in progress. Switching wallets or
+On your Identity tab, choose **Edit your details**, **Change your handle**
+or **Claim a handle**. The editor opens in a centered dialog on larger
+screens and slides up from the bottom on smaller screens.
+
+Select **Close** or press **Escape** to return to the Identity tab.
+Reopen the editor to see your draft, local image previews and the status
+of any upload or signature in progress. Switching wallets or
 leaving the Identity tab clears both drafts. If you switch wallets before
 confirming a handle change, enter the handle again and review the fee.
 
 In **Edit your details**, choose a **Classification** or select **Not set**
 to clear it. To add a statement, choose a **Statement type**, enter the
-account or link and select **Add to draft**. On narrow screens, both menus
-open at the bottom of the screen.
+account or link and select **Add to draft**. In the centered editor, both
+menus open as dropdowns. In the bottom sheet, each menu replaces the form
+until you choose an option or select **Back** to keep your current choice.
 
 The identity picture has its own preview. For the banner, choose **Gradient**
 and set both colors to see the gradient. Choosing either color removes the
@@ -150,6 +154,12 @@ contact statements. You can also choose to pin it to IPFS when available.
 Once you review the fee and confirm, a second signature updates the
 network pointer. A permitted browser key can sign these actions.
 Stored copies can remain public if you cancel or replace the document.
+
+On the Identity tab, the editor stays open while you review the fee and
+sign. When a block includes your update, the editor closes and you see
+“Profile updated.” The message tells you if the block still awaits
+confirmation. If saving fails, the editor shows the error and keeps
+your draft.
 
 A holder-signed document supplies the About, website, picture and banner in
 the profile header. Imported snapshots only fill gaps in site details. A

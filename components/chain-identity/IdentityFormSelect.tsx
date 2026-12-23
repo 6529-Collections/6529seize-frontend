@@ -1,8 +1,10 @@
 "use client";
 
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
-import { useState } from "react";
+import { createContext, useContext, useLayoutEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import CommonDropdownItem from "@/components/utils/select/dropdown/CommonDropdownItem";
+import CommonDropdownItemsDefaultWrapper from "@/components/utils/select/dropdown/CommonDropdownItemsDefaultWrapper";
 import CommonDropdownItemsWrapper from "@/components/utils/select/dropdown/CommonDropdownItemsWrapper";
 import { useDropdownMenuFocus } from "@/components/utils/select/dropdown/useDropdownMenuFocus";
 import { LABEL, SELECT } from "./IdentityFormPanel";
@@ -11,6 +13,22 @@ interface Option {
   readonly value: string;
   readonly label: string;
 }
+
+export interface IdentityPicker {
+  readonly title: string;
+  readonly trigger: HTMLButtonElement;
+}
+
+// The standalone form uses the shared dropdown's own responsive behavior.
+export const IdentityPickerContext = createContext<
+  | {
+      readonly target: HTMLDivElement;
+      readonly active: IdentityPicker | null;
+      readonly show: (picker: IdentityPicker | null) => void;
+    }
+  | "modal"
+  | null
+>(null);
 
 export default function IdentityFormSelect({
   id,
@@ -27,10 +45,23 @@ export default function IdentityFormSelect({
   readonly onChange: (value: string) => void;
   readonly disabled: boolean;
 }) {
-  const [isOpen, setOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
+  const editor = useContext(IdentityPickerContext);
+  const page = editor === "modal" ? null : editor;
+  const Menu =
+    editor === "modal"
+      ? CommonDropdownItemsDefaultWrapper
+      : CommonDropdownItemsWrapper;
+  const [dropdownOpen, setOpen] = useState(false);
+  const [mobileDropdown, setMobileDropdown] = useState(false);
+  const isMobile = editor === null ? mobileDropdown : page !== null;
+  const showingPage = page?.active?.trigger.id === id;
+  const isOpen = page ? showingPage : dropdownOpen;
   // Unlocking after a fee review must not reopen the previous menu.
-  if (disabled && isOpen) setOpen(false);
+  if ((disabled || page) && dropdownOpen) setOpen(false);
+  // A background read can lock the fieldset. Its portalled menu sits outside it.
+  useLayoutEffect(() => {
+    if (disabled && showingPage) page.show(null);
+  }, [disabled, showingPage, page]);
   const {
     buttonRef,
     menuId,
@@ -48,8 +79,22 @@ export default function IdentityFormSelect({
     options.find((option) => option.value === value) ?? options[0];
   const choose = (next: string) => {
     onChange(next);
-    close();
+    if (page) page.show(null);
+    else close();
   };
+  const items = options.map((option, index) => (
+    <CommonDropdownItem
+      key={option.value}
+      item={{ ...option, key: option.value }}
+      itemIdx={index}
+      totalItems={options.length}
+      activeItem={selected?.value ?? value}
+      ariaCurrent={option === selected || undefined}
+      isMobile={isMobile}
+      setSelected={choose}
+      onKeyDown={isMobile ? undefined : onItemKeyDown}
+    />
+  ));
 
   return (
     <div className="tw-min-w-0">
@@ -63,10 +108,15 @@ export default function IdentityFormSelect({
         disabled={disabled}
         className={SELECT}
         aria-labelledby={`${id}-label ${id}-value`}
-        aria-haspopup={isMobile ? "dialog" : "menu"}
+        aria-haspopup={isMobile && !page ? "dialog" : "menu"}
         aria-expanded={isOpen}
-        aria-controls={isOpen && !isMobile ? menuId : undefined}
-        onClick={onTriggerClick}
+        aria-controls={isOpen && (!isMobile || page) ? menuId : undefined}
+        onClick={
+          page
+            ? (event) =>
+                page.show({ title: label, trigger: event.currentTarget })
+            : onTriggerClick
+        }
         onKeyDown={onTriggerKeyDown}
       >
         <span id={`${id}-value`} className="tw-block tw-truncate">
@@ -77,29 +127,32 @@ export default function IdentityFormSelect({
           className={`tw-absolute tw-right-3.5 tw-top-1/2 tw-size-4 -tw-translate-y-1/2 tw-text-iron-400 tw-transition-transform motion-reduce:tw-transition-none ${isOpen ? "tw-rotate-180" : ""}`}
         />
       </button>
-      <CommonDropdownItemsWrapper
-        isOpen={isOpen}
-        buttonRef={buttonRef}
-        menuId={menuId}
-        menuLabelledBy={`${id}-label`}
-        filterLabel={label}
-        setOpen={setOpen}
-        onIsMobile={setIsMobile}
-      >
-        {options.map((option, index) => (
-          <CommonDropdownItem
-            key={option.value}
-            item={{ ...option, key: option.value }}
-            itemIdx={index}
-            totalItems={options.length}
-            activeItem={selected?.value ?? value}
-            ariaCurrent={option === selected || undefined}
-            isMobile={isMobile}
-            setSelected={choose}
-            onKeyDown={isMobile ? undefined : onItemKeyDown}
-          />
-        ))}
-      </CommonDropdownItemsWrapper>
+      {page ? (
+        isOpen &&
+        createPortal(
+          <ul
+            id={menuId}
+            role="menu"
+            aria-label={label}
+            className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-0.5 tw-px-3 tw-pb-5 tw-pt-2"
+          >
+            {items}
+          </ul>,
+          page.target
+        )
+      ) : (
+        <Menu
+          isOpen={isOpen}
+          buttonRef={buttonRef}
+          menuId={menuId}
+          menuLabelledBy={`${id}-label`}
+          filterLabel={label}
+          setOpen={setOpen}
+          onIsMobile={setMobileDropdown}
+        >
+          {items}
+        </Menu>
+      )}
     </div>
   );
 }
