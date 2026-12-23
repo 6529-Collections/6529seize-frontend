@@ -54,20 +54,41 @@ describe("CollectedStatsSeasonTile", () => {
     (reducedMotion) => {
       const element = tile(buildSeason());
       const container = document.createElement("div");
+      document.body.appendChild(container);
       container.innerHTML = renderToString(element);
       const button = container.querySelector("button");
-      expect(button).not.toBeNull();
+      button?.focus();
+      expect(button).toHaveFocus();
       expect(container.querySelector("animate")).toBeNull();
       const onRecoverableError = jest.fn();
       shouldReduceMotion = reducedMotion;
 
-      render(element, { container, hydrate: true, onRecoverableError });
+      // jsdom has no SVG animation timeline.
+      const beginElement = jest.fn();
+      Object.defineProperty(SVGElement.prototype, "beginElement", {
+        configurable: true,
+        value: beginElement,
+      });
+      try {
+        const { rerender } = render(element, {
+          container,
+          hydrate: true,
+          onRecoverableError,
+        });
 
-      expect(onRecoverableError).not.toHaveBeenCalled();
-      expect(container.querySelector("button")).toBe(button);
-      expect(container.querySelectorAll("animate")).toHaveLength(
-        reducedMotion ? 0 : 1
-      );
+        expect(onRecoverableError).not.toHaveBeenCalled();
+        expect(container.querySelector("button")).toBe(button);
+        expect(button).toHaveFocus();
+        const expectedStarts = reducedMotion ? 0 : 1;
+        expect(container.querySelectorAll("animate")).toHaveLength(
+          expectedStarts
+        );
+        expect(beginElement).toHaveBeenCalledTimes(expectedStarts);
+        rerender(tile(buildSeason()));
+        expect(beginElement).toHaveBeenCalledTimes(expectedStarts);
+      } finally {
+        Reflect.deleteProperty(SVGElement.prototype, "beginElement");
+      }
     }
   );
 
@@ -82,6 +103,7 @@ describe("CollectedStatsSeasonTile", () => {
       "stroke-dashoffset",
       `${CIRCUMFERENCE - season.progressPct * CIRCUMFERENCE}`
     );
+    expect(progressAnimation).toHaveAttribute("begin", "indefinite");
     expect(progressAnimation).toHaveAttribute("from", `${CIRCUMFERENCE}`);
     expect(progressAnimation).toHaveAttribute(
       "to",
