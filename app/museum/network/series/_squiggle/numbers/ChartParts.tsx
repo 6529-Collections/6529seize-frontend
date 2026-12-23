@@ -329,7 +329,7 @@ export function ColumnChart({
             );
           })}
         </div>
-        <div className="tw-grid tw-items-start tw-justify-items-end tw-pr-2">
+        <div className="tw-grid tw-items-start tw-justify-items-end tw-pr-1">
           {ticks.map((tick) => (
             <span
               key={tick}
