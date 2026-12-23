@@ -762,4 +762,92 @@ describe("RegistryExplorer", () => {
     expect(await screen.findByText("Casey Reas")).toBeVisible();
     expect(screen.getByLabelText("Registry address")).not.toBeVisible();
   });
+
+  it("resets subject search when a query-only navigation removes ?subject=", async () => {
+    jest
+      .mocked(readRegistryView)
+      .mockResolvedValue({ status: "ok", view: view() });
+    jest.mocked(readRecordById).mockResolvedValue(summary);
+
+    const { rerender } = render(
+      <RegistryExplorer
+        initial={initialFromSearchParams({
+          chain: "1",
+          registry: MUSEUM,
+          subject: SUBJECT,
+        })}
+      />
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Back to all records" })
+    ).toBeVisible();
+    expect(screen.getByLabelText("Find a record by subject ID")).toHaveValue(
+      SUBJECT
+    );
+
+    rerender(<RegistryExplorer initial={initialFromSearchParams({})} />);
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Back to all records" })
+      ).not.toBeInTheDocument()
+    );
+    expect(screen.getByLabelText("Find a record by subject ID")).toHaveValue(
+      ""
+    );
+  });
+
+  it("keeps the pending link endpoint offer after a subject-only URL rewrite", async () => {
+    const user = userEvent.setup();
+    jest
+      .mocked(readRegistryView)
+      .mockResolvedValue({ status: "ok", view: view() });
+    jest.mocked(readRecordById).mockResolvedValue(summary);
+
+    const { rerender } = render(
+      <RegistryExplorer
+        initial={initialFromSearchParams({
+          chain: "1",
+          registry: MUSEUM,
+          rpc: "https://custom.rpc.example",
+        })}
+      />
+    );
+
+    expect(
+      await screen.findByRole("button", {
+        name: /Read through custom\.rpc\.example instead/i,
+      })
+    ).toBeVisible();
+
+    const input = screen.getByLabelText("Find a record by subject ID");
+    await user.click(input);
+    await user.paste(SUBJECT);
+    await user.click(screen.getByRole("button", { name: "Find" }));
+
+    await waitFor(() =>
+      expect(replace).toHaveBeenLastCalledWith(
+        `/provenance/explore?chain=1&registry=${MUSEUM}&subject=${SUBJECT}`,
+        { scroll: false }
+      )
+    );
+
+    // Simulate Next.js re-rendering from the rewritten URL (which drops ?rpc=).
+    rerender(
+      <RegistryExplorer
+        initial={initialFromSearchParams({
+          chain: "1",
+          registry: MUSEUM,
+          subject: SUBJECT,
+        })}
+      />
+    );
+
+    expect(
+      screen.getByRole("button", {
+        name: /Read through custom\.rpc\.example instead/i,
+      })
+    ).toBeVisible();
+  });
 });

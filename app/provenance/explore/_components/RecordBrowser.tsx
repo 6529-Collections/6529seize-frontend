@@ -443,6 +443,10 @@ function FindRecord({
   const inputRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(initialText);
   const [invalid, setInvalid] = useState(false);
+  useEffect(() => {
+    setText(initialText);
+    setInvalid(false);
+  }, [initialText]);
   return (
     <form
       className="tw-flex tw-flex-col tw-gap-2"
@@ -691,6 +695,27 @@ function RecordPages({
   const [selectedSubject, setSelectedSubject] = useState<Hex | null>(
     initialSubject
   );
+  const lastReportedSubject = useRef<Hex | null>(initialSubject);
+  const reportSubject = useCallback(
+    (next: Hex | null) => {
+      lastReportedSubject.current = next;
+      onSubjectChange?.(next);
+    },
+    [onSubjectChange]
+  );
+  useEffect(() => {
+    if (initialSubject === lastReportedSubject.current) return;
+    lastReportedSubject.current = initialSubject;
+    setSelectedSubject(initialSubject);
+    if (initialSubject === null) {
+      setSearch(null);
+    } else {
+      setSearch((current) => ({
+        subjectId: initialSubject,
+        attempt: (current?.attempt ?? 0) + 1,
+      }));
+    }
+  }, [initialSubject]);
   const { checks, run } = useChecks(view);
   const types = useMemo(
     () => literalIndex(view.registrations),
@@ -721,7 +746,7 @@ function RecordPages({
     <>
       <div className="tw-grid tw-min-w-0 tw-items-start tw-gap-3 lg:tw-grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:tw-gap-8">
         <FindRecord
-          initialText={initialSubject ?? ""}
+          initialText={search?.subjectId ?? ""}
           searching={search !== null}
           finding={search !== null && load.status === "loading"}
           onFind={(subjectId) => {
@@ -730,12 +755,12 @@ function RecordPages({
               attempt: (current?.attempt ?? 0) + 1,
             }));
             setSelectedSubject(subjectId);
-            onSubjectChange?.(subjectId);
+            reportSubject(subjectId);
           }}
           onClear={() => {
             setSearch(null);
             setSelectedSubject(null);
-            onSubjectChange?.(null);
+            reportSubject(null);
           }}
         />
         <div className="tw-flex tw-flex-col tw-gap-2 sm:tw-flex-row sm:tw-items-center lg:tw-flex-col lg:tw-items-start lg:tw-pt-7">
@@ -772,10 +797,10 @@ function RecordPages({
                 if (search !== null) return;
                 if (isOpen) {
                   setSelectedSubject(summary.id);
-                  onSubjectChange?.(summary.id);
+                  reportSubject(summary.id);
                 } else if (selectedSubject === summary.id) {
                   setSelectedSubject(null);
-                  onSubjectChange?.(null);
+                  reportSubject(null);
                 }
               }}
             />
@@ -791,7 +816,7 @@ function RecordPages({
             setPage(Math.min(pages - 1, Math.max(0, next)));
             if (selectedSubject !== null) {
               setSelectedSubject(null);
-              onSubjectChange?.(null);
+              reportSubject(null);
             }
           }}
         />

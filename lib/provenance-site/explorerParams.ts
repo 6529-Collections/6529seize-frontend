@@ -121,7 +121,7 @@ export function explorerQuery(target: ExplorerTarget): string {
     chain: String(target.chainId),
     registry: target.registry,
   });
-  if (presetFor(target.chainId) === undefined) {
+  if (presetFor(target.chainId) === undefined && target.rpcUrl) {
     query.set("rpc", target.rpcUrl);
   }
   if (target.subject !== undefined && target.subject !== null) {

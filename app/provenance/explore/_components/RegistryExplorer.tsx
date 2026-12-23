@@ -522,6 +522,9 @@ export default function RegistryExplorer({
     initialRequest(initial)
   );
   const [subject, setSubject] = useState<Hex | null>(initial.subject);
+  useEffect(() => {
+    setSubject(initial.subject);
+  }, [initial.subject]);
   const [form, setForm] = useState(() => ({
     fields: fieldsFor(
       initial.chainId,
@@ -530,8 +533,9 @@ export default function RegistryExplorer({
     ),
     version: 0,
   }));
-  const [offerLinkRpc, setOfferLinkRpc] = useState(
-    initial.rpcUrl !== null && initial.linkRpcUrl !== null
+  // Captured on mount so a later subject-only URL rewrite cannot hide the offer.
+  const [offeredLinkRpc, setOfferedLinkRpc] = useState<string | null>(() =>
+    initial.rpcUrl !== null ? initial.linkRpcUrl : null
   );
   // Reveal errors without closing the visitor's form when the next read starts.
   const revealEndpoint = useCallback(() => {
@@ -569,9 +573,13 @@ export default function RegistryExplorer({
 
   const handleSubjectChange = (nextSubject: Hex | null) => {
     setSubject(nextSubject);
-    if (request === null) return;
+    const target = request?.target ?? {
+      chainId: initial.chainId,
+      registry: initial.registry,
+      rpcUrl: initial.rpcUrl ?? initial.linkRpcUrl ?? "",
+    };
     router.replace(
-      `/provenance/explore${explorerQuery({ ...request.target, subject: nextSubject })}`,
+      `/provenance/explore${explorerQuery({ ...target, subject: nextSubject })}`,
       { scroll: false }
     );
   };
@@ -610,12 +618,12 @@ export default function RegistryExplorer({
         </p>
       ) : null}
       {request === null ? <EndpointNeeded initial={initial} /> : null}
-      {offerLinkRpc && initial.linkRpcUrl !== null ? (
+      {offeredLinkRpc !== null ? (
         <LinkEndpointOffer
           chainId={initial.chainId}
-          linkRpcUrl={initial.linkRpcUrl}
+          linkRpcUrl={offeredLinkRpc}
           onUse={(rpcUrl) => {
-            setOfferLinkRpc(false);
+            setOfferedLinkRpc(null);
             openFromOutside({
               chainId: initial.chainId,
               rpcUrl,
