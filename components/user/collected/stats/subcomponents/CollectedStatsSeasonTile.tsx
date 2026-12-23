@@ -1,3 +1,4 @@
+import { useHasHydrated } from "@/hooks/useHasHydrated";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t as translate } from "@/i18n/messages";
@@ -115,6 +116,7 @@ export function CollectedStatsSeasonTile({
   onPreview,
   onSelect,
 }: Readonly<CollectedStatsSeasonTileProps>) {
+  const hasHydrated = useHasHydrated();
   const shouldReduceMotion = useReducedMotion() ?? false;
   const strokeDashoffset =
     PROGRESS_CIRCUMFERENCE - season.progressPct * PROGRESS_CIRCUMFERENCE;
@@ -180,7 +182,7 @@ export function CollectedStatsSeasonTile({
               style={PROGRESS_COLOR_TRANSITION_STYLE}
               className={progressStrokeClass}
             >
-              {progressAnimation && (
+              {hasHydrated && progressAnimation && (
                 <animate
                   attributeName="stroke-dashoffset"
                   from={progressAnimation.from}

@@ -3,6 +3,7 @@ import { CollectedStatsSeasonTile } from "@/components/user/collected/stats/subc
 import type { DisplaySeason } from "@/components/user/collected/stats/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 
 let shouldReduceMotion = false;
 
@@ -30,25 +31,45 @@ const buildSeason = (
   ...overrides,
 });
 
-const renderTile = (
-  season: DisplaySeason,
-  shouldAnimateProgressOnMount = true
-) =>
-  render(
-    <CollectedStatsSeasonTile
-      season={season}
-      isSelected={false}
-      showDetailText={false}
-      hasTouchScreen={false}
-      shouldAnimateProgressOnMount={shouldAnimateProgressOnMount}
-      onPreview={jest.fn()}
-    />
-  );
+const tile = (season: DisplaySeason) => (
+  <CollectedStatsSeasonTile
+    season={season}
+    isSelected={false}
+    showDetailText={false}
+    hasTouchScreen={false}
+    shouldAnimateProgressOnMount
+    onPreview={jest.fn()}
+  />
+);
+
+const renderTile = (season: DisplaySeason) => render(tile(season));
 
 describe("CollectedStatsSeasonTile", () => {
   beforeEach(() => {
     shouldReduceMotion = false;
   });
+
+  it.each([true, false])(
+    "keeps the server tile through hydration with reduced motion set to %s",
+    (reducedMotion) => {
+      const element = tile(buildSeason());
+      const container = document.createElement("div");
+      container.innerHTML = renderToString(element);
+      const button = container.querySelector("button");
+      expect(button).not.toBeNull();
+      expect(container.querySelector("animate")).toBeNull();
+      const onRecoverableError = jest.fn();
+      shouldReduceMotion = reducedMotion;
+
+      render(element, { container, hydrate: true, onRecoverableError });
+
+      expect(onRecoverableError).not.toHaveBeenCalled();
+      expect(container.querySelector("button")).toBe(button);
+      expect(container.querySelectorAll("animate")).toHaveLength(
+        reducedMotion ? 0 : 1
+      );
+    }
+  );
 
   it("renders a declarative entry animation for partial progress arcs", () => {
     const season = buildSeason();
