@@ -251,7 +251,7 @@ function MuseumList({
           {entry.rows.map((row) => (
             <dl
               key={row.key}
-              className="tw-m-0 tw-mt-3 tw-grid tw-grid-cols-[7rem_minmax(0,1fr)] tw-gap-x-3 tw-text-sm tw-leading-6 tw-text-iron-200"
+              className="tw-m-0 tw-mt-3 tw-grid tw-grid-cols-[repeat(auto-fit,minmax(min(100%,max(8rem,45%)),1fr))] tw-gap-x-3 tw-text-sm tw-leading-6 tw-text-iron-200"
             >
               <dt className={LIST_LABEL}>
                 {museumText("museum.squiggle.lore.museums.col.accession")}

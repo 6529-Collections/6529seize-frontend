@@ -306,7 +306,7 @@ export function ColumnChart({
     <div role="img" aria-label={label} className="tw-min-w-0">
       <div
         aria-hidden="true"
-        className="tw-grid tw-grid-cols-[2.75rem_minmax(0,1fr)] tw-text-xs"
+        className="tw-grid tw-grid-cols-[max-content_minmax(0,1fr)] tw-text-xs"
       >
         <div />
         <div className="tw-flex tw-min-h-7 tw-flex-wrap tw-items-end tw-gap-x-2 tw-pb-1.5 tw-@container/markers">
@@ -332,11 +332,11 @@ export function ColumnChart({
             );
           })}
         </div>
-        <div className="tw-relative">
+        <div className="tw-grid tw-items-start tw-justify-items-end tw-pr-1">
           {ticks.map((tick) => (
             <span
               key={tick}
-              className="tw-absolute tw-right-2 -tw-translate-y-1/2 tw-tabular-nums tw-leading-none tw-text-iron-400"
+              className="tw-relative tw-col-start-1 tw-row-start-1 -tw-translate-y-1/2 tw-whitespace-nowrap tw-tabular-nums tw-leading-none tw-text-iron-400"
               style={{ top: percent(1 - tick / top) }}
             >
               {figure(tick, locale)}

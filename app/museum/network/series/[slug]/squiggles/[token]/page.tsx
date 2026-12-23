@@ -285,13 +285,13 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
         <MuseumLabel
           as="nav"
           labelName="neighbours"
-          className="tw-flex tw-gap-2"
+          className="tw-flex tw-flex-wrap tw-gap-2"
         >
           {previous === null ? null : (
             <Link
               href={squiggleRoutes.token(previous)}
               rel="prev"
-              className={`tw-inline-flex tw-min-h-11 tw-items-center tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-px-3 tw-text-sm tw-text-iron-100 tw-no-underline hover:tw-border-iron-400 ${FOCUS_RING}`}
+              className={`tw-inline-flex tw-min-h-11 tw-shrink-0 tw-items-center tw-whitespace-nowrap tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-px-3 tw-text-sm tw-text-iron-100 tw-no-underline hover:tw-border-iron-400 ${FOCUS_RING}`}
             >
               <span aria-hidden="true">←&nbsp;</span>
               {`#${previous}`}
@@ -301,7 +301,7 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
             <Link
               href={squiggleRoutes.token(next)}
               rel="next"
-              className={`tw-inline-flex tw-min-h-11 tw-items-center tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-px-3 tw-text-sm tw-text-iron-100 tw-no-underline hover:tw-border-iron-400 ${FOCUS_RING}`}
+              className={`tw-inline-flex tw-min-h-11 tw-shrink-0 tw-items-center tw-whitespace-nowrap tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-px-3 tw-text-sm tw-text-iron-100 tw-no-underline hover:tw-border-iron-400 ${FOCUS_RING}`}
             >
               {`#${next}`}
               <span aria-hidden="true">&nbsp;→</span>

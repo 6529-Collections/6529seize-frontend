@@ -279,7 +279,7 @@ export function ArtworkZoomDialog({
           role="region"
           aria-labelledby={captionId}
           tabIndex={0}
-          className={`tw-[overflow-wrap:anywhere] tw-max-h-[28dvh] tw-min-w-0 tw-flex-[1_1_24rem] tw-overflow-y-auto tw-overscroll-contain ${SCROLL_AREA} ${FOCUS_RING}`}
+          className={`tw-max-h-[28dvh] tw-min-w-0 tw-flex-[1_1_24rem] tw-overflow-y-auto tw-overscroll-contain [overflow-wrap:anywhere] ${SCROLL_AREA} ${FOCUS_RING}`}
         >
           <p
             id={captionId}
@@ -305,7 +305,7 @@ export function ArtworkZoomDialog({
           </button>
           <output
             aria-live="polite"
-            className="tw-[overflow-wrap:anywhere] tw-min-w-0 tw-flex-1 tw-text-center tw-text-sm tw-tabular-nums tw-text-iron-300 sm:tw-min-w-[3.5rem] sm:tw-flex-none"
+            className="tw-min-w-0 tw-flex-1 tw-text-center tw-text-sm tw-tabular-nums tw-text-iron-300 [overflow-wrap:anywhere] sm:tw-min-w-[3.5rem] sm:tw-flex-none"
           >
             {t(locale, "museum.catalogue.shell.viewer.zoomLevel", {
               percent: formatInteger(locale, Math.round(view.scale * 100)),
@@ -336,7 +336,7 @@ export function ArtworkZoomDialog({
             className={`${QUIET_BUTTON} !tw-min-h-[44px] tw-w-[44px] tw-min-w-0 tw-shrink-0 !tw-px-0 sm:tw-w-auto sm:tw-shrink sm:!tw-px-[12px]`}
           >
             <XMarkIcon aria-hidden="true" className={ICON} />
-            <span className="sm:tw-[overflow-wrap:anywhere] tw-sr-only sm:tw-not-sr-only sm:tw-min-w-0">
+            <span className="tw-sr-only sm:tw-not-sr-only sm:tw-min-w-0 sm:[overflow-wrap:anywhere]">
               {t(locale, "museum.catalogue.shell.viewer.close")}
             </span>
           </button>

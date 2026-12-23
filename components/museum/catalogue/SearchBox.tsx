@@ -29,23 +29,12 @@ export function SearchBox({
   const locale = useBrowserLocale();
 
   const large = size === "large";
-  // At larger text sizes the translated submit label can leave room for
-  // only two or three letters. Keep the page query on its own line then.
-  const layout = large
-    ? "tw-w-full tw-max-w-2xl tw-flex-col tw-gap-2 @[18rem]/museum-search:tw-flex-row @[18rem]/museum-search:tw-gap-0"
-    : "tw-w-full sm:tw-w-72";
-  const field = large
-    ? "tw-text-base @[18rem]/museum-search:tw-rounded-r-none @[18rem]/museum-search:tw-border-r-0"
-    : "tw-rounded-r-none tw-border-r-0 tw-text-sm";
-  const submit = large
-    ? "tw-justify-center @[18rem]/museum-search:tw-rounded-l-none"
-    : "tw-rounded-l-none";
   return (
     <form
       role={landmark ? "search" : undefined}
       action={museumRoutes.search}
       method="get"
-      className={`tw-flex tw-min-w-0 tw-items-stretch ${layout}`}
+      className={`tw-flex tw-min-w-0 tw-flex-wrap tw-items-stretch tw-gap-1.5 ${large ? "tw-w-full tw-max-w-2xl" : "tw-w-full sm:tw-w-72"}`}
     >
       <label htmlFor={id} className="tw-sr-only">
         {t(locale, "museum.catalogue.shell.search.label")}
@@ -60,13 +49,16 @@ export function SearchBox({
         defaultValue={defaultValue}
         autoComplete="off"
         enterKeyHint="search"
-        className={`tw-min-h-11 tw-min-w-0 tw-flex-1 tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-px-3 tw-text-iron-50 placeholder:tw-text-iron-500 focus:tw-border-iron-400 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 ${field}`}
+        className={`tw-min-h-11 tw-min-w-0 tw-flex-[1_1_9rem] tw-rounded-md tw-border tw-border-solid tw-border-iron-500 tw-bg-iron-950 tw-px-3 tw-text-iron-50 placeholder:tw-text-iron-500 focus:tw-border-iron-400 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 ${large ? "tw-text-base" : "tw-text-sm"}`}
       />
       <button
         type="submit"
-        className={`tw-inline-flex tw-min-h-11 tw-shrink-0 tw-items-center tw-gap-1.5 tw-rounded-md tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-text-sm tw-font-medium tw-text-iron-100 hover:tw-border-iron-400 hover:tw-text-white ${submit} ${FOCUS_RING}`}
+        className={`tw-inline-flex tw-min-h-11 tw-max-w-full tw-items-center tw-justify-center tw-gap-1.5 tw-rounded-md tw-border tw-border-solid tw-border-iron-500 tw-bg-iron-900 tw-px-3 tw-text-sm tw-font-medium tw-text-iron-100 hover:tw-border-iron-400 hover:tw-text-white ${FOCUS_RING}`}
       >
-        <MagnifyingGlassIcon aria-hidden="true" className="tw-size-4" />
+        <MagnifyingGlassIcon
+          aria-hidden="true"
+          className="tw-size-4 tw-shrink-0"
+        />
         {t(locale, "museum.catalogue.shell.search.submit")}
       </button>
     </form>

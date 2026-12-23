@@ -21,18 +21,23 @@ import { ReadingSection } from "../_reading/ReadingParts";
 const VOTES_SHOWN = 25;
 
 const NOTE = "tw-m-0 tw-mt-4 tw-text-base tw-leading-7 tw-text-iron-300";
-const CELL = "tw-px-2 tw-py-2 tw-align-top sm:tw-px-3";
-const NUMBER_CELL = `${CELL} tw-text-right tw-tabular-nums`;
+const CELL =
+  "tw-min-w-0 tw-max-w-full tw-py-0.5 tw-align-top @[19rem]/votes:tw-px-[min(0.5rem,1.5vw)] @[19rem]/votes:tw-py-2 @[32rem]/votes:tw-px-[min(0.75rem,1.5vw)]";
+const NUMBER_CELL = `${CELL} tw-ml-auto tw-text-right tw-tabular-nums`;
 const HEADING_CELL = "tw-font-semibold tw-text-iron-100";
-/** Under a phone's width the last vote time moves under the voter's name. */
-const WIDE_CELL = "tw-hidden sm:tw-table-cell";
+/** On narrow tables the last vote time moves under the voter's name. */
+const WIDE_CELL = "tw-hidden @[32rem]/votes:tw-table-cell";
 /**
  * The site gives elements an empty ::before and ::after. Inside a table they
  * become anonymous cells, which a fixed layout widens into empty columns, so
  * the table, its sections and its rows turn them off.
  */
 const NO_PSEUDO = "before:tw-content-none after:tw-content-none";
-const NARROW_LINE = "tw-block sm:tw-hidden";
+// Below 19rem the name takes the first line. The vote and its amount
+// can then share a line or use the whole width for a long number.
+const ROW = `${NO_PSEUDO} tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-1 tw-py-2 @[19rem]/votes:tw-table-row @[19rem]/votes:tw-py-0`;
+const VOTER_CELL = `${CELL} tw-w-full @[19rem]/votes:tw-w-auto`;
+const NARROW_LINE = "tw-block @[32rem]/votes:tw-hidden";
 const SECOND_LINE = "tw-text-xs tw-font-normal tw-leading-5 tw-text-iron-400";
 
 /** An ISO time as a UTC instant; null when it is not one. */
@@ -157,16 +162,16 @@ function VoterLink({ vote }: Readonly<{ vote: CatalogueVote }>) {
 
 /**
  * The columns every vote table shares, so the rows under the disclosure
- * line up with those above it: voter, vote, TDH and, from a tablet's width,
- * the last vote time.
+ * line up with those above it. Reserve a share for the voter at every
+ * text size. Fixed rem widths could consume the entire row at 200%.
  */
 function VoteColumns() {
   return (
-    <colgroup>
+    <colgroup className="tw-hidden @[19rem]/votes:tw-table-column-group">
       <col />
-      <col className="tw-w-24" />
-      <col className="tw-w-[7.5rem] sm:tw-w-[8.5rem]" />
-      <col className="tw-hidden tw-w-48 sm:tw-table-column" />
+      <col className="tw-w-[28%] @[32rem]/votes:tw-w-[20%]" />
+      <col className="tw-w-[38%] @[32rem]/votes:tw-w-[26%]" />
+      <col className="tw-hidden @[32rem]/votes:tw-table-column @[32rem]/votes:tw-w-[30%]" />
     </colgroup>
   );
 }
@@ -182,9 +187,9 @@ function VoteRow({
   const cast = !votingOpen && vote.cast !== vote.counted;
   return (
     <tr
-      className={`${NO_PSEUDO} tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800`}
+      className={`${ROW} tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800`}
     >
-      <th scope="row" className={`${CELL} tw-font-normal`}>
+      <th scope="row" className={`${VOTER_CELL} tw-font-normal`}>
         <VoterLink vote={vote} />
         {stamp === null ? null : (
           <span className={`${NARROW_LINE} ${SECOND_LINE}`}>{stamp}</span>
@@ -194,25 +199,20 @@ function VoteRow({
       <td className={NUMBER_CELL}>
         {museumInteger(vote.counted)}
         {cast ? (
-          <span className={`tw-block sm:tw-whitespace-nowrap ${SECOND_LINE}`}>
+          <span className={`tw-block tw-whitespace-normal ${SECOND_LINE}`}>
             {museumText("museum.catalogue.decisions.vote.cast", {
               amount: museumInteger(vote.cast),
             })}
           </span>
         ) : null}
       </td>
-      <td
-        className={`${CELL} ${WIDE_CELL} tw-whitespace-nowrap tw-text-iron-300`}
-      >
-        {stamp}
-      </td>
+      <td className={`${CELL} ${WIDE_CELL} tw-text-iron-300`}>{stamp}</td>
     </tr>
   );
 }
 
 /**
- * A table of votes. Fixed columns fit a phone's width with no sideways
- * scroll. The table under the disclosure keeps its header for assistive
+ * Vote rows stack when fixed columns would split the TDH figures. The table under the disclosure keeps its header for assistive
  * technology only, so the list reads as one table.
  */
 function VoteTable({
@@ -245,8 +245,8 @@ function VoteTable({
       </caption>
       <VoteColumns />
       <thead className={headed ? NO_PSEUDO : `${NO_PSEUDO} tw-sr-only`}>
-        <tr className={NO_PSEUDO}>
-          <th scope="col" className={`${CELL} ${HEADING_CELL}`}>
+        <tr className={ROW}>
+          <th scope="col" className={`${VOTER_CELL} ${HEADING_CELL}`}>
             {museumText("museum.catalogue.decisions.vote.column.voter")}
             <span className={`${NARROW_LINE} ${SECOND_LINE}`}>{time}</span>
           </th>
@@ -297,7 +297,7 @@ function VoteFacts({
       className={`tw-m-0 tw-flex tw-flex-wrap tw-items-baseline tw-gap-y-1 ${prominent ? "tw-gap-x-8" : "tw-mt-2 tw-gap-x-6"}`}
     >
       {facts.map((fact, index) => (
-        <div key={index} className="tw-flex tw-items-baseline tw-gap-2">
+        <div key={index} className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-baseline tw-gap-x-2">
           <dt className="tw-text-sm tw-text-iron-400">{fact.label}</dt>
           <dd
             className={
@@ -517,7 +517,7 @@ export function VoteSection({ tally }: Readonly<{ tally: CatalogueTally }>) {
       <VoteNote text={withdrawnText(tally)} />
       <VoteNote text={zeroText(tally)} />
       {shown.length === 0 ? null : (
-        <div className="tw-mt-6">
+        <div className="tw-mt-6 tw-@container/votes">
           <VoteTable
             id="vote-table"
             caption={museumText("museum.catalogue.decisions.vote.caption")}
@@ -549,7 +549,7 @@ export function VoteSection({ tally }: Readonly<{ tally: CatalogueTally }>) {
               {museumText("museum.catalogue.decisions.vote.fewer")}
             </span>
           </summary>
-          <div className="tw-mt-4">
+          <div className="tw-mt-4 tw-@container/votes">
             <VoteTable
               id="vote-table-more"
               caption={museumText(

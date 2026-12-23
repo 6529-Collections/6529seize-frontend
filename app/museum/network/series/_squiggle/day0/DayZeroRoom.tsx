@@ -99,7 +99,7 @@ function EntryPicture({
   return (
     <Link
       href={squiggleRoutes.token(token)}
-      className={`tw-group tw-block tw-w-24 tw-shrink-0 tw-no-underline sm:tw-w-32 ${FOCUS_RING}`}
+      className={`tw-group tw-block tw-w-24 tw-max-w-full tw-shrink-0 tw-no-underline sm:tw-w-32 ${FOCUS_RING}`}
     >
       <span className="tw-block tw-overflow-hidden tw-rounded-sm tw-ring-1 tw-ring-iron-800 group-hover:tw-ring-iron-400">
         <SquiggleImage
@@ -138,8 +138,8 @@ function Timeline({
                 event.projectId === 0 ? "tw-bg-primary-300" : "tw-bg-iron-500"
               }`}
             />
-            <div className="tw-flex tw-items-start tw-gap-4 sm:tw-gap-6">
-              <div className="tw-min-w-0 tw-max-w-2xl tw-flex-1">
+            <div className="tw-flex tw-flex-wrap tw-items-start tw-gap-4 sm:tw-gap-6">
+              <div className="tw-min-w-0 tw-max-w-2xl tw-flex-[1_1_13rem]">
                 <p className="tw-m-0 tw-font-mono tw-text-sm tw-tabular-nums tw-text-iron-400">
                   <SquiggleTime unix={event.unix} />
                 </p>

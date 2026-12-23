@@ -515,13 +515,22 @@ describe("the vote, voter by voter", () => {
     ]);
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows).toHaveLength(25);
+    expect(rows[0]).toHaveClass(
+      "tw-flex",
+      "tw-flex-wrap",
+      "@[19rem]/votes:tw-table-row"
+    );
+    expect(table.querySelector("colgroup")).toHaveClass(
+      "tw-hidden",
+      "@[19rem]/votes:tw-table-column-group"
+    );
     const ruskin = within(rows[0]!).getByRole("rowheader");
     expect(
       within(ruskin).getByRole("link", { name: "Ruskin" })
     ).toHaveAttribute("href", "/Ruskin");
     expect(
       within(ruskin).getByText("26 August 2026, 08:11").parentElement
-    ).toHaveClass("sm:tw-hidden");
+    ).toHaveClass("@[32rem]/votes:tw-hidden");
     expect(cells(rows[0]!)).toEqual([
       "For",
       "26,040,927",
@@ -529,7 +538,7 @@ describe("the vote, voter by voter", () => {
     ]);
     expect(within(rows[0]!).getAllByRole("cell").at(-1)).toHaveClass(
       "tw-hidden",
-      "sm:tw-table-cell"
+      "@[32rem]/votes:tw-table-cell"
     );
     // A vote set late counts in part; what was cast shows under the count.
     const late = within(table)
@@ -540,14 +549,19 @@ describe("the vote, voter by voter", () => {
       "526,707cast 4,195,555",
       "27 August 2026, 15:50",
     ]);
-    // From a tablet's width the cast line keeps its word and figure on one
-    // line, in a TDH column wide enough for an eight-digit cast.
+    // The cast value stays on its own line and can reflow within the
+    // TDH column. At doubled text fixed rem widths left no room for names.
     expect(within(late).getByText("cast 4,195,555")).toHaveClass(
-      "sm:tw-whitespace-nowrap"
+      "tw-block",
+      "tw-whitespace-normal"
     );
-    expect(table.querySelectorAll("col")[2]).toHaveClass(
-      "tw-w-[7.5rem]",
-      "sm:tw-w-[8.5rem]"
+    const columns = table.querySelectorAll("col");
+    expect(columns[1]).toHaveClass("tw-w-[28%]", "@[32rem]/votes:tw-w-[20%]");
+    expect(columns[2]).toHaveClass("tw-w-[38%]", "@[32rem]/votes:tw-w-[26%]");
+    expect(columns[3]).toHaveClass(
+      "tw-hidden",
+      "@[32rem]/votes:tw-table-column",
+      "@[32rem]/votes:tw-w-[30%]"
     );
     // 25 votes: nothing folds away.
     expect(section.querySelector("details")).toBeNull();

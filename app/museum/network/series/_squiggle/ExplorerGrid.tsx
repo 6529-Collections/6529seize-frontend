@@ -50,11 +50,11 @@ function SquiggleCard({ row }: Readonly<{ row: SquiggleRow }>) {
           })}
         />
       </div>
-      <span className="tw-mt-2 tw-flex tw-h-5 tw-min-w-0 tw-items-baseline tw-justify-between tw-gap-2 tw-text-sm">
+      <span className="tw-mt-2 tw-flex tw-min-h-5 tw-min-w-0 tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-2 tw-text-sm">
         <span className="tw-font-medium tw-tabular-nums tw-text-iron-100 group-hover:tw-text-white">
           {`#${row.id}`}
         </span>
-        <span className="tw-truncate tw-text-xs tw-text-iron-500">
+        <span className="tw-min-w-0 tw-text-xs tw-text-iron-500">
           {held
             ? t(locale, "museum.squiggle.explorer.inCollection")
             : row.traits.type}

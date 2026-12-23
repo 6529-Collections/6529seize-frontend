@@ -11,33 +11,39 @@ import { useSeizeSettings } from "@/contexts/SeizeSettingsContext";
 import type { SidebarWave } from "@/types/waves.types";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
-import { useState, useId } from "react";
+import { useState, useId, type ReactNode } from "react";
 
-type ArtworkProps = { readonly wave: Pick<SidebarWave, "id" | "picture"> };
+type ArtworkProps = {
+  readonly wave: Pick<SidebarWave, "id" | "picture">;
+  readonly fallback: ReactNode;
+};
 
-export function MainStageArtwork({ wave }: ArtworkProps) {
-  const { seizeSettings } = useSeizeSettings();
-  return wave.id === seizeSettings.memes_wave_id ? (
-    <NextMintArtwork wave={wave} />
-  ) : null;
+export function MainStageArtwork({ wave, fallback }: ArtworkProps) {
+  const { seizeSettings, isLoaded, loadError } = useSeizeSettings();
+  if (!isLoaded && !loadError) return null;
+  if (wave.id !== seizeSettings.memes_wave_id) return fallback;
+  return <NextMintArtwork wave={wave} fallback={fallback} />;
 }
 
-function NextMintArtwork({ wave }: ArtworkProps) {
-  const { nextMint, nextMintTitle, waveId, isError } = useNextMintDrop();
+function NextMintArtwork({ wave, fallback }: ArtworkProps) {
+  const { nextMint, nextMintTitle, waveId, isError, isLoading } =
+    useNextMintDrop();
   const locale = useBrowserLocale();
-  if (isError || !nextMint || wave.id !== waveId) return null;
+  if (isLoading) return null;
+  if (isError || !nextMint || wave.id !== waveId) return fallback;
   const media = nextMint.parts[0]?.media[0];
   const url = media?.mime_type.startsWith("image/")
     ? media.url
     : getDropPreviewImageUrl(nextMint.metadata);
   if (!url || !SCALABLE_IMAGE_PREFIXES.some((prefix) => url.startsWith(prefix)))
-    return null;
+    return fallback;
   const src = getScaledImageUri(url, ImageScale.AUTOx600);
   return (
     <WinnerImage
       key={src}
       src={src}
       cover={wave.picture}
+      fallback={fallback}
       title={
         nextMintTitle?.trim()
           ? nextMintTitle
@@ -51,18 +57,23 @@ function NextMintArtwork({ wave }: ArtworkProps) {
 function WinnerImage({
   src,
   cover,
+  fallback,
   title,
   artist,
 }: {
   readonly src: string;
   readonly cover: string | null;
+  readonly fallback: ReactNode;
   readonly title: string;
   readonly artist: string;
 }) {
   const locale = useBrowserLocale();
   const titleId = useId();
-  const [ready, setReady] = useState(false);
+  const [status, setStatus] = useState<"loading" | "ready" | "failed">(
+    "loading"
+  );
   const [open, setOpen] = useState(false);
+  if (status === "failed") return fallback;
   return (
     <>
       <Image
@@ -71,11 +82,11 @@ function WinnerImage({
         fill
         alt=""
         sizes="100vw"
-        className={`tw-object-cover ${ready ? "tw-opacity-100" : "tw-opacity-0"}`}
-        onLoad={() => setReady(true)}
-        onError={() => setReady(false)}
+        className="tw-object-cover"
+        onLoad={() => setStatus("ready")}
+        onError={() => setStatus("failed")}
       />
-      {ready && (
+      {status === "ready" && (
         <>
           {cover && (
             <span className="tw-absolute tw-left-3 tw-top-3 tw-size-10 tw-overflow-hidden tw-rounded-lg tw-bg-iron-950 tw-ring-1 tw-ring-white/15">

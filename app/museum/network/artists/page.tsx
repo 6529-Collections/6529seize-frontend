@@ -70,7 +70,7 @@ function Entry({ artist }: Readonly<{ artist: CatalogueArtist }>) {
     <li className="tw-min-w-0 tw-break-inside-avoid tw-py-1.5">
       <Link
         href={artist.href}
-        className={`tw-inline-flex tw-min-h-6 tw-items-center tw-text-base tw-font-medium ${LIST_LINK}`}
+        className={`tw-inline-block tw-min-h-6 tw-max-w-full tw-text-base tw-font-medium ${LIST_LINK}`}
       >
         {artist.name}
       </Link>
