@@ -23,6 +23,7 @@ import { openUrlInNewTab } from "@/helpers/open-url.helpers";
 import useIsMobileDevice from "@/hooks/isMobileDevice";
 import useDownloader from "@/hooks/useDownloader";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { useHasHydrated } from "@/hooks/useHasHydrated";
 import useCapacitor from "@/hooks/useCapacitor";
 import { formatNumber } from "@/i18n/format";
 import { t } from "@/i18n/messages";
@@ -94,6 +95,7 @@ function showArtworkDialog(panel: HTMLDialogElement | HTMLDivElement | null) {
 }
 
 export default function NextGenTokenArt(props: Readonly<Props>) {
+  const hasHydrated = useHasHydrated();
   const isMobileDevice = useIsMobileDevice();
   const locale = useBrowserLocale();
   const downloader = useDownloader();
@@ -347,6 +349,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
           <button
             type="button"
             aria-label={t(locale, "nextgenGallery.token.openBlackbox")}
+            disabled={!hasHydrated}
             className={iconButtonClassName}
             ref={blackTrigger}
             onClick={() => {
@@ -359,6 +362,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
           <button
             type="button"
             aria-label={t(locale, "nextgenGallery.token.openLightbox")}
+            disabled={!hasHydrated}
             className={iconButtonClassName}
             ref={lightTrigger}
             onClick={() => {

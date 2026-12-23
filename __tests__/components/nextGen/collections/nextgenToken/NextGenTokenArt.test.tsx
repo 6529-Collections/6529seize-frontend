@@ -1,6 +1,7 @@
 import { t } from "@/i18n/messages";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 import NextGenTokenArt from "@/components/nextGen/collections/nextgenToken/NextGenTokenArt";
 
 jest.mock(
@@ -78,6 +79,57 @@ function renderComponent() {
 
 describe("NextGenTokenArt", () => {
   beforeEach(() => jest.clearAllMocks());
+
+  it.each(["blackbox", "lightbox"])(
+    "enables the %s only when the first click can open it",
+    async (view) => {
+      const tree = (
+        <NextGenTokenArt
+          token={{ ...token, name: "Pebble" }}
+          collection={collection}
+        />
+      );
+      const container = document.createElement("div");
+      container.innerHTML = renderToString(tree);
+      document.body.appendChild(container);
+      const trigger = () =>
+        screen.getByRole("button", { name: `Open ${view}` });
+      const original = Object.getOwnPropertyDescriptor(
+        HTMLDialogElement.prototype,
+        "showModal"
+      );
+      Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+        configurable: true,
+        value(this: HTMLDialogElement) {
+          this.open = true;
+        },
+      });
+      try {
+        expect(trigger()).toBeDisabled();
+        const user = userEvent.setup();
+        render(tree, { container, hydrate: true });
+        expect(trigger()).toBeEnabled();
+        await user.click(trigger());
+        const dialog = screen.getByRole("dialog", { name: `Pebble ${view}` });
+        expect(dialog).toHaveAttribute("open");
+        expect(dialog).toHaveAttribute("aria-modal", "true");
+        await user.keyboard("{Escape}");
+        expect(dialog).not.toBeInTheDocument();
+        expect(trigger()).toHaveFocus();
+      } finally {
+        if (original) {
+          Object.defineProperty(
+            HTMLDialogElement.prototype,
+            "showModal",
+            original
+          );
+        } else {
+          Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+        }
+        container.remove();
+      }
+    }
+  );
 
   it("announces image controls in the preferred language", async () => {
     const languages = jest
