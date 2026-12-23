@@ -15,7 +15,7 @@ import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { commonApiFetch } from "@/services/api/common-api";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef } from "react";
 import UserPageHeaderAboutEditError from "./about/UserPageHeaderAboutEditError";
 import { AboutEditError } from "./about/about-statement-errors";
 import UserPageHeaderAboutInput from "./about/UserPageHeaderAboutInput";
@@ -25,16 +25,18 @@ import { t } from "@/i18n/messages";
 
 export default function UserPageHeaderProfileEditor({
   editor,
-  onCancel,
+  formId,
+  setNameAvailable,
+  setCheckingName,
   onSaved,
 }: {
   readonly editor: ReturnType<typeof useProfileEditor>;
-  readonly onCancel: () => void;
+  readonly formId: string;
+  readonly setNameAvailable: (available: boolean) => void;
+  readonly setCheckingName: (checking: boolean) => void;
   readonly onSaved: () => void;
 }) {
   const locale = useBrowserLocale();
-  const [nameAvailable, setNameAvailable] = useState(false);
-  const [checkingName, setCheckingName] = useState(false);
   const aboutInputId = useId();
   const errorRef = useRef<HTMLDivElement>(null);
   const coverObjectUrl = useObjectUrl(editor.coverFile);
@@ -52,8 +54,6 @@ export default function UserPageHeaderProfileEditor({
     (editor.savedCover
       ? getAnimatedImagePreviewUri(editor.savedCover, ImageScale.AUTOx800)
       : null);
-  const nameChanged =
-    editor.name.toLowerCase() !== editor.savedProfile.handle?.toLowerCase();
   const {
     data: memes,
     isPending: loadingMemes,
@@ -71,6 +71,7 @@ export default function UserPageHeaderProfileEditor({
 
   return (
     <form
+      id={formId}
       className="tw-flex tw-flex-col"
       onSubmit={async (event) => {
         event.preventDefault();
@@ -247,31 +248,6 @@ export default function UserPageHeaderProfileEditor({
           )}
         </div>
       )}
-      <div className="tw-sticky tw-bottom-0 tw-z-10 tw-flex tw-justify-end tw-gap-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-bg-iron-950 tw-px-4 tw-py-3 sm:tw-px-6">
-        <Button
-          variant="ghost"
-          size="md"
-          disabled={editor.saving}
-          onClick={onCancel}
-        >
-          {t(locale, "user.profileHeader.aboutEdit.cancel")}
-        </Button>
-        <Button
-          type="submit"
-          variant="primary"
-          size="md"
-          className="tw-min-w-20 !tw-border-0 !tw-shadow-none"
-          loading={editor.saving}
-          disabled={
-            !editor.dirty ||
-            !editor.name.trim() ||
-            checkingName ||
-            (nameChanged && !nameAvailable)
-          }
-        >
-          {t(locale, "user.profileHeader.aboutEdit.save")}
-        </Button>
-      </div>
     </form>
   );
 }
