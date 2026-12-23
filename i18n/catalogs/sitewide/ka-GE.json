@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "შეტყობინებების პარამეტრები",
   "waves.openDrop": "Drop-ის გახსნა",
   "waves.openFeatured": "გამორჩეული Wave-ის გახსნა",
+  "waves.openNumberedDrop": "Drop #{number} გახსნა",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave-ის სოციალური ბარათი",
   "waves.pageMetadata.privateDescription": "გაეცანით ამ Wave-ს.",
   "waves.pageMetadata.publicDescription": "გაეცანით {waveName}-ს, საჯარო Wave-ს.",

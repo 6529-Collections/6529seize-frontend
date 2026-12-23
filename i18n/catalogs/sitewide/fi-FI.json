@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "Ilmoitusasetukset",
   "waves.openDrop": "Avaa Drop",
   "waves.openFeatured": "Avaa nostettu Wave",
+  "waves.openNumberedDrop": "Avaa Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "{waveName} Waven sosiaalikortti",
   "waves.pageMetadata.privateDescription": "Tutustu tähän Waveen.",
   "waves.pageMetadata.publicDescription": "Tutustu {waveName}, julkiseen Waveen.",

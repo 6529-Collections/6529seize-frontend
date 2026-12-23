@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "ການຕັ້ງຄ່າແຈ້ງເຕືອນ",
   "waves.openDrop": "ເປີດ Drop",
   "waves.openFeatured": "ເປີດ Wave ທີ່ໂດດເດັ່ນ",
+  "waves.openNumberedDrop": "ເປີດ Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "ບັດສັງຄົມຂອງ Wave {waveName}",
   "waves.pageMetadata.privateDescription": "ສຳຫຼວດ Wave ນີ້.",
   "waves.pageMetadata.publicDescription": "ສຳຫຼວດ {waveName}, ເຊິ່ງເປັນ Wave ສາທາລະນະ.",

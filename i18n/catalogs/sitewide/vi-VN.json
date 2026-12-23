@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "Cài đặt thông báo",
   "waves.openDrop": "Mở Drop",
   "waves.openFeatured": "Mở Wave nổi bật",
+  "waves.openNumberedDrop": "Mở Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "Thẻ xã hội của Wave {waveName}",
   "waves.pageMetadata.privateDescription": "Khám phá Wave này.",
   "waves.pageMetadata.publicDescription": "Khám phá {waveName}, một Wave công khai.",

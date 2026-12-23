@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "জাননী ছেটিংছ",
   "waves.openDrop": "Drop খোলক",
   "waves.openFeatured": "ফিচাৰ্ড Wave খোলক",
+  "waves.openNumberedDrop": "Drop #{number} খোলক",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave ছ'চিয়েল কাৰ্ড",
   "waves.pageMetadata.privateDescription": "এই Wave অন্বেষণ কৰক।",
   "waves.pageMetadata.publicDescription": "{waveName} অন্বেষণ কৰক, ই এটা ৰাজহুৱা Wave।",

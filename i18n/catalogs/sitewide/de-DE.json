@@ -21999,6 +21999,7 @@
   "waves.notificationSettings.trigger.tooltip": "Benachrichtigungseinstellungen",
   "waves.openDrop": "Drop öffnen",
   "waves.openFeatured": "Empfohlene Wave öffnen",
+  "waves.openNumberedDrop": "Drop #{number} öffnen",
   "waves.pageMetadata.ogImageAlt": "Social Card der Wave {waveName}",
   "waves.pageMetadata.privateDescription": "Diese Wave erkunden.",
   "waves.pageMetadata.publicDescription": "{waveName} erkunden, eine öffentliche Wave.",

@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "Impostazioni delle notifiche",
   "waves.openDrop": "Apri Drop",
   "waves.openFeatured": "Apri Wave in evidenza",
+  "waves.openNumberedDrop": "Apri Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "Card social della Wave {waveName}",
   "waves.pageMetadata.privateDescription": "Esplora questa Wave.",
   "waves.pageMetadata.publicDescription": "Esplora {waveName}, una Wave pubblica.",

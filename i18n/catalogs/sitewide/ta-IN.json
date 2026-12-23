@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "அறிவிப்பு அமைப்புகள்",
   "waves.openDrop": "Drop-ஐத் திறக்கவும்",
   "waves.openFeatured": "சிறப்பு Wave-ஐத் திறக்கவும்",
+  "waves.openNumberedDrop": "{number} எண்ணுள்ள Drop-ஐத் திறக்கவும்",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave சமூக அட்டை",
   "waves.pageMetadata.privateDescription": "இந்த Wave-ஐ ஆராயுங்கள்.",
   "waves.pageMetadata.publicDescription": "{waveName} எனும் பொது Wave-ஐ ஆராயுங்கள்.",

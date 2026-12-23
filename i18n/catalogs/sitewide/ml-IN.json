@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "അറിയിപ്പ് ക്രമീകരണങ്ങൾ",
   "waves.openDrop": "Drop തുറക്കുക",
   "waves.openFeatured": "ഫീച്ചർ ചെയ്ത Wave തുറക്കുക",
+  "waves.openNumberedDrop": "Drop #{number} തുറക്കുക",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave സോഷ്യൽ കാർഡ്",
   "waves.pageMetadata.privateDescription": "ഈ Wave പരിശോധിക്കുക.",
   "waves.pageMetadata.publicDescription": "{waveName} എന്ന പൊതു Wave പരിശോധിക്കുക.",

@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "通知设置",
   "waves.openDrop": "打开 Drop",
   "waves.openFeatured": "打开精选 Wave",
+  "waves.openNumberedDrop": "打开 Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave 社交卡片",
   "waves.pageMetadata.privateDescription": "探索此 Wave。",
   "waves.pageMetadata.publicDescription": "探索公开 Wave {waveName}。",

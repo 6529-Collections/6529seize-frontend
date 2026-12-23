@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "ਸੂਚਨਾ ਸੈਟਿੰਗਾਂ",
   "waves.openDrop": "Drop ਖੋਲ੍ਹੋ",
   "waves.openFeatured": "ਫੀਚਰਡ Wave ਖੋਲ੍ਹੋ",
+  "waves.openNumberedDrop": "Drop #{number} ਖੋਲ੍ਹੋ",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave ਦਾ ਸੋਸ਼ਲ ਕਾਰਡ",
   "waves.pageMetadata.privateDescription": "ਇਸ Wave ਨੂੰ ਵੇਖੋ।",
   "waves.pageMetadata.publicDescription": "{waveName} ਵੇਖੋ, ਇੱਕ ਜਨਤਕ Wave।",

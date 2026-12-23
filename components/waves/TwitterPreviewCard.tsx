@@ -14,7 +14,7 @@ import Button from "@/components/utils/button/Button";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 import XIcon from "@/components/user/utils/icons/XIcon";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t, tRich } from "@/i18n/messages";
+import { getMessageLocale, t, tRich } from "@/i18n/messages";
 import type { TweetPreview, TweetPreviewMedia } from "@/lib/twitter";
 import { parseTweetUrl } from "@/lib/twitter/url";
 import { useTwitterPreview } from "@/hooks/useTwitterPreview";
@@ -294,17 +294,22 @@ function TweetAuthorBlock({
 }
 
 function TweetHeader({
+  fallbackLanguage,
   authorHref,
   authorName,
   preview,
 }: {
+  readonly fallbackLanguage: string | undefined;
   readonly authorHref: string;
   readonly authorName: string;
   readonly preview: TweetPreview;
 }) {
   return (
     <div className="tw-flex tw-items-center tw-justify-between tw-gap-x-3">
-      <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-3">
+      <div
+        lang={fallbackLanguage}
+        className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-3"
+      >
         <AuthorAvatar
           authorHref={authorHref}
           authorName={authorName}
@@ -672,10 +677,9 @@ export default function TwitterPreviewCard({
 
   const preview =
     state.type === "ready" ? state.preview : fallbackPreview(href, tweetId);
-  const authorName =
-    preview.authorName?.trim() ||
-    preview.authorHandle?.trim() ||
-    t(locale, "waves.linkPreview.x.post");
+  const suppliedName =
+    preview.authorName?.trim() || preview.authorHandle?.trim();
+  const authorName = suppliedName || t(locale, "waves.linkPreview.x.post");
   const authorHref =
     preview.authorUrl ??
     (preview.authorHandle ? `https://x.com/${preview.authorHandle}` : href);
@@ -725,6 +729,11 @@ export default function TwitterPreviewCard({
         />
 
         <TweetHeader
+          fallbackLanguage={
+            suppliedName
+              ? undefined
+              : getMessageLocale(locale, "waves.linkPreview.x.post")
+          }
           authorHref={authorHref}
           authorName={authorName}
           preview={preview}

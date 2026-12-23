@@ -174,7 +174,8 @@ describe("WaveDropPart", () => {
       const link = screen.getByRole("link", { name: "Visit artist" });
       const quote = screen.getByRole("button", { name: "Quote" });
       expect(open).toHaveAttribute("type", "button");
-      expect(open).toHaveAccessibleDescription(/drop-1/);
+      expect(open).toHaveAttribute("lang", "en-US");
+      expect(open).not.toHaveAccessibleDescription();
       expect(open).not.toContainElement(link);
       expect(open).not.toContainElement(quote);
       expect(getDropContainer()).not.toHaveAttribute("role", "button");

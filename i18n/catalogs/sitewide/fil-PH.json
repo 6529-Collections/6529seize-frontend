@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "Mga setting ng notification",
   "waves.openDrop": "Buksan ang Drop",
   "waves.openFeatured": "Buksan ang featured na Wave",
+  "waves.openNumberedDrop": "Buksan ang Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "Social card ng {waveName} na Wave",
   "waves.pageMetadata.privateDescription": "Tuklasin ang Wave na ito.",
   "waves.pageMetadata.publicDescription": "Tuklasin ang {waveName}, isang pampublikong Wave.",

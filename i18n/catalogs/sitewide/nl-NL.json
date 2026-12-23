@@ -24244,6 +24244,7 @@
   "waves.notificationSettings.trigger.tooltip": "Meldingsinstellingen",
   "waves.openDrop": "Drop openen",
   "waves.openFeatured": "Uitgelichte Wave openen",
+  "waves.openNumberedDrop": "Drop #{number} openen",
   "waves.pageMetadata.ogImageAlt": "Sociale kaart van Wave {waveName}",
   "waves.pageMetadata.privateDescription": "Verken deze Wave.",
   "waves.pageMetadata.publicDescription": "Verken {waveName}, een openbare Wave.",
