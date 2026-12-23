@@ -1,5 +1,4 @@
 import { museumText } from "@/components/museum/catalogue/museumText";
-import { museumDate } from "@/components/museum/catalogue/museumDate";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LIST_LINK } from "@/components/museum/catalogue/styles";
@@ -8,11 +7,6 @@ import { LIST_LINK } from "@/components/museum/catalogue/styles";
  * Layout pieces shared by the Artists, Organization and Acquisitions pages,
  * in the visual language of the on-chain Museum pages.
  */
-
-/** A recorded calendar day or instant as "4 March 2026", day first. */
-export function formatRecordDate(value: string): string {
-  return museumDate(value) ?? value;
-}
 
 export function PageHeader({
   title,

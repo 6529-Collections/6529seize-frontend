@@ -13,11 +13,7 @@ import {
   markdownExcerpt,
   museumDate,
 } from "../_reading/museumText";
-import {
-  decisionFilterType,
-  type DecisionType,
-  type DecisionTypeFilter,
-} from "./decisionList";
+import { type DecisionType, type DecisionTypeFilter } from "./decisionList";
 
 const locale = DEFAULT_LOCALE;
 
@@ -270,18 +266,8 @@ export function decisionTypeWord(type: DecisionTypeFilter): string {
   return t(locale, DECISION_TYPE_KEYS[type]);
 }
 
-/**
- * The kind of one decision: a gift the 6529 Network voted on is a "Gift
- * vote"; the Museum's own acceptance of a gift is a "Gift acceptance".
- */
-export function decisionKindWord(
-  decision: Pick<CatalogueDecision, "type" | "decidedBy">
-): string {
-  return decisionTypeWord(decisionFilterType(decision));
-}
-
 /** Voters are shown only for a vote of the 6529 Network. */
-export function decisionVotersText(decision: CatalogueDecision): string | null {
+function decisionVotersText(decision: CatalogueDecision): string | null {
   return decision.decidedBy === "museum" ? null : votersText(decision.voters);
 }
 

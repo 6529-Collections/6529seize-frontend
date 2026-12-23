@@ -35,8 +35,6 @@ import type {
  * text, quotes, the Squiggles it names and its sources.
  */
 
-export const locale = DEFAULT_LOCALE;
-
 const HEADING =
   "tw-m-0 tw-mb-5 tw-scroll-mt-24 tw-break-words tw-text-2xl tw-font-semibold tw-tracking-tight tw-text-iron-50";
 

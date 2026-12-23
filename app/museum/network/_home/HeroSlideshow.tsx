@@ -26,7 +26,13 @@ import { useVerifiedImage } from "@/components/museum/catalogue/verifiedImage";
 import { formatInteger, formatList } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
-import { INDEX_LINK, LinkList, NAME_LINK, type HeroSlide } from "./homeFormat";
+import {
+  heroCaption,
+  INDEX_LINK,
+  LinkList,
+  NAME_LINK,
+  type HeroSlide,
+} from "./homeFormat";
 import { HERO_FRAME_RATIO } from "./homeModel";
 import {
   initialShow,
@@ -214,7 +220,7 @@ function CaptionLines({
   return (
     <>
       <span className="tw-block tw-text-base tw-leading-7 tw-text-iron-100">
-        {slide.artistNames === "" ? null : (
+        {slide.artists.length === 0 ? null : (
           <>
             {linked ? (
               <LinkList
@@ -482,14 +488,7 @@ export function HeroSlideshow({
       {zoomOpen && shownImage !== undefined ? (
         <ArtworkZoomDialog
           image={slide.image}
-          caption={
-            slide.artistNames === ""
-              ? slide.caption
-              : formatList(
-                  locale,
-                  slide.artists.map((artist) => artist.label)
-                ) + slide.caption.slice(slide.artistNames.length)
-          }
+          caption={heroCaption(slide, locale)}
           copyright={slide.copyright}
           previewUrl={shownImage.url}
           previewWidth={shownImage.width}
