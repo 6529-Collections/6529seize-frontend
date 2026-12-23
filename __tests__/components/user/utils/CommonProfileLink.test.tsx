@@ -21,6 +21,19 @@ jest.mock("next/navigation", () => ({
 const { getProfileTargetRoute } = require("@/helpers/Helpers");
 
 describe("CommonProfileLink", () => {
+  it.each(["", "   "])("shows plain text for a missing target %j", (value) => {
+    render(
+      <CommonProfileLink
+        handleOrWallet={value}
+        isCurrentUser={false}
+        tabTarget={USER_PAGE_TAB_IDS.PROXY}
+        textClassName="tw-text-sm"
+      />
+    );
+    expect(screen.getByText("Unknown profile")).toHaveClass("tw-text-sm");
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
   it("disables link for current user", () => {
     render(
       <CommonProfileLink
