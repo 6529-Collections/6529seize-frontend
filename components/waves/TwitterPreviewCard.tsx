@@ -677,9 +677,10 @@ export default function TwitterPreviewCard({
 
   const preview =
     state.type === "ready" ? state.preview : fallbackPreview(href, tweetId);
-  const suppliedName =
-    preview.authorName?.trim() || preview.authorHandle?.trim();
-  const authorName = suppliedName || t(locale, "waves.linkPreview.x.post");
+  const suppliedName = [preview.authorName, preview.authorHandle]
+    .map((name) => name?.trim())
+    .find(Boolean);
+  const authorName = suppliedName ?? t(locale, "waves.linkPreview.x.post");
   const authorHref =
     preview.authorUrl ??
     (preview.authorHandle ? `https://x.com/${preview.authorHandle}` : href);
