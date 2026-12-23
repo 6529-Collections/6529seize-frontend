@@ -326,17 +326,21 @@ function RecordRow({
   summary,
   types,
   checks,
+  defaultOpen = false,
   onCheck,
+  onToggleHistory,
 }: Readonly<{
   client: PublicClient;
   view: RegistryView;
   summary: SubjectSummary;
   types: ReadonlyMap<string, string>;
   checks: Checks;
+  defaultOpen?: boolean;
   onCheck: (subjectId: Hex, version: Version) => void;
+  onToggleHistory?: (open: boolean) => void;
 }>) {
   const locale = useBrowserLocale();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const historyId = useId();
   const { subject, latest } = summary;
   const type =
@@ -386,7 +390,11 @@ function RecordRow({
           className={BUTTON}
           aria-expanded={open}
           aria-controls={historyId}
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => {
+            const next = !open;
+            setOpen(next);
+            onToggleHistory?.(next);
+          }}
         >
           {t(
             locale,
@@ -418,11 +426,13 @@ function RecordRow({
 }
 
 function FindRecord({
+  initialText = "",
   searching,
   finding,
   onFind,
   onClear,
 }: Readonly<{
+  initialText?: string;
   searching: boolean;
   finding: boolean;
   onFind: (subjectId: Hex) => void;
@@ -431,7 +441,7 @@ function FindRecord({
   const locale = useBrowserLocale();
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText);
   const [invalid, setInvalid] = useState(false);
   return (
     <form
@@ -661,14 +671,26 @@ function ListStatus({
 function RecordPages({
   client,
   view,
-}: Readonly<{ client: PublicClient; view: RegistryView }>) {
+  initialSubject,
+  onSubjectChange,
+}: Readonly<{
+  client: PublicClient;
+  view: RegistryView;
+  initialSubject: Hex | null;
+  onSubjectChange?: ((subject: Hex | null) => void) | undefined;
+}>) {
   const locale = useBrowserLocale();
   const total = view.overview.subjectCount;
   const pages = pageCount(total);
   const block = view.block.number;
   const [page, setPage] = useState(0);
   const [attempt, setAttempt] = useState(0);
-  const [search, setSearch] = useState<Search | null>(null);
+  const [search, setSearch] = useState<Search | null>(() =>
+    initialSubject === null ? null : { subjectId: initialSubject, attempt: 1 }
+  );
+  const [selectedSubject, setSelectedSubject] = useState<Hex | null>(
+    initialSubject
+  );
   const { checks, run } = useChecks(view);
   const types = useMemo(
     () => literalIndex(view.registrations),
@@ -699,15 +721,22 @@ function RecordPages({
     <>
       <div className="tw-grid tw-min-w-0 tw-items-start tw-gap-3 lg:tw-grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:tw-gap-8">
         <FindRecord
+          initialText={initialSubject ?? ""}
           searching={search !== null}
           finding={search !== null && load.status === "loading"}
-          onFind={(subjectId) =>
+          onFind={(subjectId) => {
             setSearch((current) => ({
               subjectId,
               attempt: (current?.attempt ?? 0) + 1,
-            }))
-          }
-          onClear={() => setSearch(null)}
+            }));
+            setSelectedSubject(subjectId);
+            onSubjectChange?.(subjectId);
+          }}
+          onClear={() => {
+            setSearch(null);
+            setSelectedSubject(null);
+            onSubjectChange?.(null);
+          }}
         />
         <div className="tw-flex tw-flex-col tw-gap-2 sm:tw-flex-row sm:tw-items-center lg:tw-flex-col lg:tw-items-start lg:tw-pt-7">
           <PageCheck key={listKey} summaries={shown} run={run} />
@@ -725,14 +754,29 @@ function RecordPages({
         <ul className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-p-0">
           {shown.map((summary) => (
             <RecordRow
-              key={summary.id}
+              key={
+                search === null
+                  ? summary.id
+                  : `find:${summary.id}:${search.attempt}`
+              }
               client={client}
               view={view}
               summary={summary}
               types={types}
               checks={checks}
+              defaultOpen={search !== null}
               onCheck={(subjectId, version) => {
                 void run(subjectId, version);
+              }}
+              onToggleHistory={(isOpen) => {
+                if (search !== null) return;
+                if (isOpen) {
+                  setSelectedSubject(summary.id);
+                  onSubjectChange?.(summary.id);
+                } else if (selectedSubject === summary.id) {
+                  setSelectedSubject(null);
+                  onSubjectChange?.(null);
+                }
               }}
             />
           ))}
@@ -743,7 +787,13 @@ function RecordPages({
           page={page}
           pages={pages}
           busy={load.status === "loading"}
-          onPage={(next) => setPage(Math.min(pages - 1, Math.max(0, next)))}
+          onPage={(next) => {
+            setPage(Math.min(pages - 1, Math.max(0, next)));
+            if (selectedSubject !== null) {
+              setSelectedSubject(null);
+              onSubjectChange?.(null);
+            }
+          }}
         />
       ) : null}
     </>
@@ -754,7 +804,14 @@ function RecordPages({
 export default function RecordBrowser({
   client,
   view,
-}: Readonly<{ client: PublicClient; view: RegistryView }>) {
+  subject = null,
+  onSubjectChange,
+}: Readonly<{
+  client: PublicClient;
+  view: RegistryView;
+  subject?: Hex | null;
+  onSubjectChange?: (subject: Hex | null) => void;
+}>) {
   const locale = useBrowserLocale();
   const total = view.overview.subjectCount;
   return (
@@ -778,7 +835,12 @@ export default function RecordBrowser({
           {t(locale, "provenance.explorer.records.empty")}
         </p>
       ) : (
-        <RecordPages client={client} view={view} />
+        <RecordPages
+          client={client}
+          view={view}
+          initialSubject={subject}
+          onSubjectChange={onSubjectChange}
+        />
       )}
     </section>
   );

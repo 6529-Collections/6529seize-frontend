@@ -12,6 +12,7 @@ import type {
 import {
   checkVersion,
   explorerClient,
+  readHistory,
   readRecordById,
   readRecordPage,
   readRegistryView,
@@ -137,7 +138,10 @@ beforeEach(() => {
   replace.mockReset();
   jest.mocked(explorerClient).mockClear();
   jest.mocked(readRegistryView).mockReset();
+  jest.mocked(readRecordById).mockReset();
   jest.mocked(readRecordPage).mockResolvedValue([summary]);
+  jest.mocked(readHistory).mockReset();
+  jest.mocked(readHistory).mockResolvedValue([latest]);
   jest.mocked(checkVersion).mockResolvedValue({
     status: "matches",
     reason: "match",
@@ -634,5 +638,128 @@ describe("RegistryExplorer", () => {
     expect(
       await screen.findByText("Showing the newest 1 of 900.")
     ).toBeInTheDocument();
+  });
+
+  it("pre-populates and opens a record automatically when the link carries a subject parameter", async () => {
+    const user = userEvent.setup();
+    jest
+      .mocked(readRegistryView)
+      .mockResolvedValue({ status: "ok", view: view() });
+    jest.mocked(readRecordById).mockResolvedValue(summary);
+
+    render(
+      <RegistryExplorer
+        initial={initialFromSearchParams({
+          chain: "1",
+          registry: MUSEUM,
+          subject: SUBJECT,
+        })}
+      />
+    );
+
+    expect(await screen.findByText("Casey Reas")).toBeVisible();
+    expect(readRecordById).toHaveBeenCalledWith(
+      expect.anything(),
+      MUSEUM,
+      SUBJECT,
+      12_300_000n
+    );
+    expect(readHistory).toHaveBeenCalledWith(
+      expect.anything(),
+      MUSEUM,
+      SUBJECT,
+      1,
+      12_300_000n
+    );
+    expect(screen.getByLabelText("Find a record by subject ID")).toHaveValue(
+      SUBJECT
+    );
+    expect(
+      screen.getByRole("button", { name: "Hide the versions" })
+    ).toBeInTheDocument();
+    // Arrival read keeps the visitor's link intact and does not force the custom form open.
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Registry address")).not.toBeVisible();
+
+    // Clearing the subject lookup removes subject from the URL.
+    await user.click(
+      screen.getByRole("button", { name: "Back to all records" })
+    );
+    expect(replace).toHaveBeenLastCalledWith(
+      `/provenance/explore?chain=1&registry=${MUSEUM}`,
+      { scroll: false }
+    );
+  });
+
+  it("updates the URL when looking up or selecting a record and clears it when switching registries", async () => {
+    const user = userEvent.setup();
+    jest
+      .mocked(readRegistryView)
+      .mockResolvedValueOnce({ status: "ok", view: view() })
+      .mockResolvedValueOnce({
+        status: "ok",
+        view: view({ chainId: 11155111, registry: BETA3 }),
+      });
+    jest.mocked(readRecordById).mockResolvedValue(summary);
+
+    render(<RegistryExplorer initial={initialFromSearchParams({})} />);
+    expect(await screen.findByText("Casey Reas")).toBeVisible();
+
+    // Expanding a record in the list updates the URL with its subject ID.
+    await user.click(screen.getByRole("button", { name: "Show the versions" }));
+    expect(replace).toHaveBeenLastCalledWith(
+      `/provenance/explore?chain=1&registry=${MUSEUM}&subject=${SUBJECT}`,
+      { scroll: false }
+    );
+
+    // Collapsing that record clears the subject parameter from the URL.
+    await user.click(screen.getByRole("button", { name: "Hide the versions" }));
+    expect(replace).toHaveBeenLastCalledWith(
+      `/provenance/explore?chain=1&registry=${MUSEUM}`,
+      { scroll: false }
+    );
+
+    // Looking up a record by subject ID puts subject in the URL.
+    const input = screen.getByLabelText("Find a record by subject ID");
+    await user.click(input);
+    await user.paste(SUBJECT);
+    await user.click(screen.getByRole("button", { name: "Find" }));
+    await waitFor(() =>
+      expect(replace).toHaveBeenLastCalledWith(
+        `/provenance/explore?chain=1&registry=${MUSEUM}&subject=${SUBJECT}`,
+        { scroll: false }
+      )
+    );
+
+    // Switching to another registry drops the previous registry's subject parameter.
+    await user.click(screen.getByText(/Sepolia test registries/u));
+    await user.click(
+      screen.getByRole("button", { name: /contract v1\.0\.0-beta\.3/u })
+    );
+    await waitFor(() =>
+      expect(replace).toHaveBeenLastCalledWith(
+        `/provenance/explore?chain=11155111&registry=${BETA3}`,
+        { scroll: false }
+      )
+    );
+  });
+
+  it("keeps the custom form closed when only the link's subject parameter is invalid", async () => {
+    jest
+      .mocked(readRegistryView)
+      .mockResolvedValue({ status: "ok", view: view() });
+
+    render(
+      <RegistryExplorer
+        initial={initialFromSearchParams({
+          chain: "1",
+          registry: MUSEUM,
+          subject: "not-a-subject",
+        })}
+      />
+    );
+
+    expect(await screen.findByText("Casey Reas")).toBeVisible();
+    expect(screen.getByLabelText("Registry address")).not.toBeVisible();
   });
 });
