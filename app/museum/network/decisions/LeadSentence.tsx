@@ -17,7 +17,7 @@ export function LeadSentence({ lead }: Readonly<{ lead: DecisionLead }>) {
   const date = museumDay(lead.date);
   const subject = (
     <>
-      {listSegments(lead.subjects, locale, (subject) => subject.label).map(
+      {listSegments(lead.subjects, locale, (item) => item.label).map(
         (segment, position) =>
           segment.kind === "item" ? (
             <Link
