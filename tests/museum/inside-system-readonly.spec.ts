@@ -64,6 +64,21 @@ async function expectChartLabelsToFit(plot: Locator) {
     ).length;
   });
   expect(collisions).toBe(0);
+  const splitNumbers = await plot.locator("span:visible").evaluateAll((ticks) =>
+    ticks
+      .filter((tick) => {
+        if (
+          tick.childElementCount ||
+          !/^\d[\d,]*$/u.test(tick.textContent ?? "")
+        )
+          return false;
+        const range = document.createRange();
+        range.selectNodeContents(tick);
+        return range.getClientRects().length > 1;
+      })
+      .map((tick) => tick.textContent)
+  );
+  expect(splitNumbers).toEqual([]);
 }
 
 async function withDiagnostics(page: Page, run: () => Promise<void>) {
@@ -208,6 +223,26 @@ test.describe("Museum series pages @surface @readonly", () => {
           page,
           `${seriesPath("chromie-squiggle")}/squiggles/6529`
         );
+        const neighbours = page.locator(
+          'main a[rel="prev"], main a[rel="next"]'
+        );
+        await expect(neighbours).toHaveCount(2);
+        const split = await neighbours.evaluateAll((links) =>
+          links
+            .filter((link) => {
+              const digits = Array.from(link.childNodes).find(
+                (node) =>
+                  node.nodeType === Node.TEXT_NODE &&
+                  node.textContent?.includes("#")
+              );
+              if (!digits) return true;
+              const range = document.createRange();
+              range.selectNodeContents(digits);
+              return range.getClientRects().length !== 1;
+            })
+            .map((link) => link.textContent)
+        );
+        expect(split).toEqual([]);
         const mint = page
           .getByRole("region", { name: "Mint", exact: true })
           .getByRole("definition");

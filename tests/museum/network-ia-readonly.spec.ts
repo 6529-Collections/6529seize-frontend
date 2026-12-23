@@ -412,6 +412,26 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     await expectMuseumColophon(page);
     await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
     await expectNoDeadMuseumLinks(page);
+    if (testInfo.project.name === MOBILE_PROJECT) {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.evaluate(async () => {
+        document.documentElement.style.fontSize = "200%";
+        await document.fonts.ready;
+      });
+      const terms = page.locator('section[aria-labelledby="standards"] dd');
+      await expect(terms.first()).toBeVisible();
+      const squeezed = await terms.evaluateAll((items) =>
+        items
+          .filter(
+            (item) =>
+              item.clientWidth <
+              5 * Number.parseFloat(getComputedStyle(item).fontSize)
+          )
+          .map((item) => item.textContent)
+      );
+      expect(squeezed).toEqual([]);
+      await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+    }
   });
 
   test("names a single-artist work as Title, Artist", async ({ page }) => {
@@ -993,6 +1013,29 @@ async function expectVotesToFit(page: Page) {
           .map((cell) => cell.textContent)
       );
     expect(clipped).toEqual([]);
+    // Check the digits separately. A cast label can wrap to another
+    // line, but a TDH amount must remain readable as one number.
+    const splits = await section
+      .locator("tbody td:nth-child(3):visible")
+      .evaluateAll((cells) => {
+        const broken: string[] = [];
+        for (const cell of cells) {
+          const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+          while (walker.nextNode()) {
+            const node = walker.currentNode;
+            for (const match of (node.textContent ?? "").matchAll(
+              /\p{Nd}[\p{Nd},.\u202f\u00a0]*/gu
+            )) {
+              const range = document.createRange();
+              range.setStart(node, match.index);
+              range.setEnd(node, match.index + match[0].length);
+              if (range.getClientRects().length > 1) broken.push(match[0]);
+            }
+          }
+        }
+        return broken;
+      });
+    expect(splits).toEqual([]);
   }
 }
 
@@ -1034,6 +1077,30 @@ test.describe("Museum catalogue templates at 390 and 1440 px @surface @readonly"
         await expectMuseumRecordAtFoot(page);
       }
       await expectNoDeadMuseumLinks(page);
+      if (
+        route.template === "search" &&
+        page.viewportSize()?.width === MOBILE_VIEWPORT.width
+      ) {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await page.evaluate(async () => {
+          document.documentElement.style.fontSize = "200%";
+          await document.fonts.ready;
+        });
+        const field = page.locator("#museum-search-page");
+        await expect(field).toHaveValue("Casey");
+        await field.press("End");
+        const space = await field.evaluate((el) => {
+          const style = getComputedStyle(el);
+          return (
+            (el.clientWidth -
+              Number.parseFloat(style.paddingLeft) -
+              Number.parseFloat(style.paddingRight)) /
+            Number.parseFloat(style.fontSize)
+          );
+        });
+        expect(space).toBeGreaterThanOrEqual(4);
+        await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+      }
       if (
         route.template === "decision" &&
         page.viewportSize()?.width === MOBILE_VIEWPORT.width

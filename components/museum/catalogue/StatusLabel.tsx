@@ -33,7 +33,7 @@ export function StatusLabel({ status, className = "" }: StatusLabelProps) {
   return (
     <span
       data-status={status}
-      className={`tw-inline-flex tw-w-fit tw-shrink-0 tw-items-center tw-whitespace-nowrap tw-rounded-sm tw-border tw-border-solid tw-border-iron-600 tw-px-1.5 tw-py-px tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-4 tw-tracking-[0.08em] tw-text-iron-200 ${className}`}
+      className={`tw-inline-flex tw-w-fit tw-min-w-0 tw-max-w-full tw-items-center tw-whitespace-normal tw-rounded-sm tw-border tw-border-solid tw-border-iron-600 tw-px-1.5 tw-py-px tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-4 tw-tracking-[0.08em] tw-text-iron-200 ${className}`}
     >
       {statusWord(status)}
     </span>
