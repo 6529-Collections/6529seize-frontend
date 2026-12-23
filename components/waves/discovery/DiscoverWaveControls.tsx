@@ -205,7 +205,7 @@ export function DiscoverWaveControls({
             }
             className={
               phone
-                ? "tw-min-h-11 tw-grow tw-scroll-mx-1 motion-reduce:tw-transition-none max-sm:tw-rounded-full"
+                ? "tw-min-h-11 tw-grow tw-scroll-mx-1 motion-reduce:tw-transition-none"
                 : "tw-scroll-mx-1 motion-reduce:tw-transition-none"
             }
           >
