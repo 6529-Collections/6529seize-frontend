@@ -1,4 +1,6 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 import type { Hex } from "viem";
 import { HomeVerify } from "@/app/museum/network/_home/HomeVerify";
 import type {
@@ -56,6 +58,45 @@ function statusLine(text: string): HTMLElement {
 
 describe("HomeVerify", () => {
   beforeEach(() => mockVerify.mockReset());
+
+  afterEach(() => {
+    act(() => saveLanguagePreference(null));
+  });
+
+  it("announces completion in the current language without reading each record", async () => {
+    await loadLocaleMessages("de-DE");
+    saveLanguagePreference("en-US");
+    let finish!: (value: VerifyResult) => void;
+    mockVerify.mockImplementationOnce(
+      (options) =>
+        new Promise<VerifyResult>((resolve) => {
+          finish = resolve;
+          const { onProgress } = options as {
+            onProgress: (progress: unknown) => void;
+          };
+          onProgress({ phase: "records", done: 10, total: 3476 });
+        })
+    );
+    const { container } = render(<HomeVerify />);
+    const live = container.querySelector('[aria-live="polite"]');
+    fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+    await screen.findByText("Checked 10 of 3,476 records");
+    expect(live).toHaveTextContent("Reading the registry");
+    act(() => saveLanguagePreference("de-DE"));
+    expect(live).toHaveTextContent("Register wird gelesen");
+    await act(async () => {
+      finish(result([]));
+      await Promise.resolve();
+    });
+    expect(live).toHaveTextContent(
+      "3.476 von 3.476 Einträgen in 8 Sekunden geprüft."
+    );
+    act(() => saveLanguagePreference("en-US"));
+    expect(live).toHaveTextContent(
+      "Verified 3,476 of 3,476 records in 8 seconds."
+    );
+    expect(mockVerify).toHaveBeenCalledTimes(1);
+  });
 
   it("stops a run, and the next run shows its own result", async () => {
     // Run A reports progress, then ends with an AbortError when stopped.

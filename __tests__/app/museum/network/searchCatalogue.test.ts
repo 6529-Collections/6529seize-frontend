@@ -1,3 +1,6 @@
+import { act, render } from "@testing-library/react";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 import {
   normalizeSearchText,
   searchCatalogue,
@@ -72,6 +75,35 @@ const catalogue = {
 } as unknown as SearchableCatalogue;
 
 describe("searchCatalogue", () => {
+  it("localizes generated decision titles without changing search matches or original titles", async () => {
+    await loadLocaleMessages("fr-FR");
+    const decisions = ["2026-08-04", null].map((date, index) => ({
+      ...catalogue.decisions[0]!,
+      title: "internal-id",
+      href: "/museum/network/decisions/" + index,
+      date,
+      titled: false,
+    }));
+    const source = { ...catalogue, decisions };
+    const hits = searchCatalogue(source, "Decision")[0]?.hits ?? [];
+    expect(hits.map((hit) => hit.href)).toEqual(
+      decisions.map((item) => item.href)
+    );
+    const [dated, undated] = hits.map((hit) => render(hit.title).container);
+    expect(dated?.textContent).toBe("Decision of 4 August 2026");
+    try {
+      act(() => saveLanguagePreference("fr-FR"));
+      expect(dated?.textContent).toBe("Décision du 4 août 2026");
+      expect(undated?.textContent).toBe("Décision non datée");
+      expect(searchCatalogue(catalogue, "accept")[0]?.hits[0]?.title).toBe(
+        "Accept the CENTURY gift"
+      );
+      expect(searchCatalogue(source, "internal-id")).toEqual([]);
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
+  });
+
   it("returns nothing for an empty query", () => {
     expect(searchCatalogue(catalogue, "")).toEqual([]);
     expect(searchCatalogue(catalogue, "   ")).toEqual([]);

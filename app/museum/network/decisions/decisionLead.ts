@@ -1,6 +1,7 @@
+import "@/i18n/namespaces/museum-catalogue";
 import { decisionTitle } from "@/components/museum/catalogue/decisionName";
 import { formatInteger, formatList } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import type {
   CatalogueDecision,
@@ -13,11 +14,7 @@ import {
   markdownExcerpt,
   museumDate,
 } from "../_reading/museumText";
-import {
-  decisionFilterType,
-  type DecisionType,
-  type DecisionTypeFilter,
-} from "./decisionList";
+import type { DecisionType, DecisionTypeFilter } from "./decisionList";
 
 const locale = DEFAULT_LOCALE;
 
@@ -48,7 +45,9 @@ const MUSEUM_ACTION_KEYS: Readonly<Partial<Record<DecisionType, MessageKey>>> =
     amendment: "museum.catalogue.decisions.museumAction.amendment",
   };
 
-const DECISION_TYPE_KEYS: Readonly<Record<DecisionTypeFilter, MessageKey>> = {
+export const DECISION_TYPE_KEYS: Readonly<
+  Record<DecisionTypeFilter, MessageKey>
+> = {
   giftVote: "museum.catalogue.decisions.type.giftVote",
   giftAcceptance: "museum.catalogue.decisions.type.giftAcceptance",
   purchase: "museum.catalogue.decisions.type.purchase",
@@ -222,11 +221,17 @@ const MARKER = "\u0001";
  * stop ("Take the Key!"), so the sentence's full stop is left off rather
  * than doubled ("Take the Key!.").
  */
-export function leadEndsInSubjectStop(lead: DecisionLead): boolean {
+export function leadEndsInSubjectStop(
+  lead: DecisionLead,
+  language: MessageLocale = DEFAULT_LOCALE
+): boolean {
   if (lead.action === null) return false;
   if (!ENDS_IN_STOP.test(lead.subjects.at(-1)?.label ?? "")) return false;
-  const action = t(locale, lead.action, { subject: MARKER });
-  const frame = t(locale, lead.frame, { date: "", action: MARKER });
+  const action = t(language, lead.action, { subject: MARKER });
+  const frame = t(language, lead.frame, {
+    date: lead.date ?? "",
+    action: MARKER,
+  });
   return action.endsWith(MARKER) && frame.endsWith(`${MARKER}.`);
 }
 
@@ -262,18 +267,8 @@ export function decisionTypeWord(type: DecisionTypeFilter): string {
   return t(locale, DECISION_TYPE_KEYS[type]);
 }
 
-/**
- * The kind of one decision: a gift the 6529 Network voted on is a "Gift
- * vote"; the Museum's own acceptance of a gift is a "Gift acceptance".
- */
-export function decisionKindWord(
-  decision: Pick<CatalogueDecision, "type" | "decidedBy">
-): string {
-  return decisionTypeWord(decisionFilterType(decision));
-}
-
 /** Voters are shown only for a vote of the 6529 Network. */
-export function decisionVotersText(decision: CatalogueDecision): string | null {
+function decisionVotersText(decision: CatalogueDecision): string | null {
   return decision.decidedBy === "museum" ? null : votersText(decision.voters);
 }
 

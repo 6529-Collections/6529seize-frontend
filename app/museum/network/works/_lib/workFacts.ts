@@ -1,8 +1,9 @@
+import "@/i18n/namespaces/museum-catalogue";
 import { museumDate } from "@/components/museum/catalogue/museumDate";
 import { ipfsGatewayUrl } from "@/components/museum/catalogue/explorer";
 import { liveFrameUrl } from "@/components/museum/catalogue/liveFrame";
 import { formatInteger, formatList } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t, tRich, type MessageKey } from "@/i18n/messages";
 import {
   acquisitionStoryHref,
@@ -19,7 +20,7 @@ import type {
 } from "@/lib/museum/catalogue/types";
 import { canonicalUrl } from "@/lib/structured-data/utils";
 
-const locale = DEFAULT_LOCALE;
+const sourceLocale = DEFAULT_LOCALE;
 
 /** Meta descriptions stay within what search results show. */
 export const DESCRIPTION_MAX = 160;
@@ -82,7 +83,7 @@ function artistNames(work: Pick<CatalogueWork, "artists">): string | null {
   return work.artists.length === 0
     ? null
     : formatList(
-        locale,
+        sourceLocale,
         work.artists.map((artist) => artist.label)
       );
 }
@@ -94,7 +95,7 @@ export function workMetaTitle(
   const artists = artistNames(work);
   return artists === null
     ? work.title
-    : t(locale, "museum.catalogue.work.metaTitle", {
+    : t(sourceLocale, "museum.catalogue.work.metaTitle", {
         title: work.title,
         artists,
       });
@@ -115,13 +116,16 @@ export function acquisitionStoryLink(
   if (acquisition === undefined || acquisition.stories.length === 0)
     return null;
   return {
-    label: t(locale, "museum.catalogue.acquisitions.story"),
+    label: t(sourceLocale, "museum.catalogue.acquisitions.story"),
     href: acquisitionStoryHref(acquisition.href),
   };
 }
 
 /** "Edition of 500; this work is number 210", or what of it is recorded. */
-export function editionText(edition: CatalogueWork["edition"]): string | null {
+export function editionText(
+  edition: CatalogueWork["edition"],
+  locale: MessageLocale = DEFAULT_LOCALE
+): string | null {
   if (edition === null) return null;
   const { size, number } = edition;
   if (size === 1) return t(locale, "museum.catalogue.work.editionUnique");
@@ -157,7 +161,8 @@ export function rightsText(
   rights: Pick<
     NonNullable<CatalogueWork["rights"]>,
     "status" | "licence"
-  > | null
+  > | null,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): string | null {
   if (rights === null) return null;
   const trimmed = rights.licence?.trim() ?? "";
@@ -178,7 +183,7 @@ export function rightsText(
   return status === null ? null : t(locale, RIGHTS_STATUS_KEYS[status]);
 }
 
-const RECORD_KIND_KEYS = {
+export const RECORD_KIND_KEYS = {
   rights: "museum.catalogue.work.record.kind.rights",
   payment: "museum.catalogue.work.record.kind.payment",
   transfer: "museum.catalogue.work.record.kind.transfer",
@@ -193,7 +198,7 @@ const RECORD_KIND_KEYS = {
 export function recordLineLabel(line: CatalogueRecordLine): string {
   return line.kind === "other" || line.text !== null
     ? line.label
-    : t(locale, RECORD_KIND_KEYS[line.kind]);
+    : t(sourceLocale, RECORD_KIND_KEYS[line.kind]);
 }
 
 /** A contract address as its first six and last four characters: "0xd0b6…4fb5". */
@@ -202,7 +207,10 @@ function shortAddress(address: string): string {
 }
 
 /** A token's CAIP-19 ID in words: "ERC-721 token 46, contract 0xd0b6…4fb5". */
-export function tokenText(caip19: string): string | null {
+export function tokenText(
+  caip19: string,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string | null {
   const match =
     /^eip155:\d+\/(erc721|erc1155):(0x[0-9a-fA-F]{40})\/(\d+)$/u.exec(caip19);
   if (match === null) return null;
@@ -270,7 +278,10 @@ function projectLineKey(
 export function platformProjectParts<Value>(
   project: CataloguePlatformProject,
   address: (short: string, full: string) => Value,
-  { wholeUnits = false }: Readonly<{ wholeUnits?: boolean }> = {}
+  {
+    wholeUnits = false,
+    locale = DEFAULT_LOCALE,
+  }: Readonly<{ wholeUnits?: boolean; locale?: MessageLocale }> = {}
 ): Array<string | Value> {
   const whole = (text: string) => (wholeUnits ? keptWhole(text) : text);
   const projectParts = tRich<Value>(
@@ -354,7 +365,7 @@ export function mediaCheckText(
   const kind = uncheckedMediaOf(work);
   if (kind === null) return null;
   return t(
-    locale,
+    sourceLocale,
     kind === "video"
       ? "museum.catalogue.work.record.mediaVideo"
       : "museum.catalogue.work.record.mediaHtml"
@@ -373,7 +384,7 @@ function shortMedium(medium: string): string {
 
 /** A phrase that opens a sentence, its first letter in upper case. */
 function sentenceStart(text: string): string {
-  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+  return text.charAt(0).toLocaleUpperCase(sourceLocale) + text.slice(1);
 }
 
 function clampText(text: string, max: number): string {
@@ -419,23 +430,23 @@ function identitySentence(
   const artists = artistNames(work);
   const title = bare(work.title) || work.title;
   if (artists !== null && work.date !== null) {
-    return t(locale, "museum.catalogue.work.description.identity", {
+    return t(sourceLocale, "museum.catalogue.work.description.identity", {
       title,
       artists,
       date: work.date,
     });
   }
   if (artists !== null) {
-    return t(locale, "museum.catalogue.work.description.identityNoDate", {
+    return t(sourceLocale, "museum.catalogue.work.description.identityNoDate", {
       title,
       artists,
     });
   }
   return work.date === null
-    ? t(locale, "museum.catalogue.work.description.identityTitleOnly", {
+    ? t(sourceLocale, "museum.catalogue.work.description.identityTitleOnly", {
         title,
       })
-    : t(locale, "museum.catalogue.work.description.identityNoArtist", {
+    : t(sourceLocale, "museum.catalogue.work.description.identityNoArtist", {
         title,
         date: work.date,
       });
@@ -464,7 +475,7 @@ export function workDescription(
   >
 ): string {
   const holding = t(
-    locale,
+    sourceLocale,
     work.status === null
       ? "museum.catalogue.work.description.catalogued"
       : HOLDING_KEYS[work.status]
@@ -474,7 +485,7 @@ export function workDescription(
   const optional: DescriptionPart[] = [{ text: holding, position: 2 }];
   if (work.medium !== null && shortMedium(work.medium) !== "") {
     optional.push({
-      text: t(locale, "museum.catalogue.work.description.medium", {
+      text: t(sourceLocale, "museum.catalogue.work.description.medium", {
         medium: sentenceStart(shortMedium(work.medium)),
       }),
       position: 1,
@@ -482,7 +493,7 @@ export function workDescription(
   }
   if (work.creditLine !== null && bare(work.creditLine) !== "") {
     optional.push({
-      text: t(locale, "museum.catalogue.work.description.creditLine", {
+      text: t(sourceLocale, "museum.catalogue.work.description.creditLine", {
         creditLine: bare(work.creditLine),
       }),
       position: 3,
@@ -490,7 +501,7 @@ export function workDescription(
   }
   if (work.acquisition !== null) {
     optional.push({
-      text: t(locale, "museum.catalogue.work.description.acquisition", {
+      text: t(sourceLocale, "museum.catalogue.work.description.acquisition", {
         acquisition: bare(work.acquisition.label),
       }),
       position: 4,
@@ -569,7 +580,7 @@ function partOf(work: CatalogueWork): Record<string, unknown> | null {
   if (work.status !== "inCollection") return null;
   return {
     "@type": "Collection",
-    name: t(locale, "museum.catalogue.collection.collectionName"),
+    name: t(sourceLocale, "museum.catalogue.collection.collectionName"),
     url: canonicalUrl(museumRoutes.collection),
   };
 }

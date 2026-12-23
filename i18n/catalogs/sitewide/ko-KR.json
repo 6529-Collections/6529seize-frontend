@@ -15349,6 +15349,7 @@
   "navigation.section.account": "계정",
   "navigation.section.main": "주요",
   "navigation.section.utility": "유틸리티",
+  "navigation.serviceStatus": "서비스 상태",
   "navigation.sidebar.closeOverlay": "메뉴 오버레이 닫기",
   "navigation.sidebar.desktop": "데스크톱 탐색",
   "navigation.sidebar.panelLabel": "{section} 항목",

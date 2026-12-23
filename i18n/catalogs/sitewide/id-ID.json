@@ -15349,6 +15349,7 @@
   "navigation.section.account": "Akun",
   "navigation.section.main": "Utama",
   "navigation.section.utility": "Utilitas",
+  "navigation.serviceStatus": "Status",
   "navigation.sidebar.closeOverlay": "Tutup overlay menu",
   "navigation.sidebar.desktop": "Navigasi desktop",
   "navigation.sidebar.panelLabel": "Item {section}",

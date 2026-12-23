@@ -1,5 +1,7 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { decisionName } from "@/components/museum/catalogue/decisionName";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/museum-catalogue";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -22,7 +24,6 @@ import {
   LABEL,
   LINE_BUTTON,
   LINK,
-  locale,
   MONO,
   shortAddress,
 } from "./loopParts";
@@ -122,7 +123,10 @@ async function checkRecord(check: LoopRecordCheck): Promise<CheckState> {
     : { kind: "mismatch", host: fetched.host };
 }
 
-function checkResult(state: CheckState): string {
+function checkResult(
+  state: CheckState,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string {
   if (state.kind === "verified") {
     return t(locale, "museum.catalogue.home.loop.check.verified", {
       host: state.host,
@@ -150,6 +154,8 @@ function checkTone(state: CheckState): string {
 }
 
 function RecordCheck({ check }: Readonly<{ check: LoopRecordCheck }>) {
+  const locale = useBrowserLocale();
+
   const [state, setState] = useState<CheckState>({ kind: "idle" });
   const run = () => {
     setState({ kind: "checking" });
@@ -173,7 +179,7 @@ function RecordCheck({ check }: Readonly<{ check: LoopRecordCheck }>) {
         )}
       </button>
       <p aria-live="polite" className={`tw-m-0 tw-text-sm ${checkTone(state)}`}>
-        {checkResult(state)}
+        {checkResult(state, locale)}
       </p>
     </div>
   );
@@ -198,7 +204,10 @@ function workProof({ story }: ProofContext): ProofLine[] {
   ];
 }
 
-function tokenProof({ story }: ProofContext): ProofLine[] {
+function tokenProof(
+  { story }: ProofContext,
+  locale: MessageLocale = DEFAULT_LOCALE
+): ProofLine[] {
   return [
     {
       key: "token",
@@ -218,7 +227,10 @@ function tokenProof({ story }: ProofContext): ProofLine[] {
   ];
 }
 
-function decisionProof({ story }: ProofContext): ProofLine[] {
+function decisionProof(
+  { story }: ProofContext,
+  locale: MessageLocale = DEFAULT_LOCALE
+): ProofLine[] {
   const { decision } = story.chosen;
   return [
     {
@@ -226,7 +238,9 @@ function decisionProof({ story }: ProofContext): ProofLine[] {
       label: "museum.catalogue.home.loop.proof.decision",
       value: (
         <>
-          <ProofLink href={decision.href}>{decision.name}</ProofLink>
+          <ProofLink href={decision.href}>
+            {decisionName(decision, locale)}
+          </ProofLink>
           {decision.wave === null ? null : (
             <>
               {" · "}
@@ -270,9 +284,10 @@ function transfersByDay(story: LoopStory): Map<string, number> {
 function transfersLine(
   story: LoopStory,
   transaction: LoopTransaction,
-  count: number
+  count: number,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): ProofLine {
-  const date = museumDate(transaction.date);
+  const date = museumDate(transaction.date, locale);
   return {
     key: `transfers-${dayOf(transaction.date)}`,
     label: "museum.catalogue.home.loop.proof.transfer",
@@ -290,10 +305,13 @@ function transfersLine(
 }
 
 /** A payment, with its amount in full, or a transfer into the Safe. */
-function transactionLine(transaction: LoopTransaction): ProofLine {
-  const date = museumDate(transaction.date);
+function transactionLine(
+  transaction: LoopTransaction,
+  locale: MessageLocale = DEFAULT_LOCALE
+): ProofLine {
+  const date = museumDate(transaction.date, locale);
   const paid = transaction.step === "paid";
-  const amount = paid ? etherText(transaction.amountWei, 18) : null;
+  const amount = paid ? etherText(transaction.amountWei, 18, locale) : null;
   return {
     key: transaction.hash,
     label: paid
@@ -313,7 +331,10 @@ function transactionLine(transaction: LoopTransaction): ProofLine {
   };
 }
 
-function fundsProof(context: ProofContext): ProofLine[] {
+function fundsProof(
+  context: ProofContext,
+  locale: MessageLocale = DEFAULT_LOCALE
+): ProofLine[] {
   const { story } = context;
   // With no transaction recorded, the acquisition's page holds the facts.
   if (story.transactions.length === 0) {
@@ -333,8 +354,8 @@ function fundsProof(context: ProofContext): ProofLine[] {
         : 1;
     const line =
       count > 1
-        ? transfersLine(story, transaction, count)
-        : transactionLine(transaction);
+        ? transfersLine(story, transaction, count, locale)
+        : transactionLine(transaction, locale);
     if (!lines.some((item) => item.key === line.key)) lines.push(line);
   }
   return lines;
@@ -437,7 +458,10 @@ function recordProof({ story }: ProofContext): ProofLine[] {
   return lines;
 }
 
-function doorsProof({ story, registry }: ProofContext): ProofLine[] {
+function doorsProof(
+  { story, registry }: ProofContext,
+  locale: MessageLocale = DEFAULT_LOCALE
+): ProofLine[] {
   const { record, imageCid } = story;
   return [
     {
@@ -472,7 +496,10 @@ function doorsProof({ story, registry }: ProofContext): ProofLine[] {
   ];
 }
 
-function sourcesProof(): ProofLine[] {
+function sourcesProof(
+  _context: ProofContext,
+  locale: MessageLocale
+): ProofLine[] {
   return [
     {
       key: "sources",
@@ -483,7 +510,10 @@ function sourcesProof(): ProofLine[] {
 }
 
 /** Each station's proof lines, by station number. */
-const PROOF_LINES: readonly ((context: ProofContext) => ProofLine[])[] = [
+const PROOF_LINES: readonly ((
+  context: ProofContext,
+  locale: MessageLocale
+) => ProofLine[])[] = [
   workProof,
   tokenProof,
   decisionProof,
@@ -505,11 +535,16 @@ export function ProofBody({
   safe: string | null;
   registry: string | null;
 }>) {
-  const lines = (PROOF_LINES[station] ?? sourcesProof)({
-    story,
-    safe,
-    registry,
-  });
+  const locale = useBrowserLocale();
+
+  const lines = (PROOF_LINES[station] ?? sourcesProof)(
+    {
+      story,
+      safe,
+      registry,
+    },
+    locale
+  );
   return (
     <>
       <dl className="tw-m-0 tw-grid tw-gap-x-8 tw-gap-y-3 sm:tw-grid-cols-2">

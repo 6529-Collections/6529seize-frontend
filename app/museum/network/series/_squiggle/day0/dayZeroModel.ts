@@ -25,11 +25,6 @@ export function artistNameKey(artist: string): MessageKey | null {
   return ARTIST_NAMES.get(artist) ?? null;
 }
 
-/** "16:12:02": a UTC time of day, for a column whose heading says UTC. */
-export function clockTime(unix: number): string {
-  return new Date(unix * 1000).toISOString().slice(11, 19);
-}
-
 export type DayZeroEvent =
   | {
       readonly kind: "added";

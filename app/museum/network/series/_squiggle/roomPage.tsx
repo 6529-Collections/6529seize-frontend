@@ -1,3 +1,4 @@
+import { museumText } from "@/components/museum/catalogue/museumText";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
@@ -10,7 +11,6 @@ import {
   squiggleRoutes,
   type SquiggleRoom,
 } from "@/lib/museum/squiggle/exhibition";
-import { roomName } from "./RoomShell";
 
 const locale = DEFAULT_LOCALE;
 
@@ -32,8 +32,9 @@ export async function roomMetadata(
   room: SquiggleRoom
 ): Promise<Metadata> {
   await requireSquiggleSeries(params);
+  const roomTitle = t(locale, `museum.squiggle.room.${room}`);
   return museumMetadata({
-    title: `${roomName(room)} · ${t(locale, "museum.squiggle.rooms.hub")}`,
+    title: `${roomTitle} · ${t(locale, "museum.squiggle.rooms.hub")}`,
     description: t(locale, `museum.squiggle.meta.${room}`),
     path: squiggleRoutes.room(room),
   });
@@ -46,10 +47,10 @@ export function TokenSetUnavailable({
   return (
     <div className="tw-flex tw-flex-col tw-items-start tw-gap-4 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-p-6">
       <p className="tw-m-0 tw-text-iron-200">
-        {t(locale, "museum.squiggle.explorer.unavailable")}
+        {museumText("museum.squiggle.explorer.unavailable")}
       </p>
       <a href={retryHref} className={QUIET_BUTTON}>
-        {t(locale, "museum.squiggle.explorer.retry")}
+        {museumText("museum.squiggle.explorer.retry")}
       </a>
     </div>
   );

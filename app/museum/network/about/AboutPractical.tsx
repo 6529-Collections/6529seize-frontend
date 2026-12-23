@@ -1,13 +1,16 @@
+import {
+  type DisplayLink,
+  museumText,
+  museumInteger,
+} from "@/components/museum/catalogue/museumText";
 import Link from "next/link";
 import { Fragment } from "react";
 import { registryAddressUrl } from "@/components/museum/catalogue/explorer";
 import { TEXT_LINK } from "@/components/museum/catalogue/styles";
 import { getWavePathRoute } from "@/helpers/navigation.helpers";
-import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t, type MessageKey } from "@/i18n/messages";
+import type { MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
-import type { Catalogue, CatalogueLink } from "@/lib/museum/catalogue/types";
+import type { Catalogue } from "@/lib/museum/catalogue/types";
 import { ONCHAIN_MUSEUM_NETWORK } from "@/lib/museum/onchain/constants";
 import { RichMessage } from "../_reading/ReadingParts";
 import { collectionToday } from "./aboutFigures";
@@ -18,8 +21,6 @@ import { linkPage } from "./aboutStatement";
  * page, and the lines of links that say where to take part, where to check
  * the records, and which texts "How the Museum works" names.
  */
-
-const locale = DEFAULT_LOCALE;
 
 /** The 6529 Network Museum wave on 6529.io, where gifts are proposed and errors raised. */
 const MUSEUM_WAVE_ID = "5f207393-5418-4a75-8738-e40edb44a94d";
@@ -89,8 +90,8 @@ export function CollectionToday({
         prefetch={false}
         className={TEXT_LINK}
       >
-        {t(locale, count.words, {
-          count: formatInteger(locale, today[count.figure]),
+        {museumText(count.words, {
+          count: museumInteger(today[count.figure]),
         })}
       </Link>,
     ])
@@ -101,15 +102,15 @@ export function CollectionToday({
         messageKey="museum.catalogue.about.page.today.counts"
         params={params}
       />
-      {today.coming === 0
-        ? null
-        : ` ${t(locale, "museum.catalogue.about.page.today.comingMeans")}`}
+      {today.coming === 0 ? null : (
+        <> {museumText("museum.catalogue.about.page.today.comingMeans")}</>
+      )}
     </p>
   );
 }
 
 /** Links in one line: "A · B · C". */
-function LinkLine({ links }: Readonly<{ links: readonly CatalogueLink[] }>) {
+function LinkLine({ links }: Readonly<{ links: readonly DisplayLink[] }>) {
   return (
     <>
       {links.map((link, index) => (
@@ -140,7 +141,7 @@ const NONE_GIVEN: ReadonlySet<string> = new Set();
 function SectionLinks({
   links,
   given,
-}: Readonly<{ links: readonly CatalogueLink[]; given: ReadonlySet<string> }>) {
+}: Readonly<{ links: readonly DisplayLink[]; given: ReadonlySet<string> }>) {
   const shown = links.filter((link) => !given.has(linkPage(link.href)));
   if (shown.length === 0) return null;
   return (
@@ -158,26 +159,27 @@ interface LineProps {
 
 /** Where the actions in "Take part" happen. */
 export function TakePartLinks({ catalogue, given = NONE_GIVEN }: LineProps) {
-  const policies: CatalogueLink[] =
+  const policies: DisplayLink[] =
     (catalogue?.policies.length ?? 0) === 0
       ? []
       : [
           {
-            label: t(
-              locale,
+            label: museumText(
               "museum.catalogue.about.page.takePart.links.policies"
             ),
             href: DECISIONS_POLICIES,
           },
         ];
-  const links: CatalogueLink[] = [
+  const links: DisplayLink[] = [
     {
-      label: t(locale, "museum.catalogue.about.page.takePart.links.wave"),
+      label: museumText("museum.catalogue.about.page.takePart.links.wave"),
       href: MUSEUM_WAVE_URL,
     },
     ...policies,
     {
-      label: t(locale, "museum.catalogue.about.page.takePart.links.collection"),
+      label: museumText(
+        "museum.catalogue.about.page.takePart.links.collection"
+      ),
       href: museumRoutes.collection,
     },
   ];
@@ -188,9 +190,9 @@ export function TakePartLinks({ catalogue, given = NONE_GIVEN }: LineProps) {
 export function ImagesLinks({
   given = NONE_GIVEN,
 }: Readonly<Pick<LineProps, "given">>) {
-  const links: CatalogueLink[] = [
+  const links: DisplayLink[] = [
     {
-      label: t(locale, "museum.catalogue.about.page.images.links.rights"),
+      label: museumText("museum.catalogue.about.page.images.links.rights"),
       href: RIGHTS_GUIDES,
     },
   ];
@@ -205,17 +207,16 @@ export function ImagesLinks({
  */
 export function CheckLinks({ catalogue, given = NONE_GIVEN }: LineProps) {
   const registry = catalogue?.source.registryAddress ?? null;
-  const links: CatalogueLink[] = [
+  const links: DisplayLink[] = [
     {
-      label: t(locale, "museum.catalogue.about.page.check.links.verify"),
+      label: museumText("museum.catalogue.about.page.check.links.verify"),
       href: HOME_VERIFY,
     },
     ...(registry === null
       ? []
       : [
           {
-            label: t(
-              locale,
+            label: museumText(
               "museum.catalogue.about.page.check.links.registry",
               {
                 explorer: ONCHAIN_MUSEUM_NETWORK.explorerName,
@@ -231,7 +232,7 @@ export function CheckLinks({ catalogue, given = NONE_GIVEN }: LineProps) {
 /** A kind of text's links: one in the line, two or more one per line. */
 export function WorksLinks({
   links,
-}: Readonly<{ links: readonly CatalogueLink[] }>) {
+}: Readonly<{ links: readonly DisplayLink[] }>) {
   if (links.length < 2) return <LinkLine links={links} />;
   return (
     <ul className={NESTED_LIST}>

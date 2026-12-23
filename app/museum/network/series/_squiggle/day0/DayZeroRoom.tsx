@@ -1,5 +1,15 @@
+import {
+  museumCount,
+  museumLabel,
+  museumText,
+  museumInteger,
+} from "@/components/museum/catalogue/museumText";
+import {
+  MuseumLabel,
+  MuseumTime,
+} from "@/components/museum/catalogue/MuseumLanguage";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import {
   ethereumAddressUrl,
   ethereumTransactionUrl,
@@ -9,9 +19,6 @@ import {
   SCROLL_AREA,
   TEXT_LINK,
 } from "@/components/museum/catalogue/styles";
-import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { squiggleRoutes } from "@/lib/museum/squiggle/exhibition";
 import type { SquiggleFacts } from "@/lib/museum/squiggle/facts";
@@ -19,7 +26,6 @@ import {
   etherFromWei,
   shortHex,
   unixIsoDay,
-  unixTime,
 } from "@/lib/museum/squiggle/format";
 import { SQUIGGLE_TYPES } from "@/lib/museum/squiggle/script";
 import type {
@@ -28,10 +34,10 @@ import type {
   SquiggleTokenSet,
 } from "@/lib/museum/squiggle/tokenSet";
 import { proseCount } from "../numbers/numbersText";
+import { SquiggleEther, SquiggleTime } from "../SquiggleValues";
 import { SquiggleImage } from "../SquiggleImage";
 import {
   artistNameKey,
-  clockTime,
   dayZeroEvents,
   dayZeroSquiggles,
   editionNumber,
@@ -40,42 +46,41 @@ import {
   type DayZeroEvent,
 } from "./dayZeroModel";
 
-const locale = DEFAULT_LOCALE;
 const H2 =
   "tw-m-0 tw-mb-4 tw-scroll-mt-24 tw-text-2xl tw-font-semibold tw-tracking-tight tw-text-iron-50";
 const PROSE = "tw-m-0 tw-max-w-3xl tw-text-base tw-leading-7 tw-text-iron-200";
 /** How many of the day's Squiggles the room draws; the rest are a link away. */
 const SHOWN = 60;
 
-function eventText(event: DayZeroEvent): string {
+function eventText(event: DayZeroEvent) {
   const nameKey = artistNameKey(event.artist);
   const project = {
     name: event.name,
-    artist: nameKey === null ? event.artist : t(locale, nameKey),
+    artist: nameKey === null ? event.artist : museumText(nameKey),
   };
   switch (event.kind) {
     case "added":
-      return t(locale, "museum.squiggle.day0.event.added", {
+      return museumText("museum.squiggle.day0.event.added", {
         ...project,
         id: event.projectId,
       });
     case "first":
-      return t(locale, "museum.squiggle.day0.event.first", {
+      return museumText("museum.squiggle.day0.event.first", {
         ...project,
         number: editionNumber(event.mint.tokenId),
-        price: etherFromWei(event.mint.valueWei),
+        price: <SquiggleEther amount={etherFromWei(event.mint.valueWei)} />,
       });
     case "soldOut":
-      return t(locale, "museum.squiggle.day0.event.soldOut", {
+      return museumText("museum.squiggle.day0.event.soldOut", {
         ...project,
         number: editionNumber(event.mint.tokenId),
-        count: formatInteger(locale, event.count),
+        count: museumInteger(event.count),
       });
     case "last":
-      return t(locale, "museum.squiggle.day0.event.last", {
+      return museumText("museum.squiggle.day0.event.last", {
         ...project,
         number: editionNumber(event.mint.tokenId),
-        count: formatInteger(locale, event.count),
+        count: museumInteger(event.count),
       });
   }
 }
@@ -99,7 +104,7 @@ function EntryPicture({
       <span className="tw-block tw-overflow-hidden tw-rounded-sm tw-ring-1 tw-ring-iron-800 group-hover:tw-ring-iron-400">
         <SquiggleImage
           hash={picture.hash}
-          label={t(locale, "museum.squiggle.explorer.cardLabel", {
+          label={museumLabel("museum.squiggle.explorer.cardLabel", {
             number: token,
             type: picture.type,
           })}
@@ -136,14 +141,14 @@ function Timeline({
             <div className="tw-flex tw-flex-wrap tw-items-start tw-gap-4 sm:tw-gap-6">
               <div className="tw-min-w-0 tw-max-w-2xl tw-flex-[1_1_13rem]">
                 <p className="tw-m-0 tw-font-mono tw-text-sm tw-tabular-nums tw-text-iron-400">
-                  {unixTime(event.unix)}
+                  <SquiggleTime unix={event.unix} />
                 </p>
                 <p className="tw-m-0 tw-mt-1 tw-text-base tw-leading-7 tw-text-iron-100">
                   {eventText(event)}
                 </p>
                 <p className="tw-m-0 tw-mt-1 tw-text-xs tw-text-iron-500">
-                  {t(locale, "museum.squiggle.day0.block", {
-                    block: formatInteger(locale, event.block),
+                  {museumText("museum.squiggle.day0.block", {
+                    block: museumInteger(event.block),
                   })}{" "}
                   <a
                     href={ethereumTransactionUrl(event.transaction)}
@@ -192,12 +197,12 @@ function mintParts(mint: LaunchMint, names: ReadonlyMap<number, string>) {
     squiggle,
     token,
     recipient,
-    position: t(locale, "museum.squiggle.day0.position", {
-      block: formatInteger(locale, mint.block),
+    position: museumText("museum.squiggle.day0.position", {
+      block: museumInteger(mint.block),
       log: mint.logIndex,
     }),
-    paid: t(locale, "museum.squiggle.token.ether", {
-      amount: etherFromWei(mint.valueWei),
+    paid: museumText("museum.squiggle.token.ether", {
+      amount: <SquiggleEther amount={etherFromWei(mint.valueWei)} />,
     }),
   };
 }
@@ -213,11 +218,12 @@ function FirstMints({ launch }: Readonly<{ launch: SquiggleLaunch }>) {
   const names = new Map(
     launch.projects.map((project) => [project.projectId, project.name])
   );
-  const caption = t(locale, "museum.squiggle.day0.firstCaption");
+  const caption = museumText("museum.squiggle.day0.firstCaption");
   return (
     <>
-      <ol
-        aria-label={caption}
+      <MuseumLabel
+        as="ol"
+        labelName="firstCaption"
         className="tw-m-0 tw-list-none tw-p-0 sm:tw-hidden"
       >
         {launch.firstMints.map((mint) => {
@@ -231,7 +237,7 @@ function FirstMints({ launch }: Readonly<{ launch: SquiggleLaunch }>) {
             >
               <p className="tw-m-0 tw-flex tw-flex-wrap tw-items-center tw-gap-x-3">
                 <span className="tw-font-mono tw-tabular-nums">
-                  {unixTime(mint.unix)}
+                  <SquiggleTime unix={mint.unix} />
                 </span>
                 <span className="tw-font-medium">
                   {parts.token(
@@ -242,19 +248,19 @@ function FirstMints({ launch }: Readonly<{ launch: SquiggleLaunch }>) {
               <dl className="tw-m-0 tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-text-xs">
                 <div className="tw-flex tw-gap-1.5">
                   <dt className={MINT_LABEL}>
-                    {t(locale, "museum.squiggle.day0.col.position")}
+                    {museumText("museum.squiggle.day0.col.position")}
                   </dt>
                   <dd className={MINT_VALUE}>{parts.position}</dd>
                 </div>
                 <div className="tw-flex tw-gap-1.5">
                   <dt className={MINT_LABEL}>
-                    {t(locale, "museum.squiggle.day0.col.price")}
+                    {museumText("museum.squiggle.day0.col.price")}
                   </dt>
                   <dd className={MINT_VALUE}>{parts.paid}</dd>
                 </div>
                 <div className="tw-flex tw-items-center tw-gap-1.5">
                   <dt className={MINT_LABEL}>
-                    {t(locale, "museum.squiggle.day0.col.to")}
+                    {museumText("museum.squiggle.day0.col.to")}
                   </dt>
                   <dd className="tw-m-0">
                     {parts.recipient(
@@ -266,7 +272,7 @@ function FirstMints({ launch }: Readonly<{ launch: SquiggleLaunch }>) {
             </li>
           );
         })}
-      </ol>
+      </MuseumLabel>
       <div
         className={`tw-relative tw-hidden tw-max-w-full tw-overflow-x-auto sm:tw-block ${SCROLL_AREA}`}
       >
@@ -281,7 +287,7 @@ function FirstMints({ launch }: Readonly<{ launch: SquiggleLaunch }>) {
                     scope="col"
                     className={`tw-py-2 tw-pr-4 tw-font-medium ${column === "price" ? "tw-text-right" : ""}`}
                   >
-                    {t(locale, `museum.squiggle.day0.col.${column}`)}
+                    {museumText(`museum.squiggle.day0.col.${column}`)}
                   </th>
                 )
               )}
@@ -298,7 +304,7 @@ function FirstMints({ launch }: Readonly<{ launch: SquiggleLaunch }>) {
                   }`}
                 >
                   <td className="tw-py-2 tw-pr-4 tw-font-mono tw-tabular-nums">
-                    {clockTime(mint.unix)}
+                    <SquiggleTime unix={mint.unix} inUtcColumn />
                   </td>
                   <td className="tw-py-2 tw-pr-4 tw-tabular-nums">
                     {parts.position}
@@ -355,10 +361,10 @@ export function DayZeroRoom({
       {launch === null ? null : (
         <section aria-labelledby="day0-timeline">
           <h2 id="day0-timeline" className={H2}>
-            {t(locale, "museum.squiggle.day0.timelineHeading")}
+            {museumText("museum.squiggle.day0.timelineHeading")}
           </h2>
           <p className={`${PROSE} tw-mb-8`}>
-            {t(locale, "museum.squiggle.day0.timelineIntro")}
+            {museumText("museum.squiggle.day0.timelineIntro")}
           </p>
           <Timeline launch={launch} pictures={pictures} />
         </section>
@@ -366,11 +372,14 @@ export function DayZeroRoom({
       {launch === null ? null : (
         <section aria-labelledby="day0-first">
           <h2 id="day0-first" className={H2}>
-            {t(locale, "museum.squiggle.day0.firstHeading")}
+            {museumText("museum.squiggle.day0.firstHeading")}
           </h2>
           <p className={`${PROSE} tw-mb-6`}>
-            {t(locale, "museum.squiggle.day0.firstIntro", {
-              count: proseCount(launch.firstMints.length),
+            {museumText("museum.squiggle.day0.firstIntro", {
+              count: museumCount(
+                launch.firstMints.length,
+                proseCount(launch.firstMints.length)
+              ),
             })}
           </p>
           <FirstMints launch={launch} />
@@ -379,28 +388,43 @@ export function DayZeroRoom({
       {first === undefined || last === undefined ? null : (
         <section aria-labelledby="day0-squiggles">
           <h2 id="day0-squiggles" className={H2}>
-            {t(locale, "museum.squiggle.day0.squigglesHeading")}
+            {museumText("museum.squiggle.day0.squigglesHeading")}
           </h2>
           <p className={`${PROSE} tw-mb-3`}>
-            {t(locale, "museum.squiggle.day0.squigglesIntro", {
-              count: proseCount(squiggles.length),
+            {museumText("museum.squiggle.day0.squigglesIntro", {
+              count: museumCount(
+                squiggles.length,
+                proseCount(squiggles.length)
+              ),
               first: first.tokenId,
               last: last.tokenId,
-              recipients: proseCount(recipients.size),
-              shown: proseCount(Math.min(SHOWN, squiggles.length)),
-              price: prices.length === 1 ? etherFromWei(prices[0] ?? "0") : "",
+              recipients: museumCount(
+                recipients.size,
+                proseCount(recipients.size)
+              ),
+              shown: museumCount(
+                Math.min(SHOWN, squiggles.length),
+                proseCount(Math.min(SHOWN, squiggles.length))
+              ),
+              price:
+                prices.length === 1 ? (
+                  <SquiggleEther amount={etherFromWei(prices[0] ?? "0")} />
+                ) : (
+                  ""
+                ),
             })}
           </p>
           <p className={`${PROSE} tw-mb-8`}>
-            {t(locale, "museum.squiggle.day0.squigglesTypes", {
-              types: typeCounts
-                .map((entry) =>
-                  t(locale, "museum.squiggle.day0.typeCount", {
-                    count: formatInteger(locale, entry.count),
+            {museumText("museum.squiggle.day0.squigglesTypes", {
+              types: typeCounts.map((entry, index) => (
+                <Fragment key={entry.type}>
+                  {index === 0 ? null : ", "}
+                  {museumText("museum.squiggle.day0.typeCount", {
+                    count: museumInteger(entry.count),
                     type: entry.type,
-                  })
-                )
-                .join(", "),
+                  })}
+                </Fragment>
+              )),
             })}
           </p>
           <ul className="tw-m-0 tw-grid tw-list-none tw-grid-cols-3 tw-gap-2 tw-p-0 sm:tw-grid-cols-5 lg:tw-grid-cols-8 xl:tw-grid-cols-10">
@@ -414,14 +438,17 @@ export function DayZeroRoom({
                     <SquiggleImage
                       hash={token.hash}
                       lazy
-                      label={t(locale, "museum.squiggle.explorer.cardLabel", {
+                      label={museumLabel("museum.squiggle.explorer.cardLabel", {
                         number: token.tokenId,
                         type: facts[token.tokenId]?.traits.type ?? "",
                       })}
                     />
                   </span>
                   <span className="tw-mt-1 tw-block tw-text-xs tw-tabular-nums tw-text-iron-400 group-hover:tw-text-white">
-                    {`#${token.tokenId} · ${unixTime(token.mint.unix).slice(0, 5)}`}
+                    #{token.tokenId} ·{" "}
+                    <MuseumTime
+                      iso={new Date(token.mint.unix * 1000).toISOString()}
+                    />
                   </span>
                 </Link>
               </li>
@@ -432,8 +459,8 @@ export function DayZeroRoom({
               href={`${squiggleRoutes.room("squiggles")}?from=${day}&to=${day}&sort=minted`}
               className={TEXT_LINK}
             >
-              {t(locale, "museum.squiggle.day0.allLink", {
-                count: formatInteger(locale, squiggles.length),
+              {museumText("museum.squiggle.day0.allLink", {
+                count: museumInteger(squiggles.length),
               })}
             </Link>
           </p>

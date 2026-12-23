@@ -15349,6 +15349,7 @@
   "navigation.section.account": "Λογαριασμός",
   "navigation.section.main": "Κύρια",
   "navigation.section.utility": "Βοηθητικά",
+  "navigation.serviceStatus": "Κατάσταση",
   "navigation.sidebar.closeOverlay": "Κλείσιμο επικάλυψης μενού",
   "navigation.sidebar.desktop": "Πλοήγηση επιφάνειας εργασίας",
   "navigation.sidebar.panelLabel": "Στοιχεία {section}",

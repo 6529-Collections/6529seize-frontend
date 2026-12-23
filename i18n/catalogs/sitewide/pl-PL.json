@@ -15349,6 +15349,7 @@
   "navigation.section.account": "Konto",
   "navigation.section.main": "Główne",
   "navigation.section.utility": "Narzędzia",
+  "navigation.serviceStatus": "Status",
   "navigation.sidebar.closeOverlay": "Zamknij nakładkę menu",
   "navigation.sidebar.desktop": "Nawigacja na komputerze",
   "navigation.sidebar.panelLabel": "Elementy: {section}",

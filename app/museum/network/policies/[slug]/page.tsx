@@ -1,3 +1,7 @@
+import {
+  museumDay,
+  museumText,
+} from "@/components/museum/catalogue/museumText";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -22,7 +26,6 @@ import {
 } from "../../_reading/ReadingParts";
 import { layoutText, ReadingText } from "../../_reading/ReadingText";
 import { textLinkResolver } from "../../_reading/textLinks";
-import { museumDate } from "../../_reading/museumText";
 import {
   policyAdoption,
   policyDescription,
@@ -83,7 +86,7 @@ export async function generateMetadata({
 
 /** "Adopted by {decision} on {date}." */
 function AdoptionLine({ adoption }: Readonly<{ adoption: PolicyAdoption }>) {
-  const date = museumDate(adoption.date);
+  const date = museumDay(adoption.date);
   const decision = (
     <Link href={adoption.decision.href} prefetch={false} className={TEXT_LINK}>
       {adoption.decision.label}
@@ -116,7 +119,7 @@ export default async function PolicyPage({ params }: PolicyPageProps) {
   if (loaded.status === "unavailable") {
     return (
       <ReadingUnavailable
-        title={t(locale, "museum.catalogue.decisions.title")}
+        title={museumText("museum.catalogue.decisions.title")}
         retryHref={museumRoutes.decisions}
       />
     );
@@ -130,11 +133,11 @@ export default async function PolicyPage({ params }: PolicyPageProps) {
       <Breadcrumbs
         items={[
           {
-            label: t(locale, "museum.catalogue.shell.name"),
+            labelKey: "museum.catalogue.shell.name",
             href: museumRoutes.home,
           },
           {
-            label: t(locale, "museum.catalogue.decisions.title"),
+            labelKey: "museum.catalogue.decisions.title",
             href: museumRoutes.decisions,
           },
           { label: policy.title, href: policy.href },
@@ -142,7 +145,7 @@ export default async function PolicyPage({ params }: PolicyPageProps) {
       />
       <article>
         <ReadingHeader
-          eyebrow={t(locale, "museum.catalogue.policy.eyebrow")}
+          eyebrow={museumText("museum.catalogue.policy.eyebrow")}
           title={policy.title}
         >
           {adoption === null ? null : <AdoptionLine adoption={adoption} />}

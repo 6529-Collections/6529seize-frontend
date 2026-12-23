@@ -1,6 +1,7 @@
+"use client";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { CSSProperties, ReactNode } from "react";
 import { FOCUS_RING } from "@/components/museum/catalogue/styles";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { columnPath, niceTicks } from "./numbersModel";
@@ -11,8 +12,6 @@ import { figure } from "./numbersText";
  * their words in HTML (so text keeps its size at every width), bars in
  * HTML, and every chart's numbers as a table.
  */
-
-const locale = DEFAULT_LOCALE;
 
 export const PROSE =
   "tw-m-0 tw-max-w-3xl tw-text-base tw-leading-7 tw-text-iron-300";
@@ -78,6 +77,8 @@ export function ChartTable({
   columns: readonly TableColumn[];
   rows: readonly (readonly string[])[];
 }>) {
+  const locale = useBrowserLocale();
+
   return (
     <details className="tw-group tw-mt-4">
       <summary
@@ -290,6 +291,8 @@ export function ColumnChart({
   axis: readonly AxisLabel[];
   markers?: readonly ChartMarker[];
 }>) {
+  const locale = useBrowserLocale();
+
   const count = Math.max(1, columns.length);
   const width = count * SLOT;
   const largest = columns.reduce(
@@ -336,7 +339,7 @@ export function ColumnChart({
               className="tw-relative tw-col-start-1 tw-row-start-1 -tw-translate-y-1/2 tw-whitespace-nowrap tw-tabular-nums tw-leading-none tw-text-iron-400"
               style={{ top: percent(1 - tick / top) }}
             >
-              {figure(tick)}
+              {figure(tick, locale)}
             </span>
           ))}
         </div>

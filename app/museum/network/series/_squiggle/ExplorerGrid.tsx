@@ -1,18 +1,15 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { FOCUS_RING, QUIET_BUTTON } from "@/components/museum/catalogue/styles";
 import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { squiggleRoutes } from "@/lib/museum/squiggle/exhibition";
 import { MUSEUM_TOKEN } from "@/lib/museum/squiggle/tokenSet";
 import type { SquiggleRow } from "./explorerModel";
 import { SquiggleImage } from "./SquiggleImage";
-
-const locale = DEFAULT_LOCALE;
 
 /** Cards on the first page, and how many each "Show more" adds. */
 export const GRID_PAGE = 120;
@@ -30,6 +27,8 @@ const COLUMNS = {
 } as const;
 
 function SquiggleCard({ row }: Readonly<{ row: SquiggleRow }>) {
+  const locale = useBrowserLocale();
+
   const held = row.id === MUSEUM_TOKEN;
   return (
     <Link
@@ -93,6 +92,8 @@ export function SquiggleGrid({
   limit: number;
   onMore: () => void;
 }>) {
+  const locale = useBrowserLocale();
+
   const list = useRef<HTMLUListElement>(null);
   /** The first new card's place, between a "Show more" and its render. */
   const focusAt = useRef<number | null>(null);

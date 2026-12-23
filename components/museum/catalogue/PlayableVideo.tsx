@@ -1,15 +1,13 @@
 "use client";
-
+import { formatWorkCaption, type ArtworkCaption } from "./workCaption";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { ArrowsPointingOutIcon } from "@heroicons/react/24/outline";
 import { useRef, useState } from "react";
 import "@/i18n/namespaces/museum-catalogue";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { CatalogueImage } from "@/lib/museum/catalogue/types";
 import { QUIET_BUTTON } from "./styles";
 import { useVerifiedImage } from "./verifiedImage";
-
-const locale = DEFAULT_LOCALE;
 
 /** One empty list, so a work with no still does not restart the check each render. */
 const NO_DERIVATIVES: CatalogueImage["derivatives"] = [];
@@ -35,17 +33,20 @@ function sourceType(mediaType: string | null): string | undefined {
 export function PlayableVideo({
   src,
   mediaType,
-  caption,
+  caption: sourceCaption,
   poster,
 }: Readonly<{
   /** The video: an allowed media host, or the Museum's IPFS gateway. */
   src: string;
   mediaType: string | null;
   /** "Artist, Title, date", for the video's accessible name. */
-  caption: string;
+  caption: ArtworkCaption;
   /** The work's still, for the poster frame and the proportions. */
   poster: CatalogueImage | null;
 }>) {
+  const locale = useBrowserLocale();
+  const caption = formatWorkCaption(sourceCaption, locale);
+
   const frame = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);

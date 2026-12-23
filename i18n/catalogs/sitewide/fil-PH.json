@@ -15349,6 +15349,7 @@
   "navigation.section.account": "Account",
   "navigation.section.main": "Pangunahin",
   "navigation.section.utility": "Utility",
+  "navigation.serviceStatus": "Katayuan",
   "navigation.sidebar.closeOverlay": "Isara ang menu overlay",
   "navigation.sidebar.desktop": "Navigation sa desktop",
   "navigation.sidebar.panelLabel": "Mga item sa {section}",

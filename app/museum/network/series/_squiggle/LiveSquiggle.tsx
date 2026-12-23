@@ -1,16 +1,17 @@
 "use client";
-
+import {
+  useMuseumLabel,
+  type LabelText,
+} from "@/components/museum/catalogue/MuseumLanguage";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { ArrowsPointingOutIcon } from "@heroicons/react/24/outline";
 import { useRef, useState } from "react";
 import { QUIET_BUTTON, TEXT_LINK } from "@/components/museum/catalogue/styles";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { FrameCover } from "./FrameCover";
 import { CHECK_TIMEOUT_MS } from "./kept/chain";
 import { SizedFrame } from "./SizedFrame";
-
-const locale = DEFAULT_LOCALE;
 
 /**
  * A Chromie Squiggle running live: the on-chain script and p5.js 1.0.0 from
@@ -22,15 +23,18 @@ const locale = DEFAULT_LOCALE;
  */
 export function LiveSquiggle({
   src,
-  title,
+  title: labelText,
   showInstructions = true,
 }: Readonly<{
   /** The viewer's address on an IPFS gateway, with `#token=…&hash=…`. */
   src: string;
   /** The frame's accessible name. */
-  title: string;
+  title: LabelText;
   showInstructions?: boolean;
 }>) {
+  const title = useMuseumLabel(labelText);
+  const locale = useBrowserLocale();
+
   const frame = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   const fullScreen = () => {

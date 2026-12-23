@@ -1,8 +1,7 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/museum-catalogue";
@@ -87,12 +86,14 @@ function activeNavItem(
 export function MuseumNav({
   className = "",
 }: Readonly<{ className?: string }> = {}) {
+  const locale = useBrowserLocale();
+
   const pathname = usePathname();
   const active = activeNavItem(pathname);
 
   return (
     <nav
-      aria-label={t(DEFAULT_LOCALE, "museum.catalogue.shell.nav.label")}
+      aria-label={t(locale, "museum.catalogue.shell.nav.label")}
       className={`tw-min-w-0 ${className}`}
     >
       <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-x-5 tw-gap-y-0 tw-p-0">
@@ -117,7 +118,7 @@ export function MuseumNav({
                     : "tw-border-transparent tw-text-iron-300 hover:tw-text-white"
                 }`}
               >
-                {t(DEFAULT_LOCALE, item.key)}
+                {t(locale, item.key)}
               </Link>
             </li>
           );

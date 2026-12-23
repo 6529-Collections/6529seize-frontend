@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/museum-catalogue";
 import {
   compareLocalized,
   formatDecimalString,
@@ -31,7 +32,7 @@ export const PATH_KEYS: Readonly<Record<AcquisitionPath, MessageKey>> = {
   openCall: "museum.catalogue.acquisitions.path.openCall",
 };
 
-const SOURCE_KEYS: Readonly<Record<AcquisitionPath, MessageKey>> = {
+export const SOURCE_KEYS: Readonly<Record<AcquisitionPath, MessageKey>> = {
   gift: "museum.catalogue.acquisitions.source.gift",
   communityPurchase: "museum.catalogue.acquisitions.source.communityPurchase",
   memeCardFunding: "museum.catalogue.acquisitions.source.memeCardFunding",
@@ -269,20 +270,28 @@ export function stepGroupCount(
   group: Pick<StepGroup, "step" | "steps">
 ): string | null {
   const payments = group.step === "paid" ? paymentsOf(group.steps) : null;
+  return paymentCountText(locale, group.step, group.steps.length, payments);
+}
+export function paymentCountText(
+  locale: SupportedLocale,
+  step: StepGroup["step"],
+  size: number,
+  payments: ReturnType<typeof paymentsOf> | null
+) {
   const each = formatEthExact(locale, payments?.eachWei ?? null);
-  if (group.steps.length < 2) {
+  if (size < 2) {
     return each === null
       ? null
       : t(locale, "museum.catalogue.acquisitions.paymentOne", { amount: each });
   }
-  const count = formatInteger(locale, group.steps.length);
-  if (payments?.count === group.steps.length && each !== null) {
+  const count = formatInteger(locale, size);
+  if (payments?.count === size && each !== null) {
     return t(locale, "museum.catalogue.acquisitions.paymentsEach", {
       count,
       amount: each,
     });
   }
-  return t(locale, STEP_COUNT_KEYS[group.step], { count });
+  return t(locale, STEP_COUNT_KEYS[step], { count });
 }
 
 /**
@@ -535,10 +544,17 @@ export function selectedWorksNote(
   locale: SupportedLocale,
   acquisition: Pick<CatalogueAcquisition, "status" | "works">
 ): string | null {
-  if (acquisition.status !== null) return null;
-  const count = acquisition.works.filter(
+  return selectedCountText(locale, selectedCount(acquisition));
+}
+export function selectedCount(
+  acquisition: Pick<CatalogueAcquisition, "works" | "status">
+) {
+  if (acquisition.status !== null) return 0;
+  return acquisition.works.filter(
     (work) => work.status === null && work.selectedUnminted
   ).length;
+}
+export function selectedCountText(locale: SupportedLocale, count: number) {
   if (count === 0) return null;
   return count === 1
     ? t(locale, "museum.catalogue.acquisitions.selectedWorksOne")

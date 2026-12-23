@@ -15349,6 +15349,7 @@
   "navigation.section.account": "Cyfrif",
   "navigation.section.main": "Prif",
   "navigation.section.utility": "Cyfleustodau",
+  "navigation.serviceStatus": "Statws",
   "navigation.sidebar.closeOverlay": "Cau haen y ddewislen",
   "navigation.sidebar.desktop": "Llywio bwrdd gwaith",
   "navigation.sidebar.panelLabel": "Eitemau {section}",

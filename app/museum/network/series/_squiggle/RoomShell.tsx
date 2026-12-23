@@ -1,9 +1,12 @@
+import { MuseumLabel } from "@/components/museum/catalogue/MuseumLanguage";
+import {
+  museumInteger,
+  museumText,
+} from "@/components/museum/catalogue/museumText";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { FOCUS_RING } from "@/components/museum/catalogue/styles";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import {
@@ -14,78 +17,68 @@ import {
 } from "@/lib/museum/squiggle/exhibition";
 import { RoomBarList } from "./RoomBarList";
 
-const locale = DEFAULT_LOCALE;
-
-export function roomName(room: SquiggleRoom): string {
-  return t(locale, `museum.squiggle.room.${room}`);
+export function roomName(room: SquiggleRoom) {
+  return museumText(`museum.squiggle.room.${room}`);
 }
 
-export function roomLine(room: SquiggleRoom): string {
-  return t(locale, `museum.squiggle.roomLine.${room}`);
+export function roomLine(room: SquiggleRoom) {
+  return museumText(`museum.squiggle.roomLine.${room}`);
 }
 
 function roomNumber(room: SquiggleRoom): number {
   return SQUIGGLE_ROOMS.indexOf(room) + 1;
 }
 
-/**
- * The exhibition's rooms in a row: the hub, then rooms 1 to 9, the current
- * one marked. From lg up the row wraps; below it the row scrolls sideways
- * (`RoomBarList`).
- */
+/** The hub and rooms 1 to 9, with the current page marked. */
 export function RoomBar({
   current,
 }: Readonly<{ current: SquiggleRoom | null }>) {
   const item = (
     href: string,
-    label: string,
+    label: ReactNode,
     active: boolean,
     number: number | null
   ) => (
-    <li key={href} className="tw-shrink-0">
+    <li key={href} className="tw-min-w-0 tw-max-w-full">
       <Link
         href={href}
         aria-current={active ? "page" : undefined}
-        className={`tw-inline-flex tw-min-h-11 tw-items-center tw-gap-2 tw-whitespace-nowrap tw-rounded-full tw-border tw-border-solid tw-px-3.5 tw-text-sm tw-no-underline tw-transition-colors ${
+        className={`tw-flex tw-min-h-11 tw-max-w-full tw-items-center tw-gap-2 tw-rounded-3xl tw-border tw-border-solid tw-px-3.5 tw-py-1 tw-text-sm tw-no-underline tw-transition-colors ${
           active
             ? "tw-border-iron-200 tw-bg-iron-100 tw-font-semibold tw-text-black"
             : "tw-border-iron-800 tw-bg-transparent tw-text-iron-200 hover:tw-border-iron-500 hover:tw-text-white"
-        } ${FOCUS_RING} focus-visible:tw-rounded-full`}
+        } ${FOCUS_RING} focus-visible:tw-rounded-3xl`}
       >
         {number === null ? null : (
           <span
             aria-hidden="true"
-            className={`tw-tabular-nums ${active ? "tw-text-iron-700" : "tw-text-iron-500"}`}
+            className={`tw-shrink-0 tw-tabular-nums ${active ? "tw-text-iron-700" : "tw-text-iron-500"}`}
           >
-            {number}
+            {museumInteger(number)}
           </span>
         )}
-        {number === null ? (
-          label
-        ) : (
-          <>
-            <span className="tw-sr-only">
-              {`${t(locale, "museum.squiggle.rooms.number", { number })}: `}
-            </span>
-            {label}
-          </>
+        {number === null ? null : (
+          <span className="tw-sr-only">
+            {museumText("museum.squiggle.rooms.number", {
+              number: museumInteger(number),
+            })}
+            :{" "}
+          </span>
         )}
+        <span className="tw-min-w-0 [overflow-wrap:anywhere]">{label}</span>
       </Link>
     </li>
   );
   return (
-    <nav
-      aria-label={t(locale, "museum.squiggle.rooms.navLabel")}
+    <MuseumLabel
+      as="nav"
+      labelName="roomNavigation"
       className="tw-mb-10 tw-w-full tw-min-w-0 tw-max-w-full tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-pb-4 [contain:inline-size]"
     >
-      <RoomBarList
-        current={
-          current === null ? squiggleRoutes.hub : squiggleRoutes.room(current)
-        }
-      >
+      <RoomBarList>
         {item(
           squiggleRoutes.hub,
-          t(locale, "museum.squiggle.rooms.hub"),
+          museumText("museum.squiggle.rooms.hub"),
           current === null,
           null
         )}
@@ -98,7 +91,7 @@ export function RoomBar({
           )
         )}
       </RoomBarList>
-    </nav>
+    </MuseumLabel>
   );
 }
 
@@ -113,8 +106,8 @@ function RoomPager({
   const { previous, next } = neighbouringRooms(room);
   const card = (
     href: string,
-    eyebrow: string,
-    label: string,
+    eyebrow: ReactNode,
+    label: ReactNode,
     direction: "previous" | "next"
   ) => (
     <Link
@@ -140,35 +133,36 @@ function RoomPager({
     if (target === null) {
       return card(
         squiggleRoutes.hub,
-        t(locale, "museum.squiggle.rooms.backToEntrance"),
-        t(locale, "museum.squiggle.rooms.backToHub"),
+        museumText("museum.squiggle.rooms.backToEntrance"),
+        museumText("museum.squiggle.rooms.backToHub"),
         direction
       );
     }
     return card(
       squiggleRoutes.room(target),
       direction === "previous"
-        ? t(locale, "museum.squiggle.rooms.previous")
-        : t(locale, "museum.squiggle.rooms.next"),
+        ? museumText("museum.squiggle.rooms.previous")
+        : museumText("museum.squiggle.rooms.next"),
       roomName(target),
       direction
     );
   };
   return (
-    <nav
-      aria-label={t(locale, "museum.squiggle.rooms.navLabel")}
+    <MuseumLabel
+      as="nav"
+      labelName="roomNavigation"
       className="tw-mt-16 tw-flex tw-flex-col tw-gap-3 sm:tw-flex-row"
     >
       {inside
         ? card(
             squiggleRoutes.room(room),
-            t(locale, "museum.squiggle.rooms.backToRoom"),
+            museumText("museum.squiggle.rooms.backToRoom"),
             roomName(room),
             "previous"
           )
         : link(previous, "previous")}
       {link(next, "next")}
-    </nav>
+    </MuseumLabel>
   );
 }
 
@@ -194,18 +188,21 @@ export function RoomShell({
       <Breadcrumbs
         items={[
           {
-            label: t(locale, "museum.catalogue.shell.name"),
+            labelKey: "museum.catalogue.shell.name",
             href: museumRoutes.home,
           },
           {
-            label: t(locale, "museum.catalogue.collection.title"),
+            labelKey: "museum.catalogue.collection.title",
             href: museumRoutes.collection,
           },
           {
-            label: t(locale, "museum.squiggle.rooms.hub"),
+            labelKey: "museum.squiggle.rooms.hub",
             href: squiggleRoutes.hub,
           },
-          { label: roomName(room), href: squiggleRoutes.room(room) },
+          {
+            labelKey: `museum.squiggle.room.${room}`,
+            href: squiggleRoutes.room(room),
+          },
           ...(trailEnd === undefined ? [] : [trailEnd]),
         ]}
       />
@@ -213,8 +210,8 @@ export function RoomShell({
       {trailEnd === undefined ? (
         <header className="tw-mb-10 tw-max-w-3xl">
           <p className="tw-m-0 tw-mb-2 tw-text-sm tw-font-medium tw-uppercase tw-tracking-wider tw-text-iron-500">
-            {t(locale, "museum.squiggle.rooms.number", {
-              number: roomNumber(room),
+            {museumText("museum.squiggle.rooms.number", {
+              number: museumInteger(roomNumber(room)),
             })}
           </p>
           <h1 className="tw-m-0 tw-break-words tw-text-3xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50 sm:tw-text-5xl">

@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { museumText } from "@/components/museum/catalogue/museumText";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -88,7 +90,11 @@ function WorkSection({
   id,
   title,
   works,
-}: Readonly<{ id: string; title: string; works: readonly CatalogueWork[] }>) {
+}: Readonly<{
+  id: string;
+  title: ReactNode;
+  works: readonly CatalogueWork[];
+}>) {
   if (works.length === 0) return null;
   return (
     <Section id={id} title={title}>
@@ -137,8 +143,8 @@ export async function ArtistPage({
   const publicHoldings = sortHoldings(locale, artist.publicCollections);
   const studyHeading =
     kind === "artist"
-      ? t(locale, "museum.catalogue.artists.study")
-      : t(locale, "museum.catalogue.organization.study");
+      ? museumText("museum.catalogue.artists.study")
+      : museumText("museum.catalogue.organization.study");
 
   return (
     <article className="tw-min-w-0">
@@ -146,11 +152,11 @@ export async function ArtistPage({
       <Breadcrumbs
         items={[
           {
-            label: t(locale, "museum.catalogue.shell.name"),
+            labelKey: "museum.catalogue.shell.name",
             href: museumRoutes.home,
           },
           {
-            label: t(locale, "museum.catalogue.artists.title"),
+            labelKey: "museum.catalogue.artists.title",
             href: museumRoutes.artists,
           },
           { label: artist.name, href: artist.href },
@@ -162,27 +168,26 @@ export async function ArtistPage({
         id="works"
         title={
           holdings.basis === "credited"
-            ? t(locale, "museum.catalogue.organization.worksCredited", {
+            ? museumText("museum.catalogue.organization.worksCredited", {
                 organization: artist.name,
               })
-            : t(locale, "museum.catalogue.artists.worksInCollection")
+            : museumText("museum.catalogue.artists.worksInCollection")
         }
         works={works.main}
       />
       <WorkSection
         id="coming"
-        title={t(locale, "museum.catalogue.artists.coming")}
+        title={museumText("museum.catalogue.artists.coming")}
         works={works.coming}
       />
       <WorkSection
         id="proposed"
-        title={t(locale, "museum.catalogue.artists.proposed")}
+        title={museumText("museum.catalogue.artists.proposed")}
         works={works.proposed}
       />
       <WorkSection
         id="other-works"
-        title={t(
-          locale,
+        title={museumText(
           works.other.every((work) => work.selectedUnminted)
             ? "museum.catalogue.artists.selected"
             : "museum.catalogue.artists.otherWorks"
@@ -193,8 +198,7 @@ export async function ArtistPage({
       {holdings.artists.length === 0 ? null : (
         <Section
           id="artists"
-          title={t(
-            locale,
+          title={museumText(
             holdings.artists.length === 1
               ? "museum.catalogue.organization.artistsOne"
               : "museum.catalogue.organization.artists"
@@ -207,8 +211,7 @@ export async function ArtistPage({
       {holdings.acquisitions.length === 0 ? null : (
         <Section
           id="acquisitions"
-          title={t(
-            locale,
+          title={museumText(
             holdings.acquisitions.length === 1
               ? "museum.catalogue.organization.acquisitionsOne"
               : "museum.catalogue.organization.acquisitions"
@@ -221,7 +224,7 @@ export async function ArtistPage({
       {artist.series.length === 0 ? null : (
         <Section
           id="series"
-          title={t(locale, "museum.catalogue.artists.series")}
+          title={museumText("museum.catalogue.artists.series")}
         >
           <LinkList links={artist.series} />
         </Section>
@@ -240,7 +243,7 @@ export async function ArtistPage({
       {publicHoldings.length === 0 ? null : (
         <Section
           id="public-collections"
-          title={t(locale, "museum.catalogue.artists.publicCollections")}
+          title={museumText("museum.catalogue.artists.publicCollections")}
         >
           <ul className="tw-m-0 tw-list-none tw-space-y-2 tw-p-0 tw-text-base tw-leading-7 tw-text-iron-200">
             {publicHoldings.map((holding) => (
@@ -254,7 +257,7 @@ export async function ArtistPage({
                   </a>
                 ) : (
                   <>
-                    {t(locale, "museum.catalogue.artists.holding", {
+                    {museumText("museum.catalogue.artists.holding", {
                       institution: holding.institution,
                     })}{" "}
                     <a
@@ -277,7 +280,10 @@ export async function ArtistPage({
         standards={catalogue.standardsFor(artist.proof.subjectId, artist.href)}
       />
 
-      <Section id="record" title={t(locale, "museum.catalogue.artists.record")}>
+      <Section
+        id="record"
+        title={museumText("museum.catalogue.artists.record")}
+      >
         <div className="tw-space-y-8">
           <RecordProof proof={artist.proof} source={catalogue.source} intro />
           {artist.study === null ? null : (

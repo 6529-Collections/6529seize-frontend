@@ -15349,6 +15349,7 @@
   "navigation.section.account": "アカウント",
   "navigation.section.main": "メイン",
   "navigation.section.utility": "ユーティリティ",
+  "navigation.serviceStatus": "稼働状況",
   "navigation.sidebar.closeOverlay": "メニューオーバーレイを閉じる",
   "navigation.sidebar.desktop": "デスクトップナビゲーション",
   "navigation.sidebar.panelLabel": "{section} の項目",
