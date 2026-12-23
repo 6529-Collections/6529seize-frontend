@@ -141,6 +141,11 @@ test.describe("Museum series pages @surface @readonly", () => {
         .getByRole("radiogroup", { name: "The hash's thirty-two bytes" })
         .getByRole("radio");
       await expect(bytes).toHaveCount(32);
+      // The server renders the radio buttons before the explorer can
+      // handle keys. It sets the canvas dimensions on the first client paint.
+      await expect(
+        page.locator("main canvas[width], main canvas[height]").first()
+      ).toBeVisible();
       await page.evaluate(async () => {
         document.documentElement.style.fontSize = "200%";
         await document.fonts.ready;
@@ -223,9 +228,12 @@ test.describe("Museum series pages @surface @readonly", () => {
           page,
           `${seriesPath("chromie-squiggle")}/squiggles/6529`
         );
-        const neighbours = page.locator(
-          'main a[rel="prev"], main a[rel="next"]'
-        );
+        const neighbours = page
+          .getByRole("navigation", {
+            name: "Neighbouring Squiggles",
+            exact: true,
+          })
+          .locator('a[rel="prev"], a[rel="next"]');
         await expect(neighbours).toHaveCount(2);
         const split = await neighbours.evaluateAll((links) =>
           links
