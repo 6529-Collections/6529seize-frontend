@@ -13,7 +13,7 @@ import {
   markdownExcerpt,
   museumDate,
 } from "../_reading/museumText";
-import { type DecisionType, type DecisionTypeFilter } from "./decisionList";
+import type { DecisionType, DecisionTypeFilter } from "./decisionList";
 
 const locale = DEFAULT_LOCALE;
 
