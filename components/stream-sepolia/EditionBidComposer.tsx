@@ -19,6 +19,8 @@ import { CARD, LABEL } from "./OneOfOnePanel";
 import { TxAction } from "./TxAction";
 import { useStreamWallet, WalletGate } from "./WalletGate";
 
+const MAX_UNCAPPED_QUANTITY = 10_000;
+
 const STEPPER =
   "tw-flex tw-h-12 tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.08] tw-bg-black/25";
 const STEPPER_BUTTON =
@@ -48,7 +50,12 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
   // Typed text shows until it is committed to a ladder step; then the step's price shows.
   const [typedPrice, setTypedPrice] = useState<string | null>(null);
   const priceText = typedPrice ?? formatEth(prices[step] ?? 0n, "en-US").replaceAll(",", "");
-  const [quantity, setQuantity] = useState(1);
+  const maxQuantity =
+    detail.sale.maxCount > 0
+      ? Math.min(detail.sale.maxCount, MAX_UNCAPPED_QUANTITY)
+      : MAX_UNCAPPED_QUANTITY;
+  const [rawQuantity, setQuantity] = useState(1);
+  const quantity = Math.min(rawQuantity, maxQuantity);
   const quote = useQuery({
     queryKey: [QueryKey.STREAM_SEPOLIA, "quote", detail.saleId.toString(), detail.sale.bidCount, step, quantity],
     queryFn: () => quoteEditionBid(detail.auctionAddress, detail.saleId, step, quantity),
@@ -127,7 +134,15 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
               {t(locale, "streamSepolia.ed.editions")}
             </label>
             <div className={STEPPER}>
-              <button type="button" className={STEPPER_BUTTON} disabled={quantity <= 1} aria-label={t(locale, "streamSepolia.ed.fewer")} onClick={() => setQuantity((q) => Math.max(1, q - 1))}><span aria-hidden="true">−</span></button>
+              <button
+                type="button"
+                className={STEPPER_BUTTON}
+                disabled={quantity <= 1}
+                aria-label={t(locale, "streamSepolia.ed.fewer")}
+                onClick={() => setQuantity((q) => Math.max(1, Math.min(q, maxQuantity) - 1))}
+              >
+                <span aria-hidden="true">−</span>
+              </button>
               <input
                 id={qtyId}
                 className={STEPPER_INPUT}
@@ -136,10 +151,18 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
                 value={quantity}
                 onChange={(event) => {
                   const next = Number.parseInt(event.target.value, 10);
-                  setQuantity(Number.isFinite(next) && next > 0 ? Math.min(next, 10_000) : 1);
+                  setQuantity(Number.isFinite(next) && next > 0 ? Math.min(next, maxQuantity) : 1);
                 }}
               />
-              <button type="button" className={STEPPER_BUTTON} aria-label={t(locale, "streamSepolia.ed.more")} onClick={() => setQuantity((q) => q + 1)}><span aria-hidden="true">+</span></button>
+              <button
+                type="button"
+                className={STEPPER_BUTTON}
+                disabled={quantity >= maxQuantity}
+                aria-label={t(locale, "streamSepolia.ed.more")}
+                onClick={() => setQuantity((q) => Math.min(maxQuantity, Math.min(q, maxQuantity) + 1))}
+              >
+                <span aria-hidden="true">+</span>
+              </button>
             </div>
           </div>
           <div aria-live="polite" className="tw-rounded-lg tw-bg-white/[0.04] tw-p-3 tw-text-sm tw-text-iron-300">
