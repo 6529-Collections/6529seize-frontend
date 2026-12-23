@@ -279,6 +279,47 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     }
   });
 
+  test("uses the saved language for Museum navigation and collection headings after reload", async ({
+    page,
+  }) => {
+    await openMuseumAcceptanceRoute(page, "/museum/network");
+    await expectMuseumNavigation(page, { label: null, exact: true });
+    await page.evaluate(() =>
+      localStorage.setItem("6529-language-preference", "de-DE")
+    );
+    await page.reload({ waitUntil: "domcontentloaded" });
+
+    const navigation = page.getByRole("navigation", {
+      name: "Museum",
+      exact: true,
+    });
+    const collection = navigation.getByRole("link", {
+      name: "Sammlung",
+      exact: true,
+    });
+    await expect(collection).toHaveAttribute(
+      "href",
+      "/museum/network/collection"
+    );
+    await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+    await collection.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/museum\/network\/collection$/u);
+    await expect(collection).toHaveAttribute("aria-current", "page");
+    const heading = page.getByRole("heading", {
+      name: "Sammlung",
+      exact: true,
+      level: 1,
+    });
+    await expect(heading).toBeVisible();
+    await expect
+      .poll(() =>
+        heading.evaluate((node) => node.closest("[lang]")?.getAttribute("lang"))
+      )
+      .toBe("de-DE");
+    await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+  });
+
   test("reaches every kind of page within two clicks of the home page", async ({
     page,
   }) => {
