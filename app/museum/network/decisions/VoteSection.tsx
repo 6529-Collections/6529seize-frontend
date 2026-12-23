@@ -121,12 +121,10 @@ function countText(count: number) {
  */
 function periodText(milliseconds: number) {
   const hours = milliseconds / 3_600_000;
-  const english =
-    Number.isInteger(hours) && hours >= 1 && hours < 100
-      ? hours === 1
-        ? "one hour"
-        : numberInWords(hours) + " hours"
-      : undefined;
+  let english: string | undefined;
+  if (Number.isInteger(hours) && hours >= 1 && hours < 100) {
+    english = hours === 1 ? "one hour" : numberInWords(hours) + " hours";
+  }
   return <MuseumPeriod milliseconds={milliseconds} english={english} />;
 }
 
