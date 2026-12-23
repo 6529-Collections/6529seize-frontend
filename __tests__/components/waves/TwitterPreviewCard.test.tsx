@@ -61,6 +61,8 @@ describe("TwitterPreviewCard", () => {
     });
     render(<TwitterPreviewCard href={href} tweetId="2049202644879565155" />);
     const card = await screen.findByTestId("twitter-post-preview");
+    expect(screen.getByText("artist")).toHaveClass("tw-min-h-6");
+    expect(screen.getByText("@artist")).toHaveClass("tw-min-h-6");
     expect(card.querySelector('a[aria-label="artist"]')).toHaveAttribute(
       "href",
       "https://x.com/artist"
