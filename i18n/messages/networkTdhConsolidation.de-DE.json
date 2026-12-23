@@ -35,7 +35,7 @@
   "network.tdhConsolidation.wallets.vault": "Enthält deine NFTs und verbindet sich nie mit etwas, nicht einmal mit dieser Website. Idealerweise ein SAFE oder eine Hardware-Wallet.",
   "network.tdhConsolidation.wallets.transaction": "Kauft, verkauft und tauscht auf bekannten Marktplätzen. Kann auch die Vorgänge deines Tresors übernehmen, damit dieser nie signieren muss.",
   "network.tdhConsolidation.wallets.social": "Deine Hot-Wallet. Sie meldet sich bei 6529 an, stimmt ab, veröffentlicht Beiträge, mintet und bezahlt Abonnements, ohne NFTs zu enthalten.",
-  "network.tdhConsolidation.wallets.old": "Optional. Eine kompromittierte oder offengelegte Adresse, die du nicht mehr nutzt. Durch die Konsolidierung zählt ihr TDH weiter.",
+  "network.tdhConsolidation.wallets.old": "Optional. Eine alte Adresse, die du als unsicher einstufst oder die öffentlich bekannt ist und die du nicht mehr nutzt. Durch die Konsolidierung zählt ihr TDH weiter.",
   "network.tdhConsolidation.wallets.more": "Die vollständige Anleitung zum sicheren Sammeln lesen",
   "network.tdhConsolidation.steps.title": "So richtest du es ein",
   "network.tdhConsolidation.steps.description": "Die geführte Einrichtung zeigt, welche Wallet als Nächstes signiert. Jede Wallet kann ihre eigenen Verbindungen mit einer Transaktion bestätigen; Verwalter benötigen eine Transaktion pro Verbindung.",
