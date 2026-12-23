@@ -2301,6 +2301,19 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     ).toHaveCount(0);
     await expectAxeClean(page, { include: ['[role="dialog"]'] });
     await page.screenshot({ path: testInfo.outputPath("profile-editor.png") });
+    await classification.focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await expect(
+      page
+        .getByRole("dialog", { name: "Edit profile", exact: true })
+        .getByRole("list")
+        .getByRole("button")
+        .first()
+    ).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(classification).toBeFocused();
+    await expect(classification).toHaveAttribute("aria-expanded", "false");
     await page
       .getByRole("textbox", { name: "About statement", exact: true })
       .fill("Unsaved touch QA draft");
