@@ -19,7 +19,7 @@ Drops section. Boosting and boosted-drop preferences inside Waves are unchanged.
   beside its content. From `768px`, the cover fills the card behind a dark, image-tinted fade
   that keeps the text readable. The tint comes from a small, cached sample of the
   loaded cover; unreadable pixels keep the Iron fallback. Homepage mobile does not sample
-  images. Discover uses the same overlay design at every breakpoint.
+  images. Discover uses this overlay design from 640px.
 - Relative last-drop time and total drops appear beneath the name. A wave with
   no activity shows `No drops yet`.
 - Descriptions are plain text from the wave description drop, not the latest
@@ -49,9 +49,8 @@ Drops section. Boosting and boosted-drop preferences inside Waves are unchanged.
 ## Limitations
 
 - Discovery data and ranking are unchanged by the homepage styling.
-- The dedicated `/discover` route uses the artwork-overlay design on mobile
-  and desktop, retaining its description/media preview, up to 20 results,
-  and backend exclude-followed filtering.
+- `/discover` shows up to 20 results. Below 640px, the first recommendation
+  has a large cover and the other Waves appear in a compact list.
 
 ## Related Pages
 
