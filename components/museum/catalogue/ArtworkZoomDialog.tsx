@@ -1,5 +1,5 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   ArrowsPointingInIcon,
   MagnifyingGlassMinusIcon,
@@ -15,7 +15,6 @@ import {
   type PointerEvent,
 } from "react";
 import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-catalogue";
 import type { CatalogueImage } from "@/lib/museum/catalogue/types";
@@ -100,6 +99,8 @@ export function ArtworkZoomDialog({
   previewWidth: number;
   onClose: () => void;
 }>) {
+  const locale = useBrowserLocale();
+
   const dialog = useRef<HTMLDialogElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -251,7 +252,7 @@ export function ArtworkZoomDialog({
   return (
     <dialog
       ref={dialog}
-      aria-label={t(DEFAULT_LOCALE, "museum.catalogue.shell.viewer.dialog", {
+      aria-label={t(locale, "museum.catalogue.shell.viewer.dialog", {
         caption,
       })}
       onCancel={(event) => {
@@ -277,10 +278,7 @@ export function ArtworkZoomDialog({
             type="button"
             onClick={() => zoomBy(1 / STEP)}
             disabled={view.scale <= MIN_SCALE}
-            aria-label={t(
-              DEFAULT_LOCALE,
-              "museum.catalogue.shell.viewer.zoomOut"
-            )}
+            aria-label={t(locale, "museum.catalogue.shell.viewer.zoomOut")}
             className={`${QUIET_BUTTON} tw-w-11 tw-px-0`}
           >
             <MagnifyingGlassMinusIcon
@@ -292,21 +290,15 @@ export function ArtworkZoomDialog({
             aria-live="polite"
             className="tw-min-w-[3.5rem] tw-text-center tw-text-sm tw-tabular-nums tw-text-iron-300"
           >
-            {t(DEFAULT_LOCALE, "museum.catalogue.shell.viewer.zoomLevel", {
-              percent: formatInteger(
-                DEFAULT_LOCALE,
-                Math.round(view.scale * 100)
-              ),
+            {t(locale, "museum.catalogue.shell.viewer.zoomLevel", {
+              percent: formatInteger(locale, Math.round(view.scale * 100)),
             })}
           </output>
           <button
             type="button"
             onClick={() => zoomBy(STEP)}
             disabled={view.scale >= MAX_SCALE}
-            aria-label={t(
-              DEFAULT_LOCALE,
-              "museum.catalogue.shell.viewer.zoomIn"
-            )}
+            aria-label={t(locale, "museum.catalogue.shell.viewer.zoomIn")}
             className={`${QUIET_BUTTON} tw-w-11 tw-px-0`}
           >
             <MagnifyingGlassPlusIcon aria-hidden="true" className="tw-size-5" />
@@ -315,10 +307,7 @@ export function ArtworkZoomDialog({
             type="button"
             onClick={() => setView(FIT)}
             disabled={view.scale <= MIN_SCALE}
-            aria-label={t(
-              DEFAULT_LOCALE,
-              "museum.catalogue.shell.viewer.reset"
-            )}
+            aria-label={t(locale, "museum.catalogue.shell.viewer.reset")}
             className={`${QUIET_BUTTON} tw-w-11 tw-px-0`}
           >
             <ArrowsPointingInIcon aria-hidden="true" className="tw-size-5" />
@@ -331,7 +320,7 @@ export function ArtworkZoomDialog({
             className={QUIET_BUTTON}
           >
             <XMarkIcon aria-hidden="true" className="tw-size-5" />
-            {t(DEFAULT_LOCALE, "museum.catalogue.shell.viewer.close")}
+            {t(locale, "museum.catalogue.shell.viewer.close")}
           </button>
         </div>
       </div>
@@ -339,7 +328,7 @@ export function ArtworkZoomDialog({
         ref={stage}
         role="group"
         tabIndex={0}
-        aria-label={t(DEFAULT_LOCALE, "museum.catalogue.shell.viewer.stage")}
+        aria-label={t(locale, "museum.catalogue.shell.viewer.stage")}
         onKeyDown={onKeyDown}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

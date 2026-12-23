@@ -1,3 +1,7 @@
+import {
+  museumText,
+  museumInteger,
+} from "@/components/museum/catalogue/museumText";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -5,7 +9,6 @@ import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { SearchBox } from "@/components/museum/catalogue/SearchBox";
 import { LIST_LINK } from "@/components/museum/catalogue/styles";
-import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
@@ -40,13 +43,13 @@ const GROUP_KEYS: Readonly<Record<SearchKind, MessageKey>> = {
   about: "museum.catalogue.shell.search.group.about",
 };
 
-function resultCount(groups: readonly SearchGroup[], query: string): string {
+function resultCount(groups: readonly SearchGroup[], query: string) {
   const count = groups.reduce((total, group) => total + group.hits.length, 0);
   if (count === 1) {
-    return t(locale, "museum.catalogue.shell.search.resultsOne", { query });
+    return museumText("museum.catalogue.shell.search.resultsOne", { query });
   }
-  return t(locale, "museum.catalogue.shell.search.results", {
-    count: formatInteger(locale, count),
+  return museumText("museum.catalogue.shell.search.results", {
+    count: museumInteger(count),
     query,
   });
 }
@@ -58,7 +61,7 @@ function Results({
   if (groups.length === 0) {
     return (
       <p className="tw-m-0 tw-text-base tw-leading-7 tw-text-iron-300">
-        {t(locale, "museum.catalogue.shell.search.none", { query })}
+        {museumText("museum.catalogue.shell.search.none", { query })}
       </p>
     );
   }
@@ -74,7 +77,7 @@ function Results({
               id={`search-${group.kind}`}
               className="tw-m-0 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-pb-2 tw-text-lg tw-font-semibold tw-tracking-tight tw-text-iron-50"
             >
-              {t(locale, GROUP_KEYS[group.kind])}
+              {museumText(GROUP_KEYS[group.kind])}
             </h2>
             <ul className="tw-m-0 tw-mt-2 tw-list-none tw-p-0">
               {group.hits.map((hit) => (
@@ -117,7 +120,7 @@ export default async function MuseumSearchPage({
   if (state?.status === "unavailable") {
     body = (
       <p className="tw-m-0 tw-text-base tw-leading-7 tw-text-iron-300">
-        {t(locale, "museum.catalogue.shell.search.unavailable")}
+        {museumText("museum.catalogue.shell.search.unavailable")}
       </p>
     );
   } else if (state?.status === "ready") {
@@ -131,17 +134,17 @@ export default async function MuseumSearchPage({
       <Breadcrumbs
         items={[
           {
-            label: t(locale, "museum.catalogue.shell.name"),
+            labelKey: "museum.catalogue.shell.name",
             href: museumRoutes.home,
           },
           {
-            label: t(locale, "museum.catalogue.shell.search.title"),
+            labelKey: "museum.catalogue.shell.search.title",
             href: museumRoutes.search,
           },
         ]}
       />
       <h1 className="tw-m-0 tw-text-3xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50 sm:tw-text-5xl">
-        {t(locale, "museum.catalogue.shell.search.title")}
+        {museumText("museum.catalogue.shell.search.title")}
       </h1>
       <div className="tw-mt-6">
         <SearchBox

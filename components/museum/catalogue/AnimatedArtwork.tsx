@@ -1,5 +1,6 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import {
   ExclamationTriangleIcon,
   PlayIcon,
@@ -15,7 +16,6 @@ import {
   useSyncExternalStore,
 } from "react";
 import "@/i18n/namespaces/museum-catalogue";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type {
   CatalogueAnimation,
@@ -26,7 +26,6 @@ import { ArtworkViewer } from "./ArtworkViewer";
 import { QUIET_BUTTON } from "./styles";
 import { useVerifiedImage, type VerifiedImageState } from "./verifiedImage";
 
-const locale = DEFAULT_LOCALE;
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 /** A warning's first sentence is set in bold when it is a short heading, such as "Flashing imagery." */
 const WARNING_HEAD = /^([^.]{1,40}\.)\s+(.+)$/su;
@@ -150,6 +149,8 @@ function StillLabels({
   playback: CataloguePlayback | null;
   playing: boolean;
 }>) {
+  const locale = useBrowserLocale();
+
   const cell = "tw-col-start-1 tw-row-start-1";
   return (
     <>
@@ -185,7 +186,10 @@ function StillLabels({
   );
 }
 
-function statusText(phase: Phase): string {
+function statusText(
+  phase: Phase,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string {
   switch (phase) {
     case "loading":
       return t(locale, "museum.catalogue.work.animation.loading");
@@ -220,6 +224,8 @@ export function AnimatedArtwork({
   copyright: string | null;
   animation: CatalogueAnimation;
 }>) {
+  const locale = useBrowserLocale();
+
   const { playback } = animation;
   const reduced = useSyncExternalStore(
     subscribeToMotion,
@@ -330,7 +336,7 @@ export function AnimatedArtwork({
               </button>
             )}
             <span role="status" className="tw-text-sm tw-text-iron-400">
-              {statusText(phase)}
+              {statusText(phase, locale)}
             </span>
           </div>
           <span ref={probe} hidden />

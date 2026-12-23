@@ -1,8 +1,16 @@
+import { MuseumInlineList } from "@/components/museum/catalogue/MuseumLanguage";
+import {
+  museumNames,
+  museumDecision,
+  museumDay,
+  museumText,
+  museumInteger,
+} from "@/components/museum/catalogue/museumText";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
-import { compareLocalized, formatInteger, formatList } from "@/i18n/format";
-import { t, tRich, type MessageKey } from "@/i18n/messages";
+import { compareLocalized } from "@/i18n/format";
+import { t, type MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import type {
   Catalogue,
@@ -13,8 +21,6 @@ import type {
 } from "@/lib/museum/catalogue/types";
 import { HeroSlideshow } from "./HeroSlideshow";
 import {
-  countText,
-  formatRecordDate,
   heroSlide,
   INDEX_LINK,
   locale,
@@ -30,7 +36,6 @@ import {
   orderArtists,
   type HomeCountKey,
 } from "./homeModel";
-import { decisionName } from "@/components/museum/catalogue/decisionName";
 
 /** Names on the home page before "All artists". */
 const ARTIST_LIST_CAP = 36;
@@ -46,8 +51,8 @@ function SectionHeader({
   children,
 }: {
   readonly id: string;
-  readonly title: string;
-  readonly index?: { readonly href: string; readonly label: string };
+  readonly title: ReactNode;
+  readonly index?: { readonly href: string; readonly label: ReactNode };
   readonly children?: ReactNode;
 }) {
   return (
@@ -87,12 +92,12 @@ export function HomeHero({
         id="museum-home-title"
         className="tw-m-0 tw-text-4xl tw-font-semibold tw-leading-[1.02] tw-tracking-[-0.02em] tw-text-iron-50 sm:tw-text-5xl xl:tw-text-6xl"
       >
-        {t(locale, "museum.catalogue.home.title")}
+        {museumText("museum.catalogue.home.title")}
       </h1>
       {/* Base size on phones, so the slideshow's controls stay in the
           first screen under the Museum's two-row navigation. */}
       <p className="tw-m-0 tw-mt-3 tw-max-w-2xl tw-text-base tw-leading-7 tw-text-iron-300 sm:tw-mt-4 sm:tw-text-lg sm:tw-leading-8">
-        {t(locale, "museum.catalogue.home.intro")}
+        {museumText("museum.catalogue.home.intro")}
       </p>
       {slides.length === 0 ? null : (
         // A new order (a later visit, a refresh) starts a new show.
@@ -111,34 +116,27 @@ function HoldingLinks({
 }: {
   readonly holdings: readonly CataloguePublicHolding[];
 }): ReactNode {
-  const labels = holdings.map(
-    (holding) =>
-      holding.work ?? t(locale, "museum.catalogue.home.holdingSource")
+  return (
+    <MuseumInlineList
+      items={holdings.map((holding) => ({
+        name: holding.work ?? t(locale, "museum.catalogue.home.holdingSource"),
+        content: (
+          <a
+            href={holding.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={TEXT_LINK}
+          >
+            {holding.work === null ? (
+              museumText("museum.catalogue.home.holdingSource")
+            ) : (
+              <i>{holding.work}</i>
+            )}
+          </a>
+        ),
+      }))}
+    />
   );
-  const parts = new Intl.ListFormat(locale, {
-    style: "long",
-    type: "conjunction",
-  }).formatToParts(labels);
-  let index = 0;
-  return parts.map((part, position) => {
-    if (part.type === "literal") {
-      return <span key={`literal-${position}`}>{part.value}</span>;
-    }
-    const holding = holdings[index];
-    index += 1;
-    if (holding === undefined) return null;
-    return (
-      <a
-        key={`${holding.href}-${position}`}
-        href={holding.href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={TEXT_LINK}
-      >
-        {holding.work === null ? part.value : <i>{holding.work}</i>}
-      </a>
-    );
-  });
 }
 
 function MuseumsLine({
@@ -151,12 +149,12 @@ function MuseumsLine({
   const top = institutions.slice(0, 3).map((institution) => institution.name);
   const sentence =
     institutions.length > 3
-      ? t(locale, "museum.catalogue.home.museumsMany", {
-          count: formatInteger(locale, institutions.length),
-          names: formatList(locale, top),
+      ? museumText("museum.catalogue.home.museumsMany", {
+          count: museumInteger(institutions.length),
+          names: museumNames(top),
         })
-      : t(locale, "museum.catalogue.home.museumsAll", {
-          names: formatList(locale, top),
+      : museumText("museum.catalogue.home.museumsAll", {
+          names: museumNames(top),
         });
   return (
     <details className="tw-group tw-mt-10">
@@ -185,16 +183,10 @@ function MuseumsLine({
                   );
                   return (
                     <li key={artist.href}>
-                      {tRich<ReactNode>(
-                        locale,
-                        "museum.catalogue.home.holdingLine",
-                        {
-                          artist: name,
-                          works: (
-                            <HoldingLinks key="works" holdings={holdings} />
-                          ),
-                        }
-                      )}
+                      {museumText("museum.catalogue.home.holdingLine", {
+                        artist: name,
+                        works: <HoldingLinks key="works" holdings={holdings} />,
+                      })}
                     </li>
                   );
                 })}
@@ -223,10 +215,10 @@ export function HomeArtists({
     <section aria-labelledby="museum-home-artists">
       <SectionHeader
         id="museum-home-artists"
-        title={t(locale, "museum.catalogue.home.artistsHeading")}
+        title={museumText("museum.catalogue.home.artistsHeading")}
         index={{
           href: museumRoutes.artists,
-          label: t(locale, "museum.catalogue.home.allArtists"),
+          label: museumText("museum.catalogue.home.allArtists"),
         }}
       />
       {leading.length === 0 ? null : (
@@ -274,15 +266,15 @@ export function HomeDecisions({
     <section aria-labelledby="museum-home-decisions">
       <SectionHeader
         id="museum-home-decisions"
-        title={t(locale, "museum.catalogue.home.decisionsHeading")}
+        title={museumText("museum.catalogue.home.decisionsHeading")}
         index={{
           href: museumRoutes.decisions,
-          label: t(locale, "museum.catalogue.home.allDecisions"),
+          label: museumText("museum.catalogue.home.allDecisions"),
         }}
       />
       <ol className="tw-m-0 tw-list-none tw-p-0 tw-@container/decisions">
         {latest.map((decision) => {
-          const date = formatRecordDate(decision.date);
+          const date = museumDay(decision.date) ?? decision.date;
           return (
             <li
               key={decision.href}
@@ -295,7 +287,7 @@ export function HomeDecisions({
                 href={decision.href}
                 className={`${NAME_LINK} tw-min-w-0 tw-text-lg tw-font-medium tw-leading-snug tw-text-iron-50 [overflow-wrap:anywhere]`}
               >
-                {decisionName(decision)}
+                {museumDecision(decision)}
               </Link>
               <span className="tw-text-sm">
                 {decision.outcome === null ? null : (
@@ -305,10 +297,11 @@ export function HomeDecisions({
               <span className="tw-text-sm tw-tabular-nums tw-text-iron-400 @[42rem]/decisions:tw-text-right">
                 {decision.voters === null
                   ? null
-                  : countText(
-                      decision.voters,
-                      "museum.catalogue.home.votersOne",
-                      "museum.catalogue.home.voters"
+                  : museumText(
+                      decision.voters === 1
+                        ? "museum.catalogue.home.votersOne"
+                        : "museum.catalogue.home.voters",
+                      { count: museumInteger(decision.voters) }
                     )}
               </span>
             </li>
@@ -345,7 +338,7 @@ export function HomeFigures({
     >
       <SectionHeader
         id="museum-home-figures"
-        title={t(locale, "museum.catalogue.home.figuresHeading")}
+        title={museumText("museum.catalogue.home.figuresHeading")}
       />
       <dl className="tw-m-0 tw-grid tw-grid-cols-1 tw-gap-x-6 tw-gap-y-8 @[20rem]/figures:tw-grid-cols-2 @[32rem]/figures:tw-grid-cols-3 @[60rem]/figures:tw-grid-cols-6">
         {figures.map((figure) => (
@@ -354,10 +347,10 @@ export function HomeFigures({
             className="tw-flex tw-min-w-0 tw-flex-col-reverse [overflow-wrap:anywhere]"
           >
             <dt className="tw-mt-1 tw-text-sm tw-leading-5 tw-text-iron-400">
-              {t(locale, COUNT_KEYS[figure.key])}
+              {museumText(COUNT_KEYS[figure.key])}
             </dt>
             <dd className="tw-m-0 tw-text-3xl tw-font-semibold tw-tabular-nums tw-tracking-[-0.02em] tw-text-iron-50 sm:tw-text-4xl">
-              {formatInteger(locale, figure.value)}
+              {museumInteger(figure.value)}
             </dd>
           </div>
         ))}

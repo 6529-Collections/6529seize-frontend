@@ -1,5 +1,6 @@
+"use client";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-catalogue";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
@@ -25,6 +26,8 @@ export function SearchBox({
   size = "compact",
   landmark = true,
 }: SearchBoxProps) {
+  const locale = useBrowserLocale();
+
   const large = size === "large";
   return (
     <form
@@ -34,7 +37,7 @@ export function SearchBox({
       className={`tw-flex tw-min-w-0 tw-items-stretch ${large ? "tw-w-full tw-max-w-2xl" : "tw-w-full sm:tw-w-72"}`}
     >
       <label htmlFor={id} className="tw-sr-only">
-        {t(DEFAULT_LOCALE, "museum.catalogue.shell.search.label")}
+        {t(locale, "museum.catalogue.shell.search.label")}
       </label>
       <input
         // Screenshot tools restyle form controls before hydration (a
@@ -53,7 +56,7 @@ export function SearchBox({
         className={`tw-inline-flex tw-min-h-11 tw-shrink-0 tw-items-center tw-gap-1.5 tw-rounded-l-none tw-rounded-r-md tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-text-sm tw-font-medium tw-text-iron-100 hover:tw-border-iron-400 hover:tw-text-white ${FOCUS_RING}`}
       >
         <MagnifyingGlassIcon aria-hidden="true" className="tw-size-4" />
-        {t(DEFAULT_LOCALE, "museum.catalogue.shell.search.submit")}
+        {t(locale, "museum.catalogue.shell.search.submit")}
       </button>
     </form>
   );

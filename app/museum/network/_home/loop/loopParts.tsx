@@ -1,20 +1,18 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/museum-catalogue";
 import Link from "next/link";
 import { useRef, type CSSProperties, type ReactNode } from "react";
 import { shortenValue } from "@/components/museum/catalogue/explorer";
 import { useVerifiedImage } from "@/components/museum/catalogue/verifiedImage";
 import { formatDecimalString } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { weiToEther } from "../homeModel";
 import styles from "@/styles/MuseumHomeTour.module.css";
 import type { LoopStory } from "../loopModel";
 
 /* Shared parts of the home page's tour: styles, the verified image, a fact row and the loop map. */
-
-export const locale = DEFAULT_LOCALE;
 
 /** Stations after the opening: 1 to 7. */
 export const STATIONS = 7;
@@ -50,7 +48,8 @@ export function etherIsExact(
  */
 export function etherText(
   wei: string | null,
-  maxFractionDigits = 4
+  maxFractionDigits = 4,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): string | null {
   const ether = weiToEther(wei, maxFractionDigits);
   if (ether === null) return null;
@@ -101,6 +100,8 @@ export function LoopImage({
   /** The most height the image takes where it keeps its proportions. */
   maxHeight?: string;
 }>) {
+  const locale = useBrowserLocale();
+
   const frame = useRef<HTMLDivElement>(null);
   const { state } = useVerifiedImage(story.image.derivatives, frame, {
     eager: true,

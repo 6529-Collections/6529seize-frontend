@@ -1,3 +1,12 @@
+import {
+  museumLabel,
+  museumText,
+  museumInteger,
+} from "@/components/museum/catalogue/museumText";
+import {
+  type LabelText,
+  MuseumLabel,
+} from "@/components/museum/catalogue/MuseumLanguage";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
@@ -5,9 +14,6 @@ import {
   SCROLL_AREA,
   TEXT_LINK,
 } from "@/components/museum/catalogue/styles";
-import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { squiggleRoutes } from "@/lib/museum/squiggle/exhibition";
 import type { SquiggleFacts } from "@/lib/museum/squiggle/facts";
@@ -32,14 +38,13 @@ import {
   type NameGroup,
 } from "./typesModel";
 
-const locale = DEFAULT_LOCALE;
 const H2 =
   "tw-m-0 tw-mb-4 tw-scroll-mt-24 tw-text-2xl tw-font-semibold tw-tracking-tight tw-text-iron-50";
 const H3 =
   "tw-m-0 tw-scroll-mt-24 tw-text-xl tw-font-semibold tw-tracking-tight tw-text-iron-50";
 const PROSE = "tw-m-0 tw-max-w-3xl tw-text-base tw-leading-7 tw-text-iron-200";
 
-function Code({ children }: Readonly<{ children: string }>) {
+function Code({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <pre
       tabIndex={0}
@@ -58,23 +63,26 @@ function ByteStrip({
 }: Readonly<{
   bytes: readonly number[];
   lit: readonly number[];
-  label: string;
+  label: LabelText;
 }>) {
   return (
     <figure className="tw-m-0 tw-@container/bytes">
-      <ol
-        aria-label={label}
+      <MuseumLabel
+        as="ol"
+        {...label}
         className="tw-m-0 tw-grid tw-list-none tw-grid-cols-4 tw-gap-1 tw-p-0 @[17rem]/bytes:tw-grid-cols-8 @[34rem]/bytes:tw-grid-cols-[repeat(16,minmax(0,1fr))]"
       >
         {bytes.map((byte, position) => {
           const on = lit.includes(position);
           return (
-            <li
+            <MuseumLabel
+              as="li"
               key={position}
-              aria-label={t(locale, "museum.squiggle.types.byte", {
+              labelKey="museum.squiggle.types.byte"
+              labelValues={{
                 position,
                 value: byte,
-              })}
+              }}
               className={`tw-flex tw-flex-col tw-items-center tw-rounded tw-py-1 tw-font-mono tw-text-xs tw-leading-4 ${
                 on
                   ? "tw-bg-iron-100 tw-text-black"
@@ -90,10 +98,10 @@ function ByteStrip({
               <span aria-hidden="true" className="tw-font-semibold">
                 {byte}
               </span>
-            </li>
+            </MuseumLabel>
           );
         })}
-      </ol>
+      </MuseumLabel>
     </figure>
   );
 }
@@ -111,7 +119,7 @@ function Examples({ facts }: Readonly<{ facts: readonly SquiggleFacts[] }>) {
               <SquiggleImage
                 hash={fact.token.hash}
                 lazy
-                label={t(locale, "museum.squiggle.explorer.cardLabel", {
+                label={museumLabel("museum.squiggle.explorer.cardLabel", {
                   number: fact.token.tokenId,
                   type: fact.traits.type,
                 })}
@@ -133,9 +141,9 @@ function CountLine({
 }: Readonly<{ count: number; total: number }>) {
   return (
     <p className="tw-m-0 tw-text-sm tw-tabular-nums tw-text-iron-400">
-      {t(locale, "museum.squiggle.types.count", {
-        count: formatInteger(locale, count),
-        total: formatInteger(locale, total),
+      {museumText("museum.squiggle.types.count", {
+        count: museumInteger(count),
+        total: museumInteger(total),
       })}
     </p>
   );
@@ -149,7 +157,7 @@ function Block({
   children,
 }: Readonly<{
   id: string;
-  title: string;
+  title: ReactNode;
   count: number;
   total: number;
   children: ReactNode;
@@ -186,7 +194,7 @@ function NamesList({
       {groups.map(({ group, rows }) => (
         <section key={group} aria-labelledby={`names-${group}`}>
           <h3 id={`names-${group}`} className={`tw-m-0 ${GROUP_LABEL}`}>
-            {t(locale, `museum.squiggle.types.group.${group}`)}
+            {museumText(`museum.squiggle.types.group.${group}`)}
           </h3>
           <ul className="tw-m-0 tw-list-none tw-p-0 tw-text-sm tw-leading-6">
             {rows.map((row) => (
@@ -199,18 +207,18 @@ function NamesList({
                     {row.trait}
                   </span>
                   <span className="tw-shrink-0 tw-tabular-nums tw-text-iron-100">
-                    {t(locale, "museum.squiggle.types.count", {
-                      count: formatInteger(locale, row.count),
-                      total: formatInteger(locale, total),
+                    {museumText("museum.squiggle.types.count", {
+                      count: museumInteger(row.count),
+                      total: museumInteger(total),
                     })}
                   </span>
                 </p>
                 <p className="tw-m-0 tw-mt-1 tw-text-iron-300">
-                  {t(locale, `museum.squiggle.types.def.${row.trait}`)}
+                  {museumText(`museum.squiggle.types.def.${row.trait}`)}
                 </p>
                 {row.first === null ? null : (
                   <p className="tw-m-0 tw-flex tw-items-center tw-gap-2 tw-text-iron-400">
-                    {t(locale, "museum.squiggle.types.colFirst")}
+                    {museumText("museum.squiggle.types.colFirst")}
                     <Link
                       href={squiggleRoutes.token(row.first)}
                       className={`${TEXT_LINK} tw-inline-flex tw-min-h-11 tw-items-center tw-tabular-nums`}
@@ -236,24 +244,24 @@ function NamesTable({ groups }: Readonly<{ groups: readonly NameGroup[] }>) {
     >
       <table className="tw-w-full tw-min-w-[36rem] tw-border-collapse tw-text-left tw-text-sm tw-leading-6">
         <caption className="tw-sr-only">
-          {t(locale, "museum.squiggle.types.namesCaption")}
+          {museumText("museum.squiggle.types.namesCaption")}
         </caption>
         <thead>
           <tr className="tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-700 tw-text-iron-400">
             <th scope="col" className="tw-py-2 tw-pr-4 tw-font-medium">
-              {t(locale, "museum.squiggle.types.colName")}
+              {museumText("museum.squiggle.types.colName")}
             </th>
             <th scope="col" className="tw-py-2 tw-pr-4 tw-font-medium">
-              {t(locale, "museum.squiggle.types.colRule")}
+              {museumText("museum.squiggle.types.colRule")}
             </th>
             <th
               scope="col"
               className="tw-py-2 tw-pr-4 tw-text-right tw-font-medium"
             >
-              {t(locale, "museum.squiggle.types.colCount")}
+              {museumText("museum.squiggle.types.colCount")}
             </th>
             <th scope="col" className="tw-py-2 tw-font-medium">
-              {t(locale, "museum.squiggle.types.colFirst")}
+              {museumText("museum.squiggle.types.colFirst")}
             </th>
           </tr>
         </thead>
@@ -265,7 +273,7 @@ function NamesTable({ groups }: Readonly<{ groups: readonly NameGroup[] }>) {
                 colSpan={4}
                 className={`tw-pb-1 tw-pt-5 ${GROUP_LABEL}`}
               >
-                {t(locale, `museum.squiggle.types.group.${group}`)}
+                {museumText(`museum.squiggle.types.group.${group}`)}
               </th>
             </tr>
             {rows.map((row) => (
@@ -280,10 +288,10 @@ function NamesTable({ groups }: Readonly<{ groups: readonly NameGroup[] }>) {
                   {row.trait}
                 </th>
                 <td className="tw-py-2 tw-pr-4 tw-text-iron-300">
-                  {t(locale, `museum.squiggle.types.def.${row.trait}`)}
+                  {museumText(`museum.squiggle.types.def.${row.trait}`)}
                 </td>
                 <td className="tw-py-2 tw-pr-4 tw-text-right tw-tabular-nums tw-text-iron-100">
-                  {formatInteger(locale, row.count)}
+                  {museumInteger(row.count)}
                 </td>
                 <td className="tw-py-2 tw-tabular-nums">
                   {row.first === null ? null : (
@@ -322,13 +330,13 @@ export function TypesRoom({
       >
         <div className="tw-flex tw-flex-col tw-gap-4">
           <h2 id="types" className={H2}>
-            {t(locale, "museum.squiggle.types.typesHeading")}
+            {museumText("museum.squiggle.types.typesHeading")}
           </h2>
           <p className={PROSE}>
-            {t(locale, "museum.squiggle.types.typesIntro")}
+            {museumText("museum.squiggle.types.typesIntro")}
           </p>
           <p className={PROSE}>
-            {t(locale, "museum.squiggle.types.typesOrder")}
+            {museumText("museum.squiggle.types.typesOrder")}
           </p>
         </div>
         {SQUIGGLE_TYPES.map((type) => {
@@ -343,7 +351,7 @@ export function TypesRoom({
               total={total}
             >
               <p className={PROSE}>
-                {t(locale, `museum.squiggle.types.rule.${type}`)}
+                {museumText(`museum.squiggle.types.rule.${type}`)}
               </p>
               <div className="tw-grid tw-min-w-0 tw-gap-4 lg:tw-grid-cols-2 lg:tw-items-start">
                 <Code>{TYPE_LINES[type]}</Code>
@@ -352,12 +360,12 @@ export function TypesRoom({
                     <ByteStrip
                       bytes={first.params.bytes}
                       lit={TYPE_BYTES[type]}
-                      label={t(locale, "museum.squiggle.types.bytesOf", {
+                      label={museumLabel("museum.squiggle.types.bytesOf", {
                         number: first.token.tokenId,
                       })}
                     />
                     <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-500">
-                      {t(locale, "museum.squiggle.types.bytesCaption", {
+                      {museumText("museum.squiggle.types.bytesCaption", {
                         number: first.token.tokenId,
                       })}
                     </p>
@@ -376,17 +384,17 @@ export function TypesRoom({
       >
         <div className="tw-flex tw-flex-col tw-gap-4">
           <h2 id="spectrums" className={H2}>
-            {t(locale, "museum.squiggle.types.spectrumsHeading")}
+            {museumText("museum.squiggle.types.spectrumsHeading")}
           </h2>
           <p className={PROSE}>
-            {t(locale, "museum.squiggle.types.spectrumsIntro")}
+            {museumText("museum.squiggle.types.spectrumsIntro")}
           </p>
           <Code>{SPECTRUM_LINES}</Code>
           <p className={PROSE}>
-            {t(locale, "museum.squiggle.types.spectrumsLabels")}
+            {museumText("museum.squiggle.types.spectrumsLabels")}
           </p>
           <p className={PROSE}>
-            {t(locale, "museum.squiggle.types.spectrumsVonMises")}
+            {museumText("museum.squiggle.types.spectrumsVonMises")}
           </p>
         </div>
         {SQUIGGLE_SPECTRUMS.filter((spectrum) => spectrum !== "Normal").map(
@@ -399,7 +407,7 @@ export function TypesRoom({
               total={total}
             >
               <p className={PROSE}>
-                {t(locale, `museum.squiggle.types.spectrum.${spectrum}`)}
+                {museumText(`museum.squiggle.types.spectrum.${spectrum}`)}
               </p>
               <Examples facts={firstTokens(facts, spectrumIs(spectrum))} />
             </Block>
@@ -409,10 +417,10 @@ export function TypesRoom({
 
       <section aria-labelledby="names" className="tw-flex tw-flex-col tw-gap-6">
         <h2 id="names" className={H2}>
-          {t(locale, "museum.squiggle.types.namesHeading")}
+          {museumText("museum.squiggle.types.namesHeading")}
         </h2>
         <p className={PROSE}>
-          {t(locale, "museum.squiggle.types.namesIntro", {
+          {museumText("museum.squiggle.types.namesIntro", {
             count: proseCount(
               COMMUNITY_GROUPS.flatMap((entry) => entry.traits).length
             ),
@@ -421,18 +429,18 @@ export function TypesRoom({
         <NamesList groups={names} total={total} />
         <NamesTable groups={names} />
         <p className={PROSE}>
-          {t(locale, "museum.squiggle.types.byEye", {
+          {museumText("museum.squiggle.types.byEye", {
             names: BY_EYE.join(", "),
           })}
         </p>
         <p className="tw-m-0 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-400">
-          {t(locale, "museum.squiggle.types.namesSource")}{" "}
+          {museumText("museum.squiggle.types.namesSource")}{" "}
           <a
             href="https://www.squiggledao.com/en/traits-list"
             className={TEXT_LINK}
             rel="noopener noreferrer"
           >
-            {t(locale, "museum.squiggle.types.namesSourceLink")}
+            {museumText("museum.squiggle.types.namesSourceLink")}
           </a>
         </p>
       </section>

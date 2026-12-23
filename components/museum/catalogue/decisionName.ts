@@ -1,12 +1,11 @@
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
+
 import { t } from "@/i18n/messages";
 import type {
   CatalogueDecision,
   CatalogueLink,
 } from "@/lib/museum/catalogue/types";
 import { museumDate } from "./museumDate";
-
-const locale = DEFAULT_LOCALE;
 
 type NamedDecision = Pick<CatalogueDecision, "type" | "title"> &
   Partial<
@@ -17,9 +16,12 @@ type NamedDecision = Pick<CatalogueDecision, "type" | "title"> &
  * A decision's title as a reader sees it: its own, or for a decision that
  * nothing titles, its date ("Decision of 5 June 2026"), never its identifier.
  */
-export function decisionTitle(decision: NamedDecision): string {
+export function decisionTitle(
+  decision: NamedDecision,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string {
   if (decision.titled !== false) return decision.title;
-  const date = museumDate(decision.date ?? null);
+  const date = museumDate(decision.date ?? null, locale);
   return date === null
     ? t(locale, "museum.catalogue.shell.decisionUntitled.undated")
     : t(locale, "museum.catalogue.shell.decisionUntitled.dated", { date });
@@ -36,8 +38,11 @@ const DECISION_LABEL = /^Decision:\s+/u;
  * "Approval: Decision: Permanent Pepe"); a kind with no word of its own
  * (governance) keeps the title whole.
  */
-export function decisionKindName(decision: NamedDecision): string {
-  const title = decisionTitle(decision);
+export function decisionKindName(
+  decision: NamedDecision,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string {
+  const title = decisionTitle(decision, locale);
   const bare = title.replace(DECISION_LABEL, "");
   const named =
     decision.type === "giftAcceptance" && decision.decidedBy === "network"
@@ -55,10 +60,13 @@ export function decisionKindName(decision: NamedDecision): string {
  * Assembly Collection"), so a list need not repeat it beside the name; false
  * for a title the record gives itself, or a kind with no word of its own.
  */
-export function decisionNameShowsKind(decision: NamedDecision): boolean {
+export function decisionNameShowsKind(
+  decision: NamedDecision,
+  locale: MessageLocale = DEFAULT_LOCALE
+): boolean {
   return (
     decision.ownTitle !== true &&
-    decisionKindName(decision) !== decisionTitle(decision)
+    decisionKindName(decision, locale) !== decisionTitle(decision, locale)
   );
 }
 
@@ -69,17 +77,21 @@ export function decisionNameShowsKind(decision: NamedDecision): boolean {
  * The System in Seven States"). A title the decision's record gives itself
  * ("Preapproval of gifts of Autoglyphs") already names it and stands alone.
  */
-export function decisionName(decision: NamedDecision): string {
+export function decisionName(
+  decision: NamedDecision,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string {
   return decision.ownTitle === true
-    ? decisionTitle(decision)
-    : decisionKindName(decision);
+    ? decisionTitle(decision, locale)
+    : decisionKindName(decision, locale);
 }
 
 /** The name of the decision a link points to, or the link's own label. */
 export function decisionLinkName(
   decisions: readonly CatalogueDecision[],
-  link: CatalogueLink
+  link: CatalogueLink,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): string {
   const decision = decisions.find((item) => item.href === link.href);
-  return decision === undefined ? link.label : decisionName(decision);
+  return decision === undefined ? link.label : decisionName(decision, locale);
 }

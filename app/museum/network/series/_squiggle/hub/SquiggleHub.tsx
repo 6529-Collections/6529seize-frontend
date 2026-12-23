@@ -1,8 +1,10 @@
+import {
+  museumLabel,
+  museumText,
+  museumInteger,
+} from "@/components/museum/catalogue/museumText";
 import Link from "next/link";
 import { FOCUS_RING, TEXT_LINK } from "@/components/museum/catalogue/styles";
-import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import {
   SQUIGGLE_ROOMS,
@@ -17,8 +19,6 @@ import {
 } from "@/lib/museum/squiggle/tokenSet";
 import { roomLine, roomName } from "../RoomShell";
 import { SquiggleImage } from "../SquiggleImage";
-
-const locale = DEFAULT_LOCALE;
 
 /** The wall's spacing: one Squiggle every 435 numbers from #0. */
 export const WALL_STEP = 435;
@@ -117,10 +117,10 @@ function Wall({ facts }: Readonly<{ facts: readonly SquiggleFacts[] }>) {
         id="squiggle-wall"
         className="tw-m-0 tw-text-2xl tw-font-semibold tw-tracking-tight tw-text-iron-50"
       >
-        {t(locale, "museum.squiggle.hub.wallHeading")}
+        {museumText("museum.squiggle.hub.wallHeading")}
       </h2>
       <p className="tw-m-0 tw-mb-6 tw-mt-2 tw-max-w-3xl tw-text-base tw-leading-7 tw-text-iron-300">
-        {t(locale, "museum.squiggle.hub.wallNote", {
+        {museumText("museum.squiggle.hub.wallNote", {
           step: WALL_STEP,
           last: lastWallToken(facts.length),
           museum: MUSEUM_TOKEN,
@@ -147,7 +147,7 @@ function Wall({ facts }: Readonly<{ facts: readonly SquiggleFacts[] }>) {
                   <SquiggleImage
                     hash={fact.token.hash}
                     lazy
-                    label={t(locale, "museum.squiggle.explorer.cardLabel", {
+                    label={museumLabel("museum.squiggle.explorer.cardLabel", {
                       number: id,
                       type: fact.traits.type,
                     })}
@@ -159,7 +159,7 @@ function Wall({ facts }: Readonly<{ facts: readonly SquiggleFacts[] }>) {
                   } group-hover:tw-text-white`}
                 >
                   {held
-                    ? t(locale, "museum.squiggle.hub.wallMuseum", {
+                    ? museumText("museum.squiggle.hub.wallMuseum", {
                         number: id,
                       })
                     : `#${id}`}
@@ -185,7 +185,7 @@ function FloorPlan({
         id="squiggle-rooms"
         className="tw-m-0 tw-mb-6 tw-text-2xl tw-font-semibold tw-tracking-tight tw-text-iron-50"
       >
-        {t(locale, "museum.squiggle.hub.roomsHeading")}
+        {museumText("museum.squiggle.hub.roomsHeading")}
       </h2>
       <ol className="tw-m-0 tw-grid tw-list-none tw-grid-cols-1 tw-gap-3 tw-p-0 md:tw-gap-4 md:@[25rem]/rooms:tw-grid-cols-2 md:@[38rem]/rooms:tw-grid-cols-3">
         {SQUIGGLE_ROOMS.map((room, index) => {
@@ -204,7 +204,7 @@ function FloorPlan({
                     <SquiggleImage
                       hash={fact.token.hash}
                       lazy
-                      label={t(locale, "museum.squiggle.explorer.cardLabel", {
+                      label={museumLabel("museum.squiggle.explorer.cardLabel", {
                         number: picture.id,
                         type: fact.traits.type,
                       })}
@@ -214,7 +214,7 @@ function FloorPlan({
                 )}
                 <span className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col tw-gap-1 tw-p-3 [overflow-wrap:anywhere] sm:tw-p-4 md:tw-gap-2">
                   <span className="tw-text-xs tw-font-medium tw-uppercase tw-tracking-wider tw-text-iron-500">
-                    {t(locale, "museum.squiggle.rooms.number", {
+                    {museumText("museum.squiggle.rooms.number", {
                       number: index + 1,
                     })}
                   </span>
@@ -249,19 +249,19 @@ export function SquiggleHub({
     <>
       <div className="tw-mb-12 tw-max-w-3xl tw-text-lg tw-leading-8 tw-text-iron-200">
         <p className="tw-m-0">
-          {t(locale, "museum.squiggle.hub.lead", {
-            count: formatInteger(locale, set?.tokens.length ?? 10_000),
+          {museumText("museum.squiggle.hub.lead", {
+            count: museumInteger(set?.tokens.length ?? 10_000),
           })}
         </p>
         <p className="tw-m-0 tw-mt-4 tw-text-base tw-leading-7 tw-text-iron-300">
-          {tRich(locale, "museum.squiggle.hub.museumToken", {
+          {museumText("museum.squiggle.hub.museumToken", {
             token: (
               <Link
                 key="token"
                 href={squiggleRoutes.token(MUSEUM_TOKEN)}
                 className={TEXT_LINK}
               >
-                {t(locale, "museum.squiggle.hub.museumTokenLink")}
+                {museumText("museum.squiggle.hub.museumTokenLink")}
               </Link>
             ),
           })}
@@ -284,7 +284,7 @@ export function EssayExit() {
         href={squiggleRoutes.room("squiggles")}
         className={`tw-inline-flex tw-min-h-11 tw-items-center tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-px-4 tw-py-2 tw-text-base tw-font-medium tw-text-iron-100 tw-no-underline hover:tw-border-iron-400 hover:tw-text-white ${FOCUS_RING} focus-visible:tw-rounded-lg`}
       >
-        {t(locale, "museum.squiggle.hub.essayExit", {
+        {museumText("museum.squiggle.hub.essayExit", {
           room: roomName("squiggles"),
         })}
         <span aria-hidden="true">→</span>

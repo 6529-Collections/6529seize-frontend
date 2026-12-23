@@ -1,15 +1,13 @@
+import { museumText } from "@/components/museum/catalogue/museumText";
 import Link from "next/link";
-import { Fragment, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { RecordProof } from "@/components/museum/catalogue/RecordProof";
 import { TEXT_LINK } from "@/components/museum/catalogue/styles";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t, tRich, type MessageKey } from "@/i18n/messages";
+import { type MessageKey } from "@/i18n/messages";
 import type {
   CatalogueSource,
   RecordProof as Proof,
 } from "@/lib/museum/catalogue/types";
-
-const locale = DEFAULT_LOCALE;
 
 /**
  * A reading page's content. The Museum layout already gives every page its
@@ -24,7 +22,7 @@ export function ReadingHeader({
   eyebrow,
   title,
   children,
-}: Readonly<{ eyebrow?: string | null; title: string; children?: ReactNode }>) {
+}: Readonly<{ eyebrow?: ReactNode; title: ReactNode; children?: ReactNode }>) {
   return (
     <header className="tw-mb-10 tw-max-w-3xl">
       {eyebrow === null || eyebrow === undefined ? null : (
@@ -44,7 +42,7 @@ export function ReadingSection({
   id,
   heading,
   children,
-}: Readonly<{ id: string; heading: string; children: ReactNode }>) {
+}: Readonly<{ id: string; heading: ReactNode; children: ReactNode }>) {
   return (
     <section aria-labelledby={id} className="tw-mt-12 tw-max-w-3xl">
       <h2
@@ -63,7 +61,7 @@ export function LinkList({
   links,
   linkClassName,
 }: Readonly<{
-  links: readonly { label: string; href: string }[];
+  links: readonly { label: ReactNode; href: string }[];
   linkClassName: string;
 }>) {
   return (
@@ -93,7 +91,7 @@ export function RecordBlock({
         id="record"
         className="tw-m-0 tw-scroll-mt-24 tw-text-2xl tw-font-semibold tw-tracking-tight tw-text-iron-50"
       >
-        {t(locale, "museum.catalogue.decisions.record")}
+        {museumText("museum.catalogue.decisions.record")}
       </h2>
       <div className="tw-mt-4">
         <RecordProof proof={proof} source={source} intro />
@@ -106,7 +104,7 @@ export function RecordBlock({
 export function ReadingUnavailable({
   title,
   retryHref,
-}: Readonly<{ title: string; retryHref: string }>) {
+}: Readonly<{ title: ReactNode; retryHref: string }>) {
   return (
     <ReadingPage>
       <section role="alert" className="tw-max-w-3xl">
@@ -114,12 +112,12 @@ export function ReadingUnavailable({
           {title}
         </h1>
         <p className="tw-m-0 tw-mt-4 tw-text-base tw-leading-7 tw-text-iron-300">
-          {t(locale, "museum.catalogue.decisions.unavailable.body")}
+          {museumText("museum.catalogue.decisions.unavailable.body")}
         </p>
         <p className="tw-m-0 tw-mt-4 tw-text-base">
           {/* A plain link: the page reads the registry again on the server. */}
           <a href={retryHref} className={TEXT_LINK}>
-            {t(locale, "museum.catalogue.decisions.unavailable.retry")}
+            {museumText("museum.catalogue.decisions.unavailable.retry")}
           </a>
         </p>
       </section>
@@ -138,13 +136,5 @@ export function RichMessage({
   messageKey: MessageKey;
   params: Readonly<Record<string, ReactNode>>;
 }>) {
-  const parts = tRich<ReactNode>(locale, messageKey, params);
-  return (
-    <>
-      {parts.map((part, index) => (
-        // The parts are the message's fixed order; they have no other identity.
-        <Fragment key={index}>{part}</Fragment>
-      ))}
-    </>
-  );
+  return museumText(messageKey, params);
 }

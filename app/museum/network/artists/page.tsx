@@ -1,3 +1,9 @@
+import {
+  museumInteger,
+  museumText,
+} from "@/components/museum/catalogue/museumText";
+import { Fragment } from "react";
+import { MuseumLabel } from "@/components/museum/catalogue/MuseumLanguage";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -11,7 +17,6 @@ import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
 import type { CatalogueArtist } from "@/lib/museum/catalogue/types";
 import {
   groupArtistsByLetter,
-  holdingsLine,
   holdingsOf,
   organizationsOf,
 } from "./_components/artistData";
@@ -44,10 +49,23 @@ function letterId(letter: string): string {
 
 /** Name, then one line: nationality and dates, and the works held. */
 function Entry({ artist }: Readonly<{ artist: CatalogueArtist }>) {
-  const holdings = holdingsLine(locale, holdingsOf(artist));
-  const details = [artist.nationalityAndDates, holdings].filter(
-    (part): part is string => part !== null && part !== ""
-  );
+  const { held, coming } = holdingsOf(artist);
+  const details = [
+    artist.nationalityAndDates,
+    held === 0
+      ? null
+      : museumText(
+          held === 1
+            ? "museum.catalogue.artists.worksCountOne"
+            : "museum.catalogue.artists.worksCount",
+          { count: museumInteger(held) }
+        ),
+    coming === 0
+      ? null
+      : museumText("museum.catalogue.artists.comingCount", {
+          count: museumInteger(coming),
+        }),
+  ].filter((part) => part !== null && part !== "");
   return (
     <li className="tw-min-w-0 tw-break-inside-avoid tw-py-1.5">
       <Link
@@ -58,7 +76,12 @@ function Entry({ artist }: Readonly<{ artist: CatalogueArtist }>) {
       </Link>
       {details.length === 0 ? null : (
         <p className="tw-m-0 tw-break-words tw-text-sm tw-leading-5 tw-text-iron-400">
-          {details.join(" · ")}
+          {details.map((detail, index) => (
+            <Fragment key={index}>
+              {index > 0 ? " · " : null}
+              {detail}
+            </Fragment>
+          ))}
         </p>
       )}
     </li>
@@ -85,8 +108,7 @@ export default async function MuseumArtistsPage() {
   }
   const groups = groupArtistsByLetter(locale, state.catalogue.artists);
   const organizations = organizationsOf(locale, state.catalogue.artists);
-  const organizationsHeading = t(
-    locale,
+  const organizationsHeading = museumText(
     "museum.catalogue.artists.organizations"
   );
 
@@ -95,19 +117,20 @@ export default async function MuseumArtistsPage() {
       <Breadcrumbs
         items={[
           {
-            label: t(locale, "museum.catalogue.shell.name"),
+            labelKey: "museum.catalogue.shell.name",
             href: museumRoutes.home,
           },
           {
-            label: t(locale, "museum.catalogue.artists.title"),
+            labelKey: "museum.catalogue.artists.title",
             href: museumRoutes.artists,
           },
         ]}
       />
-      <PageHeader title={t(locale, "museum.catalogue.artists.title")}>
+      <PageHeader title={museumText("museum.catalogue.artists.title")}>
         {groups.length + organizations.length === 0 ? null : (
-          <nav
-            aria-label={t(locale, "museum.catalogue.artists.letters")}
+          <MuseumLabel
+            as="nav"
+            labelKey="museum.catalogue.artists.letters"
             className="tw-mt-6"
           >
             <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-1 tw-p-0">
@@ -126,7 +149,7 @@ export default async function MuseumArtistsPage() {
                 </li>
               )}
             </ul>
-          </nav>
+          </MuseumLabel>
         )}
       </PageHeader>
 

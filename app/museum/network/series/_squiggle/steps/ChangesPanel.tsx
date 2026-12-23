@@ -1,8 +1,7 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useId } from "react";
 import { FOCUS_RING, QUIET_BUTTON } from "@/components/museum/catalogue/styles";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import {
@@ -11,8 +10,6 @@ import {
   type SquiggleType,
 } from "@/lib/museum/squiggle/script";
 import { decimal, reversedDirection, typeChanges } from "./stepModel";
-
-const locale = DEFAULT_LOCALE;
 
 function ByteSlider({
   label,
@@ -27,6 +24,8 @@ function ByteSlider({
   valueText: string;
   onChange: (value: number) => void;
 }>) {
+  const locale = useBrowserLocale();
+
   const id = useId();
   return (
     <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1">
@@ -73,6 +72,8 @@ export function ChangesPanel({
   params: SquiggleParams;
   onBytes: (changes: Record<number, number>) => void;
 }>) {
+  const locale = useBrowserLocale();
+
   const bytes = params.bytes;
   const set = (index: number) => (value: number) => onBytes({ [index]: value });
   const typeButton = (type: SquiggleType) => {
@@ -100,7 +101,7 @@ export function ChangesPanel({
         byte={26}
         value={bytes[26]!}
         valueText={t(locale, "museum.squiggle.steps.param.segmentsValue", {
-          segments: decimal(params.segments, 2),
+          segments: decimal(params.segments, 2, locale),
           spans: params.spans,
         })}
         onChange={set(26)}
@@ -109,14 +110,14 @@ export function ChangesPanel({
         label={t(locale, "museum.squiggle.steps.param.ht")}
         byte={27}
         value={bytes[27]!}
-        valueText={decimal(params.ht, 3)}
+        valueText={decimal(params.ht, 3, locale)}
         onChange={set(27)}
       />
       <ByteSlider
         label={t(locale, "museum.squiggle.steps.param.spread")}
         byte={28}
         value={bytes[28]!}
-        valueText={decimal(params.spread, 2)}
+        valueText={decimal(params.spread, 2, locale)}
         onChange={set(28)}
       />
       <ByteSlider

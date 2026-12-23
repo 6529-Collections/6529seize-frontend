@@ -1,13 +1,10 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { ArrowsPointingOutIcon } from "@heroicons/react/24/outline";
 import { useId, useRef, useState } from "react";
 import "@/i18n/namespaces/museum-catalogue";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { QUIET_BUTTON, TEXT_LINK } from "./styles";
-
-const locale = DEFAULT_LOCALE;
 
 interface LiveWorkProps {
   /** The page to frame, already checked with `liveFrameUrl` (./liveFrame). */
@@ -39,6 +36,8 @@ export function LiveWork({
   aspectRatio = null,
   instructions = null,
 }: LiveWorkProps) {
+  const locale = useBrowserLocale();
+
   const frame = useRef<HTMLDivElement>(null);
   const instructionsId = useId();
   const [failed, setFailed] = useState(false);

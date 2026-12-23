@@ -1,5 +1,6 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import Link from "next/link";
 import {
   useCallback,
@@ -16,7 +17,6 @@ import {
   QUIET_BUTTON,
   SCROLL_AREA,
 } from "@/components/museum/catalogue/styles";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { squiggleRoutes } from "@/lib/museum/squiggle/exhibition";
@@ -67,7 +67,6 @@ import {
   stepParagraphs,
 } from "./stepText";
 
-const locale = DEFAULT_LOCALE;
 const LAST_STEP = STEP_IDS.length - 1;
 
 /** The byte each type turns on, chosen when the Type step opens. */
@@ -136,7 +135,8 @@ function useReducedMotion(): boolean {
 /** The words a changed hash gets once the index says which token has it. */
 function matchText(
   match: { readonly hash: string; readonly token: number | null } | null,
-  drawnHash: string
+  drawnHash: string,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): string | null {
   if (match?.hash !== drawnHash) return null;
   if (match.token === null) {
@@ -200,6 +200,8 @@ export function ScriptExplorer({
   /** A token the address asked for that the server could not find. */
   pending: number | null;
 }>) {
+  const locale = useBrowserLocale();
+
   const [token, setToken] = useState<StepToken>(initial);
   const [edits, setEdits] = useState<Edits>({});
   const [current, setCurrent] = useState(0);
@@ -365,7 +367,7 @@ export function ScriptExplorer({
       : "museum.squiggle.steps.position",
     { id: token.id, number: current + 1, total: STEP_IDS.length }
   );
-  const paragraphs = stepParagraphs(step, params);
+  const paragraphs = stepParagraphs(step, params, locale);
 
   // Screen readers hear a step's words when the step or the token changes,
   // not at every change of a byte: the words are kept from the render where
@@ -379,11 +381,11 @@ export function ScriptExplorer({
     setAnnounced({
       current,
       id: token.id,
-      text: [position, stepName(step), ...paragraphs].join(" "),
+      text: [position, stepName(step, locale), ...paragraphs].join(" "),
     });
   }
   const announcement = announced.text;
-  const matched = matchText(match, hash);
+  const matched = matchText(match, hash, locale);
 
   return (
     <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-12">
@@ -392,7 +394,7 @@ export function ScriptExplorer({
           {changed ? (
             <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-primary-400/50 tw-px-4 tw-py-3">
               <p className="tw-m-0 tw-min-w-0 tw-text-sm tw-leading-6 tw-text-iron-100">
-                {changedText(token.id, edits)}
+                {changedText(token.id, edits, locale)}
                 {matched === null ? null : ` ${matched}`}
               </p>
               <button
@@ -417,13 +419,16 @@ export function ScriptExplorer({
                 live={isLive}
                 state={live}
                 resetKey={`${token.id}`}
-                label={drawingLabel({
-                  id: token.id,
-                  changed,
-                  layers,
-                  drawn,
-                  total,
-                })}
+                label={drawingLabel(
+                  {
+                    id: token.id,
+                    changed,
+                    layers,
+                    drawn,
+                    total,
+                  },
+                  locale
+                )}
                 describedBy={keysId}
                 reducedMotion={reducedMotion}
                 onToggle={toggleMoving}
@@ -471,7 +476,7 @@ export function ScriptExplorer({
                   className="tw-px-1 tw-text-sm tw-tabular-nums tw-text-iron-300"
                 >
                   {t(locale, "museum.squiggle.steps.live.speed", {
-                    speed: decimal(live.speed, 1),
+                    speed: decimal(live.speed, 1, locale),
                   })}
                 </span>
                 <button
@@ -539,8 +544,8 @@ export function ScriptExplorer({
                   className="tw-text-sm tw-tabular-nums tw-text-iron-200"
                 >
                   {t(locale, "museum.squiggle.steps.scrub.value", {
-                    drawn: whole(drawn),
-                    total: whole(total),
+                    drawn: whole(drawn, locale),
+                    total: whole(total, locale),
                   })}
                 </output>
               </div>
@@ -552,8 +557,8 @@ export function ScriptExplorer({
                 step={1}
                 value={drawn}
                 aria-valuetext={t(locale, "museum.squiggle.steps.scrub.value", {
-                  drawn: whole(drawn),
-                  total: whole(total),
+                  drawn: whole(drawn, locale),
+                  total: whole(total, locale),
                 })}
                 onChange={(event) => {
                   const value = Number(event.target.value);
@@ -610,7 +615,7 @@ export function ScriptExplorer({
                     >
                       {at + 1}
                     </span>
-                    {stepName(id)}
+                    {stepName(id, locale)}
                   </button>
                 </li>
               ))}
@@ -620,7 +625,7 @@ export function ScriptExplorer({
               <p className={`tw-m-0 tw-mb-2 ${SMALL_LABEL} tw-text-sm`}>
                 {position}
               </p>
-              <h2 className={SECTION_HEADING}>{stepName(step)}</h2>
+              <h2 className={SECTION_HEADING}>{stepName(step, locale)}</h2>
               <div className="tw-flex tw-flex-col tw-gap-3 tw-text-base tw-leading-7 tw-text-iron-200">
                 {paragraphs.map((paragraph) => (
                   <p key={paragraph} className="tw-m-0">
@@ -661,7 +666,7 @@ export function ScriptExplorer({
                   href={typeHref(params.type)}
                   className={`${QUIET_BUTTON} tw-no-underline`}
                 >
-                  {typeLinkText(params.type)}
+                  {typeLinkText(params.type, locale)}
                   <span aria-hidden="true">→</span>
                 </Link>
               </p>

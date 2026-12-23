@@ -1,5 +1,5 @@
 import { compareLocalized } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type {
   CatalogueLink,
@@ -286,7 +286,8 @@ export function collectionCountText(
   shown: number,
   total: number,
   filtered: boolean,
-  formatNumber: (value: number) => string
+  formatNumber: (value: number) => string,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): string {
   if (filtered) {
     return t(locale, "museum.catalogue.collection.countFiltered", {

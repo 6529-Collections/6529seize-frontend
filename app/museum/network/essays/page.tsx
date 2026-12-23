@@ -1,3 +1,8 @@
+import {
+  museumInteger,
+  museumText,
+} from "@/components/museum/catalogue/museumText";
+import { MuseumLabel } from "@/components/museum/catalogue/MuseumLanguage";
 import { ChevronDownIcon } from "@heroicons/react/20/solid";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -5,7 +10,6 @@ import { connection } from "next/server";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { FOCUS_RING, LIST_LINK } from "@/components/museum/catalogue/styles";
-import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
@@ -41,7 +45,7 @@ function EssayItem({ entry }: Readonly<{ entry: EssayEntry }>) {
   const within =
     entry.within === null
       ? null
-      : t(locale, "museum.catalogue.essays.within", { page: entry.within });
+      : museumText("museum.catalogue.essays.within", { page: entry.within });
   return (
     <li className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-6">
       <h3 className="tw-m-0 tw-text-lg tw-font-semibold tw-leading-7 sm:tw-text-xl sm:tw-leading-8">
@@ -94,7 +98,7 @@ const sectionId = (name: SectionName) => `essays-${name}`;
 interface SectionLink {
   /** The section heading's id, without `#`. */
   readonly id: string;
-  readonly label: string;
+  readonly label: ReactNode;
 }
 
 /** Links to the page's sections, under the title: one line, wrapping on a phone. */
@@ -103,8 +107,9 @@ function SectionIndex({
 }: Readonly<{ sections: readonly SectionLink[] }>) {
   if (sections.length < 2) return null;
   return (
-    <nav
-      aria-label={t(locale, "museum.catalogue.work.contents")}
+    <MuseumLabel
+      as="nav"
+      labelKey="museum.catalogue.work.contents"
       className="tw-mt-4"
     >
       <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-items-center tw-gap-x-3 tw-p-0 tw-text-sm">
@@ -124,7 +129,7 @@ function SectionIndex({
           </li>
         ))}
       </ul>
-    </nav>
+    </MuseumLabel>
   );
 }
 
@@ -135,7 +140,7 @@ function EssaySection({
   children,
 }: Readonly<{
   name: SectionName;
-  purpose: string;
+  purpose: ReactNode;
   children: ReactNode;
 }>) {
   const id = sectionId(name);
@@ -149,7 +154,7 @@ function EssaySection({
         id={id}
         className="tw-m-0 tw-scroll-mt-24 tw-text-xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50 sm:tw-text-3xl"
       >
-        {t(locale, SECTION_TITLE_KEYS[name])}
+        {museumText(SECTION_TITLE_KEYS[name])}
       </h2>
       <p className="tw-m-0 tw-mb-4 tw-mt-3 tw-max-w-3xl tw-text-base tw-leading-7 tw-text-iron-300">
         {purpose}
@@ -166,15 +171,15 @@ function EssaySection({
 function StudiesDisclosure({
   studies,
   count,
-}: Readonly<{ studies: readonly EssayEntry[]; count: string }>) {
+}: Readonly<{ studies: readonly EssayEntry[]; count: React.ReactNode }>) {
   return (
     <details className="tw-group tw-mt-4 tw-max-w-4xl">
       <summary className={STUDIES_TOGGLE}>
         <span className="group-open:tw-hidden">
-          {t(locale, "museum.catalogue.essays.showStudies", { count })}
+          {museumText("museum.catalogue.essays.showStudies", { count })}
         </span>
         <span className="tw-hidden group-open:tw-inline">
-          {t(locale, "museum.catalogue.essays.hideStudies", { count })}
+          {museumText("museum.catalogue.essays.hideStudies", { count })}
         </span>
         <ChevronDownIcon
           aria-hidden="true"
@@ -190,13 +195,13 @@ function StudiesDisclosure({
 
 export default async function EssaysPage() {
   await connection();
-  const title = t(locale, "museum.catalogue.essays.title");
+  const title = museumText("museum.catalogue.essays.title");
   const state = await getCatalogue();
   if (state.status !== "ready") {
     return <ReadingUnavailable title={title} retryHref={museumRoutes.essays} />;
   }
   const { collection, guides, research } = essaySections(state.catalogue);
-  const studyCount = formatInteger(locale, research.studies.length);
+  const studyCount = museumInteger(research.studies.length);
   // A field of practice and the other research essays stand in view; the
   // disclosure holds exactly the studies its label counts.
   const researchEssays =
@@ -211,7 +216,7 @@ export default async function EssaysPage() {
   const index: SectionLink[] = SECTION_ORDER.filter((name) => shown[name]).map(
     (name) => ({
       id: sectionId(name),
-      label: t(locale, SECTION_TITLE_KEYS[name]),
+      label: museumText(SECTION_TITLE_KEYS[name]),
     })
   );
 
@@ -220,10 +225,13 @@ export default async function EssaysPage() {
       <Breadcrumbs
         items={[
           {
-            label: t(locale, "museum.catalogue.shell.name"),
+            labelKey: "museum.catalogue.shell.name",
             href: museumRoutes.home,
           },
-          { label: title, href: museumRoutes.essays },
+          {
+            labelKey: "museum.catalogue.essays.title",
+            href: museumRoutes.essays,
+          },
         ]}
       />
       <ReadingHeader title={title}>
@@ -232,7 +240,7 @@ export default async function EssaysPage() {
       {shown.collection ? (
         <EssaySection
           name="collection"
-          purpose={t(locale, "museum.catalogue.essays.collectionPurpose")}
+          purpose={museumText("museum.catalogue.essays.collectionPurpose")}
         >
           <EssayList entries={collection} />
         </EssaySection>
@@ -240,7 +248,7 @@ export default async function EssaysPage() {
       {shown.guides ? (
         <EssaySection
           name="guides"
-          purpose={t(locale, "museum.catalogue.essays.guidesPurpose")}
+          purpose={museumText("museum.catalogue.essays.guidesPurpose")}
         >
           <EssayList entries={guides} />
         </EssaySection>
@@ -248,7 +256,7 @@ export default async function EssaysPage() {
       {shown.research ? (
         <EssaySection
           name="research"
-          purpose={t(locale, "museum.catalogue.essays.researchPurpose", {
+          purpose={museumText("museum.catalogue.essays.researchPurpose", {
             count: studyCount,
           })}
         >

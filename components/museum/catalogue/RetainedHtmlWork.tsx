@@ -1,10 +1,9 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { ArrowsPointingOutIcon } from "@heroicons/react/24/outline";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { publicEnv } from "@/config/env";
 import "@/i18n/namespaces/museum-catalogue";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { getDecentralizedMediaFetchUrls } from "@/lib/media/decentralized-media";
 import {
@@ -15,7 +14,6 @@ import {
 import { cidFromText, sha256FromRawCid } from "@/lib/museum/onchain/cid";
 import { QUIET_BUTTON, TEXT_LINK } from "./styles";
 
-const locale = DEFAULT_LOCALE;
 const FETCH_TIMEOUT_MS = 20_000;
 /** An entry document larger than this is not a book page; it is not read. */
 const MAX_DOCUMENT_BYTES = 5_000_000;
@@ -141,6 +139,8 @@ export function RetainedHtmlWork({
   caption: string;
   aspectRatio?: number | null;
 }>) {
+  const locale = useBrowserLocale();
+
   const frame = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<RetainedState>({ kind: "pending" });
   const [attempt, setAttempt] = useState(0);

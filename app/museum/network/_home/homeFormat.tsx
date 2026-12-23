@@ -4,7 +4,7 @@ import "@/i18n/namespaces/museum-catalogue";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import type {
   CatalogueImage,
@@ -152,13 +152,15 @@ function RecordLink({
 
 /** Links joined as a sentence list: "A, B and C". */
 export function LinkList({
+  language = DEFAULT_LOCALE,
   links,
   className,
 }: {
   readonly links: readonly CatalogueLink[];
+  readonly language?: MessageLocale;
   readonly className?: string;
 }): ReactNode {
-  const parts = new Intl.ListFormat(locale, {
+  const parts = new Intl.ListFormat(language, {
     style: "long",
     type: "conjunction",
   }).formatToParts(links.map((link) => link.label));

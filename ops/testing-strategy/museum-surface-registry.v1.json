@@ -367,6 +367,10 @@
       "surface_ids": ["museum.about.proposition"]
     },
     {
+      "file": "app/museum/network/acquisitions/_components/AcquisitionWords.tsx",
+      "surface_ids": ["museum.acquisition"]
+    },
+    {
       "file": "app/museum/network/acquisitions/_components/acquisitionData.ts",
       "surface_ids": ["museum.acquisition"]
     },
@@ -627,6 +631,10 @@
       "surface_ids": ["museum.work"]
     },
     {
+      "file": "app/museum/network/works/_components/WorkDetailText.tsx",
+      "surface_ids": ["museum.work"]
+    },
+    {
       "file": "app/museum/network/works/_components/WorkParts.tsx",
       "surface_ids": ["museum.work"]
     },
@@ -674,6 +682,10 @@
     },
     {
       "file": "components/museum/catalogue/MuseumFooter.tsx",
+      "surface_ids": ["museum.shell"]
+    },
+    {
+      "file": "components/museum/catalogue/MuseumLanguage.tsx",
       "surface_ids": ["museum.shell"]
     },
     {
@@ -746,6 +758,10 @@
     },
     {
       "file": "components/museum/catalogue/museumDate.ts",
+      "surface_ids": ["museum.shell"]
+    },
+    {
+      "file": "components/museum/catalogue/museumText.tsx",
       "surface_ids": ["museum.shell"]
     },
     {

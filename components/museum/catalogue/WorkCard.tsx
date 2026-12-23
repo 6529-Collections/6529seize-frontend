@@ -1,7 +1,10 @@
+import {
+  museumText,
+  museumNames,
+} from "@/components/museum/catalogue/museumText";
 import Link from "next/link";
 import { formatList } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-catalogue";
 import type { CatalogueWork } from "@/lib/museum/catalogue/types";
 import { ArtworkViewer } from "./ArtworkViewer";
@@ -51,11 +54,11 @@ export function workCaptionText(work: CaptionWork): string {
 
 /** The caption: Artist, *Title*, date (the date only when the records set it). */
 function WorkCaption({ work }: Readonly<{ work: CaptionWork }>) {
-  const artists = artistNames(work);
+  const artists = work.artists.map((artist) => artist.label);
   const date = captionDate(work);
   return (
     <>
-      {artists === null ? null : `${artists}, `}
+      {artists.length === 0 ? null : <>{museumNames(artists)}, </>}
       <i>{work.title}</i>
       {date === null ? null : `, ${date}`}
     </>
@@ -80,7 +83,7 @@ export function NoImage({ size }: Readonly<{ size: "card" | "hero" }>) {
       <p
         className={`tw-m-0 tw-max-w-xs tw-text-center tw-text-iron-400 ${card ? "tw-text-xs tw-leading-5 sm:tw-text-sm sm:tw-leading-6" : "tw-text-base tw-leading-7"}`}
       >
-        {t(DEFAULT_LOCALE, "museum.catalogue.shell.noImage")}
+        {museumText("museum.catalogue.shell.noImage")}
       </p>
     </div>
   );

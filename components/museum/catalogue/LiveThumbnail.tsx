@@ -1,7 +1,6 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useCallback, useState, useSyncExternalStore } from "react";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-catalogue";
 import { FOCUS_RING } from "./styles";
@@ -60,6 +59,8 @@ export function LiveThumbnail({
   src,
   caption,
 }: Readonly<{ src: string; caption: string }>) {
+  const locale = useBrowserLocale();
+
   const [inView, setInView] = useState(false);
   const [choice, setChoice] = useState<"play" | "pause" | null>(null);
   const reducedMotion = useSyncExternalStore(
@@ -93,7 +94,7 @@ export function LiveThumbnail({
       {inView && !paused ? (
         <iframe
           src={src}
-          title={t(DEFAULT_LOCALE, "museum.catalogue.shell.live.frameTitle", {
+          title={t(locale, "museum.catalogue.shell.live.frameTitle", {
             caption,
           })}
           aria-hidden="true"
@@ -108,20 +109,20 @@ export function LiveThumbnail({
           <button
             type="button"
             onClick={() => setChoice("play")}
-            aria-label={t(DEFAULT_LOCALE, "museum.catalogue.shell.live.play", {
+            aria-label={t(locale, "museum.catalogue.shell.live.play", {
               caption,
             })}
             className={`${CONTROL} tw-min-h-11 tw-gap-2 tw-rounded-full tw-px-4 tw-text-sm`}
           >
             <PlayIcon />
-            {t(DEFAULT_LOCALE, "museum.catalogue.shell.live.playLabel")}
+            {t(locale, "museum.catalogue.shell.live.playLabel")}
           </button>
         </div>
       ) : (
         <button
           type="button"
           onClick={() => setChoice("pause")}
-          aria-label={t(DEFAULT_LOCALE, "museum.catalogue.shell.live.pause", {
+          aria-label={t(locale, "museum.catalogue.shell.live.pause", {
             caption,
           })}
           className={`${CONTROL} tw-absolute tw-bottom-1.5 tw-right-1.5 tw-z-20 tw-h-6 tw-w-6 tw-rounded-full tw-p-0 sm:tw-bottom-2 sm:tw-right-2 sm:tw-h-8 sm:tw-w-8`}

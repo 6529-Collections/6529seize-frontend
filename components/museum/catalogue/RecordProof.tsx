@@ -1,8 +1,10 @@
+"use client";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import AiCopyButton from "@/components/ai-page/AiCopyButton";
 import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/museum-catalogue";
@@ -31,8 +33,6 @@ interface RecordProofProps {
    */
   readonly intro?: boolean | undefined;
 }
-
-const locale = DEFAULT_LOCALE;
 
 /** A record family in plain words, when its kind adds nothing. */
 const RECORD_FAMILY_KEYS: Readonly<Record<string, MessageKey>> = {
@@ -78,7 +78,8 @@ const RECORD_KIND_KEYS: Readonly<
  */
 export function recordTypeText(
   recordType: string | null,
-  kind: string | null
+  kind: string | null,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): string | null {
   if (recordType === null) return null;
   const kindKey =
@@ -103,7 +104,8 @@ export function recordTypeText(
  * @api
  */
 export function versionText(
-  proof: Pick<Proof, "version" | "versionCount">
+  proof: Pick<Proof, "version" | "versionCount">,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): string {
   const count = Math.max(proof.versionCount, 1);
   const version = Math.min(Math.max(proof.version ?? count, 1), count);
@@ -139,7 +141,8 @@ export function versionText(
  */
 export function releaseText(
   releaseId: number,
-  openReleases: readonly number[]
+  openReleases: readonly number[],
+  locale: MessageLocale = DEFAULT_LOCALE
 ): string {
   const release = formatInteger(locale, releaseId);
   return openReleases.includes(releaseId)
@@ -153,6 +156,8 @@ function Hash({
   href,
   copy = false,
 }: Readonly<{ value: string; field: string; href?: string; copy?: boolean }>) {
+  const locale = useBrowserLocale();
+
   const full = t(locale, "museum.catalogue.shell.record.fullValue", {
     field,
     value,
@@ -206,6 +211,8 @@ export function RecordProof({
   className = "",
   intro = false,
 }: RecordProofProps) {
+  const locale = useBrowserLocale();
+
   const label = (key: MessageKey) => t(locale, key);
   const rows: {
     readonly key: string;
@@ -242,7 +249,7 @@ export function RecordProof({
     label: subjectField,
     value: <Hash value={proof.subjectId} field={subjectField} copy />,
   });
-  const typeText = recordTypeText(proof.recordType, proof.kind);
+  const typeText = recordTypeText(proof.recordType, proof.kind, locale);
   if (typeText !== null) {
     rows.push({
       key: "record",
@@ -253,13 +260,13 @@ export function RecordProof({
   rows.push({
     key: "version",
     label: label("museum.catalogue.shell.record.version"),
-    value: versionText(proof),
+    value: versionText(proof, locale),
   });
   if (proof.releaseId !== null) {
     rows.push({
       key: "release",
       label: label("museum.catalogue.shell.record.release"),
-      value: releaseText(proof.releaseId, source.openReleases),
+      value: releaseText(proof.releaseId, source.openReleases, locale),
     });
   }
   if (proof.digest !== null) {

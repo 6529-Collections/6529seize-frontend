@@ -48,7 +48,9 @@ const MUSEUM_ACTION_KEYS: Readonly<Partial<Record<DecisionType, MessageKey>>> =
     amendment: "museum.catalogue.decisions.museumAction.amendment",
   };
 
-const DECISION_TYPE_KEYS: Readonly<Record<DecisionTypeFilter, MessageKey>> = {
+export const DECISION_TYPE_KEYS: Readonly<
+  Record<DecisionTypeFilter, MessageKey>
+> = {
   giftVote: "museum.catalogue.decisions.type.giftVote",
   giftAcceptance: "museum.catalogue.decisions.type.giftAcceptance",
   purchase: "museum.catalogue.decisions.type.purchase",

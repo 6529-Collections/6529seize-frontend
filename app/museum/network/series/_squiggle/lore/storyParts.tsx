@@ -1,5 +1,12 @@
+import {
+  museumUnixDay,
+  museumLabel,
+  museumText,
+  museumInteger,
+} from "@/components/museum/catalogue/museumText";
+import { MuseumLabel } from "@/components/museum/catalogue/MuseumLanguage";
 import Link from "next/link";
-import { Fragment, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import {
   ethereumAddressUrl,
   ethereumTransactionUrl,
@@ -9,12 +16,11 @@ import {
   LIST_LINK,
   TEXT_LINK,
 } from "@/components/museum/catalogue/styles";
-import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t, tRich, type MessageKey } from "@/i18n/messages";
+import { type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { squiggleRoutes } from "@/lib/museum/squiggle/exhibition";
-import { unixDay, unixTime } from "@/lib/museum/squiggle/format";
+import { unixTime } from "@/lib/museum/squiggle/format";
 import { SQUIGGLE_CONTRACT } from "@/lib/museum/squiggle/tokenSet";
 import { SquiggleImage } from "../SquiggleImage";
 import type {
@@ -52,9 +58,7 @@ export function rich(
   params: Record<string, string | number | ReactNode>
 ): ReactNode {
   // The parts of one message never reorder, so their places are stable keys.
-  return tRich<ReactNode>(locale, key, params).map((part, index) => (
-    <Fragment key={index}>{part}</Fragment>
-  ));
+  return museumText(key, params);
 }
 
 export function external(href: string, children: ReactNode) {
@@ -77,7 +81,7 @@ export function tokenLink(id: number) {
 export function Kind({ kind }: Readonly<{ kind: SourceKind }>) {
   return (
     <span className="tw-mr-2 tw-inline-flex tw-items-center tw-whitespace-nowrap tw-rounded-sm tw-border tw-border-solid tw-border-iron-600 tw-px-1.5 tw-py-px tw-align-[0.1em] tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-4 tw-tracking-[0.08em] tw-text-iron-200">
-      {t(locale, KIND_KEYS[kind])}
+      {museumText(KIND_KEYS[kind])}
     </span>
   );
 }
@@ -94,7 +98,7 @@ export function textSource(source: SourceText): SourceEntry {
     key: `${source.key}-${source.kind}`,
     kind: source.kind,
     line: rich(source.line, {
-      title: external(source.href, t(locale, source.title)),
+      title: external(source.href, museumText(source.title)),
     }),
   };
 }
@@ -102,8 +106,8 @@ export function textSource(source: SourceText): SourceEntry {
 function chainSource(
   key: string,
   href: string,
-  title: string,
-  date: string | null
+  title: ReactNode,
+  date: ReactNode
 ): SourceEntry {
   const link = external(href, title);
   return {
@@ -121,7 +125,7 @@ export function descriptionSource(): SourceEntry {
   return chainSource(
     "description",
     `${ethereumAddressUrl(SQUIGGLE_CONTRACT)}#readContract`,
-    t(locale, "museum.squiggle.lore.source.chain.description"),
+    museumText("museum.squiggle.lore.source.chain.description"),
     null
   );
 }
@@ -130,10 +134,12 @@ export function pauseSource(pause: PauseFacts): SourceEntry {
   return chainSource(
     "pause",
     ethereumTransactionUrl(pause.transaction),
-    t(locale, "museum.squiggle.lore.source.chain.pause", {
-      block: formatInteger(locale, pause.block),
+    museumText("museum.squiggle.lore.source.chain.pause", {
+      block: museumInteger(pause.block),
     }),
-    `${unixDay(pause.unix)}, ${unixTime(pause.unix)}`
+    <>
+      {museumUnixDay(pause.unix)}, {unixTime(pause.unix)}
+    </>
   );
 }
 
@@ -141,11 +147,11 @@ export function mintSource(token: LoreToken): SourceEntry {
   return chainSource(
     `mint-${token.id}`,
     ethereumTransactionUrl(token.mintTransaction),
-    t(locale, "museum.squiggle.lore.source.chain.mint", {
+    museumText("museum.squiggle.lore.source.chain.mint", {
       number: token.id,
-      block: formatInteger(locale, token.mintBlock),
+      block: museumInteger(token.mintBlock),
     }),
-    unixDay(token.mintUnix)
+    museumUnixDay(token.mintUnix)
   );
 }
 
@@ -155,7 +161,7 @@ function SourceList({
   return (
     <div className="tw-min-w-0 lg:tw-col-start-1">
       <h3 className="tw-m-0 tw-mb-2 tw-text-xs tw-font-medium tw-uppercase tw-tracking-wider tw-text-iron-500">
-        {t(locale, "museum.squiggle.lore.sources")}
+        {museumText("museum.squiggle.lore.sources")}
       </h3>
       <ul className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-2 tw-p-0 tw-text-sm tw-leading-6 tw-text-iron-400">
         {sources.map((source) => (
@@ -187,7 +193,7 @@ export function TokenFigure({
         >
           <SquiggleImage
             hash={token.hash}
-            label={t(locale, "museum.squiggle.lore.figure.label", {
+            label={museumLabel("museum.squiggle.lore.figure.label", {
               number: token.id,
               type,
             })}
@@ -198,8 +204,8 @@ export function TokenFigure({
           </span>
         </Link>
         <figcaption className="tw-text-xs tw-leading-5 tw-text-iron-400">
-          {t(locale, "museum.squiggle.lore.figure.minted", {
-            date: unixDay(token.mintUnix),
+          {museumText("museum.squiggle.lore.figure.minted", {
+            date: museumUnixDay(token.mintUnix),
           })}
           {extra}
         </figcaption>
@@ -215,7 +221,7 @@ export function CollectionLink({ href }: Readonly<{ href: string }>) {
       href={href}
       className={`${LIST_LINK} tw-flex tw-min-h-11 tw-items-center tw-text-xs`}
     >
-      {t(locale, "museum.squiggle.lore.figure.inCollection")}
+      {museumText("museum.squiggle.lore.figure.inCollection")}
     </Link>
   );
 }
@@ -225,10 +231,11 @@ export function Quote({
   text,
   cite,
   href,
-}: Readonly<{ text: string; cite: string; href: string }>) {
+}: Readonly<{ text: string; cite: ReactNode; href: string }>) {
   return (
     <figure className="tw-m-0">
       <blockquote
+        lang={DEFAULT_LOCALE}
         cite={href}
         className="tw-m-0 tw-border-y-0 tw-border-l-2 tw-border-r-0 tw-border-solid tw-border-iron-500 tw-pl-5 tw-text-iron-50"
       >
@@ -274,7 +281,7 @@ export function Story({
 }: Readonly<{
   /** The heading's id, the target of links from the other rooms. */
   id: string;
-  heading: string;
+  heading: ReactNode;
   children: ReactNode;
   sources: readonly SourceEntry[];
   /** The Squiggles the story names, each a keyed `TokenFigure`. */
@@ -298,14 +305,15 @@ export function Story({
           <div className={PROSE}>{children}</div>
         </div>
         {figures.length === 0 ? null : (
-          <ul
-            aria-label={t(locale, "museum.squiggle.lore.figures")}
+          <MuseumLabel
+            as="ul"
+            labelKey="museum.squiggle.lore.figures"
             className={`tw-m-0 tw-grid tw-max-w-md tw-list-none tw-grid-cols-2 tw-gap-4 tw-p-0 lg:tw-col-start-2 lg:tw-row-span-2 lg:tw-row-start-1 lg:tw-max-w-none lg:tw-grid-cols-1 lg:tw-content-start ${
               paired ? "xl:tw-grid-cols-2" : ""
             }`}
           >
             {figures}
-          </ul>
+          </MuseumLabel>
         )}
         <SourceList sources={sources} />
       </div>

@@ -1,3 +1,4 @@
+import { museumText } from "@/components/museum/catalogue/museumText";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -83,7 +84,7 @@ export default async function AboutTextPage({ params }: AboutTextPageProps) {
   if (loaded.status === "unavailable") {
     return (
       <ReadingUnavailable
-        title={t(locale, "museum.catalogue.about.title")}
+        title={museumText("museum.catalogue.about.title")}
         retryHref={museumRoutes.about}
       />
     );
@@ -96,11 +97,11 @@ export default async function AboutTextPage({ params }: AboutTextPageProps) {
       <Breadcrumbs
         items={[
           {
-            label: t(locale, "museum.catalogue.shell.name"),
+            labelKey: "museum.catalogue.shell.name",
             href: museumRoutes.home,
           },
           {
-            label: t(locale, "museum.catalogue.about.title"),
+            labelKey: "museum.catalogue.about.title",
             href: museumRoutes.about,
           },
           { label: aboutText.title, href: aboutText.href },

@@ -1,13 +1,13 @@
+import type { ReactNode } from "react";
+import { museumText } from "@/components/museum/catalogue/museumText";
 import { headingSlug } from "@/components/museum/MuseumMarkdown";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-catalogue";
 import { LIST_LINK } from "./styles";
 
 interface TextContentsHeading {
   /** The heading's element id, without `#`. */
   readonly id: string;
-  readonly label: string;
+  readonly label: ReactNode;
 }
 
 /** A text gets a contents list only when it has more sections than this. */
@@ -76,7 +76,7 @@ export function TextContents({
         id={labelId}
         className="tw-m-0 tw-mb-3 tw-text-sm tw-font-medium tw-text-iron-400"
       >
-        {t(DEFAULT_LOCALE, "museum.catalogue.work.contents")}
+        {museumText("museum.catalogue.work.contents")}
       </p>
       <ol className="tw-m-0 tw-list-none tw-space-y-1.5 tw-border-0 tw-border-l tw-border-solid tw-border-iron-800 tw-p-0 tw-pl-4 tw-text-sm tw-leading-6">
         {headings.map((heading) => (

@@ -1,23 +1,25 @@
+import {
+  museumInteger,
+  museumNames,
+  museumDay,
+  museumLabel,
+  type DisplayLink,
+  museumText,
+} from "@/components/museum/catalogue/museumText";
 import Link from "next/link";
-import { Fragment, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { ArtworkViewer } from "@/components/museum/catalogue/ArtworkViewer";
 import { captionDate } from "@/components/museum/catalogue/captionDate";
-import { isoDay, museumDate } from "@/components/museum/catalogue/museumDate";
+import { isoDay } from "@/components/museum/catalogue/museumDate";
 import {
   LIST_LINK,
   QUIET_BUTTON,
   TEXT_LINK,
 } from "@/components/museum/catalogue/styles";
 import { workCaptionText } from "@/components/museum/catalogue/WorkCard";
-import { formatInteger, formatList } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t, tRich } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/museum-squiggle";
-import type {
-  CatalogueLink,
-  CatalogueWork,
-} from "@/lib/museum/catalogue/types";
+import type { CatalogueWork } from "@/lib/museum/catalogue/types";
 import { SquiggleImage } from "../SquiggleImage";
 import {
   MUSEUM_SQUIGGLE_HASH,
@@ -26,7 +28,6 @@ import {
   type AcquisitionRoomModel,
 } from "./acquisitionModel";
 
-const locale = DEFAULT_LOCALE;
 const KEY = "museum.squiggle.acquisition";
 
 const SECTION_HEADING =
@@ -46,8 +47,8 @@ type StepKey =
   | "accession";
 
 interface Fact {
-  readonly label: string;
-  readonly value: string;
+  readonly label: ReactNode;
+  readonly value: ReactNode;
 }
 
 /** One dated entry of the chronology. */
@@ -57,7 +58,7 @@ interface RoomStep {
   readonly date: string;
   readonly body: ReactNode;
   readonly facts: readonly Fact[];
-  readonly links: readonly CatalogueLink[];
+  readonly links: readonly DisplayLink[];
 }
 
 /** A message with React parts in its placeholders. */
@@ -68,27 +69,19 @@ function Rich({
   messageKey: MessageKey;
   params: Readonly<Record<string, ReactNode>>;
 }>) {
-  const parts = tRich<ReactNode>(locale, messageKey, params);
-  return (
-    <>
-      {parts.map((part, index) => (
-        // The parts are the message's fixed order; they have no other identity.
-        <Fragment key={index}>{part}</Fragment>
-      ))}
-    </>
-  );
+  return museumText(messageKey, params);
 }
 
-function eth(ether: string): string {
-  return t(locale, `${KEY}.eth`, { amount: ether });
+function eth(ether: string) {
+  return museumText(`${KEY}.eth`, { amount: ether });
 }
 
 /** "13:54 UTC" from an ISO time; null for a bare day. */
-function utcTime(value: string | null): string | null {
+function utcTime(value: string | null) {
   if (value === null || !/T\d{2}:\d{2}/u.test(value)) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return t(locale, `${KEY}.time`, {
+  return museumText(`${KEY}.time`, {
     time: date.toISOString().slice(11, 16),
   });
 }
@@ -100,35 +93,41 @@ function present<T>(value: T | null | undefined): value is T {
 /** Links each step can cite, built once from the model. */
 function evidenceLinks(model: AcquisitionRoomModel) {
   const { vote, acquisition, accessioned, work } = model;
-  const voteDate = museumDate(vote?.date ?? null);
-  const link = (href: string | null, label: string): CatalogueLink | null =>
+  const voteDate = museumDay(vote?.date ?? null);
+  const link = (href: string | null, label: ReactNode): DisplayLink | null =>
     href === null ? null : { label, href };
-  const accessionDate = museumDate(accessioned?.date ?? null);
+  const accessionDate = museumDay(accessioned?.date ?? null);
   return {
     vote:
       vote === null || voteDate === null
         ? null
         : link(
             vote.decision.href,
-            t(locale, `${KEY}.link.vote`, { date: voteDate })
+            museumText(`${KEY}.link.vote`, { date: voteDate })
           ),
-    chronology: link(model.chronologyHref, t(locale, `${KEY}.link.chronology`)),
-    funding: link(model.fundingHref, t(locale, `${KEY}.link.funding`)),
-    statements: link(model.statementsHref, t(locale, `${KEY}.link.statements`)),
-    receipt: link(model.stepsHref, t(locale, `${KEY}.link.receipt`)),
+    chronology: link(
+      model.chronologyHref,
+      museumText(`${KEY}.link.chronology`)
+    ),
+    funding: link(model.fundingHref, museumText(`${KEY}.link.funding`)),
+    statements: link(
+      model.statementsHref,
+      museumText(`${KEY}.link.statements`)
+    ),
+    receipt: link(model.stepsHref, museumText(`${KEY}.link.receipt`)),
     // Named by kind, not by title: since release 11 the work and its
     // acquisition record share the title "Chromie Squiggle #6529".
-    work: { label: t(locale, `${KEY}.link.work`), href: work.href },
+    work: { label: museumText(`${KEY}.link.work`), href: work.href },
     acquisition:
       acquisition === null
         ? null
-        : link(acquisition.href, t(locale, `${KEY}.link.acquisitionRecord`)),
+        : link(acquisition.href, museumText(`${KEY}.link.acquisitionRecord`)),
     accession:
       accessionDate === null
         ? null
         : link(
             accessioned?.evidence?.href ?? null,
-            t(locale, `${KEY}.link.accession`, { date: accessionDate })
+            museumText(`${KEY}.link.accession`, { date: accessionDate })
           ),
   };
 }
@@ -158,17 +157,17 @@ function contributionSentence(
   if (when === null) return null;
   switch (when.kind) {
     case "time":
-      return t(locale, `${KEY}.step.price.contributionTime`, {
-        time: t(locale, `${KEY}.time`, { time: when.time }),
+      return museumText(`${KEY}.step.price.contributionTime`, {
+        time: museumText(`${KEY}.time`, { time: when.time }),
         amount,
       });
     case "sameDay":
-      return t(locale, `${KEY}.step.price.contributionSameDay`, { amount });
+      return museumText(`${KEY}.step.price.contributionSameDay`, { amount });
     case "date": {
-      const date = museumDate(when.day);
+      const date = museumDay(when.day);
       return date === null
         ? null
-        : t(locale, `${KEY}.step.price.contributionDate`, { date, amount });
+        : museumText(`${KEY}.step.price.contributionDate`, { date, amount });
     }
   }
 }
@@ -177,21 +176,21 @@ function deliveryBody(model: AcquisitionRoomModel): ReactNode {
   const { received, paid, minted, price } = model;
   const receivedTime = utcTime(received?.date ?? null);
   if (receivedTime === null) return null;
-  const mintDate = museumDate(minted?.date ?? null);
+  const mintDate = museumDay(minted?.date ?? null);
   const first =
     model.fromMinter && mintDate !== null
-      ? t(locale, `${KEY}.step.delivery.received`, {
+      ? museumText(`${KEY}.step.delivery.received`, {
           time: receivedTime,
           mintDate,
         })
-      : t(locale, `${KEY}.step.delivery.receivedPlain`, {
+      : museumText(`${KEY}.step.delivery.receivedPlain`, {
           time: receivedTime,
         });
   const paidTime = utcTime(paid?.date ?? null);
   const second =
     paidTime === null || price === null
       ? null
-      : t(locale, `${KEY}.step.delivery.paid`, {
+      : museumText(`${KEY}.step.delivery.paid`, {
           time: paidTime,
           price: eth(price),
         });
@@ -209,18 +208,18 @@ function voteFacts(model: AcquisitionRoomModel): Fact[] {
     vote.voters === null
       ? null
       : {
-          label: t(locale, `${KEY}.fact.voters`),
-          value: formatInteger(locale, vote.voters),
+          label: museumText(`${KEY}.fact.voters`),
+          value: museumInteger(vote.voters),
         },
     vote.tdh === null
       ? null
       : {
-          label: t(locale, `${KEY}.fact.tdh`),
-          value: formatInteger(locale, vote.tdh),
+          label: museumText(`${KEY}.fact.tdh`),
+          value: museumInteger(vote.tdh),
         },
     time === null
       ? null
-      : { label: t(locale, `${KEY}.fact.decided`), value: time },
+      : { label: museumText(`${KEY}.fact.decided`), value: time },
   ].filter(present);
 }
 
@@ -235,8 +234,8 @@ function roomSteps(model: AcquisitionRoomModel): RoomStep[] {
   const links = evidenceLinks(model);
   const text = (
     key: "proposal" | "offer" | "vote" | "discussion" | "wallet" | "accession"
-  ) => t(locale, `${KEY}.step.${key}.text`);
-  const cite = (...items: (CatalogueLink | null)[]) => items.filter(present);
+  ) => museumText(`${KEY}.step.${key}.text`);
+  const cite = (...items: (DisplayLink | null)[]) => items.filter(present);
   const { proceeds, price } = model;
   const voteDate = model.vote?.date ?? null;
   const proceedsEther = proceeds?.ether ?? null;
@@ -273,7 +272,7 @@ function roomSteps(model: AcquisitionRoomModel): RoomStep[] {
       : {
           key: "proceeds",
           date: proceeds.date,
-          body: t(locale, `${KEY}.step.proceeds.text`, {
+          body: museumText(`${KEY}.step.proceeds.text`, {
             amount: eth(proceedsEther),
           }),
           facts: [],
@@ -300,8 +299,8 @@ function roomSteps(model: AcquisitionRoomModel): RoomStep[] {
       date: RECORD_DAYS.choice,
       body:
         contributionEther === null
-          ? t(locale, `${KEY}.step.choice.textNoAmount`)
-          : t(locale, `${KEY}.step.choice.text`, {
+          ? museumText(`${KEY}.step.choice.textNoAmount`)
+          : museumText(`${KEY}.step.choice.text`, {
               amount: eth(contributionEther),
             }),
       facts: [],
@@ -314,7 +313,7 @@ function roomSteps(model: AcquisitionRoomModel): RoomStep[] {
           date: RECORD_DAYS.price,
           body: [
             paragraph(
-              t(locale, `${KEY}.step.price.text`, { price: eth(price) }),
+              museumText(`${KEY}.step.price.text`, { price: eth(price) }),
               "price"
             ),
             contributionLine === null
@@ -330,7 +329,7 @@ function roomSteps(model: AcquisitionRoomModel): RoomStep[] {
       body: paragraph(
         <Rich
           messageKey={`${KEY}.step.art.text`}
-          params={{ title: <i>{t(locale, `${KEY}.step.art.title`)}</i> }}
+          params={{ title: <i>{museumText(`${KEY}.step.art.title`)}</i> }}
         />,
         "art"
       ),
@@ -377,17 +376,14 @@ function roomSteps(model: AcquisitionRoomModel): RoomStep[] {
 /** #6529: the catalogue's verified still, else the token drawn from its hash. */
 function WorkFigure({ work }: Readonly<{ work: CatalogueWork }>) {
   const date = captionDate(work);
-  const artists = formatList(
-    locale,
-    work.artists.map((artist) => artist.label)
-  );
+  const artists = museumNames(work.artists.map((artist) => artist.label));
   return (
     <figure className="tw-m-0 tw-mb-16 tw-max-w-4xl">
       {work.image === null ? (
         <div className="tw-overflow-hidden tw-rounded-sm tw-ring-1 tw-ring-iron-800">
           <SquiggleImage
             hash={MUSEUM_SQUIGGLE_HASH}
-            label={t(locale, `${KEY}.drawnLabel`)}
+            label={museumLabel(`${KEY}.drawnLabel`)}
           />
         </div>
       ) : (
@@ -402,7 +398,7 @@ function WorkFigure({ work }: Readonly<{ work: CatalogueWork }>) {
       <figcaption className="tw-mt-2 tw-space-y-1 tw-text-sm tw-leading-6">
         <span className="tw-block tw-text-iron-100">
           <Link href={work.href} prefetch={false} className={TEXT_LINK}>
-            {artists === "" ? null : `${artists}, `}
+            {work.artists.length === 0 ? null : <>{artists}, </>}
             <i>{work.title}</i>
             {date === null ? null : `, ${date}`}
           </Link>
@@ -412,7 +408,7 @@ function WorkFigure({ work }: Readonly<{ work: CatalogueWork }>) {
         )}
         {work.image === null ? (
           <span className="tw-block tw-text-iron-500">
-            {t(locale, `${KEY}.drawnNote`)}
+            {museumText(`${KEY}.drawnNote`)}
           </span>
         ) : null}
       </figcaption>
@@ -424,8 +420,8 @@ function StepFacts({ facts }: Readonly<{ facts: readonly Fact[] }>) {
   if (facts.length === 0) return null;
   return (
     <dl className="tw-m-0 tw-mt-4 tw-flex tw-flex-wrap tw-gap-x-8 tw-gap-y-2">
-      {facts.map((fact) => (
-        <div key={fact.label} className="tw-flex tw-flex-col">
+      {facts.map((fact, index) => (
+        <div key={index} className="tw-flex tw-flex-col">
           <dt className="tw-text-xs tw-font-medium tw-uppercase tw-tracking-wider tw-text-iron-500">
             {fact.label}
           </dt>
@@ -442,12 +438,12 @@ function StepFacts({ facts }: Readonly<{ facts: readonly Fact[] }>) {
  * The pages that record an entry, after a small label. One line of inline
  * items, so a long link wraps on its own instead of taking the label with it.
  */
-function StepLinks({ links }: Readonly<{ links: readonly CatalogueLink[] }>) {
+function StepLinks({ links }: Readonly<{ links: readonly DisplayLink[] }>) {
   if (links.length === 0) return null;
   return (
     <p className="tw-m-0 tw-mt-2 tw-text-sm">
       <span className="tw-mr-5 tw-inline-flex tw-min-h-11 tw-items-center tw-align-middle tw-text-xs tw-font-medium tw-uppercase tw-tracking-wider tw-text-iron-500">
-        {t(locale, `${KEY}.record`)}
+        {museumText(`${KEY}.record`)}
       </span>
       {links.map((link) => (
         <Link
@@ -471,7 +467,7 @@ function Chronology({ steps }: Readonly<{ steps: readonly RoomStep[] }>) {
   return (
     <section aria-labelledby="chronology" className="tw-mb-16 tw-min-w-0">
       <h2 id="chronology" className={`${SECTION_HEADING} tw-mb-8`}>
-        {t(locale, `${KEY}.chronology`)}
+        {museumText(`${KEY}.chronology`)}
       </h2>
       <ol className="tw-m-0 tw-max-w-4xl tw-list-none tw-p-0">
         {steps.map((step, index) => {
@@ -492,13 +488,13 @@ function Chronology({ steps }: Readonly<{ steps: readonly RoomStep[] }>) {
                 )}
               </div>
               <p className="tw-col-start-2 tw-row-start-1 tw-m-0 tw-text-sm tw-font-medium tw-leading-6 tw-text-iron-400 sm:tw-col-start-1 sm:tw-pt-0.5 sm:tw-text-right">
-                <time dateTime={day ?? step.date}>{museumDate(step.date)}</time>
+                <time dateTime={day ?? step.date}>{museumDay(step.date)}</time>
               </p>
               <div
                 className={`tw-col-start-2 tw-row-start-2 tw-min-w-0 sm:tw-col-start-3 sm:tw-row-span-2 sm:tw-row-start-1 ${last ? "" : "tw-pb-10"}`}
               >
                 <h3 className="tw-m-0 tw-break-words tw-text-lg tw-font-semibold tw-leading-7 tw-text-iron-50">
-                  {t(locale, `${KEY}.step.${step.key}.heading`)}
+                  {museumText(`${KEY}.step.${step.key}.heading`)}
                 </h3>
                 <div className="tw-mt-2 tw-max-w-2xl tw-space-y-2 tw-break-words tw-text-base tw-leading-7 tw-text-iron-200">
                   {typeof step.body === "string" ? (
@@ -520,16 +516,16 @@ function Chronology({ steps }: Readonly<{ steps: readonly RoomStep[] }>) {
 
 /** The work, the acquisition, the vote and the Meme Card, each to its page. */
 function CataloguePages({ model }: Readonly<{ model: AcquisitionRoomModel }>) {
-  const voteDate = museumDate(model.vote?.date ?? null);
-  const rows: { readonly label: string; readonly link: CatalogueLink }[] = [
+  const voteDate = museumDay(model.vote?.date ?? null);
+  const rows: { readonly label: ReactNode; readonly link: DisplayLink }[] = [
     {
-      label: t(locale, `${KEY}.pages.work`),
+      label: museumText(`${KEY}.pages.work`),
       link: { label: model.work.title, href: model.work.href },
     },
     model.acquisition === null
       ? null
       : {
-          label: t(locale, `${KEY}.pages.acquisition`),
+          label: museumText(`${KEY}.pages.acquisition`),
           link: {
             label: model.acquisition.title,
             href: model.acquisition.href,
@@ -538,20 +534,20 @@ function CataloguePages({ model }: Readonly<{ model: AcquisitionRoomModel }>) {
     model.vote === null || voteDate === null
       ? null
       : {
-          label: t(locale, `${KEY}.pages.decision`),
+          label: museumText(`${KEY}.pages.decision`),
           link: {
-            label: t(locale, `${KEY}.pages.voteName`, { date: voteDate }),
+            label: museumText(`${KEY}.pages.voteName`, { date: voteDate }),
             href: model.vote.decision.href,
           },
         },
     model.memeCard === null
       ? null
-      : { label: t(locale, `${KEY}.pages.memeCard`), link: model.memeCard },
+      : { label: museumText(`${KEY}.pages.memeCard`), link: model.memeCard },
   ].filter(present);
   return (
     <section aria-labelledby="catalogue-pages" className="tw-min-w-0">
       <h2 id="catalogue-pages" className={`${SECTION_HEADING} tw-mb-6`}>
-        {t(locale, `${KEY}.pages.heading`)}
+        {museumText(`${KEY}.pages.heading`)}
       </h2>
       <dl className="tw-m-0 tw-max-w-3xl">
         {rows.map((row) => (
@@ -601,10 +597,10 @@ export function AcquisitionUnavailable({
       className="tw-flex tw-max-w-3xl tw-flex-col tw-items-start tw-gap-4 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-p-6"
     >
       <p className="tw-m-0 tw-text-iron-200">
-        {t(locale, `${KEY}.unavailable`)}
+        {museumText(`${KEY}.unavailable`)}
       </p>
       <a href={retryHref} className={QUIET_BUTTON}>
-        {t(locale, `${KEY}.retry`)}
+        {museumText(`${KEY}.retry`)}
       </a>
     </div>
   );

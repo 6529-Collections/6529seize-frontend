@@ -2,7 +2,7 @@ import { museumDate } from "@/components/museum/catalogue/museumDate";
 import { ipfsGatewayUrl } from "@/components/museum/catalogue/explorer";
 import { liveFrameUrl } from "@/components/museum/catalogue/liveFrame";
 import { formatInteger, formatList } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t, tRich, type MessageKey } from "@/i18n/messages";
 import {
   acquisitionStoryHref,
@@ -121,7 +121,10 @@ export function acquisitionStoryLink(
 }
 
 /** "Edition of 500; this work is number 210", or what of it is recorded. */
-export function editionText(edition: CatalogueWork["edition"]): string | null {
+export function editionText(
+  edition: CatalogueWork["edition"],
+  locale: MessageLocale = DEFAULT_LOCALE
+): string | null {
   if (edition === null) return null;
   const { size, number } = edition;
   if (size === 1) return t(locale, "museum.catalogue.work.editionUnique");
@@ -157,7 +160,8 @@ export function rightsText(
   rights: Pick<
     NonNullable<CatalogueWork["rights"]>,
     "status" | "licence"
-  > | null
+  > | null,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): string | null {
   if (rights === null) return null;
   const trimmed = rights.licence?.trim() ?? "";
@@ -178,7 +182,7 @@ export function rightsText(
   return status === null ? null : t(locale, RIGHTS_STATUS_KEYS[status]);
 }
 
-const RECORD_KIND_KEYS = {
+export const RECORD_KIND_KEYS = {
   rights: "museum.catalogue.work.record.kind.rights",
   payment: "museum.catalogue.work.record.kind.payment",
   transfer: "museum.catalogue.work.record.kind.transfer",
@@ -202,7 +206,10 @@ function shortAddress(address: string): string {
 }
 
 /** A token's CAIP-19 ID in words: "ERC-721 token 46, contract 0xd0b6…4fb5". */
-export function tokenText(caip19: string): string | null {
+export function tokenText(
+  caip19: string,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string | null {
   const match =
     /^eip155:\d+\/(erc721|erc1155):(0x[0-9a-fA-F]{40})\/(\d+)$/u.exec(caip19);
   if (match === null) return null;
@@ -270,7 +277,10 @@ function projectLineKey(
 export function platformProjectParts<Value>(
   project: CataloguePlatformProject,
   address: (short: string, full: string) => Value,
-  { wholeUnits = false }: Readonly<{ wholeUnits?: boolean }> = {}
+  {
+    wholeUnits = false,
+    locale = DEFAULT_LOCALE,
+  }: Readonly<{ wholeUnits?: boolean; locale?: MessageLocale }> = {}
 ): Array<string | Value> {
   const whole = (text: string) => (wholeUnits ? keptWhole(text) : text);
   const projectParts = tRich<Value>(
