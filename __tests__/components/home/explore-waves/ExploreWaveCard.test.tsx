@@ -460,6 +460,7 @@ describe("ExploreWaveCard", () => {
 });
 
 it("keeps all Wave links and full counts in mobile recommendations", () => {
+  mockContentDisplay.mockClear();
   const first = createWave({
     picture: "https://example.com/cover.jpg",
     totalDropsCount: 104390,
@@ -483,6 +484,13 @@ it("keeps all Wave links and full counts in mobile recommendations", () => {
   expect(screen.queryByRole("link")).not.toBeInTheDocument();
   rerender(list([first, second]));
   const hero = screen.getByRole("link", { name: /^Open wave.*Wave One/ });
+  const heading = screen.getByRole("heading", {
+    level: 1,
+    name: "Active discussions",
+  });
+  expect(
+    heading.compareDocumentPosition(hero) & Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy();
   expect(hero).toHaveAttribute("href", "/waves/wave-1");
   expect(screen.getByAltText("Wave One cover")).toHaveAttribute(
     "src",

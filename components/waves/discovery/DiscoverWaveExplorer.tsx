@@ -210,13 +210,14 @@ function useRecommendations(phone: boolean) {
   return { controls, results };
 }
 
-function MobileVoteCount() {
+function MobileVoteCount({ id }: { readonly id: string }) {
   const locale = useBrowserLocale();
   const { data } = useActiveWaveVotes();
   const count = data?.pages[0]?.count;
-  if (count === undefined) return null;
+  if (count === undefined) return <span id={id} hidden />;
   return (
     <span
+      id={id}
       aria-hidden="true"
       className="tw-ml-1.5 tw-inline-flex tw-items-center tw-rounded-full tw-bg-iron-900 tw-px-1.5 tw-text-[11px] tw-leading-[18px] tw-text-iron-300"
     >
@@ -239,13 +240,25 @@ export function DiscoverWaveExplorer() {
   const pathname = usePathname();
   const params = normalizeDiscoveryParams(useSearchParams());
   const active = params.get("view") === ACTIVE_VOTES_VIEW;
-  const mobileRecommendations = useMediaQuery("(max-width: 639px)") && !active;
+  const phone = useMediaQuery("(max-width: 639px)");
+  const mobileRecommendations = phone && !active;
   const { controls, results } = useRecommendations(mobileRecommendations);
   const panelId = useId();
   const views = ["recommendations", ACTIVE_VOTES_VIEW] as const;
-  const recommendationsLabel = mobileRecommendations
-    ? "navigation.primary.waves"
-    : "waves.discovery.recommendations";
+  const voteCountId = useId();
+  // Keep the tab name stable for voice control when the shorter label is visible.
+  const recommendationsLabel = (
+    <>
+      {phone && (
+        <span className={active ? "tw-sr-only" : undefined}>
+          {t(locale, "navigation.primary.waves")}{" "}
+        </span>
+      )}
+      <span className={mobileRecommendations ? "tw-sr-only" : undefined}>
+        {t(locale, "waves.discovery.recommendations")}
+      </span>
+    </>
+  );
   const tabsRef = useRef<(HTMLButtonElement | null)[]>([]);
   const selectView = (view: (typeof views)[number]) => {
     const next = new URLSearchParams(params);
@@ -282,6 +295,11 @@ export function DiscoverWaveExplorer() {
               tabIndex={active === (view === ACTIVE_VOTES_VIEW) ? 0 : -1}
               aria-selected={active === (view === ACTIVE_VOTES_VIEW)}
               aria-controls={`${panelId}-${view}`}
+              aria-describedby={
+                mobileRecommendations && view === ACTIVE_VOTES_VIEW
+                  ? voteCountId
+                  : undefined
+              }
               onClick={() => selectView(view)}
               onKeyDown={(event) => {
                 let next: number;
@@ -299,14 +317,11 @@ export function DiscoverWaveExplorer() {
               }}
               className={`${getUnderlineTabClasses({ active: active === (view === ACTIVE_VOTES_VIEW), size: "sm" })} -tw-mb-px tw-min-h-11 tw-px-0 tw-py-2 ${mobileRecommendations ? "tw-min-w-0 max-sm:tw-whitespace-normal max-sm:tw-break-words max-[350px]:tw-text-[13px]" : ""}`}
             >
-              {t(
-                locale,
-                view === ACTIVE_VOTES_VIEW
-                  ? "waves.discovery.activeVotes"
-                  : recommendationsLabel
-              )}
+              {view === ACTIVE_VOTES_VIEW
+                ? t(locale, "waves.discovery.activeVotes")
+                : recommendationsLabel}
               {mobileRecommendations && view === ACTIVE_VOTES_VIEW && (
-                <MobileVoteCount />
+                <MobileVoteCount id={voteCountId} />
               )}
             </button>
           ))}

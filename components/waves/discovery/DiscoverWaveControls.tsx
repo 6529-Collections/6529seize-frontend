@@ -218,6 +218,7 @@ export function DiscoverWaveControls({
   const triggerLabel = t(locale, "waves.discovery.sort.open", {
     sort: currentLabel,
   });
+  const filterId = useId();
   const filterLabel = FILTER_OPTIONS.find(
     (o) => o.value === activeFilter
   )?.label;
@@ -227,10 +228,9 @@ export function DiscoverWaveControls({
         <button
           type="button"
           className="tw-flex tw-min-h-11 tw-min-w-0 tw-max-w-full tw-items-center tw-rounded-full tw-border-0 tw-bg-transparent tw-p-0 tw-text-xs tw-font-medium tw-text-iron-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-300"
-          aria-label={
-            activeFilter !== "ALL" && filterLabel
-              ? [triggerLabel, t(locale, filterLabel)].join(", ")
-              : triggerLabel
+          aria-label={triggerLabel}
+          aria-describedby={
+            activeFilter !== "ALL" && filterLabel ? filterId : undefined
           }
           aria-haspopup="dialog"
           aria-expanded={sortOpen}
@@ -247,7 +247,10 @@ export function DiscoverWaveControls({
             />
             <span className="tw-min-w-0 tw-break-words">{currentLabel}</span>
             {activeFilter !== "ALL" && filterLabel && (
-              <span className="tw-min-w-0 tw-break-words tw-text-primary-300">
+              <span
+                id={filterId}
+                className="tw-min-w-0 tw-break-words tw-text-primary-300"
+              >
                 {t(locale, filterLabel)}
               </span>
             )}

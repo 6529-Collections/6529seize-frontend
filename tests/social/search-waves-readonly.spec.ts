@@ -838,10 +838,10 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
       await expect(sheet).not.toBeAttached();
       await expect(compactSort).toBeFocused();
       await expect(compactSort).toHaveAccessibleName(
-        phone
-          ? "Wave discovery sort: Quality, Score 50+"
-          : "Wave discovery sort: Quality"
+        "Wave discovery sort: Quality"
       );
+      if (phone)
+        await expect(compactSort).toHaveAccessibleDescription("Score 50+");
     } else {
       const sorts = page.getByRole("tablist", {
         name: "Wave discovery sort",
@@ -878,7 +878,10 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
       /filter=REP_60&sort=QUALITY&view=active-votes/
     );
     await page
-      .getByRole("tab", { name: "Worth Checking Out", exact: true })
+      .getByRole("tab", {
+        name: phone ? "Waves Worth Checking Out" : "Worth Checking Out",
+        exact: true,
+      })
       .click();
     await checkThreshold("REP 60+");
     await expectNoHorizontalOverflow(page);
@@ -1213,9 +1216,7 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
       ).toBeVisible();
     }
     await expectNoHorizontalOverflow(page);
-    await page
-      .getByRole("tab", { name: "Worth Checking Out", exact: true })
-      .click();
+    await page.getByRole("tab", { name: "Worth Checking Out" }).click();
     await expect(
       page.getByRole("heading", {
         level: 1,

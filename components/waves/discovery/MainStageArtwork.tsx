@@ -11,7 +11,7 @@ import { useSeizeSettings } from "@/contexts/SeizeSettingsContext";
 import type { SidebarWave } from "@/types/waves.types";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
-import { useState } from "react";
+import { useState, useId } from "react";
 
 type ArtworkProps = { readonly wave: Pick<SidebarWave, "id" | "picture"> };
 
@@ -59,6 +59,8 @@ function WinnerImage({
   readonly title: string;
   readonly artist: string;
 }) {
+  const locale = useBrowserLocale();
+  const titleId = useId();
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);
   return (
@@ -87,8 +89,9 @@ function WinnerImage({
           )}
           <button
             type="button"
-            className="tw-absolute tw-right-1 tw-top-1 tw-z-10 tw-grid tw-size-11 tw-place-items-center tw-rounded-full tw-border-0 tw-bg-transparent focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-white"
-            aria-label={title}
+            className="tw-absolute tw-right-1 tw-top-1 tw-z-10 tw-grid tw-size-11 tw-place-items-center tw-rounded-full tw-border-0 tw-bg-transparent focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-white focus-visible:tw-ring-4 focus-visible:tw-ring-black"
+            aria-label={t(locale, "drop.additionalInfo.openPreviewImage")}
+            aria-describedby={titleId}
             aria-haspopup="dialog"
             aria-expanded={open}
             onClick={(event) => {
@@ -96,6 +99,9 @@ function WinnerImage({
               setOpen(true);
             }}
           >
+            <span id={titleId} className="tw-sr-only">
+              {title}
+            </span>
             <InformationCircleIcon
               aria-hidden="true"
               className="tw-size-7 tw-rounded-full tw-bg-black/70 tw-p-1 tw-text-white"

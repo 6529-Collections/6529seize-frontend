@@ -49,11 +49,15 @@ export function MobileDiscoverWaves({
     );
   return (
     <>
+      <h1 className="tw-sr-only">{title}</h1>
       <MobileWaveCard key={first.id} wave={first} featured scores={scores} />
       <div className="tw-mt-3 tw-flex tw-flex-wrap tw-items-center tw-gap-x-2">
-        <h1 className="tw-m-0 tw-min-w-0 tw-flex-1 tw-break-words tw-text-lg tw-font-semibold tw-leading-6 tw-tracking-tight tw-text-white">
+        <span
+          aria-hidden="true"
+          className="tw-m-0 tw-min-w-0 tw-flex-1 tw-break-words tw-text-lg tw-font-semibold tw-leading-6 tw-tracking-tight tw-text-white"
+        >
           {title}
-        </h1>
+        </span>
         <button
           type="button"
           aria-pressed={scores}
@@ -89,6 +93,8 @@ function MobileWaveCard({
   const preview = getWavePreviewContent(wave, true);
   const infoId = useId();
   const activityId = useId();
+  const nameId = useId();
+  const actionId = useId();
   const cover = wave.picture && (
     <Image
       fill
@@ -101,6 +107,7 @@ function MobileWaveCard({
   const openLabel = t(locale, "waves.discoveryScore.results.openWaveLink");
   const heading = (
     <span
+      id={nameId}
       className={
         featured
           ? "tw-break-words tw-text-[clamp(1.1875rem,5.75vw,1.5rem)] tw-font-semibold tw-leading-tight tw-tracking-[-0.035em] tw-text-white"
@@ -171,7 +178,7 @@ function MobileWaveCard({
         data-home-action="Open wave"
         href={waveHref}
         prefetch={false}
-        aria-label={`${openLabel}. ${cardAriaLabel}`}
+        aria-labelledby={`${actionId} ${nameId}`}
         aria-describedby={preview ? `${infoId} ${activityId}` : activityId}
         className={`${linkClass} tw-relative tw-flex-col tw-pt-[clamp(8rem,40vw,14rem)] focus-visible:-tw-outline-offset-2`}
       >
@@ -181,6 +188,7 @@ function MobileWaveCard({
           {details}
           <span className="tw-mt-2 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2">
             <span
+              id={actionId}
               className={getButtonClasses({
                 variant: "primary",
                 size: "lg",
@@ -196,6 +204,12 @@ function MobileWaveCard({
               className="tw-text-xs tw-font-medium tw-text-iron-300"
             >
               {activity}
+              {metrics.map((metric) => (
+                <span className="tw-sr-only" key={metric.kind}>
+                  {" "}
+                  {metric.ariaLabel}
+                </span>
+              ))}
             </span>
           </span>
         </span>

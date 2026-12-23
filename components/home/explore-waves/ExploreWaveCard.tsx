@@ -71,12 +71,6 @@ const getDropsCountMessageKey = (
     : "waves.explore.card.dropsCount.other";
 };
 
-const formatCompactNumber = (locale: SupportedLocale, value: number): string =>
-  formatNumber(locale, value, {
-    notation: "compact",
-    maximumFractionDigits: 1,
-  });
-
 const formatScore = (
   locale: SupportedLocale,
   value: number | null | undefined
@@ -97,10 +91,11 @@ const formatRep = (
     return null;
   }
 
-  const formatted = fullRep
-    ? formatInteger(locale, value)
-    : formatCompactNumber(locale, value);
-  return value > 0 ? `+${formatted}` : formatted;
+  return formatNumber(locale, value, {
+    notation: fullRep ? "standard" : "compact",
+    maximumFractionDigits: fullRep ? 0 : 1,
+    signDisplay: "exceptZero",
+  });
 };
 
 const formatRepAccessibleValue = (

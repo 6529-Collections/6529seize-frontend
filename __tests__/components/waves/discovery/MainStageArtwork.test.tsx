@@ -109,7 +109,9 @@ it("shows the Wave emblem and credits only when the winning artwork loads", () =
     "src",
     expect.stringContaining("main.jpg")
   );
-  fireEvent.click(screen.getByRole("button", { name: winner.nextMintTitle }));
+  const info = screen.getByRole("button", { name: "Open preview image" });
+  expect(info).toHaveAccessibleDescription(winner.nextMintTitle);
+  fireEvent.click(info);
   expect(
     screen.getByRole("dialog", { name: winner.nextMintTitle })
   ).toHaveTextContent("Artist");
