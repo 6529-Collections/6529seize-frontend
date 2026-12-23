@@ -1,4 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 import AboutTextPage, {
   generateMetadata,
 } from "@/app/museum/network/about/[slug]/page";
@@ -173,7 +175,10 @@ describe("About texts", () => {
     expect(
       howTheMuseumWorks({ aboutTexts: [], policies: [] }).map((group) => [
         group.key,
-        group.links.map((link) => [link.label, link.href]),
+        group.links.map((link) => [
+          render(link.label).container.textContent,
+          link.href,
+        ]),
       ])
     ).toEqual([["questions", [["All questions", "/museum/network/faq"]]]]);
   });
@@ -741,6 +746,28 @@ describe("About page from the About statement", () => {
       "/museum/network/about/standards",
       "/museum/network/faq",
     ]);
+  });
+
+  it("switches generated link labels without translating the original statement or text titles", async () => {
+    await loadLocaleMessages("fr-FR");
+    ready([...aboutTexts, statement()]);
+    render(await MuseumAboutPage());
+    const section = sectionOf("How the Museum works");
+    try {
+      act(() => saveLanguagePreference("fr-FR"));
+      expect(section).toHaveTextContent("Statement words on standards.");
+      expect(
+        within(section).getByRole("link", { name: "The Open Museum" })
+      ).toBeVisible();
+      expect(
+        within(section).getByRole("link", { name: "Toutes les normes" })
+      ).toHaveAttribute("href", "/museum/network/about/standards");
+      expect(
+        within(section).getByRole("link", { name: "Toutes les questions" })
+      ).toHaveAttribute("href", "/museum/network/faq");
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
   });
 
   // The section on custody under either heading the statement has used:

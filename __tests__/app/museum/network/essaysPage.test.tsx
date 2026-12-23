@@ -1,4 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 import EssaysPage from "@/app/museum/network/essays/page";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
 import type {
@@ -109,6 +111,22 @@ beforeEach(() => {
 });
 
 describe("essays index", () => {
+  it("translates the study prefix and preserves institution names and original titles", async () => {
+    await loadLocaleMessages("de-DE");
+    render(await EssaysPage());
+    const study = screen.getByRole("link", { name: "Study: ACMI" });
+    try {
+      act(() => saveLanguagePreference("de-DE"));
+      expect(study).toHaveAccessibleName("Studie: ACMI");
+      expect(study).toHaveAttribute("href", "/museum/network/essays/acmi");
+      expect(
+        screen.getByRole("link", { name: "Adjacent practice" })
+      ).toBeVisible();
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
+  });
+
   it("links each section from under the title", async () => {
     render(await EssaysPage());
     const contents = screen.getByRole("navigation", { name: "Contents" });

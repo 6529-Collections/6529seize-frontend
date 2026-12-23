@@ -1,4 +1,7 @@
-import { museumText } from "@/components/museum/catalogue/museumText";
+import {
+  museumDay,
+  museumText,
+} from "@/components/museum/catalogue/museumText";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -24,7 +27,7 @@ import {
 import { layoutText, ReadingText } from "../../_reading/ReadingText";
 import { textLinkResolver } from "../../_reading/textLinks";
 import { plainHeading } from "../../_reading/museumText";
-import { essayDescription, essayPublishedOn } from "../essayList";
+import { essayDescription, essayPublicationDay } from "../essayList";
 
 const locale = DEFAULT_LOCALE;
 
@@ -89,7 +92,7 @@ export default async function EssayPage({ params }: EssayPageProps) {
   }
   const { catalogue, essay } = loaded;
   const layout = layoutText(essay.text.markdown);
-  const published = essayPublishedOn(essay);
+  const published = museumDay(essayPublicationDay(essay));
 
   return (
     <ReadingPage>
