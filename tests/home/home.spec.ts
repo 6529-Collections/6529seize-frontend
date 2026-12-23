@@ -2969,6 +2969,20 @@ test.describe("Sidebar language preference", () => {
     await expect(persianTrigger).toHaveAttribute("dir", "rtl");
     await expect(page.locator("html")).toHaveAttribute("lang", "fa-IR");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    const sidebar = page.locator("[data-primary-sidebar=true]:visible").first();
+    await expect(sidebar).toBeInViewport();
+    await expect
+      .poll(() =>
+        sidebar.evaluate((node) => {
+          const bounds = node.getBoundingClientRect();
+          return (
+            bounds.right > document.documentElement.clientWidth / 2 &&
+            bounds.left >= -1 &&
+            bounds.right <= document.documentElement.clientWidth + 1
+          );
+        })
+      )
+      .toBe(true);
     await expect(
       page.getByRole("heading", { level: 1, name: "درباره 6529" })
     ).toBeVisible();

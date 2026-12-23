@@ -379,9 +379,18 @@ export function WalletAddress(props: {
     <span className="tw-inline-flex tw-items-center tw-align-middle">
       {(hideCopy || !hasClipboard) &&
         (disableLink ? (
-          <span className={ADDRESS_CLASS_NAME}>{resolveDisplay()}</span>
+          <bdi
+            dir={props.display ? "auto" : "ltr"}
+            className={ADDRESS_CLASS_NAME}
+          >
+            {resolveDisplay()}
+          </bdi>
         ) : (
-          <Link href={getLink()} className={ADDRESS_CLASS_NAME}>
+          <Link
+            href={getLink()}
+            dir={props.display ? "auto" : "ltr"}
+            className={ADDRESS_CLASS_NAME}
+          >
             {resolveDisplay()}
           </Link>
         ))}
@@ -390,9 +399,18 @@ export function WalletAddress(props: {
           {!isUserPage && (
             <span className={ADDRESS_CLASS_NAME}>
               {disableLink ? (
-                <span className={ADDRESS_CLASS_NAME}>{resolveDisplay()}</span>
+                <bdi
+                  dir={props.display ? "auto" : "ltr"}
+                  className={ADDRESS_CLASS_NAME}
+                >
+                  {resolveDisplay()}
+                </bdi>
               ) : (
-                <Link href={getLink()} className={ADDRESS_CLASS_NAME}>
+                <Link
+                  href={getLink()}
+                  dir={props.display ? "auto" : "ltr"}
+                  className={ADDRESS_CLASS_NAME}
+                >
                   {resolveDisplay()}
                 </Link>
               )}
@@ -450,7 +468,7 @@ export function WalletAddress(props: {
                         handleCopyMenuKeyDown(event, "first")
                       }
                     >
-                      <span>{resolveAddress()}</span>
+                      <bdi dir="auto">{resolveAddress()}</bdi>
                       <FontAwesomeIcon
                         icon={faCopy}
                         aria-hidden={true}
@@ -471,7 +489,7 @@ export function WalletAddress(props: {
                         handleCopyMenuKeyDown(event, "last")
                       }
                     >
-                      <span>{formatAddress(props.wallet)}</span>
+                      <bdi dir="ltr">{formatAddress(props.wallet)}</bdi>
                       <FontAwesomeIcon
                         icon={faCopy}
                         aria-hidden={true}
@@ -496,6 +514,7 @@ export function WalletAddress(props: {
             >
               {isUserPage && (
                 <span
+                  dir={props.display || props.displayEns ? "auto" : "ltr"}
                   className={`${ADDRESS_CLASS_NAME} ${USER_PAGE_ADDRESS_CLASS_NAME}`}
                 >
                   {resolveAddress()}

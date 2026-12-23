@@ -27,7 +27,7 @@ function WebSidebarHeader({
       <div className="tw-flex tw-h-16 tw-items-center tw-justify-between">
         <Link
           href="/"
-          className="tw-group/sidebar-logo tw-relative tw-ml-5 tw-flex tw-size-10 tw-items-center tw-justify-center tw-rounded-md focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+          className="tw-group/sidebar-logo tw-relative tw-ms-5 tw-flex tw-size-10 tw-items-center tw-justify-center tw-rounded-md focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
         >
           <Image
             unoptimized
@@ -42,7 +42,7 @@ function WebSidebarHeader({
           <EnvironmentBadge logoOverlay />
         </Link>
         {!isMobile && !collapsed && (
-          <div className="tw-mr-4">
+          <div className="tw-me-4">
             <TranslationNotice locale={locale} />
           </div>
         )}
@@ -78,7 +78,7 @@ function WebSidebarHeader({
         <ChevronLeftIcon
           strokeWidth={2}
           aria-hidden="true"
-          className={`tw-relative tw-scale-x-75 tw-text-iron-200 tw-transition-colors desktop-hover:group-hover/sidebar-toggle:tw-text-white motion-reduce:tw-transition-none ${collapsed ? "tw-size-4 tw-rotate-180" : "tw-size-5"}`}
+          className={`tw-relative tw-scale-x-75 rtl:-tw-scale-x-75 tw-text-iron-200 tw-transition-colors desktop-hover:group-hover/sidebar-toggle:tw-text-white motion-reduce:tw-transition-none ${collapsed ? "tw-size-4 tw-rotate-180" : "tw-size-5"}`}
         />
       </IconButton>
     </div>
