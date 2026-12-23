@@ -116,7 +116,7 @@ function MobileWaveCard({
       linkify={false}
       shouldClamp={false}
       className="tw-flex tw-min-w-0 tw-items-start tw-gap-1 tw-overflow-hidden"
-      textClassName="tw-line-clamp-2 tw-min-w-0 tw-break-words tw-text-[13px] tw-leading-[18px] tw-text-iron-300"
+      textClassName={`tw-line-clamp-2 tw-min-w-0 tw-break-words tw-text-[13px] tw-leading-[18px] ${featured ? "tw-text-iron-300" : "tw-text-iron-300/80"}`}
     />
   );
   const details = scores && metrics.length > 0 && (
