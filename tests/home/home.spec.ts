@@ -1487,15 +1487,20 @@ test.describe("Home Page @smoke @medium @large", () => {
     await page.setViewportSize({ width: 768, height: 1000 });
     await page.goto("/discover", { waitUntil: "domcontentloaded" });
     await waitForRouteReady(page);
-    const firstCard = page
-      .getByRole("tabpanel")
-      .locator("a[data-home-action='Open wave']")
-      .first();
+    const panel = page.getByRole("tabpanel");
+    const waveLink = { name: /^(?:View|Open) wave / };
+    const firstCard = panel.getByRole("link", waveLink).first();
     await expect(firstCard).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     const originalName = await firstCard.getAttribute("aria-label");
     const originalHref = await firstCard.getAttribute("href");
-    const coverAlt = await firstCard.locator("img").first().getAttribute("alt");
-    const description = firstCard.locator(".tw-line-clamp-2");
+    const coverAlt = await firstCard
+      .getByRole("img")
+      .first()
+      .getAttribute("alt");
+    const description = panel
+      .getByRole("link", waveLink)
+      .first()
+      .locator(".tw-line-clamp-2");
     const originalDescription = await description.innerText();
     if (!originalName || !originalHref || !coverAlt || !originalDescription)
       throw new Error("Missing first discovery card details");
@@ -1508,9 +1513,7 @@ test.describe("Home Page @smoke @medium @large", () => {
       ).toBeVisible();
       await expect(description).toHaveText(originalDescription);
       await expect(description).toHaveCSS("-webkit-line-clamp", "2");
-      const cover = firstCard
-        .locator("..")
-        .getByAltText(coverAlt, { exact: true });
+      const cover = panel.getByAltText(coverAlt, { exact: true }).first();
       await expect(cover).toBeVisible();
       await expect(cover).toHaveCSS("object-fit", "cover");
       const artwork = await cover.boundingBox();
@@ -1522,10 +1525,12 @@ test.describe("Home Page @smoke @medium @large", () => {
       expect(artwork.y).toBeCloseTo(bounds.y, 0);
       expect(bounds.x).toBeGreaterThanOrEqual(0);
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
-      await expect(firstCard.locator("xpath=./span").first()).toHaveCSS(
-        "background-image",
-        /linear-gradient/
-      );
+      await expect(
+        panel
+          .getByRole("link", { name: /^Open wave / })
+          .locator(":scope > span")
+          .first()
+      ).toHaveCSS("background-image", /linear-gradient/);
       await expectNoHorizontalOverflow(page);
       if (width === 390)
         await page.screenshot({
