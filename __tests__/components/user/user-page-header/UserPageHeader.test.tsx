@@ -356,6 +356,9 @@ describe("UserPageHeader", () => {
       ).toBeVisible();
       fireEvent.click(within(dialog).getByRole("button", { name: "Annuler" }));
       expect(dialog).not.toBeInTheDocument();
+      expect(block).not.toHaveBeenCalled();
+      expect(unblock).not.toHaveBeenCalled();
+
       fireEvent.click(screen.getByRole("button", { name: moderator }));
       expect(useRouterMock().push).toHaveBeenCalledWith(
         "/content-moderation/checks?profile=profile-bob"
