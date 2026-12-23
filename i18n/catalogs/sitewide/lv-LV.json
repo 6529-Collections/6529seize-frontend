@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "Paziņojumu iestatījumi",
   "waves.openDrop": "Atvērt Drop",
   "waves.openFeatured": "Atvērt izcelto Wave",
+  "waves.openNumberedDrop": "Atvērt Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave sociālā kartīte",
   "waves.pageMetadata.privateDescription": "Izpētiet šo Wave.",
   "waves.pageMetadata.publicDescription": "Izpētiet {waveName} — publisku Wave.",

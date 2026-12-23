@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "Bildirishnoma sozlamalari",
   "waves.openDrop": "Dropni ochish",
   "waves.openFeatured": "Tanlangan Wave’ni ochish",
+  "waves.openNumberedDrop": "{number} raqamli Dropni ochish",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave ijtimoiy kartasi",
   "waves.pageMetadata.privateDescription": "Ushbu Wave’ni ko‘rib chiqing.",
   "waves.pageMetadata.publicDescription": "{waveName} — ommaviy Wave’ni ko‘rib chiqing.",

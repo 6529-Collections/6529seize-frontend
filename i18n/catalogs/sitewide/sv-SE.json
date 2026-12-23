@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "Aviseringsinställningar",
   "waves.openDrop": "Öppna Drop",
   "waves.openFeatured": "Öppna utvald Wave",
+  "waves.openNumberedDrop": "Öppna Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "Socialt kort för {waveName} wave",
   "waves.pageMetadata.privateDescription": "Utforska denna Wave.",
   "waves.pageMetadata.publicDescription": "Utforska {waveName}, en offentlig Wave.",

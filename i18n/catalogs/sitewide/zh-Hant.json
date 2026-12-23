@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "通知設定",
   "waves.openDrop": "開啟 Drop",
   "waves.openFeatured": "開啟精選 Wave",
+  "waves.openNumberedDrop": "開啟 Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave 社群卡片",
   "waves.pageMetadata.privateDescription": "探索此 Wave。",
   "waves.pageMetadata.publicDescription": "探索 {waveName}，一個公開 Wave。",

@@ -2108,9 +2108,12 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       })
       .toBeGreaterThanOrEqual(0);
     const visibleFeedPost = feedPostButtons.nth(visibleFeedPostIndex);
-    await expect(visibleFeedPost.locator("button, a, [tabindex]")).toHaveCount(
-      0
-    );
+    await expect(
+      profileFeed
+        .getByRole("article")
+        .getByRole("button", { name: /^Open Drop #\d/ })
+        .locator("button, a, [tabindex]")
+    ).toHaveCount(0);
     await visibleFeedPost.focus();
     await expect(visibleFeedPost).toBeFocused();
     // Chat treats serialNo as a one-time jump target and removes it from the

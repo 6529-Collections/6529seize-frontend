@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "Gosodiadau hysbysiadau",
   "waves.openDrop": "Agor Drop",
   "waves.openFeatured": "Agor Wave nodweddiadol",
+  "waves.openNumberedDrop": "Agor Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "Cerdyn cymdeithasol Wave {waveName}",
   "waves.pageMetadata.privateDescription": "Archwilio'r Wave hwn.",
   "waves.pageMetadata.publicDescription": "Archwilio {waveName}, Wave cyhoeddus.",

@@ -3387,6 +3387,7 @@ export const EN_US_ROOT_MESSAGES = {
   "waves.unableToLoad": "Unable to load your waves",
   "waves.waveDetails": "Wave details for {name}",
   "waves.openDrop": "Open drop",
+  "waves.openNumberedDrop": "Open Drop #{number}",
   "common.copyTokenSelection": "Copy token selection",
   "common.processing": "Processing",
   "common.nextStep": "Next",

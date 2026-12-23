@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "Setelan notifikasi",
   "waves.openDrop": "Bukak Drop",
   "waves.openFeatured": "Bukak Wave unggulan",
+  "waves.openNumberedDrop": "Bukak Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "Kartu sosial wave {waveName}",
   "waves.pageMetadata.privateDescription": "Jelajahi Wave iki.",
   "waves.pageMetadata.publicDescription": "Jelajahi {waveName}, Wave umum.",

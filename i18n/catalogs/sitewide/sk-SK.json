@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "Nastavenia upozornení",
   "waves.openDrop": "Otvoriť Drop",
   "waves.openFeatured": "Otvoriť odporúčanú Wave",
+  "waves.openNumberedDrop": "Otvoriť Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "Sociálna karta Wave {waveName}",
   "waves.pageMetadata.privateDescription": "Preskúmajte túto Wave.",
   "waves.pageMetadata.publicDescription": "Preskúmajte {waveName}, verejnú Wave.",

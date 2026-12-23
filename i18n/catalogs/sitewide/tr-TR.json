@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "Bildirim ayarları",
   "waves.openDrop": "Drop'u aç",
   "waves.openFeatured": "Öne çıkan Wave'i aç",
+  "waves.openNumberedDrop": "Drop #{number} öğesini aç",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave sosyal kartı",
   "waves.pageMetadata.privateDescription": "Bu Wave'i keşfedin.",
   "waves.pageMetadata.publicDescription": "Herkese açık bir Wave olan {waveName} Wave'ini keşfedin.",

@@ -24140,6 +24140,7 @@
   "waves.notificationSettings.trigger.tooltip": "Paramètres de notification",
   "waves.openDrop": "Ouvrir le Drop",
   "waves.openFeatured": "Ouvrir la Wave à la une",
+  "waves.openNumberedDrop": "Ouvrir le Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "Carte sociale de la Wave {waveName}",
   "waves.pageMetadata.privateDescription": "Explorer cette Wave.",
   "waves.pageMetadata.publicDescription": "Explorer {waveName}, une Wave publique.",

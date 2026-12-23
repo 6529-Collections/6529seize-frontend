@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "Mipangilio ya arifa",
   "waves.openDrop": "Fungua Drop",
   "waves.openFeatured": "Fungua Wave iliyoangaziwa",
+  "waves.openNumberedDrop": "Fungua Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "Kadi ya kijamii ya Wave {waveName}",
   "waves.pageMetadata.privateDescription": "Gundua Wave hii.",
   "waves.pageMetadata.publicDescription": "Gundua {waveName}, Wave ya umma.",

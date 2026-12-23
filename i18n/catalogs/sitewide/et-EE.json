@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "Teavituste seaded",
   "waves.openDrop": "Ava Drop",
   "waves.openFeatured": "Ava esiletõstetud Wave",
+  "waves.openNumberedDrop": "Ava Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave'i sotsiaalne kaart",
   "waves.pageMetadata.privateDescription": "Tutvu selle Wave'iga.",
   "waves.pageMetadata.publicDescription": "Uuri {waveName}, avalikku Wave'i.",

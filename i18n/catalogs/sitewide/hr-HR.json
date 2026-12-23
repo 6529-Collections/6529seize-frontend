@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "Postavke obavijesti",
   "waves.openDrop": "Otvori Drop",
   "waves.openFeatured": "Otvori istaknuti Wave",
+  "waves.openNumberedDrop": "Otvori Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "Društvena kartica Wavea {waveName}",
   "waves.pageMetadata.privateDescription": "Istraži ovaj Wave.",
   "waves.pageMetadata.publicDescription": "Istraži {waveName}, javni Wave.",

@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "Tilkynningastillingar",
   "waves.openDrop": "Opna Drop",
   "waves.openFeatured": "Opna valda Wave",
+  "waves.openNumberedDrop": "Opna Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "Samfélagskort fyrir Wave {waveName}",
   "waves.pageMetadata.privateDescription": "Skoðaðu þessa Wave.",
   "waves.pageMetadata.publicDescription": "Skoðaðu {waveName}, opinbera Wave.",

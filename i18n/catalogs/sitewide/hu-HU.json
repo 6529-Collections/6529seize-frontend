@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "Értesítési beállítások",
   "waves.openDrop": "Drop megnyitása",
   "waves.openFeatured": "Kiemelt Wave megnyitása",
+  "waves.openNumberedDrop": "Drop #{number} megnyitása",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave közösségi kártya",
   "waves.pageMetadata.privateDescription": "Fedezd fel ezt a Wave-et.",
   "waves.pageMetadata.publicDescription": "Fedezd fel a(z) {waveName} nyilvános Wave-et.",

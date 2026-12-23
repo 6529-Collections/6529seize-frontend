@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "Kennisgewinginstellings",
   "waves.openDrop": "Maak Drop oop",
   "waves.openFeatured": "Maak uitgeligte Wave oop",
+  "waves.openNumberedDrop": "Maak Drop #{number} oop",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave se sosiale kaart",
   "waves.pageMetadata.privateDescription": "Verken hierdie Wave.",
   "waves.pageMetadata.publicDescription": "Verken {waveName}, 'n openbare Wave.",

@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "ಅಧಿಸೂಚನೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
   "waves.openDrop": "Drop ತೆರೆಯಿರಿ",
   "waves.openFeatured": "ವಿಶೇಷ Wave ತೆರೆಯಿರಿ",
+  "waves.openNumberedDrop": "Drop #{number} ತೆರೆಯಿರಿ",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave ಸಾಮಾಜಿಕ ಕಾರ್ಡ್",
   "waves.pageMetadata.privateDescription": "ಈ Wave ಅನ್ವೇಷಿಸಿ.",
   "waves.pageMetadata.publicDescription": "{waveName} ಎಂಬ ಸಾರ್ವಜನಿಕ Wave ಅನ್ನು ಅನ್ವೇಷಿಸಿ.",

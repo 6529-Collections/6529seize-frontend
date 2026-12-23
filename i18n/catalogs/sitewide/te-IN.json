@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "నోటిఫికేషన్ సెట్టింగ్‌లు",
   "waves.openDrop": "Drop తెరవండి",
   "waves.openFeatured": "ఫీచర్ చేసిన Wave తెరవండి",
+  "waves.openNumberedDrop": "Drop #{number} తెరవండి",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave సోషియల్ కార్డ్",
   "waves.pageMetadata.privateDescription": "ఈ Waveను అన్వేషించండి.",
   "waves.pageMetadata.publicDescription": "{waveName} అనే పబ్లిక్ Waveను అన్వేషించండి.",

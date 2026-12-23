@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "알림 설정",
   "waves.openDrop": "Drop 열기",
   "waves.openFeatured": "추천 Wave 열기",
+  "waves.openNumberedDrop": "Drop #{number} 열기",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave 소셜 카드",
   "waves.pageMetadata.privateDescription": "이 Wave 살펴보기.",
   "waves.pageMetadata.publicDescription": "공개 Wave인 {waveName} 살펴보기.",

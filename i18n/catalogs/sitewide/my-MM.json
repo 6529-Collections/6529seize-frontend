@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "အသိပေးချက် ဆက်တင်များ",
   "waves.openDrop": "Drop ကို ဖွင့်ပါ",
   "waves.openFeatured": "အထူးပြု Wave ကို ဖွင့်ပါ",
+  "waves.openNumberedDrop": "Drop #{number} ကို ဖွင့်ပါ",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave လူမှုရေးကတ်",
   "waves.pageMetadata.privateDescription": "ဤ Wave ကို လေ့လာပါ။",
   "waves.pageMetadata.publicDescription": "အများပြည်သူသုံး Wave ဖြစ်သော {waveName} ကို လေ့လာပါ။",

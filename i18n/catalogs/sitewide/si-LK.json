@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "දැනුම්දීම් සැකසුම්",
   "waves.openDrop": "Drop එක විවෘත කරන්න",
   "waves.openFeatured": "විශේෂිත Wave එක විවෘත කරන්න",
+  "waves.openNumberedDrop": "Drop #{number} එක විවෘත කරන්න",
   "waves.pageMetadata.ogImageAlt": "{waveName} Wave සමාජ කාඩ්පත",
   "waves.pageMetadata.privateDescription": "මෙම Wave ගවේෂණය කරන්න.",
   "waves.pageMetadata.publicDescription": "{waveName} ගවේෂණය කරන්න, එය පොදු Wave එකකි.",

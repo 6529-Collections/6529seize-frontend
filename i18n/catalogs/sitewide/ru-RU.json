@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "Настройки уведомлений",
   "waves.openDrop": "Открыть Drop",
   "waves.openFeatured": "Открыть избранную Wave",
+  "waves.openNumberedDrop": "Открыть Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "Социальная карточка Wave {waveName}",
   "waves.pageMetadata.privateDescription": "Открыть этот Wave.",
   "waves.pageMetadata.publicDescription": "Открыть {waveName} — публичный Wave.",

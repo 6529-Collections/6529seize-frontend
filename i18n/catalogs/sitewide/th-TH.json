@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "การตั้งค่าการแจ้งเตือน",
   "waves.openDrop": "เปิด Drop",
   "waves.openFeatured": "เปิด Wave ที่แนะนำ",
+  "waves.openNumberedDrop": "เปิด Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "การ์ดโซเชียลของ Wave {waveName}",
   "waves.pageMetadata.privateDescription": "สำรวจ Wave นี้",
   "waves.pageMetadata.publicDescription": "สำรวจ {waveName} ซึ่งเป็น Wave สาธารณะ",

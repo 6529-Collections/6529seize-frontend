@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "Ρυθμίσεις ειδοποιήσεων",
   "waves.openDrop": "Άνοιγμα Drop",
   "waves.openFeatured": "Άνοιγμα προτεινόμενου Wave",
+  "waves.openNumberedDrop": "Άνοιγμα Drop #{number}",
   "waves.pageMetadata.ogImageAlt": "Κοινωνική κάρτα του Wave {waveName}",
   "waves.pageMetadata.privateDescription": "Εξερεύνησε αυτό το Wave.",
   "waves.pageMetadata.publicDescription": "Εξερεύνησε το {waveName}, ένα δημόσιο Wave.",

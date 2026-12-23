@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "सूचना सेटिंग्स",
   "waves.openDrop": "Drop खोलें",
   "waves.openFeatured": "फ़ीचर्ड Wave खोलें",
+  "waves.openNumberedDrop": "Drop #{number} खोलें",
   "waves.pageMetadata.ogImageAlt": "{waveName} वेव सोशल कार्ड",
   "waves.pageMetadata.privateDescription": "इस Wave को एक्सप्लोर करें।",
   "waves.pageMetadata.publicDescription": "{waveName} को एक्सप्लोर करें, जो एक सार्वजनिक Wave है।",

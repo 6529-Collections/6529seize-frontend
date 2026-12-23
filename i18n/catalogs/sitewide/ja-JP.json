@@ -27957,6 +27957,7 @@
   "waves.notificationSettings.trigger.tooltip": "通知設定",
   "waves.openDrop": "Dropを開く",
   "waves.openFeatured": "注目のWaveを開く",
+  "waves.openNumberedDrop": "Drop #{number}を開く",
   "waves.pageMetadata.ogImageAlt": "{waveName} Waveソーシャルカード",
   "waves.pageMetadata.privateDescription": "このWaveを探索する。",
   "waves.pageMetadata.publicDescription": "公開Wave {waveName}を探索する。",
