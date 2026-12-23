@@ -168,7 +168,13 @@ export function MuseumLabel({
     "className" | "role" | "id" | "children" | "tabIndex" | "action" | "method"
   >) {
   const locale = useBrowserLocale();
-  return <Tag {...props} aria-label={t(locale, labelKey, labelValues)} />;
+  return (
+    <Tag
+      {...props}
+      lang={getMessageLocale(locale, labelKey)}
+      aria-label={t(locale, labelKey, labelValues)}
+    />
+  );
 }
 
 export function MuseumLabelLink({

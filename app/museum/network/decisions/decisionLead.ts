@@ -1,6 +1,6 @@
 import { decisionTitle } from "@/components/museum/catalogue/decisionName";
 import { formatInteger, formatList } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import type {
   CatalogueDecision,
@@ -224,11 +224,17 @@ const MARKER = "\u0001";
  * stop ("Take the Key!"), so the sentence's full stop is left off rather
  * than doubled ("Take the Key!.").
  */
-export function leadEndsInSubjectStop(lead: DecisionLead): boolean {
+export function leadEndsInSubjectStop(
+  lead: DecisionLead,
+  language: MessageLocale = DEFAULT_LOCALE
+): boolean {
   if (lead.action === null) return false;
   if (!ENDS_IN_STOP.test(lead.subjects.at(-1)?.label ?? "")) return false;
-  const action = t(locale, lead.action, { subject: MARKER });
-  const frame = t(locale, lead.frame, { date: "", action: MARKER });
+  const action = t(language, lead.action, { subject: MARKER });
+  const frame = t(language, lead.frame, {
+    date: lead.date ?? "",
+    action: MARKER,
+  });
   return action.endsWith(MARKER) && frame.endsWith(`${MARKER}.`);
 }
 

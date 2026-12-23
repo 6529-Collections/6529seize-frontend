@@ -548,7 +548,10 @@ function MuseumMarkdownTable({ children }: { readonly children?: ReactNode }) {
         role="region"
         tabIndex={0}
       >
-        <table className="tw-block tw-w-full tw-table-fixed tw-border-collapse tw-text-left tw-text-sm tw-leading-6 tw-text-iron-200 lg:tw-table lg:tw-table-auto">
+        <table
+          lang="en-US"
+          className="tw-block tw-w-full tw-table-fixed tw-border-collapse tw-text-left tw-text-sm tw-leading-6 tw-text-iron-200 lg:tw-table lg:tw-table-auto"
+        >
           {labelledChildren}
         </table>
       </MuseumLabel>

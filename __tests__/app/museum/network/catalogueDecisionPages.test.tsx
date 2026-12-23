@@ -1,7 +1,9 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import tallies from "@/__tests__/fixtures/museum-release3/wave-vote-tallies.json";
 import DecisionPage from "@/app/museum/network/decisions/[id]/page";
 import DecisionsPage from "@/app/museum/network/decisions/page";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { tallyOf } from "@/lib/museum/catalogue/observations";
 import type { Rec } from "@/lib/museum/catalogue/recordFields";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
@@ -178,6 +180,45 @@ beforeEach(() => {
 });
 
 describe("decision page", () => {
+  it("adapts linked subjects and punctuation to the translated word order", async () => {
+    await loadLocaleMessages("de-DE");
+    const subjects = [
+      { label: "Centuries", href: "/museum/network/acquisitions/centuries" },
+      { label: "Take the Key!", href: "/museum/network/acquisitions/key" },
+    ];
+    const approval = decision({
+      type: "approval",
+      decidedBy: "museum",
+      acquisitions: subjects,
+    });
+    jest.mocked(getCatalogue).mockResolvedValueOnce({
+      status: "ready",
+      catalogue: { ...catalogue(), decisionById: () => approval },
+    });
+    saveLanguagePreference("en-US");
+    try {
+      render(await DecisionPage({ params: Promise.resolve({ id: "1" }) }));
+      const lead = screen.getByText(/the Museum approved/u);
+      const english =
+        "On 18 November 2026 the Museum approved Centuries and Take the Key!";
+      expect(lead.textContent).toBe(english);
+      act(() => saveLanguagePreference("de-DE"));
+      expect(lead.textContent).toBe(
+        "Am 18. November 2026 hat das Museum Centuries und Take the Key! genehmigt."
+      );
+      for (const { label, href } of subjects) {
+        expect(within(lead).getByRole("link", { name: label })).toHaveAttribute(
+          "href",
+          href
+        );
+      }
+      act(() => saveLanguagePreference("en-US"));
+      expect(lead.textContent).toBe(english);
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
+  });
+
   it("opens on what was decided, by whom and when", async () => {
     render(await DecisionPage({ params: Promise.resolve({ id: "1" }) }));
     expect(

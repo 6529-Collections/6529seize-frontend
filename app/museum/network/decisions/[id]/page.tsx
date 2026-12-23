@@ -1,23 +1,18 @@
 import {
   museumQuantity,
   museumDecision,
-  museumDay,
   museumText,
 } from "@/components/museum/catalogue/museumText";
 import {
   DECISION_TYPE_KEYS,
   decisionDescription,
   decisionLead,
-  leadEndsInSubjectStop,
-  type DecisionLead,
 } from "../decisionLead";
 import { decisionFilterType, decisionWorks } from "../decisionList";
 import { MuseumLabel } from "@/components/museum/catalogue/MuseumLanguage";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Fragment } from "react";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
@@ -41,7 +36,6 @@ import {
   ReadingSection,
   ReadingUnavailable,
   RecordBlock,
-  RichMessage,
 } from "../../_reading/ReadingParts";
 import {
   isEmptyLayout,
@@ -49,7 +43,7 @@ import {
   ReadingText,
 } from "../../_reading/ReadingText";
 import { textLinkResolver } from "../../_reading/textLinks";
-import { listSegments } from "../../_reading/museumText";
+import { LeadSentence } from "../LeadSentence";
 import { decisionName } from "@/components/museum/catalogue/decisionName";
 import { StandardsSection } from "@/components/museum/catalogue/standards/StandardsSection";
 import { VoteSection } from "../VoteSection";
@@ -103,48 +97,6 @@ export async function generateMetadata({
     description: decisionDescription(decision),
     path: decision.href,
   });
-}
-
-/** "On 18 November 2026 the 6529 Network voted to accept the gift of …". */
-function LeadSentence({ lead }: Readonly<{ lead: DecisionLead }>) {
-  const date = museumDay(lead.date);
-  const subject = (
-    <>
-      {listSegments(lead.subjects).map((segment, position) =>
-        segment.kind === "item" ? (
-          <Link
-            key={`item-${segment.index}`}
-            href={segment.item.href}
-            prefetch={false}
-            className={TEXT_LINK}
-          >
-            {segment.item.label}
-          </Link>
-        ) : (
-          // Separators repeat (", "); their place in the list is their identity.
-          <Fragment key={`separator-${position}`}>{segment.text}</Fragment>
-        )
-      )}
-    </>
-  );
-  const parts = museumText(
-    lead.frame,
-    {
-      date: date === null ? "" : <time dateTime={lead.date ?? ""}>{date}</time>,
-      action:
-        lead.action === null ? (
-          ""
-        ) : (
-          <RichMessage messageKey={lead.action} params={{ subject }} />
-        ),
-    },
-    leadEndsInSubjectStop(lead)
-  );
-  return (
-    <p className="tw-m-0 tw-mt-5 tw-text-lg tw-leading-8 tw-text-iron-100 sm:tw-text-xl sm:tw-leading-9">
-      {parts}
-    </p>
-  );
 }
 
 /** Outcome, voters and the Wave, each only when recorded. */
