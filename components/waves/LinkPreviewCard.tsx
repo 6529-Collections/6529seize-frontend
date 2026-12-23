@@ -331,7 +331,7 @@ export default function LinkPreviewCard({
               : "tw-h-full tw-min-h-0 tw-w-full tw-overflow-hidden tw-rounded-lg tw-bg-transparent"
           }
         >
-          <div className="tw-[overflow-wrap:anywhere] tw-flex tw-h-full tw-min-h-0 tw-w-full tw-max-w-full tw-items-center tw-justify-start tw-overflow-y-auto tw-break-words">
+          <div className="tw-[overflow-wrap:anywhere] tw-flex tw-h-full tw-min-h-0 tw-w-full tw-max-w-full tw-items-center tw-justify-start tw-overflow-y-auto tw-break-words [&>a]:tw-min-h-6 [&>a]:tw-leading-6">
             {fallbackContent}
           </div>
         </div>

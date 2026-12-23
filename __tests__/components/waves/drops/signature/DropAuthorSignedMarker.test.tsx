@@ -117,6 +117,8 @@ describe("drop author signed marker", () => {
     mockStates = { "drop-1": state };
     renderMarker();
     const seal = screen.getByRole("button", { name: label });
+    expect(seal).toHaveClass("tw-size-6");
+    expect(seal.className).not.toMatch(/-tw-m[xy]?-/);
     expect(seal.querySelector(`[data-seal-state="${state}"]`)).not.toBeNull();
     expect(marker()).not.toBeInTheDocument();
   });

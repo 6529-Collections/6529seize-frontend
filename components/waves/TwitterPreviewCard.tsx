@@ -186,7 +186,7 @@ function UnavailableCard({
               target="_blank"
               rel="noopener noreferrer nofollow"
               onClick={stopCardEvent}
-              className="tw-mt-1 tw-block tw-truncate tw-text-sm tw-leading-5 tw-text-iron-400 tw-no-underline hover:tw-text-iron-100"
+              className="tw-mt-1 tw-block tw-min-h-6 tw-truncate tw-text-sm tw-leading-6 tw-text-iron-400 tw-no-underline hover:tw-text-iron-100"
             >
               {href}
             </Link>
@@ -272,18 +272,18 @@ function TweetAuthorBlock({
         target="_blank"
         rel="noopener noreferrer nofollow"
         onClick={stopCardEvent}
-        className="tw-line-clamp-1 tw-text-sm tw-font-semibold tw-leading-5 tw-text-iron-50 tw-no-underline hover:tw-text-white hover:tw-underline"
+        className="tw-line-clamp-1 tw-min-h-6 tw-text-sm tw-font-semibold tw-leading-6 tw-text-iron-50 tw-no-underline hover:tw-text-white hover:tw-underline"
       >
         {authorName}
       </Link>
       {authorHandle && (
-        <div className="tw-line-clamp-1 tw-text-xs tw-leading-4 tw-text-iron-400">
+        <div className="tw-min-w-0 tw-text-xs">
           <Link
             href={authorHref}
             target="_blank"
             rel="noopener noreferrer nofollow"
             onClick={stopCardEvent}
-            className="tw-text-iron-400 tw-no-underline hover:tw-text-iron-200 hover:tw-underline"
+            className="tw-block tw-min-h-6 tw-truncate tw-leading-6 tw-text-iron-400 tw-no-underline hover:tw-text-iron-200 hover:tw-underline"
           >
             @{authorHandle}
           </Link>
@@ -355,7 +355,7 @@ function TweetKicker({
         target="_blank"
         rel="noopener noreferrer nofollow"
         onClick={stopCardEvent}
-        className="tw-min-w-0 tw-truncate tw-text-xs tw-font-medium tw-leading-5 tw-text-iron-500 tw-no-underline hover:tw-text-iron-300"
+        className="tw-min-h-6 tw-min-w-0 tw-truncate tw-text-xs tw-font-medium tw-leading-6 tw-text-iron-500 tw-no-underline hover:tw-text-iron-300"
       >
         {timestamp ?? `x.com${xPostPath}`}
       </Link>
