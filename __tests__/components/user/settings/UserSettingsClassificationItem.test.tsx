@@ -46,6 +46,7 @@ describe("UserSettingsClassificationItem", () => {
     );
     let item = screen.getByText("Bot").closest("li") as HTMLElement;
     expect(item.querySelector("svg")).toBeNull();
+    expect(screen.getByRole("button")).not.toHaveAttribute("aria-current");
 
     rerender(
       <ul>
@@ -58,5 +59,8 @@ describe("UserSettingsClassificationItem", () => {
     );
     item = screen.getByText("Bot").closest("li") as HTMLElement;
     expect(item.querySelector("svg")).toBeInTheDocument();
+    expect(screen.getByRole("button", { current: true })).toHaveTextContent(
+      "Bot"
+    );
   });
 });

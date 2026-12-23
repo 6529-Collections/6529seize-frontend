@@ -1,6 +1,6 @@
-# Profile Header Summary
+# Profile header summary
 
-## Overview
+## What the header shows
 
 The profile header appears on profile routes under `/{user}` and shows:
 
@@ -11,7 +11,7 @@ The profile header appears on profile routes under `/{user}` and shows:
 - a `Following` count beside `Followers` on your own signed-in profile
 - artist activity entry when available
 
-## Location in the Site
+## Where to find the header
 
 - `/{user}`
 - `/{user}/brain`
@@ -19,13 +19,13 @@ The profile header appears on profile routes under `/{user}` and shows:
 - `/{user}/subscriptions`
 - `/{user}/proxy`
 
-## Entry Points
+## Open a profile
 
 - Open a profile URL directly.
 - Open a profile link from another area.
 - Switch profile tabs.
 
-## User Journey
+## Use the profile header
 
 1. Open a profile route.
 2. If needed, the route redirects to the canonical handle and keeps the tab and
@@ -123,13 +123,14 @@ After first profile setup, the Identity tab's
 [getting-started card](../tabs/feature-identity-tab.md#getting-started-after-profile-setup)
 also offers a direct shortcut to add or edit an optional About statement.
 
-## Common Scenarios
+## Common tasks
 
 - Display name fallback order: `handle` -> `display` -> primary wallet -> route
   value.
 - Owners use one `Edit` action beside `Preferences` on desktop. It opens a
   dialog with Profile cover, Profile picture, Profile name, Classification,
-  and About statement together. Individual fields no longer have edit pencils.
+  and About statement together.
+  Save and Cancel stay below the scrolling fields on short screens.
   The dialog uses compact dark controls, with name and classification alongside
   each other when space allows. Classification options overlay the content
   without moving the About statement. Empty upload controls show their upload
@@ -139,6 +140,10 @@ also offers a direct shortcut to add or edit an optional About statement.
   The Profile picture section shows Meme search immediately, separated from
   file upload with `or`. You can type while Memes load; loading and retry states
   remain available.
+- Press `Escape` in the Classification options to close the list and return
+  focus to Classification. Your profile editor stays open.
+- If the profile name check fails, select `Retry` to check the same name
+  again. Your draft stays in the editor.
 - Smaller layouts keep the circular `Edit profile` button in the banner.
   Choose a field in its icon menu to open that editor; use `Back` to return.
   These editors use the same compact field styling as desktop. The picture
@@ -151,7 +156,7 @@ also offers a direct shortcut to add or edit an optional About statement.
 - The desktop editor keeps unsaved changes after a save error. If one field
   saves before another fails, retry saves only the remaining changes. Closing
   with unsaved desktop changes asks whether to discard them.
-- Mobile profile banners retain their existing full-strength artwork and
+- Mobile profile banners show full-strength artwork and
   top-right owner controls. Desktop banners fade into the content surface at
   the bottom; only the profile picture crosses that boundary.
 - In the app, the standard app header stays above the banner, retaining Search,
@@ -177,7 +182,7 @@ also offers a direct shortcut to add or edit an optional About statement.
 - On non-touch desktop devices, the artist badge shows a tooltip with activity
   counts.
 
-## Edge Cases
+## Special cases
 
 - On a fresh page load, viewer-specific actions wait until the browser restores
   the signed-in session. The public profile summary remains available while
@@ -191,9 +196,9 @@ also offers a direct shortcut to add or edit an optional About statement.
   and the `Validator on record since` line are hidden. See
   [Validator Badge](../../waves/drop-actions/feature-validator-badge.md).
 
-## Failure and Recovery
+## Troubleshooting
 
-- If header-side fetches fail (BIO statement, profile-enabled date, followers
+- If header-side fetches fail (About statement, profile-enabled date, followers
   count), the profile route still loads and missing header fields are omitted.
 - Followers count falls back to `0` if the count request fails.
 - The Followers dialog or mobile sheet says `No followers yet.` after a
@@ -215,14 +220,16 @@ also offers a direct shortcut to add or edit an optional About statement.
 - If the profile cannot be resolved, users see the shared not-found screen:
   - [Route Error and Not-Found Screens](../../shared/feature-route-error-and-not-found.md).
 
-## Limitations / Notes
+## Limits
 
 - Followers count in the header is a load-time snapshot.
 - Following is private to your own authenticated profile. It is hidden when
   signed out, viewing another profile, or acting through a profile proxy.
 - Switching accounts or entering a proxy session closes the Following list.
-- New Following and empty Followers copy falls back to English in locales
-  without translations.
+- Some Following and empty Followers messages may appear in English.
+- When you change a profile name, the availability result can appear in
+  English even if you selected another language. If the check fails, use
+  the retry button to check again without losing your draft.
 - **Direct Message** requires a signed-in profile and a different recipient
   profile. Both profiles need a handle. The recipient also needs a primary
   wallet when encrypted messaging is disabled or you are acting through a
@@ -232,7 +239,7 @@ also offers a direct shortcut to add or edit an optional About statement.
 - `Edit profile`, `Preferences`, and owner subscription coverage are hidden
   while an active profile proxy is in use.
 
-## Related Pages
+## Related pages
 
 - [Profile Website Studio](../feature-profile-cms-builder.md)
 - [Profiles Index](../README.md)
