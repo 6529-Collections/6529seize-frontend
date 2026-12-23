@@ -12289,6 +12289,7 @@
   "navigation.section.account": "ანგარიში",
   "navigation.section.main": "მთავარი",
   "navigation.section.utility": "დამხმარე",
+  "navigation.serviceStatus": "სტატუსი",
   "navigation.sidebar.closeOverlay": "მენიუს გადაფარვის დახურვა",
   "navigation.sidebar.desktop": "დესკტოპის ნავიგაცია",
   "navigation.sidebar.panelLabel": "{section} ელემენტები",

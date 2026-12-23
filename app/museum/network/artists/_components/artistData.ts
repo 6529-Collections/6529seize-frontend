@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/museum-catalogue";
 import { compareLocalized, formatInteger, formatList } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";

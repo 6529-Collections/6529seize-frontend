@@ -1,3 +1,7 @@
+import {
+  type DisplayLink,
+  museumText,
+} from "@/components/museum/catalogue/museumText";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -8,7 +12,6 @@ import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
-import type { CatalogueLink } from "@/lib/museum/catalogue/types";
 import {
   ReadingHeader,
   ReadingPage,
@@ -59,7 +62,7 @@ const GROUP_COPY: Readonly<
  * Titles, one per item, with markers and a gap wider than a wrapped line,
  * so a title's second line never reads as an item of its own.
  */
-function TitleList({ links }: Readonly<{ links: readonly CatalogueLink[] }>) {
+function TitleList({ links }: Readonly<{ links: readonly DisplayLink[] }>) {
   return (
     <ul className="tw-m-0 tw-max-w-3xl tw-list-disc tw-space-y-4 tw-pl-5 marker:tw-text-iron-500">
       {links.map((link) => (
@@ -76,10 +79,10 @@ function TitleList({ links }: Readonly<{ links: readonly CatalogueLink[] }>) {
 function GroupSection({ group }: Readonly<{ group: StandardsGroup }>) {
   const copy = GROUP_COPY[group.key];
   return (
-    <ReadingSection id={copy.id} heading={t(locale, copy.heading)}>
+    <ReadingSection id={copy.id} heading={museumText(copy.heading)}>
       {copy.gloss === null ? null : (
         <p className="tw-m-0 tw-mb-4 tw-text-base tw-leading-7 tw-text-iron-300">
-          {t(locale, copy.gloss)}
+          {museumText(copy.gloss)}
         </p>
       )}
       <TitleList links={group.links} />
@@ -96,7 +99,7 @@ function GroupSection({ group }: Readonly<{ group: StandardsGroup }>) {
  */
 export default async function MuseumStandardsPage() {
   await connection();
-  const title = t(locale, "museum.catalogue.about.standards.title");
+  const title = museumText("museum.catalogue.about.standards.title");
   const state = await getCatalogue();
   if (state.status !== "ready") {
     return (
@@ -112,19 +115,22 @@ export default async function MuseumStandardsPage() {
       <Breadcrumbs
         items={[
           {
-            label: t(locale, "museum.catalogue.shell.name"),
+            labelKey: "museum.catalogue.shell.name",
             href: museumRoutes.home,
           },
           {
-            label: t(locale, "museum.catalogue.about.title"),
+            labelKey: "museum.catalogue.about.title",
             href: museumRoutes.about,
           },
-          { label: title, href: museumRoutes.aboutStandards },
+          {
+            labelKey: "museum.catalogue.about.standards.title",
+            href: museumRoutes.aboutStandards,
+          },
         ]}
       />
       <ReadingHeader title={title}>
         <p className="tw-m-0 tw-mt-5 tw-text-lg tw-leading-8 tw-text-iron-200">
-          {t(locale, "museum.catalogue.about.standards.intro")}
+          {museumText("museum.catalogue.about.standards.intro")}
         </p>
       </ReadingHeader>
       {standardsAreGrouped(groups) ? (

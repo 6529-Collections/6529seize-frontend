@@ -280,7 +280,16 @@ describe("storyOf", () => {
     expect(result).toMatchObject({
       id: "w1",
       way: "gift",
-      artists: "Gregory Crewdson",
+      artists: ["Gregory Crewdson"],
+      chosen: {
+        decision: {
+          title: vote.title,
+          ownTitle: true,
+          titled: true,
+          type: "giftAcceptance",
+          decidedBy: "network",
+        },
+      },
       token: { contract: CONTRACT, tokenId: "56" },
       holder: SAFE,
       paid: { kind: "gift", donor: "punk6529" },

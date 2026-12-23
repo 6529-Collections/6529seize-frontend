@@ -308,6 +308,89 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     }
   });
 
+  test("uses the saved language for Museum navigation and collection headings after reload", async ({
+    page,
+  }) => {
+    await openMuseumAcceptanceRoute(page, "/museum/network");
+    await expectMuseumNavigation(page, { label: null, exact: true });
+    await page.evaluate(() =>
+      localStorage.setItem("6529-language-preference", "de-DE")
+    );
+    await page.reload({ waitUntil: "domcontentloaded" });
+
+    const navigation = page.getByRole("navigation", {
+      name: "Museum",
+      exact: true,
+    });
+    const collection = navigation.getByRole("link", {
+      name: "Sammlung",
+      exact: true,
+    });
+    await expect(collection).toHaveAttribute(
+      "href",
+      "/museum/network/collection"
+    );
+    await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+    await collection.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/museum\/network\/collection$/u);
+    await expect(collection).toHaveAttribute("aria-current", "page");
+    const heading = page.getByRole("heading", {
+      name: "Sammlung",
+      exact: true,
+      level: 1,
+    });
+    await expect(heading).toBeVisible();
+    await expect
+      .poll(() =>
+        heading.evaluate((node) => node.closest("[lang]")?.getAttribute("lang"))
+      )
+      .toBe("de-DE");
+    await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+
+    if (page.viewportSize()?.width === MOBILE_VIEWPORT.width) {
+      await openMuseumAcceptanceRoute(page, "/museum/network/search?q=Casey");
+      const query = page.getByRole("searchbox", {
+        name: "Museum durchsuchen",
+        exact: true,
+      });
+      await expect(query).toHaveValue("Casey");
+      await page.evaluate(async () => {
+        document.documentElement.style.fontSize = "200%";
+        await document.fonts.ready;
+      });
+      await expect
+        .poll(() =>
+          query.evaluate((input) => input.scrollWidth - input.clientWidth)
+        )
+        .toBeLessThanOrEqual(1);
+      const terms = page.getByRole("link", {
+        name: "Nutzungsbedingungen",
+        exact: true,
+      });
+      await expect(terms).toBeVisible();
+      const footer = page
+        .getByRole("link", { name: "Nutzungsbedingungen", exact: true })
+        .locator("xpath=ancestor::footer");
+      const links = footer.getByRole("link");
+      await expect(links).toHaveCount(12);
+      await expect
+        .poll(() =>
+          links.evaluateAll((items) =>
+            items
+              .filter(
+                (link) =>
+                  link.scrollWidth > link.clientWidth + 1 ||
+                  link.scrollHeight > link.clientHeight + 1
+              )
+              .map((link) => link.textContent)
+          )
+        )
+        .toEqual([]);
+      await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+    }
+  });
+
   test("keeps artist names and reduced-motion artwork links usable at narrow widths", async ({
     page,
   }) => {

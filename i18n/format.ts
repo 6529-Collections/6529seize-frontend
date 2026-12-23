@@ -88,6 +88,12 @@ export function formatNumber(
   return new Intl.NumberFormat(locale, options).format(numberValue);
 }
 
+// Keep every leading and trailing zero, even beyond Number precision.
+function fractionDigits(formatter: Intl.NumberFormat, digits: string): string {
+  if (formatter.resolvedOptions().numberingSystem === "latn") return digits;
+  return digits.replaceAll(/\d/gu, (digit) => formatter.format(BigInt(digit)));
+}
+
 export function formatDecimalString(
   locale: SupportedLocale,
   value: string | null | undefined
@@ -143,7 +149,9 @@ export function formatDecimalString(
         .find((part) => part.type === signPartType)?.value ?? sign;
   }
   const fractionSuffix =
-    fractionPart === undefined ? "" : `${decimalSeparator}${fractionPart}`;
+    fractionPart === undefined
+      ? ""
+      : decimalSeparator + fractionDigits(integerFormatter, fractionPart);
 
   return `${signValue}${groupedInteger}${fractionSuffix}`;
 }

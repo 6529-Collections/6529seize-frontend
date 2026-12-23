@@ -12289,6 +12289,7 @@
   "navigation.section.account": "Account",
   "navigation.section.main": "Principale",
   "navigation.section.utility": "Utilità",
+  "navigation.serviceStatus": "Stato",
   "navigation.sidebar.closeOverlay": "Chiudi il menu a comparsa",
   "navigation.sidebar.desktop": "Navigazione desktop",
   "navigation.sidebar.panelLabel": "Elementi di {section}",

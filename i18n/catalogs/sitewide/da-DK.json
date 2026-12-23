@@ -12289,6 +12289,7 @@
   "navigation.section.account": "Konto",
   "navigation.section.main": "Hoved",
   "navigation.section.utility": "Værktøjer",
+  "navigation.serviceStatus": "Status",
   "navigation.sidebar.closeOverlay": "Luk menu-overlay",
   "navigation.sidebar.desktop": "Desktopnavigation",
   "navigation.sidebar.panelLabel": "{section}-elementer",

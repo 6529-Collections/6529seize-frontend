@@ -12289,6 +12289,7 @@
   "navigation.section.account": "Compte",
   "navigation.section.main": "Principal",
   "navigation.section.utility": "Utilitats",
+  "navigation.serviceStatus": "Estat",
   "navigation.sidebar.closeOverlay": "Tanca la superposició del menú",
   "navigation.sidebar.desktop": "Navegació d'escriptori",
   "navigation.sidebar.panelLabel": "Elements de {section}",

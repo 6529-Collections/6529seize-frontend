@@ -12289,6 +12289,7 @@
   "navigation.section.account": "Аккаунт",
   "navigation.section.main": "Основное",
   "navigation.section.utility": "Утилиты",
+  "navigation.serviceStatus": "Статус сервисов",
   "navigation.sidebar.closeOverlay": "Закрыть оверлей меню",
   "navigation.sidebar.desktop": "Навигация на компьютере",
   "navigation.sidebar.panelLabel": "Элементы: {section}",

@@ -69,6 +69,10 @@ The web sidebar and the About and Tools indexes use your display language
 where translations exist. A link can open an article in English even when
 the link label appears in your preferred language.
 
+The Network Museum (`/museum/network`) uses your display language for
+navigation, search and translated guide text. Artwork titles and original
+records keep their published wording.
+
 Some pages start in English while translations load. If loading fails, the
 previous language or US English can stay on screen. Some labels, articles and
 error messages use English even after loading. Changing the display language

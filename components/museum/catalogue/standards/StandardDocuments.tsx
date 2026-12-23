@@ -1,28 +1,22 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
 import { useId, useState, type ReactNode } from "react";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-catalogue";
+import { standardWords, summaryText, readableEdtf } from "./standardsText";
 import type {
+  StandardSummary,
   StandardDocument,
   StandardKind,
 } from "@/lib/museum/catalogue/standardsExport";
 import type { StandardsInput } from "@/lib/museum/catalogue/types";
 import { FOCUS_RING, QUIET_BUTTON, SCROLL_AREA, TEXT_LINK } from "../styles";
 
-const locale = DEFAULT_LOCALE;
-
 /** One standard in the list, with the words the server wrote for it. */
 export interface StandardItem {
   readonly kind: StandardKind;
-  readonly name: string;
-  readonly about: string;
-  /** "Linked Art document", "IIIF manifest". */
-  readonly document: string;
-  /** A few facts the document states, from the server's own export. */
-  readonly summary: string | null;
+  readonly summary: StandardSummary;
   /** For IIIF: the manifest's address and a viewer opened on it. */
   readonly manifest: { readonly url: string; readonly viewer: string } | null;
 }
@@ -54,6 +48,8 @@ async function writeDocument(
 
 /** Opens another site in a new tab: shown with an arrow, said in words. */
 function NewTab() {
+  const locale = useBrowserLocale();
+
   return (
     <>
       <ArrowTopRightOnSquareIcon
@@ -79,57 +75,70 @@ export function StandardDocuments({
   input: StandardsInput;
   origin: string;
 }>) {
+  const locale = useBrowserLocale();
+
   return (
     <ul className="tw-m-0 tw-list-none tw-space-y-3 tw-p-0">
-      {items.map((item) => (
-        <li
-          key={item.kind}
-          className="tw-min-w-0 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-3"
-        >
-          <StandardDocumentView
-            kind={item.kind}
-            document={item.document}
-            about={item.about}
-            input={input}
-            origin={origin}
-            heading={
-              <h4 className="tw-m-0 tw-min-w-0 tw-break-words tw-text-sm tw-font-semibold tw-text-iron-100">
-                {item.name}
-              </h4>
-            }
+      {items.map(({ kind, summary, manifest }) => {
+        const item = {
+          kind,
+          manifest,
+          ...standardWords(kind, locale),
+          summary: summaryText(summary, locale),
+        };
+        return (
+          <li
+            key={item.kind}
+            className="tw-min-w-0 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-3"
           >
-            <div className="tw-max-w-3xl">
-              {item.summary === null ? null : (
-                <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-200">
-                  {item.summary}
-                </p>
-              )}
-              {item.manifest === null ? null : (
-                <p className="tw-m-0 tw-mt-1 tw-flex tw-flex-wrap tw-gap-x-6 tw-gap-y-1 tw-text-sm tw-leading-6">
-                  <a
-                    href={item.manifest.viewer}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={TEXT_LINK}
-                  >
-                    {t(locale, "museum.catalogue.standards.iiif.viewer")}
-                    <NewTab />
-                  </a>
-                  <a
-                    href={item.manifest.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={TEXT_LINK}
-                  >
-                    {t(locale, "museum.catalogue.standards.iiif.manifestLink")}
-                    <NewTab />
-                  </a>
-                </p>
-              )}
-            </div>
-          </StandardDocumentView>
-        </li>
-      ))}
+            <StandardDocumentView
+              kind={item.kind}
+              document={item.document}
+              about={item.about}
+              input={input}
+              origin={origin}
+              heading={
+                <h4 className="tw-m-0 tw-min-w-0 tw-break-words tw-text-sm tw-font-semibold tw-text-iron-100">
+                  {item.name}
+                </h4>
+              }
+            >
+              <div className="tw-max-w-3xl">
+                {item.summary === null ? null : (
+                  <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-200">
+                    {item.summary}
+                  </p>
+                )}
+                {item.manifest === null ? null : (
+                  <p className="tw-m-0 tw-mt-1 tw-flex tw-flex-wrap tw-gap-x-6 tw-gap-y-1 tw-text-sm tw-leading-6">
+                    <a
+                      href={item.manifest.viewer}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={TEXT_LINK}
+                    >
+                      {t(locale, "museum.catalogue.standards.iiif.viewer")}
+                      <NewTab />
+                    </a>
+                    <a
+                      href={item.manifest.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={TEXT_LINK}
+                    >
+                      {t(
+                        locale,
+                        "museum.catalogue.standards.iiif.manifestLink"
+                      )}
+                      <NewTab />
+                    </a>
+                  </p>
+                )}
+              </div>
+            </StandardDocumentView>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -154,12 +163,26 @@ function StandardDocumentView({
   readonly heading: ReactNode;
   readonly children: ReactNode;
 }) {
+  const locale = useBrowserLocale();
+
   const panelId = useId();
   const [open, setOpen] = useState(false);
   const [doc, setDoc] = useState<StandardDocument | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState("");
+  const [feedback, setFeedback] = useState<
+    | "museum.catalogue.standards.copied"
+    | "museum.catalogue.standards.copyFailed"
+    | "museum.catalogue.standards.downloaded"
+    | null
+  >(null);
+  let status = "";
+  if (feedback !== null && doc !== null) {
+    status =
+      feedback === "museum.catalogue.standards.downloaded"
+        ? t(locale, feedback, { file: doc.fileName })
+        : t(locale, feedback, { document: name });
+  }
 
   const toggle = async () => {
     if (busy) return;
@@ -182,13 +205,9 @@ function StandardDocumentView({
     if (doc === null) return;
     try {
       await navigator.clipboard.writeText(doc.text);
-      setStatus(
-        t(locale, "museum.catalogue.standards.copied", { document: name })
-      );
+      setFeedback("museum.catalogue.standards.copied");
     } catch {
-      setStatus(
-        t(locale, "museum.catalogue.standards.copyFailed", { document: name })
-      );
+      setFeedback("museum.catalogue.standards.copyFailed");
     }
   };
 
@@ -202,9 +221,7 @@ function StandardDocumentView({
     link.download = doc.fileName;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 0);
-    setStatus(
-      t(locale, "museum.catalogue.standards.downloaded", { file: doc.fileName })
-    );
+    setFeedback("museum.catalogue.standards.downloaded");
   };
 
   return (
@@ -311,5 +328,23 @@ function StandardDocumentView({
         ) : null}
       </div>
     </div>
+  );
+}
+
+export function StandardDate({ date }: Readonly<{ date: string }>) {
+  const locale = useBrowserLocale();
+  const readable = readableEdtf(date, locale);
+  return (
+    <>
+      {readable ?? date}
+      {/* The EDTF form only when it reads differently ("1948~"). */}
+      {readable === null || readable === date ? null : (
+        <span className="tw-ml-2 tw-font-mono tw-text-xs tw-text-iron-400">
+          {t(locale, "museum.catalogue.standards.edtf", {
+            value: date,
+          })}
+        </span>
+      )}
+    </>
   );
 }

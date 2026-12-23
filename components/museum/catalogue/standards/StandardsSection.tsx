@@ -1,6 +1,5 @@
+import { museumText } from "@/components/museum/catalogue/museumText";
 import { Fragment } from "react";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-catalogue";
 import { museumSiteOrigin } from "@/lib/museum/catalogue/siteOrigin";
 import {
@@ -13,10 +12,11 @@ import type {
   CatalogueTerm,
 } from "@/lib/museum/catalogue/types";
 import { TEXT_LINK } from "../styles";
-import { StandardDocuments, type StandardItem } from "./StandardDocuments";
-import { readableEdtf, standardWords, summaryText } from "./standardsText";
-
-const locale = DEFAULT_LOCALE;
+import {
+  StandardDate,
+  StandardDocuments,
+  type StandardItem,
+} from "./StandardDocuments";
 
 /** A IIIF viewer that opens a manifest given by IIIF Content State (`iiif-content`). */
 const IIIF_VIEWER = "https://theseusviewer.org/";
@@ -56,7 +56,7 @@ function TermLinks({
           <a href={term.href} rel="noreferrer" className={TEXT_LINK}>
             {term.label ??
               (aat
-                ? t(locale, "museum.catalogue.standards.aatTerm", {
+                ? museumText("museum.catalogue.standards.aatTerm", {
                     id: term.id,
                   })
                 : term.id)}
@@ -64,8 +64,8 @@ function TermLinks({
         </Fragment>
       ))}
       {aat ? (
-        <span className="tw-ml-2 tw-text-xs tw-text-iron-400">
-          {t(locale, "museum.catalogue.standards.aat")}
+        <span className="tw-inline-block tw-max-w-full tw-pl-2 tw-text-xs tw-text-iron-400">
+          {museumText("museum.catalogue.standards.aat")}
         </span>
       ) : null}
     </>
@@ -77,17 +77,17 @@ function Authorities({
 }: Readonly<{ standards: CatalogueStandards }>) {
   const { rows, date } = standards;
   if (rows.length === 0 && date === null) return null;
-  const readable = date === null ? null : readableEdtf(date);
+
   return (
     <div className="tw-min-w-0 tw-@container/terms">
       <h3 className={SUBHEADING}>
-        {t(locale, "museum.catalogue.standards.authorities.heading")}
+        {museumText("museum.catalogue.standards.authorities.heading")}
       </h3>
       <dl className={GRID}>
         {rows.map((row) => (
           <div key={row.key} className="tw-min-w-0 @[24rem]/terms:tw-contents">
             <dt className="tw-text-iron-400">
-              {t(locale, `museum.catalogue.standards.row.${row.key}`)}
+              {museumText(`museum.catalogue.standards.row.${row.key}`)}
             </dt>
             <dd className="tw-m-0 tw-min-w-0 tw-break-words tw-text-iron-100">
               <TermLinks terms={row.terms} aat={AAT_ROWS.has(row.key)} />
@@ -97,18 +97,10 @@ function Authorities({
         {date === null ? null : (
           <div className="tw-min-w-0 @[24rem]/terms:tw-contents">
             <dt className="tw-text-iron-400">
-              {t(locale, "museum.catalogue.standards.row.date")}
+              {museumText("museum.catalogue.standards.row.date")}
             </dt>
             <dd className="tw-m-0 tw-min-w-0 tw-break-words tw-text-iron-100">
-              {readable ?? date}
-              {/* The EDTF form only when it reads differently ("1948~"). */}
-              {readable === null || readable === date ? null : (
-                <span className="tw-ml-2 tw-font-mono tw-text-xs tw-text-iron-400">
-                  {t(locale, "museum.catalogue.standards.edtf", {
-                    value: date,
-                  })}
-                </span>
-              )}
+              <StandardDate date={date} />
             </dd>
           </div>
         )}
@@ -129,8 +121,8 @@ async function standardItems(
     if (doc === null) continue;
     items.push({
       kind: doc.kind,
-      ...standardWords(doc.kind),
-      summary: summaryText(doc.summary),
+
+      summary: doc.summary,
       manifest:
         doc.kind === "iiif"
           ? {
@@ -179,14 +171,14 @@ export async function StandardsSectionBody({
       }
     >
       <h2 id="standards" className={HEADING}>
-        {t(locale, "museum.catalogue.standards.heading")}
+        {museumText("museum.catalogue.standards.heading")}
       </h2>
       <div className="tw-max-w-4xl tw-space-y-6">
         <Authorities standards={standards} />
         {items.length === 0 ? null : (
           <div className="tw-min-w-0">
             <h3 className={SUBHEADING}>
-              {t(locale, "museum.catalogue.standards.formats.heading")}
+              {museumText("museum.catalogue.standards.formats.heading")}
             </h3>
             <StandardDocuments
               items={items}

@@ -11,6 +11,7 @@ import { isAcquisitionStory } from "@/lib/museum/catalogue/textHomes";
 import {
   compareDatesNewestFirst,
   fitDescription,
+  isoDay,
   markdownExcerpt,
   museumDate,
 } from "../_reading/museumText";
@@ -37,12 +38,17 @@ const OWN_PUBLICATION_DATE =
  * else the date of its record's first version. A later version's date is
  * when it was revised, so it is not printed as the publication date.
  */
-export function essayPublishedOn(essay: CatalogueEssay): string | null {
+export function essayPublicationDay(essay: CatalogueEssay): string | null {
   const own = OWN_PUBLICATION_DATE.exec(essay.text.markdown)?.[1];
-  if (own !== undefined) return museumDate(own);
+  if (own !== undefined) return isoDay(own);
   return essay.text.proof.versionCount === 1
-    ? museumDate(essay.text.published)
+    ? isoDay(essay.text.published)
     : null;
+}
+
+/** The English date for page metadata. */
+export function essayPublishedOn(essay: CatalogueEssay): string | null {
+  return museumDate(essayPublicationDay(essay));
 }
 
 /** The essay's first sentence, as plain text, for lists and descriptions. */
@@ -75,6 +81,7 @@ export interface EssayEntry {
   /** The text's subject ID: one entry per text. */
   readonly key: string;
   readonly title: string;
+  readonly study?: boolean;
   /** The essay's own page, or the place on an acquisition or series page that holds it. */
   readonly href: string;
   /** The record's written summary, else the text's first sentence. */
@@ -172,11 +179,10 @@ export function withinUnlessNamed(title: string, page: string): string | null {
   return named ? null : page;
 }
 
-/** A study's title on the list: "Study: ACMI" for "ACMI — Collecting and …". */
-export function studyTitle(title: string): string {
+/** Keep the institution's name intact and let the reader's locale supply the prefix. */
+export function studyInstitution(title: string): string {
   const before = title.split(" — ")[0]?.trim() ?? "";
-  const institution = before === "" ? title : before;
-  return t(locale, "museum.catalogue.essays.studyTitle", { institution });
+  return before === "" ? title : before;
 }
 
 function summaryOf(text: CatalogueText): string | null {
@@ -206,7 +212,8 @@ function ownPageEntry(essay: CatalogueEssay, bucket: Bucket): EssayEntry {
   const { text } = essay;
   return {
     key: text.proof.subjectId,
-    title: bucket === "study" ? studyTitle(essay.title) : essay.title,
+    title: bucket === "study" ? studyInstitution(essay.title) : essay.title,
+    study: bucket === "study",
     href: essay.href,
     summary: summaryOf(text),
     within: null,

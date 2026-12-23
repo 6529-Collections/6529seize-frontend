@@ -1,7 +1,10 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import tallies from "@/__tests__/fixtures/museum-release3/wave-vote-tallies.json";
 import DecisionPage from "@/app/museum/network/decisions/[id]/page";
 import DecisionsPage from "@/app/museum/network/decisions/page";
+import { MuseumLanguage } from "@/components/museum/catalogue/MuseumLanguage";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { tallyOf } from "@/lib/museum/catalogue/observations";
 import type { Rec } from "@/lib/museum/catalogue/recordFields";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
@@ -178,6 +181,89 @@ beforeEach(() => {
 });
 
 describe("decision page", () => {
+  it("keeps the English statement and proposal under translated section headings", async () => {
+    await loadLocaleMessages("de-DE");
+    const original = decision({ decidedBy: "network" });
+    const item = {
+      ...original,
+      statement: "We accept this gift.\n\nThe works will stay together.",
+      text: {
+        ...original.text!,
+        markdown:
+          "# Proposal\n\n## A gift for the collection\n\nAccept all seven works.",
+      },
+    };
+    jest.mocked(getCatalogue).mockResolvedValueOnce({
+      status: "ready",
+      catalogue: { ...catalogue(), decisionById: () => item },
+    });
+    render(
+      <MuseumLanguage className="museum">
+        {await DecisionPage({ params: Promise.resolve({ id: "1" }) })}
+      </MuseumLanguage>
+    );
+    try {
+      act(() => saveLanguagePreference("de-DE"));
+      for (const name of ["Die Entscheidung", "Vorschlag"]) {
+        expect(
+          screen.getByRole("heading", { name }).closest("[lang]")
+        ).toHaveAttribute("lang", "de-DE");
+      }
+      for (const text of [
+        "We accept this gift.",
+        "The works will stay together.",
+        "A gift for the collection",
+        "Accept all seven works.",
+      ]) {
+        expect(screen.getByText(text).closest("[lang]")).toHaveAttribute(
+          "lang",
+          "en-US"
+        );
+      }
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
+  });
+
+  it("adapts linked subjects and punctuation to the translated word order", async () => {
+    await loadLocaleMessages("de-DE");
+    const subjects = [
+      { label: "Centuries", href: "/museum/network/acquisitions/centuries" },
+      { label: "Take the Key!", href: "/museum/network/acquisitions/key" },
+    ];
+    const approval = decision({
+      type: "approval",
+      decidedBy: "museum",
+      acquisitions: subjects,
+    });
+    jest.mocked(getCatalogue).mockResolvedValueOnce({
+      status: "ready",
+      catalogue: { ...catalogue(), decisionById: () => approval },
+    });
+    act(() => saveLanguagePreference("en-US"));
+    try {
+      render(await DecisionPage({ params: Promise.resolve({ id: "1" }) }));
+      const lead = screen.getByText(/the Museum approved/u);
+      const english =
+        "On 18 November 2026 the Museum approved Centuries and Take the Key!";
+      expect(lead.textContent).toBe(english);
+      act(() => saveLanguagePreference("de-DE"));
+      expect(lead.textContent).toBe(
+        "Am 18. November 2026 hat das Museum Centuries und Take the Key! genehmigt."
+      );
+      for (const { label, href } of subjects) {
+        expect(within(lead).getByRole("link", { name: label })).toHaveAttribute(
+          "href",
+          href
+        );
+      }
+      act(() => saveLanguagePreference("en-US"));
+      expect(lead.textContent).toBe(english);
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
+  });
+
   it("opens on what was decided, by whom and when", async () => {
     render(await DecisionPage({ params: Promise.resolve({ id: "1" }) }));
     expect(
@@ -820,6 +906,9 @@ describe("corrections and decisions nothing titles", () => {
     expect(rows[0]).toHaveTextContent(
       "The field now carries the hash of the file's bytes."
     );
+    for (const row of rows) {
+      expect(row.querySelector("p")).toHaveAttribute("lang", "en-US");
+    }
   });
 
   it("tells same-named decisions apart by their dates and says what an untitled one decided", async () => {

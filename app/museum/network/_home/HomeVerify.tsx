@@ -1,10 +1,10 @@
 "use client";
-
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/museum-catalogue";
 import { useEffect, useRef, useState } from "react";
 import { publicEnv } from "@/config/env";
 import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import { getMediaResolverSource } from "@/lib/media/decentralized-media";
 import type { RegistryTrustFailure } from "@/lib/museum/onchain/registry";
@@ -14,8 +14,6 @@ import type {
   VerifyProgress,
   VerifyResult,
 } from "./verifyInBrowser";
-
-const locale = DEFAULT_LOCALE;
 
 /** Failed records listed by name; the rest are counted. */
 const LISTED_FAILURES = 10;
@@ -66,7 +64,10 @@ const SECONDARY = `${BUTTON} tw-border-iron-600 tw-bg-transparent tw-text-iron-1
  * that verified says why no record counts; a partial result says how many
  * failed.
  */
-function verifyResultText(result: VerifyResult): string {
+function verifyResultText(
+  result: VerifyResult,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string {
   if (result.declaration !== "verified") {
     return t(locale, DECLARATION[result.declaration]);
   }
@@ -89,7 +90,10 @@ function verifyResultText(result: VerifyResult): string {
       });
 }
 
-function progressText(progress: VerifyProgress): string {
+function progressText(
+  progress: VerifyProgress,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string {
   if (progress.phase === "registry") {
     return t(locale, "museum.catalogue.home.verifyReading");
   }
@@ -102,14 +106,17 @@ function progressText(progress: VerifyProgress): string {
   });
 }
 
-function statusText(state: VerifyState): string {
+function statusText(
+  state: VerifyState,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string {
   switch (state.kind) {
     case "idle":
       return "";
     case "running":
-      return progressText(state.progress);
+      return progressText(state.progress, locale);
     case "done":
-      return verifyResultText(state.result);
+      return verifyResultText(state.result, locale);
     case "stopped":
       return t(locale, "museum.catalogue.home.verifyStopped", {
         done: formatInteger(locale, state.done),
@@ -148,6 +155,8 @@ function FailureList({
 }: {
   readonly failed: readonly VerifyFailure[];
 }) {
+  const locale = useBrowserLocale();
+
   const listed = failed.slice(0, LISTED_FAILURES);
   const more = failed.length - listed.length;
   return (
@@ -196,8 +205,9 @@ function progressValue(progress: VerifyProgress): {
  * page.
  */
 export function HomeVerify() {
+  const locale = useBrowserLocale();
+
   const [state, setState] = useState<VerifyState>({ kind: "idle" });
-  const [announcement, setAnnouncement] = useState("");
   const controller = useRef<AbortController | null>(null);
   const lastProgress = useRef<{ done: number; total: number }>({
     done: 0,
@@ -212,7 +222,6 @@ export function HomeVerify() {
     controller.current = abort;
     lastProgress.current = { done: 0, total: 0 };
     setState({ kind: "running", progress: { phase: "registry" } });
-    setAnnouncement(t(locale, "museum.catalogue.home.verifyReading"));
     try {
       const { verifyInBrowser, isAbortError, registryTrustFailureOf } =
         await import("./verifyInBrowser");
@@ -235,7 +244,6 @@ export function HomeVerify() {
         });
         if (abort.signal.aborted) return;
         setState({ kind: "done", result });
-        setAnnouncement(verifyResultText(result));
       } catch (error) {
         if (isAbortError(error)) {
           // A run that a newer one replaced leaves the newer run's state alone.
@@ -244,14 +252,12 @@ export function HomeVerify() {
           const stopped: VerifyState =
             total === 0 ? { kind: "idle" } : { kind: "stopped", done, total };
           setState(stopped);
-          setAnnouncement(statusText(stopped));
           return;
         }
         const failure = registryTrustFailureOf(error);
         if (failure !== null && controller.current === abort) {
           const untrusted: VerifyState = { kind: "untrusted", failure };
           setState(untrusted);
-          setAnnouncement(statusText(untrusted));
           return;
         }
         throw error;
@@ -259,7 +265,6 @@ export function HomeVerify() {
     } catch {
       if (controller.current !== abort) return;
       setState({ kind: "failed" });
-      setAnnouncement(t(locale, "museum.catalogue.home.verifyFailed"));
     } finally {
       if (controller.current === abort) controller.current = null;
     }
@@ -268,7 +273,11 @@ export function HomeVerify() {
   const stop = () => controller.current?.abort();
   const running = state.kind === "running";
   const bar = running ? progressValue(state.progress) : null;
-  const text = statusText(state);
+  const text = statusText(state, locale);
+  // Announce the start and final status without reading every progress update.
+  const announcement = running
+    ? t(locale, "museum.catalogue.home.verifyReading")
+    : text;
 
   return (
     <div>

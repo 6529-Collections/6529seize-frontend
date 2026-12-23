@@ -12289,6 +12289,7 @@
   "navigation.section.account": "Tili",
   "navigation.section.main": "Päävalikko",
   "navigation.section.utility": "Työkalut",
+  "navigation.serviceStatus": "Tila",
   "navigation.sidebar.closeOverlay": "Sulje valikon peittokerros",
   "navigation.sidebar.desktop": "Työpöytänavigaatio",
   "navigation.sidebar.panelLabel": "{section}-kohteet",

@@ -367,6 +367,10 @@
       "surface_ids": ["museum.about.proposition"]
     },
     {
+      "file": "app/museum/network/acquisitions/_components/AcquisitionWords.tsx",
+      "surface_ids": ["museum.acquisition"]
+    },
+    {
       "file": "app/museum/network/acquisitions/_components/acquisitionData.ts",
       "surface_ids": ["museum.acquisition"]
     },
@@ -393,6 +397,10 @@
     {
       "file": "app/museum/network/collection/_lib/collectionFilters.ts",
       "surface_ids": ["museum.collection"]
+    },
+    {
+      "file": "app/museum/network/decisions/LeadSentence.tsx",
+      "surface_ids": ["museum.decision"]
     },
     {
       "file": "app/museum/network/decisions/VoteSection.tsx",
@@ -476,6 +484,10 @@
     },
     {
       "file": "app/museum/network/series/_squiggle/SquiggleImage.tsx",
+      "surface_ids": ["museum.series"]
+    },
+    {
+      "file": "app/museum/network/series/_squiggle/SquiggleValues.tsx",
       "surface_ids": ["museum.series"]
     },
     {
@@ -627,6 +639,10 @@
       "surface_ids": ["museum.work"]
     },
     {
+      "file": "app/museum/network/works/_components/WorkDetailText.tsx",
+      "surface_ids": ["museum.work"]
+    },
+    {
       "file": "app/museum/network/works/_components/WorkParts.tsx",
       "surface_ids": ["museum.work"]
     },
@@ -674,6 +690,10 @@
     },
     {
       "file": "components/museum/catalogue/MuseumFooter.tsx",
+      "surface_ids": ["museum.shell"]
+    },
+    {
+      "file": "components/museum/catalogue/MuseumLanguage.tsx",
       "surface_ids": ["museum.shell"]
     },
     {
@@ -749,6 +769,10 @@
       "surface_ids": ["museum.shell"]
     },
     {
+      "file": "components/museum/catalogue/museumText.tsx",
+      "surface_ids": ["museum.shell"]
+    },
+    {
       "file": "components/museum/catalogue/signedStatementCheck.ts",
       "surface_ids": ["museum.shell"]
     },
@@ -770,6 +794,10 @@
     },
     {
       "file": "components/museum/catalogue/verifiedImage.ts",
+      "surface_ids": ["museum.shell"]
+    },
+    {
+      "file": "components/museum/catalogue/workCaption.ts",
       "surface_ids": ["museum.shell"]
     }
   ],

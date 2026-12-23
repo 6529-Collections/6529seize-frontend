@@ -1,3 +1,4 @@
+import { museumText } from "@/components/museum/catalogue/museumText";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -110,11 +111,11 @@ export default async function MuseumSeriesPage({ params }: SeriesRouteProps) {
       <Breadcrumbs
         items={[
           {
-            label: t(locale, "museum.catalogue.shell.name"),
+            labelKey: "museum.catalogue.shell.name",
             href: museumRoutes.home,
           },
           {
-            label: t(locale, "museum.catalogue.collection.title"),
+            labelKey: "museum.catalogue.collection.title",
             href: museumRoutes.collection,
           },
           { label: series.title, href: museumRoutes.series(series.slug) },
@@ -144,7 +145,7 @@ export default async function MuseumSeriesPage({ params }: SeriesRouteProps) {
       {series.works.length === 0 ? null : (
         <Section
           id="works"
-          title={t(locale, "museum.catalogue.series.works")}
+          title={museumText("museum.catalogue.series.works")}
           nestedHeadings={false}
         >
           <WorkGrid>
@@ -157,7 +158,7 @@ export default async function MuseumSeriesPage({ params }: SeriesRouteProps) {
         </Section>
       )}
       {essay === null ? null : (
-        <Section id="about" title={t(locale, "museum.catalogue.series.about")}>
+        <Section id="about" title={museumText("museum.catalogue.series.about")}>
           <TextContents
             headings={textHeadings(`${essay.body}\n${essay.after}`, "essay-")}
           />

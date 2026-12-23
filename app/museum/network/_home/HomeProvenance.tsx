@@ -1,8 +1,12 @@
+import { MuseumLabel } from "@/components/museum/catalogue/MuseumLanguage";
+import {
+  museumText,
+  museumInteger,
+} from "@/components/museum/catalogue/museumText";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { getAddress } from "viem";
-import { compareLocalized, formatInteger } from "@/i18n/format";
-import { t, tRich } from "@/i18n/messages";
+import { compareLocalized } from "@/i18n/format";
 import { DEED_OF_GIFT_INSTRUMENT } from "@/lib/museum/catalogue/statements";
 import type {
   Catalogue,
@@ -15,13 +19,7 @@ import {
 } from "@/components/museum/catalogue/explorer";
 import { ONCHAIN_MUSEUM_NETWORK } from "@/lib/museum/onchain/constants";
 import { HomeVerify } from "./HomeVerify";
-import {
-  locale,
-  registryNetworkText,
-  SECTION_HEADING,
-  SMALL_CAPS,
-  TEXT_LINK,
-} from "./homeFormat";
+import { locale, SECTION_HEADING, SMALL_CAPS, TEXT_LINK } from "./homeFormat";
 
 const compare = (left: string, right: string) =>
   compareLocalized(locale, left, right);
@@ -88,7 +86,7 @@ function SignedStatementLine({
   if (target === null) return null;
   const link = (
     <Link key="link" href={target.href} className={TEXT_LINK}>
-      {t(locale, "museum.catalogue.home.checkSignature")}
+      {museumText("museum.catalogue.home.checkSignature")}
     </Link>
   );
   const address =
@@ -104,14 +102,13 @@ function SignedStatementLine({
   return (
     <p className="tw-m-0 tw-mt-8 tw-max-w-3xl tw-text-base tw-leading-7 tw-text-iron-300">
       {address === null
-        ? tRich<ReactNode>(locale, "museum.catalogue.home.signedStatement", {
+        ? museumText("museum.catalogue.home.signedStatement", {
             link,
           })
-        : tRich<ReactNode>(
-            locale,
-            "museum.catalogue.shell.statement.deedSignedBy",
-            { address, link }
-          )}
+        : museumText("museum.catalogue.shell.statement.deedSignedBy", {
+            address,
+            link,
+          })}
     </p>
   );
 }
@@ -125,7 +122,7 @@ export function HomeProvenance({
   readonly statements?: Catalogue["statements"];
   readonly acquisitions?: Catalogue["acquisitions"];
 }) {
-  const records = formatInteger(locale, source.verified);
+  const records = museumInteger(source.verified);
   const block =
     source.blockNumber === null ? null : (
       <a
@@ -135,15 +132,15 @@ export function HomeProvenance({
         rel="noopener noreferrer"
         className={`${TEXT_LINK} tw-tabular-nums`}
       >
-        {t(locale, "museum.catalogue.home.block", {
-          number: formatInteger(locale, source.blockNumber),
+        {museumText("museum.catalogue.home.block", {
+          number: museumInteger(source.blockNumber),
         })}
       </a>
     );
   const computed: ReactNode =
     block === null
-      ? t(locale, "museum.catalogue.home.computedNoBlock", { records })
-      : tRich<ReactNode>(locale, "museum.catalogue.home.computed", {
+      ? museumText("museum.catalogue.home.computedNoBlock", { records })
+      : museumText("museum.catalogue.home.computed", {
           records,
           block,
         });
@@ -153,11 +150,15 @@ export function HomeProvenance({
       className="tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-5 tw-py-8 sm:tw-px-8 sm:tw-py-10 lg:tw-px-12"
     >
       <h2 id="museum-home-provenance" className={SECTION_HEADING}>
-        {t(locale, "museum.catalogue.home.provenanceHeading")}
+        {museumText("museum.catalogue.home.provenanceHeading")}
       </h2>
       <p className="tw-m-0 tw-mt-3 tw-max-w-3xl tw-text-base tw-leading-7 tw-text-iron-300">
-        {t(locale, "museum.catalogue.home.provenanceLead", {
-          network: registryNetworkText(),
+        {museumText("museum.catalogue.home.provenanceLead", {
+          network: ONCHAIN_MUSEUM_NETWORK.testnet
+            ? museumText("museum.catalogue.home.testNetworkName", {
+                network: ONCHAIN_MUSEUM_NETWORK.name,
+              })
+            : ONCHAIN_MUSEUM_NETWORK.name,
         })}
       </p>
       <p className="tw-m-0 tw-mt-8 tw-max-w-4xl tw-text-2xl tw-font-semibold tw-leading-snug tw-tracking-[-0.01em] tw-text-iron-50 sm:tw-text-3xl">
@@ -166,7 +167,7 @@ export function HomeProvenance({
       {source.registryAddress === null ? null : (
         <dl className="tw-m-0 tw-mt-4 tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-3 tw-gap-y-1">
           <dt className={SMALL_CAPS}>
-            {t(locale, "museum.catalogue.home.registry")}
+            {museumText("museum.catalogue.home.registry")}
           </dt>
           <dd className="tw-m-0 tw-min-w-0">
             <a
@@ -189,7 +190,7 @@ export function HomeProvenance({
       )}
       <div className="tw-mt-8 tw-max-w-3xl">
         <p className="tw-m-0 tw-mb-4 tw-text-base tw-leading-7 tw-text-iron-300">
-          {t(locale, "museum.catalogue.home.verifyExplain")}
+          {museumText("museum.catalogue.home.verifyExplain")}
         </p>
         <HomeVerify />
       </div>
@@ -199,29 +200,30 @@ export function HomeProvenance({
       />
       {/* The move to mainnet is the status only while the registry is on a test network. */}
       {ONCHAIN_MUSEUM_NETWORK.testnet ? (
-        <dl
-          aria-label={t(locale, "museum.catalogue.home.statusLabel")}
+        <MuseumLabel
+          as="dl"
+          labelName="registryStatus"
           className="tw-m-0 tw-mt-10 tw-grid tw-gap-6 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-6 md:tw-grid-cols-2"
         >
           <div>
             <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-[0.16em] tw-text-primary-300">
-              {t(locale, "museum.catalogue.home.today")}
+              {museumText("museum.catalogue.home.today")}
             </dt>
             <dd className="tw-m-0 tw-mt-2 tw-text-base tw-leading-7 tw-text-iron-200">
-              {t(locale, "museum.catalogue.home.todayText", {
+              {museumText("museum.catalogue.home.todayText", {
                 network: ONCHAIN_MUSEUM_NETWORK.name,
               })}
             </dd>
           </div>
           <div>
             <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-[0.16em] tw-text-iron-400">
-              {t(locale, "museum.catalogue.home.next")}
+              {museumText("museum.catalogue.home.next")}
             </dt>
             <dd className="tw-m-0 tw-mt-2 tw-text-base tw-leading-7 tw-text-iron-300">
-              {t(locale, "museum.catalogue.home.nextText")}
+              {museumText("museum.catalogue.home.nextText")}
             </dd>
           </div>
-        </dl>
+        </MuseumLabel>
       ) : null}
     </section>
   );

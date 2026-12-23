@@ -1,13 +1,16 @@
+"use client";
+import { museumDate } from "@/components/museum/catalogue/museumDate";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FOCUS_RING, TEXT_LINK } from "@/components/museum/catalogue/styles";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-squiggle";
 import { ipfsGatewayHref } from "@/lib/museum/catalogue/sourceFiles";
 import { squiggleRoutes } from "@/lib/museum/squiggle/exhibition";
-import { DAY_ZERO_START, squiggleFacts } from "@/lib/museum/squiggle/facts";
-import { etherFromWei, unixDay } from "@/lib/museum/squiggle/format";
+import { DAY_ZERO_START } from "@/lib/museum/squiggle/facts";
+import { etherFromWei, unixIsoDay } from "@/lib/museum/squiggle/format";
 import { hueStyle } from "@/lib/museum/squiggle/script";
 import type { SquiggleTokenSet } from "@/lib/museum/squiggle/tokenSet";
 import { SquiggleImage } from "../SquiggleImage";
@@ -29,11 +32,11 @@ import {
   countOf,
   HUE_BAND_WIDTH,
   HUE_BANDS,
-  squiggleNumbers,
   type SquiggleNumbers,
   type Tally,
 } from "./numbersModel";
 import {
+  seriesCounts,
   countShare,
   ether,
   figure,
@@ -44,15 +47,7 @@ import {
   yearOf,
 } from "./numbersText";
 
-const locale = DEFAULT_LOCALE;
 const DAY = 86_400;
-
-/** Counts named together in one sentence: all in words, or all in figures. */
-function seriesCounts(values: readonly number[]): string[] {
-  return values.every((value) => value <= 100)
-    ? values.map(proseCount)
-    : values.map(figure);
-}
 
 function Line({ children }: Readonly<{ children: string }>) {
   return <p className={PROSE}>{children}</p>;
@@ -66,23 +61,27 @@ function Note({ children }: Readonly<{ children: string }>) {
   );
 }
 
-function columnTitle(label: string, count: number): string {
+function columnTitle(
+  label: string,
+  count: number,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string {
   return t(locale, "museum.squiggle.numbers.columnTitle", {
     label,
-    count: figure(count),
+    count: figure(count, locale),
   });
 }
 
-function countColumn(): TableColumn {
+function countColumn(locale: MessageLocale = DEFAULT_LOCALE): TableColumn {
   return {
     label: t(locale, "museum.squiggle.numbers.table.count"),
     numeric: true,
   };
 }
 
-function countColumns(): TableColumn[] {
+function countColumns(locale: MessageLocale = DEFAULT_LOCALE): TableColumn[] {
   return [
-    countColumn(),
+    countColumn(locale),
     { label: t(locale, "museum.squiggle.numbers.table.share"), numeric: true },
   ];
 }
@@ -90,16 +89,19 @@ function countColumns(): TableColumn[] {
 function tallyRows<Key>(
   tallies: readonly Tally<Key>[],
   total: number,
-  name: (key: Key) => string
+  name: (key: Key) => string,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): string[][] {
   return tallies.map((entry) => [
     name(entry.key),
-    figure(entry.count),
-    share(entry.count, total),
+    figure(entry.count, locale),
+    share(entry.count, total, locale),
   ]);
 }
 
 function PublicMintChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
+  const locale = useBrowserLocale();
+
   const { days, publicMint, pause } = numbers;
   const first = days[0];
   const last = days.at(-1);
@@ -116,7 +118,11 @@ function PublicMintChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
   const columns: Column[] = days.map((day) => ({
     key: String(day.start),
     value: day.count,
-    title: columnTitle(unixDay(day.start), day.count),
+    title: columnTitle(
+      museumDate(unixIsoDay(day.start), locale) ?? "",
+      day.count,
+      locale
+    ),
   }));
   const axis: AxisLabel[] = days.flatMap((day, index) => {
     const date = new Date(day.start * 1000);
@@ -126,8 +132,10 @@ function PublicMintChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
     return [
       {
         at: index + 0.5,
-        label: shortDay(day.start, showYear),
-        ...(showYear ? { compactLabel: shortDay(day.start) } : {}),
+        label: shortDay(day.start, showYear, locale),
+        ...(showYear
+          ? { compactLabel: shortDay(day.start, undefined, locale) }
+          : {}),
         ...(dayOfMonth === 15 ? { showFrom: "fortnight" as const } : {}),
       },
     ];
@@ -146,7 +154,7 @@ function PublicMintChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
     {
       at: (pause - first.start) / DAY,
       label: t(locale, "museum.squiggle.numbers.mints.marker.pause", {
-        date: shortDay(pause, true),
+        date: shortDay(pause, true, locale),
       }),
       line: true,
     },
@@ -159,24 +167,24 @@ function PublicMintChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
       line={
         <Line>
           {`${t(locale, "museum.squiggle.numbers.mints.public.line", {
-            count: proseCount(publicMint.count),
-            from: unixDay(publicMint.first),
-            to: unixDay(publicMint.last),
+            count: proseCount(publicMint.count, locale),
+            from: museumDate(unixIsoDay(publicMint.first), locale) ?? "",
+            to: museumDate(unixIsoDay(publicMint.last), locale) ?? "",
           })} ${t(locale, "museum.squiggle.numbers.mints.dayZero.line", {
-            date: unixDay(DAY_ZERO_START),
-            count: proseCount(numbers.dayZero),
+            date: museumDate(unixIsoDay(DAY_ZERO_START), locale) ?? "",
+            count: proseCount(numbers.dayZero, locale),
           })}`}
         </Line>
       }
     >
       <ColumnChart
         label={t(locale, "museum.squiggle.numbers.mints.public.alt", {
-          from: unixDay(first.start),
-          to: unixDay(last.start),
-          count: figure(publicMint.count),
-          peakDate: unixDay(peak.start),
-          peak: figure(peak.count),
-          pause: unixDay(pause),
+          from: museumDate(unixIsoDay(first.start), locale) ?? "",
+          to: museumDate(unixIsoDay(last.start), locale) ?? "",
+          count: figure(publicMint.count, locale),
+          peakDate: museumDate(unixIsoDay(peak.start), locale) ?? "",
+          peak: figure(peak.count, locale),
+          pause: museumDate(unixIsoDay(pause), locale) ?? "",
         })}
         columns={columns}
         axis={axis}
@@ -186,15 +194,20 @@ function PublicMintChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
         name={heading}
         columns={[
           { label: t(locale, "museum.squiggle.numbers.mints.table.day") },
-          countColumn(),
+          countColumn(locale),
         ]}
-        rows={days.map((day) => [unixDay(day.start), figure(day.count)])}
+        rows={days.map((day) => [
+          museumDate(unixIsoDay(day.start), locale) ?? "",
+          figure(day.count, locale),
+        ])}
       />
     </ChartBlock>
   );
 }
 
 function ReservedChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
+  const locale = useBrowserLocale();
+
   const { months, reserved } = numbers;
   const first = months[0];
   const last = months.at(-1);
@@ -211,17 +224,17 @@ function ReservedChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
   const columns: Column[] = months.map((month) => ({
     key: String(month.start),
     value: month.count,
-    title: columnTitle(monthYear(month.start), month.count),
+    title: columnTitle(monthYear(month.start, locale), month.count, locale),
   }));
   const januaries = months.flatMap((month, index) =>
     new Date(month.start * 1000).getUTCMonth() === 0 ? [index] : []
   );
   const axis: AxisLabel[] = januaries.map((index) => ({
     at: index,
-    label: yearOf(months[index]!.start),
+    label: yearOf(months[index]!.start, locale),
   }));
   if ((januaries[0] ?? months.length) >= 4) {
-    axis.unshift({ at: 0, label: yearOf(first.start) });
+    axis.unshift({ at: 0, label: yearOf(first.start, locale) });
   }
   const heading = t(locale, "museum.squiggle.numbers.mints.reserved.heading");
   return (
@@ -231,20 +244,20 @@ function ReservedChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
       line={
         <Line>
           {t(locale, "museum.squiggle.numbers.mints.reserved.line", {
-            count: proseCount(reserved.count),
-            from: unixDay(reserved.first),
-            to: unixDay(reserved.last),
+            count: proseCount(reserved.count, locale),
+            from: museumDate(unixIsoDay(reserved.first), locale) ?? "",
+            to: museumDate(unixIsoDay(reserved.last), locale) ?? "",
           })}
         </Line>
       }
     >
       <ColumnChart
         label={t(locale, "museum.squiggle.numbers.mints.reserved.alt", {
-          from: monthYear(first.start),
-          to: monthYear(last.start),
-          count: figure(reserved.count),
-          peakMonth: monthYear(peak.start),
-          peak: figure(peak.count),
+          from: monthYear(first.start, locale),
+          to: monthYear(last.start, locale),
+          count: figure(reserved.count, locale),
+          peakMonth: monthYear(peak.start, locale),
+          peak: figure(peak.count, locale),
         })}
         columns={columns}
         axis={axis.map((tick, index) => ({
@@ -258,11 +271,11 @@ function ReservedChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
         name={heading}
         columns={[
           { label: t(locale, "museum.squiggle.numbers.mints.table.month") },
-          countColumn(),
+          countColumn(locale),
         ]}
         rows={months.map((month) => [
-          monthYear(month.start),
-          figure(month.count),
+          monthYear(month.start, locale),
+          figure(month.count, locale),
         ])}
       />
     </ChartBlock>
@@ -270,13 +283,15 @@ function ReservedChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
 }
 
 function TypeSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
+  const locale = useBrowserLocale();
+
   const { types, total } = numbers;
   const largest = Math.max(1, ...types.map((type) => type.count));
   const heading = t(locale, "museum.squiggle.numbers.types.heading");
   const items: BarItem[] = types.map((type) => ({
     key: type.key,
     label: type.key,
-    value: countShare(type.count, total),
+    value: countShare(type.count, total, locale),
     ratio: type.count / largest,
     lead:
       type.example === null ? (
@@ -309,8 +324,8 @@ function TypeSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
       <div className="tw-mb-6">
         <Line>
           {t(locale, "museum.squiggle.numbers.types.line", {
-            total: figure(total),
-            count: figure(countOf(types, "Normal")),
+            total: figure(total, locale),
+            count: figure(countOf(types, "Normal"), locale),
           })}
         </Line>
       </div>
@@ -320,15 +335,17 @@ function TypeSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
         name={heading}
         columns={[
           { label: t(locale, "museum.squiggle.numbers.types.table.type") },
-          ...countColumns(),
+          ...countColumns(locale),
         ]}
-        rows={tallyRows(types, total, (key) => key)}
+        rows={tallyRows(types, total, (key) => key, locale)}
       />
     </RoomSection>
   );
 }
 
 function SpectrumSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
+  const locale = useBrowserLocale();
+
   const { spectrums, total } = numbers;
   // Normal is stated in the sentence; the chart draws the rare spectrums on
   // one scale, so their bars compare truly.
@@ -336,19 +353,22 @@ function SpectrumSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
   const largest = Math.max(1, ...rare.map((entry) => entry.count));
   const heading = t(locale, "museum.squiggle.numbers.spectrums.heading");
   const normal = countOf(spectrums, "Normal");
-  const [rest, hyper, full, perfect] = seriesCounts([
-    total - normal,
-    countOf(spectrums, "HyperRainbow"),
-    countOf(spectrums, "Full Spectrum"),
-    countOf(spectrums, "Perfect Spectrum"),
-  ]);
+  const [rest, hyper, full, perfect] = seriesCounts(
+    [
+      total - normal,
+      countOf(spectrums, "HyperRainbow"),
+      countOf(spectrums, "Full Spectrum"),
+      countOf(spectrums, "Perfect Spectrum"),
+    ],
+    locale
+  );
   return (
     <RoomSection id="squiggle-numbers-spectrums" title={heading}>
       <div className="tw-mb-6">
         <Line>
           {t(locale, "museum.squiggle.numbers.spectrums.line", {
-            total: figure(total),
-            normal: figure(normal),
+            total: figure(total, locale),
+            normal: figure(normal, locale),
             rest: rest!,
             hyper: hyper!,
             full: full!,
@@ -360,7 +380,7 @@ function SpectrumSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
         items={rare.map((entry) => ({
           key: entry.key,
           label: entry.key,
-          value: countShare(entry.count, total),
+          value: countShare(entry.count, total, locale),
           ratio: entry.count / largest,
         }))}
         layout="stacked"
@@ -374,9 +394,9 @@ function SpectrumSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
               "museum.squiggle.numbers.spectrums.table.spectrum"
             ),
           },
-          ...countColumns(),
+          ...countColumns(locale),
         ]}
-        rows={tallyRows(spectrums, total, (key) => key)}
+        rows={tallyRows(spectrums, total, (key) => key, locale)}
       />
     </RoomSection>
   );
@@ -397,6 +417,8 @@ function TraitGroup<Key>({
   total: number;
   name: (key: Key) => string;
 }>) {
+  const locale = useBrowserLocale();
+
   const largest = Math.max(1, ...tallies.map((entry) => entry.count));
   return (
     <ChartBlock id={id} title={heading} line={<Line>{line}</Line>}>
@@ -404,7 +426,7 @@ function TraitGroup<Key>({
         items={tallies.map((entry) => ({
           key: String(entry.key),
           label: name(entry.key),
-          value: figure(entry.count),
+          value: figure(entry.count, locale),
           ratio: entry.count / largest,
         }))}
         layout="inline"
@@ -413,9 +435,9 @@ function TraitGroup<Key>({
         name={heading}
         columns={[
           { label: t(locale, "museum.squiggle.numbers.other.table.value") },
-          ...countColumns(),
+          ...countColumns(locale),
         ]}
-        rows={tallyRows(tallies, total, name)}
+        rows={tallyRows(tallies, total, name, locale)}
       />
     </ChartBlock>
   );
@@ -424,20 +446,24 @@ function TraitGroup<Key>({
 function OtherTraitsSection({
   numbers,
 }: Readonly<{ numbers: SquiggleNumbers }>) {
+  const locale = useBrowserLocale();
+
   const { segments, heights, directions, steps, total } = numbers;
   const spread = segments
     .filter((entry) => entry.key < 20)
     .map((entry) => entry.count);
-  const [reverse, forward] = seriesCounts([
-    countOf(directions, "Reverse"),
-    countOf(directions, "Forward"),
-  ]);
-  const [low, middle, high] = seriesCounts([
-    countOf(steps, 50),
-    countOf(steps, 200),
-    countOf(steps, 1000),
-  ]);
-  const heightCounts = seriesCounts([countOf(heights, 4), countOf(heights, 3)]);
+  const [reverse, forward] = seriesCounts(
+    [countOf(directions, "Reverse"), countOf(directions, "Forward")],
+    locale
+  );
+  const [low, middle, high] = seriesCounts(
+    [countOf(steps, 50), countOf(steps, 200), countOf(steps, 1000)],
+    locale
+  );
+  const heightCounts = seriesCounts(
+    [countOf(heights, 4), countOf(heights, 3)],
+    locale
+  );
   return (
     <RoomSection
       id="squiggle-numbers-other"
@@ -448,13 +474,13 @@ function OtherTraitsSection({
           id="squiggle-numbers-segments"
           heading={t(locale, "museum.squiggle.numbers.segments.heading")}
           line={t(locale, "museum.squiggle.numbers.segments.line", {
-            min: figure(Math.min(...spread)),
-            max: figure(Math.max(...spread)),
-            top: figure(countOf(segments, 20)),
+            min: figure(Math.min(...spread), locale),
+            max: figure(Math.max(...spread), locale),
+            top: figure(countOf(segments, 20), locale),
           })}
           tallies={segments}
           total={total}
-          name={figure}
+          name={(value) => figure(value, locale)}
         />
         <TraitGroup
           id="squiggle-numbers-height"
@@ -465,7 +491,7 @@ function OtherTraitsSection({
           })}
           tallies={heights}
           total={total}
-          name={figure}
+          name={(value) => figure(value, locale)}
         />
         <TraitGroup
           id="squiggle-numbers-direction"
@@ -488,7 +514,7 @@ function OtherTraitsSection({
           })}
           tallies={steps}
           total={total}
-          name={figure}
+          name={(value) => figure(value, locale)}
         />
       </div>
     </RoomSection>
@@ -496,11 +522,13 @@ function OtherTraitsSection({
 }
 
 function HueSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
+  const locale = useBrowserLocale();
+
   const { hues, total } = numbers;
   const counts = hues.map((band) => band.count);
-  const min = figure(Math.min(...counts));
-  const max = figure(Math.max(...counts));
-  const width = proseCount(HUE_BAND_WIDTH);
+  const min = figure(Math.min(...counts), locale);
+  const max = figure(Math.max(...counts), locale);
+  const width = proseCount(HUE_BAND_WIDTH, locale);
   const heading = t(locale, "museum.squiggle.numbers.hue.heading");
   const axis: AxisLabel[] = [0, 64, 128, 192].map((hue) => ({
     at: hue / HUE_BAND_WIDTH,
@@ -517,13 +545,13 @@ function HueSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
             width,
             min,
             max,
-            total: figure(total),
+            total: figure(total, locale),
           })}
         </Line>
       </div>
       <ColumnChart
         label={t(locale, "museum.squiggle.numbers.hue.alt", {
-          bands: proseCount(HUE_BANDS),
+          bands: proseCount(HUE_BANDS, locale),
           width,
           min,
           max,
@@ -536,7 +564,8 @@ function HueSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
               from: band.from,
               to: band.to,
             }),
-            band.count
+            band.count,
+            locale
           ),
           fill: hueStyle((band.from + band.to) / 2),
         }))}
@@ -547,15 +576,15 @@ function HueSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
         name={heading}
         columns={[
           { label: t(locale, "museum.squiggle.numbers.hue.table.band") },
-          ...countColumns(),
+          ...countColumns(locale),
         ]}
         rows={hues.map((band) => [
           t(locale, "museum.squiggle.numbers.hue.band", {
             from: band.from,
             to: band.to,
           }),
-          figure(band.count),
-          share(band.count, total),
+          figure(band.count, locale),
+          share(band.count, total, locale),
         ])}
       />
     </RoomSection>
@@ -564,37 +593,41 @@ function HueSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
 
 function priceLine(
   prices: SquiggleNumbers["publicPrices"],
-  count: number
+  count: number,
+  locale: MessageLocale = DEFAULT_LOCALE
 ): string | null {
   const first = prices[0];
   const last = prices.at(-1);
   if (first === undefined || last === undefined) return null;
   if (prices.length === 1) {
     return t(locale, "museum.squiggle.numbers.prices.one", {
-      count: proseCount(count),
-      amount: etherFromWei(first.wei),
+      count: proseCount(count, locale),
+      amount: etherFromWei(first.wei, locale),
     });
   }
   return t(locale, "museum.squiggle.numbers.prices.many", {
-    count: proseCount(count),
-    prices: proseCount(prices.length),
-    min: etherFromWei(first.wei),
-    max: etherFromWei(last.wei),
+    count: proseCount(count, locale),
+    prices: proseCount(prices.length, locale),
+    min: etherFromWei(first.wei, locale),
+    max: etherFromWei(last.wei, locale),
   });
 }
 
-function reservedPriceLine(numbers: SquiggleNumbers): string | null {
+function reservedPriceLine(
+  numbers: SquiggleNumbers,
+  locale: MessageLocale = DEFAULT_LOCALE
+): string | null {
   const prices = numbers.reservedPrices;
   const first = prices[0];
   const last = prices.at(-1);
-  const count = proseCount(numbers.reserved.count);
+  const count = proseCount(numbers.reserved.count, locale);
   if (first === undefined || last === undefined) return null;
   if (prices.length === 1) {
     return first.wei === "0"
       ? t(locale, "museum.squiggle.numbers.prices.reservedFree", { count })
       : t(locale, "museum.squiggle.numbers.prices.reservedOne", {
           count,
-          amount: etherFromWei(first.wei),
+          amount: etherFromWei(first.wei, locale),
         });
   }
   const paid = prices.filter((price) => price.wei !== "0");
@@ -609,21 +642,23 @@ function reservedPriceLine(numbers: SquiggleNumbers): string | null {
   ) {
     return t(locale, "museum.squiggle.numbers.prices.reservedMany", {
       count,
-      paid: proseCount(onlyPaid.count),
-      amount: etherFromWei(onlyPaid.wei),
-      free: proseCount(free),
+      paid: proseCount(onlyPaid.count, locale),
+      amount: etherFromWei(onlyPaid.wei, locale),
+      free: proseCount(free, locale),
     });
   }
   return t(locale, "museum.squiggle.numbers.prices.reservedRange", {
     count,
-    prices: proseCount(prices.length),
-    min: etherFromWei(first.wei),
-    max: etherFromWei(last.wei),
+    prices: proseCount(prices.length, locale),
+    min: etherFromWei(first.wei, locale),
+    max: etherFromWei(last.wei, locale),
   });
 }
 
 /** The public mint's prices as bars, drawn only when there is more than one. */
 function PriceChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
+  const locale = useBrowserLocale();
+
   const { publicPrices, publicMint } = numbers;
   const largest = Math.max(1, ...publicPrices.map((price) => price.count));
   return (
@@ -631,8 +666,8 @@ function PriceChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
       <BarList
         items={publicPrices.map((price) => ({
           key: price.wei,
-          label: ether(price.wei),
-          value: figure(price.count),
+          label: ether(price.wei, locale),
+          value: figure(price.count, locale),
           ratio: price.count / largest,
         }))}
         layout="inline"
@@ -641,12 +676,12 @@ function PriceChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
         name={t(locale, "museum.squiggle.numbers.prices.heading")}
         columns={[
           { label: t(locale, "museum.squiggle.numbers.prices.table.price") },
-          ...countColumns(),
+          ...countColumns(locale),
         ]}
         rows={publicPrices.map((price) => [
-          ether(price.wei),
-          figure(price.count),
-          share(price.count, publicMint.count),
+          ether(price.wei, locale),
+          figure(price.count, locale),
+          share(price.count, publicMint.count, locale),
         ])}
       />
     </div>
@@ -654,9 +689,11 @@ function PriceChart({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
 }
 
 function PriceSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
+  const locale = useBrowserLocale();
+
   const { publicPrices, publicMint } = numbers;
-  const line = priceLine(publicPrices, publicMint.count);
-  const reservedLine = reservedPriceLine(numbers);
+  const line = priceLine(publicPrices, publicMint.count, locale);
+  const reservedLine = reservedPriceLine(numbers, locale);
   // A single price is said in its sentence; a chart of one bar says no more.
   const charted = publicPrices.length > 1;
   return (
@@ -674,14 +711,14 @@ function PriceSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
         {!charted && line !== null ? <Line>{line}</Line> : null}
         <Line>
           {t(locale, "museum.squiggle.numbers.minters.line", {
-            senders: proseCount(numbers.publicSenders),
+            senders: proseCount(numbers.publicSenders, locale),
           })}
         </Line>
         {numbers.publicRecipients === numbers.publicSenders ? null : (
           <Line>
             {t(locale, "museum.squiggle.numbers.minters.recipients", {
-              count: proseCount(publicMint.count),
-              recipients: proseCount(numbers.publicRecipients),
+              count: proseCount(publicMint.count, locale),
+              recipients: proseCount(numbers.publicRecipients, locale),
             })}
           </Line>
         )}
@@ -694,10 +731,15 @@ function PriceSection({ numbers }: Readonly<{ numbers: SquiggleNumbers }>) {
 function Source({
   set,
   cid,
-}: Readonly<{ set: SquiggleTokenSet; cid: string }>) {
+}: Readonly<{
+  set: Pick<SquiggleTokenSet, "evidenceBlock" | "evidenceUnix">;
+  cid: string;
+}>) {
+  const locale = useBrowserLocale();
+
   const parts = tRich<ReactNode>(locale, "museum.squiggle.numbers.source", {
-    block: figure(set.evidenceBlock),
-    date: unixDay(set.evidenceUnix),
+    block: figure(set.evidenceBlock, locale),
+    date: museumDate(unixIsoDay(set.evidenceUnix), locale) ?? "",
     cid: (
       <a
         key="cid"
@@ -721,10 +763,16 @@ function Source({
  * from the token set at request time.
  */
 export function NumbersRoom({
+  numbers,
   set,
   cid,
-}: Readonly<{ set: SquiggleTokenSet; cid: string }>) {
-  const numbers = squiggleNumbers(set, squiggleFacts(set));
+}: Readonly<{
+  set: Pick<SquiggleTokenSet, "evidenceBlock" | "evidenceUnix">;
+  cid: string;
+  numbers: SquiggleNumbers;
+}>) {
+  const locale = useBrowserLocale();
+
   return (
     <div className="tw-min-w-0 tw-max-w-3xl">
       <RoomSection
