@@ -116,10 +116,14 @@ export function IdentityNetworkLinks({
   readonly handle: string;
 }) {
   const locale = useBrowserLocale();
-  const { wallets, validatorCount, standsFor } =
+  const { ready, identity, validators, wallets, validatorCount, standsFor } =
     useIdentityChainSummary(profile);
   const segment = toProfileIdentitySegment(handle);
   if (!segment || (!wallets.length && !validatorCount)) return null;
+  const loadingValidators =
+    readsChain() && (!ready || identity.isLoading || validators.isLoading);
+  const reserveSpace =
+    wallets.length > 0 && (loadingValidators || validatorCount > 0);
   const walletsLabel = t(
     locale,
     selectCountKey(locale, wallets.length, {
@@ -150,7 +154,7 @@ export function IdentityNetworkLinks({
   return (
     <div
       data-network-links=""
-      className="tw-mt-1 tw-flex tw-min-w-[min(11rem,100%)] tw-flex-wrap tw-gap-x-4 tw-text-[13px] tw-font-medium tw-leading-6"
+      className={`tw-mt-1 tw-flex tw-flex-wrap tw-gap-x-4 tw-text-[13px] tw-font-medium tw-leading-6 ${reserveSpace ? "tw-min-w-[min(11rem,100%)]" : "tw-min-w-0"}`}
     >
       {wallets.length > 0 && (
         <Link

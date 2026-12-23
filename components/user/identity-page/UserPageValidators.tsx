@@ -96,6 +96,10 @@ function ValidatorList({
   const valueColumn = "tw-pl-6 @sm:tw-pl-8";
   const shareColumn = `${valueColumn} tw-text-right @lg:tw-pl-0 @lg:tw-text-center`;
   const count = list.length;
+  const countStyle =
+    count === 0
+      ? "tw-text-meta/5 tw-font-normal tw-italic tw-text-iron-500"
+      : "tw-text-sm tw-font-medium tw-leading-[1.375rem] tw-tracking-tight tw-text-iron-100 @sm:tw-text-lg";
   const countKey = selectCountKey(locale, count, {
     one: "identityPage.validators.count.one",
     other: "identityPage.validators.count.other",
@@ -117,7 +121,7 @@ function ValidatorList({
         <p
           id="validator-count-result"
           tabIndex={-1}
-          className="tw-m-0 tw-scroll-mt-24 tw-text-balance tw-text-sm tw-font-medium tw-leading-[1.375rem] tw-tracking-tight tw-text-iron-100 only:tw-col-span-full focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 @sm:tw-text-lg"
+          className={`tw-m-0 tw-scroll-mt-24 tw-text-balance only:tw-col-span-full focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 ${countStyle}`}
           data-validator-count={count}
         >
           {count === 0

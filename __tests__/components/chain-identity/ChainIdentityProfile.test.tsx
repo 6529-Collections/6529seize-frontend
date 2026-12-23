@@ -6,6 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { requestDrip } from "@/lib/chain-identity/drip";
+import { submitAndAwait } from "@/lib/chain-identity/operation";
 import { profileWalletShort } from "@/components/chain-identity/ProfileFeeRequest";
 import { contentCidOf } from "@/lib/identity-content/contentCid";
 import {
@@ -26,6 +27,10 @@ import {
 } from "@/lib/chain-identity/profileSave";
 
 jest.mock("@/lib/chain-identity/drip", () => ({ requestDrip: jest.fn() }));
+jest.mock("@/lib/chain-identity/operation", () => ({
+  ...jest.requireActual("@/lib/chain-identity/operation"),
+  submitAndAwait: jest.fn(),
+}));
 let mockRule = 6;
 
 // Rule version 6: an identity pays for the changes signed for it.
@@ -598,6 +603,104 @@ const HELP = "Get $fake6529";
 const refreshBalance = jest.fn();
 const txId = `0x${"f1".repeat(32)}` as const;
 const owner = { ...identity, wallets: [WALLET], anchor: WALLET };
+
+it.each([
+  { final: true, change: "none", notify: true },
+  { final: false, change: "document", notify: true },
+  { final: false, change: "wallet", notify: false },
+  { final: false, change: "wallet round trip", notify: false },
+  { final: false, change: "identity", notify: false },
+  { final: false, change: "unmount", notify: false },
+])(
+  "reports an included save only to the same owner after fee review and signing ($change)",
+  async ({ final, change, notify }) => {
+    const onChanged = jest.fn();
+    const onSaved = jest.fn();
+    const sign = jest
+      .fn()
+      .mockRejectedValueOnce(new Error("User rejected the request"))
+      .mockResolvedValue("0x5151");
+    const included = Promise.withResolvers<ChainTxStatus>();
+    jest.mocked(submitAndAwait).mockReturnValueOnce(included.promise);
+    jest
+      .mocked(readCurrentProfile)
+      .mockResolvedValue({ doc: null, unreadable: false });
+    (prepareProfileReplace as jest.Mock).mockResolvedValue({
+      draft: { txId, fee: { maxFee: "1000000000000" } },
+      signer: { keyType: 1, sign },
+    });
+    const form = (profile: ChainIdentity, wallet: `0x${string}` = WALLET) => (
+      <ChainIdentityProfile
+        embedded
+        wallet={wallet}
+        config={{} as Config}
+        identity={profile}
+        sessionKey={null}
+        onChanged={onChanged}
+        onSaved={onSaved}
+      />
+    );
+    const view = render(form(identity));
+    const about = screen.getByLabelText("About");
+    await waitFor(() => expect(about).toBeEnabled());
+    fireEvent.change(about, { target: { value: "New bio" } });
+    const save = screen.getByRole("button", { name: "Save details" });
+    fireEvent.click(save);
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(sign).not.toHaveBeenCalled();
+    expect(about).toHaveValue("New bio");
+    expect(onSaved).not.toHaveBeenCalled();
+
+    fireEvent.click(save);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Sign with wallet" })
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "You declined in your wallet. Nothing changed."
+    );
+    expect(about).toHaveValue("New bio");
+    expect(save).toBeEnabled();
+    expect(submitAndAwait).not.toHaveBeenCalled();
+    expect(onSaved).not.toHaveBeenCalled();
+
+    fireEvent.click(save);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Sign with wallet" })
+    );
+    expect(
+      await screen.findByText("Waiting for the 6529 Network.")
+    ).toBeVisible();
+    expect(save).toHaveAttribute("aria-busy", "true");
+    expect(sign).toHaveBeenCalledTimes(2);
+    expect(submitAndAwait).toHaveBeenCalledTimes(1);
+    expect(onSaved).not.toHaveBeenCalled();
+    if (change === "document") {
+      view.rerender(
+        form({
+          ...identity,
+          profile: { docCid: txId, version: 4, updatedHeight: 71 },
+        })
+      );
+      expect(about).not.toBeInTheDocument();
+    } else if (change === "wallet" || change === "wallet round trip") {
+      view.rerender(
+        form(identity, "0x00000000000000000000000000000000000000bb")
+      );
+      if (change === "wallet round trip") view.rerender(form(identity));
+    } else if (change === "identity") {
+      view.rerender(form({ ...identity, principalId: txId }));
+    } else if (change === "unmount") {
+      view.unmount();
+    }
+    await act(async () =>
+      included.resolve({ status: "in_block", final, height: 7 })
+    );
+    expect(onSaved).toHaveBeenCalledTimes(notify ? 1 : 0);
+    if (notify) expect(onSaved).toHaveBeenCalledWith(final);
+    expect(onChanged).toHaveBeenCalledTimes(1);
+  }
+);
+
 const refused = (detail: string) =>
   new ChainGatewayError(422, "inadmissible", "0x0305 FEE_UNCOVERED" + detail);
 

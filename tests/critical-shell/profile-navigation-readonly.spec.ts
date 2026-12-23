@@ -167,6 +167,22 @@ test("keeps the profile shell and scroll while the last tab click wins", async (
     expect(await page.evaluate(() => globalThis.scrollY)).toBe(originalScroll);
     // A slow navigation reveals the placeholder while the response is held.
     await expect(contentLayers.last()).toHaveCSS("opacity", "1");
+    // Simulate leaving a short tab, such as Validators with no validators.
+    const skeletonFits = await content.evaluate((container) => {
+      const outgoing = container.firstElementChild as HTMLElement;
+      const skeleton = container.lastElementChild!;
+      const previous = outgoing.style.maxHeight;
+      try {
+        outgoing.style.maxHeight = "4rem";
+        return (
+          skeleton.getBoundingClientRect().bottom <=
+          container.getBoundingClientRect().bottom
+        );
+      } finally {
+        outgoing.style.maxHeight = previous;
+      }
+    });
+    expect(skeletonFits, "The skeleton stays above the footer").toBe(true);
 
     const history = navigation.getByRole("link", {
       name: "History",
