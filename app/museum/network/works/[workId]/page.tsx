@@ -158,7 +158,7 @@ function ArtistLine({
     <>
       {museumText("museum.catalogue.work.artistWithDates", {
         artist: name,
-        dates,
+        dates: <span lang="en-US">{dates}</span>,
       })}
     </>
   );

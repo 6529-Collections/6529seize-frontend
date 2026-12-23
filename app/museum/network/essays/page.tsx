@@ -49,7 +49,12 @@ function EssayItem({ entry }: Readonly<{ entry: EssayEntry }>) {
   return (
     <li className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-6">
       <h3 className="tw-m-0 tw-text-lg tw-font-semibold tw-leading-7 sm:tw-text-xl sm:tw-leading-8">
-        <Link href={entry.href} prefetch={false} className={LIST_LINK}>
+        <Link
+          href={entry.href}
+          prefetch={false}
+          lang={entry.study ? undefined : "en-US"}
+          className={LIST_LINK}
+        >
           {entry.study
             ? museumText("museum.catalogue.essays.studyTitle", {
                 institution: entry.title,

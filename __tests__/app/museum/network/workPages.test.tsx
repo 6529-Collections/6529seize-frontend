@@ -445,7 +445,9 @@ describe("Work page", () => {
       })
     );
     expect(html).toContain("CENTURY #31</h1>, 2021");
-    expect(html).toContain(">Casey Reas</a> (American, born 1972)");
+    expect(html).toContain(
+      '>Casey Reas</a> (<span lang="en-US">American, born 1972</span>)'
+    );
     expect(html).toContain("Edition of 1,000; this work is number 31");
     expect(html).toContain("Object number 6529NM.2026.001.01");
     expect(html).toContain("© Casey Reas");

@@ -2,6 +2,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import { saveLanguagePreference } from "@/i18n/languagePreference";
 import { loadLocaleMessages } from "@/i18n/messages";
 import EssaysPage from "@/app/museum/network/essays/page";
+import { MuseumLanguage } from "@/components/museum/catalogue/MuseumLanguage";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
 import type {
   Catalogue,
@@ -113,19 +114,22 @@ beforeEach(() => {
 describe("essays index", () => {
   it("translates the study prefix and preserves institution names and original titles", async () => {
     await loadLocaleMessages("de-DE");
-    render(await EssaysPage());
+    render(
+      <MuseumLanguage className="museum">{await EssaysPage()}</MuseumLanguage>
+    );
     const study = screen.getByRole("link", { name: "Study: ACMI" });
     try {
       act(() => saveLanguagePreference("de-DE"));
       expect(study).toHaveAccessibleName("Studie: ACMI");
+      expect(study.closest("[lang]")).toHaveAttribute("lang", "de-DE");
       expect(study).toHaveAttribute("href", "/museum/network/essays/acmi");
       expect(screen.getByText("The first sentence of ACMI.")).toHaveAttribute(
         "lang",
         "en-US"
       );
-      expect(
-        screen.getByRole("link", { name: "Adjacent practice" })
-      ).toBeVisible();
+      const essay = screen.getByRole("link", { name: "Adjacent practice" });
+      expect(essay).toBeVisible();
+      expect(essay).toHaveAttribute("lang", "en-US");
     } finally {
       act(() => saveLanguagePreference(null));
     }
