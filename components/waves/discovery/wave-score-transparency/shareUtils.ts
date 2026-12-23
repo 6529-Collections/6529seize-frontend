@@ -1,11 +1,15 @@
+import "@/i18n/namespaces/wave-discovery-score";
 import type { DisplayTimeZone } from "@/lib/display-time-zone/displayTimeZone";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ApiWaveScore } from "@/generated/models/ApiWaveScore";
 import type { ApiWaveScoreFormula } from "@/generated/models/ApiWaveScoreFormula";
 import type { ApiWaveScoreQualityGate } from "@/generated/models/ApiWaveScoreQualityGate";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 
 import {
   formatInteger,
+  formatPenalty,
   formatScore,
   formatTimestamp,
   formatWeight,
@@ -40,18 +44,21 @@ export const getClipboardNavigator = ():
   return globalThis.navigator as OptionalClipboardNavigator | undefined;
 };
 
-export function getShareStatusMessage(status: ShareStatus): string {
+export function getShareStatusMessage(
+  status: ShareStatus,
+  locale: SupportedLocale
+): string {
   switch (status) {
     case SHARE_STATUS.COPIED:
-      return "Markdown analysis copied.";
+      return t(locale, "waveDiscoveryScore.labels.copied");
     case SHARE_STATUS.COPY_ERROR:
-      return "Unable to copy the analysis.";
+      return t(locale, "waveDiscoveryScore.labels.copyError");
     case SHARE_STATUS.SCREENSHOT_LOADING:
-      return "Preparing screenshot.";
+      return t(locale, "waveDiscoveryScore.labels.preparing");
     case SHARE_STATUS.SCREENSHOT_READY:
-      return "Screenshot downloaded.";
+      return t(locale, "waveDiscoveryScore.labels.downloaded");
     case SHARE_STATUS.SCREENSHOT_ERROR:
-      return "Unable to create the screenshot.";
+      return t(locale, "waveDiscoveryScore.labels.screenshotError");
     case SHARE_STATUS.IDLE:
       return "";
   }
@@ -88,6 +95,7 @@ export function getWaveScoreScreenshotName(waveName: string): string {
 }
 
 export function buildWaveScoreMarkdown({
+  locale,
   wave,
   waveHref,
   score,
@@ -105,6 +113,7 @@ export function buildWaveScoreMarkdown({
   scoreMismatchDetail,
   zone,
 }: {
+  readonly locale: SupportedLocale;
   readonly wave: ApiWave;
   readonly waveHref: string;
   readonly score: ApiWaveScore;
@@ -122,74 +131,127 @@ export function buildWaveScoreMarkdown({
   readonly scoreMismatchDetail: string;
   readonly zone?: DisplayTimeZone | undefined;
 }): string {
+  const number = (value: number) => formatScore(value, locale);
+  const weight = (value: number) => formatWeight(value, locale);
+  const bullet = (label: string, value: string) => `- ${label}: ${value}`;
+  const withComputed = (reported: string, computed: number) =>
+    t(locale, "waveDiscoveryScore.labels.withComputed", {
+      reported,
+      computed: number(computed),
+    });
   const qualityLines = qualityRows.map((row) => {
     const contribution = row.score * row.weight;
-    return `- ${row.label}: ${formatScore(row.score)} x ${formatWeight(
-      row.weight
-    )} = ${formatScore(contribution)}`;
+    return bullet(
+      row.label,
+      `${number(row.score)} x ${weight(row.weight)} = ${number(contribution)}`
+    );
   });
   const mismatchLines = scoreMismatchDetail
-    ? ["", `Formula drift: ${scoreMismatchDetail}`]
+    ? [
+        "",
+        `${t(locale, "waveDiscoveryScore.labels.formulaDrift")}: ${scoreMismatchDetail}`,
+      ]
     : [];
+  const hotnessWeights = formula.hotness_component_weights;
+  const visibilityWeights = formula.visibility_component_weights;
+  const visibility = t(locale, "waves.discoveryScore.results.visibilityLabel");
+  const quality = t(locale, "waves.score.summary.quality");
+  const visibilityFormula =
+    `${t(locale, "waveDiscoveryScore.labels.qualityFactor")} x ${weight(visibilityWeights.quality_score)} + ` +
+    `${t(locale, "waveDiscoveryScore.labels.gatedFactor")} x ${weight(visibilityWeights.gated_hotness_score)} = ${number(score.visibility_score)}`;
 
   return [
-    `# Wave score analysis: ${wave.name}`,
+    `# ${t(locale, "waveDiscoveryScore.labels.analysisHeading", { waveName: wave.name })}`,
     "",
-    `Wave: ${getCurrentOrigin()}${waveHref}`,
-    `Creator: ${getWaveDisplayHandle(wave)}`,
-    `Calculated: ${formatTimestamp(score.calculated_at, zone)}`,
-    `Version: ${score.score_version}`,
-    `Formula source: ${formulaSource}`,
+    `${t(locale, "rep.categories.wave.table.wave")}: ${getCurrentOrigin()}${waveHref}`,
+    `${t(locale, "waveDiscoveryScore.labels.creator")}: ${getWaveDisplayHandle(wave)}`,
+    `${t(locale, "waveDiscoveryScore.labels.calculated")}: ${formatTimestamp(score.calculated_at, locale, zone)}`,
+    `${t(locale, "waveDiscoveryScore.labels.version")}: ${score.score_version}`,
+    `${t(locale, "waveDiscoveryScore.labels.formulaSource")}: ${formulaSource}`,
     "",
-    "## Scores",
-    `- Visibility: ${formatScore(score.visibility_score)} (${score.visibility_tier})`,
-    `- Quality: ${formatScore(score.quality_score)}`,
-    `- Hotness: ${formatScore(score.hotness_score)}`,
-    `- Wave REP: ${formatInteger(waveRepTotal)} raw -> ${formatScore(
-      score.components.wave_rep_component_score
-    )} component`,
+    `## ${t(locale, "waveDiscoveryScore.labels.scores")}`,
+    bullet(
+      visibility,
+      `${number(score.visibility_score)} (${score.visibility_tier})`
+    ),
+    bullet(quality, number(score.quality_score)),
+    bullet(
+      t(locale, "waves.score.summary.hotness"),
+      number(score.hotness_score)
+    ),
+    bullet(
+      t(locale, "rep.categories.wave.metrics.rep"),
+      t(locale, "waveDiscoveryScore.labels.repConversion", {
+        total: formatInteger(waveRepTotal, locale),
+        component: number(score.components.wave_rep_component_score),
+      })
+    ),
     ...mismatchLines,
     "",
-    "## Quality",
+    `## ${quality}`,
     ...qualityLines,
-    `- Base quality: ${formatScore(qualityBeforeSafety)}`,
-    `- Safety multiplier: ${formatScore(safetyMultiplier)}`,
-    `- Final quality: ${formatScore(score.quality_score)} (computed ${formatScore(
-      computedQuality
-    )})`,
+    bullet(
+      t(locale, "waves.discoveryScore.results.baseQualityLabel"),
+      number(qualityBeforeSafety)
+    ),
+    bullet(
+      t(locale, "waveDiscoveryScore.safetyMultiplier"),
+      number(safetyMultiplier)
+    ),
+    bullet(
+      t(locale, "waveDiscoveryScore.labels.finalQuality"),
+      withComputed(number(score.quality_score), computedQuality)
+    ),
     "",
-    "## Hotness and visibility",
-    `- Recent trusted activity: ${formatScore(
-      score.components.recent_trusted_activity_score
-    )} x ${formatWeight(
-      formula.hotness_component_weights.recent_trusted_activity_score
-    )}`,
-    `- Quality in hotness: ${formatScore(
-      score.quality_score
-    )} x ${formatWeight(formula.hotness_component_weights.quality_score)}`,
-    `- Base hotness: ${formatScore(hotnessBeforeSafety)}`,
-    `- Final hotness: ${formatScore(score.hotness_score)} (computed ${formatScore(
-      computedHotness
-    )})`,
-    `- Quality gate: clamp(${formatScore(score.quality_score)} / ${formatScore(
-      gate.threshold
-    )}, 0, 1) = ${formatScore(gate.multiplier)}`,
-    `- Gated hotness: ${formatScore(gate.gated_hotness_score)}`,
-    `- Visibility: quality x ${formatWeight(
-      formula.visibility_component_weights.quality_score
-    )} + gated hotness x ${formatWeight(
-      formula.visibility_component_weights.gated_hotness_score
-    )} = ${formatScore(score.visibility_score)} (computed ${formatScore(
-      computedVisibility
-    )})`,
+    `## ${t(locale, "waveDiscoveryScore.labels.hotnessAndVisibility")}`,
+    bullet(
+      t(locale, "waveDiscoveryScore.recentTrustedActivity"),
+      `${number(score.components.recent_trusted_activity_score)} x ${weight(hotnessWeights.recent_trusted_activity_score)}`
+    ),
+    bullet(
+      t(locale, "waveDiscoveryScore.labels.qualityInHotness"),
+      `${number(score.quality_score)} x ${weight(hotnessWeights.quality_score)}`
+    ),
+    bullet(
+      t(locale, "waveDiscoveryScore.labels.baseHotness"),
+      number(hotnessBeforeSafety)
+    ),
+    bullet(
+      t(locale, "waveDiscoveryScore.labels.finalHotness"),
+      withComputed(number(score.hotness_score), computedHotness)
+    ),
+    bullet(
+      t(locale, "waves.discoveryScore.results.qualityGateTitle"),
+      `clamp(${number(score.quality_score)} / ${number(gate.threshold)}, 0, 1) = ${number(gate.multiplier)}`
+    ),
+    bullet(
+      t(locale, "waveDiscoveryScore.gatedHotness"),
+      number(gate.gated_hotness_score)
+    ),
+    bullet(visibility, withComputed(visibilityFormula, computedVisibility)),
     "",
-    "## Penalties",
-    `- Single actor: ${formatScore(score.penalties.single_actor_penalty)}%`,
-    `- Low trust flood: ${formatScore(score.penalties.low_trust_flood_penalty)}%`,
-    `- Cross-post pressure: ${formatScore(score.penalties.cross_post_pressure)}%`,
-    `- Cross-post penalty: ${formatScore(score.penalties.cross_post_penalty)}%`,
-    `- Negative REP: ${formatScore(score.penalties.negative_rep_penalty)}%`,
+    `## ${t(locale, "waveDiscoveryScore.labels.penalties")}`,
+    bullet(
+      t(locale, "waves.discoveryScore.penalties.singleActorLabel"),
+      formatPenalty(score.penalties.single_actor_penalty, locale)
+    ),
+    bullet(
+      t(locale, "waves.discoveryScore.penalties.lowTrustFloodLabel"),
+      formatPenalty(score.penalties.low_trust_flood_penalty, locale)
+    ),
+    bullet(
+      t(locale, "waves.discoveryScore.penalties.crossPostPressureLabel"),
+      formatPenalty(score.penalties.cross_post_pressure, locale)
+    ),
+    bullet(
+      t(locale, "waves.discoveryScore.penalties.crossPostPenaltyLabel"),
+      formatPenalty(score.penalties.cross_post_penalty, locale)
+    ),
+    bullet(
+      t(locale, "waves.discoveryScore.penalties.negativeRepLabel"),
+      formatPenalty(score.penalties.negative_rep_penalty, locale)
+    ),
     "",
-    `Formula page: ${getCurrentOrigin()}/network/wave-score`,
+    `${t(locale, "waveDiscoveryScore.labels.formulaPage")}: ${getCurrentOrigin()}/network/wave-score`,
   ].join("\n");
 }

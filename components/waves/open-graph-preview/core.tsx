@@ -1,8 +1,9 @@
+import "@/i18n/namespaces/wave-link-previews";
 import { Fragment, type ReactElement, type ReactNode } from "react";
 
 import { formatDate } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import { t, type MessageKey } from "@/i18n/messages";
 
 import type {
   FirstPartyOpenGraphPreviewKind,
@@ -73,13 +74,13 @@ const MONTH_INDEX_BY_NAME: Readonly<Record<string, number>> = {
   december: 11,
 };
 
-export const FIRST_PARTY_OG_KIND_LABELS: Record<
+export const FIRST_PARTY_OG_KIND_KEYS: Record<
   FirstPartyOpenGraphPreviewKind,
-  string
+  MessageKey
 > = {
-  profile: "Profile",
-  drop: "Drop",
-  wave: "Wave",
+  profile: "waves.linkPreview.firstParty.profile",
+  drop: "waves.linkPreview.firstParty.drop",
+  wave: "waves.linkPreview.firstParty.wave",
 };
 
 function isFirstParty6529Hostname(hostname: string): boolean {

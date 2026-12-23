@@ -15,7 +15,6 @@ import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { commonApiPost } from "@/services/api/common-api";
 import { useMutation } from "@tanstack/react-query";
 import { useContext, useState } from "react";
-import { getUserProfileHeaderMessage } from "../../user-page-header.messages";
 export default function UserPageHeaderEditClassification({
   profile,
   embedded = false,
@@ -82,7 +81,7 @@ export default function UserPageHeaderEditClassification({
     const { success } = await requestAuth();
     if (!success) {
       setToast({
-        message: "Log in to save settings.",
+        message: t(locale, "profileDisplay.controls.logInToSaveSettings"),
         type: "error",
       });
       return;
@@ -152,9 +151,7 @@ export default function UserPageHeaderEditClassification({
 
   return (
     <MobileWrapperDialog
-      title={getUserProfileHeaderMessage(
-        "user.profileHeader.edit.classification"
-      )}
+      title={t(locale, "user.profileHeader.edit.classification")}
       isOpen={isOpen}
       onClose={onClose}
       onBack={onBack}

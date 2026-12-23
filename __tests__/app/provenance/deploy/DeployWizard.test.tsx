@@ -2,6 +2,11 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { keccak256, type Address, type Hex } from "viem";
 import DeployWizard from "@/app/provenance/deploy/wizard/_components/DeployWizard";
+import {
+  ownerInputError,
+  settle,
+} from "@/app/provenance/deploy/wizard/_components/flow";
+import { loadLocaleMessages, t } from "@/i18n/messages";
 import { CREATE2_DEPLOYER } from "@/lib/provenance-deploy/create2";
 
 // "0x6001" stands for the release's runtime code, whose hash test bytes cannot reproduce.
@@ -115,9 +120,7 @@ it("walks a practice deployment on Sepolia from network to checked registry", as
   ).toBeInTheDocument();
 
   await user.type(screen.getByLabelText("Registry name"), "Test Archive");
-  expect(
-    screen.getByText("test-archive.sepolia.v1.0.0")
-  ).toBeInTheDocument();
+  expect(screen.getByText("test-archive.sepolia.v1.0.0")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Check the address" }));
   expect(
     await screen.findByText("No contract is at this address yet.")
@@ -195,4 +198,22 @@ it("hashes the real creation code to the release's hash", () => {
   expect(keccak256(creation.creationCode)).toBe(
     "0x8122d59ae0291703e9dedcd72b949a77145bc68e56cad8e16f5f69a8344441ed"
   );
+});
+
+it("uses the selected language for owner validation and failed reads", async () => {
+  const locale = "fr-FR";
+  await loadLocaleMessages(locale);
+  const invalid = t(locale, "provenance.wizard.owner.invalid");
+  expect(invalid).not.toBe(t("en-US", "provenance.wizard.owner.invalid"));
+  expect(ownerInputError("invalid", locale)).toBe(invalid);
+  const key = "provenance.wizard.owner.error";
+  const result = await settle(
+    () => Promise.reject(new Error("RPC.")),
+    key,
+    () => locale
+  );
+  expect(result).toEqual({
+    status: "error",
+    message: t(locale, key, { reason: "RPC" }),
+  });
 });

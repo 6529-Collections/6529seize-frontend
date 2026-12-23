@@ -2063,7 +2063,8 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     const profileFeed = getProfileFeed(page);
     const feedPostButtons = profileFeed
       .getByRole("article")
-      .locator('[role="button"][tabindex="0"]');
+      .locator('[data-horizontal-swipe-content="true"] > button')
+      .and(page.getByRole("button", { name: /^Open Drop #\d/ }));
     await expect(feedPostButtons.first()).toBeVisible({ timeout: 15000 });
     const feedScrollOffset = await profileFeed.evaluate((element) => {
       const maxScrollOffset = element.scrollHeight - element.clientHeight;
@@ -2107,7 +2108,14 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       })
       .toBeGreaterThanOrEqual(0);
     const visibleFeedPost = feedPostButtons.nth(visibleFeedPostIndex);
+    await expect(
+      profileFeed
+        .getByRole("article")
+        .getByRole("button", { name: /^Open Drop #\d/ })
+        .locator("button, a, [tabindex]")
+    ).toHaveCount(0);
     await visibleFeedPost.focus();
+    await expect(visibleFeedPost).toBeFocused();
     // Chat treats serialNo as a one-time jump target and removes it from the
     // URL once mounted, sometimes within 100 ms of the navigation. Sampling
     // the address bar can miss that, so observe the committed navigation,

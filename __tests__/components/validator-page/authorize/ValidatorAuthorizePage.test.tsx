@@ -1,6 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import ValidatorAuthorizePage from "@/components/validator-page/authorize/ValidatorAuthorizePage";
+import { useSetTitle } from "@/contexts/TitleContext";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { groupedPublicKey } from "@/lib/validator-page/authorize/display";
 import { MAINNET_SALT } from "@/lib/validator-page/authorize/typedData";
 
@@ -17,6 +20,8 @@ type Wallet = {
 
 let wallet: Wallet;
 const signTypedDataAsync = jest.fn();
+
+jest.mock("@/contexts/TitleContext", () => ({ useSetTitle: jest.fn() }));
 
 jest.mock("@/components/auth/SeizeConnectContext", () => ({
   useSeizeConnectContext: () => wallet,
@@ -124,6 +129,27 @@ afterEach(() => {
 });
 
 describe("the authorize page", () => {
+  it("keeps the tab title in the same language as the heading", async () => {
+    await loadLocaleMessages("ja-JP");
+    open(null);
+    expect(useSetTitle).toHaveBeenLastCalledWith(
+      "Authorize your validator | 6529 Validator"
+    );
+    try {
+      act(() => saveLanguagePreference("ja-JP"));
+      expect(
+        screen.getByRole("heading", { name: "バリデータを承認" })
+      ).toBeInTheDocument();
+      expect(useSetTitle).toHaveBeenLastCalledWith(
+        "バリデータを承認 | 6529 Validator"
+      );
+      expect(wallet.seizeConnect).not.toHaveBeenCalled();
+      expect(signTypedDataAsync).not.toHaveBeenCalled();
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
+  });
+
   it("says what it is and how to get here when there is no link", async () => {
     open(null);
     expect(

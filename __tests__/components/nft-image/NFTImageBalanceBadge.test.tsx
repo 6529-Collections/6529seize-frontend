@@ -1,5 +1,7 @@
 import NFTImageBalanceBadge from "@/components/nft-image/NFTImageBalanceBadge";
-import { render, screen } from "@testing-library/react";
+import { saveLanguagePreference } from "@/i18n/languagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
+import { act, render, screen } from "@testing-library/react";
 
 jest.mock("@/components/nft-image/NFTImage.module.css", () => ({
   balance: "balance",
@@ -8,6 +10,33 @@ jest.mock("@/components/nft-image/NFTImage.module.css", () => ({
 }));
 
 describe("NFTImageBalanceBadge", () => {
+  it("keeps compact ownership, count and fallback in the selected language", async () => {
+    await loadLocaleMessages("fr-FR");
+    const { rerender } = render(
+      <NFTImageBalanceBadge
+        state="seized"
+        balance={3}
+        height={300}
+        variant="compact"
+      />
+    );
+    try {
+      act(() => saveLanguagePreference("fr-FR"));
+      const badge = screen.getByRole("group", {
+        name: "Dans la collection ×3",
+      });
+      expect(badge).toHaveTextContent("Dans la collection ×3");
+      expect(screen.getByText("×3")).toHaveClass("tw-text-primary-300/90");
+
+      rerender(<NFTImageBalanceBadge state="unseized" height={300} />);
+      expect(screen.getByText("Manquants")).toBeInTheDocument();
+      rerender(<NFTImageBalanceBadge state="error" height={300} inline />);
+      expect(screen.getByText("indisponible")).toBeInTheDocument();
+    } finally {
+      act(() => saveLanguagePreference(null));
+    }
+  });
+
   it("uses consistent labels for ownership states", () => {
     const { rerender } = render(
       <NFTImageBalanceBadge state="seized" balance={3} height={300} />
@@ -39,10 +68,11 @@ describe("NFTImageBalanceBadge", () => {
       "tw-border-primary-400/25",
       "tw-bg-primary-400/[0.035]",
       "tw-text-primary-300/90",
-      "tw-h-7",
+      "tw-min-h-7",
       "tw-tracking-[0.08em]",
       "tw-uppercase"
     );
+    expect(badge).not.toHaveClass("tw-h-7");
     expect(screen.getByText("x3")).toHaveClass("tw-text-primary-300/90");
   });
 
@@ -56,8 +86,10 @@ describe("NFTImageBalanceBadge", () => {
       />
     );
 
-    expect(screen.getByText("UNSEIZED")).toHaveClass(
-      "tw-h-6",
+    const badge = screen.getByText("UNSEIZED");
+    expect(badge).not.toHaveClass("tw-h-6");
+    expect(badge).toHaveClass(
+      "tw-min-h-6",
       "tw-px-2",
       "tw-text-[0.625rem]",
       "tw-tracking-[0.06em]",

@@ -190,7 +190,8 @@ export default function NextGenTokenOnChain(props: Readonly<Props>) {
               t(locale, "nextgenGallery.tokenNotFoundMessage")
             ) : (
               <>
-                Fetching token <DotLoader />
+                {t(locale, "nextgenGallery.collection.fetchingToken")}{" "}
+                <DotLoader />
               </>
             )}
           </div>
@@ -328,7 +329,11 @@ export default function NextGenTokenOnChain(props: Readonly<Props>) {
                     href={getOpenseaLink(NEXTGEN_CHAIN_ID, props.token_id)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`View ${tokenName} on OpenSea`}
+                    aria-label={t(
+                      locale,
+                      "nextgenGallery.collection.viewOpenSea",
+                      { token: tokenName }
+                    )}
                     data-tooltip-id={`opensea-${props.token_id}`}
                     className="tw-inline-flex tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-p-1.5 tw-transition hover:tw-bg-iron-800 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
                   >

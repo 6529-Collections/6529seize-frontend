@@ -130,6 +130,48 @@ const LOCALE_DICTIONARY_LOADERS: Record<
     import("@/i18n/messages/uk-UA").then((module) => module.UK_UA_MESSAGES),
   "vi-VN": () =>
     import("@/i18n/messages/vi-VN").then((module) => module.VI_VN_MESSAGES),
+  "as-IN": () =>
+    import("@/i18n/messages/as-IN").then((module) => module.AS_IN_MESSAGES),
+  "cy-GB": () =>
+    import("@/i18n/messages/cy-GB").then((module) => module.CY_GB_MESSAGES),
+  "et-EE": () =>
+    import("@/i18n/messages/et-EE").then((module) => module.ET_EE_MESSAGES),
+  "fil-PH": () =>
+    import("@/i18n/messages/fil-PH").then((module) => module.FIL_PH_MESSAGES),
+  "gu-IN": () =>
+    import("@/i18n/messages/gu-IN").then((module) => module.GU_IN_MESSAGES),
+  "hr-HR": () =>
+    import("@/i18n/messages/hr-HR").then((module) => module.HR_HR_MESSAGES),
+  "is-IS": () =>
+    import("@/i18n/messages/is-IS").then((module) => module.IS_IS_MESSAGES),
+  "jv-ID": () =>
+    import("@/i18n/messages/jv-ID").then((module) => module.JV_ID_MESSAGES),
+  "kn-IN": () =>
+    import("@/i18n/messages/kn-IN").then((module) => module.KN_IN_MESSAGES),
+  "ky-KG": () =>
+    import("@/i18n/messages/ky-KG").then((module) => module.KY_KG_MESSAGES),
+  "lo-LA": () =>
+    import("@/i18n/messages/lo-LA").then((module) => module.LO_LA_MESSAGES),
+  "mn-Cyrl-MN": () =>
+    import("@/i18n/messages/mn-Cyrl-MN").then(
+      (module) => module.MN_CYRL_MN_MESSAGES
+    ),
+  "mt-MT": () =>
+    import("@/i18n/messages/mt-MT").then((module) => module.MT_MT_MESSAGES),
+  "my-MM": () =>
+    import("@/i18n/messages/my-MM").then((module) => module.MY_MM_MESSAGES),
+  "nb-NO": () =>
+    import("@/i18n/messages/nb-NO").then((module) => module.NB_NO_MESSAGES),
+  "ne-NP": () =>
+    import("@/i18n/messages/ne-NP").then((module) => module.NE_NP_MESSAGES),
+  "sl-SI": () =>
+    import("@/i18n/messages/sl-SI").then((module) => module.SL_SI_MESSAGES),
+  "sq-AL": () =>
+    import("@/i18n/messages/sq-AL").then((module) => module.SQ_AL_MESSAGES),
+  "ta-IN": () =>
+    import("@/i18n/messages/ta-IN").then((module) => module.TA_IN_MESSAGES),
+  "zu-ZA": () =>
+    import("@/i18n/messages/zu-ZA").then((module) => module.ZU_ZA_MESSAGES),
 };
 
 const loadedDictionaries = new Map<NonDefaultLocale, LocaleDictionary>();

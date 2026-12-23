@@ -1,3 +1,7 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/wave-stream-controls";
 import type { MetadataValueLengthStatus } from "../utils/submissionMetadata";
 
 interface MetadataLengthHintProps {
@@ -9,10 +13,15 @@ export default function MetadataLengthHint({
   status,
   className,
 }: MetadataLengthHintProps) {
+  const locale = useBrowserLocale();
   if (!status || (!status.isWarning && !status.isError)) {
     return null;
   }
 
+  const counts = {
+    length: formatInteger(locale, status.length),
+    limit: formatInteger(locale, status.maxLength),
+  };
   const baseClassName = `tw-text-xs ${className ?? ""}`;
 
   if (status.isError) {
@@ -22,15 +31,17 @@ export default function MetadataLengthHint({
         aria-live="polite"
         className={`tw-text-red ${baseClassName}`}
       >
-        {status.length}/{status.maxLength} characters.{" "}
-        {Math.abs(status.remaining)} over limit.
+        {t(locale, "waveStreamControls.remaining.metadataOverLimit", {
+          ...counts,
+          excess: formatInteger(locale, Math.abs(status.remaining)),
+        })}
       </p>
     );
   }
 
   return (
     <p className={`tw-text-amber-400 ${baseClassName}`}>
-      {status.length}/{status.maxLength} characters.
+      {t(locale, "waveStreamControls.remaining.metadataCharacters", counts)}
     </p>
   );
 }

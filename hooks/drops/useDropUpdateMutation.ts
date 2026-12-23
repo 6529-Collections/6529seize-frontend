@@ -74,13 +74,12 @@ export const useDropUpdateMutation = () => {
         error instanceof Error ? error.message : String(error);
       if (errorMessage.includes("can't be edited after")) {
         setToast({
-          message:
-            "This drop can no longer be edited. Drops can only be edited within 5 minutes of creation.",
+          message: t(locale, "waveDropControls.update.expired"),
           type: "error",
         });
       } else {
         setToast({
-          message: "Couldn't update this drop. Please try again.",
+          message: t(locale, "waveDropControls.update.failed"),
           type: "error",
         });
       }

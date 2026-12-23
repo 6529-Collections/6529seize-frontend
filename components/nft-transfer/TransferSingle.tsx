@@ -1,4 +1,5 @@
 "use client";
+import { formatInteger, selectPluralCategory } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/art-browse";
@@ -143,13 +144,18 @@ function TransferSingleActionsImpl(
 
   const transferButtonText = useMemo(() => {
     if (contractType === ContractType.ERC721) {
-      return "Transfer";
+      return t(locale, "artBrowse.transfer");
     }
-    if (selectedQty > 1) {
-      return `Transfer ${selectedQty} copies`;
-    }
-    return "Transfer 1 copy";
-  }, [selectedQty, contractType]);
+    const count = Math.max(1, selectedQty || 1);
+    const category = selectPluralCategory(locale, count);
+    const form =
+      category === "one" || category === "few" || category === "many"
+        ? category
+        : "other";
+    return t(locale, `artBrowse.transferCopies.${form}`, {
+      count: formatInteger(locale, count),
+    });
+  }, [locale, selectedQty, contractType]);
 
   const transferTitle = (
     <div className="tw-flex tw-items-center tw-gap-2 tw-text-iron-400">
@@ -177,7 +183,7 @@ function TransferSingleActionsImpl(
         <FontAwesomeIcon icon={faMinus} className="tw-size-3" />
       </button>
       <div className="tw-min-w-10 tw-select-none tw-text-center tw-text-xs tw-font-bold tw-tabular-nums tw-leading-none tw-text-iron-300">
-        {selectedQty}/{max}
+        {formatInteger(locale, selectedQty)}/{formatInteger(locale, max)}
       </div>
       <button
         type="button"

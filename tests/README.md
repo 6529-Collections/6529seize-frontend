@@ -133,9 +133,10 @@ replace the old anonymous action-navigation assumptions in the public read-only
 profile and native-shell packs.
 
 The same profile pack includes the Proxy list's mocked relationship groups,
-individual action blocks, statuses, compact filters and responsive credit and
-end-time editors. It checks responsive widths on desktop, mobile web and native browser
-simulations. The Assign Proxy flow uses a clock before the identity freeze and a
+action rows grouped by pair, statuses, compact filters and responsive credit
+and end-time editors. It checks focus inside the acceptance dialog and after
+dismissal on desktop, mobile web and native browser simulations.
+The Assign Proxy flow uses a clock before the identity freeze and a
 mock save response to check the desktop form, mobile sheet and dismissal gestures
 without creating or changing real proxies. Proxy component changes
 select this pack through the effective PR CI planner.
@@ -529,6 +530,10 @@ App PR CI:
   Playwright packs. A separate Museum lane joins the matrix when a change can
   affect a Museum page or the Museum lane itself; Museum unit tests and
   workflows without Museum lanes do not start it.
+- The smoke job runs `test:e2e:smoke` in four sequential shards
+  (`--shard=N/4`). Each shard starts a fresh dev server and writes its results
+  to `test-results/playwright/smoke-N` and `playwright-report/smoke-N`.
+  The step runs all four shards and fails if any shard fails.
 - The PR critical-shell lane runs `test:e2e:critical-shell` twice with
   complementary `--grep` / `--grep-invert` title filters, so each half gets a
   fresh `next dev` server and every test still runs once. One Turbopack dev
@@ -536,25 +541,28 @@ App PR CI:
   memory. Those steps also set `NEXT_DEV_TURBOPACK_FS_CACHE=0`, which
   `next.config.ts` maps to `experimental.turbopackFileSystemCacheForDev:
 false` because CI dev servers always start cold.
-- When the critical-shell check is selected, it runs as three parallel jobs.
+- When the critical-shell check is selected, it runs as five parallel jobs.
   One job runs both route-shell halves and `test:e2e:session-recovery-sandbox`.
-  The other two run `test:e2e:profile-following-sandbox` with Playwright
-  `--shard=1/2` and `--shard=2/2`. Playwright splits the ordered test list by
-  count, not by project. Today each of the four projects has the same number
-  of tests, so shard 1 runs desktop and mobile web, and shard 2 runs the
-  Capacitor iOS and Android simulators. If project counts diverge, a shard can
-  straddle projects, but every test still runs exactly once. As one serial job
-  the pack reached the 30-minute limit, and a single retry could cancel it.
-- `test:e2e:native-competition-sandbox` runs as four Playwright shards
-  (`--shard=N/4`) in parallel jobs. With two shards, each job took 24–28
-  minutes against its 30-minute limit. The pack's desktop and mobile halves
-  are each dominated by `native-competition-sandbox.spec.ts`, so four
-  count-based shards come out within a few minutes of each other. A test that
-  fails and is retried keeps the trace of its first retry, under
-  `test-results/playwright/native-competition` and
-  `playwright-report/native-competition` in the shard's artifact. Shard 4's
-  shared-post case writes to `test-results/playwright/native-shared-post` and
-  `playwright-report/native-shared-post`.
+  The other four each run three consecutive shards of
+  `test:e2e:profile-following-sandbox` (`--shard=N/12`) on fresh servers.
+  Jobs run shards 1–3, 4–6, 7–9 and 10–12 respectively. Each job runs all
+  three shards and returns the first failure. Results and HTML reports go to
+  `test-results/playwright/profile-following/N` and
+  `playwright-report/profile-following/N`. Playwright divides tests by count.
+  The jobs currently cover desktop web, mobile web, simulated iOS and simulated
+  Android in that order. A job can span projects if the counts change.
+- Four parallel jobs run `test:e2e:native-competition-sandbox`. Each runs two
+  consecutive shards of the main group (`--shard=N/8`) on separate fixture
+  servers. The pairs are 1–2, 3–4, 5–6 and 7–8. Each job runs both shards
+  and returns the first failure. Two sets of cases run separately from the main
+  group on fresh servers, even if a main shard fails.
+  - Jobs 1 and 2 split Android Back, chat render budget and mobile gestures
+    into two shards (`--shard=N/2`).
+  - Job 4 runs the shared-post history case on desktop and mobile.
+- Each native competition job's artifact keeps results and first-retry traces
+  under `test-results/playwright/` and HTML reports under `playwright-report/`.
+  Look in `native-competition/N` for each main shard, `native-interactions`
+  for the interaction specs and `native-shared-post` for shared-post history.
 - Browser matrix jobs do not cancel their siblings on failure, preserving each
   job's results. All selected jobs must still pass `Installed app checks`.
 - Museum selection: `scripts/museum-release-selection.cjs` maps each changed

@@ -1,3 +1,6 @@
+import { compareLocalized } from "@/i18n/format";
+import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+
 type SortableSubwaveActivity = {
   readonly id: string;
   readonly name: string;
@@ -26,7 +29,8 @@ const isSubwaveMuted = (wave: SortableSubwaveActivity) =>
 
 const compareSubwavesByLatestActivity = (
   a: SortableSubwaveActivity,
-  b: SortableSubwaveActivity
+  b: SortableSubwaveActivity,
+  locale: SupportedLocale
 ) => {
   const activityDelta =
     getSubwaveActivityTimestamp(b) - getSubwaveActivityTimestamp(a);
@@ -40,7 +44,7 @@ const compareSubwavesByLatestActivity = (
     return createdAtDelta;
   }
 
-  const nameDelta = a.name.localeCompare(b.name);
+  const nameDelta = compareLocalized(locale, a.name, b.name, {});
   if (nameDelta !== 0) {
     return nameDelta;
   }
@@ -55,7 +59,8 @@ const compareSubwavesByLatestActivity = (
  */
 export const compareSubwavesForDisplay = <T extends SortableSubwaveActivity>(
   a: T,
-  b: T
+  b: T,
+  locale: SupportedLocale = DEFAULT_LOCALE
 ) => {
   const mutedDelta = Number(isSubwaveMuted(a)) - Number(isSubwaveMuted(b));
 
@@ -63,5 +68,5 @@ export const compareSubwavesForDisplay = <T extends SortableSubwaveActivity>(
     return mutedDelta;
   }
 
-  return compareSubwavesByLatestActivity(a, b);
+  return compareSubwavesByLatestActivity(a, b, locale);
 };

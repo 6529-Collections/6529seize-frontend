@@ -1,4 +1,7 @@
+import { selectPluralCategory } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
+import { getMessageLocale, t } from "@/i18n/messages";
+import "@/i18n/namespaces/chain-identity";
 
 /**
  * The words of an entry's edit on the 6529 Network, for the author and for
@@ -7,19 +10,42 @@ import type { SupportedLocale } from "@/i18n/locales";
  * vote on the entry, and the voters can use that credit again at once.
  */
 
-const count = (locale: SupportedLocale, value: number | bigint): string =>
-  new Intl.NumberFormat(locale).format(value);
+// Intl.PluralRules takes a number. For large whole counts, our locales use
+// the last digits (Russian) or multiples of one million (French, Spanish,
+// Portuguese). Keep those digits and distinguish large counts from 0 and 1.
+// Only the plural category uses this sample. Display the original bigint.
+function pluralSample(value: number | bigint): number {
+  if (typeof value === "number") return value;
+  return Number(value < 1_000_000n ? value : 1_000_000n + (value % 1_000_000n));
+}
 
-/** "9 minutes left", "1 minute left". */
-function editTimeLeft(locale: SupportedLocale, minutes: number): string {
-  return minutes === 1
-    ? "1 minute left"
-    : `${count(locale, minutes)} minutes left`;
+function editCount(
+  locale: SupportedLocale,
+  family: "prompt" | "votesReset" | "filesKept",
+  value: number | bigint
+): string {
+  const category = selectPluralCategory(locale, pluralSample(value));
+  const form =
+    category === "one" || category === "few" || category === "many"
+      ? category
+      : "other";
+  const key = `chainIdentity.waves.entryEdit.${family}.${form}` as const;
+  // When a dictionary is still loading, English uses singular only for 1.
+  const fallback = value === 1 || value === 1n ? "one" : "other";
+  const count = new Intl.NumberFormat(
+    locale,
+    family === "filesKept" ? { useGrouping: false } : {}
+  ).format(value);
+  return getMessageLocale(locale, key) === "en-US"
+    ? t("en-US", `chainIdentity.waves.entryEdit.${family}.${fallback}`, {
+        count,
+      })
+    : t(locale, key, { count });
 }
 
 /** What the author reads before editing, with the minutes the window has left. */
 export function editPrompt(locale: SupportedLocale, minutes: number): string {
-  return `Edit your entry? ${editTimeLeft(locale, minutes)}. Editing resets every vote on it, and the voters get their votes back.`;
+  return editCount(locale, "prompt", minutes);
 }
 
 /**
@@ -35,49 +61,42 @@ export function editedVoterNote(
   if (votes <= 0n) {
     return null;
   }
-  return votes === 1n
-    ? "This entry was edited, so your 1 vote on it was reset. You can use it again."
-    : `This entry was edited, so your ${count(locale, votes)} votes on it were reset. You can use them again.`;
+  return editCount(locale, "votesReset", votes);
 }
 
 /** A media file's kind in plain words, from its type. */
-const mediaKind = (mimeType: string): string => {
+const mediaKind = (mimeType: string): "image" | "video" | "audio" | "file" => {
   if (mimeType.startsWith("image/")) return "image";
   if (mimeType.startsWith("video/")) return "video";
   if (mimeType.startsWith("audio/")) return "audio";
   return "file";
 };
 
-export const EDIT_WORDS = {
-  action: "Edit",
-  title: "Edit your entry",
-  textField: "Text",
-  save: "Save edit",
-  closed:
-    "The 15 minutes to edit this entry are over, so it can't be edited any more.",
-  mediaKept:
-    "Your entry keeps its current media unless you replace it or add a new file below.",
-  mediaReplacing:
-    "Your current media will be removed. Add the new file below, or keep the current media.",
-  mediaLink: (mimeType: string) => `Current ${mediaKind(mimeType)}`,
-  filesKept: (files: number) =>
-    files === 1 ? "1 attached file stays" : `${files} attached files stay`,
-  replaceMedia: "Replace",
-  keepMedia: "Keep current media",
-  unavailable:
-    "Editing entries isn't available right now. Nothing was signed. Try again later.",
-  behind:
-    "Your last edit isn't on this page yet, so you can't edit again until it shows here. Reload the page to check.",
-  unread:
-    "Your entry's latest version couldn't be read from the 6529 Network, so it can't be edited right now. Reload the page to try again.",
-  networkUnread:
-    "The 6529 Network couldn't be read just now. Nothing was signed. Try again.",
-  tooLong:
-    "Your entry's text is too long. Shorten it and save again. Nothing was signed.",
-  notInGroup:
-    "You aren't in the group that can enter this decision, so you can't edit this entry.",
-  fromEntry:
-    "To edit this entry, open it and use its Edit button. Nothing was uploaded or signed.",
-  edited: "Edited",
-  editedNote: "Its author changed it in the 15 minutes after entering it.",
-} as const;
+export function entryEditWords(locale: SupportedLocale) {
+  return {
+    action: t(locale, "common.edit"),
+    title: t(locale, "chainIdentity.waves.entryEdit.title"),
+    textField: t(locale, "competitions.metadata.STRING"),
+    save: t(locale, "chainIdentity.waves.entryEdit.save"),
+    closed: t(locale, "chainIdentity.waves.entryEdit.closed"),
+    mediaKept: t(locale, "chainIdentity.waves.entryEdit.mediaKept"),
+    mediaReplacing: t(locale, "chainIdentity.waves.entryEdit.mediaReplacing"),
+    mediaLink: (mimeType: string) =>
+      t(
+        locale,
+        `chainIdentity.waves.entryEdit.mediaLink.${mediaKind(mimeType)}`
+      ),
+    filesKept: (files: number) => editCount(locale, "filesKept", files),
+    replaceMedia: t(locale, "chainIdentity.waves.entryEdit.replaceMedia"),
+    keepMedia: t(locale, "chainIdentity.waves.entryEdit.keepMedia"),
+    unavailable: t(locale, "chainIdentity.waves.entryEdit.unavailable"),
+    behind: t(locale, "chainIdentity.waves.entryEdit.behind"),
+    unread: t(locale, "chainIdentity.waves.entryEdit.unread"),
+    networkUnread: t(locale, "chainIdentity.waves.entryEdit.networkUnread"),
+    tooLong: t(locale, "chainIdentity.waves.entryEdit.tooLong"),
+    notInGroup: t(locale, "chainIdentity.waves.entryEdit.notInGroup"),
+    fromEntry: t(locale, "chainIdentity.waves.entryEdit.fromEntry"),
+    edited: t(locale, "chainIdentity.waves.entryEdit.edited"),
+    editedNote: t(locale, "chainIdentity.waves.entryEdit.editedNote"),
+  } as const;
+}

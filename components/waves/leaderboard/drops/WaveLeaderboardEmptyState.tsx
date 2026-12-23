@@ -31,6 +31,7 @@ export const WaveLeaderboardEmptyState: React.FC<
   const isLoggedIn = Boolean(connectedProfile?.handle);
   const { canCreateDrop, restrictionMessage, restrictionLink } =
     getWaveDropEligibility({
+      locale,
       isLoggedIn,
       isProxy: Boolean(activeProfileProxy),
       isCurationWave,

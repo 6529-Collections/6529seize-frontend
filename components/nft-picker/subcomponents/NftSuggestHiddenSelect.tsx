@@ -62,7 +62,9 @@ export function NftSuggestHiddenSelect({
         onChange={handleNativeSelectChange}
       >
         <option value={ACCESSIBLE_SELECT_PLACEHOLDER_VALUE} disabled>
-          {hasSuggestions ? "Select a suggestion" : "No suggestions available"}
+          {hasSuggestions
+            ? t(locale, "tokenPicker.suggestions.select")
+            : t(locale, "tokenPicker.suggestions.empty")}
         </option>
         {items.map((suggestion) => (
           <option
@@ -70,7 +72,7 @@ export function NftSuggestHiddenSelect({
             value={suggestion.address}
             disabled={suggestion.tokenType !== "ERC721"}
           >
-            {getSuggestionOptionLabel(suggestion)}
+            {getSuggestionOptionLabel(suggestion, locale)}
           </option>
         ))}
       </select>

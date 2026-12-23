@@ -34,18 +34,29 @@ switch to US English. Press Escape to close it without changing languages.
 Choose `Automatic (browser language)` to follow your browser preferences.
 The site uses the first supported match, or US English if none match.
 
-You can choose US or UK English, Spanish, German, French, Brazilian
-Portuguese, Japanese, Korean, Simplified or Traditional Chinese, Russian
-or Turkish.
+The picker offers 70 choices. Find your language by its native name.
+For example, look for Cymraeg for Welsh or Norsk bokmål for Norwegian Bokmål.
 
-The list also includes Afrikaans, Azerbaijani, Bengali, Bosnian,
-Catalan, Czech, Danish, Galician, Georgian, Greek, Hindi, Kazakh,
-Latvian, Macedonian, Malay, Malayalam, Marathi, Odia, Punjabi, Romanian,
-Sinhala, Slovak, Telugu and Uzbek.
+The choices below are grouped by their English names.
 
-Other choices are Armenian, Bulgarian, Dutch, Finnish, Hungarian, Indonesian,
-Italian, Polish, Serbian (Cyrillic), Swahili, Swedish, Thai, Ukrainian and
-Vietnamese.
+- **A–D**. Afrikaans, Albanian, Armenian, Assamese, Azerbaijani, Bengali,
+  Bosnian, Bulgarian, Burmese, Catalan, Chinese (Simplified), Chinese
+  (Traditional), Croatian, Czech, Danish and Dutch.
+- **E–K**. English (UK), English (US), Estonian, Filipino, Finnish, French,
+  Galician, Georgian, German, Greek, Gujarati, Hindi, Hungarian, Icelandic,
+  Indonesian, Italian, Japanese, Javanese, Kannada, Kazakh, Korean and Kyrgyz.
+- **L–R**. Lao, Latvian, Macedonian, Malay, Malayalam, Maltese, Marathi,
+  Mongolian (Cyrillic), Nepali, Norwegian Bokmål, Odia, Polish, Portuguese
+  (Brazil), Punjabi, Romanian and Russian.
+- **S–Z**. Serbian (Cyrillic), Sinhala, Slovak, Slovenian, Spanish, Swahili,
+  Swedish, Tamil, Telugu, Thai, Turkish, Ukrainian, Uzbek, Vietnamese, Welsh
+  and Zulu.
+
+On the Terms of Service, privacy, cookie, copyright, license and dispute
+resolution pages, the original text opens in English. If you use another
+language and a translation is available, choose `Read translation` below
+the heading. Choose `View English original` to switch back. This changes
+only the document you are reading. It leaves your site language in place.
 
 On pages that support a language choice in the URL, `locale` accepts
 `en-US`, `en-GB`, `fr-FR`, `es-ES` and `de-DE`. These values take priority

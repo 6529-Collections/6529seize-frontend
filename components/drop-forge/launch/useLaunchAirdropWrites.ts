@@ -1,4 +1,8 @@
 import { useCallback } from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
+import { getLaunchActionLabel } from "./launch-action-label";
 import type { LaunchClaimState } from "./useLaunchClaimState";
 import type { UseLaunchClaimWritesParams } from "./useLaunchClaimWrites";
 import { getDropForgeManualAction } from "@/services/api/drop-forge-api";
@@ -40,6 +44,7 @@ export function useLaunchAirdropWrites({
   runConnectedAction,
   researchAirdropCount,
 }: Readonly<Params>) {
+  const locale = useBrowserLocale();
   const runAirdropWrite = useCallback(
     ({
       entries,
@@ -59,7 +64,7 @@ export function useLaunchAirdropWrites({
     }) => {
       if (!isInitialized) {
         setToast({
-          message: "Initialize this claim before airdropping.",
+          message: t(locale, "dropForge.feedback.initializeFirst"),
           type: "error",
         });
         return;
@@ -67,7 +72,9 @@ export function useLaunchAirdropWrites({
 
       if (!entries || entries.length === 0) {
         setToast({
-          message: `${actionLabel} has no recipients`,
+          message: t(locale, "dropForge.feedback.noRecipients", {
+            action: getLaunchActionLabel(locale, actionLabel),
+          }),
           type: "error",
         });
         return;
@@ -77,7 +84,9 @@ export function useLaunchAirdropWrites({
         const payload = getAirdropWritePayload(entries);
         if (!payload) {
           setToast({
-            message: `${actionLabel} has no valid recipients/amounts`,
+            message: t(locale, "dropForge.feedback.invalidRecipients", {
+              action: getLaunchActionLabel(locale, actionLabel),
+            }),
             type: "error",
           });
           return;
@@ -121,7 +130,10 @@ export function useLaunchAirdropWrites({
           } catch (error) {
             setClaimTxModal({
               status: "error",
-              message: getErrorMessage(error, "Failed to submit transaction"),
+              message: getErrorMessage(
+                error,
+                t(locale, "dropForge.feedback.submissionFailed")
+              ),
               actionLabel,
               airdrop,
             });
@@ -131,6 +143,7 @@ export function useLaunchAirdropWrites({
       });
     },
     [
+      locale,
       isInitialized,
       setToast,
       claimWrite,
@@ -147,14 +160,14 @@ export function useLaunchAirdropWrites({
     (mintingClaimAction: string | null) => {
       if (!isInitialized) {
         setToast({
-          message: "Initialize this claim before airdropping.",
+          message: t(locale, "dropForge.feedback.initializeFirst"),
           type: "error",
         });
         return;
       }
       if (researchAirdropCount <= 0) {
         setToast({
-          message: "No research airdrop is needed.",
+          message: t(locale, "dropForge.feedback.noResearch"),
           type: "error",
         });
         return;
@@ -168,7 +181,7 @@ export function useLaunchAirdropWrites({
         mintingClaimAction,
       });
     },
-    [isInitialized, researchAirdropCount, runAirdropWrite, setToast]
+    [locale, isInitialized, researchAirdropCount, runAirdropWrite, setToast]
   );
   return { runAirdropWrite, runResearchAirdropWrite };
 }

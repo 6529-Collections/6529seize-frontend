@@ -1,5 +1,6 @@
 "use client";
 
+import { isolateModalBackground } from "@/helpers/isolateModalBackground";
 import { useEffect, type RefObject } from "react";
 
 /** The phone's Filters sheet. */
@@ -27,6 +28,18 @@ export function useSheetFocus(
         (control) => !control.hasAttribute("disabled")
       );
     controls()[0]?.focus();
+    const restore = isolateModalBackground(
+      sheet,
+      sheet.parentElement?.querySelector("[data-filter-backdrop]")
+    );
+    const desktop =
+      typeof globalThis.matchMedia === "function"
+        ? globalThis.matchMedia("(min-width: 640px)")
+        : null;
+    const onLayoutChange = (event: MediaQueryListEvent) => {
+      if (event.matches) close();
+    };
+    desktop?.addEventListener("change", onLayoutChange);
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -55,7 +68,13 @@ export function useSheetFocus(
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
-      button?.focus();
+      desktop?.removeEventListener("change", onLayoutChange);
+      restore();
+      if (desktop?.matches) {
+        controls()[0]?.focus();
+      } else {
+        button?.focus();
+      }
     };
   }, [open, close, opener]);
 }

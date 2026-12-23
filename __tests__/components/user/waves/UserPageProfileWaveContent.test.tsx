@@ -1,3 +1,4 @@
+import * as browserLocale from "@/hooks/useBrowserLocale";
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import UserPageProfileWaveContent from "@/components/user/waves/UserPageProfileWaveContent";
@@ -54,6 +55,22 @@ const renderContent = (
   );
 
 describe("UserPageProfileWaveContent", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("shows the localized empty message without owner actions on another profile", () => {
+    jest.spyOn(browserLocale, "useBrowserLocale").mockReturnValue("fr-FR");
+    renderContent({ profileCuration: null, canManageOwnOfficialWave: false });
+    expect(
+      screen.getByRole("heading", { name: "Aucune curation pour le moment" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Ce profil n’a encore rien sélectionné ici.")
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
   beforeEach(() => {
     useCurationOrderMock.mockReturnValue({
       dataUpdatedAt: 1,

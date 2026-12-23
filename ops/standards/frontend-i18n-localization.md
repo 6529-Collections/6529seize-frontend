@@ -9,7 +9,7 @@ locale-sensitive values through approved helpers.
 ### Browser and page languages
 
 Use `useBrowserLocale()` for controls that follow browser preferences. The
-50 entries in `MESSAGE_LOCALES` also apply to the document language after
+70 entries in `MESSAGE_LOCALES` also apply to the document language after
 hydration. Use BCP 47 tags.
 
 - The five tags in `SUPPORTED_LOCALES` work in browser preferences and as
@@ -24,7 +24,7 @@ hydration. Use BCP 47 tags.
   continue to its next preference instead of receiving Gurmukhi.
 
 Use `RouteLocale` and `isSupportedLocale` for explicit page choices.
-`MessageLocale` and `SupportedLocale` cover all 50 browser locales.
+`MessageLocale` and `SupportedLocale` cover all 70 browser locales.
 Use `en-GB` for UK English. An unsupported query value cannot select a
 browser-only locale.
 
@@ -37,9 +37,10 @@ each translated trigger and dialog, including dialogs rendered in a portal.
 
 Browser preferences apply in order. For each preference, use an exact match
 or the single compatible language variant, such as `es-ES` for `es-MX`.
-English defaults to `en-US` outside the UK. For Chinese, honor an explicit
-script first. Otherwise use the region to select the script, such as
-`zh-Hant` for `zh-TW`. Skip incompatible scripts.
+English defaults to `en-US` outside the UK. Generic Norwegian (`no`) selects
+Bokmål (`nb-NO`). For Nynorsk (`nn`), try the next preference.
+For Chinese, honor an explicit script first. Otherwise use the region to
+select the script, such as `zh-Hant` for `zh-TW`. Skip incompatible scripts.
 
 ### Shared catalogs
 
@@ -221,7 +222,7 @@ available.
 
 For each migrated page or component:
 
-- Verify all 50 browser preferences separately from the five explicit route
+- Verify all 70 browser preferences separately from the five explicit route
   tags. Test delayed dictionary loading, preference changes and a missing
   translation. Check that a page or dialog override leaves the document
   language unchanged. Inspect `lang` on the translated region, any dialog

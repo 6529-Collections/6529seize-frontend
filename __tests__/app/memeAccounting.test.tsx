@@ -44,9 +44,9 @@ describe("MemeAccountingPage", () => {
       </AuthContext.Provider>
     );
 
-  it("renders royalties component inside main", async () => {
+  it("renders royalties component inside the page frame", async () => {
     const { container } = renderPage();
-    expect(container.querySelector("main")).toHaveClass("main-class");
+    expect(container.firstElementChild).toHaveClass("main-class");
     expect(await screen.findByTestId("royalties")).toBeInTheDocument();
   });
 

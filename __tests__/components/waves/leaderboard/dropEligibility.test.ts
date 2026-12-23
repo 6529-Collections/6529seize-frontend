@@ -1,5 +1,28 @@
 import { getWaveDropEligibility } from "@/components/waves/leaderboard/dropEligibility";
 import { SubmissionStatus } from "@/hooks/useWave";
+import { t } from "@/i18n/messages";
+
+it("localizes the curation restriction while preserving the levels link", () => {
+  const locale = "es-ES";
+  expect(
+    getWaveDropEligibility({
+      locale,
+      isLoggedIn: true,
+      isProxy: false,
+      isCurationWave: true,
+      participation: { status: SubmissionStatus.ACTIVE, isEligible: false },
+    })
+  ).toEqual({
+    canCreateDrop: false,
+    restrictionMessage: t(locale, "waveStreamControls.curationMinimumLevel", {
+      level: "10",
+    }),
+    restrictionLink: {
+      href: "https://6529.io/network/levels",
+      label: t(locale, "waveStreamControls.networkLevelsLink"),
+    },
+  });
+});
 
 describe("ended submission restrictions", () => {
   it.each([

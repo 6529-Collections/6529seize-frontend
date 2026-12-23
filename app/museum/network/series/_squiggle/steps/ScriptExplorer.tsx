@@ -156,7 +156,7 @@ function layerClass(disabled: boolean, on: boolean): string {
 }
 
 function chipClass(active: boolean): string {
-  return `tw-inline-flex tw-min-h-11 tw-items-center tw-gap-2 tw-whitespace-nowrap tw-rounded-full tw-border tw-border-solid tw-px-3.5 tw-text-sm ${
+  return `tw-inline-flex tw-min-h-11 tw-max-w-full tw-items-center tw-gap-2 tw-rounded-full tw-border tw-border-solid tw-px-3.5 tw-text-sm ${
     active
       ? "tw-border-iron-200 tw-bg-iron-100 tw-font-semibold tw-text-black"
       : "tw-border-iron-800 tw-bg-transparent tw-text-iron-200 hover:tw-border-iron-500 hover:tw-text-white"
@@ -567,7 +567,7 @@ export function ScriptExplorer({
 
         <div className={BESIDE_DRAWING}>
           <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-6">
-            <div className="tw-flex tw-gap-3">
+            <div className="tw-flex tw-flex-wrap tw-gap-3">
               <button
                 ref={backButton}
                 type="button"

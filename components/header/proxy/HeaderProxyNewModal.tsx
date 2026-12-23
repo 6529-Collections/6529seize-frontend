@@ -1,5 +1,5 @@
 "use client";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/profile-proxy";
 
@@ -125,7 +125,16 @@ export default function HeaderProxyNewModal({
                     {t(locale, "profileProxy.congratulationsMessage")}
                   </p>
                   <p className="tw-mb-0 tw-mt-1 tw-text-base tw-text-iron-400">
-                    {t(locale, "profileProxy.profileNameMenuHint")}
+                    {tRich(locale, "interface.proxySwitchHint", {
+                      location: (
+                        <span
+                          key="location"
+                          className="tw-font-medium tw-text-iron-50"
+                        >
+                          {t(locale, "profileProxy.profileNameMenuHint")}
+                        </span>
+                      ),
+                    })}
                   </p>
                 </div>
               </div>

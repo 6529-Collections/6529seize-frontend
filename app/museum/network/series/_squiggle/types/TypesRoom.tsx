@@ -61,10 +61,10 @@ function ByteStrip({
   label: string;
 }>) {
   return (
-    <figure className="tw-m-0">
+    <figure className="tw-m-0 tw-@container/bytes">
       <ol
         aria-label={label}
-        className="sm:tw-grid-cols-16 tw-m-0 tw-grid tw-list-none tw-grid-cols-8 tw-gap-1 tw-p-0"
+        className="tw-m-0 tw-grid tw-list-none tw-grid-cols-4 tw-gap-1 tw-p-0 @[17rem]/bytes:tw-grid-cols-8 @[34rem]/bytes:tw-grid-cols-[repeat(16,minmax(0,1fr))]"
       >
         {bytes.map((byte, position) => {
           const on = lit.includes(position);
@@ -174,9 +174,8 @@ const GROUP_LABEL =
   "tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500";
 
 /**
- * The names on a phone: one row each, the name and its count on one line,
- * the rule beneath, then the lowest-numbered token. From sm up the table
- * below takes its place.
+ * On narrow screens the count can wrap below the name. The rule and
+ * lowest-numbered token follow. From sm up the table takes its place.
  */
 function NamesList({
   groups,
@@ -195,8 +194,8 @@ function NamesList({
                 key={row.trait}
                 className="tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-900 tw-py-2"
               >
-                <p className="tw-m-0 tw-flex tw-items-baseline tw-justify-between tw-gap-3">
-                  <span className="tw-min-w-0 tw-font-medium tw-text-iron-100">
+                <p className="tw-m-0 tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-x-3 tw-gap-y-1">
+                  <span className="tw-min-w-0 tw-font-medium tw-text-iron-100 [overflow-wrap:anywhere]">
                     {row.trait}
                   </span>
                   <span className="tw-shrink-0 tw-tabular-nums tw-text-iron-100">

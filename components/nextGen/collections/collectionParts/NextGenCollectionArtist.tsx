@@ -108,7 +108,12 @@ export default function NextGenCollectionArtist(props: Readonly<Props>) {
           {props.link_collections && (
             <div className="tw-mt-5 tw-flex tw-flex-wrap tw-items-center tw-gap-2">
               <p className="tw-mb-0 tw-mr-1 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-400">
-                Collection{props.link_collections.length > 1 ? "s" : ""}
+                {t(
+                  locale,
+                  props.link_collections.length > 1
+                    ? "nextgen.navigation.collections"
+                    : "nextgenGallery.labelCollection"
+                )}
               </p>
               <div className="tw-flex tw-flex-wrap tw-gap-2">
                 {props.link_collections.map((collection) => (

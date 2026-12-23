@@ -1,4 +1,5 @@
 import path from "node:path";
+import { preferenceDictionaries } from "@/i18n/browserPreferenceDictionaries.server";
 import { waitFor } from "@testing-library/react";
 import type { PublicEnv } from "@/config/env.schema";
 import { sharedConfig } from "@/config/nextConfig";
@@ -83,6 +84,42 @@ describe("server locale dictionaries", () => {
       serverDictionaries.loadLocaleDictionary("fr-FR")
     ).resolves.toBe(serverDictionaries.getLocaleDictionary("fr-FR"));
     expect(serverDictionaries.getPendingRouteLocaleLoad()).toBeNull();
+  });
+
+  it("keeps every explicit route dictionary without bundling browser preferences on the server", async () => {
+    const alias = sharedConfig(publicEnv, "").turbopack?.resolveAlias?.[
+      "@/i18n/browserPreferenceDictionaries"
+    ];
+    expect(alias).toBe("./i18n/browserPreferenceDictionaries.server.ts");
+    expect(Object.keys(preferenceDictionaries)).toEqual([]);
+    await jest.isolateModulesAsync(async () => {
+      jest.doMock("@/i18n/browserPreferenceDictionaries", () => ({
+        preferenceDictionaries,
+      }));
+      try {
+        const runtime = jest.requireActual<LocaleDictionariesModule>(
+          "@/i18n/localeDictionaries"
+        );
+        for (const locale of MESSAGE_LOCALES) {
+          if (locale === "en-US") continue;
+          if (isSupportedLocale(locale)) {
+            expect(runtime.getLocaleDictionary(locale)).toEqual(
+              serverDictionaries.getLocaleDictionary(locale)
+            );
+          } else {
+            expect(runtime.getLocaleDictionary(locale)).toBeUndefined();
+          }
+        }
+        await expect(
+          runtime.loadLocaleDictionary("ja-JP")
+        ).resolves.toBeUndefined();
+        await expect(runtime.loadLocaleDictionary("de-DE")).resolves.toBe(
+          runtime.getLocaleDictionary("de-DE")
+        );
+      } finally {
+        jest.dontMock("@/i18n/browserPreferenceDictionaries");
+      }
+    });
   });
 
   it("is replaced by the browser module only in Turbopack browser bundles", () => {

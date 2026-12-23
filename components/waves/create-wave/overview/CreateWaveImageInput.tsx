@@ -41,7 +41,7 @@ export default function CreateWaveImageInput({
   const { setToast } = useContext(AuthContext);
   const inputRef = useRef<HTMLInputElement>(null);
   const onFileChange = (file: File) => {
-    const message = getWaveImageFileError(file);
+    const message = getWaveImageFileError(file, locale);
     if (message !== null) setToast({ type: "error", message });
     else setFile(file);
   };

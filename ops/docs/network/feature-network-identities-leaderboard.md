@@ -104,6 +104,8 @@ pagination, and profile links.
 ## Data and Display Behavior
 
 - Desktop uses a table; small screens use cards.
+- On a phone, select a card to open the profile. Select its level badge to
+  open the Levels page in a new tab.
 - Table/card rank is continuous across pages.
 - Profile links use `detail_view_key` and can point to handle routes or address routes.
 - `TDH` shows a compact value; the desktop cell has a hover tooltip with the value and rate.

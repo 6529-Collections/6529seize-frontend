@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
@@ -31,16 +32,17 @@ export default function SubscriptionTopUpOption({
   const locale = useBrowserLocale();
   const cardCountLabel = t(
     locale,
-    count === 1
-      ? "subscriptions.topUp.cardCount.one"
-      : "subscriptions.topUp.cardCount.many",
+    selectCountKey(locale, count, {
+      one: "subscriptions.topUp.cardCount.one",
+      other: "subscriptions.topUp.cardCount.many",
+    }),
     { count: formatInteger(locale, count) }
   );
   const displayLabel = badge ?? display;
-  const optionLabelKey =
-    count === 1
-      ? "subscriptions.topUp.cardOption.one"
-      : "subscriptions.topUp.cardOption.many";
+  const optionLabelKey = selectCountKey(locale, count, {
+    one: "subscriptions.topUp.cardOption.one",
+    other: "subscriptions.topUp.cardOption.many",
+  });
   const labelText = displayLabel
     ? t(locale, optionLabelKey, {
         count: formatInteger(locale, count),

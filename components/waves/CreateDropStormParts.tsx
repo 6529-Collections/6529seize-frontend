@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import Button from "@/components/utils/button/Button";
 import type { CreateDropPart, ReferencedNft } from "@/entities/IDrop";
 import type { ApiDropGroupMention } from "@/generated/models/ApiDropGroupMention";
@@ -86,12 +87,13 @@ const CreateDropStormParts: FC<CreateDropStormPartsProps> = ({
   const discardTriggerRef = useRef<HTMLButtonElement>(null);
   const keepDraftRef = useRef<HTMLButtonElement>(null);
   const shouldRestoreDiscardFocusRef = useRef(false);
-  const pluralCategory = new Intl.PluralRules(locale).select(parts.length);
   const partsLabel = t(
     locale,
-    pluralCategory === "one"
-      ? "waves.stormComposer.partsCountOne"
-      : "waves.stormComposer.partsCountOther",
+    selectCountKey(locale, parts.length, {
+      one: "waves.stormComposer.partsCountOne",
+      other: "waves.stormComposer.partsCountOther",
+      few: "waves.stormComposer.partsCountFew",
+    }),
     { count: formatInteger(locale, parts.length) }
   );
   const isPristineDraft = parts.length === 0 && !hasCurrentDraft;

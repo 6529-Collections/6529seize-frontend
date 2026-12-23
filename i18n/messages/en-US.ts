@@ -371,12 +371,16 @@ const REP_CATEGORY_MESSAGES = objectMessages("rep.categories", {
 
 const USER_PROFILE_REP_MESSAGES = objectMessages("user.profile.rep", {
   "contributors.raters.one": "{count} rater",
+  "contributors.raters.few": "{count} raters",
   "contributors.raters.other": "{count} raters",
   "contributors.receivers.one": "{count} receiver",
+  "contributors.receivers.few": "{count} receivers",
   "contributors.receivers.other": "{count} receivers",
   "contributors.viewRaters.one": "View {count} rater",
+  "contributors.viewRaters.few": "View {count} raters",
   "contributors.viewRaters.other": "View {count} raters",
   "contributors.viewReceivers.one": "View {count} receiver",
+  "contributors.viewReceivers.few": "View {count} receivers",
   "contributors.viewReceivers.other": "View {count} receivers",
   "nic.yourRating": "Your rating: {value}",
   "nic.rateAction": "Rate NIC",
@@ -537,6 +541,7 @@ const TITLE_CONTEXT_MESSAGES = objectMessages("titleContext", {
 const WAVE_NAVIGATION_MESSAGES = objectMessages("wave.navigation", {
   chat: "Chat",
   "unreadMessages.one": "{count} unread message",
+  "unreadMessages.few": "{count} unread messages",
   "unreadMessages.other": "{count} unread messages",
   sales: "Sales",
   myStream: "My Stream",
@@ -737,10 +742,14 @@ const DROP_REACTION_MESSAGES = objectMessages("drops.reactions", {
     "You are reacting too quickly. Try again in a moment.",
   "rateLimit.retryAfter.seconds.one":
     "You are reacting too quickly. Try again in {count} second.",
+  "rateLimit.retryAfter.seconds.few":
+    "You are reacting too quickly. Try again in {count} seconds.",
   "rateLimit.retryAfter.seconds.other":
     "You are reacting too quickly. Try again in {count} seconds.",
   "rateLimit.retryAfter.minutes.one":
     "You are reacting too quickly. Try again in {count} minute.",
+  "rateLimit.retryAfter.minutes.few":
+    "You are reacting too quickly. Try again in {count} minutes.",
   "rateLimit.retryAfter.minutes.other":
     "You are reacting too quickly. Try again in {count} minutes.",
 } as const);
@@ -830,6 +839,7 @@ const WAVE_LEADERBOARD_MESSAGES = objectMessages("waves.leaderboard", {
 const WAVE_VOTE_DETAILS_MESSAGES = objectMessages("waves.voteDetails", {
   title: "Votes",
   "trigger.one": "View voters and vote log for {count} voter",
+  "trigger.few": "View voters and vote log for {count} voters",
   "trigger.other": "View voters and vote log for {count} voters",
   "trigger.unavailable":
     "View vote history; historical voter count unavailable",
@@ -1065,8 +1075,10 @@ const WAVE_MY_VOTES_MESSAGES = objectMessages("waves.myVotes", {
   "selected.one": "{count} selected",
   "selected.other": "{count} selected",
   "resetSelected.one": "Reset {count} vote",
+  "resetSelected.few": "Reset {count} votes",
   "resetSelected.other": "Reset {count} votes",
   "resetTitle.one": "Reset {count} vote?",
+  "resetTitle.few": "Reset {count} votes?",
   "resetTitle.other": "Reset {count} votes?",
   "resetMessage.one":
     "This will set your vote to 0 on the selected submission.",
@@ -1861,6 +1873,7 @@ const WAVE_CREATE_GROUPS_MESSAGES = objectMessages("waves.create.groups", {
   "inlineIdentities.creatorExcludedWarning":
     "Warning: You are not included in this group. If it controls who can view the wave, you may not be able to access the wave after creating it.",
   "members.currentCount.one": "{count} user",
+  "members.currentCount.few": "{count} users",
   "members.currentCount.other": "{count} users",
   "members.countLoading": "Checking current audience…",
   "members.countUnavailable": "Current audience unavailable",
@@ -2422,6 +2435,7 @@ const WAVE_STORM_COMPOSER_MESSAGES = objectMessages("waves.stormComposer", {
   closeDraft: "Close",
   privateDraftHint: "Only you can see this until you post it.",
   partsCountOne: "{count} part",
+  partsCountFew: "{count} parts",
   partsCountOther: "{count} parts",
   discard: "Discard",
   discardConfirmation: "Discard every saved part and the part you are writing?",
@@ -2600,9 +2614,11 @@ const WAVE_DROPS_SEARCH_MODAL_MESSAGES = objectMessages(
     "result.unavailable": "Message by {author} cannot be opened",
     "result.unchecked": "Unchecked task",
     "results.count.one": "{count} result",
+    "results.count.few": "{count} results",
     "results.count.other": "{count} results",
     "results.queryPrefix": "for",
     "results.status.one": '{count} result for "{query}"',
+    "results.status.few": '{count} results for "{query}"',
     "results.status.other": '{count} results for "{query}"',
     searchAll: "Search all 6529",
     "filters.after": "After",
@@ -2723,6 +2739,7 @@ const WAVE_REP_MODAL_MESSAGES = objectMessages("waves.rep.modal", {
 const WAVE_REP_DETAILS_MESSAGES = objectMessages("waves.rep.details", {
   "summary.title": "Wave REP",
   "summary.contributors.one": "{count} contributor",
+  "summary.contributors.few": "{count} contributors",
   "summary.contributors.other": "{count} contributors",
   "summary.total": "Total",
   "summary.yourRep": "Your REP",
@@ -3352,6 +3369,7 @@ export const EN_US_ROOT_MESSAGES = {
   "waves.unableToLoad": "Unable to load your waves",
   "waves.waveDetails": "Wave details for {name}",
   "waves.openDrop": "Open drop",
+  "waves.openNumberedDrop": "Open Drop #{number}",
   "common.copyTokenSelection": "Copy token selection",
   "common.processing": "Processing",
   "common.nextStep": "Next",
@@ -4467,6 +4485,7 @@ export const EN_US_ROOT_MESSAGES = {
   "home.boostedDrop.boostDrop": "Boost drop by {author}",
   "home.boostedDrop.boosted": "Boosted",
   "home.boostedDrop.boostCount.one": "{count} boost",
+  "home.boostedDrop.boostCount.few": "{count} boosts",
   "home.boostedDrop.boostCount.many": "{count} boosts",
   "home.boostedDrop.compactAuthor": "by {author}",
   "home.boostedDrop.internalLinkSource": "{source} link",
@@ -4501,6 +4520,8 @@ export const EN_US_ROOT_MESSAGES = {
     "Subscription minting is closed for this drop.",
   "home.mintSubscriptions.tooltip.manage.one":
     "You are subscribed for x{count} copy of this drop.",
+  "home.mintSubscriptions.tooltip.manage.few":
+    "You are subscribed for x{count} copies of this drop.",
   "home.mintSubscriptions.tooltip.manage.many":
     "You are subscribed for x{count} copies of this drop.",
   "home.mintSubscriptions.tooltip.manageFallback":
@@ -4530,6 +4551,13 @@ export const EN_US_ROOT_MESSAGES = {
     "{phase} · {airdrop}x Airdrop · {allowlist}x Allowlist",
   "subscriptions.page.refreshError":
     "Some subscription data could not be refreshed. Previously loaded data may be out of date.",
+  "subscriptions.upcoming.changeError": "Could not change token subscription.",
+  "subscriptions.upcoming.countError": "Could not update subscription count.",
+  "subscriptions.upcoming.countLabel": "Subscription Count: x{count}",
+  "subscriptions.upcoming.countUpdatedDetail": "{title} #{token}: {count}.",
+  "subscriptions.upcoming.subscribeSuccess": "Subscribed.",
+  "subscriptions.upcoming.tokenTitle": "{title} #{token}",
+  "subscriptions.upcoming.unsubscribeSuccess": "Unsubscribed.",
   "subscriptions.upcoming.subscribed": "Subscribed",
   "subscriptions.upcoming.notSubscribed": "Not subscribed",
   "subscriptions.upcoming.quantity":
@@ -4638,6 +4666,8 @@ export const EN_US_ROOT_MESSAGES = {
     "{funded} of {total} editions funded",
   "subscriptions.coverage.summary.partialDeadline.one":
     "Top up by {deadline} to receive the remaining {count} edition of The Memes #{token}.",
+  "subscriptions.coverage.summary.partialDeadline.few":
+    "Top up by {deadline} to receive the remaining {count} editions of The Memes #{token}.",
   "subscriptions.coverage.summary.partialDeadline.many":
     "Top up by {deadline} to receive the remaining {count} editions of The Memes #{token}.",
   "subscriptions.coverage.summary.deadlinePassed": "Deadline passed",
@@ -4744,6 +4774,8 @@ export const EN_US_ROOT_MESSAGES = {
   "subscriptions.topUp.minimum": "Minimum for next drop",
   "subscriptions.topUp.coversDrops.one":
     "Funds {count} intended drop through The Memes #{token}",
+  "subscriptions.topUp.coversDrops.few":
+    "Funds {count} intended drops through The Memes #{token}",
   "subscriptions.topUp.coversDrops.many":
     "Funds {count} intended drops through The Memes #{token}",
   "subscriptions.topUp.chooseAmount": "Choose a top-up amount",
@@ -4799,6 +4831,9 @@ export const EN_US_ROOT_MESSAGES = {
   "home.comingUp.subtitle": "Next in queue and current vote leaders.",
   "home.comingUp.viewAll": "View all",
   "home.comingUp.loading": "Loading upcoming artwork…",
+  "home.nowMinting.countdown.startsIn": "{phase} Starts In",
+  "home.nowMinting.countdown.endsIn": "{phase} Ends In",
+  "home.nowMinting.stats.soldOut": "Sold Out",
   "home.nowMinting.stats.unavailable": "Unavailable",
   "home.nowMinting.stats.edition": "Edition",
   "home.nowMinting.stats.status": "Status",
@@ -4877,6 +4912,7 @@ export const EN_US_ROOT_MESSAGES = {
   "theMemes.mint.phaseEligibility.unavailable": "Eligibility unavailable",
   "theMemes.mint.phaseEligibility.none": "No eligible spots",
   "theMemes.mint.phaseEligibility.allowlist.one": "{allowlist} eligible spot",
+  "theMemes.mint.phaseEligibility.allowlist.few": "{allowlist} eligible spots",
   "theMemes.mint.phaseEligibility.allowlist.many": "{allowlist} eligible spots",
   "theMemes.mint.phaseEligibility.airdrop":
     "{airdrop}x Airdrop · nothing to mint",
@@ -5400,6 +5436,7 @@ export const EN_US_ROOT_MESSAGES = {
   "navigation.nfts.activity": "NFT Activity",
   "navigation.nfts.memesCalendar": "Memes Calendar",
   ...EULA_MESSAGES,
+  "access.pageTitle": "Access Page",
   "access.codeInput.label": "Team Login",
   "access.codeInput.placeholder": "Enter password",
   "access.denied": "Access Denied!",
@@ -5498,6 +5535,7 @@ export const EN_US_ROOT_MESSAGES = {
   "waves.discovery.votingEnds": "Voting ends {date}",
   "waves.discovery.nextDecision": "Next result {date}",
   "waves.discovery.activeSubmissions.one": "{count} active submission",
+  "waves.discovery.activeSubmissions.few": "{count} active submissions",
   "waves.discovery.activeSubmissions.other": "{count} active submissions",
   "waves.discovery.emptyVotes": "No active TDH votes right now.",
   "waves.discovery.emptyRecommendations": "No recommendations right now.",

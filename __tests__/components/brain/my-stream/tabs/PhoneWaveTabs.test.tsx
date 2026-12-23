@@ -1,8 +1,31 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import PhoneWaveTabs, {
   type PhoneWaveTab,
   WaveSectionsOpenProvider,
 } from "@/components/brain/my-stream/tabs/PhoneWaveTabs";
+
+it("includes the selected overflow tab in keyboard order without opening the menu", () => {
+  render(
+    <PhoneWaveTabs
+      tabs={EXAMPLE_TABS.map((tab) => ({
+        ...tab,
+        panelId: "panel-" + tab.key,
+      }))}
+      primaryKeys={PRIMARY_KEYS}
+      activeKey="faq"
+    />
+  );
+  const overflow = screen.getByRole("tab", { name: "FAQ" });
+  const chat = screen.getByRole("tab", { name: "Chat" });
+  expect(overflow.tabIndex).toBe(0);
+  expect(chat.tabIndex).toBe(-1);
+  act(() => overflow.focus());
+  fireEvent.keyDown(overflow, { key: "ArrowRight" });
+  expect(chat).toHaveFocus();
+  fireEvent.keyDown(chat, { key: "End" });
+  expect(overflow).toHaveFocus();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
 
 const PRIMARY_KEYS = ["chat", "leaderboard", "winners", "votes", "polls"];
 const EXAMPLE_TABS: PhoneWaveTab[] = [
@@ -279,6 +302,77 @@ describe("PhoneWaveTabs", () => {
       "false"
     );
     expect(screen.queryByRole("dialog", { name: "Wave sections" })).toBeNull();
+  });
+
+  it("offers separate tap controls for an overflowing web section row", () => {
+    const tabs = EXAMPLE_TABS.slice(0, 5).map((tab) => ({
+      ...tab,
+      panelId: "panel-" + tab.key,
+    }));
+    render(
+      <PhoneWaveTabs tabs={tabs} primaryKeys={PRIMARY_KEYS} activeKey="chat" />
+    );
+    const list = screen.getByRole("tablist", { name: "Wave sections" });
+    const row = list.closest("[data-wave-phone-tabs]");
+    if (!row) throw new Error("Missing phone tab row");
+    const scrollBy = jest.fn();
+    Object.defineProperties(row, {
+      scrollWidth: { value: 380 },
+      clientWidth: { value: 210 },
+      scrollLeft: { value: 0, writable: true },
+      scrollBy: { value: scrollBy },
+    });
+    fireEvent(window, new Event("resize"));
+    const right = screen.getByRole("button", {
+      name: "Scroll wave sections right",
+    });
+    expect(list).not.toContainElement(right);
+    expect(right).toHaveAttribute("tabindex", "0");
+    fireEvent.click(right);
+    expect(scrollBy).toHaveBeenCalledWith(
+      expect.objectContaining({ left: 168 })
+    );
+    row.scrollLeft = 170;
+    fireEvent.scroll(row);
+    expect(right).toHaveAttribute("tabindex", "-1");
+    expect(
+      screen.getByRole("button", { name: "Scroll wave sections left" })
+    ).toHaveAttribute("tabindex", "0");
+    expect(screen.getByRole("tab", { name: "Chat" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+  });
+
+  it("keeps Settings in view during reflow without changing the selected tab", () => {
+    const reveal = jest.spyOn(Element.prototype, "scrollIntoView");
+    try {
+      const tabs = [
+        ...EXAMPLE_TABS.slice(0, 4),
+        { key: "settings", label: "Settings", onSelect: jest.fn() },
+      ].map((tab) => ({ ...tab, panelId: "panel-" + tab.key }));
+      const props = { primaryKeys: PRIMARY_KEYS, activeKey: "chat" };
+      const { rerender } = render(<PhoneWaveTabs {...props} tabs={tabs} />);
+      const chat = screen.getByRole("tab", { name: "Chat" });
+      const settings = screen.getByRole("tab", { name: "Settings" });
+      act(() => chat.focus());
+      fireEvent.keyDown(chat, { key: "End" });
+      expect(settings).toHaveFocus();
+      reveal.mockClear();
+      rerender(
+        <PhoneWaveTabs
+          {...props}
+          tabs={tabs.map((tab) =>
+            tab.key === "votes" ? { ...tab, badgeCount: 5 } : tab
+          )}
+        />
+      );
+      expect(reveal.mock.contexts).toEqual([settings]);
+      expect(chat).toHaveAttribute("aria-selected", "true");
+      expect(settings).toHaveFocus();
+    } finally {
+      reveal.mockRestore();
+    }
   });
 
   it("reveals the active section when another section is inserted before it", () => {

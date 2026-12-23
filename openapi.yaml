@@ -5743,13 +5743,14 @@ paths:
         - CommunityMembers
       summary: Search community members
       description: >-
-        Finds up to 10 community members, for a search box. A full wallet
-        address returns the member it belongs to. Other text returns the closest
-        matches by handle and ENS name. Text shorter than 3 or longer than 100
-        characters returns an empty list. For up to 100 handle matches with full
-        identity objects, or to filter by wave, group or classification, use GET
-        /identities.
+        Deprecated: use GET /identities with `search`. It matches the same text,
+        returns full identity objects and takes the wave, group and
+        classification filters. This endpoint finds up to 10 community members,
+        for a search box. A full wallet address returns the member it belongs
+        to. Other text returns the closest matches by handle and ENS name. Text
+        shorter than 3 or longer than 100 characters returns an empty list.
       operationId: getCommunityMembers
+      deprecated: true
       security: []
       x-6529-router:
         enabled: true
@@ -17166,11 +17167,14 @@ paths:
         - Identities
       summary: Search identities
       description: >-
-        Returns the identities whose handle contains `handle`. An exact match
-        comes first, then handles that start with it, then the rest. Within each
-        group, the highest level comes first. Without `handle`, it lists
-        identities from the highest level down. For a search box that also
-        matches ENS names and full wallet addresses, use GET /community-members.
+        Finds identities. `search` takes a full wallet address, or part of a
+        handle or ENS name. A wallet address returns the identity that owns it.
+        Other text returns the identities whose handle or ENS name contains it:
+        an exact handle match comes first, then handles that start with the
+        text, then handles that contain it, then matches by ENS name alone.
+        Within each group, the highest level comes first. Without `search`, it
+        lists identities that have a profile, from the highest level down. The
+        filters work with and without `search`.
       operationId: searchIdentities
       security:
         - {}
@@ -17182,8 +17186,32 @@ paths:
           import: "@/api/identities/identities.handlers"
           name: handleSearchIdentities
       parameters:
+        - name: search
+          description: >-
+            The text to search for, 3 to 100 characters, in any letter case: a
+            full wallet address, or part of a handle or ENS name. Don't send it
+            together with `handle`.
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 100
+          example: punk
+        - name: only_profile_owners
+          description: >-
+            `true` leaves wallets that have no profile out of the `search`
+            results. `false`, the default, keeps them. Without `search`, the
+            list holds only identities that have a profile.
+          in: query
+          required: false
+          schema:
+            type: boolean
         - name: handle
-          description: Text the handle contains, at least 3 characters, in any letter case.
+          deprecated: true
+          description: >-
+            Deprecated: use `search`. Text the handle contains, at least 3
+            characters, in any letter case. It matches handles only.
           in: query
           required: false
           schema:
@@ -17218,7 +17246,9 @@ paths:
           schema:
             type: string
         - name: ignore_authenticated_user
-          description: "`true` leaves the signed-in identity out of the results."
+          description: >-
+            `true` leaves the signed-in profile out of the results. A caller
+            without a profile gets the full results.
           in: query
           required: false
           schema:
@@ -17248,8 +17278,9 @@ paths:
                   $ref: "#/components/schemas/ApiIdentity"
         "400":
           description: >-
-            A handle shorter than 3 characters, a limit outside 1 to 100, or an
-            invalid classification or subclassification.
+            A `search` shorter than 3 or longer than 100 characters, a `handle`
+            shorter than 3 characters, `search` and `handle` together, a limit
+            outside 1 to 100, or an invalid classification or subclassification.
           content:
             application/json:
               schema:
@@ -33160,21 +33191,29 @@ paths:
         - xTDH
       summary: Get global xTDH stats
       operationId: getGlobalXTdhStats
+      deprecated: true
+      security: []
+      description: >-
+        xTDH is disabled and the global xTDH stats are no longer served. Every
+        request is refused with 423 and code XTDH_DISABLED. The xTDH stats of
+        one identity are still served by GET /xtdh/stats/{identity}.
       responses:
-        "200":
-          description: successful operation
+        "423":
+          description: xTDH is disabled (code XTDH_DISABLED).
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiXTdhGlobalStats"
-        "404":
-          description: Not found
+                $ref: "#/components/schemas/ApiXTdhDisabledError"
   /xtdh/stats/{identity}:
     get:
       tags:
         - xTDH
       summary: Get identities xTDH stats
       operationId: getIdentitiesXTdhStats
+      deprecated: true
+      description: >-
+        Deprecated. xTDH is retired and nothing recalculates it, so this read
+        serves the identity's xTDH stats as they stood at the last run.
       parameters:
         - name: identity
           in: path
@@ -33197,6 +33236,10 @@ paths:
         - xTDH
       summary: Get xTDH grants
       operationId: getXTdhGrants
+      deprecated: true
+      description: >-
+        Deprecated. xTDH is retired and grants can no longer be created or
+        changed, so this read serves the grants as they stood at retirement.
       parameters:
         - name: grantor
           in: query
@@ -33300,7 +33343,8 @@ paths:
       description: >-
         xTDH is disabled, so grants can no longer be created. Every request is
         refused with 423 and code XTDH_DISABLED, before authentication or body
-        validation. xTDH reads keep serving the last figures and grants.
+        validation. The xTDH reads still served keep the last figures and
+        grants.
       requestBody:
         required: false
         content:
@@ -33320,6 +33364,10 @@ paths:
         - xTDH
       summary: Get xTDH grant
       operationId: getXTdhGrant
+      deprecated: true
+      description: >-
+        Deprecated. xTDH is retired and grants can no longer be created or
+        changed, so this read serves the grant as it stood at retirement.
       parameters:
         - name: id
           in: path
@@ -33345,8 +33393,8 @@ paths:
       description: >-
         xTDH is disabled, so grants can no longer be changed or stopped. Every
         request is refused with 423 and code XTDH_DISABLED, before
-        authentication or body validation. xTDH reads keep serving the last
-        figures and grants.
+        authentication or body validation. The xTDH reads still served keep
+        the last figures and grants.
       parameters:
         - name: id
           in: path
@@ -33372,57 +33420,36 @@ paths:
         - xTDH
       summary: Get xTDH grant tokens
       operationId: getXTdhGrantTokens
+      deprecated: true
+      security: []
+      description: >-
+        xTDH is disabled and a grant's tokens are no longer served. Every
+        request is refused with 423 and code XTDH_DISABLED, before
+        authentication. The grant itself is still served by GET
+        /xtdh/grants/{id}.
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
-        - name: sort_direction
-          in: query
-          required: false
-          schema:
-            $ref: "#/components/schemas/ApiPageSortDirection"
-        - name: sort
-          in: query
-          required: false
-          schema:
-            type: string
-            enum:
-              - token
-            default: token
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-            default: 1
-        - name: page_size
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-            maximum: 2000
-            default: 100
       responses:
-        "200":
-          description: successful operation
+        "423":
+          description: xTDH is disabled (code XTDH_DISABLED).
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiXTdhGrantTokensPage"
-        "400":
-          description: Invalid request
+                $ref: "#/components/schemas/ApiXTdhDisabledError"
   /xtdh/collections:
     get:
       tags:
         - xTDH
       summary: Get info about xTDH collections
       operationId: getInfoAboutXTdhCollections
+      deprecated: true
+      description: >-
+        Deprecated. xTDH is retired and nothing recalculates it, so this read
+        serves each collection's xTDH as it stood at the last run.
       parameters:
         - name: identity
           in: query
@@ -33484,6 +33511,10 @@ paths:
         - xTDH
       summary: Get info about xTDH tokens
       operationId: getInfoAboutXTdhTokens
+      deprecated: true
+      description: >-
+        Deprecated. xTDH is retired and nothing recalculates it, so this read
+        serves each token's xTDH as it stood at the last run.
       parameters:
         - name: identity
           in: query
@@ -33553,6 +33584,12 @@ paths:
         - xTDH
       summary: Get info about xTDH contributors
       operationId: getInfoAboutXTdhContributors
+      deprecated: true
+      security: []
+      description: >-
+        xTDH is disabled and a token's xTDH contributors are no longer served.
+        Every request is refused with 423 and code XTDH_DISABLED, before
+        authentication.
       parameters:
         - name: contract
           in: path
@@ -33565,109 +33602,32 @@ paths:
           schema:
             type: number
             format: int64
-        - name: group_by
-          in: query
-          description: Group by grant or grantor (grant when omitted)
-          required: false
-          schema:
-            type: string
-            enum:
-              - grant
-              - grantor
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: number
-            format: int64
-            minimum: 0
-        - name: page_size
-          in: query
-          description: Default is 20
-          required: false
-          schema:
-            type: number
-            format: int64
-            minimum: 1
-            maximum: 100
-        - name: sort
-          in: query
-          description: xtdh when omitted
-          required: false
-          schema:
-            type: string
-            enum:
-              - xtdh
-              - xtdh_rate
-        - name: order
-          in: query
-          description: desc when omitted
-          required: false
-          schema:
-            type: string
-            enum:
-              - asc
-              - desc
       responses:
-        "200":
-          description: successful operation
+        "423":
+          description: xTDH is disabled (code XTDH_DISABLED).
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiXTdhContributionsPage"
+                $ref: "#/components/schemas/ApiXTdhDisabledError"
   /xtdh/grantees:
     get:
       tags:
         - xTDH
       summary: Get info about xTDH grantees
       operationId: getInfoAboutXTdhGrantees
-      parameters:
-        - name: contract
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: number
-            format: int64
-            minimum: 0
-        - name: page_size
-          in: query
-          description: Default is 20
-          required: false
-          schema:
-            type: number
-            format: int64
-            minimum: 1
-            maximum: 100
-        - name: sort
-          in: query
-          description: xtdh when omitted
-          required: false
-          schema:
-            type: string
-            enum:
-              - xtdh
-              - xtdh_rate
-        - name: order
-          in: query
-          description: desc when omitted
-          required: false
-          schema:
-            type: string
-            enum:
-              - asc
-              - desc
+      deprecated: true
+      security: []
+      description: >-
+        xTDH is disabled and the xTDH grantee list is no longer served. Every
+        request is refused with 423 and code XTDH_DISABLED, before
+        authentication.
       responses:
-        "200":
-          description: successful operation
+        "423":
+          description: xTDH is disabled (code XTDH_DISABLED).
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiXTdhGranteesPage"
+                $ref: "#/components/schemas/ApiXTdhDisabledError"
 components:
   responses:
     ApiMembershipEligibilityUnavailable:
@@ -63806,7 +63766,9 @@ components:
     ApiXTdhDisabledError:
       type: object
       additionalProperties: false
-      description: The body of a refused xTDH grant write.
+      description: >-
+        The body of a refused xTDH request: a grant write or a retired xTDH
+        read.
       required:
         - error
         - code

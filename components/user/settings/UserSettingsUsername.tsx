@@ -1,6 +1,7 @@
 "use client";
 
-import { getUserProfileHeaderMessage as message } from "../user-page-header/user-page-header.messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 
 import { useEffect, useState } from "react";
 import { useDebounce } from "react-use";
@@ -19,7 +20,7 @@ export default function UserSettingsUsername({
   setUserName,
   setIsAvailable,
   setIsLoading,
-  label = message("user.profileHeader.edit.username"),
+  label,
   compact = false,
 }: {
   readonly compact?: boolean;
@@ -30,6 +31,7 @@ export default function UserSettingsUsername({
   readonly setIsAvailable: (isAvailable: boolean) => void;
   readonly setIsLoading: (isLoading: boolean) => void;
 }) {
+  const locale = useBrowserLocale();
   const [debouncedUsername, setDebouncedUsername] = useState<string>(
     userName ?? ""
   );
@@ -86,7 +88,7 @@ export default function UserSettingsUsername({
         htmlFor="name"
         className={`tw-block tw-text-sm tw-font-medium tw-leading-5 ${compact ? "tw-text-iron-100" : "tw-text-iron-200"}`}
       >
-        {label}
+        {label ?? t(locale, "user.profileHeader.edit.username")}
       </label>
       <div className="tw-relative tw-mt-2">
         <input
@@ -100,7 +102,7 @@ export default function UserSettingsUsername({
           aria-busy={loading}
           value={userName}
           onChange={(e) => setUserName(e.target.value)}
-          placeholder={message("user.profileHeader.edit.namePlaceholder")}
+          placeholder={t(locale, "user.profileHeader.edit.namePlaceholder")}
           className={`tw-block tw-w-full tw-rounded-lg tw-border-0 tw-pr-11 tw-font-normal tw-text-iron-50 tw-caret-primary-400 tw-ring-1 tw-ring-inset placeholder:tw-text-iron-500 hover:tw-ring-white/15 focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-inset focus:tw-ring-primary-400 motion-reduce:tw-transition-none ${compact ? "tw-min-h-11 tw-bg-white/[0.025] tw-px-3 tw-py-2.5 tw-text-base tw-ring-white/[0.08] tw-transition-colors tw-duration-150 sm:tw-text-sm [@media(any-pointer:coarse)]:tw-text-base" : "tw-bg-iron-900 tw-px-4 tw-py-3 tw-text-base tw-shadow-inner tw-ring-white/10 tw-transition tw-duration-200 tw-ease-out"}`}
         />
         {loading && (

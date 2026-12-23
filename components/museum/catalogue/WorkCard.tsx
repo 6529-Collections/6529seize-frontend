@@ -175,7 +175,12 @@ export function WorkCard({
         {work.status === null &&
         !(showPath && work.pathFact !== null) ? null : (
           <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1">
-            {work.status === null ? null : <StatusLabel status={work.status} />}
+            {work.status === null ? null : (
+              <StatusLabel
+                status={work.status}
+                className="tw-min-w-0 tw-max-w-full !tw-whitespace-normal [overflow-wrap:anywhere]"
+              />
+            )}
             {showPath && work.pathFact !== null ? (
               <PathLine fact={work.pathFact} />
             ) : null}

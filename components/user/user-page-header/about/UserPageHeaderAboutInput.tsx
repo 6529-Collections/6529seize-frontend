@@ -1,8 +1,8 @@
 import { AboutEditError } from "./about-statement-errors";
 import type { Ref } from "react";
 import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { getUserProfileHeaderMessage } from "../user-page-header.messages";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 
 export default function UserPageHeaderAboutInput({
   id,
@@ -23,12 +23,14 @@ export default function UserPageHeaderAboutInput({
   readonly required?: boolean;
   readonly inputRef?: Ref<HTMLTextAreaElement>;
 }) {
+  const locale = useBrowserLocale();
   const MAX_STATEMENT_LENGTH = 500;
-  const characterCount = getUserProfileHeaderMessage(
+  const characterCount = t(
+    locale,
     "user.profileHeader.aboutEdit.characterCount",
     {
-      count: formatInteger(DEFAULT_LOCALE, value.length),
-      max: formatInteger(DEFAULT_LOCALE, MAX_STATEMENT_LENGTH),
+      count: formatInteger(locale, value.length),
+      max: formatInteger(locale, MAX_STATEMENT_LENGTH),
     }
   );
   return (
@@ -39,18 +41,14 @@ export default function UserPageHeaderAboutInput({
         className={`tw-block tw-w-full tw-resize-none tw-border-0 tw-bg-transparent tw-pb-2 tw-font-normal tw-leading-6 tw-text-iron-50 tw-caret-primary-400 focus:tw-outline-none ${compact ? "tw-min-h-24 tw-px-3 tw-pt-2.5 tw-text-base placeholder:tw-text-iron-500 sm:tw-text-sm [@media(any-pointer:coarse)]:tw-text-base" : "tw-min-h-32 tw-px-4 tw-pt-3.5 tw-text-sm placeholder:tw-text-iron-400"}`}
         name="profile-about"
         id={id}
-        aria-label={getUserProfileHeaderMessage(
-          "user.profileHeader.aboutEdit.textareaLabel"
-        )}
+        aria-label={t(locale, "user.profileHeader.aboutEdit.textareaLabel")}
         aria-invalid={errorMsg !== null && errorType !== AboutEditError.UNKNOWN}
         aria-describedby={
           errorMsg
             ? `${id}-character-count ${id}-profile-about-error`
             : `${id}-character-count`
         }
-        placeholder={getUserProfileHeaderMessage(
-          "user.profileHeader.aboutEdit.placeholder"
-        )}
+        placeholder={t(locale, "user.profileHeader.aboutEdit.placeholder")}
         maxLength={MAX_STATEMENT_LENGTH}
         required={required}
         value={value}

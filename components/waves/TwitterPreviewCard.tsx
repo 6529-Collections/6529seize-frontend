@@ -1,13 +1,12 @@
 "use client";
 
 import type { SupportedLocale } from "@/i18n/locales";
+import {
+  formatTweetCount,
+  formatTweetTimestamp,
+} from "./twitter-preview/formatTweet";
 import "@/i18n/namespaces/wave-link-previews";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
-import {
-  withDisplayTimeZone,
-  withDisplayTimeZoneDate,
-  type DisplayTimeZone,
-} from "@/lib/display-time-zone/displayTimeZone";
 import { LinkIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
@@ -15,7 +14,7 @@ import Button from "@/components/utils/button/Button";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 import XIcon from "@/components/user/utils/icons/XIcon";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { getMessageLocale, t, tRich } from "@/i18n/messages";
 import type { TweetPreview, TweetPreviewMedia } from "@/lib/twitter";
 import { parseTweetUrl } from "@/lib/twitter/url";
 import { useTwitterPreview } from "@/hooks/useTwitterPreview";
@@ -69,59 +68,6 @@ function getXPostPath(href: string): string {
   } catch {
     return href;
   }
-}
-
-function formatTweetTimestamp(
-  preview: TweetPreview,
-  zone: DisplayTimeZone
-): string | undefined {
-  if (preview.createdAtIso) {
-    const date = new Date(preview.createdAtIso);
-    if (!Number.isNaN(date.getTime())) {
-      const time = new Intl.DateTimeFormat(
-        "en-US",
-        withDisplayTimeZone(zone, { hour: "numeric", minute: "2-digit" })
-      ).format(date);
-      const day = new Intl.DateTimeFormat(
-        "en-US",
-        withDisplayTimeZoneDate(zone, {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        })
-      ).format(date);
-      return `${time}, ${day}`;
-    }
-  }
-
-  return preview.createdAtText;
-}
-
-function formatInteger(value: number): string {
-  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(
-    value
-  );
-}
-
-function formatCount(value: number): string {
-  if (value < 1000) {
-    return formatInteger(value);
-  }
-
-  const units = [
-    { value: 1_000_000_000, suffix: "B" },
-    { value: 1_000_000, suffix: "M" },
-    { value: 1_000, suffix: "K" },
-  ];
-  const unit = units.find((candidate) => value >= candidate.value);
-  if (!unit) {
-    return formatInteger(value);
-  }
-
-  const floored = Math.floor((value / unit.value) * 10) / 10;
-  return `${
-    Number.isInteger(floored) ? floored.toFixed(0) : floored.toFixed(1)
-  }${unit.suffix}`;
 }
 
 function TwitterHandleLink({ handle }: { readonly handle: string }) {
@@ -240,7 +186,7 @@ function UnavailableCard({
               target="_blank"
               rel="noopener noreferrer nofollow"
               onClick={stopCardEvent}
-              className="tw-mt-1 tw-block tw-truncate tw-text-sm tw-leading-5 tw-text-iron-400 tw-no-underline hover:tw-text-iron-100"
+              className="tw-mt-1 tw-block tw-min-h-6 tw-truncate tw-text-sm tw-leading-6 tw-text-iron-400 tw-no-underline hover:tw-text-iron-100"
             >
               {href}
             </Link>
@@ -291,7 +237,8 @@ function AuthorAvatar({
       target="_blank"
       rel="noopener noreferrer nofollow"
       onClick={stopCardEvent}
-      className="tw-flex-shrink-0 tw-text-inherit tw-no-underline"
+      aria-label={authorName}
+      className="tw-flex-shrink-0 tw-rounded-full tw-text-inherit tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
     >
       {profileImageUrl ? (
         <img
@@ -325,18 +272,18 @@ function TweetAuthorBlock({
         target="_blank"
         rel="noopener noreferrer nofollow"
         onClick={stopCardEvent}
-        className="tw-line-clamp-1 tw-text-sm tw-font-semibold tw-leading-5 tw-text-iron-50 tw-no-underline hover:tw-text-white hover:tw-underline"
+        className="tw-line-clamp-1 tw-min-h-6 tw-text-sm tw-font-semibold tw-leading-6 tw-text-iron-50 tw-no-underline hover:tw-text-white hover:tw-underline"
       >
         {authorName}
       </Link>
       {authorHandle && (
-        <div className="tw-line-clamp-1 tw-text-xs tw-leading-4 tw-text-iron-400">
+        <div className="tw-min-w-0 tw-text-xs">
           <Link
             href={authorHref}
             target="_blank"
             rel="noopener noreferrer nofollow"
             onClick={stopCardEvent}
-            className="tw-text-iron-400 tw-no-underline hover:tw-text-iron-200 hover:tw-underline"
+            className="tw-block tw-min-h-6 tw-truncate tw-leading-6 tw-text-iron-400 tw-no-underline hover:tw-text-iron-200 hover:tw-underline"
           >
             @{authorHandle}
           </Link>
@@ -347,17 +294,22 @@ function TweetAuthorBlock({
 }
 
 function TweetHeader({
+  fallbackLanguage,
   authorHref,
   authorName,
   preview,
 }: {
+  readonly fallbackLanguage: string | undefined;
   readonly authorHref: string;
   readonly authorName: string;
   readonly preview: TweetPreview;
 }) {
   return (
     <div className="tw-flex tw-items-center tw-justify-between tw-gap-x-3">
-      <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-3">
+      <div
+        lang={fallbackLanguage}
+        className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-3"
+      >
         <AuthorAvatar
           authorHref={authorHref}
           authorName={authorName}
@@ -403,7 +355,7 @@ function TweetKicker({
         target="_blank"
         rel="noopener noreferrer nofollow"
         onClick={stopCardEvent}
-        className="tw-min-w-0 tw-truncate tw-text-xs tw-font-medium tw-leading-5 tw-text-iron-500 tw-no-underline hover:tw-text-iron-300"
+        className="tw-min-h-6 tw-min-w-0 tw-truncate tw-text-xs tw-font-medium tw-leading-6 tw-text-iron-500 tw-no-underline hover:tw-text-iron-300"
       >
         {timestamp ?? `x.com${xPostPath}`}
       </Link>
@@ -431,7 +383,9 @@ function TweetBodyText({
       <div className="tw-flex tw-flex-col tw-gap-y-1">
         {replyToHandle && (
           <p className="tw-m-0 tw-text-sm tw-font-semibold tw-leading-5 tw-text-iron-400">
-            Replying to <TwitterHandleLink handle={replyToHandle} />
+            {tRich(locale, "waves.linkPreview.x.replyingTo", {
+              handle: <TwitterHandleLink key="reply" handle={replyToHandle} />,
+            })}
           </p>
         )}
         <p className="tw-m-0 tw-line-clamp-6 tw-whitespace-pre-line tw-break-words tw-text-sm tw-font-normal tw-leading-6 tw-text-iron-100 sm:tw-text-base">
@@ -620,28 +574,52 @@ function compactFacts(
   );
 }
 
-function getTweetFacts(preview: TweetPreview): readonly TweetFact[] {
+function getTweetFacts(
+  preview: TweetPreview,
+  locale: SupportedLocale
+): readonly TweetFact[] {
   return compactFacts([
     preview.viewCount !== undefined && preview.viewCount > 0
-      ? { label: "Views", value: formatCount(preview.viewCount) }
+      ? {
+          label: t(locale, "waves.linkPreview.x.views"),
+          value: formatTweetCount(preview.viewCount, locale),
+        }
       : null,
     preview.favoriteCount !== undefined && preview.favoriteCount > 0
-      ? { label: "Likes", value: formatCount(preview.favoriteCount) }
+      ? {
+          label: t(locale, "waves.linkPreview.farcaster.likes"),
+          value: formatTweetCount(preview.favoriteCount, locale),
+        }
       : null,
     preview.conversationCount !== undefined && preview.conversationCount > 0
-      ? { label: "Replies", value: formatCount(preview.conversationCount) }
+      ? {
+          label: t(locale, "waves.linkPreview.farcaster.replies"),
+          value: formatTweetCount(preview.conversationCount, locale),
+        }
       : null,
     preview.retweetCount !== undefined && preview.retweetCount > 0
-      ? { label: "Reposts", value: formatCount(preview.retweetCount) }
+      ? {
+          label: t(locale, "waves.linkPreview.x.reposts"),
+          value: formatTweetCount(preview.retweetCount, locale),
+        }
       : null,
     preview.bookmarkCount !== undefined && preview.bookmarkCount > 0
-      ? { label: "Bookmarks", value: formatCount(preview.bookmarkCount) }
+      ? {
+          label: t(locale, "waves.linkPreview.x.bookmarks"),
+          value: formatTweetCount(preview.bookmarkCount, locale),
+        }
       : null,
   ]);
 }
 
-function TweetFacts({ preview }: { readonly preview: TweetPreview }) {
-  const facts = getTweetFacts(preview);
+function TweetFacts({
+  preview,
+  locale,
+}: {
+  readonly preview: TweetPreview;
+  readonly locale: SupportedLocale;
+}) {
+  const facts = getTweetFacts(preview, locale);
   if (facts.length === 0) {
     return null;
   }
@@ -699,18 +677,18 @@ export default function TwitterPreviewCard({
 
   const preview =
     state.type === "ready" ? state.preview : fallbackPreview(href, tweetId);
-  const authorName =
-    preview.authorName ??
-    preview.authorHandle ??
-    (state.type === "ready" ? "Twitter post" : " ");
+  const suppliedName = [preview.authorName, preview.authorHandle]
+    .map((name) => name?.trim())
+    .find(Boolean);
+  const authorName = suppliedName ?? t(locale, "waves.linkPreview.x.post");
   const authorHref =
     preview.authorUrl ??
     (preview.authorHandle ? `https://x.com/${preview.authorHandle}` : href);
   const xPostPath = useMemo(() => getXPostPath(href), [href]);
   const zone = useDisplayTimeZone();
   const timestamp = useMemo(
-    () => formatTweetTimestamp(preview, zone),
-    [preview, zone]
+    () => formatTweetTimestamp(preview, zone, locale),
+    [preview, zone, locale]
   );
 
   if (state.type === "loading") {
@@ -752,6 +730,11 @@ export default function TwitterPreviewCard({
         />
 
         <TweetHeader
+          fallbackLanguage={
+            suppliedName
+              ? undefined
+              : getMessageLocale(locale, "waves.linkPreview.x.post")
+          }
           authorHref={authorHref}
           authorName={authorName}
           preview={preview}
@@ -778,7 +761,7 @@ export default function TwitterPreviewCard({
 
         <TweetMedia authorName={authorName} href={href} preview={preview} />
 
-        <TweetFacts preview={preview} />
+        <TweetFacts preview={preview} locale={locale} />
       </div>
     </article>
   );

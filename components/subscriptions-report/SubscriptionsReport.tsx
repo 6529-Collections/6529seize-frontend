@@ -42,6 +42,7 @@ import useDownloader from "@/hooks/useDownloader";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/collection-controls";
 import "@/i18n/namespaces/save-to-device";
 import {
   ArrowDownTrayIcon,
@@ -694,14 +695,19 @@ export default function SubscriptionsReportComponent() {
                     <div className="tw-relative tw-mb-0 tw-min-w-[190px] sm:tw-w-52">
                       <select
                         id="redeemed-meme-subscription-season"
-                        aria-label="Redeemed meme subscription counts season"
+                        aria-label={t(
+                          locale,
+                          "collectionControls.report.season"
+                        )}
                         className={`${getDropdownTriggerClasses({ variant: "regular", metrics: { height: 44, y: 0, left: 16, right: 44, text: "sm" } })} tw-w-full tw-appearance-none ${isDownloadingCsv ? "tw-pointer-events-none tw-opacity-50" : ""} `}
                         value={selectedSeasonId}
                         onChange={(e) => {
                           setSelectedSeasonId(e.currentTarget.value);
                         }}
                       >
-                        <option value="">All seasons</option>
+                        <option value="">
+                          {t(locale, "collectionControls.report.all")}
+                        </option>
                         {[...availableSeasons].reverse().map((season) => (
                           <option key={season.id} value={season.id.toString()}>
                             {season.display}

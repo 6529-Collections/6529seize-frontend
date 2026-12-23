@@ -1,19 +1,15 @@
 "use client";
+import { formatInteger, formatDecimalString } from "@/i18n/format";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/collection-controls";
+import type { SupportedLocale } from "@/i18n/locales";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/art-browse";
 import { LocalizedArtBrowseDistributionPlan } from "@/components/localized-static/sitewide-ui/art-browse";
 
 import clsx from "clsx";
 import Link from "next/link";
-import {
-  type ReactNode,
-  type CSSProperties,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Spinner } from "@/components/dotLoader/DotLoader";
 import DropForgeTestnetIndicator from "@/components/drop-forge/DropForgeTestnetIndicator";
 import NowMintingCountdown from "@/components/home/now-minting/NowMintingCountdown";
@@ -33,11 +29,9 @@ import {
 } from "@/constants/constants";
 import {
   areEqualAddresses,
-  capitalizeEveryWord,
   fromGWEI,
   getNameForContract,
   getPathForContract,
-  numberWithCommas,
   parseNftDescriptionToHtml,
 } from "@/helpers/Helpers";
 import { getBannerColorValue } from "@/helpers/profile-banner.helpers";
@@ -59,8 +53,9 @@ import type {
   ManifoldMintMetadata,
 } from "./manifold-mint-metadata";
 import type { Abi, Chain } from "viem";
-import WalletConnectBalance from "@/components/wallet-connect-balance/WalletConnectBalance";
+import StandaloneMintPageTopBar from "./StandaloneMintPageTopBar";
 import ManifoldMemesMintingPhases from "./ManifoldMintingPhases";
+import { MintTimingNote } from "./ManifoldMintingDisplay";
 import { getDateTimeString } from "./ManifoldMinting.utils";
 import { pickValidatorSince } from "@/helpers/validator-badge.helpers";
 
@@ -96,43 +91,19 @@ function getTraitValue(
   return undefined;
 }
 
-function getFeeLabelForPhase(phase: ManifoldPhase) {
+function getFeeLabelForPhase(locale: SupportedLocale, phase: ManifoldPhase) {
   if (phase === ManifoldPhase.PUBLIC) {
-    return "Manifold Fee (Public)";
+    return t(locale, "collectionControls.mint.publicFee");
   }
 
-  return "Manifold Fee (Allowlist)";
+  return t(locale, "collectionControls.mint.allowlistFee");
 }
 
-function StandaloneMintPageTopBar() {
-  const locale = useBrowserLocale();
-
-  return (
-    <div className="tw-flex tw-w-full tw-flex-col tw-items-center tw-gap-4 md:tw-flex-row md:tw-items-center md:tw-justify-between md:tw-gap-6">
-      <div className="tw-flex tw-items-center tw-justify-center tw-gap-3">
-        <img src="/6529.svg" alt="6529" width={28} height={28} />
-        <span className="tw-text-xl tw-font-bold tw-text-white">
-          {t(locale, "artBrowse.memesMintPageTitle")}
-        </span>
-      </div>
-      <div
-        className="tw-flex tw-justify-center md:tw-justify-end"
-        style={
-          {
-            "--apkt-tokens-core-backgroundAccentPrimary": "#3F69FC",
-            "--apkt-tokens-core-backgroundAccentPrimary-base": "#3F69FC",
-            "--apkt-tokens-theme-textInvert": "#FFFFFF",
-            "--apkt-tokens-theme-iconInverse": "#FFFFFF",
-            "--apkt-borderRadius-2": "10px",
-            "--apkt-borderRadius-3": "12px",
-          } as CSSProperties
-        }
-      >
-        <WalletConnectBalance />
-      </div>
-    </div>
-  );
-}
+const STATUS_LABELS = {
+  [ManifoldClaimStatus.ACTIVE]: "collectionControls.mint.active",
+  [ManifoldClaimStatus.UPCOMING]: "collectionControls.mint.upcoming",
+  [ManifoldClaimStatus.ENDED]: "theMemes.mint.phaseCard.ended",
+} as const;
 
 function ArtistInfoStrip({
   handle,
@@ -395,7 +366,7 @@ export default function ManifoldMinting(props: Readonly<Props>) {
     return (
       <div className="tw-flex tw-items-center tw-gap-2 tw-py-8">
         <h2 className="tw-mb-0 tw-text-3xl tw-font-semibold tw-text-white">
-          Mint {props.title}
+          {t(uiLocale, "collectionControls.mint.title", { title: props.title })}
         </h2>
       </div>
     );
@@ -423,7 +394,7 @@ export default function ManifoldMinting(props: Readonly<Props>) {
       <Link
         href={`/${contractPath}/${props.mintMetadata.tokenId}/distribution`}
       >
-        Distribution Plan
+        <LocalizedArtBrowseDistributionPlan />
       </Link>
     );
   }
@@ -455,7 +426,12 @@ export default function ManifoldMinting(props: Readonly<Props>) {
               className="tw-border-0 tw-bg-transparent tw-p-0 !tw-text-sm tw-font-medium tw-text-iron-300 tw-transition-colors hover:tw-text-white"
               onClick={() => setDescriptionClamped(!descriptionClamped)}
             >
-              {descriptionClamped ? "+ SHOW MORE" : "- SHOW LESS"}
+              {t(
+                uiLocale,
+                descriptionClamped
+                  ? "collectionControls.mint.more"
+                  : "collectionControls.mint.less"
+              )}
             </button>
           </div>
         )}
@@ -503,16 +479,26 @@ export default function ManifoldMinting(props: Readonly<Props>) {
           <table className="tw-w-full tw-border-separate tw-border-spacing-0">
             <tbody>
               <MetadataRow
-                label="Edition Size"
+                label={t(uiLocale, "artBrowse.editionSizeLabel")}
                 value={
                   <span className="tw-flex tw-items-center tw-justify-end tw-gap-1.5">
                     {isManifoldClaimFetching && <Spinner dimension={12} />}
                     <b>
-                      {numberWithCommas(manifoldClaim.total)} /{" "}
-                      {numberWithCommas(manifoldClaim.totalMax)}
+                      {formatInteger(uiLocale, manifoldClaim.total)} /{" "}
+                      {formatInteger(uiLocale, manifoldClaim.totalMax)}
                       {manifoldClaim.remaining > 0 &&
                         manifoldClaim.status !== ManifoldClaimStatus.ENDED && (
-                          <> ({manifoldClaim.remaining} remaining)</>
+                          <>
+                            {" "}
+                            (
+                            {t(uiLocale, "collectionControls.mint.remaining", {
+                              count: formatInteger(
+                                uiLocale,
+                                manifoldClaim.remaining
+                              ),
+                            })}
+                            )
+                          </>
                         )}
                     </b>
                   </span>
@@ -626,46 +612,10 @@ export default function ManifoldMinting(props: Readonly<Props>) {
           </div>
         </>
       )}
-      <div className="tw-grid tw-gap-1 tw-pt-2">
-        <div className="tw-text-base tw-text-iron-300">
-          Note: The start/end times have some variance. Watch this page or{" "}
-          <a
-            href="https://x.com/6529collections"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="tw-text-iron-300 hover:tw-text-white"
-          >
-            &#64;6529collections
-          </a>{" "}
-          for updates.
-        </div>
-        <div className="tw-pt-1 tw-text-base tw-text-iron-300">
-          All times are in{" "}
-          {isLocalTimezone ? (
-            <>
-              your local timezone.{" "}
-              <button
-                type="button"
-                className="tw-border-0 tw-bg-transparent tw-p-0 tw-text-base tw-text-iron-300 tw-underline hover:tw-text-white"
-                onClick={() => setIsLocalTimezone(false)}
-              >
-                {t(uiLocale, "artBrowse.changeTimeZoneToUtc")}
-              </button>
-            </>
-          ) : (
-            <>
-              UTC.{" "}
-              <button
-                type="button"
-                className="tw-border-0 tw-bg-transparent tw-p-0 tw-text-base tw-text-iron-300 tw-underline hover:tw-text-white"
-                onClick={() => setIsLocalTimezone(true)}
-              >
-                {t(uiLocale, "artBrowse.changeTimeZoneToLocal")}
-              </button>
-            </>
-          )}
-        </div>
-      </div>
+      <MintTimingNote
+        isLocalTimezone={isLocalTimezone}
+        onChange={setIsLocalTimezone}
+      />
       <div className="tw-my-6 tw-h-px tw-w-full tw-bg-white/20" />
       <div className="tw-grid tw-gap-x-10 tw-gap-y-2 tw-pb-2 md:tw-grid-cols-2">
         <div className="tw-pb-1 tw-pt-1">
@@ -685,18 +635,25 @@ export default function ManifoldMinting(props: Readonly<Props>) {
                 label={t(uiLocale, "artBrowse.mintPriceLabel")}
                 value={
                   <b>
-                    {fromGWEI(Number(manifoldClaim.costWei ?? 0n)).toFixed(5)}{" "}
+                    {formatDecimalString(
+                      uiLocale,
+                      fromGWEI(Number(manifoldClaim.costWei ?? 0n)).toFixed(5)
+                    )}{" "}
                     {ETHEREUM_ICON_TEXT}
                   </b>
                 }
               />
               <MetadataRow
-                label={getFeeLabelForPhase(manifoldClaim.phase)}
+                label={getFeeLabelForPhase(uiLocale, manifoldClaim.phase)}
                 value={
                   <b>
                     {fee ? (
                       <>
-                        {fromGWEI(fee).toFixed(5)} {ETHEREUM_ICON_TEXT}
+                        {formatDecimalString(
+                          uiLocale,
+                          fromGWEI(fee).toFixed(5)
+                        )}{" "}
+                        {ETHEREUM_ICON_TEXT}
                       </>
                     ) : (
                       <>-</>
@@ -708,9 +665,12 @@ export default function ManifoldMinting(props: Readonly<Props>) {
                 label={t(uiLocale, "artBrowse.totalPricePerTokenLabel")}
                 value={
                   <b>
-                    {fromGWEI(
-                      Number(manifoldClaim.costWei ?? 0n) + fee
-                    ).toFixed(5)}{" "}
+                    {formatDecimalString(
+                      uiLocale,
+                      fromGWEI(
+                        Number(manifoldClaim.costWei ?? 0n) + fee
+                      ).toFixed(5)
+                    )}{" "}
                     {ETHEREUM_ICON_TEXT}
                   </b>
                 }
@@ -726,11 +686,21 @@ export default function ManifoldMinting(props: Readonly<Props>) {
                 value={
                   <span className="tw-flex tw-items-center tw-gap-1.5">
                     <b>
-                      {numberWithCommas(manifoldClaim.total)} /{" "}
-                      {numberWithCommas(manifoldClaim.totalMax)}
+                      {formatInteger(uiLocale, manifoldClaim.total)} /{" "}
+                      {formatInteger(uiLocale, manifoldClaim.totalMax)}
                       {manifoldClaim.remaining > 0 &&
                         manifoldClaim.status !== ManifoldClaimStatus.ENDED && (
-                          <> ({manifoldClaim.remaining} remaining)</>
+                          <>
+                            {" "}
+                            (
+                            {t(uiLocale, "collectionControls.mint.remaining", {
+                              count: formatInteger(
+                                uiLocale,
+                                manifoldClaim.remaining
+                              ),
+                            })}
+                            )
+                          </>
                         )}
                     </b>
                     {isManifoldClaimFetching && <Spinner dimension={12} />}
@@ -739,11 +709,22 @@ export default function ManifoldMinting(props: Readonly<Props>) {
               />
               <MetadataRow
                 label={t(uiLocale, "artBrowse.phaseLabel")}
-                value={<b>{manifoldClaim.phase}</b>}
+                value={
+                  <b>
+                    {t(
+                      uiLocale,
+                      manifoldClaim.phase === ManifoldPhase.PUBLIC
+                        ? "collectionControls.mint.public"
+                        : "collectionControls.mint.allowlist"
+                    )}
+                  </b>
+                }
               />
               <MetadataRow
                 label={t(uiLocale, "artBrowse.statusLabel")}
-                value={<b>{capitalizeEveryWord(manifoldClaim.status)}</b>}
+                value={
+                  <b>{t(uiLocale, STATUS_LABELS[manifoldClaim.status])}</b>
+                }
               />
               <MetadataRow
                 label={t(uiLocale, "artBrowse.phaseTimesLabel")}
@@ -751,18 +732,20 @@ export default function ManifoldMinting(props: Readonly<Props>) {
                   <b>
                     {getDateTimeString(
                       Time.seconds(manifoldClaim.startDate),
-                      isLocalTimezone
+                      isLocalTimezone,
+                      uiLocale
                     )}{" "}
                     -{" "}
                     {getDateTimeString(
                       Time.seconds(manifoldClaim.endDate),
-                      isLocalTimezone
+                      isLocalTimezone,
+                      uiLocale
                     )}
                   </b>
                 }
               />
               <MetadataRow
-                label="View On"
+                label={t(uiLocale, "collectionControls.mint.viewOn")}
                 value={
                   <NFTMarketplaceLinks
                     contract={props.contract}

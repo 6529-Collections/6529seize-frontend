@@ -1,8 +1,10 @@
 import {
   formatSubmissionWindowTime,
+  getMemesSubmissionDeadlineMessage,
   getMemesHeaderDropActionState,
 } from "@/components/brain/my-stream/waveDropAction.helpers";
 import { SubmissionStatus } from "@/hooks/useWave";
+import { t } from "@/i18n/messages";
 import { LOCAL_DISPLAY_TIME_ZONE } from "@/lib/display-time-zone/displayTimeZone";
 import { mockDefaultTimeZone } from "../../../utils/timeZoneHydration";
 
@@ -51,6 +53,38 @@ describe("formatSubmissionWindowTime", () => {
         new Date(value).toLocaleString()
       );
     }
+  });
+
+  it("applies the selected language without changing the display zone", () => {
+    restoreZone = mockDefaultTimeZone("America/Los_Angeles");
+    const date = new Date(BOUNDARY).toLocaleString("de-DE", {
+      ...DATE_TIME_FIELDS,
+      timeZone: "UTC",
+      timeZoneName: "short",
+    });
+    expect(formatSubmissionWindowTime(BOUNDARY, UTC_ZONE, "de-DE")).toBe(date);
+    expect(
+      getMemesSubmissionDeadlineMessage(
+        "under-hour",
+        BOUNDARY,
+        UTC_ZONE,
+        "de-DE"
+      )
+    ).toBe(t("de-DE", "waveStreamControls.deadlineUnderHour", { date }));
+    expect(
+      getMemesHeaderDropActionState({
+        participationState: participation(SubmissionStatus.ENDED),
+        isApprovalVotingControlsLocked: false,
+        zone: UTC_ZONE,
+        locale: "de-DE",
+      })
+    ).toMatchObject({
+      canOpen: false,
+      label: t("de-DE", "waves.dropEligibility.closed"),
+      restrictionMessage: t("de-DE", "waves.dropEligibility.closedAt", {
+        date,
+      }),
+    });
   });
 
   it("writes the time in the display zone and names it", () => {

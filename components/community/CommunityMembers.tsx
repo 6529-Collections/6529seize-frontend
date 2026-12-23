@@ -74,7 +74,7 @@ function NetworkHeaderActionButton({
     "tw-group tw-relative tw-inline-flex tw-items-center tw-justify-center tw-gap-1.5 tw-rounded-lg tw-border-0 tw-text-xs tw-font-semibold tw-transition tw-duration-200 tw-ease-out focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-primary-400/40 focus-visible:tw-ring-primary-400",
     compact
       ? "tw-h-9 tw-w-9 tw-px-0 sm:tw-h-8 sm:tw-w-8"
-      : "tw-h-9 tw-min-w-9 tw-px-2.5 sm:tw-h-8 sm:tw-min-w-8 sm:tw-px-2",
+      : "tw-min-h-9 tw-min-w-9 tw-max-w-full tw-px-2.5 sm:tw-min-h-8 sm:tw-min-w-8 sm:tw-px-2",
     active
       ? "tw-bg-primary-500/15 tw-text-primary-300 tw-ring-1 tw-ring-inset tw-ring-white/10"
       : "tw-bg-transparent tw-text-iron-300 hover:tw-bg-white/5 hover:tw-text-iron-50",
@@ -418,9 +418,11 @@ export default function CommunityMembers() {
 
   return (
     <div>
-      <div className="tw-flex tw-items-center tw-justify-between tw-gap-2">
-        <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-2">
-          <h1 className={`${NETWORK_PAGE_TITLE_CLASSES} tw-flex-shrink-0`}>
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2">
+        <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-2">
+          <h1
+            className={`${NETWORK_PAGE_TITLE_CLASSES} tw-min-w-0 [overflow-wrap:anywhere]`}
+          >
             {t(locale, "titleContext.routes.network")}
           </h1>
           <div className="tw-flex tw-flex-shrink-0 tw-items-center tw-gap-1 tw-rounded-lg tw-bg-iron-900/75 tw-p-1 tw-shadow-lg tw-shadow-black/30 tw-ring-1 tw-ring-inset tw-ring-white/10">
@@ -453,13 +455,13 @@ export default function CommunityMembers() {
             </div>
           </div>
         </div>
-        <div className="tw-ml-auto tw-flex tw-flex-shrink-0 tw-items-center">
-          <div className="tw-flex tw-items-center tw-rounded-lg tw-bg-iron-900/75 tw-p-1 tw-shadow-lg tw-shadow-black/30 tw-ring-1 tw-ring-inset tw-ring-white/10">
+        <div className="tw-ml-auto tw-flex tw-min-w-0 tw-items-center">
+          <div className="tw-flex tw-min-w-0 tw-items-center tw-rounded-lg tw-bg-iron-900/75 tw-p-1 tw-shadow-lg tw-shadow-black/30 tw-ring-1 tw-ring-inset tw-ring-white/10">
             <NetworkHeaderActionButton
               label={t(locale, "network.actions.openNerd")}
               onClick={goToNerd}
             >
-              <span className="tw-whitespace-nowrap">
+              <span className="tw-min-w-0 [overflow-wrap:anywhere]">
                 {t(locale, "networkBrowse.members.nerdViewLabel")}
               </span>
               <ChevronRightIcon className="-tw-mr-0.5 tw-h-3.5 tw-w-3.5 tw-flex-shrink-0 tw-text-iron-500 tw-transition tw-duration-200 tw-ease-out group-hover:tw-translate-x-0.5 group-hover:tw-text-iron-200" />

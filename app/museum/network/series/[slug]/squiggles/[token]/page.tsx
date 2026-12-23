@@ -96,9 +96,9 @@ function Row({
   children,
 }: Readonly<{ label: string; children: React.ReactNode }>) {
   return (
-    <div className="tw-contents">
+    <div className="tw-grid tw-min-w-0 tw-grid-cols-1 tw-gap-x-5 @[20rem]/facts:tw-grid-cols-[minmax(6.5rem,8rem)_minmax(0,1fr)]">
       <dt className="tw-text-iron-400">{label}</dt>
-      <dd className="tw-m-0 tw-min-w-0 tw-break-words tw-text-iron-100">
+      <dd className="tw-m-0 tw-min-w-0 tw-text-iron-100 [overflow-wrap:anywhere]">
         {children}
       </dd>
     </div>
@@ -106,10 +106,9 @@ function Row({
 }
 
 const FACT_GRID =
-  "tw-m-0 tw-grid tw-grid-cols-[minmax(6.5rem,8rem)_minmax(0,1fr)] tw-gap-x-5 tw-gap-y-2.5 tw-text-sm tw-leading-6";
+  "tw-m-0 tw-grid tw-grid-cols-1 tw-gap-y-2.5 tw-text-sm tw-leading-6 tw-@container/facts";
 
-/** A link with a 44 px target that keeps the line's own height. */
-const TALL_LINK = `${LIST_LINK} -tw-my-2.5 tw-inline-flex tw-min-h-11 tw-items-center`;
+const TALL_LINK = `${LIST_LINK} tw-inline-flex tw-min-h-11 tw-max-w-full tw-items-center @[20rem]/facts:-tw-my-2.5`;
 
 const EYEBROW =
   "tw-m-0 tw-text-xs tw-font-medium tw-uppercase tw-tracking-wider tw-text-iron-500";
@@ -428,7 +427,7 @@ export default async function SquiggleTokenPage({ params }: TokenRouteProps) {
                           { value, trait: name }
                         )}
                       >
-                        {value}
+                        <span className="tw-min-w-0">{value}</span>
                       </Link>
                     )}
                   </Row>

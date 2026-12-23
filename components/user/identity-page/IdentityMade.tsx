@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
@@ -51,16 +52,20 @@ export default function IdentityMade({
         {t(locale, "identityPage.collected.madeCounts", {
           works: t(
             locale,
-            works === 1
-              ? "identityPage.collected.works.one"
-              : "identityPage.collected.works.other",
+            selectCountKey(locale, works, {
+              one: "identityPage.collected.works.one",
+              other: "identityPage.collected.works.other",
+              few: "identityPage.collected.works.few",
+            }),
             { count: formatInteger(locale, works) }
           ),
           collections: t(
             locale,
-            collections === 1
-              ? "identityPage.collected.collections.one"
-              : "identityPage.collected.collections.other",
+            selectCountKey(locale, collections, {
+              one: "identityPage.collected.collections.one",
+              other: "identityPage.collected.collections.other",
+              few: "identityPage.collected.collections.few",
+            }),
             { count: formatInteger(locale, collections) }
           ),
         })}

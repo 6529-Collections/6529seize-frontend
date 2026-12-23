@@ -30,7 +30,8 @@ export default function NotificationWaveCreated({
         isApp,
       })
     : null;
-  const waveName = wave?.name ?? waveId ?? "Unknown wave";
+  const waveName =
+    wave?.name ?? waveId ?? t(locale, "notifications.waveCreated.unknown");
   const notificationCopy = isDirectMessage
     ? t(locale, "notifications.waveCreated.dmCopy")
     : t(locale, "notifications.waveCreated.normalCopy");
@@ -84,7 +85,7 @@ export default function NotificationWaveCreated({
           <Link
             href={waveHref}
             prefetch={false}
-            className="tw-max-w-full tw-rounded-sm tw-text-sm tw-font-medium tw-text-primary-400 tw-no-underline tw-underline-offset-4 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-iron-950 desktop-hover:hover:tw-text-primary-300 desktop-hover:hover:tw-underline"
+            className="tw-max-w-full tw-break-words tw-rounded-sm tw-text-sm tw-font-medium tw-text-primary-400 tw-no-underline tw-underline-offset-4 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-iron-950 desktop-hover:hover:tw-text-primary-300 desktop-hover:hover:tw-underline"
           >
             {waveName}
           </Link>

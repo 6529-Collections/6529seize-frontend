@@ -1,5 +1,6 @@
 "use client";
 
+import { formatInteger } from "@/i18n/format";
 import { useEffect, useState } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -75,7 +76,13 @@ export default function GroupCardActionWrapper({
               </p>
             </div>
             <p className="tw-mb-0 tw-text-xl tw-font-bold tw-text-primary-400">
-              {doneMembersCount}/{membersCount}
+              {doneMembersCount === null
+                ? null
+                : formatInteger(locale, doneMembersCount)}
+              /
+              {membersCount === null
+                ? null
+                : formatInteger(locale, membersCount)}
             </p>
             <div className="tw-h-3 tw-w-full tw-overflow-hidden tw-rounded-full tw-bg-white/5">
               <div

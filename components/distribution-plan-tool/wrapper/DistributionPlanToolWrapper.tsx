@@ -1,18 +1,19 @@
 "use client";
 
 import { useSetTitle } from "@/contexts/TitleContext";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/emma";
 
 export default function DistributionPlanToolWrapper({
   children,
-  title = t(DEFAULT_LOCALE, "emma.entryTitle"),
+  title,
 }: {
   readonly children: React.ReactNode;
   readonly title?: string;
 }) {
-  useSetTitle(title);
+  const locale = useBrowserLocale();
+  useSetTitle(title ?? t(locale, "emma.entryTitle"));
 
   return (
     <div className="tw-bg-iron-900">

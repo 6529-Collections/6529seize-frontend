@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { createDeferredPromise } from "@/__tests__/utils/deferredPromise";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { useProfileProxySwitch } from "@/components/auth/useProfileProxySwitch";
+import { t } from "@/i18n/messages";
 import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
 
 jest.mock("@/components/auth/SeizeConnectContext", () => ({
@@ -61,6 +62,27 @@ function options() {
     setToast: jest.fn(),
   };
 }
+
+it("uses the current language for the reconnect notice", async () => {
+  const initial = options();
+  const { result } = renderHook(useProfileProxySwitch, {
+    initialProps: initial,
+  });
+  const languages = jest.spyOn(navigator, "languages", "get");
+  languages.mockReturnValue(["fr-FR"]);
+  try {
+    await act(async () => {
+      expect(await result.current(proxy)).toBe(false);
+    });
+    expect(initial.setToast).toHaveBeenCalledWith({
+      message: t("fr-FR", "auth.proxySwitch.connectWallet"),
+      type: "info",
+    });
+    expect(initial.onSwitch).not.toHaveBeenCalled();
+  } finally {
+    languages.mockRestore();
+  }
+});
 
 it("resumes the requested proxy with the latest signer after reconnecting", async () => {
   const initial = options();

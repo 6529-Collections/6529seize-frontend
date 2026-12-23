@@ -1,6 +1,8 @@
 "use client";
 
 import "@/i18n/namespaces/provenance-wizard";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { keccak256, type Address, type PublicClient } from "viem";
 import { useAccount } from "wagmi";
@@ -13,7 +15,7 @@ import {
   REGISTRY_RELEASE,
 } from "@/lib/provenance-deploy/build";
 import { formatInteger } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import type { SupportedLocale } from "@/i18n/locales";
 import {
   checkNetwork,
   estimateDeployment,
@@ -54,29 +56,33 @@ import {
 import NameStep from "./NameStep";
 import NetworkStep from "./NetworkStep";
 import OwnerStep from "./OwnerStep";
-import { BUSY, errorText, IDLE, tr, type Async } from "./parts";
+import { BUSY, errorText, IDLE, type Async } from "./parts";
 import ResultStep, { NextSteps, type ResultValue } from "./ResultStep";
 import WalletStep from "./WalletStep";
 
 type Cost = CostEstimate & { readonly from: Address };
 
 /** The tag's creation code, loaded once and hashed in the browser. */
-function useCreationCode(): Async<LoadedCode> {
+function useCreationCode(readLocale: () => SupportedLocale): Async<LoadedCode> {
   const [code, setCode] = useState<Async<LoadedCode>>(BUSY);
   useEffect(() => {
     let live = true;
     const load = async () => {
-      const next = await settle(async () => {
-        const creation = await loadCreationCode();
-        return { code: creation, hash: keccak256(creation) };
-      }, "provenance.wizard.build.loadError");
+      const next = await settle(
+        async () => {
+          const creation = await loadCreationCode();
+          return { code: creation, hash: keccak256(creation) };
+        },
+        "provenance.wizard.build.loadError",
+        readLocale
+      );
       if (live) setCode(next);
     };
     void load();
     return () => {
       live = false;
     };
-  }, []);
+  }, [readLocale]);
   return code;
 }
 
@@ -87,7 +93,8 @@ function useCreationCode(): Async<LoadedCode> {
 function useWalletChain(
   active: boolean,
   getProvider: () => Promise<Eip1193Provider>,
-  networkName: string
+  networkName: string,
+  readLocale: () => SupportedLocale
 ) {
   const [walletChain, setWalletChain] = useState<Async<number>>(IDLE);
   useEffect(() => {
@@ -109,7 +116,7 @@ function useWalletChain(
         if (live)
           setWalletChain({
             status: "error",
-            message: tr("provenance.wizard.wallet.switchError", {
+            message: t(readLocale(), "provenance.wizard.wallet.switchError", {
               reason: errorText(error),
               network: networkName,
             }),
@@ -121,7 +128,7 @@ function useWalletChain(
       live = false;
       provider?.removeListener?.("chainChanged", onChainChanged);
     };
-  }, [active, getProvider, networkName]);
+  }, [active, getProvider, networkName, readLocale]);
   return [walletChain, setWalletChain] as const;
 }
 
@@ -217,6 +224,13 @@ function recordFile(input: {
 }
 
 export default function DeployWizard() {
+  const locale = useBrowserLocale();
+  // A language change should not restart wallet and network checks.
+  const localeRef = useRef(locale);
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
+  const readLocale = useCallback(() => localeRef.current, []);
   const { address: connected, seizeConnect } = useSeizeConnectContext();
   const { connector } = useAccount();
   const wallet = connected === undefined ? undefined : (connected as Address);
@@ -241,7 +255,7 @@ export default function DeployWizard() {
   const [cost, setCost] = useState<Async<Cost>>(IDLE);
   const [send, setSend] = useState<SendState>({ phase: "idle" });
   const [result, setResult] = useState<Async<ResultValue>>(IDLE);
-  const code = useCreationCode();
+  const code = useCreationCode(readLocale);
 
   const resolved = useMemo(
     () => resolveNetwork(choice, rpcText, chainText, coinText),
@@ -263,9 +277,9 @@ export default function DeployWizard() {
       | Eip1193Provider
       | undefined;
     if (provider === undefined)
-      throw new Error(tr("provenance.wizard.wallet.unavailable"));
+      throw new Error(t(readLocale(), "provenance.wizard.wallet.unavailable"));
     return provider;
-  }, [connector]);
+  }, [connector, readLocale]);
 
   const owner = ownerCheck.status === "done" ? ownerCheck.value.address : null;
   const derived = derive({ nameText, ownSalt, network, code, owner });
@@ -292,7 +306,8 @@ export default function DeployWizard() {
   const [walletChain, setWalletChain] = useWalletChain(
     networkReady && wallet !== undefined,
     getProvider,
-    network?.name ?? ""
+    network?.name ?? "",
+    readLocale
   );
 
   const g = gates({
@@ -349,7 +364,8 @@ export default function DeployWizard() {
     setNetworkCheck(BUSY);
     const next = await settle(
       () => checkNetwork(client, network.chainId),
-      "provenance.wizard.network.error"
+      "provenance.wizard.network.error",
+      readLocale
     );
     if (stamp === keys.current.networkKey) setNetworkCheck(next);
   };
@@ -363,8 +379,8 @@ export default function DeployWizard() {
       setWalletChain({ status: "done", value: await walletChainId(provider) });
     } catch (error) {
       const message = isUserRejection(error)
-        ? tr("provenance.wizard.wallet.rejected")
-        : tr("provenance.wizard.wallet.switchError", {
+        ? t(locale, "provenance.wizard.wallet.rejected")
+        : t(locale, "provenance.wizard.wallet.switchError", {
             reason: errorText(error),
             network: network.name,
           });
@@ -382,7 +398,7 @@ export default function DeployWizard() {
     } catch (error) {
       setWalletChain({
         status: "error",
-        message: tr("provenance.wizard.wallet.switchError", {
+        message: t(locale, "provenance.wizard.wallet.switchError", {
           reason: errorText(error),
           network: network?.name ?? "",
         }),
@@ -401,7 +417,11 @@ export default function DeployWizard() {
 
   const runOwnerCheck = async (text: string) => {
     const trimmed = text.trim();
-    if (client === null || trimmed === "" || ownerInputError(trimmed) !== null)
+    if (
+      client === null ||
+      trimmed === "" ||
+      ownerInputError(trimmed, locale) !== null
+    )
       return;
     const stamp = ownerKeyFor(trimmed);
     setOwnerCheck(BUSY);
@@ -409,7 +429,8 @@ export default function DeployWizard() {
     resetAfterOwner();
     const next = await settle(
       () => inspectOwner(client, trimmed as Address),
-      "provenance.wizard.owner.error"
+      "provenance.wizard.owner.error",
+      readLocale
     );
     if (stamp === keys.current.ownerKey) setOwnerCheck(next);
   };
@@ -421,7 +442,8 @@ export default function DeployWizard() {
     resetAfterName();
     const next = await settle(
       () => inspectTarget(client, predicted, owner),
-      "provenance.wizard.name.error"
+      "provenance.wizard.name.error",
+      readLocale
     );
     if (stamp === keys.current.targetKey) setTarget(next);
   };
@@ -430,17 +452,21 @@ export default function DeployWizard() {
     if (client === null || wallet === undefined || data === null) return;
     const stamp = estimateKey;
     setCost(BUSY);
-    const next = await settle(async () => {
-      const estimate = await estimateDeployment(client, wallet, data);
-      if (estimate.gasLimit > MAX_DEPLOY_GAS)
-        throw new Error(
-          tr("provenance.wizard.deploy.gasCeiling", {
-            gas: formatInteger(DEFAULT_LOCALE, Number(estimate.gasLimit)),
-            ceiling: formatInteger(DEFAULT_LOCALE, Number(MAX_DEPLOY_GAS)),
-          })
-        );
-      return { ...estimate, from: wallet };
-    }, "provenance.wizard.deploy.estimateError");
+    const next = await settle(
+      async () => {
+        const estimate = await estimateDeployment(client, wallet, data);
+        if (estimate.gasLimit > MAX_DEPLOY_GAS)
+          throw new Error(
+            t(locale, "provenance.wizard.deploy.gasCeiling", {
+              gas: formatInteger(locale, Number(estimate.gasLimit)),
+              ceiling: formatInteger(locale, Number(MAX_DEPLOY_GAS)),
+            })
+          );
+        return { ...estimate, from: wallet };
+      },
+      "provenance.wizard.deploy.estimateError",
+      readLocale
+    );
     if (stamp === keys.current.estimateKey) setCost(next);
   };
 
@@ -459,7 +485,8 @@ export default function DeployWizard() {
           owner,
           blockNumber,
         }),
-      "provenance.wizard.result.error"
+      "provenance.wizard.result.error",
+      readLocale
     );
     setResult(next);
   };
@@ -473,7 +500,7 @@ export default function DeployWizard() {
     if (provider === null) {
       setSend({
         phase: "failed",
-        message: tr("provenance.wizard.wallet.unavailable"),
+        message: t(locale, "provenance.wizard.wallet.unavailable"),
       });
       return;
     }
@@ -491,7 +518,8 @@ export default function DeployWizard() {
         contractAck,
         confirmed: practiced && secondAck,
       },
-      setSend
+      setSend,
+      locale
     );
     setSend(final);
     if (final.phase === "mined") await runResult(final.block);
@@ -516,11 +544,11 @@ export default function DeployWizard() {
 
   const nameError =
     ownSalt === null && nameText.trim() !== "" && derived.slug === ""
-      ? tr("provenance.wizard.name.empty")
+      ? t(locale, "provenance.wizard.name.empty")
       : null;
   const ownSaltError =
     ownSalt !== null && ownSalt.trim() !== "" && derived.salt === null
-      ? tr("provenance.wizard.name.ownSaltInvalid")
+      ? t(locale, "provenance.wizard.name.ownSaltInvalid")
       : null;
   const minedBlock = send.phase === "mined" ? send.block : undefined;
 
@@ -528,7 +556,7 @@ export default function DeployWizard() {
     <>
       <ol
         className="tw-m-0 tw-flex tw-flex-col tw-gap-5 tw-p-0"
-        aria-label={tr("provenance.wizard.stepsLabel")}
+        aria-label={t(locale, "provenance.wizard.stepsLabel")}
       >
         <NetworkStep
           state={states.network}
@@ -570,7 +598,7 @@ export default function DeployWizard() {
           network={network}
           wallet={wallet}
           ownerText={ownerText}
-          inputError={ownerInputError(ownerText)}
+          inputError={ownerInputError(ownerText, locale)}
           check={ownerCheck}
           contractAck={contractAck}
           onOwner={(text) => {

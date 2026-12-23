@@ -27,7 +27,7 @@ export default async function GlobalRepCategoryPage({ params }: Props) {
   const category = decodeRepCategoryParam(rawCategory);
 
   return (
-    <main className={NETWORK_REFERENCE_PAGE_CLASSES}>
+    <div className={NETWORK_REFERENCE_PAGE_CLASSES}>
       <div className="tw-w-full">
         <AboutContentsDropdown
           className={NETWORK_REFERENCE_DROPDOWN_ROW_CLASSES}
@@ -43,6 +43,6 @@ export default async function GlobalRepCategoryPage({ params }: Props) {
           />
         </article>
       </div>
-    </main>
+    </div>
   );
 }

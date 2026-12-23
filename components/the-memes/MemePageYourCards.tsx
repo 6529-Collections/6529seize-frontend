@@ -9,7 +9,7 @@ import type { NFT, NftRank, NftTDH } from "@/entities/INFT";
 import { CollectedCollectionType } from "@/entities/IProfile";
 import type { ConsolidatedTDH } from "@/entities/ITDH";
 import type { Transaction } from "@/entities/ITransaction";
-import { numberWithCommas } from "@/helpers/Helpers";
+import { formatInteger } from "@/i18n/format";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { ContractType } from "@/types/enums";
 import LatestActivityRow from "../latest-activity/LatestActivityRow";
@@ -22,6 +22,7 @@ function MemePageYourCardsTransferCard(props: {
 }) {
   const locale = useBrowserLocale();
   const { isMobileDevice } = useDeviceInfo();
+  const roundedTdh = Math.round(props.myTDH?.tdh ?? 0);
   const statClassName =
     "tw-inline-flex tw-items-baseline tw-gap-1.5 tw-whitespace-nowrap";
 
@@ -33,7 +34,7 @@ function MemePageYourCardsTransferCard(props: {
             ? t(locale, "artBrowse.yourCardsHeading")
             : t(locale, "artBrowse.cardsLabel")}
         </span>
-        <span className="tw-whitespace-nowrap tw-text-sm tw-font-bold tw-text-white md:tw-font-semibold">{`x${props.nftBalance}`}</span>
+        <span className="tw-whitespace-nowrap tw-text-sm tw-font-bold tw-text-white md:tw-font-semibold">{`x${formatInteger(locale, props.nftBalance)}`}</span>
       </div>
       {props.myRank && props.myTDH ? (
         <>
@@ -42,7 +43,7 @@ function MemePageYourCardsTransferCard(props: {
               TDH
             </span>
             <span className="tw-whitespace-nowrap tw-text-sm tw-font-bold tw-text-white md:tw-font-semibold">
-              {numberWithCommas(Math.round(props.myTDH.tdh))}
+              {roundedTdh ? formatInteger(locale, roundedTdh) : "-"}
             </span>
           </div>
           <div className={statClassName}>
@@ -50,7 +51,7 @@ function MemePageYourCardsTransferCard(props: {
               {t(locale, "artBrowse.yourCards.memesRankLabel")}
             </span>
             <span className="tw-whitespace-nowrap tw-text-sm tw-font-bold tw-text-white md:tw-font-semibold">
-              #{props.myRank.rank}
+              #{formatInteger(locale, props.myRank.rank)}
             </span>
           </div>
         </>

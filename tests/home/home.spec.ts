@@ -32,6 +32,8 @@ import {
   loadingTestArtwork,
 } from "./homeDropFixtures";
 
+test.use({ devRoutes: ["/"] });
+
 test("homepage fixture isolates only the artwork document, not other frames @smoke @medium @large", async ({
   page,
 }) => {
@@ -693,6 +695,10 @@ test("Coming Up keeps collaborator credits compact and accessible @smoke @medium
       stackRight: stack.getBoundingClientRect().right,
       namesLeft: names.getBoundingClientRect().left,
       overflow: credit.scrollWidth > credit.clientWidth,
+      targets: Array.from(names.querySelectorAll("a"), (target) => {
+        const { width, height } = target.getBoundingClientRect();
+        return { width, height };
+      }),
       firstZ: getComputedStyle(stack.firstElementChild!).zIndex,
       secondZ: getComputedStyle(stack.children[1]!).zIndex,
       nameStyles: Array.from(names.querySelectorAll("a[title]")).map(
@@ -710,6 +716,11 @@ test("Coming Up keeps collaborator credits compact and accessible @smoke @medium
   expect(Number(layout.firstZ)).toBeGreaterThan(Number(layout.secondZ));
   expect(layout.namesLeft).toBeGreaterThan(layout.stackRight);
   expect(layout.overflow).toBe(false);
+  expect(layout.targets).toHaveLength(4);
+  for (const target of layout.targets) {
+    expect(target.width).toBeGreaterThanOrEqual(24);
+    expect(target.height).toBeGreaterThanOrEqual(24);
+  }
   for (const styles of layout.nameStyles) {
     expect(styles).toEqual({ ellipsis: "ellipsis", whiteSpace: "nowrap" });
   }
@@ -1196,6 +1207,30 @@ test.describe("Home Page @smoke @medium @large", () => {
       await expect(actions.first()).toHaveCSS("transition-property", "none");
       await hero.screenshot({ path: testInfo.outputPath(`hero-${width}.png`) });
       await expectNoHorizontalOverflow(page);
+    }
+
+    if (isDesktopWebProject(testInfo.project.name)) {
+      const language = page
+        .getByRole("group", { name: "Primary sidebar" })
+        .getByRole("button", { name: /^Language\b/ });
+      const choices = page.getByRole("listbox");
+      await language.click();
+      await choices
+        .getByRole("option", { name: "English (UK)", exact: true })
+        .click();
+      await expect(heading).toHaveText(
+        "A peer-to-peer protocol for network organisations",
+        { timeout: RESPONSE_TIMEOUT_MS }
+      );
+      await expect(language).toHaveAccessibleName("Language English (UK) Beta");
+      await language.click();
+      await choices
+        .getByRole("option", { name: "English (US)", exact: true })
+        .click();
+      await expect(heading).toHaveText(
+        "A peer-to-peer protocol for network organizations"
+      );
+      await expect(language).toHaveAccessibleName("Language English (US) Beta");
     }
   });
 
@@ -2715,7 +2750,7 @@ test.describe("Sidebar language preference", () => {
     await englishTrigger.focus();
     await page.keyboard.press("Enter");
     await expect(automatic).toBeVisible();
-    await expect(choices.getByRole("option")).toHaveCount(51);
+    await expect(choices.getByRole("option")).toHaveCount(71);
     await expect(
       choices.getByRole("option", { name: "हिन्दी", exact: true })
     ).toHaveAttribute("lang", "hi-IN");
@@ -2725,8 +2760,9 @@ test.describe("Sidebar language preference", () => {
     );
     await expect(options.nth(1)).toHaveAccessibleName("Afrikaans");
     await expect(options.nth(3)).toHaveAccessibleName("Bahasa Indonesia");
-    await expect(options.nth(10)).toHaveAccessibleName("English (UK)");
-    await expect(options.nth(11)).toHaveAccessibleName("English (US)");
+    await expect(options.nth(9)).toHaveAccessibleName("Cymraeg");
+    await expect(options.nth(13)).toHaveAccessibleName("English (UK)");
+    await expect(options.nth(14)).toHaveAccessibleName("English (US)");
     await page.keyboard.press("End");
     await expect(options.last()).toHaveAccessibleName("繁體中文");
     await expect(options.last()).toBeInViewport({ ratio: 1 });
@@ -2766,7 +2802,7 @@ test.describe("Sidebar language preference", () => {
     await expectNoHorizontalOverflow(page);
     await uzbekTrigger.click();
     await expect(uzbek).toHaveAttribute("aria-selected", "true");
-    await expect(options.nth(20)).toHaveAccessibleName("Oʻzbekcha");
+    await expect(options.nth(29)).toHaveAccessibleName("Oʻzbekcha");
     await choices
       .getByRole("option", { name: "Français", exact: true })
       .click();
@@ -2923,5 +2959,59 @@ test.describe("header share accessibility (ja-JP)", () => {
     });
     await expect(trigger).toBeInViewport();
     await expectNoHorizontalOverflow(page);
+
+    const header = page.getByRole("banner").filter({ has: trigger });
+    const home = header.getByRole("link", { name: "6529Seize", exact: true });
+    for (const width of [320, 390]) {
+      await test.step(`Mobile header at ${width}px with 200% text`, async () => {
+        await page.setViewportSize({
+          width,
+          height: width === 320 ? 640 : 844,
+        });
+        await page.evaluate(async () => {
+          document.documentElement.style.fontSize = "200%";
+          await document.fonts.ready;
+        });
+        const buttons = header.getByRole("button");
+        const notice = header.getByRole("button", {
+          name: "翻訳はベータ版です",
+          exact: true,
+        });
+        await expect(notice).toHaveAttribute("aria-expanded", "false");
+        await expect(buttons).toHaveCount(4);
+        const controls = [home, ...(await buttons.all())];
+        for (const target of controls) {
+          await expect(target).toBeInViewport({ ratio: 1 });
+          await target.click({ trial: true });
+          expect(
+            await target.evaluate((element) => {
+              const rect = element.getBoundingClientRect();
+              const hit = element.ownerDocument.elementFromPoint(
+                rect.left + rect.width / 2,
+                rect.top + rect.height / 2
+              );
+              return {
+                clear: element.contains(hit),
+                largeEnough: rect.width >= 36 && rect.height >= 36,
+              };
+            })
+          ).toEqual({ clear: true, largeEnough: true });
+        }
+        expect(
+          await header.evaluate(
+            (element) => element.scrollWidth <= element.clientWidth
+          )
+        ).toBe(true);
+        await home.focus();
+        await page.keyboard.press("Tab");
+        await expect(trigger).toBeFocused();
+        await page.keyboard.press("Tab");
+        await expect(notice).toBeFocused();
+        await page.keyboard.press("Shift+Tab");
+        await expect(trigger).toBeFocused();
+        await page.keyboard.press("Shift+Tab");
+        await expect(home).toBeFocused();
+      });
+    }
   });
 });

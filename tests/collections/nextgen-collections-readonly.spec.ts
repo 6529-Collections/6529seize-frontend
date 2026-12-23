@@ -413,6 +413,30 @@ test.describe("NextGen and collections read-only coverage @surface @medium @larg
       await expect(detailButton(page, tab)).toBeVisible();
     }
 
+    for (const view of ["blackbox", "lightbox"]) {
+      const open = page.getByRole("button", {
+        name: `Open ${view}`,
+        exact: true,
+      });
+      await open.click();
+      const dialog = page.getByRole("dialog", {
+        name: new RegExp(` ${view}$`),
+      });
+      await expect(dialog).toBeVisible();
+      expect(await dialog.evaluate((node) => node.matches(":modal"))).toBe(
+        true
+      );
+      const close = dialog.getByRole("button", {
+        name: `Close ${view}`,
+        exact: true,
+      });
+      await expect(close).toBeFocused();
+      if (view === "blackbox") await page.keyboard.press("Escape");
+      else await close.click();
+      await expect(dialog).toHaveCount(0);
+      await expect(open).toBeFocused();
+    }
+
     await detailButton(page, "Rarity").click();
     await expect(page).toHaveURL(
       (url) => url.pathname === `/nextgen/token/${NEXTGEN_TOKEN_ID}/rarity`

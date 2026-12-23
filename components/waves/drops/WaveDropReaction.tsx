@@ -11,7 +11,6 @@ import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiDropContextProfileContext } from "@/generated/models/ApiDropContextProfileContext";
 import { ChatRestriction } from "@/hooks/useDropPriviledges";
 import type { ApiDropReaction } from "@/generated/models/ApiDropReaction";
-import { formatLargeNumber } from "@/helpers/Helpers";
 import { recordReaction } from "@/helpers/reactions/reactionHistory";
 import {
   beginDropReactionWrite,
@@ -32,6 +31,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { sendDropReaction } from "@/services/api/signed-drop-writes";
 import { isSignedWriteCancelled } from "@/lib/device-signing/signing-decision";
 import { useDropReactionRecovery } from "@/hooks/drops/useDropReactionRecovery";
+import { formatNumber } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import { useWebsocketStatus } from "@/services/websocket/useWebSocketMessage";
 import { useQueryClient } from "@tanstack/react-query";
@@ -66,6 +66,7 @@ import {
   isReactionRequestOutcomeUncertain,
 } from "@/utils/monitoring/dropReactionErrorClassification";
 import { getReactionClassNames } from "./WaveDropReactionStyles";
+import { ReactionTooltipContent } from "./WaveDropReactionTooltipContent";
 
 type OptimisticRollback = (() => void) | null;
 type OwnedOptimisticRollback = {
@@ -557,6 +558,11 @@ function WaveDropReaction({
   const { animationStyle, bgStyle, borderStyle, hoverStyle } =
     getReactionClassNames({ animate, canReact, selected });
   if (!emojiNode || total === 0) return null;
+  const formattedTotal = formatNumber(locale, total, {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  });
+  const displayProfiles = reaction.profiles.slice(0, 3);
   return (
     <ReactionChip
       tooltipId={tooltipId}
@@ -567,6 +573,20 @@ function WaveDropReaction({
       profiles={reaction.profiles}
       isDetailsLoading={isDetailsLoading}
       tooltipEmoji={emojiNodeTooltip}
+      tooltipContent={
+        <ReactionTooltipContent
+          locale={locale}
+          formattedTotal={formattedTotal}
+          displayProfiles={displayProfiles}
+          isDetailsLoading={isDetailsLoading}
+          moreCount={total - displayProfiles.length}
+          onMoreClick={(event) => {
+            event.stopPropagation();
+            handleOpenDetails();
+          }}
+          total={total}
+        />
+      }
       onToggle={handleClick}
       onOpenDetails={handleOpenDetails}
       onTooltipOpenChange={handleTooltipOpenChange}
@@ -589,7 +609,7 @@ function WaveDropReaction({
             animationStyle
           )}
         >
-          {formatLargeNumber(total)}
+          {formattedTotal}
         </span>
       </div>
     </ReactionChip>

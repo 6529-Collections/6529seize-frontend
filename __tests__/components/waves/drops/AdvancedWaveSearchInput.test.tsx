@@ -1,12 +1,16 @@
 import AdvancedWaveSearchInput from "@/components/waves/drops/search/AdvancedWaveSearchInput";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { commonApiFetch } from "@/services/api/common-api";
+import { searchIdentities } from "@/services/api/identity-search-api";
 import { fetchWaveSearchAuthors } from "@/services/api/wave-search-authors-api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createRef } from "react";
 
 jest.mock("@/services/api/common-api", () => ({ commonApiFetch: jest.fn() }));
+jest.mock("@/services/api/identity-search-api", () => ({
+  searchIdentities: jest.fn(),
+}));
 jest.mock("@/services/api/wave-search-authors-api", () => ({
   fetchWaveSearchAuthors: jest.fn(),
 }));
@@ -68,6 +72,37 @@ it("renders removable wave and author chips inside the search control", () => {
   expect(callbacks.onAuthorChange).toHaveBeenCalledWith(null);
 });
 
+it("leaves IME candidate selection and editing to the browser", () => {
+  const callbacks = mount({ author });
+  const input = screen.getByRole("combobox");
+  fireEvent.focus(input);
+  const active = input.getAttribute("aria-activedescendant");
+  for (const key of ["ArrowDown", "Enter", "Backspace", "Escape"]) {
+    expect(fireEvent.keyDown(input, { key, isComposing: true })).toBe(true);
+  }
+  expect(input.getAttribute("aria-activedescendant")).toBe(active);
+  expect(input).toHaveAttribute("aria-expanded", "true");
+  expect(callbacks.onQueryChange).not.toHaveBeenCalled();
+  expect(callbacks.onAuthorChange).not.toHaveBeenCalled();
+  expect(callbacks.onWaveChange).not.toHaveBeenCalled();
+  fireEvent.keyDown(input, { key: "Escape" });
+  expect(input).toHaveAttribute("aria-expanded", "false");
+});
+
+it("announces no matches without an empty listbox", async () => {
+  jest.mocked(fetchWaveSearchAuthors).mockResolvedValue([]);
+  mount({ query: "from: missing" });
+  const input = screen.getByRole("combobox");
+  fireEvent.focus(input);
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent("No matches found")
+  );
+  expect(input).toHaveAttribute("aria-expanded", "false");
+  expect(input).not.toHaveAttribute("aria-controls");
+  expect(input).not.toHaveAttribute("aria-activedescendant");
+  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+});
+
 it("chooses an author with the keyboard while preserving text", async () => {
   const callbacks = mount({ query: "hello from: ali" });
   const input = screen.getByRole("combobox");
@@ -85,13 +120,16 @@ it("chooses an author with the keyboard while preserving text", async () => {
 it("uses global profiles when the wave chip is removed", async () => {
   const chainId = `0x${"b".repeat(64)}`;
   jest
-    .mocked(commonApiFetch)
+    .mocked(searchIdentities)
     .mockResolvedValue([
       { profile_id: "author-2", chain_id: chainId, handle: "bob", pfp: null },
-    ]);
+    ] as Awaited<ReturnType<typeof searchIdentities>>);
   const callbacks = mount({ wave: null, query: "from: bob" });
   fireEvent.focus(screen.getByRole("combobox"));
   fireEvent.click(await screen.findByRole("option", { name: "@ bob" }));
+  expect(searchIdentities).toHaveBeenCalledWith(
+    expect.objectContaining({ search: "bob" })
+  );
   expect(callbacks.onAuthorChange).toHaveBeenCalledWith({
     id: "author-2",
     chain_id: chainId,
@@ -103,8 +141,10 @@ it("uses global profiles when the wave chip is removed", async () => {
 
 it("gives a global profile without a chain id a null chain id", async () => {
   jest
-    .mocked(commonApiFetch)
-    .mockResolvedValue([{ profile_id: "author-2", handle: "bob", pfp: null }]);
+    .mocked(searchIdentities)
+    .mockResolvedValue([
+      { profile_id: "author-2", handle: "bob", pfp: null },
+    ] as Awaited<ReturnType<typeof searchIdentities>>);
   const callbacks = mount({ wave: null, query: "from: bob" });
   fireEvent.focus(screen.getByRole("combobox"));
   fireEvent.click(await screen.findByRole("option", { name: "@ bob" }));

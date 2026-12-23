@@ -3,6 +3,7 @@
 import {
   Children,
   createContext,
+  isValidElement,
   memo,
   useContext,
   useEffect,
@@ -90,9 +91,16 @@ export function MarkdownParagraph({
       </p>
     );
   }
+  // Give a standalone link the full line height without changing inline prose.
+  const linkTarget =
+    parts.length === 1 &&
+    isValidElement<{ href?: unknown }>(parts[0]) &&
+    typeof parts[0].props.href === "string"
+      ? "[&>a:only-child]:tw-inline-block [&>a:only-child]:tw-max-w-full [&>a:only-child]:tw-min-h-6 "
+      : "";
   return (
     <p
-      className={`word-break tw-mb-1.5 tw-mt-0 tw-whitespace-pre-wrap tw-break-words tw-font-normal tw-leading-6 tw-text-iron-200 last:tw-mb-0 ${textSizeClassName}`}
+      className={`word-break ${linkTarget}tw-mb-1.5 tw-mt-0 tw-whitespace-pre-wrap tw-break-words tw-font-normal tw-leading-6 tw-text-iron-200 last:tw-mb-0 ${textSizeClassName}`}
     >
       {renderText(children)}
     </p>

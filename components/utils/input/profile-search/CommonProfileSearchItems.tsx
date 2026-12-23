@@ -87,7 +87,7 @@ export default function CommonProfileSearchItems({
 
   const noResultsText =
     !searchCriteria || searchCriteria.length < 3
-      ? "Type at least 3 characters"
+      ? t(locale, "profile.search.minCharacters")
       : t(locale, "common.noResults");
 
   return (

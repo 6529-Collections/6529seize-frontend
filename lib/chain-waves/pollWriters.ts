@@ -39,12 +39,6 @@ import {
 /** The earliest a poll can close, from now. */
 export const MIN_POLL_OPEN_MS = 10 * 60 * 1000;
 
-/**
- * What the poll button says in 6529 Desktop, whose wallet can't sign a
- * poll yet.
- */
-export const CHAIN_POLL_NOT_IN_DESKTOP =
-  "Making a poll doesn't work in 6529 Desktop yet. Open this wave on 6529.io in your web browser to do it.";
 const IN_DESKTOP =
   "Making a poll doesn't work in 6529 Desktop yet. Nothing was signed. Open this wave on 6529.io in your web browser to do it.";
 const CHOICE_COUNT = `A poll needs ${MIN_POLL_OPTIONS} to ${MAX_POLL_OPTIONS} choices.`;

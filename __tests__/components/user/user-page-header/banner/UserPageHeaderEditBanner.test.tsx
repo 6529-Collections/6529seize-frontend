@@ -1,6 +1,7 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { act } from "react-dom/test-utils";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { loadLocaleMessages, t } from "@/i18n/messages";
 import UserPageHeaderEditBanner from "@/components/user/user-page-header/banner/UserPageHeaderEditBanner";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { AuthContext } from "@/components/auth/Auth";
@@ -74,6 +75,32 @@ describe("UserPageHeaderEditBanner", () => {
       screen.getByRole("dialog", { name: "Profile cover" })
     ).toBeInTheDocument();
     expect(capturedSaveProps.responsiveWidthClassName).toBe("md:tw-w-auto");
+  });
+
+  it("keeps the selected banner mode and unsaved color when the language changes", async () => {
+    await loadLocaleMessages("es-ES");
+    renderComponent();
+    const tabs = screen.getByRole("tablist", { name: "Banner editor mode" });
+    act(() => capturedBgProps.setBgColor1("#333333"));
+    try {
+      act(() => setLanguagePreference("es-ES"));
+      expect(
+        screen.getByRole("dialog", { name: "Portada del perfil" })
+      ).toBeInTheDocument();
+      const label = t("es-ES", "profileDisplay.controls.bannerEditorMode");
+      expect(label).not.toBe("Banner editor mode");
+      expect(tabs).toHaveAccessibleName(label);
+      expect(
+        screen.getByRole("tab", { name: "Gradiente", selected: true })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("tab", { name: "Imagen", selected: false })
+      ).toBeInTheDocument();
+      expect(capturedBgProps.bgColor1).toBe("#333333");
+      expect(capturedSaveProps.disabled).toBe(false);
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
   });
 
   it("enables save when background changes and submits update", async () => {

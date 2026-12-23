@@ -1,5 +1,8 @@
 "use client";
 
+import "@/i18n/namespaces/wave-art-submission";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { useCallback, type ReactNode } from "react";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import {
@@ -59,6 +62,7 @@ export default function MemeWinnerDrop({
   footer,
   showInteractions = true,
 }: MemeWinnerDropProps) {
+  const locale = useBrowserLocale();
   const { canUseDesktopHoverActions } = useDropActionInteractionMode();
   const { location } = useDropContext();
 
@@ -66,11 +70,11 @@ export default function MemeWinnerDrop({
   const title =
     getNonEmptyText(drop.title) ??
     getMetadataValue(drop, "title") ??
-    "Artwork Title";
+    t(locale, "waves.artSubmission.card.fallbackTitle");
   const description =
     getNonEmptyText(drop.parts.at(0)?.content) ??
     getMetadataValue(drop, "description") ??
-    "This is an artwork submission for The Memes collection.";
+    t(locale, "waves.artSubmission.card.fallbackDescription");
 
   // Get artwork media URL if available
   const artworkMedia = drop.parts.at(0)?.media.at(0);

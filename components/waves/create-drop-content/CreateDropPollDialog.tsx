@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-composition";
 import { useState } from "react";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import Button from "@/components/utils/button/Button";
@@ -32,7 +33,7 @@ export default function CreateDropPollDialog({
   const [isOpen, setIsOpen] = useState(true);
   const { mobileDialogZIndexClassName } = useWaveDropLayers();
   const title = t(locale, "waves.poll.composer.title");
-  const postLabel = t(locale, "waves.header.postLabel.one");
+  const postLabel = t(locale, "waves.composition.postAction");
   const postingLabel = t(locale, "waves.header.postLabel.inProgress");
   const close = () => setIsOpen(false);
   const handleAfterLeave = () => {

@@ -1,18 +1,34 @@
 "use client";
 
 import { useTitle } from "@/contexts/TitleContext";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import Image from "next/image";
 import { useEffect } from "react";
 
-export default function NotFound({ label }: { readonly label?: string | undefined }) {
-  let titleLabel;
-  if (label) {
-    titleLabel = label.toUpperCase();
-  } else {
-    titleLabel = "PAGE";
-  }
+interface NotFoundProps {
+  readonly label?: string | undefined;
+  readonly variant?: "profile" | undefined;
+}
 
-  titleLabel = `404 | ${titleLabel} NOT FOUND`;
+export default function NotFound({ label, variant }: NotFoundProps) {
+  const locale = useBrowserLocale();
+  let titleLabel: string;
+  let description: string;
+  if (variant === "profile") {
+    titleLabel = t(locale, "interface.profileNotFoundTitle");
+    description = t(locale, "interface.profileNotFoundDescription");
+  } else if (label) {
+    titleLabel = t(locale, "interface.itemNotFoundTitle", {
+      label: label.toLocaleUpperCase(locale),
+    });
+    description = t(locale, "interface.itemNotFoundDescription", {
+      label: label.toLocaleLowerCase(locale),
+    });
+  } else {
+    titleLabel = t(locale, "interface.pageNotFoundTitle");
+    description = t(locale, "interface.pageNotFoundDescription");
+  }
 
   const { setTitle } = useTitle();
 
@@ -21,7 +37,7 @@ export default function NotFound({ label }: { readonly label?: string | undefine
   }, [titleLabel, setTitle]);
 
   return (
-    <section className="tw-w-full tw-h-full tw-min-h-screen tw-flex tw-justify-center tw-items-center">
+    <section className="tw-flex tw-h-full tw-min-h-screen tw-w-full tw-items-center tw-justify-center">
       <div className="tw-flex tw-flex-col tw-items-center tw-gap-2">
         <Image
           unoptimized
@@ -31,19 +47,18 @@ export default function NotFound({ label }: { readonly label?: string | undefine
           height="0"
           style={{ height: "auto", width: "100px" }}
           src="/SummerGlasses.svg"
-          alt="SummerGlasses"
+          alt=""
         />
-        <div className="tw-flex tw-flex-wrap tw-gap-2 tw-items-center tw-justify-center">
+        <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-center tw-gap-2">
           <h3 className="tw-text-2xl tw-font-semibold">{titleLabel}</h3>
           <img
             src="/emojis/sgt_flushed.webp"
-            alt="sgt_flushed"
-            className="tw-w-8 tw-h-8"
+            alt=""
+            className="tw-h-8 tw-w-8"
           />
         </div>
-        <p className="tw-text-center tw-font-medium md:tw-text-lg tw-text-gray-200">
-          The {label ? `${label.toLowerCase()} or ` : ""}page you're looking for
-          doesn't exist or has been moved.
+        <p className="tw-text-center tw-font-medium tw-text-gray-200 md:tw-text-lg">
+          {description}
         </p>
       </div>
     </section>

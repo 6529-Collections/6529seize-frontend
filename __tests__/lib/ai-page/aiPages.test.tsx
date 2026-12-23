@@ -109,7 +109,8 @@ describe("the /ai pages", () => {
     const use = renderToStaticMarkup(await AiUseRoute());
     const pinned = renderToStaticMarkup(<AiPinnedModelsRoute />);
     for (const html of [download!, guide!, models, use, pinned]) {
-      expect(html).toContain('<main lang="en-US"');
+      expect(html).not.toContain("<main");
+      expect(html).toContain('<div lang="en-US"');
       expect(html).toContain(NOTICE);
       expect(html).toContain(DISCLAIMER);
       const notice = html.indexOf(NOTICE);

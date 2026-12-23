@@ -19,6 +19,7 @@ jest.mock("@/components/user/utils/UserCICAndLevel", () => ({
   default: () => <div data-testid="cic" />,
 }));
 import { render, screen } from "@testing-library/react";
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
 import { mockDefaultTimeZone } from "@/__tests__/utils/timeZoneHydration";
 import {
   NextGenTokenImage,
@@ -164,6 +165,40 @@ test("hides asking prices while retaining the artwork and owner control", () => 
   expect(screen.getByAltText("token")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "More info" })).toBeInTheDocument();
   expect(screen.queryByText(/Listed for/)).not.toBeInTheDocument();
+});
+
+test("localizes the listing and each sale independently when asking prices are hidden", () => {
+  const artwork = {
+    ...token,
+    price: 1,
+    max_sale_value: 2.5,
+    max_sale_date: "2023-01-01T00:00:00Z",
+    last_sale_value: 1.8,
+    last_sale_date: "2023-02-15T10:30:00Z",
+  };
+  const { rerender } = render(
+    <RouteLanguageContext.Provider value="fr-FR">
+      <NextGenTokenImage token={artwork} show_listing show_max_sale />
+    </RouteLanguageContext.Provider>
+  );
+  expect(screen.getByText("En vente à")).toBeInTheDocument();
+  expect(screen.getByText("Vente la plus élevée")).toBeInTheDocument();
+  expect(screen.getByText("2,5 Ξ")).toBeInTheDocument();
+  expect(screen.queryByText("Dernière vente")).not.toBeInTheDocument();
+  rerender(
+    <RouteLanguageContext.Provider value="fr-FR">
+      <NextGenTokenImage
+        token={artwork}
+        show_listing
+        hideMarketListings
+        show_last_sale
+      />
+    </RouteLanguageContext.Provider>
+  );
+  expect(screen.queryByText("En vente à")).not.toBeInTheDocument();
+  expect(screen.queryByText("Vente la plus élevée")).not.toBeInTheDocument();
+  expect(screen.getByText("Dernière vente")).toBeInTheDocument();
+  expect(screen.getByText("1,8 Ξ")).toBeInTheDocument();
 });
 
 test("renders listing info when show_listing is true and price > 0", () => {

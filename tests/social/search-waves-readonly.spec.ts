@@ -298,7 +298,14 @@ async function installAdvancedSearchFixture(page: Page) {
     `**/api/v2/waves/${LOCAL_ACTIVE_WAVE_ID}/search-authors**`,
     (route) =>
       fulfillLocalReadOnlyFixture(route, {
-        json: [{ id: "search-author", handle: "alice", pfp: null }],
+        json: [
+          { id: "search-author", handle: "alice", pfp: null },
+          ...Array.from({ length: 9 }, (_, index) => ({
+            id: `search-author-${index + 1}`,
+            handle: `ali${index + 1}`,
+            pfp: null,
+          })),
+        ],
       })
   );
   await page.route("**/api/waves?**", (route) => {
@@ -415,7 +422,15 @@ async function exerciseAdvancedSearch(
   await expect(waveChip).toBeVisible();
   await searchInput.fill("from: ali");
   await expect(page.getByRole("option", { name: "@ alice" })).toBeVisible();
+  await searchInput.press("ArrowUp");
+  const lastAuthor = page.getByRole("option", { name: "@ ali9", exact: true });
+  await expect(lastAuthor).toHaveAttribute("aria-selected", "true");
+  await expect(lastAuthor).toBeInViewport({ ratio: 0.9 });
+  await expect(searchInput).toBeFocused();
   await searchInput.press("ArrowDown");
+  await expect(
+    page.getByRole("option", { name: "@ alice", exact: true })
+  ).toBeInViewport({ ratio: 0.9 });
   const authorOnly = page.waitForRequest((request) => {
     const url = new URL(request.url());
     return (
@@ -873,6 +888,23 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
     const score = votes.getByRole("button", { name: /^Wave score / }).first();
     await expect(score).toBeEnabled({ timeout: NAVIGATION_TIMEOUT_MS });
     await expect(score).toHaveCSS("color", "rgb(147, 147, 159)");
+    await score.scrollIntoViewIfNeeded();
+    const target = await score.evaluate((element) => {
+      const { left, top, width, height } = element.getBoundingClientRect();
+      const x = left + width / 2;
+      return {
+        width,
+        height,
+        topHitsScore: element.contains(document.elementFromPoint(x, top + 1)),
+        bottomHitsScore: element.contains(
+          document.elementFromPoint(x, top + height - 1)
+        ),
+      };
+    });
+    expect(target.width).toBeGreaterThanOrEqual(24);
+    expect(target.height).toBeGreaterThanOrEqual(24);
+    expect(target.topHitsScore).toBe(true);
+    expect(target.bottomHitsScore).toBe(true);
     await expect(
       page
         .getByRole("region", { name: "Active voting waves" })
@@ -1270,13 +1302,14 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
     if (local) {
       await installLocalActiveWaveSearchFixture(page);
       await installAdvancedSearchFixture(page);
-      await page.route("**/api/community-members?**", (route) =>
+      await page.route("**/api/identities?**", (route) =>
         fulfillLocalReadOnlyFixture(route, {
           json: [
             {
-              profile_id: "search-author",
+              id: "search-author",
               handle: "alice",
-              wallet: localFixtureProfile.primary_address,
+              primary_wallet: localFixtureProfile.primary_address,
+              consolidation_key: localFixtureProfile.primary_address,
               display: "alice",
               level: 0,
               pfp: null,

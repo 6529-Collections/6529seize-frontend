@@ -135,6 +135,7 @@ export default function AnimationSection({
     mediaType,
   });
   const animationSourceCardProps = getAnimationSourceCardProps({
+    locale,
     pendingAnimationFile,
     pendingAnimation,
     claimAnimationUrl: claim.animation_url,
@@ -180,14 +181,16 @@ export default function AnimationSection({
   function applyLink() {
     const raw = linkInput.trim();
     if (!raw) {
-      setLinkError("Enter a link");
+      setLinkError(t(locale, "dropForge.feedback.linkRequired"));
       return;
     }
     const url = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`;
     const canonical = canonicalizeInteractiveMediaUrl(url);
     if (!canonical) {
       setLinkError(
-        "Link must be a valid IPFS or Arweave URL (e.g. ipfs://..., ar://..., or https://media.6529.io/...)"
+        t(locale, "dropForge.feedback.invalidLink", {
+          mediaExample: "https://media.6529.io/...",
+        })
       );
       return;
     }
@@ -196,7 +199,10 @@ export default function AnimationSection({
     setLinkError(null);
     setLinkInput("");
     setReplaceMode(null);
-    setToast({ message: "Link set. Save to apply it.", type: "success" });
+    setToast({
+      message: t(locale, "dropForge.feedback.linkSet"),
+      type: "success",
+    });
   }
 
   function handleRemoveAnimation() {
@@ -232,14 +238,20 @@ export default function AnimationSection({
       setReplaceMode(null);
       setLinkInput("");
       setLinkError(null);
-      setToast({ message: "Animation updated.", type: "success" });
+      setToast({
+        message: t(locale, "dropForge.feedback.animationUpdated"),
+        type: "success",
+      });
     } catch (err) {
-      const msg = getErrorMessage(err, "Update failed");
+      const msg = getErrorMessage(
+        err,
+        t(locale, "dropForge.feedback.updateFailed")
+      );
       setFormError(msg);
       setToast({
         type: "error",
-        title: "Couldn't update this animation.",
-        description: "Please try again.",
+        title: t(locale, "dropForge.feedback.animationFailed"),
+        description: t(locale, "dropForge.pleaseTryAgainDownload"),
         details: msg,
       });
     } finally {
@@ -270,7 +282,9 @@ export default function AnimationSection({
   const showReplaceLink =
     showAnimationControls && !showAddFlow && replaceMode === "link";
   const animationActionLabel =
-    pendingAnimation === null ? "Add animation" : "Replace";
+    pendingAnimation === null
+      ? t(locale, "dropForge.animation.addAnimationAction")
+      : t(locale, "dropForge.image.replaceAction");
   const linkEditor = (
     <div className="tw-flex tw-flex-col tw-gap-2">
       <label
@@ -287,11 +301,17 @@ export default function AnimationSection({
           setLinkInput(e.target.value);
           setLinkError(null);
         }}
-        placeholder="ipfs://... or ar://..."
+        placeholder={t(locale, "dropForge.feedback.linkExample")}
+        aria-invalid={linkError ? true : undefined}
+        aria-describedby={linkError ? "drop-forge-animation-error" : undefined}
         className="tw-w-full tw-rounded-lg tw-border tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-py-2 tw-text-iron-50 placeholder:tw-text-iron-500 focus:tw-border-iron-600 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
       />
       {linkError && (
-        <p className="tw-mb-0 tw-text-sm tw-text-rose-300" role="alert">
+        <p
+          id="drop-forge-animation-error"
+          className="tw-mb-0 tw-text-sm tw-text-rose-300"
+          role="alert"
+        >
           {linkError}
         </p>
       )}

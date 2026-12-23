@@ -1,5 +1,8 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-media";
 import BodyPortalTooltip from "@/components/utils/tooltip/BodyPortalTooltip";
 import { useId } from "react";
 import { getMediaTypeInfo, type MediaCategory } from "@/helpers/file.helpers";
@@ -35,6 +38,12 @@ interface MediaTypeBadgeProps {
   readonly labelClassName?: string;
 }
 
+const FORMAT_LABELS: Record<MediaCategory, MessageKey> = {
+  image: "dropMedia.format.image",
+  video: "dropMedia.format.video",
+  interactive: "dropMedia.format.interactive",
+};
+
 const SIZE_CLASSES = {
   xs: "tw-size-5",
   sm: "tw-size-6",
@@ -62,13 +71,20 @@ export default function MediaTypeBadge({
   iconClassName = "",
   labelClassName = "",
 }: MediaTypeBadgeProps) {
+  const locale = useBrowserLocale();
   const mediaInfo = getMediaTypeInfo(mimeType);
+  const label =
+    mediaInfo.format === "UNKNOWN"
+      ? t(locale, "dropMedia.format.unknown")
+      : t(locale, FORMAT_LABELS[mediaInfo.category], {
+          format: mediaInfo.format,
+        });
   const portalId = useId();
   const tooltipAnchorId = tooltipPortal ? portalId : dropId;
-  const tooltipId = tooltipAnchorId
-    ? `format-badge-${tooltipAnchorId}`
-    : undefined;
-  const shouldRenderTooltip = showTooltip && Boolean(tooltipId);
+  const tooltipId =
+    !showLabel && showTooltip && tooltipAnchorId
+      ? `format-badge-${tooltipAnchorId}`
+      : undefined;
   const { isOpen, setIsOpen, triggerProps } = useControlledTooltip();
   const iconClasses = [
     "tw-flex",
@@ -80,8 +96,14 @@ export default function MediaTypeBadge({
     SIZE_CLASSES[size],
   ];
 
-  if (shouldRenderTooltip) {
-    iconClasses.push("tw-cursor-pointer");
+  if (tooltipId) {
+    iconClasses.push(
+      "tw-cursor-pointer",
+      "focus-visible:tw-outline",
+      "focus-visible:tw-outline-2",
+      "focus-visible:tw-outline-offset-2",
+      "focus-visible:tw-outline-primary-300"
+    );
   }
 
   if (tone === "muted") {
@@ -98,14 +120,16 @@ export default function MediaTypeBadge({
 
   const icon = (
     <div
-      {...(shouldRenderTooltip
+      role={showLabel ? undefined : "img"}
+      aria-label={showLabel ? undefined : label}
+      aria-hidden={showLabel || undefined}
+      {...(tooltipId
         ? {
-            "data-tooltip-id": tooltipId!,
-            "data-tooltip-content": mediaInfo.label,
-            "aria-label": mediaInfo.label,
+            "data-tooltip-id": tooltipId,
+            "data-tooltip-content": label,
             ...triggerProps,
           }
-        : { "aria-label": mediaInfo.label })}
+        : {})}
       className={`${iconClasses.join(" ")} ${iconClassName}`.trim()}
       style={{
         color: mediaInfo.styles.text,
@@ -114,6 +138,7 @@ export default function MediaTypeBadge({
       }}
     >
       <svg
+        aria-hidden="true"
         className={ICON_SIZE_CLASSES[size]}
         fill="currentColor"
         viewBox={FORMAT_ICONS[mediaInfo.category].viewBox}
@@ -128,10 +153,8 @@ export default function MediaTypeBadge({
       className={`tw-flex tw-flex-shrink-0 tw-items-center ${showLabel ? "tw-gap-2" : ""} ${className}`.trim()}
     >
       {icon}
-      {showLabel && (
-        <span className={labelClassName.trim()}>{mediaInfo.label}</span>
-      )}
-      {shouldRenderTooltip && tooltipId && (
+      {showLabel && <span className={labelClassName.trim()}>{label}</span>}
+      {tooltipId && (
         <TooltipComponent
           id={tooltipId}
           place="top"

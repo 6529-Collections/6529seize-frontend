@@ -15,8 +15,9 @@ import { apiUrl } from "@/services/api/api-endpoints";
 import { GRADIENT_CONTRACT } from "@/constants/constants";
 import { useSetTitle } from "@/contexts/TitleContext";
 import { SortDirection } from "@/entities/ISort";
-import { areEqualAddresses, numberWithCommas } from "@/helpers/Helpers";
-import { t } from "@/i18n/messages";
+import { areEqualAddresses } from "@/helpers/Helpers";
+import { formatInteger } from "@/i18n/format";
+import { t, tRich, type MessageKey } from "@/i18n/messages";
 import { fetchAllPages } from "@/services/6529api";
 import {
   type GradientJson,
@@ -25,7 +26,7 @@ import {
 } from "@/services/api/gradients";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import YouOwnNftBadge from "../you-own-nft-badge/YouOwnNftBadge";
 
 enum Sort {
@@ -36,14 +37,14 @@ enum Sort {
 const GRADIENT_SORT_OPTIONS = [Sort.ID, Sort.TDH] as const;
 const GRADIENT_GRID_CLASS =
   "tw-grid tw-grid-cols-2 tw-gap-3 tw-pt-2 sm:tw-grid-cols-3 sm:tw-gap-4 lg:tw-grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] xl:tw-gap-5";
-const GRADIENT_SORT_LABELS: Record<Sort, string> = {
-  [Sort.ID]: "ID",
-  [Sort.TDH]: "TDH",
-};
+const GRADIENT_SORT_LABELS = {
+  [Sort.ID]: "artBrowse.sorting.tokenId",
+  [Sort.TDH]: "theMemes.sort.tdh",
+} satisfies Record<Sort, MessageKey>;
 
 export default function GradientsComponent() {
   const locale = useBrowserLocale();
-  useSetTitle("6529 Gradient | Collections");
+  useSetTitle(t(locale, "titleContext.routes.gradient"));
 
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -156,7 +157,7 @@ export default function GradientsComponent() {
           <div className="tw-w-full tw-max-w-full tw-text-center tw-text-md tw-font-semibold tw-leading-snug tw-text-iron-50">
             {nft.name}
           </div>
-          <div className="tw-mt-2 tw-flex tw-w-full tw-min-w-0 tw-items-center tw-justify-center tw-gap-2 tw-text-center tw-text-xs tw-leading-5 tw-text-iron-500">
+          <div className="tw-mt-2 tw-flex tw-w-full tw-min-w-0 tw-items-center tw-justify-center tw-gap-2 tw-text-center tw-text-xs tw-leading-5 tw-text-iron-400">
             {owner !== undefined && owner !== null && owner.length > 0 && (
               <Address
                 wallets={[owner as `0x${string}`]}
@@ -168,14 +169,31 @@ export default function GradientsComponent() {
             {ownsNft && <YouOwnNftBadge />}
           </div>
           <div className="tw-mt-2 tw-min-h-5 tw-w-full tw-text-center tw-text-xs tw-leading-5">
-            <span className="tw-text-iron-500">TDH: </span>
-            <span className="tw-font-semibold tw-text-iron-200">
-              {numberWithCommas(Math.round(nft.boosted_tdh))}
+            <span className="tw-text-iron-400">
+              {tRich<ReactNode>(locale, "theMemes.card.metric.tdh", {
+                value: (
+                  <span key="tdh" className="tw-font-semibold tw-text-iron-200">
+                    {formatInteger(locale, Math.round(nft.boosted_tdh))}
+                  </span>
+                ),
+              })}
             </span>
-            <span className="tw-text-iron-600"> | </span>
-            <span className="tw-text-iron-500">Rank: </span>
-            <span className="tw-font-semibold tw-text-iron-200">
-              {nft.tdh_rank}/{nfts.length}
+            <span aria-hidden="true" className="tw-text-iron-600">
+              {" "}
+              |{" "}
+            </span>
+            <span className="tw-text-iron-400">
+              {tRich<ReactNode>(locale, "artBrowse.gradient.rank", {
+                rank: (
+                  <span
+                    key="rank"
+                    className="tw-font-semibold tw-text-iron-200"
+                  >
+                    {formatInteger(locale, nft.tdh_rank)}/
+                    {formatInteger(locale, nfts.length)}
+                  </span>
+                ),
+              })}
             </span>
           </div>
         </div>
@@ -225,7 +243,9 @@ export default function GradientsComponent() {
           currentSort={sort}
           sortOptions={GRADIENT_SORT_OPTIONS}
           setSort={setSort}
-          getSortLabel={(sortOption) => GRADIENT_SORT_LABELS[sortOption]}
+          getSortLabel={(sortOption) =>
+            t(locale, GRADIENT_SORT_LABELS[sortOption])
+          }
         />
         {nftsLoaded ? (
           printNfts()

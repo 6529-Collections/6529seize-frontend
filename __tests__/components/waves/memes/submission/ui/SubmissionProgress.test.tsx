@@ -63,7 +63,7 @@ describe('SubmissionProgress', () => {
       <SubmissionProgress {...defaultProps} phase="success" />
     );
 
-    expect(screen.getByText('Submission complete!')).toBeInTheDocument();
+    expect(screen.getByText('Submission complete')).toBeInTheDocument();
   });
 
   it('renders error state with custom error message', () => {

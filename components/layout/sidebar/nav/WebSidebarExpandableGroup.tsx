@@ -58,7 +58,7 @@ function WebSidebarExpandableGroup({
       >
         <span className="tw-min-w-0 tw-flex-1 tw-break-words">{name}</span>
         <ChevronRightIcon
-          className={`tw-ml-3 tw-mr-2 tw-h-4 tw-w-4 tw-shrink-0 tw-transition-transform tw-duration-200 ${
+          className={`tw-ml-3 tw-mr-2 tw-h-4 tw-w-4 tw-shrink-0 tw-transition-transform tw-duration-200 motion-reduce:tw-transition-none ${
             expanded ? "tw-rotate-90" : ""
           }`}
         />
@@ -66,7 +66,8 @@ function WebSidebarExpandableGroup({
 
       {/* Group items - Animated container */}
       <div
-        className={`tw-grid tw-transition-[grid-template-rows] tw-duration-300 tw-ease-out ${
+        inert={!expanded}
+        className={`tw-grid tw-transition-[grid-template-rows] tw-duration-300 tw-ease-out motion-reduce:tw-transition-none ${
           expanded ? "tw-grid-rows-[1fr]" : "tw-grid-rows-[0fr]"
         }`}
       >

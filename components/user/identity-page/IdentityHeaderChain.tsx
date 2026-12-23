@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { ProfileHeaderMetaItem } from "@/components/user/user-page-header/name/UserPageHeaderName";
 import { formatUserProfileHeaderValidatorSince } from "@/components/user/user-page-header/user-page-header.messages";
@@ -121,30 +122,35 @@ export function IdentityNetworkLinks({
   if (!segment || (!wallets.length && !validatorCount)) return null;
   const walletsLabel = t(
     locale,
-    wallets.length === 1
-      ? "identityPage.ring.wallets.one"
-      : "identityPage.ring.wallets.other",
+    selectCountKey(locale, wallets.length, {
+      one: "identityPage.ring.wallets.one",
+      other: "identityPage.ring.wallets.other",
+      few: "identityPage.ring.wallets.few",
+    }),
     { count: formatInteger(locale, wallets.length) }
   );
   const count = formatInteger(locale, validatorCount);
   const validatorsLabel = t(
     locale,
-    validatorCount === 1
-      ? "identityPage.ring.validators.one"
-      : "identityPage.ring.validators.other",
+    selectCountKey(locale, validatorCount, {
+      one: "identityPage.ring.validators.one",
+      other: "identityPage.ring.validators.other",
+      few: "identityPage.ring.validators.few",
+    }),
     { count }
   );
-  const runnerLabel =
-    validatorCount === 1
-      ? "identityPage.ring.runner.one"
-      : "identityPage.ring.runner.other";
+  const runnerLabel = selectCountKey(locale, validatorCount, {
+    one: "identityPage.ring.runner.one",
+    other: "identityPage.ring.runner.other",
+    few: "identityPage.ring.runner.few",
+  });
   const runner = standsFor
     ? t(locale, runnerLabel, { wallet: shortWallet(standsFor), count })
     : undefined;
   return (
     <div
       data-network-links=""
-      className="tw-mt-1 tw-flex tw-flex-wrap tw-gap-x-4 tw-text-[13px] tw-font-medium tw-leading-6"
+      className="tw-mt-1 tw-flex tw-min-w-[min(11rem,100%)] tw-flex-wrap tw-gap-x-4 tw-text-[13px] tw-font-medium tw-leading-6"
     >
       {wallets.length > 0 && (
         <Link

@@ -39,7 +39,7 @@ export default function NetworkPageLayout({
   }
 
   return (
-    <main className={`${NETWORK_PAGE_SURFACE_CLASSES} tw-overflow-x-hidden`}>
+    <div className={`${NETWORK_PAGE_SURFACE_CLASSES} tw-overflow-x-hidden`}>
       <div className="tw-mx-auto tw-min-h-dvh tw-bg-[#0D0D0F] tw-pb-6">
         <div className="tw-w-full">
           <div
@@ -49,6 +49,6 @@ export default function NetworkPageLayout({
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

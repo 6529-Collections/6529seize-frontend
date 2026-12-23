@@ -1,6 +1,8 @@
+import { MainStageTabTransitionProvider } from "@/components/brain/MainStageTabTransition";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -142,7 +144,11 @@ let mockOutcomesVisible = true;
 const { useAuth } = require("@/components/auth/Auth");
 
 function renderComponent(activeTab: MyStreamWaveTab = MyStreamWaveTab.CHAT) {
-  return render(
+  return render(tabRow(activeTab));
+}
+
+function tabRow(activeTab: MyStreamWaveTab) {
+  return (
     <MyStreamWaveDesktopTabs
       activeTab={activeTab}
       wave={
@@ -212,6 +218,75 @@ const setMobileScrollMetrics = (
 };
 
 describe("MyStreamWaveDesktopTabs", () => {
+  it.each([true, false])(
+    "restores an activated tab on route remount only while focus has not moved (moved: %s)",
+    async (moved) => {
+      mockAvailableTabs = [MyStreamWaveTab.CHAT, MyStreamWaveTab.LEADERBOARD];
+      const route = (tab: MyStreamWaveTab) => (
+        <MainStageTabTransitionProvider>
+          <button type="button">Outside</button>
+          <div key={tab}>{tabRow(tab)}</div>
+        </MainStageTabTransitionProvider>
+      );
+      const { rerender } = render(route(MyStreamWaveTab.CHAT));
+      const target = () => {
+        const row = screen.getAllByRole("tablist").at(-1);
+        if (!row) throw new Error("Missing desktop tablist");
+        return within(row).getByRole("tab", { name: "Leaderboard" });
+      };
+      const before = target();
+      act(() => before.focus());
+      fireEvent.click(before);
+      const outside = screen.getByRole("button", { name: "Outside" });
+      if (moved) act(() => outside.focus());
+      rerender(route(MyStreamWaveTab.LEADERBOARD));
+      const after = target();
+      expect(after).not.toBe(before);
+      Object.defineProperty(after, "getClientRects", {
+        value: () => [new DOMRect(0, 0, 48, 48)],
+      });
+      await act(
+        () =>
+          new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      );
+      expect(moved ? outside : after).toHaveFocus();
+    }
+  );
+
+  it("roves within each row without activating tabs, including wrap and boundaries", () => {
+    mockAvailableTabs = [
+      MyStreamWaveTab.CHAT,
+      MyStreamWaveTab.LEADERBOARD,
+      MyStreamWaveTab.POLLS,
+    ];
+    renderComponent();
+
+    for (const row of screen.getAllByRole("tablist")) {
+      const tabs = within(row).getAllByRole("tab");
+      const chat = within(row).getByRole("tab", { name: "Chat" });
+      const last = within(row).getByRole("tab", { name: "Polls" });
+      const next = within(row).getByRole("tab", { name: "Leaderboard" });
+      expect(within(row).queryAllByRole("status")).toHaveLength(0);
+      expect(tabs.filter((tab) => tab.tabIndex === 0)).toEqual([chat]);
+      act(() => chat.focus());
+      fireEvent.keyDown(chat, { key: "ArrowLeft" });
+      expect(last).toHaveFocus();
+      fireEvent.keyDown(last, { key: "ArrowRight" });
+      expect(chat).toHaveFocus();
+      fireEvent.keyDown(chat, { key: "ArrowRight" });
+      expect(next).toHaveFocus();
+      expect(tabs.filter((tab) => tab.tabIndex === 0)).toEqual([next]);
+      fireEvent.keyDown(next, { key: "End" });
+      expect(last).toHaveFocus();
+      fireEvent.keyDown(last, { key: "Home" });
+      expect(chat).toHaveFocus();
+      fireEvent.keyDown(chat, { key: "ArrowRight", altKey: true });
+      expect(chat).toHaveFocus();
+      expect(chat).toHaveAttribute("aria-selected", "true");
+    }
+    expect(setActiveTab).not.toHaveBeenCalled();
+  });
+
   it.each(["pathname", "query"])(
     "shows Votes for an explicitly selected chat competition from the %s without default data",
     (source) => {

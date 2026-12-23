@@ -14,14 +14,6 @@ interface ActivityFiltersProps {
   readonly isMobile: boolean;
 }
 
-const ActivityContractItems = Object.freeze(
-  Object.values(ContractFilter).map((contract) => ({
-    key: contract,
-    label: contract,
-    value: contract,
-  }))
-);
-
 const TYPE_FILTER_MESSAGE = {
   [TypeFilter.ALL]: "nftActivity.filters.all",
   [TypeFilter.AIRDROPS]: "nftActivity.filters.airdrops",
@@ -55,6 +47,16 @@ export default function ActivityFilters({
 }: ActivityFiltersProps) {
   const locale = useBrowserLocale();
   const activityTypeItems = getActivityTypeItems(locale);
+  const activityContractItems = Object.values(ContractFilter).map(
+    (contract) => ({
+      key: contract,
+      label:
+        contract === ContractFilter.ALL
+          ? t(locale, "user.collected.filters.collection.allCollections")
+          : contract,
+      value: contract,
+    })
+  );
   return (
     <div
       className={`tailwind-scope tw-flex tw-w-auto tw-max-w-full tw-flex-wrap tw-items-center tw-gap-4 tw-py-2 ${
@@ -64,7 +66,7 @@ export default function ActivityFilters({
       <CommonDropdown
         variant="regular"
         presentation="filter"
-        items={ActivityContractItems}
+        items={activityContractItems}
         activeItem={selectedContract}
         filterLabel={t(locale, "nftActivity.filters.collection")}
         setSelected={onContractFilterChange}

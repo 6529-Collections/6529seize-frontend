@@ -1,5 +1,5 @@
 "use client";
-import { t } from "@/i18n/messages";
+import { t, type MessageKey } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 
 import IconButton from "@/components/utils/button/IconButton";
@@ -46,26 +46,18 @@ const STATUS_EMOJI: Record<OnchainTransactionModalStatus, string> = {
   error: "/emojis/sgt_sob.webp",
 };
 
-const DEFAULT_STATUS_MESSAGE: Record<OnchainTransactionModalStatus, string> = {
-  confirm_wallet: "Confirm in your wallet",
-  submitted: "Transaction Submitted",
-  success: "Transaction Successful!",
-  error: "Transaction failed",
+const DEFAULT_STATUS_MESSAGE: Record<
+  OnchainTransactionModalStatus,
+  MessageKey
+> = {
+  confirm_wallet: "interface.txConfirmWallet",
+  submitted: "interface.txSubmitted",
+  success: "interface.txSuccess",
+  error: "interface.txFailed",
 };
 
 const ERROR_TEXTAREA_CHARS_PER_ROW = 48;
 const ERROR_TEXTAREA_MAX_ROWS = 6;
-
-function getStatusMessage(
-  status: OnchainTransactionModalStatus,
-  message: string | undefined
-): string {
-  const normalizedMessage = message?.trim();
-  if (normalizedMessage) {
-    return normalizedMessage;
-  }
-  return DEFAULT_STATUS_MESSAGE[status];
-}
 
 function getErrorMessageRows(message: string): number {
   const estimatedRows = message.split("\n").reduce((total, line) => {
@@ -141,10 +133,11 @@ function ModalStatusContent({
   transactionUrl: string | null;
 }>) {
   const uiLocale = useBrowserLocale();
+  const detail = message?.trim() ?? "";
+  const statusMessage =
+    detail.length > 0 ? detail : t(uiLocale, DEFAULT_STATUS_MESSAGE[status]);
 
   if (status === "error") {
-    const errorMessage = getStatusMessage(status, message);
-
     return (
       <div className="tw-w-full tw-min-w-0 tw-max-w-full tw-text-center">
         <p className="tw-m-0 tw-flex tw-items-center tw-justify-center tw-gap-2 tw-text-lg tw-font-medium tw-text-red">
@@ -152,10 +145,10 @@ function ModalStatusContent({
           <StatusEmoji status={status} />
         </p>
         <textarea
-          aria-label="Transaction error details"
+          aria-label={t(uiLocale, "interface.txErrorDetails")}
           readOnly
-          rows={getErrorMessageRows(errorMessage)}
-          value={errorMessage}
+          rows={getErrorMessageRows(statusMessage)}
+          value={statusMessage}
           className="tw-mx-auto tw-mt-4 tw-block tw-max-h-40 tw-w-full tw-max-w-full tw-resize-none tw-overflow-y-auto tw-whitespace-pre-wrap tw-break-words tw-border-0 tw-bg-transparent tw-p-0 tw-pr-1 tw-text-center tw-text-iron-100 [overflow-wrap:anywhere] focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
         />
         {transactionUrl ? (
@@ -166,8 +159,6 @@ function ModalStatusContent({
       </div>
     );
   }
-
-  const statusMessage = getStatusMessage(status, message);
 
   if (status === "submitted") {
     return (
@@ -370,7 +361,9 @@ export default function OnchainTransactionModal({
       {closable ? (
         <button
           type="button"
-          aria-label={closeLabel ?? "Close modal backdrop"}
+          aria-label={
+            closeLabel ?? t(uiLocale2, "interface.closeModalBackdrop")
+          }
           tabIndex={-1}
           onClick={onClose}
           className="tw-absolute tw-inset-0 tw-border-0 tw-bg-transparent tw-p-0"

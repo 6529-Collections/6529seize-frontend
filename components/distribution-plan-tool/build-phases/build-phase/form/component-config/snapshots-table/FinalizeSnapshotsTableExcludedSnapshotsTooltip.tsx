@@ -1,5 +1,7 @@
 "use client";
 
+import { formatInteger } from "@/i18n/format";
+import "@/i18n/namespaces/distribution-plan-actions";
 import "@/i18n/namespaces/emma";
 import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -49,7 +51,7 @@ export default function FinalizeSnapshotsTableExcludedSnapshotsTooltip({
     return {
       id: operation.params["id"],
       name: tokenPool?.name || "",
-      type: "Snapshot",
+      type: t(locale, "emma.phase.snapshot"),
       walletsCount: tokenPool?.walletsCount ?? null,
       tokensCount: tokenPool?.tokensCount ?? null,
     };
@@ -60,7 +62,7 @@ export default function FinalizeSnapshotsTableExcludedSnapshotsTooltip({
   ): ExcludedSnapshot => ({
     id: operation.params["id"],
     name: operation.params["name"],
-    type: "Custom Snapshot",
+    type: t(locale, "emma.phase.customSnapshot"),
     walletsCount: new Set(
       operation.params["tokens"].map((t: { owner: string }) => t.owner)
     ).size,
@@ -124,13 +126,17 @@ export default function FinalizeSnapshotsTableExcludedSnapshotsTooltip({
               {excludedSnapshot.name}
             </td>
             <td className="tw-whitespace-nowrap tw-px-3 tw-py-4 tw-text-sm tw-font-normal tw-text-iron-300">
-              {excludedSnapshot.type ?? "N/A"}
+              {excludedSnapshot.type}
             </td>
             <td className="tw-whitespace-nowrap tw-px-3 tw-py-4 tw-text-sm tw-font-normal tw-text-iron-300">
-              {excludedSnapshot.walletsCount ?? "N/A"}
+              {typeof excludedSnapshot.walletsCount !== "number"
+                ? t(locale, "distributionPlanActions.notAvailable")
+                : formatInteger(locale, excludedSnapshot.walletsCount)}
             </td>
             <td className="tw-whitespace-nowrap tw-px-3 tw-py-4 tw-text-sm tw-font-normal tw-text-iron-300">
-              {excludedSnapshot.tokensCount ?? "N/A"}
+              {typeof excludedSnapshot.tokensCount !== "number"
+                ? t(locale, "distributionPlanActions.notAvailable")
+                : formatInteger(locale, excludedSnapshot.tokensCount)}
             </td>
           </DistributionPlanTableRowWrapper>
         ))}

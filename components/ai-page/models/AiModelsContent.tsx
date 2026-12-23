@@ -1,7 +1,8 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import type { ReactNode } from "react";
+import AiModelCard from "./AiModelCard";
+import type { ModelCardData } from "./modelCardData";
 import Link from "next/link";
 
 import { formatNumber } from "@/i18n/format";
@@ -189,9 +190,15 @@ export default function AiModelsContent({
     readonly modelsRunnableToday: number;
   };
   readonly sections: readonly AiSectionData[];
-  readonly cards: Readonly<Record<string, ReactNode>>;
+  readonly cards: readonly ModelCardData[];
 }) {
   const locale = useBrowserLocale();
+  const localizedCards = Object.fromEntries(
+    cards.map((model) => [
+      model.id,
+      <AiModelCard key={model.id} model={model} locale={locale} />,
+    ])
+  );
   const translated = sections.map((section) => {
     const keys = sectionKeys[section.id];
     return {
@@ -250,7 +257,8 @@ export default function AiModelsContent({
       <div className="tw-mt-8 tw-min-w-0">
         <AiModelsView
           sections={translated}
-          cards={cards}
+          cards={localizedCards}
+          locale={locale}
           text={viewText(locale)}
         />
       </div>

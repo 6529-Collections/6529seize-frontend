@@ -1,4 +1,5 @@
 import type { MintingClaim } from "@/generated/models/MintingClaim";
+import type { SupportedLocale } from "@/i18n/locales";
 import { useId } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
@@ -56,19 +57,26 @@ interface LaunchPhaseTabDefinition {
   readonly alwaysEnabled?: boolean;
 }
 
-const LAUNCH_PHASE_TABS: readonly LaunchPhaseTabDefinition[] = [
-  {
-    key: "phase0",
-    label: "Phase 0",
-    subLabel: "- Initialize",
-    alwaysEnabled: true,
-  },
-  { key: "phase1", label: "Phase 1" },
-  { key: "phase2", label: "Phase 2" },
-  { key: "publicphase", label: "Public Phase" },
-  { key: "research", label: "Airdrop Research" },
-  { key: "payartist", label: "Pay Artist" },
-];
+function getLaunchPhaseTabs(
+  locale: SupportedLocale
+): readonly LaunchPhaseTabDefinition[] {
+  return [
+    {
+      key: "phase0",
+      label: t(locale, "dropForge.settings.helpPhase0"),
+      subLabel: t(locale, "dropForge.feedback.initializeSuffix"),
+      alwaysEnabled: true,
+    },
+    { key: "phase1", label: t(locale, "dropForge.settings.helpPhase1") },
+    { key: "phase2", label: t(locale, "dropForge.settings.helpPhase2") },
+    {
+      key: "publicphase",
+      label: t(locale, "dropForge.distribution.publicPhaseHeading"),
+    },
+    { key: "research", label: t(locale, "dropForge.feedback.researchPhase") },
+    { key: "payartist", label: t(locale, "dropForge.payArtistAction") },
+  ];
+}
 
 function LaunchPhaseTabButton({
   tab,
@@ -458,7 +466,7 @@ export function DropForgePhaseSelectionSection({
         aria-label={t(uiLocale, "dropForge.phaseSelection")}
         className="tw-grid tw-grid-cols-2 tw-gap-2 tw-rounded-2xl tw-border tw-border-iron-800 tw-bg-iron-950/70 tw-p-2 sm:tw-grid-cols-3 lg:tw-grid-cols-6"
       >
-        {LAUNCH_PHASE_TABS.map((tab) => (
+        {getLaunchPhaseTabs(uiLocale).map((tab) => (
           <LaunchPhaseTabButton
             key={tab.key}
             tab={tab}

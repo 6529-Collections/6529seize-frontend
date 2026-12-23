@@ -632,7 +632,7 @@ test("upload artist airdrops posts csv data and shows success toast", async () =
     );
     expect(authCtx.setToast).toHaveBeenCalledWith({
       type: "success",
-      title: "artist airdrops uploaded.",
+      title: "Artist airdrops uploaded.",
       description: "Artist uploaded",
     });
     expect(commonApiFetch).toHaveBeenCalled();
@@ -669,7 +669,7 @@ test("upload team airdrops posts csv data and shows success toast", async () => 
   await waitFor(() => {
     expect(authCtx.setToast).toHaveBeenCalledWith({
       type: "success",
-      title: "team airdrops uploaded.",
+      title: "Team airdrops uploaded.",
       description: "Team uploaded",
     });
     expect(commonApiPost).toHaveBeenCalledWith(

@@ -12,8 +12,8 @@ export default function SubscriptionsReport() {
   useSetTitle("Subscriptions Report | Tools");
 
   return (
-    <main className={clsx(styles["main"], SUBSCRIPTIONS_REPORT_MAIN_CLASS)}>
+    <div className={clsx(styles["main"], SUBSCRIPTIONS_REPORT_MAIN_CLASS)}>
       <SubscriptionsReportComponent />
-    </main>
+    </div>
   );
 }

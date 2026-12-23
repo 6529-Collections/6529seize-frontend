@@ -411,8 +411,10 @@ export function DropForgeSubscriptionAirdropSections({
           : null;
         const buttonLabel =
           section.airdropCount > 0
-            ? `Airdrop Subscriptions x${formatInteger(locale, section.airdropCount)}`
-            : "Airdrop Subscriptions";
+            ? t(locale, "dropForge.feedback.airdropSubscriptions", {
+                count: formatInteger(locale, section.airdropCount),
+              })
+            : t(locale, "dropForge.feedback.subscriptions");
         return (
           <div key={section.phaseKey} className="tw-space-y-5">
             {section.error ? (

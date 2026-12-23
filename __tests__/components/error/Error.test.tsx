@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
+import userEvent from "@testing-library/user-event";
 import ErrorComponent from "@/components/error/Error";
 
 const setTitleMock = jest.fn();
@@ -20,9 +21,9 @@ jest.mock("next/navigation", () => ({
 
 jest.mock("next/image", () => ({
   __esModule: true,
-  default: ({ unoptimized, ...props }: any) => {
+  default: ({ src, alt }: { src: string; alt: string }) => {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img {...props} alt="SummerGlasses" />;
+    return <img src={src} alt={alt} />;
   },
 }));
 
@@ -49,9 +50,44 @@ describe("ErrorComponent", () => {
     render(<ErrorComponent />);
 
     expect(setTitleMock).toHaveBeenCalledWith("6529 Error");
+    expect(
+      screen.getAllByAltText("").map((img) => img.getAttribute("src"))
+    ).toEqual(["/SummerGlasses.svg", "/emojis/sgt_grimacing.webp"]);
 
     const supportLink = screen.getByRole("link", { name: "support@6529.io" });
     expect(supportLink).toHaveAttribute("href", "mailto:support@6529.io");
+  });
+
+  it("lets keyboard users retry and reach the scrollable error details", async () => {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    const onReset = jest.fn();
+    render(
+      <ErrorComponent onReset={onReset} stackTrace={"line\n".repeat(40)} />
+    );
+
+    await user.tab();
+    expect(screen.getByRole("link", { name: "support@6529.io" })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Try Again" })).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(onReset).toHaveBeenCalledTimes(1);
+    await user.tab();
+    const toggle = screen.getByRole("button", { name: /show stacktrace/i });
+    expect(toggle).toHaveFocus();
+    expect(toggle).not.toHaveAttribute("aria-controls");
+    await user.keyboard("{Enter}");
+    const details = screen.getByRole("region", { name: "Error details" });
+    expect(toggle).toHaveAttribute("aria-controls", details.id);
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Copy" })).toHaveFocus();
+    await user.tab();
+    expect(details).toHaveFocus();
+    await user.tab({ shift: true });
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("button", { name: "Copied" })).toBeDisabled();
+    expect(details).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(toggle).toHaveFocus();
   });
 
   it("reveals a provided stack trace when toggled", () => {
@@ -115,7 +151,9 @@ describe("ErrorComponent", () => {
     const toggleButton = screen.getByRole("button", {
       name: /show stacktrace/i,
     });
-    expect(screen.queryByRole("button", { name: /copy/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /copy/i })
+    ).not.toBeInTheDocument();
 
     fireEvent.click(toggleButton);
     expect(screen.getByRole("button", { name: /copy/i })).toBeInTheDocument();
@@ -144,12 +182,14 @@ describe("ErrorComponent", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /show stacktrace/i }));
     const copyButton = screen.getByRole("button", { name: /copy/i });
-    
+
     fireEvent.click(copyButton);
 
     expect(screen.getByRole("button", { name: /copied/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /copied/i })).toBeDisabled();
-    expect(screen.queryByRole("button", { name: /copy/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /copy/i })
+    ).not.toBeInTheDocument();
   });
 
   it("resets copy button state after 2 seconds", async () => {
@@ -157,7 +197,7 @@ describe("ErrorComponent", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /show stacktrace/i }));
     const copyButton = screen.getByRole("button", { name: /copy/i });
-    
+
     fireEvent.click(copyButton);
     expect(screen.getByRole("button", { name: /copied/i })).toBeInTheDocument();
 
@@ -165,7 +205,9 @@ describe("ErrorComponent", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /copy/i })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: /copied/i })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /copied/i })
+      ).not.toBeInTheDocument();
     });
   });
 

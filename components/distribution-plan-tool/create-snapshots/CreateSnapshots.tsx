@@ -1,5 +1,7 @@
 "use client";
 
+import { formatInteger, selectPluralCategory } from "@/i18n/format";
+import "@/i18n/namespaces/distribution-plan-actions";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/emma";
@@ -247,10 +249,13 @@ export default function CreateSnapshots() {
             {t(locale, "emma.snapshotAttentionRequiredStatus")}
           </p>
           <p className="tw-m-0 tw-mt-2 tw-text-sm tw-font-light tw-text-[#fcc5c1]">
-            {failedSnapshots.length} snapshot
-            {failedSnapshots.length > 1 ? "s are" : " is"} unresolved. Retry or
-            delete failed snapshots before moving on. EMMA will keep checking in
-            the background for late completions.
+            {t(
+              locale,
+              selectPluralCategory(locale, failedSnapshots.length) === "one"
+                ? "distributionPlanActions.unresolvedOne"
+                : "distributionPlanActions.unresolvedOther",
+              { count: formatInteger(locale, failedSnapshots.length) }
+            )}
           </p>
         </div>
       )}

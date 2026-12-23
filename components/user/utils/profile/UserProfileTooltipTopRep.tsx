@@ -4,7 +4,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/profile-display";
 import type { ApiProfileRepRatesState } from "@/entities/IProfile";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatNumber } from "@/i18n/format";
 import { useMemo } from "react";
 import styles from "./UserProfileTooltip.module.css";
 
@@ -49,7 +49,7 @@ export default function UserProfileTooltipTopRep({
                 rep.rating < 0 ? styles["negativeRep"] : styles["neutralRep"]
               }
             >
-              {formatNumberWithCommas(rep.rating)}
+              {formatNumber(locale, rep.rating, { maximumFractionDigits: 20 })}
             </span>
           </div>
         ))}

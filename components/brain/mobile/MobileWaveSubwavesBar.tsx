@@ -77,13 +77,16 @@ const formatWaveLabel = (
   return fallbackId.slice(0, 8);
 };
 
-const getParentWaveItem = (wave: ApiWave): MobileWaveSubwaveItem => {
+const getParentWaveItem = (
+  wave: ApiWave,
+  label: string
+): MobileWaveSubwaveItem => {
   const parentWave = wave.parent_wave;
 
   if (parentWave) {
     return {
       id: parentWave.id,
-      label: "Main",
+      label,
       pictureName: parentWave.name,
       picture: parentWave.pfp ?? null,
       contributors:
@@ -99,7 +102,7 @@ const getParentWaveItem = (wave: ApiWave): MobileWaveSubwaveItem => {
 
   return {
     id: wave.id,
-    label: "Main",
+    label,
     pictureName: wave.name,
     picture: wave.picture,
     contributors: wave.contributors_overview.map((contributor) => ({
@@ -175,6 +178,7 @@ function MobileWaveSubwavesBar({ wave }: MobileWaveSubwavesBarProps) {
     fetchedSubwaves.length === 0 &&
     (subwavesQuery === undefined || subwavesQuery.isFetching);
 
+  const mainLabel = t(locale, "waves.sidebar.subwavesMain");
   const items = useMemo<MobileWaveSubwaveItem[]>(() => {
     const subwaveItems = fetchedSubwaves.map(getSidebarWaveItem);
 
@@ -185,8 +189,8 @@ function MobileWaveSubwavesBar({ wave }: MobileWaveSubwavesBarProps) {
       subwaveItems.push(getActiveSubwaveFallbackItem(wave));
     }
 
-    return [getParentWaveItem(wave), ...subwaveItems];
-  }, [fetchedSubwaves, isSubwave, wave]);
+    return [getParentWaveItem(wave, mainLabel), ...subwaveItems];
+  }, [fetchedSubwaves, isSubwave, mainLabel, wave]);
 
   const shouldRender =
     !isDirectMessage &&

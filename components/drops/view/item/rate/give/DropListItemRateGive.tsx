@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 import DropListItemRateGiveChangeButton from "./DropListItemRateGiveChangeButton";
 import DropListItemRateGiveSubmit from "./DropListItemRateGiveSubmit";
-import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { formatVoteNumber } from "@/components/waves/utils/formatVoteNumber";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { Time } from "@/helpers/time";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import DropActionTooltip from "@/components/waves/drops/DropActionTooltip";
@@ -28,6 +29,7 @@ export default function DropListItemRateGive({
   readonly onRated?: (() => void) | undefined;
   readonly isMobile?: boolean | undefined;
 }) {
+  const locale = useBrowserLocale();
   const memeticWaitTime = 1000;
   const memeticValues: number[] = [
     -69420, -42069, -6529, -420, -69, 69, 420, 6529, 42069, 69420,
@@ -209,7 +211,7 @@ export default function DropListItemRateGive({
   };
 
   const getRateText = () =>
-    `${onProgressRate > 0 ? "+" : ""}${formatNumberWithCommas(onProgressRate)}`;
+    formatVoteNumber(locale, onProgressRate, "exceptZero");
 
   const getShowRate = () => {
     return canVote && onProgressRate !== 0 && onProgressRate !== 1;

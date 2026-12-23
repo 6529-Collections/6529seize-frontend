@@ -11,7 +11,7 @@ import { useQueries } from "@tanstack/react-query";
 import Link from "next/link";
 
 const CREDIT_LINK_CLASS =
-  "tw-min-w-0 tw-rounded-sm tw-no-underline tw-transition-colors tw-duration-200 tw-ease-out focus-visible:tw-text-white focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-iron-950 motion-reduce:tw-transition-none";
+  "tw-min-h-6 tw-min-w-6 tw-rounded-sm tw-no-underline tw-transition-colors tw-duration-200 tw-ease-out focus-visible:tw-text-white focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-iron-950 motion-reduce:tw-transition-none";
 
 const CREDIT_AVATAR_CLASS =
   "tw-relative tw-block tw-size-7 tw-overflow-hidden tw-rounded-lg tw-bg-iron-900 tw-ring-2 tw-ring-iron-950 tw-transition-[margin,transform] tw-duration-200 tw-ease-out after:tw-pointer-events-none after:tw-absolute after:tw-inset-0 after:tw-rounded-lg after:tw-shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] after:tw-content-[''] motion-safe:desktop-hover:hover:-tw-translate-y-px motion-reduce:tw-transition-none";
@@ -65,7 +65,7 @@ export function ComingUpArtistCredits({
       <Link
         data-home-action="Open artist profile"
         href={artistHref}
-        className={`tw-group/artist tw-flex tw-min-h-6 tw-items-center tw-gap-2 desktop-hover:hover:tw-text-white ${CREDIT_LINK_CLASS}`}
+        className={`tw-group/artist tw-flex tw-items-center tw-gap-2 desktop-hover:hover:tw-text-white ${CREDIT_LINK_CLASS}`}
       >
         <ComingUpAvatar pfpUrl={author.pfp} />
         <span className="tw-min-w-0 tw-truncate tw-text-sm tw-font-medium tw-text-iron-400 tw-transition-colors tw-duration-200 tw-ease-out group-focus-visible/artist:tw-text-white desktop-hover:group-hover/artist:tw-text-white motion-reduce:tw-transition-none">
@@ -106,21 +106,21 @@ export function ComingUpArtistCredits({
           data-home-action="Open artist profile"
           href={artistHref}
           title={artistName}
-          className={`tw-block tw-truncate tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-400 desktop-hover:hover:tw-text-iron-300 ${CREDIT_LINK_CLASS}`}
+          className={`tw-block tw-truncate tw-text-sm tw-font-medium tw-leading-6 tw-text-iron-400 desktop-hover:hover:tw-text-iron-300 ${CREDIT_LINK_CLASS}`}
         >
           {artistName}
         </Link>
-        <div className="tw-flex tw-min-w-0 tw-items-baseline tw-gap-1 tw-whitespace-nowrap tw-text-xs tw-leading-4 tw-text-iron-500">
+        <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-baseline tw-gap-1 tw-text-xs tw-leading-6 tw-text-iron-500">
           {tRich(locale, "home.comingUp.credits.withNames", {
             names: (
               <span
                 key="names"
-                className="tw-flex tw-min-w-0 tw-items-baseline tw-gap-1"
+                className="tw-flex tw-min-w-0 tw-grow tw-basis-16 tw-items-baseline tw-gap-1"
               >
                 {credits.slice(0, 2).map((credit, index) => (
                   <span
                     key={credit.id}
-                    className="tw-flex tw-min-w-0 tw-items-baseline"
+                    className="tw-flex tw-min-w-7 tw-items-baseline"
                   >
                     <Link
                       href={`/${encodeURIComponent(credit.handle)}`}
@@ -147,7 +147,7 @@ export function ComingUpArtistCredits({
           {extraNames > 0 && (
             <Link
               href={dropHref}
-              className={`tw-shrink-0 tw-text-iron-500 desktop-hover:hover:tw-text-white ${CREDIT_LINK_CLASS}`}
+              className={`tw-max-w-full tw-text-iron-500 [overflow-wrap:anywhere] desktop-hover:hover:tw-text-white ${CREDIT_LINK_CLASS}`}
             >
               {t(locale, "home.comingUp.credits.moreNames", {
                 count: formatNumber(locale, extraNames),

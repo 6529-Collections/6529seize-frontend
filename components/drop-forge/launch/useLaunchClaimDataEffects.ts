@@ -1,5 +1,9 @@
 import { ApiMemesAirdropPolicy } from "@/generated/models/ApiMemesAirdropPolicy";
-import { useCallback, useEffect } from "react";
+import type { SupportedLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
+import { useCallback, useEffect, useEffectEvent } from "react";
 import type { useAuth } from "@/components/auth/Auth";
 import {
   clampResearchTargetEditionSize,
@@ -43,6 +47,27 @@ interface UseLaunchClaimDataEffectsParams {
   manifoldClaim: ManifoldClaim | null | undefined;
   onChainClaimFetching: boolean;
   state: LaunchClaimState;
+}
+
+function getSubscriptionPhaseLabel(
+  locale: SupportedLocale,
+  phase: LaunchPhaseKey
+) {
+  switch (phase) {
+    case "phase0":
+      return t(locale, "dropForge.settings.helpPhase0");
+    case "phase1":
+      return t(locale, "dropForge.settings.helpPhase1");
+    case "phase2":
+      return t(locale, "dropForge.settings.helpPhase2");
+    case "research":
+      return t(locale, "dropForge.research.airdrop");
+    case "payartist":
+      return t(locale, "dropForge.payArtistAction");
+    case "publicphase":
+      break;
+  }
+  return t(locale, "dropForge.distribution.publicPhaseHeading");
 }
 
 export function useLaunchClaimDataEffects({
@@ -107,6 +132,45 @@ export function useLaunchClaimDataEffects({
     lastErrorToastRef,
     syncedResearchTargetClaimIdRef,
   } = state;
+  const locale = useBrowserLocale();
+
+  const getLoadError = useEffectEvent(
+    (
+      cause: unknown,
+      source: "claim" | "roots" | "status" | "airdrops" | "stats"
+    ) => {
+      switch (source) {
+        case "claim":
+          return getErrorMessage(
+            cause,
+            t(locale, "dropForge.feedback.loadClaim")
+          );
+        case "roots":
+          return getErrorMessage(
+            cause,
+            t(locale, "dropForge.feedback.loadRoots")
+          );
+        case "status":
+          return getErrorMessage(
+            cause,
+            t(locale, "dropForge.feedback.refreshStatus")
+          );
+        case "airdrops":
+          return getErrorMessage(
+            cause,
+            t(locale, "dropForge.feedback.loadArtistTeam")
+          );
+        case "stats":
+          return getErrorMessage(
+            cause,
+            t(locale, "dropForge.feedback.loadStats")
+          );
+      }
+    }
+  );
+  const claimNotFound = useEffectEvent(() =>
+    t(locale, "dropForge.feedback.notFound")
+  );
 
   const showErrorToast = useCallback(
     (message: string) => {
@@ -149,10 +213,10 @@ export function useLaunchClaimDataEffects({
         }
       })
       .catch((e) => {
-        const msg = getErrorMessage(e, "Failed to load claim");
+        const msg = getLoadError(e, "claim");
         if (!cancelled) {
           if (isNotFoundError(msg)) {
-            setError("Claim not found");
+            setError(claimNotFound());
           } else {
             setError(msg);
             showErrorToast(msg);
@@ -172,7 +236,7 @@ export function useLaunchClaimDataEffects({
         }
       })
       .catch((e) => {
-        const msg = getErrorMessage(e, "Failed to load roots");
+        const msg = getLoadError(e, "roots");
         if (!cancelled) {
           if (isNotFoundError(msg)) {
             setRootsError(null);
@@ -205,10 +269,10 @@ export function useLaunchClaimDataEffects({
           }
         })
         .catch((e) => {
-          const msg = getErrorMessage(e, "Failed to refresh claim status");
+          const msg = getLoadError(e, "status");
           if (!cancelled) {
             if (isNotFoundError(msg)) {
-              setError("Claim not found");
+              setError(claimNotFound());
             } else {
               setError(msg);
               showErrorToast(msg);
@@ -241,6 +305,7 @@ export function useLaunchClaimDataEffects({
     activeMediaTypeLabel,
     safeClaimExternalUrl,
   } = getClaimPresentationState({
+    locale,
     claim,
     manifoldClaim,
     onChainClaimFetching,
@@ -408,7 +473,7 @@ export function useLaunchClaimDataEffects({
         setTeamAirdrops(team);
       })
       .catch((e) => {
-        const msg = getErrorMessage(e, "Failed to load Phase 0 airdrop data");
+        const msg = getLoadError(e, "airdrops");
         if (cancelled) return;
         setPhase0AirdropsError(msg);
       })
@@ -456,7 +521,9 @@ export function useLaunchClaimDataEffects({
       } catch (e) {
         const msg = getErrorMessage(
           e,
-          `Failed to load ${getSubscriptionPhaseName(phaseKey)} subscriptions`
+          t(locale, "dropForge.feedback.loadSubscriptions", {
+            phase: getSubscriptionPhaseLabel(locale, phaseKey),
+          })
         );
         setSubscriptionAirdropsByPhase((prev) => ({
           ...prev,
@@ -473,7 +540,13 @@ export function useLaunchClaimDataEffects({
         }));
       }
     },
-    [claimId]
+    [
+      locale,
+      claimId,
+      setSubscriptionAirdropsByPhase,
+      setSubscriptionAirdropsErrorByPhase,
+      setSubscriptionAirdropsLoadingByPhase,
+    ]
   );
 
   const {
@@ -562,7 +635,7 @@ export function useLaunchClaimDataEffects({
       .catch((e) => {
         if (cancelled) return;
         mintStatRequestedRef.current = false;
-        const msg = getErrorMessage(e, "Failed to load mint stats");
+        const msg = getLoadError(e, "stats");
         setMintStatError(msg);
         showErrorToast(msg);
       })

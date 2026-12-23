@@ -2,14 +2,21 @@
 
 import { useEffect, useReducer } from "react";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
-import { formatCountdown } from "@/utils/timeFormatters";
+import {
+  formatCountdown,
+  type ShortCountdownFormatter,
+} from "@/utils/timeFormatters";
 
 /**
  * Hook that provides auto-updating countdown text
  * @param targetTime Future timestamp in milliseconds or null
+ * @param formatShort Optional full message for countdowns shorter than a day
  * @returns Formatted string that updates periodically
  */
-export function useCountdown(targetTime: number | null): string {
+export function useCountdown(
+  targetTime: number | null,
+  formatShort?: ShortCountdownFormatter
+): string {
   // Use reducer to trigger re-renders; display value is calculated during render
   const [, forceUpdate] = useReducer((x) => x + 1, 0);
   const zone = useDisplayTimeZone();
@@ -50,5 +57,5 @@ export function useCountdown(targetTime: number | null): string {
   }, [targetTime]);
 
   // ✅ Calculate display during rendering (not in effect)
-  return formatCountdown(targetTime, zone);
+  return formatCountdown(targetTime, zone, formatShort);
 }

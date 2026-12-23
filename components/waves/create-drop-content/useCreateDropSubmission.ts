@@ -17,6 +17,7 @@ import { ApiDropType } from "@/generated/models/ApiDropType";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import type { SupportedLocale } from "@/i18n/locales";
+import "@/i18n/namespaces/chain-identity";
 import { t } from "@/i18n/messages";
 import type { useDropSignature } from "@/hooks/drops/useDropSignature";
 import {
@@ -36,7 +37,6 @@ import {
 import { generateParts, toApiCreateDropParts } from "./part-builders";
 import { signEntryRequest } from "./signEntryRequest";
 import {
-  CHAIN_POLL_FAILED,
   isChatPollDrop,
   useChainPollDraftRefusal,
   withoutPoll,
@@ -501,7 +501,7 @@ export const useCreateDropSubmission = ({
     if (pollRefusal !== null) {
       setToast({
         type: "error",
-        title: CHAIN_POLL_FAILED,
+        title: t(locale, "chainIdentity.waves.poll.failed"),
         description: pollRefusal,
       });
       return;

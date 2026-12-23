@@ -1,5 +1,6 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import { faSearch, faTimesCircle } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Description } from "@headlessui/react";
@@ -145,9 +146,10 @@ function SearchModal(props: Readonly<Props>) {
             <p className="tw-m-0 tw-text-xs tw-font-medium tw-uppercase tw-tracking-wide tw-text-iron-400">
               {t(
                 locale,
-                props.searchWallets.length === 1
-                  ? "identityFilter.selected.one"
-                  : "identityFilter.selected.other",
+                selectCountKey(locale, props.searchWallets.length, {
+                  one: "identityFilter.selected.one",
+                  other: "identityFilter.selected.other",
+                }),
                 { count: formatInteger(locale, props.searchWallets.length) }
               )}
             </p>

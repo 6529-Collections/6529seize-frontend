@@ -1,5 +1,10 @@
 "use client";
 
+import "@/i18n/namespaces/wave-link-previews";
+import { formatInteger } from "@/i18n/format";
+import { t } from "@/i18n/messages";
+import type { SupportedLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SignalSlashIcon } from "@heroicons/react/24/outline";
 
@@ -85,16 +90,14 @@ const parseGithubPreviewUrlInfo = (
   return null;
 };
 
-const KNOWN_6529_REPOSITORY_LABELS: Record<
-  string,
-  KnownGithubRepositoryLabel
-> = {
-  "6529seize-frontend": { label: "Frontend", compactLabel: "FE" },
-  "6529seize-backend": { label: "Backend", compactLabel: "BE" },
-  "6529stream": { label: "Stream", compactLabel: "Stream" },
-  "6529-safe-app": { label: "Safe App", compactLabel: "Safe" },
-  "6529reviewbot": { label: "Review Bot", compactLabel: "Bot" },
-};
+const KNOWN_6529_REPOSITORY_LABELS: Record<string, KnownGithubRepositoryLabel> =
+  {
+    "6529seize-frontend": { label: "Frontend", compactLabel: "FE" },
+    "6529seize-backend": { label: "Backend", compactLabel: "BE" },
+    "6529stream": { label: "Stream", compactLabel: "Stream" },
+    "6529-safe-app": { label: "Safe App", compactLabel: "Safe" },
+    "6529reviewbot": { label: "Review Bot", compactLabel: "Bot" },
+  };
 
 const getGithubRepositoryLabel = (
   githubInfo: GithubPreviewUrlInfo,
@@ -120,51 +123,94 @@ const getGithubRepositoryLabel = (
   };
 };
 
+function getMergeabilityLabel(state: string, locale: SupportedLocale): string {
+  switch (state) {
+    case "clean":
+      return t(locale, "waves.linkPreview.gitHub.mergeability.clean");
+    case "blocked":
+      return t(locale, "waves.linkPreview.gitHub.mergeability.blocked");
+    case "behind":
+      return t(locale, "waves.linkPreview.gitHub.mergeability.behind");
+    case "dirty":
+      return t(locale, "waves.linkPreview.gitHub.mergeability.dirty");
+    case "unstable":
+      return t(locale, "waves.linkPreview.gitHub.mergeability.unstable");
+    case "has_hooks":
+      return t(locale, "waves.linkPreview.gitHub.mergeability.hasHooks");
+    case "draft":
+      return t(locale, "waves.linkPreview.gitHub.mergeability.draft");
+    default:
+      return state.replaceAll("_", " ");
+  }
+}
+
 const getBadgeViewModel = (
-  preview: GithubStatusPreviewResponse
+  preview: GithubStatusPreviewResponse,
+  locale: SupportedLocale
 ): BadgeViewModel => {
   if (preview.type === "github.issue") {
     switch (preview.state) {
       case "open":
-        return { label: "Open", tone: "green" };
+        return {
+          label: t(locale, "waves.linkPreview.gitHub.open"),
+          tone: "green",
+        };
       case "closed_completed":
-        return { label: "Completed", tone: "purple" };
+        return {
+          label: t(locale, "waves.linkPreview.gitHub.completed"),
+          tone: "purple",
+        };
       case "closed_not_planned":
-        return { label: "Not planned", tone: "gray" };
+        return {
+          label: t(locale, "waves.linkPreview.gitHub.notPlanned"),
+          tone: "gray",
+        };
       case "closed":
-        return { label: "Closed", tone: "red" };
+        return {
+          label: t(locale, "waves.linkPreview.gitHub.closed"),
+          tone: "red",
+        };
     }
   }
 
   if (preview.state === "merged") {
-    return { label: "Merged", tone: "purple" };
+    return {
+      label: t(locale, "waves.linkPreview.gitHub.merged"),
+      tone: "purple",
+    };
   }
 
   if (preview.state === "draft") {
-    return { label: "Draft", tone: "gray" };
+    return { label: t(locale, "waves.linkPreview.gitHub.draft"), tone: "gray" };
   }
 
   if (preview.state === "closed") {
-    return { label: "Closed", tone: "red" };
+    return { label: t(locale, "waves.linkPreview.gitHub.closed"), tone: "red" };
   }
 
   if (preview.reviewState === "changes_requested") {
-    return { label: "Changes requested", tone: "red" };
+    return {
+      label: t(locale, "waves.linkPreview.gitHub.changesRequested"),
+      tone: "red",
+    };
   }
 
   if (preview.reviewState === "approved") {
-    return { label: "Approved", tone: "green" };
+    return {
+      label: t(locale, "waves.linkPreview.gitHub.approved"),
+      tone: "green",
+    };
   }
 
   if (preview.mergeableState && preview.mergeableState !== "unknown") {
     return {
-      label: "Open",
-      detail: preview.mergeableState.replaceAll("_", " "),
+      label: t(locale, "waves.linkPreview.gitHub.open"),
+      detail: getMergeabilityLabel(preview.mergeableState, locale),
       tone: preview.mergeableState === "clean" ? "green" : "amber",
     };
   }
 
-  return { label: "Open", tone: "green" };
+  return { label: t(locale, "waves.linkPreview.gitHub.open"), tone: "green" };
 };
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
@@ -194,16 +240,26 @@ const getErrorMessage = (error: unknown): string => {
   return "Failed to get status";
 };
 
-const getStatusViewModel = (status: GithubStatusState): BadgeViewModel => {
+const getStatusViewModel = (
+  status: GithubStatusState,
+  locale: SupportedLocale
+): BadgeViewModel => {
   if (status.type === "success") {
-    return getBadgeViewModel(status.preview);
+    return getBadgeViewModel(status.preview, locale);
   }
 
   if (status.type === "error") {
-    return { label: "Status unavailable", tone: "red" };
+    return {
+      label: t(locale, "waves.linkPreview.gitHub.statusUnavailable"),
+      tone: "red",
+    };
   }
 
-  return { label: "Loading status", tone: "gray", loading: true };
+  return {
+    label: t(locale, "waves.linkPreview.gitHub.loadingStatus"),
+    tone: "gray",
+    loading: true,
+  };
 };
 
 const getBadgeTitle = (
@@ -212,7 +268,7 @@ const getBadgeTitle = (
   detail: string | undefined
 ): string => {
   if (status.type === "error") {
-    return "Status unavailable";
+    return viewModel.label;
   }
 
   if (detail) {
@@ -228,7 +284,8 @@ interface IssueAssigneeLabels {
 }
 
 const getIssueAssigneeLabels = (
-  preview: GithubStatusPreviewResponse
+  preview: GithubStatusPreviewResponse,
+  locale: SupportedLocale
 ): IssueAssigneeLabels | null => {
   if (preview.type !== "github.issue") {
     return null;
@@ -250,7 +307,10 @@ const getIssueAssigneeLabels = (
 
   const [firstAssignee, ...additionalAssignees] = assignees;
   if (!firstAssignee) {
-    return { mobile: "Unassigned", desktop: "Unassigned" };
+    return {
+      mobile: t(locale, "waves.linkPreview.gitHub.unassigned"),
+      desktop: t(locale, "waves.linkPreview.gitHub.unassigned"),
+    };
   }
 
   if (additionalAssignees.length === 1) {
@@ -261,7 +321,7 @@ const getIssueAssigneeLabels = (
   }
 
   if (additionalAssignees.length > 0) {
-    const compactLabel = `@${firstAssignee} +${additionalAssignees.length}`;
+    const compactLabel = `@${firstAssignee} +${formatInteger(locale, additionalAssignees.length)}`;
     return {
       mobile: compactLabel,
       desktop: compactLabel,
@@ -277,6 +337,7 @@ export default function GithubPreviewStatusBadge({
   compact = false,
   placement = "absolute",
 }: GithubPreviewStatusBadgeProps) {
+  const locale = useBrowserLocale();
   const githubInfo = useMemo(() => parseGithubPreviewUrlInfo(href), [href]);
   const badgeRef = useRef<HTMLSpanElement | null>(null);
   const [isVisible, setIsVisible] = useState(false);
@@ -403,10 +464,12 @@ export default function GithubPreviewStatusBadge({
     return null;
   }
 
-  const viewModel = getStatusViewModel(status);
+  const viewModel = getStatusViewModel(status, locale);
   const detail = compact ? undefined : viewModel.detail;
   const issueAssigneeLabels =
-    status.type === "success" ? getIssueAssigneeLabels(status.preview) : null;
+    status.type === "success"
+      ? getIssueAssigneeLabels(status.preview, locale)
+      : null;
   const statusTitle = getBadgeTitle(
     status,
     viewModel,
@@ -425,6 +488,7 @@ export default function GithubPreviewStatusBadge({
       ref={badgeRef}
       className={`tw-pointer-events-auto tw-inline-flex tw-min-w-0 tw-items-center tw-gap-1.5 tw-rounded-full tw-border tw-border-solid tw-px-2.5 tw-py-1 tw-text-[11px] tw-font-semibold tw-leading-none tw-shadow-lg tw-backdrop-blur-md ${placementClasses} ${TONE_CLASSES[viewModel.tone]}`}
       data-testid="github-preview-status-badge"
+      role="img"
       aria-label={title}
     >
       {repoLabel && (
@@ -495,7 +559,7 @@ export default function GithubPreviewStatusBadge({
   }
 
   return (
-    <CustomTooltip content="Status unavailable" placement="top" delayShow={200}>
+    <CustomTooltip content={viewModel.label} placement="top" delayShow={200}>
       {badge}
     </CustomTooltip>
   );

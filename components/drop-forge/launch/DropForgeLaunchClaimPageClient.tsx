@@ -11,6 +11,9 @@ import {
   AirdropReservations,
   useAirdropReservations,
 } from "./useAirdropReservations";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/drop-forge";
 import { useDropForgeManualWrite } from "@/hooks/useDropForgeManualWrite";
 import { withLocalManualSubmission } from "./DropForgeInlineStatus";
 import DropForgeAutomationStatus from "@/components/drop-forge/launch/DropForgeAutomationStatus";
@@ -45,13 +48,13 @@ interface DropForgeLaunchClaimPageClientProps {
   claimId: number;
 }
 
-const TRANSACTION_DETAILS_CHANGED_MESSAGE =
-  "Transaction details changed while connecting. Review and try again.";
-
 export default function DropForgeLaunchClaimPageClient({
   claimId,
 }: Readonly<DropForgeLaunchClaimPageClientProps>) {
-  const pageTitle = `Launch Claim #${claimId}`;
+  const locale = useBrowserLocale();
+  const pageTitle = t(locale, "dropForge.feedback.launchClaim", {
+    id: claimId,
+  });
   const { requestAuth, setToast } = useAuth();
   const { contract: forgeMintingContract, chain: forgeMintingChain } =
     useDropForgeMintingConfig();
@@ -314,7 +317,7 @@ export default function DropForgeLaunchClaimPageClient({
     contextFingerprint: connectedActionContextFingerprint,
     onContextChanged: () =>
       setToast({
-        message: TRANSACTION_DETAILS_CHANGED_MESSAGE,
+        message: t(locale, "dropForge.feedback.transactionChanged"),
         type: "error",
       }),
     switchToConnectedAccount: true,

@@ -22,12 +22,12 @@ export default function LayoutErrorFallback({
   const digest = getErrorDigest(error);
 
   return (
-    <main className={styles["main"]}>
+    <div className={styles["main"]}>
       <ErrorComponent
         stackTrace={errorDetails}
         digest={digest}
         onReset={resetErrorBoundary}
       />
-    </main>
+    </div>
   );
 }

@@ -81,6 +81,14 @@ it("keeps UK overrides separate and checks placeholder names and counts", () => 
   }
 });
 
+it("rejects untranslated IDs and invisible or damaged text even with a fresh pin", () => {
+  for (const value of ["a.message", "\u200B", "Envoy\uFFFD"]) {
+    expect(() =>
+      checkLocale({ "a.message": "Sent" }, "fr-FR", { "a.message": value })
+    ).toThrow(/a\.message/);
+  }
+});
+
 it("rejects a translation change or an unregistered English addition", () => {
   const source = { "a.message": "Old" };
   const locales = { "en-US": source, "fr-FR": { "a.message": "Ancien" } };

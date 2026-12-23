@@ -1,6 +1,7 @@
 "use client";
 
 import "@/i18n/namespaces/nextgen-gallery";
+import "@/i18n/namespaces/art-browse";
 import { t } from "@/i18n/messages";
 import {
   DROPDOWN_CHECKMARK_CLASSES,
@@ -334,7 +335,7 @@ export default function NextGenCollectionArt(props: Readonly<Props>) {
   }
 
   const sortLabels = {
-    [NextGenListFilters.ID]: "ID",
+    [NextGenListFilters.ID]: t(locale, "artBrowse.sorting.tokenId"),
     [NextGenListFilters.LISTED_PRICE]: t(
       locale,
       "nextgenGallery.collection.listedPrice"

@@ -79,6 +79,8 @@ describe("DocumentLanguage", () => {
     ["DE-de", "de-DE"],
     ["it-IT", "it-IT"],
     ["hy-AM", "hy-AM"],
+    ["is-IS", "is-IS"],
+    ["mn-MN", "mn-Cyrl-MN"],
     ["ja-JP", "ja-JP"],
     ["ko-KR", "ko-KR"],
     ["pt-PT", "pt-BR"],
@@ -100,7 +102,7 @@ describe("DocumentLanguage", () => {
   );
 
   it("declares the locale the app renders when the browser language is unsupported", async () => {
-    setBrowserLanguages(["is-IS"]);
+    setBrowserLanguages(["fo-FO"]);
 
     render(<DocumentLanguage />);
 

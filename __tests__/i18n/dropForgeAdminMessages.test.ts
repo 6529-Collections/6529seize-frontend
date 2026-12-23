@@ -27,7 +27,11 @@ it.each(SUPPORTED_LOCALES)(
     for (const key of Object.keys(DROP_FORGE_ADMIN_MESSAGES) as Array<
       keyof typeof DROP_FORGE_ADMIN_MESSAGES
     >) {
-      expect(t(locale, key)).toBe(DROP_FORGE_ADMIN_MESSAGES[key]);
+      const expected =
+        locale === "en-GB" && key === "dropForge.admins.ownerRequired"
+          ? "Only the contract owner can authorise this transaction."
+          : DROP_FORGE_ADMIN_MESSAGES[key];
+      expect(t(locale, key)).toBe(expected);
     }
     expect(
       t(locale, "dropForge.admins.revokeLabel", { address: "0x123" })

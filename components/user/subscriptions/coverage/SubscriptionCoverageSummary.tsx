@@ -1,8 +1,10 @@
 "use client";
 
+import { selectCountKey } from "@/i18n/count-key";
 import type { ReactNode } from "react";
 import { MEMES_CONTRACT } from "@/constants/constants";
 import { useSubscriptionAllocationStatus } from "../useSubscriptionAllocationStatus";
+import { navigateToSubscriptionSection } from "../subscriptionNavigation";
 import { useId, useState } from "react";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 import BodyPortalTooltip from "@/components/utils/tooltip/BodyPortalTooltip";
@@ -51,20 +53,6 @@ const STATUS_TEXT_CLASS = {
   danger: "tw-text-error",
   muted: "tw-text-iron-400",
 };
-
-function navigateToSubscriptionSection(
-  event: { preventDefault(): void },
-  sectionFragment: string
-) {
-  event.preventDefault();
-  if (globalThis.location.hash === sectionFragment) {
-    // Reuse the section's scroll/focus handler on repeated clicks too.
-    globalThis.dispatchEvent(new HashChangeEvent("hashchange"));
-    return;
-  }
-  // Keep native hash navigation so the existing section hook restores focus.
-  globalThis.location.hash = sectionFragment;
-}
 
 const STATE_DESCRIPTIONS: Partial<
   Record<Status, { readonly owner: MessageKey; readonly visitor?: MessageKey }>
@@ -361,9 +349,7 @@ function CoverageSummaryContent({
   let deadlineMessage: MessageKey = "subscriptions.coverage.topUpBy";
   if (partial)
     deadlineMessage =
-      partial.missing_mints === 1
-        ? "subscriptions.coverage.summary.partialDeadline.one"
-        : "subscriptions.coverage.summary.partialDeadline.many";
+      selectCountKey(locale, partial.missing_mints, { one: "subscriptions.coverage.summary.partialDeadline.one", other: "subscriptions.coverage.summary.partialDeadline.many", few: "subscriptions.coverage.summary.partialDeadline.few" });
   if (expiredFundingDeadline || isStale)
     deadlineMessage = "subscriptions.coverage.summary.expiredDeadline";
   let sectionAction:

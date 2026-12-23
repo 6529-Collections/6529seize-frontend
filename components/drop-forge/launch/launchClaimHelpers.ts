@@ -86,19 +86,24 @@ export function getPhaseWriteConfig(
   phase: LaunchPhaseKey,
   root: string | null | undefined
 ):
-  | { error: string }
+  | {
+      error:
+        | "dropForge.feedback.invalidDates"
+        | "dropForge.feedback.dateOrder"
+        | "dropForge.feedback.missingRoot";
+    }
   | { startDate: number; endDate: number; merkleRoot: string } {
   const startDate = parseLocalDateTimeToUnixSeconds(window?.start ?? "");
   const endDate = parseLocalDateTimeToUnixSeconds(window?.end ?? "");
   if (startDate === null || endDate === null) {
-    return { error: "Enter valid local start and end dates." };
+    return { error: "dropForge.feedback.invalidDates" };
   }
   if (endDate <= startDate) {
-    return { error: "Set the phase end after the phase start." };
+    return { error: "dropForge.feedback.dateOrder" };
   }
   const merkleRoot = phase === "publicphase" ? NULL_MERKLE : root;
   if (!merkleRoot) {
-    return { error: "Add the Merkle root for this phase before continuing." };
+    return { error: "dropForge.feedback.missingRoot" };
   }
   return { startDate, endDate, merkleRoot };
 }

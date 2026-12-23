@@ -118,7 +118,11 @@ export default function NextgenCollectionMintingPlan(props: Readonly<Props>) {
 
   function printPhaseDateTime(date: Time) {
     if (date.toMillis() === 0) {
-      return <span className="tw-font-semibold tw-text-white">N/A</span>;
+      return (
+        <span className="tw-font-semibold tw-text-white">
+          {t(locale, "nextgenGallery.phaseDateUnavailable")}
+        </span>
+      );
     }
     return (
       <span className="tw-font-semibold tw-text-white">

@@ -1,3 +1,4 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import FollowersListWrapper from "@/components/utils/followers/FollowersListWrapper";
 import { getFollowersMessage } from "@/components/utils/followers/followers.messages";
@@ -12,6 +13,7 @@ export default function UserPageFollowersModal({
   readonly isOpen: boolean;
   readonly onClose: () => void;
 }) {
+  const locale = useBrowserLocale();
   const { followers, isFetching, isEmpty, onBottomIntersection } =
     useFollowersList({
       profileId,
@@ -20,7 +22,7 @@ export default function UserPageFollowersModal({
 
   return (
     <MobileWrapperDialog
-      title={getFollowersMessage("followers.modal.title")}
+      title={getFollowersMessage(locale, "followers.modal.title")}
       isOpen={isOpen}
       onClose={onClose}
       tabletModal
@@ -37,7 +39,7 @@ export default function UserPageFollowersModal({
         />
         {isEmpty && (
           <p className="tw-p-4 tw-text-center tw-text-iron-400">
-            {getFollowersMessage("followers.list.empty")}
+            {getFollowersMessage(locale, "followers.list.empty")}
           </p>
         )}
       </div>

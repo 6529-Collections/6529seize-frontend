@@ -21,7 +21,9 @@ import { WaveScoreResult } from "./WaveScoreResult";
 import {
   DEFAULT_BACK_HREF,
   getBackLinkLabel,
-  getErrorMessage,
+  formatScore,
+  getCalculatorError,
+  type CalculatorError,
   hasFormulaMetadata,
   parseWaveIdFromInput,
   sanitizeReturnTo,
@@ -35,11 +37,13 @@ export function WaveScoreTransparencyPage({
   readonly initialReturnTo?: string | null | undefined;
 }) {
   const locale = useBrowserLocale();
-  useSetTitle("Wave Score | Network");
+  useSetTitle(t(locale, "waveDiscoveryScore.labels.pageTitle"));
 
   const [input, setInput] = useState("");
   const [status, setStatus] = useState<CalculatorStatus>("idle");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<CalculatorError | null>(null);
+  const errorMessage =
+    error && ("key" in error ? t(locale, error.key) : error.message);
   const [wave, setWave] = useState<ApiWave | null>(null);
   const [matches, setMatches] = useState<SidebarWave[]>([]);
   const returnTo = sanitizeReturnTo(initialReturnTo) ?? DEFAULT_BACK_HREF;
@@ -48,7 +52,7 @@ export function WaveScoreTransparencyPage({
   const currentScore = wave?.wave_score ?? null;
   const apiHasFormulaMetadata =
     currentScore !== null && hasFormulaMetadata(currentScore);
-  const backLinkLabel = getBackLinkLabel(returnTo);
+  const backLinkLabel = getBackLinkLabel(returnTo, locale);
 
   const loadWave = async (waveId: string) => {
     setStatus("loading");
@@ -69,7 +73,7 @@ export function WaveScoreTransparencyPage({
       }
     } catch (loadError) {
       setStatus("error");
-      setError(getErrorMessage(loadError));
+      setError(getCalculatorError(loadError));
     }
   };
 
@@ -79,7 +83,7 @@ export function WaveScoreTransparencyPage({
     setWave(null);
     if (trimmedInput.length < 2) {
       setStatus("error");
-      setError(t(locale, "waves.discoveryScore.calculator.enterReference"));
+      setError({ key: "waves.discoveryScore.calculator.enterReference" });
       return;
     }
 
@@ -100,7 +104,7 @@ export function WaveScoreTransparencyPage({
       });
       if (searchMatches.length === 0) {
         setStatus("error");
-        setError(t(locale, "waves.discoveryScore.calculator.noMatches"));
+        setError({ key: "waves.discoveryScore.calculator.noMatches" });
         return;
       }
 
@@ -115,7 +119,7 @@ export function WaveScoreTransparencyPage({
       }
     } catch (searchError) {
       setStatus("error");
-      setError(getErrorMessage(searchError));
+      setError(getCalculatorError(searchError));
     }
   };
 
@@ -145,7 +149,7 @@ export function WaveScoreTransparencyPage({
           <CalculatorPanel
             input={input}
             status={status}
-            error={error}
+            error={errorMessage}
             matches={matches}
             onInputChange={setInput}
             onSubmit={handleSubmit}
@@ -154,6 +158,20 @@ export function WaveScoreTransparencyPage({
             }}
           />
         </section>
+
+        <p role="status" aria-atomic="true" className="tw-sr-only">
+          {wave &&
+            currentScore &&
+            t(locale, "waveDiscoveryScore.labels.resultLoaded", {
+              waveName: wave.name,
+              score: formatScore(currentScore.visibility_score, locale),
+            })}
+          {wave &&
+            !currentScore &&
+            t(locale, "waveDiscoveryScore.labels.noScoreLoaded", {
+              waveName: wave.name,
+            })}
+        </p>
 
         {wave && (
           <div
