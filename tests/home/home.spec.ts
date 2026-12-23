@@ -695,6 +695,10 @@ test("Coming Up keeps collaborator credits compact and accessible @smoke @medium
       stackRight: stack.getBoundingClientRect().right,
       namesLeft: names.getBoundingClientRect().left,
       overflow: credit.scrollWidth > credit.clientWidth,
+      targets: Array.from(names.querySelectorAll("a"), (target) => {
+        const { width, height } = target.getBoundingClientRect();
+        return { width, height };
+      }),
       firstZ: getComputedStyle(stack.firstElementChild!).zIndex,
       secondZ: getComputedStyle(stack.children[1]!).zIndex,
       nameStyles: Array.from(names.querySelectorAll("a[title]")).map(
@@ -712,6 +716,11 @@ test("Coming Up keeps collaborator credits compact and accessible @smoke @medium
   expect(Number(layout.firstZ)).toBeGreaterThan(Number(layout.secondZ));
   expect(layout.namesLeft).toBeGreaterThan(layout.stackRight);
   expect(layout.overflow).toBe(false);
+  expect(layout.targets).toHaveLength(4);
+  for (const target of layout.targets) {
+    expect(target.width).toBeGreaterThanOrEqual(24);
+    expect(target.height).toBeGreaterThanOrEqual(24);
+  }
   for (const styles of layout.nameStyles) {
     expect(styles).toEqual({ ellipsis: "ellipsis", whiteSpace: "nowrap" });
   }
