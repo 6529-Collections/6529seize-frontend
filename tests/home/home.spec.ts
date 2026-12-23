@@ -2973,7 +2973,12 @@ test.describe("header share accessibility (ja-JP)", () => {
           await document.fonts.ready;
         });
         const buttons = header.getByRole("button");
-        await expect(buttons).toHaveCount(3);
+        const notice = header.getByRole("button", {
+          name: "翻訳はベータ版です",
+          exact: true,
+        });
+        await expect(notice).toHaveAttribute("aria-expanded", "false");
+        await expect(buttons).toHaveCount(4);
         const controls = [home, ...(await buttons.all())];
         for (const target of controls) {
           await expect(target).toBeInViewport({ ratio: 1 });
@@ -2999,6 +3004,10 @@ test.describe("header share accessibility (ja-JP)", () => {
         ).toBe(true);
         await home.focus();
         await page.keyboard.press("Tab");
+        await expect(trigger).toBeFocused();
+        await page.keyboard.press("Tab");
+        await expect(notice).toBeFocused();
+        await page.keyboard.press("Shift+Tab");
         await expect(trigger).toBeFocused();
         await page.keyboard.press("Shift+Tab");
         await expect(home).toBeFocused();
