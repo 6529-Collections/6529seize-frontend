@@ -2945,6 +2945,8 @@ test.describe("Sidebar language preference", () => {
     ).toBeVisible();
     await expectNoHorizontalOverflow(page);
     await uzbekTrigger.click();
+    await expect(choices).toHaveAttribute("dir", "ltr");
+    await expect(choices).toHaveAttribute("lang", "uz-Latn-UZ");
     await expect(uzbek).toHaveAttribute("aria-selected", "true");
     await expect(options.nth(29)).toHaveAccessibleName("Oʻzbekcha");
     await choices
@@ -2952,6 +2954,7 @@ test.describe("Sidebar language preference", () => {
       .click();
     await expect(frenchTrigger).toHaveAccessibleName("Langue Français Bêta");
     await expect(frenchHeading).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
 
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(frenchHeading).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });

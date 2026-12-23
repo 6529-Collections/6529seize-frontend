@@ -41,12 +41,14 @@ describe("DocumentLanguage", () => {
   beforeEach(() => {
     // The root layout declares the default locale for every server render.
     document.documentElement.lang = "en-US";
+    document.documentElement.dir = "ltr";
   });
 
   afterEach(() => {
     restoreNavigatorProperty("languages", originalLanguagesDescriptor);
     restoreNavigatorProperty("language", originalLanguageDescriptor);
     document.documentElement.removeAttribute("lang");
+    document.documentElement.removeAttribute("dir");
   });
 
   it("renders no markup of its own", () => {
@@ -102,12 +104,14 @@ describe("DocumentLanguage", () => {
   );
 
   it("declares the locale the app renders when the browser language is unsupported", async () => {
-    setBrowserLanguages(["fo-FO"]);
+    document.documentElement.dir = "rtl";
+    setBrowserLanguages(["ar-EG"]);
 
     render(<DocumentLanguage />);
 
     await waitFor(() => {
       expect(document.documentElement).toHaveAttribute("lang", "en-US");
+      expect(document.documentElement).toHaveAttribute("dir", "ltr");
     });
   });
 
