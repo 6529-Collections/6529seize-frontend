@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { useRef, useState, type ReactNode } from "react";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { t } from "@/i18n/messages";
@@ -99,7 +100,14 @@ export default function ProfileImagePicker({
         <input
           id={fileInputId(field)}
           type="file"
-          className="tw-block tw-h-9 tw-w-auto tw-max-w-full tw-cursor-pointer tw-rounded-lg tw-border-0 tw-bg-transparent tw-p-0 tw-text-[0px] [font-family:inherit] file:tw-m-0 file:tw-h-9 file:tw-cursor-pointer file:tw-rounded-lg file:tw-border file:tw-border-solid file:tw-border-white/10 file:tw-bg-white/[0.07] file:tw-px-3 file:tw-text-xs file:tw-font-semibold file:tw-text-iron-100 file:[font-family:inherit] hover:file:tw-border-white/20 hover:file:tw-bg-white/10 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-50"
+          className={clsx(
+            "tw-block tw-h-9 tw-w-auto tw-max-w-full tw-cursor-pointer tw-rounded-lg tw-border-0 tw-bg-transparent tw-p-0 tw-text-[0px] tw-font-normal [font-family:inherit]",
+            "file:tw-m-0 file:tw-h-9 file:tw-cursor-pointer file:tw-rounded-lg file:tw-border file:tw-border-solid file:tw-border-white/10 file:tw-bg-white/[0.07] file:tw-px-3 file:tw-text-xs file:tw-font-semibold file:tw-text-iron-100 file:[font-family:inherit]",
+            "hover:file:tw-border-white/20 hover:file:tw-bg-white/10 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-50",
+            "[.mobile-wrapper-dialog_&[type=file]]:!tw-text-xs [.mobile-wrapper-dialog_&]:file:tw-me-3",
+            // Resetting the input for repeat picks also resets its native caption.
+            preview || message ? "tw-text-transparent" : "tw-text-iron-400"
+          )}
           disabled={cooling}
           accept="image/png,image/jpeg,image/webp,image/gif"
           aria-describedby="network-media-policy"

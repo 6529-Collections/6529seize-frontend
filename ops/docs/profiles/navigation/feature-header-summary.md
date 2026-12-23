@@ -39,6 +39,10 @@ The profile header appears on profile routes under `/{user}` and shows:
      portrait pictures do not leave an empty square-sized gap
    - display name, CIC icon and any artist and validator badges
    - classification and the month the identity joined 6529.io, when available
+   - About text and a personal website link, when available. In the app and
+     on narrow screens, both appear above the level chart.
+   - wallet and validator counts linking to their tabs. The Validators tab
+     identifies which wallet runs the validators.
    - **Network history** opens the available onchain identity creation date and
      the date shown under **Validator on record since**. The latter can be
      earlier on the site than on a node that only sees currently named keys.
@@ -67,9 +71,6 @@ The profile header appears on profile routes under `/{user}` and shows:
      if the figures disagree or cannot be calculated exactly. The assigned
      level stays visible. The level does not show voting power, a rating
      allowance or time spent validating.
-   - wallet and validator counts linking to their tabs. The Validators tab
-     identifies which wallet runs the validators.
-   - About panel (when an About statement exists)
    - stats row (`TDH`, `NIC`, `Rep`, `Followers`)
 4. Use quick stats:
    - `TDH` -> `/{user}/collected`
