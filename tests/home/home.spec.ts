@@ -925,6 +925,30 @@ test("Discover controls fade offscreen options and hide the scrollbar @smoke @me
   await page.setViewportSize({ width: 390, height: 1000 });
   await page.goto("/discover", { waitUntil: "domcontentloaded" });
   const controls = page.getByRole("group", { name: "Discovery controls" });
+  const sortSheet = page.getByRole("dialog", { name: "Wave discovery sort" });
+  const phoneSort = page.getByRole("button", {
+    name: "Wave discovery sort: Balanced",
+  });
+  await expect(
+    page.getByRole("tab", { name: "Worth Checking Out" })
+  ).toBeVisible();
+  await expect(controls).not.toBeAttached();
+  await phoneSort.click();
+  await expect(sortSheet.getByRole("radio")).toHaveCount(4);
+  await expect(
+    sortSheet.getByRole("radio", { name: "REP 60+" })
+  ).toBeInViewport({ ratio: 1 });
+  await expectNoHorizontalOverflow(page);
+  await page.keyboard.press("Escape");
+  await expect(sortSheet).not.toBeVisible();
+  await expect(phoneSort).toBeFocused();
+
+  // Phones use the sheet. Exercise overflow in the inline row with enlarged text.
+  await page.setViewportSize({ width: 640, height: 1000 });
+  await page.addStyleTag({
+    content:
+      "@media (max-width: 767px) { html { font-size: 150% !important; } }",
+  });
   const scroller = page
     .getByRole("group", { name: "Discovery controls" })
     .locator("[data-discovery-controls-scroll]");
@@ -970,7 +994,6 @@ test("Discover controls fade offscreen options and hide the scrollbar @smoke @me
   await controls
     .getByRole("button", { name: "Wave discovery sort: Balanced" })
     .click();
-  const sortSheet = page.getByRole("dialog", { name: "Wave discovery sort" });
   await sortSheet.getByRole("button", { name: "Quality", exact: true }).click();
   await expect(sortSheet).not.toBeVisible();
   await expect(page).toHaveURL(/sort=QUALITY/);
@@ -989,7 +1012,10 @@ test("Discover controls fade offscreen options and hide the scrollbar @smoke @me
   ).toBeInViewport({ ratio: 1 });
   await expectNoHorizontalOverflow(page);
 
-  await leftArrow.focus();
+  // Home can bring the start fully into view on a touch layout.
+  const visibleArrow = leftArrow.or(rightArrow).first();
+  await visibleArrow.focus();
+  await expect(visibleArrow).toBeFocused();
   await page.setViewportSize({ width: 1440, height: 1000 });
   await expect(leftFade).toHaveCSS("opacity", "0");
   await expect(rightFade).toHaveCSS("opacity", "0");
@@ -1458,19 +1484,61 @@ test.describe("Home Page @smoke @medium @large", () => {
         body: '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="blue"/></svg>',
       })
     );
+    await page.setViewportSize({ width: 768, height: 1000 });
     await page.goto("/discover", { waitUntil: "domcontentloaded" });
     await waitForRouteReady(page);
-    const cards = page.getByRole("link", { name: /^View wave / });
-    const firstCard = cards.first();
+    const firstCard = page
+      .getByRole("tabpanel")
+      .locator("a[data-home-action='Open wave']")
+      .first();
     await expect(firstCard).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
     const originalName = await firstCard.getAttribute("aria-label");
     const originalHref = await firstCard.getAttribute("href");
-    for (const width of [320, 390, 768, 1440]) {
+    const coverAlt = await firstCard.locator("img").first().getAttribute("alt");
+    const description = firstCard.locator(".tw-line-clamp-2");
+    const originalDescription = await description.innerText();
+    if (!originalName || !originalHref || !coverAlt || !originalDescription)
+      throw new Error("Missing first discovery card details");
+    for (const width of [320, 390, 639]) {
       await page.setViewportSize({ width, height: 1000 });
+      await expect(firstCard).toHaveAccessibleName(/^Open wave .+/);
+      await expect(firstCard).toHaveAttribute("href", originalHref);
+      await expect(
+        firstCard.getByText("Open wave", { exact: true })
+      ).toBeVisible();
+      await expect(description).toHaveText(originalDescription);
+      await expect(description).toHaveCSS("-webkit-line-clamp", "2");
+      const cover = firstCard
+        .locator("..")
+        .getByAltText(coverAlt, { exact: true });
+      await expect(cover).toBeVisible();
+      await expect(cover).toHaveCSS("object-fit", "cover");
+      const artwork = await cover.boundingBox();
+      const bounds = await firstCard.boundingBox();
+      if (!artwork || !bounds)
+        throw new Error("Missing featured artwork or link");
+      expect(artwork.width).toBeCloseTo(bounds.width, 0);
+      expect(artwork.height).toBeGreaterThan(0);
+      expect(artwork.y).toBeCloseTo(bounds.y, 0);
+      expect(bounds.x).toBeGreaterThanOrEqual(0);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+      await expect(firstCard.locator("xpath=./span").first()).toHaveCSS(
+        "background-image",
+        /linear-gradient/
+      );
+      await expectNoHorizontalOverflow(page);
+      if (width === 390)
+        await page.screenshot({
+          path: testInfo.outputPath("discover-cards-390.png"),
+        });
+    }
+    for (const width of [640, 768, 1440]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await expect(firstCard).toHaveAttribute("aria-label", originalName);
+      await expect(description).toHaveText(originalDescription);
       await firstCard.scrollIntoViewIfNeeded();
       await expectNoHorizontalOverflow(page);
-      await expect(firstCard).toHaveAttribute("aria-label", originalName!);
-      await expect(firstCard).toHaveAttribute("href", originalHref!);
+      await expect(firstCard).toHaveAttribute("href", originalHref);
       await expect
         .poll(() =>
           firstCard.evaluate((card) =>
@@ -1505,7 +1573,7 @@ test.describe("Home Page @smoke @medium @large", () => {
       expect(layout.details.top).toBeGreaterThan(layout.card.top);
       expect(layout.metrics.bottom).toBeLessThan(layout.card.bottom);
       expect(layout.gradient).toContain("rgb(19, 19, 58) calc(100% - 60px)");
-      if (width === 390 || width === 1440) {
+      if (width === 1440) {
         await page.screenshot({
           path: testInfo.outputPath(`discover-cards-${width}.png`),
         });
@@ -1519,7 +1587,7 @@ test.describe("Home Page @smoke @medium @large", () => {
       await firstCard.evaluate((card) => getComputedStyle(card).transform)
     ).toBe("none");
     await Promise.all([
-      page.waitForURL(new RegExp(originalHref!.replaceAll("/", "\\/")), {
+      page.waitForURL(new RegExp(originalHref.replaceAll("/", "\\/")), {
         waitUntil: "domcontentloaded",
       }),
       firstCard.press("Enter"),
