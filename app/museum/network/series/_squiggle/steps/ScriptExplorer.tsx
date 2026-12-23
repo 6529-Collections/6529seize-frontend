@@ -369,18 +369,22 @@ export function ScriptExplorer({
   );
   const paragraphs = stepParagraphs(step, params, locale);
 
-  // Screen readers hear a step's words when the step or the token changes,
-  // not at every change of a byte: the words are kept from the render where
-  // the step or the token became new.
+  // Announce a new step, token or language. Keep byte edits quiet.
   const [announced, setAnnounced] = useState({
     current,
     id: token.id,
+    locale,
     text: "",
   });
-  if (announced.current !== current || announced.id !== token.id) {
+  if (
+    announced.current !== current ||
+    announced.id !== token.id ||
+    announced.locale !== locale
+  ) {
     setAnnounced({
       current,
       id: token.id,
+      locale,
       text: [position, stepName(step, locale), ...paragraphs].join(" "),
     });
   }

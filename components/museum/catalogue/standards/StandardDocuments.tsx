@@ -170,7 +170,19 @@ function StandardDocumentView({
   const [doc, setDoc] = useState<StandardDocument | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState("");
+  const [feedback, setFeedback] = useState<
+    | "museum.catalogue.standards.copied"
+    | "museum.catalogue.standards.copyFailed"
+    | "museum.catalogue.standards.downloaded"
+    | null
+  >(null);
+  let status = "";
+  if (feedback !== null && doc !== null) {
+    status =
+      feedback === "museum.catalogue.standards.downloaded"
+        ? t(locale, feedback, { file: doc.fileName })
+        : t(locale, feedback, { document: name });
+  }
 
   const toggle = async () => {
     if (busy) return;
@@ -193,13 +205,9 @@ function StandardDocumentView({
     if (doc === null) return;
     try {
       await navigator.clipboard.writeText(doc.text);
-      setStatus(
-        t(locale, "museum.catalogue.standards.copied", { document: name })
-      );
+      setFeedback("museum.catalogue.standards.copied");
     } catch {
-      setStatus(
-        t(locale, "museum.catalogue.standards.copyFailed", { document: name })
-      );
+      setFeedback("museum.catalogue.standards.copyFailed");
     }
   };
 
@@ -213,9 +221,7 @@ function StandardDocumentView({
     link.download = doc.fileName;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 0);
-    setStatus(
-      t(locale, "museum.catalogue.standards.downloaded", { file: doc.fileName })
-    );
+    setFeedback("museum.catalogue.standards.downloaded");
   };
 
   return (

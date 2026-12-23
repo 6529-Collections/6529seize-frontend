@@ -208,7 +208,6 @@ export function HomeVerify() {
   const locale = useBrowserLocale();
 
   const [state, setState] = useState<VerifyState>({ kind: "idle" });
-  const [announcement, setAnnouncement] = useState("");
   const controller = useRef<AbortController | null>(null);
   const lastProgress = useRef<{ done: number; total: number }>({
     done: 0,
@@ -223,7 +222,6 @@ export function HomeVerify() {
     controller.current = abort;
     lastProgress.current = { done: 0, total: 0 };
     setState({ kind: "running", progress: { phase: "registry" } });
-    setAnnouncement(t(locale, "museum.catalogue.home.verifyReading"));
     try {
       const { verifyInBrowser, isAbortError, registryTrustFailureOf } =
         await import("./verifyInBrowser");
@@ -246,7 +244,6 @@ export function HomeVerify() {
         });
         if (abort.signal.aborted) return;
         setState({ kind: "done", result });
-        setAnnouncement(verifyResultText(result, locale));
       } catch (error) {
         if (isAbortError(error)) {
           // A run that a newer one replaced leaves the newer run's state alone.
@@ -255,14 +252,12 @@ export function HomeVerify() {
           const stopped: VerifyState =
             total === 0 ? { kind: "idle" } : { kind: "stopped", done, total };
           setState(stopped);
-          setAnnouncement(statusText(stopped, locale));
           return;
         }
         const failure = registryTrustFailureOf(error);
         if (failure !== null && controller.current === abort) {
           const untrusted: VerifyState = { kind: "untrusted", failure };
           setState(untrusted);
-          setAnnouncement(statusText(untrusted, locale));
           return;
         }
         throw error;
@@ -270,7 +265,6 @@ export function HomeVerify() {
     } catch {
       if (controller.current !== abort) return;
       setState({ kind: "failed" });
-      setAnnouncement(t(locale, "museum.catalogue.home.verifyFailed"));
     } finally {
       if (controller.current === abort) controller.current = null;
     }
@@ -280,6 +274,10 @@ export function HomeVerify() {
   const running = state.kind === "running";
   const bar = running ? progressValue(state.progress) : null;
   const text = statusText(state, locale);
+  // Announce the start and final status without reading every progress update.
+  const announcement = running
+    ? t(locale, "museum.catalogue.home.verifyReading")
+    : text;
 
   return (
     <div>
