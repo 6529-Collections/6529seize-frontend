@@ -1,43 +1,44 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { getMessageLocale, t } from "@/i18n/messages";
 import { AboutSection } from "@/types/enums";
 
+const FOOTER_PAGES = [
+  [
+    `/about/${AboutSection.TERMS_OF_SERVICE}`,
+    "about.contents.pages.termsOfService",
+  ],
+  [
+    `/about/${AboutSection.PRIVACY_POLICY}`,
+    "about.contents.pages.privacyPolicy",
+  ],
+  [`/about/${AboutSection.COPYRIGHT}`, "about.contents.pages.copyright"],
+  [`/about/${AboutSection.COOKIE_POLICY}`, "about.contents.pages.cookiePolicy"],
+  [`/about/${AboutSection.LICENSE}`, "about.contents.pages.license"],
+  ["/about/6529-apps", "about.contents.pages.apps"],
+  ["/tools/api", "about.contents.pages.api"],
+  [`/about/${AboutSection.CONTACT_US}`, "about.contents.pages.contactUs"],
+] as const;
+
 const FOOTER_LINK_CLASSES =
-  "tw-whitespace-nowrap tw-rounded-sm tw-py-2 tw-text-xs tw-font-medium tw-no-underline tw-transition-colors tw-duration-200 tw-ease-out focus-visible:tw-text-iron-200 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-black desktop-hover:hover:tw-text-iron-200 motion-reduce:tw-transition-none";
+  "tw-min-w-6 tw-max-w-full tw-rounded-sm tw-py-2 tw-text-center tw-text-xs tw-font-medium tw-text-iron-400 tw-no-underline tw-transition-colors tw-duration-200 tw-ease-out tw-[overflow-wrap:anywhere] focus-visible:tw-text-iron-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 desktop-hover:hover:tw-text-iron-200 motion-reduce:tw-transition-none";
 const FOOTER_ROW_CLASSES =
-  "tw-flex tw-flex-wrap tw-items-center tw-justify-center tw-gap-x-5 tw-gap-y-0 tw-px-6 md:tw-gap-x-6 md:tw-gap-y-2 md:tw-px-0";
+  "tw-flex tw-max-w-full tw-flex-wrap tw-items-center tw-justify-center tw-gap-x-5 tw-gap-y-0 sm:tw-px-6 md:tw-gap-x-6 md:tw-gap-y-2 md:tw-px-0";
 
 export default function Footer({
   homeGallery = false,
 }: {
   readonly homeGallery?: boolean;
 }) {
-  const linkClassName = `${FOOTER_LINK_CLASSES} ${homeGallery ? "tw-text-iron-400" : "tw-text-iron-500"}`;
-  function printLink(href: string, text: string, newTab: boolean = false) {
-    const target = newTab ? "_blank" : "_self";
-    return (
-      <a
-        className={linkClassName}
-        href={href}
-        target={target}
-        rel={newTab ? "noopener noreferrer" : undefined}
-      >
-        {text}
-      </a>
-    );
-  }
+  const locale = useBrowserLocale();
 
-  function printLinkWithImage(
-    href: string,
-    img: string,
-    text: string,
-    newTab: boolean = true
-  ) {
-    const target = newTab ? "_blank" : "_self";
+  function printLinkWithImage(href: string, img: string, text: string) {
     return (
       <a
-        className={linkClassName}
+        className={FOOTER_LINK_CLASSES}
         href={href}
-        target={target}
-        rel={newTab ? "noopener noreferrer" : undefined}
+        target="_blank"
+        rel="noopener noreferrer"
       >
         {/* Lazy keeps below-the-fold footer icons out of the server's preload hints. */}
         <img
@@ -45,7 +46,7 @@ export default function Footer({
           height="0"
           className="tw-h-[18px] tw-w-auto tw-align-middle tw-opacity-70 min-[801px]:tw-align-bottom"
           src={img}
-          alt={text}
+          alt=""
           loading="lazy"
         />{" "}
         {text}
@@ -57,8 +58,9 @@ export default function Footer({
     <footer
       className={`${homeGallery ? "tw-gap-y-3 tw-px-4 md:tw-px-8" : "tw-gap-2 tw-px-8"} tailwind-scope tw-flex tw-flex-col tw-items-center tw-justify-center tw-border tw-border-y-0 tw-border-l-0 tw-border-solid tw-border-iron-900 tw-bg-black tw-pb-[calc(1.5rem+env(safe-area-inset-bottom))] tw-pt-8 tw-text-sm tw-leading-[18px] md:tw-pb-8`}
       id="footer"
+      lang={locale}
     >
-      <span className={FOOTER_ROW_CLASSES}>
+      <span className={FOOTER_ROW_CLASSES} dir="ltr">
         {printLinkWithImage(
           "https://x.com/punk6529",
           "/twitter.png",
@@ -76,18 +78,26 @@ export default function Footer({
         )}
       </span>
       <span className={FOOTER_ROW_CLASSES}>
-        {printLink(
-          `/about/${AboutSection.TERMS_OF_SERVICE}`,
-          "Terms of Service"
-        )}
-        {printLink(`/about/${AboutSection.PRIVACY_POLICY}`, "Privacy Policy")}
-        {printLink(`/about/${AboutSection.COPYRIGHT}`, "Copyright")}
-        {printLink(`/about/${AboutSection.COOKIE_POLICY}`, "Cookie Policy")}
-        {printLink(`/about/${AboutSection.LICENSE}`, "License")}
-        {printLink("/about/6529-apps", "6529 Apps")}
-        {printLink(`/tools/api`, "API")}
-        {printLink(`/about/${AboutSection.CONTACT_US}`, "Contact Us")}
-        {printLink("https://status.6529.io/", "Status", true)}
+        {FOOTER_PAGES.map(([href, key]) => (
+          <a
+            key={href}
+            className={FOOTER_LINK_CLASSES}
+            href={href}
+            lang={getMessageLocale(locale, key)}
+            target="_self"
+          >
+            {t(locale, key)}
+          </a>
+        ))}
+        <a
+          className={FOOTER_LINK_CLASSES}
+          href="https://status.6529.io/"
+          lang={DEFAULT_LOCALE}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Status
+        </a>
       </span>
     </footer>
   );
