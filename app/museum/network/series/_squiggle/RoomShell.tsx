@@ -1,5 +1,8 @@
 import { MuseumLabel } from "@/components/museum/catalogue/MuseumLanguage";
-import { museumText } from "@/components/museum/catalogue/museumText";
+import {
+  museumInteger,
+  museumText,
+} from "@/components/museum/catalogue/museumText";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
@@ -55,7 +58,7 @@ export function RoomBar({
             aria-hidden="true"
             className={`tw-tabular-nums ${active ? "tw-text-iron-700" : "tw-text-iron-500"}`}
           >
-            {number}
+            {museumInteger(number)}
           </span>
         )}
         {number === null ? (
@@ -63,7 +66,10 @@ export function RoomBar({
         ) : (
           <>
             <span className="tw-sr-only">
-              {museumText("museum.squiggle.rooms.number", { number })}:{" "}
+              {museumText("museum.squiggle.rooms.number", {
+                number: museumInteger(number),
+              })}
+              :{" "}
             </span>
             {label}
           </>
@@ -217,7 +223,7 @@ export function RoomShell({
         <header className="tw-mb-10 tw-max-w-3xl">
           <p className="tw-m-0 tw-mb-2 tw-text-sm tw-font-medium tw-uppercase tw-tracking-wider tw-text-iron-500">
             {museumText("museum.squiggle.rooms.number", {
-              number: roomNumber(room),
+              number: museumInteger(roomNumber(room)),
             })}
           </p>
           <h1 className="tw-m-0 tw-break-words tw-text-3xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50 sm:tw-text-5xl">

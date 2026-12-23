@@ -303,8 +303,8 @@ export function FilterPanel({
                 />
                 <span className="tw-sr-only">
                   {t(locale, "museum.squiggle.explorer.colourBand", {
-                    from,
-                    to,
+                    from: formatInteger(locale, from),
+                    to: formatInteger(locale, to),
                     count: formatInteger(locale, count),
                   })}
                 </span>
@@ -352,7 +352,7 @@ export function FilterPanel({
             (value) => (
               <Chip
                 key={value}
-                label={String(value)}
+                label={formatInteger(locale, value)}
                 count={segments.get(value) ?? 0}
                 checked={filters.segments.has(value)}
                 onChange={() =>
@@ -376,7 +376,7 @@ export function FilterPanel({
           {filters.names.size === 0
             ? t(locale, "museum.squiggle.explorer.names")
             : t(locale, "museum.squiggle.explorer.namesCount", {
-                count: filters.names.size,
+                count: formatInteger(locale, filters.names.size),
               })}
           <span
             aria-hidden="true"

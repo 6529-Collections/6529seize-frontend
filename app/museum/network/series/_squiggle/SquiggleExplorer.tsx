@@ -299,7 +299,7 @@ export function SquiggleExplorer() {
               {active === 0
                 ? filtersLabel
                 : t(locale, "museum.squiggle.explorer.filtersCount", {
-                    count: active,
+                    count: formatInteger(locale, active),
                   })}
             </button>
             <SortSelect

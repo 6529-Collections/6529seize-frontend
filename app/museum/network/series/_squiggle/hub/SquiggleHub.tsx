@@ -215,7 +215,7 @@ function FloorPlan({
                 <span className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col tw-gap-1 tw-p-3 [overflow-wrap:anywhere] sm:tw-p-4 md:tw-gap-2">
                   <span className="tw-text-xs tw-font-medium tw-uppercase tw-tracking-wider tw-text-iron-500">
                     {museumText("museum.squiggle.rooms.number", {
-                      number: index + 1,
+                      number: museumInteger(index + 1),
                     })}
                   </span>
                   <span className="tw-text-base tw-font-semibold tw-leading-snug tw-text-iron-50 group-hover:tw-text-white md:tw-text-lg">
