@@ -5,6 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { DiscoverWaveExplorer } from "@/components/waves/discovery/DiscoverWaveExplorer";
 import { ApiWaveScoreSort } from "@/generated/models/ApiWaveScoreSort";
 import { ApiWavesOverviewType } from "@/generated/models/ApiWavesOverviewType";
@@ -43,6 +44,14 @@ describe("DiscoverWaveExplorer", () => {
     searchParams = "";
     latestExploreProps = null;
     mockCanUseCollections = false;
+  });
+
+  it("prerenders a single loading status before mounting controls or results", () => {
+    const html = renderToString(<DiscoverWaveExplorer />);
+    expect(html.match(/role="status"/g)).toHaveLength(1);
+    expect(html).not.toContain('role="tablist"');
+    expect(html).not.toContain("<fieldset");
+    expect(latestExploreProps).toBeNull();
   });
 
   it("uses combined score discovery by default", () => {

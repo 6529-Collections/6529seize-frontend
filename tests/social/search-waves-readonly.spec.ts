@@ -700,13 +700,23 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
         rep_sort_score: 77,
       },
     };
+    const rowDescription =
+      "Another description long enough to wrap across several lines on a phone while keeping the full Wave text available.";
     const second = {
       ...first,
       name: localFixtureWave.name,
       id: localFixtureWave.id,
-      description_drop: { contents: "Another description", media: [] },
+      description_drop: { contents: rowDescription, media: [] },
     };
+    let discoverRequests = 0;
     await page.route("**/api/v2/waves?*", async (route) => {
+      const params = new URL(route.request().url()).searchParams;
+      if (
+        params.get("page_size") === "20" &&
+        params.get("score_sort") === "BALANCED"
+      ) {
+        discoverRequests += 1;
+      }
       await fulfillLocalReadOnlyFixture(route, {
         status: 200,
         json: { page: 1, next: false, count: 2, data: [first, second] },
@@ -721,11 +731,25 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
     await expect(waves.first()).toHaveAttribute("href", "/waves/" + first.id);
     await expect(waves.last()).toHaveAttribute("href", "/waves/" + second.id);
     await expect(waves.first()).toContainText("Original Wave description");
-    await expect(waves.last()).toContainText("Another description");
+    const preview = waves.last().getByText(rowDescription, { exact: true });
+    await expect(preview).toBeVisible();
     await expect(waves.first()).toContainText("104,390 drops");
     const open = waves.first().getByText("Open wave", { exact: true });
     const scores = page.getByRole("button", { name: "Scores", exact: true });
-    if (await usesMobileDiscovery(page)) {
+    const phone = await usesMobileDiscovery(page);
+    await expect
+      .poll(() =>
+        preview.evaluate((text) => {
+          const block = text.parentElement;
+          if (!block) throw new Error("Missing Wave description");
+          return (
+            block.getBoundingClientRect().height /
+            Number.parseFloat(getComputedStyle(block).lineHeight)
+          );
+        })
+      )
+      .toBeCloseTo(phone ? 1 : 2);
+    if (phone) {
       await expect(open).toBeVisible();
       await expect(waves.first()).toHaveAccessibleName(
         /^Open wave.*First Wave/
@@ -742,6 +766,7 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
     }
     await expectNoHorizontalOverflow(page);
 
+    expect(discoverRequests).toBe(1);
     const discussion = waves.last();
     if (testInfo.project.use.hasTouch) await discussion.tap();
     else await discussion.click();
