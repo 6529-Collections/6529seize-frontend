@@ -9,6 +9,12 @@ it("gives a standalone link a full line target without breaking inline text", ()
   const { rerender } = render(<MarkdownParagraph>{link}</MarkdownParagraph>);
   const target = "[&>a:only-child]:tw-min-h-6";
   expect(screen.getByRole("link").parentElement).toHaveClass(target);
+  rerender(
+    <MarkdownParagraph>
+      <span>Plain text</span>
+    </MarkdownParagraph>
+  );
+  expect(screen.getByText("Plain text").parentElement).not.toHaveClass(target);
   rerender(<MarkdownParagraph>Read {link} today.</MarkdownParagraph>);
   expect(screen.getByRole("link").parentElement).not.toHaveClass(target);
 });
