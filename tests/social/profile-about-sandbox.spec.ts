@@ -2158,9 +2158,28 @@ test.describe("Profile editing @auth @medium @local-only", () => {
     await expect(
       page.getByRole("heading", { name: "Edit profile", exact: true })
     ).toBeVisible();
-    await expect(
-      page.getByRole("textbox", { name: "Profile name", exact: true })
-    ).toBeVisible();
+    const profileName = page.getByRole("textbox", {
+      name: "Profile name",
+      exact: true,
+    });
+    await expect(profileName).toBeVisible();
+    // A sticky action bar used to cover the focused field on short screens.
+    await page.setViewportSize({ width: 1024, height: 640 });
+    await page.getByLabel("Upload image", { exact: true }).focus();
+    await page.keyboard.press("Tab");
+    await expect(profileName).toBeFocused();
+    await expect(profileName).toBeInViewport({ ratio: 1 });
+    await expect
+      .poll(() =>
+        profileName.evaluate((field) => {
+          const { left, width, bottom } = field.getBoundingClientRect();
+          return (
+            document.elementFromPoint(left + width / 2, bottom - 1) === field
+          );
+        })
+      )
+      .toBe(true);
+    await page.setViewportSize({ width: 1024, height: 900 });
     await expect(
       page.getByRole("textbox", { name: "About statement", exact: true })
     ).toBeVisible();
