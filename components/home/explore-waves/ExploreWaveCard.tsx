@@ -13,8 +13,8 @@ import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { getWaveRoute } from "@/helpers/navigation.helpers";
 import { markdownToPlainText } from "@/helpers/waves/waveDescriptionPreview";
 import type { SidebarWave } from "@/types/waves.types";
-import { formatInteger, formatNumber, formatRelativeTime } from "@/i18n/format";
-import { t, tRich } from "@/i18n/messages";
+import { formatInteger, formatNumber } from "@/i18n/format";
+import { t } from "@/i18n/messages";
 import {
   ClockIcon,
   FireIcon,
@@ -320,63 +320,16 @@ function getWaveCardClassNames(
   };
 }
 
-export const RECENT_DROP_MS = 10 * 60_000;
-
-function getWaveActivity(
-  wave: SidebarWave,
-  locale: SupportedLocale,
-  timeAgoShort: ReturnType<typeof useTimeAgoShort>,
-  highlightRecentAt: number | undefined
-) {
-  const timestamp = wave.latestDropTimestamp;
-  if (timestamp === null) return t(locale, "waves.explore.card.noDropsYet");
-  const count = formatInteger(locale, wave.totalDropsCount);
-  const age =
-    highlightRecentAt === undefined ? null : highlightRecentAt - timestamp;
-  if (age !== null && age >= 0 && age < RECENT_DROP_MS) {
-    const minutes = Math.floor(age / 60_000);
-    const timeAgo = (
-      <time
-        key="latest-drop"
-        dateTime={new Date(timestamp).toISOString()}
-        className="tw-text-emerald-400"
-      >
-        {minutes === 0
-          ? formatRelativeTime(locale, 0, "second")
-          : formatRelativeTime(locale, -minutes, "minute", { style: "narrow" })}
-      </time>
-    );
-    return tRich(
-      locale,
-      getDropsCountMessageKey(locale, wave.totalDropsCount, false),
-      { count, timeAgo }
-    );
-  }
-  const timeAgo =
-    highlightRecentAt === undefined
-      ? timeAgoShort(timestamp)
-      : timeAgoShort(timestamp, highlightRecentAt);
-  return t(
-    locale,
-    getDropsCountMessageKey(
-      locale,
-      wave.totalDropsCount,
-      /^\d+[hm]$/.test(timeAgo)
-    ),
-    { count, timeAgo }
-  );
-}
-
 export function useExploreWaveDetails(
   wave: SidebarWave,
   {
     isApp = false,
     fullRep = false,
-    highlightRecentAt,
+    activityNow,
   }: {
     readonly isApp?: boolean;
     readonly fullRep?: boolean;
-    readonly highlightRecentAt?: number | undefined;
+    readonly activityNow?: number | undefined;
   } = {}
 ) {
   const locale = useBrowserLocale();
@@ -395,6 +348,23 @@ export function useExploreWaveDetails(
       }
     : undefined;
 
+  const timestamp = wave.latestDropTimestamp;
+  let activity = t(locale, "waves.explore.card.noDropsYet");
+  if (timestamp !== null) {
+    const timeAgo =
+      activityNow === undefined
+        ? timeAgoShort(timestamp)
+        : timeAgoShort(timestamp, activityNow);
+    const includeAgo = /^\d+[hm]$/.test(timeAgo);
+    activity = t(
+      locale,
+      getDropsCountMessageKey(locale, wave.totalDropsCount, includeAgo),
+      {
+        count: formatInteger(locale, wave.totalDropsCount),
+        timeAgo,
+      }
+    );
+  }
   const metrics = getExploreWaveMetrics(locale, wave, fullRep);
   const scoreSummaryLabel = getMetricsSummaryLabel(metrics);
   const cardAriaLabel =
@@ -410,8 +380,8 @@ export function useExploreWaveDetails(
   return {
     waveHref,
     imageAreaStyle,
-    hasDrops: wave.latestDropTimestamp !== null,
-    activity: getWaveActivity(wave, locale, timeAgoShort, highlightRecentAt),
+    hasDrops: timestamp !== null,
+    activity,
     metrics,
     cardAriaLabel,
   };

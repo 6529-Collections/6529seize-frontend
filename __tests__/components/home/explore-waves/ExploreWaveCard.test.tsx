@@ -463,6 +463,12 @@ it("highlights only recent discussion times until the latest drop is ten minutes
   const now = Date.UTC(2026, 11, 23, 12);
   const minute = 60_000;
   jest.useFakeTimers({ now });
+  const formatTime = jest.mocked(getTimeAgoShort);
+  formatTime.mockImplementation(
+    jest.requireActual<typeof import("@/helpers/timeDisplayHelpers")>(
+      "@/helpers/timeDisplayHelpers"
+    ).getTimeAgoShort
+  );
   try {
     const waves = [
       0,
@@ -499,15 +505,17 @@ it("highlights only recent discussion times until the latest drop is ten minutes
     expect(time.parentElement).toHaveTextContent("2m ago · 12,345 drops");
     expect(time.parentElement).toHaveClass("tw-text-iron-400");
     expect(screen.getByText("9m ago")).toBeInTheDocument();
-    expect(screen.getByText("now")).toBeInTheDocument();
+    expect(
+      screen.getByText("Just now", { selector: "time" })
+    ).toBeInTheDocument();
     act(() => jest.advanceTimersByTime(1000));
     expect(screen.queryByText("9m ago")).not.toBeInTheDocument();
     expect(highlighted()).toHaveLength(2);
-    expect(getTimeAgoShort).toHaveBeenCalledWith(
-      now - 10 * minute + 1000,
-      now + 1000
-    );
+    expect(
+      screen.getByRole("link", { name: /View wave Row 2/ })
+    ).toHaveTextContent("10m ago · 12,345 drops");
   } finally {
+    formatTime.mockImplementation(() => "2m");
     jest.useRealTimers();
   }
 });

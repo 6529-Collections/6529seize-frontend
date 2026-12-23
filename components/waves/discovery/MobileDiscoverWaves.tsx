@@ -3,7 +3,6 @@
 import "@/i18n/namespaces/wave-discovery-score";
 import {
   ExploreWaveCompactMetrics,
-  RECENT_DROP_MS,
   getWavePreviewContent,
   useExploreWaveDetails,
 } from "@/components/home/explore-waves/ExploreWaveCard";
@@ -25,6 +24,32 @@ import { useId, useState, type ReactNode } from "react";
 import { MainStageArtwork } from "./MainStageArtwork";
 
 const MINUTE_MS = 60_000;
+const RECENT_DROP_MS = 10 * MINUTE_MS;
+
+function highlightRecentTime(
+  label: string,
+  timestamp: number | null,
+  now: number | undefined
+) {
+  if (timestamp === null || now === undefined) return label;
+  const age = now - timestamp;
+  if (!Number.isFinite(age) || age < 0 || age >= RECENT_DROP_MS) return label;
+
+  // Keep the entire translated time phrase, including any prefix or suffix.
+  const divider = label.indexOf(" · ");
+  if (divider < 1) return label;
+  return (
+    <>
+      <time
+        dateTime={new Date(timestamp).toISOString()}
+        className="tw-text-emerald-400"
+      >
+        {label.slice(0, divider)}
+      </time>
+      {label.slice(divider)}
+    </>
+  );
+}
 
 export function MobileDiscoverWaves({
   waves,
@@ -100,7 +125,7 @@ function MobileDiscussionRows({
           key={wave.id}
           wave={wave}
           scores={scores}
-          highlightRecentAt={now}
+          activityNow={now}
         />
       ))}
     </div>
@@ -111,16 +136,16 @@ function MobileWaveCard({
   wave,
   featured = false,
   scores,
-  highlightRecentAt,
+  activityNow,
 }: {
   readonly wave: SidebarWave;
   readonly featured?: boolean;
   readonly scores: boolean;
-  readonly highlightRecentAt?: number;
+  readonly activityNow?: number;
 }) {
   const locale = useBrowserLocale();
   const { waveHref, activity, metrics, cardAriaLabel, imageAreaStyle } =
-    useExploreWaveDetails(wave, { fullRep: true, highlightRecentAt });
+    useExploreWaveDetails(wave, { fullRep: true, activityNow });
   const preview = getWavePreviewContent(wave, true);
   const infoId = useId();
   const activityId = useId();
@@ -188,7 +213,13 @@ function MobileWaveCard({
           {heading}
           <span id={infoId} className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1">
             {description}
-            <span className="tw-text-xs tw-text-iron-400">{activity}</span>
+            <span className="tw-text-xs tw-text-iron-400">
+              {highlightRecentTime(
+                activity,
+                wave.latestDropTimestamp,
+                activityNow
+              )}
+            </span>
           </span>
           {details}
         </span>
