@@ -17,6 +17,7 @@ import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { decisionLinkName } from "@/components/museum/catalogue/decisionName";
 import { JsonLd } from "@/components/museum/catalogue/JsonLd";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
+import { AcquisitionLabel } from "@/components/museum/catalogue/PathLine";
 import { RecordProof } from "@/components/museum/catalogue/RecordProof";
 import { SignedStatement } from "@/components/museum/catalogue/SignedStatement";
 import { StandardsSection } from "@/components/museum/catalogue/standards/StandardsSection";
@@ -151,7 +152,7 @@ function headlineFacts(acquisition: CatalogueAcquisition): Fact[] {
   if (acquisition.path !== null) {
     facts.push({
       label: museumText("museum.catalogue.acquisitions.method"),
-      value: museumText(PATH_KEYS[acquisition.path]),
+      value: <AcquisitionLabel labelKey={PATH_KEYS[acquisition.path]} />,
     });
   }
   if (acquisition.source !== null) {
