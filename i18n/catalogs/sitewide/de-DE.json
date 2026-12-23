@@ -11911,6 +11911,7 @@
   "navigation.section.account": "Konto",
   "navigation.section.main": "Hauptbereich",
   "navigation.section.utility": "Werkzeuge",
+  "navigation.serviceStatus": "Status",
   "navigation.sidebar.closeOverlay": "Menü-Overlay schließen",
   "navigation.sidebar.desktop": "Desktop-Navigation",
   "navigation.sidebar.panelLabel": "{section}-Einträge",

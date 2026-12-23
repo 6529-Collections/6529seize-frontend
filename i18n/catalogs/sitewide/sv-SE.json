@@ -12289,6 +12289,7 @@
   "navigation.section.account": "Konto",
   "navigation.section.main": "Huvudmeny",
   "navigation.section.utility": "Verktyg",
+  "navigation.serviceStatus": "Status",
   "navigation.sidebar.closeOverlay": "Stäng menyöverlägget",
   "navigation.sidebar.desktop": "Skrivbordsnavigering",
   "navigation.sidebar.panelLabel": "Objekt i {section}",

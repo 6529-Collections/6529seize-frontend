@@ -12289,6 +12289,7 @@
   "navigation.section.account": "Account",
   "navigation.section.main": "Hoofd",
   "navigation.section.utility": "Hulpmiddelen",
+  "navigation.serviceStatus": "Status",
   "navigation.sidebar.closeOverlay": "Menu-overlay sluiten",
   "navigation.sidebar.desktop": "Desktopnavigatie",
   "navigation.sidebar.panelLabel": "{section}-items",

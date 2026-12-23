@@ -12289,6 +12289,7 @@
   "navigation.section.account": "Račun",
   "navigation.section.main": "Glavno",
   "navigation.section.utility": "Orodja",
+  "navigation.serviceStatus": "Stanje",
   "navigation.sidebar.closeOverlay": "Zapri prekrivni meni",
   "navigation.sidebar.desktop": "Namizna navigacija",
   "navigation.sidebar.panelLabel": "Elementi: {section}",

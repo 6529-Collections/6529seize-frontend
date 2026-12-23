@@ -12289,6 +12289,7 @@
   "navigation.section.account": "Účet",
   "navigation.section.main": "Hlavní",
   "navigation.section.utility": "Nástroje",
+  "navigation.serviceStatus": "Stav",
   "navigation.sidebar.closeOverlay": "Zavřít překryv nabídky",
   "navigation.sidebar.desktop": "Navigace na počítači",
   "navigation.sidebar.panelLabel": "Položky: {section}",

@@ -1,5 +1,6 @@
 import Footer from "@/components/footer/Footer";
 import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { AboutSection } from "@/types/enums";
 import { render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
@@ -83,9 +84,22 @@ describe("Footer", () => {
       expect(page).toHaveAttribute("target", "_self");
     }
     const status = screen.getByRole("link", { name: "Status" });
-    expect(status).toHaveAttribute("lang", "en-US");
+    expect(status).toHaveAttribute("lang", "de-DE");
     expect(status).toHaveAttribute("target", "_blank");
     expect(status).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("labels the service status destination in French", async () => {
+    await loadLocaleMessages("fr-FR");
+    render(
+      <RouteLanguageContext.Provider value="fr-FR">
+        <Footer />
+      </RouteLanguageContext.Provider>
+    );
+    const link = screen.getByRole("link", { name: "État des services" });
+    expect(link).toHaveAttribute("href", "https://status.6529.io/");
+    expect(link).toHaveAttribute("lang", "fr-FR");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
   it("renders policy and contact links", () => {

@@ -3335,6 +3335,7 @@ export const EN_US_ROOT_MESSAGES = {
   "mappingTools.dropFile": "Drag and drop your file here, or click to upload",
   "mappingTools.uploadCsvFile": "Upload CSV file",
   "mappingTools.uploadFile": "Upload File",
+  "navigation.serviceStatus": "Status",
   "navigation.sidebar.closeOverlay": "Close menu overlay",
   "navigation.sidebar.desktop": "Desktop navigation",
   "navigation.sidebar.primary": "Primary sidebar",

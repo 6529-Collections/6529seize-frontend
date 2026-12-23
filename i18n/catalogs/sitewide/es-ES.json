@@ -11911,6 +11911,7 @@
   "navigation.section.account": "Cuenta",
   "navigation.section.main": "Principal",
   "navigation.section.utility": "Utilidad",
+  "navigation.serviceStatus": "Estado",
   "navigation.sidebar.closeOverlay": "Cerrar superposición del menú",
   "navigation.sidebar.desktop": "Navegación de escritorio",
   "navigation.sidebar.panelLabel": "Elementos de {section}",

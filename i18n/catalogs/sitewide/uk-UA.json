@@ -12289,6 +12289,7 @@
   "navigation.section.account": "Обліковий запис",
   "navigation.section.main": "Основне",
   "navigation.section.utility": "Інструменти",
+  "navigation.serviceStatus": "Статус",
   "navigation.sidebar.closeOverlay": "Закрити меню-накладку",
   "navigation.sidebar.desktop": "Навігація для комп'ютера",
   "navigation.sidebar.panelLabel": "Елементи розділу {section}",

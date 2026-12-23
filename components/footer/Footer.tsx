@@ -1,5 +1,4 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { getMessageLocale, t } from "@/i18n/messages";
 import { AboutSection } from "@/types/enums";
 
@@ -92,11 +91,11 @@ export default function Footer({
         <a
           className={FOOTER_LINK_CLASSES}
           href="https://status.6529.io/"
-          lang={DEFAULT_LOCALE}
+          lang={getMessageLocale(locale, "navigation.serviceStatus")}
           target="_blank"
           rel="noopener noreferrer"
         >
-          Status
+          {t(locale, "navigation.serviceStatus")}
         </a>
       </span>
     </footer>
