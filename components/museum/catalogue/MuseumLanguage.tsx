@@ -12,7 +12,7 @@ import {
 } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { museumDate } from "./museumDate";
-import { decisionName, decisionTitle } from "./decisionName";
+import { decisionKindParts, decisionTitle } from "./decisionName";
 import { getMessageLocale, t, tRich, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/museum";
 import "@/i18n/namespaces/museum-catalogue";
@@ -85,9 +85,18 @@ export function MuseumTime({ iso }: Readonly<{ iso: string }>) {
 export function OmittedMedia({ suffix }: Readonly<{ suffix: string }>) {
   const locale = useBrowserLocale();
   const key = "museum.network.markdown.mediaOmitted";
+  const language = getMessageLocale(locale, key);
+  const description =
+    suffix && language !== DEFAULT_LOCALE ? (
+      <span key="alt" lang={DEFAULT_LOCALE}>
+        {suffix}
+      </span>
+    ) : (
+      suffix
+    );
   return (
-    <span lang={getMessageLocale(locale, key)}>
-      {t(locale, key, { suffix })}
+    <span lang={language}>
+      {tRich<ReactNode>(locale, key, { suffix: description })}
     </span>
   );
 }
@@ -116,30 +125,60 @@ export function MuseumDecision({
   decision,
   titleOnly,
 }: Readonly<{
-  decision: Parameters<typeof decisionName>[0];
+  decision: Parameters<typeof decisionTitle>[0];
   titleOnly: boolean;
 }>) {
   const locale = useBrowserLocale();
-  return titleOnly
-    ? decisionTitle(decision, locale)
-    : decisionName(decision, locale);
+  const { key, title } =
+    titleOnly || decision.ownTitle === true
+      ? { key: null, title: decisionTitle(decision, locale) }
+      : decisionKindParts(decision, locale);
+  const source =
+    decision.titled === false || locale === DEFAULT_LOCALE ? (
+      title
+    ) : (
+      <span lang={DEFAULT_LOCALE}>{title}</span>
+    );
+  return key === null ? (
+    source
+  ) : (
+    <MuseumMessage messageKey={key} values={{ title: source }} />
+  );
 }
 
 export function MuseumCount({
   value,
   english,
-  unit,
-}: Readonly<{ value: number; english: string; unit?: "hour" }>) {
+}: Readonly<{ value: number; english: string }>) {
   const locale = useBrowserLocale();
-  if (locale === DEFAULT_LOCALE) return english;
-  return unit === undefined
-    ? formatInteger(locale, value)
-    : formatNumber(locale, value, {
-        style: "unit",
-        unit,
-        unitDisplay: "long",
-        maximumFractionDigits: 1,
-      });
+  return locale === DEFAULT_LOCALE ? english : formatInteger(locale, value);
+}
+
+export function MuseumPeriod({
+  milliseconds,
+  english,
+}: Readonly<{ milliseconds: number; english?: string | undefined }>) {
+  const locale = useBrowserLocale();
+  if (locale === DEFAULT_LOCALE && english) return english;
+  const part = (value: number, unit: "hour" | "minute" | "second") =>
+    formatNumber(locale, value, {
+      style: "unit",
+      unit,
+      unitDisplay: "long",
+      maximumFractionDigits: 3,
+    });
+  // Preserve exact tenths in house style. Finer intervals need smaller units
+  // so even a one-millisecond lock cannot read as zero hours.
+  if (milliseconds % 360_000 === 0)
+    return part(milliseconds / 3_600_000, "hour");
+  const hours = Math.floor(milliseconds / 3_600_000);
+  const minutes = Math.floor((milliseconds % 3_600_000) / 60_000);
+  const seconds = (milliseconds % 60_000) / 1000;
+  const parts = [];
+  if (hours) parts.push(part(hours, "hour"));
+  if (minutes) parts.push(part(minutes, "minute"));
+  if (seconds) parts.push(part(seconds, "second"));
+  return formatList(locale, parts, { type: "unit", style: "long" });
 }
 
 export type LabelText = Readonly<{

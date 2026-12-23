@@ -1,6 +1,11 @@
 import { act, render, screen } from "@testing-library/react";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
-import { MuseumLanguage } from "@/components/museum/catalogue/MuseumLanguage";
+import {
+  MuseumLanguage,
+  MuseumDecision,
+  MuseumPeriod,
+  OmittedMedia,
+} from "@/components/museum/catalogue/MuseumLanguage";
 import {
   museumDay,
   museumInteger,
@@ -60,4 +65,68 @@ it("switches the public labels and display values without changing the catalogue
   act(() => saveLanguagePreference("en-US"));
   expect(link).toHaveAccessibleName("Collection");
   expect(container.firstElementChild).toHaveAttribute("lang", "en-US");
+});
+
+it("keeps source titles and descriptions in English inside localized labels", async () => {
+  await loadLocaleMessages("de-DE");
+  saveLanguagePreference("de-DE");
+  const { container } = render(
+    <MuseumLanguage className="museum">
+      <p>
+        <MuseumDecision
+          titleOnly
+          decision={{
+            type: "approval",
+            title: "Original title",
+            ownTitle: true,
+          }}
+        />
+      </p>
+      <p>
+        <MuseumDecision
+          titleOnly={false}
+          decision={{ type: "approval", title: "Decision: A new work" }}
+        />
+      </p>
+      <p>
+        <MuseumDecision
+          titleOnly
+          decision={{
+            type: "approval",
+            title: "Unused",
+            titled: false,
+            date: "2026-12-19",
+          }}
+        />
+      </p>
+      <OmittedMedia suffix=": An early sketch" />
+    </MuseumLanguage>
+  );
+  expect(screen.getByText("Original title")).toHaveAttribute("lang", "en-US");
+  const title = screen.getByText("A new work");
+  expect(title).toHaveAttribute("lang", "en-US");
+  expect(title.parentElement).toHaveTextContent("Genehmigung: A new work");
+  expect(
+    screen.getByText(/19. Dezember 2026/u).closest("[lang]")
+  ).toHaveAttribute("lang", "de-DE");
+  expect(screen.getByText(": An early sketch")).toHaveAttribute(
+    "lang",
+    "en-US"
+  );
+  expect(container).toHaveTextContent(
+    "Medien aus der Eintragsansicht ausgelassen: An early sketch."
+  );
+});
+
+it("preserves exact vote durations down to milliseconds", async () => {
+  await loadLocaleMessages("de-DE");
+  saveLanguagePreference("de-DE");
+  const { container } = render(
+    <p>
+      <MuseumPeriod milliseconds={3_660_001} />
+    </p>
+  );
+  expect(container).toHaveTextContent(/1 Stunde.*1 Minute.*0,001 Sekunden/u);
+  act(() => saveLanguagePreference("en-US"));
+  expect(container).toHaveTextContent(/1 hour.*1 minute.*0.001 seconds/u);
 });

@@ -5,21 +5,17 @@ import {
   museumInteger,
 } from "@/components/museum/catalogue/museumText";
 import {
-  MuseumCount,
+  MuseumPeriod,
   MuseumTime,
 } from "@/components/museum/catalogue/MuseumLanguage";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { LIST_LINK, QUIET_BUTTON } from "@/components/museum/catalogue/styles";
-import { formatNumber } from "@/i18n/format";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import type {
   CatalogueTally,
   CatalogueVote,
 } from "@/lib/museum/catalogue/types";
 import { ReadingSection } from "../_reading/ReadingParts";
-
-const locale = DEFAULT_LOCALE;
 
 /** Votes the table shows before the rest fold away under a disclosure. */
 const VOTES_SHOWN = 25;
@@ -125,27 +121,13 @@ function countText(count: number) {
  */
 function periodText(milliseconds: number) {
   const hours = milliseconds / 3_600_000;
-  if (Number.isInteger(hours) && hours >= 1 && hours < 100) {
-    return (
-      <MuseumCount
-        value={hours}
-        unit="hour"
-        english={hours === 1 ? "one hour" : numberInWords(hours) + " hours"}
-      />
-    );
-  }
-  return (
-    <MuseumCount
-      value={hours}
-      unit="hour"
-      english={formatNumber(locale, hours, {
-        style: "unit",
-        unit: "hour",
-        unitDisplay: "long",
-        maximumFractionDigits: 1,
-      })}
-    />
-  );
+  const english =
+    Number.isInteger(hours) && hours >= 1 && hours < 100
+      ? hours === 1
+        ? "one hour"
+        : numberInWords(hours) + " hours"
+      : undefined;
+  return <MuseumPeriod milliseconds={milliseconds} english={english} />;
 }
 
 /** For, against, or withdrawn: a vote set back to 0 before the time lock began. */

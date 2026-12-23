@@ -43,17 +43,25 @@ export function decisionKindName(
   decision: NamedDecision,
   locale: MessageLocale = DEFAULT_LOCALE
 ): string {
+  const parts = decisionKindParts(decision, locale);
+  return parts.key === null
+    ? parts.title
+    : t(locale, parts.key, { title: parts.title });
+}
+
+export function decisionKindParts(
+  decision: NamedDecision,
+  locale: MessageLocale
+) {
   const title = decisionTitle(decision, locale);
   const bare = title.replace(DECISION_LABEL, "");
-  const named =
+  const key =
     decision.type === "giftAcceptance" && decision.decidedBy === "network"
-      ? t(locale, "museum.catalogue.shell.decisionName.giftVote", {
-          title: bare,
-        })
-      : t(locale, `museum.catalogue.shell.decisionName.${decision.type}`, {
-          title: bare,
-        });
-  return named === bare ? title : named;
+      ? "museum.catalogue.shell.decisionName.giftVote"
+      : (`museum.catalogue.shell.decisionName.${decision.type}` as const);
+  return t(locale, key, { title: bare }) === bare
+    ? { key: null, title }
+    : { key, title: bare };
 }
 
 /**
