@@ -13,6 +13,7 @@ import {
   ABOUT_LEAD_TEXT_CLASS_NAME,
   ABOUT_PAGE_TITLE_CLASS_NAME,
 } from "@/components/about/AboutLayout";
+import { useSetTitle } from "@/contexts/TitleContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -227,6 +228,7 @@ function MapPlaceholder({
 
 export default function WorldTimeZonesExplorer() {
   const locale = useBrowserLocale();
+  useSetTitle(t(locale, "tools.timeZones.metadata.title"));
   const nowMs = useMinuteNow();
   const viewerTimeZone = useSyncExternalStore(
     subscribeToNothing,

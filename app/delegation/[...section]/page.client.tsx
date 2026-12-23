@@ -11,6 +11,8 @@ import {
   getDelegationRouteMetadata,
 } from "@/components/delegation/delegation-page-metadata";
 import { useSetTitle } from "@/contexts/TitleContext";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { DelegationCenterSection } from "@/types/enums";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -23,10 +25,17 @@ export default function DelegationPageClient(props: {
   readonly path?: string[] | undefined;
   readonly fromNftDelegation?: boolean | undefined;
 }) {
-  const metadata = getDelegationRouteMetadata(props.path ?? [props.section]);
-  useSetTitle(getDelegationAppTitle(metadata));
-  const router = useRouter();
   const section = props.section;
+  const locale = useBrowserLocale();
+  const metadata = getDelegationRouteMetadata(props.path ?? [section]);
+  useSetTitle(
+    getDelegationAppTitle(
+      section === DelegationCenterSection.CENTER
+        ? { ...metadata, title: t(locale, "safeCollecting.pageTitle") }
+        : metadata
+    )
+  );
+  const router = useRouter();
   const [queryState, setQueryState] = useState({
     addressQuery: props.addressQuery ?? "",
     collectionQuery: props.collectionQuery ?? "",
