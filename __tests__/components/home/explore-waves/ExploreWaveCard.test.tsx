@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MobileDiscoverWaves } from "@/components/waves/discovery/MobileDiscoverWaves";
 import { ExploreWaveCard } from "@/components/home/explore-waves/ExploreWaveCard";
 import { getTimeAgoShort } from "@/helpers/Helpers";
+import { setDisplayTimeZoneOverride } from "@/lib/display-time-zone/displayTimeZoneStore";
 import type { ImgHTMLAttributes, ReactNode } from "react";
 import type { SidebarWave } from "@/types/waves.types";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
@@ -52,16 +53,25 @@ jest.mock("@/components/waves/drops/ContentDisplay", () => ({
 
 jest.mock("@/helpers/Helpers", () => ({
   getRandomColorWithSeed: jest.fn(() => "#123456"),
-  getTimeAgoShort: jest.fn(() => "2m"),
+  getTimeAgoShort: jest.fn(
+    jest.requireActual<typeof import("@/helpers/timeDisplayHelpers")>(
+      "@/helpers/timeDisplayHelpers"
+    ).getTimeAgoShort
+  ),
 }));
 
 describe("ExploreWaveCard", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockContentDisplay.mockClear();
+    jest.useFakeTimers({ now: 122_000 });
   });
 
-  it("formats Drop counts while preserving the Wave name and destination", async () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("localizes activity and Drop counts while preserving the Wave name and destination", async () => {
     const locale = "de-DE";
     await loadLocaleMessages(locale);
     const languages = jest
@@ -69,7 +79,7 @@ describe("ExploreWaveCard", () => {
       .mockReturnValue([locale]);
     try {
       const wave = createWave({ name: "Summer 2026", totalDropsCount: 12345 });
-      render(<ExploreWaveCard wave={wave} />);
+      const { rerender } = render(<ExploreWaveCard wave={wave} />);
       const name = t(locale, "waves.explore.card.viewAriaLabel", {
         waveName: wave.name,
       });
@@ -77,16 +87,29 @@ describe("ExploreWaveCard", () => {
         "href",
         "/waves/wave-1"
       );
-      expect(
-        screen.getByText(
-          t(locale, "waves.explore.card.dropsCountAgo.other", {
-            timeAgo: "2m",
-            count: "12.345",
-          })
-        )
-      ).toBeInTheDocument();
+      expect(screen.getByText("vor 2 Min. · 12.345 Drops")).toBeInTheDocument();
+      rerender(
+        <ExploreWaveCard wave={{ ...wave, latestDropTimestamp: 122_000 }} />
+      );
+      expect(screen.getByText("jetzt · 12.345 Drops")).toBeInTheDocument();
     } finally {
       languages.mockRestore();
+    }
+  });
+
+  it("keeps elapsed hours on the same calendar day in the display zone", () => {
+    jest.setSystemTime(Date.parse("2026-11-02T07:45:00Z"));
+    const wave = createWave({
+      latestDropTimestamp: Date.parse("2026-11-01T07:15:00Z"),
+    });
+    setDisplayTimeZoneOverride("America/Los_Angeles");
+    try {
+      render(<ExploreWaveCard wave={wave} />);
+      expect(screen.getByText("24h ago · 3 drops")).toBeInTheDocument();
+      act(() => setDisplayTimeZoneOverride("UTC"));
+      expect(screen.getByText("Yesterday · 3 drops")).toBeInTheDocument();
+    } finally {
+      act(() => setDisplayTimeZoneOverride(null));
     }
   });
 
@@ -104,7 +127,9 @@ describe("ExploreWaveCard", () => {
       />
     );
 
-    expect(getTimeAgoShort).toHaveBeenCalledWith(2_000);
+    expect(getTimeAgoShort).toHaveBeenCalledWith(2_000, 122_000, false, {
+      locale: "en-US",
+    });
     expect(screen.getByText(/2m ago · 7/i)).toBeInTheDocument();
     expect(screen.getByTestId("content-display")).toBeInTheDocument();
 
@@ -466,12 +491,6 @@ it("highlights only recent discussion times until the latest drop is ten minutes
   const now = Date.UTC(2026, 11, 23, 12);
   const minute = 60_000;
   jest.useFakeTimers({ now });
-  const formatTime = jest.mocked(getTimeAgoShort);
-  formatTime.mockImplementation(
-    jest.requireActual<typeof import("@/helpers/timeDisplayHelpers")>(
-      "@/helpers/timeDisplayHelpers"
-    ).getTimeAgoShort
-  );
   try {
     const waves = [
       0,
@@ -518,7 +537,6 @@ it("highlights only recent discussion times until the latest drop is ten minutes
       screen.getByRole("link", { name: /View wave Row 2/ })
     ).toHaveTextContent("10m ago · 12,345 drops");
   } finally {
-    formatTime.mockImplementation(() => "2m");
     jest.useRealTimers();
   }
 });
