@@ -506,10 +506,27 @@ function StatementText({
 function StatementHeader({
   layout,
   reading,
-}: Readonly<{ layout: StatementLayout; reading: Reading }>) {
+  published,
+}: Readonly<{
+  layout: StatementLayout;
+  reading: Reading;
+  published: CatalogueAboutText["text"]["published"];
+}>) {
+  const date = museumDay(published);
   return (
     <header className="tw-max-w-3xl">
       <h1 className={TITLE}>{layout.title}</h1>
+      {date === null ? null : (
+        <p className="tw-m-0 tw-mt-4 tw-text-sm tw-leading-6 tw-text-iron-400">
+          <time dateTime={published ?? undefined}>{date}</time>
+          {" · "}
+          <Link href={museumRoutes.faq} prefetch={false} className={TEXT_LINK}>
+            {museumText("museum.catalogue.shell.footer.faqLink")}
+          </Link>
+          <br />
+          {museumText("museum.catalogue.faq.museum.provenance.p3")}
+        </p>
+      )}
       <StatementText
         markdown={layout.lead}
         className={`${LEAD_MARKDOWN} tw-mt-6`}
@@ -680,7 +697,11 @@ function StatementAbout({
   const groups = howTheMuseumWorks(catalogue);
   return (
     <>
-      <StatementHeader layout={layout} reading={reading} />
+      <StatementHeader
+        layout={layout}
+        reading={reading}
+        published={statement.text.published}
+      />
       {layout.idea.map((section) => (
         <IdeaFrame key={section.id} id={section.id} heading={section.heading}>
           <StatementText

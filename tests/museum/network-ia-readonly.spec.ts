@@ -335,6 +335,29 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
           query.evaluate((input) => input.scrollWidth - input.clientWidth)
         )
         .toBeLessThanOrEqual(1);
+      const terms = page.getByRole("link", {
+        name: "Nutzungsbedingungen",
+        exact: true,
+      });
+      await expect(terms).toBeVisible();
+      const footer = page
+        .getByRole("link", { name: "Nutzungsbedingungen", exact: true })
+        .locator("xpath=ancestor::footer");
+      const links = footer.getByRole("link");
+      await expect(links).toHaveCount(12);
+      await expect
+        .poll(() =>
+          links.evaluateAll((items) =>
+            items
+              .filter(
+                (link) =>
+                  link.scrollWidth > link.clientWidth + 1 ||
+                  link.scrollHeight > link.clientHeight + 1
+              )
+              .map((link) => link.textContent)
+          )
+        )
+        .toEqual([]);
       await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
     }
   });
