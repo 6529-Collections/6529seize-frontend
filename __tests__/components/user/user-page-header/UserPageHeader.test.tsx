@@ -19,6 +19,8 @@ import {
   useE2eeComposePrefill,
 } from "@/components/e2ee/e2eeComposePrefill";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import { loadLocaleMessages } from "@/i18n/messages";
 import { AuthContext } from "@/components/auth/Auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
@@ -113,13 +115,17 @@ jest.mock(
   "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog",
   () =>
     ({
+      cancelText,
       confirmText,
       isOpen,
+      onClose,
       message,
       onConfirm,
       title,
     }: {
+      readonly cancelText: string;
       readonly confirmText: string;
+      readonly onClose: () => void;
       readonly isOpen: boolean;
       readonly message: string;
       readonly onConfirm: () => void;
@@ -128,6 +134,9 @@ jest.mock(
       isOpen ? (
         <div role="dialog" aria-label={title}>
           <p>{message}</p>
+          <button type="button" onClick={onClose}>
+            {cancelText}
+          </button>
           <button type="button" onClick={onConfirm}>
             {confirmText}
           </button>
@@ -282,6 +291,79 @@ describe("UserPageHeader", () => {
           : undefined,
     }));
   });
+
+  it.each([
+    {
+      blocked: false,
+      trigger: "Block profile",
+      title: "Bloquer @bob ?",
+      message: "Masquez son contenu",
+      confirm: "Bloquer le profil",
+      moderator: "Suspendre le profil",
+    },
+    {
+      blocked: true,
+      trigger: "Unblock",
+      title: "Débloquer @bob ?",
+      message: "Son contenu et son activité seront à nouveau visibles.",
+      confirm: "Débloquer",
+      moderator: "Rétablir le profil",
+    },
+  ])(
+    "localizes $confirm and keeps moderator review separate",
+    async ({ blocked, trigger, title, message, confirm, moderator }) => {
+      await loadLocaleMessages("fr-FR");
+      mockIsModerator = true;
+      mockIsSuspended = blocked;
+      const bob = { ...profile, id: "profile-bob" };
+      jest
+        .mocked(useIdentity)
+        .mockReturnValue({ profile: bob, isLoading: false });
+      const block = jest.fn();
+      const unblock = jest.fn();
+      jest.mocked(useProfileBlockState).mockReturnValue({
+        canManage: true,
+        isBlocked: blocked,
+        isLoading: false,
+        isBlocking: false,
+        isUnblocking: false,
+        block,
+        unblock,
+      });
+      render(
+        <RouteLanguageContext.Provider value="fr-FR">
+          <AuthContext.Provider value={auth}>
+            <UserPageHeaderClient
+              profile={bob}
+              handleOrWallet="bob"
+              fallbackMainAddress="0x1"
+              defaultBanner1="#000000"
+              defaultBanner2="#111111"
+              initialStatements={[]}
+              profileEnabledAt={null}
+              followersCount={5}
+              cmsWebsiteHref={null}
+            />
+          </AuthContext.Provider>
+        </RouteLanguageContext.Provider>
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: trigger }));
+      const dialog = screen.getByRole("dialog", { name: title });
+      expect(dialog).toHaveTextContent(message);
+      expect(
+        within(dialog).getByRole("button", { name: confirm })
+      ).toBeVisible();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Annuler" }));
+      expect(dialog).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: moderator }));
+      expect(useRouterMock().push).toHaveBeenCalledWith(
+        "/content-moderation/checks?profile=profile-bob"
+      );
+      expect(block).not.toHaveBeenCalled();
+      expect(unblock).not.toHaveBeenCalled();
+    }
+  );
 
   it("opens developer profile review without changing personal block state", async () => {
     mockIsModerator = true;
@@ -899,31 +981,40 @@ describe("UserPageHeader", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("renders profile website link when a primary CMS site exists", () => {
-    render(
-      <AuthContext.Provider value={auth}>
-        <UserPageHeaderClient
-          profile={profile}
-          handleOrWallet="bob"
-          fallbackMainAddress="0x1"
-          defaultBanner1="#000000"
-          defaultBanner2="#111111"
-          initialStatements={[]}
-          profileEnabledAt="2024-01-01T00:00:00Z"
-          followersCount={5}
-          cmsWebsiteHref="/bob/index.html"
-        />
-      </AuthContext.Provider>
-    );
+  it.each([
+    ["en-US", "Open bob website", "Website"],
+    ["fr-FR", "Ouvrir le site web bob", "Site web"],
+  ] as const)(
+    "labels both profile website links in %s",
+    async (locale, name, label) => {
+      await loadLocaleMessages(locale);
+      render(
+        <RouteLanguageContext.Provider value={locale}>
+          <AuthContext.Provider value={auth}>
+            <UserPageHeaderClient
+              profile={profile}
+              handleOrWallet="bob"
+              fallbackMainAddress="0x1"
+              defaultBanner1="#000000"
+              defaultBanner2="#111111"
+              initialStatements={[]}
+              profileEnabledAt="2024-01-01T00:00:00Z"
+              followersCount={5}
+              cmsWebsiteHref="/bob/index.html"
+            />
+          </AuthContext.Provider>
+        </RouteLanguageContext.Provider>
+      );
 
-    const websiteLinks = screen.getAllByRole("link", {
-      name: "Open bob website",
-    });
-    expect(websiteLinks).toHaveLength(2);
-    for (const websiteLink of websiteLinks) {
-      expect(websiteLink).toHaveAttribute("href", "/bob/index.html");
+      const websiteLinks = screen.getAllByRole("link", { name });
+      expect(websiteLinks).toHaveLength(2);
+      for (const websiteLink of websiteLinks) {
+        expect(websiteLink).toHaveAttribute("href", "/bob/index.html");
+        expect(websiteLink).toHaveAttribute("lang", locale);
+        expect(websiteLink).toHaveTextContent(label);
+      }
     }
-  });
+  );
 
   it("does not render profile website link without a primary CMS site", () => {
     render(
