@@ -2064,7 +2064,7 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     const feedPostButtons = profileFeed
       .getByRole("article")
       .locator('[data-horizontal-swipe-content="true"] > button')
-      .and(page.getByRole("button", { name: /^Open drop\b/ }));
+      .and(page.getByRole("button", { name: /^Open Drop #\d/ }));
     await expect(feedPostButtons.first()).toBeVisible({ timeout: 15000 });
     const feedScrollOffset = await profileFeed.evaluate((element) => {
       const maxScrollOffset = element.scrollHeight - element.clientHeight;

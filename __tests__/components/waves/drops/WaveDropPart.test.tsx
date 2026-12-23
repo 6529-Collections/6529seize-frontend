@@ -51,7 +51,7 @@ describe("WaveDropPart", () => {
       media: [],
       attachments: [],
     }));
-    return { id, parts } as ExtendedDrop;
+    return { id, serial_no: 41, parts } as ExtendedDrop;
   }
 
   const mockSinglePartDrop = makeDrop("drop-1", "Single part content");
@@ -86,7 +86,7 @@ describe("WaveDropPart", () => {
   };
 
   const getOpenButton = () =>
-    screen.getByRole("button", { name: /^Open drop drop-1/ });
+    screen.getByRole("button", { name: "Open Drop #41" });
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -115,7 +115,7 @@ describe("WaveDropPart", () => {
       );
 
       const readFull = screen.getByRole("button", { name: /Read full:/ });
-      expect(screen.queryByRole("button", { name: /^Open drop/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: /^Open Drop #/ })).toBeNull();
       expect(readFull.closest('[role="button"]')).toBeNull();
       await user.click(readFull);
       expect(mockOnDropContentClick).toHaveBeenCalledTimes(1);
@@ -174,6 +174,7 @@ describe("WaveDropPart", () => {
       const link = screen.getByRole("link", { name: "Visit artist" });
       const quote = screen.getByRole("button", { name: "Quote" });
       expect(open).toHaveAttribute("type", "button");
+      expect(open).toHaveAccessibleDescription(/drop-1/);
       expect(open).not.toContainElement(link);
       expect(open).not.toContainElement(quote);
       expect(getDropContainer()).not.toHaveAttribute("role", "button");
@@ -192,7 +193,7 @@ describe("WaveDropPart", () => {
       const container = getDropContainer();
       expect(container).not.toHaveAttribute("role");
       expect(container).not.toHaveAttribute("tabIndex");
-      expect(screen.queryByRole("button", { name: /^Open drop/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: /^Open Drop #/ })).toBeNull();
     });
   });
 
@@ -259,7 +260,7 @@ describe("WaveDropPart", () => {
       expect(mockOnDropContentClick).not.toHaveBeenCalled();
       expect(container).not.toHaveAttribute("role", "button");
       expect(container).not.toHaveAttribute("tabindex");
-      expect(screen.queryByRole("button", { name: /^Open drop/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: /^Open Drop #/ })).toBeNull();
 
       rerender(<WaveDropPart {...defaultProps} />);
       fireEvent.click(container);

@@ -11,7 +11,7 @@ import { ImageScale } from "@/helpers/image.helpers";
 import type { DropContentPresentation } from "./dropContentPresentation";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useLongPressClickSuppression from "@/hooks/useLongPressClickSuppression";
-import { t } from "@/i18n/messages";
+import { getMessageLocale, t } from "@/i18n/messages";
 import { isDropCardSurfaceClick } from "./isDropCardSurfaceClick";
 
 interface WaveDropPartProps {
@@ -231,15 +231,17 @@ const WaveDropPart: React.FC<WaveDropPartProps> = memo(
         {isContentButton && (
           <button
             type="button"
-            aria-labelledby={`${contentId}-label ${contentId}`}
+            lang={getMessageLocale(locale, "waves.leaderboard.grid.openNamed")}
+            aria-label={t(locale, "waves.leaderboard.grid.openNamed", {
+              title: t(locale, "waves.publicDrop.title", {
+                number: drop.serial_no,
+              }),
+            })}
+            aria-describedby={contentId}
             onClick={handleClick}
             onKeyDown={handleKeyDown}
             className="tw-pointer-events-none tw-absolute tw-inset-0 tw-z-10 tw-m-0 tw-h-full tw-w-full tw-border-0 tw-bg-transparent tw-p-0 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:-tw-outline-offset-2 focus-visible:tw-outline-primary-300"
-          >
-            <span id={`${contentId}-label`} className="tw-sr-only">
-              {t(locale, "waves.openDrop")}
-            </span>
-          </button>
+          />
         )}
         <div
           id={isContentButton ? contentId : undefined}
