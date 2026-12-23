@@ -8,6 +8,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
+import { AcquisitionLabel } from "@/components/museum/catalogue/PathLine";
 import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
 import { LIST_LINK } from "@/components/museum/catalogue/styles";
 import { WorkThumbnailLink } from "@/components/museum/catalogue/WorkCard";
@@ -95,7 +96,9 @@ function AcquisitionCard({
           <StatusLabel status={acquisition.status} />
         )}
         {acquisition.path === null ? null : (
-          <span>{museumText(PATH_KEYS[acquisition.path])}</span>
+          <span>
+            <AcquisitionLabel labelKey={PATH_KEYS[acquisition.path]} />
+          </span>
         )}
         {selectedNote === null ? null : (
           <span className="tw-text-iron-300">{selectedNote}</span>

@@ -1,4 +1,5 @@
 "use client";
+import { acquisitionLabel } from "@/components/museum/catalogue/PathLine";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/museum-catalogue";
@@ -763,7 +764,7 @@ export function JoinVisual({
             className={`${action} tw-cursor-pointer tw-border tw-border-solid tw-border-iron-700 tw-bg-transparent tw-text-iron-50 hover:tw-border-iron-400 ${FOCUS}`}
           >
             {t(locale, "museum.catalogue.home.loop.join.follow", {
-              way: t(locale, WAY_KEYS[nextWay]),
+              way: acquisitionLabel(locale, WAY_KEYS[nextWay]),
             })}
             <span aria-hidden="true">→</span>
           </button>

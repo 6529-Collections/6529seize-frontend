@@ -1,4 +1,5 @@
 "use client";
+import { acquisitionLabel } from "@/components/museum/catalogue/PathLine";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { MessageLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/museum-catalogue";
@@ -644,8 +645,11 @@ export function HomeLoop({
             className="tw-flex tw-flex-wrap tw-gap-2"
           >
             {ways.map((way) =>
-              wayButton(way, t(locale, WAY_KEYS[way]), chosenWay === way, () =>
-                chooseWay(way)
+              wayButton(
+                way,
+                acquisitionLabel(locale, WAY_KEYS[way]),
+                chosenWay === way,
+                () => chooseWay(way)
               )
             )}
             {ways.length > 1
