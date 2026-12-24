@@ -89,7 +89,9 @@ draft.
   editable. A file part whose upload link request or transfer stalls is
   retried, and the upload fails with an error if those retries also fail. A
   stalled start or completion request is not retried: the upload fails after
-  that one timeout. Leaving the composer cancels pending file preparation.
+  that one timeout. Each inline image upload also has a three-minute overall
+  limit. Reaching it fails the upload, even if a retry or the completion request
+  is still pending. Leaving the composer cancels pending file preparation.
 
 ## Failure and Recovery
 
