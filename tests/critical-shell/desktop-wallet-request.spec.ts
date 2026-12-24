@@ -47,10 +47,11 @@ const LOCAL_ORIGIN = /^http:\/\/localhost:\d{1,5}$/;
 /** A structured drop signature, as the app builds it at this origin. */
 function dropMessage(origin: string): string {
   const issuedAt = new Date();
+  const api = new URL(process.env["API_ENDPOINT"] || "http://localhost:3000");
   return [
     "6529 Action",
     "Version: 2",
-    "Audience: api.6529.io",
+    `Audience: ${api.host.toLowerCase()}`,
     `Domain: ${new URL(origin).host}`,
     `Client Origin: ${origin}`,
     `Wallet: ${ADDRESS}`,
@@ -432,8 +433,12 @@ test.describe("Desktop wallet request page", () => {
       "0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B"
     );
     await expect(recipient).toBeVisible();
+    await expect(recipient).toHaveAttribute("dir", "ltr");
     await expect(recipient.getByText("Ab58", { exact: true })).toBeVisible();
-    await expect(main.getByText("6529 profile: transferTarget")).toBeVisible();
+    const profileName = main.getByText("transferTarget", { exact: true });
+    await expect(profileName).toBeVisible();
+    await expect(profileName).toHaveAttribute("dir", "auto");
+    await expect(main).toContainText("6529 profile: transferTarget");
     await expect(main.getByText(/not part of the transaction/)).toBeVisible();
     await expect(
       main.getByRole("checkbox", {

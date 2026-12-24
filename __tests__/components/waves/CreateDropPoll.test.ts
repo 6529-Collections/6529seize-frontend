@@ -61,6 +61,42 @@ describe("CreateDropPoll helpers", () => {
     expect(result.request?.only_droppers_can_respond).toBe(true);
   });
 
+  it("keeps focus in the options when a keyboard user adds or removes one", async () => {
+    const user = userEvent.setup();
+    function Poll() {
+      const [draft, onChange] = React.useState(createDefaultDropPollDraft);
+      return React.createElement(CreateDropPoll, {
+        draft,
+        disabled: false,
+        validationError: null,
+        onChange,
+        onRemove: jest.fn(),
+      });
+    }
+    render(React.createElement(Poll));
+
+    screen.getByRole("button", { name: "Add option" }).focus();
+    await user.keyboard("{Enter}");
+    const third = screen.getByRole("textbox", { name: "Poll option 3" });
+    expect(third).toHaveFocus();
+    await user.keyboard("Third");
+
+    screen.getByRole("button", { name: "Remove option 2" }).focus();
+    await user.keyboard(" ");
+    expect(third).toHaveFocus();
+    expect(third).toHaveAccessibleName("Poll option 2");
+    expect(third).toHaveValue("Third");
+
+    screen.getByRole("button", { name: "Add option" }).focus();
+    await user.keyboard("{Enter}");
+    await user.tab();
+    expect(
+      screen.getByRole("button", { name: "Remove option 3" })
+    ).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(third).toHaveFocus();
+  });
+
   it("lets the creator toggle anonymous polls", async () => {
     const draft = {
       ...createDefaultDropPollDraft(),
@@ -143,6 +179,11 @@ describe("CreateDropPoll helpers", () => {
         "Answers are public on the 6529 Network. This hides who answered on 6529.io only."
       )
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", { name: "Anonymous poll" })
+    ).toHaveAccessibleDescription(
+      "Answers are public on the 6529 Network. This hides who answered on 6529.io only."
+    );
     const closing = screen.getByLabelText("Closing time", {
       selector: "input",
     });
@@ -172,6 +213,9 @@ describe("CreateDropPoll helpers", () => {
     );
 
     expect(screen.getByRole("button", { name: "Add option" })).toBeEnabled();
+    expect(
+      screen.getByRole("checkbox", { name: "Anonymous poll" })
+    ).not.toHaveAttribute("aria-describedby");
     expect(
       screen.queryByText(/wallet signature and a 6529 Network fee/)
     ).not.toBeInTheDocument();

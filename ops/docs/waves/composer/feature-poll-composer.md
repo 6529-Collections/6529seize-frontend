@@ -25,7 +25,9 @@ Chat polls are separate from Decisions and do not settle competition results.
 2. Enter the poll question in the composer field labeled **Ask a poll
    question**.
 3. Choose whether voters can select one option or more than one option.
-4. Enter at least two unique options.
+4. Enter at least two unique options. Choose **Add option** to move to a
+   new field. When you remove an option, focus moves to the next field or,
+   if you removed the last option, to the previous field.
 5. Choose a future closing time and, when needed, restrict responses or make
    the poll anonymous.
 6. Post the poll. The Post action stays unavailable while the question or poll

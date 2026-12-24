@@ -1,11 +1,14 @@
 "use client";
 
 import { useEnsResolution } from "@/hooks/useEnsResolution";
-import { useEffect, useEffectEvent } from "react";
+import { type AriaAttributes, useEffect, useEffectEvent } from "react";
 import clsx from "clsx";
 import { darkInputClassName } from "../dark-input-styles";
 
-interface EnsAddressInputProps {
+interface EnsAddressInputProps extends Pick<
+  AriaAttributes,
+  "aria-describedby" | "aria-invalid" | "aria-required"
+> {
   readonly id?: string | undefined;
   readonly value?: string;
   readonly placeholder?: string;
@@ -39,6 +42,9 @@ export default function EnsAddressInput({
   ariaDescribedBy,
   ariaLabel,
   ariaInvalid,
+  "aria-describedby": fieldDescription,
+  "aria-invalid": fieldInvalid,
+  "aria-required": fieldRequired,
   chainId = 1,
   requireEnsResolution = false,
   recipientOnly = false,
@@ -106,9 +112,12 @@ export default function EnsAddressInput({
     disabled,
     autoFocus,
     placeholder,
-    "aria-describedby": ariaDescribedBy,
+    "aria-describedby":
+      [fieldDescription, ariaDescribedBy].filter(Boolean).join(" ") ||
+      undefined,
     "aria-label": ariaLabel,
-    "aria-invalid": ariaInvalid,
+    "aria-invalid": ariaInvalid ?? fieldInvalid,
+    "aria-required": fieldRequired,
     value: inputValue,
   };
   const fieldClassName = clsx(

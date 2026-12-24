@@ -4,7 +4,13 @@ import { formatInteger } from "@/i18n/format";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/wave-art-submission";
-import React, { useCallback, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import FormSection from "../ui/FormSection";
 import MetadataLengthHint from "../ui/MetadataLengthHint";
 import { TraitWrapper } from "../../traits/TraitWrapper";
@@ -33,6 +39,18 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
     {}
   );
 
+  const entryList = useRef<HTMLDivElement>(null);
+  const pendingIndex = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    const index = pendingIndex.current;
+    if (index === null) return;
+    pendingIndex.current = null;
+    entryList.current
+      ?.querySelector<HTMLInputElement>(`#airdrop-${index}-address`)
+      ?.focus();
+  }, [entries.length]);
+
   const totalAllocated = useMemo(
     () => entries.reduce((sum, e) => sum + (e.count || 0), 0),
     [entries]
@@ -56,6 +74,7 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
   const handleAddEntry = useCallback(() => {
     const defaultCount = Math.max(0, remaining);
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+    pendingIndex.current = entries.length;
     onEntriesChange([...entries, { id, address: "", count: defaultCount }]);
   }, [entries, onEntriesChange, remaining]);
 
@@ -65,6 +84,7 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
       const entryToRemove = entries[index];
       const newEntries = [...entries];
       newEntries.splice(index, 1);
+      pendingIndex.current = Math.min(index, newEntries.length - 1);
       onEntriesChange(newEntries);
 
       if (entryToRemove) {
@@ -187,7 +207,7 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
       </div>
       <MetadataLengthHint status={airdropLengthStatus} className="tw-mb-4" />
 
-      <div className="tw-flex tw-flex-col tw-gap-y-6">
+      <div ref={entryList} className="tw-flex tw-flex-col tw-gap-y-6">
         {entries.map((entry, index) => {
           const error = getAddressError(entry.id, entry.address);
           const isLoading = loadingStates[entry.id] ?? false;
@@ -215,7 +235,7 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
                     handleLoadingChange(entry.id, loading)
                   }
                   onError={(hasError) => handleEnsError(entry.id, hasError)}
-                  className={`tw-form-input tw-w-full tw-truncate tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-py-3 tw-pl-4 tw-pr-11 tw-text-base tw-text-iron-100 tw-outline-none tw-ring-1 focus:tw-bg-iron-900 focus:tw-text-iron-100 sm:tw-text-sm ${
+                  className={`tw-form-input tw-w-full tw-truncate tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-py-3 tw-pl-4 tw-pr-11 tw-text-base tw-text-iron-100 tw-outline-none tw-ring-1 focus:tw-bg-iron-900 focus:tw-text-iron-100 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 sm:tw-text-sm ${
                     error ? "tw-ring-red" : "tw-ring-iron-700"
                   } focus:tw-ring-primary-400`}
                 />
@@ -234,7 +254,7 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
                   max={AIRDROP_TOTAL}
                   value={entry.count || ""}
                   onChange={(e) => handleCountChange(index, e.target.value)}
-                  className="tw-form-input tw-w-full tw-truncate tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-py-3 tw-pl-4 tw-pr-11 tw-text-base tw-text-iron-100 tw-outline-none tw-ring-1 tw-ring-iron-700 focus:tw-ring-primary-400 sm:tw-text-sm"
+                  className="tw-form-input tw-w-full tw-truncate tw-rounded-lg tw-border-0 tw-bg-iron-900 tw-py-3 tw-pl-4 tw-pr-11 tw-text-base tw-text-iron-100 tw-outline-none tw-ring-1 tw-ring-iron-700 focus:tw-ring-primary-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 sm:tw-text-sm"
                 />
               </TraitWrapper>
 
@@ -242,7 +262,7 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
                 <button
                   type="button"
                   onClick={() => handleRemoveEntry(index)}
-                  className="-tw-ml-2 tw-flex tw-cursor-pointer tw-items-center tw-self-center tw-border-0 tw-bg-transparent tw-p-2 tw-text-iron-400 tw-transition-colors tw-duration-300 tw-ease-out desktop-hover:hover:tw-text-rose-400"
+                  className="-tw-ml-2 tw-flex tw-cursor-pointer tw-items-center tw-self-center tw-border-0 tw-bg-transparent tw-p-2 tw-text-iron-400 tw-transition-colors tw-duration-300 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 desktop-hover:hover:tw-text-rose-400"
                   aria-label={t(
                     locale,
                     "waveArtSubmission.actionRemoveAddressAtPosition",
@@ -260,7 +280,7 @@ const AirdropConfig: React.FC<AirdropConfigProps> = ({
       <button
         type="button"
         onClick={handleAddEntry}
-        className="-tw-ml-2 tw-mt-3 tw-flex tw-cursor-pointer tw-items-center tw-gap-x-1 tw-border-0 tw-bg-transparent tw-text-[13px] tw-font-semibold tw-text-primary-400 tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-text-primary-400"
+        className="-tw-ml-2 tw-mt-3 tw-flex tw-min-h-8 tw-cursor-pointer tw-items-center tw-gap-x-1 tw-border-0 tw-bg-transparent tw-text-[13px] tw-font-semibold tw-text-primary-400 tw-transition tw-duration-300 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 desktop-hover:hover:tw-text-primary-400"
       >
         <PlusIcon className="tw-size-4 tw-flex-shrink-0" />
         <span>{t(locale, "waveArtSubmission.actionAddAddress")}</span>

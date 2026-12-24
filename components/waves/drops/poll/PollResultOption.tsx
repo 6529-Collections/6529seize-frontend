@@ -55,10 +55,10 @@ const getPollResultOptionClassName = ({
     ? "tw-opacity-80 desktop-hover:hover:tw-opacity-100"
     : "tw-opacity-100";
   const interactionClassName = canShowVoters
-    ? "tw-cursor-pointer focus-visible:tw-ring-2 focus-visible:tw-ring-white/30"
+    ? "tw-cursor-pointer focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-[-3px] focus-visible:tw-outline-primary-300"
     : "tw-cursor-default";
 
-  return `tw-group/result tw-relative tw-flex tw-min-h-11 tw-w-full tw-transform-gpu tw-items-stretch tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-p-0 tw-text-left tw-outline-none tw-transition-all tw-duration-300 ${interactionClassName} ${selectionClassName} ${opacityClassName}`;
+  return `tw-group/result tw-relative tw-flex tw-min-h-11 tw-w-full tw-transform-gpu tw-items-stretch tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-p-0 tw-text-left tw-transition-colors tw-duration-300 ${interactionClassName} ${selectionClassName} ${opacityClassName}`;
 };
 
 function PollResultSelectedMarker() {
@@ -305,7 +305,14 @@ export function PollResultOption({
           {optionContent}
         </button>
       ) : (
-        <div className={optionClassName}>{optionContent}</div>
+        <div className={optionClassName}>
+          {optionContent}
+          {isSelected && (
+            <span className="tw-sr-only">
+              {t(locale, "waveStreamControls.poll.yourVote")}
+            </span>
+          )}
+        </div>
       )}
     </div>
   );

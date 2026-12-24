@@ -25,12 +25,14 @@ function PollCheckbox({
   checked,
   disabled,
   label,
+  description,
   onChange,
 }: {
   readonly id: string;
   readonly checked: boolean;
   readonly disabled: boolean;
   readonly label: string;
+  readonly description?: string | undefined;
   readonly onChange: (checked: boolean) => void;
 }) {
   return (
@@ -45,6 +47,7 @@ function PollCheckbox({
         <input
           id={id}
           type="checkbox"
+          aria-describedby={description}
           checked={checked}
           disabled={disabled}
           onChange={(event) => onChange(event.target.checked)}
@@ -52,7 +55,7 @@ function PollCheckbox({
         />
         <span
           aria-hidden="true"
-          className={`tw-pointer-events-none tw-flex tw-size-4 tw-items-center tw-justify-center tw-rounded tw-border tw-border-solid tw-transition-colors peer-focus-visible:tw-ring-2 peer-focus-visible:tw-ring-primary-400 peer-focus-visible:tw-ring-offset-2 peer-focus-visible:tw-ring-offset-iron-800 ${
+          className={`tw-pointer-events-none tw-flex tw-size-4 tw-items-center tw-justify-center tw-rounded tw-border tw-border-solid tw-transition-colors peer-focus-visible:tw-outline peer-focus-visible:tw-outline-2 peer-focus-visible:tw-outline-offset-2 peer-focus-visible:tw-outline-primary-300 ${
             checked
               ? "tw-border-primary-400 tw-bg-primary-500"
               : "tw-border-iron-600 tw-bg-iron-950"
@@ -87,6 +90,8 @@ export default function CreateDropPollSettings({
   onChange,
   onOpenClosingTimePicker,
 }: CreateDropPollSettingsProps) {
+  const noteId =
+    anonymousNote === undefined ? undefined : `${anonymousInputId}-note`;
   return (
     <div className="tw-flex tw-flex-col tw-gap-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-pt-3">
       <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1.5">
@@ -98,7 +103,7 @@ export default function CreateDropPollSettings({
         </label>
         <label
           htmlFor={closingTimeInputId}
-          className="tw-group/closing-time tw-relative tw-mb-0 tw-flex tw-min-h-10 tw-w-full tw-cursor-pointer tw-items-center tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800/80 tw-px-3.5 tw-py-2 tw-transition-all focus-within:tw-border-white/30 focus-within:tw-bg-iron-800 hover:tw-border-iron-600 hover:tw-bg-iron-800"
+          className="tw-group/closing-time tw-relative tw-mb-0 tw-flex tw-min-h-10 tw-w-full tw-cursor-pointer tw-items-center tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800/80 tw-px-3.5 tw-py-2 tw-transition-all focus-within:tw-border-primary-300 focus-within:tw-bg-iron-800 focus-within:tw-outline focus-within:tw-outline-2 focus-within:tw-outline-offset-2 focus-within:tw-outline-primary-300 hover:tw-border-iron-600 hover:tw-bg-iron-800"
         >
           <input
             id={closingTimeInputId}
@@ -133,12 +138,16 @@ export default function CreateDropPollSettings({
         <PollCheckbox
           id={anonymousInputId}
           checked={draft.anonymous}
+          description={noteId}
           disabled={disabled}
           label={t(locale, "waves.poll.composer.anonymous")}
           onChange={(checked) => onChange({ ...draft, anonymous: checked })}
         />
         {anonymousNote !== undefined && (
-          <p className="tw-mb-0 tw-text-xs tw-leading-5 tw-text-iron-400">
+          <p
+            id={noteId}
+            className="tw-mb-0 tw-text-xs tw-leading-5 tw-text-iron-400"
+          >
             {anonymousNote}
           </p>
         )}
