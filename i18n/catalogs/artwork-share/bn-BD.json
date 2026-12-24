@@ -1,9 +1,9 @@
 {
   "artworkShare.title": "আর্টওয়ার্ক শেয়ার করুন",
-  "artworkShare.close": "আর্টওয়ার্ক শেয়ারিং বন্ধ করুন",
-  "artworkShare.captionWithArtist": "{title}\n{artist} দ্বারা · {collection}\n{url}",
+  "artworkShare.close": "আর্টওয়ার্ক শেয়ার মোডাল বন্ধ করুন",
+  "artworkShare.captionWithArtist": "{title}\nশিল্পী: {artist} · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
-  "artworkShare.previewAlt": "{title}-এর জন্য শেয়ার ছবি",
+  "artworkShare.previewAlt": "শেয়ার করার ছবি: {title}",
   "artworkShare.imageDetails": "PNG · {width} × {height}",
   "artworkShare.preparing": "আপনার ছবি প্রস্তুত করা হচ্ছে…",
   "artworkShare.exportError": "ছবিটি প্রস্তুত করা যায়নি। আপনি এখনও লিংক শেয়ার করতে বা ক্যাপশন কপি করতে পারেন।",
@@ -36,6 +36,6 @@
   "artworkShare.ready": "ছবি শেয়ার করার জন্য প্রস্তুত।",
   "saveToDevice.savedToGallery": "আপনার গ্যালারিতে সংরক্ষিত হয়েছে।",
   "saveToDevice.savedToDownloads": "Downloads-এ সংরক্ষিত হয়েছে।",
-  "saveToDevice.failed": "আপনার ফোনে সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন, অথবা Share ব্যবহার করুন।",
+  "saveToDevice.failed": "আপনার ফোনে সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন, অথবা \"শেয়ার করুন\" ব্যবহার করুন।",
   "saveToDevice.denied": "স্টোরেজ অ্যাক্সেস ছাড়া সংরক্ষণ করা যায়নি। আপনার ফোনের সেটিংসে এটি অনুমোদন করুন, তারপর আবার চেষ্টা করুন।"
 }

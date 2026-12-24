@@ -119,5 +119,18 @@
   "waves.artSubmission.validation.authRequired": "Authentication required",
   "waves.artSubmission.validation.scopeRequired": "Competition entry scope is required",
   "waves.artSubmission.upload.artworkPending": "Your artwork was sent to the 6529 Network but isn't in a block yet. It may still land, so check in a few minutes before you send it again.",
-  "waves.artSubmission.upload.editPending": "Your edit was sent to the 6529 Network but isn't in a block yet. It may still land, so check in a few minutes before you edit it again."
+  "waves.artSubmission.upload.editPending": "Your edit was sent to the 6529 Network but isn't in a block yet. It may still land, so check in a few minutes before you edit it again.",
+  "waves.artSubmission.resubmission.submitted": "New version submitted",
+  "waves.artSubmission.resubmission.sent": "New version sent",
+  "waves.artSubmission.resubmission.deleteHeading": "Delete the original submission?",
+  "waves.artSubmission.resubmission.deleteText": "Your edited submission is live. Delete the original to finish the resubmit flow, or keep both submissions for now.",
+  "waves.artSubmission.resubmission.deleteOriginal": "Delete Original",
+  "waves.artSubmission.resubmission.keepBoth": "Keep Both for Now",
+  "waves.artSubmission.resubmission.withdrawHeading": "Withdraw the original submission?",
+  "waves.artSubmission.resubmission.withdrawText": "Your new version is on the 6529 Network and shows here once 6529.io lists it. Withdraw the original to finish, or keep both for now.",
+  "waves.artSubmission.resubmission.withdrawOriginal": "Withdraw Original",
+  "waves.artSubmission.resubmission.pendingHeading": "Your new version isn't final yet",
+  "waves.artSubmission.resubmission.pendingText": "It was sent to the 6529 Network and may still land. Your original stays in the running. Check in a few minutes, and once the new version shows, withdraw the original from its menu.",
+  "waves.artSubmission.resubmission.originalFallback": "Original submission",
+  "waves.artSubmission.resubmission.newFallback": "New submission"
 }

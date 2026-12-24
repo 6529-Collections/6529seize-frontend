@@ -91,6 +91,9 @@ export const autonyms = {
   "ta-IN": "தமிழ்",
   "zu-ZA": "isiZulu",
   "fa-IR": "فارسی",
+  ar: "العربية",
+  "he-IL": "עברית",
+  "ur-PK": "اردو",
 } satisfies Record<MessageLocale, string>;
 
 export interface LanguageSelectorProps {

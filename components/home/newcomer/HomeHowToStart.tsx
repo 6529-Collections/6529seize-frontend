@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/join-6529";
 
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";

@@ -141,16 +141,35 @@ describe("server locale dictionaries", () => {
 });
 
 describe("browser locale dictionaries", () => {
-  it("accepts Persian as a browser preference and keeps it out of route overrides", () => {
-    setBrowserLanguages(["fa-Arab-IR", "en-US"]);
-    expect(getBrowserLocale()).toBe("fa-IR");
-    expect(isSupportedLocale("fa-IR")).toBe(false);
+  it.each([
+    ["fa-Arab-IR", "fa-IR"],
+    ["ar-EG", "ar"],
+    ["ar-SA", "ar"],
+    ["ar-Arab-MA", "ar"],
+    ["he-Hebr", "he-IL"],
+    ["iw-IL", "he-IL"],
+    ["ur", "ur-PK"],
+    ["ur-IN", "ur-PK"],
+  ])("matches %s as a browser preference only", (preference, locale) => {
+    setBrowserLanguages([preference, "en-US"]);
+    expect(getBrowserLocale()).toBe(locale);
+    expect(isSupportedLocale(locale)).toBe(false);
     expect(
-      resolveExplicitLocale(new URLSearchParams("locale=fa-IR"))
+      resolveExplicitLocale(new URLSearchParams({ locale }))
     ).toBeUndefined();
   });
 
-  it.each(["pa-PK", "pa-Arab", "az-IR", "uz-Arab", "kk-Latn", "fa-Latn"])(
+  it.each([
+    "pa-PK",
+    "pa-Arab",
+    "az-IR",
+    "uz-Arab",
+    "kk-Latn",
+    "fa-Latn",
+    "ar-Latn",
+    "he-Latn",
+    "ur-Latn",
+  ])(
     "continues to the next browser preference for an unavailable script in %s",
     (language) => {
       setBrowserLanguages([language, "fr-CA"]);

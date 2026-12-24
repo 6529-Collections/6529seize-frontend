@@ -6,7 +6,7 @@
   "artworkShare.previewAlt": "Слика за споделување за {title}",
   "artworkShare.imageDetails": "PNG · {width} × {height}",
   "artworkShare.preparing": "Се подготвува сликата…",
-  "artworkShare.exportError": "Сликата не можеше да се подготви. Сè уште можеш да ја споделиш врската или да го копираш описот.",
+  "artworkShare.exportError": "Сликата не можеше да се подготви. Сè уште можеш да го споделиш линкот или да го копираш описот.",
   "artworkShare.retry": "Обиди се повторно",
   "artworkShare.download": "Преземи слика",
   "artworkShare.downloadError": "Сликата не можеше да се преземе. Обиди се повторно.",

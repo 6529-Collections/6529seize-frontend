@@ -174,6 +174,11 @@ const LOCALE_DICTIONARY_LOADERS: Record<
     import("@/i18n/messages/zu-ZA").then((module) => module.ZU_ZA_MESSAGES),
   "fa-IR": () =>
     import("@/i18n/messages/fa-IR").then((module) => module.FA_IR_MESSAGES),
+  ar: () => import("@/i18n/messages/ar").then((module) => module.AR_MESSAGES),
+  "he-IL": () =>
+    import("@/i18n/messages/he-IL").then((module) => module.HE_IL_MESSAGES),
+  "ur-PK": () =>
+    import("@/i18n/messages/ur-PK").then((module) => module.UR_PK_MESSAGES),
 };
 
 const loadedDictionaries = new Map<NonDefaultLocale, LocaleDictionary>();

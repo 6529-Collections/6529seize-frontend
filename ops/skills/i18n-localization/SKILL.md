@@ -9,7 +9,7 @@ description: Implement, audit, or review progressive 6529 frontend international
 
 1. Read `ops/standards/frontend-i18n-localization.md`.
 2. Confirm the touched surface and whether an i18n path already exists nearby.
-3. Use `en-US` as the source and fallback. Check the 71 browser locales
+3. Use `en-US` as the source and fallback. Check the 74 browser locales
    in `MESSAGE_LOCALES`. Only `en-US`, `en-GB`, `fr-FR`, `es-ES` and `de-DE`
    are valid explicit route tags.
 
@@ -20,8 +20,9 @@ description: Implement, audit, or review progressive 6529 frontend international
    - Check feature translations before editing a sitewide translation.
      Feature messages take priority. Keep UK English overrides separate.
    - Check `lang` and `dir` on the translated region, the page and dialogs
-     rendered through portals. Switch from Persian to English and back.
-     Confirm that navigation mirrors and wallet addresses stay left to right.
+     rendered through portals. Switch from Arabic, Hebrew, Persian or Urdu
+     to English and back. Confirm that navigation mirrors and wallet
+     addresses stay left to right.
    - Give AI reviewers the project brief from 6529 Translate. Speakers can
      submit corrections there.
 
@@ -60,6 +61,6 @@ Prefer focused checks:
 ```
 
 For visible UI, test browser language changes and fallback on the affected
-route. Check all 71 browser locales and, where supported, the five explicit
+route. Check all 74 browser locales and, where supported, the five explicit
 route tags. Verify that browser-only tags cannot override the page through
 `?locale=`.

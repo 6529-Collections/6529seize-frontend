@@ -1,9 +1,9 @@
 {
   "artworkShare.title": "कलाकृती शेअर करा",
-  "artworkShare.close": "कलाकृती शेअरिंग बंद करा",
-  "artworkShare.captionWithArtist": "{title}\n{artist} यांचे · {collection}\n{url}",
+  "artworkShare.close": "कलाकृती शेअर मोडल बंद करा",
+  "artworkShare.captionWithArtist": "{title}\nकलाकार: {artist} · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
-  "artworkShare.previewAlt": "{title} साठी शेअर प्रतिमा",
+  "artworkShare.previewAlt": "शेअर करण्यासाठी प्रतिमा: {title}",
   "artworkShare.imageDetails": "PNG · {width} × {height}",
   "artworkShare.preparing": "तुमची प्रतिमा तयार होत आहे…",
   "artworkShare.exportError": "प्रतिमा तयार करता आली नाही. तुम्ही दुवा शेअर करू शकता किंवा कॅप्शन कॉपी करू शकता.",
@@ -36,6 +36,6 @@
   "artworkShare.ready": "प्रतिमा शेअर करण्यासाठी तयार आहे.",
   "saveToDevice.savedToGallery": "तुमच्या गॅलरीमध्ये जतन केले.",
   "saveToDevice.savedToDownloads": "Downloads मध्ये जतन केले.",
-  "saveToDevice.failed": "तुमच्या फोनमध्ये जतन करता आले नाही. पुन्हा प्रयत्न करा किंवा शेअर वापरा.",
+  "saveToDevice.failed": "तुमच्या फोनमध्ये जतन करता आले नाही. पुन्हा प्रयत्न करा किंवा “शेअर करा” वापरा.",
   "saveToDevice.denied": "स्टोरेज प्रवेशाशिवाय जतन करता आले नाही. तुमच्या फोनच्या सेटिंग्जमध्ये त्याला परवानगी द्या, नंतर पुन्हा प्रयत्न करा."
 }

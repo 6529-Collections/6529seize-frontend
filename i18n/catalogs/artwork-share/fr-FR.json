@@ -3,7 +3,7 @@
   "artworkShare.close": "Fermer le partage de l’œuvre",
   "artworkShare.captionWithArtist": "{title}\npar {artist} · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
-  "artworkShare.previewAlt": "Image de partage de {title}",
+  "artworkShare.previewAlt": "Image de partage pour {title}",
   "artworkShare.imageDetails": "PNG · {width} × {height}",
   "artworkShare.preparing": "Préparation de votre image…",
   "artworkShare.exportError": "Impossible de préparer l’image. Vous pouvez toujours partager le lien ou copier la légende.",

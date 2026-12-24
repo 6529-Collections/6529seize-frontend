@@ -105,7 +105,7 @@ export const FR_FR_TRANSFER_MESSAGES = {
   "transfer.modal.result.allSuccess": "Les {count} transactions ont réussi",
   "transfer.modal.result.allFailure": "Les {count} transactions ont échoué",
   "transfer.modal.result.mixed":
-    "Transfert terminé : {successCount} réussies, {errorCount} échouées",
+    "Transfert terminé. Transactions réussies : {successCount}, échouées : {errorCount}",
   "transfer.modal.statusIconAlt": "État du transfert",
   "transfer.modal.summary.oneNftOneItem":
     "Vous transférez {nftCount} NFT · {itemCount} élément",
@@ -319,7 +319,7 @@ export const DE_DE_TRANSFER_MESSAGES = {
   "transfer.modal.warning.checkRecipient":
     "Prüfe vor dem Signieren die Empfängeradresse und die Token-Details.",
   "transfer.modal.warning.irreversible":
-    "NFT-Transfers können nach der Übermittlung auf die Blockchain nicht rückgängig gemacht werden.",
+    "NFT-Transfers können nach der Übermittlung an die Blockchain nicht rückgängig gemacht werden.",
   "transfer.panel.loading": "Transferdaten werden geladen",
   "transfer.panel.empty": "Wähle NFTs für den Transfer aus",
   "transfer.panel.expand": "Transferbereich erweitern",

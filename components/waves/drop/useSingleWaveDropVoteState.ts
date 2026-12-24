@@ -26,7 +26,7 @@ interface UseSingleWaveDropVoteStateResult {
   readonly voteValue: number | string;
   readonly setVoteValue: (nextValue: SetStateAction<string | number>) => void;
   readonly submitVoteValue: number;
-  readonly submitBlockReason: string | null;
+  readonly loadedVoteOutOfRange: boolean;
   readonly handleSliderValueAccepted: (acceptedValue: number) => void;
   readonly handleVoteApplied: (updatedDrop: ApiDrop) => void;
 }
@@ -118,9 +118,6 @@ export const useSingleWaveDropVoteState = ({
   const loadedVoteOutOfRange =
     !hasVoteDraft &&
     (currentVoteValue < minRating || currentVoteValue > maxRating);
-  const submitBlockReason = loadedVoteOutOfRange
-    ? "Change this vote before submitting."
-    : null;
 
   const setVoteValue = useCallback(
     (nextValue: SetStateAction<string | number>) => {
@@ -173,7 +170,7 @@ export const useSingleWaveDropVoteState = ({
     voteValue,
     setVoteValue,
     submitVoteValue,
-    submitBlockReason,
+    loadedVoteOutOfRange,
     handleSliderValueAccepted,
     handleVoteApplied,
   };
