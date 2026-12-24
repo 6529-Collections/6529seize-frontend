@@ -60,6 +60,57 @@ async function routeFixtureDmList(page: Page): Promise<() => number> {
   return () => requests;
 }
 
+async function switchLanguage(page: Page, locale: string | null) {
+  return page.evaluate((choice) => {
+    const key = "6529-language-preference";
+    const previous = localStorage.getItem(key);
+    if (choice === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, choice);
+    globalThis.dispatchEvent(
+      new StorageEvent("storage", { key, newValue: choice })
+    );
+    return previous;
+  }, locale);
+}
+
+async function checkRtlNotificationSwitch(page: Page) {
+  const previous = await switchLanguage(page, "ar");
+  try {
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl", {
+      timeout: E2EE_UI_TIMEOUT_MS,
+    });
+    const followers = page.getByRole("checkbox", {
+      name: "المتابعون الجدد",
+      exact: true,
+    });
+    const thumbSide = () =>
+      followers.evaluate((input) => {
+        const track = input.nextElementSibling;
+        const thumb = track?.firstElementChild?.getBoundingClientRect();
+        if (!track || !thumb?.width) return "missing";
+        const bounds = track.getBoundingClientRect();
+        const left = thumb.left - bounds.left;
+        const right = bounds.right - thumb.right;
+        if (left < 0 || right < 0) return "outside";
+        return left < right ? "left" : "right";
+      });
+    await expect(followers).toBeChecked();
+    await expect.poll(thumbSide).toBe("left");
+    await followers.press("Space");
+    await expect(followers).not.toBeChecked();
+    await expect.poll(thumbSide).toBe("right");
+    await followers.press("Space");
+    await expect(followers).toBeChecked();
+    await expect.poll(thumbSide).toBe("left");
+  } finally {
+    await switchLanguage(page, previous);
+  }
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(
+    page.getByRole("checkbox", { name: "New followers" })
+  ).toBeFocused();
+}
+
 /**
  * Ways into an encrypted chat and the refusals on the way (D109 stories 7
  * and 10): the plaintext DM label and hand-off, then DM policy and blocks
@@ -278,6 +329,7 @@ test.describe("Encrypted chat entry points @medium @local-only @e2ee", () => {
     await expect(
       page.getByRole("radio", { name: "People who meet my criteria" })
     ).toHaveCount(0);
+    await checkRtlNotificationSwitch(page);
     await page.getByText("New followers", { exact: true }).click();
     await expect(
       page.getByRole("checkbox", { name: "New followers" })
