@@ -1,4 +1,5 @@
 import { act, render, screen, fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { saveLanguagePreference } from "@/i18n/languagePreference";
 import { loadLocaleMessages, t } from "@/i18n/messages";
 import React from "react";
@@ -17,6 +18,56 @@ describe("TimePicker", () => {
 
     fireEvent.change(minutesInput, { target: { value: "45" } });
     expect(onChange).toHaveBeenCalledWith(9, 45);
+  });
+
+  it.each([
+    ["Hours", "0"],
+    ["Hours", "13"],
+    ["Hours", "68"],
+    ["Hours", "1e1"],
+    ["Minutes", "-1"],
+    ["Minutes", "60"],
+    ["Minutes", "5.5"],
+    ["Minutes", "5930"],
+  ])("rejects invalid %s value %s and restores on blur", (name, value) => {
+    const onChange = jest.fn();
+    render(<TimePicker hours={18} minutes={59} onTimeChange={onChange} />);
+    const field = screen.getByLabelText(name);
+    fireEvent.change(field, { target: { value } });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    fireEvent.blur(field);
+    expect(field).toHaveValue(name === "Hours" ? 6 : 59);
+  });
+
+  it("accepts a two-digit hour even when the first digit is before minTime", async () => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    render(
+      <TimePicker
+        hours={23}
+        minutes={59}
+        minTime={{ hours: 21, minutes: 0 }}
+        onTimeChange={onChange}
+      />
+    );
+    const input = screen.getByLabelText("Hours");
+    await user.clear(input);
+    await user.type(input, "10");
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith(22, 59);
+  });
+
+  it.each([
+    [9, 0],
+    [21, 12],
+  ])("converts 12 in the selected period at hour %i", (hours, expected) => {
+    const onChange = jest.fn();
+    render(<TimePicker hours={hours} minutes={0} onTimeChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("Hours"), {
+      target: { value: "12" },
+    });
+    expect(onChange).toHaveBeenCalledWith(expected, 0);
   });
 
   it("localizes periods and presets without shifting the selected wall time", async () => {

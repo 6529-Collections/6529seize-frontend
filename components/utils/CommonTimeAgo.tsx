@@ -4,7 +4,7 @@ import {
 } from "@/hooks/useDisplayTimeZone";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { withDisplayTimeZone } from "@/lib/display-time-zone/displayTimeZone";
-import { useEffect, useReducer } from "react";
+import { useEffect, useState } from "react";
 
 import { getTimeAgo } from "@/helpers/Helpers";
 
@@ -20,21 +20,21 @@ export default function CommonTimeAgo({
   const locale = useBrowserLocale();
   const timeAgoShort = useTimeAgoShort();
   const zone = useDisplayTimeZone();
-  const [, forceUpdate] = useReducer((value: number) => value + 1, 0);
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     const interval = setInterval(() => {
-      forceUpdate();
+      setNow(Date.now());
     }, 60_000);
 
     return () => {
       clearInterval(interval);
     };
-  }, [timestamp, short]);
+  }, []);
 
   const text = short
-    ? timeAgoShort(timestamp, undefined, false, { locale })
-    : getTimeAgo(timestamp, locale);
+    ? timeAgoShort(timestamp, now, false, { locale })
+    : getTimeAgo(timestamp, locale, now);
   const date = new Date(timestamp);
   const isoTimestamp = date.toISOString();
   // The hover title follows the display zone too, so a screenshot of it

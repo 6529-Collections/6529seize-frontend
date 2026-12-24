@@ -23,6 +23,21 @@ describe("formatCountdown", () => {
     expect(formatCountdown(now - 1000)).toBe("Now");
   });
 
+  it("formats from the supplied clock even when the wall clock has moved", () => {
+    const target = now + 3_600_000;
+    expect(
+      formatCountdown(
+        target,
+        LOCAL_DISPLAY_TIME_ZONE,
+        undefined,
+        target - 90_000
+      )
+    ).toBe("in 1m");
+    expect(
+      formatCountdown(target, LOCAL_DISPLAY_TIME_ZONE, undefined, target)
+    ).toBe("Now");
+  });
+
   it("formats times less than a day", () => {
     const thirtyMinutes = now + 30 * 60 * 1000;
     expect(formatCountdown(thirtyMinutes)).toBe("in 30m");
