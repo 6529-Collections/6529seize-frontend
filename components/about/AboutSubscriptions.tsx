@@ -76,7 +76,7 @@ export default function AboutSubscriptions() {
 
   return (
     <article
-      className={`tw-w-full tw-pb-12 ${ABOUT_MOBILE_COLUMN_GUTTER_BREAKOUT_CLASS}`}
+      className={`tw-w-full tw-min-w-0 tw-pb-12 [overflow-wrap:anywhere] ${ABOUT_MOBILE_COLUMN_GUTTER_BREAKOUT_CLASS}`}
     >
       <SubscriptionHeader locale={locale} />
       <Overview locale={locale} />
@@ -101,7 +101,7 @@ function SubscriptionHeader({ locale }: { readonly locale: SupportedLocale }) {
         </div>
         <div className="tw-mt-5">
           <Link
-            className="tw-group/report -tw-ml-1 tw-inline-flex tw-max-w-full tw-items-start tw-gap-2 tw-rounded-md tw-px-1 tw-py-1 tw-text-left tw-text-sm tw-leading-6 tw-text-iron-400 tw-no-underline tw-transition-colors hover:tw-text-iron-300 hover:tw-no-underline focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-[#00f0ff]/50 sm:tw-items-center"
+            className="tw-group/report -tw-ms-1 tw-inline-flex tw-max-w-full tw-items-start tw-gap-2 tw-rounded-md tw-px-1 tw-py-1 tw-text-start tw-text-sm tw-leading-6 tw-text-iron-400 tw-no-underline tw-transition-colors hover:tw-text-iron-300 hover:tw-no-underline focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-[#00f0ff]/50 sm:tw-items-center"
             href="/tools/subscriptions-report"
           >
             <FontAwesomeIcon
@@ -176,7 +176,7 @@ function Overview({ locale }: { readonly locale: SupportedLocale }) {
             "about.subscriptions.overview.notMintpass.title"
           )}
         >
-          <ul className="tw-m-0 tw-space-y-3 tw-pl-5 tw-text-base tw-leading-7 tw-text-iron-300 marker:tw-text-[#00f0ff]">
+          <ul className="tw-m-0 tw-space-y-3 tw-ps-5 tw-text-base tw-leading-7 tw-text-iron-300 marker:tw-text-[#00f0ff]">
             <li>
               {m(locale, "about.subscriptions.overview.notMintpass.choice")}
             </li>
@@ -201,7 +201,7 @@ function Overview({ locale }: { readonly locale: SupportedLocale }) {
             "about.subscriptions.overview.regularMinting.title"
           )}
         >
-          <ul className="tw-m-0 tw-space-y-3 tw-pl-5 tw-text-base tw-leading-7 tw-text-iron-300 marker:tw-text-[#8f5cff]">
+          <ul className="tw-m-0 tw-space-y-3 tw-ps-5 tw-text-base tw-leading-7 tw-text-iron-300 marker:tw-text-[#8f5cff]">
             <li>
               {m(locale, "about.subscriptions.overview.regularMinting.normal")}
             </li>
