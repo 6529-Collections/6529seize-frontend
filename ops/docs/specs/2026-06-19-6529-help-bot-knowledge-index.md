@@ -354,6 +354,10 @@ its selected sort and threshold; the page link provides the same return on web.
 The Memes Quick Vote record describes its persistent top-left close below 768px,
 top-right close at wider widths, matching loading header and focus restoration.
 
+The `delegation.collection-management` record explains saved results and
+retrying a failed read. The `delegation.register-consolidation` record covers
+checking the original wallet after switching accounts during a transaction.
+
 The `delegation.wallet-checker` record covers linked-wallet reads with a
 six-counterparty cap, pair deduplication, relevant missing-reverse-link
 recommendations, waiting for the active-consolidation request, and partial

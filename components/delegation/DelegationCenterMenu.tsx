@@ -155,6 +155,14 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
     />
   );
   const previousConnectedAddress = useRef(connectedAddress);
+  const walletResolving = isWalletConnectionResolving(accountResolution);
+  const {
+    toast,
+    showToast,
+    showDelegationToast,
+    clearDelegationToast,
+    setToastVisibility,
+  } = useDelegationToast();
 
   useEffect(() => {
     const previousAddress = previousConnectedAddress.current;
@@ -170,11 +178,19 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
       setAddressQuery("");
     }
 
+    // A replaced form can no longer publish its wallet or receipt result.
+    if (accountChanged || !hasConnectedWallet || walletResolving) {
+      clearDelegationToast();
+    }
     previousConnectedAddress.current = connectedAddress;
-  }, [connectedAddress, section, setAddressQuery]);
-
-  const { toast, showToast, showDelegationToast, setToastVisibility } =
-    useDelegationToast();
+  }, [
+    clearDelegationToast,
+    connectedAddress,
+    hasConnectedWallet,
+    section,
+    setAddressQuery,
+    walletResolving,
+  ]);
 
   function printContent() {
     if (
@@ -184,7 +200,7 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
         DelegationCenterSection.REGISTER_CONSOLIDATION,
         DelegationCenterSection.ASSIGN_PRIMARY_ADDRESS,
       ].includes(props.section) &&
-      isWalletConnectionResolving(accountResolution)
+      walletResolving
     )
       return (
         <>
@@ -273,7 +289,7 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
           <ConsolidationBuilder
             connectedAddress={hasConnectedWallet ? connectedAddress : undefined}
             isSafeWallet={hasConnectedWallet && accountResolution.isSafeWallet}
-            walletResolving={isWalletConnectionResolving(accountResolution)}
+            walletResolving={walletResolving}
             onConnect={accountResolution.seizeConnect}
             onHide={() => {
               props.setActiveSection(DelegationCenterSection.CENTER);
