@@ -62,6 +62,13 @@ export function useDropFilePreparation({
       for (const controller of controllersRef.current) controller.abort();
       controllersRef.current.clear();
       reservationsRef.current = [];
+      // Aborted uploads no longer update this state, and a hidden <Activity>
+      // keeps it. Reset it, or the composer reopens still preparing.
+      setPreparation((current) =>
+        current.scope === scopeKey && current.count > 0
+          ? { scope: scopeKey, count: 0, files: [] }
+          : current
+      );
     },
     [scopeKey]
   );

@@ -86,7 +86,12 @@ draft.
 - Animated AVIF is unsupported. Export a still image or use GIF for animation.
 - HEIC/HEIF, SVG, BMP, TIFF, and JPEG XL are unsupported image uploads.
 - A slow upload or processing step keeps the image pending. Text remains
-  editable. Leaving the composer cancels pending file preparation.
+  editable. A file part whose upload link request or transfer stalls is
+  retried, and the upload fails with an error if those retries also fail. A
+  stalled start or completion request is not retried: the upload fails after
+  that one timeout. Each inline image upload also has a three-minute overall
+  limit. Reaching it fails the upload, even if a retry or the completion request
+  is still pending. Leaving the composer cancels pending file preparation.
 
 ## Failure and Recovery
 
