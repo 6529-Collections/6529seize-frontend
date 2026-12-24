@@ -18783,7 +18783,7 @@
   "tools.timeZones.map.unknownZoneLabel": "{zone}, এই ব্রাউজারে উপলব্ধ নয়",
   "tools.timeZones.map.zoneLabel": "{city}, {name}, {offset}",
   "tools.timeZones.metadata.description": "প্রতিটি IANA টাইম জোনে বর্তমান স্থানীয় সময় ও UTC অফসেটসহ টাইম জোনের লাইভ বিশ্ব মানচিত্র।",
-  "tools.timeZones.metadata.title": "বিশ্ব টাইম জোন | টুলস",
+  "tools.timeZones.metadata.title": "বিশ্বের সময় অঞ্চল | টুলস",
   "tools.timeZones.offset.value": "UTC{offset}",
   "tools.timeZones.regions.africa": "আফ্রিকা",
   "tools.timeZones.regions.america": "আমেরিকা",
