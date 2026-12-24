@@ -626,6 +626,7 @@ describe("multiPartUpload", () => {
         retries: 3,
         factor: 2,
         minTimeout: 1000,
+        signal: expect.any(AbortSignal),
       });
     });
   });

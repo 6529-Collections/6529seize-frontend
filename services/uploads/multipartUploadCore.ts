@@ -204,6 +204,11 @@ async function uploadMultipartParts({
   const totalParts = Math.ceil(file.size / PART_SIZE);
   const limit = pLimit(CONCURRENCY);
   let unusedFirstPartUploadUrl = firstPartUploadUrl;
+  // Aborted by the caller, or once a part has failed for good: the upload
+  // cannot complete then, so the other parts stop too.
+  const partsController = new AbortController();
+  const partsSignal = partsController.signal;
+  const forwardAbort = () => partsController.abort(signal?.reason);
 
   const getPartUploadUrl = async (partNumber: number): Promise<string> => {
     if (partNumber === 1 && unusedFirstPartUploadUrl) {
@@ -228,7 +233,7 @@ async function uploadMultipartParts({
       {
         timeoutMs: API_REQUEST_TIMEOUT_MS,
         createError: () => createUploadTimeoutError(locale),
-        signal,
+        signal: partsSignal,
       }
     );
 
@@ -242,13 +247,16 @@ async function uploadMultipartParts({
   const partPromises: Array<Promise<{ eTag: string; partNumber: number }>> = [];
   const partProgress = new Map<number, number>();
 
+  signal?.addEventListener("abort", forwardAbort, { once: true });
+  if (signal?.aborted) forwardAbort();
+
   for (let partNumber = 1; partNumber <= totalParts; partNumber++) {
     const startByte = (partNumber - 1) * PART_SIZE;
     const endByte = Math.min(startByte + PART_SIZE, file.size);
     const blobPart = file.slice(startByte, endByte);
 
     const uploadChunk = async () => {
-      if (signal?.aborted) {
+      if (partsSignal.aborted) {
         throw new AbortError("Upload aborted");
       }
 
@@ -287,7 +295,7 @@ async function uploadMultipartParts({
           {
             timeoutMs: PART_UPLOAD_INACTIVITY_TIMEOUT_MS,
             createError: () => createUploadTimeoutError(locale),
-            signal,
+            signal: partsSignal,
           }
         );
 
@@ -300,7 +308,7 @@ async function uploadMultipartParts({
         return { eTag, partNumber };
       } catch (error: unknown) {
         if (
-          signal?.aborted ||
+          partsSignal.aborted ||
           isCancel(error) ||
           error instanceof CanceledError ||
           (error instanceof DOMException && error.name === "AbortError")
@@ -313,17 +321,28 @@ async function uploadMultipartParts({
       }
     };
 
-    const chunkPromise = limit(() =>
-      pRetry(uploadChunk, {
-        retries: RETRIES,
-        factor: 2,
-        minTimeout: MIN_TIMEOUT,
-      })
-    );
+    const chunkPromise = limit(async () => {
+      try {
+        return await pRetry(uploadChunk, {
+          retries: RETRIES,
+          factor: 2,
+          minTimeout: MIN_TIMEOUT,
+          signal: partsSignal,
+        });
+      } catch (error) {
+        // Abort before the limiter can start the next queued part.
+        partsController.abort();
+        throw error;
+      }
+    });
     partPromises.push(chunkPromise);
   }
 
-  return await Promise.all(partPromises);
+  try {
+    return await Promise.all(partPromises);
+  } finally {
+    signal?.removeEventListener("abort", forwardAbort);
+  }
 }
 
 const sleep = (delayMs: number, signal?: AbortSignal): Promise<void> =>
@@ -454,6 +473,7 @@ async function waitForMediaReady(
     } else if (read.status.media_status === ApiDropMediaStatus.Ready) {
       return read.status;
     } else {
+      lastPollError = undefined;
       assertImageProcessingDidNotFail(read.status, locale);
     }
     await pauseBeforeNextPoll(pollStartedAt, signal);

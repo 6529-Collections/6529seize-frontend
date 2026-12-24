@@ -61,7 +61,7 @@ function hangPostTo(hungEndpoint?: string) {
       return { upload_id: "upload-1", key: "img.jpg", attachment_id: "a-1" };
     }
     if (request.endpoint === endpoints.part) {
-      return { upload_url: "https://s3.example/part" };
+      return { upload_url: `https://s3.example/${request.body.part_no}` };
     }
     return media(ApiDropMediaStatus.Processing);
   });
@@ -169,6 +169,53 @@ describe("part transfers", () => {
     expect(putMock).toHaveBeenCalledTimes(2);
     expect(outcome.value).toEqual(media(ApiDropMediaStatus.Ready));
   });
+
+  it("stops the other parts once one part has failed for good", async () => {
+    const partError = new Error("part 1 failed");
+    putMock.mockImplementation((url: string, body: Blob, config) => {
+      if (url.endsWith("/1")) return Promise.reject(partError);
+      // Still waiting for its first retry when part 1 fails after 7 seconds.
+      if (url.endsWith("/2")) {
+        return new Promise((_resolve, reject) =>
+          setTimeout(() => reject(new Error("part 2 failed")), 6_500)
+        );
+      }
+      return hangingPut(url, body, config);
+    });
+    const outcome = track(
+      multipartUploadCore({
+        // Seven parts: five start at once and two are queued.
+        file: new File([new Uint8Array(6 * 5 * 1024 * 1024 + 1)], "img.jpg", {
+          type: "image/jpeg",
+        }),
+        endpoints,
+      })
+    );
+    const transfersOf = (partNumber: number) =>
+      putMock.mock.calls.filter(([url]) => url.endsWith(`/${partNumber}`));
+
+    await jest.advanceTimersByTimeAsync(6_999);
+    expect(outcome.settled).toBe(false);
+    for (const partNumber of [3, 4, 5]) {
+      expect(transfersOf(partNumber)[0]![2].signal.aborted).toBe(false);
+    }
+
+    await jest.advanceTimersByTimeAsync(1);
+    expect(outcome.error).toBe(partError);
+    for (const partNumber of [3, 4, 5]) {
+      expect(transfersOf(partNumber)[0]![2].signal.aborted).toBe(true);
+    }
+
+    await jest.advanceTimersByTimeAsync(withRetries(60_000));
+    expect([1, 2, 3, 4, 5, 6, 7].map((n) => transfersOf(n).length)).toEqual([
+      4, 1, 1, 1, 1, 0, 0,
+    ]);
+    const requestedParts = postMock.mock.calls
+      .map(([request]) => request)
+      .filter(({ endpoint }) => endpoint === endpoints.part)
+      .map(({ body }) => body.part_no);
+    expect(new Set(requestedParts)).toEqual(new Set([1, 2, 3, 4, 5]));
+  });
 });
 
 describe("image status reads", () => {
@@ -210,6 +257,23 @@ describe("image status reads", () => {
       })
     );
     expect(fetchMock).toHaveBeenCalledTimes(5);
+  });
+
+  it("reports the timeout, not an earlier read error, at the deadline", async () => {
+    fetchMock
+      .mockRejectedValueOnce(new Error("network down"))
+      .mockResolvedValue(media(ApiDropMediaStatus.Processing));
+    const outcome = track(uploadMedia());
+
+    await jest.advanceTimersByTimeAsync(120_000);
+
+    expect(outcome.error).toEqual(
+      expect.objectContaining({
+        name: "ImageProcessingError",
+        message: PROCESSING_TIMED_OUT,
+      })
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(120);
   });
 });
 
