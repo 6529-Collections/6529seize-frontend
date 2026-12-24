@@ -148,7 +148,7 @@
   "profileCms.studio.sharingImage": "Image de partage",
   "profileCms.studio.automaticSharingImage": "Image automatique",
   "profileCms.studio.searchEngines": "Autoriser les moteurs de recherche à indexer cette page",
-  "profileCms.studio.searchPublic": "Les pages masquées des moteurs de recherche restent publiques.",
+  "profileCms.studio.searchPublic": "Les pages masquées aux moteurs de recherche restent publiques.",
   "profileCms.studio.pendingUpload": "Terminez ou annulez l’importation de l’image avant d’enregistrer, de publier ou de quitter ce panneau.",
   "profileCms.studio.importedValueReadOnly": "Cette valeur importée ne peut pas être modifiée ici. Elle est conservée ; utilisez Autres outils → JSON pour la modifier.",
   "profileCms.studio.viewImportedValue": "Afficher la valeur importée",

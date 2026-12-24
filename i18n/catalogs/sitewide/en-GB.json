@@ -173,6 +173,8 @@
   "identityPage.completed.final": "Scores from finalised block {block}.",
   "identityPage.scale.colors": "Colours at Level {level} show TDH and Rep shares of the whole score.",
   "interface.feedback.canceled": "Request cancelled in your wallet.",
+  "interface.feedback.error.unauthorized": "Authorisation failed. Please reconnect your wallet.",
+  "interface.feedback.error.walletInit": "Unable to initialise wallet connection. Please refresh the page and try again.",
   "interface.feedback.unauthorized": "Your session is no longer authorised.",
   "join6529.hero.inProgress.eyebrow": "A decentralised Network State",
   "join6529.hero.loggedIn.eyebrow": "A decentralised Network State",

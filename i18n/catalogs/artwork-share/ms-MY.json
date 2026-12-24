@@ -3,7 +3,7 @@
   "artworkShare.close": "Tutup perkongsian karya seni",
   "artworkShare.captionWithArtist": "{title}\noleh {artist} · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
-  "artworkShare.previewAlt": "Imej kongsi untuk {title}",
+  "artworkShare.previewAlt": "Imej perkongsian untuk {title}",
   "artworkShare.imageDetails": "PNG · {width} × {height}",
   "artworkShare.preparing": "Menyediakan imej anda…",
   "artworkShare.exportError": "Imej tidak dapat disediakan. Anda masih boleh berkongsi pautan atau menyalin kapsyen.",

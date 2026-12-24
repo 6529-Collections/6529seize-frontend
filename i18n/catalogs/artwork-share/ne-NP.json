@@ -1,6 +1,6 @@
 {
   "artworkShare.title": "कलाकृति साझा गर्नुहोस्",
-  "artworkShare.close": "कलाकृति साझा गर्ने बन्द गर्नुहोस्",
+  "artworkShare.close": "कलाकृति साझा गर्ने मोडल बन्द गर्नुहोस्",
   "artworkShare.captionWithArtist": "{title}\n{artist} द्वारा · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
   "artworkShare.previewAlt": "{title} का लागि साझा गर्ने तस्बिर",
@@ -12,7 +12,7 @@
   "artworkShare.downloadError": "छवि डाउनलोड गर्न सकिएन। कृपया फेरि प्रयास गर्नुहोस्।",
   "artworkShare.saveOrShare": "छवि सुरक्षित गर्नुहोस् वा साझा गर्नुहोस्",
   "artworkShare.shareImage": "छवि साझा गर्नुहोस्",
-  "artworkShare.shareError": "छवि साझा गर्न उपलब्ध छैन। छवि डाउनलोड गरी आफ्नो एपमा अपलोड गर्नुहोस्।",
+  "artworkShare.shareError": "छवि साझा गर्ने सुविधा उपलब्ध छैन। छवि डाउनलोड गरी आफ्नो एपमा अपलोड गर्नुहोस्।",
   "artworkShare.nativeShareError": "छवि साझा गर्न सकिएन। कृपया फेरि प्रयास गर्नुहोस्।",
   "artworkShare.copyCaption": "क्याप्सन कपी गर्नुहोस्",
   "artworkShare.copyLink": "लिंक कपी गर्नुहोस्",
@@ -25,7 +25,7 @@
   "artworkShare.facebook": "Facebook",
   "artworkShare.farcaster": "Farcaster",
   "artworkShare.more": "थप एपहरू",
-  "artworkShare.linkShareError": "साझा गर्न उपलब्ध छैन। यसको सट्टा लिंक वा क्याप्सन कपी गर्नुहोस्।",
+  "artworkShare.linkShareError": "साझा गर्ने सुविधा उपलब्ध छैन। यसको सट्टा लिंक वा क्याप्सन कपी गर्नुहोस्।",
   "artworkShare.captionLabel": "क्याप्सन र लिंक",
   "artworkShare.instagramHelp": "Instagram: छवि सुरक्षित गर्नुहोस् वा साझा गर्नुहोस्, त्यसपछि आफ्नो क्याप्सन टाँस्नुहोस्।",
   "artworkShare.format": "छवि ढाँचा",
@@ -36,6 +36,6 @@
   "artworkShare.ready": "छवि साझा गर्न तयार छ।",
   "saveToDevice.savedToGallery": "तपाईंको ग्यालरीमा सुरक्षित भयो।",
   "saveToDevice.savedToDownloads": "डाउनलोड्समा सुरक्षित भयो।",
-  "saveToDevice.failed": "तपाईंको फोनमा सुरक्षित गर्न सकिएन। फेरि प्रयास गर्नुहोस्, वा साझा गर्नुहोस् प्रयोग गर्नुहोस्।",
+  "saveToDevice.failed": "तपाईंको फोनमा सुरक्षित गर्न सकिएन। फेरि प्रयास गर्नुहोस्, वा “साझा गर्नुहोस्” प्रयोग गर्नुहोस्।",
   "saveToDevice.denied": "स्टोरेज पहुँच बिना सुरक्षित गर्न सकिएन। फोनको सेटिङमा अनुमति दिएर फेरि प्रयास गर्नुहोस्।"
 }

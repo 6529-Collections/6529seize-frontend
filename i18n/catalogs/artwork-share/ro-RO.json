@@ -6,7 +6,7 @@
   "artworkShare.previewAlt": "Imagine de partajat pentru {title}",
   "artworkShare.imageDetails": "PNG · {width} × {height}",
   "artworkShare.preparing": "Se pregătește imaginea…",
-  "artworkShare.exportError": "Imaginea nu a putut fi pregătită. Poți să partajezi în continuare linkul sau să copiezi descrierea.",
+  "artworkShare.exportError": "Imaginea nu a putut fi pregătită. Poți să partajezi în continuare linkul sau să copiezi legenda.",
   "artworkShare.retry": "Încearcă din nou",
   "artworkShare.download": "Descarcă imaginea",
   "artworkShare.downloadError": "Imaginea nu a putut fi descărcată. Te rugăm să încerci din nou.",
