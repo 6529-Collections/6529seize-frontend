@@ -1,3 +1,5 @@
+import { WORLD_TIME_ZONES_MESSAGES } from "@/i18n/namespaces/world-time-zones";
+import { JOIN_6529_MESSAGES } from "@/i18n/namespaces/join-6529";
 import { CONTROLS_FEEDBACK_MESSAGES } from "@/i18n/namespaces/controls-feedback";
 import { ARTWORK_FEEDBACK_MESSAGES } from "@/i18n/namespaces/artwork-feedback";
 import { DOWNLOAD_FEEDBACK_MESSAGES } from "@/i18n/namespaces/download-feedback";
@@ -113,6 +115,8 @@ import { XTDH_RECORD_MESSAGES } from "@/i18n/namespaces/xtdh-record";
  */
 export const EN_US_MESSAGES = {
   ...EN_US_ROOT_MESSAGES,
+  ...WORLD_TIME_ZONES_MESSAGES,
+  ...JOIN_6529_MESSAGES,
   ...CONTROLS_FEEDBACK_MESSAGES,
   ...ARTWORK_FEEDBACK_MESSAGES,
   ...DOWNLOAD_FEEDBACK_MESSAGES,
