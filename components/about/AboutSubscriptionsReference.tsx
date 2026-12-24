@@ -38,13 +38,13 @@ const m = (
 ) => t(locale, key, params);
 
 const LIST_CLASS =
-  "tw-m-0 tw-space-y-2 tw-pl-5 tw-text-base tw-leading-7 tw-text-iron-300 marker:tw-text-iron-600 sm:tw-space-y-3";
+  "tw-m-0 tw-space-y-2 tw-ps-5 tw-text-base tw-leading-7 tw-text-iron-300 marker:tw-text-iron-400 sm:tw-space-y-3";
 const NESTED_LIST_CLASS =
-  "tw-mt-2 tw-space-y-2 tw-pl-5 tw-text-sm tw-leading-6 tw-text-iron-400 marker:tw-text-iron-600 sm:tw-mt-3 sm:tw-space-y-3";
+  "tw-mt-2 tw-space-y-2 tw-ps-5 tw-text-sm tw-leading-6 tw-text-iron-400 marker:tw-text-iron-400 sm:tw-mt-3 sm:tw-space-y-3";
 const TIMELINE_ITEM_CLASS =
   "tw-relative tw-grid tw-grid-cols-[2rem_minmax(0,1fr)] tw-gap-3 sm:tw-grid-cols-[2.5rem_minmax(0,1fr)] sm:tw-gap-5";
 const TIMELINE_MARKER_CLASS =
-  "tw-relative tw-z-10 tw-flex tw-size-8 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-solid tw-bg-[#0D0D0F] tw-text-sm sm:tw-size-10";
+  "tw-relative tw-z-10 tw-size-8 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-solid tw-bg-[#0D0D0F] tw-text-sm sm:tw-size-10";
 const REMOTE_MESSAGE_KEYS = [
   "about.subscriptions.reference.remote.busy",
   "about.subscriptions.reference.remote.separate",
@@ -83,7 +83,7 @@ function HowItWorks({ locale }: { readonly locale: SupportedLocale }) {
       <div className="tw-relative tw-max-w-5xl tw-space-y-8 sm:tw-space-y-12">
         <div
           aria-hidden="true"
-          className="tw-absolute tw-bottom-4 tw-left-4 tw-top-4 tw-w-px tw-bg-iron-800 sm:tw-left-5"
+          className="tw-absolute tw-bottom-4 tw-start-5 tw-top-4 tw-hidden tw-w-px tw-bg-iron-800 sm:tw-block"
         />
 
         <TimelineStep
@@ -220,7 +220,7 @@ function Delegation({ locale }: { readonly locale: SupportedLocale }) {
     <div className={TIMELINE_ITEM_CLASS}>
       <span
         aria-hidden="true"
-        className={`${TIMELINE_MARKER_CLASS} tw-border-iron-700 tw-text-iron-500`}
+        className={`${TIMELINE_MARKER_CLASS} tw-hidden tw-border-iron-700 tw-text-iron-500 sm:tw-flex`}
       >
         <FontAwesomeIcon
           className="tw-text-xs sm:tw-text-sm"
@@ -228,11 +228,11 @@ function Delegation({ locale }: { readonly locale: SupportedLocale }) {
         />
       </span>
       <details
-        className={`${SUBSCRIPTIONS_PANEL_CLASS} tw-group tw-cursor-pointer tw-overflow-hidden`}
+        className={`${SUBSCRIPTIONS_PANEL_CLASS} tw-group tw-col-span-full tw-min-w-0 sm:tw-col-span-1`}
       >
-        <summary className="tw-flex tw-min-h-12 tw-list-none tw-items-center tw-justify-between tw-gap-4 tw-bg-iron-900/45 tw-px-4 tw-py-3 tw-text-iron-100 tw-transition-colors hover:tw-text-iron-50 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-[#00f0ff]/50 sm:tw-px-6 [&::-webkit-details-marker]:tw-hidden">
+        <summary className="tw-flex tw-min-h-12 tw-cursor-pointer tw-list-none tw-items-center tw-justify-between tw-gap-2 tw-rounded-xl tw-bg-iron-900/45 tw-px-2 tw-py-3 tw-text-iron-100 tw-transition-colors group-open:tw-rounded-b-none hover:tw-text-iron-50 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-[#00f0ff]/50 sm:tw-gap-4 sm:tw-px-6 [&::-webkit-details-marker]:tw-hidden">
           <h3
-            className={SUBSCRIPTIONS_NESTED_HEADING_CLASS}
+            className={`${SUBSCRIPTIONS_NESTED_HEADING_CLASS} tw-min-w-0`}
             id="subscription-delegation-heading"
           >
             {m(locale, "about.subscriptions.reference.delegation.title")}
@@ -243,7 +243,7 @@ function Delegation({ locale }: { readonly locale: SupportedLocale }) {
             icon={faChevronDown}
           />
         </summary>
-        <div className="tw-border-0 tw-border-t tw-border-solid tw-border-iron-800/50 tw-bg-iron-950/70 tw-p-4 sm:tw-p-6">
+        <div className="tw-rounded-b-xl tw-border-0 tw-border-t tw-border-solid tw-border-iron-800/50 tw-bg-iron-950/70 tw-px-2 tw-py-4 sm:tw-p-6">
           <ul className={LIST_CLASS}>
             <li>
               {m(locale, "about.subscriptions.reference.delegation.intro")}
@@ -262,7 +262,7 @@ function Delegation({ locale }: { readonly locale: SupportedLocale }) {
             </li>
             <li>
               {m(locale, "about.subscriptions.reference.delegation.order")}
-              <ol className={NESTED_LIST_CLASS}>
+              <ol className={`${NESTED_LIST_CLASS} tw-list-decimal`}>
                 <li>
                   {m(
                     locale,
@@ -443,12 +443,12 @@ function TimelineStep({
 }) {
   return (
     <div className={TIMELINE_ITEM_CLASS}>
-      <span className={`${TIMELINE_MARKER_CLASS} ${markerClassName}`}>
+      <span className={`${TIMELINE_MARKER_CLASS} tw-flex ${markerClassName}`}>
         {number}
       </span>
-      <div className="tw-min-w-0">
-        <h3 className={SUBSCRIPTIONS_NESTED_HEADING_CLASS}>{title}</h3>
-        <div className="tw-mt-4 sm:tw-mt-5">{children}</div>
+      <h3 className={SUBSCRIPTIONS_NESTED_HEADING_CLASS}>{title}</h3>
+      <div className="tw-col-span-full tw-min-w-0 sm:tw-col-span-1 sm:tw-col-start-2">
+        {children}
       </div>
     </div>
   );
