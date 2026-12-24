@@ -19,6 +19,7 @@ import {
   PROFILE_DOC_KEYS,
   type ProfileDoc,
 } from "@/lib/chain-identity/profileDoc";
+import { profileFieldProblems } from "@/lib/chain-identity/profileFieldChecks";
 import {
   type PendingProfilePin,
   changesProfileField,
@@ -47,19 +48,6 @@ import IdentityFormPanel, {
   TEXTAREA,
 } from "./IdentityFormPanel";
 import { useChainAction } from "./useChainAction";
-
-function isWebsite(value: string) {
-  try {
-    const parsed = new URL(value);
-    return (
-      ["https:", "http:"].includes(parsed.protocol) &&
-      !parsed.username &&
-      !parsed.password
-    );
-  } catch {
-    return false;
-  }
-}
 
 const EDITED = [
   PROFILE_DOC_KEYS.classification,
@@ -242,10 +230,11 @@ function ProfileEditor({
     !current.data ||
     current.isError ||
     unreadable;
-  const validWebsite =
-    !edits["website"]?.trim() || isWebsite(draft.website.trim());
+  // 6529.io would leave these values out, so none may cost a fee.
+  const problems = profileFieldProblems(record?.fields ?? null, fields);
+  const validWebsite = !problems.has(PROFILE_DOC_KEYS.website);
   const disabled =
-    locked || !edited || !validWebsite || (pin && (!canPin || cooling));
+    locked || !edited || problems.size > 0 || (pin && (!canPin || cooling));
 
   const set = (key: EditedKey, value: string) =>
     setEdits((previous) => ({ ...previous, [key]: value }));
@@ -377,6 +366,7 @@ function ProfileEditor({
           context={context}
           draft={draft}
           saved={saved}
+          problems={problems}
           canUpload={canUpload}
           locked={locked}
           cooling={cooling}
