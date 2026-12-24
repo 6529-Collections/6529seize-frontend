@@ -1246,6 +1246,7 @@ describe("HeaderSearchModal", () => {
     expect(groups).toHaveLength(labels.length);
     groups.forEach((group, index) => {
       const label = labels[index]!;
+      expect(group).toHaveAttribute("role", "group");
       expect(group).toHaveAccessibleName(label);
       expect(within(group).getByText(label)).toBeVisible();
       expect(within(group).getAllByTestId("item").length).toBeGreaterThan(0);

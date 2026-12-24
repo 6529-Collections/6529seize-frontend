@@ -1,6 +1,13 @@
+"use client";
+
 import type { ReactNode } from "react";
 
-import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import {
+  DEFAULT_LOCALE,
+  type SupportedLocale,
+  type RouteLocale,
+} from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
 type ProfileCmsStateProps = {
@@ -38,18 +45,22 @@ export function ProfileCmsState({
 }
 
 export function ProfileCmsEmptyState({
-  locale = DEFAULT_LOCALE,
-  title,
+  requested,
+  kind,
 }: {
-  readonly title?: string | undefined;
-  readonly locale?: SupportedLocale | undefined;
+  readonly requested: RouteLocale | undefined;
+  readonly kind: "site" | "route" | "page";
 }) {
+  const locale = useBrowserLocale("page", requested);
+  const title =
+    kind === "route"
+      ? t(locale, "profileCms.state.routeUnavailable.title")
+      : t(locale, "profileCms.state.empty.title");
   return (
-    <ProfileCmsState
-      locale={locale}
-      title={title ?? t(locale, "profileCms.state.empty.title")}
-    >
-      <p>{t(locale, "profileCms.state.empty.description")}</p>
+    <ProfileCmsState locale={locale} title={title}>
+      {kind !== "site" && (
+        <p>{t(locale, "profileCms.state.empty.description")}</p>
+      )}
     </ProfileCmsState>
   );
 }

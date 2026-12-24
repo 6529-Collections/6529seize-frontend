@@ -1,5 +1,6 @@
 "use client";
 
+import { useSetTitle } from "@/contexts/TitleContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   ArrowDownTrayIcon,
@@ -233,6 +234,7 @@ export default function AiGuidePage({
   readonly platform: VisitorPlatform;
 }) {
   const locale = useBrowserLocale();
+  useSetTitle(t(locale, "ai.meta.guide.title"));
   const systems = getAiGuideSystems(release, locale);
   return (
     <AiPageFrame

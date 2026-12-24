@@ -1,4 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { t } from "@/i18n/messages";
+import { act, render, screen } from "@testing-library/react";
 
 import ProfileCmsPage, {
   generateMetadata,
@@ -188,6 +190,46 @@ describe("profile CMS App Router catch-all", () => {
     render(page);
 
     expect(screen.getByText("Website page not found")).toBeInTheDocument();
+  });
+
+  it("uses the picker for a missing website without claiming it is published", async () => {
+    getProfileCmsPrimarySiteMock.mockResolvedValue(null);
+    const params = Promise.resolve({
+      user: "punk6529",
+      cmsPath: ["index.html"],
+    });
+    try {
+      act(() => setLanguagePreference("de-DE"));
+      render(await ProfileCmsPage({ params }));
+      const title = await screen.findByRole("heading", {
+        name: t("de-DE", "profileCms.state.empty.title"),
+      });
+      expect(title.closest("[lang]")).toHaveAttribute("lang", "de-DE");
+      expect(
+        screen.queryByText(t("de-DE", "profileCms.state.empty.description"))
+      ).toBeNull();
+      const metadata = await generateMetadata({ params });
+      expect(metadata.description).not.toContain(
+        t("en-US", "profileCms.state.empty.description")
+      );
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
+  });
+
+  it("keeps the published-page explanation in the requested language", async () => {
+    render(
+      await ProfileCmsPage({
+        params: Promise.resolve({
+          user: "punk6529",
+          cmsPath: ["missing", "index.html"],
+        }),
+        searchParams: Promise.resolve({ locale: "fr-FR" }),
+      })
+    );
+    expect(
+      await screen.findByText(t("fr-FR", "profileCms.state.empty.description"))
+    ).toBeInTheDocument();
   });
 
   it("respects an author's noindex choice while keeping the published page reachable", async () => {

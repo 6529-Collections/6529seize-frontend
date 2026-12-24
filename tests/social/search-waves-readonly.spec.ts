@@ -219,6 +219,36 @@ async function openHeaderSearch(page: Page) {
   return { searchButton, searchInput };
 }
 
+// DOM role queries alone can pass when Chromium exposes a plain link.
+async function expectSelectedSearchOptionInChromium(page: Page) {
+  const session = await page.context().newCDPSession(page);
+  try {
+    await session.send("Accessibility.enable");
+    const { root } = await session.send("DOM.getDocument");
+    const { nodeId } = await session.send("DOM.querySelector", {
+      nodeId: root.nodeId,
+      selector:
+        '#header-search-results-listbox [role="option"][aria-selected="true"]',
+    });
+    const { nodes } = await session.send("Accessibility.getPartialAXTree", {
+      nodeId,
+      fetchRelatives: false,
+    });
+    const [option] = nodes;
+    expect(option).toMatchObject({
+      ignored: false,
+      role: { value: "option" },
+      name: { value: expect.stringMatching(/\S/) },
+    });
+    const selected = option?.properties?.find(
+      ({ name }) => name === "selected"
+    );
+    expect(selected?.value.value).toBe(true);
+  } finally {
+    await session.detach();
+  }
+}
+
 function isLocalBaseURL(baseURL: string | undefined) {
   if (!baseURL) {
     return false;
@@ -1364,6 +1394,7 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
   });
 
   test("global header search preserves keyboard flow and page navigation", async ({
+    browserName,
     page,
   }) => {
     await gotoHomeWithStableArtwork(page);
@@ -1410,6 +1441,9 @@ test.describe("Search and wave-detail read-only coverage @surface @medium @large
       (await searchInput.getAttribute("aria-activedescendant")) ?? ""
     );
     await expect(searchInput).toBeFocused();
+    if (browserName === "chromium") {
+      await expectSelectedSearchOptionInChromium(page);
+    }
 
     await page.keyboard.press("Escape");
     await expect(searchInput).toBeHidden();
