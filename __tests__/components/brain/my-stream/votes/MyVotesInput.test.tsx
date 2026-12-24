@@ -89,7 +89,25 @@ it("formats at rest, edits plain digits and only shows Save for a changed number
   );
 });
 
-it.each(["۵۰", "٥٠", "৫০", "५०", "၅၀", "５０"])(
+it.each([
+  "۵۰",
+  "٥٠",
+  "৫০",
+  "५०",
+  "၅၀",
+  "５０",
+  "੫੦",
+  "૫૦",
+  "୫୦",
+  "௫௦",
+  "౫౦",
+  "೫೦",
+  "൫൦",
+  "෫෦",
+  "๕๐",
+  "໕໐",
+  "꧕꧐",
+])(
   "accepts %s one digit at a time and preserves the sign and limit",
   (digits) => {
     const save = jest.fn();
