@@ -16,6 +16,25 @@ describe("Localized poll results", () => {
     expect(getVoteCountLabel(count, "ru-RU")).toBe(expected);
   });
 
+  it("identifies the selected option when voters are private", () => {
+    jest.mocked(useBrowserLocale).mockReturnValue("fr-FR");
+    const props = {
+      label: "Bleu",
+      votes: 2,
+      totalVotes: 5,
+      canShowVoters: false,
+      isExpanded: false,
+      isDimmed: false,
+      showSelectionIndicator: true,
+      onToggle: jest.fn(),
+    };
+    const { rerender } = render(<PollResultOption {...props} isSelected />);
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByText("Votre vote.")).toBeInTheDocument();
+    rerender(<PollResultOption {...props} isSelected={false} />);
+    expect(screen.queryByText("Votre vote.")).toBeNull();
+  });
+
   it("announces the selection and localized action while keeping the percentage readable", () => {
     jest.mocked(useBrowserLocale).mockReturnValue("fr-FR");
     const props = {
