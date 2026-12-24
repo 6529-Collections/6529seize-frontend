@@ -336,6 +336,25 @@ describe("Create Wave once new waves are made on the 6529 Network", () => {
     expect(result.current.submitting).toBe(false);
   });
 
+  it.each([
+    ["Failed", undefined],
+    ["timeout", "Request timed out. Please try again."],
+  ] as const)(
+    "shows only useful details for %s",
+    async (message, expectedDetails) => {
+      requestAuth.mockRejectedValueOnce(new Error(message));
+      const { result } = render();
+      await act(() => result.current.onComplete());
+      expect(setToast).toHaveBeenCalledWith({
+        type: "error",
+        title: "Couldn't create this wave.",
+        description: "Please try again.",
+        details: expectedDetails,
+      });
+      expect(mockCreate).not.toHaveBeenCalled();
+    }
+  );
+
   it("keeps 6529.io's own path in 6529 Desktop while new waves aren't made on the chain", async () => {
     mockInDesktop = true;
     mockOnChain = false;

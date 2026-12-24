@@ -187,6 +187,26 @@ describe("UserPageSubscriptionsMode", () => {
     }
   );
 
+  it.each([
+    ["Failed", undefined],
+    ["timeout", "Request timed out. Please try again."],
+  ] as const)(
+    "shows only useful details for %s",
+    async (message, expectedDetails) => {
+      const { user, setToast } = setup();
+      post.mockRejectedValueOnce(new Error(message));
+      await user.click(getMode());
+      await waitFor(() =>
+        expect(setToast).toHaveBeenCalledWith({
+          type: "error",
+          title: "Couldn't update subscription mode.",
+          description: "Please try again.",
+          details: expectedDetails,
+        })
+      );
+    }
+  );
+
   it("uses the saved value returned by the API", async () => {
     const { user, refresh } = setup();
     post.mockResolvedValue({ automatic: false });
