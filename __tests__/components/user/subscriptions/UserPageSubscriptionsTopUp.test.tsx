@@ -1,6 +1,12 @@
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import NftPurchasingGate from "@/components/common/NftPurchasingGate";
 import { useCookieConsent } from "@/components/cookies/CookieConsentContext";
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import {
+  displayedSeasonNumberFromIndex,
+  displayedYearNumberFromIndex,
+  getCardsRemainingUntilEndOf,
+} from "@/components/meme-calendar/meme-calendar.helpers";
 import { useSubscriptionDisclosure } from "@/components/user/subscriptions/useSubscriptionDisclosure";
 import UserPageSubscriptionsTopUp from "@/components/user/subscriptions/UserPageSubscriptionsTopUp";
 import {
@@ -115,6 +121,61 @@ describe("UserPageSubscriptionsTopUp", () => {
         typeof useSeizeConnectContext
       >);
   });
+
+  it.each([
+    {
+      locale: "en-US",
+      toggle: "Show Deep Time Subscriptions",
+      suffix: "2 Cards",
+      labels: [
+        "Remaining SZN 17",
+        "Remaining Year 4",
+        "Remaining Epoch 1",
+        "Remaining Period 1",
+        "Remaining Era 1",
+        "Remaining Eon 1",
+      ],
+    },
+    {
+      locale: "fr-FR",
+      toggle: "Afficher les abonnements Deep Time",
+      suffix: "2 cartes",
+      labels: [
+        "Reste de la saison 17",
+        "Reste de l’année 4",
+        "Reste de l’époque 1",
+        "Reste de la période 1",
+        "Reste de l’ère 1",
+        "Reste de l’éon 1",
+      ],
+    },
+  ] as const)(
+    "uses full $locale period names for remaining-card options",
+    ({ locale, toggle, suffix, labels }) => {
+      jest.mocked(getCardsRemainingUntilEndOf).mockReturnValue(2);
+      jest.mocked(displayedSeasonNumberFromIndex).mockReturnValue(17);
+      jest.mocked(displayedYearNumberFromIndex).mockReturnValue(4);
+      try {
+        render(
+          <RouteLanguageContext.Provider value={locale}>
+            <UserPageSubscriptionsTopUp />
+          </RouteLanguageContext.Provider>
+        );
+        fireEvent.click(screen.getByRole("button", { name: toggle }));
+        for (const label of labels) {
+          expect(screen.getByText(label)).toBeVisible();
+          expect(
+            screen.getByRole("radio", { name: `${label} - ${suffix}` })
+          ).toHaveAttribute("value", "2");
+        }
+        expect(sendTransaction.sendTransaction).not.toHaveBeenCalled();
+      } finally {
+        jest.mocked(getCardsRemainingUntilEndOf).mockReturnValue(0);
+        jest.mocked(displayedSeasonNumberFromIndex).mockReturnValue(1);
+        jest.mocked(displayedYearNumberFromIndex).mockReturnValue(2024);
+      }
+    }
+  );
 
   it("keeps the original radio choices keyboard-selectable without sending ETH", async () => {
     const user = userEvent.setup();
