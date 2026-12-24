@@ -47,7 +47,11 @@ describe("CommonTimeAgo", () => {
 
     render(<CommonTimeAgo timestamp={timestamp} />);
 
-    expect(helpers.getTimeAgo).toHaveBeenCalledWith(timestamp, "en-US");
+    expect(helpers.getTimeAgo).toHaveBeenCalledWith(
+      timestamp,
+      "en-US",
+      Date.now()
+    );
 
     const time = screen.getByText("long");
     const isoTimestamp = new Date(timestamp).toISOString();
@@ -68,7 +72,7 @@ describe("CommonTimeAgo", () => {
 
     expect(helpers.getTimeAgoShort).toHaveBeenCalledWith(
       timestamp,
-      undefined,
+      Date.now(),
       false,
       { locale: "en-US" }
     );
@@ -98,7 +102,27 @@ describe("CommonTimeAgo", () => {
     });
 
     expect(helpers.getTimeAgo).toHaveBeenCalledTimes(2);
+    expect(helpers.getTimeAgo).toHaveBeenLastCalledWith(
+      timestamp,
+      "en-US",
+      timestamp + 60_000
+    );
     expect(screen.getByText("updated")).toBeInTheDocument();
+  });
+
+  it("refreshes the short reference time even if the timestamp is unchanged", () => {
+    const timestamp = Date.now();
+    helpers.getTimeAgoShort.mockReturnValue("short");
+    render(<CommonTimeAgo timestamp={timestamp} short />);
+    act(() => {
+      jest.advanceTimersByTime(60_000);
+    });
+    expect(helpers.getTimeAgoShort).toHaveBeenLastCalledWith(
+      timestamp,
+      timestamp + 60_000,
+      false,
+      { locale: "en-US" }
+    );
   });
 
   it("formats the hover title in the selected language and display zone", () => {
@@ -110,7 +134,11 @@ describe("CommonTimeAgo", () => {
 
     render(<CommonTimeAgo timestamp={timestamp} />);
 
-    expect(helpers.getTimeAgo).toHaveBeenCalledWith(timestamp, "ja-JP");
+    expect(helpers.getTimeAgo).toHaveBeenCalledWith(
+      timestamp,
+      "ja-JP",
+      Date.now()
+    );
     expect(toLocaleStringSpy).toHaveBeenCalledWith(
       "ja-JP",
       expect.objectContaining({
