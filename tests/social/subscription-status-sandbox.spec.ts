@@ -304,7 +304,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     "PLAYWRIGHT_AUTH_SANDBOX",
     "Requires the local subscription sandbox."
   );
-  test("keeps the active Subscriptions tab in French after reloading", async ({
+  test("keeps the active Subscriptions tab and top-up options in French after reloading", async ({
     page,
     context,
   }, testInfo) => {
@@ -312,8 +312,10 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
       !testInfo.project.name.startsWith("web-"),
       "This checks the browser language preference on web profiles."
     );
+    test.setTimeout(240000);
     await hideNextDevOverlay(context);
     await setSubscriptionViewer(page, true);
+    await page.clock.setFixedTime(new Date("2026-10-06T12:00:00Z"));
     await installSubscriptionFixtures(page);
     await page.goto("/playwright/subscriptions", {
       waitUntil: "domcontentloaded",
@@ -339,6 +341,58 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
       await expect(
         tabs.getByRole("link", { name: label, exact: true })
       ).toBeVisible();
+    }
+    await expectNoHorizontalOverflow(page);
+
+    if (testInfo.project.use.hasTouch) {
+      await page.setViewportSize({ width: 320, height: 680 });
+    }
+    const topUp = page
+      .locator("#profile-subscriptions-overview")
+      .getByRole("button", {
+        name: "Ajouter des fonds",
+        exact: true,
+      });
+    await expect(topUp).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+    await topUp.click();
+    const dialog = page.getByRole("dialog", {
+      name: "Ajouter des fonds",
+      exact: true,
+    });
+    await dialog
+      .getByRole("button", { name: "Afficher les abonnements Deep Time" })
+      .click();
+    const options = dialog.getByRole("radio", { name: /^Reste de / });
+    await expect(options).toHaveCount(6);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const rows = await options.evaluateAll((radios) =>
+      radios.map((radio) => {
+        const row = radio.closest("label");
+        const price = document.getElementById(`${radio.id}-amount`);
+        if (!row || !price || !row.contains(price)) {
+          throw new Error("Missing subscription option or amount");
+        }
+        const amount = price.getBoundingClientRect();
+        const label = row.getBoundingClientRect();
+        const beforePrice = Array.from(row.querySelectorAll("span")).filter(
+          (span) => !span.childElementCount && !price.contains(span)
+        );
+        return {
+          touchHeight: label.height,
+          fits:
+            beforePrice.length === 2 &&
+            amount.right <= label.right &&
+            beforePrice.every(
+              (span) =>
+                span.scrollWidth <= span.clientWidth + 1 &&
+                span.getBoundingClientRect().right <= amount.left
+            ),
+        };
+      })
+    );
+    for (const row of rows) {
+      expect(row.touchHeight).toBeGreaterThanOrEqual(44);
+      expect(row.fits).toBe(true);
     }
     await expectNoHorizontalOverflow(page);
   });
