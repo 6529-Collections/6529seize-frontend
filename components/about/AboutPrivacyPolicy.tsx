@@ -20,7 +20,12 @@ export default function AboutPrivacyPolicy() {
   const emphasized = (clause: MessageKey, label: MessageKey) =>
     tRich(locale, clause, { part1: <b key="part1">{t(locale, label)}</b> });
   return (
-    <Container lang={locale} fluid horizontalPadding={false}>
+    <Container
+      lang={locale}
+      dir={view.documentDirection}
+      fluid
+      horizontalPadding={false}
+    >
       <AboutLegalHeader
         view={view}
         title={t(locale, "about.contents.pages.privacyPolicy")}
@@ -394,7 +399,7 @@ export default function AboutPrivacyPolicy() {
           <p>
             <b>{t(locale, "legal.privacy.euResidents.label19")}</b>
             <br />
-            <span lang="en-US">
+            <span lang="en-US" dir="ltr">
               You have the right to be subject to a decision solely on automated
               processing, including profiling, which produces legal effects
               concerning you or similarly significantly affects you.
@@ -426,7 +431,7 @@ export default function AboutPrivacyPolicy() {
             <li>
               {t(locale, "legal.privacy.contact.clause2")}
               <br />
-              <span lang="en-US">
+              <span lang="en-US" dir="ltr">
                 6529 Collection LLC
                 <br />
                 2810 N Church St

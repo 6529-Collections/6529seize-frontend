@@ -230,6 +230,7 @@ async function expectSelectedSearchOptionInChromium(page: Page) {
       selector:
         '#header-search-results-listbox [role="option"][aria-selected="true"]',
     });
+    expect(nodeId).toBeGreaterThan(0);
     const { nodes } = await session.send("Accessibility.getPartialAXTree", {
       nodeId,
       fetchRelatives: false,

@@ -1,10 +1,10 @@
 {
-  "revision": "a9ebef85e342aba7e75f0a9aef95b3ef5475d8e7",
+  "revision": "e9ba89e1073d9094fd6b08d6762e19b23127f542",
   "catalogs": {
-    "header-search": "3527e363937f99a751ca5e7fbe2655aeea63966682507a2b1fd271f968e53325",
-    "artwork-share": "c01184ffa829fa817cd83047521483bcd8a0803cbd33f20a46d11d0abdaa0a7a",
-    "page-share": "e90765e54aa36886e8d553637f948837af47c3b21ac10dc8d4045d23bcf1d21e",
-    "sitewide": "00ba13a24bef69b2dbf06a1b3f399cc6cdf378c05c84af9dabca0d34c56e0b4d"
+    "header-search": "254c6d2afa92c318adaa3c0bf035cc1b446790259509d77e58e3fd5f745aa26d",
+    "artwork-share": "d90a78780c9aff8aa7b683e66c64d9c00a81723990d9ba8ebba7b54088fa4916",
+    "page-share": "2f752e64b1760d42a51c104aee15c5b15545b74f57638c4610dc08223da3fe2c",
+    "sitewide": "d188a03def98bf8d9ef6b36b588e1ea85abebc7a3a920660dbea629d84c1d4c5"
   },
   "locales": {
     "en-US": {
@@ -17,15 +17,15 @@
     },
     "fr-FR": {
       "count": 25208,
-      "sha256": "af20d542400eab4b8ed4de8d133d96f38bec379a3afe42099a9e53f703fb984e"
+      "sha256": "c43447bceef7d4614ccaa12ff8313cc730d15f65cf40614815330eb9e0f60bea"
     },
     "es-ES": {
       "count": 25208,
-      "sha256": "344972cf216b4c720f13d0974244d54b0602eb6c7f601d974507fac8bcf448ad"
+      "sha256": "da19d14adc8fe739662752e43b92c8aad4afea9db07dbe4ed2c4c8c312418593"
     },
     "de-DE": {
       "count": 25208,
-      "sha256": "766c9a9b33e96ed54cfad080c81352ef94ac463967aac922136147a786c66f96"
+      "sha256": "562883f4f055c1eb1c91f57b8159b15645186d3d030e9d599f35a19630e78146"
     },
     "pt-BR": {
       "count": 25208,
@@ -53,7 +53,7 @@
     },
     "ru-RU": {
       "count": 25208,
-      "sha256": "5d18990985a44be92b83ce4450e2d599bf4992216e3514bd49dcac85c65cb1ae"
+      "sha256": "053c4b87b148aa6119608f60350fa1249ad1f61599862e3929bce0beeed374ba"
     },
     "af-ZA": {
       "count": 25208,
@@ -65,11 +65,11 @@
     },
     "bn-BD": {
       "count": 25208,
-      "sha256": "2490ca8a35b11071e945d261b086bca1b78da53137d021b3c22fe73d88629667"
+      "sha256": "84ede3439809f18ba3ea1b91dc7343bbd360f580b25e472d9f39fb37e4738c0d"
     },
     "bs-Latn-BA": {
       "count": 25208,
-      "sha256": "fd85a4267a4173dccd1679f1f07312b49dbecfdc04dfe2581a030b7038c6fd34"
+      "sha256": "cfe88cf1cc5bd359e20f84e46f938e97384662a8cf75af1154804d78163251f7"
     },
     "ca-ES": {
       "count": 25208,
@@ -77,7 +77,7 @@
     },
     "cs-CZ": {
       "count": 25208,
-      "sha256": "6609423307b6c353a2ad2110b7e231d0533b3ff238f5c65bf6261294906bb13b"
+      "sha256": "d332626279c22e00c67e7791e094e211edeb306b7e808f97001a77f4a4888967"
     },
     "da-DK": {
       "count": 25208,
@@ -85,7 +85,7 @@
     },
     "el-GR": {
       "count": 25208,
-      "sha256": "2ebcaff590412e2b7b5261a3c61f2bb54a38cf2979b1d7f08e278c7d7d24c434"
+      "sha256": "4993bd77ca673d27a0a50df9e798c731fa0b2fff92a3e3cb2c3c5118bdc7a681"
     },
     "gl-ES": {
       "count": 25208,
@@ -97,7 +97,7 @@
     },
     "ka-GE": {
       "count": 25208,
-      "sha256": "dd7a4902c3e5f9e0b81aedf184758b9ca9ae430340f5c133eb03cc0350dd7843"
+      "sha256": "7f3fc33d25074cec653422a4b55d38353997c2a9b21918ced6e82856139cde11"
     },
     "kk-Cyrl-KZ": {
       "count": 25208,
@@ -113,7 +113,7 @@
     },
     "ml-IN": {
       "count": 25208,
-      "sha256": "ab819eee294c902967897c99b0de3fd28f94bd8ddc8c2fa4449fe4708c5ad0a4"
+      "sha256": "4cd44269524505194afb2d62b7547a3d646bb55f35ee865c962c9d1f0ef973f2"
     },
     "mr-IN": {
       "count": 25208,
@@ -133,7 +133,7 @@
     },
     "ro-RO": {
       "count": 25208,
-      "sha256": "ecad154906a4a683e806547fd1942bb4d530bf5932bd1b96c8983a460f86c3cb"
+      "sha256": "f6499ab39e8d7c6f76dc4ba2961e8a21030a0073b699a97df143cdb7e222e408"
     },
     "si-LK": {
       "count": 25208,
@@ -141,7 +141,7 @@
     },
     "sk-SK": {
       "count": 25208,
-      "sha256": "d2b12051ac4e823a5dbb48be35d86d7a54eec7427e8bb7bcbe0e473e6a36afeb"
+      "sha256": "caab3914f0256f05a2bbb17799fc18bd72b63fdfd1e5c8b0c8e24ea01857ecbf"
     },
     "te-IN": {
       "count": 25208,
@@ -149,11 +149,11 @@
     },
     "uz-Latn-UZ": {
       "count": 25208,
-      "sha256": "e0d0d5c665a0b332ac554544aa591d99009bbd271313909b9d053a4d3084d379"
+      "sha256": "47c8c1e08383b2f40771cef2de18b36452d4c5c63304956c87a7e538c11dfdee"
     },
     "bg-BG": {
       "count": 25208,
-      "sha256": "015294191f7eb5e500e6eab7b1a6f30a6c82a02f56dec6e147e4f10a9914d931"
+      "sha256": "9136d6f37ea2e7881407d94a74e4acdd8cb715ab92dc60375532f0ff17b95e92"
     },
     "fi-FI": {
       "count": 25208,
@@ -165,7 +165,7 @@
     },
     "hy-AM": {
       "count": 25208,
-      "sha256": "7f4332db52b68418ec32240854c855f52cd75295085b0fcb982ef36aa9d2e275"
+      "sha256": "c44056f17b7eb784e3feb2a5e88d0bb2b8cbbf7716bd5198686c42366cb12ae7"
     },
     "id-ID": {
       "count": 25208,
@@ -221,15 +221,15 @@
     },
     "fil-PH": {
       "count": 25208,
-      "sha256": "13a5da59b4459374d8812b1ffc732e1df4d6a0ddc03ea1225b1972de83820a74"
+      "sha256": "a2a3189059ab5c11217e58e905126f3fc508416c7a9d3b68b92e55246d198c03"
     },
     "gu-IN": {
       "count": 25208,
-      "sha256": "5b3b80d3ea03b33d851783453f0c3bce593dfd317c4f790c8d0a090d13e90429"
+      "sha256": "b2418344a272a10193e6de87047907da4b536b16320b006179fa941219eee3d2"
     },
     "hr-HR": {
       "count": 25208,
-      "sha256": "4a367e87aee526312a45d0a06c6f82e8ff91462ea171b56a7c2775c1763b727f"
+      "sha256": "7d8e7769f287bbac5dd7acfda08c68d9b3a86cde9cb0f8adb2770135fa68b419"
     },
     "is-IS": {
       "count": 25208,
@@ -273,7 +273,7 @@
     },
     "sl-SI": {
       "count": 25208,
-      "sha256": "ea796bd3c79a473c8c87d5b4eda0b91bb06dc2af361327e30cabf819f3adb5a3"
+      "sha256": "304eb210b441d565cca6f63875c10c0991f4b7f1d0703b880c2aea584865139c"
     },
     "sq-AL": {
       "count": 25208,
@@ -285,7 +285,11 @@
     },
     "zu-ZA": {
       "count": 25208,
-      "sha256": "097d8e82bc82238f1c37432be0cd41fba52cd865b0be885061eda1dcaa7c11e3"
+      "sha256": "971d7566b71ef9097965b08e4d2cc2a8b9b27add6d63a763871b7095982671a3"
+    },
+    "fa-IR": {
+      "count": 25208,
+      "sha256": "09ab896b4f95da5e23d9acb869d82f560f1b8b3678aee88b99d89193317a5275"
     }
   }
 }

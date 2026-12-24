@@ -37,6 +37,7 @@ export default function DisputeResolutionPage() {
   return (
     <div
       lang={locale}
+      dir={view.documentDirection}
       className={clsx(styles["main"], CONTENT_PAGE_MAIN_CLASS)}
     >
       <Container fluid className={CONTENT_PAGE_CONTAINER_CLASS}>
@@ -62,6 +63,7 @@ export default function DisputeResolutionPage() {
             <p className="tw-mb-0 tw-mt-8">
               <Link
                 lang={view.browser}
+                dir={view.controlDirection}
                 href={`/about/${AboutSection.TERMS_OF_SERVICE}`}
                 className="hover:tw-text-primary-200 tw-inline-flex tw-text-sm tw-font-semibold tw-text-primary-300 tw-no-underline focus-visible:tw-rounded-sm focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
               >

@@ -30,7 +30,7 @@ export default function WorldTimeZonesPage() {
       <div
         className={clsx(
           CONTENT_PAGE_CONTAINER_CLASS,
-          "tw-mx-auto tw-w-full tw-max-w-[90rem] sm:tw-pt-10"
+          "tw-mx-auto tw-w-full tw-max-w-[90rem] [overflow-wrap:anywhere] sm:tw-pt-10"
         )}
       >
         <WorldTimeZonesExplorer />

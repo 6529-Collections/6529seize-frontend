@@ -18783,7 +18783,7 @@
   "tools.timeZones.map.unknownZoneLabel": "{zone}, indisponibil în acest browser",
   "tools.timeZones.map.zoneLabel": "{city}, {name}, {offset}",
   "tools.timeZones.metadata.description": "Hartă live a fusurilor orare din lume, cu ora locală curentă și decalajul UTC în fiecare fus orar IANA.",
-  "tools.timeZones.metadata.title": "Fusuri orare din lume | Instrumente",
+  "tools.timeZones.metadata.title": "Fusuri orare la nivel mondial | Instrumente",
   "tools.timeZones.offset.value": "UTC{offset}",
   "tools.timeZones.regions.africa": "Africa",
   "tools.timeZones.regions.america": "Americi",

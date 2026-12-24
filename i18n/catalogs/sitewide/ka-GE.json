@@ -18783,7 +18783,7 @@
   "tools.timeZones.map.unknownZoneLabel": "{zone} არ არის ხელმისაწვდომი ამ ბრაუზერში",
   "tools.timeZones.map.zoneLabel": "{city}, {name}, {offset}",
   "tools.timeZones.metadata.description": "დროის ზონების ცოცხალი მსოფლიო რუკა მიმდინარე ადგილობრივი დროითა და UTC-ის ოფსეტით ყველა IANA-ს დროის ზონაში.",
-  "tools.timeZones.metadata.title": "მსოფლიო დროის ზონები | ხელსაწყოები",
+  "tools.timeZones.metadata.title": "მსოფლიო დროის სარტყლები | ხელსაწყოები",
   "tools.timeZones.offset.value": "UTC{offset}",
   "tools.timeZones.regions.africa": "აფრიკა",
   "tools.timeZones.regions.america": "ამერიკები",

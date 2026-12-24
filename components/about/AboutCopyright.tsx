@@ -49,7 +49,7 @@ export default function AboutCopyright() {
     <>
       <p>{t(locale, "legal.copyright.infringement.clause8")}</p>
       <p>
-        <span lang="en-US">
+        <span lang="en-US" dir="ltr">
           DMCA Compliance, 6529 Collection LLC, 2810 N Church Street, PMB 76435,
           Wilmington, DE 19802-4447
         </span>
@@ -69,7 +69,12 @@ export default function AboutCopyright() {
     </>
   );
   return (
-    <Container lang={locale} fluid horizontalPadding={false}>
+    <Container
+      lang={locale}
+      dir={view.documentDirection}
+      fluid
+      horizontalPadding={false}
+    >
       <AboutLegalHeader
         view={view}
         title={t(locale, "about.contents.pages.copyright")}
