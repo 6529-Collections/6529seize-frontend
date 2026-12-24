@@ -10,11 +10,9 @@ import {
   useEffect,
   useMemo,
   useRef,
-  type Dispatch,
   type KeyboardEvent as ReactKeyboardEvent,
   type RefObject,
   type ReactNode,
-  type SetStateAction,
 } from "react";
 
 import { USER_PAGE_TAB_IDS } from "@/components/user/layout/userTabs.config";
@@ -89,15 +87,16 @@ const getHeaderSearchItemKey = (item: HeaderSearchModalItemType): string => {
   return JSON.stringify(item);
 };
 
-const getResultOptionId = (index: number) => `header-search-result-${index}`;
+const getResultOptionId = (item: HeaderSearchModalItemType) =>
+  `header-search-result-${encodeURIComponent(getHeaderSearchItemKey(item))}`;
 const getGroupId = (group: PreviewGroup) =>
   `header-search-group-${group.category}`;
 interface HeaderSearchSiteResultsProps {
   readonly locale: MessageLocale;
   readonly messagesLocale: SupportedLocale;
   readonly inputRef: RefObject<HTMLInputElement | null>;
-  readonly selectedItemIndex: number;
-  readonly setSelectedItemIndex: Dispatch<SetStateAction<number>>;
+  readonly selectedItemKey: string | null;
+  readonly setSelectedItemKey: (key: string | null) => void;
   readonly messagesContent: ReactNode;
   readonly messageCount: number;
   readonly messagesLoading: boolean;
@@ -128,8 +127,8 @@ export function HeaderSearchSiteResults({
   locale,
   messagesLocale,
   inputRef,
-  selectedItemIndex,
-  setSelectedItemIndex,
+  selectedItemKey,
+  setSelectedItemKey,
   selectedCategory,
   setSelectedCategory,
   resultsByCategory,
@@ -262,14 +261,19 @@ export function HeaderSearchSiteResults({
       ? resultsByCategory[selectedCategory]
       : [];
   }, [previewGroups, resultsByCategory, selectedCategory]);
-  const activeItemIndex = Math.min(
-    selectedItemIndex,
-    Math.max(flattenedItems.length - 1, 0)
-  );
+  // Only an untouched search follows the first preview. If a chosen result
+  // disappears, leave Enter inactive until another result is selected.
+  const activeItemIndex =
+    selectedItemKey === null
+      ? 0
+      : flattenedItems.findIndex(
+          (item) => getHeaderSearchItemKey(item) === selectedItemKey
+        );
+  const activeItem = flattenedItems[activeItemIndex];
 
   const handleCategorySelect = (category: CATEGORY) => {
     setSelectedCategory(category);
-    setSelectedItemIndex(0);
+    setSelectedItemKey(null);
     if (resultsPanelRef.current) resultsPanelRef.current.scrollTop = 0;
   };
 
@@ -338,43 +342,43 @@ export function HeaderSearchSiteResults({
         return;
       }
 
-      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-        if (derivedState !== STATE.SUCCESS || flattenedItems.length === 0)
-          return;
+      if (derivedState !== STATE.SUCCESS || flattenedItems.length === 0) return;
+      if (event.key === "Enter") {
+        if (!activeItem) return;
         event.preventDefault();
-        shouldScrollActiveItemRef.current = true;
-        setSelectedItemIndex((index) => {
-          if (event.key === "ArrowDown") {
-            return index >= flattenedItems.length - 1 ? 0 : index + 1;
-          }
-          return index <= 0 ? flattenedItems.length - 1 : index - 1;
-        });
+        openItem(activeItem);
         return;
       }
 
-      if (event.key === "Home" || event.key === "End") {
-        if (derivedState !== STATE.SUCCESS || flattenedItems.length === 0)
+      const last = flattenedItems.length - 1;
+      let nextIndex: number;
+      switch (event.key) {
+        case "ArrowDown":
+          nextIndex = activeItemIndex >= last ? 0 : activeItemIndex + 1;
+          break;
+        case "ArrowUp":
+          nextIndex = activeItemIndex <= 0 ? last : activeItemIndex - 1;
+          break;
+        case "Home":
+          nextIndex = 0;
+          break;
+        case "End":
+          nextIndex = last;
+          break;
+        default:
           return;
-        event.preventDefault();
-        shouldScrollActiveItemRef.current = true;
-        setSelectedItemIndex(
-          event.key === "Home" ? 0 : flattenedItems.length - 1
-        );
-        return;
       }
-
-      if (event.key !== "Enter" || derivedState !== STATE.SUCCESS) return;
-      const item = flattenedItems[activeItemIndex];
-      if (!item) return;
       event.preventDefault();
-      openItem(item);
+      shouldScrollActiveItemRef.current = true;
+      setSelectedItemKey(getHeaderSearchItemKey(flattenedItems[nextIndex]!));
     },
     [
+      activeItem,
       activeItemIndex,
       derivedState,
       flattenedItems,
       openItem,
-      setSelectedItemIndex,
+      setSelectedItemKey,
     ]
   );
 
@@ -388,30 +392,23 @@ export function HeaderSearchSiteResults({
   useEffect(() => {
     if (selectedCategory === CATEGORY.MESSAGES) return;
     const id =
-      derivedState === STATE.SUCCESS && flattenedItems[activeItemIndex]
-        ? getResultOptionId(activeItemIndex)
+      derivedState === STATE.SUCCESS && activeItem
+        ? getResultOptionId(activeItem)
         : undefined;
     const input = inputRef.current;
     if (id) input?.setAttribute("aria-activedescendant", id);
     else input?.removeAttribute("aria-activedescendant");
     return () => input?.removeAttribute("aria-activedescendant");
-  }, [
-    activeItemIndex,
-    derivedState,
-    flattenedItems,
-    inputRef,
-    selectedCategory,
-  ]);
+  }, [activeItem, derivedState, inputRef, selectedCategory]);
 
   useEffect(() => {
-    if (!shouldScrollActiveItemRef.current) return;
-    shouldScrollActiveItemRef.current = false;
+    if (!shouldScrollActiveItemRef.current || selectedItemKey === null) return;
     activeElementRef.current?.scrollIntoView({
       behavior: "auto",
       block: "nearest",
       inline: "start",
     });
-  }, [activeItemIndex]);
+  }, [activeItemIndex, selectedItemKey]);
 
   const renderItem = (item: HeaderSearchModalItemType, index: number) => (
     <div
@@ -422,10 +419,12 @@ export function HeaderSearchSiteResults({
         content={item}
         locale={locale}
         searchValue={searchValue}
-        optionId={getResultOptionId(index)}
+        optionId={getResultOptionId(item)}
         isSelected={index === activeItemIndex}
         onHover={(state) => {
-          if (state) setSelectedItemIndex(index);
+          if (!state) return;
+          shouldScrollActiveItemRef.current = false;
+          setSelectedItemKey(getHeaderSearchItemKey(item));
         }}
         onClose={() => {
           rememberCurrentSearch();
