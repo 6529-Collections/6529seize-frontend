@@ -190,6 +190,77 @@ async function expectPhoneChatHeader(page: Page, title: string) {
   return topBar;
 }
 
+function expectEnrollmentOnly(alice: E2eeUserSession, bob: E2eeUserSession) {
+  expect(alice.signatureCount()).toBe(1);
+  expect(bob.signatureCount()).toBe(1);
+}
+
+async function checkMessageAction(page: Page, text: string) {
+  const button = messageRow(page, text).getByRole("button", {
+    name: "Message actions",
+    exact: true,
+  });
+  await button.scrollIntoViewIfNeeded();
+  const edges = await button.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const bounds = element.closest("[data-e2ee-row]")?.getBoundingClientRect();
+    const middle = box.top + box.height / 2;
+    return {
+      inside:
+        !!bounds &&
+        box.top >= bounds.top &&
+        box.bottom <= bounds.bottom &&
+        box.left >= bounds.left &&
+        box.right <= bounds.right,
+      left: element.contains(document.elementFromPoint(box.left + 2, middle)),
+      right: element.contains(document.elementFromPoint(box.right - 2, middle)),
+      bottom: element.contains(
+        document.elementFromPoint(box.left + box.width / 2, box.bottom - 2)
+      ),
+    };
+  });
+  expect(edges).toEqual({
+    inside: true,
+    left: true,
+    right: true,
+    bottom: true,
+  });
+
+  await button.focus();
+  await page.keyboard.press("Enter");
+  const menu = page.getByRole("menu");
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(button).toBeFocused();
+  await expect(button).toHaveCSS("opacity", "1");
+}
+
+async function checkWrappedLink(page: Page, url: string) {
+  const link = messageRow(page, url).getByRole("link", {
+    name: url,
+    exact: true,
+  });
+  await link.scrollIntoViewIfNeeded();
+  const hits = await link.evaluate((element) => {
+    // Standalone Markdown links are inline blocks. Measure each line of text.
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return Array.from(range.getClientRects(), (line) => {
+      const middle = line.top + line.height / 2;
+      const inset = Math.min(2, line.width / 2);
+      return (
+        element.contains(
+          document.elementFromPoint(line.left + inset, middle)
+        ) &&
+        element.contains(document.elementFromPoint(line.right - inset, middle))
+      );
+    });
+  });
+  expect(hits.length).toBeGreaterThan(1);
+  expect(hits).not.toContain(false);
+}
+
 /**
  * Encrypted 1:1 chat in two real browsers (D109 stories 1, 4, 8, 9, 10, 11).
  * Engine rules are covered in Jest (__tests__/lib/e2ee); this proves the
@@ -1516,6 +1587,43 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     expect(scan.found).toEqual([]);
   });
 
+  test("compact message actions leave wrapped links clickable", async ({
+    baseURL,
+    browser,
+  }, testInfo) => {
+    const users = await resetE2eeSandbox(baseURL);
+    const alice = await openE2eeUser(browser, testInfo, baseURL, users.alice);
+    const bob = await openE2eeUser(browser, testInfo, baseURL, users.bob);
+    sessions = [alice, bob];
+
+    await enroll(alice);
+    await enroll(bob);
+
+    await startChat(alice, ["bob"]);
+    const first = "A short message before the link.";
+    const compact = "رسالة قصيرة.";
+    const url = `https://example.invalid/${"x".repeat(240)}`;
+    await sendMessage(alice.page, first);
+    await sendMessage(alice.page, compact);
+    await sendMessage(alice.page, url);
+    await expect(
+      messageRow(alice.page, compact).getByText(compact, { exact: true })
+    ).toHaveCSS("direction", "rtl");
+    await checkMessageAction(alice.page, first);
+    await checkMessageAction(alice.page, compact);
+    await checkWrappedLink(alice.page, url);
+
+    const scan = await e2eeSandboxControls.plaintextScan(baseURL, [
+      first,
+      compact,
+      url,
+    ]);
+    expect(scan.scannedBytes).toBeGreaterThan(0);
+    expect(scan.found).toEqual([]);
+    expect(scan.foundInReports).toEqual([]);
+    expectEnrollmentOnly(alice, bob);
+  });
+
   test("enroll once each, then send, receive, edit, delete, react, search and report", async ({
     baseURL,
     browser,
@@ -1627,8 +1735,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     expect(scan.foundInReports).toEqual([hello]);
 
     // Enrollment was the only wallet prompt on each device.
-    expect(alice.signatureCount()).toBe(1);
-    expect(bob.signatureCount()).toBe(1);
+    expectEnrollmentOnly(alice, bob);
   });
 
   test("an encrypted image round-trips and the unread badge follows it", async ({

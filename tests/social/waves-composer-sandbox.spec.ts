@@ -1737,9 +1737,11 @@ test.describe("Waves composer local sandbox @auth @medium @local-only", () => {
 
     await page.getByRole("button", { name: "Add option" }).click();
     const thirdOption = page.getByRole("textbox", { name: "Poll option 3" });
+    await expect(thirdOption).toBeFocused();
     await thirdOption.fill("Temporary third option");
     await page.getByRole("button", { name: "Remove option 3" }).click();
     await expect(thirdOption).toBeHidden();
+    await expect(secondOption).toBeFocused();
 
     const closingTime = page.locator('input[type="datetime-local"]');
     expect((await closingTime.boundingBox())?.width ?? 0).toBeGreaterThan(170);

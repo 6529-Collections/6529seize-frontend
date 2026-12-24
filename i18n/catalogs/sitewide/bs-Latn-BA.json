@@ -19541,7 +19541,7 @@
   "transactions.records.CREATOR_ACCEPT.refused.COVENANT_BANNED": "Kolekcija ovog djela zabranjuje jedno od ovlaštenja koja djelo navodi, pa se djelo ne može otvoriti.",
   "transactions.records.CREATOR_ACCEPT.refused.DRAFT_EXPIRED": "Vrijeme za prihvatanje ovog nacrta je isteklo. Njegov tvorac može ponovo predložiti djelo.",
   "transactions.records.CREATOR_ACCEPT.refused.LIMIT": "Djelo prelazi ono što 6529 Network sada dopušta, pa se ne može otvoriti.",
-  "transactions.records.CREATOR_ACCEPT.refused.NOT_AUTHORIZED_FOR_OBJECT": "Samo tvorci djela mogu ga prihvatiti. Dok mu vrijeme ne istekne, samo oni ili njegov tvorac mogu ga odbiti. Kada se otvori, njegov tvorac i dalje mora kontrolisati njegovu kolekciju.",
+  "transactions.records.CREATOR_ACCEPT.refused.NOT_AUTHORIZED_FOR_OBJECT": "Samo tvorci djela mogu ga prihvatiti. Dok rok ne istekne, samo oni ili osoba koja je izradila nacrt mogu ga odbiti. Kada se djelo otvori, osoba koja je izradila nacrt i dalje mora kontrolisati kolekciju kojoj djelo pripada.",
   "transactions.records.CREATOR_ACCEPT.refused.NOT_FOUND": "Na 6529 Networku ne postoji nacrt djela s tim ID-om. Nacrt se briše kada se odbije, a bilo ko može odbiti onaj kojem je vrijeme isteklo.",
   "transactions.records.CREATOR_ACCEPT.refused.NO_CHANGE": "Ovaj identitet je već prihvatio nacrt.",
   "transactions.records.CREATOR_ACCEPT.refused.STALE_VERSION": "Nacrt se promijenio nakon što je pročitan. Pročitajte ga ponovo, pa odgovorite.",
