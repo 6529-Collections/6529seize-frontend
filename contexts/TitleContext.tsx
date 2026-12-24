@@ -167,6 +167,14 @@ export const TitleProvider: React.FC<{ children: React.ReactNode }> = ({
   const [waveData, setWaveData] = useState<WaveTitleData | null>(null);
   const routeRef = useRef(pathname);
   const localeRef = useRef(locale);
+  // A gated page can first mount in the same commit that loads the locale.
+  // Its effect runs before TitleQuerySync, while state still reflects the
+  // previous render. Preserve that claim when refreshing default titles.
+  const claimedPathRef = useRef<string | null>(null);
+  const claimTitle = useCallback((path: string | null) => {
+    claimedPathRef.current = path;
+    setExplicitTitlePathname(path);
+  }, []);
 
   // Called from TitleQuerySync's effect. That leaf is rendered after this
   // provider's children, so it runs after page effects and before any
@@ -194,7 +202,7 @@ export const TitleProvider: React.FC<{ children: React.ReactNode }> = ({
       if (pathnameChanged) {
         setTitle(getDefaultTitleForRoute(currentPathname, currentLocale));
         setTitlePathname(currentPathname);
-        setExplicitTitlePathname(null);
+        claimTitle(null);
         setWaveData((current) =>
           current?.id === currentWaveInUrl ? current : null
         );
@@ -204,7 +212,7 @@ export const TitleProvider: React.FC<{ children: React.ReactNode }> = ({
       if (
         localeChanged &&
         titlePathname === currentPathname &&
-        explicitTitlePathname !== currentPathname
+        claimedPathRef.current !== currentPathname
       ) {
         setTitle(getDefaultTitleForRoute(currentPathname, currentLocale));
       }
@@ -222,13 +230,13 @@ export const TitleProvider: React.FC<{ children: React.ReactNode }> = ({
       ) {
         setTitle(getDefaultTitleForRoute(currentPathname, currentLocale));
         setTitlePathname(currentPathname);
-        setExplicitTitlePathname(null);
+        claimTitle(null);
         setWaveData((current) =>
           current?.id === currentWaveInUrl ? current : null
         );
       }
     },
-    [explicitTitlePathname, titlePathname]
+    [claimTitle, titlePathname]
   );
 
   const updateTitle = useCallback(
@@ -236,10 +244,10 @@ export const TitleProvider: React.FC<{ children: React.ReactNode }> = ({
       if (isTitleUpdateCurrent(routeRef.current, titlePathname, pathname)) {
         setTitle(newTitle);
         setTitlePathname(pathname);
-        setExplicitTitlePathname(pathname);
+        claimTitle(pathname);
       }
     },
-    [pathname, titlePathname]
+    [claimTitle, pathname, titlePathname]
   );
 
   const actionsValue = useMemo<TitleActionsContextType>(
