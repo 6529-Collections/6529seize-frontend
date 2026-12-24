@@ -24871,7 +24871,7 @@
   "waves.streamControls.peer.timeline": "საჯარო შეტყობინებები",
   "waves.streamControls.peer.title": "თანატოლთა შორის ჩატი",
   "waves.streamControls.peer.uncertain": "მიწოდება დაუდასტურებელია. ხელახლა გაგზავნამდე შეამოწმეთ ჩატი.",
-  "waves.streamControls.peer.verificationStopped": "ამ ჩატზე წვდომის დადასტურება ვერ მოხერხდა. აირჩიეთ Check again. თუ შეუერთდით ამ მოწყობილობაზე გამოჩნდება, აირჩიეთ გასაგრძელებლად. თქვენმა საფულემ შეიძლება მოითხოვოს დამტკიცება.",
+  "waves.streamControls.peer.verificationStopped": "ამ ჩატზე წვდომის დადასტურება ვერ მოხერხდა. აირჩიეთ „Check again“. თუ გამოჩნდება „შეუერთდით ამ მოწყობილობაზე“, აირჩიეთ ის გასაგრძელებლად. თქვენმა საფულემ შეიძლება მოითხოვოს დამტკიცება.",
   "waves.streamControls.poll.stateLabel": "გამოკითხვის მდგომარეობა",
   "waves.streamControls.poll.voteFailed": "თქვენი გამოკითხვის ხმის გაგზავნა ვერ მოხერხდა.",
   "waves.streamControls.polls.loadError": "გამოკითხვების ჩატვირთვა ვერ მოხერხდა.",
