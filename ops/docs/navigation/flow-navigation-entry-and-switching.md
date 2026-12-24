@@ -14,8 +14,9 @@ context-aware `Back`).
    menu from the header first. The native app drawer does not have this control.
 2. Choose a language by its native name beside the flag or globe.
    `Automatic` comes first. The list sorts names alphabetically within
-   each writing system. Changing languages moves the checkmark and keeps
-   the list in the same order.
+   each writing system. A thin line marks the change from one writing system
+   to the next. Changing languages moves the checkmark and keeps the list in
+   the same order.
 
 With a keyboard, tab to `Language` and press Enter. Use the arrow keys to
 move through the list and Enter to select. Escape closes the list and
