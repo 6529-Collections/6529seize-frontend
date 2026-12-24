@@ -2902,11 +2902,12 @@ test.describe("Sidebar language preference", () => {
     await page.keyboard.press("Enter");
     await expect(automatic).toBeVisible();
     await expect(choices.getByRole("option")).toHaveCount(75);
-    for (const [name, locale] of [
-      ["العربية", "ar"],
-      ["עברית", "he-IL"],
-      ["اردو", "ur-PK"],
-    ] as const) {
+    const rtlLanguages = [
+      ["العربية", "ar", "اللغة العربية تجريبي", "عن 6529"],
+      ["עברית", "he-IL", "שפה עברית בטא", "אודות 6529"],
+      ["اردو", "ur-PK", "زبان اردو بیٹا", "6529 کے بارے میں"],
+    ] as const;
+    for (const [name, locale] of rtlLanguages) {
       const option = choices.getByRole("option", { name, exact: true });
       await expect(option).toHaveAttribute("lang", locale);
       await expect(option.locator("bdi")).toHaveAttribute("dir", "rtl");
@@ -3023,6 +3024,25 @@ test.describe("Sidebar language preference", () => {
     await expect(choices).toHaveAttribute("dir", "rtl");
     await expect(choices).toHaveAttribute("lang", "fa-IR");
     await expect(persian).toHaveAttribute("aria-selected", "true");
+
+    // A new dictionary must render even when the direction stays the same.
+    for (const [name, locale, label, title] of rtlLanguages) {
+      const option = choices.getByRole("option", { name, exact: true });
+      await option.click();
+      const trigger = page.getByRole("button", { name: label, exact: true });
+      await expect(trigger).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+      await expect(trigger).toHaveAttribute("dir", "rtl");
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+      await expect(
+        page.getByRole("heading", { level: 1, name: title, exact: true })
+      ).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+      await trigger.click();
+      await expect(choices).toHaveAttribute("dir", "rtl");
+      await expect(choices).toHaveAttribute("lang", locale);
+      await expect(option).toHaveAttribute("aria-selected", "true");
+    }
     await expect(
       choices
         .getByRole("option", { name: "Français", exact: true })
