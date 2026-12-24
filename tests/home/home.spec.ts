@@ -2976,6 +2976,24 @@ test.describe("Sidebar language preference", () => {
       exact: true,
     });
     await expect(sidebar).toBeInViewport();
+    const railToggle = sidebar.getByRole("button", {
+      name: "ناوبری اصلی",
+      exact: true,
+    });
+    await expect(railToggle).toBeInViewport();
+    await expect
+      .poll(() =>
+        railToggle.evaluate((button) => {
+          const rail = button.closest('[role="group"]');
+          if (!rail) return false;
+          const bounds = rail.getBoundingClientRect();
+          return (
+            button.getBoundingClientRect().right <=
+            bounds.left + bounds.width / 2
+          );
+        })
+      )
+      .toBe(true);
     await expect
       .poll(() =>
         sidebar.evaluate((node) => {
