@@ -19,7 +19,7 @@ const mint = "nextgen.mint accepts";
 const publish = "test registry: provenance.publish accepts";
 const send = () => screen.getByRole("button", { name: "Send" });
 const simulation = () =>
-  screen.findByRole("button", { name: "Continue without simulation" });
+  screen.findByRole("checkbox", { name: "Continue without simulation" });
 const price = () =>
   screen.findByRole("checkbox", { name: /current mint price/ });
 const publisher = () =>
@@ -72,6 +72,31 @@ describe("Browser wallet confirmations for unavailable checks", () => {
     expect(send()).toBeDisabled();
     await userEvent.click(await simulation());
     expect(send()).toBeEnabled();
+  });
+
+  it("keeps keyboard focus on the choice and returns to the checks on retry", async () => {
+    const user = userEvent.setup();
+    render(view(mint));
+    const choice = await simulation();
+    choice.focus();
+    await user.keyboard("[Space]");
+    expect(choice).toHaveFocus();
+    expect(choice).toBeChecked();
+    expect(send()).toBeDisabled();
+    await user.click(await price());
+    expect(send()).toBeEnabled();
+    choice.focus();
+    await user.keyboard("[Space]");
+    expect(choice).not.toBeChecked();
+    expect(send()).toBeDisabled();
+
+    const retry = screen.getByRole("button", { name: "Check again" });
+    const checks = retry.parentElement;
+    retry.focus();
+    await user.keyboard("[Enter]");
+    expect(checks).toHaveFocus();
+    expect(await price()).not.toBeChecked();
+    expect(await simulation()).not.toBeChecked();
   });
 
   it("keeps the publisher confirmation separate across clients and requests", async () => {

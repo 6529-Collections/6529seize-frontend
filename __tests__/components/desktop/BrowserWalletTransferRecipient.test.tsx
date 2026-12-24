@@ -30,7 +30,7 @@ const view = () => (
 );
 
 const unavailable =
-  "We couldn't check whether this address is a contract. You could lose your NFTs. Send only if you know this address can receive them.";
+  "We couldn’t check whether this address is a contract. You could lose your NFTs. Send only if you know this address can receive them.";
 
 describe("BrowserWalletTransferRecipient contract check", () => {
   beforeEach(() => {

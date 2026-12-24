@@ -508,7 +508,7 @@ function GrantKey({
   return (
     <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-2">
       <span className="tw-text-sm tw-text-amber-200">
-        {t(locale, "browserConnector.network.grantKey")}
+        {t(locale, "browserConnector.network.grantKeyApproveGuidance")}
       </span>
       <code className="tw-block tw-break-all tw-font-mono tw-text-sm tw-text-amber-50">
         {value}

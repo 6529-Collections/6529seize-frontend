@@ -220,7 +220,9 @@ describe("BrowserWalletRequestPanel: transactions", () => {
       await screen.findByText(/could not be checked right now/)
     ).toBeInTheDocument();
     expect(sendButton()).toBeDisabled();
-    await userEvent.click(screen.getByRole("button", { name: "Send anyway" }));
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "Continue without simulation" })
+    );
     expect(sendButton()).toBeEnabled();
     expect(sendButton()).toHaveAccessibleDescription(
       /could not be checked right now/

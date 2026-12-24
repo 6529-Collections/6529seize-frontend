@@ -434,11 +434,10 @@ test.describe("Desktop wallet request page", () => {
     );
     await expect(recipient).toBeVisible();
     await expect(recipient.getByText("Ab58", { exact: true })).toBeVisible();
-    const profile = main
-      .locator("p")
-      .filter({ hasText: /^6529 profile: transferTarget$/ });
-    await expect(profile).toBeVisible();
-    await expect(profile.locator("bdi")).toHaveAttribute("dir", "auto");
+    const profileName = main.getByText("transferTarget", { exact: true });
+    await expect(profileName).toBeVisible();
+    await expect(profileName).toHaveAttribute("dir", "auto");
+    await expect(main).toContainText("6529 profile: transferTarget");
     await expect(main.getByText(/not part of the transaction/)).toBeVisible();
     await expect(
       main.getByRole("checkbox", {

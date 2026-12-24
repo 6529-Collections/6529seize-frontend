@@ -4239,7 +4239,9 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.tx.transfer.codeChecking":
     "Checking whether this address is a contract. Send only if you know this address can receive these NFTs.",
   "browserConnector.tx.transfer.codeUnavailable":
-    "We couldn't check whether this address is a contract. You could lose your NFTs. Send only if you know this address can receive them.",
+    "It could not be checked whether this address is a contract.",
+  "browserConnector.tx.transfer.codeCheckFailed":
+    "We couldn’t check whether this address is a contract. You could lose your NFTs. Send only if you know this address can receive them.",
   "browserConnector.tx.transfer.confirm":
     "I checked that this is the right recipient. Transfers cannot be undone.",
   "browserConnector.tx.sender.checking":
@@ -4249,6 +4251,8 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.tx.sender.denied":
     "This wallet is neither a publisher nor the owner of this registry, so the transaction would fail. Start again from 6529 Desktop with an authorized wallet.",
   "browserConnector.tx.sender.unavailable":
+    "It could not be checked whether this wallet may publish. You can check again or send it anyway.",
+  "browserConnector.tx.sender.checkUnavailable":
     "We couldn’t check whether this wallet may publish. You can check again.",
   "browserConnector.tx.sender.confirmUnavailable":
     "I want to continue without checking this wallet’s permission to publish.",
@@ -4312,6 +4316,8 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.tx.check.details": "Details",
   "browserConnector.tx.check.again": "Check again",
   "browserConnector.tx.check.sendAnyway": "Send anyway",
+  "browserConnector.tx.check.cannotSimulate":
+    "This transaction could not be checked right now.",
   "browserConnector.tx.check.withoutSimulation": "Continue without simulation",
   "browserConnector.tx.price.checking": "Checking the current price…",
   "browserConnector.tx.price.ok": "The amount matches the current price.",

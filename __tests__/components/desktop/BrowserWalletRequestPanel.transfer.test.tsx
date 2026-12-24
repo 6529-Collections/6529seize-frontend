@@ -274,6 +274,9 @@ describe("BrowserWalletRequestPanel: provenance publishing", () => {
     expect(
       screen.queryByRole("button", { name: "Send anyway" })
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("checkbox", { name: "Continue without simulation" })
+    ).not.toBeInTheDocument();
   });
 
   it("accepts the registry owner as sender", async () => {

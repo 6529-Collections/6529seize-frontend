@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import {
   BaseError,
   ExecutionRevertedError,
@@ -216,7 +216,7 @@ function senderCheckMessage(locale: Locale, check: SenderCheck): string | null {
     case "denied":
       return t(locale, "browserConnector.tx.sender.denied");
     case "unavailable":
-      return t(locale, "browserConnector.tx.sender.unavailable");
+      return t(locale, "browserConnector.tx.sender.checkUnavailable");
     case "none":
       return null;
   }
@@ -281,7 +281,7 @@ function callCheckMessage(locale: Locale, check: CallCheck): string {
         reason: check.reason,
       });
     case "unavailable":
-      return t(locale, "browserConnector.tx.check.unavailable");
+      return t(locale, "browserConnector.tx.check.cannotSimulate");
   }
 }
 
@@ -395,6 +395,7 @@ export default function BrowserWalletTransactionView({
     useScopedFlag(checkKey);
   const understandId = useId();
   const checksId = useId();
+  const checksRef = useRef<HTMLDivElement>(null);
   const transfer = description.risk === "transfer";
   const largeMint =
     hasReadablePrice(description) && description.value > 10n ** 18n;
@@ -570,7 +571,12 @@ export default function BrowserWalletTransactionView({
           </div>
         </dl>
       </details>
-      <div id={checksId} className="tw-flex tw-flex-col tw-gap-2 tw-text-sm">
+      <div
+        id={checksId}
+        ref={checksRef}
+        tabIndex={-1}
+        className="tw-flex tw-flex-col tw-gap-2 tw-text-sm focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+      >
         <output
           aria-live="polite"
           className="tw-flex tw-flex-col tw-gap-2 tw-text-iron-200 empty:tw-hidden"
@@ -621,7 +627,10 @@ export default function BrowserWalletTransactionView({
           <button
             type="button"
             className={CHECK_BUTTON_CLASS}
-            onClick={() => setRound((value) => value + 1)}
+            onClick={() => {
+              checksRef.current?.focus();
+              setRound((value) => value + 1);
+            }}
           >
             {t(locale, "browserConnector.tx.check.again")}
           </button>
@@ -640,16 +649,12 @@ export default function BrowserWalletTransactionView({
             label={t(locale, "browserConnector.tx.sender.confirmUnavailable")}
           />
         )}
-        {canConfirm && call.kind === "unavailable" && !withoutSimulation && (
-          <button
-            type="button"
-            className={CHECK_BUTTON_CLASS}
-            onClick={() => setWithoutSimulation(true)}
-          >
-            {price.kind !== "none" || sender.kind !== "none"
-              ? t(locale, "browserConnector.tx.check.withoutSimulation")
-              : t(locale, "browserConnector.tx.check.sendAnyway")}
-          </button>
+        {canConfirm && call.kind === "unavailable" && (
+          <CheckConfirmation
+            checked={withoutSimulation}
+            onChange={setWithoutSimulation}
+            label={t(locale, "browserConnector.tx.check.withoutSimulation")}
+          />
         )}
       </div>
       <p className="tw-m-0 tw-text-sm tw-text-iron-300">

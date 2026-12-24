@@ -173,7 +173,7 @@ export default function BrowserWalletTransferRecipient({
             locale,
             code.kind === "contract"
               ? "browserConnector.tx.transfer.contract"
-              : "browserConnector.tx.transfer.codeUnavailable"
+              : "browserConnector.tx.transfer.codeCheckFailed"
           )}
         </p>
       )}
