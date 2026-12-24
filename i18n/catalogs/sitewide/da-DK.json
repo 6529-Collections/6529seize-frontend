@@ -5842,7 +5842,7 @@
   "delegation.consolidationBuilder.policy.unavailable": "Kunne ikke indlæse konsolideringsindstillinger. Underskrift, der kræver utilgængelige indstillinger, er sat på pause; prøv igen.",
   "delegation.consolidationBuilder.retry": "Prøv igen",
   "delegation.consolidationBuilder.safe.faqLink": "Brug af en SAFE",
-  "delegation.consolidationBuilder.safe.guidance": "Safes underskriver via en manager her. Udpeg en Delegation Manager for denne Safe i enhver samling, og forbind derefter manageren til at underskrive disse links.",
+  "delegation.consolidationBuilder.safe.guidance": "Safes underskriver via en manager her. Udpeg en Delegation Manager for denne Safe under Any Collection, og forbind derefter manageren til at underskrive disse links.",
   "delegation.consolidationBuilder.steps.allComplete": "Alle trin er bekræftet. Din konsolidering opdateres inden for få minutter, og TDH opdateres fuldt ved næste 00:00 UTC-snapshot.",
   "delegation.consolidationBuilder.steps.batchRegistrations": "{count} registreringer i én transaktion",
   "delegation.consolidationBuilder.steps.connect": "Forbind tegnebog",
