@@ -40,7 +40,7 @@ const scripts = languages.map((locale) => {
   const script = new Intl.Locale(locale).maximize().script;
   return script === "Hans" || script === "Hant" ? "Hani" : script;
 });
-const scriptStarts = new Set(
+const scriptStarts: ReadonlySet<string> = new Set(
   languages.filter(
     (_, index) => index > 0 && scripts[index] !== scripts[index - 1]
   )
@@ -139,12 +139,17 @@ export default function LanguageSelector({
               lang={choice === "auto" ? automaticLanguage : choice}
               className={clsx(
                 DROPDOWN_OPTION_SURFACE_CLASSES,
-                choice !== "auto" &&
-                  scriptStarts.has(choice) &&
-                  "tw-relative tw-mt-2 before:tw-pointer-events-none before:tw-absolute before:tw-inset-x-3 before:-tw-top-[5px] before:tw-h-px before:tw-bg-iron-600/50",
+                scriptStarts.has(choice) && "tw-relative tw-mt-2",
                 "tw-flex tw-min-h-11 tw-cursor-pointer tw-items-center tw-gap-3 tw-px-3 tw-py-2 data-[focus]:tw-outline data-[focus]:tw-outline-2 data-[focus]:-tw-outline-offset-2 data-[focus]:tw-outline-primary-300"
               )}
             >
+              {scriptStarts.has(choice) && (
+                <span
+                  aria-hidden="true"
+                  data-language-divider=""
+                  className="tw-pointer-events-none tw-absolute tw-inset-x-3 -tw-top-[5px] tw-h-px tw-bg-iron-600/50"
+                />
+              )}
               {choice === "auto" ? (
                 <GlobeAltIcon
                   aria-hidden="true"
