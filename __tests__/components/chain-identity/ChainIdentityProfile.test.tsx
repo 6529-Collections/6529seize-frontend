@@ -621,7 +621,11 @@ it.each([
   fireEvent.change(input, { target: { files: [new File([], "a.png")] } });
   fireEvent.click(await screen.findByRole("button", { name: upload }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Choose a PNG, JPEG, WebP or GIF"
+    "6529 could not verify the upload"
+  );
+  expect(input).toBeInvalid();
+  expect(input).toHaveAccessibleDescription(
+    /6529 could not verify the upload/
   );
   expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
   expect(prepareProfileReplace).not.toHaveBeenCalled();

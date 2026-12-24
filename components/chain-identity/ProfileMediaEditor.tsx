@@ -40,18 +40,23 @@ function BannerColor({
   field,
   value,
   saved,
+  errorId,
   locale,
   onChange,
 }: {
   readonly field: keyof typeof COLOR_KEYS;
   readonly value: string;
   readonly saved: string;
+  readonly errorId?: string;
   readonly locale: PublicationContext["locale"];
   readonly onChange: (value: string) => void;
 }) {
   const swatch = useRef<HTMLInputElement>(null);
   const hasColor = HEX_COLOR.test(value);
   const noneId = `chain-profile-${field}-none`;
+  const describedBy = [errorId, hasColor ? undefined : noneId]
+    .filter(Boolean)
+    .join(" ");
   return (
     <div className="tw-min-w-0 [overflow-wrap:anywhere]">
       <label htmlFor={`chain-profile-${field}`} className={LABEL}>
@@ -64,7 +69,8 @@ function BannerColor({
           type="color"
           className={COLOR_SWATCH_CLASS}
           value={hasColor ? value.toLowerCase() : "#000000"}
-          aria-describedby={hasColor ? undefined : noneId}
+          aria-invalid={errorId ? true : undefined}
+          aria-describedby={describedBy || undefined}
           onChange={(event) => {
             const picked = event.target.value;
             // The saved colour picked again is no change: it would cost
@@ -148,14 +154,19 @@ function BannerImageSlot({
   );
 }
 
+const AVATAR_ERROR_ID = "chain-profile-avatar-error";
+const BANNER_ERROR_ID = "chain-profile-banner-error";
+
 function ImageProblem({
+  id,
   locale,
 }: {
+  readonly id: string;
   readonly locale: PublicationContext["locale"];
 }) {
   return (
-    <p role="alert" className={`${HELP} tw-mt-3`}>
-      {t(locale, "chainIdentity.profile.imageError")}
+    <p id={id} role="alert" className={`${HELP} tw-mt-3`}>
+      {t(locale, "chainIdentity.profile.uploadError")}
     </p>
   );
 }
@@ -237,6 +248,13 @@ export default function ProfileMediaEditor({
         )}
       </Button>
     );
+    const errorId = isPicture
+      ? problems.has("avatar")
+        ? AVATAR_ERROR_ID
+        : undefined
+      : problems.has("banner1") || problems.has("banner2")
+        ? BANNER_ERROR_ID
+        : undefined;
     return canUpload ? (
       <ProfileImagePicker
         field={field}
@@ -245,6 +263,7 @@ export default function ProfileMediaEditor({
         onBusy={onBusy}
         onStored={updateImage}
         cooling={cooling}
+        errorId={errorId}
         removeButton={removeButton}
       />
     ) : (
@@ -286,7 +305,9 @@ export default function ProfileMediaEditor({
           />
           {imageField("avatar")}
         </div>
-        {problems.has("avatar") && <ImageProblem locale={locale} />}
+        {problems.has("avatar") && (
+          <ImageProblem id={AVATAR_ERROR_ID} locale={locale} />
+        )}
         <div className="tw-mt-7 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-pt-7">
           {active === "image" ? (
             <div
@@ -349,6 +370,7 @@ export default function ProfileMediaEditor({
                   field="banner1"
                   value={draft.banner1}
                   saved={saved.banner1}
+                  errorId={problems.has("banner1") ? BANNER_ERROR_ID : undefined}
                   locale={locale}
                   onChange={(value) => edit({ banner1: value })}
                 />
@@ -356,6 +378,7 @@ export default function ProfileMediaEditor({
                   field="banner2"
                   value={draft.banner2}
                   saved={saved.banner2}
+                  errorId={problems.has("banner2") ? BANNER_ERROR_ID : undefined}
                   locale={locale}
                   onChange={(value) =>
                     edit(
@@ -378,7 +401,7 @@ export default function ProfileMediaEditor({
             </div>
           </div>
           {(problems.has("banner1") || problems.has("banner2")) && (
-            <ImageProblem locale={locale} />
+            <ImageProblem id={BANNER_ERROR_ID} locale={locale} />
           )}
           {cooling && (
             <p role="status" className={`${HELP} tw-mt-3`}>
