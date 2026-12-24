@@ -1,16 +1,10 @@
-# Minting The Memes localization fallback debt
+# Minting guide language checks
 
-- Route/component: `/about/minting`; `AboutMinting` and
-  `AboutMintingReference`.
-- Untranslated surface: the complete page is message-backed under
-  `about.minting`, but only the `en-US` source copy is currently available.
-- Current fallback: the About route does not yet expose an active locale and
-  resolves the page with `DEFAULT_LOCALE` (`en-US`). Supported non-source
-  locales therefore receive the repository's normal English fallback.
-- User impact: users cannot select another locale for this route yet, but the
-  complete page remains functional and readable in English.
-- Owner/follow-up: frontend About-page localization follow-up.
-- Remediation path: thread the active locale through the About route, add
-  reviewed entries to each supported locale dictionary, verify wrapping and
-  accessible labels, then remove this debt record.
-- Last verified: 2026-08-18.
+The guide at `/about/minting` and its reference section follow the selected
+language. The guide uses the existing `about.minting` messages. British English
+shares the US wording where it has no override.
+
+Keep the original product names and verify that links and quick navigation
+remain readable at narrow widths with larger text. The guide uses the
+existing purchasing visibility rules. Changing languages must never reveal a
+purchase action that should be hidden.

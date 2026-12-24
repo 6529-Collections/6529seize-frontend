@@ -298,8 +298,65 @@ test.describe("About Pages @smoke @medium @large", () => {
     ).toHaveCount(0);
   });
 
+  test.describe("German browser language", () => {
+    test.use({ locale: "de-DE" });
+    test("keeps translated minting actions readable at 320 pixels", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 720 });
+      await page.goto("/about/minting", { waitUntil: "domcontentloaded" });
+      await waitForRouteReady(page);
+      await expect(page).toHaveTitle("Prägen | Über");
+      const article = page.getByRole("main").getByRole("article");
+      await expect(article).toHaveAttribute("lang", "de-DE");
+      const action = article.getByRole("link", {
+        name: "Die neueste Meme Card minten",
+        exact: true,
+      });
+      await expect(action).toBeVisible();
+      await expect(action).toHaveAttribute("href", "/the-memes/mint");
+      expect(
+        await action.evaluate(
+          (link) =>
+            link.scrollWidth <= link.clientWidth &&
+            link.scrollHeight <= link.clientHeight
+        )
+      ).toBe(true);
+      await expectNoHorizontalOverflow(page);
+    });
+  });
+
   test.describe("Japanese browser language", () => {
     test.use({ locale: "ja-JP" });
+    test("keeps Tech and the wallet guide in Japanese across navigation", async ({
+      page,
+    }) => {
+      await page.goto("/about/tech", { waitUntil: "domcontentloaded" });
+      await waitForRouteReady(page);
+      await expect(page).toHaveTitle("技術 | 概要");
+      const main = page.getByRole("main");
+      await expect(
+        main.getByRole("heading", { level: 1, name: "技術アップデート" })
+      ).toBeVisible();
+      const note = main.getByRole("link", {
+        name: "ウォレット認証のアップグレード",
+        exact: true,
+      });
+      await expect(note).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+      await note.click();
+      await expect(page).toHaveURL(/\/about\/tech\/wallet-authentication\/?$/);
+      await expect(
+        main.getByRole("heading", { level: 1, name: "ウォレット認証の更新" })
+      ).toBeVisible();
+      await expect(page).toHaveTitle("ウォレット認証の更新");
+      await expect(main.getByRole("article")).toHaveAttribute("lang", "ja-JP");
+      await expect(
+        main.getByRole("link", { name: "技術に戻る" })
+      ).toHaveAttribute("href", "/about/tech");
+      await expectNoHorizontalOverflow(page);
+    });
+
     test("keeps the English legal original available after switching with the keyboard", async ({
       page,
     }) => {
