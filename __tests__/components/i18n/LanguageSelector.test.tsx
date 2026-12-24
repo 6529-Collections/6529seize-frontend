@@ -65,7 +65,7 @@ it("offers automatic and every supported language with its own name and script",
   expect(
     options
       .filter((option) => option.classList.contains("before:tw-h-px"))
-      .map((option) => option.dataset.languageOption)
+      .map((option) => option.getAttribute("data-language-option"))
   ).toEqual([
     "el-GR",
     "bg-BG",
