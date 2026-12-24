@@ -89,7 +89,7 @@ it("formats at rest, edits plain digits and only shows Save for a changed number
   );
 });
 
-it.each(["۵۰", "٥٠", "৫০", "५०", "၅၀"])(
+it.each(["۵۰", "٥٠", "৫০", "५०", "၅၀", "５０"])(
   "accepts %s one digit at a time and preserves the sign and limit",
   (digits) => {
     const save = jest.fn();
@@ -156,6 +156,8 @@ it("trims around a pasted amount but validates separators inside it", () => {
 
 it("preserves pasted digits and rejects partial or ambiguous amounts", () => {
   expect(parseMyVotesDraft("fa-IR", "۱٬۲۳۴")).toBe("1234");
+  expect(parseMyVotesDraft("ja-JP", "－５０")).toBe("-50");
+  expect(parseMyVotesDraft("zh-Hans", "５０．５")).toBeNull();
   expect(parseMyVotesDraft("fa-IR", "−۰۰۵۰")).toBe("-0050");
   expect(parseMyVotesDraft("bn-BD", "১২,৩৪,৫৬৭")).toBe("1234567");
   expect(parseMyVotesDraft("en-US", "9007199254740993")).toBe(

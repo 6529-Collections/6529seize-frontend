@@ -8,6 +8,7 @@ const digitValues = new Map(
     "০১২৩৪৫৬৭৮৯",
     "०१२३४५६७८९",
     "၀၁၂၃၄၅၆၇၈၉",
+    "０１２３４５６７８９",
   ].flatMap((digits) =>
     Array.from(digits, (digit, index) => [digit, String(index)] as const)
   )
@@ -36,7 +37,7 @@ export function parseMyVotesDraft(
   const signed =
     prefix && input.startsWith(prefix)
       ? `-${input.slice(prefix.length)}`
-      : input.replace(/^−/u, "-");
+      : input.replace(/^[−－]/u, "-");
   if (/^-?\d*$/.test(signed)) return signed;
 
   const group = parts.find((part) => part.type === "group")?.value;
