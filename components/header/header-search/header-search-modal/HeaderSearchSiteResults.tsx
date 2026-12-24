@@ -479,8 +479,11 @@ export function HeaderSearchSiteResults({
           )}
           {renderListbox(
             previewGroups.map((group) => (
+              // Chromium exposes the results as links and drops their selected
+              // state when the fieldset only has its implicit group role.
               <fieldset
                 key={group.category}
+                role="group"
                 aria-labelledby={getGroupId(group)}
                 className="tw-mx-0 tw-mb-5 tw-mt-0 tw-min-w-0 tw-border-0 tw-p-0 last:tw-mb-0"
               >

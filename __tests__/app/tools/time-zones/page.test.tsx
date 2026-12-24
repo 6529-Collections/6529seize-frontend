@@ -2,12 +2,15 @@
  * @jest-environment jsdom
  */
 
+import { useSetTitle } from "@/contexts/TitleContext";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 
 import WorldTimeZonesPage, { metadata } from "@/app/tools/time-zones/page";
 import { publicEnv } from "@/config/env";
 import { setLanguagePreference } from "@/hooks/useLanguagePreference";
 import { loadLocaleMessages } from "@/i18n/messages";
+
+jest.mock("@/contexts/TitleContext", () => ({ useSetTitle: jest.fn() }));
 
 const domain = new URL(publicEnv.BASE_ENDPOINT).hostname;
 
@@ -213,6 +216,9 @@ describe("World Time Zones page", () => {
     const { map } = await renderLoadedPage();
     try {
       act(() => setLanguagePreference("es-ES"));
+      expect(useSetTitle).toHaveBeenLastCalledWith(
+        "Zonas horarias del mundo | Herramientas"
+      );
       expect(
         screen.getByRole("heading", {
           level: 1,
@@ -232,6 +238,7 @@ describe("World Time Zones page", () => {
     } finally {
       act(() => setLanguagePreference(null));
     }
+    expect(useSetTitle).toHaveBeenLastCalledWith("World Time Zones | Tools");
     expect(map).toHaveAccessibleName("Time zone map");
   });
 
