@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { WagmiContext } from "wagmi";
+import { startChainRatingProgress } from "@/components/chain-identity/chainRatingProgress";
 import { fetchChainRuleVersion } from "@/components/chain-identity/chainRuleVersion";
 import { useChainRatingWriter } from "@/components/chain-identity/useChainRatingWriter";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
@@ -9,6 +10,8 @@ import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { writeChainRating } from "@/lib/chain-identity/ratingWriter";
 
 const mockSetToast = jest.fn();
+const mockStage = jest.fn();
+const mockStop = jest.fn();
 const OWN_WALLET = "0x00000000000000000000000000000000000000aa";
 const OTHER_WALLET = "0x00000000000000000000000000000000000000bb";
 /** The signed-in identity: one wallet, OWN_WALLET. */
@@ -24,6 +27,9 @@ let mockWallet: string | undefined = OWN_WALLET;
 jest.mock("@/components/chain-identity/chainRuleVersion", () => ({
   ...jest.requireActual("@/components/chain-identity/chainRuleVersion"),
   fetchChainRuleVersion: jest.fn(async () => 7),
+}));
+jest.mock("@/components/chain-identity/chainRatingProgress", () => ({
+  startChainRatingProgress: jest.fn(),
 }));
 jest.mock("@/components/auth/Auth", () => ({
   useAuth: () => mockAuth,
@@ -53,6 +59,10 @@ const profile = { handle: "rated_one", wallets: [] } as unknown as ApiIdentity;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  (startChainRatingProgress as jest.Mock).mockReturnValue({
+    stage: mockStage,
+    stop: mockStop,
+  });
   mockWallet = OWN_WALLET;
   mockAuth = {
     setToast: mockSetToast,
@@ -106,6 +116,51 @@ it("says nothing extra when the key or the wallet signs as usual", async () => {
     })
   );
   expect(mockSetToast).not.toHaveBeenCalled();
+});
+
+describe("the progress toast", () => {
+  const rate = async () => {
+    const { result } = renderHook(() => useChainRatingWriter(), { wrapper });
+    await result.current?.({
+      matter: "REP",
+      profile,
+      category: "Art",
+      amount: 5,
+    });
+  };
+
+  it("follows the rating's steps and goes away once a block holds it", async () => {
+    (writeChainRating as jest.Mock).mockImplementation(
+      async (
+        _config: unknown,
+        _wallet: unknown,
+        input: { readonly onStage?: (stage: string) => void }
+      ) => {
+        input.onStage?.("waiting");
+        expect(mockStop).not.toHaveBeenCalled();
+      }
+    );
+    await rate();
+    expect(startChainRatingProgress).toHaveBeenCalledWith("en-US");
+    expect(mockStage.mock.calls).toEqual([["waiting"]]);
+    expect(mockStop).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes away when the rating fails, and the caller gets the reason", async () => {
+    const refusal = new Error("refused");
+    (writeChainRating as jest.Mock).mockRejectedValue(refusal);
+    await expect(rate()).rejects.toBe(refusal);
+    expect(mockStop).toHaveBeenCalledTimes(1);
+  });
+
+  it("never stops the rating when it can't start", async () => {
+    (startChainRatingProgress as jest.Mock).mockImplementation(() => {
+      throw new Error("no words");
+    });
+    (writeChainRating as jest.Mock).mockResolvedValue(undefined);
+    await rate();
+    expect(writeChainRating).toHaveBeenCalledTimes(1);
+  });
 });
 
 /** Rates once and gives the refusal, or null when the rating went ahead. */

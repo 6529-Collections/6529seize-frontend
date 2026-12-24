@@ -58,6 +58,13 @@ Mobile (`< lg`):
 8. On mobile, switch between `REP`, `NIC`, and `ID Statements` as
    needed.
 
+Once identities have moved to the 6529 Network, a message follows each REP or
+NIC rating while it saves: `Waiting for your wallet.` when your wallet must
+sign, `Sending to the 6529 Network.` once it is signed, then `Sent, not in a
+block yet`, which adds that a block usually takes under a minute. After you
+sign, don't sign again while it shows. When a block holds the rating, or it
+fails, a last message says so.
+
 ## Getting Started After Profile Setup
 
 After you choose and save your first profile username, your own Identity tab
