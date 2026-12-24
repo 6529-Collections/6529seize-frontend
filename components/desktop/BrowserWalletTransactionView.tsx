@@ -13,7 +13,7 @@ import { ALL_USE_CASES } from "@/components/delegation/delegation-constants";
 import { getAddressEtherscanLink } from "@/helpers/Helpers";
 import type { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDecimalString } from "@/i18n/format";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import type { WalletRequest } from "@/lib/desktop/wallet-forwarding";
 import type {
   TransactionDescription,
@@ -434,7 +434,13 @@ export default function BrowserWalletTransactionView({
         )}
       </p>
       <p className="tw-m-0 tw-break-all">
-        {t(locale, "browserConnector.tx.intro", { address: request.address })}
+        {tRich(locale, "browserConnector.tx.intro", {
+          address: (
+            <bdi key="address" dir="ltr">
+              {request.address}
+            </bdi>
+          ),
+        })}
       </p>
       <dl className="tw-m-0 tw-flex tw-flex-col tw-gap-2 tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-text-sm">
         <div>
@@ -444,6 +450,7 @@ export default function BrowserWalletTransactionView({
           <dd className="tw-m-0">
             {t(locale, `browserConnector.tx.contract.${description.contract}`)}
             <a
+              dir="ltr"
               href={getAddressEtherscanLink(
                 description.chainId,
                 contractAddress
@@ -566,7 +573,7 @@ export default function BrowserWalletTransactionView({
               {t(locale, "browserConnector.tx.data")}
             </dt>
             <dd className="tw-m-0 tw-break-all tw-font-mono tw-text-iron-100">
-              {request.transaction.data}
+              <bdi dir="ltr">{request.transaction.data}</bdi>
             </dd>
           </div>
         </dl>

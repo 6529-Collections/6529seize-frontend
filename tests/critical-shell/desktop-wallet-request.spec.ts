@@ -433,6 +433,7 @@ test.describe("Desktop wallet request page", () => {
       "0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B"
     );
     await expect(recipient).toBeVisible();
+    await expect(recipient).toHaveAttribute("dir", "ltr");
     await expect(recipient.getByText("Ab58", { exact: true })).toBeVisible();
     const profileName = main.getByText("transferTarget", { exact: true });
     await expect(profileName).toBeVisible();

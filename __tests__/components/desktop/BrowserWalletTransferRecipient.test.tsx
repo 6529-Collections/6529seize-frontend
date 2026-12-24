@@ -42,6 +42,19 @@ describe("BrowserWalletTransferRecipient contract check", () => {
     onConfirmedChange.mockClear();
   });
 
+  it("preserves the address order and isolates the profile name in a right-to-left page", async () => {
+    mockGetCode.mockResolvedValue(undefined);
+    mockFetchIdentity.mockResolvedValue({ handle: "آزمایش6529" });
+    render(<div dir="rtl">{view()}</div>);
+    expect(
+      screen.getByLabelText("0x1111111111111111111111111111111111111111")
+    ).toHaveAttribute("dir", "ltr");
+    expect(await screen.findByText("آزمایش6529")).toHaveAttribute(
+      "dir",
+      "auto"
+    );
+  });
+
   it("keeps confirmation explicit without a read client", async () => {
     mockClientUid = null;
     render(view());

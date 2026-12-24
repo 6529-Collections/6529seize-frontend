@@ -146,6 +146,7 @@ export default function BrowserWalletTransferRecipient({
       <p
         className="tw-m-0 tw-flex tw-flex-wrap tw-gap-x-2 tw-font-mono tw-text-lg tw-text-white"
         aria-label={getAddress(recipient)}
+        dir="ltr"
       >
         {groups.map((group, index) => (
           // Groups repeat ("0000"); their position identifies them.

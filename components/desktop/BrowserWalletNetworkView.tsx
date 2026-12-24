@@ -510,7 +510,10 @@ function GrantKey({
       <span className="tw-text-sm tw-text-amber-200">
         {t(locale, "browserConnector.network.grantKeyApproveGuidance")}
       </span>
-      <code className="tw-block tw-break-all tw-font-mono tw-text-sm tw-text-amber-50">
+      <code
+        dir="ltr"
+        className="tw-block tw-break-all tw-font-mono tw-text-sm tw-text-amber-50"
+      >
         {value}
       </code>
       <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
