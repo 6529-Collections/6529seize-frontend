@@ -64,7 +64,7 @@ it("offers automatic and every supported language with its own name and script",
   expect(options).toHaveLength(MESSAGE_LOCALES.length + 1);
   expect(
     options
-      .filter((option) => option.classList.contains("before:tw-h-px"))
+      .filter((option) => option.querySelector("[data-language-divider]"))
       .map((option) => option.getAttribute("data-language-option"))
   ).toEqual([
     "el-GR",

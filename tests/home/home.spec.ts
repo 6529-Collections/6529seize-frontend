@@ -2931,19 +2931,23 @@ test.describe("Sidebar language preference", () => {
       exact: true,
     });
     const divider = await greek.evaluate((row) => {
-      const rule = getComputedStyle(row, "::before");
+      const rule = row.querySelector("[data-language-divider]");
+      if (!rule) throw new Error("Expected a divider before Greek");
+      const bounds = rule.getBoundingClientRect();
       const previous = row.previousElementSibling;
       if (!previous) throw new Error("Expected a language before Greek");
       return {
-        height: rule.height,
-        width: Number.parseFloat(rule.width),
-        color: rule.backgroundColor,
+        height: bounds.height,
+        width: bounds.width,
+        color: getComputedStyle(rule).backgroundColor,
+        hidden: rule.getAttribute("aria-hidden"),
         gap:
           row.getBoundingClientRect().top -
           previous.getBoundingClientRect().bottom,
       };
     });
-    expect(divider.height).toBe("1px");
+    expect(divider.hidden).toBe("true");
+    expect(divider.height).toBe(1);
     expect(divider.width).toBeGreaterThan(0);
     expect(divider.color).not.toBe("rgba(0, 0, 0, 0)");
     expect(divider.gap).toBeGreaterThan(1);
