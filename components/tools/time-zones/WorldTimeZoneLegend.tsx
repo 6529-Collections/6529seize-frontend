@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/world-time-zones";
 
 import { formatNumber } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";

@@ -1,4 +1,5 @@
 "use client";
+import "@/i18n/namespaces/world-time-zones";
 
 import clsx from "clsx";
 import {
