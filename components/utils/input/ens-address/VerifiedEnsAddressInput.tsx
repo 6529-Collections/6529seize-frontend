@@ -44,12 +44,19 @@ export default function VerifiedEnsAddressInput(
   if (!isLoading && isAddress(address, { strict: false })) {
     const checksummed = getAddress(address);
     if (!recipientOnly) {
-      note = t(locale, "ensAddressInput.addressUsed", { address: checksummed });
+      note = tRich(locale, "ensAddressInput.addressUsed", {
+        address: (
+          <bdi key={checksummed} dir="ltr">
+            {checksummed}
+          </bdi>
+        ),
+      });
     } else if (inputValue.trim().toLowerCase() !== checksummed.toLowerCase()) {
       note = tRich(locale, "ensAddressInput.resolvesTo", {
         address: (
           <span
             key={checksummed}
+            dir="ltr"
             className="tw-block tw-font-mono tw-text-iron-200"
           >
             {checksummed}

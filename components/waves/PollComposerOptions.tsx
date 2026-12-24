@@ -168,7 +168,7 @@ export default function PollComposerOptions({
           <p
             id={validationErrorId}
             role="alert"
-            className="tw-mb-0 tw-min-w-0 tw-text-left tw-text-[11px] tw-font-medium tw-text-amber-200 sm:tw-text-right"
+            className="tw-mb-0 tw-min-w-0 tw-text-start tw-text-[11px] tw-font-medium tw-text-amber-200 sm:tw-text-end"
           >
             {validationError}
           </p>
