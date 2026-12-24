@@ -304,6 +304,45 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
     "PLAYWRIGHT_AUTH_SANDBOX",
     "Requires the local subscription sandbox."
   );
+  test("keeps the active Subscriptions tab in French after reloading", async ({
+    page,
+    context,
+  }, testInfo) => {
+    testInfo.skip(
+      !testInfo.project.name.startsWith("web-"),
+      "This checks the browser language preference on web profiles."
+    );
+    await hideNextDevOverlay(context);
+    await setSubscriptionViewer(page, true);
+    await installSubscriptionFixtures(page);
+    await page.goto("/playwright/subscriptions", {
+      waitUntil: "domcontentloaded",
+      timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+    });
+    await expect(
+      page
+        .getByRole("navigation", { name: "Identity sections" })
+        .getByRole("link", { name: "Subscriptions", exact: true })
+    ).toHaveAttribute("aria-current", "page", { timeout: RESPONSE_TIMEOUT_MS });
+    await page.evaluate(() => {
+      localStorage.setItem("6529-language-preference", "fr-FR");
+    });
+    await page.reload({
+      waitUntil: "domcontentloaded",
+      timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+    });
+    const tabs = page.getByRole("navigation", { name: "Sections d’identité" });
+    await expect(
+      tabs.getByRole("link", { name: "Abonnements", exact: true })
+    ).toHaveAttribute("aria-current", "page", { timeout: RESPONSE_TIMEOUT_MS });
+    for (const label of ["Identité", "Validateurs", "Historique"]) {
+      await expect(
+        tabs.getByRole("link", { name: label, exact: true })
+      ).toBeVisible();
+    }
+    await expectNoHorizontalOverflow(page);
+  });
+
   test("shows the rollover forecast and returns to a single eligibility badge at card 4", async ({
     page,
     context,

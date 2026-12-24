@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import IconButton from "@/components/utils/button/IconButton";
 
 import { useAuth } from "@/components/auth/Auth";
@@ -20,7 +21,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import UserPageTab from "./UserPageTab";
 import {
   DEFAULT_USER_PAGE_TAB,
-  USER_PAGE_TABS,
+  getUserPageTabs,
   USER_PAGE_TAB_IDS,
   type UserPageTabKey,
   type UserPageVisibilityContext,
@@ -50,6 +51,7 @@ export default function UserPageTabs({
 }: {
   readonly initialProfile: ApiIdentity;
 }) {
+  const locale = useBrowserLocale();
   const pathname = usePathname();
   const { isApp } = useDeviceInfo();
   const navigation = useUserPageNavigation();
@@ -138,7 +140,7 @@ export default function UserPageTabs({
 
   const visibleTabs = useMemo(
     () =>
-      USER_PAGE_TABS.filter((tab) => {
+      getUserPageTabs(locale).filter((tab) => {
         if (
           preserveOwnerTabWhileOwnershipLoads &&
           tab.id === resolvedTabFromPath
@@ -156,6 +158,7 @@ export default function UserPageTabs({
         return tab.isVisible ? tab.isVisible(visibilityContext) : true;
       }),
     [
+      locale,
       preserveBrainTabWhileAccessLoads,
       preserveOwnerTabWhileOwnershipLoads,
       resolvedTabFromPath,
@@ -310,7 +313,8 @@ export default function UserPageTabs({
   return (
     <nav
       aria-label={getUserProfileTabsMessage(
-        "user.profile.tabs.navigationLabel"
+        "user.profile.tabs.navigationLabel",
+        locale
       )}
       className={`tw-sticky tw-z-40 tw-mt-4 tw-overflow-hidden tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/10 tw-bg-black ${isApp ? "tw-top-[env(safe-area-inset-top,0px)]" : "tw-top-0 lg:tw-relative lg:tw-z-auto lg:tw-mb-10"}`}
     >
@@ -348,7 +352,8 @@ export default function UserPageTabs({
           <IconButton
             onClick={scrollLeft}
             aria-label={getUserProfileTabsMessage(
-              "user.profile.tabs.scrollLeft"
+              "user.profile.tabs.scrollLeft",
+              locale
             )}
             type="submit"
             layout="scroll-profile"
@@ -369,7 +374,8 @@ export default function UserPageTabs({
           <IconButton
             onClick={scrollRight}
             aria-label={getUserProfileTabsMessage(
-              "user.profile.tabs.scrollRight"
+              "user.profile.tabs.scrollRight",
+              locale
             )}
             type="submit"
             layout="scroll-profile"

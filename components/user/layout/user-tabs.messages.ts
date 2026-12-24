@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 
 type UserProfileTabsMessageKey = Extract<
@@ -6,11 +6,9 @@ type UserProfileTabsMessageKey = Extract<
   `user.profile.tabs.${string}`
 >;
 
-type MessageParams = Record<string, string | number>;
-
 export function getUserProfileTabsMessage(
   key: UserProfileTabsMessageKey,
-  params: MessageParams = {}
+  locale: MessageLocale = DEFAULT_LOCALE
 ): string {
-  return t(DEFAULT_LOCALE, key, params);
+  return t(locale, key);
 }

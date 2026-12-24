@@ -13,7 +13,7 @@ import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { useClickAway } from "react-use";
 import UserSettingsClassificationItem from "./UserSettingsClassificationItem";
 import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
-import { CLASSIFICATIONS } from "@/entities/IProfile";
+import { profileClassificationLabel } from "@/components/user/utils/profile/profileClassificationLabel";
 import clsx from "clsx";
 
 export default function UserSettingsClassification({
@@ -49,7 +49,7 @@ export default function UserSettingsClassification({
   };
 
   const classifications = Object.values(ApiProfileClassification);
-  const title = CLASSIFICATIONS[selected].title;
+  const title = profileClassificationLabel(locale, selected);
   const id = useId();
   const labelId = `${id}-label`;
   const valueId = `${id}-value`;

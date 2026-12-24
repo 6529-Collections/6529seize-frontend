@@ -4,7 +4,6 @@ import { selectCountKey } from "@/i18n/count-key";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { ProfileHeaderMetaItem } from "@/components/user/user-page-header/name/UserPageHeaderName";
 import { formatUserProfileHeaderValidatorSince } from "@/components/user/user-page-header/user-page-header.messages";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/identity-page";
 import { useHasHydrated } from "@/hooks/useHasHydrated";
@@ -66,6 +65,7 @@ export function useIdentityChainSummary(profile: ApiIdentity) {
 const DATE_WIDTH = "tw-w-[19em] tw-max-w-full";
 
 export function ChainSinceLine({ profile }: { readonly profile: ApiIdentity }) {
+  const locale = useBrowserLocale();
   const { ready, identity, chainIdentity } = useIdentityChainSummary(profile);
   const since = useChainSince(chainIdentity);
   if (typeof since.data === "number") {
@@ -74,8 +74,8 @@ export function ChainSinceLine({ profile }: { readonly profile: ApiIdentity }) {
       <div className="tw-contents" data-chain-since="">
         <ProfileHeaderMetaItem>
           <span className={`tw-inline-block ${DATE_WIDTH}`}>
-            {t(DEFAULT_LOCALE, "identityPage.header.onChainSince", {
-              date: formatUserProfileHeaderValidatorSince(since.data),
+            {t(locale, "identityPage.header.onChainSince", {
+              date: formatUserProfileHeaderValidatorSince(locale, since.data),
             })}
           </span>
         </ProfileHeaderMetaItem>

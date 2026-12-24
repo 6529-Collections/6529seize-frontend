@@ -6,7 +6,7 @@ import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import Button from "@/components/utils/button/Button";
-import { CLASSIFICATIONS } from "@/entities/IProfile";
+import { profileClassificationLabel } from "@/components/user/utils/profile/profileClassificationLabel";
 import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -327,7 +327,7 @@ function ProfileEditor({
                 },
                 ...Object.values(ApiProfileClassification).map((value) => ({
                   value,
-                  label: CLASSIFICATIONS[value].title,
+                  label: profileClassificationLabel(locale, value),
                 })),
               ]}
             />

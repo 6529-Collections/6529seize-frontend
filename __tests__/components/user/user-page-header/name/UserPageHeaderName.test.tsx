@@ -1,4 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { setLanguagePreference } from "@/hooks/useLanguagePreference";
+import { loadLocaleMessages } from "@/i18n/messages";
+import { act, render, screen } from "@testing-library/react";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 import { CLASSIFICATIONS } from "@/entities/IProfile";
@@ -87,6 +89,37 @@ function renderComponent(
 }
 
 describe("UserPageHeaderName", () => {
+  it("updates the classification and dates without changing the profile name", async () => {
+    await loadLocaleMessages("fr-FR");
+    renderComponent(
+      { handle: "Alice", validator_since: Date.UTC(2026, 10, 13) },
+      "0x123",
+      "2023-12-15T12:00:00.000Z"
+    );
+    expect(screen.getByText("Pseudonym")).toBeInTheDocument();
+    try {
+      act(() => setLanguagePreference("fr-FR"));
+      expect(screen.getByText("Pseudonyme")).toBeInTheDocument();
+      expect(
+        screen.getByText("A rejoint 6529.io en déc. 2023")
+      ).toBeInTheDocument();
+      expect(screen.getByText("Historique du réseau")).toBeInTheDocument();
+      expect(
+        screen.getByText("Validateur inscrit depuis le 13 nov. 2026")
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: "Alice" })
+      ).toBeInTheDocument();
+      act(() => setLanguagePreference("en-US"));
+      expect(screen.getByText("Network history")).toBeInTheDocument();
+      expect(
+        screen.getByText("Joined 6529.io in Dec 2023")
+      ).toBeInTheDocument();
+    } finally {
+      act(() => setLanguagePreference(null));
+    }
+  });
+
   it("shows handle and classification when handle exists", () => {
     renderComponent({
       handle: "Alice",

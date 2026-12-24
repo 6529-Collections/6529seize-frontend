@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { CicStatement } from "@/entities/IProfile";
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { getUserProfileHeaderMessage } from "../user-page-header.messages";
@@ -39,6 +40,7 @@ function UserPageHeaderAboutStatementContent({
 }: {
   readonly statementValue: string;
 }) {
+  const locale = useBrowserLocale();
   const [expanded, setExpanded] = useState(false);
   const [statementElement, setStatementElement] =
     useState<HTMLDivElement | null>(null);
@@ -68,6 +70,7 @@ function UserPageHeaderAboutStatementContent({
           className="tw-border-0 tw-bg-transparent tw-px-1 tw-py-1 tw-text-sm tw-font-semibold tw-text-iron-200 tw-transition tw-duration-200 tw-ease-out hover:tw-text-iron-50 md:tw-hidden"
         >
           {getUserProfileHeaderMessage(
+            locale,
             expanded
               ? "user.profileHeader.about.collapse"
               : "user.profileHeader.about.expand"

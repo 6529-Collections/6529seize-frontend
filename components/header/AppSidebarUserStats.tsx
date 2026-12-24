@@ -1,3 +1,4 @@
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useState } from "react";
 import UserStatsRow from "../user/utils/stats/UserStatsRow";
 import { useQuery } from "@tanstack/react-query";
@@ -21,6 +22,7 @@ export default function AppSidebarUserStats({
   readonly cic: number;
   readonly profileId: string | null | undefined;
 }) {
+  const locale = useBrowserLocale();
   const [isFollowersModalOpen, setIsFollowersModalOpen] = useState(false);
 
   const { data } = useQuery<ApiIncomingIdentitySubscriptionsPage>({
@@ -41,6 +43,7 @@ export default function AppSidebarUserStats({
   return (
     <>
       <UserStatsRow
+        locale={locale}
         handle={handle}
         tdh={tdh}
         tdh_rate={tdh_rate}
