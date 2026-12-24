@@ -2910,7 +2910,9 @@ test.describe("Sidebar language preference", () => {
     for (const [name, locale] of rtlLanguages) {
       const option = choices.getByRole("option", { name, exact: true });
       await expect(option).toHaveAttribute("lang", locale);
-      await expect(option.locator("bdi")).toHaveAttribute("dir", "rtl");
+      await expect(
+        choices.getByRole("option", { name, exact: true }).locator("bdi")
+      ).toHaveAttribute("dir", "rtl");
     }
     await expect(
       choices.getByRole("option", { name: "हिन्दी", exact: true })
