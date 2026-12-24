@@ -37,50 +37,47 @@ interface ResubmitDeleteConfirmationProps {
 const COPY: Record<
   ResubmitOriginalAction,
   {
-    readonly eyebrow: string;
-    readonly heading: string;
-    readonly description: string;
-    readonly confirm: string | null;
-    readonly keep: string;
+    readonly eyebrow: MessageKey;
+    readonly heading: MessageKey;
+    readonly description: MessageKey;
+    readonly confirm: MessageKey | null;
+    readonly keep: MessageKey;
   }
 > = {
   delete: {
-    eyebrow: "New version submitted",
-    heading: "Delete the original submission?",
-    description:
-      "Your edited submission is live. Delete the original to finish the resubmit flow, or keep both submissions for now.",
-    confirm: "Delete Original",
-    keep: "Keep Both for Now",
+    eyebrow: "waves.artSubmission.resubmission.submitted",
+    heading: "waves.artSubmission.resubmission.deleteHeading",
+    description: "waves.artSubmission.resubmission.deleteText",
+    confirm: "waves.artSubmission.resubmission.deleteOriginal",
+    keep: "waves.artSubmission.resubmission.keepBoth",
   },
   withdraw: {
-    eyebrow: "New version sent",
-    heading: "Withdraw the original submission?",
-    description:
-      "Your new version is on the 6529 Network and shows here once 6529.io lists it. Withdraw the original to finish, or keep both for now.",
-    confirm: "Withdraw Original",
-    keep: "Keep Both for Now",
+    eyebrow: "waves.artSubmission.resubmission.sent",
+    heading: "waves.artSubmission.resubmission.withdrawHeading",
+    description: "waves.artSubmission.resubmission.withdrawText",
+    confirm: "waves.artSubmission.resubmission.withdrawOriginal",
+    keep: "waves.artSubmission.resubmission.keepBoth",
   },
   in_block: {
-    eyebrow: "New version sent",
+    eyebrow: "waves.artSubmission.resubmission.sent",
     heading: "chainIdentity.waves.inBlock.resubmit.inBlockHeading",
     description: "chainIdentity.waves.inBlock.resubmit.inBlockText",
     confirm: null,
-    keep: "Close",
+    keep: "common.close",
   },
   failed: {
-    eyebrow: "New version sent",
+    eyebrow: "waves.artSubmission.resubmission.sent",
     heading: "chainIdentity.waves.inBlock.resubmit.failedHeading",
     description: "chainIdentity.waves.inBlock.resubmit.failedText",
     confirm: null,
-    keep: "Close",
+    keep: "common.close",
   },
   pending: {
-    eyebrow: "New version sent",
-    heading: "Your new version isn't final yet",
-    description:
-      "It was sent to the 6529 Network and may still land. Your original stays in the running. Check in a few minutes, and once the new version shows, withdraw the original from its menu.",
+    eyebrow: "waves.artSubmission.resubmission.sent",
+    heading: "waves.artSubmission.resubmission.pendingHeading",
+    description: "waves.artSubmission.resubmission.pendingText",
     confirm: null,
-    keep: "Close",
+    keep: "common.close",
   },
 };
 
@@ -104,24 +101,23 @@ export function ResubmitDeleteConfirmation({
   onDeleteOriginal,
   onKeepBoth,
 }: ResubmitDeleteConfirmationProps) {
-  const originalTitle = getDropTitle(originalDrop, "Original submission");
-  const replacementTitle = getDropTitle(replacementDrop, "New submission");
   const locale = useBrowserLocale();
+  const originalTitle = getDropTitle(
+    originalDrop,
+    t(locale, "waves.artSubmission.resubmission.originalFallback")
+  );
+  const replacementTitle = getDropTitle(
+    replacementDrop,
+    t(locale, "waves.artSubmission.resubmission.newFallback")
+  );
   const copy = COPY[action];
-  // The 6529 Network's held and refused versions say it in the agreed,
-  // translatable words.
-  const keyed = action === "in_block" || action === "failed";
-  const heading = keyed ? t(locale, copy.heading as MessageKey) : copy.heading;
-  const description = keyed
-    ? t(locale, copy.description as MessageKey)
-    : copy.description;
 
   return (
     <div className="tw-flex tw-h-full tw-items-center tw-justify-center tw-px-4 tw-py-8 md:tw-px-8">
       <div className="tw-w-full tw-max-w-xl">
         <div className="tw-mb-6 tw-flex tw-flex-col tw-gap-y-2">
           <span className="tw-text-xs tw-font-semibold tw-uppercase tw-leading-4 tw-tracking-wide tw-text-primary-300">
-            {copy.eyebrow}
+            {t(locale, copy.eyebrow)}
           </span>
           <h4 className="tw-mb-0 tw-mt-0 tw-text-pretty tw-text-2xl tw-font-semibold tw-leading-8 tw-text-iron-100">
             <ChainStageDetail
@@ -131,11 +127,11 @@ export function ResubmitDeleteConfirmation({
                   : null
               }
             >
-              {heading}
+              {t(locale, copy.heading)}
             </ChainStageDetail>
           </h4>
           <p className="tw-mb-0 tw-mt-0 tw-text-pretty tw-text-sm tw-leading-6 tw-text-iron-400">
-            {description}
+            {t(locale, copy.description)}
           </p>
         </div>
 
@@ -145,7 +141,10 @@ export function ResubmitDeleteConfirmation({
               <span className="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-500">
                 {t(locale, "waves.artSubmission.resubmission.original")}
               </span>
-              <p className="tw-mb-0 tw-mt-1 tw-text-sm tw-font-medium tw-text-iron-200">
+              <p
+                dir="auto"
+                className="tw-[overflow-wrap:anywhere] tw-mb-0 tw-mt-1 tw-text-sm tw-font-medium tw-text-iron-200"
+              >
                 {originalTitle}
               </p>
             </div>
@@ -153,7 +152,10 @@ export function ResubmitDeleteConfirmation({
               <span className="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-500">
                 {t(locale, "waves.artSubmission.resubmission.new")}
               </span>
-              <p className="tw-mb-0 tw-mt-1 tw-text-sm tw-font-medium tw-text-iron-200">
+              <p
+                dir="auto"
+                className="tw-[overflow-wrap:anywhere] tw-mb-0 tw-mt-1 tw-text-sm tw-font-medium tw-text-iron-200"
+              >
                 {replacementTitle}
               </p>
             </div>
@@ -161,22 +163,30 @@ export function ResubmitDeleteConfirmation({
         </div>
 
         {error && (
-          <p className="tw-mb-6 tw-rounded-lg tw-bg-red/10 tw-p-3 tw-text-sm tw-font-medium tw-text-red">
+          <p
+            role="alert"
+            className="tw-[overflow-wrap:anywhere] tw-mb-6 tw-rounded-lg tw-bg-red/10 tw-p-3 tw-text-sm tw-font-medium tw-text-error"
+          >
             {error}
           </p>
         )}
 
-        <div className="tw-flex tw-flex-col-reverse tw-gap-3 sm:tw-flex-row sm:tw-justify-end">
-          <SecondaryButton onClicked={onKeepBoth} disabled={isDeleting}>
-            {copy.keep}
+        <div className="tw-flex tw-flex-col-reverse tw-gap-3 sm:tw-flex-row sm:tw-flex-wrap sm:tw-justify-end">
+          <SecondaryButton
+            className="tw-[overflow-wrap:anywhere] !tw-h-auto tw-min-h-10 tw-max-w-full !tw-whitespace-normal tw-py-2"
+            onClicked={onKeepBoth}
+            disabled={isDeleting}
+          >
+            {t(locale, copy.keep)}
           </SecondaryButton>
           {copy.confirm !== null && (
             <PrimaryButton
+              className="tw-[overflow-wrap:anywhere] !tw-h-auto tw-min-h-10 tw-max-w-full !tw-whitespace-normal tw-py-2"
               onClicked={onDeleteOriginal}
               disabled={false}
               loading={isDeleting}
             >
-              {copy.confirm}
+              {t(locale, copy.confirm)}
             </PrimaryButton>
           )}
         </div>

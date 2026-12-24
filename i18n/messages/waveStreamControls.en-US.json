@@ -229,5 +229,9 @@
   "waveStreamControls.closingHoursMinutes": "Closing in {hours}h {minutes}m",
   "waveStreamControls.nomineeRep": "MemesNominee REP",
   "waveStreamControls.profileFallback": "Wave {id}",
-  "waveStreamControls.profileLastDrop": "Last drop {time}"
+  "waveStreamControls.profileLastDrop": "Last drop {time}",
+  "waves.streamControls.profileWave.set": "Set as profile wave",
+  "waves.streamControls.profileWave.clear": "Clear profile wave",
+  "waves.streamControls.profileWave.saving": "Saving wave",
+  "waves.streamControls.profileWave.clearing": "Clearing wave"
 }
