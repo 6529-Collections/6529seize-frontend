@@ -1,4 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
+import { getTimeAgo, getTimeAgoShort } from "@/helpers/timeDisplayHelpers";
 import CommonTimeAgo from "@/components/utils/CommonTimeAgo";
 import {
   resetDisplayTimeZoneSnapshotForTests,
@@ -109,6 +110,30 @@ describe("CommonTimeAgo", () => {
     );
     expect(screen.getByText("updated")).toBeInTheDocument();
   });
+
+  it.each([false, true])(
+    "uses a fresh clock when the timestamp changes with short=%s",
+    (short) => {
+      const { rerender } = render(
+        <CommonTimeAgo timestamp={Date.now()} short={short} />
+      );
+      act(() => {
+        jest.advanceTimersByTime(10_000);
+      });
+
+      const replacement = Date.now() - 5 * 60_000;
+      if (short) {
+        helpers.getTimeAgoShort.mockImplementationOnce(getTimeAgoShort);
+      } else {
+        helpers.getTimeAgo.mockImplementationOnce(getTimeAgo);
+      }
+      rerender(<CommonTimeAgo timestamp={replacement} short={short} />);
+      expect(screen.getByText(short ? "5m" : "5 minutes ago")).toHaveAttribute(
+        "dateTime",
+        new Date(replacement).toISOString()
+      );
+    }
+  );
 
   it("refreshes the short reference time even if the timestamp is unchanged", () => {
     const timestamp = Date.now();

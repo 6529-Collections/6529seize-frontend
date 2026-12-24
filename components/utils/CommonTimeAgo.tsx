@@ -3,23 +3,22 @@ import {
   useTimeAgoShort,
 } from "@/hooks/useDisplayTimeZone";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
 import { withDisplayTimeZone } from "@/lib/display-time-zone/displayTimeZone";
 import { useEffect, useState } from "react";
 
 import { getTimeAgo } from "@/helpers/Helpers";
 
-export default function CommonTimeAgo({
+function RelativeTime({
   timestamp,
-  short = false,
-  className = "tw-text-sm sm:tw-text-base",
+  short,
+  locale,
 }: {
   readonly timestamp: number;
-  readonly short?: boolean | undefined;
-  readonly className?: string | undefined;
+  readonly short: boolean;
+  readonly locale: SupportedLocale;
 }) {
-  const locale = useBrowserLocale();
   const timeAgoShort = useTimeAgoShort();
-  const zone = useDisplayTimeZone();
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -32,9 +31,22 @@ export default function CommonTimeAgo({
     };
   }, []);
 
-  const text = short
+  return short
     ? timeAgoShort(timestamp, now, false, { locale })
     : getTimeAgo(timestamp, locale, now);
+}
+
+export default function CommonTimeAgo({
+  timestamp,
+  short = false,
+  className = "tw-text-sm sm:tw-text-base",
+}: {
+  readonly timestamp: number;
+  readonly short?: boolean | undefined;
+  readonly className?: string | undefined;
+}) {
+  const locale = useBrowserLocale();
+  const zone = useDisplayTimeZone();
   const date = new Date(timestamp);
   const isoTimestamp = date.toISOString();
   // The hover title follows the display zone too, so a screenshot of it
@@ -50,7 +62,12 @@ export default function CommonTimeAgo({
       dateTime={isoTimestamp}
       title={readableTimestamp}
     >
-      {text}
+      <RelativeTime
+        key={`${timestamp}-${short}`}
+        timestamp={timestamp}
+        short={short}
+        locale={locale}
+      />
     </time>
   );
 }

@@ -29,6 +29,8 @@ export interface MinimalWaveNewDropsCount {
   readonly firstUnreadSerialNo: number | null;
 }
 
+type FrameMetadata = Parameters<FrameMetadataCallback>[1];
+
 interface UseNewDropCounterOptions {
   readonly enabled?: boolean | undefined;
   readonly otherListWaveIds?: ReadonlySet<string> | undefined;
@@ -389,7 +391,7 @@ function useNewDropCounter(
 
   useWebSocketMessage<WsDropUpdateMessage["data"]>(
     WsMessageType.DROP_UPDATE,
-    (message, metadata) => {
+    (message, metadata?: FrameMetadata) => {
       // Boosts and edits can replay a drop that predates this request.
       const serverReceivedAt = metadata?.serverReceivedAt;
       if (
@@ -406,7 +408,7 @@ function useNewDropCounter(
   useWebSocketMessage<unknown>(
     WsMessageType.DROP_UPDATE_REF,
     useCallback<FrameMetadataCallback<unknown>>(
-      (message, metadata) => {
+      (message, metadata?: FrameMetadata) => {
         if (
           !enabled ||
           !isWsDropUpdateRefData(message) ||

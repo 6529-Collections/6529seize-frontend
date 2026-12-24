@@ -105,10 +105,12 @@ const emitDropUpdateRef = (
   }
 
   act(() => {
-    compactCallback(
-      { author_id: "other-id", ...message },
-      { receivedAt: Date.now(), serverReceivedAt }
-    );
+    const data = { author_id: "other-id", ...message };
+    if (serverReceivedAt === undefined) {
+      compactCallback(data);
+    } else {
+      compactCallback(data, { receivedAt: Date.now(), serverReceivedAt });
+    }
   });
 };
 

@@ -235,12 +235,8 @@ const getUpdatedMentions = (
   return [...existingMentions, ...notAddedMentions];
 };
 
-const getPartNfts = (
-  markdown: string | null,
-  referencedNfts: ReferencedNft[]
-) => {
-  return referencedNfts.filter((nft) => markdown?.includes(`$[${nft.name}]`));
-};
+const referencesNft = (markdown: string | null, nft: ReferencedNft) =>
+  markdown?.includes(`$[${nft.name}]`);
 
 const getUpdatedNfts = (
   partNfts: ReferencedNft[],
@@ -302,7 +298,7 @@ export const handleDropPart = ({
   const partMentions = getPartMentions(markdown, mentionedUsers);
   const updatedMentions = getUpdatedMentions(partMentions, existingMentions);
 
-  const partNfts = getPartNfts(markdown, referencedNfts);
+  const partNfts = referencedNfts.filter((nft) => referencesNft(markdown, nft));
   const updatedNfts = getUpdatedNfts(partNfts, existingNfts);
 
   const partWaves = getPartWaves(markdown, mentionedWaves);
@@ -421,8 +417,9 @@ export const buildGifDrop = ({
   readonly address: string | null | undefined;
 }): CreateDropConfig => {
   const pollObj = pollRequest ? { poll: pollRequest } : {};
+  const savedParts = drop?.parts ?? [];
   const parts: CreateDropPart[] = [
-    ...(drop?.parts ?? []),
+    ...savedParts,
     {
       clientId: createDropPartClientId(),
       content: gif,
@@ -447,7 +444,9 @@ export const buildGifDrop = ({
     mentioned_users: drop?.mentioned_users ?? [],
     mentioned_groups: getMentionedGroupsFromParts(parts, canMentionAll),
     mentioned_waves: drop?.mentioned_waves ?? [],
-    referenced_nfts: drop?.referenced_nfts ?? [],
+    referenced_nfts: (drop?.referenced_nfts ?? []).filter((nft) =>
+      savedParts.some((part) => referencesNft(part.content, nft))
+    ),
     metadata,
     signature: null,
     is_safe_signature: isSafeWallet,

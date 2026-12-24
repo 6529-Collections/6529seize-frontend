@@ -594,7 +594,7 @@ describe("CreateDropContent identity picker flow", () => {
     };
   };
 
-  it("posts saved storm references with the GIF and filters removed mentions", async () => {
+  it("posts only saved storm references with the GIF and keeps unsaved text", async () => {
     const user = {
       mentioned_profile_id: "profile-1",
       handle_in_content: "alice",
@@ -615,13 +615,20 @@ describe("CreateDropContent identity picker flow", () => {
           wave,
           { wave_id: "wave-3", wave_name_in_content: "Other" },
         ],
-        referenced_nfts: [nft],
+        referenced_nfts: [
+          nft,
+          { contract: "0x123", token: "43", name: "Removed" },
+        ],
       },
     });
 
+    const input = screen.getByTestId("input");
+    await userEvent.click(screen.getByText("type content"));
     await userEvent.click(screen.getByText("select gif"));
 
     await waitFor(() => expect(submitDrop).toHaveBeenCalledTimes(1));
+    expect(mockClearEditorState).not.toHaveBeenCalled();
+    expect(screen.getByTestId("input")).toBe(input);
     expect(submitDrop.mock.calls[0]?.[0].drop).toMatchObject({
       parts: [{ content }, { content: "https://example.com/test.gif" }],
       mentioned_users: [user],
