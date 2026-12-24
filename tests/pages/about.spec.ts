@@ -298,6 +298,64 @@ test.describe("About Pages @smoke @medium @large", () => {
     ).toHaveCount(0);
   });
 
+  test.describe("Danish browser language", () => {
+    test.use({ locale: "da-DK" });
+    test("keeps delegation text inside the disclosure at 320px with 200% text", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 720 });
+      await page.goto("/about/subscriptions", {
+        waitUntil: "domcontentloaded",
+      });
+      await waitForRouteReady(page);
+      await page.evaluate(() => {
+        document.documentElement.style.setProperty(
+          "font-size",
+          "200%",
+          "important"
+        );
+      });
+      await expect(
+        page.getByRole("heading", { name: "Abonnementsminting", level: 1 })
+      ).toBeVisible();
+      const title = page.getByText("Delegation", { exact: true });
+      const panel = page
+        .getByRole("main")
+        .getByRole("group")
+        .filter({ has: title });
+      await panel.getByText("Delegation", { exact: true }).click();
+      await expect(
+        panel.getByText(/^Den delegerede adresse .*anvendelsestilfældet/u)
+      ).toHaveCount(4);
+      const overflow = await panel.evaluate(async (disclosure) => {
+        await document.fonts.ready;
+        const bounds = disclosure.getBoundingClientRect();
+        const range = document.createRange();
+        const items = Array.from(disclosure.querySelectorAll("h3, ol li"));
+        const textOverflow = items.map((item) => {
+          range.selectNodeContents(item);
+          const text = range.getBoundingClientRect();
+          if (!text.width || !text.height)
+            throw new Error("Missing delegation text");
+          return Math.max(
+            bounds.left - text.left,
+            text.right - bounds.right,
+            item.scrollWidth - item.clientWidth
+          );
+        });
+        return {
+          textOverflow,
+          panelOverflow: disclosure.scrollWidth - disclosure.clientWidth,
+        };
+      });
+      expect(overflow.textOverflow).toHaveLength(5);
+      expect(
+        Math.max(overflow.panelOverflow, ...overflow.textOverflow)
+      ).toBeLessThanOrEqual(2);
+      await expectNoHorizontalOverflow(page);
+    });
+  });
+
   test.describe("German browser language", () => {
     test.use({ locale: "de-DE" });
     test("keeps translated minting actions readable at 320 pixels", async ({
