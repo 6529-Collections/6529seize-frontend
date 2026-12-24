@@ -22,6 +22,7 @@ const liabilityAmounts: Partial<Record<MessageLocale, RegExp>> = {
   "ca-ES": dollarSuffix,
   "cs-CZ": dollarSuffix,
   "et-EE": /\b100 USA dollari\b/,
+  "fa-IR": /\b100 دلار\s/,
   "fi-FI": dollarSuffix,
   "fr-FR": dollarSuffix,
   "hr-HR": usdSuffix,
@@ -43,6 +44,7 @@ const liabilityAmounts: Partial<Record<MessageLocale, RegExp>> = {
 
 const releaseCitations: Partial<Record<MessageLocale, string>> = {
   "ca-ES": "secció 1542",
+  "fa-IR": "ماده 1542",
   "fr-FR": "article 1542",
   "hu-HU": "1542. szakasza",
   "ja-JP": "第1542条",

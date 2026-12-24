@@ -1,6 +1,7 @@
 "use client";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { textDirection } from "@/i18n/direction";
 import { DEFAULT_LOCALE, type MessageLocale } from "@/i18n/locales";
 import { getMessageLocale, t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/legal-reader";
@@ -37,7 +38,15 @@ export function useLegalView(keys: readonly MessageKey[]) {
   const translated = available && chosen === browser;
   const locale = translated ? browser : DEFAULT_LOCALE;
   const toggle = () => setChosen(translated ? DEFAULT_LOCALE : browser);
-  return { browser, available, locale, translated, toggle };
+  return {
+    browser,
+    available,
+    locale,
+    translated,
+    toggle,
+    documentDirection: textDirection(locale),
+    controlDirection: textDirection(browser),
+  };
 }
 
 export function LegalReader({
@@ -50,6 +59,7 @@ export function LegalReader({
     <div
       data-testid="legal-reader"
       lang={view.browser}
+      dir={view.controlDirection}
       className="tw-my-3 tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-2"
     >
       <button

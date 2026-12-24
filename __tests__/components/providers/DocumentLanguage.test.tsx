@@ -115,6 +115,24 @@ describe("DocumentLanguage", () => {
     });
   });
 
+  it("switches direction with the rendered Persian and English copy", async () => {
+    setBrowserLanguages(["fa"]);
+    render(<DocumentLanguage />);
+    await waitFor(() => {
+      expect(document.documentElement).toHaveAttribute("lang", "fa-IR");
+      expect(document.documentElement).toHaveAttribute("dir", "rtl");
+    });
+
+    setBrowserLanguages(["en-US"]);
+    act(() => {
+      globalThis.dispatchEvent(new Event("languagechange"));
+    });
+    await waitFor(() => {
+      expect(document.documentElement).toHaveAttribute("lang", "en-US");
+      expect(document.documentElement).toHaveAttribute("dir", "ltr");
+    });
+  });
+
   it("follows the browser language when it changes after mount", async () => {
     setBrowserLanguages(["de-DE"]);
     render(<DocumentLanguage />);

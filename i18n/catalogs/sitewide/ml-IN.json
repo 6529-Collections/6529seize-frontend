@@ -18783,7 +18783,7 @@
   "tools.timeZones.map.unknownZoneLabel": "{zone}, ഈ ബ്രൗസറിൽ ലഭ്യമല്ല",
   "tools.timeZones.map.zoneLabel": "{city}, {name}, {offset}",
   "tools.timeZones.metadata.description": "എല്ലാ IANA ടൈം സോണുകളിലെയും നിലവിലെ പ്രാദേശിക സമയവും UTC ഓഫ്സെറ്റും കാണിക്കുന്ന തത്സമയ ലോക ടൈം സോൺ ഭൂപടം.",
-  "tools.timeZones.metadata.title": "ലോക ടൈം സോണുകൾ | ഉപകരണങ്ങൾ",
+  "tools.timeZones.metadata.title": "ലോക സമയ മേഖലകൾ | ഉപകരണങ്ങൾ",
   "tools.timeZones.offset.value": "UTC{offset}",
   "tools.timeZones.regions.africa": "ആഫ്രിക്ക",
   "tools.timeZones.regions.america": "അമേരിക്കകൾ",

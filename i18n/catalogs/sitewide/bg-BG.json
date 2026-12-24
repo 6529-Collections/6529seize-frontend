@@ -18783,7 +18783,7 @@
   "tools.timeZones.map.unknownZoneLabel": "{zone}, недостъпна в този браузър",
   "tools.timeZones.map.zoneLabel": "{city}, {name}, {offset}",
   "tools.timeZones.metadata.description": "Актуална световна карта на часовите зони с текущото местно време и отместването спрямо UTC във всяка часова зона от IANA.",
-  "tools.timeZones.metadata.title": "Часови зони по света | Инструменти",
+  "tools.timeZones.metadata.title": "Световни часови зони | Инструменти",
   "tools.timeZones.offset.value": "UTC{offset}",
   "tools.timeZones.regions.africa": "Африка",
   "tools.timeZones.regions.america": "Америка",

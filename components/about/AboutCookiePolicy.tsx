@@ -153,7 +153,12 @@ export default function AboutCookiePolicy() {
   };
 
   return (
-    <Container lang={locale} fluid horizontalPadding={false}>
+    <Container
+      lang={locale}
+      dir={view.documentDirection}
+      fluid
+      horizontalPadding={false}
+    >
       <Row>
         <Col>
           <h1>{t(locale, "about.contents.pages.cookiePolicy")}</h1>
@@ -163,6 +168,7 @@ export default function AboutCookiePolicy() {
       <Row>
         <Col
           lang={view.browser}
+          dir={view.controlDirection}
           className="tw-pb-3 tw-pt-2 tw-text-left tw-text-sm tw-leading-6 tw-text-iron-500"
         >
           {t(view.browser, "about.cookiePolicy.lastUpdated", {
@@ -199,6 +205,7 @@ export default function AboutCookiePolicy() {
               <Col>
                 <h3
                   lang={view.browser}
+                  dir={view.controlDirection}
                   id="strictly-necessary-cookies-heading"
                   className="tw-mb-0"
                 >
@@ -284,6 +291,7 @@ export default function AboutCookiePolicy() {
             <Row className="tw-pb-3">
               <Col
                 lang={view.browser}
+                dir={view.controlDirection}
                 className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2"
               >
                 <h3 id="performance-cookies-heading" className="tw-mb-0">

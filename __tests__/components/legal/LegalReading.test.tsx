@@ -3,7 +3,12 @@ import { createHash } from "node:crypto";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MESSAGE_LOCALES } from "@/i18n/locales";
-import { getMessageLocale, t, type MessageKey } from "@/i18n/messages";
+import {
+  loadLocaleMessages,
+  getMessageLocale,
+  t,
+  type MessageKey,
+} from "@/i18n/messages";
 import { renderServerThenHydrate } from "../../utils/timeZoneHydration";
 import { LEGAL_TERMS_MESSAGES } from "@/i18n/namespaces/legal-terms";
 import { LEGAL_PRIVACY_MESSAGES } from "@/i18n/namespaces/legal-privacy";
@@ -218,6 +223,39 @@ it.each(documents)(
     expect(documentRoot).toHaveAttribute("lang", "en-US");
     expect(container.textContent).toBe(original);
     expect(destinations()).toEqual(anchors);
+  }
+);
+
+it.each(documents)(
+  "keeps $heading left-to-right until the Persian reading aid opens",
+  async ({ Page, heading, sample }) => {
+    await loadLocaleMessages("fa-IR");
+    jest.spyOn(navigator, "languages", "get").mockReturnValue(["fa-IR"]);
+    const user = userEvent.setup();
+    const { container } = render(<Page />);
+    const documentRoot = screen
+      .getByRole("heading", { name: heading, level: 1 })
+      .closest("[lang]");
+    const reader = screen.getByTestId("legal-reader");
+    const toggle = within(reader).getByRole("button");
+    expect(documentRoot).toHaveAttribute("dir", "ltr");
+    expect(reader).toHaveAttribute("dir", "rtl");
+    toggle.focus();
+    await user.keyboard("{Enter}");
+    expect(toggle).toHaveFocus();
+    expect(documentRoot).toHaveAttribute("lang", "fa-IR");
+    expect(documentRoot).toHaveAttribute("dir", "rtl");
+    expect(container.textContent).toContain(t("fa-IR", sample));
+    if (Page === AboutPrivacyPolicy) {
+      const originals = container.querySelectorAll('span[lang="en-US"]');
+      expect(originals).toHaveLength(2);
+      for (const text of originals) expect(text).toHaveAttribute("dir", "ltr");
+    }
+    await user.keyboard(" ");
+    expect(toggle).toHaveFocus();
+    expect(documentRoot).toHaveAttribute("lang", "en-US");
+    expect(documentRoot).toHaveAttribute("dir", "ltr");
+    expect(reader).toHaveAttribute("dir", "rtl");
   }
 );
 

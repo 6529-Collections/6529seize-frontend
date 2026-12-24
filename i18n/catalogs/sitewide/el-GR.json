@@ -18783,7 +18783,7 @@
   "tools.timeZones.map.unknownZoneLabel": "{zone}, μη διαθέσιμη σε αυτό το πρόγραμμα περιήγησης",
   "tools.timeZones.map.zoneLabel": "{city}, {name}, {offset}",
   "tools.timeZones.metadata.description": "Ζωντανός παγκόσμιος χάρτης ζωνών ώρας με την τρέχουσα τοπική ώρα και τη μετατόπιση UTC σε κάθε ζώνη ώρας IANA.",
-  "tools.timeZones.metadata.title": "Ζώνες ώρας κόσμου | Εργαλεία",
+  "tools.timeZones.metadata.title": "Ζώνες ώρας παγκοσμίως | Εργαλεία",
   "tools.timeZones.offset.value": "UTC{offset}",
   "tools.timeZones.regions.africa": "Αφρική",
   "tools.timeZones.regions.america": "Αμερική",

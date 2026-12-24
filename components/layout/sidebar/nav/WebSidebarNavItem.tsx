@@ -84,7 +84,7 @@ function WebSidebarNavItem({
             {hasIndicator && (
               <div
                 aria-hidden="true"
-                className="tw-absolute tw-right-0 tw-top-0 tw-h-2 tw-w-2 tw-flex-shrink-0 tw-rounded-full tw-bg-red"
+                className="tw-absolute tw-end-0 tw-top-0 tw-h-2 tw-w-2 tw-flex-shrink-0 tw-rounded-full tw-bg-red"
               />
             )}
           </div>
@@ -146,7 +146,7 @@ function WebSidebarNavItem({
       onPointerLeave={onPointerLeave}
       onKeyDown={onKeyDown}
       onFocus={onFocus}
-      className={`tw-touch-action-manipulation tw-block ${rowHeight} tw-w-full tw-cursor-pointer tw-rounded-xl tw-border-none tw-bg-transparent tw-px-2 tw-text-left tw-text-base tw-font-medium tw-no-underline tw-transition-colors tw-duration-200 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-iron-500 focus-visible:tw-ring-offset-2 motion-reduce:tw-transition-none ${
+      className={`tw-touch-action-manipulation tw-block ${rowHeight} tw-w-full tw-cursor-pointer tw-rounded-xl tw-border-none tw-bg-transparent tw-px-2 tw-text-start tw-text-base tw-font-medium tw-no-underline tw-transition-colors tw-duration-200 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-iron-500 focus-visible:tw-ring-offset-2 motion-reduce:tw-transition-none ${
         active
           ? "tw-bg-transparent tw-text-white active:tw-text-white desktop-hover:hover:tw-bg-transparent desktop-hover:hover:tw-text-white"
           : "tw-bg-transparent tw-text-iron-400 active:tw-text-white desktop-hover:hover:tw-bg-transparent desktop-hover:hover:tw-text-white"

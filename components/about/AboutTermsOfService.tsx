@@ -50,7 +50,12 @@ export default function AboutTermsOfService() {
       </Fragment>
     ));
   return (
-    <Container lang={locale} fluid horizontalPadding={false}>
+    <Container
+      lang={locale}
+      dir={view.documentDirection}
+      fluid
+      horizontalPadding={false}
+    >
       <AboutLegalHeader
         view={view}
         title={t(locale, "legal.terms.title")}

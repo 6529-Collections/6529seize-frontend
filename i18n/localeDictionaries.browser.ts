@@ -172,6 +172,8 @@ const LOCALE_DICTIONARY_LOADERS: Record<
     import("@/i18n/messages/ta-IN").then((module) => module.TA_IN_MESSAGES),
   "zu-ZA": () =>
     import("@/i18n/messages/zu-ZA").then((module) => module.ZU_ZA_MESSAGES),
+  "fa-IR": () =>
+    import("@/i18n/messages/fa-IR").then((module) => module.FA_IR_MESSAGES),
 };
 
 const loadedDictionaries = new Map<NonDefaultLocale, LocaleDictionary>();

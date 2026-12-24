@@ -326,6 +326,36 @@ test.describe("About Pages @smoke @medium @large", () => {
     });
   });
 
+  test.describe("Persian browser language", () => {
+    test.use({ locale: "fa-IR" });
+    test("keeps the English policy readable inside the Persian interface", async ({
+      page,
+    }) => {
+      await page.goto("/about/privacy-policy", {
+        waitUntil: "domcontentloaded",
+      });
+      await waitForRouteReady(page);
+      const panel = page.getByTestId("legal-reader");
+      await expect(panel).toHaveAttribute("lang", "fa-IR");
+      await expect(panel).toHaveCSS("direction", "rtl");
+      const title = page.getByRole("main").getByRole("heading", { level: 1 });
+      await expect(title).toHaveText("Privacy Policy");
+      await expect(title).toHaveCSS("direction", "ltr");
+      const toggle = panel.getByRole("button");
+      await toggle.focus();
+      await page.keyboard.press("Enter");
+      await expect(toggle).toBeFocused();
+      await expect(title).toHaveCSS("direction", "rtl");
+      await expect(title).not.toHaveText("Privacy Policy");
+      await expectNoHorizontalOverflow(page);
+      await page.keyboard.press("Space");
+      await expect(toggle).toBeFocused();
+      await expect(title).toHaveText("Privacy Policy");
+      await expect(title).toHaveCSS("direction", "ltr");
+      await expect(panel).toHaveCSS("direction", "rtl");
+    });
+  });
+
   test.describe("Japanese browser language", () => {
     test.use({ locale: "ja-JP" });
     test("keeps Tech and the wallet guide in Japanese across navigation", async ({

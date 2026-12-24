@@ -18783,7 +18783,7 @@
   "tools.timeZones.map.unknownZoneLabel": "{zone}, ni na voljo v tem brskalniku",
   "tools.timeZones.map.zoneLabel": "{city}, {name}, {offset}",
   "tools.timeZones.metadata.description": "Živ svetovni zemljevid časovnih pasov s trenutnim lokalnim časom in odmikom od UTC v vsakem časovnem pasu IANA.",
-  "tools.timeZones.metadata.title": "Svetovni časovni pasovi | Orodja",
+  "tools.timeZones.metadata.title": "Svetovna časovna območja | Orodja",
   "tools.timeZones.offset.value": "UTC{offset}",
   "tools.timeZones.regions.africa": "Afrika",
   "tools.timeZones.regions.america": "Amerika",

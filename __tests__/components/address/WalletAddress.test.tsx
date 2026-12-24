@@ -8,11 +8,17 @@ jest.mock("next/link", () => ({
   __esModule: true,
   default: ({
     href,
+    dir,
     children,
   }: {
     href: string;
+    dir?: string;
     children: React.ReactNode;
-  }) => <a href={href}>{children}</a>,
+  }) => (
+    <a href={href} dir={dir}>
+      {children}
+    </a>
+  ),
 }));
 
 const formatAddress = jest.fn((v: string) => `fmt-${v}`);
@@ -71,6 +77,17 @@ describe("WalletAddress", () => {
     const link = screen.getByRole("link");
     expect(link).toHaveAttribute("href", "/display");
     expect(link).toHaveTextContent("fmt-display");
+    expect(link).toHaveAttribute("dir", "auto");
+  });
+
+  it("keeps the raw wallet in left-to-right order in a right-to-left page", () => {
+    render(
+      <div dir="rtl">
+        <WalletAddress wallet="0xabc" display={undefined} hideCopy />
+      </div>
+    );
+    expect(screen.getByRole("link")).toHaveAttribute("dir", "ltr");
+    expect(screen.getByRole("link")).toHaveTextContent("fmt-0xabc");
   });
 
   it("renders link with query when requested", () => {

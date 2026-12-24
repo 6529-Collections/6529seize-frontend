@@ -18783,7 +18783,7 @@
   "tools.timeZones.map.unknownZoneLabel": "{zone}, nije dostupno u ovom pregledniku",
   "tools.timeZones.map.zoneLabel": "{city}, {name}, {offset}",
   "tools.timeZones.metadata.description": "Živa karta svijeta s vremenskim zonama i trenutnim lokalnim vremenom i UTC pomakom u svakoj IANA vremenskoj zoni.",
-  "tools.timeZones.metadata.title": "Vremenske zone svijeta | Alati",
+  "tools.timeZones.metadata.title": "Svjetske vremenske zone | Alati",
   "tools.timeZones.offset.value": "UTC{offset}",
   "tools.timeZones.regions.africa": "Afrika",
   "tools.timeZones.regions.america": "Amerike",

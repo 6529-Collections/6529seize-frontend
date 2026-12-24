@@ -87,6 +87,7 @@ export const MESSAGE_LOCALES = [
   "sq-AL",
   "ta-IN",
   "zu-ZA",
+  "fa-IR",
 ] as const;
 export type MessageLocale = (typeof MESSAGE_LOCALES)[number];
 export type SupportedLocale = MessageLocale;
