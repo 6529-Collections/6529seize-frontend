@@ -242,6 +242,26 @@ describe("Edition Preference", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["Failed", undefined],
+    ["timeout", "Request timed out. Please try again."],
+  ] as const)(
+    "shows only useful details for %s",
+    async (message, expectedDetails) => {
+      const { user, setToast } = setup();
+      post.mockRejectedValueOnce(new Error(message));
+      await user.click(getEditions());
+      await waitFor(() =>
+        expect(setToast).toHaveBeenCalledWith({
+          type: "error",
+          title: "Couldn't update edition preference.",
+          description: "Please try again.",
+          details: expectedDetails,
+        })
+      );
+    }
+  );
+
   it("uses the saved preference returned by the API", async () => {
     const { user, refresh } = setup();
     post.mockResolvedValue({ subscribe_all_editions: false });

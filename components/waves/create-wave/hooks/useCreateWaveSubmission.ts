@@ -561,7 +561,7 @@ export function useCreateWaveSubmission({
         description: nativeHubRequest.current
           ? t(locale, "competitions.hubRetry")
           : t(locale, "competitions.tryAgain"),
-        details: getToastErrorDetails(error, t(locale, WAVE_CREATION_FAILURE)),
+        details: getToastErrorDetails(error),
       });
       finishSubmitting();
     }

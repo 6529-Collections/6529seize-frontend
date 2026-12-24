@@ -128,10 +128,7 @@ export default function UserPageSubscriptionsEditionPreference(
         type: "error",
         title: t(locale, "profileDisplay.editionPreferenceUpdateFailed"),
         description: t(locale, "profileDisplay.retryPrompt"),
-        details: getToastErrorDetails(
-          e,
-          t(locale, "profileDisplay.editionPreferenceUpdateFailed")
-        ),
+        details: getToastErrorDetails(e),
       });
     } finally {
       setIsUpdatingAllEditions(false);
