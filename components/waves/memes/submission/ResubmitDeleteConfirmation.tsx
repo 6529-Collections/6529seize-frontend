@@ -34,6 +34,8 @@ interface ResubmitDeleteConfirmationProps {
   readonly onKeepBoth: () => void;
 }
 
+const SENT_LABEL = "waves.artSubmission.resubmission.sent";
+
 const COPY: Record<
   ResubmitOriginalAction,
   {
@@ -52,28 +54,28 @@ const COPY: Record<
     keep: "waves.artSubmission.resubmission.keepBoth",
   },
   withdraw: {
-    eyebrow: "waves.artSubmission.resubmission.sent",
+    eyebrow: SENT_LABEL,
     heading: "waves.artSubmission.resubmission.withdrawHeading",
     description: "waves.artSubmission.resubmission.withdrawText",
     confirm: "waves.artSubmission.resubmission.withdrawOriginal",
     keep: "waves.artSubmission.resubmission.keepBoth",
   },
   in_block: {
-    eyebrow: "waves.artSubmission.resubmission.sent",
+    eyebrow: SENT_LABEL,
     heading: "chainIdentity.waves.inBlock.resubmit.inBlockHeading",
     description: "chainIdentity.waves.inBlock.resubmit.inBlockText",
     confirm: null,
     keep: "common.close",
   },
   failed: {
-    eyebrow: "waves.artSubmission.resubmission.sent",
+    eyebrow: SENT_LABEL,
     heading: "chainIdentity.waves.inBlock.resubmit.failedHeading",
     description: "chainIdentity.waves.inBlock.resubmit.failedText",
     confirm: null,
     keep: "common.close",
   },
   pending: {
-    eyebrow: "waves.artSubmission.resubmission.sent",
+    eyebrow: SENT_LABEL,
     heading: "waves.artSubmission.resubmission.pendingHeading",
     description: "waves.artSubmission.resubmission.pendingText",
     confirm: null,
