@@ -1,5 +1,6 @@
 "use client";
 
+import Button from "@/components/utils/button/Button";
 import { DiscoverWavesLink } from "@/components/waves/discovery/DiscoverWavesLink";
 import { COMMUNITY_CURATIONS_LIMIT } from "@/components/community-curations/communityCurations.constants";
 import CommunityCurationsMasonry from "@/components/community-curations/CommunityCurationsMasonry";
@@ -107,7 +108,10 @@ function CommunityCurationsSkeletonCard({
 
 function CommunityCurationsSkeletonGrid() {
   return (
-    <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-2 xl:tw-grid-cols-3">
+    <div
+      aria-hidden="true"
+      className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-2 xl:tw-grid-cols-3"
+    >
       {COMMUNITY_CURATIONS_SKELETON_COLUMNS.map((column) => (
         <div
           key={`community-curations-skeleton-column-${column.id}`}
@@ -156,6 +160,7 @@ export default function CommunityCurations({
   const { isApp } = useDeviceInfo();
   const hasTopContent = Boolean(topContent);
   const { waveViewStyle } = useLayout();
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const scrollContainerRef = useRef<HTMLElement | null>(null);
   const retainedScreen = usePhoneNavigationScreen();
   const { getPosition } = useScrollPositionContext();
@@ -186,8 +191,10 @@ export default function CommunityCurations({
     fetchNextPage,
     hasNextPage,
     isError,
+    isFetching,
     isFetchingNextPage,
     isLoading,
+    refetch,
   } = useCommunityCurationsDrops({
     limit: COMMUNITY_CURATIONS_LIMIT,
   });
@@ -198,6 +205,14 @@ export default function CommunityCurations({
     !isInitialLoading && !isError && drops.length === 0 && !hasMorePages;
   const shouldShowMasonry =
     !isInitialLoading && !isError && (drops.length > 0 || hasMorePages);
+  const showError = !isInitialLoading && isError;
+  const waitingForPosts =
+    isInitialLoading || (shouldShowMasonry && drops.length === 0);
+  const retry = () => {
+    // The retry button disappears when the query returns to loading.
+    headingRef.current?.focus();
+    void refetch({ cancelRefetch: false });
+  };
   const handleFetchNextPage = useCallback(async () => {
     await fetchNextPage();
   }, [fetchNextPage]);
@@ -245,7 +260,11 @@ export default function CommunityCurations({
         {topContent}
         <div className="tw-flex tw-flex-col tw-items-start tw-gap-4 lg:tw-flex-row lg:tw-justify-between">
           <div className="tw-min-w-0 tw-max-w-2xl">
-            <h1 className="tw-m-0 tw-text-lg tw-font-bold tw-text-white md:tw-text-xl lg:tw-flex lg:tw-min-h-8 lg:tw-items-center touch-only:lg:tw-min-h-11">
+            <h1
+              ref={headingRef}
+              tabIndex={-1}
+              className="tw-m-0 tw-text-lg tw-font-bold tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-300 md:tw-text-xl lg:tw-flex lg:tw-min-h-8 lg:tw-items-center touch-only:lg:tw-min-h-11"
+            >
               {t(locale, "waves.profileFeed.title")}
             </h1>
             <p className="tw-mb-0 tw-mt-1 tw-text-pretty tw-text-sm tw-text-iron-400">
@@ -258,21 +277,36 @@ export default function CommunityCurations({
         </div>
 
         <div className="tw-mt-6">
+          <div role="status" aria-atomic="true">
+            {waitingForPosts && (
+              <span className="tw-sr-only">{t(locale, "common.loading")}</span>
+            )}
+            {showError && (
+              <CommunityCurationsEmptyState
+                title={t(locale, "waves.profileFeed.errorTitle")}
+                description={t(locale, "waves.profileFeed.errorDescription")}
+              />
+            )}
+            {shouldShowEmptyState && (
+              <CommunityCurationsEmptyState
+                title={t(locale, "waves.profileFeed.emptyTitle")}
+                description={t(locale, "waves.profileFeed.emptyDescription")}
+              />
+            )}
+          </div>
+          {showError && (
+            <div className="tw-mt-3 tw-flex tw-justify-center">
+              <Button
+                size="lg"
+                className="tw-max-w-full !tw-whitespace-normal tw-break-words"
+                disabled={isFetching}
+                onClick={retry}
+              >
+                {t(locale, "common.retry")}
+              </Button>
+            </div>
+          )}
           {isInitialLoading && <CommunityCurationsSkeletonGrid />}
-
-          {!isInitialLoading && isError && (
-            <CommunityCurationsEmptyState
-              title={t(locale, "waves.profileFeed.errorTitle")}
-              description={t(locale, "waves.profileFeed.errorDescription")}
-            />
-          )}
-
-          {shouldShowEmptyState && (
-            <CommunityCurationsEmptyState
-              title={t(locale, "waves.profileFeed.emptyTitle")}
-              description={t(locale, "waves.profileFeed.emptyDescription")}
-            />
-          )}
 
           {shouldShowMasonry && (
             <CommunityCurationsMasonry
