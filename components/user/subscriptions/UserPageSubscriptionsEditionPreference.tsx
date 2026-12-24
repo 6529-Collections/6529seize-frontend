@@ -128,7 +128,10 @@ export default function UserPageSubscriptionsEditionPreference(
         type: "error",
         title: t(locale, "profileDisplay.editionPreferenceUpdateFailed"),
         description: t(locale, "profileDisplay.retryPrompt"),
-        details: getToastErrorDetails(e, "Could not set edition preference."),
+        details: getToastErrorDetails(
+          e,
+          t(locale, "profileDisplay.editionPreferenceUpdateFailed")
+        ),
       });
     } finally {
       setIsUpdatingAllEditions(false);

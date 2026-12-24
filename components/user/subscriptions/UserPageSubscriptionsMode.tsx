@@ -68,7 +68,10 @@ export default function UserPageSubscriptionsMode(
         type: "error",
         title: t(locale, "profileDisplay.subscriptionModeUpdateFailed"),
         description: t(locale, "profileDisplay.retryPrompt"),
-        details: getToastErrorDetails(e, "Could not set subscription mode."),
+        details: getToastErrorDetails(
+          e,
+          t(locale, "profileDisplay.subscriptionModeUpdateFailed")
+        ),
       });
       return;
     } finally {
