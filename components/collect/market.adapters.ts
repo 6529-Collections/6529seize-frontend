@@ -2,7 +2,7 @@ import type { ApiMarketOperation } from "@/generated/models/ApiMarketOperation";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { formatDate } from "@/i18n/format";
-import { formatEther } from "viem";
+import { formatCollectReviewWei } from "./collect-review-amounts";
 import { collectAssetIdentity } from "./collect.adapters";
 import type {
   CollectOrderView,
@@ -17,8 +17,12 @@ import {
 } from "./market-validation";
 import { isValidMarketReviewExpiry } from "./market-review-expiry";
 
-export function marketAmount(amount: string, currency: string): string {
-  return `${formatEther(BigInt(amount))} ${currency.toLowerCase() === MARKET_ZERO ? "ETH" : "WETH"}`;
+export function marketAmount(
+  amount: string,
+  currency: string,
+  locale: SupportedLocale
+): string {
+  return `${formatCollectReviewWei(locale, amount)} ${currency.toLowerCase() === MARKET_ZERO ? "ETH" : "WETH"}`;
 }
 function marketAssetLabel(assetKey: string, locale: SupportedLocale): string {
   const identity = collectAssetIdentity(assetKey);
@@ -98,11 +102,11 @@ export function marketOperationReview(
             ? "collect.trade.sellerReceives"
             : "collect.trade.net"
         ),
-        value: marketAmount(operation.net_wei, operation.currency),
+        value: marketAmount(operation.net_wei, operation.currency, locale),
       },
       ...operation.fees.map((fee, index) => ({
         label: `${t(locale, "collect.trade.fees")} ${index + 1}`,
-        value: `${marketAmount(fee.amount_wei, operation.currency)} → ${fee.recipient}`,
+        value: `${marketAmount(fee.amount_wei, operation.currency, locale)} → ${fee.recipient}`,
       })),
       ...operation.approval_transactions.map((approval, index) => ({
         label: `${t(locale, "collect.trade.approvalScope")} ${index + 1}`,
@@ -116,7 +120,11 @@ export function marketOperationReview(
           ? [
               {
                 label: `${t(locale, "collect.trade.gasCap")} ${index + 1}`,
-                value: marketAmount(transaction.gas_reserve_wei, MARKET_ZERO),
+                value: marketAmount(
+                  transaction.gas_reserve_wei,
+                  MARKET_ZERO,
+                  locale
+                ),
               },
             ]
           : []
@@ -139,7 +147,8 @@ export function marketOperationReview(
               label: t(locale, "collect.trade.liability"),
               value: marketAmount(
                 operation.potential_liability_wei,
-                operation.currency
+                operation.currency,
+                locale
               ),
             },
           ]
@@ -183,7 +192,7 @@ export function marketOperationReview(
           ]
         : []),
     ],
-    totalLabel: marketAmount(operation.total_wei, operation.currency),
+    totalLabel: marketAmount(operation.total_wei, operation.currency, locale),
     totalDescription: t(locale, "collect.trade.gasSeparate"),
     warnings: [
       ...(currentProfileId && currentProfileId !== operation.profile_id
@@ -216,13 +225,16 @@ function confirmedMarketStatus(
   return t(locale, "collect.receipt.title.buy");
 }
 
-function confirmedMarketAmount(operation: ApiMarketOperation): string | null {
+function confirmedMarketAmount(
+  operation: ApiMarketOperation,
+  locale: SupportedLocale
+): string | null {
   const payment = operation.receipt?.payment;
   if (!payment || operation.state.toString() !== "CONFIRMED") return null;
   const kind = operation.kind.toString();
   const amount =
     kind === "ACCEPT" || kind === "LIST" ? payment.net_wei : payment.total_wei;
-  return marketAmount(amount, payment.currency);
+  return marketAmount(amount, payment.currency, locale);
 }
 
 export function marketOperationView(
@@ -243,7 +255,7 @@ export function marketOperationView(
     statusLabel = t(locale, "collect.trade.cancelled");
   if (operation.state.toString() === "CONFIRMED")
     statusLabel = confirmedMarketStatus(operation, locale);
-  const actualAmount = confirmedMarketAmount(operation);
+  const actualAmount = confirmedMarketAmount(operation, locale);
   return {
     id: operation.id,
     title: review.title,
