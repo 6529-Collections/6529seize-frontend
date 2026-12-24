@@ -1,10 +1,9 @@
-# Frontend I18n and Localization Standard
+# Frontend internationalization and localization
 
-## Target
+## Choosing a locale
 
-The frontend must become translation-ready and locale-aware progressively. New
-or touched user-facing UI should avoid hardcoded copy and should format
-locale-sensitive values through approved helpers.
+When you change a control, translate its visible text and accessible name
+together. Use the same locale to format dates, numbers and other values.
 
 ### Browser and page languages
 
@@ -27,8 +26,9 @@ hydration. Use BCP 47 tags.
   For example, a browser that requests Punjabi in the Arabic script should
   continue to its next preference instead of receiving Gurmukhi.
 
-Use `RouteLocale` and `isSupportedLocale` for explicit page choices.
-`MessageLocale` and `SupportedLocale` cover all 71 browser locales.
+In `i18n/locales.ts`, `SupportedLocale` aliases `MessageLocale`. Both types
+cover the full picker. For explicit page choices, use `RouteLocale` and
+`isSupportedLocale()`. They use the five tags in `SUPPORTED_LOCALES`.
 Use `en-GB` for UK English. An unsupported query value cannot select a
 browser-only locale.
 
@@ -57,9 +57,9 @@ build fetches translations or needs a separate checkout.
 
 When you introduce a new US English ID, choose its frontend root or feature
 namespace as described below. Keep the registration and the upstream change
-together in the consuming frontend PR. Provide all ten translations in 6529
-Translate. A UK entry can match the US text and still mark a label as UK
-English. Missing UK entries use the US source. Consult the
+together in the consuming frontend PR. In 6529 Translate, cover every
+non-English locale in `MESSAGE_LOCALES`. Review UK English separately. A UK
+entry can match the US text. Missing UK entries use the US source. Consult the
 [project brief](https://github.com/6529-Collections/6529-translate/blob/main/BRIEF.md),
 glossary and screen notes before translation or review. Speakers can submit
 corrections there at any time. Check product terms, placeholders, plurals
@@ -138,8 +138,8 @@ specific translation feature is added.
 
 ## Progressive Routing Policy
 
-Do not move the full app under `app/[lang]` as part of the first migration wave.
-The first wave makes components message-backed and locale-format-ready.
+Keep existing URLs when you move a component’s copy into a dictionary.
+Format values in that component without moving the app under `app/[lang]`.
 
 Localized route prefixes can be introduced later route by route when the page
 has message coverage, metadata policy, canonical links, and QA for supported
@@ -152,7 +152,7 @@ locales.
 - Missing keys fall back to `en-US`.
 - Missing fallback keys should fail loudly in development or tests when the
   helper supports it.
-- Keep fallback debt visible in the page or workstream tracker.
+- List any remaining English fallbacks by page and message ID in the PR.
 
 ### Dictionary Loading
 
