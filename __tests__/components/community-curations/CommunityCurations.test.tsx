@@ -56,8 +56,10 @@ const loadingState = {
   fetchNextPage: jest.fn(),
   hasNextPage: false,
   isError: false,
+  isFetching: false,
   isFetchingNextPage: false,
   isLoading: true,
+  refetch: jest.fn(),
 };
 
 describe("CommunityCurations", () => {
@@ -82,6 +84,67 @@ describe("CommunityCurations", () => {
     expect(
       screen.getByRole("link", { name: "Discover Waves" })
     ).toHaveAttribute("href", "/discover");
+  });
+
+  it("announces loading and empty results in the same status", () => {
+    const { rerender } = render(<CommunityCurations />);
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("Loading…");
+    expect(status).toHaveAttribute("aria-atomic", "true");
+
+    mockUseCommunityCurationsDrops.mockReturnValue({
+      ...loadingState,
+      isLoading: false,
+    });
+    rerender(<CommunityCurations />);
+    expect(status).toHaveTextContent("No profile posts yet");
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
+  it("retries the failed feed without losing focus or announcing every post", () => {
+    const error = { ...loadingState, isLoading: false, isError: true };
+    mockUseCommunityCurationsDrops.mockReturnValue(error);
+    const { rerender } = render(<CommunityCurations />);
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("Couldn’t load profile posts");
+    const retry = screen.getByRole("button", { name: "Retry" });
+    expect(status).not.toContainElement(retry);
+    retry.focus();
+    fireEvent.click(retry);
+    expect(loadingState.refetch).toHaveBeenCalledTimes(1);
+    expect(loadingState.refetch).toHaveBeenCalledWith({ cancelRefetch: false });
+
+    mockUseCommunityCurationsDrops.mockReturnValue(loadingState);
+    rerender(<CommunityCurations />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+    expect(status).toHaveTextContent("Loading…");
+    expect(retry).not.toBeInTheDocument();
+
+    const drop = { stableKey: "drop-1" };
+    mockUseCommunityCurationsDrops.mockReturnValue({
+      ...loadingState,
+      allDrops: [drop],
+      drops: [drop],
+      isLoading: false,
+    });
+    rerender(<CommunityCurations />);
+    expect(status).toBeEmptyDOMElement();
+    expect(screen.getByTestId("profile-feed-masonry")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+  });
+
+  it("does not interrupt a refetch in progress", () => {
+    mockUseCommunityCurationsDrops.mockReturnValue({
+      ...loadingState,
+      isLoading: false,
+      isError: true,
+      isFetching: true,
+    });
+    render(<CommunityCurations />);
+    const retry = screen.getByRole("button", { name: "Retry" });
+    expect(retry).toBeDisabled();
+    fireEvent.click(retry);
+    expect(loadingState.refetch).not.toHaveBeenCalled();
   });
 
   it("restores the saved offset after asynchronous feed content renders", () => {
