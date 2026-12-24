@@ -174,7 +174,7 @@ it("keeps the Team action on an Epoch 1 claim", () => {
     screen.getByRole("button", { name: /airdrop to team/i })
   ).toBeEnabled();
   expect(
-    screen.queryByRole("button", { name: /airdrop network museum/i })
+    screen.queryByRole("button", { name: /airdrop to network museum/i })
   ).not.toBeInTheDocument();
 });
 
@@ -360,7 +360,7 @@ it("keeps Artist independent when the saved Museum allocation cannot load", () =
     true
   );
   expect(
-    screen.getByRole("button", { name: /airdrop network museum/i })
+    screen.getByRole("button", { name: /airdrop to network museum/i })
   ).toBeDisabled();
   expect(
     screen.getByRole("button", { name: /airdrop to artist/i })
