@@ -3549,7 +3549,7 @@
   "chainIdentity.wallets.tooNew": "Ovaj je novčanik previše nov da bi pokrenuo promjenu. Pokrenite je iz jednog od dugo prisutnih novčanika vašeg identiteta.",
   "chainIdentity.wallets.unreadAdd": "Ova stranica nije mogla pročitati tko odobrava promjene vaših novčanika, pa još ne možete dodati novčanik. Stranica će uskoro pokušati ponovno.",
   "chainIdentity.wallets.unreadLeave": "Ova stranica nije mogla pročitati tko odobrava promjene vaših novčanika, pa još ne možete dodati novčanik ni napustiti identitet. Stranica će uskoro pokušati ponovno.",
-  "chainIdentity.wallets.walletLimit": "Ovaj novčanik već ima {count} promjena na čekanju, najviše koliko jedan novčanik može imati. Dodajte novčanik iz drugog dugo prisutnog novčanika ili nakon što jedna od tih promjena završi.",
+  "chainIdentity.wallets.walletLimit": "Ovaj novčanik već ima najveći mogući broj promjena na čekanju: {count}. Dodajte novčanik iz drugog dugo prisutnog novčanika ili nakon što jedna od tih promjena završi.",
   "chainIdentity.wallets.withdraw": "Povuci",
   "chainIdentity.wallets.withdrawNote": "Povlačenjem se zahtjev uklanja s 6529.io. Do {date}, {wallet} još može dovršiti pridruživanje ako potpiše.",
   "chainIdentity.waves.catchingUp.label": "Veza s 6529 Network",

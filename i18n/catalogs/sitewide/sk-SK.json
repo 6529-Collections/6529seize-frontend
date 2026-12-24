@@ -3512,7 +3512,7 @@
   "chainIdentity.wallets.heading": "Peňaženky",
   "chainIdentity.wallets.identityLimit": "Vaša identita už má {count} čakajúcich zmien, čo je maximum. Pridajte peňaženku, keď jedna z nich skončí.",
   "chainIdentity.wallets.joinNote": "Najprv podpíšete vy touto peňaženkou. Potom podpíše {wallet}.",
-  "chainIdentity.wallets.joinNoteWaits": "Najprv podpíšete vy s touto peňaženkou. Potom podpíše {wallet}. Pripojí sa k vašej identite najskôr {date} po 00:00 UTC, pokiaľ to dovtedy ako prvé nezruší dlhodobá peňaženka alebo to vtedy už nebude možné uplatniť.",
+  "chainIdentity.wallets.joinNoteWaits": "Najprv podpíšete vy touto peňaženkou. Potom podpíše {wallet}. Pripojí sa k vašej identite najskôr {date} po 00:00 UTC, pokiaľ to dovtedy ako prvé nezruší dlhodobá peňaženka alebo to vtedy už nebude možné uplatniť.",
   "chainIdentity.wallets.joinWaits": "Vaša identita má viac dlhodobých peňaženiek ({count}), takže peňaženka, ktorú tu pridáte, čaká {days} po dokončení pripojenia. Pripojí sa najskôr po 00:00 UTC nasledujúceho dňa, teda {date}. Do 23:59 UTC predchádzajúceho dňa môže pripojenie tu zrušiť ktorákoľvek dlhodobá peňaženka vašej identity.",
   "chainIdentity.wallets.leave": "Opustiť túto identitu",
   "chainIdentity.wallets.leaveAfter": "Potom spravujte svoju identitu z jednej z jej ďalších peňaženiek. Kľúč tohto prehliadača, ak je zapnutý, naďalej podpisuje za vašu identitu, kým ho nevypnete.",
