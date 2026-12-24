@@ -59,6 +59,31 @@ describe("leaderboard helpers", () => {
     expect(setLoading).not.toHaveBeenCalled();
   });
 
+  it("lets only the new table finish loading after a focus switch", async () => {
+    const oldTable = Promise.withResolvers<unknown>();
+    const newTable = Promise.withResolvers<unknown>();
+    jest
+      .mocked(commonApiFetch)
+      .mockReturnValueOnce(oldTable.promise)
+      .mockReturnValueOnce(newTable.promise);
+    const previous = renderHook(useResults, { initialProps: ["a"] });
+    previous.unmount();
+    setLoading.mockClear();
+    const current = renderHook(useResults, { initialProps: ["a"] });
+    expect(setLoading).toHaveBeenLastCalledWith(true);
+    await act(async () => {
+      oldTable.resolve({ count: 0, data: [] });
+      await oldTable.promise;
+    });
+    expect(setLoading).not.toHaveBeenCalledWith(false);
+    await act(async () => {
+      newTable.resolve({ count: 1, data: [{ cic_score: 1 }] });
+      await newTable.promise;
+    });
+    expect(current.result.current.totalResults).toBe(1);
+    expect(setLoading).toHaveBeenLastCalledWith(false);
+  });
+
   it("fetches data", async () => {
     const { result } = renderHook(useResults, { initialProps: ["a"] });
     await waitFor(() =>

@@ -200,7 +200,7 @@ export function useFetchLeaderboard<T extends LeaderboardItem>(
 
   useEffect(() => {
     const top = document.getElementById(`leaderboard-page`)?.offsetTop;
-    if (top && window.scrollY > 0) {
+    if (top !== undefined && top !== 0 && window.scrollY > 0) {
       window.scrollTo(0, top);
     }
   }, [page]);

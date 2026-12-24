@@ -517,16 +517,20 @@ export function useSharedState() {
       setSelectedArtist,
       setIsPrimary,
       setIsCustomBlocks,
-      setDates: (fromDate: Date | undefined, toDate: Date | undefined) => {
-        setFromDate(fromDate);
-        setToDate(toDate);
+      setDates: (start: Date | undefined, end: Date | undefined) => {
+        setFromDate(start);
+        setToDate(end);
         setIsPrimary(false);
         setIsCustomBlocks(false);
-        setDateSelection(DateIntervalsSelection.CUSTOM_DATES);
+        setDateSelection(
+          start || end
+            ? DateIntervalsSelection.CUSTOM_DATES
+            : DateIntervalsSelection.ALL
+        );
       },
-      setBlocks: (fromBlock: number, toBlock: number) => {
-        setFromBlock(fromBlock);
-        setToBlock(toBlock);
+      setBlocks: (start: number, end: number) => {
+        setFromBlock(start);
+        setToBlock(end);
         setIsPrimary(false);
         setIsCustomBlocks(true);
       },

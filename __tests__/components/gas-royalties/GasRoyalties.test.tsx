@@ -688,6 +688,11 @@ describe("useSharedState", () => {
             end ? new Date(end) : undefined
           );
       });
+      expect(result.current.getSharedProps().date_selection).toBe(
+        start || end
+          ? DateIntervalsSelection.CUSTOM_DATES
+          : DateIntervalsSelection.ALL
+      );
       for (const report of ["gas", "royalties"]) {
         const { searchParams } = new URL(result.current.getUrl(report));
         expect(searchParams.get("from_date")).toBe(start);
