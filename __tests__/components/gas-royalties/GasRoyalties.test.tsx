@@ -47,14 +47,26 @@ jest.mock(
   () => (props: any) => (
     <div data-show={props.show} data-testid={`${props.mode}-picker`}>
       {props.show && props.mode === "date" && (
-        // The real picker emits new Date("YYYY-MM-DD") values, i.e. UTC midnight.
-        <button
-          type="button"
-          data-testid="date-picker-apply"
-          onClick={() =>
-            props.onApplyDate(new Date("2026-10-05"), new Date("2026-10-31"))
-          }
-        />
+        <>
+          {/* The real picker emits each supplied day at UTC midnight. */}
+          <button
+            type="button"
+            data-testid="date-picker-apply"
+            onClick={() =>
+              props.onApplyDate(new Date("2026-10-05"), new Date("2026-10-31"))
+            }
+          />
+          <button
+            type="button"
+            data-testid="date-picker-start"
+            onClick={() => props.onApplyDate(new Date("2026-10-05"), undefined)}
+          />
+          <button
+            type="button"
+            data-testid="date-picker-end"
+            onClick={() => props.onApplyDate(undefined, new Date("2026-10-31"))}
+          />
+        </>
       )}
     </div>
   )
@@ -440,6 +452,21 @@ describe("GasRoyaltiesHeader", () => {
       expect(screen.getByTestId("download").dataset["name"]).toBe(
         "gas_the-memes_dates_2026-10-05-2026-10-31.csv"
       );
+
+      fireEvent.click(screen.getByTestId("date-picker-start"));
+      expect(
+        screen.getByRole("button", { name: "Period: from: 2026-10-05" })
+      ).toBeInTheDocument();
+      expect(screen.getByTestId("download").dataset["name"]).toBe(
+        "gas_the-memes_dates_2026-10-05-.csv"
+      );
+      fireEvent.click(screen.getByTestId("date-picker-end"));
+      expect(
+        screen.getByRole("button", { name: "Period: to: 2026-10-31" })
+      ).toBeInTheDocument();
+      expect(screen.getByTestId("download").dataset["name"]).toBe(
+        "gas_the-memes_dates_-2026-10-31.csv"
+      );
     } finally {
       for (const spy of localGetterSpies) {
         spy.mockRestore();
@@ -644,6 +671,31 @@ describe("useSharedState", () => {
     expect(result.current.isPrimary).toBe(false);
   });
 
+  it.each([
+    { start: "2024-01-05", end: null },
+    { start: null, end: "2024-01-31" },
+    { start: null, end: null },
+  ])(
+    "applies only the supplied bounds ($start, $end) to both reports",
+    ({ start, end }) => {
+      const { result } = renderHook(() => useSharedState());
+      act(() => {
+        result.current.setCollectionFocus(GasRoyaltiesCollectionFocus.MEMES);
+        result.current
+          .getSharedProps()
+          .setDates(
+            start ? new Date(start) : undefined,
+            end ? new Date(end) : undefined
+          );
+      });
+      for (const report of ["gas", "royalties"]) {
+        const { searchParams } = new URL(result.current.getUrl(report));
+        expect(searchParams.get("from_date")).toBe(start);
+        expect(searchParams.get("to_date")).toBe(end);
+      }
+    }
+  );
+
   it("builds url with custom dates", () => {
     const { result } = renderHook(() => useSharedState());
     const fromDate = new Date("2023-01-01");
@@ -795,6 +847,7 @@ describe("Security and Error Handling - Fail Fast Patterns", () => {
     // Component should handle invalid dates by not including them in URL
     const url = result.current.getUrl("gas");
     expect(url).toContain("collection/memes");
+    expect(url).not.toMatch(/from_date|to_date|NaN/u);
     expect(result.current.dateSelection).toBe(
       DateIntervalsSelection.CUSTOM_DATES
     );

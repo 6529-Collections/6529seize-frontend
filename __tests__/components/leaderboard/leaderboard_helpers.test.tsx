@@ -1,13 +1,11 @@
-import { render, waitFor } from "@testing-library/react";
-import {
-  Collector,
-  Content,
-} from "@/components/leaderboard/Leaderboard";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { Collector, Content } from "@/components/leaderboard/Leaderboard";
 import {
   getLeaderboardDownloadFileName,
   useFetchLeaderboard,
 } from "@/components/leaderboard/leaderboard_helpers";
 import { SortDirection } from "@/entities/ISort";
+import { commonApiFetch } from "@/services/api/common-api";
 
 jest.mock("@/services/api/common-api", () => ({
   commonApiFetch: jest.fn(() =>
@@ -15,20 +13,20 @@ jest.mock("@/services/api/common-api", () => ({
   ),
 }));
 
-function TestComponent() {
-  const result = useFetchLeaderboard<any>(
+const setLoading = jest.fn();
+function useResults(searchWallets: string[]) {
+  return useFetchLeaderboard(
     "endpoint",
     1,
     { sort: "level", sort_direction: SortDirection.ASC },
     {
-      searchWallets: ["a"],
+      searchWallets,
       content: Content.ALL,
       collector: Collector.ALL,
       selectedSeason: 0,
     },
-    jest.fn()
+    setLoading
   );
-  return <div data-testid="url">{result.myFetchUrl}</div>;
 }
 
 describe("leaderboard helpers", () => {
@@ -39,11 +37,32 @@ describe("leaderboard helpers", () => {
     expect(getLeaderboardDownloadFileName("lead", 0, 0)).toBe("lead.csv");
   });
 
+  it("ignores a late result for a previous identity search", async () => {
+    let finish!: () => void;
+    const first = new Promise((resolve) => {
+      finish = () => resolve({ count: 0, data: [] });
+    });
+    jest.mocked(commonApiFetch).mockReturnValueOnce(first);
+    const { result, rerender } = renderHook(useResults, {
+      initialProps: ["a"],
+    });
+    rerender(["b"]);
+    await waitFor(() => expect(result.current.totalResults).toBe(1));
+    setLoading.mockClear();
+    await act(async () => {
+      finish();
+      await first;
+    });
+    expect(result.current.totalResults).toBe(1);
+    expect(result.current.leaderboard).toHaveLength(1);
+    expect(result.current.myFetchUrl).toContain("search=b");
+    expect(setLoading).not.toHaveBeenCalled();
+  });
+
   it("fetches data", async () => {
-    const { findByTestId } = render(<TestComponent />);
-    const div = await findByTestId("url");
+    const { result } = renderHook(useResults, { initialProps: ["a"] });
     await waitFor(() =>
-      expect(div.textContent).toBe(
+      expect(result.current.myFetchUrl).toBe(
         "https://api.test.6529.io/api/endpoint?page_size=50&page=1&sort=level&sort_direction=ASC&search=a"
       )
     );

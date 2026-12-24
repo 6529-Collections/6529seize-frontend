@@ -93,6 +93,37 @@ describe("DatePickerModal", () => {
       expect(onHide).toHaveBeenCalled();
     });
 
+    it.each([
+      ["2024-03-01", ""],
+      ["", "2024-03-31"],
+      ["", ""],
+    ])("applies open UTC bounds %s to %s", (start, end) => {
+      const onApplyDate = jest.fn();
+      const onHide = jest.fn();
+      render(
+        <DatePickerModal
+          mode="date"
+          show
+          initial_from_date={new Date("2024-02-01")}
+          initial_to_date={new Date("2024-02-29")}
+          onApplyDate={onApplyDate}
+          onHide={onHide}
+        />
+      );
+      fireEvent.change(screen.getByPlaceholderText("Start Date"), {
+        target: { value: start },
+      });
+      fireEvent.change(screen.getByPlaceholderText("End Date"), {
+        target: { value: end },
+      });
+      fireEvent.click(screen.getByText("Apply"));
+      expect(onApplyDate).toHaveBeenCalledWith(
+        start ? new Date(`${start}T00:00:00Z`) : undefined,
+        end ? new Date(`${end}T00:00:00Z`) : undefined
+      );
+      expect(onHide).toHaveBeenCalledTimes(1);
+    });
+
     it("emits each chosen day as 00:00 UTC", () => {
       const onApplyDate = jest.fn();
       render(
