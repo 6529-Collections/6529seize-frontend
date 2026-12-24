@@ -348,7 +348,7 @@ test.describe("Subscription status sandbox @auth @medium @local-only", () => {
       await page.setViewportSize({ width: 320, height: 680 });
     }
     const topUp = page
-      .locator("#profile-subscriptions-overview")
+      .getByRole("region", { name: "3 Drops financés", exact: true })
       .getByRole("button", {
         name: "Ajouter des fonds",
         exact: true,
