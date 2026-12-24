@@ -175,8 +175,8 @@ repeated scroll on ordinary return or reload. Setup entered from Wave creation
 returns to that flow instead.
 
 The `navigation.language-preferences` record covers the language picker above
-the profile or Connect Wallet, the mobile menu, keyboard controls, the saved
-choice and automatic browser matching. It distinguishes the 74 languages
+the profile or Connect Wallet, the mobile menu, dividers between writing
+systems, keyboard controls, the saved choice and automatic browser matching. It distinguishes the 74 languages
 and regional variants from the five page overrides. It also explains when
 the sidebar moves to the right and why some text stays in English.
 

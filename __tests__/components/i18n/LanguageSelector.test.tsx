@@ -62,6 +62,34 @@ it("offers automatic and every supported language with its own name and script",
   const list = within(await screen.findByRole("listbox"));
   const options = list.getAllByRole("option");
   expect(options).toHaveLength(MESSAGE_LOCALES.length + 1);
+  expect(
+    options
+      .filter((option) => option.querySelector("[data-language-divider]"))
+      .map((option) => option.getAttribute("data-language-option"))
+  ).toEqual([
+    "el-GR",
+    "bg-BG",
+    "ka-GE",
+    "hy-AM",
+    "he-IL",
+    "ur-PK",
+    "ne-NP",
+    "as-IN",
+    "pa-Guru-IN",
+    "gu-IN",
+    "or-IN",
+    "ta-IN",
+    "te-IN",
+    "kn-IN",
+    "ml-IN",
+    "si-LK",
+    "th-TH",
+    "lo-LA",
+    "my-MM",
+    "ko-KR",
+    "ja-JP",
+    "zh-Hans",
+  ]);
   // The displayed names put Bahasa Melayu under B and Čeština under C.
   expect(optionOrder()).toEqual([
     "auto",
