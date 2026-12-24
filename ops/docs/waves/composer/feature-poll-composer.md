@@ -1,16 +1,16 @@
-# Wave Poll Composer
+# Create a Wave poll
 
 ## Overview
 
-Eligible wave administrators can attach a poll to a chat post. A poll requires
-a question, at least two unique options, and a future closing time before it
-can be posted.
+Eligible Wave administrators can attach a poll to a chat post. Enter a
+question, at least two unique options and a future closing time.
 
-For a Wave that moved to the 6529 Network, use 6529.io to create a poll.
-The connected wallet signs and pays a network fee, which can still apply
-if the network rejects the poll. Choose 2–32 options and a closing time
-10 minutes to 30 days ahead. Hiding voters on 6529.io leaves ballots public
-on the network. The Desktop app cannot create these polls yet.
+If the Wave has moved to the 6529 Network, create the poll on 6529.io.
+The Desktop app cannot create these polls. Choose 2–32 options and set
+the poll to close 10 minutes to 30 days from now. Your connected wallet
+signs the poll and pays a network fee. You may still pay the fee if the
+network rejects the poll.
+
 Chat polls are separate from Decisions and do not settle competition results.
 
 ## Location in the Site
@@ -28,10 +28,10 @@ Chat polls are separate from Decisions and do not settle competition results.
 4. Enter at least two unique options. Choose **Add option** to move to a
    new field. When you remove an option, focus moves to the next field or,
    if you removed the last option, to the previous field.
-5. Choose a future closing time and, when needed, restrict responses or make
-   the poll anonymous.
-6. Post the poll. The Post action stays unavailable while the question or poll
-   settings are invalid.
+5. Set the closing time. You can limit responses to people who can post in
+   the chat. **Anonymous poll** hides voters on 6529.io. On the 6529 Network,
+   ballots remain public even if you choose this setting.
+6. Choose **Post** and check that the poll appears in the Wave chat.
 
 ## Validation and Recovery
 
@@ -44,9 +44,8 @@ Chat polls are separate from Decisions and do not settle competition results.
   specific message next to the poll fields.
 - Fixing the invalid field clears its message and restores the Post action
   when the rest of the composer is valid.
-- The close control in the poll header removes the draft poll. While a poll is
-  open, the separate toolbar Poll control is hidden so there is one removal
-  affordance.
+- To remove the draft, use the close button in the poll header. The toolbar
+  hides **Poll** while the draft is open.
 
 ## Related Pages
 

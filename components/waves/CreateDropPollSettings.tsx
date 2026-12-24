@@ -25,14 +25,14 @@ function PollCheckbox({
   checked,
   disabled,
   label,
-  description,
+  descriptionId,
   onChange,
 }: {
   readonly id: string;
   readonly checked: boolean;
   readonly disabled: boolean;
   readonly label: string;
-  readonly description?: string | undefined;
+  readonly descriptionId?: string | undefined;
   readonly onChange: (checked: boolean) => void;
 }) {
   return (
@@ -47,7 +47,7 @@ function PollCheckbox({
         <input
           id={id}
           type="checkbox"
-          aria-describedby={description}
+          aria-describedby={descriptionId}
           checked={checked}
           disabled={disabled}
           onChange={(event) => onChange(event.target.checked)}
@@ -138,7 +138,7 @@ export default function CreateDropPollSettings({
         <PollCheckbox
           id={anonymousInputId}
           checked={draft.anonymous}
-          description={noteId}
+          descriptionId={noteId}
           disabled={disabled}
           label={t(locale, "waves.poll.composer.anonymous")}
           onChange={(checked) => onChange({ ...draft, anonymous: checked })}

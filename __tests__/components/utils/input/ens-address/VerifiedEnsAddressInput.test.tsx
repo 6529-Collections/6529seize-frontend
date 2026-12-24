@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { type ComponentProps, useState } from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { loadLocaleMessages, t } from "@/i18n/messages";
 import { DropForgePayArtistSection } from "@/components/drop-forge/launch/view/pay-artist-section";
 import VerifiedEnsAddressInput from "@/components/utils/input/ens-address/VerifiedEnsAddressInput";
 import AirdropConfig from "@/components/waves/memes/submission/components/AirdropConfig";
@@ -15,6 +17,8 @@ const pasted = "0xfb6916095ca1df60bb79ce92ce3ea74c37c5d359";
 
 const mockEnsAddress = jest.fn();
 
+jest.mock("@/hooks/useBrowserLocale", () => ({ useBrowserLocale: jest.fn() }));
+
 jest.mock("wagmi", () => ({
   useEnsName: () => ({ data: null, isLoading: false }),
   useEnsAddress: (parameters: { name?: string; chainId: number }) =>
@@ -23,6 +27,7 @@ jest.mock("wagmi", () => ({
 
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.mocked(useBrowserLocale).mockReturnValue("en-US");
   mockEnsAddress.mockImplementation(({ name }: { name?: string }) =>
     name === "artist.eth"
       ? { data: artist, isLoading: false, isError: false }
@@ -66,9 +71,10 @@ describe("VerifiedEnsAddressInput", () => {
     });
     expect(onAddress).toHaveBeenLastCalledWith(artist);
     expect(onAddress).not.toHaveBeenCalledWith(pasted);
-    expect(
-      screen.getByText(`Address used: ${artistChecksummed}`)
-    ).toBeInTheDocument();
+    expect(screen.getByText(artistChecksummed)).toHaveAttribute("dir", "ltr");
+    expect(screen.getByText("Address used:")).toHaveTextContent(
+      `Address used: ${artistChecksummed}`
+    );
   });
 
   it("does not use any address when the name does not resolve", () => {
@@ -88,9 +94,10 @@ describe("VerifiedEnsAddressInput", () => {
     type(artist);
 
     expect(onAddress).toHaveBeenLastCalledWith(artist);
-    expect(
-      screen.getByText(`Address used: ${artistChecksummed}`)
-    ).toBeInTheDocument();
+    expect(screen.getByText(artistChecksummed)).toHaveAttribute("dir", "ltr");
+    expect(screen.getByText("Address used:")).toHaveTextContent(
+      `Address used: ${artistChecksummed}`
+    );
     expect(
       screen.getByRole("textbox", { name: "Payout" })
     ).toHaveAccessibleDescription(`Address used: ${artistChecksummed}`);
@@ -281,6 +288,48 @@ describe("submission payout inputs", () => {
     expect(fields[1]).toHaveFocus();
     fireEvent.click(screen.getByRole("button", { name: "Remove address 2" }));
     expect(first).toHaveFocus();
+  });
+
+  it("mirrors the Persian count while keeping the address and its checkmark together", async () => {
+    const locale = "fa-IR";
+    await loadLocaleMessages(locale);
+    jest.mocked(useBrowserLocale).mockReturnValue(locale);
+    render(
+      <div lang={locale} dir="rtl">
+        <AirdropHarness />
+      </div>
+    );
+
+    const address = screen.getByRole("textbox", {
+      name: t(locale, "waveArtSubmission.labelWalletAddress"),
+    });
+    const count = screen.getByRole("spinbutton", {
+      name: t(locale, "waves.artSubmission.airdrop.countLabel"),
+    });
+    fireEvent.change(address, { target: { value: "artist.eth" } });
+    expect(address).toHaveAccessibleDescription(
+      t(locale, "ensAddressInput.addressUsed", { address: artistChecksummed })
+    );
+    expect(screen.getByText(artistChecksummed)).toHaveAttribute("dir", "ltr");
+    expect(address.parentElement).not.toContainElement(
+      screen.getByText(artistChecksummed)
+    );
+    expect(address.parentElement).toHaveAttribute("dir", "ltr");
+    expect(count.parentElement).toHaveAttribute("dir", "rtl");
+    for (const field of [address, count]) {
+      expect(field).toHaveClass("tw-pe-11", "tw-ps-4");
+      expect(field.nextElementSibling).toHaveClass("tw-end-3");
+    }
+    const add = screen.getByRole("button", {
+      name: t(locale, "waveArtSubmission.actionAddAddress"),
+    });
+    expect(add).toHaveClass("-tw-ms-2");
+    fireEvent.click(add);
+    expect(
+      screen.getAllByRole("button").filter((button) => button !== add)
+    ).toHaveLength(2);
+    for (const button of screen.getAllByRole("button"))
+      expect(button).toHaveClass("-tw-ms-2");
   });
 
   it("AirdropConfig saves only a verified address", () => {
