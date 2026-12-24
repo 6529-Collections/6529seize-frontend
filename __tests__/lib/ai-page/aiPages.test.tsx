@@ -1,4 +1,7 @@
 /** @jest-environment node */
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import { loadLocaleMessages } from "@/i18n/messages";
+import { useSetTitle } from "@/contexts/TitleContext";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { AiBucketObject } from "@/lib/ai-page/releasesBucket";
@@ -16,6 +19,8 @@ const mockPresign = jest.fn(
   async (key: string) => `https://bucket.example/${key}`
 );
 let mockUserAgent = "";
+
+jest.mock("@/contexts/TitleContext", () => ({ useSetTitle: jest.fn() }));
 
 jest.mock("@/lib/ai-page/releasesBucket", () => ({
   AI_FEED_OBJECT_KEY: "feed/releases.json",
@@ -100,6 +105,22 @@ describe("the /ai pages", () => {
     mockRead.mockReset();
     mockPresign.mockClear();
     mockUserAgent = WINDOWS_UA;
+  });
+
+  it("uses the selected language for the install guide and keeps the product name", async () => {
+    await loadLocaleMessages("es-ES");
+    storeHasSignedFeed();
+    renderToStaticMarkup(
+      <RouteLanguageContext.Provider value="es-ES">
+        {await AiRoute()}
+        {await AiGuideRoute()}
+      </RouteLanguageContext.Provider>
+    );
+    expect(useSetTitle).toHaveBeenCalledWith("6529 AI");
+    expect(useSetTitle).toHaveBeenLastCalledWith(
+      "Guía de instalación | 6529 AI"
+    );
+    expect(guideMetadata.title).toBe("Install guide | 6529 AI");
   });
 
   it("say on every page, before its text, that 6529 AI is untested", async () => {

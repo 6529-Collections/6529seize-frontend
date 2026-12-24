@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { useSetTitle } from "@/contexts/TitleContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { getMessageLocale, type MessageKey, t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/validator-guide";
@@ -38,6 +39,7 @@ export function ValidatorLabel({
 
 export function DownloadRegion({ children }: { readonly children: ReactNode }) {
   const locale = useBrowserLocale();
+  useSetTitle(t(locale, "apps.validator.title"));
   return (
     <section
       id="download"
