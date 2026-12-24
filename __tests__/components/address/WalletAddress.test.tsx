@@ -83,7 +83,7 @@ describe("WalletAddress", () => {
   it("keeps the raw wallet in left-to-right order in a right-to-left page", () => {
     render(
       <div dir="rtl">
-        <WalletAddress wallet="0xabc" hideCopy />
+        <WalletAddress wallet="0xabc" display={undefined} hideCopy />
       </div>
     );
     expect(screen.getByRole("link")).toHaveAttribute("dir", "ltr");
