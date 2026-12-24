@@ -62,12 +62,12 @@ function WebSidebarHeader({
         aria-label={t(locale, "navigation.primary.ariaLabel")}
         aria-expanded={!collapsed}
       >
-        {/* The open stroke meets the existing divider at its center; no second right edge. */}
+        {/* The open stroke meets the existing divider at its center; no second edge. */}
         <svg
           viewBox="0 0 24 52"
           preserveAspectRatio="none"
           aria-hidden="true"
-          className="tw-absolute tw-inset-0 tw-h-full tw-w-[calc(100%+0.5px)] tw-overflow-visible tw-fill-iron-800 tw-stroke-iron-800 tw-drop-shadow-[0_12px_14px_rgba(0,0,0,0.35)] tw-transition-[fill,filter] tw-duration-150 desktop-hover:group-hover/sidebar-toggle:tw-fill-iron-700 desktop-hover:group-hover/sidebar-toggle:tw-drop-shadow-[0_16px_17px_rgba(0,0,0,0.4)] motion-reduce:tw-transition-none"
+          className="tw-absolute tw-inset-0 rtl:-tw-scale-x-100 tw-h-full tw-w-[calc(100%+0.5px)] tw-overflow-visible tw-fill-iron-800 tw-stroke-iron-800 tw-drop-shadow-[0_12px_14px_rgba(0,0,0,0.35)] tw-transition-[fill,filter] tw-duration-150 desktop-hover:group-hover/sidebar-toggle:tw-fill-iron-700 desktop-hover:group-hover/sidebar-toggle:tw-drop-shadow-[0_16px_17px_rgba(0,0,0,0.4)] motion-reduce:tw-transition-none"
         >
           <path
             d="M24 0C24 10 0 8 0 21V31C0 44 24 42 24 52"

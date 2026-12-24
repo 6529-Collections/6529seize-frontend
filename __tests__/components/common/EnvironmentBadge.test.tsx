@@ -185,6 +185,8 @@ describe("desktop logo overlay", () => {
         name: "Primary navigation",
       });
       expect(toggle).toHaveAttribute("aria-expanded", String(!collapsed));
+      expect(toggle).toHaveClass("tw-end-0");
+      expect(toggle.querySelector("svg")).toHaveClass("rtl:-tw-scale-x-100");
       await user.tab();
       expect(link).toHaveFocus();
       await user.tab();

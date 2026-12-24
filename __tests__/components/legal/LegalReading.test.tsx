@@ -246,6 +246,11 @@ it.each(documents)(
     expect(documentRoot).toHaveAttribute("lang", "fa-IR");
     expect(documentRoot).toHaveAttribute("dir", "rtl");
     expect(container.textContent).toContain(t("fa-IR", sample));
+    if (Page === AboutPrivacyPolicy) {
+      const originals = container.querySelectorAll('span[lang="en-US"]');
+      expect(originals).toHaveLength(2);
+      for (const text of originals) expect(text).toHaveAttribute("dir", "ltr");
+    }
     await user.keyboard(" ");
     expect(toggle).toHaveFocus();
     expect(documentRoot).toHaveAttribute("lang", "en-US");

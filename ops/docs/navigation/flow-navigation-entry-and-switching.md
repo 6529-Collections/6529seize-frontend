@@ -34,7 +34,8 @@ switch to US English. Press Escape to close it without changing languages.
 Choose `Automatic (browser language)` to follow your browser preferences.
 The site uses the first supported match, or US English if none match.
 
-The picker offers 71 choices. Find your language by its native name.
+The list has 71 languages and regional variants plus `Automatic`.
+Find your language by its native name.
 Choose فارسی for Persian. The sidebar moves to the right. Look for Cymraeg
 for Welsh or Norsk bokmål for Norwegian Bokmål.
 

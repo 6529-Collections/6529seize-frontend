@@ -59,7 +59,7 @@ function WebSidebarExpandableGroup({
         <span className="tw-min-w-0 tw-flex-1 tw-break-words">{name}</span>
         <ChevronRightIcon
           className={`tw-ms-3 tw-me-2 tw-h-4 tw-w-4 tw-shrink-0 tw-transition-transform tw-duration-200 motion-reduce:tw-transition-none ${
-            expanded ? "tw-rotate-90" : ""
+            expanded ? "tw-rotate-90" : "rtl:-tw-scale-x-100"
           }`}
         />
       </button>
