@@ -1,6 +1,6 @@
 {
   "artworkShare.title": "कलाकृति साझा करें",
-  "artworkShare.close": "कलाकृति साझा करना बंद करें",
+  "artworkShare.close": "कलाकृति साझा करने का डायलॉग बंद करें",
   "artworkShare.captionWithArtist": "{title}\n{artist} द्वारा · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
   "artworkShare.previewAlt": "{title} के लिए साझा की जाने वाली छवि",

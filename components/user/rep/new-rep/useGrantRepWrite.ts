@@ -18,6 +18,7 @@ import {
   getStructuredApiErrorBody,
   getStructuredApiErrorStatus,
 } from "@/services/api/common-api";
+import { localizeSanitizedError } from "@/i18n/localizeSanitizedError";
 import { sanitizeErrorForUser } from "@/utils/error-sanitizer";
 
 /**
@@ -74,7 +75,7 @@ export function useGrantRepWrite(profile: ApiIdentity) {
         const body = getStructuredApiErrorBody(error);
         const message = body?.["error"] ?? body?.["message"];
         if (typeof message === "string" && message.trim()) {
-          return sanitizeErrorForUser(message);
+          return localizeSanitizedError(locale, sanitizeErrorForUser(message));
         }
       }
       return t(locale, "rep.categories.grant.errors.unconfirmed");

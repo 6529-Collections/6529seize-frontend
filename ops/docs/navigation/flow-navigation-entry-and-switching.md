@@ -9,13 +9,13 @@ context-aware `Back`).
 ## Choose a display language
 
 1. Open `Language` just above your profile or `Connect Wallet` at the bottom
-   of the left sidebar. Look for a flag with `Beta` underneath. The expanded
+   of the sidebar. Look for a flag or globe with `Beta` underneath. The expanded
    sidebar also shows the current language. In a mobile browser, open the
    menu from the header first. The native app drawer does not have this control.
-2. Choose a language from the list. Each option shows a flag and the
-   language’s native name. `Automatic` comes first. The list sorts names
-   alphabetically within each writing system. Changing languages moves the
-   checkmark and keeps the list in the same order.
+2. Choose a language by its native name beside the flag or globe.
+   `Automatic` comes first. The list sorts names alphabetically within
+   each writing system. Changing languages moves the checkmark and keeps
+   the list in the same order.
 
 With a keyboard, tab to `Language` and press Enter. Use the arrow keys to
 move through the list and Enter to select. Escape closes the list and
@@ -34,24 +34,24 @@ switch to US English. Press Escape to close it without changing languages.
 Choose `Automatic (browser language)` to follow your browser preferences.
 The site uses the first supported match, or US English if none match.
 
-The list has 71 languages and regional variants plus `Automatic`.
-Find your language by its native name.
-Choose فارسی for Persian. The sidebar moves to the right. Look for Cymraeg
-for Welsh or Norsk bokmål for Norwegian Bokmål.
+The list has 74 languages and regional variants plus `Automatic`.
+Look for Cymraeg for Welsh or Norsk bokmål for Norwegian Bokmål.
+The sidebar moves to the right when you choose Arabic (العربية),
+Hebrew (עברית), Persian (فارسی) or Urdu (اردو).
 
 The choices below are grouped by their English names.
 
-- **A–D**. Afrikaans, Albanian, Armenian, Assamese, Azerbaijani, Bengali,
+- **A–D**. Afrikaans, Albanian, Arabic, Armenian, Assamese, Azerbaijani, Bengali,
   Bosnian, Bulgarian, Burmese, Catalan, Chinese (Simplified), Chinese
   (Traditional), Croatian, Czech, Danish and Dutch.
 - **E–K**. English (UK), English (US), Estonian, Filipino, Finnish, French,
-  Galician, Georgian, German, Greek, Gujarati, Hindi, Hungarian, Icelandic,
+  Galician, Georgian, German, Greek, Gujarati, Hebrew, Hindi, Hungarian, Icelandic,
   Indonesian, Italian, Japanese, Javanese, Kannada, Kazakh, Korean and Kyrgyz.
 - **L–R**. Lao, Latvian, Macedonian, Malay, Malayalam, Maltese, Marathi,
   Mongolian (Cyrillic), Nepali, Norwegian Bokmål, Odia, Persian, Polish, Portuguese
   (Brazil), Punjabi, Romanian and Russian.
 - **S–Z**. Serbian (Cyrillic), Sinhala, Slovak, Slovenian, Spanish, Swahili,
-  Swedish, Tamil, Telugu, Thai, Turkish, Ukrainian, Uzbek, Vietnamese, Welsh
+  Swedish, Tamil, Telugu, Thai, Turkish, Ukrainian, Urdu, Uzbek, Vietnamese, Welsh
   and Zulu.
 
 On the Terms of Service, privacy, cookie, copyright, license and dispute

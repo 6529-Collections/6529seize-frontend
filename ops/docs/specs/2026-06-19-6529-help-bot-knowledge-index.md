@@ -174,12 +174,15 @@ keyboard focus, and no
 repeated scroll on ordinary return or reload. Setup entered from Wave creation
 returns to that flow instead.
 
-The `navigation.language-preferences` record covers the Beta flag above the
-profile or Connect Wallet, the mobile menu, keyboard controls, the saved choice and automatic browser
-matching. It distinguishes the 12 menu choices from the five page overrides
-and explains why some text stays in English. The `navigation.sidebar` record
-covers keyboard access to `Skip to main content` on the web. Storm and voting
-records describe keyboard controls for published parts and the vote amount
+The `navigation.language-preferences` record covers the language picker above
+the profile or Connect Wallet, the mobile menu, keyboard controls, the saved
+choice and automatic browser matching. It distinguishes the 74 languages
+and regional variants from the five page overrides. It also explains when
+the sidebar moves to the right and why some text stays in English.
+
+The `navigation.sidebar` record covers keyboard access to
+`Skip to main content` on the web. Storm and voting records describe
+keyboard controls for published parts and the vote amount
 and unit available to screen readers. The composer record covers focus after
 `Add title`. Block Finder and EMMA records explain keyboard selection,
 including how to inspect matching blocks and choose phase options.

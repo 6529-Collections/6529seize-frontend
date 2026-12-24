@@ -1,6 +1,8 @@
 "use client";
 
 import "@/i18n/namespaces/controls-feedback";
+import "@/i18n/namespaces/wave-drop-controls";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { getBrowserLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { useAuth } from "@/components/auth/Auth";
@@ -34,6 +36,7 @@ function dropHasLinks(parts: ApiDrop["parts"] | undefined): boolean {
 export function useDropLinkPreviewToggleControl(
   drop?: ApiDrop
 ): LinkPreviewToggleControl | undefined {
+  const locale = useBrowserLocale();
   const auth = useAuth();
   const { connectedProfile, setToast } = auth;
   const hasProfileSession = canReplyFromSession(auth);
@@ -192,7 +195,12 @@ export function useDropLinkPreviewToggleControl(
       canToggle,
       isHidden: previewsHidden,
       isLoading,
-      label: previewsHidden ? "Show link previews" : "Hide link previews",
+      label: t(
+        locale,
+        previewsHidden
+          ? "waves.dropControls.dropActions.showLinkPreviews"
+          : "waves.dropControls.dropActions.hideLinkPreviews"
+      ),
       onToggle: handleToggleLinkPreviews,
     };
   }, [
@@ -202,6 +210,7 @@ export function useDropLinkPreviewToggleControl(
     canToggle,
     previewsHidden,
     isLoading,
+    locale,
     handleToggleLinkPreviews,
   ]);
 }

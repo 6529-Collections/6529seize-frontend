@@ -10,7 +10,7 @@ import {
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t } from "@/i18n/messages";
+import { getMessageLocale, t, type MessageKey } from "@/i18n/messages";
 import {
   CREATE_WAVE_OUTCOME_FLOATING_LABEL_CLASSES,
   CREATE_WAVE_OUTCOME_LIGHT_INPUT_CLASSES,
@@ -23,7 +23,11 @@ import {
 // "RangeError: Invalid array length" and crash the form.
 const MAX_WINNING_POSITION = 10_000;
 
-const POSITIONS_FORMAT_ERROR = "Invalid position format";
+type RankError = string | { readonly key: MessageKey };
+
+const POSITIONS_FORMAT_ERROR = {
+  key: "waves.creationSettings.winners.positionsInvalid",
+} as const;
 const POSITIONS_MIN_ERROR = "Positions start at 1";
 const POSITIONS_MAX_ERROR = `Positions can't go above ${MAX_WINNING_POSITION.toLocaleString(
   "en-US"
@@ -40,9 +44,9 @@ const POSITION_RANGE = /^\d+-\d+$/;
 
 type PositionsParseResult =
   | { readonly ok: true; readonly positions: readonly number[] }
-  | { readonly ok: false; readonly error: string };
+  | { readonly ok: false; readonly error: RankError };
 
-const rejected = (error: string): PositionsParseResult => ({
+const rejected = (error: RankError): PositionsParseResult => ({
   ok: false,
   error,
 });
@@ -117,7 +121,7 @@ export default function CreateWaveOutcomesManual({
   const locale = useBrowserLocale();
   const [value, setValue] = useState<string>("");
   const [positions, setPositions] = useState<string>("");
-  const [positionsError, setPositionsError] = useState<string>("");
+  const [positionsError, setPositionsError] = useState<RankError | null>(null);
 
   const onValueChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setValue(e.target.value);
@@ -127,7 +131,7 @@ export default function CreateWaveOutcomesManual({
     const value = e.target.value;
     if (/^[0-9,-]*$/.test(value)) {
       setPositions(value);
-      setPositionsError("");
+      setPositionsError(null);
     }
   };
 
@@ -147,7 +151,9 @@ export default function CreateWaveOutcomesManual({
 
     if (isRankWave) {
       if (!positions) {
-        setPositionsError("Please enter positions");
+        setPositionsError({
+          key: "waves.creationSettings.winners.positionsRequired",
+        });
         return;
       }
 
@@ -281,6 +287,11 @@ export default function CreateWaveOutcomesManual({
               {positionsError && (
                 <div
                   id={positionsErrorId}
+                  lang={
+                    typeof positionsError === "string"
+                      ? "en-US"
+                      : getMessageLocale(locale, positionsError.key)
+                  }
                   role="alert"
                   className="tw-flex tw-items-center tw-gap-x-2 tw-pt-1.5"
                 >
@@ -300,7 +311,9 @@ export default function CreateWaveOutcomesManual({
                     />
                   </svg>
                   <div className="tw-text-xs tw-font-medium tw-text-error">
-                    {positionsError}
+                    {typeof positionsError === "string"
+                      ? positionsError
+                      : t(locale, positionsError.key)}
                   </div>
                 </div>
               )}

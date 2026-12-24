@@ -1,7 +1,7 @@
 {
   "artworkShare.title": "Kunstwerk delen",
-  "artworkShare.close": "Artwork delen sluiten",
-  "artworkShare.captionWithArtist": "{title}\nvan {artist} · {collection}\n{url}",
+  "artworkShare.close": "Kunstwerk delen sluiten",
+  "artworkShare.captionWithArtist": "{title}\ndoor {artist} · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
   "artworkShare.previewAlt": "Deelafbeelding voor {title}",
   "artworkShare.imageDetails": "PNG · {width} × {height}",
@@ -14,7 +14,7 @@
   "artworkShare.shareImage": "Afbeelding delen",
   "artworkShare.shareError": "Delen van afbeeldingen is niet beschikbaar. Download de afbeelding en upload deze in je app.",
   "artworkShare.nativeShareError": "De afbeelding kon niet worden gedeeld. Probeer het opnieuw.",
-  "artworkShare.copyCaption": "Caption kopiëren",
+  "artworkShare.copyCaption": "Bijschrift kopiëren",
   "artworkShare.copyLink": "Link kopiëren",
   "artworkShare.artworkLink": "Link naar kunstwerk",
   "artworkShare.copy": "Kopiëren",

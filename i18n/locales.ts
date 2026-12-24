@@ -88,6 +88,9 @@ export const MESSAGE_LOCALES = [
   "ta-IN",
   "zu-ZA",
   "fa-IR",
+  "ar",
+  "he-IL",
+  "ur-PK",
 ] as const;
 export type MessageLocale = (typeof MESSAGE_LOCALES)[number];
 export type SupportedLocale = MessageLocale;
@@ -152,8 +155,8 @@ function matchPreference(
       if (regional) return regional;
     }
     if (language === "en") return DEFAULT_LOCALE;
-    const choices = available.filter((locale) =>
-      locale.startsWith(`${language}-`)
+    const choices = available.filter(
+      (locale) => locale === language || locale.startsWith(`${language}-`)
     );
     return choices.length === 1 ? choices[0] : undefined;
   } catch {

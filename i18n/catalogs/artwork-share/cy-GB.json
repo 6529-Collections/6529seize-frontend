@@ -3,7 +3,7 @@
   "artworkShare.close": "Cau rhannu gwaith celf",
   "artworkShare.captionWithArtist": "{title}\ngan {artist} · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
-  "artworkShare.previewAlt": "Rhannu delwedd ar gyfer {title}",
+  "artworkShare.previewAlt": "Delwedd rannu ar gyfer {title}",
   "artworkShare.imageDetails": "PNG · {width} × {height}",
   "artworkShare.preparing": "Yn paratoi eich delwedd…",
   "artworkShare.exportError": "Nid oedd modd paratoi'r ddelwedd. Gallwch rannu'r ddolen o hyd neu gopïo'r capsiwn.",
@@ -19,7 +19,7 @@
   "artworkShare.artworkLink": "Dolen y gwaith celf",
   "artworkShare.copy": "Copïo",
   "artworkShare.copied": "Wedi copïo",
-  "artworkShare.copyError": "Nid oedd modd copïo. Dewiswch y testun a'i gopïwch â llaw.",
+  "artworkShare.copyError": "Nid oedd modd copïo. Dewiswch y testun a'i gopïo â llaw.",
   "artworkShare.linkHeading": "Rhannu dolen",
   "artworkShare.x": "Rhannu ar X",
   "artworkShare.facebook": "Facebook",
@@ -37,5 +37,5 @@
   "saveToDevice.savedToGallery": "Wedi'i gadw i'ch oriel.",
   "saveToDevice.savedToDownloads": "Wedi'i gadw i Lawrlwythiadau.",
   "saveToDevice.failed": "Nid oedd modd cadw i'ch ffôn. Rhowch gynnig arall arni, neu defnyddiwch Rhannu.",
-  "saveToDevice.denied": "Nid oedd modd cadw heb ganiatâd storfa. Caniatáwch hynny yng ngosodiadau eich ffôn, yna rhowch gynnig arall arni."
+  "saveToDevice.denied": "Nid oedd modd cadw heb ganiatâd storfa. Caniatewch hynny yng ngosodiadau eich ffôn, yna rhowch gynnig arall arni."
 }

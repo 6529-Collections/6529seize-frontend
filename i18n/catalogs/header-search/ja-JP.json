@@ -38,7 +38,7 @@
   "headerSearch.retry": "再試行",
   "headerSearch.results.count.one": "{count}件の結果",
   "headerSearch.results.count.other": "{count}件の結果",
-  "headerSearch.results.queryPrefix": "検索対象:",
+  "headerSearch.results.queryPrefix": "検索語:",
   "headerSearch.results.panelLabel": "{category}の結果",
   "headerSearch.results.status.one": "「{query}」の結果{count}件",
   "headerSearch.results.status.other": "「{query}」の結果{count}件",

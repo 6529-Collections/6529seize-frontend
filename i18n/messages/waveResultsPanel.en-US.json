@@ -160,5 +160,6 @@
   "waveResultsPanel.viewMore": "View more",
   "waveResultsPanel.loadingMore": "Loading...",
   "waveResultsPanel.repAmount": "{amount} Rep",
-  "waveResultsPanel.nicAmount": "{amount} NIC"
+  "waveResultsPanel.nicAmount": "{amount} NIC",
+  "waves.resultsPanel.empty.firstDropPrompt": "Be the first to create a drop in this wave"
 }

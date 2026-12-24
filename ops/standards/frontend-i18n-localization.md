@@ -8,7 +8,7 @@ together. Use the same locale to format dates, numbers and other values.
 ### Browser and page languages
 
 Use `useBrowserLocale()` for controls that follow browser preferences. The
-71 entries in `MESSAGE_LOCALES` also apply to the document language after
+74 entries in `MESSAGE_LOCALES` also apply to the document language after
 hydration. Use BCP 47 tags.
 
 - The five tags in `SUPPORTED_LOCALES` work in browser preferences and as
@@ -18,10 +18,12 @@ hydration. Use BCP 47 tags.
 - Browser preferences also support Brazilian Portuguese (`pt-BR`), Japanese
   (`ja-JP`), Simplified Chinese (`zh-Hans`), Traditional Chinese (`zh-Hant`),
   Korean (`ko-KR`), Turkish (`tr-TR`) and Russian (`ru-RU`).
-- Persian (`fa-IR`) uses the browser preference or picker. Follow the loaded
-  locale for reading direction in the document and portals. Use logical offsets
-  for navigation. Isolate wallet addresses with `dir="ltr"` and mixed-language
-  names with `dir="auto"`. Preserve actual addresses and signing bytes.
+- Arabic (`ar`), Hebrew (`he-IL`), Persian (`fa-IR`) and Urdu (`ur-PK`) use the
+  browser preference or picker. Regional Arabic tags such as `ar-EG` select
+  `ar`. Follow the loaded locale for reading direction in the document and
+  portals. Use logical offsets for navigation. Isolate wallet addresses with
+  `dir="ltr"` and mixed-language names with `dir="auto"`. Preserve actual
+  addresses and signing bytes.
 - The picker lists every entry in `MESSAGE_LOCALES` by its native name.
   For example, a browser that requests Punjabi in the Arabic script should
   continue to its next preference instead of receiving Gurmukhi.
@@ -226,7 +228,7 @@ available.
 
 For each migrated page or component:
 
-- Verify all 71 browser preferences separately from the five explicit route
+- Verify all 74 browser preferences separately from the five explicit route
   tags. Test delayed dictionary loading, preference changes and a missing
   translation. Check that a page or dialog override leaves the document
   language unchanged. Inspect `lang` on the translated region, any dialog

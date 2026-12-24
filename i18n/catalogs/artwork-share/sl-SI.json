@@ -1,7 +1,7 @@
 {
   "artworkShare.title": "Deli umetnino",
   "artworkShare.close": "Zapri deljenje umetnine",
-  "artworkShare.captionWithArtist": "{title}\nod {artist} · {collection}\n{url}",
+  "artworkShare.captionWithArtist": "{title}\nAvtor: {artist} · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
   "artworkShare.previewAlt": "Slika za deljenje: {title}",
   "artworkShare.imageDetails": "PNG · {width} × {height}",
@@ -29,7 +29,7 @@
   "artworkShare.captionLabel": "Opis in povezava",
   "artworkShare.instagramHelp": "Instagram: shranite ali delite sliko, nato prilepite svoj opis.",
   "artworkShare.format": "Format slike",
-  "artworkShare.format.portrait": "Vir · 4:5",
+  "artworkShare.format.portrait": "Vir objav · 4:5",
   "artworkShare.format.square": "Kvadrat · 1:1",
   "artworkShare.format.story": "Zgodba · 9:16",
   "artworkShare.format.landscape": "Ležeče · 1,91:1",

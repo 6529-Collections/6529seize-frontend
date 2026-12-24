@@ -226,11 +226,15 @@ it.each(documents)(
   }
 );
 
-it.each(documents)(
-  "keeps $heading left-to-right until the Persian reading aid opens",
-  async ({ Page, heading, sample }) => {
-    await loadLocaleMessages("fa-IR");
-    jest.spyOn(navigator, "languages", "get").mockReturnValue(["fa-IR"]);
+it.each(
+  (["fa-IR", "ar", "he-IL", "ur-PK"] as const).flatMap((locale) =>
+    documents.map((entry) => ({ ...entry, locale }))
+  )
+)(
+  "keeps $heading left-to-right until the $locale reading aid opens",
+  async ({ Page, heading, sample, locale }) => {
+    await loadLocaleMessages(locale);
+    jest.spyOn(navigator, "languages", "get").mockReturnValue([locale]);
     const user = userEvent.setup();
     const { container } = render(<Page />);
     const documentRoot = screen
@@ -243,9 +247,9 @@ it.each(documents)(
     toggle.focus();
     await user.keyboard("{Enter}");
     expect(toggle).toHaveFocus();
-    expect(documentRoot).toHaveAttribute("lang", "fa-IR");
+    expect(documentRoot).toHaveAttribute("lang", locale);
     expect(documentRoot).toHaveAttribute("dir", "rtl");
-    expect(container.textContent).toContain(t("fa-IR", sample));
+    expect(container.textContent).toContain(t(locale, sample));
     if (Page === AboutPrivacyPolicy) {
       const originals = container.querySelectorAll('span[lang="en-US"]');
       expect(originals).toHaveLength(2);

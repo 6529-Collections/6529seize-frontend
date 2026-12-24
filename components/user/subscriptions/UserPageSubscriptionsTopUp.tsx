@@ -95,12 +95,15 @@ function isTopUpAmountConsistent(amountEth: string, count: number): boolean {
 }
 
 function getTopUpTransactionErrorMessage(
+  locale: MessageLocale,
   transactionError: Error | null | undefined
 ): string {
   const message = transactionError?.message
     .split("Request Arguments")[0]
     ?.trim();
-  return message ? `Error - ${message}` : "Transaction failed";
+  return message
+    ? t(locale, "controlsFeedback.subscription.transactionError", { message })
+    : t(locale, "interface.txFailed");
 }
 
 interface TopUpTransactionModalInput {
@@ -436,10 +439,10 @@ function SubscriptionTopUpForm({
   }
 
   const sendTransactionErrorMessage = sendTransaction.error
-    ? getTopUpTransactionErrorMessage(sendTransaction.error)
+    ? getTopUpTransactionErrorMessage(locale, sendTransaction.error)
     : undefined;
   const receiptErrorMessage = waitSendTransaction.error
-    ? getTopUpTransactionErrorMessage(waitSendTransaction.error)
+    ? getTopUpTransactionErrorMessage(locale, waitSendTransaction.error)
     : undefined;
   const transactionModal = getTopUpTransactionModalState({
     locale,

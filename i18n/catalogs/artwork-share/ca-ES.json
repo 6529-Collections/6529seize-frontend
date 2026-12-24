@@ -3,7 +3,7 @@
   "artworkShare.close": "Tanca la compartició de l'obra",
   "artworkShare.captionWithArtist": "{title}\nper {artist} · {collection}\n{url}",
   "artworkShare.captionWithoutArtist": "{title}\n{collection}\n{url}",
-  "artworkShare.previewAlt": "Imatge per compartir de {title}",
+  "artworkShare.previewAlt": "Imatge per compartir: {title}",
   "artworkShare.imageDetails": "PNG · {width} × {height}",
   "artworkShare.preparing": "S'està preparant la imatge…",
   "artworkShare.exportError": "No s'ha pogut preparar la imatge. Encara pots compartir l'enllaç o copiar el text.",
@@ -36,6 +36,6 @@
   "artworkShare.ready": "Imatge a punt per compartir.",
   "saveToDevice.savedToGallery": "Desat a la teva galeria.",
   "saveToDevice.savedToDownloads": "Desat a Descàrregues.",
-  "saveToDevice.failed": "No s'ha pogut desar al telèfon. Torna-ho a provar o fes servir Compartir.",
+  "saveToDevice.failed": "No s'ha pogut desar al telèfon. Torna-ho a provar o fes servir «Comparteix».",
   "saveToDevice.denied": "No s'ha pogut desar sense accés a l'emmagatzematge. Permet-ho a la configuració del telèfon i torna-ho a provar."
 }
