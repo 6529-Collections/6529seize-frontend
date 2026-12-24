@@ -2926,6 +2926,31 @@ test.describe("Sidebar language preference", () => {
     await expect(options.nth(9)).toHaveAccessibleName("Cymraeg");
     await expect(options.nth(13)).toHaveAccessibleName("English (UK)");
     await expect(options.nth(14)).toHaveAccessibleName("English (US)");
+    const greek = choices.getByRole("option", {
+      name: "Ελληνικά",
+      exact: true,
+    });
+    const divider = await greek.evaluate((row) => {
+      const rule = row.querySelector("[data-language-divider]");
+      if (!rule) throw new Error("Expected a divider before Greek");
+      const bounds = rule.getBoundingClientRect();
+      const previous = row.previousElementSibling;
+      if (!previous) throw new Error("Expected a language before Greek");
+      return {
+        height: bounds.height,
+        width: bounds.width,
+        color: getComputedStyle(rule).backgroundColor,
+        hidden: rule.getAttribute("aria-hidden"),
+        gap:
+          row.getBoundingClientRect().top -
+          previous.getBoundingClientRect().bottom,
+      };
+    });
+    expect(divider.hidden).toBe("true");
+    expect(divider.height).toBe(1);
+    expect(divider.width).toBeGreaterThan(0);
+    expect(divider.color).not.toBe("rgba(0, 0, 0, 0)");
+    expect(divider.gap).toBeGreaterThan(1);
     await page.keyboard.press("End");
     await expect(options.last()).toHaveAccessibleName("繁體中文");
     await expect(options.last()).toBeInViewport({ ratio: 1 });
