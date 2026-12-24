@@ -1,6 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { MyVotesInput } from "@/components/brain/my-stream/votes/MyVotesInput";
+import { parseMyVotesDraft } from "@/components/brain/my-stream/votes/myVotesDraft";
+import { RouteLanguageContext } from "@/components/i18n/RouteLanguageContext";
+import { formatInteger } from "@/i18n/format";
+import { MESSAGE_LOCALES } from "@/i18n/locales";
 
 function Input({
   failed = false,
@@ -83,6 +87,87 @@ it("formats at rest, edits plain digits and only shows Save for a changed number
       screen.queryByRole("button", { name: "Save vote" })
     ).not.toBeInTheDocument()
   );
+});
+
+it.each(["۵۰", "٥٠", "৫০", "५०", "၅၀"])(
+  "accepts %s one digit at a time and preserves the sign and limit",
+  (digits) => {
+    const save = jest.fn();
+    render(<Input onSave={save} />);
+    const input = screen.getByRole("textbox", { name: "Your vote" });
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "" } });
+    fireEvent.change(input, { target: { value: digits[0] } });
+    expect(input).toHaveValue("5");
+    fireEvent.change(input, { target: { value: `5${digits[1]}` } });
+    expect(input).toHaveValue("50");
+    fireEvent.change(input, { target: { value: `-${digits}` } });
+    expect(input).toHaveValue("-50");
+    expect(screen.getByRole("button", { name: "Save vote" })).toBeEnabled();
+    fireEvent.change(input, { target: { value: `-${digits}000` } });
+    expect(input).toHaveValue("-50000");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("button", { name: "Save vote" })).toBeDisabled();
+    fireEvent.submit(input.closest("form")!);
+    expect(save).not.toHaveBeenCalled();
+  }
+);
+
+it("accepts a Persian vote as displayed and keeps its sign while editing", () => {
+  render(
+    <RouteLanguageContext.Provider value="fa-IR">
+      <Input initial={-1234} />
+    </RouteLanguageContext.Provider>
+  );
+  const input = screen.getByRole("textbox", { name: "Your vote" });
+  const displayed = formatInteger("fa-IR", -1234);
+  expect(input).toHaveValue(displayed);
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: "" } });
+  fireEvent.change(input, { target: { value: displayed } });
+  expect(input).toHaveValue("-1234");
+  expect(
+    screen.queryByRole("button", { name: "Save vote" })
+  ).not.toBeInTheDocument();
+  fireEvent.change(input, { target: { value: "۵۰" } });
+  expect(input).toHaveValue("50");
+  fireEvent.blur(input);
+  expect(input).toHaveValue("۵۰");
+});
+
+it.each(MESSAGE_LOCALES)("accepts exact displayed votes in %s", (locale) => {
+  for (const vote of [-1234567, -50, 0, 1234, Number.MAX_SAFE_INTEGER]) {
+    expect(parseMyVotesDraft(locale, formatInteger(locale, vote))).toBe(
+      String(vote)
+    );
+  }
+});
+
+it("preserves pasted digits and rejects partial or ambiguous amounts", () => {
+  expect(parseMyVotesDraft("fa-IR", "۱٬۲۳۴")).toBe("1234");
+  expect(parseMyVotesDraft("fa-IR", "−۰۰۵۰")).toBe("-0050");
+  expect(parseMyVotesDraft("bn-BD", "১২,৩৪,৫৬৭")).toBe("1234567");
+  expect(parseMyVotesDraft("en-US", "9007199254740993")).toBe(
+    "9007199254740993"
+  );
+  expect(parseMyVotesDraft("fa-IR", "۱۲٬۳۴")).toBeNull();
+  expect(parseMyVotesDraft("fa-IR", "۱٫۵")).toBeNull();
+  expect(parseMyVotesDraft("de-DE", "1,234")).toBeNull();
+  expect(parseMyVotesDraft("en-US", "1,23,456")).toBeNull();
+  expect(parseMyVotesDraft("bn-BD", "১২৩,৪৫৬")).toBeNull();
+  expect(parseMyVotesDraft("fr-FR", "123\u202f")).toBeNull();
+  expect(parseMyVotesDraft("en-US", "9,007,199,254,740,993")).toBeNull();
+});
+
+it("keeps the last draft when an edit contains unexpected characters", () => {
+  render(<Input />);
+  const input = screen.getByRole("textbox", { name: "Your vote" });
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: "1,234" } });
+  for (const value of ["1,5", "1,,234", "1,2a3", "۵۰e2", "--50", "۵\u200f۰"]) {
+    fireEvent.change(input, { target: { value } });
+    expect(input).toHaveValue("1234");
+  }
 });
 
 it("keeps desktop range help visible before, during and after editing", () => {
