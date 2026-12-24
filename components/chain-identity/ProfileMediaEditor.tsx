@@ -372,7 +372,9 @@ export default function ProfileMediaEditor({
                   field="banner1"
                   value={draft.banner1}
                   saved={saved.banner1}
-                  errorId={problems.has("banner1") ? BANNER_ERROR_ID : undefined}
+                  errorId={
+                    problems.has("banner1") ? BANNER_ERROR_ID : undefined
+                  }
                   locale={locale}
                   onChange={(value) => edit({ banner1: value })}
                 />
@@ -380,7 +382,9 @@ export default function ProfileMediaEditor({
                   field="banner2"
                   value={draft.banner2}
                   saved={saved.banner2}
-                  errorId={problems.has("banner2") ? BANNER_ERROR_ID : undefined}
+                  errorId={
+                    problems.has("banner2") ? BANNER_ERROR_ID : undefined
+                  }
                   locale={locale}
                   onChange={(value) =>
                     edit(

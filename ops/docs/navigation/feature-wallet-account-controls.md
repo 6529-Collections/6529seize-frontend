@@ -179,7 +179,9 @@ action.
    the stored active wallet until the new selection settles. Other tabs in the
    same browser profile follow that selection. A stale tab or an older session
    validation cannot select the previous account again. Switching the active
-   profile does not switch the wallet connected to the browser.
+   profile does not switch the wallet connected to the browser. The connected
+   wallet is shown by the active profile in the web dropdown and app sidebar,
+   with a warning when it isn't one of that profile's wallets.
 8. Review unread indicators in account selectors:
    - web/account avatars can show a dot for unread activity on other connected
      accounts,

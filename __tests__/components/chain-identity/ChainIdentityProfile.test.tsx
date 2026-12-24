@@ -631,7 +631,9 @@ it.each([
   expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
   expect(prepareProfileReplace).not.toHaveBeenCalled();
   const remove =
-    label === "Banner image" ? "Remove network banner" : "Remove network picture";
+    label === "Banner image"
+      ? "Remove network banner"
+      : "Remove network picture";
   fireEvent.click(screen.getByRole("button", { name: remove }));
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(input).toBeValid();

@@ -5,6 +5,10 @@ import { chainGateway } from "@/lib/chain-identity/gateway";
 jest.mock("@/hooks/useIdentityMovePhase", () => ({
   useChainIdentityActive: () => true,
 }));
+jest.mock("@/components/chain-identity/ChainSigningWallet", () => ({
+  __esModule: true,
+  default: () => <div data-testid="signing-wallet" />,
+}));
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
   chainGateway: { getStatus: jest.fn() },
@@ -38,5 +42,6 @@ it("names no payer while the rule version is unknown", async () => {
   getStatus.mockRejectedValue(new Error("status unavailable"));
   render(<ChainRatingNote />);
   expect(await screen.findByText(SIGNS)).toBeInTheDocument();
+  expect(screen.getByTestId("signing-wallet")).toBeInTheDocument();
   expect(screen.queryByText(/The fee comes from/)).not.toBeInTheDocument();
 });

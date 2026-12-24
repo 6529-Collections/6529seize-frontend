@@ -227,6 +227,11 @@ show the profile-creation welcome.
   Typing filters your assigned categories; after selection, all assigned pills
   remain available. Short lists fit their content without reserving an empty
   second row; longer lists use the dialog's content scroll area.
+- Once ratings are on the 6529 Network, Grant Rep and Rate NIC show the
+  connected wallet. They warn you before you fill anything in if no wallet is
+  connected or the wallet isn't one of your active profile's. If a Grant Rep
+  save fails because of the wallet, the error is headed
+  `Check your connected wallet`.
 - If saving asks you to connect your wallet, connect a wallet on your signed-in
   profile. Signing in by scanning the Connect Device QR code alone does not
   provide a signer for REP on the 6529 Network. Your draft stays in the dialog.
