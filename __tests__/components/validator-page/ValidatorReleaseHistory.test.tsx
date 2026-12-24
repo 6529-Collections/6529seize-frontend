@@ -6,6 +6,7 @@ import ValidatorDownloadPage from "@/components/validator-page/ValidatorDownload
 import { InstallFold } from "@/components/validator-page/ValidatorInstallText";
 import ValidatorPageFrame from "@/components/validator-page/ValidatorPageFrame";
 import ValidatorReleaseHistory from "@/components/validator-page/ValidatorReleaseHistory";
+import { useSetTitle } from "@/contexts/TitleContext";
 import { formatDate } from "@/i18n/format";
 import { saveLanguagePreference } from "@/i18n/languagePreference";
 import { t } from "@/i18n/messages";
@@ -14,6 +15,8 @@ import {
   type ReleaseFeedSnapshot,
   type ValidatorRelease,
 } from "@/lib/validator-page/releaseFeed";
+
+jest.mock("@/contexts/TitleContext", () => ({ useSetTitle: jest.fn() }));
 
 // Keep the server's signed-feed loader out of this browser rendering test.
 jest.mock("@/lib/validator-page/releaseFeed", () => ({
@@ -158,6 +161,9 @@ describe("Validator release languages", () => {
 
     jest.mocked(getOfferedRelease).mockReturnValue(urgent);
     const { rerender } = render(view("ok", [urgent]));
+    expect(useSetTitle).toHaveBeenCalledWith(
+      t("fr-FR", "apps.validator.title")
+    );
     const notice = screen.getByRole("region", {
       name: t("fr-FR", "validator.guide.urgent", {
         version: release.version,
