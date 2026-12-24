@@ -248,97 +248,97 @@ async function uploadMultipartParts({
   const partProgress = new Map<number, number>();
 
   signal?.addEventListener("abort", forwardAbort, { once: true });
-  if (signal?.aborted) forwardAbort();
-
-  for (let partNumber = 1; partNumber <= totalParts; partNumber++) {
-    const startByte = (partNumber - 1) * PART_SIZE;
-    const endByte = Math.min(startByte + PART_SIZE, file.size);
-    const blobPart = file.slice(startByte, endByte);
-
-    const uploadChunk = async () => {
-      if (partsSignal.aborted) {
-        throw new AbortError("Upload aborted");
-      }
-
-      const previousProgress = partProgress.get(partNumber) ?? 0;
-      if (previousProgress > 0 && onProgress) {
-        // Remove any bytes counted from a failed prior attempt for this part
-        onProgress(-previousProgress);
-      }
-
-      let lastChunkLoaded = 0;
-      partProgress.set(partNumber, 0);
-
-      try {
-        const upload_url = await getPartUploadUrl(partNumber);
-
-        const s3Resp = await withTimeout(
-          (requestSignal, restartTimer) =>
-            axios.put(upload_url, blobPart, {
-              headers: {
-                "Content-Type": contentType,
-              },
-              signal: requestSignal,
-              onUploadProgress: (event) => {
-                restartTimer();
-                if (event.loaded !== undefined && onProgress) {
-                  const chunkDelta = Math.max(
-                    event.loaded - lastChunkLoaded,
-                    0
-                  );
-                  lastChunkLoaded = event.loaded;
-                  partProgress.set(partNumber, event.loaded);
-                  onProgress(chunkDelta);
-                }
-              },
-            }),
-          {
-            timeoutMs: PART_UPLOAD_INACTIVITY_TIMEOUT_MS,
-            createError: () => createUploadTimeoutError(locale),
-            signal: partsSignal,
-          }
-        );
-
-        const eTagHeader = s3Resp.headers["etag"];
-        const eTag = eTagHeader ? eTagHeader.replaceAll('"', "") : "";
-        if (!eTag) {
-          throw new Error(`No ETag returned for part ${partNumber}`);
-        }
-
-        return { eTag, partNumber };
-      } catch (error: unknown) {
-        if (
-          partsSignal.aborted ||
-          isCancel(error) ||
-          error instanceof CanceledError ||
-          (error instanceof DOMException && error.name === "AbortError")
-        ) {
-          throw new AbortError(
-            error instanceof Error ? error : new Error(String(error))
-          );
-        }
-        throw error;
-      }
-    };
-
-    const chunkPromise = limit(async () => {
-      try {
-        return await pRetry(uploadChunk, {
-          retries: RETRIES,
-          factor: 2,
-          minTimeout: MIN_TIMEOUT,
-          signal: partsSignal,
-        });
-      } catch (error) {
-        // Abort before the limiter can start the next queued part.
-        partsController.abort();
-        throw error;
-      }
-    });
-    partPromises.push(chunkPromise);
-  }
-
   try {
+    if (signal?.aborted) forwardAbort();
+
+    for (let partNumber = 1; partNumber <= totalParts; partNumber++) {
+      const startByte = (partNumber - 1) * PART_SIZE;
+      const endByte = Math.min(startByte + PART_SIZE, file.size);
+      const blobPart = file.slice(startByte, endByte);
+
+      const uploadChunk = async () => {
+        if (partsSignal.aborted) {
+          throw new AbortError("Upload aborted");
+        }
+
+        const previousProgress = partProgress.get(partNumber) ?? 0;
+        if (previousProgress > 0 && onProgress) {
+          // Remove any bytes counted from a failed prior attempt for this part
+          onProgress(-previousProgress);
+        }
+
+        let lastChunkLoaded = 0;
+        partProgress.set(partNumber, 0);
+
+        try {
+          const upload_url = await getPartUploadUrl(partNumber);
+
+          const s3Resp = await withTimeout(
+            (requestSignal, restartTimer) =>
+              axios.put(upload_url, blobPart, {
+                headers: {
+                  "Content-Type": contentType,
+                },
+                signal: requestSignal,
+                onUploadProgress: (event) => {
+                  restartTimer();
+                  if (event.loaded !== undefined && onProgress) {
+                    const chunkDelta = Math.max(
+                      event.loaded - lastChunkLoaded,
+                      0
+                    );
+                    lastChunkLoaded = event.loaded;
+                    partProgress.set(partNumber, event.loaded);
+                    onProgress(chunkDelta);
+                  }
+                },
+              }),
+            {
+              timeoutMs: PART_UPLOAD_INACTIVITY_TIMEOUT_MS,
+              createError: () => createUploadTimeoutError(locale),
+              signal: partsSignal,
+            }
+          );
+
+          const eTagHeader = s3Resp.headers["etag"];
+          const eTag = eTagHeader ? eTagHeader.replaceAll('"', "") : "";
+          if (!eTag) {
+            throw new Error(`No ETag returned for part ${partNumber}`);
+          }
+
+          return { eTag, partNumber };
+        } catch (error: unknown) {
+          if (
+            partsSignal.aborted ||
+            isCancel(error) ||
+            error instanceof CanceledError ||
+            (error instanceof DOMException && error.name === "AbortError")
+          ) {
+            throw new AbortError(
+              error instanceof Error ? error : new Error(String(error))
+            );
+          }
+          throw error;
+        }
+      };
+
+      const chunkPromise = limit(async () => {
+        try {
+          return await pRetry(uploadChunk, {
+            retries: RETRIES,
+            factor: 2,
+            minTimeout: MIN_TIMEOUT,
+            signal: partsSignal,
+          });
+        } catch (error) {
+          // Abort before the limiter can start the next queued part.
+          partsController.abort();
+          throw error;
+        }
+      });
+      partPromises.push(chunkPromise);
+    }
+
     return await Promise.all(partPromises);
   } finally {
     signal?.removeEventListener("abort", forwardAbort);

@@ -302,4 +302,24 @@ describe("an abort by the caller", () => {
       expect(listeners(removed)).toEqual(listeners(added));
     }
   );
+
+  it("removes its listeners when a part cannot be sliced", async () => {
+    const file = new File(["image"], "img.jpg", { type: "image/jpeg" });
+    const sliceError = new Error("slice failed");
+    jest.spyOn(file, "slice").mockImplementation(() => {
+      throw sliceError;
+    });
+    const { signal } = new AbortController();
+    const added = jest.spyOn(signal, "addEventListener");
+    const removed = jest.spyOn(signal, "removeEventListener");
+
+    await expect(multipartUploadCore({ file, endpoints, signal })).rejects.toBe(
+      sliceError
+    );
+
+    const listeners = (spy: jest.SpyInstance) =>
+      new Set(spy.mock.calls.map(([, listener]) => listener));
+    expect(listeners(added).size).toBeGreaterThan(0);
+    expect(listeners(removed)).toEqual(listeners(added));
+  });
 });
