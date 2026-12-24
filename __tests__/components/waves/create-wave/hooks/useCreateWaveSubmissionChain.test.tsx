@@ -60,6 +60,7 @@ jest.mock("@/components/waves/create-wave/services/waveGroupService", () => ({
 }));
 jest.mock("@/services/api/common-api", () => ({
   commonApiPost: jest.fn(),
+  getStructuredApiErrorStatus: jest.fn(),
 }));
 jest.mock("@/services/api/wave-group-validation-api", () => ({
   validateWaveGroups: jest.fn(),
