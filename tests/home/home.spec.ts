@@ -2959,7 +2959,9 @@ test.describe("Sidebar language preference", () => {
 
     const persian = choices.getByRole("option", { name: "فارسی", exact: true });
     await expect(persian).toHaveAttribute("lang", "fa-IR");
-    await expect(persian.locator("bdi")).toHaveAttribute("dir", "rtl");
+    await expect(
+      choices.getByRole("option", { name: "فارسی", exact: true }).locator("bdi")
+    ).toHaveAttribute("dir", "rtl");
     await persian.click();
     const persianTrigger = page.getByRole("button", {
       name: "زبان فارسی آزمایشی",
@@ -2969,7 +2971,10 @@ test.describe("Sidebar language preference", () => {
     await expect(persianTrigger).toHaveAttribute("dir", "rtl");
     await expect(page.locator("html")).toHaveAttribute("lang", "fa-IR");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    const sidebar = page.locator("[data-primary-sidebar=true]:visible").first();
+    const sidebar = page.getByRole("group", {
+      name: "نوار کناری اصلی",
+      exact: true,
+    });
     await expect(sidebar).toBeInViewport();
     await expect
       .poll(() =>
