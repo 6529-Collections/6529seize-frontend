@@ -33,6 +33,18 @@ const languages = [...MESSAGE_LOCALES];
 languages.sort((left, right) =>
   compareLocalized("en-US", autonyms[left], autonyms[right])
 );
+
+// Group adjacent scripts without reordering names or inserting listbox items.
+const scripts = languages.map((locale) => {
+  if (typeof Intl.Locale !== "function") return undefined;
+  const script = new Intl.Locale(locale).maximize().script;
+  return script === "Hans" || script === "Hant" ? "Hani" : script;
+});
+const scriptStarts = new Set(
+  languages.filter(
+    (_, index) => index > 0 && scripts[index] !== scripts[index - 1]
+  )
+);
 const choices = ["auto", ...languages] as const;
 type LanguageChoice = (typeof choices)[number];
 
@@ -127,6 +139,9 @@ export default function LanguageSelector({
               lang={choice === "auto" ? automaticLanguage : choice}
               className={clsx(
                 DROPDOWN_OPTION_SURFACE_CLASSES,
+                choice !== "auto" &&
+                  scriptStarts.has(choice) &&
+                  "tw-relative tw-mt-2 before:tw-pointer-events-none before:tw-absolute before:tw-inset-x-3 before:-tw-top-[5px] before:tw-h-px before:tw-bg-iron-600/50",
                 "tw-flex tw-min-h-11 tw-cursor-pointer tw-items-center tw-gap-3 tw-px-3 tw-py-2 data-[focus]:tw-outline data-[focus]:tw-outline-2 data-[focus]:-tw-outline-offset-2 data-[focus]:tw-outline-primary-300"
               )}
             >
